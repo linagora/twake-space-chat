@@ -58,6 +58,7 @@ describe('normalizeSlidingSyncRoom', () => {
       id: ROOM_ID,
       name: 'General',
       kind: 'discussion',
+      isSpace: false,
       postPowerLevel: 0,
       parentSpaceIds: []
     })
@@ -107,7 +108,7 @@ describe('normalizeSlidingSyncRoom', () => {
     )
 
     expect(direct.room.kind).toBe('direct')
-    expect(space.room.kind).toBe('space')
+    expect(space.room.isSpace).toBe(true)
   })
 
   it('reads the unread counts and the latest message of the timeline', () => {
@@ -188,7 +189,7 @@ describe('normalizeSlidingSyncRoom', () => {
 
     expect(initial.childRoomIds).toEqual(['!a', '!b'])
     expect(updated.childRoomIds).toEqual(['!b'])
-    expect(updated.room.kind).toBe('space')
+    expect(updated.room.isSpace).toBe(true)
   })
 })
 

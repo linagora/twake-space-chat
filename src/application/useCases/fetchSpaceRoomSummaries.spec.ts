@@ -10,6 +10,7 @@ const makeRoom = (id: string, parentSpaceIds: string[] = [SPACE_ID]): Room => ({
   id,
   name: id,
   kind: 'discussion',
+  isSpace: false,
   postPowerLevel: 0,
   parentSpaceIds
 })

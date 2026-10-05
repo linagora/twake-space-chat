@@ -4,6 +4,7 @@ const makeRoom = (overrides: Partial<Room> = {}): Room => ({
   id: '!room:twake.app',
   name: 'General',
   kind: 'discussion',
+  isSpace: false,
   postPowerLevel: 0,
   parentSpaceIds: ['!space:twake.app'],
   ...overrides
@@ -11,7 +12,6 @@ const makeRoom = (overrides: Partial<Room> = {}): Room => ({
 
 describe('computeRoomKind', () => {
   const inputs = {
-    isSpace: false,
     isDirect: false,
     postPowerLevel: 0,
     defaultUserPowerLevel: 0
@@ -40,12 +40,6 @@ describe('computeRoomKind', () => {
       computeRoomKind({ ...inputs, isDirect: true, postPowerLevel: 50 })
     ).toBe('direct')
   })
-
-  it('is a space before anything else', () => {
-    expect(computeRoomKind({ ...inputs, isSpace: true, isDirect: true })).toBe(
-      'space'
-    )
-  })
 })
 
 describe('isChannel', () => {
@@ -54,12 +48,21 @@ describe('isChannel', () => {
     expect(isChannel(makeRoom({ kind: 'broadcast' }))).toBe(true)
   })
 
+  it('is true for a space, which is also a channel', () => {
+    expect(isChannel(makeRoom({ isSpace: true, parentSpaceIds: [] }))).toBe(
+      true
+    )
+  })
+
+  it('is true for a sub-space inside a space', () => {
+    expect(isChannel(makeRoom({ isSpace: true }))).toBe(true)
+  })
+
   it('is false for a room outside any space', () => {
     expect(isChannel(makeRoom({ parentSpaceIds: [] }))).toBe(false)
   })
 
-  it('is false for a sub-space and a direct room', () => {
-    expect(isChannel(makeRoom({ kind: 'space' }))).toBe(false)
+  it('is false for a direct room', () => {
     expect(isChannel(makeRoom({ kind: 'direct' }))).toBe(false)
   })
 })
@@ -75,7 +78,7 @@ describe('canPost', () => {
     expect(canPost(broadcast, 0)).toBe(false)
   })
 
-  it('never allows posting in a space', () => {
-    expect(canPost(makeRoom({ kind: 'space' }), 100)).toBe(false)
+  it('lets a member post in a space, whose timeline is its channel', () => {
+    expect(canPost(makeRoom({ isSpace: true }), 0)).toBe(true)
   })
 })

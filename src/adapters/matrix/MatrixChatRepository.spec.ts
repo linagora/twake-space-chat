@@ -114,6 +114,7 @@ describe('MatrixChatRepository', () => {
         id: ROOM_ID,
         name: 'General',
         kind: 'discussion',
+        isSpace: false,
         postPowerLevel: 0,
         parentSpaceIds: [SPACE_ID]
       }

@@ -1,0 +1,95 @@
+# Decisions
+
+Product and architecture decisions for Twake Chat, newest last. A decision
+changes only by a new entry that says what it replaces.
+
+Status: **decided** (given by the product owner), **proposed** (my proposal,
+to confirm), **open**.
+
+## D1. Twake Chat is the chat area of Twake Space, nothing around it (decided, 2026-10-05)
+
+Twake Chat is the central area of the Chat tab of Twake Space: message list,
+composer, info panel. The app bar, the Space sidebar, the global search, the
+tabs and the call buttons of the header belong to Twake Space. Twake Chat is
+embedded in an iframe, and shows one room at a time. See `AGENTS.md`.
+
+## D2. A Matrix Space is also a channel (decided, 2026-10-05)
+
+In Twake Space, a space is associated with several apps (Feed, Chat, Files,
+Tasks, Agenda, Mail, Contact). The Chat tab of a space is the channel of that
+space.
+
+- **B2B Admin Panel** is a Matrix Space **and** a channel.
+- **Child project 1** and **Child project 2** are channels inside the Matrix
+  Space B2B Admin Panel.
+
+So a space can carry messages. The domain does not treat "space" and "channel"
+as exclusive: `Room.isSpace` says whether the room contains others, `Room.kind`
+says who can post in it.
+
+### D2a. The messages of a space live in the space room itself (proposed)
+
+In Matrix a space is a room, so its timeline can hold the messages of its
+channel: no extra room, no link to keep in sync. The cost: other Matrix
+clients (Element) hide the timeline of a space. To confirm with the Twake
+Space team: the alternative is a dedicated child room flagged as the channel
+of the space.
+
+### D2b. A child project is a sub-space (proposed)
+
+The mockups offer "Add subspace" under a space, and each child project has its
+own apps, so I model it as a sub-space (`m.space.child` of the parent) that is
+also a channel. A plain room without apps inside a space is a channel too,
+without being a space.
+
+## D3. Threads are shown like Discord (decided, 2026-10-05)
+
+Threads live in chats and channels. They appear:
+
+- **Under the root message**, as a card in the timeline: the title of the
+  thread, the number of messages, then the last reply with its author and its
+  age.
+- **In the list of the channel** (Discord nests them under the channel): that
+  list belongs to Twake Space, so Twake Chat exposes the threads of a channel
+  with their unread state and Twake Space draws them.
+
+A Matrix thread has no name. The title is the beginning of the root message,
+as the Discord screenshot does (proposed).
+
+When the user opens a thread, it takes the right panel in place of the room
+info (proposed).
+
+## D4. Stack (decided, 2026-10-05)
+
+`matrix-js-sdk` with Rust crypto, Simplified Sliding Sync, Synapse as target.
+Sign-in through the SSO of Synapse, which delegates to the Twake identity
+provider (option "SSO Synapse", over MAS and JWT login). Calls: MatrixRTC with
+LiveKit, own UI, no Element Call. React 19 and `@linagora/twake-mui`, once its
+React 19 release is out. See `AGENTS.md`.
+
+## D5. Analytics (decided, 2026-10-05)
+
+PostHog on every Twake app, every user action tracked, self-hosted in the EU,
+consent first. See the `twake-react-app` skill, section 12.
+
+## D6. What is not designed yet is built, then adapted (decided, 2026-10-05)
+
+No mockup is needed for what has no design yet (threads, E2EE screens, calls):
+build it from the product rules, adapt it when the design arrives.
+
+## D7. Entry point from Twake Space (proposed)
+
+Twake Space opens the app as a cozy-stack intent handler (`twake-react-app`
+section 9): an `/intents` route that receives the id of the space or room, ids
+only, never URLs. A change of room while the iframe is open goes through
+`postMessage` later.
+
+## D8. End-to-end encryption and calls (proposed)
+
+- **E2EE**: invisible by default. The device is verified at sign-in through
+  one path (recovery key or another device), never a fake success, and a
+  message that cannot be decrypted says why and offers to ask for the key
+  again. Aim: none of the first three complaints about Element.
+- **Calls**: started from the header buttons of Twake Space. Twake Chat shows
+  the call in its own area; microphone only by default, a pre-call screen.
+  After the messaging is solid.

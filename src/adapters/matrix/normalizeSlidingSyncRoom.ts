@@ -51,7 +51,7 @@ export function normalizeSlidingSyncRoom(
   data: Partial<MSC3575RoomData>,
   previous?: SlidingSyncRoomSnapshot
 ): SlidingSyncRoomSnapshot {
-  let isSpace = previous?.room.kind === 'space'
+  let isSpace = previous?.room.isSpace === true
   let postPowerLevel = previous?.room.postPowerLevel ?? 0
   let defaultUserPowerLevel = previous?.defaultUserPowerLevel ?? 0
   const childRoomIds = new Set(previous?.childRoomIds)
@@ -84,8 +84,8 @@ export function normalizeSlidingSyncRoom(
     room: {
       id: roomId,
       name: data.name ?? previous?.room.name ?? '',
+      isSpace,
       kind: computeRoomKind({
-        isSpace,
         isDirect: data.is_dm ?? previous?.room.kind === 'direct',
         postPowerLevel,
         defaultUserPowerLevel
@@ -121,7 +121,7 @@ export function getSpaceRooms(
 ): Room[] {
   const childRoomIds = snapshots.get(spaceId)?.childRoomIds ?? []
   const spaces = [...snapshots.values()].filter(
-    snapshot => snapshot.room.kind === 'space'
+    snapshot => snapshot.room.isSpace
   )
   return childRoomIds.flatMap(childRoomId => {
     const child = snapshots.get(childRoomId)
