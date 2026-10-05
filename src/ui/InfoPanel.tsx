@@ -5,6 +5,7 @@ import { Bell, Copy, Cross, File, Icon, Magnifier } from '@linagora/twake-icons'
 import {
   Button,
   Checkbox,
+  CircularProgress,
   FormControlLabel,
   IconButton,
   Link,
@@ -249,7 +250,15 @@ export function InfoPanel({
   })
 
   const info = view?.info
-  if (!info) return null
+  // The panel is there at once, even while the room loads: a phone shows it
+  // alone and must not show an empty pane
+  if (!info) {
+    return (
+      <Stack data-testid="info-panel" align="center" padding={3}>
+        <CircularProgress aria-label={t('common.loading')} />
+      </Stack>
+    )
+  }
 
   const copyAlias = async (alias: string): Promise<void> => {
     await navigator.clipboard.writeText(alias)
