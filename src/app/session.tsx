@@ -27,6 +27,7 @@ import {
   readStoredSession,
   storeSession
 } from '@/adapters/matrix/sessionStore'
+import { makeSsoReauthenticate } from '@/adapters/matrix/ssoReauthenticate'
 import { startMatrixChat } from '@/adapters/matrix/startMatrixChat'
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { makePostHogAnalytics } from '@/adapters/posthog/PostHogAnalytics'
@@ -37,6 +38,7 @@ import { type Analytics } from '@/application/ports/Analytics'
 
 import { type AppConfig } from './config'
 import { createChatApp, type ChatApp } from './createChatApp'
+import { openSsoFallbackWindow } from './ssoFallbackWindow'
 
 const RETURN_TO_KEY = 'twake-chat.return-to'
 // Set at sign-out: the page must not sign back in by itself
@@ -120,7 +122,12 @@ async function startSession(
   config: AppConfig,
   credentials: MatrixCredentials
 ): Promise<SessionState> {
-  const chat = await startMatrixChat(credentials)
+  const chat = await startMatrixChat(credentials, {
+    reauthenticate: makeSsoReauthenticate(
+      config.homeserverUrl,
+      openSsoFallbackWindow
+    )
+  })
   const services = await discoverTwakeServices(config.homeserverUrl)
   const getAuthorizationHeader = (): string =>
     `Bearer ${credentials.accessToken}`
