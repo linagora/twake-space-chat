@@ -6,7 +6,6 @@ import { StrictMode, type ReactElement } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import { TwakeMuiThemeProvider } from '@linagora/twake-mui'
-import '@linagora/twake-css/dist/utils.css'
 
 import { App } from '@/ui/App'
 

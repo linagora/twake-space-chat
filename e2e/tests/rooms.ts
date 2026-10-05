@@ -157,8 +157,9 @@ export async function bobJoinsInvitedRoom(name: string): Promise<string> {
   throw new Error(`No invitation to ${name} for bob`)
 }
 
-export async function bobSays(roomId: string, text: string): Promise<void> {
-  await send(await login('bob'), roomId, text)
+/** Bob writes in the room; the id of his message. */
+export async function bobSays(roomId: string, text: string): Promise<string> {
+  return send(await login('bob'), roomId, text)
 }
 
 /** The texts bob can read in the room, newest first. */

@@ -47,7 +47,8 @@ export function App({ config }: { config: AppConfig }): ReactElement {
       value={{
         app: state.app,
         accountKey: state.accountKey,
-        userId: state.userId
+        userId: state.userId,
+        twakeSpaceUrl: config.twakeSpaceUrl
       }}
     >
       <LiveUpdates />

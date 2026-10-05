@@ -35,7 +35,8 @@
     "account": "Angemeldet als %{name}",
     "options": "Optionen von %{name}",
     "markRead": "Als gelesen markieren",
-    "markUnread": "Als ungelesen markieren"
+    "markUnread": "Als ungelesen markieren",
+    "backToSpace": "Zurück zu Twake Space"
   },
   "chat": {
     "composer": "Textnachricht",
@@ -77,7 +78,10 @@
     "linkToCopy": "Diesen Link kopieren: %{link}",
     "sending": "Wird gesendet…",
     "notSent": "Nicht gesendet.",
-    "discard": "Verwerfen"
+    "discard": "Verwerfen",
+    "unavailable": "Diese Unterhaltung existiert nicht, oder Sie sind nicht Teil davon.",
+    "tryJoin": "Beitreten versuchen",
+    "joinFailed": "Beitritt nicht möglich: Bitten Sie ein Mitglied um eine Einladung."
   },
   "info": {
     "title": "Rauminfo",

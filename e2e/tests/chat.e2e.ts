@@ -561,6 +561,49 @@ test('a user searches a conversation with filters', async fixtures => {
   )
 })
 
+test('a link from Twake Space opens the message after the sign-in, far back in the history', async fixtures => {
+  const { app, screen } = fixtures
+  const alice = credentials.user('alice')
+  const stamp = String(Date.now())
+  const roomId = await createRoom(`Link ${stamp}`, 'Start of the story')
+  const eventId = await bobSays(roomId, `the linked message ${stamp}`)
+  // Pushes it out of the first page the sync brings
+  for (let index = 0; index < 25; index += 1) {
+    await bobSays(roomId, `later ${String(index)}`)
+  }
+
+  // As Twake Space does: a link to Chat, from another origin, signed out
+  await app.open(
+    `/rooms/${encodeURIComponent(roomId)}?event=${encodeURIComponent(eventId)}`
+  )
+  await screen.getByTestId('sign-in').click()
+  await screen.getByLabel('Email Address').fill(alice.username)
+  await screen.getByLabel('Password').fill(alice.password)
+  await screen.getByRole('button', { name: 'Login' }).click()
+
+  const linked = screen
+    .getByTestId('message')
+    .filter({ hasText: `the linked message ${stamp}` })
+  await expect(linked).toBeVisible({ timeout: 30_000 })
+  await expect(linked).toHaveAttribute('data-highlighted', 'true')
+  await expect(screen.getByTestId('back-to-space')).toHaveAttribute(
+    'href',
+    'https://space.twake.test/'
+  )
+})
+
+test('a link to a conversation the user is not in explains itself', async fixtures => {
+  const { app, screen } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  await app.open('/rooms/!nobody:localhost')
+
+  await expect(screen.getByTestId('room-unavailable')).toBeVisible({
+    timeout: 30_000
+  })
+})
+
 test('a reload keeps the session of the tab, without signing in again', async fixtures => {
   const { app, screen } = fixtures
   await signIn(fixtures)

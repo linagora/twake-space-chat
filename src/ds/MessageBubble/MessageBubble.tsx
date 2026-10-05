@@ -24,6 +24,10 @@ export interface MessageBubbleProps {
   time: string
   /** Read tick or any status, after the time. */
   status?: ReactNode
+  /** The id of the element, for a link to this message (`?event=`). */
+  anchorId?: string
+  /** The message a link points to: shown so that the eye finds it. */
+  isHighlighted?: boolean
   /**
    * Makes the avatar and the name buttons that open the profile of the
    * author; `authorLabel` names them (« View the profile of Pierre »).
@@ -87,6 +91,8 @@ export function MessageBubble({
   time,
   status,
   isFirstOfGroup = true,
+  anchorId,
+  isHighlighted = false,
   onAuthorClick,
   authorLabel,
   quote,
@@ -102,8 +108,13 @@ export function MessageBubble({
   return (
     <Box
       data-testid={testId}
+      id={anchorId}
+      data-highlighted={isHighlighted || undefined}
       sx={{
         position: 'relative',
+        ...(isHighlighted && {
+          backgroundColor: alpha(theme.palette.warning.main, 0.12)
+        }),
         display: 'flex',
         gap: 1.5,
         alignItems: 'flex-end',

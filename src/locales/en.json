@@ -35,7 +35,8 @@
     "account": "Signed in as %{name}",
     "options": "Options of %{name}",
     "markRead": "Mark as read",
-    "markUnread": "Mark as unread"
+    "markUnread": "Mark as unread",
+    "backToSpace": "Back to Twake Space"
   },
   "chat": {
     "composer": "Text message",
@@ -77,7 +78,10 @@
     "linkToCopy": "Copy this link: %{link}",
     "sending": "Sending…",
     "notSent": "Not sent.",
-    "discard": "Discard"
+    "discard": "Discard",
+    "unavailable": "This conversation does not exist, or you are not in it.",
+    "tryJoin": "Try to join",
+    "joinFailed": "You cannot join it: ask someone in it to invite you."
   },
   "info": {
     "title": "Room info",

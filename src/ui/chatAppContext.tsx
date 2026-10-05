@@ -12,6 +12,8 @@ interface ChatAppContextValue {
   /** One per account: the first part of every query key after the feature. */
   accountKey: string
   userId: string
+  /** Where « back to Twake Space » goes; null when Chat runs alone. */
+  twakeSpaceUrl: string | null
 }
 
 const ChatAppContext = createContext<ChatAppContextValue | null>(null)

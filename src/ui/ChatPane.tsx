@@ -42,13 +42,61 @@ function describeTyping(names: readonly string[], t: Translate): string | null {
   return t('chat.typingMany')
 }
 
+/** Pages of history read back at most to reach a linked message. */
+const MAX_FOCUS_PAGES = 10
+/** How long a room may take to arrive before it is called unknown. */
+// ponytail: a fixed wait; the sync state of the room if it proves flaky
+const SETTLE_MS = 4000
+
+/** A link to a room this account cannot see: say so, offer to join. */
+function RoomUnavailable({ roomId }: { roomId: string }): ReactElement {
+  const { t } = useI18n()
+  const { app, accountKey } = useChatApp()
+  const queryClient = useQueryClient()
+  const join = useMutation({
+    mutationFn: () => app.joinRoom(roomId, 'pointer'),
+    onSuccess: result =>
+      result.ok
+        ? queryClient.invalidateQueries({
+            predicate: query => query.queryKey[1] === accountKey
+          })
+        : undefined
+  })
+  return (
+    <Stack
+      padding={3}
+      gap={2}
+      align="center"
+      textAlign="center"
+      data-testid="room-unavailable"
+    >
+      <Typography variant="body1">{t('chat.unavailable')}</Typography>
+      <Button
+        variant="contained"
+        disabled={join.isPending}
+        onClick={() => {
+          join.mutate()
+        }}
+      >
+        {t('chat.tryJoin')}
+      </Button>
+      {join.data && !join.data.ok ? (
+        <Typography variant="body2" color="error" role="alert">
+          {t('chat.joinFailed')}
+        </Typography>
+      ) : null}
+    </Stack>
+  )
+}
+
 export function ChatPane({
   roomId,
   isInfoOpen,
   onToggleInfo,
   onOpenThread,
   onOpenProfile,
-  mentionInsertion
+  mentionInsertion,
+  focusEventId
 }: {
   roomId: string
   isInfoOpen: boolean
@@ -58,12 +106,23 @@ export function ChatPane({
     userId: string,
     source: 'author' | 'mention' | 'warning'
   ) => void
+  /** The message a link points to (`?event=`): scrolled to and highlighted. */
+  focusEventId: string | null
   /** A person to mention, sent from their profile. */
   mentionInsertion: { id: number; suggestion: ComposerSuggestion } | null
 }): ReactElement {
   const { t, lang } = useI18n()
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
+  const [isSettled, setIsSettled] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setIsSettled(true)
+    }, SETTLE_MS)
+    return () => {
+      clearTimeout(timer)
+    }
+  }, [])
   const { data: view, isPending } = useQuery(
     chatViewQuery(app, accountKey, roomId)
   )
@@ -125,6 +184,30 @@ export function ChatPane({
       })
     }
   })
+
+  // A linked message out of what is loaded: read the history back to it
+  const focusTries = useRef(0)
+  const isFocusLoaded = focusEventId
+    ? messages.some(message => message.id === focusEventId)
+    : false
+  useEffect(() => {
+    if (!focusEventId) return
+    if (isFocusLoaded) {
+      wasNearBottom.current = false
+      document
+        .getElementById(`message-${focusEventId}`)
+        ?.scrollIntoView({ block: 'center' })
+      return
+    }
+    if (
+      view?.hasOlderMessages &&
+      !loadOlder.isPending &&
+      focusTries.current < MAX_FOCUS_PAGES
+    ) {
+      focusTries.current += 1
+      loadOlder.mutate()
+    }
+  }, [focusEventId, isFocusLoaded, view?.hasOlderMessages, loadOlder])
 
   const describe = (error: string): string =>
     error === 'room_not_ready'
@@ -220,7 +303,10 @@ export function ChatPane({
             </Button>
           </Stack>
         ) : null}
-        {isPending || !view ? (
+        {view === null && isSettled ? (
+          <RoomUnavailable roomId={roomId} />
+        ) : null}
+        {isPending || (view === undefined && !isSettled) ? (
           <Stack align="center" padding={3}>
             <CircularProgress aria-label={t('common.loading')} />
           </Stack>
@@ -248,6 +334,7 @@ export function ChatPane({
               }
               onOpenThread={onOpenThread}
               onOpenProfile={onOpenProfile}
+              isHighlighted={message.id === focusEventId}
               actions={messageActions.actionsFor(message)}
             />
           </Fragment>

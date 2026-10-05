@@ -134,6 +134,7 @@ export function MessageItem({
   isFirstOfGroup,
   onOpenThread,
   onOpenProfile,
+  isHighlighted = false,
   actions
 }: {
   roomId: string
@@ -142,6 +143,8 @@ export function MessageItem({
   /** Absent inside a thread: its messages carry no thread card. */
   onOpenThread?: (threadId: string) => void
   actions?: MessageActions
+  /** The message a link points to. */
+  isHighlighted?: boolean
   /** Opens the profile of a person: the author, or someone mentioned. */
   onOpenProfile?: (userId: string, source: 'author' | 'mention') => void
 }): ReactElement {
@@ -170,6 +173,8 @@ export function MessageItem({
       isOwn={message.isOwn}
       isFirstOfGroup={isFirstOfGroup}
       author={message.senderName}
+      anchorId={`message-${message.id}`}
+      isHighlighted={isHighlighted}
       onAuthorClick={
         onOpenProfile
           ? () => {

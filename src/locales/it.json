@@ -35,7 +35,8 @@
     "account": "Accesso come %{name}",
     "options": "Opzioni di %{name}",
     "markRead": "Segna come letto",
-    "markUnread": "Segna come non letto"
+    "markUnread": "Segna come non letto",
+    "backToSpace": "Torna a Twake Space"
   },
   "chat": {
     "composer": "Messaggio di testo",
@@ -77,7 +78,10 @@
     "linkToCopy": "Copia questo link: %{link}",
     "sending": "Invio…",
     "notSent": "Non inviato.",
-    "discard": "Scarta"
+    "discard": "Scarta",
+    "unavailable": "Questa conversazione non esiste o non ne fai parte.",
+    "tryJoin": "Prova a entrare",
+    "joinFailed": "Non puoi entrare: chiedi a un membro di invitarti."
   },
   "info": {
     "title": "Informazioni sulla stanza",

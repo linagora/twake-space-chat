@@ -26,7 +26,9 @@ export default {
           env: {
             HOST: '127.0.0.1',
             PORT: '3100',
-            HOMESERVER_URL: 'http://127.0.0.1:8008'
+            HOMESERVER_URL: 'http://127.0.0.1:8008',
+            // Twake Space links to Chat (D15): the way back in the header
+            TWAKE_SPACE_URL: 'https://space.twake.test/'
           },
           log: '.e2e/logs/app.log'
         }

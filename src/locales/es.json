@@ -35,7 +35,8 @@
     "account": "Sesión iniciada como %{name}",
     "options": "Opciones de %{name}",
     "markRead": "Marcar como leído",
-    "markUnread": "Marcar como no leído"
+    "markUnread": "Marcar como no leído",
+    "backToSpace": "Volver a Twake Space"
   },
   "chat": {
     "composer": "Mensaje de texto",
@@ -77,7 +78,10 @@
     "linkToCopy": "Copia este enlace: %{link}",
     "sending": "Enviando…",
     "notSent": "No enviado.",
-    "discard": "Descartar"
+    "discard": "Descartar",
+    "unavailable": "Esta conversación no existe o no formas parte de ella.",
+    "tryJoin": "Intentar unirse",
+    "joinFailed": "No puedes unirte: pide a un miembro que te invite."
   },
   "info": {
     "title": "Información de la sala",

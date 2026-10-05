@@ -35,7 +35,8 @@
     "account": "Đã đăng nhập: %{name}",
     "options": "Tùy chọn của %{name}",
     "markRead": "Đánh dấu đã đọc",
-    "markUnread": "Đánh dấu chưa đọc"
+    "markUnread": "Đánh dấu chưa đọc",
+    "backToSpace": "Quay lại Twake Space"
   },
   "chat": {
     "composer": "Tin nhắn văn bản",
@@ -77,7 +78,10 @@
     "linkToCopy": "Hãy sao chép liên kết này: %{link}",
     "sending": "Đang gửi…",
     "notSent": "Chưa gửi được.",
-    "discard": "Bỏ"
+    "discard": "Bỏ",
+    "unavailable": "Cuộc trò chuyện này không tồn tại, hoặc bạn không tham gia.",
+    "tryJoin": "Thử tham gia",
+    "joinFailed": "Không thể tham gia: hãy nhờ một thành viên mời bạn."
   },
   "info": {
     "title": "Thông tin phòng",

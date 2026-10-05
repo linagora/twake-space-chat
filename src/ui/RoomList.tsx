@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 import { useMatch, useNavigate } from 'react-router'
 
-import { Icon, Logout, Plus, Shield } from '@linagora/twake-icons'
+import { Icon, Logout, Plus, Previous, Shield } from '@linagora/twake-icons'
 import {
   IconButton,
   List,
@@ -27,7 +27,7 @@ import { useI18n } from './useI18n'
 
 export function RoomList(): ReactElement {
   const { t } = useI18n()
-  const { app, accountKey, userId } = useChatApp()
+  const { app, accountKey, userId, twakeSpaceUrl } = useChatApp()
   const { signOut } = useSession()
   const [isSecurityOpen, setIsSecurityOpen] = useState(false)
   const navigate = useNavigate()
@@ -61,6 +61,18 @@ export function RoomList(): ReactElement {
   return (
     <>
       <Stack direction="row" align="center" gap={1} paddingX={2} paddingY={1.5}>
+        {twakeSpaceUrl ? (
+          // Twake Space links here (D15): the way back
+          <IconButton
+            component="a"
+            href={twakeSpaceUrl}
+            aria-label={t('rooms.backToSpace')}
+            title={t('rooms.backToSpace')}
+            data-testid="back-to-space"
+          >
+            <Icon icon={Previous} />
+          </IconButton>
+        ) : null}
         <Stack grow>
           <Typography variant="h5" component="h1">
             {t('rooms.title')}

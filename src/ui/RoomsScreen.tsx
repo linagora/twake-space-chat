@@ -22,6 +22,7 @@ function RoomScreen(): ReactElement {
   const [searchParams, setSearchParams] = useSearchParams()
   const threadId = searchParams.get('thread')
   const profileId = searchParams.get('user')
+  const focusEventId = searchParams.get('event')
   const { app } = useChatApp()
   const [mention, setMention] = useState<{
     id: number
@@ -62,6 +63,7 @@ function RoomScreen(): ReactElement {
           }}
           onOpenProfile={openProfile}
           mentionInsertion={mention}
+          focusEventId={focusEventId}
         />
       }
       end={

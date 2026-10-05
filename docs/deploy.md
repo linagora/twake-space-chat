@@ -37,6 +37,7 @@ Content-Security-Policy. All are optional.
 | `SSO_IDP_ID` | `oidc-twake` | Identity provider of the SSO of Synapse |
 | `POSTHOG_KEY` | none | PostHog project key; without it, nothing leaves the browser |
 | `POSTHOG_HOST` | none | Self-hosted PostHog |
+| `TWAKE_SPACE_URL` | none | Twake Space: the header links back to it (D15); without it, Chat runs alone |
 
 ## What the homeserver must accept
 

@@ -22,12 +22,15 @@ export default defineConfig({
         // a script
         middlewares.unshift((request, response, next) => {
           if (request.url === '/.env.js' && !existsSync('public/.env.js')) {
-            const homeserver = process.env.HOMESERVER_URL
             response.setHeader('content-type', 'text/javascript')
             response.end(
-              homeserver
-                ? `window.HOMESERVER_URL = ${JSON.stringify(homeserver)}`
-                : ''
+              ['HOMESERVER_URL', 'TWAKE_SPACE_URL']
+                .filter(name => process.env[name])
+                .map(
+                  name =>
+                    `window.${name} = ${JSON.stringify(process.env[name])}`
+                )
+                .join('\n')
             )
             return
           }

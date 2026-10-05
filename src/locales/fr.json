@@ -35,7 +35,8 @@
     "account": "Connecté en tant que %{name}",
     "options": "Options de %{name}",
     "markRead": "Marquer comme lu",
-    "markUnread": "Marquer comme non lu"
+    "markUnread": "Marquer comme non lu",
+    "backToSpace": "Retour à Twake Space"
   },
   "chat": {
     "composer": "Message",
@@ -77,7 +78,10 @@
     "linkToCopy": "Copiez ce lien : %{link}",
     "sending": "Envoi…",
     "notSent": "Non envoyé.",
-    "discard": "Abandonner"
+    "discard": "Abandonner",
+    "unavailable": "Cette conversation n’existe pas, ou vous n’en faites pas partie.",
+    "tryJoin": "Essayer de la rejoindre",
+    "joinFailed": "Impossible de la rejoindre : demandez à un membre de vous inviter."
   },
   "info": {
     "title": "Infos de la conversation",
