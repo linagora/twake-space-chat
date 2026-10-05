@@ -80,3 +80,12 @@ extra_well_known_client_content:
   t.server:
     base_url: http://127.0.0.1:3001/
     server_name: localhost
+  m.federated_identity_services:
+    base_urls: ['http://127.0.0.1:3002/']
+  app.twake.chat:
+    enable_invitations: true
+    matrix_profile_updates_allowed: false
+    support_contact: '@support:localhost'
+  org.matrix.msc4143.rtc_foci:
+    - type: livekit
+      livekit_base_url: http://127.0.0.1:7880/
