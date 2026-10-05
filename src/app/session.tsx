@@ -15,6 +15,13 @@ import {
   readLoginToken,
   type MatrixCredentials
 } from '@/adapters/matrix/matrixLogin'
+import {
+  forgetSession,
+  isSessionValid,
+  readRetryAfterSeconds,
+  readStoredSession,
+  storeSession
+} from '@/adapters/matrix/sessionStore'
 import { startMatrixChat } from '@/adapters/matrix/startMatrixChat'
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { makePostHogAnalytics } from '@/adapters/posthog/PostHogAnalytics'
@@ -130,13 +137,27 @@ function bootstrap(config: AppConfig): Promise<SessionState> {
           loginToken,
           localStorage
         )
+        storeSession(sessionStorage, credentials)
         return await startSession(config, credentials)
       } catch (error) {
+        const retryAfter = readRetryAfterSeconds(error)
+        if (retryAfter !== null) {
+          return {
+            status: 'signed-out',
+            error: `rate-limited:${String(retryAfter)}`
+          }
+        }
         return {
           status: 'signed-out',
           error: error instanceof Error ? error.message : String(error)
         }
       }
+    }
+    // A reload: the session of this tab, without signing in again
+    const stored = readStoredSession(sessionStorage, config.homeserverUrl)
+    if (stored) {
+      if (await isSessionValid(stored)) return startSession(config, stored)
+      forgetSession(sessionStorage, config.homeserverUrl)
     }
     // A device from a previous sign-in: the SSO signs back in silently
     if (
@@ -190,6 +211,7 @@ export function SessionProvider({
           // The session ends here whatever the server says
         }
         localStorage.removeItem(deviceIdStorageKey(config.homeserverUrl))
+        forgetSession(sessionStorage, config.homeserverUrl)
         sessionStorage.setItem(NO_AUTO_SIGN_IN_KEY, '1')
         window.location.assign('/')
       }
