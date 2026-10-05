@@ -32,6 +32,7 @@ import {
   type SendMessageError
 } from '@/application/ports/ChatRepository'
 import { type AttachmentUpload } from '@/domain/attachment'
+import { type Mention, type RoomMember } from '@/domain/mention'
 import { type Message, type RoomInfo } from '@/domain/message'
 import { type ReceiptTarget, type RoomReadState } from '@/domain/readState'
 import { type Result } from '@/domain/result'
@@ -39,6 +40,7 @@ import { type Room } from '@/domain/room'
 import { type ThreadSummary } from '@/domain/thread'
 
 import { downloadAttachment, sendAttachment } from './matrixAttachments'
+import { buildTextContent } from './mentionContent'
 import {
   getParentSpaceIds,
   getSpaceRooms,
@@ -290,18 +292,30 @@ export class MatrixChatRepository implements ChatRepository {
   saveMessage(
     roomId: string,
     text: string,
-    replyToId: string | null
+    replyToId: string | null,
+    mentions: readonly Mention[]
   ): Promise<Result<SendMessageError>> {
     return this.#send(roomId, () =>
       this.#client.sendMessage(roomId, {
-        msgtype: MsgType.Text,
-        body: text,
+        ...buildTextContent(text, mentions),
         // No fallback quote in the body: removed from the spec in v1.13
         ...(replyToId
           ? { 'm.relates_to': { 'm.in_reply_to': { event_id: replyToId } } }
           : {})
-      })
+      } as never)
     )
+  }
+
+  async fetchRoomMembers(roomId: string): Promise<readonly RoomMember[]> {
+    const room = this.#client.getRoom(roomId)
+    if (!room) return []
+    // Sliding sync loads members lazily: the list needs the full one
+    await room.loadMembersIfNeeded().catch(() => undefined)
+    return room.getJoinedMembers().map(member => ({
+      userId: member.userId,
+      name: member.name,
+      avatarUrl: member.getMxcAvatarUrl() ?? null
+    }))
   }
 
   /**

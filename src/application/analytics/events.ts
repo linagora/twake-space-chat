@@ -15,6 +15,7 @@ export type AnalyticsEvent =
       roomId: string
       input: InputMethod
       isReply: boolean
+      mentionCount: number
     }
   | { name: 'message_edited'; roomId: string; input: InputMethod }
   | { name: 'message_edit_succeeded'; roomId: string }

@@ -14,7 +14,7 @@ describe('createChatApp', () => {
     await app.sendMessage('!a', 'hello', 'keyboard')
 
     expect(chatRepository.sentMessages).toEqual([
-      { roomId: '!a', text: 'hello', replyToId: null }
+      { roomId: '!a', text: 'hello', replyToId: null, mentions: [] }
     ])
     expect(analytics.events.map(event => event.name)).toEqual([
       'message_sent',

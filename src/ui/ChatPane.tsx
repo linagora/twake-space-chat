@@ -10,7 +10,8 @@ import {
   Typography
 } from '@linagora/twake-mui'
 
-import { Composer } from '@/ds/Composer/Composer'
+import { matchMembers } from '@/domain/mention'
+import { Composer, type ComposerSuggestion } from '@/ds/Composer/Composer'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { Stack } from '@/ds/Stack/Stack'
 import { Timeline } from '@/ds/Timeline/Timeline'
@@ -59,7 +60,7 @@ export function ChatPane({
   onOpenThread: (threadId: string) => void
 }): ReactElement {
   const { t } = useI18n()
-  const { app, accountKey } = useChatApp()
+  const { app, accountKey, userId } = useChatApp()
   const queryClient = useQueryClient()
   const { data: view, isPending } = useQuery(
     chatViewQuery(app, accountKey, roomId)
@@ -117,6 +118,19 @@ export function ChatPane({
       ? t('chat.notReady')
       : t('chat.sendFailed', { reason: error })
 
+  const { data: members = [] } = useQuery({
+    queryKey: ['members', accountKey, roomId],
+    queryFn: () => app.fetchRoomMembers(roomId)
+  })
+  const suggestMembers = (query: string): ComposerSuggestion[] =>
+    matchMembers(members, query, userId).map(member => ({
+      id: member.userId,
+      label: member.name,
+      detail: member.userId,
+      avatar: (
+        <PersonAvatar name={member.name} mxcUrl={member.avatarUrl} size={28} />
+      )
+    }))
   const { data: typingNames = [] } = useQuery({
     queryKey: ['typing', accountKey, roomId],
     queryFn: () => app.fetchTypingNames(roomId)
@@ -132,11 +146,17 @@ export function ChatPane({
   const messageActions = useMessageActions(
     roomId,
     setProblem,
-    async (text, replyToId) => {
+    async (text, replyToId, mentions) => {
       setProblem(null)
       wasNearBottom.current = true
       app.notifyTyping(roomId, false)
-      const result = await app.sendMessage(roomId, text, 'keyboard', replyToId)
+      const result = await app.sendMessage(
+        roomId,
+        text,
+        'keyboard',
+        replyToId,
+        mentions
+      )
       if (!result.ok) setProblem(describe(result.error))
     },
     true
@@ -247,6 +267,8 @@ export function ChatPane({
         context={messageActions.composer.context}
         initialText={messageActions.composer.initialText}
         onSend={messageActions.composer.onSend}
+        suggest={suggestMembers}
+        suggestionsLabel={t('chat.mentionSuggestions')}
         onTextChange={text => {
           app.notifyTyping(roomId, text.trim() !== '')
         }}

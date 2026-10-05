@@ -116,7 +116,8 @@ describe('MatrixChatRepository.saveMessage', () => {
     const result = await makeRepository(homeserver).saveMessage(
       ROOM_ID,
       'hello',
-      null
+      null,
+      []
     )
 
     expect(result).toEqual({ ok: true })
@@ -136,7 +137,8 @@ describe('MatrixChatRepository.saveMessage', () => {
     const result = await makeRepository(homeserver, 'absent').saveMessage(
       ROOM_ID,
       'hello',
-      null
+      null,
+      []
     )
 
     expect(result).toEqual({ ok: false, error: 'room_not_found' })
@@ -149,7 +151,7 @@ describe('MatrixChatRepository.saveMessage', () => {
     const result = await makeRepository(
       homeserver,
       'without-state'
-    ).saveMessage(ROOM_ID, 'hello', null)
+    ).saveMessage(ROOM_ID, 'hello', null, [])
 
     expect(result).toEqual({ ok: false, error: 'room_not_ready' })
     expect(homeserver.sent).toEqual([])
@@ -161,7 +163,8 @@ describe('MatrixChatRepository.saveMessage', () => {
     const result = await makeRepository(homeserver).saveMessage(
       ROOM_ID,
       'hello',
-      null
+      null,
+      []
     )
 
     expect(result).toEqual({ ok: false, error: 'request_failed' })
@@ -170,11 +173,17 @@ describe('MatrixChatRepository.saveMessage', () => {
   it('sends a reply with the id of the answered message', async () => {
     homeserver = await startFakeHomeserver(200)
 
-    await makeRepository(homeserver).saveMessage(ROOM_ID, 'yes', '$question')
+    await makeRepository(homeserver).saveMessage(
+      ROOM_ID,
+      'yes',
+      '$question',
+      []
+    )
 
     expect(homeserver.sent[0]?.body).toEqual({
       msgtype: 'm.text',
       body: 'yes',
+      'm.mentions': {},
       'm.relates_to': { 'm.in_reply_to': { event_id: '$question' } }
     })
   })

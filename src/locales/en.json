@@ -62,7 +62,8 @@
     "actionFailed": "The action failed (%{reason}).",
     "typingOne": "%{name} is typing…",
     "typingTwo": "%{first} and %{second} are typing…",
-    "typingMany": "Several people are typing…"
+    "typingMany": "Several people are typing…",
+    "mentionSuggestions": "People to mention"
   },
   "info": {
     "title": "Room info",

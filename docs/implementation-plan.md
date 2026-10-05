@@ -21,7 +21,7 @@ No durations: order, dependencies and a size (S, M, L) only.
 
 | Area | Done | Partial | Missing |
 |---|---|---|---|
-| Domain, use cases | Rooms, channels, unread (threads included), messages, attachments with inline images, history paging, search, mute, contacts, invitations, reply, edit, delete, reactions, typing | Thread mentions (always 0) | Mentions, room management |
+| Domain, use cases | Rooms, channels, unread (threads included), messages, attachments with inline images, history paging, search, mute, contacts, invitations, reply, edit, delete, reactions, typing, mentions (completion, `m.mentions`) | Thread mentions (always 0); no « @ » in the thread composer | Room management |
 | Matrix adapter | Sliding sync (growing window, open-room subscription), SSO sign-in, session of the tab, send text and files, receipts, relations (edits, replies, reactions), redaction | Memory store (full resync on reload) | Persistence, membership |
 | Encryption | Rust crypto, recovery-key verification, recovery setup, undecryptable reasons, encrypted attachments | `setUpRecovery` needs a re-authentication only tested with a password | Other-device verification, identity reset, device list, search index |
 | Twake services | Well-known discovery, ToM directory (contacts, person, invitation), client config parser | `@linagora/twake-oidc` wrapped but not wired in the session | Reading `twake_chat` from ToM, address book |

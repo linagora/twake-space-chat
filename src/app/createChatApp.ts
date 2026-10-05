@@ -54,6 +54,10 @@ import {
   type MarkRoomAsRead
 } from '@/application/useCases/markRoomAsRead'
 import {
+  makeFetchRoomMembers,
+  type FetchRoomMembers
+} from '@/application/useCases/members'
+import {
   makeDeleteMessage,
   makeEditMessage,
   makeToggleReaction,
@@ -118,6 +122,7 @@ export interface ChatApp {
   deleteMessage: DeleteMessage
   toggleReaction: ToggleReaction
   fetchTypingNames: FetchTypingNames
+  fetchRoomMembers: FetchRoomMembers
   notifyTyping: NotifyTyping
   markRoomAsRead: MarkRoomAsRead
   loadOlderMessages: LoadOlderMessages
@@ -170,6 +175,7 @@ export function createChatApp(deps: {
     deleteMessage: makeDeleteMessage({ chatRepository, analytics }),
     toggleReaction: makeToggleReaction({ chatRepository, analytics }),
     fetchTypingNames: makeFetchTypingNames({ chatRepository }),
+    fetchRoomMembers: makeFetchRoomMembers({ chatRepository }),
     notifyTyping: makeNotifyTyping({ chatRepository, now: Date.now }),
     markRoomAsRead: makeMarkRoomAsRead({ chatRepository, analytics }),
     loadOlderMessages: makeLoadOlderMessages({ chatRepository, analytics }),

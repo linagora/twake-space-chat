@@ -1,4 +1,5 @@
 import { type AttachmentUpload } from '@/domain/attachment'
+import { type Mention, type RoomMember } from '@/domain/mention'
 import { type Message, type RoomInfo } from '@/domain/message'
 import { type ReceiptTarget, type RoomReadState } from '@/domain/readState'
 import { type Result } from '@/domain/result'
@@ -88,12 +89,18 @@ export interface ChatRepository {
     isMuted: boolean
   ): Promise<Result<SaveRoomMuteError>>
   fetchRoomInfo(roomId: string): Promise<RoomInfo | null>
-  /** `replyToId`: the message this one answers, quoted by the clients. */
+  /**
+   * `replyToId`: the message this one answers, quoted by the clients.
+   * `mentions`: the people named in the text, notified even in a muted room.
+   */
   saveMessage(
     roomId: string,
     text: string,
-    replyToId: string | null
+    replyToId: string | null,
+    mentions: readonly Mention[]
   ): Promise<Result<SendMessageError>>
+  /** The members of the room, all of them (loaded when needed). */
+  fetchRoomMembers(roomId: string): Promise<readonly RoomMember[]>
   /** Replaces the text of a message of the user. */
   saveEdit(
     roomId: string,

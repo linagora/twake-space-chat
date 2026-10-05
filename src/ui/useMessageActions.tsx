@@ -9,9 +9,13 @@ import {
   DialogTitle
 } from '@linagora/twake-mui'
 
+import { type Mention } from '@/domain/mention'
 import { type Message } from '@/domain/message'
 import { type Result } from '@/domain/result'
-import { type ComposerContext } from '@/ds/Composer/Composer'
+import {
+  type ComposerContext,
+  type ComposerSuggestion
+} from '@/ds/Composer/Composer'
 
 import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
@@ -32,7 +36,11 @@ export interface MessageActions {
 export function useMessageActions(
   roomId: string,
   report: (problem: string) => void,
-  send: (text: string, replyToId: string | null) => Promise<void>,
+  send: (
+    text: string,
+    replyToId: string | null,
+    mentions: readonly Mention[]
+  ) => Promise<void>,
   canReply: boolean
 ): {
   actionsFor: (message: Message) => MessageActions
@@ -40,7 +48,7 @@ export function useMessageActions(
     key: string
     context: ComposerContext | null
     initialText: string
-    onSend: (text: string) => void
+    onSend: (text: string, picked: readonly ComposerSuggestion[]) => void
   }
   dialog: ReactElement
 } {
@@ -101,14 +109,17 @@ export function useMessageActions(
         }
       : null
 
-  const submit = async (text: string): Promise<void> => {
+  const submit = async (
+    text: string,
+    mentions: readonly Mention[]
+  ): Promise<void> => {
     const target = editing
     const answered = replyTo
     cancel()
     if (target) {
       reportFailure(await app.editMessage(roomId, target.id, text, 'keyboard'))
     } else {
-      await send(text, answered?.id ?? null)
+      await send(text, answered?.id ?? null, mentions)
     }
   }
 
@@ -127,8 +138,15 @@ export function useMessageActions(
       key: editing ? `edit:${editing.id}` : 'new',
       context,
       initialText: editing?.text ?? '',
-      onSend: text => {
-        void submit(text)
+      // A suggestion of the composer is a member: its id is the user id
+      onSend: (text, picked) => {
+        void submit(
+          text,
+          picked.map(suggestion => ({
+            userId: suggestion.id,
+            name: suggestion.label
+          }))
+        )
       }
     },
     dialog: (

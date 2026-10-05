@@ -62,7 +62,8 @@
     "actionFailed": "Thao tác không thành công (%{reason}).",
     "typingOne": "%{name} đang nhập…",
     "typingTwo": "%{first} và %{second} đang nhập…",
-    "typingMany": "Nhiều người đang nhập…"
+    "typingMany": "Nhiều người đang nhập…",
+    "mentionSuggestions": "Người để nhắc đến"
   },
   "info": {
     "title": "Room info",

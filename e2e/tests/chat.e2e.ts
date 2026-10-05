@@ -217,6 +217,30 @@ test('a user sees who is typing, without the timeline moving', async fixtures =>
   )
 })
 
+test('a user mentions someone picked from the « @ » list', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Mention ${stamp}`, 'Who checks the release?')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Mention ${stamp}`)
+  const input = screen.getByTestId('composer-input')
+
+  await input.fill('@bo')
+  await expect(screen.getByTestId('mention-suggestion')).toContainText('bob')
+  await input.press('Enter')
+  await expect(input).toHaveValue('bob ')
+  // The text keeps the picked name: it stays a mention
+  await input.fill(`bob can you check ${stamp}`)
+  await screen.getByTestId('composer-send').click()
+
+  // The name is a link to the person, as every Matrix client shows a pill
+  const sent = screen.getByTestId('message').filter({ hasText: stamp })
+  await expect(sent.getByRole('link', { name: 'bob' })).toHaveAttribute(
+    'href',
+    'https://matrix.to/#/%40bob%3Alocalhost'
+  )
+})
+
 test('a reload keeps the session of the tab, without signing in again', async fixtures => {
   const { app, screen } = fixtures
   await signIn(fixtures)

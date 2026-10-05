@@ -62,7 +62,8 @@
     "actionFailed": "Не удалось выполнить действие (%{reason}).",
     "typingOne": "%{name} печатает…",
     "typingTwo": "%{first} и %{second} печатают…",
-    "typingMany": "Несколько человек печатают…"
+    "typingMany": "Несколько человек печатают…",
+    "mentionSuggestions": "Кого упомянуть"
   },
   "info": {
     "title": "Room info",

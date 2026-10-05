@@ -139,6 +139,28 @@ describe('message actions in an encrypted room of a real Synapse', () => {
     expect(typing).toEqual([expect.stringContaining(authorName.slice(1, 7))])
   })
 
+  it('mentions a member found in the list: the other user counts a mention', async () => {
+    const readerId = reader.chat.client.getUserId() ?? ''
+    const members = await author.app.fetchRoomMembers(roomId)
+    const target = members.find(member => member.userId === readerId)
+
+    await author.app.sendMessage(
+      roomId,
+      `${target?.name ?? ''} can you check?`,
+      'keyboard',
+      null,
+      target ? [{ userId: target.userId, name: target.name }] : []
+    )
+    const room = await waitFor(async () =>
+      (await reader.app.fetchRoomList()).find(
+        entry => entry.room.id === roomId && entry.unread.mentionCount > 0
+      )
+    )
+
+    expect(members.map(member => member.userId)).toContain(readerId)
+    expect(room.unread.mentionCount).toBe(1)
+  })
+
   it('removes a deleted message for the other user', async () => {
     const target = await readerSees(message => message.text === 'hello')
 

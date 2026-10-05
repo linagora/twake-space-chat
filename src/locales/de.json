@@ -62,7 +62,8 @@
     "actionFailed": "Die Aktion ist fehlgeschlagen (%{reason}).",
     "typingOne": "%{name} schreibt…",
     "typingTwo": "%{first} und %{second} schreiben…",
-    "typingMany": "Mehrere Personen schreiben…"
+    "typingMany": "Mehrere Personen schreiben…",
+    "mentionSuggestions": "Personen zum Erwähnen"
   },
   "info": {
     "title": "Room info",

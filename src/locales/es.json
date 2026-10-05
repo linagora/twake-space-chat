@@ -62,7 +62,8 @@
     "actionFailed": "La acción ha fallado (%{reason}).",
     "typingOne": "%{name} está escribiendo…",
     "typingTwo": "%{first} y %{second} están escribiendo…",
-    "typingMany": "Varias personas están escribiendo…"
+    "typingMany": "Varias personas están escribiendo…",
+    "mentionSuggestions": "Personas para mencionar"
   },
   "info": {
     "title": "Room info",

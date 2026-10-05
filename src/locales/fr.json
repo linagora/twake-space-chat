@@ -62,7 +62,8 @@
     "actionFailed": "L'action a échoué (%{reason}).",
     "typingOne": "%{name} écrit…",
     "typingTwo": "%{first} et %{second} écrivent…",
-    "typingMany": "Plusieurs personnes écrivent…"
+    "typingMany": "Plusieurs personnes écrivent…",
+    "mentionSuggestions": "Personnes à mentionner"
   },
   "info": {
     "title": "Infos de la conversation",

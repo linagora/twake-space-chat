@@ -12,6 +12,7 @@ import {
   type SendMessageError
 } from '@/application/ports/ChatRepository'
 import { type AttachmentUpload } from '@/domain/attachment'
+import { type Mention, type RoomMember } from '@/domain/mention'
 import { type Message, type RoomInfo } from '@/domain/message'
 import {
   makeReadRoomState,
@@ -42,6 +43,7 @@ export class InMemoryChatRepository implements ChatRepository {
     roomId: string
     text: string
     replyToId: string | null
+    mentions: readonly Mention[]
   }[] = []
   readonly #listeners = new Set<() => void>()
   #sendError: SendMessageError | null = null
@@ -149,11 +151,19 @@ export class InMemoryChatRepository implements ChatRepository {
   saveMessage(
     roomId: string,
     text: string,
-    replyToId: string | null
+    replyToId: string | null,
+    mentions: readonly Mention[]
   ): Promise<Result<SendMessageError>> {
     return this.#send(() => {
-      this.sentMessages.push({ roomId, text, replyToId })
+      this.sentMessages.push({ roomId, text, replyToId, mentions })
     })
+  }
+
+  /** Members per room: set by the tests. */
+  readonly members = new Map<string, readonly RoomMember[]>()
+
+  fetchRoomMembers(roomId: string): Promise<readonly RoomMember[]> {
+    return Promise.resolve(this.members.get(roomId) ?? [])
   }
 
   readonly typingNotices: { roomId: string; isTyping: boolean }[] = []

@@ -3,10 +3,13 @@
 // for twake-ui.
 import {
   useEffect,
+  useId,
   useRef,
   useState,
   type KeyboardEvent,
-  type ReactElement
+  type ReactElement,
+  type ReactNode,
+  type SyntheticEvent
 } from 'react'
 
 import { Cross, Icon, Plus, Send } from '@linagora/twake-icons'
@@ -15,8 +18,11 @@ import {
   Box,
   IconButton,
   InputBase,
+  Paper,
   useTheme
 } from '@linagora/twake-mui'
+
+import { findMentionQuery } from './findMentionQuery'
 
 /** What the next message does besides being sent: answer, or correct. */
 export interface ComposerContext {
@@ -27,6 +33,16 @@ export interface ComposerContext {
   onCancel: () => void
 }
 
+/** A person offered after « @ ». */
+export interface ComposerSuggestion {
+  id: string
+  /** Inserted in the text. */
+  label: string
+  /** Shown under the label: the user id. */
+  detail?: string
+  avatar?: ReactNode
+}
+
 export interface ComposerProps {
   placeholder: string
   attachLabel: string
@@ -35,7 +51,12 @@ export interface ComposerProps {
   context?: ComposerContext | null
   /** The text to start from; remount the composer (`key`) to apply another. */
   initialText?: string
-  onSend: (text: string) => void
+  /** `picked`: the suggestions chosen while writing this text. */
+  onSend: (text: string, picked: readonly ComposerSuggestion[]) => void
+  /** The people offered after « @ »; absent: no completion. */
+  suggest?: (query: string) => readonly ComposerSuggestion[]
+  /** Names the list of suggestions for screen readers. */
+  suggestionsLabel?: string
   /** Each change of the text, as typed (for « is typing »). */
   onTextChange?: (text: string) => void
   /** Absent: no file can be sent here, the « + » is hidden. */
@@ -50,6 +71,8 @@ export function Composer({
   context,
   initialText = '',
   onSend,
+  suggest,
+  suggestionsLabel,
   onTextChange,
   onAttach
 }: ComposerProps): ReactElement {
@@ -58,6 +81,37 @@ export function Composer({
   const fileInput = useRef<HTMLInputElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
   const canSend = !disabled && text.trim() !== ''
+  const listId = useId()
+  const [caret, setCaret] = useState(initialText.length)
+  const [picked, setPicked] = useState<ComposerSuggestion[]>([])
+  const [active, setActive] = useState(0)
+  // Escape closes the list until another « @ » is typed
+  const [dismissedAt, setDismissedAt] = useState<number | null>(null)
+  const mention = suggest ? findMentionQuery(text, caret) : null
+  const suggestions =
+    mention && suggest && mention.start !== dismissedAt
+      ? suggest(mention.query)
+      : []
+  const activeIndex = Math.min(active, suggestions.length - 1)
+
+  const changeText = (next: string, nextCaret: number): void => {
+    setText(next)
+    setCaret(nextCaret)
+    setActive(0)
+    onTextChange?.(next)
+  }
+  const pick = (suggestion: ComposerSuggestion): void => {
+    if (!mention) return
+    const inserted = `${suggestion.label} `
+    const next = text.slice(0, mention.start) + inserted + text.slice(caret)
+    const position = mention.start + inserted.length
+    changeText(next, position)
+    setPicked(current => [...current, suggestion])
+    requestAnimationFrame(() => {
+      input.current?.focus()
+      input.current?.setSelectionRange(position, position)
+    })
+  }
 
   // Choosing to answer or to correct a message moves the focus here
   const contextText = context?.text
@@ -70,10 +124,33 @@ export function Composer({
 
   const send = (): void => {
     if (!canSend) return
-    onSend(text)
+    onSend(text, picked)
     setText('')
+    setPicked([])
+    setCaret(0)
   }
   const handleKey = (event: KeyboardEvent): void => {
+    const chosen = suggestions[activeIndex]
+    if (chosen && mention) {
+      const count = suggestions.length
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault()
+        setActive(
+          (activeIndex + (event.key === 'ArrowDown' ? 1 : count - 1)) % count
+        )
+        return
+      }
+      if (event.key === 'Enter' || event.key === 'Tab') {
+        event.preventDefault()
+        pick(chosen)
+        return
+      }
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        setDismissedAt(mention.start)
+        return
+      }
+    }
     // Shift+Enter makes a new line
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault()
@@ -139,6 +216,7 @@ export function Composer({
         />
         <Box
           sx={{
+            position: 'relative',
             flex: 1,
             display: 'flex',
             alignItems: 'flex-end',
@@ -152,6 +230,72 @@ export function Composer({
             backgroundColor: 'background.paper'
           }}
         >
+          {suggestions.length > 0 ? (
+            <Paper
+              id={listId}
+              role="listbox"
+              aria-label={suggestionsLabel}
+              data-testid="mention-suggestions"
+              elevation={3}
+              sx={{
+                position: 'absolute',
+                bottom: 'calc(100% + 8px)',
+                left: 0,
+                zIndex: 2,
+                minWidth: 280,
+                maxWidth: '100%',
+                py: 0.5,
+                borderRadius: 3
+              }}
+            >
+              {suggestions.map((suggestion, index) => (
+                <Box
+                  key={suggestion.id}
+                  id={`${listId}-${String(index)}`}
+                  role="option"
+                  aria-selected={index === activeIndex}
+                  data-testid="mention-suggestion"
+                  // Keeps the focus in the text while clicking
+                  onMouseDown={event => {
+                    event.preventDefault()
+                  }}
+                  onClick={() => {
+                    pick(suggestion)
+                  }}
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 1.5,
+                    px: 2,
+                    py: 0.75,
+                    cursor: 'pointer',
+                    backgroundColor:
+                      index === activeIndex ? 'action.selected' : undefined,
+                    '&:hover': { backgroundColor: 'action.hover' }
+                  }}
+                >
+                  {suggestion.avatar}
+                  <Box sx={{ minWidth: 0 }}>
+                    <Box sx={{ typography: 'body2', fontWeight: 500 }}>
+                      {suggestion.label}
+                    </Box>
+                    {suggestion.detail ? (
+                      <Box
+                        sx={{
+                          typography: 'caption',
+                          color: 'text.secondary',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis'
+                        }}
+                      >
+                        {suggestion.detail}
+                      </Box>
+                    ) : null}
+                  </Box>
+                </Box>
+              ))}
+            </Paper>
+          ) : null}
           {onAttach ? (
             <IconButton
               size="small"
@@ -174,11 +318,29 @@ export function Composer({
             disabled={disabled}
             inputProps={{
               'aria-label': placeholder,
-              'data-testid': 'composer-input'
+              'data-testid': 'composer-input',
+              // A combobox while « @ » offers people (WAI-ARIA 1.2)
+              ...(suggest && {
+                role: 'combobox',
+                'aria-autocomplete': 'list',
+                'aria-expanded': suggestions.length > 0,
+                'aria-controls': listId,
+                'aria-activedescendant':
+                  suggestions.length > 0
+                    ? `${listId}-${String(activeIndex)}`
+                    : undefined
+              }),
+              onSelect: (
+                event: SyntheticEvent<HTMLInputElement | HTMLTextAreaElement>
+              ) => {
+                setCaret(event.currentTarget.selectionStart ?? 0)
+              }
             }}
             onChange={event => {
-              setText(event.target.value)
-              onTextChange?.(event.target.value)
+              changeText(
+                event.target.value,
+                event.target.selectionStart ?? event.target.value.length
+              )
             }}
             inputRef={input}
             onKeyDown={handleKey}

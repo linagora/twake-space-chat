@@ -25,10 +25,16 @@ describe('sendMessage', () => {
 
     expect(result).toEqual({ ok: true })
     expect(chatRepository.sentMessages).toEqual([
-      { roomId: '!a', text: 'hello', replyToId: null }
+      { roomId: '!a', text: 'hello', replyToId: null, mentions: [] }
     ])
     expect(analytics.events).toEqual([
-      { name: 'message_sent', roomId: '!a', input: 'keyboard', isReply: false },
+      {
+        name: 'message_sent',
+        roomId: '!a',
+        input: 'keyboard',
+        isReply: false,
+        mentionCount: 0
+      },
       { name: 'message_send_succeeded', roomId: '!a' }
     ])
   })
@@ -39,9 +45,20 @@ describe('sendMessage', () => {
     await sendMessage('!a', 'yes', 'keyboard', '$question')
 
     expect(chatRepository.sentMessages).toEqual([
-      { roomId: '!a', text: 'yes', replyToId: '$question' }
+      { roomId: '!a', text: 'yes', replyToId: '$question', mentions: [] }
     ])
     expect(analytics.events[0]).toMatchObject({ isReply: true })
+  })
+
+  it('notifies only the people the text still names', async () => {
+    const { chatRepository, analytics, sendMessage } = setup()
+    const pierre = { userId: '@pierre:t', name: 'Pierre' }
+    const zoe = { userId: '@zoe:t', name: 'Zoé' }
+
+    await sendMessage('!a', 'Pierre, look', 'keyboard', null, [pierre, zoe])
+
+    expect(chatRepository.sentMessages[0]?.mentions).toEqual([pierre])
+    expect(analytics.events[0]).toMatchObject({ mentionCount: 1 })
   })
 
   it('refuses a blank message without calling the server', async () => {
