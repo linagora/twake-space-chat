@@ -385,3 +385,17 @@ is removed at sign-out. A 429 at sign-in tells the user how long to wait.
   from the environment of the image. Nothing more to read from ToM.
 - The app has no profile screen yet, so `matrix_profile_updates_allowed` has
   nothing to hide; a profile screen must check it first.
+
+## D19. One tab owns the session; the room list is kept for reloads (decided, 2026-10-05)
+
+- Sliding sync keeps nothing on the device (matrix-js-sdk restores a saved
+  sync only for `/sync`), so a reload showed an empty list until the server
+  answered. The app keeps the last room list (names and counts, never
+  messages) in `localStorage`, per account, shows it until the first sync
+  answers, and forgets it at sign-out.
+- Two tabs of one browser share the device and its IndexedDB keys store; two
+  Rust crypto instances on one store corrupt it. A Web Lock per homeserver
+  gives the session to one tab. Another tab says so and offers « Use it
+  here », which steals the lock; the tab that lost it reloads and says the
+  same, as Element does with its « open in another window » screen.
+

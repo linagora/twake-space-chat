@@ -2,7 +2,7 @@ import { InMemoryChatRepository } from '@/adapters/memory/InMemoryChatRepository
 import { type Message } from '@/domain/message'
 import { type Room } from '@/domain/room'
 
-import { makeFetchRoomList } from './fetchRoomList'
+import { makeFetchRoomList, type RoomListEntry } from './fetchRoomList'
 
 const makeRoom = (id: string): Room => ({
   id,
@@ -55,5 +55,32 @@ describe('fetchRoomList', () => {
     const [entry] = await makeFetchRoomList({ chatRepository })()
 
     expect(entry?.unread).toEqual({ unreadCount: 0, mentionCount: 0 })
+  })
+
+  it('shows the list of the last session until the first sync answers, then keeps the new one', async () => {
+    const chatRepository = new InMemoryChatRepository({})
+    let kept: readonly RoomListEntry[] | null = [
+      {
+        room: makeRoom('!kept'),
+        unread: { unreadCount: 0, mentionCount: 0 },
+        lastActivityAt: 1
+      }
+    ]
+    const roomListCache = {
+      read: () => kept,
+      write: (entries: readonly RoomListEntry[]) => {
+        kept = entries
+      }
+    }
+    const fetchRoomList = makeFetchRoomList({ chatRepository, roomListCache })
+
+    chatRepository.syncState = 'initial'
+    const before = await fetchRoomList()
+    chatRepository.syncState = 'ready'
+    const after = await fetchRoomList()
+
+    expect(before.map(entry => entry.room.id)).toEqual(['!kept'])
+    expect(after).toEqual([])
+    expect(kept).toEqual([])
   })
 })

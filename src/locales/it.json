@@ -176,5 +176,10 @@
     "newChannel": "Nuovo canale",
     "open": "Apri",
     "join": "Partecipa"
+  },
+  "session": {
+    "otherTabTitle": "Aperto in un’altra scheda",
+    "otherTab": "Twake Chat è aperto in un’altra scheda di questo browser. Una sola scheda alla volta protegge le tue chiavi di cifratura.",
+    "takeOver": "Usa qui"
   }
 }

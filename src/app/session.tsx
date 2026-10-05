@@ -9,6 +9,10 @@ import {
 } from 'react'
 
 import {
+  clearRoomListCaches,
+  StorageRoomListCache
+} from '@/adapters/browser/StorageRoomListCache'
+import {
   buildSsoLoginUrl,
   deviceIdStorageKey,
   loginWithToken,
@@ -40,6 +44,8 @@ const CALLBACK_PATH = '/callback'
 
 export type SessionState =
   | { status: 'loading'; homeserverUrl: string }
+  /** Another tab of this browser holds the session (its keys store). */
+  | { status: 'other-tab' }
   | { status: 'signed-out'; error: string | null }
   | {
       status: 'ready'
@@ -53,6 +59,8 @@ export interface SessionApi {
   state: SessionState
   signIn: () => void
   signOut: () => Promise<void>
+  /** Uses the session in this tab; the other tab gives it up. */
+  takeOver: () => void
 }
 
 const SessionContext = createContext<SessionApi | null>(null)
@@ -70,6 +78,40 @@ function makeAnalytics(config: AppConfig): Analytics {
 }
 
 let stopChat: (() => Promise<void>) | null = null
+
+const TAKE_OVER_KEY = 'twake-chat.take-over'
+
+/**
+ * One tab owns the keys store of a device: two Rust crypto instances on one
+ * IndexedDB store corrupt it (DECISION.md D19). The lock is held as long as
+ * the page lives; `steal` takes it from the other tab, which then reloads
+ * and shows that this one took over. True when this tab holds it.
+ */
+function holdTabLock(name: string, steal: boolean): Promise<boolean> {
+  // ponytail: browsers without Web Locks (none supported today) share the store
+  if (!('locks' in navigator)) return Promise.resolve(true)
+  return new Promise(resolve => {
+    navigator.locks
+      .request(name, steal ? { steal: true } : { ifAvailable: true }, lock => {
+        resolve(lock !== null)
+        return lock ? new Promise<void>(() => undefined) : undefined
+      })
+      .catch(() => {
+        // Stolen by another tab: this one stops using the store at once
+        window.location.reload()
+      })
+  })
+}
+
+async function startOwnedSession(
+  config: AppConfig,
+  credentials: MatrixCredentials
+): Promise<SessionState> {
+  const steal = sessionStorage.getItem(TAKE_OVER_KEY) !== null
+  sessionStorage.removeItem(TAKE_OVER_KEY)
+  const isOwner = await holdTabLock(`twake-chat:${config.homeserverUrl}`, steal)
+  return isOwner ? startSession(config, credentials) : { status: 'other-tab' }
+}
 
 async function startSession(
   config: AppConfig,
@@ -90,7 +132,8 @@ async function startSession(
       : undefined,
     recoveryVault: tomUrl
       ? new TomRecoveryVault(tomUrl, getAuthorizationHeader)
-      : undefined
+      : undefined,
+    roomListCache: new StorageRoomListCache(localStorage, credentials.userId)
   })
   stopChat = async () => {
     // Server side too: the token and the device go, as in any sign-out
@@ -139,7 +182,7 @@ function bootstrap(config: AppConfig): Promise<SessionState> {
           localStorage
         )
         storeSession(sessionStorage, credentials)
-        return await startSession(config, credentials)
+        return await startOwnedSession(config, credentials)
       } catch (error) {
         const retryAfter = readRetryAfterSeconds(error)
         if (retryAfter !== null) {
@@ -157,7 +200,9 @@ function bootstrap(config: AppConfig): Promise<SessionState> {
     // A reload: the session of this tab, without signing in again
     const stored = readStoredSession(sessionStorage, config.homeserverUrl)
     if (stored) {
-      if (await isSessionValid(stored)) return startSession(config, stored)
+      if (await isSessionValid(stored)) {
+        return startOwnedSession(config, stored)
+      }
       forgetSession(sessionStorage, config.homeserverUrl)
     }
     // A device from a previous sign-in: the SSO signs back in silently
@@ -205,6 +250,10 @@ export function SessionProvider({
         sessionStorage.removeItem(NO_AUTO_SIGN_IN_KEY)
         redirectToSso(config)
       },
+      takeOver: () => {
+        sessionStorage.setItem(TAKE_OVER_KEY, '1')
+        window.location.reload()
+      },
       signOut: async () => {
         try {
           await stopChat?.()
@@ -213,6 +262,7 @@ export function SessionProvider({
         }
         localStorage.removeItem(deviceIdStorageKey(config.homeserverUrl))
         forgetSession(sessionStorage, config.homeserverUrl)
+        clearRoomListCaches(localStorage)
         sessionStorage.setItem(NO_AUTO_SIGN_IN_KEY, '1')
         window.location.assign('/')
       }

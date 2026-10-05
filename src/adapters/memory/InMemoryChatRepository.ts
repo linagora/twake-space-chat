@@ -280,8 +280,11 @@ export class InMemoryChatRepository implements ChatRepository {
     return Promise.resolve(this.media.get(mxcUrl) ?? null)
   }
 
+  /** Set by the tests: 'initial' until the first sync. */
+  syncState: SyncState = 'ready'
+
   fetchSyncState(): Promise<SyncState> {
-    return Promise.resolve('ready')
+    return Promise.resolve(this.syncState)
   }
 
   saveOpenRoom(roomId: string): Promise<void> {

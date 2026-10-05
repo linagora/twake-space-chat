@@ -3,6 +3,7 @@ import { type ChatRepository } from '@/application/ports/ChatRepository'
 import { type Directory } from '@/application/ports/Directory'
 import { type Encryption } from '@/application/ports/Encryption'
 import { type RecoveryVault } from '@/application/ports/RecoveryVault'
+import { type RoomListCache } from '@/application/ports/RoomListCache'
 import { type RoomManagement } from '@/application/ports/RoomManagement'
 import {
   makeFetchAttachmentPreview,
@@ -212,6 +213,8 @@ export function createChatApp(deps: {
   directory?: Directory
   /** Absent without a ToM server. */
   recoveryVault?: RecoveryVault
+  /** Absent in tests: no head start on reload. */
+  roomListCache?: RoomListCache
 }): ChatApp {
   const {
     chatRepository,
@@ -219,7 +222,8 @@ export function createChatApp(deps: {
     encryption,
     analytics,
     directory,
-    recoveryVault
+    recoveryVault,
+    roomListCache
   } = deps
   const markRoomAsRead = makeMarkRoomAsRead({ chatRepository, analytics })
   const manage = { roomManagement, analytics }
@@ -242,7 +246,7 @@ export function createChatApp(deps: {
       analytics,
       markRoomAsRead
     }),
-    fetchRoomList: makeFetchRoomList({ chatRepository }),
+    fetchRoomList: makeFetchRoomList({ chatRepository, roomListCache }),
     fetchSyncState: makeFetchSyncState({ chatRepository }),
     openRoom: makeOpenRoom({ chatRepository, analytics }),
     loadMoreRooms: makeLoadMoreRooms({ chatRepository, analytics }),

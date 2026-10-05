@@ -471,8 +471,15 @@ test('a reload keeps the session of the tab, without signing in again', async fi
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
+  await expect(screen.getByTestId('room-row').first()).toBeVisible({
+    timeout: 30_000
+  })
+
   await app.open('/')
 
-  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  // The list kept by the last session shows at once, before the sync answers
+  await expect(screen.getByTestId('room-row').first()).toBeVisible({
+    timeout: 3_000
+  })
   await expect(screen.getByTestId('sign-in')).toBeHidden()
 })

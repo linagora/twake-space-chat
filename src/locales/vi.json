@@ -176,5 +176,10 @@
     "newChannel": "Kênh mới",
     "open": "Mở",
     "join": "Tham gia"
+  },
+  "session": {
+    "otherTabTitle": "Đang mở ở thẻ khác",
+    "otherTab": "Twake Chat đang mở ở một thẻ khác của trình duyệt này. Mỗi lần chỉ một thẻ để bảo vệ khóa mã hóa của bạn.",
+    "takeOver": "Dùng ở đây"
   }
 }
