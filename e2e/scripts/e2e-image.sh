@@ -6,11 +6,14 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-IMAGE=twake-chat:e2e
+# IMAGE: an image already built, the very one to publish; otherwise one is
+# built from the working tree
 NAME=twake-chat-e2e-app
 PORT=3100
-
-docker build -q -t "$IMAGE" .. >/dev/null
+if [ -z "${IMAGE:-}" ]; then
+  IMAGE=twake-chat:e2e
+  docker build -q -t "$IMAGE" .. >/dev/null
+fi
 docker rm -f "$NAME" >/dev/null 2>&1 || true
 # Locked down as in production. The CSP lists what the local stack uses:
 # ToM, and the analytics endpoint the analytics test routes
