@@ -51,7 +51,8 @@ describe('matchesQuery', () => {
         name: 'Budget 2026.pdf',
         mimeType: 'application/pdf',
         size: 1,
-        isEncrypted: false
+        isEncrypted: false,
+        dimensions: null
       }
     })
 

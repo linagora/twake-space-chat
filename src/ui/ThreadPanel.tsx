@@ -99,7 +99,6 @@ export function ThreadPanel({
         context={messageActions.composer.context}
         initialText={messageActions.composer.initialText}
         onSend={messageActions.composer.onSend}
-        onAttach={() => undefined}
       />
       {messageActions.dialog}
     </Stack>

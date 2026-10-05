@@ -11,8 +11,8 @@ import { type UndecryptableReason } from '@/domain/encryption'
 import { type Message, type Reaction, type RoomInfo } from '@/domain/message'
 import { type ThreadSummary } from '@/domain/thread'
 
-import { readAttachment, readCaption } from './matrixAttachments'
 import { isShownMessage } from './isShownMessage'
+import { readAttachment, readCaption } from './matrixAttachments'
 import { readThreadSummaries } from './readThreadSummaries'
 
 export function isMessage(event: MatrixEvent): boolean {

@@ -11,7 +11,9 @@ import {
 } from '@linagora/twake-icons'
 import { Chip, Menu, MenuItem } from '@linagora/twake-mui'
 
+import { fitPreview } from '@/domain/attachment'
 import { type Message } from '@/domain/message'
+import { ImagePreview } from '@/ds/ImagePreview/ImagePreview'
 import { MessageBubble } from '@/ds/MessageBubble/MessageBubble'
 import {
   MessageToolbar,
@@ -25,10 +27,14 @@ import { ThreadCard } from '@/ds/ThreadCard/ThreadCard'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { formatAge, formatTime } from './format'
+import { useAttachmentPreview } from './useAttachmentPreview'
 import { useI18n } from './useI18n'
 import { type MessageActions } from './useMessageActions'
 
 const AVATAR_SIZE = 40
+
+/** The largest side of an image in the timeline, in pixels. */
+const PREVIEW_SIDE = 320
 
 /** Offered on every message, in the toolbar. */
 const QUICK_REACTIONS = ['👍', '❤️', '😂']
@@ -133,6 +139,7 @@ export function MessageItem({
   const { t, lang } = useI18n()
   const { app } = useChatApp()
   const { attachment, thread, replyTo } = message
+  const preview = useAttachmentPreview(roomId, message.id, attachment)
 
   const download = async (): Promise<void> => {
     if (!attachment) return
@@ -205,7 +212,17 @@ export function MessageItem({
           help={t('chat.undecryptableHelp')}
         />
       ) : null}
-      {attachment ? (
+      {attachment && preview !== null ? (
+        <ImagePreview
+          src={preview ?? null}
+          alt={message.text || attachment.name}
+          {...fitPreview(attachment.dimensions, PREVIEW_SIDE)}
+          label={t('chat.download', { name: attachment.name })}
+          onClick={() => {
+            void download()
+          }}
+        />
+      ) : attachment ? (
         <Chip
           icon={<Icon icon={Download} size={14} />}
           label={attachment.name}

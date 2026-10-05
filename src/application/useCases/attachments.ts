@@ -76,6 +76,22 @@ export function makeOpenAttachment(deps: {
   }
 }
 
+export type FetchAttachmentPreview = (
+  roomId: string,
+  messageId: string
+) => Promise<AttachmentContentResult>
+
+/**
+ * The bytes of an image shown in the timeline. Not tracked: the screen loads
+ * it by itself, the user did nothing (opening it is `openAttachment`).
+ */
+export function makeFetchAttachmentPreview(deps: {
+  chatRepository: ChatRepository
+}): FetchAttachmentPreview {
+  return (roomId, messageId) =>
+    deps.chatRepository.fetchAttachmentContent(roomId, messageId)
+}
+
 export type FetchSharedContent = (roomId: string) => Promise<SharedContent>
 
 /** The Media, Links and Files tabs of the info panel. */

@@ -22,6 +22,21 @@ import { chatKeys, chatViewQuery, roomListQuery } from './queries'
 import { useI18n } from './useI18n'
 import { useMessageActions } from './useMessageActions'
 
+/** The size of an image file, null for any other file or one the browser cannot read. */
+async function readImageDimensions(
+  file: File
+): Promise<{ width: number; height: number } | null> {
+  if (!file.type.startsWith('image/')) return null
+  try {
+    const bitmap = await createImageBitmap(file)
+    const dimensions = { width: bitmap.width, height: bitmap.height }
+    bitmap.close()
+    return dimensions
+  } catch {
+    return null
+  }
+}
+
 export function ChatPane({
   roomId,
   isInfoOpen,
@@ -111,7 +126,8 @@ export function ChatPane({
       {
         name: file.name,
         mimeType: file.type || 'application/octet-stream',
-        data: new Uint8Array(await file.arrayBuffer())
+        data: new Uint8Array(await file.arrayBuffer()),
+        dimensions: await readImageDimensions(file)
       },
       'pointer'
     )

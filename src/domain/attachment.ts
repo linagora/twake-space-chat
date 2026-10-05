@@ -10,6 +10,41 @@ export interface Attachment {
   size: number | null
   /** The file is encrypted on the server, as in an encrypted room. */
   isEncrypted: boolean
+  /** Of an image or a video, in pixels, when the sender said. */
+  dimensions: { width: number; height: number } | null
+}
+
+/** Larger images show as a file to download, not inline. */
+export const MAX_PREVIEW_BYTES = 20 * 1024 * 1024
+
+/** An image shown in the timeline, not as a file to download. */
+export function isPreviewable(attachment: Attachment): boolean {
+  return (
+    attachment.kind === 'image' &&
+    (attachment.size === null || attachment.size <= MAX_PREVIEW_BYTES)
+  )
+}
+
+/**
+ * The size an image takes in the timeline: its own, shrunk to fit the box,
+ * never enlarged. A square box when the sender gave no dimensions.
+ */
+export function fitPreview(
+  dimensions: Attachment['dimensions'],
+  maxSide: number
+): { width: number; height: number } {
+  if (!dimensions || dimensions.width <= 0 || dimensions.height <= 0) {
+    return { width: maxSide, height: maxSide }
+  }
+  const scale = Math.min(
+    1,
+    maxSide / dimensions.width,
+    maxSide / dimensions.height
+  )
+  return {
+    width: Math.round(dimensions.width * scale),
+    height: Math.round(dimensions.height * scale)
+  }
 }
 
 /** What the user picks to send. */
@@ -17,6 +52,8 @@ export interface AttachmentUpload {
   name: string
   mimeType: string
   data: Uint8Array
+  /** Of an image, so that every client reserves its place before loading it. */
+  dimensions?: { width: number; height: number } | null
 }
 
 export function computeAttachmentKind(mimeType: string): AttachmentKind {

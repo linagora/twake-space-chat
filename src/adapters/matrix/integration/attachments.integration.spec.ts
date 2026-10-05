@@ -41,7 +41,8 @@ describe('attachments on a real Synapse', () => {
       name: 'secret.txt',
       mimeType: 'text/plain',
       size: TEXT_BYTES.length,
-      isEncrypted: true
+      isEncrypted: true,
+      dimensions: null
     })
 
     // What the server holds is not the file
@@ -87,7 +88,12 @@ describe('attachments on a real Synapse', () => {
   it('sends an image in a room without encryption, and lists it as media', async () => {
     const result = await sender.app.sendAttachment(
       plainRoomId,
-      { name: 'photo.png', mimeType: 'image/png', data: IMAGE_BYTES },
+      {
+        name: 'photo.png',
+        mimeType: 'image/png',
+        data: IMAGE_BYTES,
+        dimensions: { width: 64, height: 48 }
+      },
       'pointer'
     )
     const message = await waitFor(async () => {
@@ -104,7 +110,9 @@ describe('attachments on a real Synapse', () => {
     expect(result).toEqual({ ok: true })
     expect(message.attachment).toMatchObject({
       kind: 'image',
-      isEncrypted: false
+      isEncrypted: false,
+      // The receiver keeps the place of the image before loading it
+      dimensions: { width: 64, height: 48 }
     })
     expect(opened).toEqual({ ok: true, data: IMAGE_BYTES })
     expect(shared.media.map(item => item.attachment.name)).toEqual([

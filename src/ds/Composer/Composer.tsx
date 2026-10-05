@@ -36,7 +36,8 @@ export interface ComposerProps {
   /** The text to start from; remount the composer (`key`) to apply another. */
   initialText?: string
   onSend: (text: string) => void
-  onAttach: (file: File) => void
+  /** Absent: no file can be sent here, the « + » is hidden. */
+  onAttach?: (file: File) => void
 }
 
 export function Composer({
@@ -129,7 +130,7 @@ export function Composer({
           data-testid="composer-file"
           onChange={event => {
             const file = event.target.files?.[0]
-            if (file) onAttach(file)
+            if (file) onAttach?.(file)
             event.target.value = ''
           }}
         />
@@ -148,15 +149,19 @@ export function Composer({
             backgroundColor: 'background.paper'
           }}
         >
-          <IconButton
-            size="small"
-            aria-label={attachLabel}
-            title={attachLabel}
-            disabled={disabled}
-            onClick={() => fileInput.current?.click()}
-          >
-            <Icon icon={Plus} />
-          </IconButton>
+          {onAttach ? (
+            <IconButton
+              size="small"
+              aria-label={attachLabel}
+              title={attachLabel}
+              disabled={disabled}
+              onClick={() => fileInput.current?.click()}
+            >
+              <Icon icon={Plus} />
+            </IconButton>
+          ) : (
+            <Box sx={{ width: 8 }} />
+          )}
           <InputBase
             multiline
             maxRows={8}

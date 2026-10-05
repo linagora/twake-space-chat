@@ -4,9 +4,11 @@ import { type Directory } from '@/application/ports/Directory'
 import { type Encryption } from '@/application/ports/Encryption'
 import { type RecoveryVault } from '@/application/ports/RecoveryVault'
 import {
+  makeFetchAttachmentPreview,
   makeFetchSharedContent,
   makeOpenAttachment,
   makeSendAttachment,
+  type FetchAttachmentPreview,
   type FetchSharedContent,
   type OpenAttachment,
   type SendAttachment
@@ -118,6 +120,7 @@ export interface ChatApp {
   inviteContact: InviteContact | null
   searchMessages: SearchMessages
   openAttachment: OpenAttachment
+  fetchAttachmentPreview: FetchAttachmentPreview
   fetchSharedContent: FetchSharedContent
   fetchDeviceSecurity: FetchDeviceSecurity
   verifyDevice: VerifyDevice
@@ -170,6 +173,7 @@ export function createChatApp(deps: {
       : null,
     searchMessages: makeSearchMessages({ chatRepository, analytics }),
     openAttachment: makeOpenAttachment({ chatRepository, analytics }),
+    fetchAttachmentPreview: makeFetchAttachmentPreview({ chatRepository }),
     fetchSharedContent: makeFetchSharedContent({ chatRepository }),
     fetchDeviceSecurity: makeFetchDeviceSecurity({ encryption }),
     verifyDevice: makeVerifyDevice({ encryption, analytics }),

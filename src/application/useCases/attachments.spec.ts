@@ -2,6 +2,7 @@ import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { InMemoryChatRepository } from '@/adapters/memory/InMemoryChatRepository'
 
 import {
+  makeFetchAttachmentPreview,
   makeFetchSharedContent,
   makeOpenAttachment,
   makeSendAttachment
@@ -79,6 +80,20 @@ describe('openAttachment', () => {
       roomId: '!a',
       errorCode: 'not_found'
     })
+  })
+})
+
+describe('fetchAttachmentPreview', () => {
+  it('gives the bytes of an image without tracking: the user did nothing', async () => {
+    const chatRepository = new InMemoryChatRepository({})
+    chatRepository.attachmentContents.set('$1', new Uint8Array([7]))
+
+    const result = await makeFetchAttachmentPreview({ chatRepository })(
+      '!a',
+      '$1'
+    )
+
+    expect(result).toEqual({ ok: true, data: new Uint8Array([7]) })
   })
 })
 

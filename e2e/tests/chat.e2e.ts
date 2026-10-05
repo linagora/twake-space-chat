@@ -181,6 +181,23 @@ test('a user replies to, reacts to, edits and deletes their message', async fixt
   await expect(mine).toHaveCount(0)
 })
 
+test('a user sends an image and sees it in the timeline', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Image ${stamp}`, 'Show me the photo')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Image ${stamp}`)
+
+  await screen
+    .getByTestId('composer-file')
+    .setInputFiles(new URL('../fixtures/photo.png', import.meta.url).pathname)
+
+  // Shown at its own size (64 × 48), decoded from the bytes of the server
+  const image = screen.getByTestId('image-preview').getByRole('img')
+  await expect(image).toBeVisible({ timeout: 30_000 })
+  await expect(image).toHaveAttribute('alt', 'photo.png')
+})
+
 test('a reload keeps the session of the tab, without signing in again', async fixtures => {
   const { app, screen } = fixtures
   await signIn(fixtures)

@@ -4,7 +4,11 @@ import {
 } from '@matrix-org/matrix-sdk-crypto-wasm'
 import { type MatrixClient, type MatrixEvent } from 'matrix-js-sdk'
 
-import { computeAttachmentKind, type Attachment } from '@/domain/attachment'
+import {
+  computeAttachmentKind,
+  type Attachment,
+  type AttachmentUpload
+} from '@/domain/attachment'
 
 const ATTACHMENT_TYPES = ['m.image', 'm.video', 'm.audio', 'm.file']
 const UNKNOWN_MIME_TYPE = 'application/octet-stream'
@@ -52,7 +56,11 @@ export function readAttachment(event: MatrixEvent): Attachment | null {
     name,
     mimeType,
     size: isRecord(info) && typeof info.size === 'number' ? info.size : null,
-    isEncrypted: readEncryptedFile(content) !== null
+    isEncrypted: readEncryptedFile(content) !== null,
+    dimensions:
+      isRecord(info) && typeof info.w === 'number' && typeof info.h === 'number'
+        ? { width: info.w, height: info.h }
+        : null
   }
 }
 
@@ -73,12 +81,19 @@ export function readCaption(
 export async function sendAttachment(
   client: MatrixClient,
   roomId: string,
-  file: { name: string; mimeType: string; data: Uint8Array },
+  file: AttachmentUpload,
   isRoomEncrypted: boolean
 ): Promise<void> {
   const kind = computeAttachmentKind(file.mimeType)
   const msgtype = `m.${kind}`
-  const info = { mimetype: file.mimeType, size: file.data.length }
+  const info = {
+    mimetype: file.mimeType,
+    size: file.data.length,
+    ...(file.dimensions && {
+      w: file.dimensions.width,
+      h: file.dimensions.height
+    })
+  }
 
   if (isRoomEncrypted) {
     const encrypted = WasmAttachment.encrypt(file.data)

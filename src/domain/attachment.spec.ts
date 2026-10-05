@@ -2,6 +2,9 @@ import {
   computeAttachmentKind,
   computeSharedContent,
   extractLinks,
+  fitPreview,
+  isPreviewable,
+  MAX_PREVIEW_BYTES,
   type Attachment
 } from './attachment'
 import { type Message } from './message'
@@ -36,7 +39,39 @@ const makeAttachment = (
   name,
   mimeType: 'x/y',
   size: 1,
-  isEncrypted: true
+  isEncrypted: true,
+  dimensions: null
+})
+
+describe('isPreviewable', () => {
+  it('shows images inline, up to a size, and nothing else', () => {
+    const image = makeAttachment('image', 'a.png')
+
+    expect(isPreviewable(image)).toBe(true)
+    expect(isPreviewable({ ...image, size: null })).toBe(true)
+    expect(isPreviewable({ ...image, size: MAX_PREVIEW_BYTES + 1 })).toBe(false)
+    expect(isPreviewable(makeAttachment('file', 'a.pdf'))).toBe(false)
+  })
+})
+
+describe('fitPreview', () => {
+  it('shrinks a large image to the box, keeping its proportions', () => {
+    expect(fitPreview({ width: 1600, height: 900 }, 320)).toEqual({
+      width: 320,
+      height: 180
+    })
+  })
+
+  it('never enlarges a small image', () => {
+    expect(fitPreview({ width: 100, height: 50 }, 320)).toEqual({
+      width: 100,
+      height: 50
+    })
+  })
+
+  it('uses a square without dimensions', () => {
+    expect(fitPreview(null, 320)).toEqual({ width: 320, height: 320 })
+  })
 })
 
 describe('computeAttachmentKind', () => {
