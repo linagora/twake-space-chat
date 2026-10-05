@@ -12,6 +12,8 @@ import {
   TextField
 } from '@linagora/twake-mui'
 
+import { Stack } from '@/ds/Stack/Stack'
+
 import { useChatApp } from './chatAppContext'
 import { chatKeys } from './queries'
 import { useI18n } from './useI18n'
@@ -71,27 +73,27 @@ export function VerifyDeviceDialog({
       >
         <DialogTitle id="verify-title">{t('security.title')}</DialogTitle>
         <DialogContent>
-          <DialogContentText sx={{ mb: 2 }}>
-            {t('security.explain')}
-          </DialogContentText>
-          <TextField
-            fullWidth
-            multiline
-            label={t('security.key')}
-            value={key}
-            autoComplete="off"
-            slotProps={{
-              htmlInput: { 'data-testid': 'recovery-key', spellCheck: false }
-            }}
-            onChange={event => {
-              setKey(event.target.value)
-            }}
-          />
-          {error ? (
-            <Alert severity="error" role="alert" sx={{ mt: 2 }}>
-              {error}
-            </Alert>
-          ) : null}
+          <Stack gap={2}>
+            <DialogContentText>{t('security.explain')}</DialogContentText>
+            <TextField
+              fullWidth
+              multiline
+              label={t('security.key')}
+              value={key}
+              autoComplete="off"
+              slotProps={{
+                htmlInput: { 'data-testid': 'recovery-key', spellCheck: false }
+              }}
+              onChange={event => {
+                setKey(event.target.value)
+              }}
+            />
+            {error ? (
+              <Alert severity="error" role="alert">
+                {error}
+              </Alert>
+            ) : null}
+          </Stack>
         </DialogContent>
         <DialogActions>
           <Button onClick={onClose}>{t('common.cancel')}</Button>

@@ -27,7 +27,10 @@
     "direct": "Direct",
     "channels": "Channels",
     "directs": "Direct messages",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "unread": "%{smart_count} unread message |||| %{smart_count} unread messages",
+    "spaces": "Spaces",
+    "account": "Signed in as %{name}"
   },
   "chat": {
     "composer": "Text message",
@@ -59,7 +62,9 @@
     "searchPlaceholder": "Search in this room",
     "searchResults": "%{count} result(s)",
     "searchIncomplete": "Only the recent history was searched.",
-    "searchNone": "No message matches."
+    "searchNone": "No message matches.",
+    "show": "Show room info",
+    "hide": "Hide room info"
   },
   "security": {
     "banner": "This device is not verified: some messages cannot be read.",

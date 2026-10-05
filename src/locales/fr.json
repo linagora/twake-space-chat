@@ -27,7 +27,10 @@
     "direct": "Direct",
     "channels": "Canaux",
     "directs": "Messages directs",
-    "signOut": "Se déconnecter"
+    "signOut": "Se déconnecter",
+    "unread": "%{smart_count} message non lu |||| %{smart_count} messages non lus",
+    "spaces": "Espaces",
+    "account": "Connecté en tant que %{name}"
   },
   "chat": {
     "composer": "Message",
@@ -59,7 +62,9 @@
     "searchPlaceholder": "Rechercher dans la conversation",
     "searchResults": "%{count} résultat(s)",
     "searchIncomplete": "Seul l'historique récent a été parcouru.",
-    "searchNone": "Aucun message ne correspond."
+    "searchNone": "Aucun message ne correspond.",
+    "show": "Afficher les infos",
+    "hide": "Masquer les infos"
   },
   "security": {
     "banner": "Cet appareil n'est pas vérifié : certains messages sont illisibles.",

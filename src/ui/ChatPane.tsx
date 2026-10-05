@@ -1,27 +1,40 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactElement } from 'react'
 
-import { Check, Download, Icon } from '@linagora/twake-icons'
-import { Alert, Box, Button, Chip, Typography } from '@linagora/twake-mui'
+import { Check, Download, Icon, Info } from '@linagora/twake-icons'
+import {
+  Alert,
+  Button,
+  Chip,
+  IconButton,
+  Typography
+} from '@linagora/twake-mui'
 
 import { type Message } from '@/domain/message'
 import { Composer } from '@/ds/Composer/Composer'
 import { MessageBubble } from '@/ds/MessageBubble/MessageBubble'
+import { Notice } from '@/ds/Notice/Notice'
+import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
+import { Stack } from '@/ds/Stack/Stack'
 import { ThreadCard } from '@/ds/ThreadCard/ThreadCard'
+import { Timeline } from '@/ds/Timeline/Timeline'
 
 import { useChatApp } from './chatAppContext'
 import { formatAge, formatTime } from './format'
 import { chatKeys, chatViewQuery, roomListQuery } from './queries'
 import { useI18n } from './useI18n'
 
-const NEAR_BOTTOM_PX = 120
+/** A new author, or this long a pause, starts a group of messages. */
+const GROUP_GAP_MS = 5 * 60_000
 
 function MessageItem({
   roomId,
-  message
+  message,
+  isFirstOfGroup
 }: {
   roomId: string
   message: Message
+  isFirstOfGroup: boolean
 }): ReactElement {
   const { t, lang } = useI18n()
   const { app } = useChatApp()
@@ -45,6 +58,7 @@ function MessageItem({
     <MessageBubble
       data-testid="message"
       isOwn={message.isOwn}
+      isFirstOfGroup={isFirstOfGroup}
       author={message.senderName}
       text={message.undecryptable ? '' : message.text}
       time={formatTime(message.sentAt, lang)}
@@ -55,19 +69,10 @@ function MessageItem({
       }
     >
       {message.undecryptable ? (
-        <Box data-testid="undecryptable">
-          <Typography
-            variant="body2"
-            color="text.secondary"
-            component="div"
-            sx={{ fontStyle: 'italic' }}
-          >
-            {t('chat.undecryptable')}
-          </Typography>
-          <Typography variant="caption" color="text.secondary">
-            {t('chat.undecryptableHelp')}
-          </Typography>
-        </Box>
+        <Notice
+          title={t('chat.undecryptable')}
+          help={t('chat.undecryptableHelp')}
+        />
       ) : null}
       {attachment ? (
         <Chip
@@ -77,7 +82,6 @@ function MessageItem({
           onClick={() => {
             void download()
           }}
-          sx={{ my: 0.5 }}
         />
       ) : null}
       {thread ? (
@@ -102,7 +106,15 @@ function MessageItem({
   )
 }
 
-export function ChatPane({ roomId }: { roomId: string }): ReactElement {
+export function ChatPane({
+  roomId,
+  isInfoOpen,
+  onToggleInfo
+}: {
+  roomId: string
+  isInfoOpen: boolean
+  onToggleInfo: () => void
+}): ReactElement {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
@@ -136,18 +148,15 @@ export function ChatPane({ roomId }: { roomId: string }): ReactElement {
       element.scrollTop = element.scrollHeight
   }, [messages.length, lastId])
 
-  const refresh = (): Promise<void> =>
-    queryClient.invalidateQueries({
-      queryKey: chatKeys.chatView(accountKey, roomId)
-    })
-
   const loadOlder = useMutation({
     mutationFn: async () => {
       const element = scroller.current
       const before = element?.scrollHeight ?? 0
       wasNearBottom.current = false
       await app.loadOlderMessages(roomId, 'pointer')
-      await refresh()
+      await queryClient.invalidateQueries({
+        queryKey: chatKeys.chatView(accountKey, roomId)
+      })
       // Keep the reader where they were
       requestAnimationFrame(() => {
         if (element) element.scrollTop = element.scrollHeight - before
@@ -181,32 +190,41 @@ export function ChatPane({ roomId }: { roomId: string }): ReactElement {
     if (!result.ok) setProblem(describe(result.error))
   }
 
+  const startsGroup = (index: number): boolean => {
+    const previous = messages[index - 1]
+    const current = messages[index]
+    if (!current || previous?.senderId !== current.senderId) return true
+    return current.sentAt - previous.sentAt > GROUP_GAP_MS
+  }
+
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        height: '100%',
-        minHeight: 0
-      }}
-    >
-      <Box sx={{ px: 2, py: 1.5, borderBottom: 1, borderColor: 'divider' }}>
-        <Typography variant="h6" component="h2" noWrap>
-          {view?.info.name ?? ''}
-        </Typography>
-      </Box>
-      <Box
-        ref={scroller}
-        data-testid="timeline"
-        onScroll={event => {
-          const el = event.currentTarget
-          wasNearBottom.current =
-            el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_BOTTOM_PX
+    <Stack grow>
+      <PaneHeader
+        level={1}
+        withAvatar
+        title={view?.info.name ?? ''}
+        subtitle={
+          view ? t('info.members', { count: view.info.memberCount }) : undefined
+        }
+        actions={
+          <IconButton
+            aria-label={isInfoOpen ? t('info.hide') : t('info.show')}
+            title={isInfoOpen ? t('info.hide') : t('info.show')}
+            aria-pressed={isInfoOpen}
+            onClick={onToggleInfo}
+          >
+            <Icon icon={Info} />
+          </IconButton>
+        }
+      />
+      <Timeline
+        scroller={scroller}
+        onScroll={isNearBottom => {
+          wasNearBottom.current = isNearBottom
         }}
-        sx={{ flex: 1, overflowY: 'auto', py: 1 }}
       >
         {view?.hasOlderMessages ? (
-          <Box sx={{ textAlign: 'center', py: 1 }}>
+          <Stack align="center" paddingY={1}>
             <Button
               size="small"
               disabled={loadOlder.isPending}
@@ -216,24 +234,31 @@ export function ChatPane({ roomId }: { roomId: string }): ReactElement {
             >
               {t('chat.older')}
             </Button>
-          </Box>
+          </Stack>
         ) : null}
         {!isPending && messages.length === 0 ? (
-          <Typography color="text.secondary" sx={{ p: 3, textAlign: 'center' }}>
-            {t('chat.noMessages')}
-          </Typography>
+          <Stack padding={3} textAlign="center">
+            <Typography variant="body2" color="text.secondary">
+              {t('chat.noMessages')}
+            </Typography>
+          </Stack>
         ) : null}
-        {messages.map(message => (
-          <MessageItem key={message.id} roomId={roomId} message={message} />
+        {messages.map((message, index) => (
+          <MessageItem
+            key={message.id}
+            roomId={roomId}
+            message={message}
+            isFirstOfGroup={startsGroup(index)}
+          />
         ))}
-      </Box>
+      </Timeline>
       {problem ? (
         <Alert
           severity="warning"
+          role="alert"
           onClose={() => {
             setProblem(null)
           }}
-          role="alert"
         >
           {problem}
         </Alert>
@@ -249,6 +274,6 @@ export function ChatPane({ roomId }: { roomId: string }): ReactElement {
           void attach(file)
         }}
       />
-    </Box>
+    </Stack>
   )
 }

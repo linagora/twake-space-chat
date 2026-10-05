@@ -1,11 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 
-import { Copy, Icon } from '@linagora/twake-icons'
+import { Bell, Copy, File, Icon, Magnifier } from '@linagora/twake-icons'
 import {
   Avatar,
-  Box,
-  Button,
   getInitials,
   IconButton,
   Link,
@@ -20,6 +18,9 @@ import {
 } from '@linagora/twake-mui'
 
 import { type SearchMessagesResult } from '@/application/useCases/roomActions'
+import { PanelCard } from '@/ds/PanelCard/PanelCard'
+import { PanelTile } from '@/ds/PanelTile/PanelTile'
+import { Stack } from '@/ds/Stack/Stack'
 
 import { useChatApp } from './chatAppContext'
 import { chatKeys, chatViewQuery, sharedContentQuery } from './queries'
@@ -51,16 +52,20 @@ function SharedList({
 
   if (rows.length === 0) {
     return (
-      <Typography color="text.secondary" sx={{ p: 2 }}>
-        {t('info.nothing')}
-      </Typography>
+      <Stack padding={2}>
+        <Typography variant="body2" color="text.secondary">
+          {t('info.nothing')}
+        </Typography>
+      </Stack>
     )
   }
   return (
     <List dense data-testid={`shared-${tab}`}>
       {rows.map(row => (
-        <ListItem key={row.key}>
+        <ListItem key={row.key} size="small" ellipsis>
+          {row.href ? null : <Icon icon={File} size={16} />}
           <ListItemText
+            ellipsis
             primary={
               row.href ? (
                 <Link href={row.href} target="_blank" rel="noreferrer noopener">
@@ -70,7 +75,7 @@ function SharedList({
                 row.label
               )
             }
-            slotProps={{ primary: { noWrap: true } }}
+            slotProps={{ primary: { variant: 'body2', noWrap: true } }}
           />
         </ListItem>
       ))}
@@ -89,7 +94,7 @@ function RoomSearch({ roomId }: { roomId: string }): ReactElement {
   })
 
   return (
-    <Box sx={{ px: 2, pb: 1 }}>
+    <Stack paddingX={2} paddingY={1} gap={1}>
       <form
         onSubmit={event => {
           event.preventDefault()
@@ -113,7 +118,7 @@ function RoomSearch({ roomId }: { roomId: string }): ReactElement {
         />
       </form>
       {result?.ok ? (
-        <Box data-testid="search-results" sx={{ mt: 1 }}>
+        <Stack data-testid="search-results">
           <Typography variant="caption" color="text.secondary">
             {result.messages.length === 0
               ? t('info.searchNone')
@@ -122,18 +127,18 @@ function RoomSearch({ roomId }: { roomId: string }): ReactElement {
           </Typography>
           <List dense>
             {result.messages.slice(0, 20).map(message => (
-              <ListItem key={message.id} disableGutters>
+              <ListItem key={message.id} size="small" gutters="disabled">
                 <ListItemText
                   primary={message.text || message.attachment?.name}
                   secondary={message.senderName}
-                  slotProps={{ primary: { noWrap: true } }}
+                  slotProps={{ primary: { variant: 'body2', noWrap: true } }}
                 />
               </ListItem>
             ))}
           </List>
-        </Box>
+        </Stack>
       ) : null}
-    </Box>
+    </Stack>
   )
 }
 
@@ -163,82 +168,77 @@ export function InfoPanel({ roomId }: { roomId: string }): ReactElement | null {
   }
 
   return (
-    <Box data-testid="info-panel">
-      <Box sx={{ textAlign: 'center', p: 3 }}>
-        <Avatar
-          size="xl"
-          color={nameToColor(info.name)}
-          sx={{ mx: 'auto', mb: 1 }}
-        >
+    <Stack data-testid="info-panel">
+      <Stack
+        align="center"
+        gap={1}
+        paddingX={2}
+        paddingY={3}
+        textAlign="center"
+      >
+        <Avatar size="xl" color={nameToColor(info.name)}>
           {getInitials(info.name, '')}
         </Avatar>
-        <Typography variant="h6" component="h2">
-          {info.name}
-        </Typography>
-        <Typography variant="body2" color="text.secondary">
-          {t('info.members', { count: info.memberCount })}
-        </Typography>
-      </Box>
-      <Box sx={{ display: 'flex', gap: 1, px: 2, pb: 2 }}>
-        <Button
-          fullWidth
-          variant="outlined"
+        <Stack>
+          <Typography variant="h4" component="h2">
+            {info.name}
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            {t('info.members', { count: info.memberCount })}
+          </Typography>
+        </Stack>
+      </Stack>
+      <Stack direction="row" gap={1} paddingX={2}>
+        <PanelTile
           data-testid="mute"
+          icon={<Icon icon={Bell} />}
+          label={info.isMuted ? t('info.unmute') : t('info.mute')}
+          isActive={info.isMuted}
           disabled={toggleMute.isPending}
           onClick={() => {
             toggleMute.mutate(!info.isMuted)
           }}
-        >
-          {info.isMuted ? t('info.unmute') : t('info.mute')}
-        </Button>
-        <Button
-          fullWidth
-          variant="outlined"
+        />
+        <PanelTile
+          icon={<Icon icon={Magnifier} />}
+          label={t('info.search')}
+          isActive={isSearching}
           onClick={() => {
             setIsSearching(open => !open)
           }}
-        >
-          {t('info.search')}
-        </Button>
-      </Box>
+        />
+      </Stack>
       {isSearching ? <RoomSearch roomId={roomId} /> : null}
-      {info.description ? (
-        <Box sx={{ px: 2, pb: 2 }}>
-          <Typography variant="caption" color="text.secondary">
-            {t('info.description')}
-          </Typography>
-          <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>
+      <Stack paddingY={1.5}>
+        {info.description ? (
+          <PanelCard title={t('info.description')}>
             {info.description}
-          </Typography>
-        </Box>
-      ) : null}
-      {info.shareAlias ? (
-        <Box
-          sx={{ px: 2, pb: 2, display: 'flex', alignItems: 'center', gap: 1 }}
-        >
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography variant="caption" color="text.secondary">
-              {t('info.shareLink')}
-            </Typography>
-            <Typography variant="body2" noWrap>
-              {info.shareAlias}
-            </Typography>
-          </Box>
-          <IconButton
-            aria-label={isCopied ? t('info.copied') : t('info.copy')}
-            title={isCopied ? t('info.copied') : t('info.copy')}
-            onClick={() => {
-              void copyAlias(info.shareAlias ?? '')
-            }}
+          </PanelCard>
+        ) : null}
+        {info.shareAlias ? (
+          <PanelCard
+            title={t('info.shareLink')}
+            action={
+              <IconButton
+                size="small"
+                aria-label={isCopied ? t('info.copied') : t('info.copy')}
+                title={isCopied ? t('info.copied') : t('info.copy')}
+                onClick={() => {
+                  void copyAlias(info.shareAlias ?? '')
+                }}
+              >
+                <Icon icon={Copy} />
+              </IconButton>
+            }
           >
-            <Icon icon={Copy} />
-          </IconButton>
-        </Box>
-      ) : null}
+            {info.shareAlias}
+          </PanelCard>
+        ) : null}
+      </Stack>
       <Tabs
         value={tab}
-        narrowed
         variant="fullWidth"
+        narrowed
         onChange={(_event, next: SharedTab) => {
           setTab(next)
         }}
@@ -248,6 +248,6 @@ export function InfoPanel({ roomId }: { roomId: string }): ReactElement | null {
         <Tab value="files" label={t('info.files')} />
       </Tabs>
       <SharedList roomId={roomId} tab={tab} />
-    </Box>
+    </Stack>
   )
 }

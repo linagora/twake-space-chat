@@ -2,72 +2,22 @@ import { useQuery } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 import { useMatch, useNavigate } from 'react-router'
 
-import {
-  Avatar,
-  Box,
-  Button,
-  Chip,
-  getInitials,
-  ListItemButton,
-  ListItemText,
-  ListSubheader,
-  nameToColor,
-  SearchBar,
-  Typography
-} from '@linagora/twake-mui'
+import { Icon, Logout } from '@linagora/twake-icons'
+import { IconButton, List, SearchBar, Typography } from '@linagora/twake-mui'
 
 import { useSession } from '@/app/session'
 import { type RoomListEntry } from '@/application/useCases/fetchRoomList'
+import { RoomRow } from '@/ds/RoomRow/RoomRow'
+import { SectionTitle } from '@/ds/SectionTitle/SectionTitle'
+import { Stack } from '@/ds/Stack/Stack'
 
 import { useChatApp } from './chatAppContext'
 import { roomListQuery } from './queries'
 import { useI18n } from './useI18n'
 
-function RoomRow({
-  entry,
-  isSelected,
-  onOpen
-}: {
-  entry: RoomListEntry
-  isSelected: boolean
-  onOpen: () => void
-}): ReactElement {
-  const { name } = entry.room
-  const { unreadCount, mentionCount } = entry.unread
-  return (
-    <ListItemButton
-      selected={isSelected}
-      onClick={onOpen}
-      data-testid="room-row"
-      sx={{ gap: 1.5 }}
-    >
-      <Avatar size="m" color={nameToColor(name)}>
-        {getInitials(name, '')}
-      </Avatar>
-      <ListItemText
-        primary={name || entry.room.id}
-        slotProps={{
-          primary: {
-            noWrap: true,
-            sx: { fontWeight: unreadCount > 0 ? 700 : 400 }
-          }
-        }}
-      />
-      {unreadCount > 0 || mentionCount > 0 ? (
-        <Chip
-          size="small"
-          color={mentionCount > 0 ? 'error' : 'primary'}
-          label={mentionCount > 0 ? '@' : unreadCount}
-          data-testid="unread-badge"
-        />
-      ) : null}
-    </ListItemButton>
-  )
-}
-
 export function RoomList(): ReactElement {
   const { t } = useI18n()
-  const { app, accountKey } = useChatApp()
+  const { app, accountKey, userId } = useChatApp()
   const { signOut } = useSession()
   const navigate = useNavigate()
   const match = useMatch('/rooms/:roomId')
@@ -81,37 +31,41 @@ export function RoomList(): ReactElement {
 
   const needle = filter.trim().toLowerCase()
   const visible = entries.filter(entry =>
-    entry.room.name.toLowerCase().includes(needle)
+    (entry.room.name || entry.room.id).toLowerCase().includes(needle)
   )
-  const channels = visible.filter(entry => entry.room.kind !== 'direct')
-  const directs = visible.filter(entry => entry.room.kind === 'direct')
-
-  const renderSection = (
-    title: string,
-    rows: RoomListEntry[]
-  ): ReactElement | null =>
-    rows.length === 0 ? null : (
-      <Box component="section">
-        <ListSubheader>{title}</ListSubheader>
-        {rows.map(entry => (
-          <RoomRow
-            key={entry.room.id}
-            entry={entry}
-            isSelected={entry.room.id === selectedId}
-            onOpen={() => {
-              void navigate(`/rooms/${encodeURIComponent(entry.room.id)}`)
-            }}
-          />
-        ))}
-      </Box>
-    )
+  const sections: [string, RoomListEntry[]][] = [
+    [t('rooms.spaces'), visible.filter(entry => entry.room.isSpace)],
+    [
+      t('rooms.channels'),
+      visible.filter(
+        entry => !entry.room.isSpace && entry.room.kind !== 'direct'
+      )
+    ],
+    [t('rooms.directs'), visible.filter(entry => entry.room.kind === 'direct')]
+  ]
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-      <Box sx={{ p: 2 }}>
-        <Typography variant="h6" component="h1" sx={{ mb: 1 }}>
-          {t('rooms.title')}
-        </Typography>
+    <>
+      <Stack direction="row" align="center" gap={1} paddingX={2} paddingY={1.5}>
+        <Stack grow>
+          <Typography variant="h4" component="h1">
+            {t('rooms.title')}
+          </Typography>
+          <Typography variant="caption" color="text.secondary" noWrap>
+            {t('rooms.account', { name: userId })}
+          </Typography>
+        </Stack>
+        <IconButton
+          aria-label={t('rooms.signOut')}
+          title={t('rooms.signOut')}
+          onClick={() => {
+            void signOut()
+          }}
+        >
+          <Icon icon={Logout} />
+        </IconButton>
+      </Stack>
+      <Stack paddingX={2} paddingY={0.5}>
         <SearchBar
           size="small"
           placeholder={t('rooms.search')}
@@ -123,26 +77,42 @@ export function RoomList(): ReactElement {
             setFilter('')
           }}
         />
-      </Box>
-      <Box sx={{ flex: 1, overflowY: 'auto' }} data-testid="room-list">
-        {renderSection(t('rooms.channels'), channels)}
-        {renderSection(t('rooms.directs'), directs)}
+      </Stack>
+      <Stack grow scroll data-testid="room-list">
+        {sections.map(([title, rows]) =>
+          rows.length === 0 ? null : (
+            <List
+              key={title}
+              dense
+              subheader={<SectionTitle>{title}</SectionTitle>}
+            >
+              {rows.map(entry => (
+                <RoomRow
+                  key={entry.room.id}
+                  data-testid="room-row"
+                  name={entry.room.name || entry.room.id}
+                  unreadCount={entry.unread.unreadCount}
+                  hasMention={entry.unread.mentionCount > 0}
+                  unreadLabel={t('rooms.unread', {
+                    smart_count: entry.unread.unreadCount
+                  })}
+                  isSelected={entry.room.id === selectedId}
+                  onOpen={() => {
+                    void navigate(`/rooms/${encodeURIComponent(entry.room.id)}`)
+                  }}
+                />
+              ))}
+            </List>
+          )
+        )}
         {!isPending && visible.length === 0 ? (
-          <Typography color="text.secondary" sx={{ p: 2 }}>
-            {t('rooms.empty')}
-          </Typography>
+          <Stack padding={2}>
+            <Typography variant="body2" color="text.secondary">
+              {t('rooms.empty')}
+            </Typography>
+          </Stack>
         ) : null}
-      </Box>
-      <Box sx={{ p: 1 }}>
-        <Button
-          fullWidth
-          onClick={() => {
-            void signOut()
-          }}
-        >
-          {t('rooms.signOut')}
-        </Button>
-      </Box>
-    </Box>
+      </Stack>
+    </>
   )
 }

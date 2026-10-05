@@ -119,6 +119,11 @@ export default defineConfig(
         'error',
         ...FORBIDDEN_SYNTAX,
         {
+          selector: 'JSXAttribute[name.name="sx"]',
+          message:
+            'No sx outside src/ds/: use twake-mui props or a ds component.'
+        },
+        {
           selector: 'JSXAttribute[name.name="style"]',
           message: 'No inline style: use twake-mui props or twake-css classes.'
         }
@@ -132,21 +137,6 @@ export default defineConfig(
               message: 'Import from @linagora/twake-mui only.'
             }
           ]
-        }
-      ]
-    }
-  },
-  {
-    // ponytail: `sx` is allowed in ui/ for now as a warning. Layout belongs in
-    // src/ds/ (twake-react-app section 5): move it there, then make it an error.
-    files: ['src/ui/**/*.tsx', 'src/app/**/*.tsx'],
-    rules: {
-      'no-restricted-syntax': [
-        'error',
-        ...FORBIDDEN_SYNTAX,
-        {
-          selector: 'JSXAttribute[name.name="style"]',
-          message: 'No inline style: use twake-mui props or twake-css classes.'
         }
       ]
     }
