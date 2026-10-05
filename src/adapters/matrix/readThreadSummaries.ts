@@ -2,6 +2,7 @@ import { type MatrixEvent, type Room } from 'matrix-js-sdk'
 
 import { computeThreadTitle, type ThreadSummary } from '@/domain/thread'
 
+import { isShownMessage } from './isShownMessage'
 import { readThreadStates } from './readThreadStates'
 
 function readText(event: MatrixEvent | undefined): string {
@@ -19,7 +20,8 @@ export function readThreadSummaries(
   )
   return room.getThreads().map(thread => {
     const state = states.get(thread.id)
-    const lastEvent = thread.events.at(-1)
+    // An edit or a reaction is not the last reply
+    const lastEvent = thread.events.findLast(isShownMessage)
     const lastReply =
       lastEvent && lastEvent.getId() !== thread.id ? lastEvent : null
     return {

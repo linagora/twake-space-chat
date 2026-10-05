@@ -78,6 +78,19 @@ describe('readMainState', () => {
     expect(readMainState(room, ME).unreadCount).toBe(0)
   })
 
+  it('does not count the edit of a message already read', async () => {
+    const room = await makeRoom([
+      makeMessage('$1', ALICE),
+      makeMessage('$edit', ALICE, {
+        'm.new_content': { msgtype: 'm.text', body: 'hello!' },
+        'm.relates_to': { rel_type: 'm.replace', event_id: '$1' }
+      })
+    ])
+    room.addReceipt(makeReceipt('$1'))
+
+    expect(readMainState(room, ME).unreadCount).toBe(0)
+  })
+
   it('considers everything before the own last message as read', async () => {
     const room = await makeRoom([
       makeMessage('$1', ALICE),

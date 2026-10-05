@@ -12,19 +12,8 @@ import { type Message, type Reaction, type RoomInfo } from '@/domain/message'
 import { type ThreadSummary } from '@/domain/thread'
 
 import { readAttachment, readCaption } from './matrixAttachments'
+import { isShownMessage } from './isShownMessage'
 import { readThreadSummaries } from './readThreadSummaries'
-
-/** A message of the timeline: not a reaction, not the edit of another one. */
-function isShownMessage(event: MatrixEvent): boolean {
-  // An event not decrypted (yet) is still the message of somebody
-  const type = event.getType()
-  return (
-    (type === 'm.room.message' || type === 'm.room.encrypted') &&
-    !event.isRedacted() &&
-    // The SDK applies an edit to the message it replaces
-    !event.isRelation(RelationType.Replace)
-  )
-}
 
 export function isMessage(event: MatrixEvent): boolean {
   return (

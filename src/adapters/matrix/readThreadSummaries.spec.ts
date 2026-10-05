@@ -71,6 +71,40 @@ describe('readThreadSummaries', () => {
     })
   })
 
+  it('shows an edited reply with its new text, without counting the edit as unread', () => {
+    const room = makeRoom()
+    const thread = room.createThread(
+      '$root',
+      makeEvent('$root', ME, 'question'),
+      [],
+      false
+    )
+    thread.addEvents(
+      [
+        makeEvent('$r1', CLEMENT, 'helo', '$root', 10),
+        new MatrixEvent({
+          event_id: '$edit',
+          room_id: ROOM_ID,
+          sender: CLEMENT,
+          type: EventType.RoomMessage,
+          origin_server_ts: 11,
+          content: {
+            msgtype: 'm.text',
+            body: '* hello',
+            'm.new_content': { msgtype: 'm.text', body: 'hello' },
+            'm.relates_to': { rel_type: 'm.replace', event_id: '$r1' }
+          }
+        })
+      ],
+      false
+    )
+
+    const [summary] = readThreadSummaries(room, ME)
+
+    expect(summary?.lastReply?.text).not.toBe('* hello')
+    expect(summary?.unread.unreadCount).toBe(1)
+  })
+
   it('has no last reply for a thread without reply', () => {
     const room = makeRoom()
     room.createThread('$root', makeEvent('$root', ME, 'alone'), [], false)

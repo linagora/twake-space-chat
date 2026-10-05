@@ -2,13 +2,18 @@ import { NotificationCountType, type Room, type Thread } from 'matrix-js-sdk'
 
 import { type ThreadReadState } from '@/domain/readState'
 
+import { isShownMessage } from './isShownMessage'
+
 function readThread(
   room: Room,
   thread: Thread,
   userId: string
 ): ThreadReadState {
   const replies = thread.events.filter(
-    event => event.getId() !== thread.id && event.getSender() !== userId
+    event =>
+      event.getId() !== thread.id &&
+      event.getSender() !== userId &&
+      isShownMessage(event)
   )
   const lastReadEventId = thread.getReadReceiptForUserId(userId)?.eventId
   const readIndex = thread.events.findIndex(
