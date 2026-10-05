@@ -8,7 +8,7 @@ describe('discoverTwakeServices on a real Synapse', () => {
       tomServerName: 'localhost',
       identityServerUrl: 'http://127.0.0.1:3001',
       federatedIdentityServiceUrls: ['http://127.0.0.1:3002'],
-      liveKitUrl: 'http://127.0.0.1:7880',
+      liveKitUrl: 'http://127.0.0.1:8085',
       invitationsEnabled: true,
       profileUpdatesAllowed: false,
       supportContact: '@support:localhost'

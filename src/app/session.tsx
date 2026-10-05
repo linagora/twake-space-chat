@@ -47,6 +47,7 @@ import { makePseudonymousId } from '@/application/useCases/analyticsConsent'
 
 import { APP_VERSION, type AppConfig } from './config'
 import { createChatApp, type ChatApp } from './createChatApp'
+import { toLocalPath } from './returnTo'
 import { openSsoFallbackWindow } from './ssoFallbackWindow'
 
 const RETURN_TO_KEY = 'twake-chat.return-to'
@@ -236,7 +237,7 @@ function bootstrap(config: AppConfig): Promise<SessionState> {
     const url = new URL(window.location.href)
     if (url.pathname === CALLBACK_PATH) {
       const loginToken = readLoginToken(url)
-      const returnTo = sessionStorage.getItem(RETURN_TO_KEY) ?? '/'
+      const returnTo = toLocalPath(sessionStorage.getItem(RETURN_TO_KEY))
       window.history.replaceState(null, '', returnTo)
       if (!loginToken) return { status: 'signed-out', error: null }
       try {

@@ -67,7 +67,11 @@ export async function createRoom(
   const roomId = (
     await call('POST', '/_matrix/client/v3/createRoom', alice, {
       name,
-      invite: ['@bob:localhost']
+      invite: ['@bob:localhost'],
+      // As the app creates rooms: everyone may join a call (phase 7)
+      power_level_content_override: {
+        events: { 'org.matrix.msc3401.call.member': 0 }
+      }
     })
   ).room_id as string
   await call(

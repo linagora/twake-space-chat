@@ -305,5 +305,35 @@
     "accept": "Aceptar",
     "refuse": "Rechazar",
     "setting": "Medición de uso"
+  },
+  "call": {
+    "title": "Llamada",
+    "start": "Iniciar una llamada",
+    "join": "Unirse a la llamada (%{smart_count} persona) |||| Unirse a la llamada (%{smart_count} personas)",
+    "prepare": "Antes de la llamada",
+    "microphone": "Micrófono",
+    "camera": "Cámara",
+    "defaultDevice": "Dispositivo predeterminado",
+    "go": "Unirse",
+    "mute": "Apagar el micrófono",
+    "unmute": "Encender el micrófono",
+    "muted": "micrófono apagado",
+    "cameraOn": "Encender la cámara",
+    "cameraOff": "Apagar la cámara",
+    "share": "Compartir la pantalla",
+    "shareStop": "Dejar de compartir la pantalla",
+    "leave": "Salir de la llamada",
+    "screenOf": "Pantalla de %{name}",
+    "incoming": "%{name} te está llamando",
+    "answer": "Responder",
+    "ignore": "Ignorar",
+    "error": {
+      "no_focus": "Este servidor no ofrece llamadas.",
+      "no_permission": "No puedes unirte a una llamada en esta conversación.",
+      "room_not_found": "Esta conversación aún no está cargada.",
+      "token_failed": "El servidor de llamadas rechazó la llamada. Inténtalo de nuevo en un momento.",
+      "media_failed": "No se pudo abrir el micrófono o la cámara. Revisa los permisos del navegador.",
+      "connection_failed": "No se puede contactar con el servidor de llamadas."
+    }
   }
 }

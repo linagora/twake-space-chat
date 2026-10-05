@@ -39,7 +39,10 @@ point) are in `DECISION.md`: read it first.
   the `sessionStorage` of the tab (DECISION.md D16); the device id is kept so
   that the next sign-in reuses the device and its end-to-end keys. `adapters/oidc/` (the Twake SSO
   itself) is for the identity of the user and the other Twake services.
-- **Calls**: MatrixRTC with LiveKit, own UI. No Element Call.
+- **Calls**: MatrixRTC with LiveKit, own UI. No Element Call. `MatrixCalls`
+  (signalling, token service of the well-known) and `LiveKitCallMedia`
+  (media); only `adapters/livekit/` touches `livekit-client`. The media is
+  connected before the user is announced in the call (DECISION.md D25).
 - **Analytics**: every user action is an event of
   `src/application/analytics/events.ts`.
 

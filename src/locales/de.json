@@ -305,5 +305,35 @@
     "accept": "Annehmen",
     "refuse": "Ablehnen",
     "setting": "Nutzungsmessung"
+  },
+  "call": {
+    "title": "Anruf",
+    "start": "Anruf starten",
+    "join": "Dem Anruf beitreten (%{smart_count} Person) |||| Dem Anruf beitreten (%{smart_count} Personen)",
+    "prepare": "Vor dem Anruf",
+    "microphone": "Mikrofon",
+    "camera": "Kamera",
+    "defaultDevice": "Standardgerät",
+    "go": "Beitreten",
+    "mute": "Mikrofon ausschalten",
+    "unmute": "Mikrofon einschalten",
+    "muted": "Mikrofon aus",
+    "cameraOn": "Kamera einschalten",
+    "cameraOff": "Kamera ausschalten",
+    "share": "Bildschirm teilen",
+    "shareStop": "Bildschirmfreigabe beenden",
+    "leave": "Anruf verlassen",
+    "screenOf": "Bildschirm von %{name}",
+    "incoming": "%{name} ruft Sie an",
+    "answer": "Annehmen",
+    "ignore": "Ignorieren",
+    "error": {
+      "no_focus": "Dieser Server bietet keine Anrufe an.",
+      "no_permission": "Sie dürfen in dieser Unterhaltung keinem Anruf beitreten.",
+      "room_not_found": "Diese Unterhaltung ist noch nicht geladen.",
+      "token_failed": "Der Anrufserver hat den Anruf abgelehnt. Versuchen Sie es gleich noch einmal.",
+      "media_failed": "Mikrofon oder Kamera konnte nicht geöffnet werden. Prüfen Sie die Berechtigungen des Browsers.",
+      "connection_failed": "Der Anrufserver ist nicht erreichbar."
+    }
   }
 }

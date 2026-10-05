@@ -36,8 +36,14 @@ const POSTHOG_ONLY_IN_ITS_ADAPTER = {
   message: 'Only adapters/posthog/ imports posthog-js: use the Analytics port.'
 }
 
+const LIVEKIT_ONLY_IN_ITS_ADAPTER = {
+  name: 'livekit-client',
+  message:
+    'Only adapters/livekit/ imports livekit-client: use the CallMedia port.'
+}
+
 const ADAPTERS_IMPORTS = {
-  paths: [POSTHOG_ONLY_IN_ITS_ADAPTER],
+  paths: [POSTHOG_ONLY_IN_ITS_ADAPTER, LIVEKIT_ONLY_IN_ITS_ADAPTER],
   patterns: [
     PARENT_RELATIVE,
     {
@@ -159,7 +165,22 @@ export default defineConfig(
     rules: {
       'no-restricted-imports': [
         'error',
-        { patterns: ADAPTERS_IMPORTS.patterns }
+        {
+          paths: [LIVEKIT_ONLY_IN_ITS_ADAPTER],
+          patterns: ADAPTERS_IMPORTS.patterns
+        }
+      ]
+    }
+  },
+  {
+    files: ['src/adapters/livekit/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [POSTHOG_ONLY_IN_ITS_ADAPTER],
+          patterns: ADAPTERS_IMPORTS.patterns
+        }
       ]
     }
   },

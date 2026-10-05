@@ -491,3 +491,21 @@ Twake app passes.
 - posthog-js drops the events of headless browsers (its bot filter): the e2e
   test checks that nothing leaves before the yes and that posthog-js starts
   after it, not the events themselves.
+
+## D25. Calls: MatrixRTC with the token service of the well-known (decided, 2026-10-05)
+
+- The well-known names a token service (`livekit_service_url`, MSC4195):
+  the app sends it an OpenID token and gets the LiveKit URL and a token
+  (`/sfu/get`). Twake's well-known says `livekit_base_url` (`meet.*`); it is
+  read the same way, but nothing here proves that `meet.linagora.com` is such
+  a service: to check with the infra and the Flutter client, whose call code
+  is not in its repository today.
+- The membership is the `org.matrix.msc3401.call.member` state event (the
+  default of matrix-js-sdk). The default power levels keep state events to
+  moderators: rooms created by the app set that event to 0, and a room that
+  does not gets a clear « you may not join a call here ».
+- The media is connected first, the user announced after: a failure never
+  shows someone in a call they are not in.
+- The media is encrypted to the LiveKit server (DTLS), not end to end:
+  MatrixRTC can share media keys, but the LiveKit E2EE worker is not wired
+  yet. To do before calls are used for anything confidential.

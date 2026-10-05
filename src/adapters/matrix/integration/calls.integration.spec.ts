@@ -88,11 +88,12 @@ describe('calls on a real Synapse with MatrixRTC and lk-jwt', () => {
     await again.controls.join(roomId, DEFAULT_CALL_CHOICE, false, 'pointer')
     await again.controls.leave('pointer')
 
-    await waitFor(async () =>
-      (await callsOf(caller).controls.fetchCall(roomId)).peopleCount === 0
-        ? true
-        : null
-    )
+    const ended = await waitFor(async () => {
+      const call = await callsOf(caller).controls.fetchCall(roomId)
+      return call.peopleCount === 0 ? call : null
+    })
+
+    expect(ended.members).toEqual([])
   })
 
   it('says the homeserver has no call server when the well-known has none', async () => {

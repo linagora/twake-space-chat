@@ -22,6 +22,7 @@ import { Timeline } from '@/ds/Timeline/Timeline'
 import { TypingIndicator } from '@/ds/TypingIndicator/TypingIndicator'
 
 import { BackToList } from './BackToList'
+import { CallButton, CallView } from './Calls'
 import { MessageItem, startsDay, startsGroup } from './MessageItem'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
@@ -277,16 +278,26 @@ export function ChatPane({
           view ? t('info.members', { count: view.info.memberCount }) : undefined
         }
         actions={
-          <IconButton
-            aria-label={isInfoOpen ? t('info.hide') : t('info.show')}
-            title={isInfoOpen ? t('info.hide') : t('info.show')}
-            aria-pressed={isInfoOpen}
-            onClick={onToggleInfo}
-          >
-            <Icon icon={Info} />
-          </IconButton>
+          <>
+            <CallButton
+              roomId={roomId}
+              isDirect={
+                rooms?.find(entry => entry.room.id === roomId)?.room.kind ===
+                'direct'
+              }
+            />
+            <IconButton
+              aria-label={isInfoOpen ? t('info.hide') : t('info.show')}
+              title={isInfoOpen ? t('info.hide') : t('info.show')}
+              aria-pressed={isInfoOpen}
+              onClick={onToggleInfo}
+            >
+              <Icon icon={Info} />
+            </IconButton>
+          </>
         }
       />
+      <CallView roomId={roomId} />
       <Timeline
         label={t('chat.timeline')}
         scroller={scroller}

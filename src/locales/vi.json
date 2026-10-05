@@ -305,5 +305,35 @@
     "accept": "Đồng ý",
     "refuse": "Từ chối",
     "setting": "Đo lường sử dụng"
+  },
+  "call": {
+    "title": "Cuộc gọi",
+    "start": "Bắt đầu cuộc gọi",
+    "join": "Tham gia cuộc gọi (%{smart_count} người)",
+    "prepare": "Trước cuộc gọi",
+    "microphone": "Micrô",
+    "camera": "Máy ảnh",
+    "defaultDevice": "Thiết bị mặc định",
+    "go": "Tham gia",
+    "mute": "Tắt micrô",
+    "unmute": "Bật micrô",
+    "muted": "đã tắt micrô",
+    "cameraOn": "Bật máy ảnh",
+    "cameraOff": "Tắt máy ảnh",
+    "share": "Chia sẻ màn hình",
+    "shareStop": "Dừng chia sẻ màn hình",
+    "leave": "Rời cuộc gọi",
+    "screenOf": "Màn hình của %{name}",
+    "incoming": "%{name} đang gọi cho bạn",
+    "answer": "Trả lời",
+    "ignore": "Bỏ qua",
+    "error": {
+      "no_focus": "Máy chủ này không hỗ trợ cuộc gọi.",
+      "no_permission": "Bạn không thể tham gia cuộc gọi trong cuộc trò chuyện này.",
+      "room_not_found": "Cuộc trò chuyện này chưa được tải.",
+      "token_failed": "Máy chủ cuộc gọi đã từ chối. Hãy thử lại sau giây lát.",
+      "media_failed": "Không thể mở micrô hoặc máy ảnh. Hãy kiểm tra quyền của trình duyệt.",
+      "connection_failed": "Không thể kết nối với máy chủ cuộc gọi."
+    }
   }
 }

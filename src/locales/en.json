@@ -305,5 +305,35 @@
     "accept": "Accept",
     "refuse": "Refuse",
     "setting": "Usage measurement"
+  },
+  "call": {
+    "title": "Call",
+    "start": "Start a call",
+    "join": "Join the call (%{smart_count} person) |||| Join the call (%{smart_count} people)",
+    "prepare": "Before the call",
+    "microphone": "Microphone",
+    "camera": "Camera",
+    "defaultDevice": "Default device",
+    "go": "Join",
+    "mute": "Turn the microphone off",
+    "unmute": "Turn the microphone on",
+    "muted": "microphone off",
+    "cameraOn": "Turn the camera on",
+    "cameraOff": "Turn the camera off",
+    "share": "Share the screen",
+    "shareStop": "Stop sharing the screen",
+    "leave": "Leave the call",
+    "screenOf": "Screen of %{name}",
+    "incoming": "%{name} is calling you",
+    "answer": "Answer",
+    "ignore": "Ignore",
+    "error": {
+      "no_focus": "This server offers no calls.",
+      "no_permission": "You may not join a call in this conversation.",
+      "room_not_found": "This conversation is not loaded yet.",
+      "token_failed": "The call server refused the call. Try again in a moment.",
+      "media_failed": "The microphone or the camera could not be opened. Check the permissions of the browser.",
+      "connection_failed": "The call server could not be reached."
+    }
   }
 }

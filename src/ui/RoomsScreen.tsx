@@ -9,6 +9,7 @@ import { type ComposerSuggestion } from '@/ds/Composer/Composer'
 
 import { ActivityScreen } from './ActivityScreen'
 import { AnalyticsConsentBar, PageViews } from './AnalyticsConsentBar'
+import { IncomingCallBanner } from './Calls'
 import { ChatPane } from './ChatPane'
 import { DeviceVerificationDialog } from './DeviceVerificationDialog'
 import { InfoPanel } from './InfoPanel'
@@ -170,6 +171,7 @@ export function RoomsScreen(): ReactElement {
   return (
     <>
       <NotificationsWatcher />
+      <IncomingCallBanner />
       <PageViews />
       <AnalyticsConsentBar />
       <Routes>

@@ -305,5 +305,35 @@
     "accept": "Accepter",
     "refuse": "Refuser",
     "setting": "Mesure d’audience"
+  },
+  "call": {
+    "title": "Appel",
+    "start": "Démarrer un appel",
+    "join": "Rejoindre l’appel (%{smart_count} personne) |||| Rejoindre l’appel (%{smart_count} personnes)",
+    "prepare": "Avant l’appel",
+    "microphone": "Micro",
+    "camera": "Caméra",
+    "defaultDevice": "Appareil par défaut",
+    "go": "Rejoindre",
+    "mute": "Couper le micro",
+    "unmute": "Activer le micro",
+    "muted": "micro coupé",
+    "cameraOn": "Activer la caméra",
+    "cameraOff": "Couper la caméra",
+    "share": "Partager l’écran",
+    "shareStop": "Arrêter le partage d’écran",
+    "leave": "Quitter l’appel",
+    "screenOf": "Écran de %{name}",
+    "incoming": "%{name} vous appelle",
+    "answer": "Répondre",
+    "ignore": "Ignorer",
+    "error": {
+      "no_focus": "Ce serveur ne propose pas d’appels.",
+      "no_permission": "Vous ne pouvez pas rejoindre d’appel dans cette conversation.",
+      "room_not_found": "Cette conversation n’est pas encore chargée.",
+      "token_failed": "Le serveur d’appel a refusé l’appel. Réessayez dans un instant.",
+      "media_failed": "Le micro ou la caméra n’a pas pu être ouvert. Vérifiez les autorisations du navigateur.",
+      "connection_failed": "Le serveur d’appel est injoignable."
+    }
   }
 }

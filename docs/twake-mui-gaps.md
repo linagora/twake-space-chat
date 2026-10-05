@@ -12,6 +12,8 @@ to twake-ui or disappear (twake-react-app section 5).
 | `SectionTitle` | Light title of a group of a list | `Typography` | A `ListSubheader` without its band |
 | `MessageBubble` | A message, grouped by author | Raw MUI `Box` | A chat bubble with author, time and status |
 | `ImagePreview` | An image in a message, its place kept while it loads | `ButtonBase` + `Skeleton` | An image attachment preview |
+| `CallStage` | A call: grid of people and shared screens, controls under it | Raw MUI `Box` + `IconButton` | A call layout |
+| `ConsentBar` | A question at the bottom of the screen that hides nothing | `Paper` | A consent banner |
 | `DropZone` | A pane that takes dropped files, with a veil while they are dragged | Raw MUI `Box` | A file drop zone |
 | `NewMessagesDivider` | « New messages » line above the first unread message | `Divider` | A timeline divider with a label |
 | `EmojiPicker` | Grid of emojis by category, one tab stop, arrows inside | `ButtonBase` grid | An emoji picker |

@@ -175,22 +175,27 @@ Done when (met): reading on one device clears the badge on the other
 (integration, two devices of one user), and a mention in a muted room still
 notifies (integration).
 
-### Phase 7. Calls (L)
+### Phase 7. Calls (L) — done, without media encryption nor Flutter check
 
 Goal: calls that work between Twake clients. Addresses C9. After messaging.
 
-- MatrixRTC session with the LiveKit focus of the well-known (D12).
-- **Dependency**: the service that turns a Matrix OpenID token into a LiveKit
-  token must exist in the deployment; add LiveKit and that service to the
-  Docker stack.
-- Own UI: pre-call screen, microphone only by default and remembered, grid,
-  screen sharing with sound, device choice, clear error when the server has no
-  focus.
-- Ringing for direct calls; encryption of the media keys.
-- Interoperability check with the Flutter client before shipping.
-
-Done when: two browsers of the e2e stack hold a call with audio verified, and
-a call started from the Flutter client is joined from this one.
+- Done: LiveKit and the MatrixRTC token service (`lk-jwt`) in the Docker
+  stack, announced by the well-known (`livekit_service_url`; Twake's
+  `livekit_base_url` is read too); MatrixRTC session (`org.matrix.msc3401.call.member`
+  state event), media connected before the user is announced; screen before
+  the call (microphone only by default, remembered, device choice), grid,
+  microphone, camera and screen sharing with sound, clear error per cause
+  (no call server, no permission, token, media, connection); a direct
+  conversation rings, with an incoming call bar. Rooms created by the app let
+  everyone join a call (D25).
+- Checked: integration on the real stack (a real LiveKit token, the other
+  user sees the caller come and go); e2e with two browsers (Bob with the fake
+  devices of Chromium): each sees the other, Bob's camera shows and his sound
+  plays, axe passes during the call.
+- Not done: encryption of the media (MatrixRTC keys to LiveKit E2EE: the
+  media is encrypted to the server, not end to end, D25); the
+  interoperability with the Flutter client, which cannot be checked here and
+  whose `meet.*` focus may not be a token service (D25); live captions.
 
 ### Phase 8. Accessibility, responsive, themes (M) — done, without an audit
 
@@ -208,24 +213,22 @@ Goal: RGAA 4.1 / WCAG 2.1 AA, a requirement for public-sector customers.
 Done when (met): no axe violation on any screen in light and dark, the
 keyboard spec passes, the layout holds at 320 px.
 
-### Phase 9. Analytics and production (M)
+### Phase 9. Analytics and production (M) — done
 
 Goal: one image runs everywhere, and usage is measured with consent.
 
-- Consent screen and setting wired to `setConsent`; `identify` with the SSO
-  subject; page views from the router; review of the catalogue against every
-  screen (D5).
-- Decide the role of `@linagora/twake-oidc`: it gives the SSO subject and the
-  token for other Twake services, but the session does not use it today.
-- Done (POC, `docs/deploy.md`): Dockerfile, nginx, non-root, read-only filesystem, `/.env.js` from the
-  environment.
-- CSP: `connect-src` for the homeserver, ToM, PostHog and LiveKit;
-  self-hosted fonts and WASM; a CSP violation fails the e2e tests.
-- e2e against the production image; perf budgets in CI (time to room list,
-  memory at N rooms, idle CPU); the 7.8 MB WASM loaded lazily.
-- Release process and versioning.
-
-Done when: the e2e suite passes against the production image with the CSP on.
+- Done: consent bar and setting, PostHog started only on a yes, a
+  pseudonymous id, page views as route patterns, the catalogue reviewed
+  against every screen (`docs/analytics.md`, D24); `@linagora/twake-oidc`
+  kept for the other Twake services, not used for analytics (D24).
+- Done: image (nginx, non-root, read-only filesystem, `/.env.js` and the CSP
+  from the environment, `docs/deploy.md`); `CSP_CONNECT_SRC` lists ToM,
+  LiveKit and its token service; the e2e suite runs on the production image
+  (`e2e/scripts/e2e-image.sh`), where a CSP violation fails a test.
+- Done: size budget of the first page (`npm run budget`, the WASM after
+  sign-in), time to the room list on reload (perf e2e test), the version
+  injected at build, `docs/release.md`. The CI runs them all.
+- Not done: memory at N rooms and idle CPU budgets.
 
 ## 5. Order and dependencies
 

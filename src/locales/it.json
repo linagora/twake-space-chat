@@ -305,5 +305,35 @@
     "accept": "Accetta",
     "refuse": "Rifiuta",
     "setting": "Misurazione dell’uso"
+  },
+  "call": {
+    "title": "Chiamata",
+    "start": "Avvia una chiamata",
+    "join": "Partecipa alla chiamata (%{smart_count} persona) |||| Partecipa alla chiamata (%{smart_count} persone)",
+    "prepare": "Prima della chiamata",
+    "microphone": "Microfono",
+    "camera": "Fotocamera",
+    "defaultDevice": "Dispositivo predefinito",
+    "go": "Partecipa",
+    "mute": "Disattiva il microfono",
+    "unmute": "Attiva il microfono",
+    "muted": "microfono disattivato",
+    "cameraOn": "Attiva la fotocamera",
+    "cameraOff": "Disattiva la fotocamera",
+    "share": "Condividi lo schermo",
+    "shareStop": "Interrompi la condivisione dello schermo",
+    "leave": "Esci dalla chiamata",
+    "screenOf": "Schermo di %{name}",
+    "incoming": "%{name} ti sta chiamando",
+    "answer": "Rispondi",
+    "ignore": "Ignora",
+    "error": {
+      "no_focus": "Questo server non offre chiamate.",
+      "no_permission": "Non puoi partecipare a una chiamata in questa conversazione.",
+      "room_not_found": "Questa conversazione non è ancora caricata.",
+      "token_failed": "Il server delle chiamate ha rifiutato la chiamata. Riprova tra un momento.",
+      "media_failed": "Impossibile aprire il microfono o la fotocamera. Controlla i permessi del browser.",
+      "connection_failed": "Il server delle chiamate non è raggiungibile."
+    }
   }
 }
