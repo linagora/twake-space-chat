@@ -21,13 +21,13 @@ No durations: order, dependencies and a size (S, M, L) only.
 
 | Area | Done | Partial | Missing |
 |---|---|---|---|
-| Domain, use cases | Rooms, channels, unread (threads included), messages, attachments, history paging, search, mute, contacts, invitations | Thread mentions (always 0) | Edit, reply, reactions, redaction, typing, room management |
-| Matrix adapter | Sliding sync, SSO sign-in, stable device, send text and files, receipts | Sync window fixed to 100 rooms; memory store (full resync on reload) | Persistence, relations, membership |
+| Domain, use cases | Rooms, channels, unread (threads included), messages, attachments, history paging, search, mute, contacts, invitations, reply, edit, delete, reactions | Thread mentions (always 0) | Typing, mentions, room management |
+| Matrix adapter | Sliding sync (growing window, open-room subscription), SSO sign-in, session of the tab, send text and files, receipts, relations (edits, replies, reactions), redaction | Memory store (full resync on reload) | Persistence, membership |
 | Encryption | Rust crypto, recovery-key verification, recovery setup, undecryptable reasons, encrypted attachments | `setUpRecovery` needs a re-authentication only tested with a password | Other-device verification, identity reset, device list, search index |
 | Twake services | Well-known discovery, ToM directory (contacts, person, invitation), client config parser | `@linagora/twake-oidc` wrapped but not wired in the session | Reading `twake_chat` from ToM, address book |
-| UI | Sign-in, room list, timeline, composer, thread card, info panel, room search, device verification | `sx` still in `ui/`; 5 locales are English copies; no dark theme, no mobile layout | Thread panel, contacts and invitation screens, settings, calls, Twake Space embedding |
+| UI | Sign-in, room list, timeline, composer, thread card and panel, info panel, room search, device verification, message actions (toolbar, quote, reactions, delete confirmation) | 5 locales are English copies except the message actions; no dark theme, no mobile layout | Contacts and invitation screens, settings, calls |
 | Analytics | `Analytics` port, typed catalogue, PostHog adapter with consent | No consent screen, no `identify`, no page views | |
-| Tests, tooling | 158 unit, 23 integration (Synapse, Postgres, Dex, LDAP, ToM, mail), 3 e2e, e2e hook | e2e steps are deterministic only (no OpenRouter key) | CI, axe, keyboard spec, perf budgets |
+| Tests, tooling | 192 unit, 29 integration (Synapse, Postgres, Dex, LDAP, ToM, mail), 8 e2e (one agent assertion through OpenRouter), e2e hook, demo data in `e2e/scripts/seed.mjs` | `realHomeserver` « reply in a thread, then reads it all » fails about one full run in three (`event_not_found` on the receipt) | CI, axe, keyboard spec, perf budgets |
 | Production | Rsbuild build | | Dockerfile, CSP, runtime config in the image |
 
 ## 2. Scope of v1
@@ -179,7 +179,9 @@ Goal: RGAA 4.1 / WCAG 2.1 AA, a requirement for public-sector customers.
 
 - axe in every e2e test; one keyboard-only spec of the main path.
 - Focus management on route change, dialogs and panels; region shortcut (F6);
-  message-by-message navigation; live regions for new messages.
+  message-by-message navigation (today the toolbar of every message adds
+  about seven tab stops: one roving tab stop per message instead); live
+  regions for new messages.
 - View titles; reduced motion; 200 % zoom; 320 px reflow.
 - Responsive layout: stacked panes on a phone.
 - Dark theme (the mockups show it).
