@@ -1,9 +1,11 @@
 import { type MatrixClient } from 'matrix-js-sdk'
 import { decodeRecoveryKey } from 'matrix-js-sdk/lib/crypto-api'
+import { type UIAuthCallback } from 'matrix-js-sdk/lib/interactive-auth'
 
 import {
   type Encryption,
   type RestoreHistoryError,
+  type SetUpRecoveryResult,
   type VerifyDeviceError
 } from '@/application/ports/Encryption'
 import { type DeviceSecurity } from '@/domain/encryption'
@@ -39,10 +41,17 @@ export class RecoveryKeyHolder {
 export class MatrixEncryption implements Encryption {
   readonly #client: MatrixClient
   readonly #recoveryKey: RecoveryKeyHolder
+  readonly #reauthenticate: UIAuthCallback<void> | undefined
 
-  constructor(client: MatrixClient, recoveryKey: RecoveryKeyHolder) {
+  constructor(
+    client: MatrixClient,
+    recoveryKey: RecoveryKeyHolder,
+    /** Proves who the user is again when the server asks (password, SSO). */
+    reauthenticate?: UIAuthCallback<void>
+  ) {
     this.#client = client
     this.#recoveryKey = recoveryKey
+    this.#reauthenticate = reauthenticate
   }
 
   async fetchDeviceSecurity(): Promise<DeviceSecurity> {
@@ -91,6 +100,44 @@ export class MatrixEncryption implements Encryption {
       return { ok: false, error: 'request_failed' }
     } finally {
       this.#recoveryKey.forget()
+    }
+  }
+
+  async saveRecoverySetup(): Promise<SetUpRecoveryResult> {
+    const crypto = this.#client.getCrypto()
+    if (!crypto) return { ok: false, error: 'request_failed' }
+    // Never replace what exists: the other devices would lose their history
+    if (
+      (await crypto.isSecretStorageReady()) ||
+      (await crypto.getKeyBackupInfo()) !== null
+    ) {
+      return { ok: false, error: 'already_set_up' }
+    }
+    if (!this.#reauthenticate) {
+      return { ok: false, error: 'reauthentication_failed' }
+    }
+
+    try {
+      await crypto.bootstrapCrossSigning({
+        setupNewCrossSigning: true,
+        authUploadDeviceSigningKeys: this.#reauthenticate
+      })
+      const generated = await crypto.createRecoveryKeyFromPassphrase()
+      const recoveryKey = generated.encodedPrivateKey
+      if (!recoveryKey) return { ok: false, error: 'request_failed' }
+      this.#recoveryKey.hold(decodeRecoveryKey(recoveryKey))
+      try {
+        await crypto.bootstrapSecretStorage({
+          createSecretStorageKey: () => Promise.resolve(generated),
+          setupNewSecretStorage: true,
+          setupNewKeyBackup: true
+        })
+      } finally {
+        this.#recoveryKey.forget()
+      }
+      return { ok: true, recoveryKey }
+    } catch {
+      return { ok: false, error: 'reauthentication_failed' }
     }
   }
 

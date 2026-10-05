@@ -1,4 +1,5 @@
 import { createClient, type MatrixClient } from 'matrix-js-sdk'
+import { type UIAuthCallback } from 'matrix-js-sdk/lib/interactive-auth'
 import { SlidingSync } from 'matrix-js-sdk/lib/sliding-sync'
 
 import { MatrixChatRepository } from './MatrixChatRepository'
@@ -31,8 +32,6 @@ const SYNC_TIMEOUT_MS = 30_000
 export interface MatrixChat {
   repository: MatrixChatRepository
   encryption: MatrixEncryption
-  /** For setting up the secret storage of an account; see the tests. */
-  recoveryKey: RecoveryKeyHolder
   client: MatrixClient
   /** Stops the sync; the session stays valid. */
   stop: () => void
@@ -47,6 +46,8 @@ export async function startMatrixChat(
   options: {
     /** The keys live in the IndexedDB of the browser; false only in tests. */
     useIndexedDB?: boolean
+    /** Asked when the server wants the user to prove who they are again. */
+    reauthenticate?: UIAuthCallback<void>
   } = {}
 ): Promise<MatrixChat> {
   const recoveryKey = new RecoveryKeyHolder()
@@ -80,8 +81,11 @@ export async function startMatrixChat(
   await client.startClient({ slidingSync, threadSupport: true })
   return {
     repository,
-    encryption: new MatrixEncryption(client, recoveryKey),
-    recoveryKey,
+    encryption: new MatrixEncryption(
+      client,
+      recoveryKey,
+      options.reauthenticate
+    ),
     client,
     stop: () => {
       client.stopClient()
