@@ -18,6 +18,8 @@ export default {
   resetMocks: true,
   roots: ['<rootDir>/src'],
   testMatch: ['**/*.spec.ts'],
+  // Need the Docker stack: `npm run test:integration`
+  testPathIgnorePatterns: ['/node_modules/', '\\.integration\\.spec\\.ts$'],
   transform: {
     '^.+\\.[cm]?[jt]s$': ['ts-jest', { tsconfig: 'tsconfig.jest.json' }]
   },

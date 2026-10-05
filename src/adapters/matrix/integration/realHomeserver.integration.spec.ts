@@ -1,0 +1,244 @@
+// Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
+import { createClient, Direction, type MatrixClient } from 'matrix-js-sdk'
+import { SlidingSync } from 'matrix-js-sdk/lib/sliding-sync'
+
+import { MatrixChatRepository } from '@/adapters/matrix/MatrixChatRepository'
+import {
+  DEVICE_ID_STORAGE_KEY,
+  loginWithToken
+} from '@/adapters/matrix/matrixLogin'
+import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
+import { makeFetchChatView } from '@/application/useCases/fetchChatView'
+import { makeFetchSpaceRoomSummaries } from '@/application/useCases/fetchSpaceRoomSummaries'
+import { makeMarkRoomAsRead } from '@/application/useCases/markRoomAsRead'
+import { makeSendMessage } from '@/application/useCases/sendMessage'
+
+import { signInThroughSso } from './ssoSignIn'
+
+const HOMESERVER = 'http://127.0.0.1:8008'
+const POLL_INTERVAL_MS = 250
+const POLL_TIMEOUT_MS = 20_000
+
+const makeStorage = (): Pick<Storage, 'getItem' | 'setItem'> => {
+  const items = new Map<string, string>()
+  return {
+    getItem: key => items.get(key) ?? null,
+    setItem: (key, value) => {
+      items.set(key, value)
+    }
+  }
+}
+
+async function waitFor<T>(read: () => Promise<T | null | false>): Promise<T> {
+  const deadline = Date.now() + POLL_TIMEOUT_MS
+  for (;;) {
+    const value = await read()
+    if (value) return value
+    if (Date.now() > deadline) throw new Error('Timed out waiting for the sync')
+    await new Promise(resolve => setTimeout(resolve, POLL_INTERVAL_MS))
+  }
+}
+
+describe('a real Synapse', () => {
+  const storage = makeStorage()
+  let alice: MatrixClient
+  let bob: MatrixClient
+  let bobSync: SlidingSync
+  let repository: MatrixChatRepository
+  let spaceId: string
+  let roomId: string
+  let rootId: string
+
+  beforeAll(async () => {
+    // Alice signs in through the SSO, as a user of Twake does
+    const loginToken = await signInThroughSso(
+      HOMESERVER,
+      'alice@twake.test',
+      'password'
+    )
+    const credentials = await loginWithToken(HOMESERVER, loginToken, storage)
+    alice = createClient({
+      baseUrl: HOMESERVER,
+      userId: credentials.userId,
+      deviceId: credentials.deviceId,
+      accessToken: credentials.accessToken
+    })
+
+    // Bob is the user whose chat the repository reads
+    const bobLogin = await createClient({ baseUrl: HOMESERVER }).loginRequest({
+      type: 'm.login.password',
+      identifier: { type: 'm.id.user', user: 'bob' },
+      password: 'password'
+    })
+    bob = createClient({
+      baseUrl: HOMESERVER,
+      userId: bobLogin.user_id,
+      deviceId: bobLogin.device_id,
+      accessToken: bobLogin.access_token
+    })
+
+    // A space that is also a channel, with a channel inside it
+    spaceId = (
+      await alice.createRoom({
+        name: 'B2B Admin Panel',
+        creation_content: { type: 'm.space' },
+        invite: [bob.getUserId() ?? '']
+      })
+    ).room_id
+    roomId = (
+      await alice.createRoom({
+        name: 'Child project 1',
+        invite: [bob.getUserId() ?? '']
+      })
+    ).room_id
+    await alice.sendStateEvent(
+      spaceId,
+      'm.space.child' as never,
+      { via: ['localhost'] } as never,
+      roomId
+    )
+    await bob.joinRoom(spaceId)
+    await bob.joinRoom(roomId)
+
+    // Bob starts a thread, Alice replies twice, then writes in the channel
+    rootId = (await bob.sendTextMessage(roomId, 'azdazdzad')).event_id
+    await alice.sendMessage(roomId, rootId, {
+      msgtype: 'm.text',
+      body: 'first reply'
+    } as never)
+    await alice.sendMessage(roomId, rootId, {
+      msgtype: 'm.text',
+      body: 'zadazdzadaz'
+    } as never)
+    await alice.sendTextMessage(roomId, 'a message of the channel')
+
+    bobSync = new SlidingSync(
+      HOMESERVER,
+      new Map([
+        [
+          'all',
+          {
+            ranges: [[0, 99]],
+            timeline_limit: 20,
+            required_state: [
+              ['m.room.create', ''],
+              ['m.room.name', ''],
+              ['m.room.topic', ''],
+              ['m.room.canonical_alias', ''],
+              ['m.room.avatar', ''],
+              ['m.room.power_levels', ''],
+              ['m.space.child', '*']
+            ]
+          }
+        ]
+      ]),
+      { timeline_limit: 20, required_state: [['*', '*']] },
+      bob,
+      30_000
+    )
+    repository = new MatrixChatRepository(bob, bobSync)
+    await bob.startClient({ slidingSync: bobSync, threadSupport: true })
+  }, 90_000)
+
+  afterAll(() => {
+    bob.stopClient()
+    alice.stopClient()
+  })
+
+  it('signs in through the SSO and keeps the device after a reload', async () => {
+    const loginToken = await signInThroughSso(
+      HOMESERVER,
+      'alice@twake.test',
+      'password'
+    )
+
+    const again = await loginWithToken(HOMESERVER, loginToken, storage)
+
+    expect(again.userId).toBe('@alice:localhost')
+    expect(again.deviceId).toBe(storage.getItem(DEVICE_ID_STORAGE_KEY))
+    expect(again.deviceId).toBe(alice.getDeviceId())
+  })
+
+  it('lists the space and the channel inside it', async () => {
+    const rooms = await waitFor(async () => {
+      const found = await repository.fetchSpaceRooms(spaceId)
+      return found.length > 0 && found
+    })
+
+    expect(rooms.map(room => [room.name, room.kind, room.isSpace])).toEqual([
+      ['Child project 1', 'discussion', false]
+    ])
+    expect(rooms[0]?.parentSpaceIds).toEqual([spaceId])
+  })
+
+  it('shows the messages of the channel with the card of the thread', async () => {
+    const fetchChatView = makeFetchChatView({ chatRepository: repository })
+
+    const view = await waitFor(async () => {
+      const current = await fetchChatView(roomId)
+      return current?.messages.some(m => m.thread?.replyCount === 2)
+        ? current
+        : false
+    })
+
+    expect(view.info.name).toBe('Child project 1')
+    expect(view.messages.map(message => [message.text, message.isOwn])).toEqual(
+      [
+        ['azdazdzad', true],
+        ['a message of the channel', false]
+      ]
+    )
+    expect(view.messages[0]?.thread).toMatchObject({
+      title: 'azdazdzad',
+      replyCount: 2,
+      lastReply: { text: 'zadazdzadaz', senderId: '@alice:localhost' }
+    })
+  })
+
+  it('makes the room unread for a reply in a thread, then reads it all', async () => {
+    const analytics = new InMemoryAnalytics()
+    const fetchSummaries = makeFetchSpaceRoomSummaries({
+      chatRepository: repository
+    })
+    const markRoomAsRead = makeMarkRoomAsRead({
+      chatRepository: repository,
+      analytics
+    })
+
+    const before = await waitFor(async () => {
+      const summaries = await fetchSummaries(spaceId)
+      return summaries.rooms[0]?.unread.unreadCount ? summaries : false
+    })
+    const result = await markRoomAsRead(roomId, 'pointer')
+    const after = await waitFor(async () => {
+      const summaries = await fetchSummaries(spaceId)
+      return summaries.rooms[0]?.unread.unreadCount === 0 && summaries
+    })
+
+    // Two thread replies, followed because Bob started the thread, and one
+    // message of the channel
+    expect(before.unread.unreadCount).toBe(3)
+    expect(result).toEqual({ ok: true })
+    expect(after.unread).toEqual({ unreadCount: 0, mentionCount: 0 })
+  })
+
+  it('sends a message that the other user receives', async () => {
+    const sendMessage = makeSendMessage({
+      chatRepository: repository,
+      analytics: new InMemoryAnalytics()
+    })
+
+    const result = await sendMessage(roomId, '  from Bob  ', 'keyboard')
+    // Alice reads the history from the server, not from a sync
+    const history = await alice.createMessagesRequest(
+      roomId,
+      null,
+      10,
+      Direction.Backward
+    )
+    const bodies = history.chunk.map((event): unknown => event.content.body)
+
+    expect(result).toEqual({ ok: true })
+    expect(bodies).toContain('from Bob')
+  })
+})
