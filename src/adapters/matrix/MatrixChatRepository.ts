@@ -218,9 +218,24 @@ export class MatrixChatRepository implements ChatRepository {
     return { ok: true }
   }
 
+  #maxUploadSize: Promise<number | null> | null = null
+
+  fetchMaxUploadSize(): Promise<number | null> {
+    // Asked once per session: the limit of a homeserver does not move
+    this.#maxUploadSize ??= this.#client
+      .getMediaConfig(true)
+      .then(config => config['m.upload.size'] ?? null)
+      .catch(() => {
+        this.#maxUploadSize = null
+        return null
+      })
+    return this.#maxUploadSize
+  }
+
   async saveAttachment(
     roomId: string,
-    file: AttachmentUpload
+    file: AttachmentUpload,
+    threadId: string | null
   ): Promise<Result<SendAttachmentError>> {
     const room = this.#client.getRoom(roomId)
     if (!room) return { ok: false, error: 'room_not_found' }
@@ -232,7 +247,8 @@ export class MatrixChatRepository implements ChatRepository {
         this.#client,
         roomId,
         file,
-        room.hasEncryptionStateEvent()
+        room.hasEncryptionStateEvent(),
+        threadId
       )
     } catch {
       return { ok: false, error: 'request_failed' }

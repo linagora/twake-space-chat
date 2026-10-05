@@ -75,10 +75,14 @@ export interface ChatRepository {
   /** Loads older messages into the main timeline; they come with `subscribe`. */
   saveOlderMessages(roomId: string): Promise<Result<FetchOlderMessagesError>>
   /** Uploads the file, encrypted in an encrypted room, and sends it. */
+  /** `threadId`: sent as a reply of that thread; null in the main timeline. */
   saveAttachment(
     roomId: string,
-    file: AttachmentUpload
+    file: AttachmentUpload,
+    threadId: string | null
   ): Promise<Result<SendAttachmentError>>
+  /** The largest upload the homeserver accepts, in bytes; null if it does not say. */
+  fetchMaxUploadSize(): Promise<number | null>
   /** The bytes of the file of a message, decrypted. */
   fetchAttachmentContent(
     roomId: string,

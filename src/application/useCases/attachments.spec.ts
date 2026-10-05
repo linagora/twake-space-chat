@@ -27,7 +27,7 @@ describe('sendAttachment', () => {
 
     expect(result).toEqual({ ok: true })
     expect(chatRepository.sentAttachments).toEqual([
-      { roomId: '!a', file: FILE }
+      { roomId: '!a', file: FILE, threadId: null }
     ])
     expect(analytics.events).toEqual([
       { name: 'attachment_sent', roomId: '!a', kind: 'file', input: 'pointer' },
@@ -48,6 +48,30 @@ describe('sendAttachment', () => {
 
     expect(result).toEqual({ ok: false, error: 'empty_file' })
     expect(chatRepository.sentAttachments).toEqual([])
+  })
+
+  it('refuses a file over the limit of the homeserver before uploading it', async () => {
+    const chatRepository = new InMemoryChatRepository({})
+    chatRepository.maxUploadSize = 2
+
+    const result = await makeSendAttachment({
+      chatRepository,
+      analytics: new InMemoryAnalytics()
+    })('!a', FILE, 'pointer')
+
+    expect(result).toEqual({ ok: false, error: 'too_large' })
+    expect(chatRepository.sentAttachments).toEqual([])
+  })
+
+  it('sends a file in a thread', async () => {
+    const chatRepository = new InMemoryChatRepository({})
+
+    await makeSendAttachment({
+      chatRepository,
+      analytics: new InMemoryAnalytics()
+    })('!a', FILE, 'pointer', '$root')
+
+    expect(chatRepository.sentAttachments[0]?.threadId).toBe('$root')
   })
 })
 

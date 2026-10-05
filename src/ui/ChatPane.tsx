@@ -7,11 +7,13 @@ import {
   Button,
   CircularProgress,
   IconButton,
+  LinearProgress,
   Typography
 } from '@linagora/twake-mui'
 
 import { matchMembers } from '@/domain/mention'
 import { Composer, type ComposerSuggestion } from '@/ds/Composer/Composer'
+import { DropZone } from '@/ds/DropZone/DropZone'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { Stack } from '@/ds/Stack/Stack'
 import { Timeline } from '@/ds/Timeline/Timeline'
@@ -21,6 +23,7 @@ import { MessageItem, startsGroup } from './MessageItem'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { chatKeys, chatViewQuery, roomListQuery } from './queries'
+import { useAttachmentSender } from './useAttachmentSender'
 import { useI18n, type Translate } from './useI18n'
 import { useMessageActions } from './useMessageActions'
 
@@ -32,20 +35,6 @@ function describeTyping(names: readonly string[], t: Translate): string | null {
   if (second === undefined) return t('chat.typingOne', { name: first })
   if (names.length === 2) return t('chat.typingTwo', { first, second })
   return t('chat.typingMany')
-}
-
-async function readImageDimensions(
-  file: File
-): Promise<{ width: number; height: number } | null> {
-  if (!file.type.startsWith('image/')) return null
-  try {
-    const bitmap = await createImageBitmap(file)
-    const dimensions = { width: bitmap.width, height: bitmap.height }
-    bitmap.close()
-    return dimensions
-  } catch {
-    return null
-  }
 }
 
 export function ChatPane({
@@ -161,24 +150,14 @@ export function ChatPane({
     },
     true
   )
-  const attach = async (file: File): Promise<void> => {
-    setProblem(null)
+  const attachments = useAttachmentSender(roomId, null, setProblem)
+  const attach = (files: readonly File[]): void => {
     wasNearBottom.current = true
-    const result = await app.sendAttachment(
-      roomId,
-      {
-        name: file.name,
-        mimeType: file.type || 'application/octet-stream',
-        data: new Uint8Array(await file.arrayBuffer()),
-        dimensions: await readImageDimensions(file)
-      },
-      'pointer'
-    )
-    if (!result.ok) setProblem(describe(result.error))
+    attachments.send(files)
   }
 
   return (
-    <Stack grow>
+    <DropZone label={t('chat.dropToSend')} onDrop={attach}>
       <PaneHeader
         level={1}
         avatar={
@@ -247,6 +226,12 @@ export function ChatPane({
           />
         ))}
       </Timeline>
+      {attachments.isSending ? (
+        <LinearProgress
+          aria-label={t('chat.sendingFile')}
+          data-testid="upload-progress"
+        />
+      ) : null}
       <TypingIndicator label={describeTyping(typingNames, t)} />
       {problem ? (
         <Alert
@@ -273,10 +258,10 @@ export function ChatPane({
           app.notifyTyping(roomId, text.trim() !== '')
         }}
         onAttach={file => {
-          void attach(file)
+          attach([file])
         }}
       />
       {messageActions.dialog}
-    </Stack>
+    </DropZone>
   )
 }

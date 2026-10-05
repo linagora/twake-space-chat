@@ -63,7 +63,10 @@
     "typingOne": "%{name} écrit…",
     "typingTwo": "%{first} et %{second} écrivent…",
     "typingMany": "Plusieurs personnes écrivent…",
-    "mentionSuggestions": "Personnes à mentionner"
+    "mentionSuggestions": "Personnes à mentionner",
+    "dropToSend": "Déposez pour envoyer",
+    "sendingFile": "Envoi du fichier…",
+    "tooLarge": "%{name} dépasse la taille acceptée par le serveur."
   },
   "info": {
     "title": "Infos de la conversation",

@@ -63,7 +63,10 @@
     "typingOne": "%{name} está escribiendo…",
     "typingTwo": "%{first} y %{second} están escribiendo…",
     "typingMany": "Varias personas están escribiendo…",
-    "mentionSuggestions": "Personas para mencionar"
+    "mentionSuggestions": "Personas para mencionar",
+    "dropToSend": "Suelta para enviar",
+    "sendingFile": "Enviando el archivo…",
+    "tooLarge": "%{name} supera el tamaño que acepta el servidor."
   },
   "info": {
     "title": "Room info",

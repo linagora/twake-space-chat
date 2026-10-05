@@ -2,15 +2,22 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactElement } from 'react'
 
 import { Cross, Icon } from '@linagora/twake-icons'
-import { CircularProgress, IconButton, Typography } from '@linagora/twake-mui'
+import {
+  CircularProgress,
+  IconButton,
+  LinearProgress,
+  Typography
+} from '@linagora/twake-mui'
 
 import { Composer } from '@/ds/Composer/Composer'
+import { DropZone } from '@/ds/DropZone/DropZone'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { Stack } from '@/ds/Stack/Stack'
 import { Timeline } from '@/ds/Timeline/Timeline'
 
 import { MessageItem, startsGroup } from './MessageItem'
 import { useChatApp } from './chatAppContext'
+import { useAttachmentSender } from './useAttachmentSender'
 import { useI18n } from './useI18n'
 import { useMessageActions } from './useMessageActions'
 
@@ -53,54 +60,64 @@ export function ThreadPanel({
     false
   )
 
+  const attachments = useAttachmentSender(roomId, threadId, setProblem)
+
   return (
-    <Stack grow data-testid="thread-panel">
-      <PaneHeader
-        title={t('chat.thread')}
-        subtitle={messages?.[0]?.text}
-        actions={
-          <IconButton
-            aria-label={t('common.close')}
-            title={t('common.close')}
-            onClick={onClose}
-          >
-            <Icon icon={Cross} />
-          </IconButton>
-        }
-      />
-      <Timeline scroller={scroller} onScroll={() => undefined}>
-        {messages === undefined ? (
-          <Stack align="center" padding={3}>
-            <CircularProgress aria-label={t('common.loading')} />
+    <DropZone label={t('chat.dropToSend')} onDrop={attachments.send}>
+      <Stack grow data-testid="thread-panel">
+        <PaneHeader
+          title={t('chat.thread')}
+          subtitle={messages?.[0]?.text}
+          actions={
+            <IconButton
+              aria-label={t('common.close')}
+              title={t('common.close')}
+              onClick={onClose}
+            >
+              <Icon icon={Cross} />
+            </IconButton>
+          }
+        />
+        <Timeline scroller={scroller} onScroll={() => undefined}>
+          {messages === undefined ? (
+            <Stack align="center" padding={3}>
+              <CircularProgress aria-label={t('common.loading')} />
+            </Stack>
+          ) : null}
+          {messages?.map((message, index) => (
+            <MessageItem
+              key={message.id}
+              roomId={roomId}
+              message={message}
+              isFirstOfGroup={startsGroup(messages, index)}
+              actions={messageActions.actionsFor(message)}
+            />
+          ))}
+        </Timeline>
+        {attachments.isSending ? (
+          <LinearProgress aria-label={t('chat.sendingFile')} />
+        ) : null}
+        {problem ? (
+          <Stack paddingX={2}>
+            <Typography variant="body2" color="error" role="alert">
+              {problem}
+            </Typography>
           </Stack>
         ) : null}
-        {messages?.map((message, index) => (
-          <MessageItem
-            key={message.id}
-            roomId={roomId}
-            message={message}
-            isFirstOfGroup={startsGroup(messages, index)}
-            actions={messageActions.actionsFor(message)}
-          />
-        ))}
-      </Timeline>
-      {problem ? (
-        <Stack paddingX={2}>
-          <Typography variant="body2" color="error" role="alert">
-            {problem}
-          </Typography>
-        </Stack>
-      ) : null}
-      <Composer
-        key={messageActions.composer.key}
-        placeholder={t('chat.replyInThread')}
-        attachLabel={t('chat.attach')}
-        sendLabel={t('common.send')}
-        context={messageActions.composer.context}
-        initialText={messageActions.composer.initialText}
-        onSend={messageActions.composer.onSend}
-      />
-      {messageActions.dialog}
-    </Stack>
+        <Composer
+          key={messageActions.composer.key}
+          placeholder={t('chat.replyInThread')}
+          attachLabel={t('chat.attach')}
+          sendLabel={t('common.send')}
+          context={messageActions.composer.context}
+          initialText={messageActions.composer.initialText}
+          onSend={messageActions.composer.onSend}
+          onAttach={file => {
+            attachments.send([file])
+          }}
+        />
+        {messageActions.dialog}
+      </Stack>
+    </DropZone>
   )
 }

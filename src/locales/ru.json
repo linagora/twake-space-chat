@@ -63,7 +63,10 @@
     "typingOne": "%{name} печатает…",
     "typingTwo": "%{first} и %{second} печатают…",
     "typingMany": "Несколько человек печатают…",
-    "mentionSuggestions": "Кого упомянуть"
+    "mentionSuggestions": "Кого упомянуть",
+    "dropToSend": "Отпустите, чтобы отправить",
+    "sendingFile": "Отправка файла…",
+    "tooLarge": "%{name} больше, чем принимает сервер."
   },
   "info": {
     "title": "Room info",

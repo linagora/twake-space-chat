@@ -336,6 +336,13 @@ export function Composer({
                 setCaret(event.currentTarget.selectionStart ?? 0)
               }
             }}
+            onPaste={event => {
+              // A pasted file (a screenshot) is sent like an attached one
+              const files = [...event.clipboardData.files]
+              if (files.length === 0 || !onAttach) return
+              event.preventDefault()
+              files.forEach(onAttach)
+            }}
             onChange={event => {
               changeText(
                 event.target.value,

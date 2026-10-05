@@ -63,7 +63,10 @@
     "typingOne": "%{name} đang nhập…",
     "typingTwo": "%{first} và %{second} đang nhập…",
     "typingMany": "Nhiều người đang nhập…",
-    "mentionSuggestions": "Người để nhắc đến"
+    "mentionSuggestions": "Người để nhắc đến",
+    "dropToSend": "Thả để gửi",
+    "sendingFile": "Đang gửi tệp…",
+    "tooLarge": "%{name} vượt quá kích thước máy chủ chấp nhận."
   },
   "info": {
     "title": "Room info",

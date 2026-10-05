@@ -63,7 +63,10 @@
     "typingOne": "%{name} is typing…",
     "typingTwo": "%{first} and %{second} are typing…",
     "typingMany": "Several people are typing…",
-    "mentionSuggestions": "People to mention"
+    "mentionSuggestions": "People to mention",
+    "dropToSend": "Drop to send",
+    "sendingFile": "Sending the file…",
+    "tooLarge": "%{name} is larger than the server accepts."
   },
   "info": {
     "title": "Room info",

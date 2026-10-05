@@ -82,7 +82,8 @@ export async function sendAttachment(
   client: MatrixClient,
   roomId: string,
   file: AttachmentUpload,
-  isRoomEncrypted: boolean
+  isRoomEncrypted: boolean,
+  threadId: string | null = null
 ): Promise<void> {
   const kind = computeAttachmentKind(file.mimeType)
   const msgtype = `m.${kind}`
@@ -105,7 +106,7 @@ export async function sendAttachment(
       throw new Error('The attachment has no encryption info')
     }
     const mediaInfo: unknown = JSON.parse(encrypted.mediaEncryptionInfo)
-    await client.sendMessage(roomId, {
+    await client.sendMessage(roomId, threadId, {
       msgtype,
       body: file.name,
       info,
@@ -118,7 +119,7 @@ export async function sendAttachment(
     new Blob([new Uint8Array(file.data)]),
     { type: file.mimeType, name: file.name }
   )
-  await client.sendMessage(roomId, {
+  await client.sendMessage(roomId, threadId, {
     msgtype,
     body: file.name,
     info,

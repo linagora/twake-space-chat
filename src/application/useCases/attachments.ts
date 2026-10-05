@@ -13,12 +13,15 @@ import {
 } from '@/domain/attachment'
 import { type Result } from '@/domain/result'
 
-export type SendAttachmentUseCaseError = 'empty_file' | SendAttachmentError
+/** `too_large`: over the limit of the homeserver, refused before the upload. */
+export type SendAttachmentUseCaseError =
+  'empty_file' | 'too_large' | SendAttachmentError
 
 export type SendAttachment = (
   roomId: string,
   file: AttachmentUpload,
-  input: InputMethod
+  input: InputMethod,
+  threadId?: string | null
 ) => Promise<Result<SendAttachmentUseCaseError>>
 
 export function makeSendAttachment(deps: {
@@ -27,15 +30,18 @@ export function makeSendAttachment(deps: {
 }): SendAttachment {
   const { chatRepository, analytics } = deps
 
-  return async (roomId, file, input) => {
+  return async (roomId, file, input, threadId = null) => {
     // Kind only: a file name is personal data
     const kind = computeAttachmentKind(file.mimeType)
     analytics.track({ name: 'attachment_sent', roomId, kind, input })
 
+    const maxSize = await chatRepository.fetchMaxUploadSize()
     const result: Result<SendAttachmentUseCaseError> =
       file.data.length === 0
         ? { ok: false, error: 'empty_file' }
-        : await chatRepository.saveAttachment(roomId, file)
+        : maxSize !== null && file.data.length > maxSize
+          ? { ok: false, error: 'too_large' }
+          : await chatRepository.saveAttachment(roomId, file, threadId)
 
     analytics.track(
       result.ok

@@ -36,7 +36,11 @@ export class InMemoryChatRepository implements ChatRepository {
   readonly #messages: Record<string, readonly Message[]>
   readonly #olderPages: Record<string, (readonly Message[])[]>
   readonly #infos: Map<string, RoomInfo>
-  readonly sentAttachments: { roomId: string; file: AttachmentUpload }[] = []
+  readonly sentAttachments: {
+    roomId: string
+    file: AttachmentUpload
+    threadId: string | null
+  }[] = []
   /** Bytes served for a message id. */
   readonly attachmentContents = new Map<string, Uint8Array>()
   readonly sentMessages: {
@@ -114,11 +118,19 @@ export class InMemoryChatRepository implements ChatRepository {
     return Promise.resolve({ ok: true })
   }
 
+  /** Set by the tests; null: the homeserver says nothing. */
+  maxUploadSize: number | null = null
+
+  fetchMaxUploadSize(): Promise<number | null> {
+    return Promise.resolve(this.maxUploadSize)
+  }
+
   saveAttachment(
     roomId: string,
-    file: AttachmentUpload
+    file: AttachmentUpload,
+    threadId: string | null
   ): Promise<Result<SendAttachmentError>> {
-    this.sentAttachments.push({ roomId, file })
+    this.sentAttachments.push({ roomId, file, threadId })
     this.notifyChange()
     return Promise.resolve({ ok: true })
   }

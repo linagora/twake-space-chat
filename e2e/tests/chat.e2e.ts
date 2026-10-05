@@ -241,6 +241,31 @@ test('a user mentions someone picked from the « @ » list', async fixtures => {
   )
 })
 
+test('a user sends an image inside a thread', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Thread file ${stamp}`, 'Plan of the week', ['Any mockup?'])
+  await signIn(fixtures)
+  await openRoom(fixtures, `Thread file ${stamp}`)
+  await screen.getByTestId('thread-card').click()
+  const panel = screen.getByTestId('thread-panel')
+  await expect(panel).toContainText('Any mockup?')
+
+  await panel
+    .getByTestId('composer-file')
+    .setInputFiles(new URL('../fixtures/photo.png', import.meta.url).pathname)
+
+  // In the thread, not in the main timeline
+  await expect(panel.getByTestId('image-preview').getByRole('img')).toBeVisible(
+    {
+      timeout: 30_000
+    }
+  )
+  await expect(
+    screen.getByTestId('timeline').first().getByTestId('image-preview')
+  ).toHaveCount(0)
+})
+
 test('a reload keeps the session of the tab, without signing in again', async fixtures => {
   const { app, screen } = fixtures
   await signIn(fixtures)
