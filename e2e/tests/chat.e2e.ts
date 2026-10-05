@@ -631,6 +631,28 @@ test('a user chooses what a room and the account tell them', async fixtures => {
   })
 })
 
+test('a user switches the notification sound of this device', async fixtures => {
+  const { screen } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-notifications').click()
+  const sound = screen.getByTestId('notification-sound')
+  const wasOn = await sound.isChecked()
+  await sound.click()
+
+  // Kept on this device: reopening the dialog shows the choice
+  await screen.getByRole('button', { name: 'Close' }).click()
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-notifications').click()
+  if (wasOn) {
+    await expect(screen.getByTestId('notification-sound')).not.toBeChecked()
+  } else {
+    await expect(screen.getByTestId('notification-sound')).toBeChecked()
+  }
+})
+
 test('a reload keeps the session of the tab, without signing in again', async fixtures => {
   const { app, screen } = fixtures
   await signIn(fixtures)

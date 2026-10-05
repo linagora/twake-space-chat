@@ -43,6 +43,7 @@ import { type AttachmentUpload } from '@/domain/attachment'
 import { type Mention, type RoomMember } from '@/domain/mention'
 import { type Message, type RoomInfo } from '@/domain/message'
 import {
+  type IncomingNotice,
   type NotificationLevel,
   type NotificationSettings
 } from '@/domain/notifications'
@@ -65,7 +66,7 @@ import {
   normalizeSlidingSyncRoom,
   type SlidingSyncRoomSnapshot
 } from './normalizeSlidingSyncRoom'
-import { readMainState } from './readMainState'
+import { isMention, readMainState } from './readMainState'
 import {
   readMessages,
   readRoomInfo,
@@ -82,6 +83,8 @@ import {
   readNotificationSettings
 } from './roomFlags'
 
+/** How old a live message may be and still be news (clock skew). */
+const INCOMING_GRACE_MS = 10_000
 const HISTORY_PAGE_SIZE = 30
 /** The list of `startSlidingSync`, widened by this many rooms at a time. */
 export const ROOM_LIST = 'all'
@@ -193,6 +196,45 @@ export class MatrixChatRepository implements ChatRepository {
         searchIndex.deleteEntry(redacted).catch(() => undefined)
       }
     })
+  }
+
+  subscribeToIncoming(listener: (notice: IncomingNotice) => void): () => void {
+    const userId = this.#client.getUserId() ?? ''
+    // The first sync brings history as live events: older than the start
+    // (with a margin for clocks), a message is not news
+    const startedAt = Date.now() - INCOMING_GRACE_MS
+    const onTimeline = (
+      event: MatrixEvent,
+      room: ClientRoom | undefined,
+      toStartOfTimeline: boolean | undefined
+    ): void => {
+      if (!room || toStartOfTimeline || event.getTs() < startedAt) return
+      const deliver = (): void => {
+        if (!isShownMessage(event) || event.status !== null) return
+        const senderId = event.getSender() ?? ''
+        const body: unknown = event.getContent().body
+        listener({
+          roomId: room.roomId,
+          roomName: room.name,
+          messageId: event.getId() ?? '',
+          senderName: event.sender?.name ?? senderId,
+          text:
+            event.isDecryptionFailure() || typeof body !== 'string' ? '' : body,
+          isOwn: senderId === userId,
+          isDirect: this.#directRoomIds().has(room.roomId),
+          isMention: isMention(event, userId)
+        })
+      }
+      if (event.isBeingDecrypted() || event.shouldAttemptDecryption()) {
+        event.once(MatrixEventEvent.Decrypted, deliver)
+      } else {
+        deliver()
+      }
+    }
+    this.#client.on(RoomEvent.Timeline, onTimeline)
+    return () => {
+      this.#client.off(RoomEvent.Timeline, onTimeline)
+    }
   }
 
   subscribe(listener: () => void): () => void {

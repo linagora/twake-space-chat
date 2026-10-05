@@ -145,6 +145,13 @@ export type AnalyticsEvent =
     }
   | { name: 'notification_settings_failed'; errorCode: string }
   | {
+      name: 'notification_device_changed'
+      browser: boolean
+      sound: boolean
+      permission: string
+      input: InputMethod
+    }
+  | {
       name: 'room_search_submitted'
       roomId: string
       input: InputMethod

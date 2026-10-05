@@ -1,0 +1,21 @@
+import {
+  type BrowserPermission,
+  type NotificationPreferences
+} from '@/domain/notifications'
+
+/** Tells the user, outside the page: system notifications and a sound. */
+export interface Notifier {
+  fetchPermission(): BrowserPermission
+  /** Only on an action of the user: browsers refuse a request at load. */
+  savePermissionRequest(): Promise<BrowserPermission>
+  fetchPreferences(): NotificationPreferences
+  savePreferences(preferences: NotificationPreferences): void
+  /** `tag`: one notification per tag, so that the system shows it once. */
+  show(notice: {
+    title: string
+    body: string
+    tag: string
+    onClick: () => void
+  }): void
+  playSound(): void
+}

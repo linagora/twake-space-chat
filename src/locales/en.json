@@ -1,6 +1,7 @@
 {
   "app": {
-    "name": "Twake Chat"
+    "name": "Twake Chat",
+    "title": "Twake Chat"
   },
   "common": {
     "retry": "Retry",
@@ -265,6 +266,13 @@
     "directMessages": "Direct messages",
     "groups": "Groups and channels",
     "all": "Every message",
-    "mentions": "Mentions only"
+    "mentions": "Mentions only",
+    "thisDevice": "On this device",
+    "browser": "Browser notifications",
+    "sound": "Sound",
+    "permission": {
+      "denied": "The browser blocks notifications for this site: allow them in its settings.",
+      "unsupported": "This browser cannot show notifications."
+    }
   }
 }

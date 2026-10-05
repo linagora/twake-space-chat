@@ -8,6 +8,7 @@ import { type ComposerSuggestion } from '@/ds/Composer/Composer'
 import { ChatPane } from './ChatPane'
 import { DeviceVerificationDialog } from './DeviceVerificationDialog'
 import { InfoPanel } from './InfoPanel'
+import { NotificationsWatcher } from './NotificationsWatcher'
 import { ProfilePanel } from './ProfilePanel'
 import { RoomList } from './RoomList'
 import { SecurityBanner } from './SecurityBanner'
@@ -125,9 +126,12 @@ function NoRoomScreen(): ReactElement {
 
 export function RoomsScreen(): ReactElement {
   return (
-    <Routes>
-      <Route path="/rooms/:roomId" element={<RoomScreen />} />
-      <Route path="*" element={<NoRoomScreen />} />
-    </Routes>
+    <>
+      <NotificationsWatcher />
+      <Routes>
+        <Route path="/rooms/:roomId" element={<RoomScreen />} />
+        <Route path="*" element={<NoRoomScreen />} />
+      </Routes>
+    </>
   )
 }

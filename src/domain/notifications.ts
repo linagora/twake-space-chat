@@ -41,3 +41,22 @@ export function shouldNotify(
     (message.isDirect ? settings.directMessages : settings.groups) === 'all'
   )
 }
+
+/** A message that just arrived, as the notifications see it. */
+export interface IncomingNotice extends IncomingMessage {
+  roomId: string
+  roomName: string
+  messageId: string
+  senderName: string
+  /** Empty for a message that cannot be read. */
+  text: string
+}
+
+/** What this device does with notifications, chosen by the user. */
+export interface NotificationPreferences {
+  /** Notifications of the browser (asks the permission when switched on). */
+  browser: boolean
+  sound: boolean
+}
+
+export type BrowserPermission = 'granted' | 'denied' | 'default' | 'unsupported'

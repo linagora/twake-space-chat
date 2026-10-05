@@ -2,6 +2,7 @@ import { type AttachmentUpload } from '@/domain/attachment'
 import { type Mention, type RoomMember } from '@/domain/mention'
 import { type Message, type RoomInfo } from '@/domain/message'
 import {
+  type IncomingNotice,
   type NotificationLevel,
   type NotificationSettings
 } from '@/domain/notifications'
@@ -78,6 +79,11 @@ export interface ChatRepository {
    * Returns the function that stops listening.
    */
   subscribe(listener: () => void): () => void
+  /**
+   * Calls the listener for each message of others that arrives live, once
+   * readable (decrypted), never for the history of the first sync.
+   */
+  subscribeToIncoming(listener: (notice: IncomingNotice) => void): () => void
   /** The messages of the main timeline, oldest first. */
   fetchRoomMessages(roomId: string): Promise<readonly Message[]>
   /** The server still holds messages older than the oldest one served. */

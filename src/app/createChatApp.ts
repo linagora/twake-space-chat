@@ -1,8 +1,10 @@
+import { InMemoryNotifier } from '@/adapters/memory/InMemoryNotifier'
 import { InMemorySearchIndex } from '@/adapters/memory/InMemorySearchIndex'
 import { type Analytics } from '@/application/ports/Analytics'
 import { type ChatRepository } from '@/application/ports/ChatRepository'
 import { type Directory } from '@/application/ports/Directory'
 import { type Encryption } from '@/application/ports/Encryption'
+import { type Notifier } from '@/application/ports/Notifier'
 import { type RecoveryVault } from '@/application/ports/RecoveryVault'
 import { type RoomListCache } from '@/application/ports/RoomListCache'
 import { type RoomManagement } from '@/application/ports/RoomManagement'
@@ -96,6 +98,14 @@ import {
   type LoadMoreRooms,
   type OpenRoom
 } from '@/application/useCases/navigation'
+import {
+  makeFetchNotificationDevice,
+  makeSaveNotificationDevice,
+  makeWatchNotifications,
+  type FetchNotificationDevice,
+  type SaveNotificationDevice,
+  type WatchNotifications
+} from '@/application/useCases/notifications'
 import {
   makeApproveIdentity,
   makeFetchIdentityWarnings,
@@ -228,6 +238,9 @@ export interface ChatApp {
   loadOlderMessages: LoadOlderMessages
   sendAttachment: SendAttachment
   setNotificationLevel: SetNotificationLevel
+  watchNotifications: WatchNotifications
+  fetchNotificationDevice: FetchNotificationDevice
+  saveNotificationDevice: SaveNotificationDevice
   fetchNotificationSettings: FetchNotificationSettings
   saveNotificationSettings: SaveNotificationSettings
   /** Null when the homeserver has no ToM server: the screens hide contacts. */
@@ -263,6 +276,8 @@ export function createChatApp(deps: {
   roomListCache?: RoomListCache
   /** The messages read on this device, for the search of encrypted rooms. */
   searchIndex?: SearchIndex
+  /** Absent in tests: nothing is shown nor played. */
+  notifier?: Notifier
 }): ChatApp {
   const {
     chatRepository,
@@ -271,7 +286,8 @@ export function createChatApp(deps: {
     analytics,
     directory,
     recoveryVault,
-    roomListCache
+    roomListCache,
+    notifier = new InMemoryNotifier()
   } = deps
   const markRoomAsRead = makeMarkRoomAsRead({ chatRepository, analytics })
   const manage = { roomManagement, analytics }
@@ -330,6 +346,12 @@ export function createChatApp(deps: {
     markRoomAsUnread: makeMarkRoomAsUnread({ chatRepository, analytics }),
     loadOlderMessages: makeLoadOlderMessages({ chatRepository, analytics }),
     sendAttachment: makeSendAttachment({ chatRepository, analytics }),
+    watchNotifications: makeWatchNotifications({ chatRepository, notifier }),
+    fetchNotificationDevice: makeFetchNotificationDevice({ notifier }),
+    saveNotificationDevice: makeSaveNotificationDevice({
+      notifier,
+      analytics
+    }),
     setNotificationLevel: makeSetNotificationLevel({
       chatRepository,
       analytics

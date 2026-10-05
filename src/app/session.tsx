@@ -9,6 +9,7 @@ import {
   type ReactNode
 } from 'react'
 
+import { BrowserNotifier } from '@/adapters/browser/BrowserNotifier'
 import {
   clearRoomListCaches,
   StorageRoomListCache
@@ -151,6 +152,7 @@ async function startSession(
       ? new TomRecoveryVault(tomUrl, getAuthorizationHeader)
       : undefined,
     roomListCache: new StorageRoomListCache(localStorage, credentials.userId),
+    notifier: new BrowserNotifier(localStorage),
     searchIndex
   })
   stopChat = async () => {

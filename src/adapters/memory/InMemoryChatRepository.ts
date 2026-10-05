@@ -16,6 +16,7 @@ import { type Mention, type RoomMember } from '@/domain/mention'
 import { type Message, type RoomInfo } from '@/domain/message'
 import {
   DEFAULT_SETTINGS,
+  type IncomingNotice,
   type NotificationLevel,
   type NotificationSettings
 } from '@/domain/notifications'
@@ -165,6 +166,22 @@ export class InMemoryChatRepository implements ChatRepository {
     })
     this.notifyChange()
     return Promise.resolve({ ok: true })
+  }
+
+  readonly #incomingListeners = new Set<(notice: IncomingNotice) => void>()
+
+  subscribeToIncoming(listener: (notice: IncomingNotice) => void): () => void {
+    this.#incomingListeners.add(listener)
+    return () => {
+      this.#incomingListeners.delete(listener)
+    }
+  }
+
+  /** A message of someone else arrives (tests). */
+  emitIncoming(notice: IncomingNotice): void {
+    this.#incomingListeners.forEach(listener => {
+      listener(notice)
+    })
   }
 
   notificationSettings: NotificationSettings = DEFAULT_SETTINGS

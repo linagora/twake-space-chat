@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useId, type ReactElement } from 'react'
+import { useId, useState, type ReactElement } from 'react'
 
 import {
   Button,
@@ -11,10 +11,15 @@ import {
   FormControlLabel,
   FormLabel,
   Radio,
-  RadioGroup
+  RadioGroup,
+  Switch,
+  Typography
 } from '@linagora/twake-mui'
 
-import { type NotificationSettings } from '@/domain/notifications'
+import {
+  type NotificationPreferences,
+  type NotificationSettings
+} from '@/domain/notifications'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { useChatApp } from './chatAppContext'
@@ -44,6 +49,13 @@ export function NotificationSettingsDialog({
     mutationFn: (next: NotificationSettings) =>
       app.saveNotificationSettings(next, 'pointer'),
     onSuccess: () => queryClient.invalidateQueries({ queryKey })
+  })
+
+  const [device, setDevice] = useState(() => app.fetchNotificationDevice())
+  const saveDevice = useMutation({
+    mutationFn: (preferences: NotificationPreferences) =>
+      app.saveNotificationDevice(preferences, 'pointer'),
+    onSuccess: setDevice
   })
 
   const choice = (kind: Kind): ReactElement => (
@@ -96,6 +108,56 @@ export function NotificationSettingsDialog({
         <Stack gap={2}>
           {choice('directMessages')}
           {choice('groups')}
+          <FormControl component="fieldset">
+            <FormLabel component="legend">
+              {t('notifications.thisDevice')}
+            </FormLabel>
+            <FormControlLabel
+              control={
+                <Switch
+                  checked={device.preferences.browser}
+                  disabled={
+                    saveDevice.isPending || device.permission === 'unsupported'
+                  }
+                  slotProps={{
+                    input: { 'data-testid': 'browser-notifications' } as object
+                  }}
+                  onChange={(_event, checked) => {
+                    saveDevice.mutate({
+                      ...device.preferences,
+                      browser: checked
+                    })
+                  }}
+                />
+              }
+              label={t('notifications.browser')}
+            />
+            {device.permission === 'denied' ||
+            device.permission === 'unsupported' ? (
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                role="status"
+              >
+                {t(`notifications.permission.${device.permission}`)}
+              </Typography>
+            ) : null}
+            <FormControlLabel
+              control={
+                <Switch
+                  checked={device.preferences.sound}
+                  disabled={saveDevice.isPending}
+                  slotProps={{
+                    input: { 'data-testid': 'notification-sound' } as object
+                  }}
+                  onChange={(_event, checked) => {
+                    saveDevice.mutate({ ...device.preferences, sound: checked })
+                  }}
+                />
+              }
+              label={t('notifications.sound')}
+            />
+          </FormControl>
         </Stack>
       </DialogContent>
       <DialogActions>

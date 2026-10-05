@@ -1,6 +1,7 @@
 {
   "app": {
-    "name": "Twake Chat"
+    "name": "Twake Chat",
+    "title": "Twake Chat"
   },
   "common": {
     "retry": "Thử lại",
@@ -265,6 +266,13 @@
     "directMessages": "Tin nhắn trực tiếp",
     "groups": "Nhóm và kênh",
     "all": "Mọi tin nhắn",
-    "mentions": "Chỉ khi nhắc đến"
+    "mentions": "Chỉ khi nhắc đến",
+    "thisDevice": "Trên thiết bị này",
+    "browser": "Thông báo của trình duyệt",
+    "sound": "Âm thanh",
+    "permission": {
+      "denied": "Trình duyệt đang chặn thông báo của trang này: hãy cho phép trong phần cài đặt của nó.",
+      "unsupported": "Trình duyệt này không thể hiển thị thông báo."
+    }
   }
 }
