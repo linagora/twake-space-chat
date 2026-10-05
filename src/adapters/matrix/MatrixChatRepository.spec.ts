@@ -1,8 +1,16 @@
-import { createClient, SlidingSyncEvent } from 'matrix-js-sdk'
+import {
+  createClient,
+  EventType,
+  MatrixEvent,
+  Room,
+  SlidingSyncEvent
+} from 'matrix-js-sdk'
 import {
   SlidingSync,
   type MSC3575RoomData
 } from 'matrix-js-sdk/lib/sliding-sync'
+
+import { computeRoomUnread, isUnread } from '@/domain/readState'
 
 import { MatrixChatRepository } from './MatrixChatRepository'
 
@@ -10,6 +18,7 @@ const SPACE_ID = '!space:twake.app'
 const ROOM_ID = '!room:twake.app'
 
 interface Setup {
+  addThreadReply: (roomId: string) => void
   repository: MatrixChatRepository
   receive: (roomId: string, data: Partial<MSC3575RoomData>) => void
 }
@@ -27,7 +36,34 @@ const setup = (): Setup => {
     client,
     30_000
   )
+  // What startClient({ threadSupport: true }) sets, without a network
+  Object.assign(client, { clientOpts: { threadSupport: true } })
+  const makeEvent = (eventId: string, sender: string): MatrixEvent =>
+    new MatrixEvent({
+      event_id: eventId,
+      sender,
+      type: EventType.RoomMessage,
+      origin_server_ts: 1,
+      content: {
+        msgtype: 'm.text',
+        body: 'hello',
+        ...(eventId !== '$root' && {
+          'm.relates_to': { rel_type: 'm.thread', event_id: '$root' }
+        })
+      }
+    })
   return {
+    addThreadReply: roomId => {
+      const room = new Room(roomId, client, '@alice:twake.app')
+      const thread = room.createThread(
+        '$root',
+        makeEvent('$root', '@alice:twake.app'),
+        [],
+        false
+      )
+      thread.addEvents([makeEvent('$reply', '@bob:twake.app')], false)
+      client.store.storeRoom(room)
+    },
     repository: new MatrixChatRepository(client, slidingSync),
     receive: (roomId, data) =>
       slidingSync.emit(
@@ -83,6 +119,22 @@ describe('MatrixChatRepository', () => {
       }
     ])
     expect(readState?.main.unreadCount).toBe(2)
+  })
+
+  it('makes the room unread when a thread the user follows gets a reply', async () => {
+    const { repository, receive, addThreadReply } = setup()
+    receive(ROOM_ID, {
+      name: 'General',
+      required_state: [stateEvent('m.room.create', {})],
+      timeline: [],
+      notification_count: 0
+    })
+    addThreadReply(ROOM_ID)
+
+    const readState = await repository.fetchRoomReadState(ROOM_ID)
+
+    expect(readState?.main.unreadCount).toBe(0)
+    expect(readState && isUnread(computeRoomUnread(readState))).toBe(true)
   })
 
   it('knows nothing of a room the sync did not send', async () => {

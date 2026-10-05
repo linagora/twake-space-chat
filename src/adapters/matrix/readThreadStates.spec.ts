@@ -1,0 +1,124 @@
+import {
+  createClient,
+  EventType,
+  MatrixEvent,
+  ReceiptType,
+  Room
+} from 'matrix-js-sdk'
+
+import { readThreadStates } from './readThreadStates'
+
+const ME = '@me:twake.app'
+const ALICE = '@alice:twake.app'
+const ROOM_ID = '!room:twake.app'
+
+const makeEvent = (
+  eventId: string,
+  sender: string,
+  threadRootId?: string
+): MatrixEvent =>
+  new MatrixEvent({
+    event_id: eventId,
+    room_id: ROOM_ID,
+    sender,
+    type: EventType.RoomMessage,
+    origin_server_ts: 1,
+    content: {
+      msgtype: 'm.text',
+      body: 'hello',
+      ...(threadRootId && {
+        'm.relates_to': { rel_type: 'm.thread', event_id: threadRootId }
+      })
+    }
+  })
+
+const makeReceipt = (eventId: string, threadId: string): MatrixEvent =>
+  new MatrixEvent({
+    type: EventType.Receipt,
+    room_id: ROOM_ID,
+    content: {
+      [eventId]: {
+        [ReceiptType.Read]: { [ME]: { ts: 2, thread_id: threadId } }
+      }
+    }
+  })
+
+const setup = (rootSender = ME): Room => {
+  const client = createClient({
+    baseUrl: 'https://matrix.twake.app',
+    userId: ME
+  })
+  // What startClient({ threadSupport: true }) sets, without a network
+  Object.assign(client, { clientOpts: { threadSupport: true } })
+  const room = new Room(ROOM_ID, client, ME)
+  const root = makeEvent('$root', rootSender)
+  room.createThread('$root', root, [], false)
+  return room
+}
+
+const addReplies = (room: Room, senders: string[]): void => {
+  const thread = room.getThread('$root')
+  thread?.addEvents(
+    senders.map((sender, index) =>
+      makeEvent(`$r${String(index)}`, sender, '$root')
+    ),
+    false
+  )
+}
+
+describe('readThreadStates', () => {
+  it('counts the replies of others when the user never read the thread', () => {
+    const room = setup()
+    addReplies(room, [ALICE, ALICE])
+
+    const [thread] = readThreadStates(room, ME)
+
+    expect(thread).toMatchObject({
+      threadId: '$root',
+      unreadCount: 2,
+      latestEventId: '$r1'
+    })
+  })
+
+  it('counts only the replies after the threaded read receipt', () => {
+    const room = setup()
+    addReplies(room, [ALICE, ALICE, ALICE])
+    room.addReceipt(makeReceipt('$r0', '$root'))
+
+    const [thread] = readThreadStates(room, ME)
+
+    expect(thread?.unreadCount).toBe(2)
+  })
+
+  it('leaves the thread read once the receipt reaches its last reply', () => {
+    const room = setup()
+    addReplies(room, [ALICE, ALICE])
+    room.addReceipt(makeReceipt('$r1', '$root'))
+
+    const [thread] = readThreadStates(room, ME)
+
+    expect(thread?.unreadCount).toBe(0)
+  })
+
+  it('does not count the replies of the user', () => {
+    const room = setup()
+    addReplies(room, [ME, ME])
+
+    const [thread] = readThreadStates(room, ME)
+
+    expect(thread?.unreadCount).toBe(0)
+  })
+
+  it('follows the thread the user replied to or started', () => {
+    const replied = setup(ALICE)
+    addReplies(replied, [ME])
+    const started = setup(ME)
+    addReplies(started, [ALICE])
+    const other = setup(ALICE)
+    addReplies(other, [ALICE])
+
+    expect(readThreadStates(replied, ME)[0]?.isParticipating).toBe(true)
+    expect(readThreadStates(started, ME)[0]?.isParticipating).toBe(true)
+    expect(readThreadStates(other, ME)[0]?.isParticipating).toBe(false)
+  })
+})

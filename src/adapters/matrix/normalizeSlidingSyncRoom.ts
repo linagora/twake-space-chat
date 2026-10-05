@@ -102,9 +102,8 @@ export function normalizeSlidingSyncRoom(
         latestEventId:
           latestEvent?.event_id ?? previousMain?.latestEventId ?? null
       },
-      // ponytail: sliding sync carries no per-thread count, so threads stay
-      // as they were (empty today). Thread read states have to be computed
-      // from threaded read receipts before thread unreads can show.
+      // Sliding sync carries no per-thread count: the repository fills
+      // the threads from the client's own state (readThreadStates)
       threads: previous?.readState.threads ?? []
     },
     childRoomIds: [...childRoomIds],

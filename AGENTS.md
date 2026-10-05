@@ -27,8 +27,11 @@ and the skills it lists. This file only adds what is specific to this app.
   React 19 release of `@linagora/twake-mui`.
 - `src/app/` (composition root), OIDC (`AuthSession` port), the PostHog
   adapter, `e2e/`.
-- Thread read states: sliding sync carries no per-thread count, they have to
-  be computed from threaded read receipts.
+- Thread mentions: sliding sync sends no per-thread count, so thread unreads
+  are computed from the replies the client holds and the threaded read
+  receipts (`readThreadStates.ts`); thread mentions are not computed yet.
+- The client must be started with `threadSupport: true`, or the SDK keeps no
+  thread and every thread reply lands in the main timeline.
 - `MatrixChatRepository` runs under Jest with the real client and the real
   `SlidingSync` object, fed by hand: no fake homeserver yet, so no HTTP
   round trip is tested. `matrix-js-sdk` and its ES-only dependencies are

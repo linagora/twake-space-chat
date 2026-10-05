@@ -14,6 +14,7 @@ import {
   normalizeSlidingSyncRoom,
   type SlidingSyncRoomSnapshot
 } from './normalizeSlidingSyncRoom'
+import { readThreadStates } from './readThreadStates'
 
 /**
  * Chat data read from a Simplified Sliding Sync connection of matrix-js-sdk.
@@ -39,7 +40,15 @@ export class MatrixChatRepository implements ChatRepository {
   }
 
   fetchRoomReadState(roomId: string): Promise<RoomReadState | null> {
-    return Promise.resolve(this.#snapshots.get(roomId)?.readState ?? null)
+    const readState = this.#snapshots.get(roomId)?.readState
+    const room = this.#client.getRoom(roomId)
+    const userId = this.#client.getUserId()
+    if (!readState) return Promise.resolve(null)
+    return Promise.resolve(
+      room && userId
+        ? { ...readState, threads: readThreadStates(room, userId) }
+        : readState
+    )
   }
 
   async saveReadReceipts(
