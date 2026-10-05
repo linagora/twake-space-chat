@@ -1,6 +1,8 @@
 // Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
 // The signalling of calls is real (Synapse, MatrixRTC, the token service of
 // lk-jwt); the media is not: Node has no WebRTC, the e2e tests cover it.
+import { EventTimeline } from 'matrix-js-sdk'
+
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { InMemoryCallMedia } from '@/adapters/memory/InMemoryCalls'
 import {
@@ -109,7 +111,9 @@ describe('calls on a real Synapse with MatrixRTC and lk-jwt', () => {
     // As rooms created by the app: everyone may join a call
     const powerLevels = caller.chat.client
       .getRoom(encryptedId)
-      ?.currentState.getStateEvents('m.room.power_levels', '')
+      ?.getLiveTimeline()
+      .getState(EventTimeline.FORWARDS)
+      ?.getStateEvents('m.room.power_levels', '')
       ?.getContent()
     await caller.chat.client.sendStateEvent(
       encryptedId,
@@ -126,7 +130,9 @@ describe('calls on a real Synapse with MatrixRTC and lk-jwt', () => {
       Promise.resolve(
         callee.chat.client
           .getRoom(encryptedId)
-          ?.currentState.maySendStateEvent(
+          ?.getLiveTimeline()
+          .getState(EventTimeline.FORWARDS)
+          ?.maySendStateEvent(
             'org.matrix.msc3401.call.member',
             callee.chat.client.getUserId() ?? ''
           )
