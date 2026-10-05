@@ -19,11 +19,16 @@ call buttons of the header belong to Twake Space.
 
 ## Decisions
 
+The product decisions (a space is also a channel, Discord-like threads, entry
+point) are in `DECISION.md`: read it first.
+
+
 - **SDK**: `matrix-js-sdk` (Rust crypto). Protocol types stay in
   `src/adapters/matrix/`.
 - **Sync**: Simplified Sliding Sync (MSC4186). Homeserver target: Synapse.
-- **Channels**: a discussion or a broadcast room inside a space. A broadcast
-  room is one where posting needs more than the default power level.
+- **Channels**: a space, or a room inside one. `Room.isSpace` says it contains
+  rooms, `Room.kind` (`discussion`, `broadcast`, `direct`) says who can post. A
+  broadcast room is one where posting needs more than the default power level.
 - **Unread**: one count per room, main timeline plus the threads the user
   takes part in (`src/domain/readState.ts`). Marking a room as read sends a
   receipt for the main timeline and for every unread thread.

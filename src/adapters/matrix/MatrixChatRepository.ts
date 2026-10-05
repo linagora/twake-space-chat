@@ -8,6 +8,7 @@ import {
 import { type ReceiptTarget, type RoomReadState } from '@/domain/readState'
 import { type Result } from '@/domain/result'
 import { type Room } from '@/domain/room'
+import { type ThreadSummary } from '@/domain/thread'
 
 import {
   getSpaceRooms,
@@ -15,6 +16,7 @@ import {
   type SlidingSyncRoomSnapshot
 } from './normalizeSlidingSyncRoom'
 import { readThreadStates } from './readThreadStates'
+import { readThreadSummaries } from './readThreadSummaries'
 
 /**
  * Chat data read from a Simplified Sliding Sync connection of matrix-js-sdk.
@@ -48,6 +50,14 @@ export class MatrixChatRepository implements ChatRepository {
       room && userId
         ? { ...readState, threads: readThreadStates(room, userId) }
         : readState
+    )
+  }
+
+  fetchRoomThreads(roomId: string): Promise<readonly ThreadSummary[]> {
+    const room = this.#client.getRoom(roomId)
+    const userId = this.#client.getUserId()
+    return Promise.resolve(
+      room && userId ? readThreadSummaries(room, userId) : []
     )
   }
 

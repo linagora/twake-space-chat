@@ -9,6 +9,7 @@ import {
 } from '@/domain/readState'
 import { type Result } from '@/domain/result'
 import { type Room } from '@/domain/room'
+import { type ThreadSummary } from '@/domain/thread'
 
 export interface SavedReadReceipts {
   roomId: string
@@ -19,12 +20,15 @@ export class InMemoryChatRepository implements ChatRepository {
   readonly savedReadReceipts: SavedReadReceipts[] = []
   readonly #rooms: readonly Room[]
   readonly #readStates = new Map<string, RoomReadState>()
+  readonly #threads: Readonly<Record<string, readonly ThreadSummary[]>>
   #saveError: SaveReadReceiptsError | null = null
 
   constructor(seed: {
     rooms?: readonly Room[]
     readStates?: readonly RoomReadState[]
+    threads?: Readonly<Record<string, readonly ThreadSummary[]>>
   }) {
+    this.#threads = seed.threads ?? {}
     this.#rooms = seed.rooms ?? []
     for (const readState of seed.readStates ?? []) {
       this.#readStates.set(readState.roomId, readState)
@@ -44,6 +48,10 @@ export class InMemoryChatRepository implements ChatRepository {
 
   fetchRoomReadState(roomId: string): Promise<RoomReadState | null> {
     return Promise.resolve(this.#readStates.get(roomId) ?? null)
+  }
+
+  fetchRoomThreads(roomId: string): Promise<readonly ThreadSummary[]> {
+    return Promise.resolve(this.#threads[roomId] ?? [])
   }
 
   saveReadReceipts(
