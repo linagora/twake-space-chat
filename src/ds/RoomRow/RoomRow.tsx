@@ -23,6 +23,8 @@ export interface RoomRowProps {
   onOpen: () => void
   /** Accessible label of the badge (« 3 unread messages »). */
   unreadLabel: string
+  /** A menu button beside the row (not inside it: no button in a button). */
+  menu?: ReactNode
   'data-testid'?: string
 }
 
@@ -34,12 +36,13 @@ export function RoomRow({
   isSelected,
   onOpen,
   unreadLabel,
+  menu,
   'data-testid': testId
 }: RoomRowProps): ReactElement {
   const theme = useTheme()
   const isUnread = unreadCount > 0 || hasMention
 
-  return (
+  const row = (
     <ListItemButton
       selected={isSelected}
       onClick={onOpen}
@@ -96,5 +99,31 @@ export function RoomRow({
         </Box>
       ) : null}
     </ListItemButton>
+  )
+  if (!menu) return row
+  return (
+    <Box
+      sx={{
+        position: 'relative',
+        '& [data-row-menu]': { opacity: 0 },
+        '&:hover [data-row-menu], & [data-row-menu]:focus-within, & [data-row-menu][data-open="true"]':
+          { opacity: 1 }
+      }}
+    >
+      {row}
+      <Box
+        data-row-menu
+        sx={{
+          position: 'absolute',
+          right: 12,
+          top: '50%',
+          transform: 'translateY(-50%)',
+          backgroundColor: 'background.paper',
+          borderRadius: 2
+        }}
+      >
+        {menu}
+      </Box>
+    </Box>
   )
 }

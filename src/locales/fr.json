@@ -31,7 +31,10 @@
     "signOut": "Se déconnecter",
     "unread": "%{smart_count} message non lu |||| %{smart_count} messages non lus",
     "spaces": "Espaces",
-    "account": "Connecté en tant que %{name}"
+    "account": "Connecté en tant que %{name}",
+    "options": "Options de %{name}",
+    "markRead": "Marquer comme lu",
+    "markUnread": "Marquer comme non lu"
   },
   "chat": {
     "composer": "Message",

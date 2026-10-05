@@ -31,7 +31,10 @@
     "signOut": "Sign out",
     "unread": "%{smart_count} unread message |||| %{smart_count} unread messages",
     "spaces": "Spaces",
-    "account": "Signed in as %{name}"
+    "account": "Signed in as %{name}",
+    "options": "Options of %{name}",
+    "markRead": "Mark as read",
+    "markUnread": "Mark as unread"
   },
   "chat": {
     "composer": "Text message",

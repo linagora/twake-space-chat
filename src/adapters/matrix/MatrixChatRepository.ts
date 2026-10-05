@@ -1,4 +1,5 @@
 import {
+  ClientEvent,
   EventStatus,
   EventType,
   MatrixEventEvent,
@@ -34,7 +35,11 @@ import {
 import { type AttachmentUpload } from '@/domain/attachment'
 import { type Mention, type RoomMember } from '@/domain/mention'
 import { type Message, type RoomInfo } from '@/domain/message'
-import { type ReceiptTarget, type RoomReadState } from '@/domain/readState'
+import {
+  type ReceiptTarget,
+  type RoomFlags,
+  type RoomReadState
+} from '@/domain/readState'
 import { type Result } from '@/domain/result'
 import { type Room } from '@/domain/room'
 import { type ThreadSummary } from '@/domain/thread'
@@ -51,6 +56,7 @@ import { readMainState } from './readMainState'
 import { readMessages, readRoomInfo, readThreadMessages } from './readMessages'
 import { readThreadStates } from './readThreadStates'
 import { readThreadSummaries } from './readThreadSummaries'
+import { isRoomMuted, MARKED_UNREAD_TYPES } from './roomFlags'
 
 const HISTORY_PAGE_SIZE = 30
 /** The list of `startSlidingSync`, widened by this many rooms at a time. */
@@ -98,6 +104,9 @@ export class MatrixChatRepository implements ChatRepository {
     client.on(RoomEvent.Timeline, notify)
     client.on(RoomEvent.Receipt, notify)
     client.on(RoomEvent.Redaction, notify)
+    // Push rules (mute) and room account data (marked unread)
+    client.on(ClientEvent.AccountData, notify)
+    client.on(RoomEvent.AccountData, notify)
     client.on(RoomMemberEvent.Typing, notify)
     client.on(RoomEvent.LocalEchoUpdated, (event, _room, oldEventId) => {
       const eventId = event.getId()
@@ -547,6 +556,37 @@ export class MatrixChatRepository implements ChatRepository {
 
   fetchSpaceRooms(spaceId: string): Promise<readonly Room[]> {
     return Promise.resolve(getSpaceRooms(this.#snapshots, spaceId))
+  }
+
+  fetchRoomFlags(roomId: string): Promise<RoomFlags> {
+    const room = this.#client.getRoom(roomId)
+    const marked = MARKED_UNREAD_TYPES.map(type =>
+      room?.getAccountData(type)?.getContent()
+    ).find(content => content !== undefined)
+    return Promise.resolve({
+      isMuted: isRoomMuted(
+        this.#client.getAccountData(EventType.PushRules)?.getContent(),
+        roomId
+      ),
+      isMarkedUnread: marked?.unread === true
+    })
+  }
+
+  async saveMarkedUnread(
+    roomId: string,
+    isMarkedUnread: boolean
+  ): Promise<Result<SaveRoomMuteError>> {
+    if (!this.#client.getRoom(roomId)) {
+      return { ok: false, error: 'room_not_found' }
+    }
+    try {
+      await this.#client.setRoomAccountData(roomId, EventType.MarkedUnread, {
+        unread: isMarkedUnread
+      })
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+    return { ok: true }
   }
 
   fetchRoomReadState(roomId: string): Promise<RoomReadState | null> {

@@ -32,10 +32,15 @@ export function makeFetchSpaceRoomSummaries(deps: {
     const spaceRooms = await chatRepository.fetchSpaceRooms(spaceId)
     const rooms = await Promise.all(
       spaceRooms.map(async (room): Promise<RoomSummary> => {
-        const readState = await chatRepository.fetchRoomReadState(room.id)
+        const [readState, flags] = await Promise.all([
+          chatRepository.fetchRoomReadState(room.id),
+          chatRepository.fetchRoomFlags(room.id)
+        ])
         return {
           room,
-          unread: readState ? computeRoomUnread(readState) : NOTHING_UNREAD
+          unread: readState
+            ? computeRoomUnread(readState, flags)
+            : NOTHING_UNREAD
         }
       })
     )

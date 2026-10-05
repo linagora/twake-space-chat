@@ -2,7 +2,11 @@ import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { InMemoryChatRepository } from '@/adapters/memory/InMemoryChatRepository'
 import { computeRoomUnread, type RoomReadState } from '@/domain/readState'
 
-import { makeMarkRoomAsRead, type MarkRoomAsRead } from './markRoomAsRead'
+import {
+  makeMarkRoomAsRead,
+  makeMarkRoomAsUnread,
+  type MarkRoomAsRead
+} from './markRoomAsRead'
 
 const ROOM_ID = '!room:twake.app'
 
@@ -118,6 +122,26 @@ describe('markRoomAsRead', () => {
       name: 'room_marked_read_failed',
       roomId: ROOM_ID,
       errorCode: 'room_not_found'
+    })
+  })
+})
+
+describe('markRoomAsUnread', () => {
+  it('marks the room unread until it is read again', async () => {
+    const { chatRepository, analytics, markRoomAsRead } = setup()
+    const markRoomAsUnread = makeMarkRoomAsUnread({ chatRepository, analytics })
+
+    await markRoomAsUnread(ROOM_ID, 'pointer')
+    const marked = await chatRepository.fetchRoomFlags(ROOM_ID)
+    await markRoomAsRead(ROOM_ID, 'pointer')
+    const read = await chatRepository.fetchRoomFlags(ROOM_ID)
+
+    expect(marked.isMarkedUnread).toBe(true)
+    expect(read.isMarkedUnread).toBe(false)
+    expect(analytics.events[0]).toEqual({
+      name: 'room_marked_unread',
+      roomId: ROOM_ID,
+      input: 'pointer'
     })
   })
 })

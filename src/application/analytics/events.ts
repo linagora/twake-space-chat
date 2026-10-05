@@ -10,6 +10,8 @@ export type AnalyticsEvent =
   | { name: 'room_marked_read'; roomId: string; input: InputMethod }
   | { name: 'room_marked_read_succeeded'; roomId: string; receiptCount: number }
   | { name: 'room_marked_read_failed'; roomId: string; errorCode: string }
+  | { name: 'room_marked_unread'; roomId: string; input: InputMethod }
+  | { name: 'room_marked_unread_failed'; roomId: string; errorCode: string }
   | {
       name: 'message_sent'
       roomId: string

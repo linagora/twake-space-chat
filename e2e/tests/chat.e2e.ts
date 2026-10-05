@@ -266,6 +266,30 @@ test('a user sends an image inside a thread', async fixtures => {
   ).toHaveCount(0)
 })
 
+test('a user marks a room unread from the list, and opening it reads it', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Unread ${stamp}`, 'Read me later')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Unread ${stamp}`)
+  await expect(screen.getByTestId('timeline')).toContainText('Read me later')
+  await openRoom(fixtures, 'Child project 1')
+  const row = screen
+    .getByTestId('room-row')
+    .filter({ hasText: `Unread ${stamp}` })
+  await expect(row.getByTestId('unread-badge')).toHaveCount(0)
+
+  await row.hover()
+  await screen
+    .getByRole('button', { name: `Options of Unread ${stamp}` })
+    .click()
+  await screen.getByTestId('mark-unread').click()
+  await expect(row.getByTestId('unread-badge')).toBeVisible()
+
+  await row.click()
+  await expect(row.getByTestId('unread-badge')).toHaveCount(0)
+})
+
 test('a reload keeps the session of the tab, without signing in again', async fixtures => {
   const { app, screen } = fixtures
   await signIn(fixtures)

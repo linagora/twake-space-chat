@@ -30,12 +30,36 @@ export interface ReceiptTarget {
   eventId: string
 }
 
+/** What the user decided about a room, besides reading it. */
+export interface RoomFlags {
+  /** Notifications off: only mentions count. */
+  isMuted: boolean
+  /** « Mark as unread »: shows unread until the room is opened. */
+  isMarkedUnread: boolean
+}
+
+export const NO_FLAGS: RoomFlags = { isMuted: false, isMarkedUnread: false }
+
 /**
  * The single unread count of a room. Messages of the threads the user
  * takes part in count like messages of the main timeline; a mention counts
- * wherever it is.
+ * wherever it is, even in a muted room.
  */
-export function computeRoomUnread(state: RoomReadState): UnreadCount {
+export function computeRoomUnread(
+  state: RoomReadState,
+  flags: RoomFlags = NO_FLAGS
+): UnreadCount {
+  const counted = countRoomUnread(state)
+  const unreadCount = flags.isMuted ? 0 : counted.unreadCount
+  return {
+    // ponytail: a room marked unread shows « 1 »; a dot of its own if
+    // the mockups ask for one
+    unreadCount: flags.isMarkedUnread && unreadCount === 0 ? 1 : unreadCount,
+    mentionCount: counted.mentionCount
+  }
+}
+
+function countRoomUnread(state: RoomReadState): UnreadCount {
   return state.threads.reduce<UnreadCount>(
     (total, thread) => ({
       unreadCount:

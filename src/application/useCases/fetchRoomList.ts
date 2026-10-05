@@ -22,11 +22,16 @@ export function makeFetchRoomList(deps: {
     const items = await chatRepository.fetchRoomList()
     const entries = await Promise.all(
       items.map(async ({ room, lastActivityAt }): Promise<RoomListEntry> => {
-        const readState = await chatRepository.fetchRoomReadState(room.id)
+        const [readState, flags] = await Promise.all([
+          chatRepository.fetchRoomReadState(room.id),
+          chatRepository.fetchRoomFlags(room.id)
+        ])
         return {
           room,
           lastActivityAt,
-          unread: readState ? computeRoomUnread(readState) : NOTHING_UNREAD
+          unread: readState
+            ? computeRoomUnread(readState, flags)
+            : NOTHING_UNREAD
         }
       })
     )

@@ -16,6 +16,8 @@ import { type Mention, type RoomMember } from '@/domain/mention'
 import { type Message, type RoomInfo } from '@/domain/message'
 import {
   makeReadRoomState,
+  NO_FLAGS,
+  type RoomFlags,
   type ReceiptTarget,
   type RoomReadState
 } from '@/domain/readState'
@@ -299,6 +301,25 @@ export class InMemoryChatRepository implements ChatRepository {
     return Promise.resolve(
       this.#rooms.filter(room => room.parentSpaceIds.includes(spaceId))
     )
+  }
+
+  /** Flags per room: set by the tests, changed by saveMarkedUnread. */
+  readonly flags = new Map<string, RoomFlags>()
+
+  fetchRoomFlags(roomId: string): Promise<RoomFlags> {
+    return Promise.resolve(this.flags.get(roomId) ?? NO_FLAGS)
+  }
+
+  saveMarkedUnread(
+    roomId: string,
+    isMarkedUnread: boolean
+  ): Promise<Result<SaveRoomMuteError>> {
+    this.flags.set(roomId, {
+      ...(this.flags.get(roomId) ?? NO_FLAGS),
+      isMarkedUnread
+    })
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
   }
 
   fetchRoomReadState(roomId: string): Promise<RoomReadState | null> {

@@ -161,6 +161,31 @@ describe('message actions in an encrypted room of a real Synapse', () => {
     expect(room.unread.mentionCount).toBe(1)
   })
 
+  it('marks a room unread, and counts only mentions once it is muted', async () => {
+    const unreadOf = async (): Promise<number> =>
+      (await reader.app.fetchRoomList()).find(entry => entry.room.id === roomId)
+        ?.unread.unreadCount ?? -1
+    await reader.app.markRoomAsRead(roomId, 'pointer')
+    await waitFor(async () => ((await unreadOf()) === 0 ? true : null))
+
+    await reader.app.markRoomAsUnread(roomId, 'pointer')
+    await waitFor(async () => ((await unreadOf()) === 1 ? true : null))
+    await reader.app.markRoomAsRead(roomId, 'pointer')
+    await waitFor(async () => ((await unreadOf()) === 0 ? true : null))
+
+    await reader.app.setRoomMuted(roomId, true, 'pointer')
+    await waitFor(async () =>
+      (await reader.chat.repository.fetchRoomFlags(roomId)).isMuted
+        ? true
+        : null
+    )
+    await author.app.sendMessage(roomId, 'nobody named here', 'keyboard')
+    await readerSees(message => message.text === 'nobody named here')
+
+    expect(await unreadOf()).toBe(0)
+    await reader.app.setRoomMuted(roomId, false, 'pointer')
+  })
+
   it('removes a deleted message for the other user', async () => {
     const target = await readerSees(message => message.text === 'hello')
 

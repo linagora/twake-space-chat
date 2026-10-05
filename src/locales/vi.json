@@ -31,7 +31,10 @@
     "signOut": "Sign out",
     "unread": "%{smart_count} unread message |||| %{smart_count} unread messages",
     "spaces": "Spaces",
-    "account": "Signed in as %{name}"
+    "account": "Signed in as %{name}",
+    "options": "Tùy chọn của %{name}",
+    "markRead": "Đánh dấu đã đọc",
+    "markUnread": "Đánh dấu chưa đọc"
   },
   "chat": {
     "composer": "Text message",

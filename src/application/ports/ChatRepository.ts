@@ -1,7 +1,11 @@
 import { type AttachmentUpload } from '@/domain/attachment'
 import { type Mention, type RoomMember } from '@/domain/mention'
 import { type Message, type RoomInfo } from '@/domain/message'
-import { type ReceiptTarget, type RoomReadState } from '@/domain/readState'
+import {
+  type ReceiptTarget,
+  type RoomFlags,
+  type RoomReadState
+} from '@/domain/readState'
 import { type Result } from '@/domain/result'
 import { type Room } from '@/domain/room'
 import { type ThreadSummary } from '@/domain/thread'
@@ -135,6 +139,12 @@ export interface ChatRepository {
   /** The rooms and sub-spaces that are direct children of the space. */
   fetchSpaceRooms(spaceId: string): Promise<readonly Room[]>
   fetchRoomReadState(roomId: string): Promise<RoomReadState | null>
+  /** Muted, marked unread: unknown rooms have no flag. */
+  fetchRoomFlags(roomId: string): Promise<RoomFlags>
+  saveMarkedUnread(
+    roomId: string,
+    isMarkedUnread: boolean
+  ): Promise<Result<SaveRoomMuteError>>
   fetchRoomThreads(roomId: string): Promise<readonly ThreadSummary[]>
   saveReadReceipts(
     roomId: string,

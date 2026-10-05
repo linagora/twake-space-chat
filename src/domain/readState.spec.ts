@@ -26,6 +26,29 @@ const makeState = (overrides: Partial<RoomReadState> = {}): RoomReadState => ({
   ...overrides
 })
 
+describe('computeRoomUnread with the flags of the user', () => {
+  const state = (): RoomReadState =>
+    makeState({
+      main: { unreadCount: 4, mentionCount: 1, latestEventId: '$main' }
+    })
+
+  it('counts only mentions in a muted room', () => {
+    expect(
+      computeRoomUnread(state(), { isMuted: true, isMarkedUnread: false })
+    ).toEqual({ unreadCount: 0, mentionCount: 1 })
+  })
+
+  it('shows a room marked unread as unread, even when all is read', () => {
+    expect(
+      computeRoomUnread(makeState(), { isMuted: false, isMarkedUnread: true })
+    ).toEqual({ unreadCount: 1, mentionCount: 0 })
+    expect(
+      computeRoomUnread(state(), { isMuted: false, isMarkedUnread: true })
+        .unreadCount
+    ).toBe(4)
+  })
+})
+
 describe('computeRoomUnread', () => {
   it('makes the room unread when a followed thread gets a reply', () => {
     const state = makeState({ threads: [makeThread({ unreadCount: 1 })] })

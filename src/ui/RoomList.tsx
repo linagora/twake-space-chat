@@ -17,6 +17,7 @@ import { RoomRow } from '@/ds/RoomRow/RoomRow'
 import { SectionTitle } from '@/ds/SectionTitle/SectionTitle'
 import { Stack } from '@/ds/Stack/Stack'
 
+import { RoomRowMenu } from './RoomRowMenu'
 import { useChatApp } from './chatAppContext'
 import { roomListQuery, syncStateQuery } from './queries'
 import { useI18n } from './useI18n'
@@ -113,6 +114,7 @@ export function RoomList(): ReactElement {
                     smart_count: entry.unread.unreadCount
                   })}
                   isSelected={entry.room.id === selectedId}
+                  menu={<RoomRowMenu entry={entry} />}
                   onOpen={() => {
                     void navigate(`/rooms/${encodeURIComponent(entry.room.id)}`)
                   }}

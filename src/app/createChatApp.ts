@@ -51,7 +51,9 @@ import {
 } from '@/application/useCases/loadOlderMessages'
 import {
   makeMarkRoomAsRead,
-  type MarkRoomAsRead
+  makeMarkRoomAsUnread,
+  type MarkRoomAsRead,
+  type MarkRoomAsUnread
 } from '@/application/useCases/markRoomAsRead'
 import {
   makeFetchRoomMembers,
@@ -125,6 +127,7 @@ export interface ChatApp {
   fetchRoomMembers: FetchRoomMembers
   notifyTyping: NotifyTyping
   markRoomAsRead: MarkRoomAsRead
+  markRoomAsUnread: MarkRoomAsUnread
   loadOlderMessages: LoadOlderMessages
   sendAttachment: SendAttachment
   setRoomMuted: SetRoomMuted
@@ -178,6 +181,7 @@ export function createChatApp(deps: {
     fetchRoomMembers: makeFetchRoomMembers({ chatRepository }),
     notifyTyping: makeNotifyTyping({ chatRepository, now: Date.now }),
     markRoomAsRead: makeMarkRoomAsRead({ chatRepository, analytics }),
+    markRoomAsUnread: makeMarkRoomAsUnread({ chatRepository, analytics }),
     loadOlderMessages: makeLoadOlderMessages({ chatRepository, analytics }),
     sendAttachment: makeSendAttachment({ chatRepository, analytics }),
     setRoomMuted: makeSetRoomMuted({ chatRepository, analytics }),
