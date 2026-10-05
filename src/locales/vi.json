@@ -83,7 +83,9 @@
     "discard": "Bỏ",
     "unavailable": "Cuộc trò chuyện này không tồn tại, hoặc bạn không tham gia.",
     "tryJoin": "Thử tham gia",
-    "joinFailed": "Không thể tham gia: hãy nhờ một thành viên mời bạn."
+    "joinFailed": "Không thể tham gia: hãy nhờ một thành viên mời bạn.",
+    "timeline": "Tin nhắn. Phím mũi tên chuyển giữa các tin nhắn.",
+    "threadTimeline": "Trả lời trong chủ đề. Phím mũi tên chuyển giữa các tin nhắn."
   },
   "info": {
     "title": "Thông tin phòng",
@@ -289,5 +291,11 @@
       "dark": "Giao diện tối",
       "system": "Giao diện theo hệ thống"
     }
+  },
+  "regions": {
+    "conversations": "Cuộc trò chuyện",
+    "main": "Cuộc trò chuyện đang mở",
+    "details": "Chi tiết",
+    "back": "Quay lại danh sách trò chuyện"
   }
 }

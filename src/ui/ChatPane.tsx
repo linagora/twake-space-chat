@@ -21,6 +21,7 @@ import { Stack } from '@/ds/Stack/Stack'
 import { Timeline } from '@/ds/Timeline/Timeline'
 import { TypingIndicator } from '@/ds/TypingIndicator/TypingIndicator'
 
+import { BackToList } from './BackToList'
 import { MessageItem, startsDay, startsGroup } from './MessageItem'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
@@ -260,6 +261,8 @@ export function ChatPane({
     <DropZone label={t('chat.dropToSend')} onDrop={attach}>
       <PaneHeader
         level={1}
+        focusKey={roomId}
+        navigation={<BackToList />}
         avatar={
           view ? (
             <PersonAvatar
@@ -285,6 +288,7 @@ export function ChatPane({
         }
       />
       <Timeline
+        label={t('chat.timeline')}
         scroller={scroller}
         onScroll={isNearBottom => {
           wasNearBottom.current = isNearBottom

@@ -83,7 +83,9 @@
     "discard": "Verwerfen",
     "unavailable": "Diese Unterhaltung existiert nicht, oder Sie sind nicht Teil davon.",
     "tryJoin": "Beitreten versuchen",
-    "joinFailed": "Beitritt nicht möglich: Bitten Sie ein Mitglied um eine Einladung."
+    "joinFailed": "Beitritt nicht möglich: Bitten Sie ein Mitglied um eine Einladung.",
+    "timeline": "Nachrichten. Die Pfeiltasten wechseln von Nachricht zu Nachricht.",
+    "threadTimeline": "Antworten des Threads. Die Pfeiltasten wechseln von Nachricht zu Nachricht."
   },
   "info": {
     "title": "Rauminfo",
@@ -289,5 +291,11 @@
       "dark": "Dunkles Design",
       "system": "Design des Systems"
     }
+  },
+  "regions": {
+    "conversations": "Unterhaltungen",
+    "main": "Unterhaltung",
+    "details": "Details",
+    "back": "Zurück zu den Unterhaltungen"
   }
 }

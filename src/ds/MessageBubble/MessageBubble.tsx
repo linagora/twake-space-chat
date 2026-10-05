@@ -119,8 +119,19 @@ export function MessageBubble({
       data-testid={testId}
       id={anchorId}
       data-highlighted={isHighlighted || undefined}
+      // One message at a time for the keyboard: the timeline moves the
+      // focus between them with the arrows
+      data-message
+      role="article"
+      aria-label={`${author}, ${time}`}
+      tabIndex={-1}
       sx={{
         position: 'relative',
+        '&:focus-visible': {
+          outline: 2,
+          outlineColor: 'primary.main',
+          outlineOffset: -2
+        },
         ...(isHighlighted && {
           backgroundColor: theme.alpha(palette.warning.main, 0.12)
         }),

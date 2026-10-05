@@ -1,6 +1,8 @@
 import { useState, type ReactElement } from 'react'
 import { Route, Routes, useParams, useSearchParams } from 'react-router'
 
+import { useMediaQuery, useTheme } from '@linagora/twake-mui'
+
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
 import { ChatShell } from '@/ds/ChatShell/ChatShell'
 import { type ComposerSuggestion } from '@/ds/Composer/Composer'
@@ -17,10 +19,24 @@ import { ThreadPanel } from './ThreadPanel'
 import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
 
+/** The names of the three regions, for screen readers and F6. */
+function useShellLabels(): { start: string; main: string; end: string } {
+  const { t } = useI18n()
+  return {
+    start: t('regions.conversations'),
+    main: t('regions.main'),
+    end: t('regions.details')
+  }
+}
+
 function RoomScreen(): ReactElement {
   const { roomId = '' } = useParams()
   const id = decodeURIComponent(roomId)
-  const [isInfoOpen, setIsInfoOpen] = useState(true)
+  // The info panel opens with the room on a wide screen; a phone shows
+  // one pane, the conversation first
+  const isWide = useMediaQuery(useTheme().breakpoints.up('md'))
+  const [isInfoOpen, setIsInfoOpen] = useState(isWide)
+  const labels = useShellLabels()
   const [searchParams, setSearchParams] = useSearchParams()
   const threadId = searchParams.get('thread')
   const profileId = searchParams.get('user')
@@ -43,6 +59,8 @@ function RoomScreen(): ReactElement {
 
   return (
     <ChatShell
+      labels={labels}
+      narrowPane={profileId || threadId || isInfoOpen ? 'end' : 'main'}
       banner={
         <>
           <SecurityBanner />
@@ -109,8 +127,11 @@ function RoomScreen(): ReactElement {
 }
 
 function ActivityRoute(): ReactElement {
+  const labels = useShellLabels()
   return (
     <ChatShell
+      labels={labels}
+      narrowPane="main"
       banner={<SecurityBanner />}
       start={<RoomList />}
       main={<ActivityScreen />}
@@ -120,8 +141,11 @@ function ActivityRoute(): ReactElement {
 
 function NoRoomScreen(): ReactElement {
   const { t } = useI18n()
+  const labels = useShellLabels()
   return (
     <ChatShell
+      labels={labels}
+      narrowPane="start"
       banner={
         <>
           <SecurityBanner />

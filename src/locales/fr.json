@@ -83,7 +83,9 @@
     "discard": "Abandonner",
     "unavailable": "Cette conversation n’existe pas, ou vous n’en faites pas partie.",
     "tryJoin": "Essayer de la rejoindre",
-    "joinFailed": "Impossible de la rejoindre : demandez à un membre de vous inviter."
+    "joinFailed": "Impossible de la rejoindre : demandez à un membre de vous inviter.",
+    "timeline": "Messages. Les flèches passent d’un message à l’autre.",
+    "threadTimeline": "Réponses du fil. Les flèches passent d’un message à l’autre."
   },
   "info": {
     "title": "Infos de la conversation",
@@ -289,5 +291,11 @@
       "dark": "Thème sombre",
       "system": "Thème du système"
     }
+  },
+  "regions": {
+    "conversations": "Conversations",
+    "main": "Conversation",
+    "details": "Détails",
+    "back": "Retour aux conversations"
   }
 }

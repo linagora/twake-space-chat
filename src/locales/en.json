@@ -83,7 +83,9 @@
     "discard": "Discard",
     "unavailable": "This conversation does not exist, or you are not in it.",
     "tryJoin": "Try to join",
-    "joinFailed": "You cannot join it: ask someone in it to invite you."
+    "joinFailed": "You cannot join it: ask someone in it to invite you.",
+    "timeline": "Messages. Arrows move from message to message.",
+    "threadTimeline": "Replies of the thread. Arrows move from message to message."
   },
   "info": {
     "title": "Room info",
@@ -289,5 +291,11 @@
       "dark": "Dark theme",
       "system": "Theme of the system"
     }
+  },
+  "regions": {
+    "conversations": "Conversations",
+    "main": "Conversation",
+    "details": "Details",
+    "back": "Back to the conversations"
   }
 }

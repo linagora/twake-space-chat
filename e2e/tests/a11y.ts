@@ -10,10 +10,15 @@ const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
  */
 export async function expectNoAxeViolations(browser: Browser): Promise<void> {
   const violations = await browser.evaluate(async (tags: string[]) => {
-    // A dialog that fades in is measured once shown, not halfway
+    // A dialog that fades in is measured once shown, not halfway (a spinner
+    // turns for ever: only the animations that end)
     await Promise.all(
       document
         .getAnimations()
+        .filter(
+          animation =>
+            animation.effect?.getComputedTiming().endTime !== Infinity
+        )
         .map(animation => animation.finished.catch(() => undefined))
     )
     const axe = (

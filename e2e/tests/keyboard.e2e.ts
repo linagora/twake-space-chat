@@ -1,0 +1,124 @@
+import { type Browser, test } from '@e2e-dev/web'
+import { expect } from 'e2e'
+
+import { expectNoAxeViolations } from './a11y'
+import { signIn } from './flows'
+import { createRoom } from './rooms'
+
+interface Focused {
+  tag: string
+  role: string | null
+  label: string | null
+  testId: string | null
+  text: string
+}
+
+/** What has the focus, described the way a test can match it. */
+const focused = (browser: Browser): Promise<Focused> =>
+  browser.evaluate(() => {
+    const element = document.activeElement
+    return {
+      tag: element?.tagName ?? '',
+      role: element?.getAttribute('role') ?? null,
+      label: element?.getAttribute('aria-label') ?? null,
+      testId: element?.getAttribute('data-testid') ?? null,
+      text: (element?.textContent ?? '').slice(0, 200)
+    }
+  })
+
+/** Presses Tab until the focus matches, as a keyboard user would. */
+async function tabTo(
+  what: string,
+  browser: Browser,
+  matches: (element: Focused) => boolean,
+  maxStops = 80
+): Promise<number> {
+  const start = await focused(browser)
+  const visited: string[] = [
+    `from ${start.tag}[${start.role ?? ''}] ${start.label ?? start.text.slice(0, 30)}`
+  ]
+  for (let stops = 1; stops <= maxStops; stops += 1) {
+    await browser.keyboard.press('Tab')
+    const element = await focused(browser)
+    if (matches(element)) return stops
+    visited.push(
+      `${element.tag}${element.role ? `[${element.role}]` : ''} ${
+        element.label ?? element.testId ?? element.text.slice(0, 30)
+      }`
+    )
+  }
+  throw new Error(`Tab never reached ${what}: ${visited.join(' → ')}`)
+}
+
+// The main path with the keyboard only (phase 8): open a room, read its
+// messages one by one, react, move between regions, write
+test('a keyboard user reads, reacts and writes without the pointer', async fixtures => {
+  const { browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Keys ${stamp}`
+  await createRoom(name, `first message ${stamp}`, [])
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  // The room, found through the search of the list
+  await tabTo('the search', browser, element => element.tag === 'INPUT')
+  await browser.keyboard.type(name)
+  await expect(
+    screen.getByTestId('room-row').filter({ hasText: name })
+  ).toBeVisible({ timeout: 30_000 })
+  await tabTo('the room', browser, element => element.text.includes(name), 20)
+  await browser.keyboard.press('Enter')
+  await expect
+    .poll(async () => {
+      const element = await focused(browser)
+      return element.tag === 'H1' && element.text.includes(name)
+    })
+    .toBe(true)
+
+  // The conversation is one stop; the arrows go through its messages
+  await expect(screen.getByTestId('timeline')).toContainText(
+    `first message ${stamp}`,
+    { timeout: 30_000 }
+  )
+  await tabTo('the timeline', browser, element => element.role === 'log')
+  await browser.keyboard.press('ArrowUp')
+  await expect.poll(async () => (await focused(browser)).role).toBe('article')
+  expect((await focused(browser)).label).toContain('bob')
+
+  // Its actions are one stop too: react, then leave the toolbar in one Tab
+  await tabTo(
+    'the toolbar',
+    browser,
+    element => element.label === 'React with 👍',
+    6
+  )
+  await browser.keyboard.press('ArrowRight')
+  expect((await focused(browser)).label).toBe('React with ❤️')
+  await browser.keyboard.press('ArrowLeft')
+  await browser.keyboard.press('Enter')
+  await expect(screen.getByTestId('reaction')).toContainText('👍 1')
+  await tabTo('after the toolbar', browser, element => element.label !== null)
+  expect((await focused(browser)).label).not.toMatch(/^React with|^More|^Reply/)
+
+  // F6 moves between the regions of the screen
+  await browser.keyboard.press('F6')
+  expect(['NAV', 'MAIN', 'ASIDE']).toContain((await focused(browser)).tag)
+
+  // F6 again until the conversation, then write and send
+  for (let presses = 0; presses < 3; presses += 1) {
+    if ((await focused(browser)).tag === 'MAIN') break
+    await browser.keyboard.press('F6')
+  }
+  expect((await focused(browser)).tag).toBe('MAIN')
+  await tabTo(
+    'the composer',
+    browser,
+    element => element.testId === 'composer-input'
+  )
+  await browser.keyboard.type(`by keyboard ${stamp}`)
+  await browser.keyboard.press('Enter')
+  await expect(screen.getByTestId('timeline')).toContainText(
+    `by keyboard ${stamp}`
+  )
+  await expectNoAxeViolations(browser)
+})

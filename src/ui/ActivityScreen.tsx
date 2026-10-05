@@ -15,6 +15,7 @@ import { SectionTitle } from '@/ds/SectionTitle/SectionTitle'
 import { Stack } from '@/ds/Stack/Stack'
 import { ThreadCard } from '@/ds/ThreadCard/ThreadCard'
 
+import { BackToList } from './BackToList'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { formatAge } from './format'
@@ -36,7 +37,12 @@ export function ActivityScreen(): ReactElement {
 
   return (
     <Stack grow data-testid="activity">
-      <PaneHeader level={1} title={t('activity.title')} />
+      <PaneHeader
+        level={1}
+        focusKey="activity"
+        navigation={<BackToList />}
+        title={t('activity.title')}
+      />
       <Stack grow scroll paddingX={2} paddingY={1} gap={2}>
         <SectionTitle>{t('activity.mentions')}</SectionTitle>
         <List dense>

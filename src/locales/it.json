@@ -83,7 +83,9 @@
     "discard": "Scarta",
     "unavailable": "Questa conversazione non esiste o non ne fai parte.",
     "tryJoin": "Prova a entrare",
-    "joinFailed": "Non puoi entrare: chiedi a un membro di invitarti."
+    "joinFailed": "Non puoi entrare: chiedi a un membro di invitarti.",
+    "timeline": "Messaggi. Le frecce passano da un messaggio all’altro.",
+    "threadTimeline": "Risposte del thread. Le frecce passano da un messaggio all’altro."
   },
   "info": {
     "title": "Informazioni sulla stanza",
@@ -289,5 +291,11 @@
       "dark": "Tema scuro",
       "system": "Tema del sistema"
     }
+  },
+  "regions": {
+    "conversations": "Conversazioni",
+    "main": "Conversazione",
+    "details": "Dettagli",
+    "back": "Torna alle conversazioni"
   }
 }

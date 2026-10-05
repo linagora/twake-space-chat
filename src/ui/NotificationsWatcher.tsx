@@ -76,13 +76,21 @@ export function NotificationsWatcher(): null {
   const unreadRooms = (rooms ?? []).filter(entry =>
     isUnread(entry.unread)
   ).length
+  // The title names the view (RGAA 8.6), after the count of unread rooms
+  const openRoomId = /^\/rooms\/([^/]+)/.exec(location.pathname)?.[1]
+  const view =
+    location.pathname === '/activity'
+      ? t('activity.title')
+      : openRoomId
+        ? rooms?.find(entry => entry.room.id === decodeURIComponent(openRoomId))
+            ?.room.name
+        : undefined
   useEffect(() => {
-    document.title =
-      unreadRooms > 0
-        ? `(${String(unreadRooms)}) ${t('app.title')}`
-        : t('app.title')
+    const count = unreadRooms > 0 ? `(${String(unreadRooms)}) ` : ''
+    const name = view ? `${view} · ` : ''
+    document.title = `${count}${name}${t('app.title')}`
     setFavicon(drawFavicon(unreadRooms > 0))
-  }, [unreadRooms, t])
+  }, [unreadRooms, view, t])
 
   return null
 }

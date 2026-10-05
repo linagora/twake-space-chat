@@ -79,6 +79,7 @@ export function ThreadPanel({
     <DropZone label={t('chat.dropToSend')} onDrop={attachments.send}>
       <Stack grow data-testid="thread-panel">
         <PaneHeader
+          focusKey={threadId}
           title={t('chat.thread')}
           subtitle={messages?.[0]?.text}
           actions={
@@ -91,7 +92,11 @@ export function ThreadPanel({
             </IconButton>
           }
         />
-        <Timeline scroller={scroller} onScroll={() => undefined}>
+        <Timeline
+          label={t('chat.threadTimeline')}
+          scroller={scroller}
+          onScroll={() => undefined}
+        >
           {messages === undefined ? (
             <Stack align="center" padding={3}>
               <CircularProgress aria-label={t('common.loading')} />

@@ -83,7 +83,9 @@
     "discard": "Descartar",
     "unavailable": "Esta conversación no existe o no formas parte de ella.",
     "tryJoin": "Intentar unirse",
-    "joinFailed": "No puedes unirte: pide a un miembro que te invite."
+    "joinFailed": "No puedes unirte: pide a un miembro que te invite.",
+    "timeline": "Mensajes. Las flechas pasan de un mensaje a otro.",
+    "threadTimeline": "Respuestas del hilo. Las flechas pasan de un mensaje a otro."
   },
   "info": {
     "title": "Información de la sala",
@@ -289,5 +291,11 @@
       "dark": "Tema oscuro",
       "system": "Tema del sistema"
     }
+  },
+  "regions": {
+    "conversations": "Conversaciones",
+    "main": "Conversación",
+    "details": "Detalles",
+    "back": "Volver a las conversaciones"
   }
 }

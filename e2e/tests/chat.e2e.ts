@@ -517,6 +517,8 @@ test('a user searches a conversation with filters', async fixtures => {
   await signIn(fixtures)
   await openRoom(fixtures, `Search ${stamp}`)
   const panel = screen.getByTestId('info-panel')
+  // The panel of this room, loaded, before its Search tile
+  await expect(panel).toContainText(`Search ${stamp}`, { timeout: 30_000 })
   await panel.getByRole('button', { name: 'Search' }).first().click()
 
   await panel.getByTestId('room-search').fill('COFFEE')
