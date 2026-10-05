@@ -297,5 +297,12 @@
     "main": "Unterhaltung",
     "details": "Details",
     "back": "Zurück zu den Unterhaltungen"
+  },
+  "analytics": {
+    "title": "Twake Chat verbessern helfen?",
+    "text": "Die Nutzung der App messen, ohne den Inhalt Ihrer Nachrichten und ohne Ihren Namen. Sie können Ihre Wahl in den Einstellungen ändern.",
+    "accept": "Annehmen",
+    "refuse": "Ablehnen",
+    "setting": "Nutzungsmessung"
   }
 }

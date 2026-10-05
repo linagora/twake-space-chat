@@ -15,12 +15,31 @@ const setup = (): Setup => {
   }
   const analytics = new PostHogAnalytics(
     { appName: 'twake-chat', appVersion: '0.1.0' },
-    client
+    () => client
   )
+  analytics.setConsent(true)
   return { analytics, client }
 }
 
 describe('PostHogAnalytics', () => {
+  it('starts posthog-js only at the first yes, and drops what came before', () => {
+    const load = jest.fn()
+    const analytics = new PostHogAnalytics(
+      { appName: 'twake-chat', appVersion: '0.1.0' },
+      load
+    )
+
+    analytics.track({
+      name: 'room_marked_read',
+      roomId: '!a',
+      input: 'pointer'
+    })
+    analytics.identify('x')
+    analytics.setConsent(false)
+
+    expect(load).not.toHaveBeenCalled()
+  })
+
   it('reports an event with its properties, the app and its version', () => {
     const { analytics, client } = setup()
 
@@ -63,11 +82,17 @@ describe('PostHogAnalytics', () => {
   it('opts in and out with the consent of the user', () => {
     const { analytics, client } = setup()
 
-    analytics.setConsent(true)
+    // setup() already said yes once
     analytics.setConsent(false)
+    analytics.track({
+      name: 'room_marked_read',
+      roomId: '!a',
+      input: 'pointer'
+    })
 
     expect(client.opt_in_capturing).toHaveBeenCalledTimes(1)
     expect(client.opt_out_capturing).toHaveBeenCalledTimes(1)
+    expect(client.capture).not.toHaveBeenCalled()
   })
 
   it('swallows a failure of PostHog and logs it', () => {

@@ -8,6 +8,7 @@ import { ChatShell } from '@/ds/ChatShell/ChatShell'
 import { type ComposerSuggestion } from '@/ds/Composer/Composer'
 
 import { ActivityScreen } from './ActivityScreen'
+import { AnalyticsConsentBar, PageViews } from './AnalyticsConsentBar'
 import { ChatPane } from './ChatPane'
 import { DeviceVerificationDialog } from './DeviceVerificationDialog'
 import { InfoPanel } from './InfoPanel'
@@ -163,6 +164,8 @@ export function RoomsScreen(): ReactElement {
   return (
     <>
       <NotificationsWatcher />
+      <PageViews />
+      <AnalyticsConsentBar />
       <Routes>
         <Route path="/rooms/:roomId" element={<RoomScreen />} />
         <Route path="/activity" element={<ActivityRoute />} />

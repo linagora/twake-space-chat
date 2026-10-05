@@ -8,6 +8,8 @@ export interface Analytics {
   track(event: AnalyticsEvent): void
   /** `view` is a route pattern, never a resolved URL. */
   page(view: string): void
+  /** Nothing is sent before `setConsent(true)`; false stops at once. */
+  setConsent(isGranted: boolean): void
   identify(userId: string): void
   reset(): void
 }

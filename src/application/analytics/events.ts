@@ -7,6 +7,7 @@ export type InputMethod = 'pointer' | 'keyboard' | 'touch'
  * and booleans: never content, never personal data.
  */
 export type AnalyticsEvent =
+  | { name: 'analytics_consent_given'; input: InputMethod }
   | { name: 'room_marked_read'; roomId: string; input: InputMethod }
   | { name: 'room_marked_read_succeeded'; roomId: string; receiptCount: number }
   | { name: 'room_marked_read_failed'; roomId: string; errorCode: string }

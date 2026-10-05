@@ -149,6 +149,23 @@ export function RoomList(): ReactElement {
               {t(`theme.choice.${choice}`)}
             </MenuItem>
           ))}
+          {app.analyticsConsent ? (
+            <MenuItem
+              data-testid="toggle-analytics"
+              role="menuitemcheckbox"
+              aria-checked={app.analyticsConsent.read() === true}
+              selected={app.analyticsConsent.read() === true}
+              onClick={() => {
+                setSettingsMenu(null)
+                app.analyticsConsent?.choose(
+                  app.analyticsConsent.read() !== true,
+                  'pointer'
+                )
+              }}
+            >
+              {t('analytics.setting')}
+            </MenuItem>
+          ) : null}
           <Divider />
           <MenuItem
             data-testid="open-security"

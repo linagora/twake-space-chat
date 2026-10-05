@@ -6,6 +6,11 @@ export class InMemoryAnalytics implements Analytics {
   readonly events: AnalyticsEvent[] = []
   readonly views: string[] = []
   userId: string | null = null
+  consent: boolean | null = null
+
+  setConsent(isGranted: boolean): void {
+    this.consent = isGranted
+  }
 
   track(event: AnalyticsEvent): void {
     this.events.push(event)

@@ -10,6 +10,7 @@ import {
 } from 'react'
 
 import { BrowserNotifier } from '@/adapters/browser/BrowserNotifier'
+import { StorageConsentStore } from '@/adapters/browser/StorageConsentStore'
 import {
   clearRoomListCaches,
   StorageRoomListCache
@@ -40,6 +41,7 @@ import { TomDirectory } from '@/adapters/tom/TomDirectory'
 import { TomRecoveryVault } from '@/adapters/tom/TomRecoveryVault'
 import { discoverTwakeServices } from '@/adapters/tom/discoverTwakeServices'
 import { type Analytics } from '@/application/ports/Analytics'
+import { makePseudonymousId } from '@/application/useCases/analyticsConsent'
 
 import { type AppConfig } from './config'
 import { createChatApp, type ChatApp } from './createChatApp'
@@ -74,6 +76,9 @@ export interface SessionApi {
 }
 
 const SessionContext = createContext<SessionApi | null>(null)
+
+const hasPostHog = (config: AppConfig): boolean =>
+  config.posthogKey !== null && config.posthogHost !== null
 
 function makeAnalytics(config: AppConfig): Analytics {
   // Nothing leaves the browser without a configured PostHog (section 12)
@@ -153,9 +158,14 @@ async function startSession(
       : undefined,
     roomListCache: new StorageRoomListCache(localStorage, credentials.userId),
     notifier: new BrowserNotifier(localStorage),
-    searchIndex
+    searchIndex,
+    consentStore: hasPostHog(config)
+      ? new StorageConsentStore(localStorage)
+      : undefined
   })
+  app.analyticsConsent?.start(await makePseudonymousId(credentials.userId))
   stopChat = async () => {
+    app.analyticsConsent?.end()
     // Server side too: the token and the device go, as in any sign-out
     await chat.client.logout(true)
     // Then the keys and the cache of this device, which no longer exists

@@ -297,5 +297,12 @@
     "main": "Cuộc trò chuyện đang mở",
     "details": "Chi tiết",
     "back": "Quay lại danh sách trò chuyện"
+  },
+  "analytics": {
+    "title": "Giúp cải thiện Twake Chat?",
+    "text": "Đo lường cách dùng ứng dụng, không có nội dung tin nhắn hay tên của bạn. Bạn có thể đổi ý trong phần cài đặt.",
+    "accept": "Đồng ý",
+    "refuse": "Từ chối",
+    "setting": "Đo lường sử dụng"
   }
 }

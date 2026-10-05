@@ -472,3 +472,22 @@ replaces them, for the light scheme, by darker shades of the same hues
 `#5d5e61`, red `#d32c3c`, green `#137336`, orange `#94501a`). Public-sector
 customers need AA; the design system should take these values so that every
 Twake app passes.
+
+## D24. Analytics: asked once, started on a yes, a pseudonymous id (decided, 2026-10-05)
+
+- The user is asked once per browser (a bar at the bottom), and can change
+  their mind in the settings. Without `POSTHOG_KEY` and `POSTHOG_HOST` nothing
+  is asked and nothing is sent.
+- posthog-js is started at the first yes, not at load: started opted out, it
+  still fetched its remote config and feature flags with an id of the browser
+  (seen in the e2e test). Flags and surveys stay off.
+- `identify` uses the SHA-256 of the Matrix id. It tells a user apart without
+  naming them, but it is pseudonymous, not anonymous: whoever knows a login can
+  compute it.
+- `@linagora/twake-oidc` does not give the `sub`: the Matrix session comes
+  from the SSO of Synapse (D4), and a second OIDC sign-in only for analytics
+  would add a redirect. The adapter stays for the other Twake services that
+  will need its token; nothing calls it today.
+- posthog-js drops the events of headless browsers (its bot filter): the e2e
+  test checks that nothing leaves before the yes and that posthog-js starts
+  after it, not the events themselves.

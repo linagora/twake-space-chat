@@ -2,6 +2,7 @@ import { InMemoryNotifier } from '@/adapters/memory/InMemoryNotifier'
 import { InMemorySearchIndex } from '@/adapters/memory/InMemorySearchIndex'
 import { type Analytics } from '@/application/ports/Analytics'
 import { type ChatRepository } from '@/application/ports/ChatRepository'
+import { type ConsentStore } from '@/application/ports/ConsentStore'
 import { type Directory } from '@/application/ports/Directory'
 import { type Encryption } from '@/application/ports/Encryption'
 import { type Notifier } from '@/application/ports/Notifier'
@@ -9,6 +10,12 @@ import { type RecoveryVault } from '@/application/ports/RecoveryVault'
 import { type RoomListCache } from '@/application/ports/RoomListCache'
 import { type RoomManagement } from '@/application/ports/RoomManagement'
 import { type SearchIndex } from '@/application/ports/SearchIndex'
+import {
+  makeAnalyticsConsent,
+  makeTrackPage,
+  type AnalyticsConsent,
+  type TrackPage
+} from '@/application/useCases/analyticsConsent'
 import {
   makeFetchAttachmentPreview,
   makeFetchSharedContent,
@@ -261,6 +268,9 @@ export interface ChatApp {
   /** Null without a vault (no ToM server): the user enters their key. */
   unlockDevice: UnlockDevice | null
   analytics: Analytics
+  /** Null without PostHog configured: nothing to consent to, nothing asked. */
+  analyticsConsent: AnalyticsConsent | null
+  trackPage: TrackPage
   /** Calls the listener after any change; returns the unsubscribe function. */
   subscribe: (listener: () => void) => () => void
 }
@@ -281,6 +291,8 @@ export function createChatApp(deps: {
   searchIndex?: SearchIndex
   /** Absent in tests: nothing is shown nor played. */
   notifier?: Notifier
+  /** Absent without PostHog: analytics stays in the browser. */
+  consentStore?: ConsentStore
 }): ChatApp {
   const {
     chatRepository,
@@ -290,11 +302,16 @@ export function createChatApp(deps: {
     directory,
     recoveryVault,
     roomListCache,
+    consentStore,
     notifier = new InMemoryNotifier()
   } = deps
   const markRoomAsRead = makeMarkRoomAsRead({ chatRepository, analytics })
   const manage = { roomManagement, analytics }
   return {
+    analyticsConsent: consentStore
+      ? makeAnalyticsConsent({ analytics, consentStore })
+      : null,
+    trackPage: makeTrackPage({ analytics }),
     createRoom: makeCreateRoom(manage),
     startDirectChat: makeStartDirectChat(manage),
     fetchInvites: makeFetchInvites(manage),

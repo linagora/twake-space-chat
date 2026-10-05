@@ -297,5 +297,12 @@
     "main": "Conversación",
     "details": "Detalles",
     "back": "Volver a las conversaciones"
+  },
+  "analytics": {
+    "title": "¿Ayudar a mejorar Twake Chat?",
+    "text": "Medir el uso de la aplicación, sin el contenido de tus mensajes ni tu nombre. Puedes cambiar de opinión en los ajustes.",
+    "accept": "Aceptar",
+    "refuse": "Rechazar",
+    "setting": "Medición de uso"
   }
 }
