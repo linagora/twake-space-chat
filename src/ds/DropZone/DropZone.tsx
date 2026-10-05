@@ -8,7 +8,7 @@ import {
   type ReactNode
 } from 'react'
 
-import { alpha, Box, Typography, useTheme } from '@linagora/twake-mui'
+import { Box, Typography, useTheme } from '@linagora/twake-mui'
 
 const hasFiles = (event: DragEvent): boolean =>
   event.dataTransfer.types.includes('Files')
@@ -24,6 +24,8 @@ export function DropZone({
   children: ReactNode
 }): ReactElement {
   const theme = useTheme()
+  // CSS variables: the colours follow the light or dark scheme
+  const palette = theme.vars.palette
   const [isOver, setIsOver] = useState(false)
   // dragenter / dragleave fire for every child crossed: count them
   const depth = useRef(0)
@@ -75,7 +77,7 @@ export function DropZone({
             borderStyle: 'dashed',
             borderColor: 'primary.main',
             borderRadius: 4,
-            backgroundColor: alpha(theme.palette.primary.main, 0.08),
+            backgroundColor: theme.alpha(palette.primary.main, 0.08),
             pointerEvents: 'none'
           }}
         >

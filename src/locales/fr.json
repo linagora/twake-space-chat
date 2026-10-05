@@ -282,5 +282,12 @@
     "noMention": "Aucune mention dans l’historique chargé.",
     "noThread": "Aucun fil suivi pour l’instant.",
     "mentionCount": "%{smart_count} mention |||| %{smart_count} mentions"
+  },
+  "theme": {
+    "choice": {
+      "light": "Thème clair",
+      "dark": "Thème sombre",
+      "system": "Thème du système"
+    }
   }
 }

@@ -282,5 +282,12 @@
     "noMention": "Nessuna menzione nella cronologia caricata.",
     "noThread": "Ancora nessun thread seguito.",
     "mentionCount": "%{smart_count} menzione |||| %{smart_count} menzioni"
+  },
+  "theme": {
+    "choice": {
+      "light": "Tema chiaro",
+      "dark": "Tema scuro",
+      "system": "Tema del sistema"
+    }
   }
 }

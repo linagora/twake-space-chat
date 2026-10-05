@@ -22,13 +22,15 @@ export function ChatShell({
   end
 }: ChatShellProps): ReactElement {
   const theme = useTheme()
+  // CSS variables: the colours follow the light or dark scheme
+  const palette = theme.vars.palette
   const sidePane = {
     flexShrink: 0,
     display: 'flex',
     flexDirection: 'column',
     minHeight: 0,
     overflowY: 'auto',
-    backgroundColor: theme.palette.background.default
+    backgroundColor: palette.background.default
   } as const
 
   return (
@@ -45,7 +47,7 @@ export function ChatShell({
             minWidth: 0,
             display: 'flex',
             flexDirection: 'column',
-            backgroundColor: theme.palette.background.paper
+            backgroundColor: palette.background.paper
           }}
         >
           {main}

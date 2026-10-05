@@ -14,7 +14,6 @@ import {
 
 import { Cross, Icon, Plus, Send } from '@linagora/twake-icons'
 import {
-  alpha,
   Box,
   IconButton,
   InputBase,
@@ -93,6 +92,8 @@ export function Composer({
   emoji
 }: ComposerProps): ReactElement {
   const theme = useTheme()
+  // CSS variables: the colours follow the light or dark scheme
+  const palette = theme.vars.palette
   const [text, setText] = useState(initialText)
   const fileInput = useRef<HTMLInputElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
@@ -437,12 +438,12 @@ export function Composer({
           sx={{
             width: 48,
             height: 48,
-            color: theme.palette.common.white,
-            backgroundColor: theme.palette.primary.main,
-            '&:hover': { backgroundColor: theme.palette.primary.dark },
+            color: palette.common.white,
+            backgroundColor: palette.primary.main,
+            '&:hover': { backgroundColor: palette.primary.dark },
             '&.Mui-disabled': {
-              color: theme.palette.common.white,
-              backgroundColor: alpha(theme.palette.primary.main, 0.3)
+              color: palette.common.white,
+              backgroundColor: theme.alpha(palette.primary.main, 0.3)
             }
           }}
         >

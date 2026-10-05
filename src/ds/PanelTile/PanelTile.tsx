@@ -26,6 +26,8 @@ export function PanelTile({
   'data-testid': testId
 }: PanelTileProps): ReactElement {
   const theme = useTheme()
+  // CSS variables: the colours follow the light or dark scheme
+  const palette = theme.vars.palette
   return (
     <ButtonBase
       onClick={event => {
@@ -42,11 +44,11 @@ export function PanelTile({
         py: 1.5,
         borderRadius: 3,
         // dark: the label stays readable on the grey of the tile (AA)
-        color: theme.palette.primary.dark,
+        color: palette.primary.dark,
         backgroundColor: isActive
-          ? theme.palette.action.selected
-          : theme.palette.action.hover,
-        '&:hover': { backgroundColor: theme.palette.action.selected }
+          ? palette.action.selected
+          : palette.action.hover,
+        '&:hover': { backgroundColor: palette.action.selected }
       }}
     >
       {icon}

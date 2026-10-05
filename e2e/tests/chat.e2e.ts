@@ -2,6 +2,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { credentials, expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
+import { openChildProject, openRoom, signIn } from './flows'
 
 import {
   bobInvitesAlice,
@@ -12,7 +13,6 @@ import {
   bobTypes,
   createRoom,
   endAliceSessions,
-  findRoomId,
   newAliceDevice
 } from './rooms'
 
@@ -20,43 +20,6 @@ import {
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
-
-// Needs the stack of docker/ (scripts/start.sh) and its demo data
-async function signIn({
-  app,
-  screen
-}: Parameters<Parameters<typeof test>[1]>[0]): Promise<void> {
-  const alice = credentials.user('alice')
-  await app.open('/')
-  await screen.getByTestId('sign-in').click()
-  await screen.getByLabel('Email Address').fill(alice.username)
-  await screen.getByLabel('Password').fill(alice.password)
-  await screen.getByRole('button', { name: 'Login' }).click()
-}
-
-/**
- * « Child project 1 » of the demo data (scripts/seed.mjs) is only read; a
- * test that writes opens a room of its own (`createRoom`).
- */
-/** « Child project 1 » of the demo data, by its link: it is read only. */
-async function openChildProject({
-  app,
-  screen
-}: Parameters<Parameters<typeof test>[1]>[0]): Promise<void> {
-  const roomId = await findRoomId('Child project 1')
-  await app.open(`/rooms/${encodeURIComponent(roomId)}`)
-  await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
-}
-
-async function openRoom(
-  { screen }: Parameters<Parameters<typeof test>[1]>[0],
-  name: string
-): Promise<void> {
-  await screen
-    .getByTestId('room-row')
-    .filter({ hasText: name })
-    .click({ timeout: 30_000 })
-}
 
 test('a user signs in through the SSO and sees their conversations', async fixtures => {
   await signIn(fixtures)
@@ -679,6 +642,24 @@ test('a user finds a mention in the activity view and jumps to it', async fixtur
   await expect(screen.getByTestId('timeline')).toContainText(
     `alice, check this ${stamp}`
   )
+})
+
+test('a user switches to the dark theme, kept on reload', async fixtures => {
+  const { screen, browser, app } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('theme-dark').click()
+  const scheme = (): Promise<string | null> =>
+    browser.evaluate(() => document.documentElement.getAttribute('data-theme'))
+  await expect.poll(scheme).toBe('dark')
+
+  await app.open('/')
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await expect.poll(scheme).toBe('dark')
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('theme-system').click()
 })
 
 test('a reload keeps the session of the tab, without signing in again', async fixtures => {

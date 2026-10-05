@@ -282,5 +282,12 @@
     "noMention": "Ninguna mención en el historial cargado.",
     "noThread": "Todavía no sigue ningún hilo.",
     "mentionCount": "%{smart_count} mención |||| %{smart_count} menciones"
+  },
+  "theme": {
+    "choice": {
+      "light": "Tema claro",
+      "dark": "Tema oscuro",
+      "system": "Tema del sistema"
+    }
   }
 }

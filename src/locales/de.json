@@ -282,5 +282,12 @@
     "noMention": "Keine Erwähnung im geladenen Verlauf.",
     "noThread": "Noch kein verfolgter Thread.",
     "mentionCount": "%{smart_count} Erwähnung |||| %{smart_count} Erwähnungen"
+  },
+  "theme": {
+    "choice": {
+      "light": "Helles Design",
+      "dark": "Dunkles Design",
+      "system": "Design des Systems"
+    }
   }
 }

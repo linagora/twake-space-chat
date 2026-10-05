@@ -28,6 +28,8 @@ export function ThreadCard({
   'data-testid': testId
 }: ThreadCardProps): ReactElement {
   const theme = useTheme()
+  // CSS variables: the colours follow the light or dark scheme
+  const palette = theme.vars.palette
   return (
     <ButtonBase
       data-testid={testId}
@@ -40,10 +42,8 @@ export function ThreadCard({
         p: 1,
         borderRadius: 2,
         borderLeft: 3,
-        borderColor: isUnread
-          ? theme.palette.primary.main
-          : theme.palette.divider,
-        backgroundColor: theme.palette.background.paper
+        borderColor: isUnread ? palette.primary.main : palette.divider,
+        backgroundColor: palette.background.paper
       }}
     >
       <Typography

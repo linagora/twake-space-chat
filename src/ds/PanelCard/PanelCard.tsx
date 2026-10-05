@@ -18,6 +18,8 @@ export function PanelCard({
   sections: PanelSection[]
 }): ReactElement | null {
   const theme = useTheme()
+  // CSS variables: the colours follow the light or dark scheme
+  const palette = theme.vars.palette
   if (sections.length === 0) return null
   return (
     <Box
@@ -25,7 +27,7 @@ export function PanelCard({
         mx: 2,
         px: 2,
         borderRadius: 2,
-        backgroundColor: theme.palette.background.paper
+        backgroundColor: palette.background.paper
       }}
     >
       {sections.map((section, index) => (

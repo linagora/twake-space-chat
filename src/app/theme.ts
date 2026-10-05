@@ -35,6 +35,17 @@ export const ACCESSIBLE_THEME: Partial<ThemeOptions> = {
         warning: { main: '#94501a', dark: '#7a4215' },
         text: { secondary: '#5d5e61' }
       }
+    },
+    dark: {
+      palette: {
+        // Lighter on the dark greys; « dark » is the shade for text, so it is
+        // the lightest here; dark text on the light blue of a button
+        primary: { main: '#9ccdff', dark: '#bfdfff', contrastText: '#082139' },
+        error: { main: '#ffadb5', contrastText: '#3b0a10' },
+        success: { main: '#97eca1', contrastText: '#08250b' },
+        warning: { main: '#ffd54f', contrastText: '#281c07' },
+        text: { secondary: '#d0d1d2' }
+      }
     }
   }
 }

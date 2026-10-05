@@ -5,6 +5,7 @@ import { useMatch, useNavigate } from 'react-router'
 import { Bell, Icon, Plus, Previous, Setting } from '@linagora/twake-icons'
 import {
   IconButton,
+  Divider,
   Menu,
   MenuItem,
   List,
@@ -28,6 +29,9 @@ import { SecurityDialog } from './SecurityDialog'
 import { useChatApp } from './chatAppContext'
 import { roomListQuery, syncStateQuery } from './queries'
 import { useI18n } from './useI18n'
+import { useThemeMode, type ThemeMode } from './useThemeMode'
+
+const THEME_MODES: readonly ThemeMode[] = ['system', 'light', 'dark']
 
 export function RoomList(): ReactElement {
   const { t } = useI18n()
@@ -35,6 +39,7 @@ export function RoomList(): ReactElement {
   const { signOut } = useSession()
   const [isSecurityOpen, setIsSecurityOpen] = useState(false)
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false)
+  const themeMode = useThemeMode()
   const [settingsMenu, setSettingsMenu] = useState<HTMLElement | null>(null)
   const navigate = useNavigate()
   const match = useMatch('/rooms/:roomId')
@@ -129,6 +134,22 @@ export function RoomList(): ReactElement {
           >
             {t('notifications.title')}
           </MenuItem>
+          {THEME_MODES.map(choice => (
+            <MenuItem
+              key={choice}
+              data-testid={`theme-${choice}`}
+              selected={choice === themeMode.mode}
+              aria-checked={choice === themeMode.mode}
+              role="menuitemradio"
+              onClick={() => {
+                setSettingsMenu(null)
+                themeMode.setMode(choice)
+              }}
+            >
+              {t(`theme.choice.${choice}`)}
+            </MenuItem>
+          ))}
+          <Divider />
           <MenuItem
             data-testid="open-security"
             onClick={() => {

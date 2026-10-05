@@ -40,6 +40,8 @@ export function RoomRow({
   'data-testid': testId
 }: RoomRowProps): ReactElement {
   const theme = useTheme()
+  // CSS variables: the colours follow the light or dark scheme
+  const palette = theme.vars.palette
   const isUnread = unreadCount > 0 || hasMention
 
   const row = (
@@ -55,8 +57,8 @@ export function RoomRow({
         py: 0.5,
         minHeight: 40,
         borderRadius: 2,
-        color: isSelected ? theme.palette.primary.dark : undefined,
-        '&.Mui-selected': { backgroundColor: theme.palette.action.selected }
+        color: isSelected ? palette.primary.dark : undefined,
+        '&.Mui-selected': { backgroundColor: palette.action.selected }
       }}
     >
       {avatar ?? (
@@ -89,10 +91,10 @@ export function RoomRow({
             justifyContent: 'center',
             fontSize: 11,
             fontWeight: 600,
-            color: theme.palette.common.white,
+            color: palette.common.white,
             backgroundColor: hasMention
-              ? theme.palette.error.main
-              : theme.palette.primary.main
+              ? palette.error.main
+              : palette.primary.main
           }}
         >
           {hasMention ? '@' : unreadCount > 99 ? '99+' : unreadCount}

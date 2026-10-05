@@ -282,5 +282,12 @@
     "noMention": "No mention in the history loaded.",
     "noThread": "No thread followed yet.",
     "mentionCount": "%{smart_count} mention |||| %{smart_count} mentions"
+  },
+  "theme": {
+    "choice": {
+      "light": "Light theme",
+      "dark": "Dark theme",
+      "system": "Theme of the system"
+    }
   }
 }

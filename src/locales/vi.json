@@ -282,5 +282,12 @@
     "noMention": "Không có lượt nhắc đến nào trong lịch sử đã tải.",
     "noThread": "Chưa theo dõi chủ đề nào.",
     "mentionCount": "%{smart_count} lượt nhắc đến"
+  },
+  "theme": {
+    "choice": {
+      "light": "Giao diện sáng",
+      "dark": "Giao diện tối",
+      "system": "Giao diện theo hệ thống"
+    }
   }
 }

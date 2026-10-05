@@ -4,7 +4,6 @@
 import { type ReactElement, type ReactNode } from 'react'
 
 import {
-  alpha,
   Avatar,
   Box,
   ButtonBase,
@@ -111,6 +110,8 @@ export function MessageBubble({
   'data-testid': testId
 }: MessageBubbleProps): ReactElement {
   const theme = useTheme()
+  // CSS variables: the colours follow the light or dark scheme
+  const palette = theme.vars.palette
   const showsAuthor = !isOwn && isFirstOfGroup
 
   return (
@@ -121,7 +122,7 @@ export function MessageBubble({
       sx={{
         position: 'relative',
         ...(isHighlighted && {
-          backgroundColor: alpha(theme.palette.warning.main, 0.12)
+          backgroundColor: theme.alpha(palette.warning.main, 0.12)
         }),
         display: 'flex',
         gap: 1.5,
@@ -177,8 +178,8 @@ export function MessageBubble({
             py: 1,
             borderRadius: 4,
             backgroundColor: isOwn
-              ? alpha(theme.palette.primary.main, 0.12)
-              : theme.palette.grey[100]
+              ? theme.alpha(palette.primary.main, 0.12)
+              : palette.background.contrast
           }}
         >
           {toolbar ? (
@@ -201,7 +202,7 @@ export function MessageBubble({
             <AuthorButton onClick={onAuthorClick} label={authorLabel}>
               <Typography
                 variant="body2"
-                color="primary"
+                color="primary.dark"
                 component="div"
                 sx={{ fontWeight: 500, mb: 0.25 }}
               >
@@ -259,7 +260,7 @@ export function MessageBubble({
                 '& pre, & code': {
                   fontFamily: 'monospace',
                   fontSize: '0.875em',
-                  backgroundColor: alpha(theme.palette.text.primary, 0.06),
+                  backgroundColor: theme.alpha(palette.text.primary, 0.06),
                   borderRadius: 1
                 },
                 '& pre': { p: 1, overflowX: 'auto', whiteSpace: 'pre' },
