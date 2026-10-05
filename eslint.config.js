@@ -30,7 +30,13 @@ const APPLICATION_IMPORTS = {
   ]
 }
 
+const POSTHOG_ONLY_IN_ITS_ADAPTER = {
+  name: 'posthog-js',
+  message: 'Only adapters/posthog/ imports posthog-js: use the Analytics port.'
+}
+
 const ADAPTERS_IMPORTS = {
+  paths: [POSTHOG_ONLY_IN_ITS_ADAPTER],
   patterns: [
     PARENT_RELATIVE,
     {
@@ -113,6 +119,16 @@ export default defineConfig(
   {
     files: ['src/adapters/**/*.ts'],
     rules: { 'no-restricted-imports': ['error', ADAPTERS_IMPORTS] }
+  },
+
+  {
+    files: ['src/adapters/posthog/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: ADAPTERS_IMPORTS.patterns }
+      ]
+    }
   },
 
   {
