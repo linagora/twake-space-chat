@@ -206,3 +206,37 @@ code, not from a server I could run.
 - A search reads the history back page by page (at most 20 pages) and matches
   what the client holds, because only the client can read an encrypted room.
   It says when it stopped before the end of the history.
+
+### Found with a real ToM server (built from `linagora/ToM-Server`, pinned)
+
+No image is published and the `twake-on-matrix` repository holds no ToM
+configuration (its CI runs a plain Synapse). The test stack builds ToM from the
+sources, with Postgres (for Synapse and for ToM) and a mail catcher. What it
+showed:
+
+- ToM **starts and answers** `/_matrix/identity/v2`. Everything else needs more
+  than the stack has:
+  - **An LDAP user directory**: `/_twake/v1/user_info/...` answers
+    `500 Only LDAP userdb is supported`.
+  - **TLS federation**: ToM checks an OpenID token by calling
+    `https://<matrix_server_name>:8448/_matrix/federation/...`, so the
+    identity `register` answers `401 Token rejected` until Synapse serves
+    federation over HTTPS on that name.
+  - `/_twake/addressbook` and `/_twake/recoveryWords` never answer in this
+    setup.
+- So no ToM call (contacts, user info, invitations) is written: it would be
+  tested against nothing. To go on, the stack needs an LDAP server, a name for
+  Synapse that ToM can resolve, and a certificate for it (ToM runs with
+  `NODE_TLS_REJECT_UNAUTHORIZED=0` in its own dev setup), or a real ToM
+  deployment to test against. **Which one Twake runs in production (LDAP, OIDC
+  `issuer`, `features.*`) decides this: I need that configuration.**
+- ToM also serves the **environment config of the client** (`twake_chat`:
+  application name, privacy URL, registration URL, invitations switch, app grid):
+  Twake Chat should read it from ToM instead of hard-coding it.
+
+### Found with encryption, again
+
+- **Verifying a device right after it started could fail**
+  (`importCrossSigningKeys failed to import the keys`): the import checks the
+  secrets against the public cross-signing keys, which a just-started device
+  had not downloaded. `saveDeviceVerification` now forces that download first.
