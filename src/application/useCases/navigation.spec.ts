@@ -1,0 +1,34 @@
+import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
+import { InMemoryChatRepository } from '@/adapters/memory/InMemoryChatRepository'
+
+import { makeLoadMoreRooms, makeOpenRoom } from './navigation'
+
+describe('openRoom', () => {
+  it('syncs the room in full and tracks it', async () => {
+    const chatRepository = new InMemoryChatRepository({})
+    const analytics = new InMemoryAnalytics()
+
+    await makeOpenRoom({ chatRepository, analytics })('!a', 'pointer')
+
+    expect(chatRepository.openedRooms).toEqual(['!a'])
+    expect(analytics.events).toEqual([
+      { name: 'room_opened', roomId: '!a', input: 'pointer' }
+    ])
+  })
+})
+
+describe('loadMoreRooms', () => {
+  it('says when every room is already listed', async () => {
+    const analytics = new InMemoryAnalytics()
+
+    const more = await makeLoadMoreRooms({
+      chatRepository: new InMemoryChatRepository({}),
+      analytics
+    })()
+
+    expect(more).toBe(false)
+    expect(analytics.events.map(event => event.name)).toEqual([
+      'more_rooms_requested'
+    ])
+  })
+})

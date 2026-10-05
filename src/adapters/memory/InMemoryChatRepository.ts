@@ -2,7 +2,9 @@ import {
   type ChatRepository,
   type AttachmentContentResult,
   type FetchOlderMessagesError,
+  type MediaContent,
   type RoomListItem,
+  type SyncState,
   type SaveRoomMuteError,
   type SendAttachmentError,
   type SaveReadReceiptsError,
@@ -146,6 +148,55 @@ export class InMemoryChatRepository implements ChatRepository {
     this.sentMessages.push({ roomId, text })
     this.notifyChange()
     return Promise.resolve({ ok: true })
+  }
+
+  readonly openedRooms: string[] = []
+
+  readonly threadReplies: { roomId: string; threadId: string; text: string }[] =
+    []
+  readonly #threadMessages = new Map<string, Message[]>()
+  readonly media = new Map<string, MediaContent>()
+
+  /** Seeds a thread: its root then its replies. */
+  seedThread(threadId: string, messages: Message[]): void {
+    this.#threadMessages.set(threadId, messages)
+  }
+
+  fetchThreadMessages(
+    _roomId: string,
+    threadId: string
+  ): Promise<readonly Message[] | null> {
+    return Promise.resolve(this.#threadMessages.get(threadId) ?? null)
+  }
+
+  saveThreadReply(
+    roomId: string,
+    threadId: string,
+    text: string
+  ): Promise<Result<SendMessageError>> {
+    if (this.#sendError) {
+      return Promise.resolve({ ok: false, error: this.#sendError })
+    }
+    this.threadReplies.push({ roomId, threadId, text })
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
+  fetchMedia(mxcUrl: string): Promise<MediaContent | null> {
+    return Promise.resolve(this.media.get(mxcUrl) ?? null)
+  }
+
+  fetchSyncState(): Promise<SyncState> {
+    return Promise.resolve('ready')
+  }
+
+  saveOpenRoom(roomId: string): Promise<void> {
+    this.openedRooms.push(roomId)
+    return Promise.resolve()
+  }
+
+  saveMoreRooms(): Promise<boolean> {
+    return Promise.resolve(false)
   }
 
   fetchRoomList(): Promise<readonly RoomListItem[]> {

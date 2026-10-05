@@ -28,7 +28,35 @@ export interface RoomListItem {
   lastActivityAt: number
 }
 
+/** `initial`: the first sync has not answered yet, lists are not complete. */
+export type SyncState = 'initial' | 'ready'
+
+export interface MediaContent {
+  data: Uint8Array
+  mimeType: string
+}
+
 export interface ChatRepository {
+  /** The root of a thread then its replies, oldest first; null if unknown. */
+  fetchThreadMessages(
+    roomId: string,
+    threadId: string
+  ): Promise<readonly Message[] | null>
+  saveThreadReply(
+    roomId: string,
+    threadId: string,
+    text: string
+  ): Promise<Result<SendMessageError>>
+  /** A picture (`mxc://`) at about this size, null when unavailable. */
+  fetchMedia(mxcUrl: string, size: number): Promise<MediaContent | null>
+  fetchSyncState(): Promise<SyncState>
+  /**
+   * The room the user looks at: synced in full even when it is outside the
+   * window of the room list.
+   */
+  saveOpenRoom(roomId: string): Promise<void>
+  /** Widens the window of the room list; false when every room is in it. */
+  saveMoreRooms(): Promise<boolean>
   /** Every room the user is in, spaces and direct rooms included. */
   fetchRoomList(): Promise<readonly RoomListItem[]>
   /**

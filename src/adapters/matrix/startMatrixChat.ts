@@ -2,7 +2,7 @@ import { createClient, type MatrixClient } from 'matrix-js-sdk'
 import { type UIAuthCallback } from 'matrix-js-sdk/lib/interactive-auth'
 import { SlidingSync } from 'matrix-js-sdk/lib/sliding-sync'
 
-import { MatrixChatRepository } from './MatrixChatRepository'
+import { MatrixChatRepository, ROOM_LIST } from './MatrixChatRepository'
 import { MatrixEncryption, RecoveryKeyHolder } from './MatrixEncryption'
 import { type MatrixCredentials } from './matrixLogin'
 
@@ -67,7 +67,7 @@ export async function startMatrixChat(
     credentials.homeserverUrl,
     new Map([
       [
-        'all',
+        ROOM_LIST,
         {
           ranges: [[0, 99]],
           timeline_limit: TIMELINE_LIMIT,

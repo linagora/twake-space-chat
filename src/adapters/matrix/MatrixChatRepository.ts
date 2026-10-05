@@ -8,13 +8,18 @@ import {
   RoomEvent,
   SlidingSyncEvent
 } from 'matrix-js-sdk'
-import { type SlidingSync } from 'matrix-js-sdk/lib/sliding-sync'
+import {
+  type SlidingSync,
+  SlidingSyncState
+} from 'matrix-js-sdk/lib/sliding-sync'
 
 import {
   type ChatRepository,
   type AttachmentContentResult,
   type FetchOlderMessagesError,
+  type MediaContent,
   type RoomListItem,
+  type SyncState,
   type SendAttachmentError,
   type SaveReadReceiptsError,
   type SaveRoomMuteError,
@@ -35,11 +40,14 @@ import {
   type SlidingSyncRoomSnapshot
 } from './normalizeSlidingSyncRoom'
 import { readMainState } from './readMainState'
-import { readMessages, readRoomInfo } from './readMessages'
+import { readMessages, readRoomInfo, readThreadMessages } from './readMessages'
 import { readThreadStates } from './readThreadStates'
 import { readThreadSummaries } from './readThreadSummaries'
 
 const HISTORY_PAGE_SIZE = 30
+/** The list of `startSlidingSync`, widened by this many rooms at a time. */
+export const ROOM_LIST = 'all'
+const ROOM_LIST_STEP = 100
 
 /**
  * Chat data read from a Simplified Sliding Sync connection of matrix-js-sdk.
@@ -49,12 +57,24 @@ const HISTORY_PAGE_SIZE = 30
 export class MatrixChatRepository implements ChatRepository {
   readonly #client: MatrixClient
   readonly #snapshots = new Map<string, SlidingSyncRoomSnapshot>()
+  readonly #slidingSync: SlidingSync
+  #syncState: SyncState = 'initial'
   readonly #listeners = new Set<() => void>()
   #isNotifyScheduled = false
   #pushRulesLoaded: Promise<void> | null = null
 
   constructor(client: MatrixClient, slidingSync: SlidingSync) {
     this.#client = client
+    this.#slidingSync = slidingSync
+    slidingSync.on(SlidingSyncEvent.Lifecycle, state => {
+      if (
+        state === SlidingSyncState.Complete &&
+        this.#syncState === 'initial'
+      ) {
+        this.#syncState = 'ready'
+        this.#scheduleNotify()
+      }
+    })
     // What the client holds changes outside the sliding sync room data too:
     // timelines (thread replies too) and receipts
     const notify = (): void => {
@@ -242,6 +262,92 @@ export class MatrixChatRepository implements ChatRepository {
       return { ok: false, error: 'request_failed' }
     }
     return { ok: true }
+  }
+
+  async fetchThreadMessages(
+    roomId: string,
+    threadId: string
+  ): Promise<readonly Message[] | null> {
+    const room = this.#client.getRoom(roomId)
+    const userId = this.#client.getUserId()
+    if (!room || !userId) return null
+    const thread = room.getThread(threadId)
+    // A thread first shown may only hold its last reply: load its history
+    if (thread?.liveTimeline.getPaginationToken(Direction.Backward)) {
+      await this.#client
+        .paginateEventTimeline(thread.liveTimeline, {
+          backwards: true,
+          limit: HISTORY_PAGE_SIZE
+        })
+        .catch(() => undefined)
+    }
+    return readThreadMessages(room, threadId, userId)
+  }
+
+  async saveThreadReply(
+    roomId: string,
+    threadId: string,
+    text: string
+  ): Promise<Result<SendMessageError>> {
+    const room = this.#client.getRoom(roomId)
+    if (!room) return { ok: false, error: 'room_not_found' }
+    if (!room.hasEncryptionStateEvent() && !this.#isStateLoaded(room)) {
+      return { ok: false, error: 'room_not_ready' }
+    }
+    try {
+      await this.#client.sendTextMessage(roomId, threadId, text)
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+    return { ok: true }
+  }
+
+  async fetchMedia(mxcUrl: string, size: number): Promise<MediaContent | null> {
+    // Authenticated media: the access token goes in a header, so an <img>
+    // cannot load it by itself
+    const url = this.#client.mxcUrlToHttp(
+      mxcUrl,
+      size,
+      size,
+      'crop',
+      false,
+      true,
+      true
+    )
+    if (!url) return null
+    try {
+      const response = await fetch(url, {
+        headers: {
+          Authorization: `Bearer ${this.#client.getAccessToken() ?? ''}`
+        }
+      })
+      if (!response.ok) return null
+      return {
+        data: new Uint8Array(await response.arrayBuffer()),
+        mimeType: response.headers.get('content-type') ?? 'image/png'
+      }
+    } catch {
+      return null
+    }
+  }
+
+  fetchSyncState(): Promise<SyncState> {
+    return Promise.resolve(this.#syncState)
+  }
+
+  saveOpenRoom(roomId: string): Promise<void> {
+    this.#slidingSync.modifyRoomSubscriptions(new Set([roomId]))
+    return Promise.resolve()
+  }
+
+  saveMoreRooms(): Promise<boolean> {
+    const list = this.#slidingSync.getListData(ROOM_LIST)
+    const [, end = 0] =
+      this.#slidingSync.getListParams(ROOM_LIST)?.ranges[0] ?? []
+    const total = list?.joinedCount ?? 0
+    if (end + 1 >= total) return Promise.resolve(false)
+    this.#slidingSync.setListRanges(ROOM_LIST, [[0, end + ROOM_LIST_STEP]])
+    return Promise.resolve(true)
   }
 
   fetchRoomList(): Promise<readonly RoomListItem[]> {

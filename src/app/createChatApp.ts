@@ -52,6 +52,14 @@ import {
   type MarkRoomAsRead
 } from '@/application/useCases/markRoomAsRead'
 import {
+  makeFetchSyncState,
+  makeLoadMoreRooms,
+  makeOpenRoom,
+  type FetchSyncState,
+  type LoadMoreRooms,
+  type OpenRoom
+} from '@/application/useCases/navigation'
+import {
   makeSearchMessages,
   makeSetRoomMuted,
   type SearchMessages,
@@ -62,6 +70,16 @@ import {
   type SendMessage
 } from '@/application/useCases/sendMessage'
 import {
+  makeFetchMedia,
+  makeFetchThreadMessages,
+  makeReplyInThread,
+  makeTrackThreadOpened,
+  type FetchMedia,
+  type FetchThreadMessages,
+  type ReplyInThread,
+  type TrackThreadOpened
+} from '@/application/useCases/threads'
+import {
   makeUnlockDevice,
   type UnlockDevice
 } from '@/application/useCases/unlockDevice'
@@ -69,7 +87,14 @@ import {
 /** What the screens receive from the composition root, through a context. */
 export interface ChatApp {
   fetchRoomList: FetchRoomList
+  fetchSyncState: FetchSyncState
+  openRoom: OpenRoom
+  loadMoreRooms: LoadMoreRooms
   fetchChatView: FetchChatView
+  fetchThreadMessages: FetchThreadMessages
+  trackThreadOpened: TrackThreadOpened
+  replyInThread: ReplyInThread
+  fetchMedia: FetchMedia
   fetchChannelThreads: FetchChannelThreads
   fetchSpaceRoomSummaries: FetchSpaceRoomSummaries
   sendMessage: SendMessage
@@ -108,7 +133,14 @@ export function createChatApp(deps: {
     deps
   return {
     fetchRoomList: makeFetchRoomList({ chatRepository }),
+    fetchSyncState: makeFetchSyncState({ chatRepository }),
+    openRoom: makeOpenRoom({ chatRepository, analytics }),
+    loadMoreRooms: makeLoadMoreRooms({ chatRepository, analytics }),
     fetchChatView: makeFetchChatView({ chatRepository }),
+    fetchThreadMessages: makeFetchThreadMessages({ chatRepository }),
+    trackThreadOpened: makeTrackThreadOpened({ analytics }),
+    replyInThread: makeReplyInThread({ chatRepository, analytics }),
+    fetchMedia: makeFetchMedia({ chatRepository }),
     fetchChannelThreads: makeFetchChannelThreads({ chatRepository }),
     fetchSpaceRoomSummaries: makeFetchSpaceRoomSummaries({ chatRepository }),
     sendMessage: makeSendMessage({ chatRepository, analytics }),

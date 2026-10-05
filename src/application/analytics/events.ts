@@ -63,3 +63,9 @@ export type AnalyticsEvent =
   | { name: 'invitation_sent'; medium: string; input: InputMethod }
   | { name: 'invitation_succeeded'; medium: string }
   | { name: 'invitation_failed'; errorCode: string }
+  | { name: 'room_opened'; roomId: string; input: InputMethod }
+  | { name: 'more_rooms_requested' }
+  | { name: 'thread_opened'; roomId: string; input: InputMethod }
+  | { name: 'thread_reply_sent'; roomId: string; input: InputMethod }
+  | { name: 'thread_reply_succeeded'; roomId: string }
+  | { name: 'thread_reply_failed'; roomId: string; errorCode: string }

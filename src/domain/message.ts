@@ -6,8 +6,15 @@ export interface Message {
   id: string
   senderId: string
   senderName: string
+  /** `mxc://` URI of the avatar of the sender. */
+  senderAvatarUrl: string | null
   /** Empty when the message cannot be read. */
   text: string
+  /**
+   * The formatted version (`org.matrix.custom.html`), as sent: untrusted, to
+   * sanitise before rendering. Null for plain text.
+   */
+  html: string | null
   /** Why the message cannot be read, null when it can. */
   undecryptable: UndecryptableReason | null
   /** The file the message carries, null for a text. */
