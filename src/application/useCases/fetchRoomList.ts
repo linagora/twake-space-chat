@@ -1,6 +1,10 @@
 import { type ChatRepository } from '@/application/ports/ChatRepository'
 import { type RoomListCache } from '@/application/ports/RoomListCache'
-import { computeRoomUnread, type UnreadCount } from '@/domain/readState'
+import {
+  computeRoomUnread,
+  emptyReadState,
+  type UnreadCount
+} from '@/domain/readState'
 import { type Room } from '@/domain/room'
 
 export interface RoomListEntry {
@@ -10,8 +14,6 @@ export interface RoomListEntry {
 }
 
 export type FetchRoomList = () => Promise<readonly RoomListEntry[]>
-
-const NOTHING_UNREAD: UnreadCount = { unreadCount: 0, mentionCount: 0 }
 
 /**
  * Every room of the user with its unread count, most recent first. Before
@@ -48,7 +50,8 @@ async function readRoomList(
       return {
         room,
         lastActivityAt,
-        unread: readState ? computeRoomUnread(readState, flags) : NOTHING_UNREAD
+        // Marked unread counts even before the sync brings the read state
+        unread: computeRoomUnread(readState ?? emptyReadState(room.id), flags)
       }
     })
   )

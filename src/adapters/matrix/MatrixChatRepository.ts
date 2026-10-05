@@ -783,9 +783,8 @@ export class MatrixChatRepository implements ChatRepository {
     roomId: string,
     isMarkedUnread: boolean
   ): Promise<Result<SaveRoomMuteError>> {
-    if (!this.#client.getRoom(roomId)) {
-      return { ok: false, error: 'room_not_found' }
-    }
+    // No need of the room on this device: a row of the cached list, before
+    // the sync brought its room, can be marked too
     try {
       await this.#client.setRoomAccountData(roomId, EventType.MarkedUnread, {
         unread: isMarkedUnread

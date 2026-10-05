@@ -16,12 +16,13 @@ if [ -z "${IMAGE:-}" ]; then
 fi
 docker rm -f "$NAME" >/dev/null 2>&1 || true
 # Locked down as in production. The CSP lists what the local stack uses:
-# ToM, and the analytics endpoint the analytics test routes
+# ToM, the analytics endpoint the analytics test routes, and the token
+# service and the LiveKit server of the calls
 docker run -d --name "$NAME" --read-only --tmpfs /tmp --cap-drop ALL \
   --security-opt no-new-privileges -p "$PORT:8080" \
   -e HOMESERVER_URL=http://127.0.0.1:8008 \
   -e TWAKE_SPACE_URL=https://space.twake.test/ \
-  -e CSP_CONNECT_SRC="http://127.0.0.1:3001 http://127.0.0.1:9" \
+  -e CSP_CONNECT_SRC="http://127.0.0.1:3001 http://127.0.0.1:9 http://127.0.0.1:8085 ws://127.0.0.1:7880 http://127.0.0.1:7880" \
   "$IMAGE" >/dev/null
 trap 'docker rm -f "$NAME" >/dev/null 2>&1 || true' EXIT
 

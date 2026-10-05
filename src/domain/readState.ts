@@ -113,6 +113,15 @@ export function computeReceiptTargets(state: RoomReadState): ReceiptTarget[] {
   )
 }
 
+/** A room the sync has not described yet: nothing known unread. */
+export function emptyReadState(roomId: string): RoomReadState {
+  return {
+    roomId,
+    main: { unreadCount: 0, mentionCount: 0, latestEventId: null },
+    threads: []
+  }
+}
+
 export function makeReadRoomState(state: RoomReadState): RoomReadState {
   return {
     ...state,

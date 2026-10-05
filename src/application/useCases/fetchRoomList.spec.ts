@@ -58,6 +58,17 @@ describe('fetchRoomList', () => {
     expect(entry?.unread).toEqual({ unreadCount: 0, mentionCount: 0 })
   })
 
+  it('counts a room marked unread before the sync brought its read state', async () => {
+    const chatRepository = new InMemoryChatRepository({
+      rooms: [makeRoom('!a')]
+    })
+    await chatRepository.saveMarkedUnread('!a', true)
+
+    const [entry] = await makeFetchRoomList({ chatRepository })()
+
+    expect(entry?.unread).toEqual({ unreadCount: 1, mentionCount: 0 })
+  })
+
   it('shows the list of the last session until the first sync answers, then keeps the new one', async () => {
     const chatRepository = new InMemoryChatRepository({})
     let kept: readonly RoomListEntry[] | null = [

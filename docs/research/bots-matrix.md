@@ -2,8 +2,10 @@
 
 Réponse aux notes « un serveur pour les bots, bots Matrix, réécrire Synapse,
 1 bot = 1 Hermès, exposer un Hermès dans un channel ». Points 0 à 3, puis la
-visio. Les points « non vérifié » viennent de mémoire ou de résumés de
-recherche, pas d'une page lue en entier : à confirmer avant de s'en servir.
+visio. Aucune page n'a été lue en entier (WebFetch bloqué) : tout vient de
+résumés de recherche et de mémoire. Les endpoints de l'admin API Synapse de
+la section 1 (`login`, `override_ratelimit`) et « nouvelle registration AS =
+redémarrage » sont à confirmer sur la doc avant que l'infra s'y fie.
 
 **Hypothèse affichée** : « Hermès » = *Hermes Agent* de Nous Research (agent
 Python open source, passerelle multi-messageries). Rien de local ni de

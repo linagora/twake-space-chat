@@ -1,6 +1,7 @@
 import { type ChatRepository } from '@/application/ports/ChatRepository'
 import {
   computeRoomUnread,
+  emptyReadState,
   computeTotalUnread,
   type UnreadCount
 } from '@/domain/readState'
@@ -21,8 +22,6 @@ export type FetchSpaceRoomSummaries = (
   spaceId: string
 ) => Promise<SpaceRoomSummaries>
 
-const NOTHING_UNREAD: UnreadCount = { unreadCount: 0, mentionCount: 0 }
-
 export function makeFetchSpaceRoomSummaries(deps: {
   chatRepository: ChatRepository
 }): FetchSpaceRoomSummaries {
@@ -38,9 +37,8 @@ export function makeFetchSpaceRoomSummaries(deps: {
         ])
         return {
           room,
-          unread: readState
-            ? computeRoomUnread(readState, flags)
-            : NOTHING_UNREAD
+          // Marked unread counts even before the sync brings the read state
+          unread: computeRoomUnread(readState ?? emptyReadState(room.id), flags)
         }
       })
     )

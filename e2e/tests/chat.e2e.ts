@@ -292,6 +292,8 @@ test('a user marks a room unread from the list, and opening it reads it', async 
   await screen
     .getByRole('button', { name: `Options of Unread ${stamp}` })
     .click()
+  // The page was reloaded (openChildProject): the row may come from the
+  // cached list, before the sync brought its room
   await screen.getByTestId('mark-unread').click()
   await expect(row.getByTestId('unread-badge')).toBeVisible()
 
