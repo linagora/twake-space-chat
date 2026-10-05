@@ -1,3 +1,4 @@
+import { HttpApiEvent } from 'matrix-js-sdk'
 import {
   createContext,
   useContext,
@@ -41,6 +42,8 @@ const RETURN_TO_KEY = 'twake-chat.return-to'
 // Set at sign-out: the page must not sign back in by itself
 const NO_AUTO_SIGN_IN_KEY = 'twake-chat.no-auto-sign-in'
 const CALLBACK_PATH = '/callback'
+// Set when the server ended the session: the sign-in screen says why
+const SESSION_ENDED_KEY = 'twake-chat.session-ended'
 
 export type SessionState =
   | { status: 'loading'; homeserverUrl: string }
@@ -138,7 +141,29 @@ async function startSession(
   stopChat = async () => {
     // Server side too: the token and the device go, as in any sign-out
     await chat.client.logout(true)
+    // Then the keys and the cache of this device, which no longer exists
+    await chat.client.clearStores()
   }
+  // The server ended the session (token expired or revoked, device removed)
+  chat.client.once(HttpApiEvent.SessionLoggedOut, error => {
+    chat.stop()
+    forgetSession(sessionStorage, config.homeserverUrl)
+    if (error.data.soft_logout === true) {
+      // Soft logout: the device and its keys stay; signing in again resumes
+      redirectToSso(config)
+      return
+    }
+    localStorage.removeItem(deviceIdStorageKey(config.homeserverUrl))
+    clearRoomListCaches(localStorage)
+    sessionStorage.setItem(NO_AUTO_SIGN_IN_KEY, '1')
+    sessionStorage.setItem(SESSION_ENDED_KEY, '1')
+    void chat.client
+      .clearStores()
+      .catch(() => undefined)
+      .finally(() => {
+        window.location.assign('/')
+      })
+  })
   return {
     status: 'ready',
     app,
@@ -212,6 +237,10 @@ function bootstrap(config: AppConfig): Promise<SessionState> {
     ) {
       redirectToSso(config)
       return { status: 'loading', homeserverUrl: config.homeserverUrl }
+    }
+    if (sessionStorage.getItem(SESSION_ENDED_KEY) !== null) {
+      sessionStorage.removeItem(SESSION_ENDED_KEY)
+      return { status: 'signed-out', error: 'session-ended' }
     }
     return { status: 'signed-out', error: null }
   })()

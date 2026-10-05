@@ -8,6 +8,7 @@ import {
   bobSays,
   bobTypes,
   createRoom,
+  endAliceSessions,
   findRoomId
 } from './rooms'
 
@@ -468,6 +469,17 @@ test('a user accepts an invitation, then leaves the room', async fixtures => {
   await expect(
     screen.getByTestId('room-row').filter({ hasText: `Invite ${stamp}` })
   ).toHaveCount(0, { timeout: 30_000 })
+})
+
+test('a session ended on the server sends the user back to sign in, saying why', async fixtures => {
+  const { screen } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  await endAliceSessions()
+
+  await expect(screen.getByTestId('sign-in')).toBeVisible({ timeout: 60_000 })
+  await expect(screen.getByRole('alert')).toContainText('session has ended')
 })
 
 test('a reload keeps the session of the tab, without signing in again', async fixtures => {

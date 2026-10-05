@@ -185,3 +185,26 @@ export async function bobInvitesAlice(name: string): Promise<string> {
   ).room_id as string
   return roomId
 }
+
+/**
+ * Ends every session of alice on the server, as an administrator removing
+ * her devices would: the next request of the app gets M_UNKNOWN_TOKEN.
+ */
+export async function endAliceSessions(): Promise<void> {
+  const admin = (
+    await call('POST', '/_matrix/client/v3/login', null, {
+      type: 'm.login.password',
+      identifier: { type: 'm.id.user', user: 'tomadmin' },
+      password: 'tomadmin-password'
+    })
+  ).access_token as string
+  const user = encodeURIComponent('@alice:localhost')
+  const { devices } = (await call(
+    'GET',
+    `/_synapse/admin/v2/users/${user}/devices`,
+    admin
+  )) as unknown as { devices: { device_id: string }[] }
+  await call('POST', `/_synapse/admin/v2/users/${user}/delete_devices`, admin, {
+    devices: devices.map(device => device.device_id)
+  })
+}

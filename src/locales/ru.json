@@ -17,7 +17,8 @@
     "homeserver": "Server: %{url}",
     "failed": "Sign-in failed: %{reason}",
     "starting": "Connecting to %{url}…",
-    "rateLimited": "Too many sign-ins in a row: the server asks to wait %{seconds} s before trying again."
+    "rateLimited": "Too many sign-ins in a row: the server asks to wait %{seconds} s before trying again.",
+    "sessionEnded": "Ваш сеанс завершён на сервере. Войдите снова, чтобы продолжить."
   },
   "rooms": {
     "title": "Conversations",
