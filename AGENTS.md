@@ -91,11 +91,13 @@ and refuses to replace an existing one (`already_set_up`). It needs the
 `reauthenticate` callback of `startMatrixChat`: a password in tests, the SSO
 re-authentication page of Synapse in the app (not written yet).
 
-## ToM
+## Twake services
 
-`discoverTomConfiguration` reads the ToM server from the well-known of the
-homeserver. Matrix works without it. See `DECISION.md` D11 for the endpoints
-and why the recovery key is never sent to ToM.
+`discoverTwakeServices` reads the well-known of the homeserver: ToM, identity
+and federated identity servers, the LiveKit server of the calls, and the
+switches of `app.twake.chat` (invitations, profile updates). Matrix works
+without any of them. `parseClientConfig` reads the `config.json` of the client.
+See `DECISION.md` D11 and D12.
 
 ## Checks
 

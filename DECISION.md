@@ -240,3 +240,35 @@ showed:
   (`importCrossSigningKeys failed to import the keys`): the import checks the
   secrets against the public cross-signing keys, which a just-started device
   had not downloaded. `saveDeviceVerification` now forces that download first.
+
+## D12. What the production homeservers say (read 2026-10-05, public GET)
+
+Read from `matrix.linagora.com` and `matrix.twake.app` (the two homeservers of
+the `twake-on-matrix` config), no account involved.
+
+- **D4 is confirmed.** Both offer `m.login.sso` with the identity provider
+  `oidc-twake`, the id of the test stack, next to `m.login.token` and
+  `m.login.password`. They advertise `m.authentication.issuer` but have no
+  `auth_issuer` endpoint: it is a hint, not native OIDC, so the Matrix session
+  keeps coming from the SSO of Synapse.
+- **Sliding sync is there**: `org.matrix.simplified_msc3575` is true (Matrix
+  1.11 to 1.12).
+- **ToM**: `https://tom.linagora.com` and `https://tom.twake.app`, announced as
+  `t.server` and as the identity server. `m.federated_identity_services` points
+  to `fed.twake.app` (and a staging host for linagora).
+- **Calls**: the well-known lists a LiveKit focus
+  (`org.matrix.msc4143.rtc_foci`: `meet.linagora.com`, `meet.twake.app`), which
+  settles the question left open in D4. `msc4143` itself is false in the
+  unstable features: the focus comes from the well-known, not from the
+  versions endpoint.
+- **`app.twake.chat`** carries `enable_invitations`,
+  `matrix_profile_updates_allowed` (false on both: the app must not offer to
+  edit the profile) and `support_contact`.
+
+`discoverTwakeServices` reads all of it and is tested against these two real
+documents and against the test Synapse. The environment of the client
+(`config.json`: name, links, switches) is `parseClientConfig`, tested with the
+file of `twake-on-matrix`.
+
+Still open: the ToM configuration of production (LDAP or not) for the test
+stack. The public documents above do not say.
