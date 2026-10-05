@@ -3,7 +3,13 @@ import { createOpenRouter } from '@openrouter/ai-sdk-provider'
 import type { E2EConfig } from 'e2e'
 
 // The model behind the agent steps: OpenRouter (DECISION.md D9). The key comes
-// from the environment, never from a file. Steps without `agent.*` need none.
+// from the environment, or from the untracked `.env` next to this file.
+// Steps without `agent.*` need none.
+try {
+  process.loadEnvFile(new URL('.env', import.meta.url))
+} catch {
+  // No .env: the environment decides
+}
 const openrouter = createOpenRouter({ apiKey: process.env.OPENROUTER_API_KEY })
 
 export default {
@@ -28,7 +34,7 @@ export default {
   },
   agents: {
     default: {
-      model: openrouter('anthropic/claude-sonnet-4.5'),
+      model: openrouter('anthropic/claude-sonnet-5.5'),
       system:
         'You are a thorough QA agent testing Twake Chat, a Matrix chat client. Verify every outcome on screen.'
     }
