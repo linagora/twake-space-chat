@@ -170,7 +170,10 @@ describe('a real Synapse', () => {
 
     const view = await waitFor(async () => {
       const current = await fetchChatView(roomId)
-      return current?.messages.some(m => m.thread?.replyCount === 2)
+      // The count comes from the server before the replies are loaded
+      return current?.messages.some(
+        m => m.thread?.replyCount === 2 && m.thread.lastReply !== null
+      )
         ? current
         : false
     })

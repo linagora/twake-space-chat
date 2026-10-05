@@ -92,6 +92,10 @@ export class MatrixEncryption implements Encryption {
       } catch {
         return { ok: false, error: 'invalid_key' }
       }
+      // The import checks the secrets against the public keys of the user: a
+      // device that has not downloaded them yet (just started) would fail
+      const userId = this.#client.getUserId()
+      if (userId) await crypto.userHasCrossSigningKeys(userId, true)
       await crypto.bootstrapCrossSigning({})
       await crypto.crossSignDevice(deviceId)
       await crypto.restoreKeyBackup()
