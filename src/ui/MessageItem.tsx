@@ -30,7 +30,7 @@ import { ThreadCard } from '@/ds/ThreadCard/ThreadCard'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { emojiCategories } from './emojis'
-import { formatAge, formatTime } from './format'
+import { formatAge, formatTime, isSameDay } from './format'
 import { useAttachmentPreview } from './useAttachmentPreview'
 import { useI18n } from './useI18n'
 import { type MessageActions } from './useMessageActions'
@@ -297,5 +297,21 @@ export function startsGroup(
   const previous = messages[index - 1]
   const current = messages[index]
   if (!current || previous?.senderId !== current.senderId) return true
-  return current.sentAt - previous.sentAt > GROUP_GAP_MS
+  return (
+    current.sentAt - previous.sentAt > GROUP_GAP_MS ||
+    startsDay(messages, index)
+  )
+}
+
+/** The first message of a day: a day divider goes above it. */
+export function startsDay(
+  messages: readonly Message[],
+  index: number
+): boolean {
+  const previous = messages[index - 1]
+  const current = messages[index]
+  return (
+    current !== undefined &&
+    (previous === undefined || !isSameDay(previous.sentAt, current.sentAt))
+  )
 }

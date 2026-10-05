@@ -13,6 +13,7 @@ import {
 
 import { findFirstUnreadId } from '@/domain/message'
 import { Composer } from '@/ds/Composer/Composer'
+import { DayDivider } from '@/ds/DayDivider/DayDivider'
 import { DropZone } from '@/ds/DropZone/DropZone'
 import { NewMessagesDivider } from '@/ds/NewMessagesDivider/NewMessagesDivider'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
@@ -20,10 +21,11 @@ import { Stack } from '@/ds/Stack/Stack'
 import { Timeline } from '@/ds/Timeline/Timeline'
 import { TypingIndicator } from '@/ds/TypingIndicator/TypingIndicator'
 
-import { MessageItem, startsGroup } from './MessageItem'
+import { MessageItem, startsDay, startsGroup } from './MessageItem'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { emojiCategories } from './emojis'
+import { formatDay } from './format'
 import { chatKeys, chatViewQuery, roomListQuery } from './queries'
 import { useAttachmentSender } from './useAttachmentSender'
 import { useI18n, type Translate } from './useI18n'
@@ -51,7 +53,7 @@ export function ChatPane({
   onToggleInfo: () => void
   onOpenThread: (threadId: string) => void
 }): ReactElement {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
   const { data: view, isPending } = useQuery(
@@ -219,6 +221,9 @@ export function ChatPane({
         ) : null}
         {messages.map((message, index) => (
           <Fragment key={message.id}>
+            {startsDay(messages, index) ? (
+              <DayDivider label={formatDay(message.sentAt, Date.now(), lang)} />
+            ) : null}
             {message.id === firstNewId ? (
               <NewMessagesDivider label={t('chat.newMessages')} />
             ) : null}

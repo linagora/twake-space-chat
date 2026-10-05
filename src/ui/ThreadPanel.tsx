@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useRef, useState, type ReactElement } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactElement } from 'react'
 
 import { Cross, Icon } from '@linagora/twake-icons'
 import {
@@ -10,14 +10,16 @@ import {
 } from '@linagora/twake-mui'
 
 import { Composer } from '@/ds/Composer/Composer'
+import { DayDivider } from '@/ds/DayDivider/DayDivider'
 import { DropZone } from '@/ds/DropZone/DropZone'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { Stack } from '@/ds/Stack/Stack'
 import { Timeline } from '@/ds/Timeline/Timeline'
 
-import { MessageItem, startsGroup } from './MessageItem'
+import { MessageItem, startsDay, startsGroup } from './MessageItem'
 import { useChatApp } from './chatAppContext'
 import { emojiCategories } from './emojis'
+import { formatDay } from './format'
 import { useAttachmentSender } from './useAttachmentSender'
 import { useI18n } from './useI18n'
 import { useMemberSuggestions } from './useMemberSuggestions'
@@ -33,7 +35,7 @@ export function ThreadPanel({
   threadId: string
   onClose: () => void
 }): ReactElement {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const { app, accountKey } = useChatApp()
   const scroller = useRef<HTMLDivElement>(null)
   const [problem, setProblem] = useState<string | null>(null)
@@ -94,13 +96,19 @@ export function ThreadPanel({
             </Stack>
           ) : null}
           {messages?.map((message, index) => (
-            <MessageItem
-              key={message.id}
-              roomId={roomId}
-              message={message}
-              isFirstOfGroup={startsGroup(messages, index)}
-              actions={messageActions.actionsFor(message)}
-            />
+            <Fragment key={message.id}>
+              {startsDay(messages, index) ? (
+                <DayDivider
+                  label={formatDay(message.sentAt, Date.now(), lang)}
+                />
+              ) : null}
+              <MessageItem
+                roomId={roomId}
+                message={message}
+                isFirstOfGroup={startsGroup(messages, index)}
+                actions={messageActions.actionsFor(message)}
+              />
+            </Fragment>
           ))}
         </Timeline>
         {attachments.isSending ? (

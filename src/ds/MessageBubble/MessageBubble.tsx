@@ -69,6 +69,13 @@ export function MessageBubble({
         flexDirection: isOwn ? 'row-reverse' : 'row',
         px: 3,
         pt: isFirstOfGroup ? 1.5 : 0.5,
+        // Off-screen messages are neither laid out nor painted: a long
+        // timeline stays fluid without windowing (native, no dependency)
+        contentVisibility: 'auto',
+        containIntrinsicSize: 'auto 64px',
+        // Containment clips what overflows: the toolbar shows above the
+        // message, so the message is fully visible while it has the toolbar
+        '&:hover, &:focus-within': { contentVisibility: 'visible' },
         '&:hover': { backgroundColor: 'action.hover' },
         '& [data-message-toolbar]': { opacity: 0, pointerEvents: 'none' },
         '&:hover [data-message-toolbar], &:focus-within [data-message-toolbar]':

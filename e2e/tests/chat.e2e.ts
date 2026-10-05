@@ -103,6 +103,8 @@ test('a user sends a message', async fixtures => {
   const sent = screen.getByTestId('message').filter({ hasText: text })
   await expect(sent.getByTestId('message-sending')).toHaveCount(0)
   await expect(sent.getByTestId('message-failed')).toHaveCount(0)
+  // Messages of today sit under a « Today » divider
+  await expect(screen.getByTestId('day-divider').first()).toHaveText('Today')
 })
 
 test('the conversation reads like a chat, judged by an agent', async fixtures => {
