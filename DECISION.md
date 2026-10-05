@@ -363,18 +363,23 @@ is removed at sign-out. A 429 at sign-in tells the user how long to wait.
   integration spec that created rooms with the same names for `alice` made
   the e2e tests pick the wrong copy.
 
-## D17. What a new room is (proposed, 2026-10-05; to confirm with the product owner)
+## D17. What a new room is: as Element (decided by Clément, 2026-10-06)
 
 - **Direct messages** are encrypted (`trusted_private_chat`, `m.room.encryption`
   at creation) and written to `m.direct`, as every client does.
-- **Channels and spaces** are not encrypted: their history must stay readable
-  by whoever joins later, which is the point of a channel. A channel created
-  in a space has the join rule `restricted` to the members of that space: they
-  find it in the space and join it without an invitation. A space or a channel
-  outside a space is private (invitation only).
+- **Channels are encrypted**, as the private rooms of Element: whoever joins
+  later reads only what is shared with them (the history visibility of a
+  private room). A channel created in a space has the join rule `restricted`
+  to the members of that space: they find it in the space and join it without
+  an invitation. A channel outside a space is private (invitation only).
+- **Spaces are not encrypted**, as in Element: a space holds channels, its own
+  timeline (D2a) carries no private conversation.
 - **Broadcast**: `events_default` is raised to moderator (50); only moderators
   and admins post (D2a).
 - Invitations are listed apart from the room list; left rooms disappear from it.
+
+First proposed with channels in clear text, for a history readable by late
+joiners; Clément chose the behaviour of Element instead.
 
 ## D18. Client environment and profile (found, 2026-10-05)
 

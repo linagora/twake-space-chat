@@ -5,9 +5,6 @@ by who can do it. Updated 2026-10-06, image `0.1.0-5a2f048` published.
 
 ## Clément / product owner
 
-- [ ] Confirm D17 (`DECISION.md`): direct messages encrypted; channels and
-      spaces not; a channel in a space joinable by its members without an
-      invitation; a space or a channel outside a space by invitation only.
 - [ ] Review and merge linagora/twake-guidelines#63 (analytics through the
       server) and #60 (e2e for every feature).
 - [ ] Give the repository a remote and decide the branch and review cadence:

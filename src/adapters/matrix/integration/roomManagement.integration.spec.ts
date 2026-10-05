@@ -44,6 +44,13 @@ describe('room management on a real Synapse', () => {
       return found?.room.parentSpaceIds.includes(spaceId) ? found : null
     })
     expect(listed.room.kind).toBe('broadcast')
+    // As Element (D17): the channel is encrypted, the space is not
+    expect(
+      owner.chat.client.getRoom(channelId)?.hasEncryptionStateEvent()
+    ).toBe(true)
+    expect(owner.chat.client.getRoom(spaceId)?.hasEncryptionStateEvent()).toBe(
+      false
+    )
   })
 
   it('invites a member, who sees the invitation and accepts it', async () => {

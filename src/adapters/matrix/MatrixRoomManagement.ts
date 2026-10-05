@@ -60,7 +60,10 @@ async function attempt(
 /** The state event of a call membership (MatrixRTC, matrix-js-sdk default). */
 const CALL_MEMBER_TYPE = 'org.matrix.msc3401.call.member'
 
-/** The options of `createRoom` for a new room (DECISION.md D17). */
+/**
+ * The options of `createRoom` for a new room (DECISION.md D17), as Element
+ * does: a channel is encrypted, a space is not (it holds no conversation).
+ */
 export function buildCreateRoomOptions(room: NewRoom): ICreateRoomOpts {
   const parent = room.parentSpaceId
   return {
@@ -76,24 +79,27 @@ export function buildCreateRoomOptions(room: NewRoom): ICreateRoomOpts {
       // which the default power levels keep to moderators (phase 7)
       events: { [CALL_MEMBER_TYPE]: 0 }
     },
-    initial_state: parent
-      ? [
-          {
-            type: EventType.SpaceParent,
-            state_key: parent,
-            content: { via: [serverOf(parent)], canonical: true }
-          },
-          // Any member of the space may join, without an invitation
-          {
-            type: EventType.RoomJoinRules,
-            state_key: '',
-            content: {
-              join_rule: 'restricted',
-              allow: [{ type: 'm.room_membership', room_id: parent }]
+    initial_state: [
+      ...(room.kind === 'space' ? [] : [ENCRYPTION_STATE]),
+      ...(parent
+        ? [
+            {
+              type: EventType.SpaceParent,
+              state_key: parent,
+              content: { via: [serverOf(parent)], canonical: true }
+            },
+            // Any member of the space may join, without an invitation
+            {
+              type: EventType.RoomJoinRules,
+              state_key: '',
+              content: {
+                join_rule: 'restricted',
+                allow: [{ type: 'm.room_membership', room_id: parent }]
+              }
             }
-          }
-        ]
-      : []
+          ]
+        : [])
+    ]
   }
 }
 
