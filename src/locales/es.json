@@ -274,5 +274,13 @@
       "denied": "El navegador bloquea las notificaciones de este sitio: permítalas en sus ajustes.",
       "unsupported": "Este navegador no puede mostrar notificaciones."
     }
+  },
+  "activity": {
+    "title": "Actividad",
+    "mentions": "Menciones",
+    "threads": "Hilos que sigue",
+    "noMention": "Ninguna mención en el historial cargado.",
+    "noThread": "Todavía no sigue ningún hilo.",
+    "mentionCount": "%{smart_count} mención |||| %{smart_count} menciones"
   }
 }

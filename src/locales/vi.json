@@ -274,5 +274,13 @@
       "denied": "Trình duyệt đang chặn thông báo của trang này: hãy cho phép trong phần cài đặt của nó.",
       "unsupported": "Trình duyệt này không thể hiển thị thông báo."
     }
+  },
+  "activity": {
+    "title": "Hoạt động",
+    "mentions": "Lượt nhắc đến",
+    "threads": "Chủ đề bạn theo dõi",
+    "noMention": "Không có lượt nhắc đến nào trong lịch sử đã tải.",
+    "noThread": "Chưa theo dõi chủ đề nào.",
+    "mentionCount": "%{smart_count} lượt nhắc đến"
   }
 }

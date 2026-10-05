@@ -162,6 +162,25 @@ export async function bobSays(roomId: string, text: string): Promise<string> {
   return send(await login('bob'), roomId, text)
 }
 
+/** Bob names alice in the room, as a mention (m.mentions). */
+export async function bobMentionsAlice(
+  roomId: string,
+  text: string
+): Promise<string> {
+  sequence += 1
+  const json = await call(
+    'PUT',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/send/m.room.message/e2e${String(Date.now())}${String(sequence)}`,
+    await login('bob'),
+    {
+      msgtype: 'm.text',
+      body: text,
+      'm.mentions': { user_ids: ['@alice:localhost'] }
+    }
+  )
+  return json.event_id as string
+}
+
 /** The texts bob can read in the room, newest first. */
 export async function bobReads(roomId: string): Promise<string[]> {
   const bob = await login('bob')

@@ -2,6 +2,7 @@ import {
   ClientEvent,
   EventStatus,
   EventType,
+  KnownMembership,
   MatrixEventEvent,
   MsgType,
   ConditionKind,
@@ -39,6 +40,7 @@ import {
   type SendMessageError
 } from '@/application/ports/ChatRepository'
 import { type SearchIndex } from '@/application/ports/SearchIndex'
+import { type ActivityMention, type ActivityThread } from '@/domain/activity'
 import { type AttachmentUpload } from '@/domain/attachment'
 import { type Mention, type RoomMember } from '@/domain/mention'
 import { type Message, type RoomInfo } from '@/domain/message'
@@ -801,6 +803,43 @@ export class MatrixChatRepository implements ChatRepository {
           }
         : readState
     )
+  }
+
+  fetchActivity(): Promise<{
+    mentions: readonly ActivityMention[]
+    threads: readonly ActivityThread[]
+  }> {
+    const userId = this.#client.getUserId() ?? ''
+    const rooms = this.#client
+      .getRooms()
+      .filter(
+        room => room.getMyMembership() === (KnownMembership.Join as string)
+      )
+    const mentions = rooms.flatMap(room =>
+      [
+        ...room.getLiveTimeline().getEvents(),
+        ...room.getThreads().flatMap(thread => thread.events)
+      ]
+        .filter(
+          event =>
+            isShownMessage(event) &&
+            event.getSender() !== userId &&
+            isMention(event, userId)
+        )
+        .map(event => ({
+          roomId: room.roomId,
+          roomName: room.name,
+          message: toMessage(event, room, userId, null)
+        }))
+    )
+    const threads = rooms.flatMap(room =>
+      readThreadSummaries(room, userId).map(thread => ({
+        roomId: room.roomId,
+        roomName: room.name,
+        thread
+      }))
+    )
+    return Promise.resolve({ mentions, threads })
   }
 
   fetchRoomThreads(roomId: string): Promise<readonly ThreadSummary[]> {

@@ -274,5 +274,13 @@
       "denied": "Le navigateur bloque les notifications de ce site : autorisez-les dans ses réglages.",
       "unsupported": "Ce navigateur ne peut pas afficher de notifications."
     }
+  },
+  "activity": {
+    "title": "Activité",
+    "mentions": "Mentions",
+    "threads": "Fils suivis",
+    "noMention": "Aucune mention dans l’historique chargé.",
+    "noThread": "Aucun fil suivi pour l’instant.",
+    "mentionCount": "%{smart_count} mention |||| %{smart_count} mentions"
   }
 }

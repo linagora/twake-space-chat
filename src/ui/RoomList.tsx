@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 import { useMatch, useNavigate } from 'react-router'
 
-import { Icon, Plus, Previous, Setting } from '@linagora/twake-icons'
+import { Bell, Icon, Plus, Previous, Setting } from '@linagora/twake-icons'
 import {
   IconButton,
   Menu,
@@ -15,6 +15,7 @@ import {
 
 import { useSession } from '@/app/session'
 import { type RoomListEntry } from '@/application/useCases/fetchRoomList'
+import { computeTotalUnread } from '@/domain/readState'
 import { RoomRow } from '@/ds/RoomRow/RoomRow'
 import { SectionTitle } from '@/ds/SectionTitle/SectionTitle'
 import { Stack } from '@/ds/Stack/Stack'
@@ -40,9 +41,13 @@ export function RoomList(): ReactElement {
   const selectedId = match?.params.roomId
     ? decodeURIComponent(match.params.roomId)
     : null
+  const isActivity = useMatch('/activity') !== null
   const [filter, setFilter] = useState('')
   const [isCreating, setIsCreating] = useState(false)
   const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
+  const mentionCount = computeTotalUnread(
+    entries.map(entry => entry.unread)
+  ).mentionCount
   const { data: syncState = 'initial' } = useQuery(
     syncStateQuery(app, accountKey)
   )
@@ -176,6 +181,22 @@ export function RoomList(): ReactElement {
           if (needle === '') void app.loadMoreRooms()
         }}
       >
+        <List dense>
+          <RoomRow
+            data-testid="open-activity"
+            name={t('activity.title')}
+            avatar={<Icon icon={Bell} size={20} />}
+            unreadCount={0}
+            hasMention={mentionCount > 0}
+            unreadLabel={t('activity.mentionCount', {
+              smart_count: mentionCount
+            })}
+            isSelected={isActivity}
+            onOpen={() => {
+              void navigate('/activity')
+            }}
+          />
+        </List>
         <InvitesSection />
         {isSyncing && entries.length === 0 ? <ListSkeleton count={8} /> : null}
         {sections.map(([title, rows]) =>

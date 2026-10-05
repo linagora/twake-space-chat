@@ -274,5 +274,13 @@
       "denied": "Il browser blocca le notifiche di questo sito: consentile nelle sue impostazioni.",
       "unsupported": "Questo browser non può mostrare notifiche."
     }
+  },
+  "activity": {
+    "title": "Attività",
+    "mentions": "Menzioni",
+    "threads": "Thread seguiti",
+    "noMention": "Nessuna menzione nella cronologia caricata.",
+    "noThread": "Ancora nessun thread seguito.",
+    "mentionCount": "%{smart_count} menzione |||| %{smart_count} menzioni"
   }
 }

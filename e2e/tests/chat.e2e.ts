@@ -3,6 +3,7 @@ import { credentials, expect } from 'e2e'
 
 import {
   bobInvitesAlice,
+  bobMentionsAlice,
   bobJoinsInvitedRoom,
   bobReads,
   bobSays,
@@ -651,6 +652,26 @@ test('a user switches the notification sound of this device', async fixtures => 
   } else {
     await expect(screen.getByTestId('notification-sound')).toBeChecked()
   }
+})
+
+test('a user finds a mention in the activity view and jumps to it', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const roomId = await createRoom(`Activity ${stamp}`, 'Hello')
+  await bobMentionsAlice(roomId, `alice, check this ${stamp}`)
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  await screen.getByTestId('open-activity').click()
+  const mention = screen
+    .getByTestId('activity-mention')
+    .filter({ hasText: stamp })
+  await expect(mention).toBeVisible({ timeout: 30_000 })
+  await mention.click()
+
+  await expect(screen.getByTestId('timeline')).toContainText(
+    `alice, check this ${stamp}`
+  )
 })
 
 test('a reload keeps the session of the tab, without signing in again', async fixtures => {

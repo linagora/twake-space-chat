@@ -2,6 +2,7 @@ import { type InputMethod } from '@/application/analytics/events'
 import { type Analytics } from '@/application/ports/Analytics'
 import { type ChatRepository } from '@/application/ports/ChatRepository'
 import { type Notifier } from '@/application/ports/Notifier'
+import { buildActivity, type Activity } from '@/domain/activity'
 import {
   shouldNotify,
   type BrowserPermission,
@@ -107,5 +108,17 @@ export function makeSaveNotificationDevice(deps: {
       input
     })
     return { preferences: saved, permission }
+  }
+}
+
+export type FetchActivity = () => Promise<Activity>
+
+/** The activity view: mentions and followed threads across the rooms. */
+export function makeFetchActivity(deps: {
+  chatRepository: ChatRepository
+}): FetchActivity {
+  return async () => {
+    const { mentions, threads } = await deps.chatRepository.fetchActivity()
+    return buildActivity(mentions, threads)
   }
 }

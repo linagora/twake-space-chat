@@ -274,5 +274,13 @@
       "denied": "Der Browser blockiert Benachrichtigungen dieser Seite: erlauben Sie sie in seinen Einstellungen.",
       "unsupported": "Dieser Browser kann keine Benachrichtigungen anzeigen."
     }
+  },
+  "activity": {
+    "title": "Aktivität",
+    "mentions": "Erwähnungen",
+    "threads": "Verfolgte Threads",
+    "noMention": "Keine Erwähnung im geladenen Verlauf.",
+    "noThread": "Noch kein verfolgter Thread.",
+    "mentionCount": "%{smart_count} Erwähnung |||| %{smart_count} Erwähnungen"
   }
 }

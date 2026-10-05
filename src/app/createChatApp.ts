@@ -99,9 +99,11 @@ import {
   type OpenRoom
 } from '@/application/useCases/navigation'
 import {
+  makeFetchActivity,
   makeFetchNotificationDevice,
   makeSaveNotificationDevice,
   makeWatchNotifications,
+  type FetchActivity,
   type FetchNotificationDevice,
   type SaveNotificationDevice,
   type WatchNotifications
@@ -239,6 +241,7 @@ export interface ChatApp {
   sendAttachment: SendAttachment
   setNotificationLevel: SetNotificationLevel
   watchNotifications: WatchNotifications
+  fetchActivity: FetchActivity
   fetchNotificationDevice: FetchNotificationDevice
   saveNotificationDevice: SaveNotificationDevice
   fetchNotificationSettings: FetchNotificationSettings
@@ -347,6 +350,7 @@ export function createChatApp(deps: {
     loadOlderMessages: makeLoadOlderMessages({ chatRepository, analytics }),
     sendAttachment: makeSendAttachment({ chatRepository, analytics }),
     watchNotifications: makeWatchNotifications({ chatRepository, notifier }),
+    fetchActivity: makeFetchActivity({ chatRepository }),
     fetchNotificationDevice: makeFetchNotificationDevice({ notifier }),
     saveNotificationDevice: makeSaveNotificationDevice({
       notifier,

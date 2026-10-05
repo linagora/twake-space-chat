@@ -234,6 +234,27 @@ describe('message actions in an encrypted room of a real Synapse', () => {
     expect(read).toEqual(quietGroups)
   })
 
+  it('lists a mention of an encrypted room in the activity, readable', async () => {
+    const readerId = reader.chat.client.getUserId() ?? ''
+
+    await author.app.sendMessage(roomId, 'activity check', 'keyboard', null, [
+      { userId: readerId, name: 'activity' }
+    ])
+    const activity = await waitFor(async () => {
+      const found = await reader.app.fetchActivity()
+      return found.mentions.some(
+        entry => entry.message.text === 'activity check'
+      )
+        ? found
+        : null
+    })
+
+    expect(activity.mentions[0]).toMatchObject({
+      roomId,
+      message: { text: 'activity check' }
+    })
+  })
+
   it('removes a deleted message for the other user', async () => {
     const target = await readerSees(message => message.text === 'hello')
 

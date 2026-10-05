@@ -5,6 +5,7 @@ import { CenteredState } from '@/ds/CenteredState/CenteredState'
 import { ChatShell } from '@/ds/ChatShell/ChatShell'
 import { type ComposerSuggestion } from '@/ds/Composer/Composer'
 
+import { ActivityScreen } from './ActivityScreen'
 import { ChatPane } from './ChatPane'
 import { DeviceVerificationDialog } from './DeviceVerificationDialog'
 import { InfoPanel } from './InfoPanel'
@@ -107,6 +108,16 @@ function RoomScreen(): ReactElement {
   )
 }
 
+function ActivityRoute(): ReactElement {
+  return (
+    <ChatShell
+      banner={<SecurityBanner />}
+      start={<RoomList />}
+      main={<ActivityScreen />}
+    />
+  )
+}
+
 function NoRoomScreen(): ReactElement {
   const { t } = useI18n()
   return (
@@ -130,6 +141,7 @@ export function RoomsScreen(): ReactElement {
       <NotificationsWatcher />
       <Routes>
         <Route path="/rooms/:roomId" element={<RoomScreen />} />
+        <Route path="/activity" element={<ActivityRoute />} />
         <Route path="*" element={<NoRoomScreen />} />
       </Routes>
     </>

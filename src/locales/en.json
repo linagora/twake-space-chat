@@ -274,5 +274,13 @@
       "denied": "The browser blocks notifications for this site: allow them in its settings.",
       "unsupported": "This browser cannot show notifications."
     }
+  },
+  "activity": {
+    "title": "Activity",
+    "mentions": "Mentions",
+    "threads": "Threads you follow",
+    "noMention": "No mention in the history loaded.",
+    "noThread": "No thread followed yet.",
+    "mentionCount": "%{smart_count} mention |||| %{smart_count} mentions"
   }
 }

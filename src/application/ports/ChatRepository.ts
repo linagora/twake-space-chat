@@ -1,3 +1,4 @@
+import { type ActivityMention, type ActivityThread } from '@/domain/activity'
 import { type AttachmentUpload } from '@/domain/attachment'
 import { type Mention, type RoomMember } from '@/domain/mention'
 import { type Message, type RoomInfo } from '@/domain/message'
@@ -174,6 +175,15 @@ export interface ChatRepository {
     isMarkedUnread: boolean
   ): Promise<Result<SaveRoomMuteError>>
   fetchRoomThreads(roomId: string): Promise<readonly ThreadSummary[]>
+  /**
+   * Across the rooms of the user, the messages of others that mention them
+   * and every thread, from the history the client holds (decrypted, so it
+   * works in encrypted rooms).
+   */
+  fetchActivity(): Promise<{
+    mentions: readonly ActivityMention[]
+    threads: readonly ActivityThread[]
+  }>
   saveReadReceipts(
     roomId: string,
     targets: readonly ReceiptTarget[]

@@ -11,6 +11,7 @@ import {
   type SaveRedactionError,
   type SendMessageError
 } from '@/application/ports/ChatRepository'
+import { type ActivityMention, type ActivityThread } from '@/domain/activity'
 import { type AttachmentUpload } from '@/domain/attachment'
 import { type Mention, type RoomMember } from '@/domain/mention'
 import { type Message, type RoomInfo } from '@/domain/message'
@@ -397,6 +398,25 @@ export class InMemoryChatRepository implements ChatRepository {
 
   fetchRoomThreads(roomId: string): Promise<readonly ThreadSummary[]> {
     return Promise.resolve(this.#threads[roomId] ?? [])
+  }
+
+  /** Mentions of the user: set by the tests. */
+  activityMentions: ActivityMention[] = []
+
+  fetchActivity(): Promise<{
+    mentions: readonly ActivityMention[]
+    threads: readonly ActivityThread[]
+  }> {
+    return Promise.resolve({
+      mentions: this.activityMentions,
+      threads: this.#rooms.flatMap(room =>
+        (this.#threads[room.id] ?? []).map(thread => ({
+          roomId: room.id,
+          roomName: room.name,
+          thread
+        }))
+      )
+    })
   }
 
   saveReadReceipts(

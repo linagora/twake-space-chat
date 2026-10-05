@@ -4,6 +4,7 @@ import { InMemoryNotifier } from '@/adapters/memory/InMemoryNotifier'
 import { type IncomingNotice } from '@/domain/notifications'
 
 import {
+  makeFetchActivity,
   makeSaveNotificationDevice,
   makeWatchNotifications
 } from './notifications'
@@ -115,5 +116,41 @@ describe('saveNotificationDevice', () => {
       preferences: { browser: false, sound: true },
       permission: 'denied'
     })
+  })
+})
+
+describe('fetchActivity', () => {
+  it('lists the followed threads of the rooms', async () => {
+    const chatRepository = new InMemoryChatRepository({
+      rooms: [
+        {
+          id: '!a',
+          name: 'A',
+          kind: 'discussion',
+          isSpace: false,
+          postPowerLevel: 0,
+          parentSpaceIds: []
+        }
+      ],
+      threads: {
+        '!a': [
+          {
+            threadId: '$t',
+            title: 'Plan',
+            replyCount: 2,
+            lastReply: null,
+            unread: { unreadCount: 1, mentionCount: 0 },
+            isParticipating: true
+          }
+        ]
+      }
+    })
+
+    const activity = await makeFetchActivity({ chatRepository })()
+
+    expect(activity.threads).toEqual([
+      expect.objectContaining({ roomId: '!a', roomName: 'A' })
+    ])
+    expect(activity.mentions).toEqual([])
   })
 })
