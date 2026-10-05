@@ -24,6 +24,7 @@ import { TypingIndicator } from '@/ds/TypingIndicator/TypingIndicator'
 import { MessageItem, startsGroup } from './MessageItem'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
+import { emojiCategories } from './emojis'
 import { chatKeys, chatViewQuery, roomListQuery } from './queries'
 import { useAttachmentSender } from './useAttachmentSender'
 import { useI18n, type Translate } from './useI18n'
@@ -273,6 +274,12 @@ export function ChatPane({
         onSend={messageActions.composer.onSend}
         suggest={suggestMembers}
         suggestionsLabel={t('chat.mentionSuggestions')}
+        emoji={{
+          buttonLabel: t('emoji.insert'),
+          pickerLabel: t('emoji.picker'),
+          categories: emojiCategories(t),
+          labelFor: emoji => t('emoji.insertOne', { emoji })
+        }}
         onTextChange={text => {
           app.notifyTyping(roomId, text.trim() !== '')
         }}

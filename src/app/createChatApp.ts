@@ -14,6 +14,10 @@ import {
   type SendAttachment
 } from '@/application/useCases/attachments'
 import {
+  makeCopyMessageLink,
+  type CopyMessageLink
+} from '@/application/useCases/copyMessageLink'
+import {
   makeFetchDeviceSecurity,
   makeRestoreHistory,
   makeSetUpRecovery,
@@ -55,10 +59,6 @@ import {
   type MarkRoomAsRead,
   type MarkRoomAsUnread
 } from '@/application/useCases/markRoomAsRead'
-import {
-  makeCopyMessageLink,
-  type CopyMessageLink
-} from '@/application/useCases/copyMessageLink'
 import {
   makeFetchRoomMembers,
   type FetchRoomMembers

@@ -17,6 +17,7 @@ import { Timeline } from '@/ds/Timeline/Timeline'
 
 import { MessageItem, startsGroup } from './MessageItem'
 import { useChatApp } from './chatAppContext'
+import { emojiCategories } from './emojis'
 import { useAttachmentSender } from './useAttachmentSender'
 import { useI18n } from './useI18n'
 import { useMessageActions } from './useMessageActions'
@@ -112,6 +113,12 @@ export function ThreadPanel({
           context={messageActions.composer.context}
           initialText={messageActions.composer.initialText}
           onSend={messageActions.composer.onSend}
+          emoji={{
+            buttonLabel: t('emoji.insert'),
+            pickerLabel: t('emoji.picker'),
+            categories: emojiCategories(t),
+            labelFor: emoji => t('emoji.insertOne', { emoji })
+          }}
           onAttach={file => {
             attachments.send([file])
           }}

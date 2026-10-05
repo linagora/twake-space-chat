@@ -10,10 +10,11 @@ import {
   Reply,
   Trash
 } from '@linagora/twake-icons'
-import { Chip, Menu, MenuItem } from '@linagora/twake-mui'
+import { Chip, Popover } from '@linagora/twake-mui'
 
 import { fitPreview } from '@/domain/attachment'
 import { type Message } from '@/domain/message'
+import { EmojiPicker } from '@/ds/EmojiPicker/EmojiPicker'
 import { ImagePreview } from '@/ds/ImagePreview/ImagePreview'
 import { MessageBubble } from '@/ds/MessageBubble/MessageBubble'
 import {
@@ -27,6 +28,7 @@ import { ThreadCard } from '@/ds/ThreadCard/ThreadCard'
 
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
+import { emojiCategories } from './emojis'
 import { formatAge, formatTime } from './format'
 import { useAttachmentPreview } from './useAttachmentPreview'
 import { useI18n } from './useI18n'
@@ -39,8 +41,6 @@ const PREVIEW_SIDE = 320
 
 /** Offered on every message, in the toolbar. */
 const QUICK_REACTIONS = ['👍', '❤️', '😂']
-/** Offered behind « More reactions ». */
-const MORE_REACTIONS = ['🎉', '😮', '😢', '👀', '✅', '🙏', '🔥', '👏']
 
 function MessageToolbarFor({
   actions
@@ -104,27 +104,25 @@ function MessageToolbarFor({
   return (
     <>
       <MessageToolbar label={t('chat.actions')} actions={toolbarActions} />
-      <Menu
+      <Popover
         anchorEl={menuAnchor}
         open={menuAnchor !== null}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
         onClose={() => {
           setMenuAnchor(null)
         }}
-        slotProps={{ list: { 'aria-label': t('chat.moreReactions') } }}
       >
-        {MORE_REACTIONS.map(emoji => (
-          <MenuItem
-            key={emoji}
-            aria-label={t('chat.react', { emoji })}
-            onClick={() => {
-              setMenuAnchor(null)
-              actions.onReact(emoji)
-            }}
-          >
-            {emoji}
-          </MenuItem>
-        ))}
-      </Menu>
+        <EmojiPicker
+          label={t('chat.moreReactions')}
+          categories={emojiCategories(t)}
+          labelFor={emoji => t('chat.react', { emoji })}
+          onPick={emoji => {
+            setMenuAnchor(null)
+            actions.onReact(emoji)
+          }}
+        />
+      </Popover>
     </>
   )
 }

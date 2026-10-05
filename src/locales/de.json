@@ -110,5 +110,13 @@
     "unlocking": "Unlocking your encrypted messages…",
     "keepKey": "Your recovery key could not be saved for you. Keep it somewhere safe: without it, your encrypted history is lost with this device.",
     "keepKeyTitle": "Keep your recovery key"
+  },
+  "emoji": {
+    "smileys": "Smileys",
+    "gestures": "Gesten",
+    "symbols": "Symbole",
+    "insert": "Emoji einfügen",
+    "insertOne": "%{emoji} einfügen",
+    "picker": "Emojis"
   }
 }

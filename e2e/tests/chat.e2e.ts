@@ -324,6 +324,30 @@ test('a user copies the link of a message', async fixtures => {
   )
 })
 
+test('a user picks emojis to react and to write', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Emoji ${stamp}`, 'Party tonight')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Emoji ${stamp}`)
+  const message = screen
+    .getByTestId('message')
+    .filter({ hasText: 'Party tonight' })
+
+  await message.hover()
+  await message.getByTestId('more-reactions').click()
+  await screen.getByRole('button', { name: 'React with 🎉' }).click()
+  await expect(message.getByTestId('reaction')).toContainText('🎉 1')
+
+  // In the composer, with the keyboard: the arrows move, Enter inserts
+  const input = screen.getByTestId('composer-input')
+  await input.fill('Yes ')
+  await screen.getByTestId('composer-emoji').click()
+  await screen.getByRole('button', { name: 'Insert 😀' }).press('ArrowRight')
+  await screen.getByRole('button', { name: 'Insert 😁' }).press('Enter')
+  await expect(input).toHaveValue('Yes 😁')
+})
+
 test('a reload keeps the session of the tab, without signing in again', async fixtures => {
   const { app, screen } = fixtures
   await signIn(fixtures)

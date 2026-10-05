@@ -95,16 +95,19 @@ export function useMessageActions(
         .then(reportFailure)
     },
     onCopyLink: () => {
-      void app.copyMessageLink(roomId, message.id, 'pointer').then(result => {
-        // Refused clipboard (no https, no permission): the link to copy by hand
-        setNotice(
-          result.ok
-            ? t('chat.linkCopied')
-            : t('chat.linkToCopy', { link: result.link })
-        )
-      })
+      void copyLink(message.id)
     }
   })
+
+  const copyLink = async (messageId: string): Promise<void> => {
+    const result = await app.copyMessageLink(roomId, messageId, 'pointer')
+    // Refused clipboard (no https, no permission): the link to copy by hand
+    setNotice(
+      result.ok
+        ? t('chat.linkCopied')
+        : t('chat.linkToCopy', { link: result.link })
+    )
+  }
 
   const context: ComposerContext | null = editing
     ? {

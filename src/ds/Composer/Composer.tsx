@@ -19,10 +19,12 @@ import {
   IconButton,
   InputBase,
   Paper,
+  Popover,
   useTheme
 } from '@linagora/twake-mui'
 
 import { findMentionQuery } from './findMentionQuery'
+import { EmojiPicker, type EmojiCategory } from '../EmojiPicker/EmojiPicker'
 
 /** What the next message does besides being sent: answer, or correct. */
 export interface ComposerContext {
@@ -61,6 +63,13 @@ export interface ComposerProps {
   onTextChange?: (text: string) => void
   /** Absent: no file can be sent here, the « + » is hidden. */
   onAttach?: (file: File) => void
+  /** An emoji button in the pill that inserts at the caret; absent: none. */
+  emoji?: {
+    buttonLabel: string
+    pickerLabel: string
+    categories: readonly EmojiCategory[]
+    labelFor: (emoji: string) => string
+  }
 }
 
 export function Composer({
@@ -74,7 +83,8 @@ export function Composer({
   suggest,
   suggestionsLabel,
   onTextChange,
-  onAttach
+  onAttach,
+  emoji
 }: ComposerProps): ReactElement {
   const theme = useTheme()
   const [text, setText] = useState(initialText)
@@ -99,6 +109,17 @@ export function Composer({
     setCaret(nextCaret)
     setActive(0)
     onTextChange?.(next)
+  }
+  const [emojiAnchor, setEmojiAnchor] = useState<HTMLElement | null>(null)
+  const insertEmoji = (value: string): void => {
+    const next = text.slice(0, caret) + value + text.slice(caret)
+    const position = caret + value.length
+    changeText(next, position)
+    setEmojiAnchor(null)
+    requestAnimationFrame(() => {
+      input.current?.focus()
+      input.current?.setSelectionRange(position, position)
+    })
   }
   const pick = (suggestion: ComposerSuggestion): void => {
     if (!mention) return
@@ -353,6 +374,40 @@ export function Composer({
             onKeyDown={handleKey}
             sx={{ typography: 'body1', py: 0.75 }}
           />
+          {emoji ? (
+            <>
+              <IconButton
+                size="small"
+                aria-label={emoji.buttonLabel}
+                title={emoji.buttonLabel}
+                aria-haspopup="dialog"
+                data-testid="composer-emoji"
+                disabled={disabled}
+                onClick={event => {
+                  setEmojiAnchor(event.currentTarget)
+                }}
+                sx={{ fontSize: 20, mb: 0.25 }}
+              >
+                🙂
+              </IconButton>
+              <Popover
+                anchorEl={emojiAnchor}
+                open={emojiAnchor !== null}
+                anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+                transformOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                onClose={() => {
+                  setEmojiAnchor(null)
+                }}
+              >
+                <EmojiPicker
+                  label={emoji.pickerLabel}
+                  categories={emoji.categories}
+                  labelFor={emoji.labelFor}
+                  onPick={insertEmoji}
+                />
+              </Popover>
+            </>
+          ) : null}
         </Box>
         <IconButton
           aria-label={sendLabel}

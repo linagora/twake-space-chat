@@ -110,5 +110,13 @@
     "unlocking": "Déverrouillage de vos messages chiffrés…",
     "keepKey": "Votre clé de récupération n'a pas pu être conservée pour vous. Gardez-la en lieu sûr : sans elle, votre historique chiffré est perdu avec cet appareil.",
     "keepKeyTitle": "Conservez votre clé de récupération"
+  },
+  "emoji": {
+    "smileys": "Visages",
+    "gestures": "Gestes",
+    "symbols": "Symboles",
+    "insert": "Insérer un emoji",
+    "insertOne": "Insérer %{emoji}",
+    "picker": "Emojis"
   }
 }
