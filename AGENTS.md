@@ -17,6 +17,12 @@ and the skills it lists. This file only adds what is specific to this app.
 - **Unread**: one count per room, main timeline plus the threads the user
   takes part in (`src/domain/readState.ts`). Marking a room as read sends a
   receipt for the main timeline and for every unread thread.
+- **Sign-in**: the Matrix session comes from the SSO of Synapse (Synapse
+  delegates to the Twake identity provider): `buildSsoLoginUrl`, then
+  `loginWithToken` on the `loginToken` of the callback. The access token stays
+  in memory; the device id is kept so that a reload signs back in on the same
+  device and keeps the end-to-end keys. `adapters/oidc/` (the Twake SSO
+  itself) is for the identity of the user and the other Twake services.
 - **Calls**: MatrixRTC with LiveKit, own UI. No Element Call.
 - **Analytics**: every user action is an event of
   `src/application/analytics/events.ts`.
@@ -26,19 +32,8 @@ and the skills it lists. This file only adds what is specific to this app.
 - `src/ui/`, `src/ds/`, `src/locales/`, React and the build: waiting for the
   React 19 release of `@linagora/twake-mui`.
 - `src/app/` (composition root), the Dockerised stack and `e2e/`.
-- How the Matrix session is obtained from the OIDC sign-in (see below):
-  `adapters/oidc/` only signs the user in to the Twake SSO.
-- Thread mentions: sliding sync sends no per-thread count, so thread unreads
-  are computed from the replies the client holds and the threaded read
-  receipts (`readThreadStates.ts`); thread mentions are not computed yet.
-- The client must be started with `threadSupport: true`, or the SDK keeps no
-  thread and every thread reply lands in the main timeline.
-- `MatrixChatRepository` runs under Jest with the real client and the real
-  `SlidingSync` object, fed by hand: no fake homeserver yet, so no HTTP
-  round trip is tested. `matrix-js-sdk` and its ES-only dependencies are
-  listed in `jest.config.js` to be transpiled.
-- The Matrix adapter ignores `ReceiptTarget.threadId`: the SDK derives the
-  thread of a receipt from the event.
+- The sign-in screens and the wiring of `matrixLogin.ts` with the SSO
+  callback route, and the first real sync against a Synapse.
 
 ## Copies to replace
 
