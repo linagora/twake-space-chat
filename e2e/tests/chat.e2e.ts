@@ -104,3 +104,14 @@ test('a user opens a thread from its card and replies in it', async fixtures => 
   await panel.getByTestId('composer-send').click()
   await expect(panel).toContainText(reply)
 })
+
+test('a reload keeps the session of the tab, without signing in again', async fixtures => {
+  const { app, screen } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  await app.open('/')
+
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await expect(screen.getByTestId('sign-in')).toBeHidden()
+})

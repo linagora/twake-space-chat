@@ -16,7 +16,8 @@
     "button": "Se connecter avec Twake",
     "homeserver": "Serveur : %{url}",
     "failed": "Échec de la connexion : %{reason}",
-    "starting": "Connexion à %{url}…"
+    "starting": "Connexion à %{url}…",
+    "rateLimited": "Trop de connexions à la suite : le serveur demande d'attendre %{seconds} s avant de réessayer."
   },
   "rooms": {
     "title": "Conversations",

@@ -43,7 +43,8 @@ export function SecurityBanner(): ReactElement | null {
       setIsUnlocking(false)
       // The messages can be read now: show them
       await queryClient.invalidateQueries({
-        predicate: query => query.queryKey[1] === accountKey
+        predicate: query =>
+          query.queryKey[1] === accountKey && query.queryKey[0] !== 'media'
       })
     }
     void run()

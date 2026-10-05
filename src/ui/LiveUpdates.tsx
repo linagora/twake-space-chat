@@ -20,7 +20,9 @@ export function LiveUpdates(): null {
       timer ??= setTimeout(() => {
         timer = null
         void queryClient.invalidateQueries({
-          predicate: query => query.queryKey[1] === accountKey
+          // Pictures do not change with a message: they stay cached
+          predicate: query =>
+            query.queryKey[1] === accountKey && query.queryKey[0] !== 'media'
         })
       }, REFETCH_DELAY_MS)
     })

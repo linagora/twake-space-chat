@@ -26,7 +26,9 @@ export function LoginScreen({
     >
       {error ? (
         <Typography variant="body2" color="error" role="alert">
-          {t('login.failed', { reason: error })}
+          {error.startsWith('rate-limited:')
+            ? t('login.rateLimited', { seconds: error.split(':')[1] })
+            : t('login.failed', { reason: error })}
         </Typography>
       ) : null}
       <Button

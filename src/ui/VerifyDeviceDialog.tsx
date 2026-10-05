@@ -48,7 +48,8 @@ export function VerifyDeviceDialog({
         queryKey: chatKeys.security(accountKey)
       })
       await queryClient.invalidateQueries({
-        predicate: query => query.queryKey[1] === accountKey
+        predicate: query =>
+          query.queryKey[1] === accountKey && query.queryKey[0] !== 'media'
       })
       return
     }
