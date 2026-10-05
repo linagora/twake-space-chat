@@ -20,7 +20,10 @@ const makeMessage = (id: string, text: string): Message => ({
   sentAt: Number(id.slice(1)),
   isOwn: false,
   isReadByOthers: false,
-  thread: null
+  thread: null,
+  replyTo: null,
+  isEdited: false,
+  reactions: []
 })
 
 describe('setRoomMuted', () => {

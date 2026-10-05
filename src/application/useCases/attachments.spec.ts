@@ -99,7 +99,10 @@ describe('fetchSharedContent', () => {
             sentAt: 1,
             isOwn: false,
             isReadByOthers: false,
-            thread: null
+            thread: null,
+            replyTo: null,
+            isEdited: false,
+            reactions: []
           }
         ]
       }

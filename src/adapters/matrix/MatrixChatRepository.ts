@@ -1,6 +1,8 @@
 import {
   EventType,
+  MsgType,
   PushRuleActionName,
+  RelationType,
   Direction,
   EventTimeline,
   type MatrixClient,
@@ -22,6 +24,7 @@ import {
   type SyncState,
   type SendAttachmentError,
   type SaveReadReceiptsError,
+  type SaveRedactionError,
   type SaveRoomMuteError,
   type SendMessageError
 } from '@/application/ports/ChatRepository'
@@ -245,9 +248,10 @@ export class MatrixChatRepository implements ChatRepository {
     return create !== null && create !== undefined
   }
 
-  async saveMessage(
+  /** Sends an event once the room can tell whether it is encrypted. */
+  async #send(
     roomId: string,
-    text: string
+    send: () => Promise<unknown>
   ): Promise<Result<SendMessageError>> {
     const room = this.#client.getRoom(roomId)
     if (!room) return { ok: false, error: 'room_not_found' }
@@ -257,7 +261,71 @@ export class MatrixChatRepository implements ChatRepository {
       return { ok: false, error: 'room_not_ready' }
     }
     try {
-      await this.#client.sendTextMessage(roomId, text)
+      await send()
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+    return { ok: true }
+  }
+
+  saveMessage(
+    roomId: string,
+    text: string,
+    replyToId: string | null
+  ): Promise<Result<SendMessageError>> {
+    return this.#send(roomId, () =>
+      this.#client.sendMessage(roomId, {
+        msgtype: MsgType.Text,
+        body: text,
+        // No fallback quote in the body: removed from the spec in v1.13
+        ...(replyToId
+          ? { 'm.relates_to': { 'm.in_reply_to': { event_id: replyToId } } }
+          : {})
+      })
+    )
+  }
+
+  saveEdit(
+    roomId: string,
+    messageId: string,
+    text: string
+  ): Promise<Result<SendMessageError>> {
+    return this.#send(roomId, () =>
+      this.#client.sendMessage(roomId, {
+        msgtype: MsgType.Text,
+        // What clients without edits show
+        body: `* ${text}`,
+        'm.new_content': { msgtype: MsgType.Text, body: text },
+        'm.relates_to': { rel_type: RelationType.Replace, event_id: messageId }
+      })
+    )
+  }
+
+  saveReaction(
+    roomId: string,
+    messageId: string,
+    key: string
+  ): Promise<Result<SendMessageError>> {
+    return this.#send(roomId, () =>
+      this.#client.sendEvent(roomId, EventType.Reaction, {
+        'm.relates_to': {
+          rel_type: RelationType.Annotation,
+          event_id: messageId,
+          key
+        }
+      })
+    )
+  }
+
+  async saveRedaction(
+    roomId: string,
+    eventId: string
+  ): Promise<Result<SaveRedactionError>> {
+    if (!this.#client.getRoom(roomId)) {
+      return { ok: false, error: 'room_not_found' }
+    }
+    try {
+      await this.#client.redactEvent(roomId, eventId)
     } catch {
       return { ok: false, error: 'request_failed' }
     }
@@ -284,22 +352,14 @@ export class MatrixChatRepository implements ChatRepository {
     return readThreadMessages(room, threadId, userId)
   }
 
-  async saveThreadReply(
+  saveThreadReply(
     roomId: string,
     threadId: string,
     text: string
   ): Promise<Result<SendMessageError>> {
-    const room = this.#client.getRoom(roomId)
-    if (!room) return { ok: false, error: 'room_not_found' }
-    if (!room.hasEncryptionStateEvent() && !this.#isStateLoaded(room)) {
-      return { ok: false, error: 'room_not_ready' }
-    }
-    try {
-      await this.#client.sendTextMessage(roomId, threadId, text)
-    } catch {
-      return { ok: false, error: 'request_failed' }
-    }
-    return { ok: true }
+    return this.#send(roomId, () =>
+      this.#client.sendTextMessage(roomId, threadId, text)
+    )
   }
 
   async fetchMedia(mxcUrl: string, size: number): Promise<MediaContent | null> {

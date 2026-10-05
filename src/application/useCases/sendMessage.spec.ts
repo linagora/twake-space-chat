@@ -25,12 +25,23 @@ describe('sendMessage', () => {
 
     expect(result).toEqual({ ok: true })
     expect(chatRepository.sentMessages).toEqual([
-      { roomId: '!a', text: 'hello' }
+      { roomId: '!a', text: 'hello', replyToId: null }
     ])
     expect(analytics.events).toEqual([
-      { name: 'message_sent', roomId: '!a', input: 'keyboard' },
+      { name: 'message_sent', roomId: '!a', input: 'keyboard', isReply: false },
       { name: 'message_send_succeeded', roomId: '!a' }
     ])
+  })
+
+  it('sends a reply with the message it answers', async () => {
+    const { chatRepository, analytics, sendMessage } = setup()
+
+    await sendMessage('!a', 'yes', 'keyboard', '$question')
+
+    expect(chatRepository.sentMessages).toEqual([
+      { roomId: '!a', text: 'yes', replyToId: '$question' }
+    ])
+    expect(analytics.events[0]).toMatchObject({ isReply: true })
   })
 
   it('refuses a blank message without calling the server', async () => {

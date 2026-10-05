@@ -24,6 +24,9 @@ const makeMessage = (overrides: Partial<Message>): Message => ({
   isOwn: false,
   isReadByOthers: false,
   thread: null,
+  replyTo: null,
+  isEdited: false,
+  reactions: [],
   ...overrides
 })
 

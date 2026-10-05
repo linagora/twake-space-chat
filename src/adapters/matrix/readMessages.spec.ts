@@ -82,6 +82,99 @@ describe('readMessages', () => {
     })
   })
 
+  it('shows an edited message once, with its new text', async () => {
+    const room = makeRoom()
+    await room.addLiveEvents(
+      [
+        makeEvent('$1', ME, 'helo', undefined, 1),
+        new MatrixEvent({
+          event_id: '$edit',
+          room_id: ROOM_ID,
+          sender: ME,
+          type: EventType.RoomMessage,
+          origin_server_ts: 2,
+          content: {
+            msgtype: 'm.text',
+            body: '* hello',
+            'm.new_content': { msgtype: 'm.text', body: 'hello' },
+            'm.relates_to': { rel_type: 'm.replace', event_id: '$1' }
+          }
+        })
+      ],
+      { addToState: false }
+    )
+
+    const messages = readMessages(room, ME)
+
+    expect(
+      messages.map(message => [message.id, message.text, message.isEdited])
+    ).toEqual([['$1', 'hello', true]])
+  })
+
+  it('quotes the answered message and drops the quote older clients put in the body', async () => {
+    const room = makeRoom()
+    await room.addLiveEvents(
+      [
+        makeEvent('$q', PIERRE, 'lunch?', undefined, 1),
+        new MatrixEvent({
+          event_id: '$a',
+          room_id: ROOM_ID,
+          sender: ME,
+          type: EventType.RoomMessage,
+          origin_server_ts: 2,
+          content: {
+            msgtype: 'm.text',
+            body: '> <@pierre:twake.app> lunch?\n\nyes',
+            format: 'org.matrix.custom.html',
+            formatted_body:
+              '<mx-reply><blockquote>lunch?</blockquote></mx-reply>yes',
+            'm.relates_to': { 'm.in_reply_to': { event_id: '$q' } }
+          }
+        })
+      ],
+      { addToState: false }
+    )
+
+    const answer = readMessages(room, ME)[1]
+
+    expect(answer?.text).toBe('yes')
+    expect(answer?.html).toBe('yes')
+    expect(answer?.replyTo).toEqual({
+      messageId: '$q',
+      senderName: PIERRE,
+      text: 'lunch?'
+    })
+  })
+
+  it('counts the reactions per emoji and finds the one of the user', async () => {
+    const room = makeRoom()
+    const react = (id: string, sender: string, key: string): MatrixEvent =>
+      new MatrixEvent({
+        event_id: id,
+        room_id: ROOM_ID,
+        sender,
+        type: EventType.Reaction,
+        origin_server_ts: 3,
+        content: {
+          'm.relates_to': { rel_type: 'm.annotation', event_id: '$1', key }
+        }
+      })
+    await room.addLiveEvents(
+      [
+        makeEvent('$1', PIERRE, 'hello'),
+        react('$r1', PIERRE, '👍'),
+        react('$r2', ME, '👍'),
+        react('$r3', PIERRE, '🎉')
+      ],
+      { addToState: false }
+    )
+
+    expect(readMessages(room, ME)[0]?.reactions).toEqual([
+      { key: '👍', count: 2, ownReactionId: '$r2' },
+      { key: '🎉', count: 1, ownReactionId: null }
+    ])
+  })
+
   it('shows no thread card on a message that starts no thread', async () => {
     const room = makeRoom()
     await room.addLiveEvents([makeEvent('$1', PIERRE, 'hello')], {

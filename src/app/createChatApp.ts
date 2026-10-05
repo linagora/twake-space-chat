@@ -52,6 +52,14 @@ import {
   type MarkRoomAsRead
 } from '@/application/useCases/markRoomAsRead'
 import {
+  makeDeleteMessage,
+  makeEditMessage,
+  makeToggleReaction,
+  type DeleteMessage,
+  type EditMessage,
+  type ToggleReaction
+} from '@/application/useCases/messageActions'
+import {
   makeFetchSyncState,
   makeLoadMoreRooms,
   makeOpenRoom,
@@ -98,6 +106,9 @@ export interface ChatApp {
   fetchChannelThreads: FetchChannelThreads
   fetchSpaceRoomSummaries: FetchSpaceRoomSummaries
   sendMessage: SendMessage
+  editMessage: EditMessage
+  deleteMessage: DeleteMessage
+  toggleReaction: ToggleReaction
   markRoomAsRead: MarkRoomAsRead
   loadOlderMessages: LoadOlderMessages
   sendAttachment: SendAttachment
@@ -144,6 +155,9 @@ export function createChatApp(deps: {
     fetchChannelThreads: makeFetchChannelThreads({ chatRepository }),
     fetchSpaceRoomSummaries: makeFetchSpaceRoomSummaries({ chatRepository }),
     sendMessage: makeSendMessage({ chatRepository, analytics }),
+    editMessage: makeEditMessage({ chatRepository, analytics }),
+    deleteMessage: makeDeleteMessage({ chatRepository, analytics }),
+    toggleReaction: makeToggleReaction({ chatRepository, analytics }),
     markRoomAsRead: makeMarkRoomAsRead({ chatRepository, analytics }),
     loadOlderMessages: makeLoadOlderMessages({ chatRepository, analytics }),
     sendAttachment: makeSendAttachment({ chatRepository, analytics }),

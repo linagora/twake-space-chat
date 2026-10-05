@@ -1,28 +1,107 @@
-import { EventTimeline, type MatrixEvent, type Room } from 'matrix-js-sdk'
+import {
+  EventTimeline,
+  EventType,
+  RelationType,
+  type MatrixEvent,
+  type Room
+} from 'matrix-js-sdk'
 import { DecryptionFailureCode } from 'matrix-js-sdk/lib/crypto-api'
 
 import { type UndecryptableReason } from '@/domain/encryption'
-import { type Message, type RoomInfo } from '@/domain/message'
+import { type Message, type Reaction, type RoomInfo } from '@/domain/message'
 import { type ThreadSummary } from '@/domain/thread'
 
 import { readAttachment, readCaption } from './matrixAttachments'
 import { readThreadSummaries } from './readThreadSummaries'
 
-export function isMessage(event: MatrixEvent): boolean {
+/** A message of the timeline: not a reaction, not the edit of another one. */
+function isShownMessage(event: MatrixEvent): boolean {
   // An event not decrypted (yet) is still the message of somebody
   const type = event.getType()
   return (
     (type === 'm.room.message' || type === 'm.room.encrypted') &&
     !event.isRedacted() &&
+    // The SDK applies an edit to the message it replaces
+    !event.isRelation(RelationType.Replace)
+  )
+}
+
+export function isMessage(event: MatrixEvent): boolean {
+  return (
+    isShownMessage(event) &&
     // A thread reply belongs to its thread, not to the main timeline; the
     // root of a thread stays in it (the SDK gives it its own id as root)
     (event.threadRootId === undefined || event.threadRootId === event.getId())
   )
 }
 
+/**
+ * Older clients quote the answered message at the start of a reply:
+ * `> <@bob:x> question` lines then a blank line. The quote is shown apart.
+ */
+export function stripReplyFallback(body: string): string {
+  const lines = body.split('\n')
+  const quoted = lines.findIndex(line => !line.startsWith('>'))
+  return quoted > 0 && lines[quoted] === ''
+    ? lines.slice(quoted + 1).join('\n')
+    : body
+}
+
+export function stripHtmlReplyFallback(html: string): string {
+  return html.replace(/^<mx-reply>[\s\S]*?<\/mx-reply>/, '')
+}
+
+/**
+ * The message this one answers. A thread reply points at the previous one of
+ * its thread for clients without threads (`is_falling_back`): not a quote.
+ */
+function readReplyId(event: MatrixEvent): string | null {
+  const relation = event.getWireContent()['m.relates_to'] as
+    { is_falling_back?: unknown } | undefined
+  if (relation?.is_falling_back === true) return null
+  return event.replyEventId ?? null
+}
+
 function readText(event: MatrixEvent): string {
   const body: unknown = event.getContent().body
-  return typeof body === 'string' ? body : ''
+  if (typeof body !== 'string') return ''
+  return readReplyId(event) ? stripReplyFallback(body) : body
+}
+
+function readQuote(event: MatrixEvent, room: Room): Message['replyTo'] {
+  const messageId = readReplyId(event)
+  if (!messageId) return null
+  const quoted = room.findEventById(messageId)
+  if (!quoted) return { messageId, senderName: null, text: '' }
+  return {
+    messageId,
+    senderName: quoted.sender?.name ?? quoted.getSender() ?? null,
+    text:
+      quoted.isRedacted() || quoted.isDecryptionFailure()
+        ? ''
+        : readText(quoted)
+  }
+}
+
+function readReactions(
+  event: MatrixEvent,
+  room: Room,
+  userId: string
+): Reaction[] {
+  const annotations = room.relations
+    .getChildEventsForEvent(
+      event.getId() ?? '',
+      RelationType.Annotation,
+      EventType.Reaction
+    )
+    ?.getSortedAnnotationsByKey()
+  return (annotations ?? []).map(([key, events]) => ({
+    key,
+    count: events.size,
+    ownReactionId:
+      [...events].find(reaction => reaction.getSender() === userId)?.getId() ??
+      null
+  }))
 }
 
 /** Why the event cannot be read, null when it can. */
@@ -52,9 +131,10 @@ function readHtml(event: MatrixEvent): string | null {
   const content = event.getContent()
   const format: unknown = content.format
   const body: unknown = content.formatted_body
-  return format === 'org.matrix.custom.html' && typeof body === 'string'
-    ? body
-    : null
+  if (format !== 'org.matrix.custom.html' || typeof body !== 'string') {
+    return null
+  }
+  return readReplyId(event) ? stripHtmlReplyFallback(body) : body
 }
 
 /** One message as the screens show it. */
@@ -86,7 +166,10 @@ export function toMessage(
     isReadByOthers: room
       .getUsersReadUpTo(event)
       .some(readerId => readerId !== userId),
-    thread
+    thread,
+    replyTo: readQuote(event, room),
+    isEdited: event.replacingEventId() !== undefined,
+    reactions: readReactions(event, room, userId)
   }
 }
 
@@ -114,10 +197,7 @@ export function readThreadMessages(
   if (!thread) return null
   const root = thread.rootEvent ?? room.findEventById(threadId)
   const replies = thread.events.filter(
-    event =>
-      event.getId() !== threadId &&
-      ['m.room.message', 'm.room.encrypted'].includes(event.getType()) &&
-      !event.isRedacted()
+    event => event.getId() !== threadId && isShownMessage(event)
   )
   return [...(root ? [root] : []), ...replies].map(event =>
     toMessage(event, room, userId, null)

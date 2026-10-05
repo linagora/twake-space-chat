@@ -22,6 +22,9 @@ const makeMessage = (
   isOwn: false,
   isReadByOthers: false,
   thread: null,
+  replyTo: null,
+  isEdited: false,
+  reactions: [],
   ...overrides
 })
 

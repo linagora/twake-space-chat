@@ -27,6 +27,27 @@ export interface Message {
   isReadByOthers: boolean
   /** The card shown under the message when it starts a thread. */
   thread: ThreadSummary | null
+  /** The message this one answers, quoted above it. */
+  replyTo: QuotedMessage | null
+  /** The text shown is a correction of the one first sent. */
+  isEdited: boolean
+  /** One entry per emoji, the most given first. */
+  reactions: readonly Reaction[]
+}
+
+export interface QuotedMessage {
+  messageId: string
+  /** Null when the quoted message is not loaded (older history). */
+  senderName: string | null
+  text: string
+}
+
+export interface Reaction {
+  /** An emoji, or any short text the sender chose. */
+  key: string
+  count: number
+  /** The reaction of the user with this key, to take it back; null if none. */
+  ownReactionId: string | null
 }
 
 /** What the user can send: the trimmed text, or null when it is empty. */

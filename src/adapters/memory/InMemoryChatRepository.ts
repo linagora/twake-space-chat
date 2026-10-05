@@ -8,6 +8,7 @@ import {
   type SaveRoomMuteError,
   type SendAttachmentError,
   type SaveReadReceiptsError,
+  type SaveRedactionError,
   type SendMessageError
 } from '@/application/ports/ChatRepository'
 import { type AttachmentUpload } from '@/domain/attachment'
@@ -37,7 +38,11 @@ export class InMemoryChatRepository implements ChatRepository {
   readonly sentAttachments: { roomId: string; file: AttachmentUpload }[] = []
   /** Bytes served for a message id. */
   readonly attachmentContents = new Map<string, Uint8Array>()
-  readonly sentMessages: { roomId: string; text: string }[] = []
+  readonly sentMessages: {
+    roomId: string
+    text: string
+    replyToId: string | null
+  }[] = []
   readonly #listeners = new Set<() => void>()
   #sendError: SendMessageError | null = null
   #saveError: SaveReadReceiptsError | null = null
@@ -141,11 +146,58 @@ export class InMemoryChatRepository implements ChatRepository {
     return Promise.resolve(this.#infos.get(roomId) ?? null)
   }
 
-  saveMessage(roomId: string, text: string): Promise<Result<SendMessageError>> {
+  saveMessage(
+    roomId: string,
+    text: string,
+    replyToId: string | null
+  ): Promise<Result<SendMessageError>> {
+    return this.#send(() => {
+      this.sentMessages.push({ roomId, text, replyToId })
+    })
+  }
+
+  readonly edits: { roomId: string; messageId: string; text: string }[] = []
+  readonly reactions: { roomId: string; messageId: string; key: string }[] = []
+  readonly redactions: { roomId: string; eventId: string }[] = []
+
+  saveEdit(
+    roomId: string,
+    messageId: string,
+    text: string
+  ): Promise<Result<SendMessageError>> {
+    return this.#send(() => {
+      this.edits.push({ roomId, messageId, text })
+    })
+  }
+
+  saveReaction(
+    roomId: string,
+    messageId: string,
+    key: string
+  ): Promise<Result<SendMessageError>> {
+    return this.#send(() => {
+      this.reactions.push({ roomId, messageId, key })
+    })
+  }
+
+  saveRedaction(
+    roomId: string,
+    eventId: string
+  ): Promise<Result<SaveRedactionError>> {
+    if (this.#sendError) {
+      return Promise.resolve({ ok: false, error: 'request_failed' })
+    }
+    this.redactions.push({ roomId, eventId })
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
+  /** Records a write, or fails it with the error set by `failSendingWith`. */
+  #send(record: () => void): Promise<Result<SendMessageError>> {
     if (this.#sendError) {
       return Promise.resolve({ ok: false, error: this.#sendError })
     }
-    this.sentMessages.push({ roomId, text })
+    record()
     this.notifyChange()
     return Promise.resolve({ ok: true })
   }

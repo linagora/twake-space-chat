@@ -10,7 +10,26 @@ export type AnalyticsEvent =
   | { name: 'room_marked_read'; roomId: string; input: InputMethod }
   | { name: 'room_marked_read_succeeded'; roomId: string; receiptCount: number }
   | { name: 'room_marked_read_failed'; roomId: string; errorCode: string }
-  | { name: 'message_sent'; roomId: string; input: InputMethod }
+  | {
+      name: 'message_sent'
+      roomId: string
+      input: InputMethod
+      isReply: boolean
+    }
+  | { name: 'message_edited'; roomId: string; input: InputMethod }
+  | { name: 'message_edit_succeeded'; roomId: string }
+  | { name: 'message_edit_failed'; roomId: string; errorCode: string }
+  | { name: 'message_deleted'; roomId: string; input: InputMethod }
+  | { name: 'message_delete_succeeded'; roomId: string }
+  | { name: 'message_delete_failed'; roomId: string; errorCode: string }
+  | {
+      name: 'reaction_toggled'
+      roomId: string
+      input: InputMethod
+      isAdded: boolean
+    }
+  | { name: 'reaction_toggle_succeeded'; roomId: string }
+  | { name: 'reaction_toggle_failed'; roomId: string; errorCode: string }
   | { name: 'message_send_succeeded'; roomId: string }
   | { name: 'message_send_failed'; roomId: string; errorCode: string }
   | {

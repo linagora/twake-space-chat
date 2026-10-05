@@ -25,7 +25,10 @@ const MESSAGE: Message = {
   sentAt: 1,
   isOwn: false,
   isReadByOthers: true,
-  thread: null
+  thread: null,
+  replyTo: null,
+  isEdited: false,
+  reactions: []
 }
 
 describe('fetchChatView', () => {

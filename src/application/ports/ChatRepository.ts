@@ -19,6 +19,8 @@ export type AttachmentContentResult =
 
 export type SaveRoomMuteError = 'room_not_found' | 'request_failed'
 
+export type SaveRedactionError = 'room_not_found' | 'request_failed'
+
 export type SendMessageError =
   'room_not_found' | 'room_not_ready' | 'request_failed'
 
@@ -86,7 +88,28 @@ export interface ChatRepository {
     isMuted: boolean
   ): Promise<Result<SaveRoomMuteError>>
   fetchRoomInfo(roomId: string): Promise<RoomInfo | null>
-  saveMessage(roomId: string, text: string): Promise<Result<SendMessageError>>
+  /** `replyToId`: the message this one answers, quoted by the clients. */
+  saveMessage(
+    roomId: string,
+    text: string,
+    replyToId: string | null
+  ): Promise<Result<SendMessageError>>
+  /** Replaces the text of a message of the user. */
+  saveEdit(
+    roomId: string,
+    messageId: string,
+    text: string
+  ): Promise<Result<SendMessageError>>
+  saveReaction(
+    roomId: string,
+    messageId: string,
+    key: string
+  ): Promise<Result<SendMessageError>>
+  /** Deletes the content of a message or a reaction, for everyone. */
+  saveRedaction(
+    roomId: string,
+    eventId: string
+  ): Promise<Result<SaveRedactionError>>
   /** The rooms and sub-spaces that are direct children of the space. */
   fetchSpaceRooms(spaceId: string): Promise<readonly Room[]>
   fetchRoomReadState(roomId: string): Promise<RoomReadState | null>

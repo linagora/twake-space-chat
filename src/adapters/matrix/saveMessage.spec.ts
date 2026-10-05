@@ -115,7 +115,8 @@ describe('MatrixChatRepository.saveMessage', () => {
 
     const result = await makeRepository(homeserver).saveMessage(
       ROOM_ID,
-      'hello'
+      'hello',
+      null
     )
 
     expect(result).toEqual({ ok: true })
@@ -134,7 +135,8 @@ describe('MatrixChatRepository.saveMessage', () => {
 
     const result = await makeRepository(homeserver, 'absent').saveMessage(
       ROOM_ID,
-      'hello'
+      'hello',
+      null
     )
 
     expect(result).toEqual({ ok: false, error: 'room_not_found' })
@@ -147,7 +149,7 @@ describe('MatrixChatRepository.saveMessage', () => {
     const result = await makeRepository(
       homeserver,
       'without-state'
-    ).saveMessage(ROOM_ID, 'hello')
+    ).saveMessage(ROOM_ID, 'hello', null)
 
     expect(result).toEqual({ ok: false, error: 'room_not_ready' })
     expect(homeserver.sent).toEqual([])
@@ -158,9 +160,68 @@ describe('MatrixChatRepository.saveMessage', () => {
 
     const result = await makeRepository(homeserver).saveMessage(
       ROOM_ID,
-      'hello'
+      'hello',
+      null
     )
 
     expect(result).toEqual({ ok: false, error: 'request_failed' })
+  })
+
+  it('sends a reply with the id of the answered message', async () => {
+    homeserver = await startFakeHomeserver(200)
+
+    await makeRepository(homeserver).saveMessage(ROOM_ID, 'yes', '$question')
+
+    expect(homeserver.sent[0]?.body).toEqual({
+      msgtype: 'm.text',
+      body: 'yes',
+      'm.relates_to': { 'm.in_reply_to': { event_id: '$question' } }
+    })
+  })
+})
+
+describe('MatrixChatRepository message actions', () => {
+  let homeserver: FakeHomeserver
+
+  afterEach(async () => {
+    await homeserver.close()
+  })
+
+  it('sends an edit as a replacement of the message', async () => {
+    homeserver = await startFakeHomeserver(200)
+
+    const result = await makeRepository(homeserver).saveEdit(
+      ROOM_ID,
+      '$m',
+      'fixed'
+    )
+
+    expect(result).toEqual({ ok: true })
+    expect(homeserver.sent[0]?.body).toEqual({
+      msgtype: 'm.text',
+      body: '* fixed',
+      'm.new_content': { msgtype: 'm.text', body: 'fixed' },
+      'm.relates_to': { rel_type: 'm.replace', event_id: '$m' }
+    })
+  })
+
+  it('sends a reaction as an annotation', async () => {
+    homeserver = await startFakeHomeserver(200)
+
+    await makeRepository(homeserver).saveReaction(ROOM_ID, '$m', '👍')
+
+    expect(homeserver.sent[0]?.path).toContain('/send/m.reaction/')
+    expect(homeserver.sent[0]?.body).toEqual({
+      'm.relates_to': { rel_type: 'm.annotation', event_id: '$m', key: '👍' }
+    })
+  })
+
+  it('redacts an event', async () => {
+    homeserver = await startFakeHomeserver(200)
+
+    const result = await makeRepository(homeserver).saveRedaction(ROOM_ID, '$m')
+
+    expect(result).toEqual({ ok: true })
+    expect(homeserver.sent[0]?.path).toContain('/redact/%24m/')
   })
 })

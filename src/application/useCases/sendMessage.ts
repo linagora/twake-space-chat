@@ -9,10 +9,12 @@ import { type Result } from '@/domain/result'
 
 export type SendMessageUseCaseError = 'empty_message' | SendMessageError
 
+/** `replyToId`: the message this one answers. */
 export type SendMessage = (
   roomId: string,
   text: string,
-  input: InputMethod
+  input: InputMethod,
+  replyToId?: string | null
 ) => Promise<Result<SendMessageUseCaseError>>
 
 export function makeSendMessage(deps: {
@@ -21,14 +23,19 @@ export function makeSendMessage(deps: {
 }): SendMessage {
   const { chatRepository, analytics } = deps
 
-  return async (roomId, text, input) => {
-    analytics.track({ name: 'message_sent', roomId, input })
+  return async (roomId, text, input, replyToId = null) => {
+    analytics.track({
+      name: 'message_sent',
+      roomId,
+      input,
+      isReply: replyToId !== null
+    })
 
     const normalized = normalizeMessageText(text)
     const result: Result<SendMessageUseCaseError> =
       normalized === null
         ? { ok: false, error: 'empty_message' }
-        : await chatRepository.saveMessage(roomId, normalized)
+        : await chatRepository.saveMessage(roomId, normalized, replyToId)
 
     analytics.track(
       result.ok
