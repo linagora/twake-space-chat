@@ -71,6 +71,13 @@ Every feature has an `e2e` test (DECISION.md D9, https://tester.army/e2e) in
 the separate `e2e/` package. A Claude Code hook blocks a commit that changes
 `src/ui/` without one. The framework is not installed yet.
 
+## Encryption
+
+`startMatrixChat` starts the Rust crypto: the keys live in IndexedDB
+(`useIndexedDB: false` only in tests). The recovery key is held in memory for
+the time of one verification (`RecoveryKeyHolder`), never stored. Never ask
+sliding sync for less state than `REQUIRED_STATE` of `startMatrixChat.ts`.
+
 ## Checks
 
 `npm run test:integration` runs the adapters against a real Synapse and Dex:

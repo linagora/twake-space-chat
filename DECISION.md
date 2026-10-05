@@ -133,3 +133,19 @@ No Twake Synapse is available for tests: `e2e/docker/` boots Synapse and Dex
   always 0 (its source says notifications can only be right on the client,
   because of encrypted rooms). Twake Chat therefore computes every unread count
   itself, from the read receipts and the messages it holds.
+
+### Found with encryption against the real Synapse
+
+- **A client sent in clear text in an encrypted room.** A room appears in
+  sliding sync before its state, and `m.room.encryption` was not even asked
+  for. Now the state is requested (`m.room.encryption`, members `$ME` and
+  `$LAZY`, history visibility, join rules, tombstone), and `saveMessage`
+  refuses (`room_not_ready`) until the state of the room has arrived.
+- **`isVerified()` is true for any device that looks at itself**
+  (`localVerified`). A device is verified only when signed by the identity of
+  the user (`crossSigningVerified`): that is what `DeviceSecurity` reports, so
+  the screen never shows a success the encryption did not confirm (D8).
+- **The recovery key flow works**: a second device of the same user, started
+  after the first one left, cannot read the message (`missing_keys`), refuses a
+  key that is not the account's (`invalid_key`), and reads the history once the
+  right key is entered.
