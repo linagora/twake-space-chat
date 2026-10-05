@@ -78,6 +78,15 @@ the separate `e2e/` package. A Claude Code hook blocks a commit that changes
 the time of one verification (`RecoveryKeyHolder`), never stored. Never ask
 sliding sync for less state than `REQUIRED_STATE` of `startMatrixChat.ts`.
 
+## History and recovery
+
+`loadOlderMessages` pages the main timeline back (30 messages a page) and the
+screen learns about it through `subscribe`. `setUpRecovery` creates the
+cross-signing identity, the recovery key and the key backup of a new account,
+and refuses to replace an existing one (`already_set_up`). It needs the
+`reauthenticate` callback of `startMatrixChat`: a password in tests, the SSO
+re-authentication page of Synapse in the app (not written yet).
+
 ## Checks
 
 `npm run test:integration` runs the adapters against a real Synapse and Dex:
