@@ -69,9 +69,12 @@ import {
 } from '@/application/useCases/members'
 import {
   makeDeleteMessage,
+  makeDiscardMessage,
+  makeRetryMessage,
   makeEditMessage,
   makeToggleReaction,
   type DeleteMessage,
+  type RetryMessage,
   type EditMessage,
   type ToggleReaction
 } from '@/application/useCases/messageActions'
@@ -174,6 +177,8 @@ export interface ChatApp {
   sendMessage: SendMessage
   editMessage: EditMessage
   deleteMessage: DeleteMessage
+  retryMessage: RetryMessage
+  discardMessage: RetryMessage
   toggleReaction: ToggleReaction
   copyMessageLink: CopyMessageLink
   fetchTypingNames: FetchTypingNames
@@ -260,6 +265,8 @@ export function createChatApp(deps: {
     sendMessage: makeSendMessage({ chatRepository, analytics }),
     editMessage: makeEditMessage({ chatRepository, analytics }),
     deleteMessage: makeDeleteMessage({ chatRepository, analytics }),
+    retryMessage: makeRetryMessage({ chatRepository, analytics }),
+    discardMessage: makeDiscardMessage({ chatRepository, analytics }),
     toggleReaction: makeToggleReaction({ chatRepository, analytics }),
     copyMessageLink: makeCopyMessageLink({
       analytics,

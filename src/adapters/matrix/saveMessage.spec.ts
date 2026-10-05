@@ -234,3 +234,25 @@ describe('MatrixChatRepository message actions', () => {
     expect(homeserver.sent[0]?.path).toContain('/redact/%24m/')
   })
 })
+
+describe('MatrixChatRepository local echo', () => {
+  let homeserver: FakeHomeserver
+
+  afterEach(async () => {
+    await homeserver.close()
+  })
+
+  it('keeps a refused message as failed, then drops it when discarded', async () => {
+    homeserver = await startFakeHomeserver(403)
+    const repository = makeRepository(homeserver)
+
+    await repository.saveMessage(ROOM_ID, 'lost', null, [])
+    const [failed] = await repository.fetchRoomMessages(ROOM_ID)
+    const discarded = await repository.saveDiscard(ROOM_ID, failed?.id ?? '')
+    const after = await repository.fetchRoomMessages(ROOM_ID)
+
+    expect(failed).toMatchObject({ text: 'lost', sendStatus: 'failed' })
+    expect(discarded).toEqual({ ok: true })
+    expect(after).toEqual([])
+  })
+})

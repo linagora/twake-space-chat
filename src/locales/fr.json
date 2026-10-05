@@ -73,7 +73,10 @@
     "newMessages": "Nouveaux messages",
     "copyLink": "Copier le lien",
     "linkCopied": "Lien copié",
-    "linkToCopy": "Copiez ce lien : %{link}"
+    "linkToCopy": "Copiez ce lien : %{link}",
+    "sending": "Envoi…",
+    "notSent": "Non envoyé.",
+    "discard": "Abandonner"
   },
   "info": {
     "title": "Infos de la conversation",

@@ -20,7 +20,8 @@ const makeMessage = (id: string): Message => ({
   thread: null,
   replyTo: null,
   isEdited: false,
-  reactions: []
+  reactions: [],
+  sendStatus: 'sent'
 })
 
 describe('loadOlderMessages', () => {

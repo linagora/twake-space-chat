@@ -39,6 +39,42 @@ export function makeEditMessage(deps: {
   }
 }
 
+export type RetryMessage = (
+  roomId: string,
+  messageId: string,
+  input: InputMethod
+) => Promise<Result<SendMessageError>>
+
+/** A message that failed: send it again. */
+export function makeRetryMessage(deps: {
+  chatRepository: ChatRepository
+  analytics: Analytics
+}): RetryMessage {
+  const { chatRepository, analytics } = deps
+  return async (roomId, messageId, input) => {
+    analytics.track({ name: 'message_retried', roomId, input })
+    const result = await chatRepository.saveResend(roomId, messageId)
+    analytics.track(
+      result.ok
+        ? { name: 'message_send_succeeded', roomId }
+        : { name: 'message_send_failed', roomId, errorCode: result.error }
+    )
+    return result
+  }
+}
+
+/** A message that failed: give it up, it was never sent. */
+export function makeDiscardMessage(deps: {
+  chatRepository: ChatRepository
+  analytics: Analytics
+}): RetryMessage {
+  const { chatRepository, analytics } = deps
+  return (roomId, messageId, input) => {
+    analytics.track({ name: 'message_discarded', roomId, input })
+    return chatRepository.saveDiscard(roomId, messageId)
+  }
+}
+
 export type DeleteMessage = (
   roomId: string,
   messageId: string,

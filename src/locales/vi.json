@@ -73,7 +73,10 @@
     "newMessages": "Tin nhắn mới",
     "copyLink": "Sao chép liên kết",
     "linkCopied": "Đã sao chép liên kết",
-    "linkToCopy": "Hãy sao chép liên kết này: %{link}"
+    "linkToCopy": "Hãy sao chép liên kết này: %{link}",
+    "sending": "Đang gửi…",
+    "notSent": "Chưa gửi được.",
+    "discard": "Bỏ"
   },
   "info": {
     "title": "Room info",

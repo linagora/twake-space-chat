@@ -23,7 +23,8 @@ const makeMessage = (id: string, text: string): Message => ({
   thread: null,
   replyTo: null,
   isEdited: false,
-  reactions: []
+  reactions: [],
+  sendStatus: 'sent'
 })
 
 describe('threads', () => {

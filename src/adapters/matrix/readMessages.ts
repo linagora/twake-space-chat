@@ -1,4 +1,5 @@
 import {
+  EventStatus,
   EventTimeline,
   EventType,
   RelationType,
@@ -130,6 +131,12 @@ function readHtml(event: MatrixEvent): string | null {
   return readReplyId(event) ? stripHtmlReplyFallback(body) : body
 }
 
+/** Where a message sent from here is: pending, failed, or on the server. */
+function readSendStatus(event: MatrixEvent): Message['sendStatus'] {
+  if (!event.status || event.status === EventStatus.SENT) return 'sent'
+  return event.status === EventStatus.NOT_SENT ? 'failed' : 'sending'
+}
+
 /** One message as the screens show it. */
 export function toMessage(
   event: MatrixEvent,
@@ -162,7 +169,8 @@ export function toMessage(
     thread,
     replyTo: readQuote(event, room),
     isEdited: event.replacingEventId() !== undefined,
-    reactions: readReactions(event, room, userId)
+    reactions: readReactions(event, room, userId),
+    sendStatus: readSendStatus(event)
   }
 }
 

@@ -9,6 +9,7 @@ import {
   Direction,
   EventTimeline,
   type MatrixClient,
+  type MatrixEvent,
   type Room as ClientRoom,
   RoomEvent,
   RoomMemberEvent,
@@ -369,6 +370,43 @@ export class MatrixChatRepository implements ChatRepository {
         }
       })
     })
+  }
+
+  /** A message of this session that the server refused or never got. */
+  #failedEvent(
+    roomId: string,
+    messageId: string
+  ): { room: ClientRoom; event: MatrixEvent } | null {
+    const room = this.#client.getRoom(roomId)
+    const event = room?.findEventById(messageId)
+    return room && event?.status === EventStatus.NOT_SENT
+      ? { room, event }
+      : null
+  }
+
+  async saveResend(
+    roomId: string,
+    messageId: string
+  ): Promise<Result<SendMessageError>> {
+    const failed = this.#failedEvent(roomId, messageId)
+    if (!failed) return { ok: false, error: 'room_not_found' }
+    try {
+      await this.#client.resendEvent(failed.event, failed.room)
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+    return { ok: true }
+  }
+
+  saveDiscard(
+    roomId: string,
+    messageId: string
+  ): Promise<Result<SendMessageError>> {
+    const failed = this.#failedEvent(roomId, messageId)
+    if (!failed) return Promise.resolve({ ok: false, error: 'room_not_found' })
+    this.#client.cancelPendingEvent(failed.event)
+    this.#scheduleNotify()
+    return Promise.resolve({ ok: true })
   }
 
   fetchTypingNames(roomId: string): Promise<readonly string[]> {

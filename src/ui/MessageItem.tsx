@@ -10,7 +10,7 @@ import {
   Reply,
   Trash
 } from '@linagora/twake-icons'
-import { Chip, Popover } from '@linagora/twake-mui'
+import { Button, Chip, Popover, Typography } from '@linagora/twake-mui'
 
 import { fitPreview } from '@/domain/attachment'
 import { type Message } from '@/domain/message'
@@ -24,6 +24,7 @@ import {
 import { Notice } from '@/ds/Notice/Notice'
 import { ReactionChips } from '@/ds/ReactionChips/ReactionChips'
 import { RichText } from '@/ds/RichText/RichText'
+import { Stack } from '@/ds/Stack/Stack'
 import { ThreadCard } from '@/ds/ThreadCard/ThreadCard'
 
 import { PersonAvatar } from './PersonAvatar'
@@ -187,7 +188,12 @@ export function MessageItem({
           : null
       }
       editedLabel={message.isEdited ? t('chat.edited') : null}
-      toolbar={actions ? <MessageToolbarFor actions={actions} /> : null}
+      // A message not on the server yet takes no action but its own
+      toolbar={
+        actions && message.sendStatus === 'sent' ? (
+          <MessageToolbarFor actions={actions} />
+        ) : null
+      }
       footer={
         actions ? (
           <ReactionChips
@@ -206,11 +212,31 @@ export function MessageItem({
       }
       time={formatTime(message.sentAt, lang)}
       status={
-        message.isOwn && message.isReadByOthers ? (
+        message.sendStatus === 'sending' ? (
+          <span data-testid="message-sending">{t('chat.sending')}</span>
+        ) : message.isOwn && message.isReadByOthers ? (
           <Icon icon={Check} size={12} />
         ) : null
       }
     >
+      {message.sendStatus === 'failed' && actions ? (
+        <Stack
+          direction="row"
+          align="center"
+          gap={1}
+          data-testid="message-failed"
+        >
+          <Typography variant="caption" color="error" role="alert">
+            {t('chat.notSent')}
+          </Typography>
+          <Button size="small" onClick={actions.onRetry}>
+            {t('common.retry')}
+          </Button>
+          <Button size="small" color="error" onClick={actions.onDiscard}>
+            {t('chat.discard')}
+          </Button>
+        </Stack>
+      ) : null}
       {message.undecryptable ? (
         <Notice
           title={t('chat.undecryptable')}

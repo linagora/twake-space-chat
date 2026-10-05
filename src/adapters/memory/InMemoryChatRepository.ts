@@ -180,6 +180,27 @@ export class InMemoryChatRepository implements ChatRepository {
     return Promise.resolve(this.members.get(roomId) ?? [])
   }
 
+  readonly resent: string[] = []
+  readonly discarded: string[] = []
+
+  saveResend(
+    _roomId: string,
+    messageId: string
+  ): Promise<Result<SendMessageError>> {
+    return this.#send(() => {
+      this.resent.push(messageId)
+    })
+  }
+
+  saveDiscard(
+    _roomId: string,
+    messageId: string
+  ): Promise<Result<SendMessageError>> {
+    this.discarded.push(messageId)
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
   readonly typingNotices: { roomId: string; isTyping: boolean }[] = []
   /** Who types, per room: set by the tests. */
   readonly typingNames = new Map<string, readonly string[]>()

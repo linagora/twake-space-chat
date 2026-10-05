@@ -73,7 +73,10 @@
     "newMessages": "Mensajes nuevos",
     "copyLink": "Copiar enlace",
     "linkCopied": "Enlace copiado",
-    "linkToCopy": "Copia este enlace: %{link}"
+    "linkToCopy": "Copia este enlace: %{link}",
+    "sending": "Enviando…",
+    "notSent": "No enviado.",
+    "discard": "Descartar"
   },
   "info": {
     "title": "Room info",

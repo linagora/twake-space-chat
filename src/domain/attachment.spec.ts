@@ -28,6 +28,7 @@ const makeMessage = (
   replyTo: null,
   isEdited: false,
   reactions: [],
+  sendStatus: 'sent',
   ...overrides
 })
 

@@ -98,6 +98,10 @@ test('a user sends a message', async fixtures => {
   await screen.getByTestId('composer-send').click()
 
   await expect(screen.getByTestId('timeline')).toContainText(text)
+  // Shown at once, then on the server: no « sending » left, no failure
+  const sent = screen.getByTestId('message').filter({ hasText: text })
+  await expect(sent.getByTestId('message-sending')).toHaveCount(0)
+  await expect(sent.getByTestId('message-failed')).toHaveCount(0)
 })
 
 test('the conversation reads like a chat, judged by an agent', async fixtures => {

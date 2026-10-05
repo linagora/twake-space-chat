@@ -73,7 +73,10 @@
     "newMessages": "Новые сообщения",
     "copyLink": "Копировать ссылку",
     "linkCopied": "Ссылка скопирована",
-    "linkToCopy": "Скопируйте ссылку: %{link}"
+    "linkToCopy": "Скопируйте ссылку: %{link}",
+    "sending": "Отправка…",
+    "notSent": "Не отправлено.",
+    "discard": "Отменить"
   },
   "info": {
     "title": "Room info",

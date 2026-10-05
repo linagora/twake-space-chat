@@ -141,7 +141,8 @@ describe('fetchSharedContent', () => {
             thread: null,
             replyTo: null,
             isEdited: false,
-            reactions: []
+            reactions: [],
+            sendStatus: 'sent'
           }
         ]
       }

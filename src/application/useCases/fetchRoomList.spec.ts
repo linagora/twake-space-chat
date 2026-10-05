@@ -28,7 +28,8 @@ const makeMessage = (sentAt: number): Message => ({
   thread: null,
   replyTo: null,
   isEdited: false,
-  reactions: []
+  reactions: [],
+  sendStatus: 'sent'
 })
 
 describe('fetchRoomList', () => {

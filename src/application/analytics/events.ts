@@ -51,6 +51,8 @@ export type AnalyticsEvent =
       isReply: boolean
       mentionCount: number
     }
+  | { name: 'message_retried'; roomId: string; input: InputMethod }
+  | { name: 'message_discarded'; roomId: string; input: InputMethod }
   | { name: 'message_edited'; roomId: string; input: InputMethod }
   | { name: 'message_edit_succeeded'; roomId: string }
   | { name: 'message_edit_failed'; roomId: string; errorCode: string }

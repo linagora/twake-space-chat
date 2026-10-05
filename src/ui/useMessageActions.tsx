@@ -28,6 +28,9 @@ export interface MessageActions {
   onDelete?: () => void
   onCopyLink: () => void
   onReact: (key: string) => void
+  /** A message of the user that failed to go out. */
+  onRetry: () => void
+  onDiscard: () => void
 }
 
 /**
@@ -89,6 +92,12 @@ export function useMessageActions(
           setDeleting(message)
         }
       : undefined,
+    onRetry: () => {
+      void app.retryMessage(roomId, message.id, 'pointer').then(reportFailure)
+    },
+    onDiscard: () => {
+      void app.discardMessage(roomId, message.id, 'pointer').then(reportFailure)
+    },
     onReact: key => {
       void app
         .toggleReaction(roomId, message.id, key, message.reactions, 'pointer')

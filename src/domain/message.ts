@@ -33,7 +33,11 @@ export interface Message {
   isEdited: boolean
   /** One entry per emoji, the most given first. */
   reactions: readonly Reaction[]
+  /** A message of the user on its way: shown at once, then sent or failed. */
+  sendStatus: SendStatus
 }
+
+export type SendStatus = 'sending' | 'sent' | 'failed'
 
 export interface QuotedMessage {
   messageId: string

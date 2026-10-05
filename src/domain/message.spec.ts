@@ -32,6 +32,7 @@ const makeMessage = (overrides: Partial<Message>): Message => ({
   replyTo: null,
   isEdited: false,
   reactions: [],
+  sendStatus: 'sent',
   ...overrides
 })
 

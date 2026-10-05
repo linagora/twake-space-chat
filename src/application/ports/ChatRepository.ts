@@ -111,6 +111,16 @@ export interface ChatRepository {
   ): Promise<Result<SendMessageError>>
   /** The members of the room, all of them (loaded when needed). */
   fetchRoomMembers(roomId: string): Promise<readonly RoomMember[]>
+  /** Sends again a message of the user that failed. */
+  saveResend(
+    roomId: string,
+    messageId: string
+  ): Promise<Result<SendMessageError>>
+  /** Drops a message of the user that failed: it was never sent. */
+  saveDiscard(
+    roomId: string,
+    messageId: string
+  ): Promise<Result<SendMessageError>>
   /** Replaces the text of a message of the user. */
   saveEdit(
     roomId: string,

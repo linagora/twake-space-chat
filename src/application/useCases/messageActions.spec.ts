@@ -3,6 +3,8 @@ import { InMemoryChatRepository } from '@/adapters/memory/InMemoryChatRepository
 
 import {
   makeDeleteMessage,
+  makeDiscardMessage,
+  makeRetryMessage,
   makeEditMessage,
   makeToggleReaction
 } from './messageActions'
@@ -94,5 +96,22 @@ describe('toggleReaction', () => {
       { roomId: '!a', eventId: '$mine' }
     ])
     expect(deps.analytics.events[0]).toMatchObject({ isAdded: false })
+  })
+})
+
+describe('retryMessage and discardMessage', () => {
+  it('sends a failed message again, or gives it up', async () => {
+    const deps = setup()
+
+    await makeRetryMessage(deps)('!a', '~local1', 'pointer')
+    await makeDiscardMessage(deps)('!a', '~local2', 'pointer')
+
+    expect(deps.chatRepository.resent).toEqual(['~local1'])
+    expect(deps.chatRepository.discarded).toEqual(['~local2'])
+    expect(deps.analytics.events.map(event => event.name)).toEqual([
+      'message_retried',
+      'message_send_succeeded',
+      'message_discarded'
+    ])
   })
 })

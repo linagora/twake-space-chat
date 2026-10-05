@@ -28,7 +28,8 @@ const MESSAGE: Message = {
   thread: null,
   replyTo: null,
   isEdited: false,
-  reactions: []
+  reactions: [],
+  sendStatus: 'sent'
 }
 
 describe('fetchChatView', () => {
