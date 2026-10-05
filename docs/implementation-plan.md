@@ -115,10 +115,8 @@ found through ToM, and both exchange messages (e2e on the Docker stack).
 
 Goal: none of the top complaints about Element. Addresses C1, C2, C8.
 
-- **Top remaining risk**: re-authentication through the SSO (user-interactive
-  auth) for `setUpRecovery` on accounts without a password. Needs a real
-  browser against a Synapse with SSO only; spike first.
-- Recovery setup screen: shows the key once, makes the user confirm they kept it.
+- Done (D14): the recovery key is kept by ToM and a new device unlocks itself.
+- Re-authentication through the SSO, only to replace an existing identity.
 - Verification by another device (emoji, then QR), incoming requests.
 - Identity reset flow, with what it costs said plainly.
 - Devices screen: list, verify, sign out another device.
@@ -131,23 +129,19 @@ Done when: the two-device scenario passes in real browsers with persisted
 stores, including a reload in the middle; a search on a 5 000-message
 encrypted room answers from the index.
 
-### Phase 5. Twake Space embedding (M)
+### Phase 5. Twake Space integration (S)
 
-Goal: Chat runs in its tab of Twake Space (D1). Starts with a spike.
+Goal: Twake Space sends the user to Chat (D15: a link, no iframe).
 
-- **Spike**: sign-in inside an iframe. The SSO redirect in a frame meets
-  `X-Frame-Options` and third-party cookie limits; `prompt=none` or a token
-  handed over by Twake Space are the candidates. Outcome decides D7.
-- Entry point (D7, still proposed): `/intents` route with ids, room change
-  through `postMessage`.
-- What Chat gives Twake Space: unread counts per space and room, the threads
-  of a channel (D3), navigation requests.
-- Embedded mode without the room list (the sidebar is Twake Space's);
-  standalone mode keeps it.
-- `frame-ancestors` for the Twake Space origin.
+- Stable URLs: `/rooms/:roomId`, later a message and a thread; an unknown or
+  not-joined room explains itself.
+- Sign-in keeps the URL asked for (it does today, through the SSO round trip).
+- A way back to Twake Space in the header.
+- To define with the Twake Space team: how Space gets the unread counts and
+  the threads of a channel without a frame.
 
-Done when: a Twake Space page (or a stub of it in the e2e stack) opens a
-channel, switches room and shows a badge that follows a new message.
+Done when: a link from another origin to a room opens that room after the
+sign-in (e2e).
 
 ### Phase 6. Notifications (M)
 
@@ -218,33 +212,30 @@ Done when: the e2e suite passes against the production image with the CSP on.
 ```
 1 Foundations ──► 2 Messaging ──► 3 Rooms, people ──► 6 Notifications
         │                └──────► 4 Encryption
-        ├──► 5 Twake Space (spike can start now, in parallel)
+        ├──► 5 Twake Space (a link, small)
         └──► 9 Production (CI first, image last)
 7 Calls: after 2, needs infra.      8 Accessibility: inside every phase.
 ```
 
-The two spikes (SSO re-authentication, sign-in in an iframe) start first: they
-are the two answers that can change the plan.
+The first real session on `matrix.linagora.com` comes first: it is the answer
+that can change the plan.
 
 ## 6. Open decisions
 
 | # | Question | Who |
 |---|---|---|
-| 1 | Recovery words on ToM: keep, remove or replace (D11)? | Product owner |
-| 2 | Entry point and messages between Twake Space and Chat (D7), and who signs the user in inside the frame | Twake Space team |
+| 2 | How Twake Space gets unread counts and threads from Chat, now that there is no frame (D15) | Twake Space team |
 | 3 | Does the deployment run the LiveKit token service? | Infra |
 | 4 | Web push: which push gateway? | Infra |
 | 5 | Does Chat keep its own room list in standalone mode in production, or is it only a development aid? | Product owner |
 | 6 | What does a second tab do while one tab owns the crypto store? | Product owner |
-| 7 | OpenRouter key for the agent steps of `e2e`, locally and in CI | Product owner |
+| 7 | OpenRouter key as a CI secret (it is set locally, D9) | Product owner |
 | 8 | Branch and review cadence: `feat/scaffold-core` holds every commit and was never pushed; the repository has no remote | Product owner |
 | 9 | Messages of a space in the space room (D2a): confirm with the Twake Space team, since Element hides that timeline | Twake Space team |
 
 ## 7. Risks
 
-- **Sign-in inside an iframe** may force a different session model (phase 5).
-- **SSO re-authentication** may make recovery setup impossible from this
-  client on SSO-only accounts (phase 4).
+- **The recovery key on ToM** (D14): ToM can read the encrypted history.
 - **First sync of large accounts**: unmeasured (phase 1).
 - **ToM in production** may differ from the test stack: LDAP, TLS and feature
   switches were inferred (D13).

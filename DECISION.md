@@ -304,3 +304,38 @@ answer in this setup but are not used yet: the app does not offer them.
 
 **Not done, on purpose: the recovery words** (`/_twake/recoveryWords`). D11
 says why the recovery key must not go to ToM.
+
+## D14. The recovery key is kept by ToM, as Twake Chat does (decided, 2026-10-05)
+
+Replaces the refusal of D11 and the « recovery key stays with the user » of D8.
+The product owner chose the behaviour of the Flutter client: the recovery key
+is stored on the ToM server (`/_twake/recoveryWords`, body `{ words }`), so a
+new device unlocks itself and the user is asked nothing. Known cost, accepted:
+whoever controls ToM can read the encrypted history of the account.
+
+- `unlockDevice` runs once after sign-in: verified device, nothing; key in the
+  vault, the device is verified with it; account without encryption, it is set
+  up and its key given to the vault; otherwise the user enters the key (the
+  dialog stays as the fallback, and for homeservers without ToM).
+- If the vault refuses a new key, the key is shown to the user: it must never
+  be lost silently.
+- The same endpoint and shape as the Flutter client, so both share one key.
+- A first upload of cross-signing keys needs no re-authentication (MSC3967),
+  so the SSO re-authentication is only needed to replace an identity.
+- The whole key backup is restored in the background; the keys of a message
+  are fetched when it is shown.
+
+## D15. No iframe: Twake Space links to Chat (decided, 2026-10-05)
+
+Replaces the iframe of D1 and the `/intents` and `postMessage` of D7. Twake
+Space sends the user to Twake Chat with a normal navigation to a URL that names
+the room (`/rooms/:roomId`); Chat is a full page that signs the user in with
+its own SSO redirect. The scope of the screen (D1) is otherwise unchanged. What
+Twake Space needs from Chat (unread counts, threads of a channel) is to define
+with its team: without a frame it cannot come from `postMessage`.
+
+## D9, update: the OpenRouter key (2026-10-05)
+
+The key lives in `e2e/.env` (`OPENROUTER_API_KEY`), untracked and readable by
+its owner only, or in the environment (CI secret). Model:
+`anthropic/claude-sonnet-5.5`.

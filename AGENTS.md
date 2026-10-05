@@ -101,6 +101,12 @@ without any of them. `parseClientConfig` reads the `config.json` of the client.
 (`searchContacts` and `inviteContact` are null in `ChatApp` without ToM). See
 `DECISION.md` D11 to D13.
 
+## Recovery key
+
+`unlockDevice` runs after sign-in: the recovery key is kept by ToM
+(`TomRecoveryVault`), as the Flutter client does (DECISION.md D14). Never show
+a « verified » state the encryption did not confirm.
+
 ## Checks
 
 `npm run test:integration` runs the adapters against a real Synapse and Dex:
