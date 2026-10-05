@@ -6,8 +6,8 @@ server:
   port: 3000
 
 synapse:
-  server_url: http://synapse:8008
-  internal_host: http://synapse:8008
+  server_url: https://localhost:8448
+  internal_host: https://localhost:8448
   admin:
     login: tomadmin
     password: tomadmin-password
@@ -28,3 +28,24 @@ email:
   smtp_port: 1025
   tls: false
   verify_certificate: false
+
+ldap:
+  uri: ldap://ldap:389
+  base: ou=users,dc=twake,dc=test
+  user: cn=admin,dc=twake,dc=test
+  password: e2e-ldap-password
+  filter: (objectClass=inetOrgPerson)
+  uid_field: uid
+
+twake_chat:
+  enable_invitations: true
+
+features:
+  user_directory:
+    enabled: true
+
+urls:
+  signup: http://127.0.0.1:3000/signup
+  chat: http://127.0.0.1:3000/chat
+  auth: http://127.0.0.1:3000/auth
+  invitation_redirect: http://127.0.0.1:3000/invitation

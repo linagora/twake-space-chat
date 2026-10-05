@@ -16,6 +16,28 @@ services:
       timeout: 3s
       retries: 30
 
+  # The user directory ToM reads (the same users as Dex and Synapse)
+  ldap:
+    image: osixia/openldap:1.5.0
+    platform: linux/amd64
+    command: --copy-service
+    environment:
+      LDAP_ORGANISATION: Twake
+      LDAP_DOMAIN: twake.test
+      LDAP_ADMIN_PASSWORD: e2e-ldap-password
+      LDAP_TLS: 'false'
+    volumes:
+      - ./ldap/users.ldif:/container/service/slapd/assets/config/bootstrap/ldif/custom/users.ldif:ro
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'ldapsearch -x -H ldap://localhost -b dc=twake,dc=test -D cn=admin,dc=twake,dc=test -w e2e-ldap-password uid=alice | grep -q "^uid: alice"'
+        ]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
   # Receives the emails of ToM (invitations); its API is at :8025
   mailpit:
     image: axllent/mailpit:latest
@@ -50,23 +72,31 @@ services:
       - ../.data/synapse:/data
     ports:
       - '127.0.0.1:8008:8008'
+      # ToM shares this network namespace (see `tom`)
+      - '127.0.0.1:3001:3000'
     healthcheck:
       test: ['CMD', 'curl', '-fsS', 'http://localhost:8008/health']
       interval: 3s
       timeout: 3s
       retries: 40
 
-  # Built from the sources, pinned to a commit: no public image
+  # Built from the sources, pinned to a commit: no public image.
+  # It shares the network of Synapse: ToM checks an OpenID token by calling
+  # https://<server name>:8448, and the server name is `localhost`.
   tom:
     build:
       context: https://github.com/linagora/ToM-Server.git#6651bd21a75570c6f659d832afec73cbf4a77fef
     image: twake-chat-e2e-tom
+    network_mode: 'service:synapse'
+    environment:
+      # Synapse's certificate is self-signed
+      NODE_TLS_REJECT_UNAUTHORIZED: '0'
     depends_on:
       synapse:
         condition: service_healthy
       mailpit:
         condition: service_started
+      ldap:
+        condition: service_healthy
     volumes:
       - ./tom/config.yaml:/data/config.yaml:ro
-    ports:
-      - '127.0.0.1:3001:3000'

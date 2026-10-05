@@ -13,9 +13,19 @@ listeners:
     x_forwarded: false
     bind_addresses: ['0.0.0.0']
     resources:
-      # ToM checks the OpenID tokens through the federation API
       - names: [client, federation]
         compress: false
+  # ToM calls Synapse over TLS only: OpenID tokens through the federation API,
+  # Matrix access tokens through the client API (whoami)
+  - port: 8448
+    tls: true
+    type: http
+    bind_addresses: ['0.0.0.0']
+    resources:
+      - names: [client, federation]
+
+tls_certificate_path: /data/tls.crt
+tls_private_key_path: /data/tls.key
 
 database:
   name: psycopg2

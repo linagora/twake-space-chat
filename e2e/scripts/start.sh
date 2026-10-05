@@ -18,10 +18,17 @@ if [ ! -f "$DATA/localhost.signing.key" ]; then
     sleep 2
   done
 fi
+# Self-signed certificate of the federation port, for ToM
+if [ ! -f "$DATA/tls.crt" ]; then
+  openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj "/CN=localhost" \
+    -addext "subjectAltName=DNS:localhost" -keyout "$DATA/tls.key" \
+    -out "$DATA/tls.crt" >/dev/null 2>&1
+  chmod 644 "$DATA/tls.key"
+fi
 cp docker/synapse/homeserver.yaml "$DATA/homeserver.yaml"
 
 # ToM logs in to Synapse as an admin: Synapse and its users come first
-docker compose -f docker/docker-compose.yaml up -d --wait postgres mailpit dex synapse
+docker compose -f docker/docker-compose.yaml up -d --wait postgres mailpit dex ldap synapse
 
 # The users exist in Synapse before their first SSO sign-in, with a password
 # for the checks that do not go through the browser
