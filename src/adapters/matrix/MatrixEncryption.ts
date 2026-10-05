@@ -98,7 +98,13 @@ export class MatrixEncryption implements Encryption {
       if (userId) await crypto.userHasCrossSigningKeys(userId, true)
       await crypto.bootstrapCrossSigning({})
       await crypto.crossSignDevice(deviceId)
-      await crypto.restoreKeyBackup()
+      await crypto.checkKeyBackupAndEnable()
+      // The keys of a message are fetched from the backup when it is shown;
+      // the whole backup (long on an old account) is restored in the
+      // background
+      crypto.restoreKeyBackup().catch((error: unknown) => {
+        console.warn('[encryption] Key backup restore failed', error)
+      })
       return { ok: true }
     } catch {
       return { ok: false, error: 'request_failed' }
@@ -117,14 +123,18 @@ export class MatrixEncryption implements Encryption {
     ) {
       return { ok: false, error: 'already_set_up' }
     }
-    if (!this.#reauthenticate) {
-      return { ok: false, error: 'reauthentication_failed' }
-    }
 
     try {
       await crypto.bootstrapCrossSigning({
         setupNewCrossSigning: true,
-        authUploadDeviceSigningKeys: this.#reauthenticate
+        // A first upload needs no proof of identity (MSC3967): without a
+        // callback, the plain request is tried and fails only if the server
+        // asks for one
+        authUploadDeviceSigningKeys:
+          this.#reauthenticate ??
+          (async makeRequest => {
+            await makeRequest(null)
+          })
       })
       const generated = await crypto.createRecoveryKeyFromPassphrase()
       const recoveryKey = generated.encodedPrivateKey

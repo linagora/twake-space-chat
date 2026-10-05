@@ -2,6 +2,7 @@ import { type Analytics } from '@/application/ports/Analytics'
 import { type ChatRepository } from '@/application/ports/ChatRepository'
 import { type Directory } from '@/application/ports/Directory'
 import { type Encryption } from '@/application/ports/Encryption'
+import { type RecoveryVault } from '@/application/ports/RecoveryVault'
 import {
   makeFetchSharedContent,
   makeOpenAttachment,
@@ -60,6 +61,10 @@ import {
   makeSendMessage,
   type SendMessage
 } from '@/application/useCases/sendMessage'
+import {
+  makeUnlockDevice,
+  type UnlockDevice
+} from '@/application/useCases/unlockDevice'
 
 /** What the screens receive from the composition root, through a context. */
 export interface ChatApp {
@@ -82,6 +87,8 @@ export interface ChatApp {
   verifyDevice: VerifyDevice
   restoreHistory: RestoreHistory
   setUpRecovery: SetUpRecovery
+  /** Null without a vault (no ToM server): the user enters their key. */
+  unlockDevice: UnlockDevice | null
   analytics: Analytics
   /** Calls the listener after any change; returns the unsubscribe function. */
   subscribe: (listener: () => void) => () => void
@@ -94,8 +101,11 @@ export function createChatApp(deps: {
   analytics: Analytics
   /** Absent without a ToM server. */
   directory?: Directory
+  /** Absent without a ToM server. */
+  recoveryVault?: RecoveryVault
 }): ChatApp {
-  const { chatRepository, encryption, analytics, directory } = deps
+  const { chatRepository, encryption, analytics, directory, recoveryVault } =
+    deps
   return {
     fetchRoomList: makeFetchRoomList({ chatRepository }),
     fetchChatView: makeFetchChatView({ chatRepository }),
@@ -119,6 +129,9 @@ export function createChatApp(deps: {
     verifyDevice: makeVerifyDevice({ encryption, analytics }),
     restoreHistory: makeRestoreHistory({ encryption, analytics }),
     setUpRecovery: makeSetUpRecovery({ encryption, analytics }),
+    unlockDevice: recoveryVault
+      ? makeUnlockDevice({ encryption, recoveryVault })
+      : null,
     analytics,
     subscribe: listener => chatRepository.subscribe(listener)
   }
