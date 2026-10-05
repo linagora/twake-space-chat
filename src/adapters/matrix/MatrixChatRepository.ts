@@ -1,5 +1,7 @@
 import {
+  EventStatus,
   EventType,
+  MatrixEventEvent,
   MsgType,
   PushRuleActionName,
   RelationType,
@@ -65,6 +67,12 @@ export class MatrixChatRepository implements ChatRepository {
   readonly #listeners = new Set<() => void>()
   #isNotifyScheduled = false
   #pushRulesLoaded: Promise<void> | null = null
+  /**
+   * Local id → server id of the messages sent from here: the screen may act
+   * on a message with the id it had before the server confirmed it.
+   */
+  // ponytail: grows by one entry per message sent in the session
+  readonly #serverIds = new Map<string, string>()
 
   constructor(client: MatrixClient, slidingSync: SlidingSync) {
     this.#client = client
@@ -87,7 +95,13 @@ export class MatrixChatRepository implements ChatRepository {
     client.on(RoomEvent.Timeline, notify)
     client.on(RoomEvent.Receipt, notify)
     client.on(RoomEvent.Redaction, notify)
-    client.on(RoomEvent.LocalEchoUpdated, notify)
+    client.on(RoomEvent.LocalEchoUpdated, (event, _room, oldEventId) => {
+      const eventId = event.getId()
+      if (oldEventId && eventId && oldEventId !== eventId) {
+        this.#serverIds.set(oldEventId, eventId)
+      }
+      this.#scheduleNotify()
+    })
     slidingSync.on(SlidingSyncEvent.RoomData, (roomId, roomData) => {
       this.#snapshots.set(
         roomId,
@@ -288,18 +302,49 @@ export class MatrixChatRepository implements ChatRepository {
     )
   }
 
+  /**
+   * The server id of a message: a message just sent from here has a local id
+   * until the server confirms it, and a relation to that id would fail.
+   */
+  #sentEventId(roomId: string, eventId: string): Promise<string> {
+    const serverId = this.#serverIds.get(eventId)
+    if (serverId) return Promise.resolve(serverId)
+    const event = this.#client.getRoom(roomId)?.findEventById(eventId)
+    if (!event) return Promise.resolve(eventId)
+    // Sent: the server id is already there
+    if (!event.status || event.status === EventStatus.SENT) {
+      return Promise.resolve(event.getId() ?? eventId)
+    }
+    return new Promise((resolve, reject) => {
+      event.once(MatrixEventEvent.LocalEventIdReplaced, () => {
+        resolve(event.getId() ?? eventId)
+      })
+      event.on(MatrixEventEvent.Status, (_event, status) => {
+        if (
+          status === EventStatus.NOT_SENT ||
+          status === EventStatus.CANCELLED
+        ) {
+          reject(new Error('The message was not sent'))
+        }
+      })
+    })
+  }
+
   saveEdit(
     roomId: string,
     messageId: string,
     text: string
   ): Promise<Result<SendMessageError>> {
-    return this.#send(roomId, () =>
+    return this.#send(roomId, async () =>
       this.#client.sendMessage(roomId, {
         msgtype: MsgType.Text,
         // What clients without edits show
         body: `* ${text}`,
         'm.new_content': { msgtype: MsgType.Text, body: text },
-        'm.relates_to': { rel_type: RelationType.Replace, event_id: messageId }
+        'm.relates_to': {
+          rel_type: RelationType.Replace,
+          event_id: await this.#sentEventId(roomId, messageId)
+        }
       })
     )
   }
@@ -309,11 +354,11 @@ export class MatrixChatRepository implements ChatRepository {
     messageId: string,
     key: string
   ): Promise<Result<SendMessageError>> {
-    return this.#send(roomId, () =>
+    return this.#send(roomId, async () =>
       this.#client.sendEvent(roomId, EventType.Reaction, {
         'm.relates_to': {
           rel_type: RelationType.Annotation,
-          event_id: messageId,
+          event_id: await this.#sentEventId(roomId, messageId),
           key
         }
       })
@@ -328,7 +373,10 @@ export class MatrixChatRepository implements ChatRepository {
       return { ok: false, error: 'room_not_found' }
     }
     try {
-      await this.#client.redactEvent(roomId, eventId)
+      await this.#client.redactEvent(
+        roomId,
+        await this.#sentEventId(roomId, eventId)
+      )
     } catch {
       return { ok: false, error: 'request_failed' }
     }

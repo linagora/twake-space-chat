@@ -1,6 +1,8 @@
 import { test } from '@e2e-dev/web'
 import { credentials, expect } from 'e2e'
 
+import { createRoom } from './rooms'
+
 // Needs the stack of docker/ (scripts/start.sh) and its demo data
 async function signIn({
   app,
@@ -14,13 +16,17 @@ async function signIn({
   await screen.getByRole('button', { name: 'Login' }).click()
 }
 
-/** The channel of the demo data (scripts/seed.mjs). */
-async function openChildProject({
-  screen
-}: Parameters<Parameters<typeof test>[1]>[0]): Promise<void> {
+/**
+ * « Child project 1 » of the demo data (scripts/seed.mjs) is only read; a
+ * test that writes opens a room of its own (`createRoom`).
+ */
+async function openRoom(
+  { screen }: Parameters<Parameters<typeof test>[1]>[0],
+  name: string
+): Promise<void> {
   await screen
     .getByTestId('room-row')
-    .filter({ hasText: 'Child project 1' })
+    .filter({ hasText: name })
     .click({ timeout: 30_000 })
 }
 
@@ -49,7 +55,7 @@ test('a new device unlocks itself with the key ToM keeps', async fixtures => {
 test('a user reads a conversation, with its thread and its info panel', async fixtures => {
   const { screen } = fixtures
   await signIn(fixtures)
-  await openChildProject(fixtures)
+  await openRoom(fixtures, 'Child project 1')
 
   await expect(screen.getByTestId('timeline')).toContainText(
     'Anyone has the budget file?'
@@ -64,9 +70,11 @@ test('a user reads a conversation, with its thread and its info panel', async fi
 
 test('a user sends a message', async fixtures => {
   const { screen } = fixtures
-  const text = `e2e message ${String(Date.now())}`
+  const stamp = String(Date.now())
+  const text = `e2e message ${stamp}`
+  await createRoom(`Send ${stamp}`, 'Hello')
   await signIn(fixtures)
-  await openChildProject(fixtures)
+  await openRoom(fixtures, `Send ${stamp}`)
 
   await screen.getByTestId('composer-input').fill(text)
   await screen.getByTestId('composer-send').click()
@@ -77,7 +85,7 @@ test('a user sends a message', async fixtures => {
 test('the conversation reads like a chat, judged by an agent', async fixtures => {
   const { screen, agent } = fixtures
   await signIn(fixtures)
-  await openChildProject(fixtures)
+  await openRoom(fixtures, 'Child project 1')
   await expect(screen.getByTestId('timeline')).toContainText(
     'Anyone has the budget file?'
   )
@@ -89,9 +97,13 @@ test('the conversation reads like a chat, judged by an agent', async fixtures =>
 
 test('a user opens a thread from its card and replies in it', async fixtures => {
   const { screen } = fixtures
-  const reply = `thread reply ${String(Date.now())}`
+  const stamp = String(Date.now())
+  const reply = `thread reply ${stamp}`
+  await createRoom(`Thread ${stamp}`, 'Release plan for the quantum module', [
+    'Thanks, shipping Friday'
+  ])
   await signIn(fixtures)
-  await openChildProject(fixtures)
+  await openRoom(fixtures, `Thread ${stamp}`)
 
   await screen.getByTestId('thread-card').click()
   const panel = screen.getByTestId('thread-panel')
@@ -101,6 +113,23 @@ test('a user opens a thread from its card and replies in it', async fixtures => 
   await panel.getByTestId('composer-input').fill(reply)
   await panel.getByTestId('composer-send').click()
   await expect(panel).toContainText(reply)
+
+  // React to the reply and correct it, inside the panel
+  const mine = panel.getByTestId('message').filter({ hasText: reply })
+  await mine.hover()
+  await mine.getByRole('button', { name: /👍/ }).click()
+  await expect(mine.getByTestId('reaction')).toContainText('👍 1')
+  await mine.hover()
+  await mine.getByTestId('message-edit').click()
+  await panel.getByTestId('composer-input').fill(`${reply} (fixed)`)
+  await panel.getByTestId('composer-send').click()
+  await expect(mine).toContainText(`${reply} (fixed)`)
+  await expect(mine).toContainText('(edited)')
+
+  // The edit is never shown as a message of its own, nor on the thread card
+  await expect(screen.getByTestId('timeline').first()).not.toContainText(
+    `* ${reply}`
+  )
 })
 
 test('a user replies to, reacts to, edits and deletes their message', async fixtures => {
@@ -109,8 +138,9 @@ test('a user replies to, reacts to, edits and deletes their message', async fixt
   const original = `typo ${stamp}`
   const fixed = `fixed ${stamp}`
   const answer = `answer ${stamp}`
+  await createRoom(`Actions ${stamp}`, 'Hello')
   await signIn(fixtures)
-  await openChildProject(fixtures)
+  await openRoom(fixtures, `Actions ${stamp}`)
   await screen.getByTestId('composer-input').fill(original)
   await screen.getByTestId('composer-send').click()
   // The reply sent later quotes it: keep it out

@@ -101,6 +101,28 @@ describe('message actions in an encrypted room of a real Synapse', () => {
     })
   })
 
+  it('reacts to a message sent a moment ago, before the server confirmed it', async () => {
+    void author.app.sendMessage(roomId, 'just sent', 'keyboard')
+    const pending = await waitFor(async () => {
+      const view = await author.app.fetchChatView(roomId)
+      return view?.messages.find(message => message.text === 'just sent')
+    })
+
+    const result = await author.app.toggleReaction(
+      roomId,
+      pending.id,
+      '👍',
+      [],
+      'pointer'
+    )
+    const seen = await readerSees(
+      message => message.text === 'just sent' && message.reactions.length > 0
+    )
+
+    expect(result).toEqual({ ok: true })
+    expect(seen.reactions[0]).toMatchObject({ key: '👍', count: 1 })
+  })
+
   it('removes a deleted message for the other user', async () => {
     const target = await readerSees(message => message.text === 'hello')
 

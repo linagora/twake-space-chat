@@ -75,19 +75,6 @@ export function MessageBubble({
           { opacity: 1, pointerEvents: 'auto' }
       }}
     >
-      {toolbar ? (
-        <Box
-          data-message-toolbar
-          sx={{
-            position: 'absolute',
-            top: -16,
-            zIndex: 1,
-            ...(isOwn ? { left: 24 } : { right: 24 })
-          }}
-        >
-          {toolbar}
-        </Box>
-      ) : null}
       {isOwn ? null : showsAuthor ? (
         (avatar ?? (
           <Avatar size={AVATAR_SIZE} color={nameToColor(author)}>
@@ -109,6 +96,7 @@ export function MessageBubble({
       >
         <Box
           sx={{
+            position: 'relative',
             maxWidth: '100%',
             minWidth: 0,
             px: 2,
@@ -119,6 +107,22 @@ export function MessageBubble({
               : theme.palette.grey[100]
           }}
         >
+          {toolbar ? (
+            // Over the top corner that holds no text (the author name sits
+            // top left in the bubble of others), growing toward the middle
+            // of the pane: it never leaves a narrow pane
+            <Box
+              data-message-toolbar
+              sx={{
+                position: 'absolute',
+                top: -28,
+                zIndex: 1,
+                ...(isOwn ? { left: 0 } : { right: 0 })
+              }}
+            >
+              {toolbar}
+            </Box>
+          ) : null}
           {showsAuthor ? (
             <Typography
               variant="body2"
