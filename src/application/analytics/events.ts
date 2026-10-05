@@ -100,6 +100,20 @@ export type AnalyticsEvent =
   | { name: 'verification_compared'; input: InputMethod; isSame: boolean }
   | { name: 'verification_cancelled'; input: InputMethod }
   | { name: 'verification_failed'; errorCode: string }
+  | { name: 'identity_change_approved'; input: InputMethod }
+  | {
+      name: 'profile_opened'
+      roomId: string
+      input: InputMethod
+      source: 'author' | 'mention'
+    }
+  | {
+      name: 'member_role_changed'
+      roomId: string
+      role: string
+      input: InputMethod
+    }
+  | { name: 'member_role_change_failed'; roomId: string; errorCode: string }
   | {
       name: 'attachment_sent'
       roomId: string

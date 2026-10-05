@@ -206,5 +206,15 @@
       "done": "Vos appareils se font confiance : l’historique chiffré est partagé avec cet appareil.",
       "cancelled": "Aucune confiance n’a été accordée. Vous pouvez recommencer depuis le bandeau de sécurité."
     }
+  },
+  "profile": {
+    "open": "Voir le profil de %{name}",
+    "message": "Envoyer un message",
+    "mention": "Mentionner",
+    "email": "E-mail",
+    "phone": "Téléphone",
+    "role": "Rôle",
+    "approve": "Accepter",
+    "identityChanged": "L’identité de %{name} a changé. Acceptez-la si vous vous y attendiez, sinon vérifiez à nouveau cette personne."
   }
 }

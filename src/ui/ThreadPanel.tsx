@@ -29,11 +29,13 @@ import { useMessageActions } from './useMessageActions'
 export function ThreadPanel({
   roomId,
   threadId,
-  onClose
+  onClose,
+  onOpenProfile
 }: {
   roomId: string
   threadId: string
   onClose: () => void
+  onOpenProfile: (userId: string, source: 'author' | 'mention') => void
 }): ReactElement {
   const { t, lang } = useI18n()
   const { app, accountKey } = useChatApp()
@@ -107,6 +109,7 @@ export function ThreadPanel({
                 message={message}
                 isFirstOfGroup={startsGroup(messages, index)}
                 actions={messageActions.actionsFor(message)}
+                onOpenProfile={onOpenProfile}
               />
             </Fragment>
           ))}

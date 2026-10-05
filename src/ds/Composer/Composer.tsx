@@ -59,6 +59,11 @@ export interface ComposerProps {
   suggest?: (query: string) => readonly ComposerSuggestion[]
   /** Names the list of suggestions for screen readers. */
   suggestionsLabel?: string
+  /**
+   * A suggestion to insert from outside (« Mention » on a profile): each new
+   * `id` inserts it at the caret, as if picked after « @ ».
+   */
+  insertion?: { id: number; suggestion: ComposerSuggestion } | null
   /** Each change of the text, as typed (for « is typing »). */
   onTextChange?: (text: string) => void
   /** Absent: no file can be sent here, the « + » is hidden. */
@@ -83,6 +88,7 @@ export function Composer({
   suggest,
   suggestionsLabel,
   onTextChange,
+  insertion,
   onAttach,
   emoji
 }: ComposerProps): ReactElement {
@@ -121,6 +127,19 @@ export function Composer({
       input.current?.setSelectionRange(position, position)
     })
   }
+  const insertionId = insertion?.id
+  useEffect(() => {
+    if (!insertion) return
+    const inserted = `${insertion.suggestion.label} `
+    setText(current => {
+      const at = Math.min(caret, current.length)
+      return current.slice(0, at) + inserted + current.slice(at)
+    })
+    setPicked(current => [...current, insertion.suggestion])
+    input.current?.focus()
+    // Only a new insertion, not a new caret, inserts again
+  }, [insertionId])
+
   const pick = (suggestion: ComposerSuggestion): void => {
     if (!mention) return
     const inserted = `${suggestion.label} `

@@ -1,0 +1,41 @@
+import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
+import { InMemoryEncryption } from '@/adapters/memory/InMemoryEncryption'
+
+import {
+  makeApproveIdentity,
+  makeFetchIdentityNeedsApproval,
+  makeTrackProfileOpened
+} from './profile'
+
+describe('profile', () => {
+  it('tracks where a profile was opened from, never whose it is', () => {
+    const analytics = new InMemoryAnalytics()
+
+    makeTrackProfileOpened({ analytics })('!a', 'mention', 'pointer')
+
+    expect(analytics.events).toEqual([
+      {
+        name: 'profile_opened',
+        roomId: '!a',
+        source: 'mention',
+        input: 'pointer'
+      }
+    ])
+  })
+
+  it('asks for an approval only after an identity changed, and not once approved', async () => {
+    const encryption = new InMemoryEncryption({ validKey: 'k' })
+    encryption.changedIdentities.add('@bob:t')
+    const needsApproval = makeFetchIdentityNeedsApproval({ encryption })
+
+    const before = await needsApproval('@bob:t')
+    await makeApproveIdentity({
+      encryption,
+      analytics: new InMemoryAnalytics()
+    })('@bob:t', 'pointer')
+
+    expect(before).toBe(true)
+    expect(await needsApproval('@bob:t')).toBe(false)
+    expect(await needsApproval('@zoe:t')).toBe(false)
+  })
+})

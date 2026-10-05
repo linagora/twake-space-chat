@@ -133,6 +133,7 @@ export function MessageItem({
   message,
   isFirstOfGroup,
   onOpenThread,
+  onOpenProfile,
   actions
 }: {
   roomId: string
@@ -141,6 +142,8 @@ export function MessageItem({
   /** Absent inside a thread: its messages carry no thread card. */
   onOpenThread?: (threadId: string) => void
   actions?: MessageActions
+  /** Opens the profile of a person: the author, or someone mentioned. */
+  onOpenProfile?: (userId: string, source: 'author' | 'mention') => void
 }): ReactElement {
   const { t, lang } = useI18n()
   const { app } = useChatApp()
@@ -167,6 +170,14 @@ export function MessageItem({
       isOwn={message.isOwn}
       isFirstOfGroup={isFirstOfGroup}
       author={message.senderName}
+      onAuthorClick={
+        onOpenProfile
+          ? () => {
+              onOpenProfile(message.senderId, 'author')
+            }
+          : undefined
+      }
+      authorLabel={t('profile.open', { name: message.senderName })}
       avatar={
         <PersonAvatar
           name={message.senderName}
@@ -176,7 +187,17 @@ export function MessageItem({
       }
       content={
         message.undecryptable ? null : (
-          <RichText html={message.html} text={message.text} />
+          <RichText
+            html={message.html}
+            text={message.text}
+            onUserLinkClick={
+              onOpenProfile
+                ? userId => {
+                    onOpenProfile(userId, 'mention')
+                  }
+                : undefined
+            }
+          />
         )
       }
       quote={

@@ -108,6 +108,18 @@ export class InMemoryEncryption implements Encryption {
     return Promise.resolve({ ok: true })
   }
 
+  /** Users whose new identity waits for an approval: set by the tests. */
+  readonly changedIdentities = new Set<string>()
+
+  fetchIdentityNeedsApproval(userId: string): Promise<boolean> {
+    return Promise.resolve(this.changedIdentities.has(userId))
+  }
+
+  saveIdentityApproval(userId: string): Promise<Result<VerificationError>> {
+    this.changedIdentities.delete(userId)
+    return Promise.resolve({ ok: true })
+  }
+
   saveVerificationCancel(): Promise<void> {
     this.verification = null
     return Promise.resolve()

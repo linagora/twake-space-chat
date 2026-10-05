@@ -87,6 +87,14 @@ import {
   type OpenRoom
 } from '@/application/useCases/navigation'
 import {
+  makeApproveIdentity,
+  makeFetchIdentityNeedsApproval,
+  makeTrackProfileOpened,
+  type ApproveIdentity,
+  type FetchIdentityNeedsApproval,
+  type TrackProfileOpened
+} from '@/application/useCases/profile'
+import {
   makeSearchMessages,
   makeSetRoomMuted,
   type SearchMessages,
@@ -104,6 +112,7 @@ import {
   makeLeaveRoom,
   makeMarkSpaceAsRead,
   makeRemoveMember,
+  makeSetMemberRole,
   makeSaveRoomAvatar,
   makeSaveRoomSettings,
   makeStartDirectChat,
@@ -118,6 +127,7 @@ import {
   type LeaveRoom,
   type MarkSpaceAsRead,
   type RemoveMember,
+  type SetMemberRole,
   type SaveRoomAvatar,
   type SaveRoomSettings,
   type StartDirectChat
@@ -162,6 +172,10 @@ export interface ChatApp {
   leaveRoom: LeaveRoom
   inviteMember: InviteMember
   removeMember: RemoveMember
+  setMemberRole: SetMemberRole
+  trackProfileOpened: TrackProfileOpened
+  fetchIdentityNeedsApproval: FetchIdentityNeedsApproval
+  approveIdentity: ApproveIdentity
   fetchMembers: FetchMembers
   fetchPermissions: FetchPermissions
   saveRoomSettings: SaveRoomSettings
@@ -246,6 +260,10 @@ export function createChatApp(deps: {
     leaveRoom: makeLeaveRoom(manage),
     inviteMember: makeInviteMember(manage),
     removeMember: makeRemoveMember(manage),
+    setMemberRole: makeSetMemberRole(manage),
+    trackProfileOpened: makeTrackProfileOpened({ analytics }),
+    fetchIdentityNeedsApproval: makeFetchIdentityNeedsApproval({ encryption }),
+    approveIdentity: makeApproveIdentity({ encryption, analytics }),
     fetchMembers: makeFetchMembers(manage),
     fetchPermissions: makeFetchPermissions(manage),
     saveRoomSettings: makeSaveRoomSettings(manage),

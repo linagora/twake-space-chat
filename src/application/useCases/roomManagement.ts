@@ -11,8 +11,10 @@ import {
 import { type AttachmentUpload } from '@/domain/attachment'
 import { type Result } from '@/domain/result'
 import {
+  levelOfRole,
   normalizeRoomName,
   parseMatrixUserId,
+  type MemberRole,
   type CreateRoomResult,
   type NewRoom,
   type RoomInvite,
@@ -200,6 +202,26 @@ export function makeRemoveMember({
       { name: 'member_removed', roomId, input },
       () => roomManagement.saveMemberRemoval(roomId, userId),
       errorCode => ({ name: 'member_remove_failed', roomId, errorCode })
+    )
+}
+
+export type SetMemberRole = (
+  roomId: string,
+  userId: string,
+  role: MemberRole,
+  input: InputMethod
+) => Promise<Result<RoomManagementError>>
+
+export function makeSetMemberRole({
+  roomManagement,
+  analytics
+}: Deps): SetMemberRole {
+  return (roomId, userId, role, input) =>
+    tracked(
+      analytics,
+      { name: 'member_role_changed', roomId, role, input },
+      () => roomManagement.saveMemberLevel(roomId, userId, levelOfRole(role)),
+      errorCode => ({ name: 'member_role_change_failed', roomId, errorCode })
     )
 }
 

@@ -95,6 +95,16 @@ export class InMemoryRoomManagement implements RoomManagement {
     return this.#write(() => this.removed.push({ roomId, userId }))
   }
 
+  readonly levels: { roomId: string; userId: string; powerLevel: number }[] = []
+
+  saveMemberLevel(
+    roomId: string,
+    userId: string,
+    powerLevel: number
+  ): Promise<Result<RoomManagementError>> {
+    return this.#write(() => this.levels.push({ roomId, userId, powerLevel }))
+  }
+
   fetchMembers(roomId: string): Promise<readonly RoomMemberDetail[]> {
     return Promise.resolve(this.members.get(roomId) ?? [])
   }

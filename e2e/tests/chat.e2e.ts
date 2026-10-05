@@ -493,6 +493,31 @@ test('a session ended on the server sends the user back to sign in, saying why',
   await expect(screen.getByRole('alert')).toContainText('session has ended')
 })
 
+test('a user opens the profile of an author, mentions them and writes to them', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Profile ${stamp}`, 'Who wants coffee?')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Profile ${stamp}`)
+
+  await screen
+    .getByRole('button', { name: 'View the profile of bob' })
+    .first()
+    .click()
+  const panel = screen.getByTestId('profile-panel')
+  await expect(panel).toContainText('@bob:localhost')
+
+  await panel.getByTestId('profile-mention').click()
+  await expect(screen.getByTestId('composer-input')).toHaveValue('bob ')
+
+  // Opens the direct conversation with bob (reused when there is one)
+  await panel.getByTestId('profile-message').click()
+  await expect(
+    screen.getByRole('heading', { level: 1, name: 'bob' })
+  ).toBeVisible({ timeout: 30_000 })
+  await expect(screen.getByTestId('profile-panel')).toHaveCount(0)
+})
+
 test('a reload keeps the session of the tab, without signing in again', async fixtures => {
   const { app, screen } = fixtures
   await signIn(fixtures)

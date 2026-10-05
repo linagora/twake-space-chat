@@ -206,5 +206,15 @@
       "done": "I tuoi dispositivi si fidano l’uno dell’altro: la cronologia cifrata è condivisa con questo dispositivo.",
       "cancelled": "Non è stata concessa alcuna fiducia. Puoi ricominciare dal banner di sicurezza."
     }
+  },
+  "profile": {
+    "open": "Vedi il profilo di %{name}",
+    "message": "Invia un messaggio",
+    "mention": "Menziona",
+    "email": "E-mail",
+    "phone": "Telefono",
+    "role": "Ruolo",
+    "approve": "Accetta",
+    "identityChanged": "L’identità di %{name} è cambiata. Accettala se te lo aspettavi, altrimenti verifica di nuovo questa persona."
   }
 }

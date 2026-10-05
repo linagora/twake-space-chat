@@ -206,5 +206,15 @@
       "done": "Tus dispositivos confían entre sí: el historial cifrado se comparte con este dispositivo.",
       "cancelled": "No se ha confiado en nada. Puedes empezar de nuevo desde el aviso de seguridad."
     }
+  },
+  "profile": {
+    "open": "Ver el perfil de %{name}",
+    "message": "Enviar un mensaje",
+    "mention": "Mencionar",
+    "email": "Correo",
+    "phone": "Teléfono",
+    "role": "Rol",
+    "approve": "Aceptar",
+    "identityChanged": "La identidad de %{name} ha cambiado. Acéptala si lo esperabas o vuelve a verificar a esta persona."
   }
 }

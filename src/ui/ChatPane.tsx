@@ -12,7 +12,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { findFirstUnreadId } from '@/domain/message'
-import { Composer } from '@/ds/Composer/Composer'
+import { Composer, type ComposerSuggestion } from '@/ds/Composer/Composer'
 import { DayDivider } from '@/ds/DayDivider/DayDivider'
 import { DropZone } from '@/ds/DropZone/DropZone'
 import { NewMessagesDivider } from '@/ds/NewMessagesDivider/NewMessagesDivider'
@@ -46,12 +46,17 @@ export function ChatPane({
   roomId,
   isInfoOpen,
   onToggleInfo,
-  onOpenThread
+  onOpenThread,
+  onOpenProfile,
+  mentionInsertion
 }: {
   roomId: string
   isInfoOpen: boolean
   onToggleInfo: () => void
   onOpenThread: (threadId: string) => void
+  onOpenProfile: (userId: string, source: 'author' | 'mention') => void
+  /** A person to mention, sent from their profile. */
+  mentionInsertion: { id: number; suggestion: ComposerSuggestion } | null
 }): ReactElement {
   const { t, lang } = useI18n()
   const { app, accountKey } = useChatApp()
@@ -234,6 +239,7 @@ export function ChatPane({
                 message.id === firstNewId || startsGroup(messages, index)
               }
               onOpenThread={onOpenThread}
+              onOpenProfile={onOpenProfile}
               actions={messageActions.actionsFor(message)}
             />
           </Fragment>
@@ -259,6 +265,7 @@ export function ChatPane({
       ) : null}
       <Composer
         key={messageActions.composer.key}
+        insertion={mentionInsertion}
         placeholder={t('chat.composer')}
         attachLabel={t('chat.attach')}
         sendLabel={t('common.send')}

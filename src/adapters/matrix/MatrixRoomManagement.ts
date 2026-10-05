@@ -223,6 +223,14 @@ export class MatrixRoomManagement implements RoomManagement {
     return attempt(() => this.#client.kick(roomId, userId))
   }
 
+  saveMemberLevel(
+    roomId: string,
+    userId: string,
+    powerLevel: number
+  ): Promise<Result<RoomManagementError>> {
+    return attempt(() => this.#client.setPowerLevel(roomId, userId, powerLevel))
+  }
+
   async fetchMembers(roomId: string): Promise<readonly RoomMemberDetail[]> {
     const room = this.#client.getRoom(roomId)
     if (!room) return []

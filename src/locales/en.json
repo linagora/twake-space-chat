@@ -206,5 +206,15 @@
       "done": "Your devices trust each other: the encrypted history is shared with this device.",
       "cancelled": "Nothing was trusted. You can start again from the security banner."
     }
+  },
+  "profile": {
+    "open": "View the profile of %{name}",
+    "message": "Send a message",
+    "mention": "Mention",
+    "email": "E-mail",
+    "phone": "Phone",
+    "role": "Role",
+    "approve": "Accept",
+    "identityChanged": "The identity of %{name} changed. Accept it if you expected it, or verify them again."
   }
 }

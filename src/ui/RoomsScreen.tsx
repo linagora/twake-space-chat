@@ -3,9 +3,11 @@ import { Route, Routes, useParams, useSearchParams } from 'react-router'
 
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
 import { ChatShell } from '@/ds/ChatShell/ChatShell'
+import { type ComposerSuggestion } from '@/ds/Composer/Composer'
 
 import { ChatPane } from './ChatPane'
 import { InfoPanel } from './InfoPanel'
+import { ProfilePanel } from './ProfilePanel'
 import { RoomList } from './RoomList'
 import { SecurityBanner } from './SecurityBanner'
 import { ThreadPanel } from './ThreadPanel'
@@ -18,7 +20,16 @@ function RoomScreen(): ReactElement {
   const [isInfoOpen, setIsInfoOpen] = useState(true)
   const [searchParams, setSearchParams] = useSearchParams()
   const threadId = searchParams.get('thread')
+  const profileId = searchParams.get('user')
   const { app } = useChatApp()
+  const [mention, setMention] = useState<{
+    id: number
+    suggestion: ComposerSuggestion
+  } | null>(null)
+  const openProfile = (userId: string, source: 'author' | 'mention'): void => {
+    app.trackProfileOpened(id, source, 'pointer')
+    setSearchParams({ user: userId })
+  }
   const closeThread = (): void => {
     setSearchParams({})
   }
@@ -39,15 +50,35 @@ function RoomScreen(): ReactElement {
             app.trackThreadOpened(id, 'pointer')
             setSearchParams({ thread: nextThreadId })
           }}
+          onOpenProfile={openProfile}
+          mentionInsertion={mention}
         />
       }
       end={
-        threadId ? (
+        profileId ? (
+          <ProfilePanel
+            key={profileId}
+            roomId={id}
+            userId={profileId}
+            onClose={closeThread}
+            onMention={person => {
+              setMention({
+                id: Date.now(),
+                suggestion: {
+                  id: person.userId,
+                  label: person.name,
+                  detail: person.userId
+                }
+              })
+            }}
+          />
+        ) : threadId ? (
           <ThreadPanel
             key={threadId}
             roomId={id}
             threadId={threadId}
             onClose={closeThread}
+            onOpenProfile={openProfile}
           />
         ) : isInfoOpen ? (
           <InfoPanel

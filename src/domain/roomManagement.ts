@@ -42,6 +42,15 @@ export interface RoomMemberDetail {
   isInvited: boolean
 }
 
+/** The power level that gives a role. */
+export function levelOfRole(role: MemberRole): number {
+  return role === 'admin'
+    ? ADMIN_LEVEL
+    : role === 'moderator'
+      ? MODERATOR_LEVEL
+      : 0
+}
+
 export function computeRole(powerLevel: number): MemberRole {
   if (powerLevel >= ADMIN_LEVEL) return 'admin'
   if (powerLevel >= MODERATOR_LEVEL) return 'moderator'

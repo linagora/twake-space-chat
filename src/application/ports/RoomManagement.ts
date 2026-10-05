@@ -36,6 +36,11 @@ export interface RoomManagement {
     roomId: string,
     userId: string
   ): Promise<Result<RoomManagementError>>
+  saveMemberLevel(
+    roomId: string,
+    userId: string,
+    powerLevel: number
+  ): Promise<Result<RoomManagementError>>
   /** Joined and invited members, highest level first. */
   fetchMembers(roomId: string): Promise<readonly RoomMemberDetail[]>
   fetchPermissions(roomId: string): Promise<RoomPermissions>

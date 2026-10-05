@@ -89,6 +89,25 @@ export class MatrixEncryption implements Encryption {
     return this.#verification.compare(isSame)
   }
 
+  async fetchIdentityNeedsApproval(userId: string): Promise<boolean> {
+    const status = await this.#client
+      .getCrypto()
+      ?.getUserVerificationStatus(userId)
+      .catch(() => null)
+    return status?.needsUserApproval ?? false
+  }
+
+  async saveIdentityApproval(
+    userId: string
+  ): Promise<Result<VerificationError>> {
+    try {
+      await this.#client.getCrypto()?.pinCurrentUserIdentity(userId)
+      return { ok: true }
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+  }
+
   saveVerificationCancel(): Promise<void> {
     return this.#verification.cancel()
   }

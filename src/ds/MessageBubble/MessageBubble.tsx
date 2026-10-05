@@ -7,6 +7,7 @@ import {
   alpha,
   Avatar,
   Box,
+  ButtonBase,
   getInitials,
   nameToColor,
   Typography,
@@ -23,6 +24,12 @@ export interface MessageBubbleProps {
   time: string
   /** Read tick or any status, after the time. */
   status?: ReactNode
+  /**
+   * Makes the avatar and the name buttons that open the profile of the
+   * author; `authorLabel` names them (« View the profile of Pierre »).
+   */
+  onAuthorClick?: () => void
+  authorLabel?: string
   /** First message of a run by the same author: shows name and avatar. */
   isFirstOfGroup?: boolean
   /** The message this one answers, shown above the text. */
@@ -40,6 +47,38 @@ export interface MessageBubbleProps {
 
 const AVATAR_SIZE = 40
 
+/** The avatar or the name as a button, when the author can be opened. */
+function AuthorButton({
+  onClick,
+  label,
+  isRound = false,
+  children
+}: {
+  onClick: (() => void) | undefined
+  label: string | undefined
+  isRound?: boolean
+  children: ReactNode
+}): ReactElement {
+  if (!onClick) return <>{children}</>
+  return (
+    <ButtonBase
+      aria-label={label}
+      title={label}
+      data-testid="message-author"
+      onClick={onClick}
+      sx={{
+        borderRadius: isRound ? '50%' : 1,
+        flexShrink: 0,
+        textAlign: 'left',
+        '&:hover': { textDecoration: 'underline' },
+        '&.Mui-focusVisible': { outline: 2, outlineColor: 'primary.main' }
+      }}
+    >
+      {children}
+    </ButtonBase>
+  )
+}
+
 export function MessageBubble({
   isOwn,
   author,
@@ -48,6 +87,8 @@ export function MessageBubble({
   time,
   status,
   isFirstOfGroup = true,
+  onAuthorClick,
+  authorLabel,
   quote,
   editedLabel,
   toolbar,
@@ -83,11 +124,13 @@ export function MessageBubble({
       }}
     >
       {isOwn ? null : showsAuthor ? (
-        (avatar ?? (
-          <Avatar size={AVATAR_SIZE} color={nameToColor(author)}>
-            {getInitials(author, '')}
-          </Avatar>
-        ))
+        <AuthorButton onClick={onAuthorClick} label={authorLabel} isRound>
+          {avatar ?? (
+            <Avatar size={AVATAR_SIZE} color={nameToColor(author)}>
+              {getInitials(author, '')}
+            </Avatar>
+          )}
+        </AuthorButton>
       ) : (
         <Box sx={{ width: AVATAR_SIZE, flexShrink: 0 }} />
       )}
@@ -131,14 +174,16 @@ export function MessageBubble({
             </Box>
           ) : null}
           {showsAuthor ? (
-            <Typography
-              variant="body2"
-              color="primary"
-              component="div"
-              sx={{ fontWeight: 500, mb: 0.25 }}
-            >
-              {author}
-            </Typography>
+            <AuthorButton onClick={onAuthorClick} label={authorLabel}>
+              <Typography
+                variant="body2"
+                color="primary"
+                component="div"
+                sx={{ fontWeight: 500, mb: 0.25 }}
+              >
+                {author}
+              </Typography>
+            </AuthorButton>
           ) : null}
           {quote ? (
             <Box

@@ -206,5 +206,15 @@
       "done": "Ihre Geräte vertrauen einander: Der verschlüsselte Verlauf wird mit diesem Gerät geteilt.",
       "cancelled": "Es wurde nichts als vertrauenswürdig markiert. Sie können über das Sicherheitsbanner neu beginnen."
     }
+  },
+  "profile": {
+    "open": "Profil von %{name} anzeigen",
+    "message": "Nachricht senden",
+    "mention": "Erwähnen",
+    "email": "E-Mail",
+    "phone": "Telefon",
+    "role": "Rolle",
+    "approve": "Akzeptieren",
+    "identityChanged": "Die Identität von %{name} hat sich geändert. Akzeptieren Sie sie, wenn Sie das erwartet haben, oder verifizieren Sie die Person erneut."
   }
 }

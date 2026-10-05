@@ -52,4 +52,10 @@ export interface Encryption {
   /** The user compared the emojis of both devices. */
   saveEmojiComparison(isSame: boolean): Promise<Result<VerificationError>>
   saveVerificationCancel(): Promise<void>
+  /**
+   * The identity of that user changed since this device first saw it: the
+   * user should approve the new one (or verify the person again).
+   */
+  fetchIdentityNeedsApproval(userId: string): Promise<boolean>
+  saveIdentityApproval(userId: string): Promise<Result<VerificationError>>
 }
