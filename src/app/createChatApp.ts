@@ -30,6 +30,14 @@ import {
   type VerifyDevice
 } from '@/application/useCases/deviceSecurity'
 import {
+  makeFetchDevices,
+  makeRemoveDevice,
+  makeResetIdentity,
+  type FetchDevices,
+  type RemoveDevice,
+  type ResetIdentity
+} from '@/application/useCases/devices'
+import {
   makeFetchPerson,
   makeInviteContact,
   makeSearchContacts,
@@ -164,6 +172,9 @@ import {
 /** What the screens receive from the composition root, through a context. */
 export interface ChatApp {
   verification: Verification
+  fetchDevices: FetchDevices
+  removeDevice: RemoveDevice
+  resetIdentity: ResetIdentity
   createRoom: CreateRoom
   startDirectChat: StartDirectChat
   fetchInvites: FetchInvites
@@ -316,6 +327,9 @@ export function createChatApp(deps: {
     fetchSharedContent: makeFetchSharedContent({ chatRepository }),
     fetchDeviceSecurity: makeFetchDeviceSecurity({ encryption }),
     verification: makeVerification({ encryption, analytics }),
+    fetchDevices: makeFetchDevices({ encryption }),
+    removeDevice: makeRemoveDevice({ encryption, analytics }),
+    resetIdentity: makeResetIdentity({ encryption, analytics, recoveryVault }),
     verifyDevice: makeVerifyDevice({ encryption, analytics }),
     restoreHistory: makeRestoreHistory({ encryption, analytics }),
     setUpRecovery: makeSetUpRecovery({ encryption, analytics }),

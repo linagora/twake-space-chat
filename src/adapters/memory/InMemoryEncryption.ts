@@ -1,11 +1,13 @@
 import {
   type Encryption,
   type RestoreHistoryError,
+  type SetUpRecoveryError,
   type SetUpRecoveryResult,
   type VerificationError,
   type VerifyDeviceError
 } from '@/application/ports/Encryption'
 import {
+  type Device,
   type DeviceSecurity,
   type DeviceVerification
 } from '@/domain/encryption'
@@ -106,6 +108,30 @@ export class InMemoryEncryption implements Encryption {
     this.verification = { phase: isSame ? 'done' : 'cancelled', emojis: [] }
     if (isSame) this.#security = { ...this.#security, isDeviceVerified: true }
     return Promise.resolve({ ok: true })
+  }
+
+  /** The devices of the user: set by the tests, this one first. */
+  devices: Device[] = []
+  readonly removedDevices: string[] = []
+  resetCount = 0
+
+  fetchDevices(): Promise<readonly Device[]> {
+    return Promise.resolve(this.devices)
+  }
+
+  saveDeviceRemoval(deviceId: string): Promise<Result<SetUpRecoveryError>> {
+    this.removedDevices.push(deviceId)
+    this.devices = this.devices.filter(device => device.id !== deviceId)
+    return Promise.resolve({ ok: true })
+  }
+
+  saveIdentityReset(): Promise<SetUpRecoveryResult> {
+    this.resetCount += 1
+    this.#security = { isDeviceVerified: true, hasKeyBackup: true }
+    return Promise.resolve({
+      ok: true,
+      recoveryKey: `new-key-${String(this.resetCount)}`
+    })
   }
 
   /** Users whose new identity waits for an approval: set by the tests. */

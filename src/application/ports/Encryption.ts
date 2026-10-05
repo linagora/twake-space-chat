@@ -1,4 +1,5 @@
 import {
+  type Device,
   type DeviceSecurity,
   type DeviceVerification
 } from '@/domain/encryption'
@@ -57,5 +58,15 @@ export interface Encryption {
    * user should approve the new one (or verify the person again).
    */
   fetchIdentityNeedsApproval(userId: string): Promise<boolean>
+  /** The devices of the user, this one first. */
+  fetchDevices(): Promise<readonly Device[]>
+  /** Signs another device out; the server may ask the user to prove who they are. */
+  saveDeviceRemoval(deviceId: string): Promise<Result<SetUpRecoveryError>>
+  /**
+   * Starts the encryption of the account again: new identity, new recovery
+   * key, new backup. Messages only the old keys can read are lost, and every
+   * other device and person has to verify this account again.
+   */
+  saveIdentityReset(): Promise<SetUpRecoveryResult>
   saveIdentityApproval(userId: string): Promise<Result<VerificationError>>
 }

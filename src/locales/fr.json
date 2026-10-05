@@ -216,5 +216,25 @@
     "role": "Rôle",
     "approve": "Accepter",
     "identityChanged": "L’identité de %{name} a changé. Acceptez-la si vous vous y attendiez, sinon vérifiez à nouveau cette personne."
+  },
+  "devices": {
+    "title": "Sécurité et appareils",
+    "current": "Cet appareil",
+    "verified": "Vérifié",
+    "unverified": "Non vérifié",
+    "verify": "Vérifier",
+    "signOut": "Déconnecter",
+    "lastSeen": "Vu %{when}",
+    "failed": "L’action a échoué (%{reason}).",
+    "signOutTitle": "Déconnecter %{name} ?",
+    "signOutText": "Cet appareil devra se reconnecter, puis être vérifié pour lire les messages chiffrés.",
+    "resetTitle": "Réinitialiser votre identité",
+    "resetExplain": "Seulement si aucun autre appareil ni aucune clé de récupération ne peut déverrouiller ce compte.",
+    "reset": "Réinitialiser",
+    "resetConfirmTitle": "Réinitialiser le chiffrement de votre compte ?",
+    "resetConfirmText": "Les messages chiffrés que seules vos anciennes clés peuvent lire seront perdus. Vos autres appareils et les personnes qui vous ont vérifié devront vous vérifier à nouveau.",
+    "resetDone": "Votre identité a été réinitialisée. La nouvelle clé de récupération est conservée par votre compte Twake.",
+    "resetKeepKey": "Votre identité a été réinitialisée. Conservez cette clé de récupération en lieu sûr : %{key}",
+    "noEncryption": "Sans chiffrement"
   }
 }

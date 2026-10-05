@@ -5,11 +5,13 @@ import { type UIAuthCallback } from 'matrix-js-sdk/lib/interactive-auth'
 import {
   type Encryption,
   type RestoreHistoryError,
+  type SetUpRecoveryError,
   type SetUpRecoveryResult,
   type VerificationError,
   type VerifyDeviceError
 } from '@/application/ports/Encryption'
 import {
+  type Device,
   type DeviceSecurity,
   type DeviceVerification
 } from '@/domain/encryption'
@@ -171,6 +173,68 @@ export class MatrixEncryption implements Encryption {
     }
   }
 
+  /** The proof of identity the server may ask for, or a plain request. */
+  readonly #authenticate: UIAuthCallback<void> = makeRequest =>
+    this.#reauthenticate
+      ? this.#reauthenticate(makeRequest)
+      : makeRequest(null).then(() => undefined)
+
+  async fetchDevices(): Promise<readonly Device[]> {
+    const crypto = this.#client.getCrypto()
+    const userId = this.#client.getUserId()
+    const currentId = this.#client.getDeviceId()
+    if (!userId) return []
+    const { devices } = await this.#client.getDevices()
+    // Devices that published keys; a bot or a script may have none
+    const withKeys = (
+      await crypto?.getUserDeviceInfo([userId], true).catch(() => null)
+    )?.get(userId)
+    const listed = await Promise.all(
+      devices.map(async device => {
+        const status = await crypto
+          ?.getDeviceVerificationStatus(userId, device.device_id)
+          .catch(() => null)
+        return {
+          id: device.device_id,
+          name: device.display_name ?? null,
+          lastSeenAt: device.last_seen_ts ?? null,
+          isCurrent: device.device_id === currentId,
+          isVerified: status?.crossSigningVerified ?? false,
+          hasEncryption: withKeys?.has(device.device_id) ?? false
+        }
+      })
+    )
+    return listed.sort(
+      (a, b) =>
+        Number(b.isCurrent) - Number(a.isCurrent) ||
+        (b.lastSeenAt ?? 0) - (a.lastSeenAt ?? 0)
+    )
+  }
+
+  async saveDeviceRemoval(
+    deviceId: string
+  ): Promise<Result<SetUpRecoveryError>> {
+    try {
+      await this.#authenticate(async auth => {
+        await this.#client.deleteMultipleDevices([deviceId], auth ?? undefined)
+      })
+      return { ok: true }
+    } catch {
+      return { ok: false, error: 'reauthentication_failed' }
+    }
+  }
+
+  async saveIdentityReset(): Promise<SetUpRecoveryResult> {
+    const crypto = this.#client.getCrypto()
+    if (!crypto) return { ok: false, error: 'request_failed' }
+    try {
+      await crypto.resetEncryption(this.#authenticate)
+    } catch {
+      return { ok: false, error: 'reauthentication_failed' }
+    }
+    return this.#createRecovery({ hasCrossSigning: true })
+  }
+
   async saveRecoverySetup(): Promise<SetUpRecoveryResult> {
     const crypto = this.#client.getCrypto()
     if (!crypto) return { ok: false, error: 'request_failed' }
@@ -181,19 +245,23 @@ export class MatrixEncryption implements Encryption {
     ) {
       return { ok: false, error: 'already_set_up' }
     }
+    return this.#createRecovery({ hasCrossSigning: false })
+  }
 
+  /** A recovery key, the secret storage it opens and a key backup. */
+  async #createRecovery(options: {
+    hasCrossSigning: boolean
+  }): Promise<SetUpRecoveryResult> {
+    const crypto = this.#client.getCrypto()
+    if (!crypto) return { ok: false, error: 'request_failed' }
     try {
-      await crypto.bootstrapCrossSigning({
-        setupNewCrossSigning: true,
-        // A first upload needs no proof of identity (MSC3967): without a
-        // callback, the plain request is tried and fails only if the server
-        // asks for one
-        authUploadDeviceSigningKeys:
-          this.#reauthenticate ??
-          (async makeRequest => {
-            await makeRequest(null)
-          })
-      })
+      if (!options.hasCrossSigning) {
+        await crypto.bootstrapCrossSigning({
+          setupNewCrossSigning: true,
+          // A first upload needs no proof of identity (MSC3967)
+          authUploadDeviceSigningKeys: this.#authenticate
+        })
+      }
       const generated = await crypto.createRecoveryKeyFromPassphrase()
       const recoveryKey = generated.encodedPrivateKey
       if (!recoveryKey) return { ok: false, error: 'request_failed' }

@@ -51,7 +51,25 @@ export async function startUser(
       deviceId: response.device_id,
       accessToken: response.access_token
     },
-    { useIndexedDB: false }
+    {
+      useIndexedDB: false,
+      // The test users have a password: it proves who they are again
+      reauthenticate: async makeRequest => {
+        try {
+          await makeRequest(null)
+        } catch (error) {
+          const session = (error as { data?: { session?: string } }).data
+            ?.session
+          if (!session) throw error
+          await makeRequest({
+            type: 'm.login.password',
+            identifier: { type: 'm.id.user', user: username },
+            password: PASSWORD,
+            session
+          })
+        }
+      }
+    }
   )
   const app = createChatApp({
     chatRepository: chat.repository,

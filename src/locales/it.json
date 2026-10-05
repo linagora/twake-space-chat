@@ -216,5 +216,25 @@
     "role": "Ruolo",
     "approve": "Accetta",
     "identityChanged": "L’identità di %{name} è cambiata. Accettala se te lo aspettavi, altrimenti verifica di nuovo questa persona."
+  },
+  "devices": {
+    "title": "Sicurezza e dispositivi",
+    "current": "Questo dispositivo",
+    "verified": "Verificato",
+    "unverified": "Non verificato",
+    "verify": "Verifica",
+    "signOut": "Disconnetti",
+    "lastSeen": "Visto %{when}",
+    "failed": "L’azione non è riuscita (%{reason}).",
+    "signOutTitle": "Disconnettere %{name}?",
+    "signOutText": "Questo dispositivo dovrà accedere di nuovo e verificarsi per leggere i messaggi cifrati.",
+    "resetTitle": "Reimposta la tua identità",
+    "resetExplain": "Solo se nessun altro dispositivo e nessuna chiave di recupero può sbloccare questo account.",
+    "reset": "Reimposta",
+    "resetConfirmTitle": "Reimpostare la cifratura del tuo account?",
+    "resetConfirmText": "I messaggi cifrati leggibili solo con le vecchie chiavi andranno persi. Gli altri dispositivi e le persone che ti hanno verificato dovranno verificarti di nuovo.",
+    "resetDone": "La tua identità è stata reimpostata. Il tuo account Twake conserva la nuova chiave di recupero.",
+    "resetKeepKey": "La tua identità è stata reimpostata. Conserva questa chiave di recupero in un luogo sicuro: %{key}",
+    "noEncryption": "Senza cifratura"
   }
 }

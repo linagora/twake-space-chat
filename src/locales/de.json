@@ -216,5 +216,25 @@
     "role": "Rolle",
     "approve": "Akzeptieren",
     "identityChanged": "Die Identität von %{name} hat sich geändert. Akzeptieren Sie sie, wenn Sie das erwartet haben, oder verifizieren Sie die Person erneut."
+  },
+  "devices": {
+    "title": "Sicherheit und Geräte",
+    "current": "Dieses Gerät",
+    "verified": "Verifiziert",
+    "unverified": "Nicht verifiziert",
+    "verify": "Verifizieren",
+    "signOut": "Abmelden",
+    "lastSeen": "Zuletzt gesehen %{when}",
+    "failed": "Die Aktion ist fehlgeschlagen (%{reason}).",
+    "signOutTitle": "%{name} abmelden?",
+    "signOutText": "Dieses Gerät muss sich erneut anmelden und verifizieren, um verschlüsselte Nachrichten zu lesen.",
+    "resetTitle": "Identität zurücksetzen",
+    "resetExplain": "Nur wenn kein anderes Gerät und kein Wiederherstellungsschlüssel dieses Konto entsperren kann.",
+    "reset": "Zurücksetzen",
+    "resetConfirmTitle": "Verschlüsselung Ihres Kontos zurücksetzen?",
+    "resetConfirmText": "Verschlüsselte Nachrichten, die nur Ihre alten Schlüssel lesen können, gehen verloren. Ihre anderen Geräte und die Personen, die Sie verifiziert haben, müssen Sie erneut verifizieren.",
+    "resetDone": "Ihre Identität wurde zurückgesetzt. Der neue Wiederherstellungsschlüssel wird von Ihrem Twake-Konto aufbewahrt.",
+    "resetKeepKey": "Ihre Identität wurde zurückgesetzt. Bewahren Sie diesen Wiederherstellungsschlüssel sicher auf: %{key}",
+    "noEncryption": "Ohne Verschlüsselung"
   }
 }

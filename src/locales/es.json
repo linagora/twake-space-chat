@@ -216,5 +216,25 @@
     "role": "Rol",
     "approve": "Aceptar",
     "identityChanged": "La identidad de %{name} ha cambiado. Acéptala si lo esperabas o vuelve a verificar a esta persona."
+  },
+  "devices": {
+    "title": "Seguridad y dispositivos",
+    "current": "Este dispositivo",
+    "verified": "Verificado",
+    "unverified": "No verificado",
+    "verify": "Verificar",
+    "signOut": "Cerrar sesión",
+    "lastSeen": "Visto %{when}",
+    "failed": "La acción ha fallado (%{reason}).",
+    "signOutTitle": "¿Cerrar la sesión de %{name}?",
+    "signOutText": "Este dispositivo tendrá que volver a iniciar sesión y verificarse para leer los mensajes cifrados.",
+    "resetTitle": "Restablecer tu identidad",
+    "resetExplain": "Solo si ningún otro dispositivo ni ninguna clave de recuperación pueden desbloquear esta cuenta.",
+    "reset": "Restablecer",
+    "resetConfirmTitle": "¿Restablecer el cifrado de tu cuenta?",
+    "resetConfirmText": "Los mensajes cifrados que solo tus claves antiguas pueden leer se perderán. Tus otros dispositivos y las personas que te verificaron tendrán que verificarte de nuevo.",
+    "resetDone": "Tu identidad se ha restablecido. Tu cuenta Twake guarda la nueva clave de recuperación.",
+    "resetKeepKey": "Tu identidad se ha restablecido. Guarda esta clave de recuperación en un lugar seguro: %{key}",
+    "noEncryption": "Sin cifrado"
   }
 }

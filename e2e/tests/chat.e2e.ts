@@ -9,7 +9,8 @@ import {
   bobTypes,
   createRoom,
   endAliceSessions,
-  findRoomId
+  findRoomId,
+  newAliceDevice
 } from './rooms'
 
 // Needs the stack of docker/ (scripts/start.sh) and its demo data
@@ -516,6 +517,23 @@ test('a user opens the profile of an author, mentions them and writes to them', 
     screen.getByRole('heading', { level: 1, name: 'bob' })
   ).toBeVisible({ timeout: 30_000 })
   await expect(screen.getByTestId('profile-panel')).toHaveCount(0)
+})
+
+test('a user sees their devices, this one verified, and which can be verified', async fixtures => {
+  const { screen } = fixtures
+  const deviceId = await newAliceDevice()
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  await screen.getByTestId('open-security').click()
+  const list = screen.getByTestId('device-list')
+  await expect(list).toContainText('This device')
+  await expect(list.getByTestId('device').first()).toContainText('Verified')
+
+  // A client that published no keys cannot be verified: no false promise
+  const script = list.getByTestId('device').filter({ hasText: deviceId })
+  await expect(script).toContainText('No encryption')
+  await expect(script.getByTestId('device-verify')).toHaveCount(0)
 })
 
 test('a reload keeps the session of the tab, without signing in again', async fixtures => {

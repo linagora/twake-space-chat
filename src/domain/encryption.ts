@@ -45,3 +45,17 @@ export interface DeviceVerification {
   /** Shown while comparing, empty otherwise. */
   emojis: readonly VerificationEmoji[]
 }
+
+/** A device (session) of the user. */
+export interface Device {
+  id: string
+  /** As the device named itself; null when it did not. */
+  name: string | null
+  /** Epoch milliseconds; null when the server does not know. */
+  lastSeenAt: number | null
+  isCurrent: boolean
+  /** Signed by the identity of the user: confirmed, never assumed. */
+  isVerified: boolean
+  /** It published encryption keys: it can be verified, and read messages. */
+  hasEncryption: boolean
+}

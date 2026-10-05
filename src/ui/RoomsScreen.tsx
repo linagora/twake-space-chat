@@ -6,6 +6,7 @@ import { ChatShell } from '@/ds/ChatShell/ChatShell'
 import { type ComposerSuggestion } from '@/ds/Composer/Composer'
 
 import { ChatPane } from './ChatPane'
+import { DeviceVerificationDialog } from './DeviceVerificationDialog'
 import { InfoPanel } from './InfoPanel'
 import { ProfilePanel } from './ProfilePanel'
 import { RoomList } from './RoomList'
@@ -36,7 +37,13 @@ function RoomScreen(): ReactElement {
 
   return (
     <ChatShell
-      banner={<SecurityBanner />}
+      banner={
+        <>
+          <SecurityBanner />
+          {/* Mounted even on a verified device: others may ask it to verify them */}
+          <DeviceVerificationDialog />
+        </>
+      }
       start={<RoomList />}
       main={
         <ChatPane
@@ -98,7 +105,13 @@ function NoRoomScreen(): ReactElement {
   const { t } = useI18n()
   return (
     <ChatShell
-      banner={<SecurityBanner />}
+      banner={
+        <>
+          <SecurityBanner />
+          {/* Mounted even on a verified device: others may ask it to verify them */}
+          <DeviceVerificationDialog />
+        </>
+      }
       start={<RoomList />}
       main={<CenteredState text={t('rooms.none')} />}
     />

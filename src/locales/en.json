@@ -216,5 +216,25 @@
     "role": "Role",
     "approve": "Accept",
     "identityChanged": "The identity of %{name} changed. Accept it if you expected it, or verify them again."
+  },
+  "devices": {
+    "title": "Security and devices",
+    "current": "This device",
+    "verified": "Verified",
+    "unverified": "Not verified",
+    "verify": "Verify",
+    "signOut": "Sign out",
+    "lastSeen": "Last seen %{when}",
+    "failed": "The action failed (%{reason}).",
+    "signOutTitle": "Sign %{name} out?",
+    "signOutText": "This device will have to sign in again, and verify itself to read the encrypted messages.",
+    "resetTitle": "Reset your identity",
+    "resetExplain": "Only when no other device and no recovery key can unlock this account.",
+    "reset": "Reset",
+    "resetConfirmTitle": "Reset the encryption of your account?",
+    "resetConfirmText": "Encrypted messages that only your old keys can read will be lost. Your other devices and the people who verified you will have to verify you again.",
+    "resetDone": "Your identity was reset. The new recovery key is kept by your Twake account.",
+    "resetKeepKey": "Your identity was reset. Keep this recovery key somewhere safe: %{key}",
+    "noEncryption": "No encryption"
   }
 }

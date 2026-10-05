@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 import { useMatch, useNavigate } from 'react-router'
 
-import { Icon, Logout, Plus } from '@linagora/twake-icons'
+import { Icon, Logout, Plus, Shield } from '@linagora/twake-icons'
 import {
   IconButton,
   List,
@@ -20,6 +20,7 @@ import { Stack } from '@/ds/Stack/Stack'
 import { CreateRoomDialog } from './CreateRoomDialog'
 import { InvitesSection } from './InvitesSection'
 import { RoomRowMenu } from './RoomRowMenu'
+import { SecurityDialog } from './SecurityDialog'
 import { useChatApp } from './chatAppContext'
 import { roomListQuery, syncStateQuery } from './queries'
 import { useI18n } from './useI18n'
@@ -28,6 +29,7 @@ export function RoomList(): ReactElement {
   const { t } = useI18n()
   const { app, accountKey, userId } = useChatApp()
   const { signOut } = useSession()
+  const [isSecurityOpen, setIsSecurityOpen] = useState(false)
   const navigate = useNavigate()
   const match = useMatch('/rooms/:roomId')
   const selectedId = match?.params.roomId
@@ -77,6 +79,22 @@ export function RoomList(): ReactElement {
         >
           <Icon icon={Plus} />
         </IconButton>
+        <IconButton
+          aria-label={t('devices.title')}
+          title={t('devices.title')}
+          data-testid="open-security"
+          onClick={() => {
+            setIsSecurityOpen(true)
+          }}
+        >
+          <Icon icon={Shield} />
+        </IconButton>
+        <SecurityDialog
+          open={isSecurityOpen}
+          onClose={() => {
+            setIsSecurityOpen(false)
+          }}
+        />
         <IconButton
           aria-label={t('rooms.signOut')}
           title={t('rooms.signOut')}

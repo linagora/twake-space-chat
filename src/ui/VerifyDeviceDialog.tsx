@@ -97,6 +97,15 @@ export function VerifyDeviceDialog({
           </Stack>
         </DialogContent>
         <DialogActions>
+          <Button
+            data-testid="verify-with-device"
+            onClick={() => {
+              onClose()
+              void app.verification.request(null, 'pointer')
+            }}
+          >
+            {t('security.useOtherDevice')}
+          </Button>
           <Button onClick={onClose}>{t('common.cancel')}</Button>
           <Button
             type="submit"

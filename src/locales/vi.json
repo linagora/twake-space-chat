@@ -216,5 +216,25 @@
     "role": "Vai trò",
     "approve": "Chấp nhận",
     "identityChanged": "Danh tính của %{name} đã thay đổi. Hãy chấp nhận nếu bạn đã biết trước, hoặc xác minh lại người này."
+  },
+  "devices": {
+    "title": "Bảo mật và thiết bị",
+    "current": "Thiết bị này",
+    "verified": "Đã xác minh",
+    "unverified": "Chưa xác minh",
+    "verify": "Xác minh",
+    "signOut": "Đăng xuất",
+    "lastSeen": "Hoạt động %{when}",
+    "failed": "Thao tác không thành công (%{reason}).",
+    "signOutTitle": "Đăng xuất %{name}?",
+    "signOutText": "Thiết bị này sẽ phải đăng nhập lại và được xác minh để đọc tin nhắn mã hóa.",
+    "resetTitle": "Đặt lại danh tính",
+    "resetExplain": "Chỉ khi không thiết bị nào khác và không khóa khôi phục nào mở được tài khoản này.",
+    "reset": "Đặt lại",
+    "resetConfirmTitle": "Đặt lại mã hóa của tài khoản?",
+    "resetConfirmText": "Tin nhắn mã hóa chỉ đọc được bằng khóa cũ sẽ bị mất. Các thiết bị khác của bạn và những người đã xác minh bạn sẽ phải xác minh lại.",
+    "resetDone": "Danh tính của bạn đã được đặt lại. Khóa khôi phục mới được tài khoản Twake lưu giữ.",
+    "resetKeepKey": "Danh tính của bạn đã được đặt lại. Hãy cất giữ khóa khôi phục này ở nơi an toàn: %{key}",
+    "noEncryption": "Không mã hóa"
   }
 }
