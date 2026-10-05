@@ -16,6 +16,8 @@ import {
   StorageRoomListCache
 } from '@/adapters/browser/StorageRoomListCache'
 import { IndexedDbSearchIndex } from '@/adapters/indexeddb/IndexedDbSearchIndex'
+import { LiveKitCallMedia } from '@/adapters/livekit/LiveKitCallMedia'
+import { MatrixCalls } from '@/adapters/matrix/MatrixCalls'
 import {
   buildSsoLoginUrl,
   deviceIdStorageKey,
@@ -161,11 +163,16 @@ async function startSession(
     searchIndex,
     consentStore: hasPostHog(config)
       ? new StorageConsentStore(localStorage)
-      : undefined
+      : undefined,
+    calls: new MatrixCalls(chat.client, () =>
+      Promise.resolve(services.liveKitUrl)
+    ),
+    callMedia: new LiveKitCallMedia()
   })
   app.analyticsConsent?.start(await makePseudonymousId(credentials.userId))
   stopChat = async () => {
     app.analyticsConsent?.end()
+    await app.callControls?.leave('pointer')
     // Server side too: the token and the device go, as in any sign-out
     await chat.client.logout(true)
     // Then the keys and the cache of this device, which no longer exists

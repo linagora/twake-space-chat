@@ -10,7 +10,10 @@ export interface TwakeServices {
   identityServerUrl: string | null
   /** `m.federated_identity_services`. */
   federatedIdentityServiceUrls: string[]
-  /** `org.matrix.msc4143.rtc_foci`: the LiveKit server of the calls. */
+  /**
+   * `org.matrix.msc4143.rtc_foci`: the MatrixRTC token service of the calls,
+   * which gives the LiveKit URL and a token.
+   */
   liveKitUrl: string | null
   /** `app.twake.chat`. */
   invitationsEnabled: boolean
@@ -48,7 +51,9 @@ function readLiveKitUrl(value: unknown): string | null {
   if (!Array.isArray(value)) return null
   for (const focus of value) {
     if (isRecord(focus) && focus.type === 'livekit') {
-      const url = toUrl(focus.livekit_base_url)
+      // The token service (MSC4195): `livekit_service_url` in the spec,
+      // `livekit_base_url` in the well-known of Twake (D12)
+      const url = toUrl(focus.livekit_service_url ?? focus.livekit_base_url)
       if (url) return url
     }
   }

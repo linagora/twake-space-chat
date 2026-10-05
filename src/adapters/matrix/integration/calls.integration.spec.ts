@@ -1,0 +1,105 @@
+// Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
+// The signalling of calls is real (Synapse, MatrixRTC, the token service of
+// lk-jwt); the media is not: Node has no WebRTC, the e2e tests cover it.
+import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
+import { InMemoryCallMedia } from '@/adapters/memory/InMemoryCalls'
+import {
+  makeCallControls,
+  type CallControls
+} from '@/application/useCases/calls'
+import { DEFAULT_CALL_CHOICE } from '@/domain/call'
+
+import { startUser, waitFor, type ChatUser } from './chatUsers'
+import { MatrixCalls } from '../MatrixCalls'
+
+const RUN = String(Date.now())
+const FOCUS = 'http://127.0.0.1:8085'
+
+const callsOf = (
+  user: ChatUser,
+  focusUrl: string | null = FOCUS
+): { controls: CallControls; media: InMemoryCallMedia } => {
+  const media = new InMemoryCallMedia()
+  return {
+    media,
+    controls: makeCallControls({
+      calls: new MatrixCalls(user.chat.client, () => Promise.resolve(focusUrl)),
+      callMedia: media,
+      chatRepository: user.chat.repository,
+      analytics: new InMemoryAnalytics()
+    })
+  }
+}
+
+describe('calls on a real Synapse with MatrixRTC and lk-jwt', () => {
+  let caller: ChatUser
+  let callee: ChatUser
+  let roomId: string
+
+  beforeAll(async () => {
+    caller = await startUser(`caller${RUN}`)
+    callee = await startUser(`callee${RUN}`)
+    const created = await caller.app.createRoom(
+      { name: 'Call room', topic: '', kind: 'discussion', parentSpaceId: null },
+      'pointer'
+    )
+    if (!created.ok) throw new Error(created.error)
+    roomId = created.roomId
+    await caller.app.inviteMember(
+      roomId,
+      callee.chat.client.getUserId() ?? '',
+      'pointer'
+    )
+    await waitFor(async () =>
+      (await callee.app.joinRoom(roomId, 'pointer')).ok ? true : null
+    )
+  }, 120_000)
+
+  afterAll(() => {
+    caller.chat.stop()
+    callee.chat.stop()
+  })
+
+  it('joins with a LiveKit token, and the other user sees them in the call', async () => {
+    const { controls, media } = callsOf(caller)
+
+    const result = await controls.join(
+      roomId,
+      DEFAULT_CALL_CHOICE,
+      false,
+      'pointer'
+    )
+    const seen = await waitFor(async () => {
+      const call = await callsOf(callee).controls.fetchCall(roomId)
+      return call.peopleCount > 0 ? call : null
+    })
+
+    expect(result).toEqual({ ok: true })
+    // A real token of the token service, for the LiveKit of the stack
+    expect(media.connected?.server.url).toBe('ws://127.0.0.1:7880')
+    expect(media.connected?.server.token.split('.')).toHaveLength(3)
+    expect(seen.members.map(member => member.userId)).toEqual([
+      caller.chat.client.getUserId()
+    ])
+  })
+
+  it('shows the call ended for the other user once the caller leaves', async () => {
+    const again = callsOf(caller)
+    await again.controls.join(roomId, DEFAULT_CALL_CHOICE, false, 'pointer')
+    await again.controls.leave('pointer')
+
+    await waitFor(async () =>
+      (await callsOf(caller).controls.fetchCall(roomId)).peopleCount === 0
+        ? true
+        : null
+    )
+  })
+
+  it('says the homeserver has no call server when the well-known has none', async () => {
+    const { controls } = callsOf(caller, null)
+
+    expect(
+      await controls.join(roomId, DEFAULT_CALL_CHOICE, false, 'pointer')
+    ).toEqual({ ok: false, error: 'no_focus' })
+  })
+})

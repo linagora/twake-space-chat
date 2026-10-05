@@ -38,6 +38,22 @@ export type UiActionEvent =
 
 export type AnalyticsEvent =
   | UiActionEvent
+  | {
+      name: 'call_started'
+      roomId: string
+      isVideo: boolean
+      input: InputMethod
+    }
+  | { name: 'call_joined'; roomId: string }
+  | { name: 'call_failed'; roomId: string; errorCode: string }
+  | { name: 'call_left'; roomId: string; input: InputMethod }
+  | {
+      name: 'call_media_toggled'
+      roomId: string
+      kind: 'microphone' | 'camera' | 'screen'
+      isOn: boolean
+      input: InputMethod
+    }
   | { name: 'analytics_consent_given'; input: InputMethod }
   | { name: 'room_marked_read'; roomId: string; input: InputMethod }
   | { name: 'room_marked_read_succeeded'; roomId: string; receiptCount: number }

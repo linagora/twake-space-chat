@@ -41,7 +41,7 @@ done
 docker compose -f docker/docker-compose.yaml exec -T synapse \
   register_new_matrix_user -u tomadmin -p tomadmin-password --admin \
   -c /data/homeserver.yaml http://localhost:8008 >/dev/null 2>&1 || true
-docker compose -f docker/docker-compose.yaml up -d --build tom
+docker compose -f docker/docker-compose.yaml up -d --build tom livekit lk-jwt
 for attempt in $(seq 1 60); do
   curl -fsS http://127.0.0.1:3001/_matrix/identity/v2 >/dev/null 2>&1 && break
   [ "$attempt" = 60 ] && { echo "ToM did not start" >&2; docker compose -f docker/docker-compose.yaml logs tom | tail -20; exit 1; }

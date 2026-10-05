@@ -1,0 +1,31 @@
+import { type CallServer } from '@/application/ports/Calls'
+import {
+  type CallChoice,
+  type CallError,
+  type CallTile,
+  type MediaDevice
+} from '@/domain/call'
+import { type Result } from '@/domain/result'
+
+/** The media of the call the user is in (LiveKit): one call at a time. */
+export interface CallMedia {
+  connect(
+    server: CallServer,
+    choice: CallChoice
+  ): Promise<Result<Extract<CallError, 'media_failed' | 'connection_failed'>>>
+  disconnect(): Promise<void>
+  setMicrophone(isOn: boolean): Promise<void>
+  setCamera(isOn: boolean): Promise<void>
+  /** False when the browser or the user refused to share a screen. */
+  setScreenShare(isOn: boolean): Promise<boolean>
+  /** Microphones and cameras; labels need a permission already given. */
+  fetchDevices(): Promise<{
+    audioInputs: readonly MediaDevice[]
+    videoInputs: readonly MediaDevice[]
+  }>
+  /** The people and shared screens of the call, the user first. */
+  tiles(): readonly CallTile[]
+  /** Plays the video (or audio) of a tile in an element; returns the detach. */
+  attach(tileId: string, element: HTMLMediaElement): () => void
+  subscribe(listener: () => void): () => void
+}

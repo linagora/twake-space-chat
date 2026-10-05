@@ -1,0 +1,130 @@
+import { type CallMedia } from '@/application/ports/CallMedia'
+import {
+  type CallServer,
+  type CallServerResult,
+  type Calls
+} from '@/application/ports/Calls'
+import {
+  type CallChoice,
+  type CallError,
+  type CallMember,
+  type CallTile,
+  type MediaDevice
+} from '@/domain/call'
+import { type Result } from '@/domain/result'
+
+/** Calls without a server: for the tests of the use cases. */
+export class InMemoryCalls implements Calls {
+  focusUrl: string | null = 'https://rtc.test/jwt'
+  serverError: CallError | null = null
+  joinError: CallError | null = null
+  readonly members = new Map<string, CallMember[]>()
+  readonly joined: { roomId: string; isVideo: boolean; isRinging: boolean }[] =
+    []
+  readonly left: string[] = []
+  readonly #listeners = new Set<() => void>()
+
+  fetchFocusUrl(): Promise<string | null> {
+    return Promise.resolve(this.focusUrl)
+  }
+
+  fetchCallServer(roomId: string): Promise<CallServerResult> {
+    return Promise.resolve(
+      this.serverError
+        ? { ok: false, error: this.serverError }
+        : { ok: true, server: { url: 'wss://sfu.test', token: `t-${roomId}` } }
+    )
+  }
+
+  saveJoin(
+    roomId: string,
+    _focusUrl: string,
+    options: { isVideo: boolean; isRinging: boolean }
+  ): Promise<Result<CallError>> {
+    if (this.joinError) {
+      return Promise.resolve({ ok: false, error: this.joinError })
+    }
+    this.joined.push({ roomId, ...options })
+    return Promise.resolve({ ok: true })
+  }
+
+  saveLeave(roomId: string): Promise<void> {
+    this.left.push(roomId)
+    return Promise.resolve()
+  }
+
+  fetchCallMembers(roomId: string): Promise<readonly CallMember[]> {
+    return Promise.resolve(this.members.get(roomId) ?? [])
+  }
+
+  fetchActiveCallRoomIds(): Promise<readonly string[]> {
+    return Promise.resolve(
+      [...this.members].filter(([, list]) => list.length > 0).map(([id]) => id)
+    )
+  }
+
+  subscribe(listener: () => void): () => void {
+    this.#listeners.add(listener)
+    return () => {
+      this.#listeners.delete(listener)
+    }
+  }
+}
+
+/** Media without a browser: records what the use cases asked. */
+export class InMemoryCallMedia implements CallMedia {
+  connectError: 'media_failed' | 'connection_failed' | null = null
+  screenRefused = false
+  connected: { server: CallServer; choice: CallChoice } | null = null
+  readonly toggles: string[] = []
+
+  connect(
+    server: CallServer,
+    choice: CallChoice
+  ): Promise<Result<'media_failed' | 'connection_failed'>> {
+    if (this.connectError) {
+      return Promise.resolve({ ok: false, error: this.connectError })
+    }
+    this.connected = { server, choice }
+    return Promise.resolve({ ok: true })
+  }
+
+  disconnect(): Promise<void> {
+    this.connected = null
+    return Promise.resolve()
+  }
+
+  setMicrophone(isOn: boolean): Promise<void> {
+    this.toggles.push(`microphone:${String(isOn)}`)
+    return Promise.resolve()
+  }
+
+  setCamera(isOn: boolean): Promise<void> {
+    this.toggles.push(`camera:${String(isOn)}`)
+    return Promise.resolve()
+  }
+
+  setScreenShare(isOn: boolean): Promise<boolean> {
+    this.toggles.push(`screen:${String(isOn)}`)
+    return Promise.resolve(!this.screenRefused)
+  }
+
+  fetchDevices(): Promise<{
+    audioInputs: readonly MediaDevice[]
+    videoInputs: readonly MediaDevice[]
+  }> {
+    return Promise.resolve({ audioInputs: [], videoInputs: [] })
+  }
+
+  tiles(): readonly CallTile[] {
+    return []
+  }
+
+  attach(): () => void {
+    return () => undefined
+  }
+
+  subscribe(): () => void {
+    return () => undefined
+  }
+}

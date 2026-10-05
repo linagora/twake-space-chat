@@ -68,6 +68,16 @@ describe('parseTwakeServices', () => {
     ).toBe('https://meet.a.org')
   })
 
+  it('reads the token service under its name in the spec too', () => {
+    expect(
+      parseTwakeServices({
+        'org.matrix.msc4143.rtc_foci': [
+          { type: 'livekit', livekit_service_url: 'https://rtc.a.org/jwt' }
+        ]
+      }).liveKitUrl
+    ).toBe('https://rtc.a.org/jwt')
+  })
+
   it('gives no service for something that is not a document', () => {
     expect(parseTwakeServices('nope').tomServerUrl).toBe(null)
     expect(parseTwakeServices(null).federatedIdentityServiceUrls).toEqual([])

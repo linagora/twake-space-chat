@@ -1,0 +1,35 @@
+import { type CallError, type CallMember } from '@/domain/call'
+import { type Result } from '@/domain/result'
+
+/** Where the media of a call go: the LiveKit server and a token for it. */
+export interface CallServer {
+  url: string
+  token: string
+}
+
+export type CallServerResult =
+  { ok: true; server: CallServer } | { ok: false; error: CallError }
+
+/** Who is in which call (MatrixRTC, MSC4143): the signalling of calls. */
+export interface Calls {
+  /** The token service of the homeserver; null when it announces none. */
+  fetchFocusUrl(): Promise<string | null>
+  /** The LiveKit server and a token for this room, from the token service. */
+  fetchCallServer(roomId: string, focusUrl: string): Promise<CallServerResult>
+  /**
+   * Announces the user in the call of the room, until `saveLeave`.
+   * `isRinging`: tell the others with a ring (direct conversation).
+   */
+  saveJoin(
+    roomId: string,
+    focusUrl: string,
+    options: { isVideo: boolean; isRinging: boolean }
+  ): Promise<Result<CallError>>
+  saveLeave(roomId: string): Promise<void>
+  /** The devices in the call of the room now, the user's included. */
+  fetchCallMembers(roomId: string): Promise<readonly CallMember[]>
+  /** The rooms where a call is going on. */
+  fetchActiveCallRoomIds(): Promise<readonly string[]>
+  /** Calls the listener when the members of a call change. */
+  subscribe(listener: () => void): () => void
+}

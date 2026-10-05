@@ -97,6 +97,12 @@ extra_well_known_client_content:
     enable_invitations: true
     matrix_profile_updates_allowed: false
     support_contact: '@support:localhost'
+  # The MatrixRTC focus (MSC4143): the token service of `lk-jwt`, which hands
+  # out the LiveKit URL and a token (MSC4195)
   org.matrix.msc4143.rtc_foci:
     - type: livekit
-      livekit_base_url: http://127.0.0.1:7880/
+      livekit_service_url: http://127.0.0.1:8085
+
+# MatrixRTC (phase 7): delayed events (MSC4140) remove the call membership of
+# a client that vanishes without leaving
+max_event_delay_duration: 24h

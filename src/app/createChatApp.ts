@@ -1,6 +1,8 @@
 import { InMemoryNotifier } from '@/adapters/memory/InMemoryNotifier'
 import { InMemorySearchIndex } from '@/adapters/memory/InMemorySearchIndex'
 import { type Analytics } from '@/application/ports/Analytics'
+import { type CallMedia } from '@/application/ports/CallMedia'
+import { type Calls } from '@/application/ports/Calls'
 import { type ChatRepository } from '@/application/ports/ChatRepository'
 import { type ConsentStore } from '@/application/ports/ConsentStore'
 import { type Directory } from '@/application/ports/Directory'
@@ -28,6 +30,10 @@ import {
   type OpenAttachment,
   type SendAttachment
 } from '@/application/useCases/attachments'
+import {
+  makeCallControls,
+  type CallControls
+} from '@/application/useCases/calls'
 import {
   makeCopyMessageLink,
   type CopyMessageLink
@@ -274,6 +280,8 @@ export interface ChatApp {
   analyticsConsent: AnalyticsConsent | null
   trackPage: TrackPage
   trackUiAction: TrackUiAction
+  /** Null without calls (tests): the screens hide the call button. */
+  callControls: CallControls | null
   /** Calls the listener after any change; returns the unsubscribe function. */
   subscribe: (listener: () => void) => () => void
 }
@@ -296,6 +304,9 @@ export function createChatApp(deps: {
   notifier?: Notifier
   /** Absent without PostHog: analytics stays in the browser. */
   consentStore?: ConsentStore
+  /** Absent in tests: no calls. */
+  calls?: Calls
+  callMedia?: CallMedia
 }): ChatApp {
   const {
     chatRepository,
@@ -306,6 +317,8 @@ export function createChatApp(deps: {
     recoveryVault,
     roomListCache,
     consentStore,
+    calls,
+    callMedia,
     notifier = new InMemoryNotifier()
   } = deps
   const markRoomAsRead = makeMarkRoomAsRead({ chatRepository, analytics })
@@ -316,6 +329,10 @@ export function createChatApp(deps: {
       : null,
     trackPage: makeTrackPage({ analytics }),
     trackUiAction: makeTrackUiAction({ analytics }),
+    callControls:
+      calls && callMedia
+        ? makeCallControls({ calls, callMedia, chatRepository, analytics })
+        : null,
     createRoom: makeCreateRoom(manage),
     startDirectChat: makeStartDirectChat(manage),
     fetchInvites: makeFetchInvites(manage),

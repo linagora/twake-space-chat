@@ -27,7 +27,9 @@ const REQUIRED_STATE = [
   ['m.room.canonical_alias', ''],
   ['m.room.avatar', ''],
   ['m.room.power_levels', ''],
-  ['m.space.child', '*']
+  ['m.space.child', '*'],
+  // Who is in the call of the room (MatrixRTC, phase 7)
+  ['org.matrix.msc3401.call.member', '*']
 ]
 const TIMELINE_LIMIT = 20
 const SYNC_TIMEOUT_MS = 30_000

@@ -57,6 +57,9 @@ async function attempt(
   }
 }
 
+/** The state event of a call membership (MatrixRTC, matrix-js-sdk default). */
+const CALL_MEMBER_TYPE = 'org.matrix.msc3401.call.member'
+
 /** The options of `createRoom` for a new room (DECISION.md D17). */
 export function buildCreateRoomOptions(room: NewRoom): ICreateRoomOpts {
   const parent = room.parentSpaceId
@@ -67,9 +70,12 @@ export function buildCreateRoomOptions(room: NewRoom): ICreateRoomOpts {
     ...(room.kind === 'space'
       ? { creation_content: { type: RoomType.Space } }
       : {}),
-    ...(room.kind === 'broadcast'
-      ? { power_level_content_override: { events_default: MODERATOR_LEVEL } }
-      : {}),
+    power_level_content_override: {
+      ...(room.kind === 'broadcast' ? { events_default: MODERATOR_LEVEL } : {}),
+      // Everyone may join a call: the call membership is a state event,
+      // which the default power levels keep to moderators (phase 7)
+      events: { [CALL_MEMBER_TYPE]: 0 }
+    },
     initial_state: parent
       ? [
           {
@@ -151,6 +157,7 @@ export class MatrixRoomManagement implements RoomManagement {
         is_direct: true,
         invite: [userId],
         preset: Preset.TrustedPrivateChat,
+        power_level_content_override: { events: { [CALL_MEMBER_TYPE]: 0 } },
         initial_state: [ENCRYPTION_STATE]
       })
       // m.direct: how every client knows the room is a conversation with them
