@@ -339,3 +339,13 @@ with its team: without a frame it cannot come from `postMessage`.
 The key lives in `e2e/.env` (`OPENROUTER_API_KEY`), untracked and readable by
 its owner only, or in the environment (CI secret). Model:
 `anthropic/claude-sonnet-5.5`.
+
+## D16. The Matrix session lives as long as the tab (decided, 2026-10-05)
+
+Deviates from `twake-react-app` section 8 (tokens in memory only) for the
+Matrix access token, not for the SSO tokens. With the token in memory, every
+reload signed in again through the SSO, and Synapse limits sign-ins per
+account: a few reloads and `POST /login` answered 429, on the real
+`matrix.linagora.com`. The Matrix session is kept in `sessionStorage`: it
+survives a reload, dies with the tab, is checked with `whoami` before use, and
+is removed at sign-out. A 429 at sign-in tells the user how long to wait.
