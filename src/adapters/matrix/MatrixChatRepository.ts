@@ -1,4 +1,4 @@
-import { type MatrixClient, SlidingSyncEvent } from 'matrix-js-sdk'
+import { type MatrixClient, RoomEvent, SlidingSyncEvent } from 'matrix-js-sdk'
 import { type SlidingSync } from 'matrix-js-sdk/lib/sliding-sync'
 
 import {
@@ -30,14 +30,43 @@ import { readThreadSummaries } from './readThreadSummaries'
 export class MatrixChatRepository implements ChatRepository {
   readonly #client: MatrixClient
   readonly #snapshots = new Map<string, SlidingSyncRoomSnapshot>()
+  readonly #listeners = new Set<() => void>()
+  #isNotifyScheduled = false
 
   constructor(client: MatrixClient, slidingSync: SlidingSync) {
     this.#client = client
+    // What the client holds changes outside the sliding sync room data too:
+    // timelines (thread replies too) and receipts
+    const notify = (): void => {
+      this.#scheduleNotify()
+    }
+    client.on(RoomEvent.Timeline, notify)
+    client.on(RoomEvent.Receipt, notify)
     slidingSync.on(SlidingSyncEvent.RoomData, (roomId, roomData) => {
       this.#snapshots.set(
         roomId,
         normalizeSlidingSyncRoom(roomId, roomData, this.#snapshots.get(roomId))
       )
+      this.#scheduleNotify()
+    })
+  }
+
+  subscribe(listener: () => void): () => void {
+    this.#listeners.add(listener)
+    return () => {
+      this.#listeners.delete(listener)
+    }
+  }
+
+  /** One notification for a burst of events: listeners refetch once. */
+  #scheduleNotify(): void {
+    if (this.#isNotifyScheduled) return
+    this.#isNotifyScheduled = true
+    queueMicrotask(() => {
+      this.#isNotifyScheduled = false
+      this.#listeners.forEach(listener => {
+        listener()
+      })
     })
   }
 

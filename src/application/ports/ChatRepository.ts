@@ -9,6 +9,12 @@ export type SaveReadReceiptsError = 'event_not_found' | 'request_failed'
 export type SendMessageError = 'room_not_found' | 'request_failed'
 
 export interface ChatRepository {
+  /**
+   * Calls the listener after any change of what the repository serves (new
+   * message, read state, thread, room). The listener refetches what it shows.
+   * Returns the function that stops listening.
+   */
+  subscribe(listener: () => void): () => void
   /** The messages of the main timeline, oldest first. */
   fetchRoomMessages(roomId: string): Promise<readonly Message[]>
   fetchRoomInfo(roomId: string): Promise<RoomInfo | null>

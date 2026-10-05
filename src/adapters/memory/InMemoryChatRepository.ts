@@ -26,6 +26,7 @@ export class InMemoryChatRepository implements ChatRepository {
   readonly #messages: Record<string, readonly Message[]>
   readonly #infos: Map<string, RoomInfo>
   readonly sentMessages: { roomId: string; text: string }[] = []
+  readonly #listeners = new Set<() => void>()
   #sendError: SendMessageError | null = null
   #saveError: SaveReadReceiptsError | null = null
 
@@ -50,6 +51,20 @@ export class InMemoryChatRepository implements ChatRepository {
     this.#saveError = error
   }
 
+  subscribe(listener: () => void): () => void {
+    this.#listeners.add(listener)
+    return () => {
+      this.#listeners.delete(listener)
+    }
+  }
+
+  /** Tells the listeners something changed, as the real repository does. */
+  notifyChange(): void {
+    this.#listeners.forEach(listener => {
+      listener()
+    })
+  }
+
   /** Makes every following `saveMessage` fail with this error. */
   failSendingWith(error: SendMessageError): void {
     this.#sendError = error
@@ -68,6 +83,7 @@ export class InMemoryChatRepository implements ChatRepository {
       return Promise.resolve({ ok: false, error: this.#sendError })
     }
     this.sentMessages.push({ roomId, text })
+    this.notifyChange()
     return Promise.resolve({ ok: true })
   }
 
@@ -95,6 +111,7 @@ export class InMemoryChatRepository implements ChatRepository {
     this.savedReadReceipts.push({ roomId, targets })
     const readState = this.#readStates.get(roomId)
     if (readState) this.#readStates.set(roomId, makeReadRoomState(readState))
+    this.notifyChange()
     return Promise.resolve({ ok: true })
   }
 }
