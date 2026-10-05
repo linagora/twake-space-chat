@@ -1,0 +1,115 @@
+// Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
+import { type Message } from '@/domain/message'
+
+import { makeSharedRoom, startUser, waitFor, type ChatUser } from './chatUsers'
+
+const RUN = String(Date.now())
+
+/** Edits and reactions are relations: encrypted, the worst case. */
+describe('message actions in an encrypted room of a real Synapse', () => {
+  let author: ChatUser
+  let reader: ChatUser
+  let roomId: string
+
+  const readerSees = (match: (message: Message) => boolean): Promise<Message> =>
+    waitFor(async () => {
+      const view = await reader.app.fetchChatView(roomId)
+      return view?.messages.find(match)
+    })
+
+  beforeAll(async () => {
+    author = await startUser(`author${RUN}`)
+    reader = await startUser(`reader${RUN}`)
+    roomId = await makeSharedRoom(author, reader, true)
+  }, 120_000)
+
+  afterAll(() => {
+    author.chat.stop()
+    reader.chat.stop()
+  })
+
+  it('shows an edit to the other user in place of the first text', async () => {
+    await author.app.sendMessage(roomId, 'helo', 'keyboard')
+    const sent = await readerSees(message => message.text === 'helo')
+
+    const result = await author.app.editMessage(
+      roomId,
+      sent.id,
+      'hello',
+      'keyboard'
+    )
+    const edited = await readerSees(
+      message => message.id === sent.id && message.isEdited
+    )
+    const view = await reader.app.fetchChatView(roomId)
+
+    expect(result).toEqual({ ok: true })
+    expect(edited.text).toBe('hello')
+    expect(
+      view?.messages.filter(message => message.id === sent.id)
+    ).toHaveLength(1)
+  })
+
+  it('counts a reaction of the other user, then lets them take it back', async () => {
+    const target = await readerSees(message => message.text === 'hello')
+
+    await reader.app.toggleReaction(roomId, target.id, '🎉', [], 'pointer')
+    const reacted = await waitFor(async () => {
+      const view = await author.app.fetchChatView(roomId)
+      return view?.messages.find(
+        message => message.id === target.id && message.reactions.length > 0
+      )
+    })
+    const own = await readerSees(
+      message =>
+        message.id === target.id &&
+        message.reactions[0]?.ownReactionId !== null &&
+        message.reactions.length > 0
+    )
+    await reader.app.toggleReaction(
+      roomId,
+      target.id,
+      '🎉',
+      own.reactions,
+      'pointer'
+    )
+    const cleared = await waitFor(async () => {
+      const view = await author.app.fetchChatView(roomId)
+      return view?.messages.find(
+        message => message.id === target.id && message.reactions.length === 0
+      )
+    })
+
+    expect(reacted.reactions).toEqual([
+      { key: '🎉', count: 1, ownReactionId: null }
+    ])
+    expect(cleared.reactions).toEqual([])
+  })
+
+  it('quotes the answered message in a reply', async () => {
+    const question = await readerSees(message => message.text === 'hello')
+
+    await reader.app.sendMessage(roomId, 'hi!', 'keyboard', question.id)
+    const answer = await waitFor(async () => {
+      const view = await author.app.fetchChatView(roomId)
+      return view?.messages.find(message => message.text === 'hi!')
+    })
+
+    expect(answer.replyTo).toMatchObject({
+      messageId: question.id,
+      text: 'hello'
+    })
+  })
+
+  it('removes a deleted message for the other user', async () => {
+    const target = await readerSees(message => message.text === 'hello')
+
+    const result = await author.app.deleteMessage(roomId, target.id, 'pointer')
+    await waitFor(async () => {
+      const view = await reader.app.fetchChatView(roomId)
+      return view?.messages.every(message => message.id !== target.id)
+    })
+
+    expect(result).toEqual({ ok: true })
+  })
+})

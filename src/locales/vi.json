@@ -45,7 +45,21 @@
     "download": "Download %{name}",
     "sendFailed": "The message was not sent (%{reason}).",
     "notReady": "The room is still loading, try again in a moment.",
-    "replyInThread": "Reply in thread"
+    "replyInThread": "Reply in thread",
+    "actions": "Thao tác với tin nhắn",
+    "reply": "Trả lời",
+    "edit": "Chỉnh sửa",
+    "delete": "Xóa",
+    "react": "Bày tỏ cảm xúc %{emoji}",
+    "moreReactions": "Thêm cảm xúc",
+    "reaction": "%{emoji}: %{smart_count} lượt bày tỏ cảm xúc",
+    "replyingTo": "Đang trả lời %{name}",
+    "editing": "Đang chỉnh sửa tin nhắn",
+    "edited": "(đã chỉnh sửa)",
+    "quoteUnavailable": "Tin nhắn chưa được tải",
+    "deleteTitle": "Xóa tin nhắn này?",
+    "deleteText": "Tin nhắn sẽ bị xóa đối với mọi người trong cuộc trò chuyện.",
+    "actionFailed": "Thao tác không thành công (%{reason})."
   },
   "info": {
     "title": "Room info",

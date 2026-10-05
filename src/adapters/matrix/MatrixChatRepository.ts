@@ -79,12 +79,15 @@ export class MatrixChatRepository implements ChatRepository {
       }
     })
     // What the client holds changes outside the sliding sync room data too:
-    // timelines (thread replies too) and receipts
+    // timelines (thread replies too), receipts, redactions, and a message
+    // sent from here getting its server id
     const notify = (): void => {
       this.#scheduleNotify()
     }
     client.on(RoomEvent.Timeline, notify)
     client.on(RoomEvent.Receipt, notify)
+    client.on(RoomEvent.Redaction, notify)
+    client.on(RoomEvent.LocalEchoUpdated, notify)
     slidingSync.on(SlidingSyncEvent.RoomData, (roomId, roomData) => {
       this.#snapshots.set(
         roomId,

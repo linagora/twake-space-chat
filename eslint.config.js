@@ -190,5 +190,10 @@ export default defineConfig(
       // Specs wire in-memory adapters into the code under test
       'no-restricted-imports': 'off'
     }
+  },
+  {
+    // Helpers of the integration specs start the whole app, as specs do
+    files: ['src/adapters/**/integration/*.ts'],
+    rules: { 'no-restricted-imports': 'off' }
   }
 )

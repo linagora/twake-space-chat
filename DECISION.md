@@ -349,3 +349,16 @@ account: a few reloads and `POST /login` answered 429, on the real
 `matrix.linagora.com`. The Matrix session is kept in `sessionStorage`: it
 survives a reload, dies with the tab, is checked with `whoami` before use, and
 is removed at sign-out. A 429 at sign-in tells the user how long to wait.
+
+### Found with message actions against the real Synapse
+
+- matrix-js-sdk sends `m.reaction` in clear text in an encrypted room, as
+  Element does: the server sees who reacted with which emoji, not to what
+  text. Edits and replies are encrypted.
+- A reaction taken back leaves its key in the aggregation of the SDK with no
+  event: without a filter the screen showed « 🎉 0 ».
+- A thread reply carries an `m.in_reply_to` to the previous reply, marked
+  `is_falling_back`: it is not a quote.
+- The demo data of the e2e tests is seeded once by `e2e/scripts/seed.mjs`; an
+  integration spec that created rooms with the same names for `alice` made
+  the e2e tests pick the wrong copy.

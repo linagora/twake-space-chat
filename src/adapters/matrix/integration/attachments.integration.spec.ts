@@ -1,98 +1,22 @@
 // Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
-import { createClient } from 'matrix-js-sdk'
+import { makeSharedRoom, startUser, waitFor, type ChatUser } from './chatUsers'
 
-import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
-import { createChatApp, type ChatApp } from '@/app/createChatApp'
-
-import { registerUser } from './registerUser'
-import { startMatrixChat, type MatrixChat } from '../startMatrixChat'
-
-const HOMESERVER = 'http://127.0.0.1:8008'
-const PASSWORD = 'password'
-const POLL_INTERVAL_MS = 500
-const POLL_TIMEOUT_MS = 40_000
 const RUN = String(Date.now())
-
-async function waitFor<T>(read: () => Promise<T | null | false>): Promise<T> {
-  const deadline = Date.now() + POLL_TIMEOUT_MS
-  for (;;) {
-    const value = await read()
-    if (value) return value
-    if (Date.now() > deadline) throw new Error('Timed out')
-    await new Promise(resolve => setTimeout(resolve, POLL_INTERVAL_MS))
-  }
-}
-
-async function startUser(
-  username: string
-): Promise<{ chat: MatrixChat; app: ChatApp }> {
-  await registerUser(HOMESERVER, username, PASSWORD)
-  const response = await createClient({ baseUrl: HOMESERVER }).loginRequest({
-    type: 'm.login.password',
-    identifier: { type: 'm.id.user', user: username },
-    password: PASSWORD
-  })
-  const chat = await startMatrixChat(
-    {
-      homeserverUrl: HOMESERVER,
-      userId: response.user_id,
-      deviceId: response.device_id,
-      accessToken: response.access_token
-    },
-    { useIndexedDB: false }
-  )
-  const app = createChatApp({
-    chatRepository: chat.repository,
-    encryption: chat.encryption,
-    analytics: new InMemoryAnalytics()
-  })
-  return { chat, app }
-}
 
 const TEXT_BYTES = new TextEncoder().encode('hello, this is a secret file')
 const IMAGE_BYTES = Uint8Array.from({ length: 300 }, (_, index) => index % 256)
 
 describe('attachments on a real Synapse', () => {
-  let sender: { chat: MatrixChat; app: ChatApp }
-  let receiver: { chat: MatrixChat; app: ChatApp }
+  let sender: ChatUser
+  let receiver: ChatUser
   let encryptedRoomId: string
   let plainRoomId: string
-
-  const makeRoom = async (isEncrypted: boolean): Promise<string> => {
-    const roomId = (
-      await sender.chat.client.createRoom({
-        name: isEncrypted ? 'Encrypted' : 'Plain',
-        invite: [receiver.chat.client.getUserId() ?? ''],
-        initial_state: isEncrypted
-          ? [
-              {
-                type: 'm.room.encryption',
-                state_key: '',
-                content: { algorithm: 'm.megolm.v1.aes-sha2' }
-              }
-            ]
-          : []
-      })
-    ).room_id
-    await receiver.chat.client.joinRoom(roomId)
-    // A room appears before its state: wait for what sending depends on
-    for (const user of [sender, receiver]) {
-      await waitFor(() =>
-        Promise.resolve(
-          isEncrypted
-            ? user.chat.client.getRoom(roomId)?.hasEncryptionStateEvent()
-            : user.chat.client.getRoom(roomId)
-        )
-      )
-    }
-    return roomId
-  }
 
   beforeAll(async () => {
     sender = await startUser(`sender${RUN}`)
     receiver = await startUser(`receiver${RUN}`)
-    encryptedRoomId = await makeRoom(true)
-    plainRoomId = await makeRoom(false)
+    encryptedRoomId = await makeSharedRoom(sender, receiver, true)
+    plainRoomId = await makeSharedRoom(sender, receiver, false)
   }, 120_000)
 
   afterAll(() => {

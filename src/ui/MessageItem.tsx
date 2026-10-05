@@ -1,11 +1,24 @@
-import { type ReactElement } from 'react'
+import { useState, type ReactElement } from 'react'
 
-import { Check, Download, Icon } from '@linagora/twake-icons'
-import { Chip } from '@linagora/twake-mui'
+import {
+  Check,
+  Download,
+  Icon,
+  Pen,
+  Plus,
+  Reply,
+  Trash
+} from '@linagora/twake-icons'
+import { Chip, Menu, MenuItem } from '@linagora/twake-mui'
 
 import { type Message } from '@/domain/message'
 import { MessageBubble } from '@/ds/MessageBubble/MessageBubble'
+import {
+  MessageToolbar,
+  type MessageToolbarAction
+} from '@/ds/MessageToolbar/MessageToolbar'
 import { Notice } from '@/ds/Notice/Notice'
+import { ReactionChips } from '@/ds/ReactionChips/ReactionChips'
 import { RichText } from '@/ds/RichText/RichText'
 import { ThreadCard } from '@/ds/ThreadCard/ThreadCard'
 
@@ -13,24 +26,113 @@ import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { formatAge, formatTime } from './format'
 import { useI18n } from './useI18n'
+import { type MessageActions } from './useMessageActions'
 
 const AVATAR_SIZE = 40
+
+/** Offered on every message, in the toolbar. */
+const QUICK_REACTIONS = ['👍', '❤️', '😂']
+/** Offered behind « More reactions ». */
+const MORE_REACTIONS = ['🎉', '😮', '😢', '👀', '✅', '🙏', '🔥', '👏']
+
+function MessageToolbarFor({
+  actions
+}: {
+  actions: MessageActions
+}): ReactElement {
+  const { t } = useI18n()
+  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
+  const toolbarActions: MessageToolbarAction[] = [
+    ...QUICK_REACTIONS.map(emoji => ({
+      label: t('chat.react', { emoji }),
+      icon: emoji,
+      onClick: () => {
+        actions.onReact(emoji)
+      }
+    })),
+    {
+      label: t('chat.moreReactions'),
+      icon: <Icon icon={Plus} size={16} />,
+      'data-testid': 'more-reactions',
+      onClick: setMenuAnchor
+    },
+    ...(actions.onReply
+      ? [
+          {
+            label: t('chat.reply'),
+            icon: <Icon icon={Reply} size={16} />,
+            'data-testid': 'message-reply',
+            onClick: actions.onReply
+          }
+        ]
+      : []),
+    ...(actions.onEdit
+      ? [
+          {
+            label: t('chat.edit'),
+            icon: <Icon icon={Pen} size={16} />,
+            'data-testid': 'message-edit',
+            onClick: actions.onEdit
+          }
+        ]
+      : []),
+    ...(actions.onDelete
+      ? [
+          {
+            label: t('chat.delete'),
+            icon: <Icon icon={Trash} size={16} />,
+            'data-testid': 'message-delete',
+            onClick: actions.onDelete
+          }
+        ]
+      : [])
+  ]
+
+  return (
+    <>
+      <MessageToolbar label={t('chat.actions')} actions={toolbarActions} />
+      <Menu
+        anchorEl={menuAnchor}
+        open={menuAnchor !== null}
+        onClose={() => {
+          setMenuAnchor(null)
+        }}
+        slotProps={{ list: { 'aria-label': t('chat.moreReactions') } }}
+      >
+        {MORE_REACTIONS.map(emoji => (
+          <MenuItem
+            key={emoji}
+            aria-label={t('chat.react', { emoji })}
+            onClick={() => {
+              setMenuAnchor(null)
+              actions.onReact(emoji)
+            }}
+          >
+            {emoji}
+          </MenuItem>
+        ))}
+      </Menu>
+    </>
+  )
+}
 
 export function MessageItem({
   roomId,
   message,
   isFirstOfGroup,
-  onOpenThread
+  onOpenThread,
+  actions
 }: {
   roomId: string
   message: Message
   isFirstOfGroup: boolean
   /** Absent inside a thread: its messages carry no thread card. */
   onOpenThread?: (threadId: string) => void
+  actions?: MessageActions
 }): ReactElement {
   const { t, lang } = useI18n()
   const { app } = useChatApp()
-  const { attachment, thread } = message
+  const { attachment, thread, replyTo } = message
 
   const download = async (): Promise<void> => {
     if (!attachment) return
@@ -63,6 +165,32 @@ export function MessageItem({
         message.undecryptable ? null : (
           <RichText html={message.html} text={message.text} />
         )
+      }
+      quote={
+        replyTo
+          ? {
+              author: replyTo.senderName ?? '',
+              text: replyTo.text || t('chat.quoteUnavailable')
+            }
+          : null
+      }
+      editedLabel={message.isEdited ? t('chat.edited') : null}
+      toolbar={actions ? <MessageToolbarFor actions={actions} /> : null}
+      footer={
+        actions ? (
+          <ReactionChips
+            reactions={message.reactions.map(reaction => ({
+              key: reaction.key,
+              count: reaction.count,
+              isOwn: reaction.ownReactionId !== null,
+              label: t('chat.reaction', {
+                emoji: reaction.key,
+                smart_count: reaction.count
+              })
+            }))}
+            onToggle={actions.onReact}
+          />
+        ) : null
       }
       time={formatTime(message.sentAt, lang)}
       status={

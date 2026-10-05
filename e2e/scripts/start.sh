@@ -53,4 +53,5 @@ curl -fsS -X POST http://127.0.0.1:8008/_matrix/client/v3/login \
   -H 'Content-Type: application/json' \
   -d '{"type":"m.login.password","identifier":{"type":"m.id.user","user":"alice"},"password":"password"}' \
   >/dev/null
+node scripts/seed.mjs
 echo "Synapse :8008, ToM :3001, Dex dex.localhost:5556, mails :8025: ready"

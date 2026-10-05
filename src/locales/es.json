@@ -45,7 +45,21 @@
     "download": "Download %{name}",
     "sendFailed": "The message was not sent (%{reason}).",
     "notReady": "The room is still loading, try again in a moment.",
-    "replyInThread": "Reply in thread"
+    "replyInThread": "Reply in thread",
+    "actions": "Acciones del mensaje",
+    "reply": "Responder",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "react": "Reaccionar con %{emoji}",
+    "moreReactions": "Más reacciones",
+    "reaction": "%{emoji}: %{smart_count} reacción |||| %{emoji}: %{smart_count} reacciones",
+    "replyingTo": "Respondiendo a %{name}",
+    "editing": "Editando tu mensaje",
+    "edited": "(editado)",
+    "quoteUnavailable": "Mensaje no cargado",
+    "deleteTitle": "¿Eliminar este mensaje?",
+    "deleteText": "Se eliminará para todos en la conversación.",
+    "actionFailed": "La acción ha fallado (%{reason})."
   },
   "info": {
     "title": "Room info",

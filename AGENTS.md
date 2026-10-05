@@ -35,9 +35,9 @@ point) are in `DECISION.md`: read it first.
   receipt for the main timeline and for every unread thread.
 - **Sign-in**: the Matrix session comes from the SSO of Synapse (Synapse
   delegates to the Twake identity provider): `buildSsoLoginUrl`, then
-  `loginWithToken` on the `loginToken` of the callback. The access token stays
-  in memory; the device id is kept so that a reload signs back in on the same
-  device and keeps the end-to-end keys. `adapters/oidc/` (the Twake SSO
+  `loginWithToken` on the `loginToken` of the callback. The session lives in
+  the `sessionStorage` of the tab (DECISION.md D16); the device id is kept so
+  that the next sign-in reuses the device and its end-to-end keys. `adapters/oidc/` (the Twake SSO
   itself) is for the identity of the user and the other Twake services.
 - **Calls**: MatrixRTC with LiveKit, own UI. No Element Call.
 - **Analytics**: every user action is an event of
@@ -45,14 +45,7 @@ point) are in `DECISION.md`: read it first.
 
 ## Not there yet
 
-- `src/ui/`, `src/ds/`, `src/locales/`, React and the build: waiting for the
-  React 19 release of `@linagora/twake-mui`.
-- The wiring in `src/app/` stops at `createChatApp` (use cases and ports): the React providers, the router and the build come with the UI.
-- Calls to `startMatrixChat` and the OIDC sign-in from `src/app/`.
-- `e2e/` has the stack (Synapse on Postgres, Dex, OpenLDAP, ToM, a mail catcher),
-  not the `e2e` tests yet (DECISION.md D13).
-- The sign-in screens and the wiring of `matrixLogin.ts` with the SSO
-  callback route, and the first real sync against a Synapse.
+What is left, in order, is in `docs/implementation-plan.md`.
 
 ## SSO of the user
 
@@ -73,7 +66,10 @@ Only `adapters/posthog/` may import `posthog-js` (ESLint).
 
 Every feature has an `e2e` test (DECISION.md D9, https://tester.army/e2e) in
 the separate `e2e/` package. A Claude Code hook blocks a commit that changes
-`src/ui/` without one. The framework is not installed yet.
+`src/ui/` without one. Run them with `cd e2e && npx e2e run`, on the stack of
+`e2e/scripts/start.sh`, which also seeds the demo data (`e2e/scripts/seed.mjs`,
+once). Integration specs create their own users and rooms: never reuse the
+names of the demo data.
 
 ## Encryption
 

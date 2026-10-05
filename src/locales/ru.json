@@ -45,7 +45,21 @@
     "download": "Download %{name}",
     "sendFailed": "The message was not sent (%{reason}).",
     "notReady": "The room is still loading, try again in a moment.",
-    "replyInThread": "Reply in thread"
+    "replyInThread": "Reply in thread",
+    "actions": "Действия с сообщением",
+    "reply": "Ответить",
+    "edit": "Изменить",
+    "delete": "Удалить",
+    "react": "Реакция %{emoji}",
+    "moreReactions": "Другие реакции",
+    "reaction": "%{emoji}: %{smart_count} реакция |||| %{emoji}: %{smart_count} реакции |||| %{emoji}: %{smart_count} реакций",
+    "replyingTo": "Ответ для %{name}",
+    "editing": "Редактирование сообщения",
+    "edited": "(изменено)",
+    "quoteUnavailable": "Сообщение не загружено",
+    "deleteTitle": "Удалить это сообщение?",
+    "deleteText": "Оно будет удалено для всех участников беседы.",
+    "actionFailed": "Не удалось выполнить действие (%{reason})."
   },
   "info": {
     "title": "Room info",

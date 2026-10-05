@@ -20,6 +20,7 @@ import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { chatKeys, chatViewQuery, roomListQuery } from './queries'
 import { useI18n } from './useI18n'
+import { useMessageActions } from './useMessageActions'
 
 export function ChatPane({
   roomId,
@@ -91,12 +92,17 @@ export function ChatPane({
       ? t('chat.notReady')
       : t('chat.sendFailed', { reason: error })
 
-  const send = async (text: string): Promise<void> => {
-    setProblem(null)
-    wasNearBottom.current = true
-    const result = await app.sendMessage(roomId, text, 'keyboard')
-    if (!result.ok) setProblem(describe(result.error))
-  }
+  const messageActions = useMessageActions(
+    roomId,
+    setProblem,
+    async (text, replyToId) => {
+      setProblem(null)
+      wasNearBottom.current = true
+      const result = await app.sendMessage(roomId, text, 'keyboard', replyToId)
+      if (!result.ok) setProblem(describe(result.error))
+    },
+    true
+  )
   const attach = async (file: File): Promise<void> => {
     setProblem(null)
     wasNearBottom.current = true
@@ -178,6 +184,7 @@ export function ChatPane({
             message={message}
             isFirstOfGroup={startsGroup(messages, index)}
             onOpenThread={onOpenThread}
+            actions={messageActions.actionsFor(message)}
           />
         ))}
       </Timeline>
@@ -193,16 +200,18 @@ export function ChatPane({
         </Alert>
       ) : null}
       <Composer
+        key={messageActions.composer.key}
         placeholder={t('chat.composer')}
         attachLabel={t('chat.attach')}
         sendLabel={t('common.send')}
-        onSend={text => {
-          void send(text)
-        }}
+        context={messageActions.composer.context}
+        initialText={messageActions.composer.initialText}
+        onSend={messageActions.composer.onSend}
         onAttach={file => {
           void attach(file)
         }}
       />
+      {messageActions.dialog}
     </Stack>
   )
 }

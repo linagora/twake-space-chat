@@ -12,6 +12,7 @@ import { Timeline } from '@/ds/Timeline/Timeline'
 import { MessageItem, startsGroup } from './MessageItem'
 import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
+import { useMessageActions } from './useMessageActions'
 
 /** A thread in the side pane, in place of the room info (DECISION.md D3). */
 export function ThreadPanel({
@@ -38,11 +39,19 @@ export function ThreadPanel({
     if (element) element.scrollTop = element.scrollHeight
   }, [lastId])
 
-  const reply = async (text: string): Promise<void> => {
-    setProblem(null)
-    const result = await app.replyInThread(roomId, threadId, text, 'keyboard')
-    if (!result.ok) setProblem(t('chat.sendFailed', { reason: result.error }))
-  }
+  // Replies of a thread follow each other: no quote inside it
+  const messageActions = useMessageActions(
+    roomId,
+    setProblem,
+    async text => {
+      setProblem(null)
+      const result = await app.replyInThread(roomId, threadId, text, 'keyboard')
+      if (!result.ok) {
+        setProblem(t('chat.sendFailed', { reason: result.error }))
+      }
+    },
+    false
+  )
 
   return (
     <Stack grow data-testid="thread-panel">
@@ -71,6 +80,7 @@ export function ThreadPanel({
             roomId={roomId}
             message={message}
             isFirstOfGroup={startsGroup(messages, index)}
+            actions={messageActions.actionsFor(message)}
           />
         ))}
       </Timeline>
@@ -82,14 +92,16 @@ export function ThreadPanel({
         </Stack>
       ) : null}
       <Composer
+        key={messageActions.composer.key}
         placeholder={t('chat.replyInThread')}
         attachLabel={t('chat.attach')}
         sendLabel={t('common.send')}
-        onSend={text => {
-          void reply(text)
-        }}
+        context={messageActions.composer.context}
+        initialText={messageActions.composer.initialText}
+        onSend={messageActions.composer.onSend}
         onAttach={() => undefined}
       />
+      {messageActions.dialog}
     </Stack>
   )
 }

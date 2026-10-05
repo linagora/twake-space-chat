@@ -86,14 +86,14 @@ describe('a real Synapse', () => {
     // A space that is also a channel, with a channel inside it
     spaceId = (
       await alice.createRoom({
-        name: 'B2B Admin Panel',
+        name: 'Integration space',
         creation_content: { type: 'm.space' },
         invite: [bob.getUserId() ?? '']
       })
     ).room_id
     roomId = (
       await alice.createRoom({
-        name: 'Child project 1',
+        name: 'Integration channel',
         invite: [bob.getUserId() ?? '']
       })
     ).room_id
@@ -160,7 +160,7 @@ describe('a real Synapse', () => {
     })
 
     expect(rooms.map(room => [room.name, room.kind, room.isSpace])).toEqual([
-      ['Child project 1', 'discussion', false]
+      ['Integration channel', 'discussion', false]
     ])
     expect(rooms[0]?.parentSpaceIds).toEqual([spaceId])
   })
@@ -178,7 +178,7 @@ describe('a real Synapse', () => {
         : false
     })
 
-    expect(view.info.name).toBe('Child project 1')
+    expect(view.info.name).toBe('Integration channel')
     expect(view.messages.map(message => [message.text, message.isOwn])).toEqual(
       [
         ['azdazdzad', true],

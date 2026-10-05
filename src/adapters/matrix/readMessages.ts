@@ -95,13 +95,17 @@ function readReactions(
       EventType.Reaction
     )
     ?.getSortedAnnotationsByKey()
-  return (annotations ?? []).map(([key, events]) => ({
-    key,
-    count: events.size,
-    ownReactionId:
-      [...events].find(reaction => reaction.getSender() === userId)?.getId() ??
-      null
-  }))
+  // A key whose reactions were all taken back stays, empty
+  return (annotations ?? [])
+    .filter(([, events]) => events.size > 0)
+    .map(([key, events]) => ({
+      key,
+      count: events.size,
+      ownReactionId:
+        [...events]
+          .find(reaction => reaction.getSender() === userId)
+          ?.getId() ?? null
+    }))
 }
 
 /** Why the event cannot be read, null when it can. */

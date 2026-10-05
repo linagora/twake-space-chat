@@ -45,7 +45,21 @@
     "download": "Télécharger %{name}",
     "sendFailed": "Le message n'a pas été envoyé (%{reason}).",
     "notReady": "La conversation se charge encore, réessayez dans un instant.",
-    "replyInThread": "Répondre dans le fil"
+    "replyInThread": "Répondre dans le fil",
+    "actions": "Actions du message",
+    "reply": "Répondre",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "react": "Réagir avec %{emoji}",
+    "moreReactions": "Plus de réactions",
+    "reaction": "%{emoji} : %{smart_count} réaction |||| %{emoji} : %{smart_count} réactions",
+    "replyingTo": "Réponse à %{name}",
+    "editing": "Modification de votre message",
+    "edited": "(modifié)",
+    "quoteUnavailable": "Message non chargé",
+    "deleteTitle": "Supprimer ce message ?",
+    "deleteText": "Il sera supprimé pour tous les membres de la conversation.",
+    "actionFailed": "L'action a échoué (%{reason})."
   },
   "info": {
     "title": "Infos de la conversation",

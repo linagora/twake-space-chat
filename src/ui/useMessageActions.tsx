@@ -1,0 +1,169 @@
+import { useState, type ReactElement } from 'react'
+
+import {
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle
+} from '@linagora/twake-mui'
+
+import { type Message } from '@/domain/message'
+import { type Result } from '@/domain/result'
+import { type ComposerContext } from '@/ds/Composer/Composer'
+
+import { useChatApp } from './chatAppContext'
+import { useI18n } from './useI18n'
+
+/** What a message lets the user do; an absent handler hides its button. */
+export interface MessageActions {
+  onReply?: () => void
+  onEdit?: () => void
+  onDelete?: () => void
+  onReact: (key: string) => void
+}
+
+/**
+ * Reply, edit, delete and react, for one list of messages (a room or a
+ * thread) and its composer. `send` posts a new message, `replyToId` set when
+ * it answers one; null when the list has no replies (a thread).
+ */
+export function useMessageActions(
+  roomId: string,
+  report: (problem: string) => void,
+  send: (text: string, replyToId: string | null) => Promise<void>,
+  canReply: boolean
+): {
+  actionsFor: (message: Message) => MessageActions
+  composer: {
+    key: string
+    context: ComposerContext | null
+    initialText: string
+    onSend: (text: string) => void
+  }
+  dialog: ReactElement
+} {
+  const { t } = useI18n()
+  const { app } = useChatApp()
+  const [replyTo, setReplyTo] = useState<Message | null>(null)
+  const [editing, setEditing] = useState<Message | null>(null)
+  const [deleting, setDeleting] = useState<Message | null>(null)
+
+  const reportFailure = (result: Result<string>): void => {
+    if (!result.ok) report(t('chat.actionFailed', { reason: result.error }))
+  }
+  const cancel = (): void => {
+    setReplyTo(null)
+    setEditing(null)
+  }
+
+  const actionsFor = (message: Message): MessageActions => ({
+    onReply: canReply
+      ? () => {
+          setEditing(null)
+          setReplyTo(message)
+        }
+      : undefined,
+    // Only a text of the user can be corrected
+    onEdit:
+      message.isOwn && !message.attachment && !message.undecryptable
+        ? () => {
+            setReplyTo(null)
+            setEditing(message)
+          }
+        : undefined,
+    onDelete: message.isOwn
+      ? () => {
+          setDeleting(message)
+        }
+      : undefined,
+    onReact: key => {
+      void app
+        .toggleReaction(roomId, message.id, key, message.reactions, 'pointer')
+        .then(reportFailure)
+    }
+  })
+
+  const context: ComposerContext | null = editing
+    ? {
+        title: t('chat.editing'),
+        text: editing.text,
+        cancelLabel: t('common.cancel'),
+        onCancel: cancel
+      }
+    : replyTo
+      ? {
+          title: t('chat.replyingTo', { name: replyTo.senderName }),
+          text: replyTo.attachment?.name ?? replyTo.text,
+          cancelLabel: t('common.cancel'),
+          onCancel: cancel
+        }
+      : null
+
+  const submit = async (text: string): Promise<void> => {
+    const target = editing
+    const answered = replyTo
+    cancel()
+    if (target) {
+      reportFailure(await app.editMessage(roomId, target.id, text, 'keyboard'))
+    } else {
+      await send(text, answered?.id ?? null)
+    }
+  }
+
+  const confirmDelete = async (): Promise<void> => {
+    const target = deleting
+    setDeleting(null)
+    if (target) {
+      reportFailure(await app.deleteMessage(roomId, target.id, 'pointer'))
+    }
+  }
+
+  return {
+    actionsFor,
+    composer: {
+      // A new key starts the composer from the text being corrected
+      key: editing ? `edit:${editing.id}` : 'new',
+      context,
+      initialText: editing?.text ?? '',
+      onSend: text => {
+        void submit(text)
+      }
+    },
+    dialog: (
+      <Dialog
+        open={deleting !== null}
+        size="small"
+        aria-labelledby="delete-title"
+        onClose={() => {
+          setDeleting(null)
+        }}
+      >
+        <DialogTitle id="delete-title">{t('chat.deleteTitle')}</DialogTitle>
+        <DialogContent>
+          <DialogContentText>{t('chat.deleteText')}</DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button
+            onClick={() => {
+              setDeleting(null)
+            }}
+          >
+            {t('common.cancel')}
+          </Button>
+          <Button
+            variant="contained"
+            color="error"
+            data-testid="confirm-delete"
+            onClick={() => {
+              void confirmDelete()
+            }}
+          >
+            {t('chat.delete')}
+          </Button>
+        </DialogActions>
+      </Dialog>
+    )
+  }
+}

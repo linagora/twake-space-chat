@@ -11,6 +11,8 @@ to twake-ui or disappear (twake-react-app section 5).
 | `RoomRow` | A conversation in the list, with its unread badge | `ListItemButton` | A list row with a counter badge |
 | `SectionTitle` | Light title of a group of a list | `Typography` | A `ListSubheader` without its band |
 | `MessageBubble` | A message, grouped by author | Raw MUI `Box` | A chat bubble with author, time and status |
+| `MessageToolbar` | Actions floating over a message (quick reactions, reply, edit, delete) | `Paper` + `IconButton` | A message action bar |
+| `ReactionChips` | Reactions under a message, one chip per emoji, own ones highlighted | `Chip` | A reaction list |
 | `ThreadCard` | Card of a thread under its root message (Discord style) | `ButtonBase` | A thread preview card |
 | `Timeline` | Scrolling list of messages that knows when the reader is at the bottom | Raw MUI `Box` | A chat log |
 | `Composer` | Message input with attachment and send | `InputBase` + `IconButton` | A chat composer |
