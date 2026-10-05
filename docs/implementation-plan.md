@@ -21,13 +21,13 @@ No durations: order, dependencies and a size (S, M, L) only.
 
 | Area | Done | Partial | Missing |
 |---|---|---|---|
-| Domain, use cases | Rooms, channels, unread (threads included), messages, attachments with inline images, history paging, search, mute, contacts, invitations, reply, edit, delete, reactions, typing, mentions (completion, `m.mentions`) | Thread mentions (always 0); no « @ » in the thread composer | Room management |
-| Matrix adapter | Sliding sync (growing window, open-room subscription), SSO sign-in, session of the tab, send text and files, receipts, relations (edits, replies, reactions), redaction | Memory store (full resync on reload) | Persistence, membership |
+| Domain, use cases | Rooms, channels, unread (threads and their mentions included, mute honoured, mark as unread), messages, attachments (inline images, threads, server size limit), history paging, search, mute, contacts, invitations, reply, edit, delete, reactions, typing, mentions in rooms and threads, message links | | Room management |
+| Matrix adapter | Sliding sync (growing window, open-room subscription), SSO sign-in, session of the tab, send text and files, receipts, relations (edits, replies, reactions), redaction, typing, `m.push_rules` and `m.marked_unread` account data | Memory store (full resync on reload) | Persistence, membership |
 | Encryption | Rust crypto, recovery-key verification, recovery setup, undecryptable reasons, encrypted attachments | `setUpRecovery` needs a re-authentication only tested with a password | Other-device verification, identity reset, device list, search index |
 | Twake services | Well-known discovery, ToM directory (contacts, person, invitation), client config parser | `@linagora/twake-oidc` wrapped but not wired in the session | Reading `twake_chat` from ToM, address book |
-| UI | Sign-in, room list, timeline, composer, thread card and panel, info panel, room search, device verification, message actions (toolbar, quote, reactions, delete confirmation) | 5 locales are English copies except the message actions; no dark theme, no mobile layout | Contacts and invitation screens, settings, calls |
+| UI | Sign-in, room list (mark read/unread), timeline (new-messages line, inline images, typing line), composer (« @ » completion, emoji picker, drop and paste), thread card and panel, info panel, room search, device verification, message actions (toolbar, quote, reactions, copy link, delete confirmation) | 5 locales are English copies except what phase 2 added; no dark theme, no mobile layout | Contacts and invitation screens, settings, calls |
 | Analytics | `Analytics` port, typed catalogue, PostHog adapter with consent | No consent screen, no `identify`, no page views | |
-| Tests, tooling | 192 unit, 29 integration (Synapse, Postgres, Dex, LDAP, ToM, mail), 8 e2e (one agent assertion through OpenRouter), e2e hook, demo data in `e2e/scripts/seed.mjs` | `realHomeserver` « reply in a thread, then reads it all » fails about one full run in three (`event_not_found` on the receipt) | CI, axe, keyboard spec, perf budgets |
+| Tests, tooling | 224 unit, 33 integration (Synapse, Postgres, Dex, LDAP, ToM, mail), 17 e2e (one agent assertion through OpenRouter), e2e hook, demo data in `e2e/scripts/seed.mjs`, a room per e2e test that writes | `realHomeserver` « reply in a thread, then reads it all » fails about one full run in three (`event_not_found` on the receipt) | CI, axe, keyboard spec, perf budgets |
 | Production | Rsbuild build; POC image (nginx non-root, read-only, `/.env.js` and CSP from the environment, `docs/deploy.md`) | CSP `connect-src` open to any https origin | Narrowed CSP, e2e against the image, release process |
 
 ## 2. Scope of v1
@@ -76,9 +76,15 @@ Goal: the app holds on a real account, and a reload is instant. Addresses C5.
 Done when: a reload shows the room list without waiting for the network (e2e),
 a 300-room account lists every room (integration), the CI is green.
 
-### Phase 2. Complete messaging (L)
+### Phase 2. Complete messaging (L) — done, 2026-10-05
 
 Goal: nothing a Slack user expects is missing in a conversation. Addresses C7, C10.
+
+Done: everything below except what « Left » lists, each with its e2e test.
+Left, small and not blocking: video preview inline (videos show as files),
+real upload progress (the bar is indeterminate: the port takes no progress
+callback), read receipts of others beyond the double tick, a searchable full
+emoji set (the picker has 64 common ones), the formatted-HTML composer.
 
 - Thread panel: opens from the card in place of the info panel (D3), reply in
   thread, threaded receipts, thread mention counts.
