@@ -53,10 +53,13 @@ point) are in `DECISION.md`: read it first.
 - The sign-in screens and the wiring of `matrixLogin.ts` with the SSO
   callback route, and the first real sync against a Synapse.
 
-## Copies to replace
+## SSO of the user
 
-- `src/adapters/oidc/` is copied from Twake Mail and must be replaced by the
-  shared OIDC package of twake-libs once published. Do not extend it.
+`adapters/oidc/TwakeOidcSession` wraps the shared `@linagora/twake-oidc`
+package (PKCE, tokens in memory, sign-out in every tab). The package does not
+renew tokens: a 401 sends the user back to the SSO. It gives the identity of
+the user (`sub`, for analytics); the Matrix session comes from the SSO of
+Synapse (DECISION.md D4), not from this token.
 
 ## Analytics
 

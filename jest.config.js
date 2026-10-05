@@ -6,10 +6,7 @@ const ESM_PACKAGES = [
   'matrix-js-sdk',
   'p-retry',
   'is-network-error',
-  'content-type',
-  'openid-client',
-  'oauth4webapi',
-  'jose'
+  'content-type'
 ]
 
 /** @type {import('jest').Config} */
@@ -25,6 +22,9 @@ export default {
   },
   transformIgnorePatterns: [`/node_modules/(?!(${ESM_PACKAGES.join('|')})/)`],
   moduleNameMapper: {
+    // Only an `import` condition: point Jest at its entry file
+    '^@linagora/twake-oidc$':
+      '<rootDir>/node_modules/@linagora/twake-oidc/dist/index.js',
     '^@/(.*)$': '<rootDir>/src/$1'
   }
 }
