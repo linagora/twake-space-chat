@@ -111,6 +111,8 @@ replay the cached actions without calling the model.
 - **Open**: `e2e` needs a model (Vercel AI Gateway, an API key or a
   subscription). Which one, and who pays, is to decide: until then the suite
   cannot run in the hook nor in CI. Replays of cached actions avoid most calls.
-- **Open**: `twake-react-app` section 11 asks for Playwright with axe on every
-  screen. `e2e` does not replace the accessibility check; I keep axe next to
-  it unless told otherwise.
+- **All end-to-end testing goes through `e2e`**: no separate Playwright suite.
+  The `twake-react-app` skill says so (branch `feat/react-app-e2e` of
+  twake-guidelines, not published yet). The axe accessibility check stays
+  required on every screen; how it runs inside `e2e` is to settle with the
+  first screen.
