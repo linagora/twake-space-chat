@@ -28,7 +28,7 @@ No durations: order, dependencies and a size (S, M, L) only.
 | UI | Sign-in, room list, timeline, composer, thread card and panel, info panel, room search, device verification, message actions (toolbar, quote, reactions, delete confirmation) | 5 locales are English copies except the message actions; no dark theme, no mobile layout | Contacts and invitation screens, settings, calls |
 | Analytics | `Analytics` port, typed catalogue, PostHog adapter with consent | No consent screen, no `identify`, no page views | |
 | Tests, tooling | 192 unit, 29 integration (Synapse, Postgres, Dex, LDAP, ToM, mail), 8 e2e (one agent assertion through OpenRouter), e2e hook, demo data in `e2e/scripts/seed.mjs` | `realHomeserver` « reply in a thread, then reads it all » fails about one full run in three (`event_not_found` on the receipt) | CI, axe, keyboard spec, perf budgets |
-| Production | Rsbuild build | | Dockerfile, CSP, runtime config in the image |
+| Production | Rsbuild build; POC image (nginx non-root, read-only, `/.env.js` and CSP from the environment, `docs/deploy.md`) | CSP `connect-src` open to any https origin | Narrowed CSP, e2e against the image, release process |
 
 ## 2. Scope of v1
 
@@ -199,7 +199,7 @@ Goal: one image runs everywhere, and usage is measured with consent.
   screen (D5).
 - Decide the role of `@linagora/twake-oidc`: it gives the SSO subject and the
   token for other Twake services, but the session does not use it today.
-- Dockerfile: nginx, non-root, read-only filesystem, `/.env.js` from the
+- Done (POC, `docs/deploy.md`): Dockerfile, nginx, non-root, read-only filesystem, `/.env.js` from the
   environment.
 - CSP: `connect-src` for the homeserver, ToM, PostHog and LiveKit;
   self-hosted fonts and WASM; a CSP violation fails the e2e tests.

@@ -8,3 +8,4 @@ npm-debug.log*
 .vscode/
 public/.env.js
 dist
+*.tar.gz
