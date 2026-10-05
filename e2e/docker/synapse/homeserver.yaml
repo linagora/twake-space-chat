@@ -67,6 +67,7 @@ sso:
   client_whitelist:
     - http://127.0.0.1:3000/
     - http://localhost:3000/
+    - http://127.0.0.1:3100/
 
 oidc_providers:
   - idp_id: twake

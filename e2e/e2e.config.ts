@@ -17,12 +17,17 @@ export default {
     {
       engine: web(),
       app: {
-        url: 'http://127.0.0.1:3000',
+        // Port 3100: the usual 3000 stays free for a developer's own session
+        url: 'http://127.0.0.1:3100',
         command: {
           executable: 'npm',
           args: ['--prefix', '..', 'run', 'dev'],
           // The app talks to the local stack of docker/ (scripts/start.sh)
-          env: { HOST: '127.0.0.1', HOMESERVER_URL: 'http://127.0.0.1:8008' },
+          env: {
+            HOST: '127.0.0.1',
+            PORT: '3100',
+            HOMESERVER_URL: 'http://127.0.0.1:8008'
+          },
           log: '.e2e/logs/app.log'
         }
       }
