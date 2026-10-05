@@ -1,4 +1,6 @@
-// Local design system: a chat bubble. Candidate for twake-ui.
+// Local design system: a chat bubble, as in the Twake Space mockups: grey
+// for others with their name and avatar on the first message of a group,
+// light blue for the user. Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
 import {
@@ -13,16 +15,19 @@ import {
 
 export interface MessageBubbleProps {
   isOwn: boolean
-  /** Shown above the text of the messages of others. */
   author: string
   text: string
   time: string
   /** Read tick or any status, after the time. */
   status?: ReactNode
+  /** First message of a run by the same author: shows name and avatar. */
+  isFirstOfGroup?: boolean
   /** Attachment, thread card... under the text. */
   children?: ReactNode
   'data-testid'?: string
 }
+
+const AVATAR_SIZE = 32
 
 export function MessageBubble({
   isOwn,
@@ -30,13 +35,12 @@ export function MessageBubble({
   text,
   time,
   status,
+  isFirstOfGroup = true,
   children,
   'data-testid': testId
 }: MessageBubbleProps): ReactElement {
   const theme = useTheme()
-  const background = isOwn
-    ? alpha(theme.palette.primary.main, 0.18)
-    : theme.palette.action.hover
+  const showsAuthor = !isOwn && isFirstOfGroup
 
   return (
     <Box
@@ -47,45 +51,74 @@ export function MessageBubble({
         alignItems: 'flex-end',
         flexDirection: isOwn ? 'row-reverse' : 'row',
         px: 2,
-        py: 0.5
+        pt: isFirstOfGroup ? 1 : 0.25
       }}
     >
-      {isOwn ? null : (
-        <Avatar size="s" color={nameToColor(author)}>
+      {isOwn ? null : showsAuthor ? (
+        <Avatar size={AVATAR_SIZE} color={nameToColor(author)}>
           {getInitials(author, '')}
         </Avatar>
+      ) : (
+        <Box sx={{ width: AVATAR_SIZE, flexShrink: 0 }} />
       )}
       <Box
         sx={{
-          maxWidth: '70%',
+          maxWidth: 'min(70%, 640px)',
           px: 1.5,
-          py: 1,
-          borderRadius: 3,
-          backgroundColor: background
+          py: 0.75,
+          borderRadius: 4,
+          backgroundColor: isOwn
+            ? alpha(theme.palette.primary.main, 0.14)
+            : theme.palette.action.hover
         }}
       >
-        {isOwn ? null : (
-          <Typography variant="caption" color="primary" component="div">
+        {showsAuthor ? (
+          <Typography
+            variant="caption"
+            color="primary"
+            component="div"
+            sx={{ fontWeight: 600 }}
+          >
             {author}
           </Typography>
-        )}
-        {text ? (
-          <Typography
-            variant="body1"
-            sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}
-          >
-            {text}
-          </Typography>
         ) : null}
-        {children}
-        <Typography
-          variant="caption"
-          color="text.secondary"
-          component="div"
-          sx={{ textAlign: 'right' }}
+        <Box
+          sx={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'flex-end',
+            columnGap: 1
+          }}
         >
-          {time} {status}
-        </Typography>
+          {text ? (
+            <Typography
+              variant="body2"
+              component="div"
+              sx={{
+                whiteSpace: 'pre-wrap',
+                overflowWrap: 'anywhere',
+                flex: '1 1 auto'
+              }}
+            >
+              {text}
+            </Typography>
+          ) : null}
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            sx={{
+              ml: 'auto',
+              fontSize: 11,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 0.25
+            }}
+          >
+            {time}
+            {status}
+          </Typography>
+        </Box>
+        {children}
       </Box>
     </Box>
   )

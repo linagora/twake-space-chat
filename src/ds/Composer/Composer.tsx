@@ -39,7 +39,15 @@ export function Composer({
 
   return (
     <Box
-      sx={{ display: 'flex', alignItems: 'flex-end', gap: 1, p: 1.5 }}
+      sx={{
+        display: 'flex',
+        alignItems: 'flex-end',
+        gap: 1,
+        px: 2,
+        py: 1.5,
+        borderTop: 1,
+        borderColor: 'divider'
+      }}
       data-testid="composer"
     >
       <input

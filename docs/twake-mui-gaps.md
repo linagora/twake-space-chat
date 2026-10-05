@@ -5,10 +5,19 @@ to twake-ui or disappear (twake-react-app section 5).
 
 | Component | Usage | Used meanwhile | What twake-ui would need |
 |---|---|---|---|
-| `ThreePane` | List, main area and side panel of the chat screen | Raw MUI `Box` | A layout with a navigation column, a main area and an optional side panel |
-| `MessageBubble` | A message of the timeline | Raw MUI `Box` | A chat bubble with author, time and status |
+| `ChatShell` | Frame of the chat screen: grey background, white rounded panes | Raw MUI `Box` | A layout with a navigation pane, a main area and an optional side pane |
+| `Stack` | Flex layout with theme spacing, so that screens need no `sx` | Raw MUI `Box` | A `Stack` that takes spacing props (MUI's needs `sx` for padding) |
+| `PaneHeader` | Avatar, title, subtitle and actions of a pane | `Box` + `Typography` | A pane header |
+| `RoomRow` | A conversation in the list, with its unread badge | `ListItemButton` | A list row with a counter badge |
+| `SectionTitle` | Light title of a group of a list | `Typography` | A `ListSubheader` without its band |
+| `MessageBubble` | A message, grouped by author | Raw MUI `Box` | A chat bubble with author, time and status |
 | `ThreadCard` | Card of a thread under its root message (Discord style) | `ButtonBase` | A thread preview card |
+| `Timeline` | Scrolling list of messages that knows when the reader is at the bottom | Raw MUI `Box` | A chat log |
 | `Composer` | Message input with attachment and send | `InputBase` + `IconButton` | A chat composer |
+| `PanelTile` | Square action of the info panel, icon above label | `ButtonBase` | A tile button |
+| `PanelCard` | Block of the info panel, title above content | Raw MUI `Box` | An info card |
+| `CenteredState` | A message centred in its area (sign-in, loading) | `Box` + `Typography` | An `Empty` with actions |
+| `Notice` | A message that cannot be read | `Typography` | Secondary italic text |
 
 twake-mui labels fall back to English in `de`, `es`, `it` (it ships `en`, `fr`,
 `ru`, `vi` only).

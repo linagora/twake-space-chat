@@ -46,7 +46,12 @@ export function ThreadCard({
         backgroundColor: theme.palette.background.paper
       }}
     >
-      <Typography variant="subtitle2" component="div" noWrap>
+      <Typography
+        variant="body2"
+        component="div"
+        noWrap
+        sx={{ fontWeight: 600 }}
+      >
         {title}
       </Typography>
       <Typography variant="caption" color="primary" component="div">
