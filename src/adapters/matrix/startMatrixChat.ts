@@ -29,6 +29,11 @@ const REQUIRED_STATE = [
 const TIMELINE_LIMIT = 20
 const SYNC_TIMEOUT_MS = 30_000
 
+/** The IndexedDB name of the keys of a device. */
+export function cryptoDatabasePrefix(credentials: MatrixCredentials): string {
+  return `twake-chat:${credentials.homeserverUrl}:${credentials.userId}:${credentials.deviceId}`
+}
+
 export interface MatrixChat {
   repository: MatrixChatRepository
   encryption: MatrixEncryption
@@ -75,7 +80,12 @@ export async function startMatrixChat(
     SYNC_TIMEOUT_MS
   )
   const repository = new MatrixChatRepository(client, slidingSync)
-  await client.initRustCrypto({ useIndexedDB: options.useIndexedDB ?? true })
+  await client.initRustCrypto({
+    useIndexedDB: options.useIndexedDB ?? true,
+    // One store per account and device: a store holds the keys of one device
+    // only, and the SDK refuses to open the store of another account
+    cryptoDatabasePrefix: cryptoDatabasePrefix(credentials)
+  })
   // Without threadSupport the SDK keeps no thread: every reply would land in
   // the main timeline
   await client.startClient({ slidingSync, threadSupport: true })
