@@ -1,0 +1,30 @@
+issuer: http://dex.localhost:5556/dex
+
+storage:
+  type: memory
+
+web:
+  http: 0.0.0.0:5556
+
+oauth2:
+  skipApprovalScreen: true
+
+enablePasswordDB: true
+
+staticClients:
+  - id: twake-chat-synapse
+    name: Synapse
+    secret: e2e-synapse-secret
+    redirectURIs:
+      - http://localhost:8008/_synapse/client/oidc/callback
+
+# Password of both users: `password`
+staticPasswords:
+  - email: alice@twake.test
+    hash: '$2a$10$2b2cU8CPhOTaGrs1HRQuAueS7JTT5ZHsHSzYiFPm1leZck7Mc8T4W'
+    username: alice
+    userID: 6d5c0b0e-0000-4000-8000-000000000001
+  - email: bob@twake.test
+    hash: '$2a$10$2b2cU8CPhOTaGrs1HRQuAueS7JTT5ZHsHSzYiFPm1leZck7Mc8T4W'
+    username: bob
+    userID: 6d5c0b0e-0000-4000-8000-000000000002

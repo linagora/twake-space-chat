@@ -1,0 +1,34 @@
+# Synapse and its identity provider, for the end-to-end tests of Twake Chat.
+# Every port is bound to 127.0.0.1 (twake-react-app section 11).
+name: twake-chat-e2e
+
+services:
+  dex:
+    image: dexidp/dex:latest
+    command: ['dex', 'serve', '/etc/dex/config.yaml']
+    volumes:
+      - ./dex/config.yaml:/etc/dex/config.yaml:ro
+    ports:
+      - '127.0.0.1:5556:5556'
+    networks:
+      default:
+        # Synapse and the browser both reach the issuer by this name:
+        # `*.localhost` resolves to the loopback in a browser, and to this
+        # container for Synapse
+        aliases: [dex.localhost]
+
+  synapse:
+    image: ghcr.io/element-hq/synapse:latest
+    depends_on: [dex]
+    environment:
+      UID: ${E2E_UID:-1000}
+      GID: ${E2E_GID:-1000}
+    volumes:
+      - ../.data/synapse:/data
+    ports:
+      - '127.0.0.1:8008:8008'
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', 'http://localhost:8008/health']
+      interval: 3s
+      timeout: 3s
+      retries: 40
