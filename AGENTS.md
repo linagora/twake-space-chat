@@ -29,11 +29,10 @@ and the skills it lists. This file only adds what is specific to this app.
   adapter, `e2e/`.
 - Thread read states: sliding sync carries no per-thread count, they have to
   be computed from threaded read receipts.
-- `MatrixChatRepository` is only type-checked. `matrix-js-sdk` is an ES
-  module: Jest fails to load it on Node 22 ("Must use import to load ES
-  Module") and says Node 24.9+ loads it natively, which has not been tried.
-  Its mapping logic is tested in `normalizeSlidingSyncRoom.spec.ts`, on
-  fixture payloads; a fake homeserver comes with the first real sync.
+- `MatrixChatRepository` runs under Jest with the real client and the real
+  `SlidingSync` object, fed by hand: no fake homeserver yet, so no HTTP
+  round trip is tested. `matrix-js-sdk` and its ES-only dependencies are
+  listed in `jest.config.js` to be transpiled.
 - The Matrix adapter ignores `ReceiptTarget.threadId`: the SDK derives the
   thread of a receipt from the event.
 

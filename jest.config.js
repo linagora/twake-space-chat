@@ -1,14 +1,23 @@
 // Dates are rendered and compared in UTC whatever the machine timezone
 process.env.TZ = 'UTC'
 
+// Packages published as ES modules only, transpiled to CommonJS for Jest
+const ESM_PACKAGES = [
+  'matrix-js-sdk',
+  'p-retry',
+  'is-network-error',
+  'content-type'
+]
+
 /** @type {import('jest').Config} */
 export default {
   testEnvironment: 'node',
   roots: ['<rootDir>/src'],
   testMatch: ['**/*.spec.ts'],
   transform: {
-    '^.+\\.ts$': ['ts-jest', { tsconfig: 'tsconfig.jest.json' }]
+    '^.+\\.[cm]?[jt]s$': ['ts-jest', { tsconfig: 'tsconfig.jest.json' }]
   },
+  transformIgnorePatterns: [`/node_modules/(?!(${ESM_PACKAGES.join('|')})/)`],
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1'
   }
