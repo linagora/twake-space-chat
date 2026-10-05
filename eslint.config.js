@@ -1,0 +1,133 @@
+import { defineConfig } from 'eslint/config'
+import cozyBasics from 'eslint-config-cozy-app/basics'
+import jest from 'eslint-plugin-jest'
+import tseslint from 'typescript-eslint'
+
+// Hexagonal boundaries (twake-react-app §4): dependencies point inwards.
+// Local imports go through the `@/` alias so that the layer is visible.
+const PARENT_RELATIVE = {
+  regex: '^\\.\\./',
+  message: 'Import through the @/ alias, not a parent-relative path.'
+}
+
+const DOMAIN_IMPORTS = {
+  patterns: [
+    PARENT_RELATIVE,
+    {
+      regex: '^(?!@/domain/|\\./)',
+      message: 'domain/ imports nothing but domain/: no library, no I/O.'
+    }
+  ]
+}
+
+const APPLICATION_IMPORTS = {
+  patterns: [
+    PARENT_RELATIVE,
+    {
+      regex: '^(?!@/domain/|@/application/|\\./)',
+      message: 'application/ imports domain/ and application/ only.'
+    }
+  ]
+}
+
+const ADAPTERS_IMPORTS = {
+  patterns: [
+    PARENT_RELATIVE,
+    {
+      regex: '^@/(ui|app|ds)/',
+      message: 'adapters/ implement the ports: no ui/, app/ or ds/ import.'
+    }
+  ]
+}
+
+const FORBIDDEN_SYNTAX = [
+  {
+    selector: 'ExportDefaultDeclaration',
+    message: 'Named exports only (twake-javascript-conventions).'
+  },
+  {
+    selector: 'TSEnumDeclaration',
+    message: 'Use a string union instead of an enum.'
+  },
+  {
+    selector:
+      'TSAsExpression > TSAsExpression[typeAnnotation.type="TSUnknownKeyword"]',
+    message: 'No `as unknown as T`: fix the type model instead.'
+  }
+]
+
+export default defineConfig(
+  { ignores: ['dist/', 'coverage/', 'node_modules/'] },
+
+  ...cozyBasics,
+
+  // import/order: the alias is local code, ordered before sibling files
+  { settings: { 'import/internal-regex': '^@/' } },
+
+  {
+    files: ['**/*.ts'],
+    extends: [
+      ...tseslint.configs.strictTypeChecked,
+      ...tseslint.configs.stylisticTypeChecked
+    ],
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname
+      }
+    },
+    rules: {
+      // The TypeScript rule replaces the core one
+      'no-unused-vars': 'off',
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }
+      ],
+      '@typescript-eslint/explicit-function-return-type': [
+        'error',
+        {
+          allowExpressions: true,
+          allowTypedFunctionExpressions: true,
+          allowHigherOrderFunctions: true
+        }
+      ],
+      '@typescript-eslint/consistent-type-definitions': ['error', 'interface'],
+      '@typescript-eslint/consistent-type-imports': [
+        'error',
+        { fixStyle: 'inline-type-imports' }
+      ],
+      eqeqeq: ['error', 'always'],
+      'no-restricted-syntax': ['error', ...FORBIDDEN_SYNTAX]
+    }
+  },
+
+  {
+    files: ['src/domain/**/*.ts'],
+    rules: { 'no-restricted-imports': ['error', DOMAIN_IMPORTS] }
+  },
+  {
+    files: ['src/application/**/*.ts'],
+    rules: { 'no-restricted-imports': ['error', APPLICATION_IMPORTS] }
+  },
+  {
+    files: ['src/adapters/**/*.ts'],
+    rules: { 'no-restricted-imports': ['error', ADAPTERS_IMPORTS] }
+  },
+
+  {
+    // eslint-config-cozy-app already registers the jest plugin
+    files: ['**/*.spec.ts'],
+    rules: {
+      ...jest.configs['flat/recommended'].rules,
+      'jest/no-restricted-matchers': [
+        'error',
+        {
+          toMatchSnapshot: 'No snapshot tests (twake-frontend-testing).',
+          toMatchInlineSnapshot: 'No snapshot tests (twake-frontend-testing).'
+        }
+      ],
+      // Specs wire in-memory adapters into the code under test
+      'no-restricted-imports': 'off'
+    }
+  }
+)
