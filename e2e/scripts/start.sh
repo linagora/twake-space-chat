@@ -9,9 +9,14 @@ IMAGE=ghcr.io/element-hq/synapse:latest
 
 if [ ! -f "$DATA/localhost.signing.key" ]; then
   mkdir -p "$DATA"
-  docker run --rm -v "$PWD/$DATA:/data" -e UID="$E2E_UID" -e GID="$E2E_GID" \
-    -e SYNAPSE_SERVER_NAME=localhost -e SYNAPSE_REPORT_STATS=no \
-    "$IMAGE" generate >/dev/null
+  # Docker Desktop may not see a folder created just after one was removed
+  for attempt in 1 2 3 4 5; do
+    docker run --rm -v "$PWD/$DATA:/data" -e UID="$E2E_UID" -e GID="$E2E_GID" \
+      -e SYNAPSE_SERVER_NAME=localhost -e SYNAPSE_REPORT_STATS=no \
+      "$IMAGE" generate >/dev/null 2>&1 && break
+    [ "$attempt" = 5 ] && { echo "Synapse config generation failed" >&2; exit 1; }
+    sleep 2
+  done
 fi
 cp docker/synapse/homeserver.yaml "$DATA/homeserver.yaml"
 

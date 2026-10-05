@@ -1,9 +1,11 @@
 // Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
 import { createClient, Direction } from 'matrix-js-sdk'
-import { CryptoEvent, decodeRecoveryKey } from 'matrix-js-sdk/lib/crypto-api'
+import { CryptoEvent } from 'matrix-js-sdk/lib/crypto-api'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp, type ChatApp } from '@/app/createChatApp'
+import { type SetUpRecoveryResult } from '@/application/ports/Encryption'
+import { type DeviceSecurity } from '@/domain/encryption'
 
 import { registerUser } from './registerUser'
 import { type MatrixCredentials } from '../matrixLogin'
@@ -44,6 +46,9 @@ describe('end-to-end encryption on a real Synapse', () => {
   let firstDevice: MatrixChat
   let secondDevice: MatrixChat
   let app: ChatApp
+  let firstApp: ChatApp
+  let securityAfterSetUp: DeviceSecurity
+  let secondSetUp: SetUpRecoveryResult
   let recoveryKey: string
   let roomId: string
   const analytics = new InMemoryAnalytics()
@@ -51,15 +56,11 @@ describe('end-to-end encryption on a real Synapse', () => {
   beforeAll(async () => {
     await registerUser(HOMESERVER, USER, PASSWORD)
 
-    // First device: sets up cross-signing, a recovery key and a key backup
+    // First device: the account has no encryption yet, the app sets it up
     firstDevice = await startMatrixChat(await signIn(), {
-      useIndexedDB: false
-    })
-    const crypto = firstDevice.client.getCrypto()
-    if (!crypto) throw new Error('No crypto')
-    await crypto.bootstrapCrossSigning({
-      setupNewCrossSigning: true,
-      authUploadDeviceSigningKeys: async makeRequest => {
+      useIndexedDB: false,
+      // As the app asks for the password again when Synapse wants it
+      reauthenticate: async makeRequest => {
         await makeRequest({
           type: 'm.login.password',
           identifier: { type: 'm.id.user', user: USER },
@@ -67,15 +68,17 @@ describe('end-to-end encryption on a real Synapse', () => {
         })
       }
     })
-    const generated = await crypto.createRecoveryKeyFromPassphrase()
-    recoveryKey = generated.encodedPrivateKey ?? ''
-    firstDevice.recoveryKey.hold(decodeRecoveryKey(recoveryKey))
-    await crypto.bootstrapSecretStorage({
-      createSecretStorageKey: () => Promise.resolve(generated),
-      setupNewSecretStorage: true,
-      setupNewKeyBackup: true
+    firstApp = createChatApp({
+      chatRepository: firstDevice.repository,
+      encryption: firstDevice.encryption,
+      analytics
     })
-    firstDevice.recoveryKey.forget()
+    const setUp = await firstApp.setUpRecovery('pointer')
+    if (!setUp.ok) throw new Error(`Recovery setup failed: ${setUp.error}`)
+    recoveryKey = setUp.recoveryKey
+    // Seen before this device stops, as the later tests do not touch it
+    securityAfterSetUp = await firstApp.fetchDeviceSecurity()
+    secondSetUp = await firstApp.setUpRecovery('pointer')
 
     // An encrypted room, and a message written before the second device exists
     roomId = (
@@ -123,6 +126,18 @@ describe('end-to-end encryption on a real Synapse', () => {
 
   afterAll(() => {
     secondDevice.stop()
+  })
+
+  it('sets up the recovery of a new account, and never replaces it', () => {
+    expect(recoveryKey).not.toBe('')
+    expect(securityAfterSetUp).toEqual({
+      isDeviceVerified: true,
+      hasKeyBackup: true
+    })
+    expect(secondSetUp).toEqual({ ok: false, error: 'already_set_up' })
+    expect(analytics.events.map(event => event.name)).toContain(
+      'recovery_setup_succeeded'
+    )
   })
 
   it('sends the message encrypted, never in clear text', async () => {

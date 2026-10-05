@@ -252,4 +252,36 @@ describe('a real Synapse', () => {
     expect(listener).toHaveBeenCalled()
     expect(view.messages.at(-1)?.text).toBe('live message')
   })
+
+  it('loads the history page by page, in order, until there is no more', async () => {
+    const manyId = (
+      await alice.createRoom({
+        name: 'Many messages',
+        invite: [bob.getUserId() ?? '']
+      })
+    ).room_id
+    for (let index = 0; index < 60; index += 1) {
+      await alice.sendTextMessage(manyId, `m${String(index)}`)
+    }
+    // Bob arrives after: sliding sync gives him the last messages only
+    await bob.joinRoom(manyId)
+
+    const first = await waitFor(async () => {
+      const view = await app.fetchChatView(manyId)
+      return view?.messages.length ? view : false
+    })
+    for (let page = 0; page < 10; page += 1) {
+      const view = await app.fetchChatView(manyId)
+      if (!view?.hasOlderMessages) break
+      await app.loadOlderMessages(manyId, 'pointer')
+    }
+    const all = await app.fetchChatView(manyId)
+
+    expect(first.messages.length).toBeLessThan(60)
+    expect(first.hasOlderMessages).toBe(true)
+    expect(all?.messages.map(message => message.text)).toEqual(
+      Array.from({ length: 60 }, (_, index) => `m${String(index)}`)
+    )
+    expect(all?.hasOlderMessages).toBe(false)
+  }, 90_000)
 })
