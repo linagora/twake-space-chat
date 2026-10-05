@@ -1,5 +1,6 @@
 import { type Analytics } from '@/application/ports/Analytics'
 import { type ChatRepository } from '@/application/ports/ChatRepository'
+import { type Directory } from '@/application/ports/Directory'
 import { type Encryption } from '@/application/ports/Encryption'
 import {
   makeFetchSharedContent,
@@ -19,6 +20,12 @@ import {
   type SetUpRecovery,
   type VerifyDevice
 } from '@/application/useCases/deviceSecurity'
+import {
+  makeInviteContact,
+  makeSearchContacts,
+  type InviteContact,
+  type SearchContacts
+} from '@/application/useCases/directory'
 import {
   makeFetchChannelThreads,
   type FetchChannelThreads
@@ -60,6 +67,9 @@ export interface ChatApp {
   loadOlderMessages: LoadOlderMessages
   sendAttachment: SendAttachment
   setRoomMuted: SetRoomMuted
+  /** Null when the homeserver has no ToM server: the screens hide contacts. */
+  searchContacts: SearchContacts | null
+  inviteContact: InviteContact | null
   searchMessages: SearchMessages
   openAttachment: OpenAttachment
   fetchSharedContent: FetchSharedContent
@@ -77,8 +87,10 @@ export function createChatApp(deps: {
   chatRepository: ChatRepository
   encryption: Encryption
   analytics: Analytics
+  /** Absent without a ToM server. */
+  directory?: Directory
 }): ChatApp {
-  const { chatRepository, encryption, analytics } = deps
+  const { chatRepository, encryption, analytics, directory } = deps
   return {
     fetchChatView: makeFetchChatView({ chatRepository }),
     fetchChannelThreads: makeFetchChannelThreads({ chatRepository }),
@@ -88,6 +100,12 @@ export function createChatApp(deps: {
     loadOlderMessages: makeLoadOlderMessages({ chatRepository, analytics }),
     sendAttachment: makeSendAttachment({ chatRepository, analytics }),
     setRoomMuted: makeSetRoomMuted({ chatRepository, analytics }),
+    searchContacts: directory
+      ? makeSearchContacts({ directory, analytics })
+      : null,
+    inviteContact: directory
+      ? makeInviteContact({ directory, analytics })
+      : null,
     searchMessages: makeSearchMessages({ chatRepository, analytics }),
     openAttachment: makeOpenAttachment({ chatRepository, analytics }),
     fetchSharedContent: makeFetchSharedContent({ chatRepository }),

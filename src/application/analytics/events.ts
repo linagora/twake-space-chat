@@ -59,3 +59,7 @@ export type AnalyticsEvent =
       isComplete: boolean
     }
   | { name: 'room_search_failed'; roomId: string; errorCode: string }
+  | { name: 'contacts_searched'; input: InputMethod; resultCount: number }
+  | { name: 'invitation_sent'; medium: string; input: InputMethod }
+  | { name: 'invitation_succeeded'; medium: string }
+  | { name: 'invitation_failed'; errorCode: string }
