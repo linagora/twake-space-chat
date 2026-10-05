@@ -215,7 +215,8 @@
     "phone": "Téléphone",
     "role": "Rôle",
     "approve": "Accepter",
-    "identityChanged": "L’identité de %{name} a changé. Acceptez-la si vous vous y attendiez, sinon vérifiez à nouveau cette personne."
+    "identityChanged": "L’identité de %{name} a changé. Acceptez-la si vous vous y attendiez, sinon vérifiez à nouveau cette personne.",
+    "show": "Voir"
   },
   "devices": {
     "title": "Sécurité et appareils",

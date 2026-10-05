@@ -27,7 +27,10 @@ function RoomScreen(): ReactElement {
     id: number
     suggestion: ComposerSuggestion
   } | null>(null)
-  const openProfile = (userId: string, source: 'author' | 'mention'): void => {
+  const openProfile = (
+    userId: string,
+    source: 'author' | 'mention' | 'warning'
+  ): void => {
     app.trackProfileOpened(id, source, 'pointer')
     setSearchParams({ user: userId })
   }

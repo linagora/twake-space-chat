@@ -86,6 +86,8 @@ test('a user reads a conversation, with its thread and its info panel', async fi
   await expect(screen.getByTestId('info-panel')).toContainText(
     'Everything about project 1'
   )
+  // Trust shows only when it asks for an action: nothing changed here
+  await expect(screen.getByTestId('identity-warning')).toHaveCount(0)
 })
 
 test('a user sends a message', async fixtures => {

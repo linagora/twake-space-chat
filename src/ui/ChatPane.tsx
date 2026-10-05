@@ -54,7 +54,10 @@ export function ChatPane({
   isInfoOpen: boolean
   onToggleInfo: () => void
   onOpenThread: (threadId: string) => void
-  onOpenProfile: (userId: string, source: 'author' | 'mention') => void
+  onOpenProfile: (
+    userId: string,
+    source: 'author' | 'mention' | 'warning'
+  ) => void
   /** A person to mention, sent from their profile. */
   mentionInsertion: { id: number; suggestion: ComposerSuggestion } | null
 }): ReactElement {
@@ -129,6 +132,11 @@ export function ChatPane({
       : t('chat.sendFailed', { reason: error })
 
   const suggestMembers = useMemberSuggestions(roomId)
+  // The only trust a room shows: something the user can act on
+  const { data: identityWarnings = [] } = useQuery({
+    queryKey: ['identityWarnings', accountKey, roomId],
+    queryFn: () => app.fetchIdentityWarnings(roomId)
+  })
   const { data: typingNames = [] } = useQuery({
     queryKey: ['typing', accountKey, roomId],
     queryFn: () => app.fetchTypingNames(roomId)
@@ -252,6 +260,25 @@ export function ChatPane({
         />
       ) : null}
       <TypingIndicator label={describeTyping(typingNames, t)} />
+      {identityWarnings.slice(0, 1).map(person => (
+        <Alert
+          key={person.userId}
+          severity="warning"
+          data-testid="identity-warning"
+          action={
+            <Button
+              size="small"
+              onClick={() => {
+                onOpenProfile(person.userId, 'warning')
+              }}
+            >
+              {t('profile.show')}
+            </Button>
+          }
+        >
+          {t('profile.identityChanged', { name: person.name })}
+        </Alert>
+      ))}
       {problem ? (
         <Alert
           severity="warning"

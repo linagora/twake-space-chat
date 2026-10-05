@@ -215,7 +215,8 @@
     "phone": "Điện thoại",
     "role": "Vai trò",
     "approve": "Chấp nhận",
-    "identityChanged": "Danh tính của %{name} đã thay đổi. Hãy chấp nhận nếu bạn đã biết trước, hoặc xác minh lại người này."
+    "identityChanged": "Danh tính của %{name} đã thay đổi. Hãy chấp nhận nếu bạn đã biết trước, hoặc xác minh lại người này.",
+    "show": "Xem"
   },
   "devices": {
     "title": "Bảo mật và thiết bị",

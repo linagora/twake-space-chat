@@ -215,7 +215,8 @@
     "phone": "Phone",
     "role": "Role",
     "approve": "Accept",
-    "identityChanged": "The identity of %{name} changed. Accept it if you expected it, or verify them again."
+    "identityChanged": "The identity of %{name} changed. Accept it if you expected it, or verify them again.",
+    "show": "View"
   },
   "devices": {
     "title": "Security and devices",

@@ -1,11 +1,46 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { InMemoryEncryption } from '@/adapters/memory/InMemoryEncryption'
+import { InMemoryRoomManagement } from '@/adapters/memory/InMemoryRoomManagement'
 
 import {
   makeApproveIdentity,
+  makeFetchIdentityWarnings,
   makeFetchIdentityNeedsApproval,
   makeTrackProfileOpened
 } from './profile'
+
+describe('fetchIdentityWarnings', () => {
+  it('names only the members whose identity changed', async () => {
+    const encryption = new InMemoryEncryption({ validKey: 'k' })
+    encryption.changedIdentities.add('@bob:t')
+    const roomManagement = new InMemoryRoomManagement()
+    roomManagement.members.set('!a', [
+      {
+        userId: '@bob:t',
+        name: 'Bob',
+        avatarUrl: null,
+        powerLevel: 0,
+        role: 'member',
+        isInvited: false
+      },
+      {
+        userId: '@zoe:t',
+        name: 'Zoé',
+        avatarUrl: null,
+        powerLevel: 0,
+        role: 'member',
+        isInvited: false
+      }
+    ])
+
+    const warnings = await makeFetchIdentityWarnings({
+      roomManagement,
+      encryption
+    })('!a')
+
+    expect(warnings).toEqual([{ userId: '@bob:t', name: 'Bob' }])
+  })
+})
 
 describe('profile', () => {
   it('tracks where a profile was opened from, never whose it is', () => {

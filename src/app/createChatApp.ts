@@ -96,9 +96,11 @@ import {
 } from '@/application/useCases/navigation'
 import {
   makeApproveIdentity,
+  makeFetchIdentityWarnings,
   makeFetchIdentityNeedsApproval,
   makeTrackProfileOpened,
   type ApproveIdentity,
+  type FetchIdentityWarnings,
   type FetchIdentityNeedsApproval,
   type TrackProfileOpened
 } from '@/application/useCases/profile'
@@ -187,6 +189,7 @@ export interface ChatApp {
   trackProfileOpened: TrackProfileOpened
   fetchIdentityNeedsApproval: FetchIdentityNeedsApproval
   approveIdentity: ApproveIdentity
+  fetchIdentityWarnings: FetchIdentityWarnings
   fetchMembers: FetchMembers
   fetchPermissions: FetchPermissions
   saveRoomSettings: SaveRoomSettings
@@ -275,6 +278,10 @@ export function createChatApp(deps: {
     trackProfileOpened: makeTrackProfileOpened({ analytics }),
     fetchIdentityNeedsApproval: makeFetchIdentityNeedsApproval({ encryption }),
     approveIdentity: makeApproveIdentity({ encryption, analytics }),
+    fetchIdentityWarnings: makeFetchIdentityWarnings({
+      roomManagement,
+      encryption
+    }),
     fetchMembers: makeFetchMembers(manage),
     fetchPermissions: makeFetchPermissions(manage),
     saveRoomSettings: makeSaveRoomSettings(manage),
