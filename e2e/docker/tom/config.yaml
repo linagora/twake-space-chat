@@ -1,0 +1,30 @@
+# ToM server of the test stack: https://github.com/linagora/ToM-Server
+server:
+  name: localhost
+  base_url: http://127.0.0.1:3001
+  host: 0.0.0.0
+  port: 3000
+
+synapse:
+  server_url: http://synapse:8008
+  internal_host: http://synapse:8008
+  admin:
+    login: tomadmin
+    password: tomadmin-password
+  database:
+    host: postgres
+    name: synapse
+    user: twake
+    password: e2e-db-password
+
+database:
+  host: postgres
+  name: tom
+  user: twake
+  password: e2e-db-password
+
+email:
+  smtp_host: mailpit
+  smtp_port: 1025
+  tls: false
+  verify_certificate: false

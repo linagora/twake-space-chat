@@ -20,7 +20,8 @@ if [ ! -f "$DATA/localhost.signing.key" ]; then
 fi
 cp docker/synapse/homeserver.yaml "$DATA/homeserver.yaml"
 
-docker compose -f docker/docker-compose.yaml up -d --wait
+# ToM logs in to Synapse as an admin: Synapse and its users come first
+docker compose -f docker/docker-compose.yaml up -d --wait postgres mailpit dex synapse
 
 # The users exist in Synapse before their first SSO sign-in, with a password
 # for the checks that do not go through the browser
@@ -30,9 +31,19 @@ for user in alice bob; do
     -c /data/homeserver.yaml http://localhost:8008 >/dev/null 2>&1 || true
 done
 
+docker compose -f docker/docker-compose.yaml exec -T synapse \
+  register_new_matrix_user -u tomadmin -p tomadmin-password --admin \
+  -c /data/homeserver.yaml http://localhost:8008 >/dev/null 2>&1 || true
+docker compose -f docker/docker-compose.yaml up -d --build tom
+for attempt in $(seq 1 60); do
+  curl -fsS http://127.0.0.1:3001/_matrix/identity/v2 >/dev/null 2>&1 && break
+  [ "$attempt" = 60 ] && { echo "ToM did not start" >&2; docker compose -f docker/docker-compose.yaml logs tom | tail -20; exit 1; }
+  sleep 2
+done
+
 # A real authenticated request, as the skill asks
 curl -fsS -X POST http://127.0.0.1:8008/_matrix/client/v3/login \
   -H 'Content-Type: application/json' \
   -d '{"type":"m.login.password","identifier":{"type":"m.id.user","user":"alice"},"password":"password"}' \
   >/dev/null
-echo "Synapse http://127.0.0.1:8008, Dex http://dex.localhost:5556/dex: ready"
+echo "Synapse :8008, ToM :3001, Dex dex.localhost:5556, mails :8025: ready"

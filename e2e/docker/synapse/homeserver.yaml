@@ -13,13 +13,19 @@ listeners:
     x_forwarded: false
     bind_addresses: ['0.0.0.0']
     resources:
-      - names: [client]
+      # ToM checks the OpenID tokens through the federation API
+      - names: [client, federation]
         compress: false
 
 database:
-  name: sqlite3
+  name: psycopg2
   args:
-    database: /data/homeserver.db
+    user: twake
+    password: e2e-db-password
+    database: synapse
+    host: postgres
+    cp_min: 2
+    cp_max: 10
 
 log_config: /data/localhost.log.config
 media_store_path: /data/media_store

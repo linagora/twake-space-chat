@@ -3,6 +3,25 @@
 name: twake-chat-e2e
 
 services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: twake
+      POSTGRES_PASSWORD: e2e-db-password
+    volumes:
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'twake']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Receives the emails of ToM (invitations); its API is at :8025
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - '127.0.0.1:8025:8025'
+
   dex:
     image: dexidp/dex:latest
     command: ['dex', 'serve', '/etc/dex/config.yaml']
@@ -19,7 +38,11 @@ services:
 
   synapse:
     image: ghcr.io/element-hq/synapse:latest
-    depends_on: [dex]
+    depends_on:
+      dex:
+        condition: service_started
+      postgres:
+        condition: service_healthy
     environment:
       UID: ${E2E_UID:-1000}
       GID: ${E2E_GID:-1000}
@@ -32,3 +55,18 @@ services:
       interval: 3s
       timeout: 3s
       retries: 40
+
+  # Built from the sources, pinned to a commit: no public image
+  tom:
+    build:
+      context: https://github.com/linagora/ToM-Server.git#6651bd21a75570c6f659d832afec73cbf4a77fef
+    image: twake-chat-e2e-tom
+    depends_on:
+      synapse:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    volumes:
+      - ./tom/config.yaml:/data/config.yaml:ro
+    ports:
+      - '127.0.0.1:3001:3000'
