@@ -25,8 +25,9 @@ and the skills it lists. This file only adds what is specific to this app.
 
 - `src/ui/`, `src/ds/`, `src/locales/`, React and the build: waiting for the
   React 19 release of `@linagora/twake-mui`.
-- `src/app/` (composition root), OIDC (`AuthSession` port), the PostHog
-  adapter, `e2e/`.
+- `src/app/` (composition root), the Dockerised stack and `e2e/`.
+- How the Matrix session is obtained from the OIDC sign-in (see below):
+  `adapters/oidc/` only signs the user in to the Twake SSO.
 - Thread mentions: sliding sync sends no per-thread count, so thread unreads
   are computed from the replies the client holds and the threaded read
   receipts (`readThreadStates.ts`); thread mentions are not computed yet.
@@ -38,6 +39,18 @@ and the skills it lists. This file only adds what is specific to this app.
   listed in `jest.config.js` to be transpiled.
 - The Matrix adapter ignores `ReceiptTarget.threadId`: the SDK derives the
   thread of a receipt from the event.
+
+## Copies to replace
+
+- `src/adapters/oidc/` is copied from Twake Mail and must be replaced by the
+  shared OIDC package of twake-libs once published. Do not extend it.
+
+## Analytics
+
+`PostHogAnalytics` starts opted out: the composition root must call
+`setConsent(true)` once the user accepts, and read the key and host from
+`window.POSTHOG_KEY` / `window.POSTHOG_HOST` (self-hosted EU instance).
+Only `adapters/posthog/` may import `posthog-js` (ESLint).
 
 ## Checks
 
