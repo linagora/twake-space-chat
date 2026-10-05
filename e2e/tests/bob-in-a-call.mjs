@@ -63,9 +63,9 @@ try {
       local: Object.keys(localStorage)
     }))
     .catch(e => String(e))
-  console.log(
-    `FAILED at ${page.url()}: ${text.slice(0, 200)} ${String(error)} STATE ${JSON.stringify(state)}`
-  )
+  // One line: the test reads Bob line by line
+  const report = `FAILED at ${page.url()}: ${text.slice(0, 300)} ${String(error)} STATE ${JSON.stringify(state)}`
+  console.log(report.replace(/\s*\n\s*/g, ' | '))
   await browser.close()
   process.exit(1)
 }

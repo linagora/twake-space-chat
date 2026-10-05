@@ -46,6 +46,9 @@ export default {
           }
     }
   ],
+  // Two at a time: the whole stack (Synapse, ToM, LiveKit, the dev server)
+  // runs on the same machine, and half the cores overloaded it into timeouts
+  workers: 2,
   // The accounts of the local stack (e2e/docker/dex and ldap): test values
   credentials: {
     alice: { username: 'alice@twake.test', password: 'password' }

@@ -766,11 +766,18 @@ export class MatrixChatRepository implements ChatRepository {
     const marked = MARKED_UNREAD_TYPES.map(type =>
       room?.getAccountData(type)?.getContent()
     ).find(content => content !== undefined)
+    const synced = marked?.unread === true
+    // What the user just chose wins until the sync brings it back
+    const chosen = this.#markedUnread.get(roomId)
+    if (chosen === synced) this.#markedUnread.delete(roomId)
     return Promise.resolve({
       notificationLevel: readNotificationLevel(this.#pushRules(), roomId),
-      isMarkedUnread: marked?.unread === true
+      isMarkedUnread: chosen ?? synced
     })
   }
+
+  /** « Mark as unread » chosen here, shown before the sync confirms it. */
+  readonly #markedUnread = new Map<string, boolean>()
 
   async saveMarkedUnread(
     roomId: string,
@@ -786,6 +793,8 @@ export class MatrixChatRepository implements ChatRepository {
     } catch {
       return { ok: false, error: 'request_failed' }
     }
+    this.#markedUnread.set(roomId, isMarkedUnread)
+    this.#scheduleNotify()
     return { ok: true }
   }
 
