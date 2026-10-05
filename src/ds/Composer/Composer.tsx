@@ -204,7 +204,7 @@ export function Composer({
   }
 
   return (
-    <Box sx={{ px: 3, py: 2 }} data-testid="composer">
+    <Box sx={{ px: 3, pt: 1, pb: 2 }} data-testid="composer">
       {context ? (
         <Box
           data-testid="composer-context"

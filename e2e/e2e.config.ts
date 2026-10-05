@@ -35,6 +35,8 @@ export default {
               args: ['--prefix', '..', 'run', 'dev'],
               // The app talks to the local stack of docker/ (scripts/start.sh)
               env: {
+                // The dev server outgrew the default heap over two full runs
+                NODE_OPTIONS: '--max-old-space-size=6144',
                 HOST: '127.0.0.1',
                 PORT: '3100',
                 HOMESERVER_URL: 'http://127.0.0.1:8008',
@@ -49,6 +51,9 @@ export default {
   // Two at a time: the whole stack (Synapse, ToM, LiveKit, the dev server)
   // runs on the same machine, and half the cores overloaded it into timeouts
   workers: 2,
+  // A room just created through the API needs a sliding sync round trip
+  // before it opens: 5 s, the default, is too short beside the whole stack
+  assertionTimeout: 15_000,
   // The accounts of the local stack (e2e/docker/dex and ldap): test values
   credentials: {
     alice: { username: 'alice@twake.test', password: 'password' }

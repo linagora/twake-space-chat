@@ -213,8 +213,9 @@ test('a user sees who is typing, without the timeline moving', async fixtures =>
   await signIn(fixtures)
   await openRoom(fixtures, `Typing ${stamp}`)
   await expect(screen.getByTestId('timeline')).toContainText('Are you there?')
-  // The line is there before anyone types: nothing moves when it fills
-  await expect(screen.getByTestId('typing-indicator')).toBeVisible()
+  // Laid over the bottom of the timeline, taking no room: nothing moves when
+  // it fills, and no empty band sits above the composer
+  await expect(screen.getByTestId('typing-indicator')).toBeAttached()
   await expect(screen.getByTestId('typing-indicator')).toHaveText('')
 
   await bobTypes(roomId)
