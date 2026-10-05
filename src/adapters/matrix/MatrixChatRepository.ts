@@ -3,8 +3,10 @@ import { type SlidingSync } from 'matrix-js-sdk/lib/sliding-sync'
 
 import {
   type ChatRepository,
-  type SaveReadReceiptsError
+  type SaveReadReceiptsError,
+  type SendMessageError
 } from '@/application/ports/ChatRepository'
+import { type Message, type RoomInfo } from '@/domain/message'
 import { type ReceiptTarget, type RoomReadState } from '@/domain/readState'
 import { type Result } from '@/domain/result'
 import { type Room } from '@/domain/room'
@@ -15,6 +17,7 @@ import {
   normalizeSlidingSyncRoom,
   type SlidingSyncRoomSnapshot
 } from './normalizeSlidingSyncRoom'
+import { readMessages, readRoomInfo } from './readMessages'
 import { readThreadStates } from './readThreadStates'
 import { readThreadSummaries } from './readThreadSummaries'
 
@@ -35,6 +38,32 @@ export class MatrixChatRepository implements ChatRepository {
         normalizeSlidingSyncRoom(roomId, roomData, this.#snapshots.get(roomId))
       )
     })
+  }
+
+  fetchRoomMessages(roomId: string): Promise<readonly Message[]> {
+    const room = this.#client.getRoom(roomId)
+    const userId = this.#client.getUserId()
+    return Promise.resolve(room && userId ? readMessages(room, userId) : [])
+  }
+
+  fetchRoomInfo(roomId: string): Promise<RoomInfo | null> {
+    const room = this.#client.getRoom(roomId)
+    return Promise.resolve(room ? readRoomInfo(room) : null)
+  }
+
+  async saveMessage(
+    roomId: string,
+    text: string
+  ): Promise<Result<SendMessageError>> {
+    if (!this.#client.getRoom(roomId)) {
+      return { ok: false, error: 'room_not_found' }
+    }
+    try {
+      await this.#client.sendTextMessage(roomId, text)
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+    return { ok: true }
   }
 
   fetchSpaceRooms(spaceId: string): Promise<readonly Room[]> {

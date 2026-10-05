@@ -1,0 +1,131 @@
+import { createServer, type Server } from 'node:http'
+import { type AddressInfo } from 'node:net'
+
+import { createClient, Room } from 'matrix-js-sdk'
+import { SlidingSync } from 'matrix-js-sdk/lib/sliding-sync'
+
+import { MatrixChatRepository } from './MatrixChatRepository'
+
+const ROOM_ID = '!room:twake.app'
+
+interface FakeHomeserver {
+  url: string
+  sent: {
+    path: string
+    body: Record<string, unknown>
+    auth: string | undefined
+  }[]
+  close: () => Promise<void>
+}
+
+/** A homeserver that accepts `PUT /rooms/:id/send/...` or refuses (the SDK retries a 500 with a delay). */
+const startFakeHomeserver = async (status: number): Promise<FakeHomeserver> => {
+  const sent: FakeHomeserver['sent'] = []
+  const server: Server = createServer((request, response) => {
+    let body = ''
+    request.on('data', (chunk: Buffer) => {
+      body += chunk.toString()
+    })
+    request.on('end', () => {
+      response.statusCode = status
+      response.setHeader('Content-Type', 'application/json')
+      if (request.method === 'PUT') {
+        sent.push({
+          path: request.url ?? '',
+          body: JSON.parse(body) as Record<string, unknown>,
+          auth: request.headers.authorization
+        })
+      }
+      response.end(
+        JSON.stringify(
+          status === 200
+            ? { event_id: '$sent' }
+            : { errcode: 'M_FORBIDDEN', error: 'You are not allowed' }
+        )
+      )
+    })
+  })
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+  const { port } = server.address() as AddressInfo
+  return {
+    url: `http://127.0.0.1:${String(port)}`,
+    sent,
+    close: () =>
+      new Promise<void>(resolve => {
+        server.close(() => {
+          resolve()
+        })
+      })
+  }
+}
+
+const makeRepository = (
+  homeserver: FakeHomeserver,
+  hasRoom = true
+): MatrixChatRepository => {
+  const client = createClient({
+    baseUrl: homeserver.url,
+    userId: '@me:twake.app',
+    accessToken: 'syt_token'
+  })
+  if (hasRoom)
+    client.store.storeRoom(new Room(ROOM_ID, client, '@me:twake.app'))
+  const slidingSync = new SlidingSync(
+    homeserver.url,
+    new Map(),
+    {},
+    client,
+    30_000
+  )
+  return new MatrixChatRepository(client, slidingSync)
+}
+
+describe('MatrixChatRepository.saveMessage', () => {
+  let homeserver: FakeHomeserver
+
+  afterEach(async () => {
+    await homeserver.close()
+  })
+
+  it('sends a text message to the room with the access token', async () => {
+    homeserver = await startFakeHomeserver(200)
+
+    const result = await makeRepository(homeserver).saveMessage(
+      ROOM_ID,
+      'hello'
+    )
+
+    expect(result).toEqual({ ok: true })
+    expect(homeserver.sent).toHaveLength(1)
+    expect(homeserver.sent[0]).toMatchObject({
+      body: { msgtype: 'm.text', body: 'hello' },
+      auth: 'Bearer syt_token'
+    })
+    expect(homeserver.sent[0]?.path).toContain(
+      `/rooms/${encodeURIComponent(ROOM_ID)}/send/m.room.message/`
+    )
+  })
+
+  it('fails without calling the server for a room the client does not know', async () => {
+    homeserver = await startFakeHomeserver(200)
+
+    const result = await makeRepository(homeserver, false).saveMessage(
+      ROOM_ID,
+      'hello'
+    )
+
+    expect(result).toEqual({ ok: false, error: 'room_not_found' })
+    expect(homeserver.sent).toEqual([])
+  })
+
+  it('reports a refusal of the homeserver', async () => {
+    homeserver = await startFakeHomeserver(403)
+
+    const result = await makeRepository(homeserver).saveMessage(
+      ROOM_ID,
+      'hello'
+    )
+
+    expect(result).toEqual({ ok: false, error: 'request_failed' })
+  })
+})

@@ -1,7 +1,9 @@
 import {
   type ChatRepository,
-  type SaveReadReceiptsError
+  type SaveReadReceiptsError,
+  type SendMessageError
 } from '@/application/ports/ChatRepository'
+import { type Message, type RoomInfo } from '@/domain/message'
 import {
   makeReadRoomState,
   type ReceiptTarget,
@@ -21,13 +23,21 @@ export class InMemoryChatRepository implements ChatRepository {
   readonly #rooms: readonly Room[]
   readonly #readStates = new Map<string, RoomReadState>()
   readonly #threads: Readonly<Record<string, readonly ThreadSummary[]>>
+  readonly #messages: Record<string, readonly Message[]>
+  readonly #infos: Map<string, RoomInfo>
+  readonly sentMessages: { roomId: string; text: string }[] = []
+  #sendError: SendMessageError | null = null
   #saveError: SaveReadReceiptsError | null = null
 
   constructor(seed: {
     rooms?: readonly Room[]
     readStates?: readonly RoomReadState[]
     threads?: Readonly<Record<string, readonly ThreadSummary[]>>
+    messages?: Readonly<Record<string, readonly Message[]>>
+    infos?: readonly RoomInfo[]
   }) {
+    this.#messages = { ...seed.messages }
+    this.#infos = new Map(seed.infos?.map(info => [info.roomId, info]))
     this.#threads = seed.threads ?? {}
     this.#rooms = seed.rooms ?? []
     for (const readState of seed.readStates ?? []) {
@@ -38,6 +48,27 @@ export class InMemoryChatRepository implements ChatRepository {
   /** Makes every following `saveReadReceipts` fail with this error. */
   failSavingWith(error: SaveReadReceiptsError): void {
     this.#saveError = error
+  }
+
+  /** Makes every following `saveMessage` fail with this error. */
+  failSendingWith(error: SendMessageError): void {
+    this.#sendError = error
+  }
+
+  fetchRoomMessages(roomId: string): Promise<readonly Message[]> {
+    return Promise.resolve(this.#messages[roomId] ?? [])
+  }
+
+  fetchRoomInfo(roomId: string): Promise<RoomInfo | null> {
+    return Promise.resolve(this.#infos.get(roomId) ?? null)
+  }
+
+  saveMessage(roomId: string, text: string): Promise<Result<SendMessageError>> {
+    if (this.#sendError) {
+      return Promise.resolve({ ok: false, error: this.#sendError })
+    }
+    this.sentMessages.push({ roomId, text })
+    return Promise.resolve({ ok: true })
   }
 
   fetchSpaceRooms(spaceId: string): Promise<readonly Room[]> {
