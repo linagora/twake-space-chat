@@ -7,6 +7,16 @@ Follow the `twake-react-app` skill of
 [linagora/twake-guidelines](https://github.com/linagora/twake-guidelines/blob/main/skills/twake-react-app/SKILL.md)
 and the skills it lists. This file only adds what is specific to this app.
 
+## Scope of the screen
+
+Twake Chat is the central area of the Chat tab of Twake Space, nothing around
+it: the message list (bubbles with author, avatar, time, read ticks, own
+messages on the right), the composer (attachment, text, emoji, send) and the
+info panel on the right (avatar, name, member count, Mute and Search,
+description, share link with copy, Media / Links / Files tabs). Light and dark
+themes. The app bar, the Space sidebar, the global search, the tabs and the
+call buttons of the header belong to Twake Space.
+
 ## Decisions
 
 - **SDK**: `matrix-js-sdk` (Rust crypto). Protocol types stay in
