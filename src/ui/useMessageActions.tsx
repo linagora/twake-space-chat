@@ -6,7 +6,8 @@ import {
   DialogActions,
   DialogContent,
   DialogContentText,
-  DialogTitle
+  DialogTitle,
+  Snackbar
 } from '@linagora/twake-mui'
 
 import { type Mention } from '@/domain/mention'
@@ -25,6 +26,7 @@ export interface MessageActions {
   onReply?: () => void
   onEdit?: () => void
   onDelete?: () => void
+  onCopyLink: () => void
   onReact: (key: string) => void
 }
 
@@ -57,6 +59,7 @@ export function useMessageActions(
   const [replyTo, setReplyTo] = useState<Message | null>(null)
   const [editing, setEditing] = useState<Message | null>(null)
   const [deleting, setDeleting] = useState<Message | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
 
   const reportFailure = (result: Result<string>): void => {
     if (!result.ok) report(t('chat.actionFailed', { reason: result.error }))
@@ -90,6 +93,16 @@ export function useMessageActions(
       void app
         .toggleReaction(roomId, message.id, key, message.reactions, 'pointer')
         .then(reportFailure)
+    },
+    onCopyLink: () => {
+      void app.copyMessageLink(roomId, message.id, 'pointer').then(result => {
+        // Refused clipboard (no https, no permission): the link to copy by hand
+        setNotice(
+          result.ok
+            ? t('chat.linkCopied')
+            : t('chat.linkToCopy', { link: result.link })
+        )
+      })
     }
   })
 
@@ -150,38 +163,49 @@ export function useMessageActions(
       }
     },
     dialog: (
-      <Dialog
-        open={deleting !== null}
-        size="small"
-        aria-labelledby="delete-title"
-        onClose={() => {
-          setDeleting(null)
-        }}
-      >
-        <DialogTitle id="delete-title">{t('chat.deleteTitle')}</DialogTitle>
-        <DialogContent>
-          <DialogContentText>{t('chat.deleteText')}</DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button
-            onClick={() => {
-              setDeleting(null)
-            }}
-          >
-            {t('common.cancel')}
-          </Button>
-          <Button
-            variant="contained"
-            color="error"
-            data-testid="confirm-delete"
-            onClick={() => {
-              void confirmDelete()
-            }}
-          >
-            {t('chat.delete')}
-          </Button>
-        </DialogActions>
-      </Dialog>
+      <>
+        <Snackbar
+          open={notice !== null}
+          message={notice}
+          autoHideDuration={4000}
+          data-testid="message-notice"
+          onClose={() => {
+            setNotice(null)
+          }}
+        />
+        <Dialog
+          open={deleting !== null}
+          size="small"
+          aria-labelledby="delete-title"
+          onClose={() => {
+            setDeleting(null)
+          }}
+        >
+          <DialogTitle id="delete-title">{t('chat.deleteTitle')}</DialogTitle>
+          <DialogContent>
+            <DialogContentText>{t('chat.deleteText')}</DialogContentText>
+          </DialogContent>
+          <DialogActions>
+            <Button
+              onClick={() => {
+                setDeleting(null)
+              }}
+            >
+              {t('common.cancel')}
+            </Button>
+            <Button
+              variant="contained"
+              color="error"
+              data-testid="confirm-delete"
+              onClick={() => {
+                void confirmDelete()
+              }}
+            >
+              {t('chat.delete')}
+            </Button>
+          </DialogActions>
+        </Dialog>
+      </>
     )
   }
 }

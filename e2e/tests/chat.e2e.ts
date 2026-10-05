@@ -305,6 +305,25 @@ test('a user sees where the new messages start, after reading them', async fixtu
   await expect(divider).toBeVisible()
 })
 
+test('a user copies the link of a message', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Link ${stamp}`, 'Keep this one')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Link ${stamp}`)
+  const message = screen
+    .getByTestId('message')
+    .filter({ hasText: 'Keep this one' })
+
+  await message.hover()
+  await message.getByTestId('message-copy-link').click()
+
+  // Copied, or shown to copy by hand where the clipboard is refused
+  await expect(screen.getByTestId('message-notice')).toContainText(
+    /Link copied|https:\/\/matrix\.to\/#\/!/
+  )
+})
+
 test('a reload keeps the session of the tab, without signing in again', async fixtures => {
   const { app, screen } = fixtures
   await signIn(fixtures)

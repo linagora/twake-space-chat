@@ -70,7 +70,10 @@
     "dropToSend": "Thả để gửi",
     "sendingFile": "Đang gửi tệp…",
     "tooLarge": "%{name} vượt quá kích thước máy chủ chấp nhận.",
-    "newMessages": "Tin nhắn mới"
+    "newMessages": "Tin nhắn mới",
+    "copyLink": "Sao chép liên kết",
+    "linkCopied": "Đã sao chép liên kết",
+    "linkToCopy": "Hãy sao chép liên kết này: %{link}"
   },
   "info": {
     "title": "Room info",

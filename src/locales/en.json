@@ -70,7 +70,10 @@
     "dropToSend": "Drop to send",
     "sendingFile": "Sending the file…",
     "tooLarge": "%{name} is larger than the server accepts.",
-    "newMessages": "New messages"
+    "newMessages": "New messages",
+    "copyLink": "Copy link",
+    "linkCopied": "Link copied",
+    "linkToCopy": "Copy this link: %{link}"
   },
   "info": {
     "title": "Room info",

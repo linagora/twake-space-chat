@@ -70,7 +70,10 @@
     "dropToSend": "Déposez pour envoyer",
     "sendingFile": "Envoi du fichier…",
     "tooLarge": "%{name} dépasse la taille acceptée par le serveur.",
-    "newMessages": "Nouveaux messages"
+    "newMessages": "Nouveaux messages",
+    "copyLink": "Copier le lien",
+    "linkCopied": "Lien copié",
+    "linkToCopy": "Copiez ce lien : %{link}"
   },
   "info": {
     "title": "Infos de la conversation",

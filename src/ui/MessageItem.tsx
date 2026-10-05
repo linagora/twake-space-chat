@@ -4,6 +4,7 @@ import {
   Check,
   Download,
   Icon,
+  Link,
   Pen,
   Plus,
   Reply,
@@ -82,6 +83,12 @@ function MessageToolbarFor({
           }
         ]
       : []),
+    {
+      label: t('chat.copyLink'),
+      icon: <Icon icon={Link} size={16} />,
+      'data-testid': 'message-copy-link',
+      onClick: actions.onCopyLink
+    },
     ...(actions.onDelete
       ? [
           {

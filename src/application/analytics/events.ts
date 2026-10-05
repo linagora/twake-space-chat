@@ -22,6 +22,8 @@ export type AnalyticsEvent =
   | { name: 'message_edited'; roomId: string; input: InputMethod }
   | { name: 'message_edit_succeeded'; roomId: string }
   | { name: 'message_edit_failed'; roomId: string; errorCode: string }
+  | { name: 'message_link_copied'; roomId: string; input: InputMethod }
+  | { name: 'message_link_copy_failed'; roomId: string; errorCode: string }
   | { name: 'message_deleted'; roomId: string; input: InputMethod }
   | { name: 'message_delete_succeeded'; roomId: string }
   | { name: 'message_delete_failed'; roomId: string; errorCode: string }

@@ -56,6 +56,10 @@ import {
   type MarkRoomAsUnread
 } from '@/application/useCases/markRoomAsRead'
 import {
+  makeCopyMessageLink,
+  type CopyMessageLink
+} from '@/application/useCases/copyMessageLink'
+import {
   makeFetchRoomMembers,
   type FetchRoomMembers
 } from '@/application/useCases/members'
@@ -123,6 +127,7 @@ export interface ChatApp {
   editMessage: EditMessage
   deleteMessage: DeleteMessage
   toggleReaction: ToggleReaction
+  copyMessageLink: CopyMessageLink
   fetchTypingNames: FetchTypingNames
   fetchRoomMembers: FetchRoomMembers
   notifyTyping: NotifyTyping
@@ -177,6 +182,10 @@ export function createChatApp(deps: {
     editMessage: makeEditMessage({ chatRepository, analytics }),
     deleteMessage: makeDeleteMessage({ chatRepository, analytics }),
     toggleReaction: makeToggleReaction({ chatRepository, analytics }),
+    copyMessageLink: makeCopyMessageLink({
+      analytics,
+      writeText: text => navigator.clipboard.writeText(text)
+    }),
     fetchTypingNames: makeFetchTypingNames({ chatRepository }),
     fetchRoomMembers: makeFetchRoomMembers({ chatRepository }),
     notifyTyping: makeNotifyTyping({ chatRepository, now: Date.now }),

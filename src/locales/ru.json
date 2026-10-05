@@ -70,7 +70,10 @@
     "dropToSend": "Отпустите, чтобы отправить",
     "sendingFile": "Отправка файла…",
     "tooLarge": "%{name} больше, чем принимает сервер.",
-    "newMessages": "Новые сообщения"
+    "newMessages": "Новые сообщения",
+    "copyLink": "Копировать ссылку",
+    "linkCopied": "Ссылка скопирована",
+    "linkToCopy": "Скопируйте ссылку: %{link}"
   },
   "info": {
     "title": "Room info",
