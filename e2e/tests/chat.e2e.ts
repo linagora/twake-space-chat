@@ -1,5 +1,7 @@
-import { test } from '@e2e-dev/web'
+import { afterEach, test } from '@e2e-dev/web'
 import { credentials, expect } from 'e2e'
+
+import { expectNoAxeViolations } from './a11y'
 
 import {
   bobInvitesAlice,
@@ -13,6 +15,11 @@ import {
   findRoomId,
   newAliceDevice
 } from './rooms'
+
+// Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
+afterEach(async ({ browser }) => {
+  await expectNoAxeViolations(browser)
+})
 
 // Needs the stack of docker/ (scripts/start.sh) and its demo data
 async function signIn({

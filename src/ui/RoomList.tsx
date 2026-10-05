@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState, type ReactElement } from 'react'
+import { Fragment, useState, type ReactElement } from 'react'
 import { useMatch, useNavigate } from 'react-router'
 
 import { Bell, Icon, Plus, Previous, Setting } from '@linagora/twake-icons'
@@ -201,29 +201,30 @@ export function RoomList(): ReactElement {
         {isSyncing && entries.length === 0 ? <ListSkeleton count={8} /> : null}
         {sections.map(([title, rows]) =>
           rows.length === 0 ? null : (
-            <List
-              key={title}
-              dense
-              subheader={<SectionTitle>{title}</SectionTitle>}
-            >
-              {rows.map(entry => (
-                <RoomRow
-                  key={entry.room.id}
-                  data-testid="room-row"
-                  name={entry.room.name || entry.room.id}
-                  unreadCount={entry.unread.unreadCount}
-                  hasMention={entry.unread.mentionCount > 0}
-                  unreadLabel={t('rooms.unread', {
-                    smart_count: entry.unread.unreadCount
-                  })}
-                  isSelected={entry.room.id === selectedId}
-                  menu={<RoomRowMenu entry={entry} />}
-                  onOpen={() => {
-                    void navigate(`/rooms/${encodeURIComponent(entry.room.id)}`)
-                  }}
-                />
-              ))}
-            </List>
+            <Fragment key={title}>
+              <SectionTitle>{title}</SectionTitle>
+              <List dense>
+                {rows.map(entry => (
+                  <RoomRow
+                    key={entry.room.id}
+                    data-testid="room-row"
+                    name={entry.room.name || entry.room.id}
+                    unreadCount={entry.unread.unreadCount}
+                    hasMention={entry.unread.mentionCount > 0}
+                    unreadLabel={t('rooms.unread', {
+                      smart_count: entry.unread.unreadCount
+                    })}
+                    isSelected={entry.room.id === selectedId}
+                    menu={<RoomRowMenu entry={entry} />}
+                    onOpen={() => {
+                      void navigate(
+                        `/rooms/${encodeURIComponent(entry.room.id)}`
+                      )
+                    }}
+                  />
+                ))}
+              </List>
+            </Fragment>
           )
         )}
         {!isSyncing && visible.length === 0 ? (

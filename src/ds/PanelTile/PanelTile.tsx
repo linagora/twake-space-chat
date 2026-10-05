@@ -41,7 +41,8 @@ export function PanelTile({
         gap: 0.5,
         py: 1.5,
         borderRadius: 3,
-        color: theme.palette.primary.main,
+        // dark: the label stays readable on the grey of the tile (AA)
+        color: theme.palette.primary.dark,
         backgroundColor: isActive
           ? theme.palette.action.selected
           : theme.palette.action.hover,

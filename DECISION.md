@@ -460,3 +460,15 @@ message is shown once.
 The local stack cannot check it end to end: the browser push services
 (Google FCM, Mozilla autopush, Apple) are outside it. To do once open
 decision 4 (which gateway) is settled.
+
+## D23. Colours that pass AA, darker than the brand (decided, 2026-10-05; to bring to the design system)
+
+axe, run at the end of every e2e test, measured the twake-mui palette below
+the contrast RGAA 4.1 / WCAG 2.1 AA asks for text (4.5:1): the brand blue
+`#0a84ff` (3.6:1 on white, and white on it), the secondary text (3.5:1), the
+error red, the success green (2.2:1) and the warning orange. `src/app/theme.ts`
+replaces them, for the light scheme, by darker shades of the same hues
+(blue `#006bd8`, its dark `#0157ad` for text on light greys, secondary text
+`#5d5e61`, red `#d32c3c`, green `#137336`, orange `#94501a`). Public-sector
+customers need AA; the design system should take these values so that every
+Twake app passes.

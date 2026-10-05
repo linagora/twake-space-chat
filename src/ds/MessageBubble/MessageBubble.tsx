@@ -56,17 +56,25 @@ function AuthorButton({
   onClick,
   label,
   isRound = false,
+  isPointerOnly = false,
   children
 }: {
   onClick: (() => void) | undefined
   label: string | undefined
   isRound?: boolean
+  /**
+   * The avatar repeats the button of the name: one stop for the keyboard
+   * and one name for screen readers (its initials are not its label).
+   */
+  isPointerOnly?: boolean
   children: ReactNode
 }): ReactElement {
   if (!onClick) return <>{children}</>
   return (
     <ButtonBase
-      aria-label={label}
+      aria-label={isPointerOnly ? undefined : label}
+      aria-hidden={isPointerOnly || undefined}
+      tabIndex={isPointerOnly ? -1 : undefined}
       title={label}
       data-testid="message-author"
       onClick={onClick}
@@ -135,7 +143,12 @@ export function MessageBubble({
       }}
     >
       {isOwn ? null : showsAuthor ? (
-        <AuthorButton onClick={onAuthorClick} label={authorLabel} isRound>
+        <AuthorButton
+          onClick={onAuthorClick}
+          label={authorLabel}
+          isRound
+          isPointerOnly
+        >
           {avatar ?? (
             <Avatar size={AVATAR_SIZE} color={nameToColor(author)}>
               {getInitials(author, '')}
@@ -252,7 +265,8 @@ export function MessageBubble({
                 '& pre': { p: 1, overflowX: 'auto', whiteSpace: 'pre' },
                 '& code': { px: 0.5 },
                 '& ul, & ol': { my: 0.5, pl: 3 },
-                '& a': { color: 'primary.main' }
+                // dark: links stay readable on the blue of own bubbles (AA)
+                '& a': { color: 'primary.dark' }
               }}
             >
               {content}

@@ -15,7 +15,11 @@ const openrouter = createOpenRouter({ apiKey: process.env.OPENROUTER_API_KEY })
 export default {
   targets: [
     {
-      engine: web(),
+      // axe-core in every page: each test ends with an accessibility check
+      // (tests/a11y.ts, phase 8)
+      engine: web({
+        initScripts: [{ path: 'node_modules/axe-core/axe.min.js' }]
+      }),
       app: {
         // Port 3100: the usual 3000 stays free for a developer's own session
         url: 'http://127.0.0.1:3100',

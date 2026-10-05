@@ -1,0 +1,56 @@
+import { type Browser } from '@e2e-dev/web'
+import { expect } from 'e2e'
+
+/** The rules of RGAA 4.1 that axe can check: WCAG 2.1, levels A and AA. */
+const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
+
+/**
+ * Runs axe-core (loaded in every page by e2e.config.ts) on what is on
+ * screen and fails with each violation and where it is.
+ */
+export async function expectNoAxeViolations(browser: Browser): Promise<void> {
+  const violations = await browser.evaluate(async (tags: string[]) => {
+    // A dialog that fades in is measured once shown, not halfway
+    await Promise.all(
+      document
+        .getAnimations()
+        .map(animation => animation.finished.catch(() => undefined))
+    )
+    const axe = (
+      window as unknown as {
+        axe?: {
+          run: (
+            context: Document,
+            options: object
+          ) => Promise<{
+            violations: {
+              id: string
+              help: string
+              nodes: {
+                html: string
+                failureSummary?: string
+              }[]
+            }[]
+          }>
+        }
+      }
+    ).axe
+    if (!axe) return ['axe-core is not loaded in the page']
+    const result = await axe.run(document, {
+      runOnly: { type: 'tag', values: tags }
+    })
+    return result.violations.map(
+      violation =>
+        `${violation.id}: ${violation.nodes
+          .slice(0, 4)
+          .map(
+            node =>
+              `${node.html.slice(0, 140)} → ${(node.failureSummary ?? '')
+                .replace(/\s+/g, ' ')
+                .slice(0, 160)}`
+          )
+          .join(' || ')}`
+    )
+  }, WCAG_AA)
+  expect(violations).toEqual([])
+}

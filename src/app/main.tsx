@@ -13,6 +13,7 @@ import { readConfig } from './config'
 import { I18nProvider } from './i18n'
 import { findPreferredLanguage } from './languages'
 import { SessionProvider } from './session'
+import { ACCESSIBLE_THEME } from './theme'
 
 const config = readConfig()
 const queryClient = new QueryClient({
@@ -21,7 +22,7 @@ const queryClient = new QueryClient({
 
 function Root(): ReactElement {
   return (
-    <TwakeMuiThemeProvider>
+    <TwakeMuiThemeProvider themeOptions={ACCESSIBLE_THEME}>
       <I18nProvider lang={findPreferredLanguage(navigator.language)}>
         <QueryClientProvider client={queryClient}>
           <SessionProvider config={config}>

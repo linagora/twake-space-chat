@@ -55,7 +55,7 @@ export function RoomRow({
         py: 0.5,
         minHeight: 40,
         borderRadius: 2,
-        color: isSelected ? theme.palette.primary.main : undefined,
+        color: isSelected ? theme.palette.primary.dark : undefined,
         '&.Mui-selected': { backgroundColor: theme.palette.action.selected }
       }}
     >
@@ -100,10 +100,12 @@ export function RoomRow({
       ) : null}
     </ListItemButton>
   )
-  if (!menu) return row
+  // A row of a list is an item of it (RGAA 9.3), with or without its menu
   return (
     <Box
+      component="li"
       sx={{
+        listStyle: 'none',
         position: 'relative',
         '& [data-row-menu]': { opacity: 0 },
         '&:hover [data-row-menu], & [data-row-menu]:focus-within, & [data-row-menu][data-open="true"]':
@@ -111,19 +113,21 @@ export function RoomRow({
       }}
     >
       {row}
-      <Box
-        data-row-menu
-        sx={{
-          position: 'absolute',
-          right: 12,
-          top: '50%',
-          transform: 'translateY(-50%)',
-          backgroundColor: 'background.paper',
-          borderRadius: 2
-        }}
-      >
-        {menu}
-      </Box>
+      {menu ? (
+        <Box
+          data-row-menu
+          sx={{
+            position: 'absolute',
+            right: 12,
+            top: '50%',
+            transform: 'translateY(-50%)',
+            backgroundColor: 'background.paper',
+            borderRadius: 2
+          }}
+        >
+          {menu}
+        </Box>
+      ) : null}
     </Box>
   )
 }

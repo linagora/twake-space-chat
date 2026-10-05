@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router'
 
 import {
   List,
+  ListItem,
   ListItemButton,
   ListItemText,
   Typography
@@ -37,36 +38,35 @@ export function ActivityScreen(): ReactElement {
     <Stack grow data-testid="activity">
       <PaneHeader level={1} title={t('activity.title')} />
       <Stack grow scroll paddingX={2} paddingY={1} gap={2}>
-        <List
-          dense
-          subheader={<SectionTitle>{t('activity.mentions')}</SectionTitle>}
-        >
+        <SectionTitle>{t('activity.mentions')}</SectionTitle>
+        <List dense>
           {activity?.mentions.length === 0 ? (
             <Typography variant="body2" color="text.secondary" component="li">
               {t('activity.noMention')}
             </Typography>
           ) : null}
           {activity?.mentions.map(({ roomId, roomName, message }) => (
-            <ListItemButton
-              key={message.id}
-              data-testid="activity-mention"
-              onClick={() => {
-                void navigate(
-                  roomPath(roomId, `event=${encodeURIComponent(message.id)}`)
-                )
-              }}
-            >
-              <PersonAvatar
-                name={message.senderName}
-                mxcUrl={message.senderAvatarUrl}
-                size={32}
-              />
-              <ListItemText
-                primary={message.text || t('chat.undecryptable')}
-                secondary={`${message.senderName} · ${roomName} · ${formatAge(message.sentAt, now, lang)}`}
-                slotProps={{ primary: { noWrap: true } }}
-              />
-            </ListItemButton>
+            <ListItem key={message.id} disablePadding>
+              <ListItemButton
+                data-testid="activity-mention"
+                onClick={() => {
+                  void navigate(
+                    roomPath(roomId, `event=${encodeURIComponent(message.id)}`)
+                  )
+                }}
+              >
+                <PersonAvatar
+                  name={message.senderName}
+                  mxcUrl={message.senderAvatarUrl}
+                  size={32}
+                />
+                <ListItemText
+                  primary={message.text || t('chat.undecryptable')}
+                  secondary={`${message.senderName} · ${roomName} · ${formatAge(message.sentAt, now, lang)}`}
+                  slotProps={{ primary: { noWrap: true } }}
+                />
+              </ListItemButton>
+            </ListItem>
           ))}
         </List>
         <Stack gap={1}>

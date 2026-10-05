@@ -23,59 +23,58 @@ export function InvitesSection(): ReactElement | null {
   if (invites.length === 0) return null
 
   return (
-    <List
-      dense
-      data-testid="invites"
-      subheader={<SectionTitle>{t('invites.title')}</SectionTitle>}
-    >
-      {invites.map(invite => (
-        <ListItem key={invite.roomId} data-testid="invite">
-          <Stack gap={0.5} grow>
-            <Stack direction="row" align="center" gap={1}>
-              <PersonAvatar name={invite.name} mxcUrl={null} size={24} />
-              <ListItemText
-                primary={invite.name}
-                secondary={
-                  invite.inviterName
-                    ? t('invites.from', { name: invite.inviterName })
-                    : null
-                }
-                slotProps={{ primary: { variant: 'body2', noWrap: true } }}
-              />
+    <>
+      <SectionTitle>{t('invites.title')}</SectionTitle>
+      <List dense data-testid="invites">
+        {invites.map(invite => (
+          <ListItem key={invite.roomId} data-testid="invite">
+            <Stack gap={0.5} grow>
+              <Stack direction="row" align="center" gap={1}>
+                <PersonAvatar name={invite.name} mxcUrl={null} size={24} />
+                <ListItemText
+                  primary={invite.name}
+                  secondary={
+                    invite.inviterName
+                      ? t('invites.from', { name: invite.inviterName })
+                      : null
+                  }
+                  slotProps={{ primary: { variant: 'body2', noWrap: true } }}
+                />
+              </Stack>
+              <Stack direction="row" gap={1}>
+                <Button
+                  size="small"
+                  variant="contained"
+                  data-testid="invite-accept"
+                  onClick={() => {
+                    void app
+                      .answerInvite(invite.roomId, true, 'pointer')
+                      .then(result => {
+                        if (result.ok) {
+                          void navigate(
+                            `/rooms/${encodeURIComponent(invite.roomId)}`
+                          )
+                        }
+                        return result
+                      })
+                  }}
+                >
+                  {t('invites.accept')}
+                </Button>
+                <Button
+                  size="small"
+                  data-testid="invite-decline"
+                  onClick={() => {
+                    void app.answerInvite(invite.roomId, false, 'pointer')
+                  }}
+                >
+                  {t('invites.decline')}
+                </Button>
+              </Stack>
             </Stack>
-            <Stack direction="row" gap={1}>
-              <Button
-                size="small"
-                variant="contained"
-                data-testid="invite-accept"
-                onClick={() => {
-                  void app
-                    .answerInvite(invite.roomId, true, 'pointer')
-                    .then(result => {
-                      if (result.ok) {
-                        void navigate(
-                          `/rooms/${encodeURIComponent(invite.roomId)}`
-                        )
-                      }
-                      return result
-                    })
-                }}
-              >
-                {t('invites.accept')}
-              </Button>
-              <Button
-                size="small"
-                data-testid="invite-decline"
-                onClick={() => {
-                  void app.answerInvite(invite.roomId, false, 'pointer')
-                }}
-              >
-                {t('invites.decline')}
-              </Button>
-            </Stack>
-          </Stack>
-        </ListItem>
-      ))}
-    </List>
+          </ListItem>
+        ))}
+      </List>
+    </>
   )
 }
