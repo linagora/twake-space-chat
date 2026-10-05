@@ -26,8 +26,9 @@ No durations: order, dependencies and a size (S, M, L) only.
 | Encryption | Rust crypto, recovery-key verification, recovery setup, undecryptable reasons, encrypted attachments, SSO re-authentication (fallback page), verification by another device (SAS emoji, both ways), identity reset (key to ToM, D14), device list (verify, sign out), identity-change warning (accept), local search index (IndexedDB, filters) | SSO re-authentication tested with unit tests only (the popup needs a real SSO); the index is plain text on the device (D21) | QR verification; crypto and index off the main thread |
 | Twake services | Well-known discovery (`app.twake.chat` included), ToM directory (contacts, person card, invitation), client config parser | `@linagora/twake-oidc` wrapped but not wired in the session | Address book (D18: ToM has no `twake_chat` to read) |
 | UI | Sign-in, links from Twake Space (`?event=`, `?thread=`, `?user=`, back link), profile of a person from a message, security and devices screen, verification dialog, room list (mark read/unread), timeline (new-messages line, inline images, typing line), composer (« @ » completion, emoji picker, drop and paste), thread card and panel, info panel, room search, device verification, message actions (toolbar, quote, reactions, copy link, delete confirmation), creation dialog (DM through ToM contacts or Matrix id, channel, space), invitations, members with roles and person card, room settings and leaving, channels of a space | 5 locales are English copies except what phases 2 and 3 added; no dark theme, no mobile layout; no own profile screen (D18) | Settings of the account, calls |
+| Notifications | Levels per room (every message, mentions, nothing) and account defaults in push rules (D22), browser notifications (live, decrypted, once per message, permission on demand), tab title and icon badge, optional sound, activity view (mentions, followed threads) | | Web push with the tab closed: needs a push gateway (D22, open decision 4) |
 | Analytics | `Analytics` port, typed catalogue, PostHog adapter with consent | No consent screen, no `identify`, no page views | |
-| Tests, tooling | 258 unit, 45 integration (Synapse, Postgres, Dex, LDAP, ToM, mail), 25 e2e (one agent assertion through OpenRouter, skipped without a key), CI workflow, e2e hook, demo data in `e2e/scripts/seed.mjs`, a room per e2e test that writes | `realHomeserver` « reply in a thread, then reads it all » fails about one full run in three (`event_not_found` on the receipt) | A first green CI run (no remote yet), axe, keyboard spec, perf budgets |
+| Tests, tooling | 272 unit, 50 integration (Synapse, Postgres, Dex, LDAP, ToM, mail), 28 e2e (one agent assertion through OpenRouter, skipped without a key), CI workflow, e2e hook, demo data in `e2e/scripts/seed.mjs`, a room per e2e test that writes | `realHomeserver` « reply in a thread, then reads it all » fails about one full run in three (`event_not_found` on the receipt) | A first green CI run (no remote yet), axe, keyboard spec, perf budgets |
 | Production | Rsbuild build; POC image (nginx non-root, read-only, `/.env.js` and CSP from the environment, `docs/deploy.md`) | CSP `connect-src` open to any https origin | Narrowed CSP, e2e against the image, release process |
 
 ## 2. Scope of v1
@@ -160,18 +161,19 @@ Goal: Twake Space sends the user to Chat (D15: a link, no iframe).
 Done when: a link from another origin to a room opens that room after the
 sign-in (e2e).
 
-### Phase 6. Notifications (M)
+### Phase 6. Notifications (M) — done, except web push
 
 Goal: a message is never missed, never announced twice. Addresses C3.
 
-- Notification settings per room and global (push rules).
-- Browser notifications and web push (`web_push_enabled` and the VAPID key of
-  the client config); needs the push gateway of the deployment.
-- Tab title and favicon badge; optional sound.
-- An activity view: mentions and followed threads, working in encrypted rooms.
+- Done: levels per room and account defaults in push rules (D22); browser
+  notifications, tab title and icon badge, optional sound; activity view of
+  mentions and followed threads, working in encrypted rooms.
+- Not done: web push with the tab closed. It needs a push gateway and the
+  VAPID key of the deployment (D22 lists what); open decision 4.
 
-Done when: reading on one device clears the badge on the other (integration,
-two clients), and a mention in a muted room still notifies.
+Done when (met): reading on one device clears the badge on the other
+(integration, two devices of one user), and a mention in a muted room still
+notifies (integration).
 
 ### Phase 7. Calls (L)
 

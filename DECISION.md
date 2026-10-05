@@ -429,3 +429,34 @@ a customer requires encryption at rest (a key from the secret storage).
   keys: a verification request to it fails, so the screen does not offer it.
 - The shared-secret registration of the test stack creates a device of its
   own: a test user has one more device than it signed in.
+
+## D22. Notifications: levels in push rules, no web push yet (decided, 2026-10-05)
+
+A room tells **every message**, **mentions only** (« muted ») or **nothing**:
+no rule, a silent room rule, a silent override rule on the room id. Mentions
+come from the override rules of the server, evaluated before room rules, so a
+muted room still tells them; « nothing » silences them too. The account
+defaults are the underride rules `.m.rule.room_one_to_one` (and its encrypted
+twin) for direct rooms and `.m.rule.message` / `.m.rule.encrypted` for groups.
+The client writes rules through the push rules API and reads them back from
+the `m.push_rules` account data of the sync: it never loads them itself
+(loading them at start broke device verification).
+
+Browser notifications are decided on the client (`shouldNotify`), for
+messages that arrive live and once decrypted, so they work in encrypted rooms;
+the permission is asked only when the user switches them on. One tab holds
+the session (D19) and a notification is tagged with the message id, so a
+message is shown once.
+
+**Web push (closed tab) is not built.** It needs, on the deployment side:
+- a push gateway (Sygnal) with a `webpush` app: VAPID key pair, contact
+  address, reachable by the homeserver;
+- its public VAPID key and app id given to the client (`web_push_enabled` and
+  the key of the client config, D12), and `connect-src` allowing the push
+  service of each browser vendor;
+- in the client, a service worker that shows the push and a pusher
+  (`POST /pushers/set`, kind `http`, the gateway URL, the subscription as
+  push key).
+The local stack cannot check it end to end: the browser push services
+(Google FCM, Mozilla autopush, Apple) are outside it. To do once open
+decision 4 (which gateway) is settled.
