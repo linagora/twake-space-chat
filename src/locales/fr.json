@@ -71,6 +71,9 @@
     "invalid": "Ce n'est pas la clé de récupération de votre compte.",
     "failed": "La vérification a échoué, réessayez.",
     "done": "Appareil vérifié.",
-    "noBackup": "Votre compte n'a pas encore de sauvegarde de clés. Créez-la depuis un autre client Twake."
+    "noBackup": "Votre compte n'a pas encore de sauvegarde de clés. Créez-la depuis un autre client Twake.",
+    "unlocking": "Déverrouillage de vos messages chiffrés…",
+    "keepKey": "Votre clé de récupération n'a pas pu être conservée pour vous. Gardez-la en lieu sûr : sans elle, votre historique chiffré est perdu avec cet appareil.",
+    "keepKeyTitle": "Conservez votre clé de récupération"
   }
 }

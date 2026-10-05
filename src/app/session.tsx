@@ -19,6 +19,7 @@ import { startMatrixChat } from '@/adapters/matrix/startMatrixChat'
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { makePostHogAnalytics } from '@/adapters/posthog/PostHogAnalytics'
 import { TomDirectory } from '@/adapters/tom/TomDirectory'
+import { TomRecoveryVault } from '@/adapters/tom/TomRecoveryVault'
 import { discoverTwakeServices } from '@/adapters/tom/discoverTwakeServices'
 import { type Analytics } from '@/application/ports/Analytics'
 
@@ -69,15 +70,18 @@ async function startSession(
 ): Promise<SessionState> {
   const chat = await startMatrixChat(credentials)
   const services = await discoverTwakeServices(config.homeserverUrl)
+  const getAuthorizationHeader = (): string =>
+    `Bearer ${credentials.accessToken}`
+  const tomUrl = services.tomServerUrl
   const app = createChatApp({
     chatRepository: chat.repository,
     encryption: chat.encryption,
     analytics: makeAnalytics(config),
-    directory: services.tomServerUrl
-      ? new TomDirectory(
-          services.tomServerUrl,
-          () => `Bearer ${credentials.accessToken}`
-        )
+    directory: tomUrl
+      ? new TomDirectory(tomUrl, getAuthorizationHeader)
+      : undefined,
+    recoveryVault: tomUrl
+      ? new TomRecoveryVault(tomUrl, getAuthorizationHeader)
       : undefined
   })
   stopChat = async () => {

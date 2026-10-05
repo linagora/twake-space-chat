@@ -23,6 +23,19 @@ test('a user signs in through the SSO and sees their conversations', async fixtu
   await expect(fixtures.screen.getByTestId('room-row').first()).toBeVisible()
 })
 
+test('a new device unlocks itself with the key ToM keeps', async fixtures => {
+  const { screen } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  // The outcome is announced, and no banner asks for the key
+  await expect(screen.getByTestId('device-unlocked')).toBeAttached({
+    timeout: 60_000
+  })
+  await expect(screen.getByTestId('security-banner')).toBeHidden()
+  await expect(screen.getByTestId('keep-recovery-key')).toBeHidden()
+})
+
 test('a user reads a conversation, with its thread and its info panel', async fixtures => {
   const { screen } = fixtures
   await signIn(fixtures)
@@ -55,4 +68,20 @@ test('a user sends a message', async fixtures => {
   await screen.getByTestId('composer-send').click()
 
   await expect(screen.getByTestId('timeline')).toContainText(text)
+})
+
+test('the conversation reads like a chat, judged by an agent', async fixtures => {
+  const { screen, agent } = fixtures
+  await signIn(fixtures)
+  await screen
+    .getByTestId('room-row')
+    .filter({ hasText: 'Child project 1' })
+    .click({ timeout: 30_000 })
+  await expect(screen.getByTestId('timeline')).toContainText(
+    'Anyone has the budget file?'
+  )
+
+  await agent.assert(
+    'The screen shows a chat conversation named "Child project 1": a list of conversations on the left, messages in bubbles in the middle with a thread preview card under one message that says how many messages the thread has, a text field to write a message at the bottom, and a panel on the right with the name of the room and its number of members.'
+  )
 })
