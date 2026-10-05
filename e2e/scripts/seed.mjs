@@ -48,6 +48,20 @@ async function roomName(token, roomId) {
 const alice = await login('alice')
 const bob = await login('bob')
 
+// No analytics in the e2e tests: both answered no (the consent bar would
+// cover the screens); tests/analytics.e2e.ts clears it for itself
+for (const [user, token] of [
+  ['alice', alice],
+  ['bob', bob]
+]) {
+  await call(
+    'PUT',
+    `/_matrix/client/v3/user/${encodeURIComponent(`@${user}:localhost`)}/account_data/app.twake.chat.analytics_consent`,
+    token,
+    { granted: false }
+  )
+}
+
 const { joined_rooms: joined } = await call(
   'GET',
   '/_matrix/client/v3/joined_rooms',

@@ -22,6 +22,7 @@ import { RoomRow } from '@/ds/RoomRow/RoomRow'
 import { SectionTitle } from '@/ds/SectionTitle/SectionTitle'
 import { Stack } from '@/ds/Stack/Stack'
 
+import { useAnalyticsConsent } from './AnalyticsConsentBar'
 import { CreateRoomDialog } from './CreateRoomDialog'
 import { InvitesSection } from './InvitesSection'
 import { NotificationSettingsDialog } from './NotificationSettingsDialog'
@@ -40,6 +41,7 @@ const ROOM_LIST_MARK = 'twake-chat:room-list'
 export function RoomList(): ReactElement {
   const { t } = useI18n()
   const { app, accountKey, userId, twakeSpaceUrl } = useChatApp()
+  const analyticsConsent = useAnalyticsConsent()
   const { signOut } = useSession()
   const [isSecurityOpen, setIsSecurityOpen] = useState(false)
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false)
@@ -182,18 +184,15 @@ export function RoomList(): ReactElement {
               {t(`theme.choice.${choice}`)}
             </MenuItem>
           ))}
-          {app.analyticsConsent ? (
+          {analyticsConsent ? (
             <MenuItem
               data-testid="toggle-analytics"
               role="menuitemcheckbox"
-              aria-checked={app.analyticsConsent.read() === true}
-              selected={app.analyticsConsent.read() === true}
+              aria-checked={analyticsConsent.choice === true}
+              selected={analyticsConsent.choice === true}
               onClick={() => {
                 setSettingsMenu(null)
-                app.analyticsConsent?.choose(
-                  app.analyticsConsent.read() !== true,
-                  'pointer'
-                )
+                analyticsConsent.choose(analyticsConsent.choice !== true)
               }}
             >
               {t('analytics.setting')}

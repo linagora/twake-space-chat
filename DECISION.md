@@ -509,3 +509,25 @@ Twake app passes.
 - The media is encrypted to the LiveKit server (DTLS), not end to end:
   MatrixRTC can share media keys, but the LiveKit E2EE worker is not wired
   yet. To do before calls are used for anything confidential.
+
+## D26. Analytics go through ToM, which publishes them (decided by Clément, 2026-10-05; replaces the PostHog part of D24)
+
+- Rule of twake-react-app §12 (linagora/twake-guidelines#63): no app talks to
+  PostHog; the server publishes. For Chat the server is **ToM**: it is the
+  Twake server Chat already calls with the identity of the user (Bearer =
+  Matrix token, as the directory and the recovery vault), found by the
+  well-known (`t.server`); the Flutter client has no PostHog at all.
+- The app sends `POST {t.server}/_twake/v1/analytics/events` in batches
+  (`docs/analytics.md`: format, catalogue, what ToM must do). `ANALYTICS_URL`
+  in `/.env.js` overrides the base. Without ToM and without it, nothing is
+  asked nor sent.
+- **That endpoint does not exist in ToM yet**: the ToM team builds it from
+  `docs/analytics.md`. Until then the requests fail and are dropped; the app
+  works the same.
+- No `identify()`: ToM derives a pseudonym of the user from the session. The
+  SHA-256 id of D24 is gone, and so is posthog-js (ESLint bans it).
+- The consent lives in the account data `app.twake.chat.analytics_consent`
+  (`{ granted, at }`): it follows the user, and ToM reads it before publishing.
+- Found on the way: the native `fetch`, called as a method of the adapter,
+  threw « Illegal invocation » in a timer: nothing was ever sent, silently.
+  A unit test now calls it as the browser does.

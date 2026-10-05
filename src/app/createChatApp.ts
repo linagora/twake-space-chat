@@ -276,7 +276,7 @@ export interface ChatApp {
   /** Null without a vault (no ToM server): the user enters their key. */
   unlockDevice: UnlockDevice | null
   analytics: Analytics
-  /** Null without PostHog configured: nothing to consent to, nothing asked. */
+  /** Null without an analytics endpoint: nothing to consent to, nothing asked. */
   analyticsConsent: AnalyticsConsent | null
   trackPage: TrackPage
   trackUiAction: TrackUiAction
@@ -302,7 +302,7 @@ export function createChatApp(deps: {
   searchIndex?: SearchIndex
   /** Absent in tests: nothing is shown nor played. */
   notifier?: Notifier
-  /** Absent without PostHog: analytics stays in the browser. */
+  /** Absent without an analytics endpoint: nothing is asked nor sent. */
   consentStore?: ConsentStore
   /** Absent in tests: no calls. */
   calls?: Calls

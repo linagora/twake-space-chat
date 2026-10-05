@@ -60,10 +60,14 @@ Synapse (DECISION.md D4), not from this token.
 
 ## Analytics
 
-`PostHogAnalytics` starts opted out: the composition root must call
-`setConsent(true)` once the user accepts, and read the key and host from
-`window.POSTHOG_KEY` / `window.POSTHOG_HOST` (self-hosted EU instance).
-Only `adapters/posthog/` may import `posthog-js` (ESLint).
+The app never talks to PostHog (twake-react-app §12, DECISION.md D26):
+`HttpAnalytics` sends the events of `src/application/analytics/events.ts` to
+`POST {ANALYTICS_URL}/events` in batches, with the token of the user, and the
+server publishes them. No `identify()`: the server knows the user by the
+session. The consent lives in the account data
+(`app.twake.chat.analytics_consent`), where the server reads it. Every event
+is documented in `docs/analytics.md` (a test fails when one is missing).
+No file may import `posthog-js` (ESLint).
 
 ## Accessibility
 

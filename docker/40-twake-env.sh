@@ -13,7 +13,7 @@ js_string() {
   printf '"%s"' "$(printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/</\\u003c/g')"
 }
 
-for name in HOMESERVER_URL SSO_IDP_ID POSTHOG_KEY POSTHOG_HOST TWAKE_SPACE_URL; do
+for name in HOMESERVER_URL SSO_IDP_ID ANALYTICS_URL TWAKE_SPACE_URL; do
   eval "value=\${$name:-}"
   if [ -n "$value" ]; then
     printf 'window.%s = %s\n' "$name" "$(js_string "$value")" >>"$out"
@@ -26,13 +26,13 @@ origin() {
 }
 
 # connect-src: the homeserver (the default of src/app/config.ts when unset),
-# PostHog, and CSP_CONNECT_SRC: the origins the well-known of the homeserver
+# the analytics endpoint, and CSP_CONNECT_SRC: the origins the well-known of the homeserver
 # points to (ToM, LiveKit and its token service), space separated. Without
 # CSP_CONNECT_SRC any https/wss origin is allowed, since those come from the
 # well-known at run time: say so in the logs, it is the open setting.
 # 'wasm-unsafe-eval': the Rust crypto of matrix-js-sdk is WebAssembly.
 # 'unsafe-inline' styles: MUI (emotion) injects its styles at run time.
-connect="'self' $(origin "${HOMESERVER_URL:-https://matrix.linagora.com}") $(origin "${POSTHOG_HOST:-}")"
+connect="'self' $(origin "${HOMESERVER_URL:-https://matrix.linagora.com}") $(origin "${ANALYTICS_URL:-}")"
 if [ -n "${CSP_CONNECT_SRC:-}" ]; then
   for url in $CSP_CONNECT_SRC; do
     connect="$connect $(origin "$url")"

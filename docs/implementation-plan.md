@@ -27,7 +27,7 @@ No durations: order, dependencies and a size (S, M, L) only.
 | Twake services | Well-known discovery (`app.twake.chat` included), ToM directory (contacts, person card, invitation), client config parser | `@linagora/twake-oidc` wrapped but not wired in the session | Address book (D18: ToM has no `twake_chat` to read) |
 | UI | Light, dark and system themes, phone layout (stacked panes), keyboard (one stop per conversation and per toolbar, F6 regions, focus on view change), Sign-in, links from Twake Space (`?event=`, `?thread=`, `?user=`, back link), profile of a person from a message, security and devices screen, verification dialog, room list (mark read/unread), timeline (new-messages line, inline images, typing line), composer (« @ » completion, emoji picker, drop and paste), thread card and panel, info panel, room search, device verification, message actions (toolbar, quote, reactions, copy link, delete confirmation), creation dialog (DM through ToM contacts or Matrix id, channel, space), invitations, members with roles and person card, room settings and leaving, channels of a space | 5 locales are English copies except what phases 2 and 3 added; no own profile screen (D18) | Settings of the account, calls |
 | Notifications | Levels per room (every message, mentions, nothing) and account defaults in push rules (D22), browser notifications (live, decrypted, once per message, permission on demand), tab title and icon badge, optional sound, activity view (mentions, followed threads) | | Web push with the tab closed: needs a push gateway (D22, open decision 4) |
-| Analytics | `Analytics` port, typed catalogue, PostHog adapter with consent | No consent screen, no `identify`, no page views | |
+| Analytics | `Analytics` port, typed catalogue documented event by event, consent in the account data, batches to ToM (D26), page views | | The endpoint in ToM (ToM team) |
 | Tests, tooling | 272 unit, 50 integration (Synapse, Postgres, Dex, LDAP, ToM, mail), 35 e2e with axe on every screen (one agent assertion through OpenRouter, skipped without a key), CI workflow, e2e hook, demo data in `e2e/scripts/seed.mjs`, a room per e2e test that writes | `realHomeserver` « reply in a thread, then reads it all » fails about one full run in three (`event_not_found` on the receipt) | A first green CI run (no remote yet), perf budgets, screen reader audit |
 | Production | Rsbuild build; POC image (nginx non-root, read-only, `/.env.js` and CSP from the environment, `docs/deploy.md`) | CSP `connect-src` open to any https origin | Narrowed CSP, e2e against the image, release process |
 
@@ -217,10 +217,12 @@ keyboard spec passes, the layout holds at 320 px.
 
 Goal: one image runs everywhere, and usage is measured with consent.
 
-- Done: consent bar and setting, PostHog started only on a yes, a
-  pseudonymous id, page views as route patterns, the catalogue reviewed
-  against every screen (`docs/analytics.md`, D24); `@linagora/twake-oidc`
-  kept for the other Twake services, not used for analytics (D24).
+- Done: consent bar and setting, stored in the account data; events sent in
+  batches to ToM, which publishes them to PostHog (D26: no PostHog in the
+  app); page views as route patterns; the catalogue reviewed against every
+  screen and documented event by event (`docs/analytics.md`, a test fails on
+  a missing one); `@linagora/twake-oidc` kept for the other Twake services.
+- Waiting: the endpoint in ToM (open decision 10).
 - Done: image (nginx, non-root, read-only filesystem, `/.env.js` and the CSP
   from the environment, `docs/deploy.md`); `CSP_CONNECT_SRC` lists ToM,
   LiveKit and its token service; the e2e suite runs on the production image
@@ -251,10 +253,12 @@ that can change the plan.
 | 3 | Does the deployment run the LiveKit token service? | Infra |
 | 4 | Web push: which push gateway? | Infra |
 | 5 | Does Chat keep its own room list in standalone mode in production, or is it only a development aid? | Product owner |
-| 6 | What does a second tab do while one tab owns the crypto store? | Product owner |
 | 7 | OpenRouter key as a CI secret (it is set locally, D9) | Product owner |
 | 8 | Branch and review cadence: `feat/scaffold-core` holds every commit and was never pushed; the repository has no remote | Product owner |
 | 9 | Messages of a space in the space room (D2a): confirm with the Twake Space team, since Element hides that timeline | Twake Space team |
+| 10 | Analytics endpoint to add in ToM: `POST /_twake/v1/analytics/events`, contract in `docs/analytics.md` (D26) | ToM team |
+| 11 | Is `meet.linagora.com` (`livekit_base_url` of the well-known) a MatrixRTC token service? Calls need one (D25) | Infra |
+| 12 | Who checks the call interoperability with the Flutter client (D25) | Mobile team |
 
 ## 7. Risks
 

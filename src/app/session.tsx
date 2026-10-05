@@ -9,8 +9,8 @@ import {
   type ReactNode
 } from 'react'
 
+import { HttpAnalytics } from '@/adapters/analytics/HttpAnalytics'
 import { BrowserNotifier } from '@/adapters/browser/BrowserNotifier'
-import { StorageConsentStore } from '@/adapters/browser/StorageConsentStore'
 import {
   clearRoomListCaches,
   StorageRoomListCache
@@ -18,6 +18,7 @@ import {
 import { IndexedDbSearchIndex } from '@/adapters/indexeddb/IndexedDbSearchIndex'
 import { LiveKitCallMedia } from '@/adapters/livekit/LiveKitCallMedia'
 import { MatrixCalls } from '@/adapters/matrix/MatrixCalls'
+import { MatrixConsentStore } from '@/adapters/matrix/MatrixConsentStore'
 import {
   buildSsoLoginUrl,
   deviceIdStorageKey,
@@ -38,12 +39,9 @@ import {
   startMatrixChat
 } from '@/adapters/matrix/startMatrixChat'
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
-import { makePostHogAnalytics } from '@/adapters/posthog/PostHogAnalytics'
 import { TomDirectory } from '@/adapters/tom/TomDirectory'
 import { TomRecoveryVault } from '@/adapters/tom/TomRecoveryVault'
 import { discoverTwakeServices } from '@/adapters/tom/discoverTwakeServices'
-import { type Analytics } from '@/application/ports/Analytics'
-import { makePseudonymousId } from '@/application/useCases/analyticsConsent'
 
 import { APP_VERSION, type AppConfig } from './config'
 import { createChatApp, type ChatApp } from './createChatApp'
@@ -79,21 +77,6 @@ export interface SessionApi {
 }
 
 const SessionContext = createContext<SessionApi | null>(null)
-
-const hasPostHog = (config: AppConfig): boolean =>
-  config.posthogKey !== null && config.posthogHost !== null
-
-function makeAnalytics(config: AppConfig): Analytics {
-  // Nothing leaves the browser without a configured PostHog (section 12)
-  return config.posthogKey && config.posthogHost
-    ? makePostHogAnalytics({
-        key: config.posthogKey,
-        host: config.posthogHost,
-        appName: 'twake-chat',
-        appVersion: APP_VERSION
-      })
-    : new InMemoryAnalytics()
-}
 
 let stopChat: (() => Promise<void>) | null = null
 
@@ -148,11 +131,22 @@ async function startSession(
   const getAuthorizationHeader = (): string =>
     `Bearer ${credentials.accessToken}`
   const tomUrl = services.tomServerUrl
+  // The events go to ToM, which publishes them (D26); ANALYTICS_URL overrides
+  const analyticsUrl =
+    config.analyticsUrl ?? (tomUrl ? `${tomUrl}/_twake/v1/analytics` : null)
   const app = createChatApp({
     chatRepository: chat.repository,
     roomManagement: chat.roomManagement,
     encryption: chat.encryption,
-    analytics: makeAnalytics(config),
+    // Nothing leaves the browser without an analytics endpoint (§12)
+    analytics: analyticsUrl
+      ? new HttpAnalytics({
+          url: analyticsUrl,
+          app: 'twake-chat',
+          version: APP_VERSION,
+          getAccessToken: () => credentials.accessToken
+        })
+      : new InMemoryAnalytics(),
     directory: tomUrl
       ? new TomDirectory(tomUrl, getAuthorizationHeader)
       : undefined,
@@ -162,15 +156,14 @@ async function startSession(
     roomListCache: new StorageRoomListCache(localStorage, credentials.userId),
     notifier: new BrowserNotifier(localStorage),
     searchIndex,
-    consentStore: hasPostHog(config)
-      ? new StorageConsentStore(localStorage)
+    consentStore: analyticsUrl
+      ? new MatrixConsentStore(chat.client)
       : undefined,
     calls: new MatrixCalls(chat.client, () =>
       Promise.resolve(services.liveKitUrl)
     ),
     callMedia: new LiveKitCallMedia()
   })
-  app.analyticsConsent?.start(await makePseudonymousId(credentials.userId))
   stopChat = async () => {
     app.analyticsConsent?.end()
     await app.callControls?.leave('pointer')

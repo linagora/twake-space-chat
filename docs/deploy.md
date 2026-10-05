@@ -35,10 +35,9 @@ Content-Security-Policy. All are optional.
 |---|---|---|
 | `HOMESERVER_URL` | `https://matrix.linagora.com` | Matrix homeserver. Its well-known gives ToM, the identity server and LiveKit |
 | `SSO_IDP_ID` | `oidc-twake` | Identity provider of the SSO of Synapse |
-| `POSTHOG_KEY` | none | PostHog project key; without it, nothing leaves the browser |
-| `POSTHOG_HOST` | none | Self-hosted PostHog |
+| `ANALYTICS_URL` | ToM's `/_twake/v1/analytics` | Where the events go (`POST {url}/events`, `docs/analytics.md`); the server publishes them to PostHog (D26). Without it and without ToM, nothing is asked nor sent |
 | `TWAKE_SPACE_URL` | none | Twake Space: the header links back to it (D15); without it, Chat runs alone |
-| `CSP_CONNECT_SRC` | none | Origins the browser may call besides the homeserver and PostHog, space separated: ToM, LiveKit and its token service, as the well-known of the homeserver gives them. Without it, any `https:`/`wss:` origin is allowed (logged at start) |
+| `CSP_CONNECT_SRC` | none | Origins the browser may call besides the homeserver and the analytics endpoint, space separated: ToM, LiveKit and its token service, as the well-known of the homeserver gives them. Without it, any `https:`/`wss:` origin is allowed (logged at start) |
 
 ## What the homeserver must accept
 
@@ -46,12 +45,16 @@ Content-Security-Policy. All are optional.
   Without that host in `sso.client_whitelist`, Synapse shows a « Continue to
   your account » page first; it still works.
 - **CORS**: Synapse allows any origin by default.
-- **Content-Security-Policy**: `connect-src` allows the homeserver, PostHog
-  and the origins of `CSP_CONNECT_SRC`. Set it in production, e.g. for
+- **Content-Security-Policy**: `connect-src` allows the homeserver, the
+  analytics endpoint and the origins of `CSP_CONNECT_SRC`. Set it in production, e.g. for
   Linagora: `https://tom.linagora.com wss://meet.linagora.com
   https://meet.linagora.com` (read them from
   `https://<homeserver>/.well-known/matrix/client`). Unset, any `https:`/`wss:`
   origin is allowed, because those origins come from the well-known.
+
+- **Analytics endpoint**: when it is not the origin of Chat, it answers the
+  CORS preflight of `POST /events` (headers `authorization`, `content-type`)
+  for the origin of Chat.
 
 ## Checking the image
 

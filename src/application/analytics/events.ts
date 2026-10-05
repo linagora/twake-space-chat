@@ -61,7 +61,7 @@ export type AnalyticsEvent =
   | { name: 'room_marked_unread'; roomId: string; input: InputMethod }
   | {
       name: 'room_created'
-      kind: string
+      kind: 'discussion' | 'broadcast' | 'space'
       isInSpace: boolean
       input: InputMethod
     }
@@ -163,17 +163,21 @@ export type AnalyticsEvent =
   | {
       name: 'member_role_changed'
       roomId: string
-      role: string
+      role: 'member' | 'moderator' | 'admin'
       input: InputMethod
     }
   | { name: 'member_role_change_failed'; roomId: string; errorCode: string }
   | {
       name: 'attachment_sent'
       roomId: string
-      kind: string
+      kind: 'image' | 'video' | 'audio' | 'file'
       input: InputMethod
     }
-  | { name: 'attachment_send_succeeded'; roomId: string; kind: string }
+  | {
+      name: 'attachment_send_succeeded'
+      roomId: string
+      kind: 'image' | 'video' | 'audio' | 'file'
+    }
   | { name: 'attachment_send_failed'; roomId: string; errorCode: string }
   | { name: 'attachment_opened'; roomId: string; input: InputMethod }
   | { name: 'attachment_open_failed'; roomId: string; errorCode: string }
@@ -196,7 +200,7 @@ export type AnalyticsEvent =
       name: 'notification_device_changed'
       browser: boolean
       sound: boolean
-      permission: string
+      permission: 'default' | 'granted' | 'denied' | 'unsupported'
       input: InputMethod
     }
   | {
@@ -215,8 +219,13 @@ export type AnalyticsEvent =
     }
   | { name: 'room_search_failed'; roomId: string; errorCode: string }
   | { name: 'contacts_searched'; input: InputMethod; resultCount: number }
-  | { name: 'invitation_sent'; medium: string; input: InputMethod }
-  | { name: 'invitation_succeeded'; medium: string }
+  | {
+      name: 'invitation_sent'
+      /** `unknown`: what was typed is neither an address nor a number */
+      medium: 'email' | 'msisdn' | 'unknown'
+      input: InputMethod
+    }
+  | { name: 'invitation_succeeded'; medium: 'email' | 'msisdn' }
   | { name: 'invitation_failed'; errorCode: string }
   | { name: 'room_opened'; roomId: string; input: InputMethod }
   | { name: 'more_rooms_requested' }

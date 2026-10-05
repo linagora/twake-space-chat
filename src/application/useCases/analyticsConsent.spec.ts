@@ -3,81 +3,65 @@ import { type ConsentStore } from '@/application/ports/ConsentStore'
 
 import {
   makeAnalyticsConsent,
-  makePseudonymousId,
   makeTrackPage,
   makeTrackUiAction
 } from './analyticsConsent'
 
 const makeStore = (
   initial: boolean | null
-): ConsentStore & {
-  value: boolean | null
-} => {
+): ConsentStore & { value: boolean | null } => {
   const store = {
     value: initial,
-    read: () => store.value,
+    read: () => Promise.resolve(store.value),
     write: (isGranted: boolean) => {
       store.value = isGranted
+      return Promise.resolve()
     }
   }
   return store
 }
 
 describe('analyticsConsent', () => {
-  it('sends nothing and identifies nobody before the user says yes', () => {
+  it('sends nothing before the user was asked', async () => {
     const analytics = new InMemoryAnalytics()
     const consent = makeAnalyticsConsent({
       analytics,
       consentStore: makeStore(null)
     })
 
-    consent.start('abc')
-
-    expect(consent.read()).toBe(null)
+    expect(await consent.read()).toBe(null)
     expect(analytics.consent).toBe(null)
-    expect(analytics.userId).toBe(null)
   })
 
-  it('opts in and identifies the pseudonymous user on a yes', () => {
+  it('opts in on a yes, says so, and keeps it in the account settings', async () => {
     const analytics = new InMemoryAnalytics()
     const store = makeStore(null)
-    const consent = makeAnalyticsConsent({ analytics, consentStore: store })
-    consent.start('abc')
 
-    consent.choose(true, 'pointer')
+    await makeAnalyticsConsent({ analytics, consentStore: store }).choose(
+      true,
+      'pointer'
+    )
 
     expect(store.value).toBe(true)
     expect(analytics.consent).toBe(true)
-    expect(analytics.userId).toBe('abc')
     expect(analytics.events).toEqual([
       { name: 'analytics_consent_given', input: 'pointer' }
     ])
   })
 
-  it('applies a stored yes at sign-in, and stops at once on a no', () => {
+  it('applies a stored yes once read, and stops at once on a no', async () => {
     const analytics = new InMemoryAnalytics()
     const consent = makeAnalyticsConsent({
       analytics,
       consentStore: makeStore(true)
     })
-    consent.start('abc')
-    expect(analytics.userId).toBe('abc')
+    await consent.read()
+    expect(analytics.consent).toBe(true)
 
-    consent.choose(false, 'keyboard')
+    await consent.choose(false, 'keyboard')
 
     expect(analytics.consent).toBe(false)
-    expect(analytics.userId).toBe(null)
     expect(analytics.events).toEqual([])
-  })
-})
-
-describe('makePseudonymousId', () => {
-  it('gives the same id for the same user, without their name in it', async () => {
-    const id = await makePseudonymousId('@clement:linagora.com')
-
-    expect(id).toMatch(/^[0-9a-f]{64}$/)
-    expect(await makePseudonymousId('@clement:linagora.com')).toBe(id)
-    expect(id).not.toContain('clement')
   })
 })
 

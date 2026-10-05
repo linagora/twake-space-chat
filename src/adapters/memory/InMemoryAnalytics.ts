@@ -5,7 +5,6 @@ import { type Analytics } from '@/application/ports/Analytics'
 export class InMemoryAnalytics implements Analytics {
   readonly events: AnalyticsEvent[] = []
   readonly views: string[] = []
-  userId: string | null = null
   consent: boolean | null = null
 
   setConsent(isGranted: boolean): void {
@@ -20,11 +19,9 @@ export class InMemoryAnalytics implements Analytics {
     this.views.push(view)
   }
 
-  identify(userId: string): void {
-    this.userId = userId
-  }
+  resets = 0
 
   reset(): void {
-    this.userId = null
+    this.resets += 1
   }
 }

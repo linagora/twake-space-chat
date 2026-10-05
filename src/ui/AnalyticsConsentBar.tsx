@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactElement } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, type ReactElement } from 'react'
 import { matchPath, useLocation } from 'react-router'
 
 import { Button } from '@linagora/twake-mui'
@@ -6,19 +7,49 @@ import { Button } from '@linagora/twake-mui'
 import { ConsentBar } from '@/ds/ConsentBar/ConsentBar'
 
 import { useChatApp } from './chatAppContext'
+import { syncStateQuery } from './queries'
 import { useI18n } from './useI18n'
 
-/** Asks once whether usage may be measured; nothing when PostHog is off. */
+/**
+ * The analytics choice, read from the account settings as the sync brings
+ * them; `choose` keeps it there. Null without an analytics endpoint.
+ */
+export function useAnalyticsConsent(): {
+  choice: boolean | null | undefined
+  choose: (isGranted: boolean) => void
+} | null {
+  const { app, accountKey } = useChatApp()
+  const queryClient = useQueryClient()
+  const consent = app.analyticsConsent
+  // The settings come with the first sync: read again once it answered
+  const { data: syncState } = useQuery(syncStateQuery(app, accountKey))
+  const key = ['analytics-consent', accountKey, syncState]
+  const { data: choice } = useQuery({
+    queryKey: key,
+    enabled: consent !== null,
+    queryFn: () => consent?.read() ?? null
+  })
+  if (!consent) return null
+  return {
+    choice,
+    choose: isGranted => {
+      queryClient.setQueryData(key, isGranted)
+      void consent.choose(isGranted, 'pointer')
+    }
+  }
+}
+
+/** Asks once whether usage may be measured; nothing without an endpoint. */
 export function AnalyticsConsentBar(): ReactElement | null {
   const { t } = useI18n()
-  const { app } = useChatApp()
-  const consent = app.analyticsConsent
-  const [isAsked, setIsAsked] = useState(() => consent?.read() !== null)
+  const { app, accountKey } = useChatApp()
+  const consent = useAnalyticsConsent()
+  // Asked only once the settings are known (they come with the first sync)
+  const { data: syncState } = useQuery(syncStateQuery(app, accountKey))
 
-  if (!consent || isAsked) return null
+  if (!consent || syncState !== 'ready' || consent.choice !== null) return null
   const answer = (isGranted: boolean): void => {
-    consent.choose(isGranted, 'pointer')
-    setIsAsked(true)
+    consent.choose(isGranted)
   }
   return (
     <ConsentBar

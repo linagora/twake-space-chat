@@ -13,7 +13,7 @@ PORT=3100
 docker build -q -t "$IMAGE" .. >/dev/null
 docker rm -f "$NAME" >/dev/null 2>&1 || true
 # Locked down as in production. The CSP lists what the local stack uses:
-# ToM, and the PostHog the analytics test routes
+# ToM, and the analytics endpoint the analytics test routes
 docker run -d --name "$NAME" --read-only --tmpfs /tmp --cap-drop ALL \
   --security-opt no-new-privileges -p "$PORT:8080" \
   -e HOMESERVER_URL=http://127.0.0.1:8008 \

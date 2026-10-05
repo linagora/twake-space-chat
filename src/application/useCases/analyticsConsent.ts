@@ -6,17 +6,18 @@ import { type Analytics } from '@/application/ports/Analytics'
 import { type ConsentStore } from '@/application/ports/ConsentStore'
 
 /**
- * The analytics choice of the user (twake-react-app §12, D5): nothing leaves
- * the browser before a yes, the choice can change at any time, and the user
- * is known only by a pseudonymous id (D24).
+ * The analytics choice of the user (twake-react-app §12, D26): nothing leaves
+ * the browser before a yes, the choice can change at any time, and it lives
+ * in the account settings, where the server reads it before publishing.
  */
 export interface AnalyticsConsent {
-  /** Null when the user was never asked: the screens ask. */
-  read: () => boolean | null
-  choose: (isGranted: boolean, input: InputMethod) => void
-  /** At sign-in: applies the stored choice for this user. */
-  start: (pseudonymousId: string) => void
-  /** At sign-out: forgets who the user was. */
+  /**
+   * The stored choice, applied to the analytics as it is read (the settings
+   * arrive with the sync). Null when the user was never asked.
+   */
+  read: () => Promise<boolean | null>
+  choose: (isGranted: boolean, input: InputMethod) => Promise<void>
+  /** At sign-out: drops what waits to be sent. */
   end: () => void
 }
 
@@ -25,45 +26,23 @@ export function makeAnalyticsConsent(deps: {
   consentStore: ConsentStore
 }): AnalyticsConsent {
   const { analytics, consentStore } = deps
-  let userId: string | null = null
-
-  const apply = (isGranted: boolean): void => {
-    analytics.setConsent(isGranted)
-    if (isGranted && userId) analytics.identify(userId)
-    if (!isGranted) analytics.reset()
-  }
 
   return {
-    read: () => consentStore.read(),
-    choose: (isGranted, input) => {
-      consentStore.write(isGranted)
-      apply(isGranted)
+    read: async () => {
+      const choice = await consentStore.read()
+      if (choice !== null) analytics.setConsent(choice)
+      return choice
+    },
+    choose: async (isGranted, input) => {
+      analytics.setConsent(isGranted)
       // Only a yes can be told: after a no, nothing leaves the browser
       if (isGranted) analytics.track({ name: 'analytics_consent_given', input })
-    },
-    start: pseudonymousId => {
-      userId = pseudonymousId
-      if (consentStore.read() === true) apply(true)
+      await consentStore.write(isGranted)
     },
     end: () => {
-      userId = null
       analytics.reset()
     }
   }
-}
-
-/**
- * A stable id that tells the same user apart without naming them: the
- * SHA-256 of the Matrix id, which carries the login (D24).
- */
-export async function makePseudonymousId(userId: string): Promise<string> {
-  const digest = await crypto.subtle.digest(
-    'SHA-256',
-    new TextEncoder().encode(userId)
-  )
-  return [...new Uint8Array(digest)]
-    .map(byte => byte.toString(16).padStart(2, '0'))
-    .join('')
 }
 
 export type TrackPage = (view: string) => void

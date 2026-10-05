@@ -31,9 +31,10 @@ const APPLICATION_IMPORTS = {
   ]
 }
 
-const POSTHOG_ONLY_IN_ITS_ADAPTER = {
+const NO_POSTHOG = {
   name: 'posthog-js',
-  message: 'Only adapters/posthog/ imports posthog-js: use the Analytics port.'
+  message:
+    'No app imports posthog-js: events go to the server, which publishes them (twake-react-app §12).'
 }
 
 const LIVEKIT_ONLY_IN_ITS_ADAPTER = {
@@ -43,7 +44,7 @@ const LIVEKIT_ONLY_IN_ITS_ADAPTER = {
 }
 
 const ADAPTERS_IMPORTS = {
-  paths: [POSTHOG_ONLY_IN_ITS_ADAPTER, LIVEKIT_ONLY_IN_ITS_ADAPTER],
+  paths: [NO_POSTHOG, LIVEKIT_ONLY_IN_ITS_ADAPTER],
   patterns: [
     PARENT_RELATIVE,
     {
@@ -137,6 +138,7 @@ export default defineConfig(
       'no-restricted-imports': [
         'error',
         {
+          paths: [NO_POSTHOG, LIVEKIT_ONLY_IN_ITS_ADAPTER],
           patterns: [
             {
               group: ['@mui/*', 'cozy-ui', 'cozy-ui/*'],
@@ -161,24 +163,12 @@ export default defineConfig(
   },
 
   {
-    files: ['src/adapters/posthog/**/*.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          paths: [LIVEKIT_ONLY_IN_ITS_ADAPTER],
-          patterns: ADAPTERS_IMPORTS.patterns
-        }
-      ]
-    }
-  },
-  {
     files: ['src/adapters/livekit/**/*.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
         {
-          paths: [POSTHOG_ONLY_IN_ITS_ADAPTER],
+          paths: [NO_POSTHOG],
           patterns: ADAPTERS_IMPORTS.patterns
         }
       ]
