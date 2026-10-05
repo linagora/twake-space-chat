@@ -199,9 +199,12 @@ describe('end-to-end encryption on a real Synapse', () => {
     })
 
     expect(result).toEqual({ ok: true })
-    expect(await app.fetchDeviceSecurity()).toMatchObject({
-      isDeviceVerified: true
+    // The signature of this device comes back from the server with the sync
+    const security = await waitFor(async () => {
+      const current = await app.fetchDeviceSecurity()
+      return current.isDeviceVerified && current
     })
+    expect(security).toMatchObject({ isDeviceVerified: true })
     expect(view.messages[0]?.undecryptable).toBe(null)
     expect(analytics.events.map(event => event.name)).toContain(
       'device_verification_succeeded'

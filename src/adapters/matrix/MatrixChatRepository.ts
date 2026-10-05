@@ -15,6 +15,7 @@ import {
   RoomMemberEvent,
   SlidingSyncEvent
 } from 'matrix-js-sdk'
+import { CryptoEvent } from 'matrix-js-sdk/lib/crypto-api'
 import {
   type SlidingSync,
   SlidingSyncState
@@ -123,6 +124,9 @@ export class MatrixChatRepository implements ChatRepository {
     client.on(ClientEvent.AccountData, notify)
     client.on(RoomEvent.AccountData, notify)
     client.on(RoomMemberEvent.Typing, notify)
+    // Trust moves with the sync too: a device signed elsewhere, a new device
+    client.on(CryptoEvent.UserTrustStatusChanged, notify)
+    client.on(CryptoEvent.DevicesUpdated, notify)
     client.on(RoomEvent.LocalEchoUpdated, (event, _room, oldEventId) => {
       const eventId = event.getId()
       if (oldEventId && eventId && oldEventId !== eventId) {

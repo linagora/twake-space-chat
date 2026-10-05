@@ -158,6 +158,9 @@ export class MatrixEncryption implements Encryption {
       if (userId) await crypto.userHasCrossSigningKeys(userId, true)
       await crypto.bootstrapCrossSigning({})
       await crypto.crossSignDevice(deviceId)
+      // The signature is read back from the server: until then this device
+      // would still say it is not verified
+      if (userId) await crypto.getUserDeviceInfo([userId], true)
       await crypto.checkKeyBackupAndEnable()
       // The keys of a message are fetched from the backup when it is shown;
       // the whole backup (long on an old account) is restored in the
