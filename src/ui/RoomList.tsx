@@ -84,6 +84,12 @@ export function RoomList(): ReactElement {
             aria-label={t('rooms.backToSpace')}
             title={t('rooms.backToSpace')}
             data-testid="back-to-space"
+            onClick={() => {
+              app.trackUiAction({
+                name: 'twake_space_opened',
+                input: 'pointer'
+              })
+            }}
           >
             <Icon icon={Previous} />
           </IconButton>
@@ -113,6 +119,11 @@ export function RoomList(): ReactElement {
           aria-expanded={settingsMenu !== null}
           data-testid="open-settings"
           onClick={event => {
+            app.trackUiAction({
+              name: 'settings_opened',
+              what: 'menu',
+              input: 'pointer'
+            })
             setSettingsMenu(event.currentTarget)
           }}
         >
@@ -129,6 +140,11 @@ export function RoomList(): ReactElement {
             data-testid="open-notifications"
             onClick={() => {
               setSettingsMenu(null)
+              app.trackUiAction({
+                name: 'settings_opened',
+                what: 'notifications',
+                input: 'pointer'
+              })
               setIsNotificationsOpen(true)
             }}
           >
@@ -143,6 +159,11 @@ export function RoomList(): ReactElement {
               role="menuitemradio"
               onClick={() => {
                 setSettingsMenu(null)
+                app.trackUiAction({
+                  name: 'theme_changed',
+                  mode: choice,
+                  input: 'pointer'
+                })
                 themeMode.setMode(choice)
               }}
             >
@@ -171,6 +192,11 @@ export function RoomList(): ReactElement {
             data-testid="open-security"
             onClick={() => {
               setSettingsMenu(null)
+              app.trackUiAction({
+                name: 'settings_opened',
+                what: 'devices',
+                input: 'pointer'
+              })
               setIsSecurityOpen(true)
             }}
           >
@@ -204,6 +230,13 @@ export function RoomList(): ReactElement {
           placeholder={t('rooms.search')}
           value={filter}
           onChange={event => {
+            // Once per search, never the text typed
+            if (filter === '' && event.target.value !== '') {
+              app.trackUiAction({
+                name: 'room_list_filtered',
+                input: 'keyboard'
+              })
+            }
             setFilter(event.target.value)
           }}
           onClear={() => {

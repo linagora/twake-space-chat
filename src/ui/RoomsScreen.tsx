@@ -76,6 +76,12 @@ function RoomScreen(): ReactElement {
           roomId={id}
           isInfoOpen={isInfoOpen}
           onToggleInfo={() => {
+            app.trackUiAction({
+              name: 'info_panel_toggled',
+              roomId: id,
+              isOpen: !isInfoOpen,
+              input: 'pointer'
+            })
             setIsInfoOpen(open => !open)
           }}
           onOpenThread={nextThreadId => {

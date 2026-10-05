@@ -1,4 +1,7 @@
-import { type InputMethod } from '@/application/analytics/events'
+import {
+  type InputMethod,
+  type UiActionEvent
+} from '@/application/analytics/events'
 import { type Analytics } from '@/application/ports/Analytics'
 import { type ConsentStore } from '@/application/ports/ConsentStore'
 
@@ -69,5 +72,16 @@ export type TrackPage = (view: string) => void
 export function makeTrackPage(deps: { analytics: Analytics }): TrackPage {
   return view => {
     deps.analytics.page(view)
+  }
+}
+
+export type TrackUiAction = (event: UiActionEvent) => void
+
+/** An action of a screen alone: the catalogue lists which ones. */
+export function makeTrackUiAction(deps: {
+  analytics: Analytics
+}): TrackUiAction {
+  return event => {
+    deps.analytics.track(event)
   }
 }

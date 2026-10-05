@@ -13,8 +13,10 @@ import { type SearchIndex } from '@/application/ports/SearchIndex'
 import {
   makeAnalyticsConsent,
   makeTrackPage,
+  makeTrackUiAction,
   type AnalyticsConsent,
-  type TrackPage
+  type TrackPage,
+  type TrackUiAction
 } from '@/application/useCases/analyticsConsent'
 import {
   makeFetchAttachmentPreview,
@@ -271,6 +273,7 @@ export interface ChatApp {
   /** Null without PostHog configured: nothing to consent to, nothing asked. */
   analyticsConsent: AnalyticsConsent | null
   trackPage: TrackPage
+  trackUiAction: TrackUiAction
   /** Calls the listener after any change; returns the unsubscribe function. */
   subscribe: (listener: () => void) => () => void
 }
@@ -312,6 +315,7 @@ export function createChatApp(deps: {
       ? makeAnalyticsConsent({ analytics, consentStore })
       : null,
     trackPage: makeTrackPage({ analytics }),
+    trackUiAction: makeTrackUiAction({ analytics }),
     createRoom: makeCreateRoom(manage),
     startDirectChat: makeStartDirectChat(manage),
     fetchInvites: makeFetchInvites(manage),

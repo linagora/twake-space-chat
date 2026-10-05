@@ -6,7 +6,38 @@ export type InputMethod = 'pointer' | 'keyboard' | 'touch'
  * `<object>_<action>` in the past tense. Properties are ids, counts, enums
  * and booleans: never content, never personal data.
  */
+/**
+ * Actions of the screens themselves (no use case behind them): they change
+ * what is shown, not the data.
+ */
+export type UiActionEvent =
+  | {
+      name: 'theme_changed'
+      mode: 'light' | 'dark' | 'system'
+      input: InputMethod
+    }
+  | {
+      name: 'info_panel_toggled'
+      roomId: string
+      isOpen: boolean
+      input: InputMethod
+    }
+  | {
+      name: 'shared_tab_opened'
+      roomId: string
+      tab: 'media' | 'links' | 'files'
+      input: InputMethod
+    }
+  | { name: 'room_list_filtered'; input: InputMethod }
+  | {
+      name: 'settings_opened'
+      what: 'menu' | 'notifications' | 'devices'
+      input: InputMethod
+    }
+  | { name: 'twake_space_opened'; input: InputMethod }
+
 export type AnalyticsEvent =
+  | UiActionEvent
   | { name: 'analytics_consent_given'; input: InputMethod }
   | { name: 'room_marked_read'; roomId: string; input: InputMethod }
   | { name: 'room_marked_read_succeeded'; roomId: string; receiptCount: number }

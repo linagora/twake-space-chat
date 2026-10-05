@@ -56,6 +56,11 @@ test('nothing is measured before the user says yes, and the choice holds', async
     )
     .toBe(true)
 
+  // Tracked screen actions keep working once measured
+  // (the demo rooms may sit past the first window of the list)
+  await screen.getByPlaceholder('Search a conversation').fill('no-such-room')
+  await expect(screen.getByTestId('room-row')).toHaveCount(0)
+
   // The settings take the yes back
   await screen.getByTestId('open-settings').click()
   const toggle = screen.getByTestId('toggle-analytics')

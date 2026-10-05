@@ -4,7 +4,8 @@ import { type ConsentStore } from '@/application/ports/ConsentStore'
 import {
   makeAnalyticsConsent,
   makePseudonymousId,
-  makeTrackPage
+  makeTrackPage,
+  makeTrackUiAction
 } from './analyticsConsent'
 
 const makeStore = (
@@ -87,5 +88,21 @@ describe('trackPage', () => {
     makeTrackPage({ analytics })('/rooms/:roomId')
 
     expect(analytics.views).toEqual(['/rooms/:roomId'])
+  })
+})
+
+describe('trackUiAction', () => {
+  it('reports an action of a screen as it is', () => {
+    const analytics = new InMemoryAnalytics()
+
+    makeTrackUiAction({ analytics })({
+      name: 'theme_changed',
+      mode: 'dark',
+      input: 'pointer'
+    })
+
+    expect(analytics.events).toEqual([
+      { name: 'theme_changed', mode: 'dark', input: 'pointer' }
+    ])
   })
 })

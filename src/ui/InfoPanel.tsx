@@ -366,6 +366,12 @@ export function InfoPanel({
         variant="fullWidth"
         narrowed
         onChange={(_event, next: SharedTab) => {
+          app.trackUiAction({
+            name: 'shared_tab_opened',
+            roomId,
+            tab: next,
+            input: 'pointer'
+          })
           setTab(next)
         }}
       >
