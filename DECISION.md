@@ -377,6 +377,9 @@ is removed at sign-out. A 429 at sign-in tells the user how long to wait.
 - **Broadcast**: `events_default` is raised to moderator (50); only moderators
   and admins post (D2a).
 - Invitations are listed apart from the room list; left rooms disappear from it.
+- A room created by the app lets any member write the state of a call
+  membership and of its bot commands (MSC4332): a bot invited later needs
+  no moderator to announce what it does.
 
 First proposed with channels in clear text, for a history readable by late
 joiners; Clément chose the behaviour of Element instead.
@@ -538,3 +541,34 @@ Twake app passes.
 - Found on the way: the native `fetch`, called as a method of the adapter,
   threw « Illegal invocation » in a timer: nothing was ever sent, silently.
   A unit test now calls it as the browser does.
+
+## D27. Bots: Matrix accounts, commands announced in the room (decided, 2026-10-06)
+
+Asked by Clément: bots managed « like Telegram », via `/` in the composer,
+with Hermes as the agent behind them (`docs/research/bots-matrix.md`).
+
+- **A bot is a Matrix account** on the same homeserver, nothing else: no
+  application service, no second server. Hermes (v0.21.1, read in its source)
+  has a native Matrix adapter: it joins when invited by an allowed user,
+  records direct rooms in `m.direct`, answers in threads, and listens to
+  `!command` because Matrix clients keep `/` for themselves.
+- **Chat recognises a bot** by the commands it announces in the room
+  (MSC4332, `org.matrix.msc4332.commands` state event, state key the bot's
+  id; `m.bot.commands` once stable) or by its id (`@bot_*`, `@hermes_*`).
+  Nothing in the spec says « this is a bot ». A bot gets a « Bot » badge on its
+  messages and its profile.
+- **The composer offers the commands after « / »**, as it offers people after
+  « @ »; a known command is sent as `!command …` (what Hermes reads) with the
+  `org.matrix.msc4332.command` content naming the command and its arguments,
+  so a bot that reads the proposal needs no parsing. An unknown `/text` is
+  sent as written.
+- **A room created by the app lets any member write `m.bot.commands`**: a
+  bot invited later announces what it does without a moderator (D17).
+- Sliding sync asks for the commands state events (`REQUIRED_STATE`).
+
+Open, waiting for Clément (asked 2026-10-06): who creates a bot, where Hermes
+runs and who pays its model, what the « new bot » CTA triggers (a message to
+a BotFather-like bot, or an HTTP call), how to list bots (ToM), whether bot
+direct rooms stay encrypted with an unverified device, who may invite a bot
+to a channel.
+

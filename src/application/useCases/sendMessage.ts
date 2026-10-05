@@ -4,6 +4,7 @@ import {
   type ChatRepository,
   type SendMessageError
 } from '@/application/ports/ChatRepository'
+import { prepareCommandText, type BotCommand } from '@/domain/botCommand'
 import { keepPresentMentions, type Mention } from '@/domain/mention'
 import { normalizeMessageText } from '@/domain/message'
 import { type Result } from '@/domain/result'
@@ -12,14 +13,17 @@ export type SendMessageUseCaseError = 'empty_message' | SendMessageError
 
 /**
  * `replyToId`: the message this one answers. `mentions`: the people picked
- * while writing; only those the text still names are notified.
+ * while writing; only those the text still names are notified. `commands`:
+ * those of the bots of the room; a text that starts with one goes out as a
+ * command for its bot.
  */
 export type SendMessage = (
   roomId: string,
   text: string,
   input: InputMethod,
   replyToId?: string | null,
-  mentions?: readonly Mention[]
+  mentions?: readonly Mention[],
+  commands?: readonly BotCommand[]
 ) => Promise<Result<SendMessageUseCaseError>>
 
 export function makeSendMessage(deps: {
@@ -28,21 +32,36 @@ export function makeSendMessage(deps: {
 }): SendMessage {
   const { chatRepository, analytics } = deps
 
-  return async (roomId, text, input, replyToId = null, mentions = []) => {
-    const normalized = normalizeMessageText(text)
-    const named = keepPresentMentions(normalized ?? '', mentions)
+  return async (
+    roomId,
+    text,
+    input,
+    replyToId = null,
+    mentions = [],
+    commands = []
+  ) => {
+    const trimmed = normalizeMessageText(text)
+    const prepared = prepareCommandText(trimmed ?? '', commands)
+    const named = keepPresentMentions(prepared.text, mentions)
     analytics.track({
       name: 'message_sent',
       roomId,
       input,
       isReply: replyToId !== null,
-      mentionCount: named.length
+      mentionCount: named.length,
+      isBotCommand: prepared.command !== null
     })
 
     const result: Result<SendMessageUseCaseError> =
-      normalized === null
+      trimmed === null
         ? { ok: false, error: 'empty_message' }
-        : await chatRepository.saveMessage(roomId, normalized, replyToId, named)
+        : await chatRepository.saveMessage(
+            roomId,
+            prepared.text,
+            replyToId,
+            named,
+            prepared.command
+          )
 
     analytics.track(
       result.ok

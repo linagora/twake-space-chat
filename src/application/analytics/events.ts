@@ -98,6 +98,8 @@ export type AnalyticsEvent =
       input: InputMethod
       isReply: boolean
       mentionCount: number
+      /** The text is a command of a bot of the room (MSC4332). */
+      isBotCommand: boolean
     }
   | { name: 'message_retried'; roomId: string; input: InputMethod }
   | { name: 'message_discarded'; roomId: string; input: InputMethod }
@@ -235,6 +237,7 @@ export type AnalyticsEvent =
       roomId: string
       input: InputMethod
       mentionCount: number
+      isBotCommand: boolean
     }
   | { name: 'thread_reply_succeeded'; roomId: string }
   | { name: 'thread_reply_failed'; roomId: string; errorCode: string }

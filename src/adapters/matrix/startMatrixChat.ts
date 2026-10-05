@@ -28,6 +28,9 @@ const REQUIRED_STATE = [
   ['m.room.avatar', ''],
   ['m.room.power_levels', ''],
   ['m.space.child', '*'],
+  // The commands the bots of the room announce (MSC4332, phase bots)
+  ['org.matrix.msc4332.commands', '*'],
+  ['m.bot.commands', '*'],
   // Who is in the call of the room (MatrixRTC, phase 7)
   ['org.matrix.msc3401.call.member', '*']
 ]

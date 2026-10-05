@@ -68,9 +68,14 @@ export async function createRoom(
     await call('POST', '/_matrix/client/v3/createRoom', alice, {
       name,
       invite: ['@bob:localhost'],
-      // As the app creates rooms: everyone may join a call (phase 7)
+      // As the app creates rooms: everyone may join a call (phase 7), and a
+      // bot may announce its commands (MSC4332)
       power_level_content_override: {
-        events: { 'org.matrix.msc3401.call.member': 0 }
+        events: {
+          'org.matrix.msc3401.call.member': 0,
+          'org.matrix.msc4332.commands': 0,
+          'm.bot.commands': 0
+        }
       }
     })
   ).room_id as string
@@ -83,6 +88,42 @@ export async function createRoom(
   const rootId = await send(bob, roomId, rootText)
   for (const reply of replies) await send(bob, roomId, reply, rootId)
   return roomId
+}
+
+/**
+ * Bob announces commands in the room, as a bot does (MSC4332, unstable
+ * prefix): the composer offers them after « / ».
+ */
+export async function bobAnnouncesCommands(
+  roomId: string,
+  commands: readonly { syntax: string; description: string }[]
+): Promise<void> {
+  const bob = await login('bob')
+  await call(
+    'PUT',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/state/org.matrix.msc4332.commands/${encodeURIComponent('@bob:localhost')}`,
+    bob,
+    {
+      commands: commands.map(command => ({
+        syntax: command.syntax,
+        description: { 'm.text': [{ body: command.description }] }
+      }))
+    }
+  )
+}
+
+/** The last message of the room as bob reads it, with its whole content. */
+export async function bobReadsLastContent(
+  roomId: string
+): Promise<Record<string, unknown>> {
+  const bob = await login('bob')
+  const page = await call(
+    'GET',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/messages?dir=b&limit=1`,
+    bob
+  )
+  const [event] = page.chunk as { content: Record<string, unknown> }[]
+  return event?.content ?? {}
 }
 
 /** Bob types in the room for `timeoutMs`, as his client would say. */
@@ -183,6 +224,17 @@ export async function bobMentionsAlice(
     }
   )
   return json.event_id as string
+}
+
+/** The types of the last events of the room, newest first: what the server holds. */
+export async function bobReadsEventTypes(roomId: string): Promise<string[]> {
+  const bob = await login('bob')
+  const page = await call(
+    'GET',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/messages?dir=b&limit=5`,
+    bob
+  )
+  return ((page.chunk ?? []) as { type: string }[]).map(event => event.type)
 }
 
 /** The texts bob can read in the room, newest first. */

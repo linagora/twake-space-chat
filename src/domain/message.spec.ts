@@ -21,6 +21,7 @@ const makeMessage = (overrides: Partial<Message>): Message => ({
   senderId: '@a:t',
   senderName: 'A',
   senderAvatarUrl: null,
+  isFromBot: false,
   text: '',
   html: null,
   undecryptable: null,

@@ -86,7 +86,8 @@
     "tryJoin": "Prova a entrare",
     "joinFailed": "Non puoi entrare: chiedi a un membro di invitarti.",
     "timeline": "Messaggi. Le frecce passano da un messaggio all’altro.",
-    "threadTimeline": "Risposte del thread. Le frecce passano da un messaggio all’altro."
+    "threadTimeline": "Risposte del thread. Le frecce passano da un messaggio all’altro.",
+    "commandSuggestions": "Comandi del bot"
   },
   "info": {
     "title": "Informazioni sulla stanza",
@@ -242,7 +243,8 @@
     "role": "Ruolo",
     "approve": "Accetta",
     "identityChanged": "L’identità di %{name} è cambiata. Accettala se te lo aspettavi, altrimenti verifica di nuovo questa persona.",
-    "show": "Vedi"
+    "show": "Vedi",
+    "bot": "Bot"
   },
   "devices": {
     "title": "Sicurezza e dispositivi",

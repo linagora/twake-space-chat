@@ -3,7 +3,8 @@ import { keepPresentMentions, matchMembers, type RoomMember } from './mention'
 const member = (userId: string, name: string): RoomMember => ({
   userId,
   name,
-  avatarUrl: null
+  avatarUrl: null,
+  isBot: false
 })
 
 const MEMBERS = [

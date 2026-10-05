@@ -86,7 +86,8 @@
     "tryJoin": "Intentar unirse",
     "joinFailed": "No puedes unirte: pide a un miembro que te invite.",
     "timeline": "Mensajes. Las flechas pasan de un mensaje a otro.",
-    "threadTimeline": "Respuestas del hilo. Las flechas pasan de un mensaje a otro."
+    "threadTimeline": "Respuestas del hilo. Las flechas pasan de un mensaje a otro.",
+    "commandSuggestions": "Comandos del bot"
   },
   "info": {
     "title": "Información de la sala",
@@ -242,7 +243,8 @@
     "role": "Rol",
     "approve": "Aceptar",
     "identityChanged": "La identidad de %{name} ha cambiado. Acéptala si lo esperabas o vuelve a verificar a esta persona.",
-    "show": "Ver"
+    "show": "Ver",
+    "bot": "Bot"
   },
   "devices": {
     "title": "Seguridad y dispositivos",

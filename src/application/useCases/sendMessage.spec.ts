@@ -25,7 +25,13 @@ describe('sendMessage', () => {
 
     expect(result).toEqual({ ok: true })
     expect(chatRepository.sentMessages).toEqual([
-      { roomId: '!a', text: 'hello', replyToId: null, mentions: [] }
+      {
+        roomId: '!a',
+        text: 'hello',
+        replyToId: null,
+        mentions: [],
+        command: null
+      }
     ])
     expect(analytics.events).toEqual([
       {
@@ -33,7 +39,8 @@ describe('sendMessage', () => {
         roomId: '!a',
         input: 'keyboard',
         isReply: false,
-        mentionCount: 0
+        mentionCount: 0,
+        isBotCommand: false
       },
       { name: 'message_send_succeeded', roomId: '!a' }
     ])
@@ -45,7 +52,13 @@ describe('sendMessage', () => {
     await sendMessage('!a', 'yes', 'keyboard', '$question')
 
     expect(chatRepository.sentMessages).toEqual([
-      { roomId: '!a', text: 'yes', replyToId: '$question', mentions: [] }
+      {
+        roomId: '!a',
+        text: 'yes',
+        replyToId: '$question',
+        mentions: [],
+        command: null
+      }
     ])
     expect(analytics.events[0]).toMatchObject({ isReply: true })
   })

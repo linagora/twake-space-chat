@@ -131,6 +131,7 @@ describe('fetchSharedContent', () => {
             senderId: '@a:t',
             senderName: 'A',
             senderAvatarUrl: null,
+            isFromBot: false,
             text: 'see https://twake.app',
             html: null,
             undecryptable: null,

@@ -9,6 +9,8 @@ export interface Message {
   senderName: string
   /** `mxc://` URI of the avatar of the sender. */
   senderAvatarUrl: string | null
+  /** The sender is a bot: shown with a badge. */
+  isFromBot: boolean
   /** Empty when the message cannot be read. */
   text: string
   /**

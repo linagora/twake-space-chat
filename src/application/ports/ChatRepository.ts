@@ -1,5 +1,6 @@
 import { type ActivityMention, type ActivityThread } from '@/domain/activity'
 import { type AttachmentUpload } from '@/domain/attachment'
+import { type BotCommand } from '@/domain/botCommand'
 import { type Mention, type RoomMember } from '@/domain/mention'
 import { type Message, type RoomInfo } from '@/domain/message'
 import {
@@ -60,7 +61,8 @@ export interface ChatRepository {
     roomId: string,
     threadId: string,
     text: string,
-    mentions: readonly Mention[]
+    mentions: readonly Mention[],
+    command?: BotCommand | null
   ): Promise<Result<SendMessageError>>
   /** A picture (`mxc://`) at about this size, null when unavailable. */
   fetchMedia(mxcUrl: string, size: number): Promise<MediaContent | null>
@@ -120,12 +122,16 @@ export interface ChatRepository {
    * `replyToId`: the message this one answers, quoted by the clients.
    * `mentions`: the people named in the text, notified even in a muted room.
    */
+  /** `command`: the bot command the text is, named for the bot (MSC4332). */
   saveMessage(
     roomId: string,
     text: string,
     replyToId: string | null,
-    mentions: readonly Mention[]
+    mentions: readonly Mention[],
+    command?: BotCommand | null
   ): Promise<Result<SendMessageError>>
+  /** The commands the bots of the room announce (MSC4332). */
+  fetchBotCommands(roomId: string): Promise<readonly BotCommand[]>
   /** The members of the room, all of them (loaded when needed). */
   fetchRoomMembers(roomId: string): Promise<readonly RoomMember[]>
   /** Sends again a message of the user that failed. */

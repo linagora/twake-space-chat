@@ -5,6 +5,8 @@ export interface RoomMember {
   name: string
   /** `mxc://` URI. */
   avatarUrl: string | null
+  /** Announces commands in the room (MSC4332), or its id says so. */
+  isBot: boolean
 }
 
 /** A person named in a message, so that they are notified. */

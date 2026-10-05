@@ -18,6 +18,7 @@ const makeMessage = (sentAt: number): Message => ({
   senderId: '@a:t',
   senderName: 'A',
   senderAvatarUrl: null,
+  isFromBot: false,
   text: 'hi',
   html: null,
   undecryptable: null,

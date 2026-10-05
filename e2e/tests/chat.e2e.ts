@@ -8,7 +8,10 @@ import {
   bobInvitesAlice,
   bobMentionsAlice,
   bobJoinsInvitedRoom,
+  bobAnnouncesCommands,
   bobReads,
+  bobReadsEventTypes,
+  bobReadsLastContent,
   bobSays,
   bobTypes,
   createRoom,
@@ -359,6 +362,48 @@ test('a user picks emojis to react and to write', async fixtures => {
   await expect(input).toHaveValue('Yes 😁')
 })
 
+test('a user picks a bot command from the « / » menu, as in Telegram', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const roomId = await createRoom(`Bot ${stamp}`, 'Ask me anything')
+  // A room created before the bot announced its commands still offers them
+  await bobAnnouncesCommands(roomId, [
+    { syntax: 'help', description: 'What I can do' },
+    { syntax: 'leave {days} {reason...}', description: 'Ask for days off' }
+  ])
+  await signIn(fixtures)
+  await openRoom(fixtures, `Bot ${stamp}`)
+  await expect(screen.getByTestId('timeline')).toContainText('Ask me anything')
+  // Bob announces commands: he is a bot, and the timeline says so
+  await expect(
+    screen.getByTestId('message').filter({ hasText: 'Ask me anything' })
+  ).toContainText('Bot')
+
+  const input = screen.getByTestId('composer-input')
+  await input.fill('/le')
+  await expect(screen.getByTestId('command-suggestion')).toContainText(
+    'Ask for days off'
+  )
+  await input.press('Enter')
+  await expect(input).toHaveValue('/leave ')
+  await input.fill(`/leave 2 dentist ${stamp}`)
+  await screen.getByTestId('composer-send').click()
+
+  // Sent with the « ! » bots listen to, and named for the bot (MSC4332)
+  await expect(screen.getByTestId('timeline')).toContainText(
+    `!leave 2 dentist ${stamp}`
+  )
+  await expect
+    .poll(() => bobReadsLastContent(roomId), { timeout: 15_000 })
+    .toMatchObject({
+      body: `!leave 2 dentist ${stamp}`,
+      'org.matrix.msc4332.command': {
+        syntax: 'leave {days} {reason...}',
+        arguments: { days: '2', 'reason...': ['dentist', stamp] }
+      }
+    })
+})
+
 test('a user mentions someone in a thread', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
@@ -426,9 +471,18 @@ test('a new user creates a space and a channel, invites a contact found through 
   )
   await screen.getByTestId('composer-input').fill(`hello bob ${stamp}`)
   await screen.getByTestId('composer-send').click()
+  await expect(screen.getByTestId('timeline')).toContainText(
+    `hello bob ${stamp}`,
+    { timeout: 30_000 }
+  )
+  // A channel is encrypted (D17, as Element): the server holds no text of
+  // alice; bob's own message, sent through the API, is the clear one
   await expect
-    .poll(async () => (await bobReads(roomId)).join('|'), { timeout: 30_000 })
-    .toContain(`hello bob ${stamp}`)
+    .poll(async () => (await bobReadsEventTypes(roomId))[0], {
+      timeout: 30_000
+    })
+    .toBe('m.room.encrypted')
+  expect(await bobReads(roomId)).not.toContain(`hello bob ${stamp}`)
 })
 
 test('a user accepts an invitation, then leaves the room', async fixtures => {

@@ -41,8 +41,11 @@ describe('buildCreateRoomOptions (DECISION.md D17, as Element)', () => {
     expect(options.topic).toBe('Talk')
     const levels = options.power_level_content_override as {
       events_default?: number
+      events?: Record<string, number>
     }
     expect(levels.events_default).toBe(50)
+    // A bot invited later may announce its commands (MSC4332)
+    expect(levels.events?.['org.matrix.msc4332.commands']).toBe(0)
   })
 
   it('does not encrypt a space: it holds channels, not a conversation', () => {

@@ -10,6 +10,7 @@ const makeMessage = (id: string): Message => ({
   senderId: '@a:t',
   senderName: 'A',
   senderAvatarUrl: null,
+  isFromBot: false,
   text: id,
   html: null,
   undecryptable: null,

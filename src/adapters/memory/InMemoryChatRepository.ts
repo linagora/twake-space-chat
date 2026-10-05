@@ -13,6 +13,7 @@ import {
 } from '@/application/ports/ChatRepository'
 import { type ActivityMention, type ActivityThread } from '@/domain/activity'
 import { type AttachmentUpload } from '@/domain/attachment'
+import { type BotCommand } from '@/domain/botCommand'
 import { type Mention, type RoomMember } from '@/domain/mention'
 import { type Message, type RoomInfo } from '@/domain/message'
 import {
@@ -57,6 +58,7 @@ export class InMemoryChatRepository implements ChatRepository {
     text: string
     replyToId: string | null
     mentions: readonly Mention[]
+    command: BotCommand | null
   }[] = []
   readonly #listeners = new Set<() => void>()
   #sendError: SendMessageError | null = null
@@ -207,11 +209,19 @@ export class InMemoryChatRepository implements ChatRepository {
     roomId: string,
     text: string,
     replyToId: string | null,
-    mentions: readonly Mention[]
+    mentions: readonly Mention[],
+    command: BotCommand | null = null
   ): Promise<Result<SendMessageError>> {
     return this.#send(() => {
-      this.sentMessages.push({ roomId, text, replyToId, mentions })
+      this.sentMessages.push({ roomId, text, replyToId, mentions, command })
     })
+  }
+
+  /** Commands per room: set by the tests. */
+  readonly botCommands = new Map<string, readonly BotCommand[]>()
+
+  fetchBotCommands(roomId: string): Promise<readonly BotCommand[]> {
+    return Promise.resolve(this.botCommands.get(roomId) ?? [])
   }
 
   /** Members per room: set by the tests. */
@@ -308,6 +318,7 @@ export class InMemoryChatRepository implements ChatRepository {
     threadId: string
     text: string
     mentions: readonly Mention[]
+    command: BotCommand | null
   }[] = []
   readonly #threadMessages = new Map<string, Message[]>()
   readonly media = new Map<string, MediaContent>()
@@ -328,12 +339,13 @@ export class InMemoryChatRepository implements ChatRepository {
     roomId: string,
     threadId: string,
     text: string,
-    mentions: readonly Mention[]
+    mentions: readonly Mention[],
+    command: BotCommand | null = null
   ): Promise<Result<SendMessageError>> {
     if (this.#sendError) {
       return Promise.resolve({ ok: false, error: this.#sendError })
     }
-    this.threadReplies.push({ roomId, threadId, text, mentions })
+    this.threadReplies.push({ roomId, threadId, text, mentions, command })
     this.notifyChange()
     return Promise.resolve({ ok: true })
   }

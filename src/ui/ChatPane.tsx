@@ -30,6 +30,7 @@ import { emojiCategories } from './emojis'
 import { formatDay } from './format'
 import { chatKeys, chatViewQuery, roomListQuery } from './queries'
 import { useAttachmentSender } from './useAttachmentSender'
+import { useCommandSuggestions } from './useCommandSuggestions'
 import { useI18n, type Translate } from './useI18n'
 import { useMemberSuggestions } from './useMemberSuggestions'
 import { useMessageActions } from './useMessageActions'
@@ -217,6 +218,7 @@ export function ChatPane({
       : t('chat.sendFailed', { reason: error })
 
   const suggestMembers = useMemberSuggestions(roomId)
+  const botCommands = useCommandSuggestions(roomId)
   // The only trust a room shows: something the user can act on
   const { data: identityWarnings = [] } = useQuery({
     queryKey: ['identityWarnings', accountKey, roomId],
@@ -246,7 +248,8 @@ export function ChatPane({
         text,
         'keyboard',
         replyToId,
-        mentions
+        mentions,
+        botCommands.commands
       )
       if (!result.ok) setProblem(describe(result.error))
     },
@@ -403,6 +406,10 @@ export function ChatPane({
         onSend={messageActions.composer.onSend}
         suggest={suggestMembers}
         suggestionsLabel={t('chat.mentionSuggestions')}
+        suggestCommands={
+          botCommands.commands.length > 0 ? botCommands.suggest : undefined
+        }
+        commandsLabel={t('chat.commandSuggestions')}
         emoji={{
           buttonLabel: t('emoji.insert'),
           pickerLabel: t('emoji.picker'),

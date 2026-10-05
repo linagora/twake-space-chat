@@ -14,6 +14,20 @@ by who can do it. Updated 2026-10-06, image `0.1.0-5a2f048` published.
 - [ ] Standalone mode in production: does Chat keep its own room list, or is
       it only a development aid next to Twake Space?
 
+## Bots (D27, started 2026-10-06)
+
+Done: « / » menu of the commands bots announce (MSC4332), sent as `!command`
+for Hermes, « Bot » badge, state right for bots in new rooms.
+
+- [ ] Clément: answer the open questions of D27 (who creates a bot, where
+      Hermes runs and who pays, what the « new bot » CTA triggers, listing,
+      encryption of bot DMs, who may invite a bot).
+- [ ] Then: the « new bot » flow (BotFather-like bot or HTTP call), a « Bots »
+      section when creating a conversation, a Hermes profile in the e2e stack
+      to prove the round trip (`!help` answered).
+- [ ] Hermes does not announce its commands (no MSC4332): a small publisher
+      (a Hermes plugin or a script at profile start) must write the state.
+
 ## ToM team
 
 - [ ] Add `POST /_twake/v1/analytics/events` (contract in

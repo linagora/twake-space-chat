@@ -86,7 +86,8 @@
     "tryJoin": "Try to join",
     "joinFailed": "You cannot join it: ask someone in it to invite you.",
     "timeline": "Messages. Arrows move from message to message.",
-    "threadTimeline": "Replies of the thread. Arrows move from message to message."
+    "threadTimeline": "Replies of the thread. Arrows move from message to message.",
+    "commandSuggestions": "Bot commands"
   },
   "info": {
     "title": "Room info",
@@ -242,7 +243,8 @@
     "role": "Role",
     "approve": "Accept",
     "identityChanged": "The identity of %{name} changed. Accept it if you expected it, or verify them again.",
-    "show": "View"
+    "show": "View",
+    "bot": "Bot"
   },
   "devices": {
     "title": "Security and devices",

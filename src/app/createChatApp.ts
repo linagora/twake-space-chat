@@ -31,6 +31,10 @@ import {
   type SendAttachment
 } from '@/application/useCases/attachments'
 import {
+  makeFetchBotCommands,
+  type FetchBotCommands
+} from '@/application/useCases/botCommands'
+import {
   makeCallControls,
   type CallControls
 } from '@/application/useCases/calls'
@@ -249,6 +253,7 @@ export interface ChatApp {
   copyMessageLink: CopyMessageLink
   fetchTypingNames: FetchTypingNames
   fetchRoomMembers: FetchRoomMembers
+  fetchBotCommands: FetchBotCommands
   notifyTyping: NotifyTyping
   markRoomAsRead: MarkRoomAsRead
   markRoomAsUnread: MarkRoomAsUnread
@@ -382,6 +387,7 @@ export function createChatApp(deps: {
     }),
     fetchTypingNames: makeFetchTypingNames({ chatRepository }),
     fetchRoomMembers: makeFetchRoomMembers({ chatRepository }),
+    fetchBotCommands: makeFetchBotCommands({ chatRepository }),
     notifyTyping: makeNotifyTyping({ chatRepository, now: Date.now }),
     markRoomAsRead,
     markRoomAsUnread: makeMarkRoomAsUnread({ chatRepository, analytics }),

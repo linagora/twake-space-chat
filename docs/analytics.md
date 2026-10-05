@@ -102,7 +102,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 
 | Event | When | Properties |
 |---|---|---|
-| `message_sent` | A message is sent; then `message_send_succeeded` / `message_send_failed` | `roomId`, `input`, `isReply`: boolean, `mentionCount`: number |
+| `message_sent` | A message is sent; then `message_send_succeeded` / `message_send_failed` | `roomId`, `input`, `isReply`: boolean, `mentionCount`: number, `isBotCommand`: boolean (the text is a command of a bot of the room, MSC4332) |
 | `message_send_succeeded` | | `roomId` |
 | `message_send_failed` | | `roomId`, `errorCode` |
 | `message_retried` | A message that failed is sent again; then `message_send_succeeded` / `_failed` | `roomId`, `input` |
@@ -127,7 +127,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `attachment_opened` | A file is opened or downloaded | `roomId`, `input` |
 | `attachment_open_failed` | | `roomId`, `errorCode` |
 | `thread_opened` | A thread is opened | `roomId`, `input` |
-| `thread_reply_sent` | A reply in a thread | `roomId`, `input`, `mentionCount`: number |
+| `thread_reply_sent` | A reply in a thread | `roomId`, `input`, `mentionCount`: number, `isBotCommand`: boolean |
 | `thread_reply_succeeded` | | `roomId` |
 | `thread_reply_failed` | | `roomId`, `errorCode` |
 | `room_search_submitted` | A search in a conversation | `roomId`, `input`, `hasAuthorFilter`, `hasDateFilter`, `hasFileFilter`: booleans |

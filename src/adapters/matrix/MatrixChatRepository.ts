@@ -42,6 +42,7 @@ import {
 import { type SearchIndex } from '@/application/ports/SearchIndex'
 import { type ActivityMention, type ActivityThread } from '@/domain/activity'
 import { type AttachmentUpload } from '@/domain/attachment'
+import { type BotCommand } from '@/domain/botCommand'
 import { type Mention, type RoomMember } from '@/domain/mention'
 import { type Message, type RoomInfo } from '@/domain/message'
 import {
@@ -59,6 +60,11 @@ import { type Room } from '@/domain/room'
 import { toIndexedMessage } from '@/domain/search'
 import { type ThreadSummary } from '@/domain/thread'
 
+import {
+  buildCommandContent,
+  isBotMember,
+  readRoomBotCommands
+} from './botCommands'
 import { isShownMessage } from './isShownMessage'
 import { downloadAttachment, sendAttachment } from './matrixAttachments'
 import { buildTextContent } from './mentionContent'
@@ -472,11 +478,13 @@ export class MatrixChatRepository implements ChatRepository {
     roomId: string,
     text: string,
     replyToId: string | null,
-    mentions: readonly Mention[]
+    mentions: readonly Mention[],
+    command: BotCommand | null = null
   ): Promise<Result<SendMessageError>> {
     return this.#send(roomId, () =>
       this.#client.sendMessage(roomId, {
         ...buildTextContent(text, mentions),
+        ...(command ? buildCommandContent(text, command) : {}),
         // No fallback quote in the body: removed from the spec in v1.13
         ...(replyToId
           ? { 'm.relates_to': { 'm.in_reply_to': { event_id: replyToId } } }
@@ -493,7 +501,8 @@ export class MatrixChatRepository implements ChatRepository {
     return room.getJoinedMembers().map(member => ({
       userId: member.userId,
       name: member.name,
-      avatarUrl: member.getMxcAvatarUrl() ?? null
+      avatarUrl: member.getMxcAvatarUrl() ?? null,
+      isBot: isBotMember(room, member.userId)
     }))
   }
 
@@ -661,16 +670,21 @@ export class MatrixChatRepository implements ChatRepository {
     roomId: string,
     threadId: string,
     text: string,
-    mentions: readonly Mention[]
+    mentions: readonly Mention[],
+    command: BotCommand | null = null
   ): Promise<Result<SendMessageError>> {
     // The SDK adds the m.thread relation (with its reply fallback)
     return this.#send(roomId, () =>
-      this.#client.sendMessage(
-        roomId,
-        threadId,
-        buildTextContent(text, mentions) as never
-      )
+      this.#client.sendMessage(roomId, threadId, {
+        ...buildTextContent(text, mentions),
+        ...(command ? buildCommandContent(text, command) : {})
+      } as never)
     )
+  }
+
+  fetchBotCommands(roomId: string): Promise<readonly BotCommand[]> {
+    const room = this.#client.getRoom(roomId)
+    return Promise.resolve(room ? readRoomBotCommands(room) : [])
   }
 
   async fetchMedia(mxcUrl: string, size: number): Promise<MediaContent | null> {

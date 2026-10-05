@@ -18,6 +18,7 @@ const MESSAGE: Message = {
   senderId: '@pierre:twake.app',
   senderName: 'Pierre Leblanc',
   senderAvatarUrl: null,
+  isFromBot: false,
   text: 'how about we organize a quick chat meeting',
   html: null,
   undecryptable: null,

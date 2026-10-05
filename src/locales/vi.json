@@ -86,7 +86,8 @@
     "tryJoin": "Thử tham gia",
     "joinFailed": "Không thể tham gia: hãy nhờ một thành viên mời bạn.",
     "timeline": "Tin nhắn. Phím mũi tên chuyển giữa các tin nhắn.",
-    "threadTimeline": "Trả lời trong chủ đề. Phím mũi tên chuyển giữa các tin nhắn."
+    "threadTimeline": "Trả lời trong chủ đề. Phím mũi tên chuyển giữa các tin nhắn.",
+    "commandSuggestions": "Lệnh của bot"
   },
   "info": {
     "title": "Thông tin phòng",
@@ -242,7 +243,8 @@
     "role": "Vai trò",
     "approve": "Chấp nhận",
     "identityChanged": "Danh tính của %{name} đã thay đổi. Hãy chấp nhận nếu bạn đã biết trước, hoặc xác minh lại người này.",
-    "show": "Xem"
+    "show": "Xem",
+    "bot": "Bot"
   },
   "devices": {
     "title": "Bảo mật và thiết bị",

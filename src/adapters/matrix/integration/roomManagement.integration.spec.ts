@@ -95,6 +95,38 @@ describe('room management on a real Synapse', () => {
     )
   })
 
+  it('lets a member announce bot commands, which the composer offers (MSC4332)', async () => {
+    const guestId = guest.chat.client.getUserId() ?? ''
+
+    // The guest, as a bot would, announces what it answers
+    await guest.chat.client.sendStateEvent(
+      channelId,
+      'org.matrix.msc4332.commands' as never,
+      {
+        commands: [
+          {
+            syntax: 'leave {days} {reason...}',
+            description: { 'm.text': [{ body: 'Ask for days off' }] }
+          }
+        ]
+      } as never,
+      guestId
+    )
+    const commands = await waitFor(async () => {
+      const found = await owner.app.fetchBotCommands(channelId)
+      return found.length > 0 ? found : null
+    })
+    const members = await owner.app.fetchRoomMembers(channelId)
+
+    expect(commands[0]).toMatchObject({
+      botUserId: guestId,
+      name: 'leave',
+      argumentNames: ['days', 'reason'],
+      isLastArgumentVariadic: true
+    })
+    expect(members.find(member => member.userId === guestId)?.isBot).toBe(true)
+  })
+
   it('lists members with their roles and what each may do', async () => {
     const members = await waitFor(async () => {
       const found = await owner.app.fetchMembers(channelId)

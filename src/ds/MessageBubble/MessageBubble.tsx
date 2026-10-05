@@ -33,6 +33,8 @@ export interface MessageBubbleProps {
    */
   onAuthorClick?: () => void
   authorLabel?: string
+  /** « Bot », beside the name of an author that is one. */
+  botLabel?: string | null
   /** First message of a run by the same author: shows name and avatar. */
   isFirstOfGroup?: boolean
   /** The message this one answers, shown above the text. */
@@ -90,6 +92,31 @@ function AuthorButton({
   )
 }
 
+/** The small « Bot » tag beside a name, as Telegram shows it. */
+export function BotBadge({ label }: { label: string }): ReactElement {
+  return (
+    <Box
+      component="span"
+      data-testid="bot-badge"
+      sx={{
+        display: 'inline-block',
+        ml: 0.75,
+        px: 0.75,
+        borderRadius: 1,
+        typography: 'caption',
+        fontWeight: 600,
+        lineHeight: '18px',
+        color: 'text.secondary',
+        border: 1,
+        borderColor: 'divider',
+        verticalAlign: 'middle'
+      }}
+    >
+      {label}
+    </Box>
+  )
+}
+
 export function MessageBubble({
   isOwn,
   author,
@@ -102,6 +129,7 @@ export function MessageBubble({
   isHighlighted = false,
   onAuthorClick,
   authorLabel,
+  botLabel,
   quote,
   editedLabel,
   toolbar,
@@ -210,16 +238,19 @@ export function MessageBubble({
             </Box>
           ) : null}
           {showsAuthor ? (
-            <AuthorButton onClick={onAuthorClick} label={authorLabel}>
-              <Typography
-                variant="body2"
-                color="primary.dark"
-                component="div"
-                sx={{ fontWeight: 500, mb: 0.25 }}
-              >
-                {author}
-              </Typography>
-            </AuthorButton>
+            <Box sx={{ display: 'flex', alignItems: 'center', mb: 0.25 }}>
+              <AuthorButton onClick={onAuthorClick} label={authorLabel}>
+                <Typography
+                  variant="body2"
+                  color="primary.dark"
+                  component="div"
+                  sx={{ fontWeight: 500 }}
+                >
+                  {author}
+                </Typography>
+              </AuthorButton>
+              {botLabel ? <BotBadge label={botLabel} /> : null}
+            </Box>
           ) : null}
           {quote ? (
             <Box

@@ -13,6 +13,7 @@ import { type Message, type Reaction, type RoomInfo } from '@/domain/message'
 import { type NotificationLevel } from '@/domain/notifications'
 import { type ThreadSummary } from '@/domain/thread'
 
+import { isBotMember } from './botCommands'
 import { isShownMessage } from './isShownMessage'
 import { readAttachment, readCaption } from './matrixAttachments'
 import { readThreadSummaries } from './readThreadSummaries'
@@ -153,6 +154,7 @@ export function toMessage(
     senderId,
     senderName: event.sender?.name ?? senderId,
     senderAvatarUrl: event.sender?.getMxcAvatarUrl() ?? null,
+    isFromBot: isBotMember(room, senderId),
     // The SDK puts its own error message in the body of such an event
     text: undecryptable
       ? ''

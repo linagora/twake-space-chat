@@ -183,6 +183,7 @@ export function MessageItem({
           : undefined
       }
       authorLabel={t('profile.open', { name: message.senderName })}
+      botLabel={message.isFromBot ? t('profile.bot') : null}
       avatar={
         <PersonAvatar
           name={message.senderName}

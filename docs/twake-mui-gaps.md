@@ -20,11 +20,12 @@ to twake-ui or disappear (twake-react-app section 5).
 | `DayDivider` | « Today », « Monday 5 October » between the messages of two days | `Divider` | A date separator |
 | `SearchField` | The SearchBar of twake-mui with a background that follows the dark theme (its root reads `theme.palette`, not `theme.vars`) | `SearchBar` | SearchBar fixed for CSS-variable colour schemes, then remove |
 | `TypingIndicator` | « Pierre is typing… » on a line kept even when empty | `Typography` | A typing indicator |
+| `BotBadge` | « Bot » beside the name of an author or a profile that is a bot | Raw MUI `Box` | A small tag / label |
 | `MessageToolbar` | Actions floating over a message (quick reactions, reply, edit, delete) | `Paper` + `IconButton` | A message action bar |
 | `ReactionChips` | Reactions under a message, one chip per emoji, own ones highlighted | `Chip` | A reaction list |
 | `ThreadCard` | Card of a thread under its root message (Discord style) | `ButtonBase` | A thread preview card |
 | `Timeline` | Scrolling list of messages that knows when the reader is at the bottom | Raw MUI `Box` | A chat log |
-| `Composer` | Message input with attachment, send, reply/edit banner and « @ » completion (ARIA combobox) | `InputBase` + `IconButton` + `Paper` | A chat composer with mentions |
+| `Composer` | Message input with attachment, send, reply/edit banner and « @ » / « / » completion (people, bot commands; ARIA combobox) | `InputBase` + `IconButton` + `Paper` | A chat composer with mentions |
 | `PanelTile` | Square action of the info panel, icon above label | `ButtonBase` | A tile button |
 | `PanelCard` | Block of the info panel, title above content | Raw MUI `Box` | An info card |
 | `CenteredState` | A message centred in its area (sign-in, loading) | `Box` + `Typography` | An `Empty` with actions |

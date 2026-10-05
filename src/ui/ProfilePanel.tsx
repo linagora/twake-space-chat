@@ -13,6 +13,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { type MemberRole } from '@/domain/roomManagement'
+import { BotBadge } from '@/ds/MessageBubble/MessageBubble'
 import { PanelCard } from '@/ds/PanelCard/PanelCard'
 import { PanelTile } from '@/ds/PanelTile/PanelTile'
 import { Stack } from '@/ds/Stack/Stack'
@@ -51,6 +52,11 @@ export function ProfilePanel({
     queryKey: ['roomMembers', accountKey, roomId],
     queryFn: () => app.fetchMembers(roomId)
   })
+  // The members as the composer knows them: which ones are bots
+  const { data: roomMembers = [] } = useQuery({
+    queryKey: ['members', accountKey, roomId],
+    queryFn: () => app.fetchRoomMembers(roomId)
+  })
   const { data: permissions } = useQuery({
     queryKey: ['permissions', accountKey, roomId],
     queryFn: () => app.fetchPermissions(roomId)
@@ -69,6 +75,9 @@ export function ProfilePanel({
 
   const member = members.find(candidate => candidate.userId === userId)
   const name = member?.name ?? person?.displayName ?? userId
+  const isBot = roomMembers.some(
+    candidate => candidate.userId === userId && candidate.isBot
+  )
   const isSelf = userId === ownUserId
   // Only on someone below the user: Matrix refuses the rest anyway
   const canManage =
@@ -133,6 +142,7 @@ export function ProfilePanel({
         />
         <Typography variant="h4" component="h2">
           {name}
+          {isBot ? <BotBadge label={t('profile.bot')} /> : null}
         </Typography>
         <Typography variant="body2" color="text.secondary">
           {userId}

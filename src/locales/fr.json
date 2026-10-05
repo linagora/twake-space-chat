@@ -86,7 +86,8 @@
     "tryJoin": "Essayer de la rejoindre",
     "joinFailed": "Impossible de la rejoindre : demandez à un membre de vous inviter.",
     "timeline": "Messages. Les flèches passent d’un message à l’autre.",
-    "threadTimeline": "Réponses du fil. Les flèches passent d’un message à l’autre."
+    "threadTimeline": "Réponses du fil. Les flèches passent d’un message à l’autre.",
+    "commandSuggestions": "Commandes du bot"
   },
   "info": {
     "title": "Infos de la conversation",
@@ -242,7 +243,8 @@
     "role": "Rôle",
     "approve": "Accepter",
     "identityChanged": "L’identité de %{name} a changé. Acceptez-la si vous vous y attendiez, sinon vérifiez à nouveau cette personne.",
-    "show": "Voir"
+    "show": "Voir",
+    "bot": "Bot"
   },
   "devices": {
     "title": "Sécurité et appareils",

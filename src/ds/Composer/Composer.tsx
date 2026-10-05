@@ -22,6 +22,8 @@ import {
   useTheme
 } from '@linagora/twake-mui'
 
+import { findCommandQuery } from '@/domain/botCommand'
+
 import { findMentionQuery } from './findMentionQuery'
 import { EmojiPicker, type EmojiCategory } from '../EmojiPicker/EmojiPicker'
 
@@ -59,6 +61,12 @@ export interface ComposerProps {
   /** Names the list of suggestions for screen readers. */
   suggestionsLabel?: string
   /**
+   * The commands of the bots of the room, offered when the text starts with
+   * « / » (`label` is the command, `detail` what it does); absent: none.
+   */
+  suggestCommands?: (query: string) => readonly ComposerSuggestion[]
+  commandsLabel?: string
+  /**
    * A suggestion to insert from outside (« Mention » on a profile): each new
    * `id` inserts it at the caret, as if picked after « @ ».
    */
@@ -86,6 +94,8 @@ export function Composer({
   onSend,
   suggest,
   suggestionsLabel,
+  suggestCommands,
+  commandsLabel,
   onTextChange,
   insertion,
   onAttach,
@@ -104,11 +114,18 @@ export function Composer({
   const [active, setActive] = useState(0)
   // Escape closes the list until another « @ » is typed
   const [dismissedAt, setDismissedAt] = useState<number | null>(null)
-  const mention = suggest ? findMentionQuery(text, caret) : null
+  // What the caret is in: a « @person » anywhere, or a « /command » at the
+  // start; the list offers one or the other
+  const command = suggestCommands ? findCommandQuery(text, caret) : null
+  const mention = !command && suggest ? findMentionQuery(text, caret) : null
+  const query = command ?? mention
   const suggestions =
-    mention && suggest && mention.start !== dismissedAt
-      ? suggest(mention.query)
+    query && query.start !== dismissedAt
+      ? command
+        ? (suggestCommands?.(command.query) ?? [])
+        : (suggest?.(query.query) ?? [])
       : []
+  const listLabel = command ? commandsLabel : suggestionsLabel
   const activeIndex = Math.min(active, suggestions.length - 1)
 
   const changeText = (next: string, nextCaret: number): void => {
@@ -142,12 +159,13 @@ export function Composer({
   }, [insertionId])
 
   const pick = (suggestion: ComposerSuggestion): void => {
-    if (!mention) return
-    const inserted = `${suggestion.label} `
-    const next = text.slice(0, mention.start) + inserted + text.slice(caret)
-    const position = mention.start + inserted.length
+    if (!query) return
+    // A command keeps its « / »: the text shows what the bot gets
+    const inserted = `${command ? '/' : ''}${suggestion.label} `
+    const next = text.slice(0, query.start) + inserted + text.slice(caret)
+    const position = query.start + inserted.length
     changeText(next, position)
-    setPicked(current => [...current, suggestion])
+    if (!command) setPicked(current => [...current, suggestion])
     requestAnimationFrame(() => {
       input.current?.focus()
       input.current?.setSelectionRange(position, position)
@@ -172,7 +190,7 @@ export function Composer({
   }
   const handleKey = (event: KeyboardEvent): void => {
     const chosen = suggestions[activeIndex]
-    if (chosen && mention) {
+    if (chosen && query) {
       const count = suggestions.length
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault()
@@ -188,7 +206,7 @@ export function Composer({
       }
       if (event.key === 'Escape') {
         event.preventDefault()
-        setDismissedAt(mention.start)
+        setDismissedAt(query.start)
         return
       }
     }
@@ -275,8 +293,10 @@ export function Composer({
             <Paper
               id={listId}
               role="listbox"
-              aria-label={suggestionsLabel}
-              data-testid="mention-suggestions"
+              aria-label={listLabel}
+              data-testid={
+                command ? 'command-suggestions' : 'mention-suggestions'
+              }
               elevation={3}
               sx={{
                 position: 'absolute',
@@ -295,7 +315,9 @@ export function Composer({
                   id={`${listId}-${String(index)}`}
                   role="option"
                   aria-selected={index === activeIndex}
-                  data-testid="mention-suggestion"
+                  data-testid={
+                    command ? 'command-suggestion' : 'mention-suggestion'
+                  }
                   // Keeps the focus in the text while clicking
                   onMouseDown={event => {
                     event.preventDefault()
@@ -360,8 +382,8 @@ export function Composer({
             inputProps={{
               'aria-label': placeholder,
               'data-testid': 'composer-input',
-              // A combobox while « @ » offers people (WAI-ARIA 1.2)
-              ...(suggest && {
+              // A combobox while « @ » offers people or « / » commands
+              ...((suggest ?? suggestCommands) && {
                 role: 'combobox',
                 'aria-autocomplete': 'list',
                 'aria-expanded': suggestions.length > 0,

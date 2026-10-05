@@ -21,6 +21,7 @@ import { useChatApp } from './chatAppContext'
 import { emojiCategories } from './emojis'
 import { formatDay } from './format'
 import { useAttachmentSender } from './useAttachmentSender'
+import { useCommandSuggestions } from './useCommandSuggestions'
 import { useI18n } from './useI18n'
 import { useMemberSuggestions } from './useMemberSuggestions'
 import { useMessageActions } from './useMessageActions'
@@ -53,6 +54,7 @@ export function ThreadPanel({
   }, [lastId])
 
   // Replies of a thread follow each other: no quote inside it
+  const botCommands = useCommandSuggestions(roomId)
   const messageActions = useMessageActions(
     roomId,
     setProblem,
@@ -63,7 +65,8 @@ export function ThreadPanel({
         threadId,
         text,
         'keyboard',
-        mentions
+        mentions,
+        botCommands.commands
       )
       if (!result.ok) {
         setProblem(t('chat.sendFailed', { reason: result.error }))
@@ -139,6 +142,10 @@ export function ThreadPanel({
           onSend={messageActions.composer.onSend}
           suggest={suggestMembers}
           suggestionsLabel={t('chat.mentionSuggestions')}
+          suggestCommands={
+            botCommands.commands.length > 0 ? botCommands.suggest : undefined
+          }
+          commandsLabel={t('chat.commandSuggestions')}
           emoji={{
             buttonLabel: t('emoji.insert'),
             pickerLabel: t('emoji.picker'),

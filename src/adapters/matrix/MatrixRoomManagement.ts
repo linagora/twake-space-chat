@@ -57,6 +57,8 @@ async function attempt(
   }
 }
 
+import { BOT_COMMANDS_TYPES } from './botCommands'
+
 /** The state event of a call membership (MatrixRTC, matrix-js-sdk default). */
 const CALL_MEMBER_TYPE = 'org.matrix.msc3401.call.member'
 
@@ -76,8 +78,12 @@ export function buildCreateRoomOptions(room: NewRoom): ICreateRoomOpts {
     power_level_content_override: {
       ...(room.kind === 'broadcast' ? { events_default: MODERATOR_LEVEL } : {}),
       // Everyone may join a call: the call membership is a state event,
-      // which the default power levels keep to moderators (phase 7)
-      events: { [CALL_MEMBER_TYPE]: 0 }
+      // which the default power levels keep to moderators (phase 7). A bot
+      // invited to the room announces its commands the same way (MSC4332)
+      events: {
+        [CALL_MEMBER_TYPE]: 0,
+        ...Object.fromEntries(BOT_COMMANDS_TYPES.map(type => [type, 0]))
+      }
     },
     initial_state: [
       ...(room.kind === 'space' ? [] : [ENCRYPTION_STATE]),

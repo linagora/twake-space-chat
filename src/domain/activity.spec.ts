@@ -7,6 +7,7 @@ const message = (id: string, sentAt: number): Message => ({
   senderId: '@bob:t',
   senderName: 'Bob',
   senderAvatarUrl: null,
+  isFromBot: false,
   text: 'hello',
   html: null,
   undecryptable: null,
