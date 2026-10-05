@@ -1,7 +1,12 @@
 import { createClient } from 'matrix-js-sdk'
 
-/** Where the device id lives: it is public, unlike the access token. */
-export const DEVICE_ID_STORAGE_KEY = 'twake-chat.matrix.device-id'
+/**
+ * Where the device id of a homeserver lives: it is public, unlike the access
+ * token, and a device only exists on the homeserver that made it.
+ */
+export function deviceIdStorageKey(homeserverUrl: string): string {
+  return `twake-chat.matrix.device-id:${homeserverUrl}`
+}
 
 export interface MatrixCredentials {
   homeserverUrl: string
@@ -46,13 +51,13 @@ export async function loginWithToken(
   loginToken: string,
   storage: DeviceIdStorage
 ): Promise<MatrixCredentials> {
-  const knownDeviceId = storage.getItem(DEVICE_ID_STORAGE_KEY)
+  const knownDeviceId = storage.getItem(deviceIdStorageKey(homeserverUrl))
   const response = await createClient({ baseUrl: homeserverUrl }).loginRequest({
     type: 'm.login.token',
     token: loginToken,
     ...(knownDeviceId !== null && { device_id: knownDeviceId })
   })
-  storage.setItem(DEVICE_ID_STORAGE_KEY, response.device_id)
+  storage.setItem(deviceIdStorageKey(homeserverUrl), response.device_id)
   return {
     homeserverUrl,
     userId: response.user_id,

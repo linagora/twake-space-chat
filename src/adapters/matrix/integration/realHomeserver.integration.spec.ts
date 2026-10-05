@@ -3,7 +3,7 @@ import { createClient, Direction, type MatrixClient } from 'matrix-js-sdk'
 
 import { type MatrixChatRepository } from '@/adapters/matrix/MatrixChatRepository'
 import {
-  DEVICE_ID_STORAGE_KEY,
+  deviceIdStorageKey,
   loginWithToken
 } from '@/adapters/matrix/matrixLogin'
 import {
@@ -149,7 +149,7 @@ describe('a real Synapse', () => {
     const again = await loginWithToken(HOMESERVER, loginToken, storage)
 
     expect(again.userId).toBe('@alice:localhost')
-    expect(again.deviceId).toBe(storage.getItem(DEVICE_ID_STORAGE_KEY))
+    expect(again.deviceId).toBe(storage.getItem(deviceIdStorageKey(HOMESERVER)))
     expect(again.deviceId).toBe(alice.getDeviceId())
   })
 

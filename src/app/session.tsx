@@ -10,7 +10,7 @@ import {
 
 import {
   buildSsoLoginUrl,
-  DEVICE_ID_STORAGE_KEY,
+  deviceIdStorageKey,
   loginWithToken,
   readLoginToken,
   type MatrixCredentials
@@ -136,7 +136,7 @@ function bootstrap(config: AppConfig): Promise<SessionState> {
     }
     // A device from a previous sign-in: the SSO signs back in silently
     if (
-      localStorage.getItem(DEVICE_ID_STORAGE_KEY) !== null &&
+      localStorage.getItem(deviceIdStorageKey(config.homeserverUrl)) !== null &&
       sessionStorage.getItem(NO_AUTO_SIGN_IN_KEY) === null
     ) {
       redirectToSso(config)
@@ -185,7 +185,7 @@ export function SessionProvider({
         } catch {
           // The session ends here whatever the server says
         }
-        localStorage.removeItem(DEVICE_ID_STORAGE_KEY)
+        localStorage.removeItem(deviceIdStorageKey(config.homeserverUrl))
         sessionStorage.setItem(NO_AUTO_SIGN_IN_KEY, '1')
         window.location.assign('/')
       }

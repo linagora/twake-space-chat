@@ -3,7 +3,7 @@ import { type AddressInfo } from 'node:net'
 
 import {
   buildSsoLoginUrl,
-  DEVICE_ID_STORAGE_KEY,
+  deviceIdStorageKey,
   loginWithToken,
   readLoginToken
 } from './matrixLogin'
@@ -134,12 +134,14 @@ describe('loginWithToken', () => {
     expect(homeserver.loginRequests).toEqual([
       { type: 'm.login.token', token: 'tok-1' }
     ])
-    expect(storage.getItem(DEVICE_ID_STORAGE_KEY)).toBe('NEWDEVICE')
+    expect(storage.getItem(deviceIdStorageKey(homeserver.url))).toBe(
+      'NEWDEVICE'
+    )
   })
 
   it('asks for the same device again after a reload', async () => {
     const storage = makeStorage()
-    storage.setItem(DEVICE_ID_STORAGE_KEY, 'MYDEVICE')
+    storage.setItem(deviceIdStorageKey(homeserver.url), 'MYDEVICE')
 
     const credentials = await loginWithToken(homeserver.url, 'tok-2', storage)
 
@@ -147,5 +149,17 @@ describe('loginWithToken', () => {
       { type: 'm.login.token', token: 'tok-2', device_id: 'MYDEVICE' }
     ])
     expect(credentials.deviceId).toBe('MYDEVICE')
+  })
+
+  it('does not reuse the device of another homeserver', async () => {
+    const storage = makeStorage()
+    storage.setItem(deviceIdStorageKey('https://other.example.com'), 'FOREIGN')
+
+    const credentials = await loginWithToken(homeserver.url, 'tok-3', storage)
+
+    expect(homeserver.loginRequests).toEqual([
+      { type: 'm.login.token', token: 'tok-3' }
+    ])
+    expect(credentials.deviceId).toBe('NEWDEVICE')
   })
 })
