@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs'
+
 import { defineConfig } from '@rsbuild/core'
 import { pluginReact } from '@rsbuild/plugin-react'
 
@@ -15,13 +17,17 @@ export default defineConfig({
   dev: {
     setupMiddlewares: [
       middlewares => {
-        // The runtime configuration of a run (e2e): the homeserver to use
+        // The runtime configuration: the homeserver of this run (e2e), or
+        // nothing. Always answered, or the HTML fallback would be served as
+        // a script
         middlewares.unshift((request, response, next) => {
-          const homeserver = process.env.HOMESERVER_URL
-          if (request.url === '/.env.js' && homeserver) {
+          if (request.url === '/.env.js' && !existsSync('public/.env.js')) {
+            const homeserver = process.env.HOMESERVER_URL
             response.setHeader('content-type', 'text/javascript')
             response.end(
-              `window.HOMESERVER_URL = ${JSON.stringify(homeserver)}`
+              homeserver
+                ? `window.HOMESERVER_URL = ${JSON.stringify(homeserver)}`
+                : ''
             )
             return
           }
