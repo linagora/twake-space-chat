@@ -27,7 +27,7 @@ So a space can carry messages. The domain does not treat "space" and "channel"
 as exclusive: `Room.isSpace` says whether the room contains others, `Room.kind`
 says who can post in it.
 
-### D2a. The messages of a space live in the space room itself (proposed)
+### D2a. The messages of a space live in the space room itself (decided, 2026-10-05)
 
 In Matrix a space is a room, so its timeline can hold the messages of its
 channel: no extra room, no link to keep in sync. The cost: other Matrix
@@ -35,7 +35,7 @@ clients (Element) hide the timeline of a space. To confirm with the Twake
 Space team: the alternative is a dedicated child room flagged as the channel
 of the space.
 
-### D2b. A child project is a sub-space (proposed)
+### D2b. A child project is a sub-space (decided, 2026-10-05)
 
 The mockups offer "Add subspace" under a space, and each child project has its
 own apps, so I model it as a sub-space (`m.space.child` of the parent) that is
@@ -108,11 +108,18 @@ replay the cached actions without calling the model.
 - **Not enforced yet**: the screens do not exist (waiting for twake-mui React
   19), so nothing is installed. `npx e2e init` comes with the first screen,
   inside the separate `e2e/` package.
-- **Open**: `e2e` needs a model (Vercel AI Gateway, an API key or a
-  subscription). Which one, and who pays, is to decide: until then the suite
-  cannot run in the hook nor in CI. Replays of cached actions avoid most calls.
+- **Model: OpenRouter** (decided, 2026-10-05), through the `ai` gateway of
+  `e2e`. The key comes from the environment (`OPENROUTER_API_KEY`), never from
+  a file of the repo. Until a key is provided the suite cannot run in the
+  hook nor in CI. Replays of cached actions avoid most calls.
 - **All end-to-end testing goes through `e2e`**: no separate Playwright suite.
   The `twake-react-app` skill says so (branch `feat/react-app-e2e` of
   twake-guidelines, not published yet). The axe accessibility check stays
   required on every screen; how it runs inside `e2e` is to settle with the
   first screen.
+
+## D10. Synapse and the identity provider are local (decided, 2026-10-05)
+
+No Twake Synapse is available for tests: `e2e/docker/` boots Synapse and Dex
+(the identity provider), so the SSO sign-in of D4 is tested for real
+(`twake-react-app` section 11).
