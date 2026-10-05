@@ -13,6 +13,10 @@ export interface SlidingSyncRoomSnapshot {
   defaultUserPowerLevel: number
 }
 
+function nonEmpty(value: string | undefined): string | null {
+  return value !== undefined && value !== '' ? value : null
+}
+
 function isStateEvent(event: object): event is IStateEvent {
   return 'state_key' in event
 }
@@ -83,7 +87,14 @@ export function normalizeSlidingSyncRoom(
   return {
     room: {
       id: roomId,
-      name: data.name ?? previous?.room.name ?? '',
+      // A room without a name: Synapse gives the members in `heroes`
+      name:
+        nonEmpty(data.name) ??
+        nonEmpty(
+          data.heroes?.map(hero => hero.displayname ?? hero.user_id).join(', ')
+        ) ??
+        previous?.room.name ??
+        '',
       isSpace,
       kind: computeRoomKind({
         isDirect: data.is_dm ?? previous?.room.kind === 'direct',
