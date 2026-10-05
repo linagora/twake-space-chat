@@ -38,6 +38,7 @@ Content-Security-Policy. All are optional.
 | `POSTHOG_KEY` | none | PostHog project key; without it, nothing leaves the browser |
 | `POSTHOG_HOST` | none | Self-hosted PostHog |
 | `TWAKE_SPACE_URL` | none | Twake Space: the header links back to it (D15); without it, Chat runs alone |
+| `CSP_CONNECT_SRC` | none | Origins the browser may call besides the homeserver and PostHog, space separated: ToM, LiveKit and its token service, as the well-known of the homeserver gives them. Without it, any `https:`/`wss:` origin is allowed (logged at start) |
 
 ## What the homeserver must accept
 
@@ -45,10 +46,18 @@ Content-Security-Policy. All are optional.
   Without that host in `sso.client_whitelist`, Synapse shows a « Continue to
   your account » page first; it still works.
 - **CORS**: Synapse allows any origin by default.
-- **Content-Security-Policy**: `connect-src` allows the homeserver, PostHog and
-  any `https:`/`wss:` origin (ToM and LiveKit come from the well-known). A
-  homeserver or ToM in plain `http` other than `HOMESERVER_URL` is blocked:
-  only for local tests.
+- **Content-Security-Policy**: `connect-src` allows the homeserver, PostHog
+  and the origins of `CSP_CONNECT_SRC`. Set it in production, e.g. for
+  Linagora: `https://tom.linagora.com wss://meet.linagora.com
+  https://meet.linagora.com` (read them from
+  `https://<homeserver>/.well-known/matrix/client`). Unset, any `https:`/`wss:`
+  origin is allowed, because those origins come from the well-known.
+
+## Checking the image
+
+`e2e/scripts/e2e-image.sh` builds the image, runs it locked down against the
+local stack (`e2e/scripts/start.sh` first) and runs the e2e suite on it: a
+request blocked by the CSP fails the test that made it.
 
 ## Known limits of this image
 

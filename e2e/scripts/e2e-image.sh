@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Runs the e2e suite against the production image, with its CSP, instead of
+# the dev server: a request the CSP blocks fails the test (tests/csp-watch.js).
+# Needs the stack of docker/ (scripts/start.sh). Extra arguments go to
+# `e2e run` (a file, --reporter...).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+IMAGE=twake-chat:e2e
+NAME=twake-chat-e2e-app
+PORT=3100
+
+docker build -q -t "$IMAGE" .. >/dev/null
+docker rm -f "$NAME" >/dev/null 2>&1 || true
+# Locked down as in production. The CSP lists what the local stack uses:
+# ToM, and the PostHog the analytics test routes
+docker run -d --name "$NAME" --read-only --tmpfs /tmp --cap-drop ALL \
+  --security-opt no-new-privileges -p "$PORT:8080" \
+  -e HOMESERVER_URL=http://127.0.0.1:8008 \
+  -e TWAKE_SPACE_URL=https://space.twake.test/ \
+  -e CSP_CONNECT_SRC="http://127.0.0.1:3001 http://127.0.0.1:9" \
+  "$IMAGE" >/dev/null
+trap 'docker rm -f "$NAME" >/dev/null 2>&1 || true' EXIT
+
+for attempt in $(seq 1 30); do
+  node -e "fetch('http://127.0.0.1:$PORT/healthz').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))" && break
+  [ "$attempt" = 30 ] && { echo "The image did not start" >&2; docker logs "$NAME" >&2; exit 1; }
+  sleep 1
+done
+
+E2E_APP_URL="http://127.0.0.1:$PORT" npx e2e run "$@"

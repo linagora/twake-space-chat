@@ -18,25 +18,32 @@ export default {
       // axe-core in every page: each test ends with an accessibility check
       // (tests/a11y.ts, phase 8)
       engine: web({
-        initScripts: [{ path: 'node_modules/axe-core/axe.min.js' }]
+        initScripts: [
+          { path: 'node_modules/axe-core/axe.min.js' },
+          { path: 'tests/csp-watch.js' }
+        ]
       }),
-      app: {
-        // Port 3100: the usual 3000 stays free for a developer's own session
-        url: 'http://127.0.0.1:3100',
-        command: {
-          executable: 'npm',
-          args: ['--prefix', '..', 'run', 'dev'],
-          // The app talks to the local stack of docker/ (scripts/start.sh)
-          env: {
-            HOST: '127.0.0.1',
-            PORT: '3100',
-            HOMESERVER_URL: 'http://127.0.0.1:8008',
-            // Twake Space links to Chat (D15): the way back in the header
-            TWAKE_SPACE_URL: 'https://space.twake.test/'
-          },
-          log: '.e2e/logs/app.log'
-        }
-      }
+      // E2E_APP_URL: an app already running, the production image of
+      // scripts/e2e-image.sh; otherwise the dev server below
+      app: process.env.E2E_APP_URL
+        ? { url: process.env.E2E_APP_URL }
+        : {
+            // Port 3100: the usual 3000 stays free for a developer's own session
+            url: 'http://127.0.0.1:3100',
+            command: {
+              executable: 'npm',
+              args: ['--prefix', '..', 'run', 'dev'],
+              // The app talks to the local stack of docker/ (scripts/start.sh)
+              env: {
+                HOST: '127.0.0.1',
+                PORT: '3100',
+                HOMESERVER_URL: 'http://127.0.0.1:8008',
+                // Twake Space links to Chat (D15): the way back in the header
+                TWAKE_SPACE_URL: 'https://space.twake.test/'
+              },
+              log: '.e2e/logs/app.log'
+            }
+          }
     }
   ],
   // The accounts of the local stack (e2e/docker/dex and ldap): test values

@@ -58,4 +58,12 @@ export async function expectNoAxeViolations(browser: Browser): Promise<void> {
     )
   }, WCAG_AA)
   expect(violations).toEqual([])
+  // And no Content-Security-Policy violation (tests/csp-watch.js): against
+  // the production image, a blocked request is a bug of the image
+  const blocked = await browser.evaluate(
+    () =>
+      (window as unknown as { __cspViolations?: string[] }).__cspViolations ??
+      []
+  )
+  expect(blocked).toEqual([])
 }
