@@ -66,3 +66,11 @@ oidc_providers:
       config:
         localpart_template: '{{ user.email.split("@")[0] }}'
         display_name_template: '{{ user.name }}'
+
+# What Twake adds to the well-known of the homeserver: the ToM server
+# (t.server), and the identity server, which Synapse takes from its own key
+default_identity_server: http://127.0.0.1:3001
+extra_well_known_client_content:
+  t.server:
+    base_url: http://127.0.0.1:3001/
+    server_name: localhost

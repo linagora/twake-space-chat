@@ -149,3 +149,46 @@ No Twake Synapse is available for tests: `e2e/docker/` boots Synapse and Dex
   after the first one left, cannot read the message (`missing_keys`), refuses a
   key that is not the account's (`invalid_key`), and reads the history once the
   right key is entered.
+
+## D11. ToM server (proposed, 2026-10-05; from reading `linagora/twake-on-matrix`)
+
+How the Flutter client talks to ToM, and what Twake Chat takes from it.
+
+**Discovery.** The homeserver announces the ToM server in its
+`/.well-known/matrix/client`: `t.server` (`base_url`, `server_name`), and the
+identity server as `m.identity_server`. The same document carries
+`app.twake.chat`, `m.federated_identity_services` and the RTC focus. The client
+keeps the result per account. **Done**: `discoverTomConfiguration`, tested on
+the real Synapse of the test stack.
+
+**Authentication.** Every call to ToM carries the Matrix access token of the
+user as `Authorization: Bearer`. The identity server (`/_matrix/identity/v2`
+and `/_twake/identity/v1`) uses the standard flow: an OpenID token
+(`requestOpenIdToken`) exchanged on `/account/register`.
+
+**Endpoints** (ToM, under `/_twake/v1` unless noted):
+
+| Use | Endpoint |
+|---|---|
+| Contacts | `/_twake/identity/v1/lookup/match`, `/lookup`, `/hash_details` (merged list: user registry + synced address book) |
+| Address book | `/_twake/addressbook` (GET, POST) |
+| Invitations | `/invite`, `/invite/generate`, `/invite/{id}/status` |
+| User info | `/user_info/{userId}` and its visibility |
+| Recovery words | `/_twake/recoveryWords` (GET, POST, DELETE) |
+
+**Matrix must work without ToM.** The Flutter client sets ToM up only when
+`t.server` is present and never lets a ToM failure block Matrix. Same here:
+discovery failure means « no ToM ».
+
+**Not taken: recovery words stored on ToM.** The Flutter client sends the
+recovery key to the ToM server so that the user does not have to keep it. A
+server that holds the recovery key can read the encrypted history, which
+removes what end-to-end encryption promises. D8 forbids it: the recovery key
+stays with the user. If the product wants a server-side recovery, it must be
+a decision of its own, with the key encrypted by something only the user has.
+
+**Next, when a ToM server runs in the test stack** (an image of
+`linagora/tom-server`, to confirm): contacts lookup, user info, invitations,
+each behind a port like the Matrix ones, with a test against the real server.
+Until then no ToM call is written: the endpoints above come from the Flutter
+code, not from a server I could run.

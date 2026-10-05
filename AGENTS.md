@@ -87,6 +87,12 @@ and refuses to replace an existing one (`already_set_up`). It needs the
 `reauthenticate` callback of `startMatrixChat`: a password in tests, the SSO
 re-authentication page of Synapse in the app (not written yet).
 
+## ToM
+
+`discoverTomConfiguration` reads the ToM server from the well-known of the
+homeserver. Matrix works without it. See `DECISION.md` D11 for the endpoints
+and why the recovery key is never sent to ToM.
+
 ## Checks
 
 `npm run test:integration` runs the adapters against a real Synapse and Dex:
