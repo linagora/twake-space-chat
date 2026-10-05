@@ -98,7 +98,11 @@
     "searchIncomplete": "È stata cercata solo la cronologia recente.",
     "searchNone": "Nessun messaggio corrisponde.",
     "show": "Mostra le informazioni della stanza",
-    "hide": "Nascondi le informazioni della stanza"
+    "hide": "Nascondi le informazioni della stanza",
+    "searchAuthor": "Autore",
+    "searchAnyone": "Chiunque",
+    "searchSince": "Dal",
+    "searchHasFile": "Con un file"
   },
   "security": {
     "banner": "Questo dispositivo non è verificato: alcuni messaggi non sono leggibili.",

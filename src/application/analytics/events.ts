@@ -137,7 +137,14 @@ export type AnalyticsEvent =
     }
   | { name: 'room_mute_succeeded'; roomId: string }
   | { name: 'room_mute_failed'; roomId: string; errorCode: string }
-  | { name: 'room_search_submitted'; roomId: string; input: InputMethod }
+  | {
+      name: 'room_search_submitted'
+      roomId: string
+      input: InputMethod
+      hasAuthorFilter: boolean
+      hasDateFilter: boolean
+      hasFileFilter: boolean
+    }
   | {
       name: 'room_search_completed'
       roomId: string

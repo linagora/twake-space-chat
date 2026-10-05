@@ -289,7 +289,7 @@ describe('a real Synapse', () => {
     expect(all?.hasOlderMessages).toBe(false)
   }, 90_000)
 
-  it('searches a long history by reading it back, and mutes a room', async () => {
+  it('searches what this device read of a long history, and mutes a room', async () => {
     const searchRoomId = (
       await alice.createRoom({
         name: 'Search',
@@ -308,9 +308,13 @@ describe('a real Synapse', () => {
       return view?.messages.length ? view : false
     })
 
+    // The index holds what this device has read: read the history back
+    while ((await app.fetchChatView(searchRoomId))?.hasOlderMessages) {
+      await app.loadOlderMessages(searchRoomId, 'pointer')
+    }
     const found = await app.searchMessages(
       searchRoomId,
-      'reunion lundi',
+      { query: 'reunion lundi', senderId: null, since: null, hasFile: false },
       'keyboard'
     )
     const muted = await app.setRoomMuted(searchRoomId, true, 'pointer')

@@ -1,3 +1,4 @@
+import { InMemorySearchIndex } from '@/adapters/memory/InMemorySearchIndex'
 import { type Analytics } from '@/application/ports/Analytics'
 import { type ChatRepository } from '@/application/ports/ChatRepository'
 import { type Directory } from '@/application/ports/Directory'
@@ -5,6 +6,7 @@ import { type Encryption } from '@/application/ports/Encryption'
 import { type RecoveryVault } from '@/application/ports/RecoveryVault'
 import { type RoomListCache } from '@/application/ports/RoomListCache'
 import { type RoomManagement } from '@/application/ports/RoomManagement'
+import { type SearchIndex } from '@/application/ports/SearchIndex'
 import {
   makeFetchAttachmentPreview,
   makeFetchSharedContent,
@@ -253,6 +255,8 @@ export function createChatApp(deps: {
   recoveryVault?: RecoveryVault
   /** Absent in tests: no head start on reload. */
   roomListCache?: RoomListCache
+  /** The messages read on this device, for the search of encrypted rooms. */
+  searchIndex?: SearchIndex
 }): ChatApp {
   const {
     chatRepository,
@@ -328,7 +332,12 @@ export function createChatApp(deps: {
     inviteContact: directory
       ? makeInviteContact({ directory, analytics })
       : null,
-    searchMessages: makeSearchMessages({ chatRepository, analytics }),
+    searchMessages: makeSearchMessages({
+      chatRepository,
+      analytics,
+      // Without an index of the device, what this page has read
+      searchIndex: deps.searchIndex ?? new InMemorySearchIndex()
+    }),
     openAttachment: makeOpenAttachment({ chatRepository, analytics }),
     fetchAttachmentPreview: makeFetchAttachmentPreview({ chatRepository }),
     fetchSharedContent: makeFetchSharedContent({ chatRepository }),

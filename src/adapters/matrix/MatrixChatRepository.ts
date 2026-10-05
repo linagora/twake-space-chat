@@ -33,6 +33,7 @@ import {
   type SaveRoomMuteError,
   type SendMessageError
 } from '@/application/ports/ChatRepository'
+import { type SearchIndex } from '@/application/ports/SearchIndex'
 import { type AttachmentUpload } from '@/domain/attachment'
 import { type Mention, type RoomMember } from '@/domain/mention'
 import { type Message, type RoomInfo } from '@/domain/message'
@@ -43,8 +44,10 @@ import {
 } from '@/domain/readState'
 import { type Result } from '@/domain/result'
 import { type Room } from '@/domain/room'
+import { toIndexedMessage } from '@/domain/search'
 import { type ThreadSummary } from '@/domain/thread'
 
+import { isShownMessage } from './isShownMessage'
 import { downloadAttachment, sendAttachment } from './matrixAttachments'
 import { buildTextContent } from './mentionContent'
 import {
@@ -54,7 +57,12 @@ import {
   type SlidingSyncRoomSnapshot
 } from './normalizeSlidingSyncRoom'
 import { readMainState } from './readMainState'
-import { readMessages, readRoomInfo, readThreadMessages } from './readMessages'
+import {
+  readMessages,
+  readRoomInfo,
+  readThreadMessages,
+  toMessage
+} from './readMessages'
 import { readThreadStates } from './readThreadStates'
 import { readThreadSummaries } from './readThreadSummaries'
 import { isRoomMuted, MARKED_UNREAD_TYPES } from './roomFlags'
@@ -84,9 +92,15 @@ export class MatrixChatRepository implements ChatRepository {
   // ponytail: grows by one entry per message sent in the session
   readonly #serverIds = new Map<string, string>()
 
-  constructor(client: MatrixClient, slidingSync: SlidingSync) {
+  constructor(
+    client: MatrixClient,
+    slidingSync: SlidingSync,
+    /** Fed with every message read here: encrypted rooms are searched there. */
+    searchIndex?: SearchIndex
+  ) {
     this.#client = client
     this.#slidingSync = slidingSync
+    if (searchIndex) this.#feed(searchIndex)
     slidingSync.on(SlidingSyncEvent.Lifecycle, state => {
       if (
         state === SlidingSyncState.Complete &&
@@ -122,6 +136,45 @@ export class MatrixChatRepository implements ChatRepository {
         normalizeSlidingSyncRoom(roomId, roomData, this.#snapshots.get(roomId))
       )
       this.#scheduleNotify()
+    })
+  }
+
+  #feed(searchIndex: SearchIndex): void {
+    const client = this.#client
+    const index = (event: MatrixEvent): void => {
+      const room = client.getRoom(event.getRoomId())
+      const userId = client.getUserId()
+      if (!room || !userId) return
+      // An edit changes the text of the message it replaces
+      const target = event.isRelation(RelationType.Replace)
+        ? room.findEventById(event.relationEventId ?? '')
+        : event
+      if (
+        !target ||
+        !isShownMessage(target) ||
+        target.shouldAttemptDecryption() ||
+        target.isBeingDecrypted() ||
+        target.isDecryptionFailure()
+      ) {
+        return
+      }
+      const entry = toIndexedMessage(
+        room.roomId,
+        toMessage(target, room, userId, null)
+      )
+      if (entry) searchIndex.saveEntries([entry]).catch(() => undefined)
+    }
+    client.on(RoomEvent.Timeline, index)
+    // An encrypted message is indexed once readable
+    client.on(MatrixEventEvent.Decrypted, index)
+    // An edit is applied to its message after it arrives
+    client.on(MatrixEventEvent.Replaced, index)
+    client.on(RoomEvent.Redaction, event => {
+      const redacted: unknown =
+        event.event.redacts ?? event.getContent().redacts
+      if (typeof redacted === 'string') {
+        searchIndex.deleteEntry(redacted).catch(() => undefined)
+      }
     })
   }
 

@@ -13,6 +13,7 @@ import {
   clearRoomListCaches,
   StorageRoomListCache
 } from '@/adapters/browser/StorageRoomListCache'
+import { IndexedDbSearchIndex } from '@/adapters/indexeddb/IndexedDbSearchIndex'
 import {
   buildSsoLoginUrl,
   deviceIdStorageKey,
@@ -28,7 +29,10 @@ import {
   storeSession
 } from '@/adapters/matrix/sessionStore'
 import { makeSsoReauthenticate } from '@/adapters/matrix/ssoReauthenticate'
-import { startMatrixChat } from '@/adapters/matrix/startMatrixChat'
+import {
+  cryptoDatabasePrefix,
+  startMatrixChat
+} from '@/adapters/matrix/startMatrixChat'
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { makePostHogAnalytics } from '@/adapters/posthog/PostHogAnalytics'
 import { TomDirectory } from '@/adapters/tom/TomDirectory'
@@ -122,7 +126,10 @@ async function startSession(
   config: AppConfig,
   credentials: MatrixCredentials
 ): Promise<SessionState> {
+  const searchIndexName = `twake-chat-search:${cryptoDatabasePrefix(credentials)}`
+  const searchIndex = new IndexedDbSearchIndex(searchIndexName)
   const chat = await startMatrixChat(credentials, {
+    searchIndex,
     reauthenticate: makeSsoReauthenticate(
       config.homeserverUrl,
       openSsoFallbackWindow
@@ -143,13 +150,15 @@ async function startSession(
     recoveryVault: tomUrl
       ? new TomRecoveryVault(tomUrl, getAuthorizationHeader)
       : undefined,
-    roomListCache: new StorageRoomListCache(localStorage, credentials.userId)
+    roomListCache: new StorageRoomListCache(localStorage, credentials.userId),
+    searchIndex
   })
   stopChat = async () => {
     // Server side too: the token and the device go, as in any sign-out
     await chat.client.logout(true)
     // Then the keys and the cache of this device, which no longer exists
     await chat.client.clearStores()
+    indexedDB.deleteDatabase(searchIndexName)
   }
   // The server ended the session (token expired or revoked, device removed)
   const endSession = async (isSoft: boolean): Promise<void> => {
@@ -166,6 +175,7 @@ async function startSession(
     sessionStorage.setItem(SESSION_ENDED_KEY, '1')
     try {
       await chat.client.clearStores()
+      indexedDB.deleteDatabase(searchIndexName)
     } catch {
       // The keys of a device the server removed are useless anyway
     }

@@ -98,7 +98,11 @@
     "searchIncomplete": "Seul l'historique récent a été parcouru.",
     "searchNone": "Aucun message ne correspond.",
     "show": "Afficher les infos",
-    "hide": "Masquer les infos"
+    "hide": "Masquer les infos",
+    "searchAuthor": "Auteur",
+    "searchAnyone": "Tout le monde",
+    "searchSince": "Depuis le",
+    "searchHasFile": "Avec un fichier"
   },
   "security": {
     "banner": "Cet appareil n'est pas vérifié : certains messages sont illisibles.",

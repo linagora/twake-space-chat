@@ -2,11 +2,16 @@ import { type InputMethod } from '@/application/analytics/events'
 import { type Analytics } from '@/application/ports/Analytics'
 import {
   type ChatRepository,
-  type FetchOlderMessagesError,
   type SaveRoomMuteError
 } from '@/application/ports/ChatRepository'
-import { matchesQuery, type Message } from '@/domain/message'
+import { type SearchIndex } from '@/application/ports/SearchIndex'
 import { type Result } from '@/domain/result'
+import {
+  isEmptyFilter,
+  toIndexedMessage,
+  type IndexedMessage,
+  type SearchFilter
+} from '@/domain/search'
 
 export type SetRoomMuted = (
   roomId: string,
@@ -33,62 +38,61 @@ export function makeSetRoomMuted(deps: {
   }
 }
 
-/** Pages of history a search reads at most, to keep a search bounded. */
-export const SEARCH_MAX_PAGES = 20
-
 export type SearchMessagesResult =
   | {
       ok: true
       /** Newest first. */
-      messages: readonly Message[]
-      /** All the history was read: no match is missing. */
+      messages: readonly IndexedMessage[]
+      /**
+       * This device has read the history to its start: no match is missing.
+       * Otherwise the matches cover what it has read (index, D12).
+       */
       isComplete: boolean
     }
-  | { ok: false; error: 'empty_query' | FetchOlderMessagesError }
+  | { ok: false; error: 'empty_query' }
 
 export type SearchMessages = (
   roomId: string,
-  query: string,
+  filter: SearchFilter,
   input: InputMethod
 ) => Promise<SearchMessagesResult>
 
 /**
  * Searches the messages of a room, encrypted ones included: only the client
- * can read them, so it reads the history back page by page (at most
- * `SEARCH_MAX_PAGES`) and matches what it holds. Tells when the history was
- * not read to the end.
+ * can read them, so it searches the local index of what this device has
+ * read (fed by the repository), after adding what it holds now.
  */
 export function makeSearchMessages(deps: {
   chatRepository: ChatRepository
+  searchIndex: SearchIndex
   analytics: Analytics
 }): SearchMessages {
-  const { chatRepository, analytics } = deps
+  const { chatRepository, searchIndex, analytics } = deps
 
-  return async (roomId, query, input) => {
+  return async (roomId, filter, input) => {
     // The query is not tracked: it is what the user is looking for
-    analytics.track({ name: 'room_search_submitted', roomId, input })
-
-    const fail = (
-      error: 'empty_query' | FetchOlderMessagesError
-    ): SearchMessagesResult => {
-      analytics.track({ name: 'room_search_failed', roomId, errorCode: error })
-      return { ok: false, error }
-    }
-    if (query.trim() === '') return fail('empty_query')
-
-    let pages = 0
-    while (
-      pages < SEARCH_MAX_PAGES &&
-      (await chatRepository.fetchHasOlderMessages(roomId))
-    ) {
-      const loaded = await chatRepository.saveOlderMessages(roomId)
-      if (!loaded.ok) return fail(loaded.error)
-      pages += 1
+    analytics.track({
+      name: 'room_search_submitted',
+      roomId,
+      input,
+      hasAuthorFilter: filter.senderId !== null,
+      hasDateFilter: filter.since !== null,
+      hasFileFilter: filter.hasFile
+    })
+    if (isEmptyFilter(filter)) {
+      analytics.track({
+        name: 'room_search_failed',
+        roomId,
+        errorCode: 'empty_query'
+      })
+      return { ok: false, error: 'empty_query' }
     }
 
-    const messages = (await chatRepository.fetchRoomMessages(roomId))
-      .filter(message => matchesQuery(message, query))
-      .reverse()
+    const held = (await chatRepository.fetchRoomMessages(roomId))
+      .map(message => toIndexedMessage(roomId, message))
+      .filter(entry => entry !== null)
+    await searchIndex.saveEntries(held)
+    const messages = await searchIndex.fetchMatches(roomId, filter)
     const isComplete = !(await chatRepository.fetchHasOlderMessages(roomId))
     analytics.track({
       name: 'room_search_completed',

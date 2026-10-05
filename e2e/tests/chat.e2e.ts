@@ -538,6 +538,29 @@ test('a user sees their devices, this one verified, and which can be verified', 
   await expect(script.getByTestId('device-verify')).toHaveCount(0)
 })
 
+test('a user searches a conversation with filters', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Search ${stamp}`, 'Who wants coffee?')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Search ${stamp}`)
+  const panel = screen.getByTestId('info-panel')
+  await panel.getByRole('button', { name: 'Search' }).first().click()
+
+  await panel.getByTestId('room-search').fill('COFFEE')
+  await panel.getByTestId('search-submit').click()
+  await expect(panel.getByTestId('search-results')).toContainText(
+    'Who wants coffee?'
+  )
+
+  // No file in this conversation: the same search with « With a file » finds nothing
+  await panel.getByRole('checkbox', { name: 'With a file' }).check()
+  await panel.getByTestId('search-submit').click()
+  await expect(panel.getByTestId('search-results')).not.toContainText(
+    'Who wants coffee?'
+  )
+})
+
 test('a reload keeps the session of the tab, without signing in again', async fixtures => {
   const { app, screen } = fixtures
   await signIn(fixtures)

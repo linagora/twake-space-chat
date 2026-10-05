@@ -98,7 +98,11 @@
     "searchIncomplete": "Chỉ tìm trong lịch sử gần đây.",
     "searchNone": "Không có tin nhắn nào khớp.",
     "show": "Hiện thông tin phòng",
-    "hide": "Ẩn thông tin phòng"
+    "hide": "Ẩn thông tin phòng",
+    "searchAuthor": "Tác giả",
+    "searchAnyone": "Bất kỳ ai",
+    "searchSince": "Từ ngày",
+    "searchHasFile": "Có tệp"
   },
   "security": {
     "banner": "Thiết bị này chưa được xác minh: một số tin nhắn không đọc được.",

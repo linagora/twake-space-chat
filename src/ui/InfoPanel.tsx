@@ -3,8 +3,13 @@ import { useState, type ReactElement } from 'react'
 
 import { Bell, Copy, Cross, File, Icon, Magnifier } from '@linagora/twake-icons'
 import {
+  Button,
+  Checkbox,
+  FormControlLabel,
   IconButton,
   Link,
+  MenuItem,
+  TextField,
   List,
   ListItem,
   ListItemText,
@@ -91,11 +96,28 @@ function SharedList({
 
 function RoomSearch({ roomId }: { roomId: string }): ReactElement {
   const { t } = useI18n()
-  const { app } = useChatApp()
+  const { app, accountKey } = useChatApp()
   const [query, setQuery] = useState('')
+  const [senderId, setSenderId] = useState('')
+  const [since, setSince] = useState('')
+  const [hasFile, setHasFile] = useState(false)
   const [result, setResult] = useState<SearchMessagesResult | null>(null)
+  const { data: members = [] } = useQuery({
+    queryKey: ['roomMembers', accountKey, roomId],
+    queryFn: () => app.fetchMembers(roomId)
+  })
   const search = useMutation({
-    mutationFn: (text: string) => app.searchMessages(roomId, text, 'keyboard'),
+    mutationFn: () =>
+      app.searchMessages(
+        roomId,
+        {
+          query,
+          senderId: senderId === '' ? null : senderId,
+          since: since === '' ? null : new Date(since).getTime(),
+          hasFile
+        },
+        'keyboard'
+      ),
     onSuccess: setResult
   })
 
@@ -104,24 +126,67 @@ function RoomSearch({ roomId }: { roomId: string }): ReactElement {
       <form
         onSubmit={event => {
           event.preventDefault()
-          search.mutate(query)
+          search.mutate()
         }}
       >
-        <SearchBar
-          size="small"
-          placeholder={t('info.searchPlaceholder')}
-          value={query}
-          onChange={event => {
-            setQuery(event.target.value)
-          }}
-          onClear={() => {
-            setQuery('')
-            setResult(null)
-          }}
-          componentsProps={{
-            inputBase: { inputProps: { 'data-testid': 'room-search' } }
-          }}
-        />
+        <Stack gap={1}>
+          <SearchBar
+            size="small"
+            placeholder={t('info.searchPlaceholder')}
+            value={query}
+            onChange={event => {
+              setQuery(event.target.value)
+            }}
+            onClear={() => {
+              setQuery('')
+              setResult(null)
+            }}
+            componentsProps={{
+              inputBase: { inputProps: { 'data-testid': 'room-search' } }
+            }}
+          />
+          <TextField
+            select
+            size="small"
+            label={t('info.searchAuthor')}
+            value={senderId}
+            slotProps={{ htmlInput: { 'data-testid': 'search-author' } }}
+            onChange={event => {
+              setSenderId(event.target.value)
+            }}
+          >
+            <MenuItem value="">{t('info.searchAnyone')}</MenuItem>
+            {members.map(member => (
+              <MenuItem key={member.userId} value={member.userId}>
+                {member.name}
+              </MenuItem>
+            ))}
+          </TextField>
+          <TextField
+            type="date"
+            size="small"
+            label={t('info.searchSince')}
+            value={since}
+            slotProps={{ inputLabel: { shrink: true } }}
+            onChange={event => {
+              setSince(event.target.value)
+            }}
+          />
+          <FormControlLabel
+            control={
+              <Checkbox
+                checked={hasFile}
+                onChange={event => {
+                  setHasFile(event.target.checked)
+                }}
+              />
+            }
+            label={t('info.searchHasFile')}
+          />
+          <Button type="submit" variant="contained" data-testid="search-submit">
+            {t('info.search')}
+          </Button>
+        </Stack>
       </form>
       {result?.ok ? (
         <Stack data-testid="search-results">
@@ -133,9 +198,9 @@ function RoomSearch({ roomId }: { roomId: string }): ReactElement {
           </Typography>
           <List dense>
             {result.messages.slice(0, 20).map(message => (
-              <ListItem key={message.id} size="small" gutters="disabled">
+              <ListItem key={message.messageId} size="small" gutters="disabled">
                 <ListItemText
-                  primary={message.text || message.attachment?.name}
+                  primary={message.text}
                   secondary={message.senderName}
                   slotProps={{ primary: { variant: 'body2', noWrap: true } }}
                 />

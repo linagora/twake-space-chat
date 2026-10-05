@@ -2,6 +2,7 @@
 import { createClient } from 'matrix-js-sdk'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
+import { InMemorySearchIndex } from '@/adapters/memory/InMemorySearchIndex'
 import { createChatApp, type ChatApp } from '@/app/createChatApp'
 
 import { registerUser } from './registerUser'
@@ -15,6 +16,8 @@ const POLL_TIMEOUT_MS = 40_000
 export interface ChatUser {
   chat: MatrixChat
   app: ChatApp
+  /** What this device has read, as the browser keeps it in IndexedDB. */
+  searchIndex: InMemorySearchIndex
 }
 
 /** Polls until `read` gives a value: the sync brings events with a delay. */
@@ -44,6 +47,7 @@ export async function startUser(
     identifier: { type: 'm.id.user', user: username },
     password: PASSWORD
   })
+  const searchIndex = new InMemorySearchIndex()
   const chat = await startMatrixChat(
     {
       homeserverUrl: HOMESERVER,
@@ -53,6 +57,7 @@ export async function startUser(
     },
     {
       useIndexedDB: false,
+      searchIndex,
       // The test users have a password: it proves who they are again
       reauthenticate: async makeRequest => {
         try {
@@ -75,9 +80,10 @@ export async function startUser(
     chatRepository: chat.repository,
     roomManagement: chat.roomManagement,
     encryption: chat.encryption,
-    analytics: new InMemoryAnalytics()
+    analytics: new InMemoryAnalytics(),
+    searchIndex
   })
-  return { chat, app }
+  return { chat, app, searchIndex }
 }
 
 /** A room of `owner` that `member` joined, encrypted or not, ready to send. */

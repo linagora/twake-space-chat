@@ -98,7 +98,11 @@
     "searchIncomplete": "Only the recent history was searched.",
     "searchNone": "No message matches.",
     "show": "Show room info",
-    "hide": "Hide room info"
+    "hide": "Hide room info",
+    "searchAuthor": "Author",
+    "searchAnyone": "Anyone",
+    "searchSince": "Since",
+    "searchHasFile": "With a file"
   },
   "security": {
     "banner": "This device is not verified: some messages cannot be read.",

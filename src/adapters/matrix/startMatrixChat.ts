@@ -2,6 +2,8 @@ import { createClient, type MatrixClient } from 'matrix-js-sdk'
 import { type UIAuthCallback } from 'matrix-js-sdk/lib/interactive-auth'
 import { SlidingSync } from 'matrix-js-sdk/lib/sliding-sync'
 
+import { type SearchIndex } from '@/application/ports/SearchIndex'
+
 import { MatrixChatRepository, ROOM_LIST } from './MatrixChatRepository'
 import { MatrixEncryption, RecoveryKeyHolder } from './MatrixEncryption'
 import { MatrixRoomManagement } from './MatrixRoomManagement'
@@ -55,6 +57,8 @@ export async function startMatrixChat(
     useIndexedDB?: boolean
     /** Asked when the server wants the user to prove who they are again. */
     reauthenticate?: UIAuthCallback<void>
+    /** Fed with every message read here, for the search of encrypted rooms. */
+    searchIndex?: SearchIndex
   } = {}
 ): Promise<MatrixChat> {
   const recoveryKey = new RecoveryKeyHolder()
@@ -81,7 +85,11 @@ export async function startMatrixChat(
     client,
     SYNC_TIMEOUT_MS
   )
-  const repository = new MatrixChatRepository(client, slidingSync)
+  const repository = new MatrixChatRepository(
+    client,
+    slidingSync,
+    options.searchIndex
+  )
   const roomManagement = new MatrixRoomManagement(client)
   await client.initRustCrypto({
     useIndexedDB: options.useIndexedDB ?? true,

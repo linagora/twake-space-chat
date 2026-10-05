@@ -98,7 +98,11 @@
     "searchIncomplete": "Solo se ha buscado en el historial reciente.",
     "searchNone": "Ningún mensaje coincide.",
     "show": "Mostrar la información de la sala",
-    "hide": "Ocultar la información de la sala"
+    "hide": "Ocultar la información de la sala",
+    "searchAuthor": "Autor",
+    "searchAnyone": "Cualquiera",
+    "searchSince": "Desde",
+    "searchHasFile": "Con archivo"
   },
   "security": {
     "banner": "Este dispositivo no está verificado: algunos mensajes no se pueden leer.",

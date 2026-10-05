@@ -1,12 +1,10 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { InMemoryChatRepository } from '@/adapters/memory/InMemoryChatRepository'
+import { InMemorySearchIndex } from '@/adapters/memory/InMemorySearchIndex'
 import { type Message } from '@/domain/message'
+import { type SearchFilter } from '@/domain/search'
 
-import {
-  makeSearchMessages,
-  makeSetRoomMuted,
-  SEARCH_MAX_PAGES
-} from './roomActions'
+import { makeSearchMessages, makeSetRoomMuted } from './roomActions'
 
 const makeMessage = (id: string, text: string): Message => ({
   id,
@@ -68,77 +66,73 @@ describe('setRoomMuted', () => {
   })
 })
 
+const query = (text: string): SearchFilter => ({
+  query: text,
+  senderId: null,
+  since: null,
+  hasFile: false
+})
+
 describe('searchMessages', () => {
   const setup = (): {
     search: ReturnType<typeof makeSearchMessages>
     analytics: InMemoryAnalytics
+    searchIndex: InMemorySearchIndex
   } => {
     const chatRepository = new InMemoryChatRepository({
       messages: { '!a': [makeMessage('$5', 'the quantum report')] },
-      olderPages: {
-        '!a': [
-          [makeMessage('$1', 'quantum computing')],
-          [makeMessage('$3', 'lunch'), makeMessage('$4', 'Quantum leap')]
-        ]
-      }
+      olderPages: { '!a': [[makeMessage('$1', 'quantum computing')]] }
     })
     const analytics = new InMemoryAnalytics()
+    const searchIndex = new InMemorySearchIndex()
     return {
-      search: makeSearchMessages({ chatRepository, analytics }),
-      analytics
+      search: makeSearchMessages({ chatRepository, analytics, searchIndex }),
+      analytics,
+      searchIndex
     }
   }
 
-  it('reads the history back and finds the matches, newest first', async () => {
-    const { search } = setup()
-
-    const result = await search('!a', 'QUANTUM', 'keyboard')
-
-    expect(result).toMatchObject({ ok: true, isComplete: true })
-    expect(result.ok && result.messages.map(message => message.id)).toEqual([
-      '$5',
-      '$4',
-      '$1'
+  it('finds what this device read before, and what it holds now, newest first', async () => {
+    const { search, searchIndex } = setup()
+    // Read in an earlier session, out of the timeline held now
+    await searchIndex.saveEntries([
+      {
+        roomId: '!a',
+        messageId: '$4',
+        senderId: '@a:t',
+        senderName: 'A',
+        text: 'Quantum leap',
+        sentAt: 4,
+        hasFile: false
+      }
     ])
+
+    const result = await search('!a', query('QUANTUM'), 'keyboard')
+
+    expect(result).toMatchObject({ ok: true, isComplete: false })
+    expect(
+      result.ok && result.messages.map(message => message.messageId)
+    ).toEqual(['$5', '$4'])
   })
 
-  it('never tracks what the user looks for', async () => {
+  it('never tracks what the user looks for, only which filters', async () => {
     const { search, analytics } = setup()
 
-    await search('!a', 'quantum', 'keyboard')
+    await search('!a', query('quantum'), 'keyboard')
 
     expect(JSON.stringify(analytics.events)).not.toContain('quantum')
-    expect(analytics.events.at(-1)).toEqual({
-      name: 'room_search_completed',
-      roomId: '!a',
-      resultCount: 3,
-      isComplete: true
+    expect(analytics.events[0]).toMatchObject({
+      hasAuthorFilter: false,
+      hasFileFilter: false
     })
   })
 
-  it('refuses an empty query', async () => {
+  it('refuses a search that asks for nothing', async () => {
     const { search } = setup()
 
-    expect(await search('!a', '  ', 'keyboard')).toEqual({
+    expect(await search('!a', query('  '), 'keyboard')).toEqual({
       ok: false,
       error: 'empty_query'
     })
-  })
-
-  it('says when the history was not read to the end', async () => {
-    const pages = Array.from({ length: SEARCH_MAX_PAGES + 5 }, (_, index) => [
-      makeMessage(`$${String(index + 10)}`, 'filler')
-    ])
-    const chatRepository = new InMemoryChatRepository({
-      messages: { '!a': [makeMessage('$99', 'filler')] },
-      olderPages: { '!a': pages }
-    })
-
-    const result = await makeSearchMessages({
-      chatRepository,
-      analytics: new InMemoryAnalytics()
-    })('!a', 'missing', 'keyboard')
-
-    expect(result).toMatchObject({ ok: true, isComplete: false })
   })
 })
