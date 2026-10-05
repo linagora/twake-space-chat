@@ -2,6 +2,14 @@ import { type Analytics } from '@/application/ports/Analytics'
 import { type ChatRepository } from '@/application/ports/ChatRepository'
 import { type Encryption } from '@/application/ports/Encryption'
 import {
+  makeFetchSharedContent,
+  makeOpenAttachment,
+  makeSendAttachment,
+  type FetchSharedContent,
+  type OpenAttachment,
+  type SendAttachment
+} from '@/application/useCases/attachments'
+import {
   makeFetchDeviceSecurity,
   makeRestoreHistory,
   makeSetUpRecovery,
@@ -32,6 +40,12 @@ import {
   type MarkRoomAsRead
 } from '@/application/useCases/markRoomAsRead'
 import {
+  makeSearchMessages,
+  makeSetRoomMuted,
+  type SearchMessages,
+  type SetRoomMuted
+} from '@/application/useCases/roomActions'
+import {
   makeSendMessage,
   type SendMessage
 } from '@/application/useCases/sendMessage'
@@ -44,6 +58,11 @@ export interface ChatApp {
   sendMessage: SendMessage
   markRoomAsRead: MarkRoomAsRead
   loadOlderMessages: LoadOlderMessages
+  sendAttachment: SendAttachment
+  setRoomMuted: SetRoomMuted
+  searchMessages: SearchMessages
+  openAttachment: OpenAttachment
+  fetchSharedContent: FetchSharedContent
   fetchDeviceSecurity: FetchDeviceSecurity
   verifyDevice: VerifyDevice
   restoreHistory: RestoreHistory
@@ -67,6 +86,11 @@ export function createChatApp(deps: {
     sendMessage: makeSendMessage({ chatRepository, analytics }),
     markRoomAsRead: makeMarkRoomAsRead({ chatRepository, analytics }),
     loadOlderMessages: makeLoadOlderMessages({ chatRepository, analytics }),
+    sendAttachment: makeSendAttachment({ chatRepository, analytics }),
+    setRoomMuted: makeSetRoomMuted({ chatRepository, analytics }),
+    searchMessages: makeSearchMessages({ chatRepository, analytics }),
+    openAttachment: makeOpenAttachment({ chatRepository, analytics }),
+    fetchSharedContent: makeFetchSharedContent({ chatRepository }),
     fetchDeviceSecurity: makeFetchDeviceSecurity({ encryption }),
     verifyDevice: makeVerifyDevice({ encryption, analytics }),
     restoreHistory: makeRestoreHistory({ encryption, analytics }),

@@ -4,6 +4,7 @@ import { DecryptionFailureCode } from 'matrix-js-sdk/lib/crypto-api'
 import { type UndecryptableReason } from '@/domain/encryption'
 import { type Message, type RoomInfo } from '@/domain/message'
 
+import { readAttachment, readCaption } from './matrixAttachments'
 import { readThreadSummaries } from './readThreadSummaries'
 
 export function isMessage(event: MatrixEvent): boolean {
@@ -59,13 +60,19 @@ export function readMessages(room: Room, userId: string): Message[] {
       const id = event.getId() ?? ''
       const senderId = event.getSender() ?? ''
       const undecryptable = readUndecryptableReason(event)
+      const attachment = undecryptable ? null : readAttachment(event)
       return {
         id,
         senderId,
         senderName: event.sender?.name ?? senderId,
         // The SDK puts its own error message in the body of such an event
-        text: undecryptable ? '' : readText(event),
+        text: undecryptable
+          ? ''
+          : attachment
+            ? readCaption(event, attachment)
+            : readText(event),
         undecryptable,
+        attachment,
         sentAt: event.getTs(),
         isOwn: senderId === userId,
         isReadByOthers: room
@@ -76,7 +83,7 @@ export function readMessages(room: Room, userId: string): Message[] {
     })
 }
 
-export function readRoomInfo(room: Room): RoomInfo {
+export function readRoomInfo(room: Room, isMuted: boolean): RoomInfo {
   const topic: unknown = room
     .getLiveTimeline()
     .getState(EventTimeline.FORWARDS)
@@ -88,6 +95,7 @@ export function readRoomInfo(room: Room): RoomInfo {
     avatarUrl: room.getMxcAvatarUrl(),
     memberCount: room.getJoinedMemberCount(),
     description: typeof topic === 'string' && topic !== '' ? topic : null,
-    shareAlias: room.getCanonicalAlias()
+    shareAlias: room.getCanonicalAlias(),
+    isMuted
   }
 }

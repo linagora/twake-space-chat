@@ -33,3 +33,29 @@ export type AnalyticsEvent =
   | { name: 'recovery_setup_requested'; input: InputMethod }
   | { name: 'recovery_setup_succeeded' }
   | { name: 'recovery_setup_failed'; errorCode: string }
+  | {
+      name: 'attachment_sent'
+      roomId: string
+      kind: string
+      input: InputMethod
+    }
+  | { name: 'attachment_send_succeeded'; roomId: string; kind: string }
+  | { name: 'attachment_send_failed'; roomId: string; errorCode: string }
+  | { name: 'attachment_opened'; roomId: string; input: InputMethod }
+  | { name: 'attachment_open_failed'; roomId: string; errorCode: string }
+  | {
+      name: 'room_mute_changed'
+      roomId: string
+      isMuted: boolean
+      input: InputMethod
+    }
+  | { name: 'room_mute_succeeded'; roomId: string }
+  | { name: 'room_mute_failed'; roomId: string; errorCode: string }
+  | { name: 'room_search_submitted'; roomId: string; input: InputMethod }
+  | {
+      name: 'room_search_completed'
+      roomId: string
+      resultCount: number
+      isComplete: boolean
+    }
+  | { name: 'room_search_failed'; roomId: string; errorCode: string }

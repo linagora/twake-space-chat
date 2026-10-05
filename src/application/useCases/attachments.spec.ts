@@ -1,0 +1,111 @@
+import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
+import { InMemoryChatRepository } from '@/adapters/memory/InMemoryChatRepository'
+
+import {
+  makeFetchSharedContent,
+  makeOpenAttachment,
+  makeSendAttachment
+} from './attachments'
+
+const FILE = {
+  name: 'secret plan.pdf',
+  mimeType: 'application/pdf',
+  data: new Uint8Array([1, 2, 3])
+}
+
+describe('sendAttachment', () => {
+  it('sends the file and tracks its kind, never its name', async () => {
+    const chatRepository = new InMemoryChatRepository({})
+    const analytics = new InMemoryAnalytics()
+
+    const result = await makeSendAttachment({ chatRepository, analytics })(
+      '!a',
+      FILE,
+      'pointer'
+    )
+
+    expect(result).toEqual({ ok: true })
+    expect(chatRepository.sentAttachments).toEqual([
+      { roomId: '!a', file: FILE }
+    ])
+    expect(analytics.events).toEqual([
+      { name: 'attachment_sent', roomId: '!a', kind: 'file', input: 'pointer' },
+      { name: 'attachment_send_succeeded', roomId: '!a', kind: 'file' }
+    ])
+    expect(JSON.stringify(analytics.events)).not.toContain('secret plan')
+  })
+
+  it('refuses an empty file without calling the server', async () => {
+    const chatRepository = new InMemoryChatRepository({})
+    const analytics = new InMemoryAnalytics()
+
+    const result = await makeSendAttachment({ chatRepository, analytics })(
+      '!a',
+      { ...FILE, data: new Uint8Array() },
+      'pointer'
+    )
+
+    expect(result).toEqual({ ok: false, error: 'empty_file' })
+    expect(chatRepository.sentAttachments).toEqual([])
+  })
+})
+
+describe('openAttachment', () => {
+  it('gives the bytes of the file of a message', async () => {
+    const chatRepository = new InMemoryChatRepository({})
+    chatRepository.attachmentContents.set('$1', new Uint8Array([9]))
+    const analytics = new InMemoryAnalytics()
+
+    const result = await makeOpenAttachment({ chatRepository, analytics })(
+      '!a',
+      '$1',
+      'keyboard'
+    )
+
+    expect(result).toEqual({ ok: true, data: new Uint8Array([9]) })
+  })
+
+  it('tracks a file that cannot be opened', async () => {
+    const analytics = new InMemoryAnalytics()
+
+    const result = await makeOpenAttachment({
+      chatRepository: new InMemoryChatRepository({}),
+      analytics
+    })('!a', '$missing', 'pointer')
+
+    expect(result).toEqual({ ok: false, error: 'not_found' })
+    expect(analytics.events.at(-1)).toEqual({
+      name: 'attachment_open_failed',
+      roomId: '!a',
+      errorCode: 'not_found'
+    })
+  })
+})
+
+describe('fetchSharedContent', () => {
+  it('sorts what the room shares into its three tabs', async () => {
+    const chatRepository = new InMemoryChatRepository({
+      messages: {
+        '!a': [
+          {
+            id: '$1',
+            senderId: '@a:t',
+            senderName: 'A',
+            text: 'see https://twake.app',
+            undecryptable: null,
+            attachment: null,
+            sentAt: 1,
+            isOwn: false,
+            isReadByOthers: false,
+            thread: null
+          }
+        ]
+      }
+    })
+
+    const shared = await makeFetchSharedContent({ chatRepository })('!a')
+
+    expect(shared.links.map(link => link.url)).toEqual(['https://twake.app'])
+    expect(shared.media).toEqual([])
+  })
+})

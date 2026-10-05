@@ -11,6 +11,7 @@ const makeMessage = (id: string): Message => ({
   senderName: 'A',
   text: id,
   undecryptable: null,
+  attachment: null,
   sentAt: 1,
   isOwn: false,
   isReadByOthers: false,
@@ -27,7 +28,8 @@ describe('loadOlderMessages', () => {
           avatarUrl: null,
           memberCount: 1,
           description: null,
-          shareAlias: null
+          shareAlias: null,
+          isMuted: false
         }
       ],
       messages: { '!a': [makeMessage('$3')] },

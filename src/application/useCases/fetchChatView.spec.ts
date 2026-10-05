@@ -9,7 +9,8 @@ const INFO: RoomInfo = {
   avatarUrl: null,
   memberCount: 12,
   description: null,
-  shareAlias: '#stayinparis:matrix.org'
+  shareAlias: '#stayinparis:matrix.org',
+  isMuted: false
 }
 
 const MESSAGE: Message = {
@@ -18,6 +19,7 @@ const MESSAGE: Message = {
   senderName: 'Pierre Leblanc',
   text: 'how about we organize a quick chat meeting',
   undecryptable: null,
+  attachment: null,
   sentAt: 1,
   isOwn: false,
   isReadByOthers: true,

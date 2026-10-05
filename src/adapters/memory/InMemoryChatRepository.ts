@@ -1,9 +1,13 @@
 import {
   type ChatRepository,
+  type AttachmentContentResult,
   type FetchOlderMessagesError,
+  type SaveRoomMuteError,
+  type SendAttachmentError,
   type SaveReadReceiptsError,
   type SendMessageError
 } from '@/application/ports/ChatRepository'
+import { type AttachmentUpload } from '@/domain/attachment'
 import { type Message, type RoomInfo } from '@/domain/message'
 import {
   makeReadRoomState,
@@ -27,6 +31,9 @@ export class InMemoryChatRepository implements ChatRepository {
   readonly #messages: Record<string, readonly Message[]>
   readonly #olderPages: Record<string, (readonly Message[])[]>
   readonly #infos: Map<string, RoomInfo>
+  readonly sentAttachments: { roomId: string; file: AttachmentUpload }[] = []
+  /** Bytes served for a message id. */
+  readonly attachmentContents = new Map<string, Uint8Array>()
   readonly sentMessages: { roomId: string; text: string }[] = []
   readonly #listeners = new Set<() => void>()
   #sendError: SendMessageError | null = null
@@ -94,6 +101,36 @@ export class InMemoryChatRepository implements ChatRepository {
       this.#messages[roomId] = [...page, ...(this.#messages[roomId] ?? [])]
       this.notifyChange()
     }
+    return Promise.resolve({ ok: true })
+  }
+
+  saveAttachment(
+    roomId: string,
+    file: AttachmentUpload
+  ): Promise<Result<SendAttachmentError>> {
+    this.sentAttachments.push({ roomId, file })
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
+  fetchAttachmentContent(
+    _roomId: string,
+    messageId: string
+  ): Promise<AttachmentContentResult> {
+    const data = this.attachmentContents.get(messageId)
+    return Promise.resolve(
+      data ? { ok: true, data } : { ok: false, error: 'not_found' }
+    )
+  }
+
+  saveRoomMute(
+    roomId: string,
+    isMuted: boolean
+  ): Promise<Result<SaveRoomMuteError>> {
+    const info = this.#infos.get(roomId)
+    if (!info) return Promise.resolve({ ok: false, error: 'room_not_found' })
+    this.#infos.set(roomId, { ...info, isMuted })
+    this.notifyChange()
     return Promise.resolve({ ok: true })
   }
 

@@ -1,4 +1,5 @@
 import {
+  PushRuleActionName,
   Direction,
   EventTimeline,
   type MatrixClient,
@@ -10,16 +11,21 @@ import { type SlidingSync } from 'matrix-js-sdk/lib/sliding-sync'
 
 import {
   type ChatRepository,
+  type AttachmentContentResult,
   type FetchOlderMessagesError,
+  type SendAttachmentError,
   type SaveReadReceiptsError,
+  type SaveRoomMuteError,
   type SendMessageError
 } from '@/application/ports/ChatRepository'
+import { type AttachmentUpload } from '@/domain/attachment'
 import { type Message, type RoomInfo } from '@/domain/message'
 import { type ReceiptTarget, type RoomReadState } from '@/domain/readState'
 import { type Result } from '@/domain/result'
 import { type Room } from '@/domain/room'
 import { type ThreadSummary } from '@/domain/thread'
 
+import { downloadAttachment, sendAttachment } from './matrixAttachments'
 import {
   getSpaceRooms,
   normalizeSlidingSyncRoom,
@@ -42,6 +48,7 @@ export class MatrixChatRepository implements ChatRepository {
   readonly #snapshots = new Map<string, SlidingSyncRoomSnapshot>()
   readonly #listeners = new Set<() => void>()
   #isNotifyScheduled = false
+  #pushRulesLoaded: Promise<void> | null = null
 
   constructor(client: MatrixClient, slidingSync: SlidingSync) {
     this.#client = client
@@ -110,9 +117,101 @@ export class MatrixChatRepository implements ChatRepository {
     return { ok: true }
   }
 
-  fetchRoomInfo(roomId: string): Promise<RoomInfo | null> {
+  /**
+   * Sliding sync does not bring the notification rules: they are fetched the
+   * first time a room needs its mute state. Loaded at the start of the client
+   * they broke the verification of the device (see DECISION.md).
+   */
+  #ensurePushRules(): Promise<void> {
+    this.#pushRulesLoaded ??= this.#loadPushRules()
+    return this.#pushRulesLoaded
+  }
+
+  async #loadPushRules(): Promise<void> {
+    try {
+      this.#client.setPushRules(await this.#client.getPushRules())
+    } catch {
+      // Without rules no room shows as muted; try again next time
+      this.#pushRulesLoaded = null
+    }
+  }
+
+  /** A rule of the user for this room that notifies nothing. */
+  #isMuted(roomId: string): boolean {
+    const rule = this.#client.getRoomPushRule('global', roomId)
+    return (
+      rule !== undefined &&
+      rule.enabled &&
+      (rule.actions.length === 0 ||
+        rule.actions.includes(PushRuleActionName.DontNotify))
+    )
+  }
+
+  async saveRoomMute(
+    roomId: string,
+    isMuted: boolean
+  ): Promise<Result<SaveRoomMuteError>> {
+    if (!this.#client.getRoom(roomId)) {
+      return { ok: false, error: 'room_not_found' }
+    }
+    await this.#ensurePushRules()
+    try {
+      // Undefined when the push rules could not be loaded
+      const request = this.#client.setRoomMutePushRule(
+        'global',
+        roomId,
+        isMuted
+      )
+      if (!request) return { ok: false, error: 'request_failed' }
+      await request
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+    this.#scheduleNotify()
+    return { ok: true }
+  }
+
+  async saveAttachment(
+    roomId: string,
+    file: AttachmentUpload
+  ): Promise<Result<SendAttachmentError>> {
     const room = this.#client.getRoom(roomId)
-    return Promise.resolve(room ? readRoomInfo(room) : null)
+    if (!room) return { ok: false, error: 'room_not_found' }
+    if (!room.hasEncryptionStateEvent() && !this.#isStateLoaded(room)) {
+      return { ok: false, error: 'room_not_ready' }
+    }
+    try {
+      await sendAttachment(
+        this.#client,
+        roomId,
+        file,
+        room.hasEncryptionStateEvent()
+      )
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+    return { ok: true }
+  }
+
+  async fetchAttachmentContent(
+    roomId: string,
+    messageId: string
+  ): Promise<AttachmentContentResult> {
+    const event = this.#client.getRoom(roomId)?.findEventById(messageId)
+    if (!event) return { ok: false, error: 'not_found' }
+    try {
+      const data = await downloadAttachment(this.#client, event)
+      return data ? { ok: true, data } : { ok: false, error: 'not_found' }
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+  }
+
+  async fetchRoomInfo(roomId: string): Promise<RoomInfo | null> {
+    const room = this.#client.getRoom(roomId)
+    if (!room) return null
+    await this.#ensurePushRules()
+    return readRoomInfo(room, this.#isMuted(roomId))
   }
 
   #isStateLoaded(room: ClientRoom): boolean {

@@ -17,6 +17,7 @@
     "node": "24.x"
   },
   "dependencies": {
+    "@matrix-org/matrix-sdk-crypto-wasm": "18.9.0",
     "matrix-js-sdk": "^43.0.0",
     "openid-client": "^6.8.8",
     "posthog-js": "^1.435.9"

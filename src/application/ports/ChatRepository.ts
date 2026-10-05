@@ -1,3 +1,4 @@
+import { type AttachmentUpload } from '@/domain/attachment'
 import { type Message, type RoomInfo } from '@/domain/message'
 import { type ReceiptTarget, type RoomReadState } from '@/domain/readState'
 import { type Result } from '@/domain/result'
@@ -8,6 +9,15 @@ export type SaveReadReceiptsError = 'event_not_found' | 'request_failed'
 
 /** `room_not_ready`: the state of the room (encryption) has not arrived yet. */
 export type FetchOlderMessagesError = 'room_not_found' | 'request_failed'
+
+export type SendAttachmentError =
+  'room_not_found' | 'room_not_ready' | 'request_failed'
+
+export type AttachmentContentResult =
+  | { ok: true; data: Uint8Array }
+  | { ok: false; error: 'not_found' | 'request_failed' }
+
+export type SaveRoomMuteError = 'room_not_found' | 'request_failed'
 
 export type SendMessageError =
   'room_not_found' | 'room_not_ready' | 'request_failed'
@@ -25,6 +35,20 @@ export interface ChatRepository {
   fetchHasOlderMessages(roomId: string): Promise<boolean>
   /** Loads older messages into the main timeline; they come with `subscribe`. */
   saveOlderMessages(roomId: string): Promise<Result<FetchOlderMessagesError>>
+  /** Uploads the file, encrypted in an encrypted room, and sends it. */
+  saveAttachment(
+    roomId: string,
+    file: AttachmentUpload
+  ): Promise<Result<SendAttachmentError>>
+  /** The bytes of the file of a message, decrypted. */
+  fetchAttachmentContent(
+    roomId: string,
+    messageId: string
+  ): Promise<AttachmentContentResult>
+  saveRoomMute(
+    roomId: string,
+    isMuted: boolean
+  ): Promise<Result<SaveRoomMuteError>>
   fetchRoomInfo(roomId: string): Promise<RoomInfo | null>
   saveMessage(roomId: string, text: string): Promise<Result<SendMessageError>>
   /** The rooms and sub-spaces that are direct children of the space. */
