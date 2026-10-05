@@ -28,3 +28,7 @@ to twake-ui or disappear (twake-react-app section 5).
 
 twake-mui labels fall back to English in `de`, `es`, `it` (it ships `en`, `fr`,
 `ru`, `vi` only).
+
+Used from twake-mui as is in phase 3: `ContactPopover` (person card of a
+member, when ToM gives an e-mail), MUI `Autocomplete` (people picker),
+`Dialog`, `Tabs`, `RadioGroup`.

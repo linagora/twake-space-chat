@@ -375,3 +375,13 @@ is removed at sign-out. A 429 at sign-in tells the user how long to wait.
 - **Broadcast**: `events_default` is raised to moderator (50); only moderators
   and admins post (D2a).
 - Invitations are listed apart from the room list; left rooms disappear from it.
+
+## D18. Client environment and profile (found, 2026-10-05)
+
+- ToM exposes no `twake_chat` environment: the Flutter client reads
+  `app.twake.chat` from the well-known of the homeserver (`common_settings`,
+  `enable_invitations`), which `discoverTwakeServices` already does, and the
+  rest from its own static `config.json`. Here that is `/.env.js`, written
+  from the environment of the image. Nothing more to read from ToM.
+- The app has no profile screen yet, so `matrix_profile_updates_allowed` has
+  nothing to hide; a profile screen must check it first.

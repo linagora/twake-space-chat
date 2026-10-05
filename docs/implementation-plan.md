@@ -21,13 +21,13 @@ No durations: order, dependencies and a size (S, M, L) only.
 
 | Area | Done | Partial | Missing |
 |---|---|---|---|
-| Domain, use cases | Rooms, channels, unread (threads and their mentions included, mute honoured, mark as unread), messages, attachments (inline images, threads, server size limit), history paging, search, mute, contacts, invitations, reply, edit, delete, reactions, typing, mentions in rooms and threads, message links | | Room management |
-| Matrix adapter | Sliding sync (growing window, open-room subscription), SSO sign-in, session of the tab, send text and files, receipts, relations (edits, replies, reactions), redaction, typing, `m.push_rules` and `m.marked_unread` account data | Memory store (full resync on reload) | Persistence, membership |
+| Domain, use cases | Rooms, channels, unread (threads and their mentions included, mute honoured, mark as unread), messages, attachments (inline images, threads, server size limit), history paging, search, mute, contacts, invitations, reply, edit, delete, reactions, typing, mentions in rooms and threads, message links, room management (create DM/channel/space/sub-space, invitations, join, leave, invite, remove, roles, settings, space hierarchy, read a whole space) | | |
+| Matrix adapter | Sliding sync (growing window, open-room subscription), SSO sign-in, session of the tab, send text and files, receipts, relations (edits, replies, reactions), redaction, typing, `m.push_rules` and `m.marked_unread` account data, `RoomManagement` (createRoom per D17, invitations, membership, power levels, hierarchy) | Memory store (full resync on reload) | Persistence |
 | Encryption | Rust crypto, recovery-key verification, recovery setup, undecryptable reasons, encrypted attachments | `setUpRecovery` needs a re-authentication only tested with a password | Other-device verification, identity reset, device list, search index |
-| Twake services | Well-known discovery, ToM directory (contacts, person, invitation), client config parser | `@linagora/twake-oidc` wrapped but not wired in the session | Reading `twake_chat` from ToM, address book |
-| UI | Sign-in, room list (mark read/unread), timeline (new-messages line, inline images, typing line), composer (« @ » completion, emoji picker, drop and paste), thread card and panel, info panel, room search, device verification, message actions (toolbar, quote, reactions, copy link, delete confirmation) | 5 locales are English copies except what phase 2 added; no dark theme, no mobile layout | Contacts and invitation screens, settings, calls |
+| Twake services | Well-known discovery (`app.twake.chat` included), ToM directory (contacts, person card, invitation), client config parser | `@linagora/twake-oidc` wrapped but not wired in the session | Address book (D18: ToM has no `twake_chat` to read) |
+| UI | Sign-in, room list (mark read/unread), timeline (new-messages line, inline images, typing line), composer (« @ » completion, emoji picker, drop and paste), thread card and panel, info panel, room search, device verification, message actions (toolbar, quote, reactions, copy link, delete confirmation), creation dialog (DM through ToM contacts or Matrix id, channel, space), invitations, members with roles and person card, room settings and leaving, channels of a space | 5 locales are English copies except what phases 2 and 3 added; no dark theme, no mobile layout; no profile screen (D18) | Settings of the account, calls |
 | Analytics | `Analytics` port, typed catalogue, PostHog adapter with consent | No consent screen, no `identify`, no page views | |
-| Tests, tooling | 224 unit, 33 integration (Synapse, Postgres, Dex, LDAP, ToM, mail), 17 e2e (one agent assertion through OpenRouter), e2e hook, demo data in `e2e/scripts/seed.mjs`, a room per e2e test that writes | `realHomeserver` « reply in a thread, then reads it all » fails about one full run in three (`event_not_found` on the receipt) | CI, axe, keyboard spec, perf budgets |
+| Tests, tooling | 235 unit, 39 integration (Synapse, Postgres, Dex, LDAP, ToM, mail), 19 e2e (one agent assertion through OpenRouter), e2e hook, demo data in `e2e/scripts/seed.mjs`, a room per e2e test that writes | `realHomeserver` « reply in a thread, then reads it all » fails about one full run in three (`event_not_found` on the receipt) | CI, axe, keyboard spec, perf budgets |
 | Production | Rsbuild build; POC image (nginx non-root, read-only, `/.env.js` and CSP from the environment, `docs/deploy.md`) | CSP `connect-src` open to any https origin | Narrowed CSP, e2e against the image, release process |
 
 ## 2. Scope of v1
@@ -116,6 +116,11 @@ Goal: a user organises their conversations without another client.
 
 Done when: a new user creates a space, a channel in it, invites a contact
 found through ToM, and both exchange messages (e2e on the Docker stack).
+
+**Closed 2026-10-05.** The e2e « a new user creates a space and a channel,
+invites a contact found through ToM, and they talk » passes. Left aside: an
+account profile screen (none exists, so nothing to hide yet, D18); paging of
+the member list past 50; reusing an existing DM instead of creating one.
 
 ### Phase 4. Encryption, complete (L)
 
