@@ -43,3 +43,6 @@ export function readConfig(source: Window = window): AppConfig {
     twakeSpaceUrl: readHttpsUrl(source.TWAKE_SPACE_URL)
   }
 }
+
+/** Injected by the build (rsbuild.config.ts); `dev` in tests. */
+export const APP_VERSION = process.env.APP_VERSION ?? 'dev'

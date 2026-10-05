@@ -1,10 +1,16 @@
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 
 import { defineConfig } from '@rsbuild/core'
 import { pluginReact } from '@rsbuild/plugin-react'
 
 // ponytail: plain @rsbuild/core until rsbuild-config-twake-app is published
 // (twake-react-app section 3), then switch
+// The version of package.json, in the app (analytics, settings): one
+// release, one number (docs/release.md)
+const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as {
+  version: string
+}
+
 export default defineConfig({
   plugins: [pluginReact()],
   html: { template: './public/index.html' },
@@ -43,7 +49,10 @@ export default defineConfig({
       }
     ]
   },
-  source: { entry: { index: './src/app/main.tsx' } },
+  source: {
+    entry: { index: './src/app/main.tsx' },
+    define: { 'process.env.APP_VERSION': JSON.stringify(version) }
+  },
   resolve: { alias: { '@': './src' } },
   output: { distPath: { root: 'dist' } }
 })

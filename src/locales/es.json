@@ -38,7 +38,8 @@
     "markRead": "Marcar como leído",
     "markUnread": "Marcar como no leído",
     "backToSpace": "Volver a Twake Space",
-    "settings": "Ajustes"
+    "settings": "Ajustes",
+    "version": "Versión %{version}"
   },
   "chat": {
     "composer": "Mensaje de texto",

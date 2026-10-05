@@ -1,0 +1,48 @@
+import { afterEach, test } from '@e2e-dev/web'
+import { expect } from 'e2e'
+
+import { expectNoAxeViolations } from './a11y'
+import { signIn } from './flows'
+
+afterEach(async ({ browser }) => {
+  await expectNoAxeViolations(browser)
+})
+
+/**
+ * Budget of the time to the room list on a reload, from the start of the
+ * navigation (phase 9). The list of the last session shows before the sync:
+ * on the local stack it is well under; the budget catches a regression.
+ */
+const ROOM_LIST_RELOAD_MS = 3000
+
+test('a reload shows the room list within its time budget', async fixtures => {
+  const { app, browser, screen } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await expect(screen.getByTestId('room-row').first()).toBeVisible({
+    timeout: 30_000
+  })
+
+  await app.open('/')
+  await expect(screen.getByTestId('room-row').first()).toBeVisible({
+    timeout: 30_000
+  })
+  const shownAt = await browser.evaluate(
+    () =>
+      performance.getEntriesByName('twake-chat:room-list')[0]?.startTime ?? -1
+  )
+
+  console.log(`time to the room list on reload: ${shownAt.toFixed(0)} ms`)
+  expect(shownAt).toBeGreaterThan(0)
+  expect(shownAt).toBeLessThan(ROOM_LIST_RELOAD_MS)
+})
+
+test('the settings say which release runs', async fixtures => {
+  const { screen } = fixtures
+  await signIn(fixtures)
+  await screen.getByTestId('open-settings').click({ timeout: 30_000 })
+
+  await expect(screen.getByTestId('app-version')).toHaveText(
+    /^Version \d+\.\d+\.\d+$/
+  )
+})

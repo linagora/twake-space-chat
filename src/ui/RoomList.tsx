@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Fragment, useState, type ReactElement } from 'react'
+import { Fragment, useEffect, useState, type ReactElement } from 'react'
 import { useMatch, useNavigate } from 'react-router'
 
 import { Bell, Icon, Plus, Previous, Setting } from '@linagora/twake-icons'
@@ -14,6 +14,7 @@ import {
   Typography
 } from '@linagora/twake-mui'
 
+import { APP_VERSION } from '@/app/config'
 import { useSession } from '@/app/session'
 import { type RoomListEntry } from '@/application/useCases/fetchRoomList'
 import { computeTotalUnread } from '@/domain/readState'
@@ -33,6 +34,9 @@ import { useThemeMode, type ThemeMode } from './useThemeMode'
 
 const THEME_MODES: readonly ThemeMode[] = ['system', 'light', 'dark']
 
+/** Set once the room list first shows rooms (time to the room list). */
+const ROOM_LIST_MARK = 'twake-chat:room-list'
+
 export function RoomList(): ReactElement {
   const { t } = useI18n()
   const { app, accountKey, userId, twakeSpaceUrl } = useChatApp()
@@ -50,6 +54,14 @@ export function RoomList(): ReactElement {
   const [filter, setFilter] = useState('')
   const [isCreating, setIsCreating] = useState(false)
   const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
+  // The time to the room list, read by the perf e2e test: the first time
+  // rooms are on screen in this page
+  const hasRooms = entries.length > 0
+  useEffect(() => {
+    if (hasRooms && performance.getEntriesByName(ROOM_LIST_MARK).length === 0) {
+      performance.mark(ROOM_LIST_MARK)
+    }
+  }, [hasRooms])
   const mentionCount = computeTotalUnread(
     entries.map(entry => entry.unread)
   ).mentionCount
@@ -209,6 +221,10 @@ export function RoomList(): ReactElement {
             }}
           >
             {t('rooms.signOut')}
+          </MenuItem>
+          {/* For support: which release is running */}
+          <MenuItem disabled data-testid="app-version">
+            {t('rooms.version', { version: APP_VERSION })}
           </MenuItem>
         </Menu>
         <SecurityDialog

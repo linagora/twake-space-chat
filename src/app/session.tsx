@@ -43,7 +43,7 @@ import { discoverTwakeServices } from '@/adapters/tom/discoverTwakeServices'
 import { type Analytics } from '@/application/ports/Analytics'
 import { makePseudonymousId } from '@/application/useCases/analyticsConsent'
 
-import { type AppConfig } from './config'
+import { APP_VERSION, type AppConfig } from './config'
 import { createChatApp, type ChatApp } from './createChatApp'
 import { openSsoFallbackWindow } from './ssoFallbackWindow'
 
@@ -87,7 +87,7 @@ function makeAnalytics(config: AppConfig): Analytics {
         key: config.posthogKey,
         host: config.posthogHost,
         appName: 'twake-chat',
-        appVersion: '0.1.0'
+        appVersion: APP_VERSION
       })
     : new InMemoryAnalytics()
 }

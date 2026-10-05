@@ -38,7 +38,8 @@
     "markRead": "Đánh dấu đã đọc",
     "markUnread": "Đánh dấu chưa đọc",
     "backToSpace": "Quay lại Twake Space",
-    "settings": "Cài đặt"
+    "settings": "Cài đặt",
+    "version": "Phiên bản %{version}"
   },
   "chat": {
     "composer": "Tin nhắn văn bản",

@@ -28,6 +28,9 @@ jobs:
       - run: npm run format:check
       - run: npm run typecheck
       - run: npm test
+      - run: npm run build
+      - name: Size budgets of the first page
+        run: npm run budget
 
   stack:
     name: Integration and end-to-end tests on the Docker stack
@@ -56,6 +59,9 @@ jobs:
       - name: End-to-end tests
         working-directory: e2e
         run: npx e2e run --reporter list
+      - name: End-to-end tests against the production image, CSP on
+        working-directory: e2e
+        run: scripts/e2e-image.sh --reporter list
       - name: Keep the e2e artifacts of a failure
         if: failure()
         uses: actions/upload-artifact@v4
