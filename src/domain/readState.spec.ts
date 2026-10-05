@@ -1,0 +1,142 @@
+import {
+  computeReceiptTargets,
+  computeRoomUnread,
+  computeTotalUnread,
+  isUnread,
+  makeReadRoomState,
+  type RoomReadState,
+  type ThreadReadState
+} from './readState'
+
+const makeThread = (
+  overrides: Partial<ThreadReadState> = {}
+): ThreadReadState => ({
+  threadId: '$root',
+  unreadCount: 0,
+  mentionCount: 0,
+  latestEventId: '$reply',
+  isParticipating: true,
+  ...overrides
+})
+
+const makeState = (overrides: Partial<RoomReadState> = {}): RoomReadState => ({
+  roomId: '!room:twake.app',
+  main: { unreadCount: 0, mentionCount: 0, latestEventId: '$main' },
+  threads: [],
+  ...overrides
+})
+
+describe('computeRoomUnread', () => {
+  it('makes the room unread when a followed thread gets a reply', () => {
+    const state = makeState({ threads: [makeThread({ unreadCount: 1 })] })
+
+    const unread = computeRoomUnread(state)
+
+    expect(unread).toEqual({ unreadCount: 1, mentionCount: 0 })
+    expect(isUnread(unread)).toBe(true)
+  })
+
+  it('adds the followed threads to the main timeline', () => {
+    const state = makeState({
+      main: { unreadCount: 2, mentionCount: 1, latestEventId: '$main' },
+      threads: [
+        makeThread({ threadId: '$a', unreadCount: 3 }),
+        makeThread({ threadId: '$b', unreadCount: 1, mentionCount: 1 })
+      ]
+    })
+
+    expect(computeRoomUnread(state)).toEqual({
+      unreadCount: 6,
+      mentionCount: 2
+    })
+  })
+
+  it('ignores the messages of a thread the user does not follow', () => {
+    const state = makeState({
+      threads: [makeThread({ unreadCount: 4, isParticipating: false })]
+    })
+
+    expect(isUnread(computeRoomUnread(state))).toBe(false)
+  })
+
+  it('counts a mention even in a thread the user does not follow', () => {
+    const state = makeState({
+      threads: [
+        makeThread({ unreadCount: 4, mentionCount: 1, isParticipating: false })
+      ]
+    })
+
+    expect(computeRoomUnread(state)).toEqual({
+      unreadCount: 0,
+      mentionCount: 1
+    })
+  })
+})
+
+describe('computeTotalUnread', () => {
+  it('sums the rooms of a space', () => {
+    expect(
+      computeTotalUnread([
+        { unreadCount: 2, mentionCount: 0 },
+        { unreadCount: 1, mentionCount: 1 }
+      ])
+    ).toEqual({ unreadCount: 3, mentionCount: 1 })
+  })
+
+  it('is zero for no room', () => {
+    expect(computeTotalUnread([])).toEqual({ unreadCount: 0, mentionCount: 0 })
+  })
+})
+
+describe('computeReceiptTargets', () => {
+  it('targets the main timeline and every unread thread', () => {
+    const state = makeState({
+      main: { unreadCount: 1, mentionCount: 0, latestEventId: '$main' },
+      threads: [
+        makeThread({ threadId: '$a', unreadCount: 2, latestEventId: '$a2' }),
+        makeThread({ threadId: '$b', latestEventId: '$b1' }),
+        makeThread({
+          threadId: '$c',
+          unreadCount: 1,
+          latestEventId: '$c1',
+          isParticipating: false
+        })
+      ]
+    })
+
+    expect(computeReceiptTargets(state)).toEqual([
+      { threadId: 'main', eventId: '$main' },
+      { threadId: '$a', eventId: '$a2' },
+      { threadId: '$c', eventId: '$c1' }
+    ])
+  })
+
+  it('targets nothing when everything is read', () => {
+    expect(computeReceiptTargets(makeState())).toEqual([])
+  })
+
+  it('skips a timeline whose latest event is unknown', () => {
+    const state = makeState({
+      main: { unreadCount: 1, mentionCount: 0, latestEventId: null }
+    })
+
+    expect(computeReceiptTargets(state)).toEqual([])
+  })
+})
+
+describe('makeReadRoomState', () => {
+  it('leaves nothing unread, in the main timeline or in threads', () => {
+    const state = makeState({
+      main: { unreadCount: 1, mentionCount: 1, latestEventId: '$main' },
+      threads: [
+        makeThread({ unreadCount: 2, mentionCount: 1 }),
+        makeThread({ threadId: '$c', unreadCount: 1, isParticipating: false })
+      ]
+    })
+
+    const readState = makeReadRoomState(state)
+
+    expect(isUnread(computeRoomUnread(readState))).toBe(false)
+    expect(computeReceiptTargets(readState)).toEqual([])
+  })
+})

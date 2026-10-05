@@ -1,0 +1,94 @@
+/** Identifies the main timeline of a room among its timelines. */
+export const MAIN_TIMELINE = 'main'
+
+export interface UnreadCount {
+  unreadCount: number
+  mentionCount: number
+}
+
+export interface TimelineReadState extends UnreadCount {
+  /** Latest event of the timeline, the one a read receipt points to. */
+  latestEventId: string | null
+}
+
+export interface ThreadReadState extends TimelineReadState {
+  threadId: string
+  /** The user wrote in the thread or follows it. */
+  isParticipating: boolean
+}
+
+/** Read state of a room: one main timeline plus its threads. */
+export interface RoomReadState {
+  roomId: string
+  main: TimelineReadState
+  threads: readonly ThreadReadState[]
+}
+
+export interface ReceiptTarget {
+  /** `MAIN_TIMELINE` or the id of the thread root event. */
+  threadId: string
+  eventId: string
+}
+
+/**
+ * The single unread count of a room. Messages of the threads the user
+ * takes part in count like messages of the main timeline; a mention counts
+ * wherever it is.
+ */
+export function computeRoomUnread(state: RoomReadState): UnreadCount {
+  return state.threads.reduce<UnreadCount>(
+    (total, thread) => ({
+      unreadCount:
+        total.unreadCount + (thread.isParticipating ? thread.unreadCount : 0),
+      mentionCount: total.mentionCount + thread.mentionCount
+    }),
+    {
+      unreadCount: state.main.unreadCount,
+      mentionCount: state.main.mentionCount
+    }
+  )
+}
+
+export function isUnread(count: UnreadCount): boolean {
+  return count.unreadCount > 0 || count.mentionCount > 0
+}
+
+export function computeTotalUnread(
+  counts: readonly UnreadCount[]
+): UnreadCount {
+  return counts.reduce<UnreadCount>(
+    (total, count) => ({
+      unreadCount: total.unreadCount + count.unreadCount,
+      mentionCount: total.mentionCount + count.mentionCount
+    }),
+    { unreadCount: 0, mentionCount: 0 }
+  )
+}
+
+/**
+ * The receipts that leave nothing unread in the room: the main timeline and
+ * every unread thread, followed or not, so that no counter comes back later.
+ */
+export function computeReceiptTargets(state: RoomReadState): ReceiptTarget[] {
+  const timelines = [
+    { threadId: MAIN_TIMELINE, ...state.main },
+    ...state.threads
+  ]
+  return timelines.flatMap(timeline =>
+    isUnread(timeline) && timeline.latestEventId !== null
+      ? [{ threadId: timeline.threadId, eventId: timeline.latestEventId }]
+      : []
+  )
+}
+
+export function makeReadRoomState(state: RoomReadState): RoomReadState {
+  return {
+    ...state,
+    main: { ...state.main, unreadCount: 0, mentionCount: 0 },
+    threads: state.threads.map(thread => ({
+      ...thread,
+      unreadCount: 0,
+      mentionCount: 0
+    }))
+  }
+}
