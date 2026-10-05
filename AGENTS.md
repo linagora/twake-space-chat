@@ -47,7 +47,9 @@ point) are in `DECISION.md`: read it first.
 
 - `src/ui/`, `src/ds/`, `src/locales/`, React and the build: waiting for the
   React 19 release of `@linagora/twake-mui`.
-- `src/app/` (composition root), the Dockerised stack and `e2e/`.
+- The wiring in `src/app/` stops at `createChatApp` (use cases and ports): the React providers, the router and the build come with the UI.
+- Calls to `startMatrixChat` and the OIDC sign-in from `src/app/`.
+- `e2e/` has the Synapse and Dex stack, not the `e2e` tests yet.
 - The sign-in screens and the wiring of `matrixLogin.ts` with the SSO
   callback route, and the first real sync against a Synapse.
 

@@ -1,13 +1,17 @@
 // Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
 import { createClient, Direction, type MatrixClient } from 'matrix-js-sdk'
-import { SlidingSync } from 'matrix-js-sdk/lib/sliding-sync'
 
-import { MatrixChatRepository } from '@/adapters/matrix/MatrixChatRepository'
+import { type MatrixChatRepository } from '@/adapters/matrix/MatrixChatRepository'
 import {
   DEVICE_ID_STORAGE_KEY,
   loginWithToken
 } from '@/adapters/matrix/matrixLogin'
+import {
+  startMatrixChat,
+  type MatrixChat
+} from '@/adapters/matrix/startMatrixChat'
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
+import { createChatApp, type ChatApp } from '@/app/createChatApp'
 import { makeFetchChatView } from '@/application/useCases/fetchChatView'
 import { makeFetchSpaceRoomSummaries } from '@/application/useCases/fetchSpaceRoomSummaries'
 import { makeMarkRoomAsRead } from '@/application/useCases/markRoomAsRead'
@@ -43,7 +47,9 @@ describe('a real Synapse', () => {
   const storage = makeStorage()
   let alice: MatrixClient
   let bob: MatrixClient
-  let bobSync: SlidingSync
+  let bobChat: MatrixChat
+  let app: ChatApp
+  const analytics = new InMemoryAnalytics()
   let repository: MatrixChatRepository
   let spaceId: string
   let roomId: string
@@ -112,37 +118,18 @@ describe('a real Synapse', () => {
     } as never)
     await alice.sendTextMessage(roomId, 'a message of the channel')
 
-    bobSync = new SlidingSync(
-      HOMESERVER,
-      new Map([
-        [
-          'all',
-          {
-            ranges: [[0, 99]],
-            timeline_limit: 20,
-            required_state: [
-              ['m.room.create', ''],
-              ['m.room.name', ''],
-              ['m.room.topic', ''],
-              ['m.room.canonical_alias', ''],
-              ['m.room.avatar', ''],
-              ['m.room.power_levels', ''],
-              ['m.space.child', '*']
-            ]
-          }
-        ]
-      ]),
-      { timeline_limit: 20, required_state: [['*', '*']] },
-      bob,
-      30_000
-    )
-    repository = new MatrixChatRepository(bob, bobSync)
-    await bob.startClient({ slidingSync: bobSync, threadSupport: true })
+    bobChat = await startMatrixChat({
+      homeserverUrl: HOMESERVER,
+      userId: bobLogin.user_id,
+      deviceId: bobLogin.device_id,
+      accessToken: bobLogin.access_token
+    })
+    repository = bobChat.repository
+    app = createChatApp({ chatRepository: repository, analytics })
   }, 90_000)
 
   afterAll(() => {
-    bob.stopClient()
-    alice.stopClient()
+    bobChat.stop()
   })
 
   it('signs in through the SSO and keeps the device after a reload', async () => {
@@ -240,5 +227,22 @@ describe('a real Synapse', () => {
 
     expect(result).toEqual({ ok: true })
     expect(bodies).toContain('from Bob')
+  })
+
+  it('tells a subscriber when another user writes', async () => {
+    const listener = jest.fn()
+    const unsubscribe = app.subscribe(listener)
+
+    await alice.sendTextMessage(roomId, 'live message')
+    const view = await waitFor(async () => {
+      const current = await app.fetchChatView(roomId)
+      return current?.messages.some(m => m.text === 'live message')
+        ? current
+        : false
+    })
+    unsubscribe()
+
+    expect(listener).toHaveBeenCalled()
+    expect(view.messages.at(-1)?.text).toBe('live message')
   })
 })
