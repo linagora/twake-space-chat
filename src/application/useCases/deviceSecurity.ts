@@ -3,6 +3,7 @@ import { type Analytics } from '@/application/ports/Analytics'
 import {
   type Encryption,
   type RestoreHistoryError,
+  type SetUpRecoveryResult,
   type VerifyDeviceError
 } from '@/application/ports/Encryption'
 import { normalizeRecoveryKey, type DeviceSecurity } from '@/domain/encryption'
@@ -74,6 +75,27 @@ export function makeRestoreHistory(deps: {
       result.ok
         ? { name: 'history_restore_succeeded' }
         : { name: 'history_restore_failed', errorCode: result.error }
+    )
+    return result
+  }
+}
+
+export type SetUpRecovery = (input: InputMethod) => Promise<SetUpRecoveryResult>
+
+/** Gives a new account its recovery key, so that its history is never lost. */
+export function makeSetUpRecovery(deps: {
+  encryption: Encryption
+  analytics: Analytics
+}): SetUpRecovery {
+  const { encryption, analytics } = deps
+
+  return async input => {
+    analytics.track({ name: 'recovery_setup_requested', input })
+    const result = await encryption.saveRecoverySetup()
+    analytics.track(
+      result.ok
+        ? { name: 'recovery_setup_succeeded' }
+        : { name: 'recovery_setup_failed', errorCode: result.error }
     )
     return result
   }

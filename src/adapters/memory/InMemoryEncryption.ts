@@ -1,6 +1,7 @@
 import {
   type Encryption,
   type RestoreHistoryError,
+  type SetUpRecoveryResult,
   type VerifyDeviceError
 } from '@/application/ports/Encryption'
 import { type DeviceSecurity } from '@/domain/encryption'
@@ -11,6 +12,7 @@ export class InMemoryEncryption implements Encryption {
   restoreCount = 0
   #security: DeviceSecurity
   readonly #validKey: string
+  #hasRecovery: boolean
   readonly #restoreError: RestoreHistoryError | null
 
   constructor(options: {
@@ -19,6 +21,7 @@ export class InMemoryEncryption implements Encryption {
     restoreError?: RestoreHistoryError
   }) {
     this.#validKey = options.validKey
+    this.#hasRecovery = options.security?.hasKeyBackup ?? true
     this.#security = options.security ?? {
       isDeviceVerified: false,
       hasKeyBackup: true
@@ -39,6 +42,18 @@ export class InMemoryEncryption implements Encryption {
     }
     this.#security = { ...this.#security, isDeviceVerified: true }
     return Promise.resolve({ ok: true })
+  }
+
+  saveRecoverySetup(): Promise<SetUpRecoveryResult> {
+    if (this.#hasRecovery) {
+      return Promise.resolve({ ok: false, error: 'already_set_up' })
+    }
+    this.#hasRecovery = true
+    this.#security = {
+      isDeviceVerified: true,
+      hasKeyBackup: true
+    }
+    return Promise.resolve({ ok: true, recoveryKey: this.#validKey })
   }
 
   saveHistoryRestore(): Promise<Result<RestoreHistoryError>> {

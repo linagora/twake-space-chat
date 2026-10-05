@@ -1,4 +1,5 @@
 import {
+  Direction,
   EventTimeline,
   type MatrixClient,
   type Room as ClientRoom,
@@ -9,6 +10,7 @@ import { type SlidingSync } from 'matrix-js-sdk/lib/sliding-sync'
 
 import {
   type ChatRepository,
+  type FetchOlderMessagesError,
   type SaveReadReceiptsError,
   type SendMessageError
 } from '@/application/ports/ChatRepository'
@@ -27,6 +29,8 @@ import { readMainState } from './readMainState'
 import { readMessages, readRoomInfo } from './readMessages'
 import { readThreadStates } from './readThreadStates'
 import { readThreadSummaries } from './readThreadSummaries'
+
+const HISTORY_PAGE_SIZE = 30
 
 /**
  * Chat data read from a Simplified Sliding Sync connection of matrix-js-sdk.
@@ -80,6 +84,30 @@ export class MatrixChatRepository implements ChatRepository {
     const room = this.#client.getRoom(roomId)
     const userId = this.#client.getUserId()
     return Promise.resolve(room && userId ? readMessages(room, userId) : [])
+  }
+
+  fetchHasOlderMessages(roomId: string): Promise<boolean> {
+    const timeline = this.#client.getRoom(roomId)?.getLiveTimeline()
+    return Promise.resolve(
+      timeline?.getPaginationToken(Direction.Backward) !== null &&
+        timeline?.getPaginationToken(Direction.Backward) !== undefined
+    )
+  }
+
+  async saveOlderMessages(
+    roomId: string
+  ): Promise<Result<FetchOlderMessagesError>> {
+    const room = this.#client.getRoom(roomId)
+    if (!room) return { ok: false, error: 'room_not_found' }
+    try {
+      await this.#client.paginateEventTimeline(room.getLiveTimeline(), {
+        backwards: true,
+        limit: HISTORY_PAGE_SIZE
+      })
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+    return { ok: true }
   }
 
   fetchRoomInfo(roomId: string): Promise<RoomInfo | null> {

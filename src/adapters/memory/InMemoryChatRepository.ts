@@ -1,5 +1,6 @@
 import {
   type ChatRepository,
+  type FetchOlderMessagesError,
   type SaveReadReceiptsError,
   type SendMessageError
 } from '@/application/ports/ChatRepository'
@@ -24,6 +25,7 @@ export class InMemoryChatRepository implements ChatRepository {
   readonly #readStates = new Map<string, RoomReadState>()
   readonly #threads: Readonly<Record<string, readonly ThreadSummary[]>>
   readonly #messages: Record<string, readonly Message[]>
+  readonly #olderPages: Record<string, (readonly Message[])[]>
   readonly #infos: Map<string, RoomInfo>
   readonly sentMessages: { roomId: string; text: string }[] = []
   readonly #listeners = new Set<() => void>()
@@ -35,9 +37,17 @@ export class InMemoryChatRepository implements ChatRepository {
     readStates?: readonly RoomReadState[]
     threads?: Readonly<Record<string, readonly ThreadSummary[]>>
     messages?: Readonly<Record<string, readonly Message[]>>
+    /** Messages older than the served ones, loaded page by page. */
+    olderPages?: Readonly<Record<string, readonly (readonly Message[])[]>>
     infos?: readonly RoomInfo[]
   }) {
     this.#messages = { ...seed.messages }
+    this.#olderPages = Object.fromEntries(
+      Object.entries(seed.olderPages ?? {}).map(([id, pages]) => [
+        id,
+        [...pages]
+      ])
+    )
     this.#infos = new Map(seed.infos?.map(info => [info.roomId, info]))
     this.#threads = seed.threads ?? {}
     this.#rooms = seed.rooms ?? []
@@ -72,6 +82,19 @@ export class InMemoryChatRepository implements ChatRepository {
 
   fetchRoomMessages(roomId: string): Promise<readonly Message[]> {
     return Promise.resolve(this.#messages[roomId] ?? [])
+  }
+
+  fetchHasOlderMessages(roomId: string): Promise<boolean> {
+    return Promise.resolve((this.#olderPages[roomId]?.length ?? 0) > 0)
+  }
+
+  saveOlderMessages(roomId: string): Promise<Result<FetchOlderMessagesError>> {
+    const page = this.#olderPages[roomId]?.pop()
+    if (page) {
+      this.#messages[roomId] = [...page, ...(this.#messages[roomId] ?? [])]
+      this.notifyChange()
+    }
+    return Promise.resolve({ ok: true })
   }
 
   fetchRoomInfo(roomId: string): Promise<RoomInfo | null> {

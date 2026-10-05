@@ -33,7 +33,11 @@ describe('fetchChatView', () => {
 
     const view = await makeFetchChatView({ chatRepository })('!a')
 
-    expect(view).toEqual({ info: INFO, messages: [MESSAGE] })
+    expect(view).toEqual({
+      info: INFO,
+      messages: [MESSAGE],
+      hasOlderMessages: false
+    })
   })
 
   it('has nothing to show for a room it does not know', async () => {

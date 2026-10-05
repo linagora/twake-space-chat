@@ -27,3 +27,9 @@ export type AnalyticsEvent =
   | { name: 'history_restore_requested'; input: InputMethod }
   | { name: 'history_restore_succeeded' }
   | { name: 'history_restore_failed'; errorCode: string }
+  | { name: 'older_messages_requested'; roomId: string; input: InputMethod }
+  | { name: 'older_messages_loaded'; roomId: string }
+  | { name: 'older_messages_failed'; roomId: string; errorCode: string }
+  | { name: 'recovery_setup_requested'; input: InputMethod }
+  | { name: 'recovery_setup_succeeded' }
+  | { name: 'recovery_setup_failed'; errorCode: string }

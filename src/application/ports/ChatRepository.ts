@@ -7,6 +7,8 @@ import { type ThreadSummary } from '@/domain/thread'
 export type SaveReadReceiptsError = 'event_not_found' | 'request_failed'
 
 /** `room_not_ready`: the state of the room (encryption) has not arrived yet. */
+export type FetchOlderMessagesError = 'room_not_found' | 'request_failed'
+
 export type SendMessageError =
   'room_not_found' | 'room_not_ready' | 'request_failed'
 
@@ -19,6 +21,10 @@ export interface ChatRepository {
   subscribe(listener: () => void): () => void
   /** The messages of the main timeline, oldest first. */
   fetchRoomMessages(roomId: string): Promise<readonly Message[]>
+  /** The server still holds messages older than the oldest one served. */
+  fetchHasOlderMessages(roomId: string): Promise<boolean>
+  /** Loads older messages into the main timeline; they come with `subscribe`. */
+  saveOlderMessages(roomId: string): Promise<Result<FetchOlderMessagesError>>
   fetchRoomInfo(roomId: string): Promise<RoomInfo | null>
   saveMessage(roomId: string, text: string): Promise<Result<SendMessageError>>
   /** The rooms and sub-spaces that are direct children of the space. */

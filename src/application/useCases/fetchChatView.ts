@@ -4,6 +4,8 @@ import { type Message, type RoomInfo } from '@/domain/message'
 export interface ChatView {
   info: RoomInfo
   messages: readonly Message[]
+  /** There is more history to load above the first message. */
+  hasOlderMessages: boolean
 }
 
 /** What the Chat screen shows for a room: its info panel and its messages. */
@@ -15,10 +17,11 @@ export function makeFetchChatView(deps: {
   const { chatRepository } = deps
 
   return async roomId => {
-    const [info, messages] = await Promise.all([
+    const [info, messages, hasOlderMessages] = await Promise.all([
       chatRepository.fetchRoomInfo(roomId),
-      chatRepository.fetchRoomMessages(roomId)
+      chatRepository.fetchRoomMessages(roomId),
+      chatRepository.fetchHasOlderMessages(roomId)
     ])
-    return info ? { info, messages } : null
+    return info ? { info, messages, hasOlderMessages } : null
   }
 }

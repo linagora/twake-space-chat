@@ -4,9 +4,11 @@ import { type Encryption } from '@/application/ports/Encryption'
 import {
   makeFetchDeviceSecurity,
   makeRestoreHistory,
+  makeSetUpRecovery,
   makeVerifyDevice,
   type FetchDeviceSecurity,
   type RestoreHistory,
+  type SetUpRecovery,
   type VerifyDevice
 } from '@/application/useCases/deviceSecurity'
 import {
@@ -21,6 +23,10 @@ import {
   makeFetchSpaceRoomSummaries,
   type FetchSpaceRoomSummaries
 } from '@/application/useCases/fetchSpaceRoomSummaries'
+import {
+  makeLoadOlderMessages,
+  type LoadOlderMessages
+} from '@/application/useCases/loadOlderMessages'
 import {
   makeMarkRoomAsRead,
   type MarkRoomAsRead
@@ -37,9 +43,11 @@ export interface ChatApp {
   fetchSpaceRoomSummaries: FetchSpaceRoomSummaries
   sendMessage: SendMessage
   markRoomAsRead: MarkRoomAsRead
+  loadOlderMessages: LoadOlderMessages
   fetchDeviceSecurity: FetchDeviceSecurity
   verifyDevice: VerifyDevice
   restoreHistory: RestoreHistory
+  setUpRecovery: SetUpRecovery
   analytics: Analytics
   /** Calls the listener after any change; returns the unsubscribe function. */
   subscribe: (listener: () => void) => () => void
@@ -58,9 +66,11 @@ export function createChatApp(deps: {
     fetchSpaceRoomSummaries: makeFetchSpaceRoomSummaries({ chatRepository }),
     sendMessage: makeSendMessage({ chatRepository, analytics }),
     markRoomAsRead: makeMarkRoomAsRead({ chatRepository, analytics }),
+    loadOlderMessages: makeLoadOlderMessages({ chatRepository, analytics }),
     fetchDeviceSecurity: makeFetchDeviceSecurity({ encryption }),
     verifyDevice: makeVerifyDevice({ encryption, analytics }),
     restoreHistory: makeRestoreHistory({ encryption, analytics }),
+    setUpRecovery: makeSetUpRecovery({ encryption, analytics }),
     analytics,
     subscribe: listener => chatRepository.subscribe(listener)
   }
