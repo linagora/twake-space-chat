@@ -25,10 +25,10 @@ No durations: order, dependencies and a size (S, M, L) only.
 | Matrix adapter | Sliding sync (growing window, open-room subscription), SSO sign-in, session of the tab (one tab owns it), soft and hard logout, local echo with retry, send text and files, receipts, relations (edits, replies, reactions), redaction, typing, `m.push_rules` and `m.marked_unread` account data, `RoomManagement` (createRoom per D17, invitations, membership, power levels, hierarchy) | Memory store (full resync on reload) | Persistence |
 | Encryption | Rust crypto, recovery-key verification, recovery setup, undecryptable reasons, encrypted attachments, SSO re-authentication (fallback page), verification by another device (SAS emoji, both ways), identity reset (key to ToM, D14), device list (verify, sign out), identity-change warning (accept), local search index (IndexedDB, filters) | SSO re-authentication tested with unit tests only (the popup needs a real SSO); the index is plain text on the device (D21) | QR verification; crypto and index off the main thread |
 | Twake services | Well-known discovery (`app.twake.chat` included), ToM directory (contacts, person card, invitation), client config parser | `@linagora/twake-oidc` wrapped but not wired in the session | Address book (D18: ToM has no `twake_chat` to read) |
-| UI | Sign-in, links from Twake Space (`?event=`, `?thread=`, `?user=`, back link), profile of a person from a message, security and devices screen, verification dialog, room list (mark read/unread), timeline (new-messages line, inline images, typing line), composer (« @ » completion, emoji picker, drop and paste), thread card and panel, info panel, room search, device verification, message actions (toolbar, quote, reactions, copy link, delete confirmation), creation dialog (DM through ToM contacts or Matrix id, channel, space), invitations, members with roles and person card, room settings and leaving, channels of a space | 5 locales are English copies except what phases 2 and 3 added; no dark theme, no mobile layout; no own profile screen (D18) | Settings of the account, calls |
+| UI | Light, dark and system themes, phone layout (stacked panes), keyboard (one stop per conversation and per toolbar, F6 regions, focus on view change), Sign-in, links from Twake Space (`?event=`, `?thread=`, `?user=`, back link), profile of a person from a message, security and devices screen, verification dialog, room list (mark read/unread), timeline (new-messages line, inline images, typing line), composer (« @ » completion, emoji picker, drop and paste), thread card and panel, info panel, room search, device verification, message actions (toolbar, quote, reactions, copy link, delete confirmation), creation dialog (DM through ToM contacts or Matrix id, channel, space), invitations, members with roles and person card, room settings and leaving, channels of a space | 5 locales are English copies except what phases 2 and 3 added; no own profile screen (D18) | Settings of the account, calls |
 | Notifications | Levels per room (every message, mentions, nothing) and account defaults in push rules (D22), browser notifications (live, decrypted, once per message, permission on demand), tab title and icon badge, optional sound, activity view (mentions, followed threads) | | Web push with the tab closed: needs a push gateway (D22, open decision 4) |
 | Analytics | `Analytics` port, typed catalogue, PostHog adapter with consent | No consent screen, no `identify`, no page views | |
-| Tests, tooling | 272 unit, 50 integration (Synapse, Postgres, Dex, LDAP, ToM, mail), 28 e2e (one agent assertion through OpenRouter, skipped without a key), CI workflow, e2e hook, demo data in `e2e/scripts/seed.mjs`, a room per e2e test that writes | `realHomeserver` « reply in a thread, then reads it all » fails about one full run in three (`event_not_found` on the receipt) | A first green CI run (no remote yet), axe, keyboard spec, perf budgets |
+| Tests, tooling | 272 unit, 50 integration (Synapse, Postgres, Dex, LDAP, ToM, mail), 35 e2e with axe on every screen (one agent assertion through OpenRouter, skipped without a key), CI workflow, e2e hook, demo data in `e2e/scripts/seed.mjs`, a room per e2e test that writes | `realHomeserver` « reply in a thread, then reads it all » fails about one full run in three (`event_not_found` on the receipt) | A first green CI run (no remote yet), perf budgets, screen reader audit |
 | Production | Rsbuild build; POC image (nginx non-root, read-only, `/.env.js` and CSP from the environment, `docs/deploy.md`) | CSP `connect-src` open to any https origin | Narrowed CSP, e2e against the image, release process |
 
 ## 2. Scope of v1
@@ -192,22 +192,21 @@ Goal: calls that work between Twake clients. Addresses C9. After messaging.
 Done when: two browsers of the e2e stack hold a call with audio verified, and
 a call started from the Flutter client is joined from this one.
 
-### Phase 8. Accessibility, responsive, themes (M, runs along every phase)
+### Phase 8. Accessibility, responsive, themes (M) — done, without an audit
 
 Goal: RGAA 4.1 / WCAG 2.1 AA, a requirement for public-sector customers.
 
-- axe in every e2e test; one keyboard-only spec of the main path.
-- Focus management on route change, dialogs and panels; region shortcut (F6);
-  message-by-message navigation (today the toolbar of every message adds
-  about seven tab stops: one roving tab stop per message instead); live
-  regions for new messages.
-- View titles; reduced motion; 200 % zoom; 320 px reflow.
-- Responsive layout: stacked panes on a phone.
-- Dark theme (the mockups show it).
-- Accessibility statement.
+- Done: axe at the end of every e2e test and on every screen in both themes;
+  AA colours (D23); a keyboard-only spec; named regions and F6; one tab stop
+  per conversation (arrows between messages) and per message toolbar; focus
+  on the title of a new view; view titles; reduced motion; 200 % zoom and
+  320 px reflow (e2e); stacked panes on a phone; dark theme;
+  `docs/accessibility.md`.
+- Not done: an audit with screen readers and by an auditor (axe covers
+  about a third of RGAA criteria).
 
-Done when: no axe violation on any screen in light and dark, the keyboard
-spec passes, the layout holds at 320 px.
+Done when (met): no axe violation on any screen in light and dark, the
+keyboard spec passes, the layout holds at 320 px.
 
 ### Phase 9. Analytics and production (M)
 

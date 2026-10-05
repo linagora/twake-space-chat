@@ -62,6 +62,14 @@ Synapse (DECISION.md D4), not from this token.
 `window.POSTHOG_KEY` / `window.POSTHOG_HOST` (self-hosted EU instance).
 Only `adapters/posthog/` may import `posthog-js` (ESLint).
 
+## Accessibility
+
+Every e2e test ends with axe (`e2e/tests/a11y.ts`): a violation fails it.
+Take colours from the theme (`src/app/theme.ts` corrects twake-mui for AA,
+DECISION.md D23) and, in `ds/`, from `theme.vars` so that they follow the
+dark scheme. A list holds list items only; a new view focuses its title
+(`PaneHeader focusKey`). See `docs/accessibility.md`.
+
 ## End-to-end tests
 
 Every feature has an `e2e` test (DECISION.md D9, https://tester.army/e2e) in
