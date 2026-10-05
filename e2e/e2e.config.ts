@@ -1,0 +1,36 @@
+import { web } from '@e2e-dev/web'
+import { createOpenRouter } from '@openrouter/ai-sdk-provider'
+import type { E2EConfig } from 'e2e'
+
+// The model behind the agent steps: OpenRouter (DECISION.md D9). The key comes
+// from the environment, never from a file. Steps without `agent.*` need none.
+const openrouter = createOpenRouter({ apiKey: process.env.OPENROUTER_API_KEY })
+
+export default {
+  targets: [
+    {
+      engine: web(),
+      app: {
+        url: 'http://127.0.0.1:3000',
+        command: {
+          executable: 'npm',
+          args: ['--prefix', '..', 'run', 'dev'],
+          // The app talks to the local stack of docker/ (scripts/start.sh)
+          env: { HOST: '127.0.0.1', HOMESERVER_URL: 'http://127.0.0.1:8008' },
+          log: '.e2e/logs/app.log'
+        }
+      }
+    }
+  ],
+  // The accounts of the local stack (e2e/docker/dex and ldap): test values
+  credentials: {
+    alice: { username: 'alice@twake.test', password: 'password' }
+  },
+  agents: {
+    default: {
+      model: openrouter('anthropic/claude-sonnet-4.5'),
+      system:
+        'You are a thorough QA agent testing Twake Chat, a Matrix chat client. Verify every outcome on screen.'
+    }
+  }
+} satisfies E2EConfig

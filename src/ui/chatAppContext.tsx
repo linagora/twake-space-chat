@@ -1,0 +1,35 @@
+import {
+  createContext,
+  useContext,
+  type ReactElement,
+  type ReactNode
+} from 'react'
+
+import { type ChatApp } from '@/app/createChatApp'
+
+interface ChatAppContextValue {
+  app: ChatApp
+  /** One per account: the first part of every query key after the feature. */
+  accountKey: string
+  userId: string
+}
+
+const ChatAppContext = createContext<ChatAppContextValue | null>(null)
+
+export function ChatAppProvider({
+  value,
+  children
+}: {
+  value: ChatAppContextValue
+  children: ReactNode
+}): ReactElement {
+  return (
+    <ChatAppContext.Provider value={value}>{children}</ChatAppContext.Provider>
+  )
+}
+
+export function useChatApp(): ChatAppContextValue {
+  const value = useContext(ChatAppContext)
+  if (!value) throw new Error('useChatApp needs a ChatAppProvider')
+  return value
+}
