@@ -1,0 +1,76 @@
+{
+  "app": {
+    "name": "Twake Chat"
+  },
+  "common": {
+    "retry": "Retry",
+    "loading": "Loading…",
+    "cancel": "Cancel",
+    "close": "Close",
+    "send": "Send",
+    "you": "You"
+  },
+  "login": {
+    "title": "Welcome to Twake Chat",
+    "subtitle": "Sign in with your Twake account to reach your conversations.",
+    "button": "Sign in with Twake",
+    "homeserver": "Server: %{url}",
+    "failed": "Sign-in failed: %{reason}",
+    "starting": "Connecting to %{url}…"
+  },
+  "rooms": {
+    "title": "Conversations",
+    "search": "Search a conversation",
+    "empty": "No conversation yet.",
+    "none": "Pick a conversation to start.",
+    "space": "Space",
+    "direct": "Direct",
+    "channels": "Channels",
+    "directs": "Direct messages",
+    "signOut": "Sign out"
+  },
+  "chat": {
+    "composer": "Text message",
+    "attach": "Attach a file",
+    "older": "Load earlier messages",
+    "noMessages": "No message yet. Say hello!",
+    "undecryptable": "This message cannot be read on this device yet.",
+    "undecryptableHelp": "Verify this device with your recovery key to read it.",
+    "thread": "Thread",
+    "messageCount": "%{smart_count} message |||| %{smart_count} messages",
+    "download": "Download %{name}",
+    "sendFailed": "The message was not sent (%{reason}).",
+    "notReady": "The room is still loading, try again in a moment."
+  },
+  "info": {
+    "title": "Room info",
+    "members": "%{count} members",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "search": "Search",
+    "description": "Description",
+    "shareLink": "Share link",
+    "copy": "Copy",
+    "copied": "Copied",
+    "media": "Media",
+    "links": "Links",
+    "files": "Files",
+    "nothing": "Nothing shared yet.",
+    "searchPlaceholder": "Search in this room",
+    "searchResults": "%{count} result(s)",
+    "searchIncomplete": "Only the recent history was searched.",
+    "searchNone": "No message matches."
+  },
+  "security": {
+    "banner": "This device is not verified: some messages cannot be read.",
+    "verify": "Verify this device",
+    "title": "Verify this device",
+    "explain": "Enter the recovery key of your account. It is never stored.",
+    "key": "Recovery key",
+    "submit": "Verify",
+    "invalid": "This is not the recovery key of your account.",
+    "failed": "The verification failed, try again.",
+    "done": "Device verified.",
+    "noBackup": "Your account has no key backup yet. Create it from another Twake client."
+  }
+}

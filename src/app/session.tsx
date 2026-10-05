@@ -1,0 +1,205 @@
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactElement,
+  type ReactNode
+} from 'react'
+
+import {
+  buildSsoLoginUrl,
+  DEVICE_ID_STORAGE_KEY,
+  loginWithToken,
+  readLoginToken,
+  type MatrixCredentials
+} from '@/adapters/matrix/matrixLogin'
+import { startMatrixChat } from '@/adapters/matrix/startMatrixChat'
+import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
+import { makePostHogAnalytics } from '@/adapters/posthog/PostHogAnalytics'
+import { TomDirectory } from '@/adapters/tom/TomDirectory'
+import { discoverTwakeServices } from '@/adapters/tom/discoverTwakeServices'
+import { type Analytics } from '@/application/ports/Analytics'
+
+import { type AppConfig } from './config'
+import { createChatApp, type ChatApp } from './createChatApp'
+
+const RETURN_TO_KEY = 'twake-chat.return-to'
+// Set at sign-out: the page must not sign back in by itself
+const NO_AUTO_SIGN_IN_KEY = 'twake-chat.no-auto-sign-in'
+const CALLBACK_PATH = '/callback'
+
+export type SessionState =
+  | { status: 'loading'; homeserverUrl: string }
+  | { status: 'signed-out'; error: string | null }
+  | {
+      status: 'ready'
+      app: ChatApp
+      userId: string
+      /** Keys the cache of the screens: one per account. */
+      accountKey: string
+    }
+
+export interface SessionApi {
+  state: SessionState
+  signIn: () => void
+  signOut: () => Promise<void>
+}
+
+const SessionContext = createContext<SessionApi | null>(null)
+
+function makeAnalytics(config: AppConfig): Analytics {
+  // Nothing leaves the browser without a configured PostHog (section 12)
+  return config.posthogKey && config.posthogHost
+    ? makePostHogAnalytics({
+        key: config.posthogKey,
+        host: config.posthogHost,
+        appName: 'twake-chat',
+        appVersion: '0.1.0'
+      })
+    : new InMemoryAnalytics()
+}
+
+let stopChat: (() => Promise<void>) | null = null
+
+async function startSession(
+  config: AppConfig,
+  credentials: MatrixCredentials
+): Promise<SessionState> {
+  const chat = await startMatrixChat(credentials)
+  const services = await discoverTwakeServices(config.homeserverUrl)
+  const app = createChatApp({
+    chatRepository: chat.repository,
+    encryption: chat.encryption,
+    analytics: makeAnalytics(config),
+    directory: services.tomServerUrl
+      ? new TomDirectory(
+          services.tomServerUrl,
+          () => `Bearer ${credentials.accessToken}`
+        )
+      : undefined
+  })
+  stopChat = async () => {
+    // Server side too: the token and the device go, as in any sign-out
+    await chat.client.logout(true)
+  }
+  return {
+    status: 'ready',
+    app,
+    userId: credentials.userId,
+    accountKey: credentials.userId
+  }
+}
+
+function redirectToSso(config: AppConfig): void {
+  sessionStorage.setItem(
+    RETURN_TO_KEY,
+    window.location.pathname === CALLBACK_PATH
+      ? '/'
+      : window.location.pathname + window.location.search
+  )
+  window.location.assign(
+    buildSsoLoginUrl(
+      config.homeserverUrl,
+      `${window.location.origin}${CALLBACK_PATH}`,
+      config.ssoIdpId
+    )
+  )
+}
+
+// One bootstrap per page: the login token can be used once, and React
+// StrictMode runs effects twice in development
+let bootstrapPromise: Promise<SessionState> | null = null
+
+function bootstrap(config: AppConfig): Promise<SessionState> {
+  bootstrapPromise ??= (async (): Promise<SessionState> => {
+    const url = new URL(window.location.href)
+    if (url.pathname === CALLBACK_PATH) {
+      const loginToken = readLoginToken(url)
+      const returnTo = sessionStorage.getItem(RETURN_TO_KEY) ?? '/'
+      window.history.replaceState(null, '', returnTo)
+      if (!loginToken) return { status: 'signed-out', error: null }
+      try {
+        const credentials = await loginWithToken(
+          config.homeserverUrl,
+          loginToken,
+          localStorage
+        )
+        return await startSession(config, credentials)
+      } catch (error) {
+        return {
+          status: 'signed-out',
+          error: error instanceof Error ? error.message : String(error)
+        }
+      }
+    }
+    // A device from a previous sign-in: the SSO signs back in silently
+    if (
+      localStorage.getItem(DEVICE_ID_STORAGE_KEY) !== null &&
+      sessionStorage.getItem(NO_AUTO_SIGN_IN_KEY) === null
+    ) {
+      redirectToSso(config)
+      return { status: 'loading', homeserverUrl: config.homeserverUrl }
+    }
+    return { status: 'signed-out', error: null }
+  })()
+  return bootstrapPromise
+}
+
+export function SessionProvider({
+  config,
+  children
+}: {
+  config: AppConfig
+  children: ReactNode
+}): ReactElement {
+  const [state, setState] = useState<SessionState>({
+    status: 'loading',
+    homeserverUrl: config.homeserverUrl
+  })
+
+  useEffect(() => {
+    let isCurrent = true
+    bootstrap(config)
+      .then(next => {
+        if (isCurrent) setState(next)
+        return next
+      })
+      .catch(() => undefined)
+    return () => {
+      isCurrent = false
+    }
+  }, [config])
+
+  const api = useMemo(
+    (): SessionApi => ({
+      state,
+      signIn: () => {
+        sessionStorage.removeItem(NO_AUTO_SIGN_IN_KEY)
+        redirectToSso(config)
+      },
+      signOut: async () => {
+        try {
+          await stopChat?.()
+        } catch {
+          // The session ends here whatever the server says
+        }
+        localStorage.removeItem(DEVICE_ID_STORAGE_KEY)
+        sessionStorage.setItem(NO_AUTO_SIGN_IN_KEY, '1')
+        window.location.assign('/')
+      }
+    }),
+    [state, config]
+  )
+
+  return (
+    <SessionContext.Provider value={api}>{children}</SessionContext.Provider>
+  )
+}
+
+export function useSession(): SessionApi {
+  const api = useContext(SessionContext)
+  if (!api) throw new Error('useSession needs a SessionProvider')
+  return api
+}

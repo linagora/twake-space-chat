@@ -1,0 +1,76 @@
+{
+  "app": {
+    "name": "Twake Chat"
+  },
+  "common": {
+    "retry": "Réessayer",
+    "loading": "Chargement…",
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "send": "Envoyer",
+    "you": "Vous"
+  },
+  "login": {
+    "title": "Bienvenue sur Twake Chat",
+    "subtitle": "Connectez-vous avec votre compte Twake pour accéder à vos conversations.",
+    "button": "Se connecter avec Twake",
+    "homeserver": "Serveur : %{url}",
+    "failed": "Échec de la connexion : %{reason}",
+    "starting": "Connexion à %{url}…"
+  },
+  "rooms": {
+    "title": "Conversations",
+    "search": "Rechercher une conversation",
+    "empty": "Aucune conversation pour l'instant.",
+    "none": "Choisissez une conversation pour commencer.",
+    "space": "Espace",
+    "direct": "Direct",
+    "channels": "Canaux",
+    "directs": "Messages directs",
+    "signOut": "Se déconnecter"
+  },
+  "chat": {
+    "composer": "Message",
+    "attach": "Joindre un fichier",
+    "older": "Charger les messages précédents",
+    "noMessages": "Aucun message. Dites bonjour !",
+    "undecryptable": "Ce message n'est pas encore lisible sur cet appareil.",
+    "undecryptableHelp": "Vérifiez cet appareil avec votre clé de récupération pour le lire.",
+    "thread": "Fil",
+    "messageCount": "%{smart_count} message |||| %{smart_count} messages",
+    "download": "Télécharger %{name}",
+    "sendFailed": "Le message n'a pas été envoyé (%{reason}).",
+    "notReady": "La conversation se charge encore, réessayez dans un instant."
+  },
+  "info": {
+    "title": "Infos de la conversation",
+    "members": "%{count} membres",
+    "mute": "Mettre en sourdine",
+    "unmute": "Réactiver",
+    "search": "Rechercher",
+    "description": "Description",
+    "shareLink": "Lien de partage",
+    "copy": "Copier",
+    "copied": "Copié",
+    "media": "Médias",
+    "links": "Liens",
+    "files": "Fichiers",
+    "nothing": "Rien de partagé pour l'instant.",
+    "searchPlaceholder": "Rechercher dans la conversation",
+    "searchResults": "%{count} résultat(s)",
+    "searchIncomplete": "Seul l'historique récent a été parcouru.",
+    "searchNone": "Aucun message ne correspond."
+  },
+  "security": {
+    "banner": "Cet appareil n'est pas vérifié : certains messages sont illisibles.",
+    "verify": "Vérifier cet appareil",
+    "title": "Vérifier cet appareil",
+    "explain": "Saisissez la clé de récupération de votre compte. Elle n'est jamais conservée.",
+    "key": "Clé de récupération",
+    "submit": "Vérifier",
+    "invalid": "Ce n'est pas la clé de récupération de votre compte.",
+    "failed": "La vérification a échoué, réessayez.",
+    "done": "Appareil vérifié.",
+    "noBackup": "Votre compte n'a pas encore de sauvegarde de clés. Créez-la depuis un autre client Twake."
+  }
+}
