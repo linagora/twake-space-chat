@@ -9,7 +9,7 @@ import {
 } from '@/application/useCases/calls'
 import { DEFAULT_CALL_CHOICE } from '@/domain/call'
 
-import { startUser, waitFor, type ChatUser } from './chatUsers'
+import { makeSharedRoom, startUser, waitFor, type ChatUser } from './chatUsers'
 import { MatrixCalls } from '../MatrixCalls'
 
 const RUN = String(Date.now())
@@ -103,4 +103,63 @@ describe('calls on a real Synapse with MatrixRTC and lk-jwt', () => {
       await controls.join(roomId, DEFAULT_CALL_CHOICE, false, 'pointer')
     ).toEqual({ ok: false, error: 'no_focus' })
   })
+
+  it('shares the media keys of an encrypted call between the two devices', async () => {
+    const encryptedId = await makeSharedRoom(caller, callee, true)
+    // As rooms created by the app: everyone may join a call
+    const powerLevels = caller.chat.client
+      .getRoom(encryptedId)
+      ?.currentState.getStateEvents('m.room.power_levels', '')
+      ?.getContent()
+    await caller.chat.client.sendStateEvent(
+      encryptedId,
+      'm.room.power_levels' as never,
+      {
+        ...powerLevels,
+        events: {
+          ...(powerLevels?.events as object),
+          'org.matrix.msc3401.call.member': 0
+        }
+      } as never
+    )
+    await waitFor(() =>
+      Promise.resolve(
+        callee.chat.client
+          .getRoom(encryptedId)
+          ?.currentState.maySendStateEvent(
+            'org.matrix.msc3401.call.member',
+            callee.chat.client.getUserId() ?? ''
+          )
+      )
+    )
+    const first = callsOf(caller)
+    const second = callsOf(callee)
+
+    expect(
+      await first.controls.join(
+        encryptedId,
+        DEFAULT_CALL_CHOICE,
+        true,
+        'pointer'
+      )
+    ).toEqual({ ok: true })
+    expect(
+      await second.controls.join(
+        encryptedId,
+        DEFAULT_CALL_CHOICE,
+        true,
+        'pointer'
+      )
+    ).toEqual({ ok: true })
+    const calleeIdentity = `${callee.chat.client.getUserId() ?? ''}:${callee.chat.client.getDeviceId() ?? ''}`
+    await waitFor(() =>
+      Promise.resolve(
+        first.media.keys.some(key => key.participantId === calleeIdentity)
+      )
+    )
+
+    expect(first.media.connected?.server.isEncrypted).toBe(true)
+    await first.controls.leave('pointer')
+    await second.controls.leave('pointer')
+  }, 90_000)
 })

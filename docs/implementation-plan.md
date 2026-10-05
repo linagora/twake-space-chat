@@ -175,7 +175,7 @@ Done when (met): reading on one device clears the badge on the other
 (integration, two devices of one user), and a mention in a muted room still
 notifies (integration).
 
-### Phase 7. Calls (L) — done, without media encryption nor Flutter check
+### Phase 7. Calls (L) — done, without the Flutter check
 
 Goal: calls that work between Twake clients. Addresses C9. After messaging.
 
@@ -192,10 +192,13 @@ Goal: calls that work between Twake clients. Addresses C9. After messaging.
   user sees the caller come and go); e2e with two browsers (Bob with the fake
   devices of Chromium): each sees the other, Bob's camera shows and his sound
   plays, axe passes during the call.
-- Not done: encryption of the media (MatrixRTC keys to LiveKit E2EE: the
-  media is encrypted to the server, not end to end, D25); the
-  interoperability with the Flutter client, which cannot be checked here and
-  whose `meet.*` focus may not be a token service (D25); live captions.
+- Done: end-to-end encryption of the media in encrypted rooms (MatrixRTC
+  media keys to the LiveKit E2EE worker, D25); the key exchange between two
+  real devices is checked in integration.
+- Not done: an e2e test of an encrypted call in two browsers (the e2e call
+  is in a room without encryption); the interoperability with the Flutter
+  client, which cannot be checked here and whose `meet.*` focus may not be a
+  token service (open decisions 11 and 12); live captions.
 
 ### Phase 8. Accessibility, responsive, themes (M) — done, without an audit
 

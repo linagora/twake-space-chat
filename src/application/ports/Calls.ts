@@ -5,7 +5,16 @@ import { type Result } from '@/domain/result'
 export interface CallServer {
   url: string
   token: string
+  /** An encrypted room: the media is encrypted end to end (D25). */
+  isEncrypted: boolean
 }
+
+/** A media key of a participant of the call, as MatrixRTC shares it. */
+export type MediaKeyListener = (
+  key: Uint8Array,
+  index: number,
+  participantId: string
+) => void
 
 export type CallServerResult =
   { ok: true; server: CallServer } | { ok: false; error: CallError }
@@ -30,6 +39,11 @@ export interface Calls {
   fetchCallMembers(roomId: string): Promise<readonly CallMember[]>
   /** The rooms where a call is going on. */
   fetchActiveCallRoomIds(): Promise<readonly string[]>
+  /**
+   * The media keys of the call of the room (the user's own included), from
+   * now on and those already known. Returns the unsubscribe.
+   */
+  subscribeMediaKeys(roomId: string, listener: MediaKeyListener): () => void
   /** Calls the listener when the members of a call change. */
   subscribe(listener: () => void): () => void
 }

@@ -506,9 +506,11 @@ Twake app passes.
   does not gets a clear « you may not join a call here ».
 - The media is connected first, the user announced after: a failure never
   shows someone in a call they are not in.
-- The media is encrypted to the LiveKit server (DTLS), not end to end:
-  MatrixRTC can share media keys, but the LiveKit E2EE worker is not wired
-  yet. To do before calls are used for anything confidential.
+- In an encrypted room the media is encrypted end to end: each device shares
+  a media key through MatrixRTC (to-device, encrypted), and LiveKit's E2EE
+  worker encrypts each frame with it; the server sees only ciphertext. In a
+  room that is not encrypted (a channel, D17) the media is encrypted to the
+  LiveKit server only (DTLS), as its messages are.
 
 ## D26. Analytics go through ToM, which publishes them (decided by Clément, 2026-10-05; replaces the PostHog part of D24)
 

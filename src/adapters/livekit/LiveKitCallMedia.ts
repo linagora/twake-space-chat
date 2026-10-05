@@ -1,4 +1,6 @@
 import {
+  BaseKeyProvider,
+  createKeyMaterialFromBuffer,
   Room,
   RoomEvent,
   Track,
@@ -19,6 +21,25 @@ function userIdOf(identity: string): string {
 
 const SCREEN_SUFFIX = '#screen'
 
+/** One key per participant, as MatrixRTC shares them (no ratchet). */
+class MatrixKeyProvider extends BaseKeyProvider {
+  constructor() {
+    super({ ratchetWindowSize: 0, keyringSize: 256 })
+  }
+
+  async setMatrixKey(
+    key: Uint8Array,
+    index: number,
+    participantId: string
+  ): Promise<void> {
+    this.onSetEncryptionKey(
+      await createKeyMaterialFromBuffer(new Uint8Array(key).buffer),
+      participantId,
+      index
+    )
+  }
+}
+
 /**
  * The media of a call through LiveKit (livekit-client). The sound of the
  * others plays by itself, in hidden audio elements; video goes where the
@@ -28,13 +49,41 @@ export class LiveKitCallMedia implements CallMedia {
   #room: Room | null = null
   readonly #listeners = new Set<() => void>()
   readonly #audio = new Map<string, HTMLMediaElement>()
+  #keyProvider: MatrixKeyProvider | null = null
+  /** Keys that came before the room: set once it exists. */
+  #pendingKeys: [Uint8Array, number, string][] = []
+
+  setMediaKey(key: Uint8Array, index: number, participantId: string): void {
+    if (!this.#keyProvider) {
+      this.#pendingKeys.push([key, index, participantId])
+      return
+    }
+    void this.#keyProvider.setMatrixKey(key, index, participantId)
+  }
 
   async connect(
     server: CallServer,
     choice: CallChoice
   ): Promise<Result<'media_failed' | 'connection_failed'>> {
     await this.disconnect()
-    const room = new Room({ adaptiveStream: true, dynacast: true })
+    const keyProvider = server.isEncrypted ? new MatrixKeyProvider() : null
+    this.#keyProvider = keyProvider
+    const room = new Room({
+      adaptiveStream: true,
+      dynacast: true,
+      ...(keyProvider && {
+        e2ee: {
+          keyProvider,
+          worker: new Worker(
+            new URL('livekit-client/e2ee-worker', import.meta.url)
+          )
+        }
+      })
+    })
+    for (const [key, index, participantId] of this.#pendingKeys) {
+      void keyProvider?.setMatrixKey(key, index, participantId)
+    }
+    this.#pendingKeys = []
     const notify = (): void => {
       this.#notify()
     }
@@ -67,6 +116,7 @@ export class LiveKitCallMedia implements CallMedia {
       this.#audio.delete(track.sid ?? '')
     })
     try {
+      if (keyProvider) await room.setE2EEEnabled(true)
       await room.connect(server.url, server.token)
     } catch {
       return { ok: false, error: 'connection_failed' }
@@ -96,6 +146,7 @@ export class LiveKitCallMedia implements CallMedia {
   async disconnect(): Promise<void> {
     const room = this.#room
     this.#room = null
+    this.#keyProvider = null
     this.#audio.forEach(element => {
       element.remove()
     })

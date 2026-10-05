@@ -22,6 +22,23 @@ export class InMemoryCalls implements Calls {
   readonly joined: { roomId: string; isVideo: boolean; isRinging: boolean }[] =
     []
   readonly left: string[] = []
+  readonly encryptedRooms = new Set<string>()
+  /** The media keys each room shares, as MatrixRTC would. */
+  readonly mediaKeys = new Map<
+    string,
+    { key: Uint8Array; index: number; participantId: string }[]
+  >()
+
+  subscribeMediaKeys(
+    roomId: string,
+    listener: (key: Uint8Array, index: number, participantId: string) => void
+  ): () => void {
+    for (const { key, index, participantId } of this.mediaKeys.get(roomId) ??
+      []) {
+      listener(key, index, participantId)
+    }
+    return () => undefined
+  }
   readonly #listeners = new Set<() => void>()
 
   fetchFocusUrl(): Promise<string | null> {
@@ -32,7 +49,14 @@ export class InMemoryCalls implements Calls {
     return Promise.resolve(
       this.serverError
         ? { ok: false, error: this.serverError }
-        : { ok: true, server: { url: 'wss://sfu.test', token: `t-${roomId}` } }
+        : {
+            ok: true,
+            server: {
+              url: 'wss://sfu.test',
+              token: `t-${roomId}`,
+              isEncrypted: this.encryptedRooms.has(roomId)
+            }
+          }
     )
   }
 
@@ -92,6 +116,12 @@ export class InMemoryCallMedia implements CallMedia {
   disconnect(): Promise<void> {
     this.connected = null
     return Promise.resolve()
+  }
+
+  readonly keys: { index: number; participantId: string }[] = []
+
+  setMediaKey(_key: Uint8Array, index: number, participantId: string): void {
+    this.keys.push({ index, participantId })
   }
 
   setMicrophone(isOn: boolean): Promise<void> {

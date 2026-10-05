@@ -56,6 +56,7 @@ export function makeCallControls(deps: {
 }): CallControls {
   const { calls, callMedia, chatRepository, analytics } = deps
   let current: string | null = null
+  let stopKeys: (() => void) | null = null
   const listeners = new Set<() => void>()
   const notify = (): void => {
     listeners.forEach(listener => {
@@ -81,6 +82,13 @@ export function makeCallControls(deps: {
       if (!focusUrl) return fail(roomId, 'no_focus')
       const server = await calls.fetchCallServer(roomId, focusUrl)
       if (!server.ok) return fail(roomId, server.error)
+      // The keys first: the media is encrypted from its first frame
+      stopKeys?.()
+      stopKeys = server.server.isEncrypted
+        ? calls.subscribeMediaKeys(roomId, (key, index, participantId) => {
+            callMedia.setMediaKey(key, index, participantId)
+          })
+        : null
       const connected = await callMedia.connect(server.server, choice)
       if (!connected.ok) return fail(roomId, connected.error)
       const joined = await calls.saveJoin(roomId, focusUrl, {
@@ -100,6 +108,8 @@ export function makeCallControls(deps: {
       const roomId = current
       if (!roomId) return
       current = null
+      stopKeys?.()
+      stopKeys = null
       analytics.track({ name: 'call_left', roomId, input })
       await callMedia.disconnect()
       await calls.saveLeave(roomId)

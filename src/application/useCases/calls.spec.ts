@@ -102,6 +102,32 @@ describe('callControls.join', () => {
   })
 })
 
+describe('callControls in an encrypted room', () => {
+  it('hands the media keys of MatrixRTC to the media before it connects', async () => {
+    const { calls, callMedia, controls } = setup()
+    calls.encryptedRooms.add('!dm')
+    calls.mediaKeys.set('!dm', [
+      { key: new Uint8Array([1]), index: 0, participantId: '@bob:t:B' }
+    ])
+
+    await controls.join('!dm', DEFAULT_CALL_CHOICE, true, 'pointer')
+
+    expect(callMedia.connected?.server.isEncrypted).toBe(true)
+    expect(callMedia.keys).toEqual([{ index: 0, participantId: '@bob:t:B' }])
+  })
+
+  it('sets no key in a room that is not encrypted', async () => {
+    const { calls, callMedia, controls } = setup()
+    calls.mediaKeys.set('!team', [
+      { key: new Uint8Array([1]), index: 0, participantId: '@bob:t:B' }
+    ])
+
+    await controls.join('!team', DEFAULT_CALL_CHOICE, false, 'pointer')
+
+    expect(callMedia.keys).toEqual([])
+  })
+})
+
 describe('callControls.leave and incoming calls', () => {
   it('leaves the call and its media', async () => {
     const { calls, callMedia, controls } = setup()

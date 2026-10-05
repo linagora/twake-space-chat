@@ -4,7 +4,11 @@ import {
   MatrixRTCSessionManagerEvents
 } from 'matrix-js-sdk/lib/matrixrtc'
 
-import { type CallServerResult, type Calls } from '@/application/ports/Calls'
+import {
+  type CallServerResult,
+  type Calls,
+  type MediaKeyListener
+} from '@/application/ports/Calls'
 import { type CallError, type CallMember } from '@/domain/call'
 import { type Result } from '@/domain/result'
 
@@ -68,7 +72,15 @@ export class MatrixCalls implements Calls {
       if (!response.ok) return { ok: false, error: 'token_failed' }
       const body = (await response.json()) as { url?: unknown; jwt?: unknown }
       return typeof body.url === 'string' && typeof body.jwt === 'string'
-        ? { ok: true, server: { url: body.url, token: body.jwt } }
+        ? {
+            ok: true,
+            server: {
+              url: body.url,
+              token: body.jwt,
+              isEncrypted:
+                this.#client.getRoom(roomId)?.hasEncryptionStateEvent() === true
+            }
+          }
         : { ok: false, error: 'token_failed' }
     } catch {
       return { ok: false, error: 'token_failed' }
@@ -100,10 +112,33 @@ export class MatrixCalls implements Calls {
       { type: 'livekit', focus_selection: 'oldest_membership' },
       {
         callIntent: options.isVideo ? 'video' : 'audio',
+        // In an encrypted room, each device shares a media key with the
+        // others (to-device, encrypted): LiveKit sees only ciphertext (D25)
+        manageMediaKeys: room.hasEncryptionStateEvent(),
         ...(options.isRinging ? { notificationType: 'ring' as const } : {})
       }
     )
     return Promise.resolve({ ok: true })
+  }
+
+  subscribeMediaKeys(roomId: string, listener: MediaKeyListener): () => void {
+    const room = this.#client.getRoom(roomId)
+    if (!room) return () => undefined
+    const session = this.#client.matrixRTC.getRoomSession(room)
+    const onKey = (
+      key: Uint8Array,
+      index: number,
+      _membership: unknown,
+      rtcBackendIdentity: string
+    ): void => {
+      // The identity LiveKit knows the participant by (`<user>:<device>`)
+      listener(key, index, rtcBackendIdentity)
+    }
+    session.on(MatrixRTCSessionEvent.EncryptionKeyChanged, onKey)
+    session.reemitEncryptionKeys()
+    return () => {
+      session.off(MatrixRTCSessionEvent.EncryptionKeyChanged, onKey)
+    }
   }
 
   async saveLeave(roomId: string): Promise<void> {
