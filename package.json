@@ -16,7 +16,8 @@
     "node": "24.x"
   },
   "dependencies": {
-    "matrix-js-sdk": "^43.0.0"
+    "matrix-js-sdk": "^43.0.0",
+    "openid-client": "^6.8.8"
   },
   "devDependencies": {
     "@types/jest": "^30.0.0",

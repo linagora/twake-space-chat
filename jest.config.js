@@ -6,12 +6,16 @@ const ESM_PACKAGES = [
   'matrix-js-sdk',
   'p-retry',
   'is-network-error',
-  'content-type'
+  'content-type',
+  'openid-client',
+  'oauth4webapi',
+  'jose'
 ]
 
 /** @type {import('jest').Config} */
 export default {
   testEnvironment: 'node',
+  resetMocks: true,
   roots: ['<rootDir>/src'],
   testMatch: ['**/*.spec.ts'],
   transform: {

@@ -97,6 +97,7 @@ export default defineConfig(
         { fixStyle: 'inline-type-imports' }
       ],
       eqeqeq: ['error', 'always'],
+      'no-console': ['error', { allow: ['info', 'warn', 'error'] }],
       'no-restricted-syntax': ['error', ...FORBIDDEN_SYNTAX]
     }
   },
