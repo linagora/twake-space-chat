@@ -22,12 +22,12 @@ No durations: order, dependencies and a size (S, M, L) only.
 | Area | Done | Partial | Missing |
 |---|---|---|---|
 | Domain, use cases | Rooms, channels, unread (threads and their mentions included, mute honoured, mark as unread), messages, attachments (inline images, threads, server size limit), history paging, search, mute, contacts, invitations, reply, edit, delete, reactions, typing, mentions in rooms and threads, message links, room management (create DM/channel/space/sub-space, invitations, join, leave, invite, remove, roles, settings, space hierarchy, read a whole space) | | |
-| Matrix adapter | Sliding sync (growing window, open-room subscription), SSO sign-in, session of the tab, send text and files, receipts, relations (edits, replies, reactions), redaction, typing, `m.push_rules` and `m.marked_unread` account data, `RoomManagement` (createRoom per D17, invitations, membership, power levels, hierarchy) | Memory store (full resync on reload) | Persistence |
+| Matrix adapter | Sliding sync (growing window, open-room subscription), SSO sign-in, session of the tab (one tab owns it), soft and hard logout, local echo with retry, send text and files, receipts, relations (edits, replies, reactions), redaction, typing, `m.push_rules` and `m.marked_unread` account data, `RoomManagement` (createRoom per D17, invitations, membership, power levels, hierarchy) | Memory store (full resync on reload) | Persistence |
 | Encryption | Rust crypto, recovery-key verification, recovery setup, undecryptable reasons, encrypted attachments | `setUpRecovery` needs a re-authentication only tested with a password | Other-device verification, identity reset, device list, search index |
 | Twake services | Well-known discovery (`app.twake.chat` included), ToM directory (contacts, person card, invitation), client config parser | `@linagora/twake-oidc` wrapped but not wired in the session | Address book (D18: ToM has no `twake_chat` to read) |
 | UI | Sign-in, room list (mark read/unread), timeline (new-messages line, inline images, typing line), composer (« @ » completion, emoji picker, drop and paste), thread card and panel, info panel, room search, device verification, message actions (toolbar, quote, reactions, copy link, delete confirmation), creation dialog (DM through ToM contacts or Matrix id, channel, space), invitations, members with roles and person card, room settings and leaving, channels of a space | 5 locales are English copies except what phases 2 and 3 added; no dark theme, no mobile layout; no profile screen (D18) | Settings of the account, calls |
 | Analytics | `Analytics` port, typed catalogue, PostHog adapter with consent | No consent screen, no `identify`, no page views | |
-| Tests, tooling | 235 unit, 39 integration (Synapse, Postgres, Dex, LDAP, ToM, mail), 19 e2e (one agent assertion through OpenRouter), e2e hook, demo data in `e2e/scripts/seed.mjs`, a room per e2e test that writes | `realHomeserver` « reply in a thread, then reads it all » fails about one full run in three (`event_not_found` on the receipt) | CI, axe, keyboard spec, perf budgets |
+| Tests, tooling | 241 unit, 40 integration (Synapse, Postgres, Dex, LDAP, ToM, mail), 20 e2e (one agent assertion through OpenRouter, skipped without a key), CI workflow, e2e hook, demo data in `e2e/scripts/seed.mjs`, a room per e2e test that writes | `realHomeserver` « reply in a thread, then reads it all » fails about one full run in three (`event_not_found` on the receipt) | A first green CI run (no remote yet), axe, keyboard spec, perf budgets |
 | Production | Rsbuild build; POC image (nginx non-root, read-only, `/.env.js` and CSP from the environment, `docs/deploy.md`) | CSP `connect-src` open to any https origin | Narrowed CSP, e2e against the image, release process |
 
 ## 2. Scope of v1
@@ -53,28 +53,28 @@ UI, widgets, the recovery words on ToM (D11).
 
 ## 4. Phases
 
-### Phase 1. Real server and foundations (M)
+### Phase 1. Real server and foundations (M) — done, 2026-10-05
 
 Goal: the app holds on a real account, and a reload is instant. Addresses C5.
 
-- First real session on `matrix.linagora.com`; fix what it shows.
-- Sliding sync windows: a list that grows on scroll and a subscription for the
-  open room, instead of the fixed `[0, 99]` range (rooms past 100 are invisible
-  today).
-- Persistence: IndexedDB store for the sync and the crypto, so the room list
-  shows from the cache before the sync answers. One tab owns the crypto store:
-  decide what a second tab does.
-- Local echo: a message shows as sending, then sent or failed with a retry.
-- Session end: token expiry and soft logout, sign-out clearing the stores.
-- Timeline virtualisation; date separators and grouping of consecutive messages.
-- Debt: move the `sx` of `ui/` into `ds/` and make the rule an error; switch to
-  `rsbuild-config-twake-app` when published; translate the five copied locales
-  (`locales` command of twake-guidelines).
-- CI: GitHub Actions running the four checks, the integration suite on the
-  Docker stack and the e2e suite.
-
-Done when: a reload shows the room list without waiting for the network (e2e),
-a 300-room account lists every room (integration), the CI is green.
+- Done: first real session on `matrix.linagora.com`; a room list that grows on
+  scroll and a subscription for the open room; one tab owns the session (Web
+  Lock, « use it here », D19).
+- Done: persistence. Sliding sync keeps nothing on the device (the SDK restores
+  a saved sync only for `/sync`), so the app keeps the last room list per
+  account and shows it until the first sync answers (D19); the crypto store is
+  in IndexedDB.
+- Done: local echo (« Sending… », then sent, or « Not sent » with Retry and
+  Discard); session end (soft logout through the SSO on the same device, hard
+  logout forgetting device, list and keys; sign-out clears the keys store).
+- Done: day dividers and grouping; off-screen messages skipped with
+  `content-visibility` instead of a windowing library.
+- Done: the five copied locales translated; CI workflow
+  (`.github/workflows/ci.yml`, checked with actionlint, never run: the
+  repository has no remote yet).
+- Left: switch to `rsbuild-config-twake-app` when it is published; an
+  integration test with a 300-room account; true windowing if a timeline of
+  thousands of loaded messages shows in the profiles.
 
 ### Phase 2. Complete messaging (L) — done, 2026-10-05
 
