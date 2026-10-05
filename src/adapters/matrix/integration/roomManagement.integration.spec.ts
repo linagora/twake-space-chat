@@ -1,0 +1,147 @@
+// Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
+import { startUser, waitFor, type ChatUser } from './chatUsers'
+
+const RUN = String(Date.now())
+
+describe('room management on a real Synapse', () => {
+  let owner: ChatUser
+  let guest: ChatUser
+  let spaceId: string
+  let channelId: string
+
+  beforeAll(async () => {
+    owner = await startUser(`owner${RUN}`)
+    guest = await startUser(`guest${RUN}`)
+  }, 120_000)
+
+  afterAll(() => {
+    owner.chat.stop()
+    guest.chat.stop()
+  })
+
+  it('creates a space and a broadcast channel inside it', async () => {
+    const space = await owner.app.createRoom(
+      { name: 'Team', topic: 'All of us', kind: 'space', parentSpaceId: null },
+      'pointer'
+    )
+    if (!space.ok) throw new Error(space.error)
+    spaceId = space.roomId
+    const channel = await owner.app.createRoom(
+      {
+        name: 'News',
+        topic: '',
+        kind: 'broadcast',
+        parentSpaceId: spaceId
+      },
+      'pointer'
+    )
+    if (!channel.ok) throw new Error(channel.error)
+    channelId = channel.roomId
+
+    const listed = await waitFor(async () => {
+      const rooms = await owner.app.fetchRoomList()
+      const found = rooms.find(entry => entry.room.id === channelId)
+      return found?.room.parentSpaceIds.includes(spaceId) ? found : null
+    })
+    expect(listed.room.kind).toBe('broadcast')
+  })
+
+  it('invites a member, who sees the invitation and accepts it', async () => {
+    const guestId = guest.chat.client.getUserId() ?? ''
+    expect(await owner.app.inviteMember(spaceId, guestId, 'pointer')).toEqual({
+      ok: true
+    })
+
+    const invite = await waitFor(async () =>
+      (await guest.app.fetchInvites()).find(entry => entry.roomId === spaceId)
+    )
+    expect(invite).toMatchObject({ name: 'Team', isSpace: true })
+    expect(await guest.app.answerInvite(spaceId, true, 'pointer')).toEqual({
+      ok: true
+    })
+    await waitFor(async () =>
+      (await guest.app.fetchRoomList()).some(entry => entry.room.id === spaceId)
+    )
+    expect(
+      (await guest.app.fetchInvites()).some(entry => entry.roomId === spaceId)
+    ).toBe(false)
+  })
+
+  it('lets a member of the space find and join its channel', async () => {
+    const children = await waitFor(async () => {
+      const found = await guest.app.fetchSpaceChildren(spaceId)
+      return found.length > 0 ? found : null
+    })
+    expect(children).toEqual([
+      expect.objectContaining({
+        roomId: channelId,
+        name: 'News',
+        isJoined: false
+      })
+    ])
+
+    expect(await guest.app.joinRoom(channelId, 'pointer')).toEqual({ ok: true })
+    await waitFor(async () =>
+      (await guest.app.fetchRoomList()).some(
+        entry => entry.room.id === channelId
+      )
+    )
+  })
+
+  it('lists members with their roles and what each may do', async () => {
+    const members = await waitFor(async () => {
+      const found = await owner.app.fetchMembers(channelId)
+      return found.length === 2 ? found : null
+    })
+    const ownerPermissions = await owner.app.fetchPermissions(channelId)
+    const guestPermissions = await waitFor(async () => {
+      const permissions = await guest.app.fetchPermissions(channelId)
+      return permissions.ownPowerLevel === 0 ? permissions : null
+    })
+
+    expect(members.map(member => member.role)).toEqual(['admin', 'member'])
+    expect(ownerPermissions).toMatchObject({
+      canEditSettings: true,
+      canRemove: true
+    })
+    expect(guestPermissions.canEditSettings).toBe(false)
+  })
+
+  it('renames the channel, then the guest leaves it', async () => {
+    expect(
+      await owner.app.saveRoomSettings(
+        channelId,
+        { name: 'Announcements' },
+        'keyboard'
+      )
+    ).toEqual({ ok: true })
+    await waitFor(async () =>
+      (await guest.app.fetchRoomList()).some(
+        entry => entry.room.name === 'Announcements'
+      )
+    )
+
+    expect(await guest.app.leaveRoom(channelId, 'pointer')).toEqual({
+      ok: true
+    })
+    await waitFor(async () =>
+      (await guest.app.fetchRoomList()).every(
+        entry => entry.room.id !== channelId
+      )
+    )
+  })
+
+  it('starts a direct conversation that the other user sees as direct', async () => {
+    const guestId = guest.chat.client.getUserId() ?? ''
+
+    const direct = await owner.app.startDirectChat(guestId, 'pointer')
+    if (!direct.ok) throw new Error(direct.error)
+    const invite = await waitFor(async () =>
+      (await guest.app.fetchInvites()).find(
+        entry => entry.roomId === direct.roomId
+      )
+    )
+
+    expect(invite.isDirect).toBe(true)
+  })
+})

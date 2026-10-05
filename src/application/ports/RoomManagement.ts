@@ -1,0 +1,52 @@
+import { type AttachmentUpload } from '@/domain/attachment'
+import { type Result } from '@/domain/result'
+import {
+  type CreateRoomResult,
+  type NewRoom,
+  type RoomInvite,
+  type RoomMemberDetail,
+  type RoomPermissions,
+  type SpaceChild
+} from '@/domain/roomManagement'
+
+/** `forbidden`: the power levels of the user do not allow it. */
+export type RoomManagementError = 'forbidden' | 'not_found' | 'request_failed'
+
+/**
+ * Creating, joining, leaving rooms and managing their members and settings:
+ * the organisation of the conversations, apart from reading and writing them.
+ */
+export interface RoomManagement {
+  saveRoom(room: NewRoom): Promise<CreateRoomResult<RoomManagementError>>
+  /** A direct conversation with this user. */
+  saveDirectRoom(userId: string): Promise<CreateRoomResult<RoomManagementError>>
+  fetchInvites(): Promise<readonly RoomInvite[]>
+  saveInviteAnswer(
+    roomId: string,
+    accept: boolean
+  ): Promise<Result<RoomManagementError>>
+  /** Joins a room by id or alias (a channel found in a space). */
+  saveJoin(roomIdOrAlias: string): Promise<Result<RoomManagementError>>
+  saveLeave(roomId: string): Promise<Result<RoomManagementError>>
+  saveMemberInvite(
+    roomId: string,
+    userId: string
+  ): Promise<Result<RoomManagementError>>
+  saveMemberRemoval(
+    roomId: string,
+    userId: string
+  ): Promise<Result<RoomManagementError>>
+  /** Joined and invited members, highest level first. */
+  fetchMembers(roomId: string): Promise<readonly RoomMemberDetail[]>
+  fetchPermissions(roomId: string): Promise<RoomPermissions>
+  saveRoomSettings(
+    roomId: string,
+    settings: { name?: string; topic?: string }
+  ): Promise<Result<RoomManagementError>>
+  saveRoomAvatar(
+    roomId: string,
+    file: AttachmentUpload
+  ): Promise<Result<RoomManagementError>>
+  /** The rooms of a space, joined or not. */
+  fetchSpaceChildren(spaceId: string): Promise<readonly SpaceChild[]>
+}

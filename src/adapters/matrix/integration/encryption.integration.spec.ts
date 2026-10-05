@@ -70,6 +70,7 @@ describe('end-to-end encryption on a real Synapse', () => {
     })
     firstApp = createChatApp({
       chatRepository: firstDevice.repository,
+      roomManagement: firstDevice.roomManagement,
       encryption: firstDevice.encryption,
       analytics
     })
@@ -119,6 +120,7 @@ describe('end-to-end encryption on a real Synapse', () => {
     })
     app = createChatApp({
       chatRepository: secondDevice.repository,
+      roomManagement: secondDevice.roomManagement,
       encryption: secondDevice.encryption,
       analytics
     })

@@ -3,6 +3,7 @@ import { type ChatRepository } from '@/application/ports/ChatRepository'
 import { type Directory } from '@/application/ports/Directory'
 import { type Encryption } from '@/application/ports/Encryption'
 import { type RecoveryVault } from '@/application/ports/RecoveryVault'
+import { type RoomManagement } from '@/application/ports/RoomManagement'
 import {
   makeFetchAttachmentPreview,
   makeFetchSharedContent,
@@ -80,6 +81,36 @@ import {
   type OpenRoom
 } from '@/application/useCases/navigation'
 import {
+  makeAnswerInvite,
+  makeCreateRoom,
+  makeFetchInvites,
+  makeFetchMembers,
+  makeFetchPermissions,
+  makeFetchSpaceChildren,
+  makeInviteMember,
+  makeJoinRoom,
+  makeLeaveRoom,
+  makeMarkSpaceAsRead,
+  makeRemoveMember,
+  makeSaveRoomAvatar,
+  makeSaveRoomSettings,
+  makeStartDirectChat,
+  type AnswerInvite,
+  type CreateRoom,
+  type FetchInvites,
+  type FetchMembers,
+  type FetchPermissions,
+  type FetchSpaceChildren,
+  type InviteMember,
+  type JoinRoom,
+  type LeaveRoom,
+  type MarkSpaceAsRead,
+  type RemoveMember,
+  type SaveRoomAvatar,
+  type SaveRoomSettings,
+  type StartDirectChat
+} from '@/application/useCases/roomManagement'
+import {
   makeSearchMessages,
   makeSetRoomMuted,
   type SearchMessages,
@@ -112,6 +143,20 @@ import {
 
 /** What the screens receive from the composition root, through a context. */
 export interface ChatApp {
+  createRoom: CreateRoom
+  startDirectChat: StartDirectChat
+  fetchInvites: FetchInvites
+  answerInvite: AnswerInvite
+  joinRoom: JoinRoom
+  leaveRoom: LeaveRoom
+  inviteMember: InviteMember
+  removeMember: RemoveMember
+  fetchMembers: FetchMembers
+  fetchPermissions: FetchPermissions
+  saveRoomSettings: SaveRoomSettings
+  saveRoomAvatar: SaveRoomAvatar
+  fetchSpaceChildren: FetchSpaceChildren
+  markSpaceAsRead: MarkSpaceAsRead
   fetchRoomList: FetchRoomList
   fetchSyncState: FetchSyncState
   openRoom: OpenRoom
@@ -157,6 +202,7 @@ export interface ChatApp {
 /** The only place where the use cases get their ports. */
 export function createChatApp(deps: {
   chatRepository: ChatRepository
+  roomManagement: RoomManagement
   encryption: Encryption
   analytics: Analytics
   /** Absent without a ToM server. */
@@ -164,9 +210,35 @@ export function createChatApp(deps: {
   /** Absent without a ToM server. */
   recoveryVault?: RecoveryVault
 }): ChatApp {
-  const { chatRepository, encryption, analytics, directory, recoveryVault } =
-    deps
+  const {
+    chatRepository,
+    roomManagement,
+    encryption,
+    analytics,
+    directory,
+    recoveryVault
+  } = deps
+  const markRoomAsRead = makeMarkRoomAsRead({ chatRepository, analytics })
+  const manage = { roomManagement, analytics }
   return {
+    createRoom: makeCreateRoom(manage),
+    startDirectChat: makeStartDirectChat(manage),
+    fetchInvites: makeFetchInvites(manage),
+    answerInvite: makeAnswerInvite(manage),
+    joinRoom: makeJoinRoom(manage),
+    leaveRoom: makeLeaveRoom(manage),
+    inviteMember: makeInviteMember(manage),
+    removeMember: makeRemoveMember(manage),
+    fetchMembers: makeFetchMembers(manage),
+    fetchPermissions: makeFetchPermissions(manage),
+    saveRoomSettings: makeSaveRoomSettings(manage),
+    saveRoomAvatar: makeSaveRoomAvatar(manage),
+    fetchSpaceChildren: makeFetchSpaceChildren(manage),
+    markSpaceAsRead: makeMarkSpaceAsRead({
+      chatRepository,
+      analytics,
+      markRoomAsRead
+    }),
     fetchRoomList: makeFetchRoomList({ chatRepository }),
     fetchSyncState: makeFetchSyncState({ chatRepository }),
     openRoom: makeOpenRoom({ chatRepository, analytics }),
@@ -189,7 +261,7 @@ export function createChatApp(deps: {
     fetchTypingNames: makeFetchTypingNames({ chatRepository }),
     fetchRoomMembers: makeFetchRoomMembers({ chatRepository }),
     notifyTyping: makeNotifyTyping({ chatRepository, now: Date.now }),
-    markRoomAsRead: makeMarkRoomAsRead({ chatRepository, analytics }),
+    markRoomAsRead,
     markRoomAsUnread: makeMarkRoomAsUnread({ chatRepository, analytics }),
     loadOlderMessages: makeLoadOlderMessages({ chatRepository, analytics }),
     sendAttachment: makeSendAttachment({ chatRepository, analytics }),

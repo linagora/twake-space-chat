@@ -130,6 +130,7 @@ describe('a real Synapse', () => {
     repository = bobChat.repository
     app = createChatApp({
       chatRepository: repository,
+      roomManagement: bobChat.roomManagement,
       encryption: bobChat.encryption,
       analytics
     })

@@ -532,18 +532,24 @@ export class MatrixChatRepository implements ChatRepository {
 
   fetchRoomList(): Promise<readonly RoomListItem[]> {
     return Promise.resolve(
-      [...this.#snapshots.entries()].map(([roomId, snapshot]) => ({
-        room: {
-          ...snapshot.room,
-          // m.direct, the account data every Matrix client writes for a DM
-          kind: this.#directRoomIds().has(roomId)
-            ? 'direct'
-            : snapshot.room.kind,
-          parentSpaceIds: getParentSpaceIds(this.#snapshots, roomId)
-        },
-        lastActivityAt:
-          this.#client.getRoom(roomId)?.getLastActiveTimestamp() ?? 0
-      }))
+      [...this.#snapshots.entries()]
+        // Invitations are listed apart (RoomManagement), left rooms not at all
+        .filter(([roomId]) => {
+          const membership = this.#client.getRoom(roomId)?.getMyMembership()
+          return membership === undefined || membership === 'join'
+        })
+        .map(([roomId, snapshot]) => ({
+          room: {
+            ...snapshot.room,
+            // m.direct, the account data every Matrix client writes for a DM
+            kind: this.#directRoomIds().has(roomId)
+              ? 'direct'
+              : snapshot.room.kind,
+            parentSpaceIds: getParentSpaceIds(this.#snapshots, roomId)
+          },
+          lastActivityAt:
+            this.#client.getRoom(roomId)?.getLastActiveTimestamp() ?? 0
+        }))
     )
   }
 

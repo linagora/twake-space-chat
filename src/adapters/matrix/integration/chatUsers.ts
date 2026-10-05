@@ -48,6 +48,7 @@ export async function startUser(username: string): Promise<ChatUser> {
   )
   const app = createChatApp({
     chatRepository: chat.repository,
+    roomManagement: chat.roomManagement,
     encryption: chat.encryption,
     analytics: new InMemoryAnalytics()
   })

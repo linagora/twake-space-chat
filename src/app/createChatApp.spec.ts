@@ -1,5 +1,6 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { InMemoryChatRepository } from '@/adapters/memory/InMemoryChatRepository'
+import { InMemoryRoomManagement } from '@/adapters/memory/InMemoryRoomManagement'
 import { InMemoryEncryption } from '@/adapters/memory/InMemoryEncryption'
 
 import { createChatApp } from './createChatApp'
@@ -9,7 +10,12 @@ describe('createChatApp', () => {
     const chatRepository = new InMemoryChatRepository({})
     const analytics = new InMemoryAnalytics()
     const encryption = new InMemoryEncryption({ validKey: 'k' })
-    const app = createChatApp({ chatRepository, encryption, analytics })
+    const app = createChatApp({
+      chatRepository,
+      roomManagement: new InMemoryRoomManagement(),
+      encryption,
+      analytics
+    })
 
     await app.sendMessage('!a', 'hello', 'keyboard')
 
@@ -26,6 +32,7 @@ describe('createChatApp', () => {
     const encryption = new InMemoryEncryption({ validKey: 'k' })
     const app = createChatApp({
       chatRepository: new InMemoryChatRepository({}),
+      roomManagement: new InMemoryRoomManagement(),
       encryption,
       analytics: new InMemoryAnalytics()
     })
@@ -41,6 +48,7 @@ describe('createChatApp', () => {
     const chatRepository = new InMemoryChatRepository({})
     const app = createChatApp({
       chatRepository,
+      roomManagement: new InMemoryRoomManagement(),
       encryption: new InMemoryEncryption({ validKey: 'k' }),
       analytics: new InMemoryAnalytics()
     })

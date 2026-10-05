@@ -52,6 +52,7 @@ async function startDevice(): Promise<{
   )
   const app = createChatApp({
     chatRepository: chat.repository,
+    roomManagement: chat.roomManagement,
     encryption: chat.encryption,
     analytics: new InMemoryAnalytics(),
     recoveryVault: vault

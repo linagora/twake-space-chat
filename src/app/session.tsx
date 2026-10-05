@@ -82,6 +82,7 @@ async function startSession(
   const tomUrl = services.tomServerUrl
   const app = createChatApp({
     chatRepository: chat.repository,
+    roomManagement: chat.roomManagement,
     encryption: chat.encryption,
     analytics: makeAnalytics(config),
     directory: tomUrl

@@ -11,6 +11,38 @@ export type AnalyticsEvent =
   | { name: 'room_marked_read_succeeded'; roomId: string; receiptCount: number }
   | { name: 'room_marked_read_failed'; roomId: string; errorCode: string }
   | { name: 'room_marked_unread'; roomId: string; input: InputMethod }
+  | {
+      name: 'room_created'
+      kind: string
+      isInSpace: boolean
+      input: InputMethod
+    }
+  | { name: 'room_create_failed'; errorCode: string }
+  | { name: 'direct_room_created'; input: InputMethod }
+  | { name: 'direct_room_create_failed'; errorCode: string }
+  | { name: 'invite_answered'; accept: boolean; input: InputMethod }
+  | { name: 'invite_answer_failed'; errorCode: string }
+  | { name: 'room_joined'; input: InputMethod }
+  | { name: 'room_join_failed'; errorCode: string }
+  | { name: 'room_left'; roomId: string; input: InputMethod }
+  | { name: 'room_leave_failed'; roomId: string; errorCode: string }
+  | { name: 'member_invited'; roomId: string; input: InputMethod }
+  | { name: 'member_invite_failed'; roomId: string; errorCode: string }
+  | { name: 'member_removed'; roomId: string; input: InputMethod }
+  | { name: 'member_remove_failed'; roomId: string; errorCode: string }
+  | {
+      name: 'room_settings_saved'
+      roomId: string
+      field: 'name' | 'topic' | 'avatar'
+      input: InputMethod
+    }
+  | { name: 'room_settings_save_failed'; roomId: string; errorCode: string }
+  | {
+      name: 'space_marked_read'
+      roomId: string
+      roomCount: number
+      input: InputMethod
+    }
   | { name: 'room_marked_unread_failed'; roomId: string; errorCode: string }
   | {
       name: 'message_sent'

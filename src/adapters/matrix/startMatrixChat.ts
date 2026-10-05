@@ -3,6 +3,7 @@ import { type UIAuthCallback } from 'matrix-js-sdk/lib/interactive-auth'
 import { SlidingSync } from 'matrix-js-sdk/lib/sliding-sync'
 
 import { MatrixChatRepository, ROOM_LIST } from './MatrixChatRepository'
+import { MatrixRoomManagement } from './MatrixRoomManagement'
 import { MatrixEncryption, RecoveryKeyHolder } from './MatrixEncryption'
 import { type MatrixCredentials } from './matrixLogin'
 
@@ -36,6 +37,7 @@ export function cryptoDatabasePrefix(credentials: MatrixCredentials): string {
 
 export interface MatrixChat {
   repository: MatrixChatRepository
+  roomManagement: MatrixRoomManagement
   encryption: MatrixEncryption
   client: MatrixClient
   /** Stops the sync; the session stays valid. */
@@ -80,6 +82,7 @@ export async function startMatrixChat(
     SYNC_TIMEOUT_MS
   )
   const repository = new MatrixChatRepository(client, slidingSync)
+  const roomManagement = new MatrixRoomManagement(client)
   await client.initRustCrypto({
     useIndexedDB: options.useIndexedDB ?? true,
     // One store per account and device: a store holds the keys of one device
@@ -91,6 +94,7 @@ export async function startMatrixChat(
   await client.startClient({ slidingSync, threadSupport: true })
   return {
     repository,
+    roomManagement,
     encryption: new MatrixEncryption(
       client,
       recoveryKey,

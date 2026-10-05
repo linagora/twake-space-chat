@@ -362,3 +362,16 @@ is removed at sign-out. A 429 at sign-in tells the user how long to wait.
 - The demo data of the e2e tests is seeded once by `e2e/scripts/seed.mjs`; an
   integration spec that created rooms with the same names for `alice` made
   the e2e tests pick the wrong copy.
+
+## D17. What a new room is (proposed, 2026-10-05; to confirm with the product owner)
+
+- **Direct messages** are encrypted (`trusted_private_chat`, `m.room.encryption`
+  at creation) and written to `m.direct`, as every client does.
+- **Channels and spaces** are not encrypted: their history must stay readable
+  by whoever joins later, which is the point of a channel. A channel created
+  in a space has the join rule `restricted` to the members of that space: they
+  find it in the space and join it without an invitation. A space or a channel
+  outside a space is private (invitation only).
+- **Broadcast**: `events_default` is raised to moderator (50); only moderators
+  and admins post (D2a).
+- Invitations are listed apart from the room list; left rooms disappear from it.
