@@ -4,7 +4,7 @@ import { type Message, type RoomInfo } from '@/domain/message'
 
 import { readThreadSummaries } from './readThreadSummaries'
 
-function isMessage(event: MatrixEvent): boolean {
+export function isMessage(event: MatrixEvent): boolean {
   return (
     event.getType() === 'm.room.message' &&
     !event.isRedacted() &&

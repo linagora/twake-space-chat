@@ -17,6 +17,7 @@ import {
   normalizeSlidingSyncRoom,
   type SlidingSyncRoomSnapshot
 } from './normalizeSlidingSyncRoom'
+import { readMainState } from './readMainState'
 import { readMessages, readRoomInfo } from './readMessages'
 import { readThreadStates } from './readThreadStates'
 import { readThreadSummaries } from './readThreadSummaries'
@@ -77,7 +78,11 @@ export class MatrixChatRepository implements ChatRepository {
     if (!readState) return Promise.resolve(null)
     return Promise.resolve(
       room && userId
-        ? { ...readState, threads: readThreadStates(room, userId) }
+        ? {
+            ...readState,
+            main: readMainState(room, userId),
+            threads: readThreadStates(room, userId)
+          }
         : readState
     )
   }
