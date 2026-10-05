@@ -93,3 +93,24 @@ only, never URLs. A change of room while the iframe is open goes through
 - **Calls**: started from the header buttons of Twake Space. Twake Chat shows
   the call in its own area; microphone only by default, a pre-call screen.
   After the messaging is solid.
+
+## D9. Every feature has an e2e test written with `e2e` (decided, 2026-10-05)
+
+Every feature is tested end to end with the open source `e2e` framework
+(https://tester.army/e2e): TypeScript tests that mix agent steps
+(`agent.act`, `agent.assert`) and deterministic locators and assertions, and
+replay the cached actions without calling the model.
+
+- **Enforced by a hook**: `.claude/settings.json` runs
+  `scripts/check-e2e-coverage.sh` before every `git commit` made by Claude
+  Code. A commit that changes `src/ui/` without adding or changing an
+  `e2e/**/*.e2e.ts` is blocked.
+- **Not enforced yet**: the screens do not exist (waiting for twake-mui React
+  19), so nothing is installed. `npx e2e init` comes with the first screen,
+  inside the separate `e2e/` package.
+- **Open**: `e2e` needs a model (Vercel AI Gateway, an API key or a
+  subscription). Which one, and who pays, is to decide: until then the suite
+  cannot run in the hook nor in CI. Replays of cached actions avoid most calls.
+- **Open**: `twake-react-app` section 11 asks for Playwright with axe on every
+  screen. `e2e` does not replace the accessibility check; I keep axe next to
+  it unless told otherwise.

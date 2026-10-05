@@ -62,6 +62,12 @@ point) are in `DECISION.md`: read it first.
 `window.POSTHOG_KEY` / `window.POSTHOG_HOST` (self-hosted EU instance).
 Only `adapters/posthog/` may import `posthog-js` (ESLint).
 
+## End-to-end tests
+
+Every feature has an `e2e` test (DECISION.md D9, https://tester.army/e2e) in
+the separate `e2e/` package. A Claude Code hook blocks a commit that changes
+`src/ui/` without one. The framework is not installed yet.
+
 ## Checks
 
 ```bash
