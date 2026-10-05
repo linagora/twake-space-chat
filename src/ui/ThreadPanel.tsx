@@ -20,6 +20,7 @@ import { useChatApp } from './chatAppContext'
 import { emojiCategories } from './emojis'
 import { useAttachmentSender } from './useAttachmentSender'
 import { useI18n } from './useI18n'
+import { useMemberSuggestions } from './useMemberSuggestions'
 import { useMessageActions } from './useMessageActions'
 
 /** A thread in the side pane, in place of the room info (DECISION.md D3). */
@@ -51,9 +52,15 @@ export function ThreadPanel({
   const messageActions = useMessageActions(
     roomId,
     setProblem,
-    async text => {
+    async (text, _replyToId, mentions) => {
       setProblem(null)
-      const result = await app.replyInThread(roomId, threadId, text, 'keyboard')
+      const result = await app.replyInThread(
+        roomId,
+        threadId,
+        text,
+        'keyboard',
+        mentions
+      )
       if (!result.ok) {
         setProblem(t('chat.sendFailed', { reason: result.error }))
       }
@@ -62,6 +69,7 @@ export function ThreadPanel({
   )
 
   const attachments = useAttachmentSender(roomId, threadId, setProblem)
+  const suggestMembers = useMemberSuggestions(roomId)
 
   return (
     <DropZone label={t('chat.dropToSend')} onDrop={attachments.send}>
@@ -113,6 +121,8 @@ export function ThreadPanel({
           context={messageActions.composer.context}
           initialText={messageActions.composer.initialText}
           onSend={messageActions.composer.onSend}
+          suggest={suggestMembers}
+          suggestionsLabel={t('chat.mentionSuggestions')}
           emoji={{
             buttonLabel: t('emoji.insert'),
             pickerLabel: t('emoji.picker'),

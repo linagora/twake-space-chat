@@ -49,10 +49,12 @@ export interface ChatRepository {
     roomId: string,
     threadId: string
   ): Promise<readonly Message[] | null>
+  /** `mentions`: as in `saveMessage`. */
   saveThreadReply(
     roomId: string,
     threadId: string,
-    text: string
+    text: string,
+    mentions: readonly Mention[]
   ): Promise<Result<SendMessageError>>
   /** A picture (`mxc://`) at about this size, null when unavailable. */
   fetchMedia(mxcUrl: string, size: number): Promise<MediaContent | null>

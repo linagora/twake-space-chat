@@ -241,8 +241,12 @@ export class InMemoryChatRepository implements ChatRepository {
 
   readonly openedRooms: string[] = []
 
-  readonly threadReplies: { roomId: string; threadId: string; text: string }[] =
-    []
+  readonly threadReplies: {
+    roomId: string
+    threadId: string
+    text: string
+    mentions: readonly Mention[]
+  }[] = []
   readonly #threadMessages = new Map<string, Message[]>()
   readonly media = new Map<string, MediaContent>()
 
@@ -261,12 +265,13 @@ export class InMemoryChatRepository implements ChatRepository {
   saveThreadReply(
     roomId: string,
     threadId: string,
-    text: string
+    text: string,
+    mentions: readonly Mention[]
   ): Promise<Result<SendMessageError>> {
     if (this.#sendError) {
       return Promise.resolve({ ok: false, error: this.#sendError })
     }
-    this.threadReplies.push({ roomId, threadId, text })
+    this.threadReplies.push({ roomId, threadId, text, mentions })
     this.notifyChange()
     return Promise.resolve({ ok: true })
   }

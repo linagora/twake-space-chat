@@ -1,7 +1,7 @@
 import { test } from '@e2e-dev/web'
 import { credentials, expect } from 'e2e'
 
-import { bobTypes, createRoom } from './rooms'
+import { bobTypes, createRoom, findRoomId } from './rooms'
 
 // Needs the stack of docker/ (scripts/start.sh) and its demo data
 async function signIn({
@@ -20,6 +20,16 @@ async function signIn({
  * « Child project 1 » of the demo data (scripts/seed.mjs) is only read; a
  * test that writes opens a room of its own (`createRoom`).
  */
+/** « Child project 1 » of the demo data, by its link: it is read only. */
+async function openChildProject({
+  app,
+  screen
+}: Parameters<Parameters<typeof test>[1]>[0]): Promise<void> {
+  const roomId = await findRoomId('Child project 1')
+  await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+  await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
+}
+
 async function openRoom(
   { screen }: Parameters<Parameters<typeof test>[1]>[0],
   name: string
@@ -55,7 +65,7 @@ test('a new device unlocks itself with the key ToM keeps', async fixtures => {
 test('a user reads a conversation, with its thread and its info panel', async fixtures => {
   const { screen } = fixtures
   await signIn(fixtures)
-  await openRoom(fixtures, 'Child project 1')
+  await openChildProject(fixtures)
 
   await expect(screen.getByTestId('timeline')).toContainText(
     'Anyone has the budget file?'
@@ -85,7 +95,7 @@ test('a user sends a message', async fixtures => {
 test('the conversation reads like a chat, judged by an agent', async fixtures => {
   const { screen, agent } = fixtures
   await signIn(fixtures)
-  await openRoom(fixtures, 'Child project 1')
+  await openChildProject(fixtures)
   await expect(screen.getByTestId('timeline')).toContainText(
     'Anyone has the budget file?'
   )
@@ -273,7 +283,7 @@ test('a user marks a room unread from the list, and opening it reads it', async 
   await signIn(fixtures)
   await openRoom(fixtures, `Unread ${stamp}`)
   await expect(screen.getByTestId('timeline')).toContainText('Read me later')
-  await openRoom(fixtures, 'Child project 1')
+  await openChildProject(fixtures)
   const row = screen
     .getByTestId('room-row')
     .filter({ hasText: `Unread ${stamp}` })
@@ -346,6 +356,29 @@ test('a user picks emojis to react and to write', async fixtures => {
   await screen.getByRole('button', { name: 'Insert 😀' }).press('ArrowRight')
   await screen.getByRole('button', { name: 'Insert 😁' }).press('Enter')
   await expect(input).toHaveValue('Yes 😁')
+})
+
+test('a user mentions someone in a thread', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Thread mention ${stamp}`, 'Release notes', ['Draft ready'])
+  await signIn(fixtures)
+  await openRoom(fixtures, `Thread mention ${stamp}`)
+  await screen.getByTestId('thread-card').click()
+  const panel = screen.getByTestId('thread-panel')
+  const input = panel.getByTestId('composer-input')
+
+  await input.fill('@bo')
+  await expect(panel.getByTestId('mention-suggestion')).toContainText('bob')
+  await input.press('Enter')
+  await input.fill(`bob thanks ${stamp}`)
+  await panel.getByTestId('composer-send').click()
+
+  const sent = panel.getByTestId('message').filter({ hasText: stamp })
+  await expect(sent.getByRole('link', { name: 'bob' })).toHaveAttribute(
+    'href',
+    'https://matrix.to/#/%40bob%3Alocalhost'
+  )
 })
 
 test('a reload keeps the session of the tab, without signing in again', async fixtures => {

@@ -1,8 +1,9 @@
-import { NotificationCountType, type Room, type Thread } from 'matrix-js-sdk'
+import { type Room, type Thread } from 'matrix-js-sdk'
 
 import { type ThreadReadState } from '@/domain/readState'
 
 import { isShownMessage } from './isShownMessage'
+import { isMention } from './readMainState'
 
 function readThread(
   room: Room,
@@ -29,12 +30,10 @@ function readThread(
   return {
     threadId: thread.id,
     unreadCount: unreadReplies.length,
-    // ponytail: mentions come from the server counts, which sliding sync
-    // does not send per thread; compute them from the push rules when needed
-    mentionCount: room.getThreadUnreadNotificationCount(
-      thread.id,
-      NotificationCountType.Highlight
-    ),
+    // Sliding sync sends no count per thread: mentions are read from the
+    // m.mentions of the unread replies, as in the main timeline
+    mentionCount: unreadReplies.filter(event => isMention(event, userId))
+      .length,
     latestEventId: thread.events.at(-1)?.getId() ?? null,
     // The author of the root follows the thread without having replied
     isParticipating:

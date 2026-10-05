@@ -186,6 +186,33 @@ describe('message actions in an encrypted room of a real Synapse', () => {
     await reader.app.setRoomMuted(roomId, false, 'pointer')
   })
 
+  it('mentions someone in a thread: they count a mention there', async () => {
+    const readerId = reader.chat.client.getUserId() ?? ''
+    const target = (await author.app.fetchRoomMembers(roomId)).find(
+      member => member.userId === readerId
+    )
+    await author.app.sendMessage(roomId, 'thread root for mentions', 'keyboard')
+    const root = await readerSees(
+      message => message.text === 'thread root for mentions'
+    )
+    await reader.app.markRoomAsRead(roomId, 'pointer')
+
+    await author.app.replyInThread(
+      roomId,
+      root.id,
+      `${target?.name ?? ''} please review`,
+      'keyboard',
+      target ? [{ userId: target.userId, name: target.name }] : []
+    )
+    const room = await waitFor(async () =>
+      (await reader.app.fetchRoomList()).find(
+        entry => entry.room.id === roomId && entry.unread.mentionCount > 0
+      )
+    )
+
+    expect(room.unread.mentionCount).toBe(1)
+  })
+
   it('removes a deleted message for the other user', async () => {
     const target = await readerSees(message => message.text === 'hello')
 

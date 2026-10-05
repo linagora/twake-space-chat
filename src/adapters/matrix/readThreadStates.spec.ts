@@ -100,6 +100,33 @@ describe('readThreadStates', () => {
     expect(thread?.unreadCount).toBe(0)
   })
 
+  it('counts a reply that names the user as a mention', () => {
+    const room = setup()
+    room.getThread('$root')?.addEvents(
+      [
+        new MatrixEvent({
+          event_id: '$named',
+          room_id: ROOM_ID,
+          sender: ALICE,
+          type: EventType.RoomMessage,
+          origin_server_ts: 1,
+          content: {
+            msgtype: 'm.text',
+            body: 'me, look',
+            'm.mentions': { user_ids: [ME] },
+            'm.relates_to': { rel_type: 'm.thread', event_id: '$root' }
+          }
+        })
+      ],
+      false
+    )
+
+    expect(readThreadStates(room, ME)[0]).toMatchObject({
+      unreadCount: 1,
+      mentionCount: 1
+    })
+  })
+
   it('does not count the replies of the user', () => {
     const room = setup()
     addReplies(room, [ME, ME])

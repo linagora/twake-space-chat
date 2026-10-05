@@ -5,7 +5,7 @@ import { type TimelineReadState } from '@/domain/readState'
 import { isMessage } from './readMessages'
 
 /** The user is named in the message, or the whole room is (`@room`). */
-function isMention(event: MatrixEvent, userId: string): boolean {
+export function isMention(event: MatrixEvent, userId: string): boolean {
   const mentions: unknown = event.getContent()['m.mentions']
   if (typeof mentions !== 'object' || mentions === null) return false
   const { user_ids: userIds, room } = mentions as {

@@ -11,9 +11,8 @@ import {
   Typography
 } from '@linagora/twake-mui'
 
-import { matchMembers } from '@/domain/mention'
 import { findFirstUnreadId } from '@/domain/message'
-import { Composer, type ComposerSuggestion } from '@/ds/Composer/Composer'
+import { Composer } from '@/ds/Composer/Composer'
 import { DropZone } from '@/ds/DropZone/DropZone'
 import { NewMessagesDivider } from '@/ds/NewMessagesDivider/NewMessagesDivider'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
@@ -28,6 +27,7 @@ import { emojiCategories } from './emojis'
 import { chatKeys, chatViewQuery, roomListQuery } from './queries'
 import { useAttachmentSender } from './useAttachmentSender'
 import { useI18n, type Translate } from './useI18n'
+import { useMemberSuggestions } from './useMemberSuggestions'
 import { useMessageActions } from './useMessageActions'
 
 /** The size of an image file, null for any other file or one the browser cannot read. */
@@ -52,7 +52,7 @@ export function ChatPane({
   onOpenThread: (threadId: string) => void
 }): ReactElement {
   const { t } = useI18n()
-  const { app, accountKey, userId } = useChatApp()
+  const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
   const { data: view, isPending } = useQuery(
     chatViewQuery(app, accountKey, roomId)
@@ -121,19 +121,7 @@ export function ChatPane({
       ? t('chat.notReady')
       : t('chat.sendFailed', { reason: error })
 
-  const { data: members = [] } = useQuery({
-    queryKey: ['members', accountKey, roomId],
-    queryFn: () => app.fetchRoomMembers(roomId)
-  })
-  const suggestMembers = (query: string): ComposerSuggestion[] =>
-    matchMembers(members, query, userId).map(member => ({
-      id: member.userId,
-      label: member.name,
-      detail: member.userId,
-      avatar: (
-        <PersonAvatar name={member.name} mxcUrl={member.avatarUrl} size={28} />
-      )
-    }))
+  const suggestMembers = useMemberSuggestions(roomId)
   const { data: typingNames = [] } = useQuery({
     queryKey: ['typing', accountKey, roomId],
     queryFn: () => app.fetchTypingNames(roomId)

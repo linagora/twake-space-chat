@@ -469,10 +469,16 @@ export class MatrixChatRepository implements ChatRepository {
   saveThreadReply(
     roomId: string,
     threadId: string,
-    text: string
+    text: string,
+    mentions: readonly Mention[]
   ): Promise<Result<SendMessageError>> {
+    // The SDK adds the m.thread relation (with its reply fallback)
     return this.#send(roomId, () =>
-      this.#client.sendTextMessage(roomId, threadId, text)
+      this.#client.sendMessage(
+        roomId,
+        threadId,
+        buildTextContent(text, mentions) as never
+      )
     )
   }
 

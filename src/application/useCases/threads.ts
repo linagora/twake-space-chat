@@ -5,6 +5,7 @@ import {
   type MediaContent,
   type SendMessageError
 } from '@/application/ports/ChatRepository'
+import { keepPresentMentions, type Mention } from '@/domain/mention'
 import { normalizeMessageText, type Message } from '@/domain/message'
 import { type Result } from '@/domain/result'
 
@@ -37,7 +38,8 @@ export type ReplyInThread = (
   roomId: string,
   threadId: string,
   text: string,
-  input: InputMethod
+  input: InputMethod,
+  mentions?: readonly Mention[]
 ) => Promise<Result<ReplyInThreadError>>
 
 export function makeReplyInThread(deps: {
@@ -46,13 +48,24 @@ export function makeReplyInThread(deps: {
 }): ReplyInThread {
   const { chatRepository, analytics } = deps
 
-  return async (roomId, threadId, text, input) => {
-    analytics.track({ name: 'thread_reply_sent', roomId, input })
+  return async (roomId, threadId, text, input, mentions = []) => {
     const normalized = normalizeMessageText(text)
+    const named = keepPresentMentions(normalized ?? '', mentions)
+    analytics.track({
+      name: 'thread_reply_sent',
+      roomId,
+      input,
+      mentionCount: named.length
+    })
     const result: Result<ReplyInThreadError> =
       normalized === null
         ? { ok: false, error: 'empty_message' }
-        : await chatRepository.saveThreadReply(roomId, threadId, normalized)
+        : await chatRepository.saveThreadReply(
+            roomId,
+            threadId,
+            normalized,
+            named
+          )
     analytics.track(
       result.ok
         ? { name: 'thread_reply_succeeded', roomId }

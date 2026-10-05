@@ -94,3 +94,26 @@ export async function bobTypes(
     { typing: true, timeout: timeoutMs }
   )
 }
+
+/**
+ * The id of the room of alice named `name` (the demo data): the room list
+ * shows the most recent rooms first, and the tests keep adding rooms.
+ */
+export async function findRoomId(name: string): Promise<string> {
+  const alice = await login('alice')
+  const { joined_rooms: rooms } = (await call(
+    'GET',
+    '/_matrix/client/v3/joined_rooms',
+    alice
+  )) as { joined_rooms: string[] }
+  for (const roomId of rooms) {
+    const response = await fetch(
+      `${HOMESERVER}/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/state/m.room.name`,
+      { headers: { authorization: `Bearer ${alice}` } }
+    )
+    if (!response.ok) continue
+    const { name: roomName } = (await response.json()) as { name?: string }
+    if (roomName === name) return roomId
+  }
+  throw new Error(`No room named ${name}`)
+}

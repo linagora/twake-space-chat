@@ -58,7 +58,12 @@ describe('threads', () => {
 
     expect(result).toEqual({ ok: true })
     expect(chatRepository.threadReplies).toEqual([
-      { roomId: '!a', threadId: '$root', text: 'shipping Friday' }
+      {
+        roomId: '!a',
+        threadId: '$root',
+        text: 'shipping Friday',
+        mentions: []
+      }
     ])
     expect(analytics.events.map(event => event.name)).toEqual([
       'thread_reply_sent',
