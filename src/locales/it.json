@@ -118,5 +118,63 @@
     "insert": "Inserisci un emoji",
     "insertOne": "Inserisci %{emoji}",
     "picker": "Emoji"
+  },
+  "create": {
+    "title": "Nuova conversazione",
+    "direct": "Messaggio diretto",
+    "channel": "Canale",
+    "space": "Spazio",
+    "person": "Persona (nome o @id:server)",
+    "name": "Nome",
+    "topic": "Descrizione",
+    "whoPosts": "Chi può scrivere",
+    "discussion": "Tutti (discussione)",
+    "broadcast": "Solo moderatori (annunci)",
+    "inSpace": "Nello spazio",
+    "noSpace": "Nessuno",
+    "submit": "Crea",
+    "nameRequired": "Dagli un nome.",
+    "forbidden": "Non hai il permesso di farlo qui.",
+    "failed": "Creazione non riuscita (%{reason})."
+  },
+  "people": {
+    "typeMore": "Digita almeno due lettere",
+    "none": "Nessuno trovato"
+  },
+  "invites": {
+    "title": "Inviti",
+    "from": "Da %{name}",
+    "accept": "Partecipa",
+    "decline": "Rifiuta"
+  },
+  "members": {
+    "title": "%{smart_count} membro |||| %{smart_count} membri",
+    "invite": "Invita qualcuno",
+    "invited": "Invitato",
+    "remove": "Rimuovi %{name}",
+    "removeTitle": "Rimuovere %{name}?",
+    "removeText": "Lascerà la conversazione e potrà tornare solo se invitata di nuovo.",
+    "removeConfirm": "Rimuovi",
+    "failed": "L’azione non è riuscita (%{reason}).",
+    "role": {
+      "admin": "Admin",
+      "moderator": "Moderatore",
+      "member": "Membro"
+    }
+  },
+  "settings": {
+    "title": "Impostazioni",
+    "avatar": "Cambia immagine",
+    "leave": "Esci",
+    "leaveTitle": "Uscire da %{name}?",
+    "leaveText": "Per tornare servirà un invito o lo spazio.",
+    "failed": "Non salvato (%{reason})."
+  },
+  "space": {
+    "channels": "Canali dello spazio",
+    "markRead": "Segna tutto come letto",
+    "newChannel": "Nuovo canale",
+    "open": "Apri",
+    "join": "Partecipa"
   }
 }

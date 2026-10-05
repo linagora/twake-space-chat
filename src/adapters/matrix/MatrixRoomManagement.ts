@@ -1,7 +1,6 @@
 import {
   EventTimeline,
   EventType,
-  KnownMembership,
   MatrixError,
   Preset,
   RoomType,
@@ -134,9 +133,8 @@ export class MatrixRoomManagement implements RoomManagement {
         initial_state: [ENCRYPTION_STATE]
       })
       // m.direct: how every client knows the room is a conversation with them
-      const direct =
-        (this.#client.getAccountData(EventType.Direct)?.getContent() as
-          Record<string, string[]> | undefined) ?? {}
+      const direct: Record<string, string[]> =
+        this.#client.getAccountData(EventType.Direct)?.getContent() ?? {}
       await this.#client.setAccountData(EventType.Direct, {
         ...direct,
         [userId]: [...(direct[userId] ?? []), roomId]
@@ -152,7 +150,7 @@ export class MatrixRoomManagement implements RoomManagement {
     return Promise.resolve(
       this.#client
         .getRooms()
-        .filter(room => room.getMyMembership() === KnownMembership.Invite)
+        .filter(room => room.getMyMembership() === 'invite')
         .map(room => {
           const own = room.getMember(userId)?.events.member
           const inviterId = own?.getSender() ?? null
@@ -211,9 +209,7 @@ export class MatrixRoomManagement implements RoomManagement {
     return room
       .getMembers()
       .filter(
-        member =>
-          member.membership === KnownMembership.Join ||
-          member.membership === KnownMembership.Invite
+        member => member.membership === 'join' || member.membership === 'invite'
       )
       .map(member => ({
         userId: member.userId,
@@ -221,7 +217,7 @@ export class MatrixRoomManagement implements RoomManagement {
         avatarUrl: member.getMxcAvatarUrl() ?? null,
         powerLevel: member.powerLevel,
         role: computeRole(member.powerLevel),
-        isInvited: member.membership === KnownMembership.Invite
+        isInvited: member.membership === 'invite'
       }))
       .sort(
         (a, b) => b.powerLevel - a.powerLevel || a.name.localeCompare(b.name)
@@ -289,8 +285,7 @@ export class MatrixRoomManagement implements RoomManagement {
           memberCount: room.num_joined_members,
           isSpace: room.room_type === RoomType.Space,
           isJoined:
-            this.#client.getRoom(room.room_id)?.getMyMembership() ===
-            KnownMembership.Join
+            this.#client.getRoom(room.room_id)?.getMyMembership() === 'join'
         }))
     } catch {
       return []

@@ -118,5 +118,63 @@
     "insert": "Insérer un emoji",
     "insertOne": "Insérer %{emoji}",
     "picker": "Emojis"
+  },
+  "create": {
+    "title": "Nouvelle conversation",
+    "direct": "Message direct",
+    "channel": "Canal",
+    "space": "Espace",
+    "person": "Personne (nom ou @id:serveur)",
+    "name": "Nom",
+    "topic": "Description",
+    "whoPosts": "Qui peut écrire",
+    "discussion": "Tout le monde (discussion)",
+    "broadcast": "Modérateurs seulement (diffusion)",
+    "inSpace": "Dans l’espace",
+    "noSpace": "Aucun",
+    "submit": "Créer",
+    "nameRequired": "Donnez-lui un nom.",
+    "forbidden": "Vous n’avez pas le droit de faire cela ici.",
+    "failed": "La création a échoué (%{reason})."
+  },
+  "people": {
+    "typeMore": "Tapez au moins deux lettres",
+    "none": "Personne trouvé"
+  },
+  "invites": {
+    "title": "Invitations",
+    "from": "De %{name}",
+    "accept": "Rejoindre",
+    "decline": "Refuser"
+  },
+  "members": {
+    "title": "%{smart_count} membre |||| %{smart_count} membres",
+    "invite": "Inviter quelqu’un",
+    "invited": "Invité",
+    "remove": "Retirer %{name}",
+    "removeTitle": "Retirer %{name} ?",
+    "removeText": "Cette personne quitte la conversation et ne pourra revenir que si on l’invite à nouveau.",
+    "removeConfirm": "Retirer",
+    "failed": "L’action a échoué (%{reason}).",
+    "role": {
+      "admin": "Admin",
+      "moderator": "Modérateur",
+      "member": "Membre"
+    }
+  },
+  "settings": {
+    "title": "Réglages",
+    "avatar": "Changer l’image",
+    "leave": "Quitter",
+    "leaveTitle": "Quitter %{name} ?",
+    "leaveText": "Il faudra une invitation, ou l’espace, pour revenir.",
+    "failed": "Non enregistré (%{reason})."
+  },
+  "space": {
+    "channels": "Canaux de l’espace",
+    "markRead": "Tout marquer comme lu",
+    "newChannel": "Nouveau canal",
+    "open": "Ouvrir",
+    "join": "Rejoindre"
   }
 }

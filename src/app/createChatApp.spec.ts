@@ -1,7 +1,7 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { InMemoryChatRepository } from '@/adapters/memory/InMemoryChatRepository'
-import { InMemoryRoomManagement } from '@/adapters/memory/InMemoryRoomManagement'
 import { InMemoryEncryption } from '@/adapters/memory/InMemoryEncryption'
+import { InMemoryRoomManagement } from '@/adapters/memory/InMemoryRoomManagement'
 
 import { createChatApp } from './createChatApp'
 

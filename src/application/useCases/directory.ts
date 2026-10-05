@@ -67,3 +67,10 @@ export function makeInviteContact(deps: {
     return result
   }
 }
+
+export type FetchPerson = (userId: string) => Promise<Contact | null>
+
+/** What ToM knows of a person (e-mail, phone), for their card. */
+export function makeFetchPerson(deps: { directory: Directory }): FetchPerson {
+  return userId => deps.directory.fetchContact(userId)
+}

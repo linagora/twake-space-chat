@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 import { useMatch, useNavigate } from 'react-router'
 
-import { Icon, Logout } from '@linagora/twake-icons'
+import { Icon, Logout, Plus } from '@linagora/twake-icons'
 import {
   IconButton,
   List,
@@ -17,6 +17,8 @@ import { RoomRow } from '@/ds/RoomRow/RoomRow'
 import { SectionTitle } from '@/ds/SectionTitle/SectionTitle'
 import { Stack } from '@/ds/Stack/Stack'
 
+import { CreateRoomDialog } from './CreateRoomDialog'
+import { InvitesSection } from './InvitesSection'
 import { RoomRowMenu } from './RoomRowMenu'
 import { useChatApp } from './chatAppContext'
 import { roomListQuery, syncStateQuery } from './queries'
@@ -32,6 +34,7 @@ export function RoomList(): ReactElement {
     ? decodeURIComponent(match.params.roomId)
     : null
   const [filter, setFilter] = useState('')
+  const [isCreating, setIsCreating] = useState(false)
   const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
   const { data: syncState = 'initial' } = useQuery(
     syncStateQuery(app, accountKey)
@@ -65,6 +68,16 @@ export function RoomList(): ReactElement {
           </Typography>
         </Stack>
         <IconButton
+          aria-label={t('create.title')}
+          title={t('create.title')}
+          data-testid="create-room"
+          onClick={() => {
+            setIsCreating(true)
+          }}
+        >
+          <Icon icon={Plus} />
+        </IconButton>
+        <IconButton
           aria-label={t('rooms.signOut')}
           title={t('rooms.signOut')}
           onClick={() => {
@@ -95,6 +108,7 @@ export function RoomList(): ReactElement {
           if (needle === '') void app.loadMoreRooms()
         }}
       >
+        <InvitesSection />
         {isSyncing && entries.length === 0 ? <ListSkeleton count={8} /> : null}
         {sections.map(([title, rows]) =>
           rows.length === 0 ? null : (
@@ -131,6 +145,14 @@ export function RoomList(): ReactElement {
           </Stack>
         ) : null}
       </Stack>
+      {isCreating ? (
+        <CreateRoomDialog
+          open
+          onClose={() => {
+            setIsCreating(false)
+          }}
+        />
+      ) : null}
     </>
   )
 }

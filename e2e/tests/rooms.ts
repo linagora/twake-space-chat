@@ -117,3 +117,71 @@ export async function findRoomId(name: string): Promise<string> {
   }
   throw new Error(`No room named ${name}`)
 }
+
+const pause = (ms: number): Promise<void> =>
+  new Promise(resolve => setTimeout(resolve, ms))
+
+/**
+ * Bob waits for an invitation to the room named `name`, joins it and returns
+ * its id: what his own client would do.
+ */
+export async function bobJoinsInvitedRoom(name: string): Promise<string> {
+  const bob = await login('bob')
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    const sync = await call('GET', '/_matrix/client/v3/sync?timeout=0', bob)
+    const invites = ((sync.rooms as Record<string, unknown> | undefined)
+      ?.invite ?? {}) as Record<
+      string,
+      {
+        invite_state?: {
+          events?: { type: string; content: { name?: string } }[]
+        }
+      }
+    >
+    const roomId = Object.entries(invites).find(([, room]) =>
+      room.invite_state?.events?.some(
+        event => event.type === 'm.room.name' && event.content.name === name
+      )
+    )?.[0]
+    if (roomId) {
+      await call(
+        'POST',
+        `/_matrix/client/v3/join/${encodeURIComponent(roomId)}`,
+        bob,
+        {}
+      )
+      return roomId
+    }
+    await pause(1000)
+  }
+  throw new Error(`No invitation to ${name} for bob`)
+}
+
+export async function bobSays(roomId: string, text: string): Promise<void> {
+  await send(await login('bob'), roomId, text)
+}
+
+/** The texts bob can read in the room, newest first. */
+export async function bobReads(roomId: string): Promise<string[]> {
+  const bob = await login('bob')
+  const page = await call(
+    'GET',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/messages?dir=b&limit=20`,
+    bob
+  )
+  return ((page.chunk ?? []) as { content?: { body?: unknown } }[])
+    .map(event => event.content?.body)
+    .filter((body): body is string => typeof body === 'string')
+}
+
+/** Bob creates a room named `name` and invites alice to it. */
+export async function bobInvitesAlice(name: string): Promise<string> {
+  const bob = await login('bob')
+  const roomId = (
+    await call('POST', '/_matrix/client/v3/createRoom', bob, {
+      name,
+      invite: ['@alice:localhost']
+    })
+  ).room_id as string
+  return roomId
+}

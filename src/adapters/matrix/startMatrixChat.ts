@@ -3,8 +3,8 @@ import { type UIAuthCallback } from 'matrix-js-sdk/lib/interactive-auth'
 import { SlidingSync } from 'matrix-js-sdk/lib/sliding-sync'
 
 import { MatrixChatRepository, ROOM_LIST } from './MatrixChatRepository'
-import { MatrixRoomManagement } from './MatrixRoomManagement'
 import { MatrixEncryption, RecoveryKeyHolder } from './MatrixEncryption'
+import { MatrixRoomManagement } from './MatrixRoomManagement'
 import { type MatrixCredentials } from './matrixLogin'
 
 /**

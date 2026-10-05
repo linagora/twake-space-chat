@@ -20,8 +20,16 @@ import { PanelTile } from '@/ds/PanelTile/PanelTile'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { PersonAvatar } from './PersonAvatar'
+import { RoomMembers } from './RoomMembers'
+import { RoomSettings } from './RoomSettings'
+import { SpaceChannels } from './SpaceChannels'
 import { useChatApp } from './chatAppContext'
-import { chatKeys, chatViewQuery, sharedContentQuery } from './queries'
+import {
+  chatKeys,
+  chatViewQuery,
+  roomListQuery,
+  sharedContentQuery
+} from './queries'
 import { useI18n } from './useI18n'
 
 type SharedTab = 'media' | 'links' | 'files'
@@ -151,6 +159,9 @@ export function InfoPanel({
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
   const { data: view } = useQuery(chatViewQuery(app, accountKey, roomId))
+  const { data: rooms } = useQuery(roomListQuery(app, accountKey))
+  const isSpace =
+    rooms?.find(entry => entry.room.id === roomId)?.room.isSpace ?? false
   const [tab, setTab] = useState<SharedTab>('media')
   const [isSearching, setIsSearching] = useState(false)
   const [isCopied, setIsCopied] = useState(false)
@@ -251,6 +262,8 @@ export function InfoPanel({
           ]}
         />
       </Stack>
+      {isSpace ? <SpaceChannels spaceId={roomId} /> : null}
+      <RoomMembers roomId={roomId} />
       <Tabs
         value={tab}
         variant="fullWidth"
@@ -264,6 +277,10 @@ export function InfoPanel({
         <Tab value="files" label={t('info.files')} />
       </Tabs>
       <SharedList roomId={roomId} tab={tab} />
+      <RoomSettings
+        key={`${info.name}|${info.description ?? ''}`}
+        info={info}
+      />
     </Stack>
   )
 }

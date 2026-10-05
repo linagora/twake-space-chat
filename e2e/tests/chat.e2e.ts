@@ -1,7 +1,15 @@
 import { test } from '@e2e-dev/web'
 import { credentials, expect } from 'e2e'
 
-import { bobTypes, createRoom, findRoomId } from './rooms'
+import {
+  bobInvitesAlice,
+  bobJoinsInvitedRoom,
+  bobReads,
+  bobSays,
+  bobTypes,
+  createRoom,
+  findRoomId
+} from './rooms'
 
 // Needs the stack of docker/ (scripts/start.sh) and its demo data
 async function signIn({
@@ -379,6 +387,83 @@ test('a user mentions someone in a thread', async fixtures => {
     'href',
     'https://matrix.to/#/%40bob%3Alocalhost'
   )
+})
+
+test('a new user creates a space and a channel, invites a contact found through ToM, and they talk', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  // A space
+  await screen.getByTestId('create-room').click()
+  await screen.getByRole('tab', { name: 'Space' }).click()
+  await screen.getByTestId('create-name').fill(`Space ${stamp}`)
+  await screen.getByTestId('create-submit').click()
+  await expect(screen.getByTestId('space-channels')).toBeVisible({
+    timeout: 30_000
+  })
+
+  // A channel inside it
+  await screen.getByTestId('space-new-channel').click()
+  await screen.getByTestId('create-name').fill(`Chan ${stamp}`)
+  await screen.getByTestId('create-submit').click()
+  // The panel of the space is already there: wait for the channel's own
+  await expect(screen.getByTestId('info-panel')).toContainText(
+    `Chan ${stamp}`,
+    { timeout: 30_000 }
+  )
+
+  // Bob, found among the contacts of ToM
+  await screen.getByTestId('invite-member').fill('bob')
+  await expect(
+    screen.getByTestId('person-option').filter({ hasText: 'bob' }).first()
+  ).toBeVisible({ timeout: 30_000 })
+  await screen.getByTestId('invite-member').press('ArrowDown')
+  await screen.getByTestId('invite-member').press('Enter')
+  await expect(
+    screen.getByTestId('member').filter({ hasText: 'bob' })
+  ).toContainText('Invited', { timeout: 30_000 })
+  const roomId = await bobJoinsInvitedRoom(`Chan ${stamp}`)
+
+  await bobSays(roomId, `hi from bob ${stamp}`)
+  await expect(screen.getByTestId('timeline')).toContainText(
+    `hi from bob ${stamp}`,
+    { timeout: 30_000 }
+  )
+  await screen.getByTestId('composer-input').fill(`hello bob ${stamp}`)
+  await screen.getByTestId('composer-send').click()
+  await expect
+    .poll(async () => (await bobReads(roomId)).join('|'), { timeout: 30_000 })
+    .toContain(`hello bob ${stamp}`)
+})
+
+test('a user accepts an invitation, then leaves the room', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await bobInvitesAlice(`Invite ${stamp}`)
+  await signIn(fixtures)
+
+  const invite = screen
+    .getByTestId('invite')
+    .filter({ hasText: `Invite ${stamp}` })
+  await expect(invite).toContainText('bob', { timeout: 30_000 })
+  await invite.getByTestId('invite-accept').click()
+  await expect(screen.getByTestId('info-panel')).toContainText(
+    `Invite ${stamp}`,
+    {
+      timeout: 30_000
+    }
+  )
+  await expect(
+    screen.getByTestId('room-row').filter({ hasText: `Invite ${stamp}` })
+  ).toBeVisible()
+
+  await screen.getByTestId('leave-room').click()
+  await screen.getByTestId('confirm').click()
+  await expect(
+    screen.getByTestId('room-row').filter({ hasText: `Invite ${stamp}` })
+  ).toHaveCount(0, { timeout: 30_000 })
 })
 
 test('a reload keeps the session of the tab, without signing in again', async fixtures => {

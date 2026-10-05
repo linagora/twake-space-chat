@@ -118,5 +118,63 @@
     "insert": "Chèn biểu tượng cảm xúc",
     "insertOne": "Chèn %{emoji}",
     "picker": "Biểu tượng cảm xúc"
+  },
+  "create": {
+    "title": "Cuộc trò chuyện mới",
+    "direct": "Tin nhắn trực tiếp",
+    "channel": "Kênh",
+    "space": "Không gian",
+    "person": "Người (tên hoặc @id:máy chủ)",
+    "name": "Tên",
+    "topic": "Mô tả",
+    "whoPosts": "Ai có thể đăng",
+    "discussion": "Mọi người (thảo luận)",
+    "broadcast": "Chỉ người kiểm duyệt (thông báo)",
+    "inSpace": "Trong không gian",
+    "noSpace": "Không",
+    "submit": "Tạo",
+    "nameRequired": "Hãy đặt tên.",
+    "forbidden": "Bạn không có quyền làm việc này ở đây.",
+    "failed": "Tạo không thành công (%{reason})."
+  },
+  "people": {
+    "typeMore": "Nhập ít nhất hai chữ cái",
+    "none": "Không tìm thấy ai"
+  },
+  "invites": {
+    "title": "Lời mời",
+    "from": "Từ %{name}",
+    "accept": "Tham gia",
+    "decline": "Từ chối"
+  },
+  "members": {
+    "title": "%{smart_count} thành viên",
+    "invite": "Mời ai đó",
+    "invited": "Đã mời",
+    "remove": "Xóa %{name}",
+    "removeTitle": "Xóa %{name}?",
+    "removeText": "Người này sẽ rời cuộc trò chuyện và chỉ quay lại được khi được mời lại.",
+    "removeConfirm": "Xóa",
+    "failed": "Thao tác không thành công (%{reason}).",
+    "role": {
+      "admin": "Quản trị",
+      "moderator": "Kiểm duyệt",
+      "member": "Thành viên"
+    }
+  },
+  "settings": {
+    "title": "Cài đặt",
+    "avatar": "Đổi ảnh",
+    "leave": "Rời khỏi",
+    "leaveTitle": "Rời khỏi %{name}?",
+    "leaveText": "Bạn sẽ cần lời mời, hoặc không gian, để quay lại.",
+    "failed": "Chưa lưu (%{reason})."
+  },
+  "space": {
+    "channels": "Các kênh của không gian",
+    "markRead": "Đánh dấu tất cả đã đọc",
+    "newChannel": "Kênh mới",
+    "open": "Mở",
+    "join": "Tham gia"
   }
 }

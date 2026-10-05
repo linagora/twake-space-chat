@@ -1,0 +1,212 @@
+import { useQuery } from '@tanstack/react-query'
+import { useState, type ReactElement, type SubmitEvent } from 'react'
+import { useNavigate } from 'react-router'
+
+import {
+  Alert,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  FormControlLabel,
+  MenuItem,
+  Radio,
+  RadioGroup,
+  Tab,
+  Tabs,
+  TextField
+} from '@linagora/twake-mui'
+
+import { type NewRoomKind } from '@/domain/roomManagement'
+import { Stack } from '@/ds/Stack/Stack'
+
+import { PeoplePicker } from './PeoplePicker'
+import { useChatApp } from './chatAppContext'
+import { roomListQuery } from './queries'
+import { useI18n } from './useI18n'
+
+export type CreateMode = 'direct' | 'channel' | 'space'
+
+const NO_PARENT = ''
+
+/**
+ * A direct conversation, a channel or a space, from the room list or from a
+ * space (`parentSpaceId` preselected).
+ */
+export function CreateRoomDialog({
+  open,
+  onClose,
+  initialMode = 'channel',
+  parentSpaceId = null
+}: {
+  open: boolean
+  onClose: () => void
+  initialMode?: CreateMode
+  parentSpaceId?: string | null
+}): ReactElement {
+  const { t } = useI18n()
+  const { app, accountKey } = useChatApp()
+  const navigate = useNavigate()
+  const { data: rooms = [] } = useQuery(roomListQuery(app, accountKey))
+  const spaces = rooms.filter(entry => entry.room.isSpace)
+  const [mode, setMode] = useState<CreateMode>(initialMode)
+  const [name, setName] = useState('')
+  const [topic, setTopic] = useState('')
+  const [isBroadcast, setIsBroadcast] = useState(false)
+  const [parent, setParent] = useState(parentSpaceId ?? NO_PARENT)
+  const [problem, setProblem] = useState<string | null>(null)
+  const [isBusy, setIsBusy] = useState(false)
+
+  const done = (roomId: string): void => {
+    onClose()
+    void navigate(`/rooms/${encodeURIComponent(roomId)}`)
+  }
+  const describe = (error: string): string =>
+    error === 'empty_name'
+      ? t('create.nameRequired')
+      : error === 'forbidden'
+        ? t('create.forbidden')
+        : t('create.failed', { reason: error })
+
+  const startDirect = async (userId: string): Promise<void> => {
+    const result = await app.startDirectChat(userId, 'pointer')
+    if (result.ok) done(result.roomId)
+    else setProblem(describe(result.error))
+  }
+
+  const create = async (event: SubmitEvent): Promise<void> => {
+    event.preventDefault()
+    setIsBusy(true)
+    setProblem(null)
+    const kind: NewRoomKind =
+      mode === 'space' ? 'space' : isBroadcast ? 'broadcast' : 'discussion'
+    const result = await app.createRoom(
+      {
+        name,
+        topic,
+        kind,
+        parentSpaceId: parent === NO_PARENT ? null : parent
+      },
+      'pointer'
+    )
+    setIsBusy(false)
+    if (result.ok) done(result.roomId)
+    else setProblem(describe(result.error))
+  }
+
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      size="medium"
+      aria-labelledby="create-room-title"
+    >
+      <form
+        onSubmit={event => {
+          void create(event)
+        }}
+      >
+        <DialogTitle id="create-room-title">{t('create.title')}</DialogTitle>
+        <DialogContent>
+          <Stack gap={2}>
+            <Tabs
+              value={mode}
+              onChange={(_event, next: CreateMode) => {
+                setMode(next)
+                setProblem(null)
+              }}
+            >
+              <Tab value="direct" label={t('create.direct')} />
+              <Tab value="channel" label={t('create.channel')} />
+              <Tab value="space" label={t('create.space')} />
+            </Tabs>
+            {mode === 'direct' ? (
+              <PeoplePicker
+                label={t('create.person')}
+                data-testid="create-person"
+                onPick={person => {
+                  void startDirect(person.userId)
+                }}
+              />
+            ) : (
+              <>
+                <TextField
+                  label={t('create.name')}
+                  value={name}
+                  required
+                  slotProps={{ htmlInput: { 'data-testid': 'create-name' } }}
+                  onChange={event => {
+                    setName(event.target.value)
+                  }}
+                />
+                <TextField
+                  label={t('create.topic')}
+                  value={topic}
+                  multiline
+                  onChange={event => {
+                    setTopic(event.target.value)
+                  }}
+                />
+                {mode === 'channel' ? (
+                  <RadioGroup
+                    aria-label={t('create.whoPosts')}
+                    value={isBroadcast ? 'broadcast' : 'discussion'}
+                    onChange={event => {
+                      setIsBroadcast(event.target.value === 'broadcast')
+                    }}
+                  >
+                    <FormControlLabel
+                      value="discussion"
+                      control={<Radio />}
+                      label={t('create.discussion')}
+                    />
+                    <FormControlLabel
+                      value="broadcast"
+                      control={<Radio />}
+                      label={t('create.broadcast')}
+                    />
+                  </RadioGroup>
+                ) : null}
+                <TextField
+                  select
+                  label={t('create.inSpace')}
+                  value={parent}
+                  slotProps={{ htmlInput: { 'data-testid': 'create-parent' } }}
+                  onChange={event => {
+                    setParent(event.target.value)
+                  }}
+                >
+                  <MenuItem value={NO_PARENT}>{t('create.noSpace')}</MenuItem>
+                  {spaces.map(entry => (
+                    <MenuItem key={entry.room.id} value={entry.room.id}>
+                      {entry.room.name}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              </>
+            )}
+            {problem ? (
+              <Alert severity="error" role="alert">
+                {problem}
+              </Alert>
+            ) : null}
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={onClose}>{t('common.cancel')}</Button>
+          {mode === 'direct' ? null : (
+            <Button
+              type="submit"
+              variant="contained"
+              disabled={isBusy}
+              data-testid="create-submit"
+            >
+              {t('create.submit')}
+            </Button>
+          )}
+        </DialogActions>
+      </form>
+    </Dialog>
+  )
+}

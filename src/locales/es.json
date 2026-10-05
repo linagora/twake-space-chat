@@ -118,5 +118,63 @@
     "insert": "Insertar un emoji",
     "insertOne": "Insertar %{emoji}",
     "picker": "Emojis"
+  },
+  "create": {
+    "title": "Nueva conversación",
+    "direct": "Mensaje directo",
+    "channel": "Canal",
+    "space": "Espacio",
+    "person": "Persona (nombre o @id:servidor)",
+    "name": "Nombre",
+    "topic": "Descripción",
+    "whoPosts": "Quién puede publicar",
+    "discussion": "Todos (debate)",
+    "broadcast": "Solo moderadores (difusión)",
+    "inSpace": "En el espacio",
+    "noSpace": "Ninguno",
+    "submit": "Crear",
+    "nameRequired": "Ponle un nombre.",
+    "forbidden": "No tienes permiso para hacerlo aquí.",
+    "failed": "La creación ha fallado (%{reason})."
+  },
+  "people": {
+    "typeMore": "Escribe al menos dos letras",
+    "none": "Nadie encontrado"
+  },
+  "invites": {
+    "title": "Invitaciones",
+    "from": "De %{name}",
+    "accept": "Unirse",
+    "decline": "Rechazar"
+  },
+  "members": {
+    "title": "%{smart_count} miembro |||| %{smart_count} miembros",
+    "invite": "Invitar a alguien",
+    "invited": "Invitado",
+    "remove": "Quitar a %{name}",
+    "removeTitle": "¿Quitar a %{name}?",
+    "removeText": "Saldrá de la conversación y solo podrá volver si se le invita de nuevo.",
+    "removeConfirm": "Quitar",
+    "failed": "La acción ha fallado (%{reason}).",
+    "role": {
+      "admin": "Admin",
+      "moderator": "Moderador",
+      "member": "Miembro"
+    }
+  },
+  "settings": {
+    "title": "Ajustes",
+    "avatar": "Cambiar la imagen",
+    "leave": "Salir",
+    "leaveTitle": "¿Salir de %{name}?",
+    "leaveText": "Necesitarás una invitación, o el espacio, para volver.",
+    "failed": "No guardado (%{reason})."
+  },
+  "space": {
+    "channels": "Canales del espacio",
+    "markRead": "Marcar todo como leído",
+    "newChannel": "Nuevo canal",
+    "open": "Abrir",
+    "join": "Unirse"
   }
 }

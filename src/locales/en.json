@@ -118,5 +118,63 @@
     "insert": "Insert an emoji",
     "insertOne": "Insert %{emoji}",
     "picker": "Emojis"
+  },
+  "create": {
+    "title": "New conversation",
+    "direct": "Direct message",
+    "channel": "Channel",
+    "space": "Space",
+    "person": "Person (name or @id:server)",
+    "name": "Name",
+    "topic": "Description",
+    "whoPosts": "Who can post",
+    "discussion": "Everyone (discussion)",
+    "broadcast": "Moderators only (broadcast)",
+    "inSpace": "In the space",
+    "noSpace": "None",
+    "submit": "Create",
+    "nameRequired": "Give it a name.",
+    "forbidden": "You are not allowed to do this here.",
+    "failed": "Creation failed (%{reason})."
+  },
+  "people": {
+    "typeMore": "Type at least two letters",
+    "none": "Nobody found"
+  },
+  "invites": {
+    "title": "Invitations",
+    "from": "From %{name}",
+    "accept": "Join",
+    "decline": "Decline"
+  },
+  "members": {
+    "title": "%{smart_count} member |||| %{smart_count} members",
+    "invite": "Invite someone",
+    "invited": "Invited",
+    "remove": "Remove %{name}",
+    "removeTitle": "Remove %{name}?",
+    "removeText": "They leave the conversation and can come back only if invited again.",
+    "removeConfirm": "Remove",
+    "failed": "The action failed (%{reason}).",
+    "role": {
+      "admin": "Admin",
+      "moderator": "Moderator",
+      "member": "Member"
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "avatar": "Change the picture",
+    "leave": "Leave",
+    "leaveTitle": "Leave %{name}?",
+    "leaveText": "You will need an invitation, or the space, to come back.",
+    "failed": "Not saved (%{reason})."
+  },
+  "space": {
+    "channels": "Channels of the space",
+    "markRead": "Mark all as read",
+    "newChannel": "New channel",
+    "open": "Open",
+    "join": "Join"
   }
 }

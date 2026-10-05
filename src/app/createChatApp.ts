@@ -29,8 +29,10 @@ import {
   type VerifyDevice
 } from '@/application/useCases/deviceSecurity'
 import {
+  makeFetchPerson,
   makeInviteContact,
   makeSearchContacts,
+  type FetchPerson,
   type InviteContact,
   type SearchContacts
 } from '@/application/useCases/directory'
@@ -81,6 +83,12 @@ import {
   type OpenRoom
 } from '@/application/useCases/navigation'
 import {
+  makeSearchMessages,
+  makeSetRoomMuted,
+  type SearchMessages,
+  type SetRoomMuted
+} from '@/application/useCases/roomActions'
+import {
   makeAnswerInvite,
   makeCreateRoom,
   makeFetchInvites,
@@ -110,12 +118,6 @@ import {
   type SaveRoomSettings,
   type StartDirectChat
 } from '@/application/useCases/roomManagement'
-import {
-  makeSearchMessages,
-  makeSetRoomMuted,
-  type SearchMessages,
-  type SetRoomMuted
-} from '@/application/useCases/roomActions'
 import {
   makeSendMessage,
   type SendMessage
@@ -184,6 +186,7 @@ export interface ChatApp {
   /** Null when the homeserver has no ToM server: the screens hide contacts. */
   searchContacts: SearchContacts | null
   inviteContact: InviteContact | null
+  fetchPerson: FetchPerson | null
   searchMessages: SearchMessages
   openAttachment: OpenAttachment
   fetchAttachmentPreview: FetchAttachmentPreview
@@ -269,6 +272,7 @@ export function createChatApp(deps: {
     searchContacts: directory
       ? makeSearchContacts({ directory, analytics })
       : null,
+    fetchPerson: directory ? makeFetchPerson({ directory }) : null,
     inviteContact: directory
       ? makeInviteContact({ directory, analytics })
       : null,

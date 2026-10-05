@@ -23,7 +23,10 @@ import {
 
 import { type MarkRoomAsRead } from './markRoomAsRead'
 
-type Deps = { roomManagement: RoomManagement; analytics: Analytics }
+interface Deps {
+  roomManagement: RoomManagement
+  analytics: Analytics
+}
 
 /** Tracks the action, runs it, tracks its failure: the outcome is returned. */
 async function tracked<R extends { ok: boolean }>(

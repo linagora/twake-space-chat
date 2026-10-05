@@ -118,5 +118,63 @@
     "insert": "Emoji einfügen",
     "insertOne": "%{emoji} einfügen",
     "picker": "Emojis"
+  },
+  "create": {
+    "title": "Neue Unterhaltung",
+    "direct": "Direktnachricht",
+    "channel": "Kanal",
+    "space": "Bereich",
+    "person": "Person (Name oder @id:server)",
+    "name": "Name",
+    "topic": "Beschreibung",
+    "whoPosts": "Wer schreiben darf",
+    "discussion": "Alle (Diskussion)",
+    "broadcast": "Nur Moderatoren (Ankündigung)",
+    "inSpace": "Im Bereich",
+    "noSpace": "Keiner",
+    "submit": "Erstellen",
+    "nameRequired": "Gib einen Namen an.",
+    "forbidden": "Das darfst du hier nicht.",
+    "failed": "Erstellen fehlgeschlagen (%{reason})."
+  },
+  "people": {
+    "typeMore": "Mindestens zwei Buchstaben eingeben",
+    "none": "Niemand gefunden"
+  },
+  "invites": {
+    "title": "Einladungen",
+    "from": "Von %{name}",
+    "accept": "Beitreten",
+    "decline": "Ablehnen"
+  },
+  "members": {
+    "title": "%{smart_count} Mitglied |||| %{smart_count} Mitglieder",
+    "invite": "Jemanden einladen",
+    "invited": "Eingeladen",
+    "remove": "%{name} entfernen",
+    "removeTitle": "%{name} entfernen?",
+    "removeText": "Die Person verlässt die Unterhaltung und kann nur nach einer neuen Einladung zurückkommen.",
+    "removeConfirm": "Entfernen",
+    "failed": "Die Aktion ist fehlgeschlagen (%{reason}).",
+    "role": {
+      "admin": "Admin",
+      "moderator": "Moderator",
+      "member": "Mitglied"
+    }
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "avatar": "Bild ändern",
+    "leave": "Verlassen",
+    "leaveTitle": "%{name} verlassen?",
+    "leaveText": "Zum Zurückkehren brauchst du eine Einladung oder den Bereich.",
+    "failed": "Nicht gespeichert (%{reason})."
+  },
+  "space": {
+    "channels": "Kanäle des Bereichs",
+    "markRead": "Alles als gelesen markieren",
+    "newChannel": "Neuer Kanal",
+    "open": "Öffnen",
+    "join": "Beitreten"
   }
 }

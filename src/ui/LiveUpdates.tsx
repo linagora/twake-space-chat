@@ -10,6 +10,8 @@ const REFETCH_DELAY_MS = 150
  * Refetches what the screens show when the client says something changed
  * (new message, read state...). Bursts are merged into one refetch.
  */
+const NOT_FROM_SYNC = ['media', 'contacts', 'person']
+
 export function LiveUpdates(): null {
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
@@ -20,9 +22,11 @@ export function LiveUpdates(): null {
       timer ??= setTimeout(() => {
         timer = null
         void queryClient.invalidateQueries({
-          // Pictures do not change with a message: they stay cached
+          // Pictures do not change with a message, and the contacts of ToM
+          // do not come from the sync: they stay cached
           predicate: query =>
-            query.queryKey[1] === accountKey && query.queryKey[0] !== 'media'
+            query.queryKey[1] === accountKey &&
+            !NOT_FROM_SYNC.includes(String(query.queryKey[0]))
         })
       }, REFETCH_DELAY_MS)
     })
