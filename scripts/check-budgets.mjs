@@ -23,10 +23,10 @@ if (gzipKb > INITIAL_JS_GZIP_KB) {
 }
 if (html.includes('.wasm')) failures.push('the first page loads WebAssembly')
 
-console.log(
-  `initial JavaScript: ${gzipKb.toFixed(0)} kB gzip (budget ${String(INITIAL_JS_GZIP_KB)} kB), ${String(scripts.length)} files`
+process.stdout.write(
+  `initial JavaScript: ${gzipKb.toFixed(0)} kB gzip (budget ${String(INITIAL_JS_GZIP_KB)} kB), ${String(scripts.length)} files\n`
 )
 if (failures.length > 0) {
-  console.error(`Budgets exceeded: ${failures.join('; ')}`)
+  process.stderr.write(`Budgets exceeded: ${failures.join('; ')}\n`)
   process.exit(1)
 }

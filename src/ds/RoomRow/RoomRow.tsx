@@ -91,10 +91,10 @@ export function RoomRow({
             justifyContent: 'center',
             fontSize: 11,
             fontWeight: 600,
-            color: palette.common.white,
-            backgroundColor: hasMention
-              ? palette.error.main
-              : palette.primary.main
+            // The text colour of each background, in both schemes: white on
+            // the light blue of the dark theme was 1.7:1
+            color: hasMention ? 'error.contrastText' : 'primary.contrastText',
+            backgroundColor: hasMention ? 'error.main' : 'primary.main'
           }}
         >
           {hasMention ? '@' : unreadCount > 99 ? '99+' : unreadCount}

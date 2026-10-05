@@ -18,6 +18,7 @@ to twake-ui or disappear (twake-react-app section 5).
 | `NewMessagesDivider` | « New messages » line above the first unread message | `Divider` | A timeline divider with a label |
 | `EmojiPicker` | Grid of emojis by category, one tab stop, arrows inside | `ButtonBase` grid | An emoji picker |
 | `DayDivider` | « Today », « Monday 5 October » between the messages of two days | `Divider` | A date separator |
+| `SearchField` | The SearchBar of twake-mui with a background that follows the dark theme (its root reads `theme.palette`, not `theme.vars`) | `SearchBar` | SearchBar fixed for CSS-variable colour schemes, then remove |
 | `TypingIndicator` | « Pierre is typing… » on a line kept even when empty | `Typography` | A typing indicator |
 | `MessageToolbar` | Actions floating over a message (quick reactions, reply, edit, delete) | `Paper` + `IconButton` | A message action bar |
 | `ReactionChips` | Reactions under a message, one chip per emoji, own ones highlighted | `Chip` | A reaction list |

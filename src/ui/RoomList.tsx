@@ -10,7 +10,6 @@ import {
   MenuItem,
   List,
   ListSkeleton,
-  SearchBar,
   Typography
 } from '@linagora/twake-mui'
 
@@ -19,6 +18,7 @@ import { useSession } from '@/app/session'
 import { type RoomListEntry } from '@/application/useCases/fetchRoomList'
 import { computeTotalUnread } from '@/domain/readState'
 import { RoomRow } from '@/ds/RoomRow/RoomRow'
+import { SearchField } from '@/ds/SearchField/SearchField'
 import { SectionTitle } from '@/ds/SectionTitle/SectionTitle'
 import { Stack } from '@/ds/Stack/Stack'
 
@@ -240,7 +240,7 @@ export function RoomList(): ReactElement {
         />
       </Stack>
       <Stack paddingX={2} paddingY={0.5}>
-        <SearchBar
+        <SearchField
           size="small"
           placeholder={t('rooms.search')}
           value={filter}

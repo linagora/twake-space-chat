@@ -15,7 +15,6 @@ import {
   List,
   ListItem,
   ListItemText,
-  SearchBar,
   Tab,
   Tabs,
   Typography
@@ -25,6 +24,7 @@ import { type SearchMessagesResult } from '@/application/useCases/roomActions'
 import { type NotificationLevel } from '@/domain/notifications'
 import { PanelCard } from '@/ds/PanelCard/PanelCard'
 import { PanelTile } from '@/ds/PanelTile/PanelTile'
+import { SearchField } from '@/ds/SearchField/SearchField'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { PersonAvatar } from './PersonAvatar'
@@ -133,7 +133,7 @@ function RoomSearch({ roomId }: { roomId: string }): ReactElement {
         }}
       >
         <Stack gap={1}>
-          <SearchBar
+          <SearchField
             size="small"
             placeholder={t('info.searchPlaceholder')}
             value={query}

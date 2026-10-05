@@ -23,6 +23,20 @@ for (const scheme of ['light', 'dark'] as const) {
       timeout: 30_000
     })
     await expectNoAxeViolations(browser)
+    // Each surface follows the theme (the SearchBar of twake-mui did not):
+    // its lightness is on the side of the scheme. axe skips placeholders
+    const searchLightness = await browser.evaluate(() => {
+      const field = document
+        .querySelector('nav input')
+        ?.closest('.MuiPaper-root')
+      const rgb = field
+        ? getComputedStyle(field).backgroundColor.match(/\d+/g)?.map(Number)
+        : undefined
+      return rgb ? (rgb[0] + rgb[1] + rgb[2]) / 3 : -1
+    })
+    expect(
+      scheme === 'dark' ? searchLightness < 128 : searchLightness > 128
+    ).toBe(true)
 
     // A room, its info panel, a thread, a profile
     await openChildProject(fixtures)
