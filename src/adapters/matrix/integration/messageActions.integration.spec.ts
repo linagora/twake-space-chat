@@ -123,6 +123,22 @@ describe('message actions in an encrypted room of a real Synapse', () => {
     expect(seen.reactions[0]).toMatchObject({ key: '👍', count: 1 })
   })
 
+  it('shows the other user as typing, then not', async () => {
+    const authorName = author.chat.client.getUserId() ?? ''
+
+    author.app.notifyTyping(roomId, true)
+    const typing = await waitFor(async () => {
+      const names = await reader.app.fetchTypingNames(roomId)
+      return names.length > 0 ? names : null
+    })
+    author.app.notifyTyping(roomId, false)
+    await waitFor(async () =>
+      (await reader.app.fetchTypingNames(roomId)).length === 0 ? true : null
+    )
+
+    expect(typing).toEqual([expect.stringContaining(authorName.slice(1, 7))])
+  })
+
   it('removes a deleted message for the other user', async () => {
     const target = await readerSees(message => message.text === 'hello')
 

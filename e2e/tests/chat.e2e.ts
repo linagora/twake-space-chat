@@ -1,7 +1,7 @@
 import { test } from '@e2e-dev/web'
 import { credentials, expect } from 'e2e'
 
-import { createRoom } from './rooms'
+import { bobTypes, createRoom } from './rooms'
 
 // Needs the stack of docker/ (scripts/start.sh) and its demo data
 async function signIn({
@@ -196,6 +196,25 @@ test('a user sends an image and sees it in the timeline', async fixtures => {
   const image = screen.getByTestId('image-preview').getByRole('img')
   await expect(image).toBeVisible({ timeout: 30_000 })
   await expect(image).toHaveAttribute('alt', 'photo.png')
+})
+
+test('a user sees who is typing, without the timeline moving', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const roomId = await createRoom(`Typing ${stamp}`, 'Are you there?')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Typing ${stamp}`)
+  await expect(screen.getByTestId('timeline')).toContainText('Are you there?')
+  // The line is there before anyone types: nothing moves when it fills
+  await expect(screen.getByTestId('typing-indicator')).toBeVisible()
+  await expect(screen.getByTestId('typing-indicator')).toHaveText('')
+
+  await bobTypes(roomId)
+
+  await expect(screen.getByTestId('typing-indicator')).toContainText(
+    'bob is typing',
+    { timeout: 30_000 }
+  )
 })
 
 test('a reload keeps the session of the tab, without signing in again', async fixtures => {

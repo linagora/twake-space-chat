@@ -14,15 +14,25 @@ import { Composer } from '@/ds/Composer/Composer'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { Stack } from '@/ds/Stack/Stack'
 import { Timeline } from '@/ds/Timeline/Timeline'
+import { TypingIndicator } from '@/ds/TypingIndicator/TypingIndicator'
 
 import { MessageItem, startsGroup } from './MessageItem'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { chatKeys, chatViewQuery, roomListQuery } from './queries'
-import { useI18n } from './useI18n'
+import { useI18n, type Translate } from './useI18n'
 import { useMessageActions } from './useMessageActions'
 
 /** The size of an image file, null for any other file or one the browser cannot read. */
+/** « Pierre is typing… », two names, then « Several people… ». */
+function describeTyping(names: readonly string[], t: Translate): string | null {
+  const [first, second] = names
+  if (first === undefined) return null
+  if (second === undefined) return t('chat.typingOne', { name: first })
+  if (names.length === 2) return t('chat.typingTwo', { first, second })
+  return t('chat.typingMany')
+}
+
 async function readImageDimensions(
   file: File
 ): Promise<{ width: number; height: number } | null> {
@@ -107,12 +117,25 @@ export function ChatPane({
       ? t('chat.notReady')
       : t('chat.sendFailed', { reason: error })
 
+  const { data: typingNames = [] } = useQuery({
+    queryKey: ['typing', accountKey, roomId],
+    queryFn: () => app.fetchTypingNames(roomId)
+  })
+  // Leaving the room stops « is typing » there
+  useEffect(
+    () => () => {
+      app.notifyTyping(roomId, false)
+    },
+    [app, roomId]
+  )
+
   const messageActions = useMessageActions(
     roomId,
     setProblem,
     async (text, replyToId) => {
       setProblem(null)
       wasNearBottom.current = true
+      app.notifyTyping(roomId, false)
       const result = await app.sendMessage(roomId, text, 'keyboard', replyToId)
       if (!result.ok) setProblem(describe(result.error))
     },
@@ -204,6 +227,7 @@ export function ChatPane({
           />
         ))}
       </Timeline>
+      <TypingIndicator label={describeTyping(typingNames, t)} />
       {problem ? (
         <Alert
           severity="warning"
@@ -223,6 +247,9 @@ export function ChatPane({
         context={messageActions.composer.context}
         initialText={messageActions.composer.initialText}
         onSend={messageActions.composer.onSend}
+        onTextChange={text => {
+          app.notifyTyping(roomId, text.trim() !== '')
+        }}
         onAttach={file => {
           void attach(file)
         }}

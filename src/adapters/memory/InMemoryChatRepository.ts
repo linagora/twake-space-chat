@@ -156,6 +156,19 @@ export class InMemoryChatRepository implements ChatRepository {
     })
   }
 
+  readonly typingNotices: { roomId: string; isTyping: boolean }[] = []
+  /** Who types, per room: set by the tests. */
+  readonly typingNames = new Map<string, readonly string[]>()
+
+  fetchTypingNames(roomId: string): Promise<readonly string[]> {
+    return Promise.resolve(this.typingNames.get(roomId) ?? [])
+  }
+
+  saveTyping(roomId: string, isTyping: boolean): Promise<void> {
+    this.typingNotices.push({ roomId, isTyping })
+    return Promise.resolve()
+  }
+
   readonly edits: { roomId: string; messageId: string; text: string }[] = []
   readonly reactions: { roomId: string; messageId: string; key: string }[] = []
   readonly redactions: { roomId: string; eventId: string }[] = []

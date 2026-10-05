@@ -90,6 +90,12 @@ import {
   type TrackThreadOpened
 } from '@/application/useCases/threads'
 import {
+  makeFetchTypingNames,
+  makeNotifyTyping,
+  type FetchTypingNames,
+  type NotifyTyping
+} from '@/application/useCases/typing'
+import {
   makeUnlockDevice,
   type UnlockDevice
 } from '@/application/useCases/unlockDevice'
@@ -111,6 +117,8 @@ export interface ChatApp {
   editMessage: EditMessage
   deleteMessage: DeleteMessage
   toggleReaction: ToggleReaction
+  fetchTypingNames: FetchTypingNames
+  notifyTyping: NotifyTyping
   markRoomAsRead: MarkRoomAsRead
   loadOlderMessages: LoadOlderMessages
   sendAttachment: SendAttachment
@@ -161,6 +169,8 @@ export function createChatApp(deps: {
     editMessage: makeEditMessage({ chatRepository, analytics }),
     deleteMessage: makeDeleteMessage({ chatRepository, analytics }),
     toggleReaction: makeToggleReaction({ chatRepository, analytics }),
+    fetchTypingNames: makeFetchTypingNames({ chatRepository }),
+    notifyTyping: makeNotifyTyping({ chatRepository, now: Date.now }),
     markRoomAsRead: makeMarkRoomAsRead({ chatRepository, analytics }),
     loadOlderMessages: makeLoadOlderMessages({ chatRepository, analytics }),
     sendAttachment: makeSendAttachment({ chatRepository, analytics }),

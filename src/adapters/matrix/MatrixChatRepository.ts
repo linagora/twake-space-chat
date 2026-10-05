@@ -10,6 +10,7 @@ import {
   type MatrixClient,
   type Room as ClientRoom,
   RoomEvent,
+  RoomMemberEvent,
   SlidingSyncEvent
 } from 'matrix-js-sdk'
 import {
@@ -95,6 +96,7 @@ export class MatrixChatRepository implements ChatRepository {
     client.on(RoomEvent.Timeline, notify)
     client.on(RoomEvent.Receipt, notify)
     client.on(RoomEvent.Redaction, notify)
+    client.on(RoomMemberEvent.Typing, notify)
     client.on(RoomEvent.LocalEchoUpdated, (event, _room, oldEventId) => {
       const eventId = event.getId()
       if (oldEventId && eventId && oldEventId !== eventId) {
@@ -328,6 +330,28 @@ export class MatrixChatRepository implements ChatRepository {
         }
       })
     })
+  }
+
+  fetchTypingNames(roomId: string): Promise<readonly string[]> {
+    const userId = this.#client.getUserId()
+    const members = this.#client.getRoom(roomId)?.getMembers() ?? []
+    return Promise.resolve(
+      members
+        .filter(member => member.typing && member.userId !== userId)
+        .map(member => member.name)
+    )
+  }
+
+  async saveTyping(
+    roomId: string,
+    isTyping: boolean,
+    timeoutMs: number
+  ): Promise<void> {
+    try {
+      await this.#client.sendTyping(roomId, isTyping, timeoutMs)
+    } catch {
+      // A lost notice only hides « is typing » for a few seconds
+    }
   }
 
   saveEdit(

@@ -59,7 +59,10 @@
     "quoteUnavailable": "Nachricht nicht geladen",
     "deleteTitle": "Diese Nachricht löschen?",
     "deleteText": "Sie wird für alle in der Unterhaltung entfernt.",
-    "actionFailed": "Die Aktion ist fehlgeschlagen (%{reason})."
+    "actionFailed": "Die Aktion ist fehlgeschlagen (%{reason}).",
+    "typingOne": "%{name} schreibt…",
+    "typingTwo": "%{first} und %{second} schreiben…",
+    "typingMany": "Mehrere Personen schreiben…"
   },
   "info": {
     "title": "Room info",

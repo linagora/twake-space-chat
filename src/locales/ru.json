@@ -59,7 +59,10 @@
     "quoteUnavailable": "Сообщение не загружено",
     "deleteTitle": "Удалить это сообщение?",
     "deleteText": "Оно будет удалено для всех участников беседы.",
-    "actionFailed": "Не удалось выполнить действие (%{reason})."
+    "actionFailed": "Не удалось выполнить действие (%{reason}).",
+    "typingOne": "%{name} печатает…",
+    "typingTwo": "%{first} и %{second} печатают…",
+    "typingMany": "Несколько человек печатают…"
   },
   "info": {
     "title": "Room info",

@@ -36,6 +36,8 @@ export interface ComposerProps {
   /** The text to start from; remount the composer (`key`) to apply another. */
   initialText?: string
   onSend: (text: string) => void
+  /** Each change of the text, as typed (for « is typing »). */
+  onTextChange?: (text: string) => void
   /** Absent: no file can be sent here, the « + » is hidden. */
   onAttach?: (file: File) => void
 }
@@ -48,6 +50,7 @@ export function Composer({
   context,
   initialText = '',
   onSend,
+  onTextChange,
   onAttach
 }: ComposerProps): ReactElement {
   const theme = useTheme()
@@ -175,6 +178,7 @@ export function Composer({
             }}
             onChange={event => {
               setText(event.target.value)
+              onTextChange?.(event.target.value)
             }}
             inputRef={input}
             onKeyDown={handleKey}

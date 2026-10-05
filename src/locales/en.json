@@ -59,7 +59,10 @@
     "quoteUnavailable": "Message not loaded",
     "deleteTitle": "Delete this message?",
     "deleteText": "It will be removed for everyone in the conversation.",
-    "actionFailed": "The action failed (%{reason})."
+    "actionFailed": "The action failed (%{reason}).",
+    "typingOne": "%{name} is typing…",
+    "typingTwo": "%{first} and %{second} are typing…",
+    "typingMany": "Several people are typing…"
   },
   "info": {
     "title": "Room info",

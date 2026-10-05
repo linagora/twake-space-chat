@@ -59,7 +59,10 @@
     "quoteUnavailable": "Tin nhắn chưa được tải",
     "deleteTitle": "Xóa tin nhắn này?",
     "deleteText": "Tin nhắn sẽ bị xóa đối với mọi người trong cuộc trò chuyện.",
-    "actionFailed": "Thao tác không thành công (%{reason})."
+    "actionFailed": "Thao tác không thành công (%{reason}).",
+    "typingOne": "%{name} đang nhập…",
+    "typingTwo": "%{first} và %{second} đang nhập…",
+    "typingMany": "Nhiều người đang nhập…"
   },
   "info": {
     "title": "Room info",

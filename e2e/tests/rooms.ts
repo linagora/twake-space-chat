@@ -61,7 +61,7 @@ export async function createRoom(
   name: string,
   rootText: string,
   replies: readonly string[] = []
-): Promise<void> {
+): Promise<string> {
   const alice = await login('alice')
   const bob = await login('bob')
   const roomId = (
@@ -78,4 +78,19 @@ export async function createRoom(
   )
   const rootId = await send(bob, roomId, rootText)
   for (const reply of replies) await send(bob, roomId, reply, rootId)
+  return roomId
+}
+
+/** Bob types in the room for `timeoutMs`, as his client would say. */
+export async function bobTypes(
+  roomId: string,
+  timeoutMs = 30_000
+): Promise<void> {
+  const bob = await login('bob')
+  await call(
+    'PUT',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/typing/${encodeURIComponent('@bob:localhost')}`,
+    bob,
+    { typing: true, timeout: timeoutMs }
+  )
 }

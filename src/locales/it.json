@@ -59,7 +59,10 @@
     "quoteUnavailable": "Messaggio non caricato",
     "deleteTitle": "Eliminare questo messaggio?",
     "deleteText": "Verrà rimosso per tutti nella conversazione.",
-    "actionFailed": "L'azione non è riuscita (%{reason})."
+    "actionFailed": "L'azione non è riuscita (%{reason}).",
+    "typingOne": "%{name} sta scrivendo…",
+    "typingTwo": "%{first} e %{second} stanno scrivendo…",
+    "typingMany": "Più persone stanno scrivendo…"
   },
   "info": {
     "title": "Room info",

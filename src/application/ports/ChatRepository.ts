@@ -105,6 +105,17 @@ export interface ChatRepository {
     messageId: string,
     key: string
   ): Promise<Result<SendMessageError>>
+  /** The names of the others typing in the room now. */
+  fetchTypingNames(roomId: string): Promise<readonly string[]>
+  /**
+   * Tells the others the user is typing, for `timeoutMs`, or stopped. Best
+   * effort: a failure only loses the notice.
+   */
+  saveTyping(
+    roomId: string,
+    isTyping: boolean,
+    timeoutMs: number
+  ): Promise<void>
   /** Deletes the content of a message or a reaction, for everyone. */
   saveRedaction(
     roomId: string,

@@ -12,6 +12,7 @@ to twake-ui or disappear (twake-react-app section 5).
 | `SectionTitle` | Light title of a group of a list | `Typography` | A `ListSubheader` without its band |
 | `MessageBubble` | A message, grouped by author | Raw MUI `Box` | A chat bubble with author, time and status |
 | `ImagePreview` | An image in a message, its place kept while it loads | `ButtonBase` + `Skeleton` | An image attachment preview |
+| `TypingIndicator` | « Pierre is typing… » on a line kept even when empty | `Typography` | A typing indicator |
 | `MessageToolbar` | Actions floating over a message (quick reactions, reply, edit, delete) | `Paper` + `IconButton` | A message action bar |
 | `ReactionChips` | Reactions under a message, one chip per emoji, own ones highlighted | `Chip` | A reaction list |
 | `ThreadCard` | Card of a thread under its root message (Discord style) | `ButtonBase` | A thread preview card |
