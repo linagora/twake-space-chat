@@ -123,3 +123,13 @@ replay the cached actions without calling the model.
 No Twake Synapse is available for tests: `e2e/docker/` boots Synapse and Dex
 (the identity provider), so the SSO sign-in of D4 is tested for real
 (`twake-react-app` section 11).
+
+### Found against the real Synapse (1.162)
+
+- The identity provider id of the SSO is `oidc-twake`: Synapse prefixes the
+  `idp_id` of its configuration with `oidc-`.
+- Simplified Sliding Sync (MSC4186) is there, but Synapse sends no
+  notification count with it: `notification_count` and `highlight_count` are
+  always 0 (its source says notifications can only be right on the client,
+  because of encrypted rooms). Twake Chat therefore computes every unread count
+  itself, from the read receipts and the messages it holds.

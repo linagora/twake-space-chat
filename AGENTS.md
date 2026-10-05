@@ -29,7 +29,8 @@ point) are in `DECISION.md`: read it first.
 - **Channels**: a space, or a room inside one. `Room.isSpace` says it contains
   rooms, `Room.kind` (`discussion`, `broadcast`, `direct`) says who can post. A
   broadcast room is one where posting needs more than the default power level.
-- **Unread**: one count per room, main timeline plus the threads the user
+- **Unread**: computed by the client, not by the server (Synapse sends none
+  with sliding sync): one count per room, main timeline plus the threads the user
   takes part in (`src/domain/readState.ts`). Marking a room as read sends a
   receipt for the main timeline and for every unread thread.
 - **Sign-in**: the Matrix session comes from the SSO of Synapse (Synapse
@@ -69,6 +70,9 @@ the separate `e2e/` package. A Claude Code hook blocks a commit that changes
 `src/ui/` without one. The framework is not installed yet.
 
 ## Checks
+
+`npm run test:integration` runs the adapters against a real Synapse and Dex:
+start them first with `e2e/scripts/start.sh`, stop with `e2e/scripts/stop.sh`.
 
 ```bash
 npm run lint && npm run format:check && npm run typecheck && npm test
