@@ -1,0 +1,193 @@
+// Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
+import { createClient, Direction } from 'matrix-js-sdk'
+import { CryptoEvent, decodeRecoveryKey } from 'matrix-js-sdk/lib/crypto-api'
+
+import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
+import { createChatApp, type ChatApp } from '@/app/createChatApp'
+
+import { registerUser } from './registerUser'
+import { type MatrixCredentials } from '../matrixLogin'
+import { startMatrixChat, type MatrixChat } from '../startMatrixChat'
+
+const HOMESERVER = 'http://127.0.0.1:8008'
+// A new user on every run: the account starts without any encryption set up
+const USER = `carol${String(Date.now())}`
+const PASSWORD = 'password'
+const POLL_INTERVAL_MS = 500
+const POLL_TIMEOUT_MS = 40_000
+
+async function waitFor<T>(read: () => Promise<T | null | false>): Promise<T> {
+  const deadline = Date.now() + POLL_TIMEOUT_MS
+  for (;;) {
+    const value = await read()
+    if (value) return value
+    if (Date.now() > deadline) throw new Error('Timed out')
+    await new Promise(resolve => setTimeout(resolve, POLL_INTERVAL_MS))
+  }
+}
+
+async function signIn(): Promise<MatrixCredentials> {
+  const response = await createClient({ baseUrl: HOMESERVER }).loginRequest({
+    type: 'm.login.password',
+    identifier: { type: 'm.id.user', user: USER },
+    password: PASSWORD
+  })
+  return {
+    homeserverUrl: HOMESERVER,
+    userId: response.user_id,
+    deviceId: response.device_id,
+    accessToken: response.access_token
+  }
+}
+
+describe('end-to-end encryption on a real Synapse', () => {
+  let firstDevice: MatrixChat
+  let secondDevice: MatrixChat
+  let app: ChatApp
+  let recoveryKey: string
+  let roomId: string
+  const analytics = new InMemoryAnalytics()
+
+  beforeAll(async () => {
+    await registerUser(HOMESERVER, USER, PASSWORD)
+
+    // First device: sets up cross-signing, a recovery key and a key backup
+    firstDevice = await startMatrixChat(await signIn(), {
+      useIndexedDB: false
+    })
+    const crypto = firstDevice.client.getCrypto()
+    if (!crypto) throw new Error('No crypto')
+    await crypto.bootstrapCrossSigning({
+      setupNewCrossSigning: true,
+      authUploadDeviceSigningKeys: async makeRequest => {
+        await makeRequest({
+          type: 'm.login.password',
+          identifier: { type: 'm.id.user', user: USER },
+          password: PASSWORD
+        })
+      }
+    })
+    const generated = await crypto.createRecoveryKeyFromPassphrase()
+    recoveryKey = generated.encodedPrivateKey ?? ''
+    firstDevice.recoveryKey.hold(decodeRecoveryKey(recoveryKey))
+    await crypto.bootstrapSecretStorage({
+      createSecretStorageKey: () => Promise.resolve(generated),
+      setupNewSecretStorage: true,
+      setupNewKeyBackup: true
+    })
+    firstDevice.recoveryKey.forget()
+
+    // An encrypted room, and a message written before the second device exists
+    roomId = (
+      await firstDevice.client.createRoom({
+        name: 'Secret',
+        initial_state: [
+          {
+            type: 'm.room.encryption',
+            state_key: '',
+            content: { algorithm: 'm.megolm.v1.aes-sha2' }
+          }
+        ]
+      })
+    ).room_id
+    // The room appears before its state: wait for the encryption event
+    await waitFor(() =>
+      Promise.resolve(
+        firstDevice.client.getRoom(roomId)?.hasEncryptionStateEvent()
+      )
+    )
+    // The keys of the message must be in the backup, and the first device must
+    // not be there to hand them over: the second one only has the backup
+    const backedUp = new Promise<void>(resolve => {
+      firstDevice.client.on(
+        CryptoEvent.KeyBackupSessionsRemaining,
+        remaining => {
+          if (remaining === 0) resolve()
+        }
+      )
+    })
+    await firstDevice.client.sendTextMessage(roomId, 'secret history')
+    await backedUp
+    firstDevice.stop()
+
+    // Second device: a new sign-in of the same user, as after a logout
+    secondDevice = await startMatrixChat(await signIn(), {
+      useIndexedDB: false
+    })
+    app = createChatApp({
+      chatRepository: secondDevice.repository,
+      encryption: secondDevice.encryption,
+      analytics
+    })
+  }, 120_000)
+
+  afterAll(() => {
+    secondDevice.stop()
+  })
+
+  it('sends the message encrypted, never in clear text', async () => {
+    const history = await secondDevice.client.createMessagesRequest(
+      roomId,
+      null,
+      10,
+      Direction.Backward
+    )
+    const message = history.chunk.find(event =>
+      ['m.room.message', 'm.room.encrypted'].includes(event.type)
+    )
+
+    expect(message?.type).toBe('m.room.encrypted')
+    expect(JSON.stringify(message?.content)).not.toContain('secret history')
+  })
+
+  it('shows a message it cannot read, with the reason', async () => {
+    const view = await waitFor(async () => {
+      const current = await app.fetchChatView(roomId)
+      return current?.messages.length ? current : false
+    })
+
+    expect(view.messages[0]).toMatchObject({
+      text: '',
+      undecryptable: 'missing_keys'
+    })
+    expect(await app.fetchDeviceSecurity()).toEqual({
+      isDeviceVerified: false,
+      hasKeyBackup: true
+    })
+  })
+
+  it('refuses a recovery key that is not the one of the account', async () => {
+    const other = await secondDevice.client
+      .getCrypto()
+      ?.createRecoveryKeyFromPassphrase()
+
+    const result = await app.verifyDevice(
+      other?.encodedPrivateKey ?? '',
+      'keyboard'
+    )
+
+    expect(result).toEqual({ ok: false, error: 'invalid_key' })
+    expect(await app.fetchDeviceSecurity()).toMatchObject({
+      isDeviceVerified: false
+    })
+  })
+
+  it('verifies the device with the recovery key and reads the history', async () => {
+    const formatted = recoveryKey.replace(/(.{4})/g, '$1 ')
+
+    const result = await app.verifyDevice(formatted, 'keyboard')
+    const view = await waitFor(async () => {
+      const current = await app.fetchChatView(roomId)
+      return current?.messages[0]?.text === 'secret history' && current
+    })
+
+    expect(result).toEqual({ ok: true })
+    expect(await app.fetchDeviceSecurity()).toMatchObject({
+      isDeviceVerified: true
+    })
+    expect(view.messages[0]?.undecryptable).toBe(null)
+    expect(analytics.events.map(event => event.name)).toContain(
+      'device_verification_succeeded'
+    )
+  })
+})

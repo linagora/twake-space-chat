@@ -5,5 +5,7 @@ export default {
   ...base,
   testMatch: ['**/*.integration.spec.ts'],
   testPathIgnorePatterns: ['/node_modules/'],
-  testTimeout: 60_000
+  testTimeout: 60_000,
+  // One Synapse for all the files: they run one after the other
+  maxWorkers: 1
 }

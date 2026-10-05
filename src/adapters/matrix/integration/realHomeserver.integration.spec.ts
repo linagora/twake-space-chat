@@ -118,14 +118,21 @@ describe('a real Synapse', () => {
     } as never)
     await alice.sendTextMessage(roomId, 'a message of the channel')
 
-    bobChat = await startMatrixChat({
-      homeserverUrl: HOMESERVER,
-      userId: bobLogin.user_id,
-      deviceId: bobLogin.device_id,
-      accessToken: bobLogin.access_token
-    })
+    bobChat = await startMatrixChat(
+      {
+        homeserverUrl: HOMESERVER,
+        userId: bobLogin.user_id,
+        deviceId: bobLogin.device_id,
+        accessToken: bobLogin.access_token
+      },
+      { useIndexedDB: false }
+    )
     repository = bobChat.repository
-    app = createChatApp({ chatRepository: repository, analytics })
+    app = createChatApp({
+      chatRepository: repository,
+      encryption: bobChat.encryption,
+      analytics
+    })
   }, 90_000)
 
   afterAll(() => {
