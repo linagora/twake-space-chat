@@ -192,3 +192,17 @@ a decision of its own, with the key encrypted by something only the user has.
 each behind a port like the Matrix ones, with a test against the real server.
 Until then no ToM call is written: the endpoints above come from the Flutter
 code, not from a server I could run.
+
+### Found with mute and search against the real Synapse
+
+- Sliding sync does not bring the notification rules, so `client.pushRules`
+  is empty and a mute cannot be read nor written. They are fetched the first
+  time a room needs its mute state. **Fetching them inside `startMatrixChat`,
+  before it returned, made the recovery-key verification fail**
+  (`importCrossSigningKeys failed to import the keys`), reproducibly: keep
+  them lazy.
+- The mute rule the SDK writes has the action `dont_notify`, not an empty
+  list: both mean muted.
+- A search reads the history back page by page (at most 20 pages) and matches
+  what the client holds, because only the client can read an encrypted room.
+  It says when it stopped before the end of the history.
