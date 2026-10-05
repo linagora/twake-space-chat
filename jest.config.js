@@ -14,11 +14,11 @@ export default {
   testEnvironment: 'node',
   resetMocks: true,
   roots: ['<rootDir>/src'],
-  testMatch: ['**/*.spec.ts'],
+  testMatch: ['**/*.spec.{ts,tsx}'],
   // Need the Docker stack: `npm run test:integration`
   testPathIgnorePatterns: ['/node_modules/', '\\.integration\\.spec\\.ts$'],
   transform: {
-    '^.+\\.[cm]?[jt]s$': ['ts-jest', { tsconfig: 'tsconfig.jest.json' }]
+    '^.+\\.[cm]?[jt]sx?$': ['ts-jest', { tsconfig: 'tsconfig.jest.json' }]
   },
   transformIgnorePatterns: [`/node_modules/(?!(${ESM_PACKAGES.join('|')})/)`],
   moduleNameMapper: {

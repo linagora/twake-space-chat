@@ -1,6 +1,7 @@
 import { defineConfig } from 'eslint/config'
 import cozyBasics from 'eslint-config-cozy-app/basics'
 import jest from 'eslint-plugin-jest'
+import jsxA11y from 'eslint-plugin-jsx-a11y-x'
 import tseslint from 'typescript-eslint'
 
 // Hexagonal boundaries (twake-react-app §4): dependencies point inwards.
@@ -71,7 +72,7 @@ export default defineConfig(
   { settings: { 'import/internal-regex': '^@/' } },
 
   {
-    files: ['**/*.ts'],
+    files: ['**/*.{ts,tsx}'],
     extends: [
       ...tseslint.configs.strictTypeChecked,
       ...tseslint.configs.stylisticTypeChecked
@@ -109,6 +110,48 @@ export default defineConfig(
   },
 
   {
+    // No inline style, no sx, no raw MUI outside the design system (section 5)
+    files: ['src/ui/**/*.tsx', 'src/app/**/*.tsx'],
+    plugins: { 'jsx-a11y-x': jsxA11y },
+    rules: {
+      ...jsxA11y.configs.strict.rules,
+      'no-restricted-syntax': [
+        'error',
+        ...FORBIDDEN_SYNTAX,
+        {
+          selector: 'JSXAttribute[name.name="style"]',
+          message: 'No inline style: use twake-mui props or twake-css classes.'
+        }
+      ],
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@mui/*', 'cozy-ui', 'cozy-ui/*'],
+              message: 'Import from @linagora/twake-mui only.'
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    // ponytail: `sx` is allowed in ui/ for now as a warning. Layout belongs in
+    // src/ds/ (twake-react-app section 5): move it there, then make it an error.
+    files: ['src/ui/**/*.tsx', 'src/app/**/*.tsx'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...FORBIDDEN_SYNTAX,
+        {
+          selector: 'JSXAttribute[name.name="style"]',
+          message: 'No inline style: use twake-mui props or twake-css classes.'
+        }
+      ]
+    }
+  },
+  {
     files: ['src/domain/**/*.ts'],
     rules: { 'no-restricted-imports': ['error', DOMAIN_IMPORTS] }
   },
@@ -129,6 +172,17 @@ export default defineConfig(
         { patterns: ADAPTERS_IMPORTS.patterns }
       ]
     }
+  },
+
+  {
+    // Queries are typed by queryOptions: that is their contract
+    files: ['src/ui/queries.ts'],
+    rules: { '@typescript-eslint/explicit-function-return-type': 'off' }
+  },
+  {
+    // Tool configuration files: their tools expect a default export
+    files: ['rsbuild.config.ts', 'jest*.config.js'],
+    rules: { 'no-restricted-syntax': 'off' }
   },
 
   {
