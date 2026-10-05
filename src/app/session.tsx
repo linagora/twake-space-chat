@@ -145,10 +145,10 @@ async function startSession(
     await chat.client.clearStores()
   }
   // The server ended the session (token expired or revoked, device removed)
-  chat.client.once(HttpApiEvent.SessionLoggedOut, error => {
+  const endSession = async (isSoft: boolean): Promise<void> => {
     chat.stop()
     forgetSession(sessionStorage, config.homeserverUrl)
-    if (error.data.soft_logout === true) {
+    if (isSoft) {
       // Soft logout: the device and its keys stay; signing in again resumes
       redirectToSso(config)
       return
@@ -157,12 +157,15 @@ async function startSession(
     clearRoomListCaches(localStorage)
     sessionStorage.setItem(NO_AUTO_SIGN_IN_KEY, '1')
     sessionStorage.setItem(SESSION_ENDED_KEY, '1')
-    void chat.client
-      .clearStores()
-      .catch(() => undefined)
-      .finally(() => {
-        window.location.assign('/')
-      })
+    try {
+      await chat.client.clearStores()
+    } catch {
+      // The keys of a device the server removed are useless anyway
+    }
+    window.location.assign('/')
+  }
+  chat.client.once(HttpApiEvent.SessionLoggedOut, error => {
+    void endSession(error.data.soft_logout === true)
   })
   return {
     status: 'ready',

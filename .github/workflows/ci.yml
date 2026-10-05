@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Lint, format, types, unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm test
+
+  stack:
+    name: Integration and end-to-end tests on the Docker stack
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      # Absent on forks: the one test that asks an agent is then skipped
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            e2e/package-lock.json
+      - run: npm ci
+      - run: npm ci --prefix e2e
+      - name: Install Chromium for the e2e tests
+        run: npx --prefix e2e playwright-core install --with-deps chromium
+      - name: Start Synapse, Dex, LDAP, ToM and the mail catcher
+        run: e2e/scripts/start.sh
+      - run: npm run test:integration
+      - name: End-to-end tests
+        working-directory: e2e
+        run: npx e2e run --reporter list
+      - name: Keep the e2e artifacts of a failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-artifacts
+          path: e2e/.e2e/
+          retention-days: 7
+      - name: Stop the stack
+        if: always()
+        run: e2e/scripts/stop.sh

@@ -107,18 +107,27 @@ test('a user sends a message', async fixtures => {
   await expect(screen.getByTestId('day-divider').first()).toHaveText('Today')
 })
 
-test('the conversation reads like a chat, judged by an agent', async fixtures => {
-  const { screen, agent } = fixtures
-  await signIn(fixtures)
-  await openChildProject(fixtures)
-  await expect(screen.getByTestId('timeline')).toContainText(
-    'Anyone has the budget file?'
-  )
+test(
+  'the conversation reads like a chat, judged by an agent',
+  // The agent needs an OpenRouter key (e2e/.env, or a CI secret)
+  {
+    skip: process.env.OPENROUTER_API_KEY
+      ? false
+      : 'OPENROUTER_API_KEY is not set'
+  },
+  async fixtures => {
+    const { screen, agent } = fixtures
+    await signIn(fixtures)
+    await openChildProject(fixtures)
+    await expect(screen.getByTestId('timeline')).toContainText(
+      'Anyone has the budget file?'
+    )
 
-  await agent.assert(
-    'The screen shows a chat conversation named "Child project 1": a list of conversations on the left, messages in bubbles in the middle with a thread preview card under one message that says how many messages the thread has, a text field to write a message at the bottom, and a panel on the right with the name of the room and its number of members.'
-  )
-})
+    await agent.assert(
+      'The screen shows a chat conversation named "Child project 1": a list of conversations on the left, messages in bubbles in the middle with a thread preview card under one message that says how many messages the thread has, a text field to write a message at the bottom, and a panel on the right with the name of the room and its number of members.'
+    )
+  }
+)
 
 test('a user opens a thread from its card and replies in it', async fixtures => {
   const { screen } = fixtures
