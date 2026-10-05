@@ -69,7 +69,8 @@
     "mentionSuggestions": "People to mention",
     "dropToSend": "Drop to send",
     "sendingFile": "Sending the file…",
-    "tooLarge": "%{name} is larger than the server accepts."
+    "tooLarge": "%{name} is larger than the server accepts.",
+    "newMessages": "New messages"
   },
   "info": {
     "title": "Room info",

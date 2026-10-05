@@ -1,4 +1,9 @@
-import { matchesQuery, normalizeMessageText, type Message } from './message'
+import {
+  findFirstUnreadId,
+  matchesQuery,
+  normalizeMessageText,
+  type Message
+} from './message'
 
 describe('normalizeMessageText', () => {
   it('trims the text', () => {
@@ -61,5 +66,24 @@ describe('matchesQuery', () => {
 
   it('matches nothing for an empty query', () => {
     expect(matchesQuery(makeMessage({ text: 'hello' }), '  ')).toBe(false)
+  })
+})
+
+describe('findFirstUnreadId', () => {
+  const messages = [
+    makeMessage({ id: '$1', isOwn: false }),
+    makeMessage({ id: '$2', isOwn: false }),
+    makeMessage({ id: '$mine', isOwn: true }),
+    makeMessage({ id: '$3', isOwn: false })
+  ]
+
+  it('finds the first of the last unread messages of others', () => {
+    expect(findFirstUnreadId(messages, 2)).toBe('$2')
+  })
+
+  it('stops at the oldest loaded one, and finds nothing without unread', () => {
+    expect(findFirstUnreadId(messages, 10)).toBe('$1')
+    expect(findFirstUnreadId(messages, 0)).toBe(null)
+    expect(findFirstUnreadId([], 3)).toBe(null)
   })
 })

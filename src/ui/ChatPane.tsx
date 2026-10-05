@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState, type ReactElement } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactElement } from 'react'
 
 import { Icon, Info } from '@linagora/twake-icons'
 import {
@@ -12,8 +12,10 @@ import {
 } from '@linagora/twake-mui'
 
 import { matchMembers } from '@/domain/mention'
+import { findFirstUnreadId } from '@/domain/message'
 import { Composer, type ComposerSuggestion } from '@/ds/Composer/Composer'
 import { DropZone } from '@/ds/DropZone/DropZone'
+import { NewMessagesDivider } from '@/ds/NewMessagesDivider/NewMessagesDivider'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { Stack } from '@/ds/Stack/Stack'
 import { Timeline } from '@/ds/Timeline/Timeline'
@@ -70,14 +72,25 @@ export function ChatPane({
     void app.openRoom(roomId, 'pointer')
   }, [app, roomId])
 
-  // Read what is on screen: once per new message
+  // What was unread when the room opened keeps its separator after reading
+  const [newSince, setNewSince] = useState<{
+    roomId: string
+    messageId: string | null
+  } | null>(null)
+  const firstNewId = newSince?.roomId === roomId ? newSince.messageId : null
+
+  // Read what is on screen: once per new message, once the messages are in
   useEffect(() => {
     const key = `${lastId}:${String(unread)}`
-    if (unread > 0 && lastMarked.current !== key) {
-      lastMarked.current = key
-      void app.markRoomAsRead(roomId, 'pointer')
-    }
-  }, [app, roomId, lastId, unread])
+    if (!view || unread === 0 || lastMarked.current === key) return
+    lastMarked.current = key
+    setNewSince(current =>
+      current?.roomId === roomId
+        ? current
+        : { roomId, messageId: findFirstUnreadId(view.messages, unread) }
+    )
+    void app.markRoomAsRead(roomId, 'pointer')
+  }, [app, roomId, lastId, unread, view])
 
   // Stay at the bottom while new messages arrive, unless the user scrolled up
   useEffect(() => {
@@ -216,14 +229,20 @@ export function ChatPane({
           </Stack>
         ) : null}
         {messages.map((message, index) => (
-          <MessageItem
-            key={message.id}
-            roomId={roomId}
-            message={message}
-            isFirstOfGroup={startsGroup(messages, index)}
-            onOpenThread={onOpenThread}
-            actions={messageActions.actionsFor(message)}
-          />
+          <Fragment key={message.id}>
+            {message.id === firstNewId ? (
+              <NewMessagesDivider label={t('chat.newMessages')} />
+            ) : null}
+            <MessageItem
+              roomId={roomId}
+              message={message}
+              isFirstOfGroup={
+                message.id === firstNewId || startsGroup(messages, index)
+              }
+              onOpenThread={onOpenThread}
+              actions={messageActions.actionsFor(message)}
+            />
+          </Fragment>
         ))}
       </Timeline>
       {attachments.isSending ? (

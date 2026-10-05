@@ -69,7 +69,8 @@
     "mentionSuggestions": "Personnes à mentionner",
     "dropToSend": "Déposez pour envoyer",
     "sendingFile": "Envoi du fichier…",
-    "tooLarge": "%{name} dépasse la taille acceptée par le serveur."
+    "tooLarge": "%{name} dépasse la taille acceptée par le serveur.",
+    "newMessages": "Nouveaux messages"
   },
   "info": {
     "title": "Infos de la conversation",

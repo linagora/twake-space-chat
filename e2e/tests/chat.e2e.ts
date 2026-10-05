@@ -290,6 +290,21 @@ test('a user marks a room unread from the list, and opening it reads it', async 
   await expect(row.getByTestId('unread-badge')).toHaveCount(0)
 })
 
+test('a user sees where the new messages start, after reading them', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`New ${stamp}`, 'First news', ['ignored in a thread'])
+  await signIn(fixtures)
+  await openRoom(fixtures, `New ${stamp}`)
+
+  const divider = screen.getByTestId('new-messages')
+  await expect(divider).toContainText('New messages')
+  // Still there once the room is read: it marks what was new at opening
+  const row = screen.getByTestId('room-row').filter({ hasText: `New ${stamp}` })
+  await expect(row.getByTestId('unread-badge')).toHaveCount(0)
+  await expect(divider).toBeVisible()
+})
+
 test('a reload keeps the session of the tab, without signing in again', async fixtures => {
   const { app, screen } = fixtures
   await signIn(fixtures)

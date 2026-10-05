@@ -69,7 +69,8 @@
     "mentionSuggestions": "Personen zum Erwähnen",
     "dropToSend": "Zum Senden ablegen",
     "sendingFile": "Datei wird gesendet…",
-    "tooLarge": "%{name} ist größer, als der Server annimmt."
+    "tooLarge": "%{name} ist größer, als der Server annimmt.",
+    "newMessages": "Neue Nachrichten"
   },
   "info": {
     "title": "Room info",

@@ -69,7 +69,8 @@
     "mentionSuggestions": "Người để nhắc đến",
     "dropToSend": "Thả để gửi",
     "sendingFile": "Đang gửi tệp…",
-    "tooLarge": "%{name} vượt quá kích thước máy chủ chấp nhận."
+    "tooLarge": "%{name} vượt quá kích thước máy chủ chấp nhận.",
+    "newMessages": "Tin nhắn mới"
   },
   "info": {
     "title": "Room info",

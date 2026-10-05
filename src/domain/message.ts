@@ -50,6 +50,19 @@ export interface Reaction {
   ownReactionId: string | null
 }
 
+/**
+ * The first of the `unreadCount` last messages written by others: where the
+ * « New messages » separator goes. Null when none is loaded.
+ */
+export function findFirstUnreadId(
+  messages: readonly Message[],
+  unreadCount: number
+): string | null {
+  if (unreadCount <= 0) return null
+  const fromOthers = messages.filter(message => !message.isOwn)
+  return fromOthers.at(-Math.min(unreadCount, fromOthers.length))?.id ?? null
+}
+
 /** What the user can send: the trimmed text, or null when it is empty. */
 export function normalizeMessageText(text: string): string | null {
   const trimmed = text.trim()

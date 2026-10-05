@@ -69,7 +69,8 @@
     "mentionSuggestions": "Кого упомянуть",
     "dropToSend": "Отпустите, чтобы отправить",
     "sendingFile": "Отправка файла…",
-    "tooLarge": "%{name} больше, чем принимает сервер."
+    "tooLarge": "%{name} больше, чем принимает сервер.",
+    "newMessages": "Новые сообщения"
   },
   "info": {
     "title": "Room info",
