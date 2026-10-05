@@ -87,6 +87,14 @@ and refuses to replace an existing one (`already_set_up`). It needs the
 `reauthenticate` callback of `startMatrixChat`: a password in tests, the SSO
 re-authentication page of Synapse in the app (not written yet).
 
+## Links and side pane
+
+Twake Space opens Chat by a link (D15): `/rooms/:roomId` with `?event=` (a
+message), `?thread=` or `?user=` (the side pane shows the thread or the
+profile in place of the room info). `TWAKE_SPACE_URL` (run time) gives the
+way back. The search of a room reads the local index (`SearchIndex`, D21):
+never send its content anywhere.
+
 ## Twake services
 
 `discoverTwakeServices` reads the well-known of the homeserver: ToM, identity

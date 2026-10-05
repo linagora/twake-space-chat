@@ -399,3 +399,33 @@ is removed at sign-out. A 429 at sign-in tells the user how long to wait.
   here », which steals the lock; the tab that lost it reloads and says the
   same, as Element does with its « open in another window » screen.
 
+
+## D20. Proving identity again goes through the SSO fallback page (decided, 2026-10-05)
+
+When Synapse asks for user-interactive auth (signing out a device, replacing
+the cross-signing keys), the app opens
+`/_matrix/client/v3/auth/m.login.sso/fallback/web?session=…` in a popup and
+waits for the `authDone` message the page posts to its opener (checked in the
+templates of Synapse 1.162), then replays the request. A first upload of
+cross-signing keys needs no proof (MSC3967) and never opens it. The popup
+must come from a click: an automatic run would be blocked by the browser.
+
+## D21. The search index is plain text on the device (decided, 2026-10-05; risk accepted for v1)
+
+Encrypted rooms can only be searched on the client. Every message this
+device reads goes into an IndexedDB database (one per account and device,
+deleted at sign-out), so a search finds what was read in earlier sessions.
+The index is not encrypted at rest: anyone with access to the browser
+profile reads it, as they could read the session. Element encrypts its
+index (Seshat) on desktop only; the web has no index at all. To revisit if
+a customer requires encryption at rest (a key from the secret storage).
+
+### Found with verification and trust against the real Synapse
+
+- After a verification, the signature of this device comes back from the
+  server later; the app reads the keys of the user back and refreshes on
+  `userTrustStatusChanged`, or it kept saying « not verified » under load.
+- A client signed in by password without encryption (a script) has no device
+  keys: a verification request to it fails, so the screen does not offer it.
+- The shared-secret registration of the test stack creates a device of its
+  own: a test user has one more device than it signed in.

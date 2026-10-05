@@ -23,11 +23,11 @@ No durations: order, dependencies and a size (S, M, L) only.
 |---|---|---|---|
 | Domain, use cases | Rooms, channels, unread (threads and their mentions included, mute honoured, mark as unread), messages, attachments (inline images, threads, server size limit), history paging, search, mute, contacts, invitations, reply, edit, delete, reactions, typing, mentions in rooms and threads, message links, room management (create DM/channel/space/sub-space, invitations, join, leave, invite, remove, roles, settings, space hierarchy, read a whole space) | | |
 | Matrix adapter | Sliding sync (growing window, open-room subscription), SSO sign-in, session of the tab (one tab owns it), soft and hard logout, local echo with retry, send text and files, receipts, relations (edits, replies, reactions), redaction, typing, `m.push_rules` and `m.marked_unread` account data, `RoomManagement` (createRoom per D17, invitations, membership, power levels, hierarchy) | Memory store (full resync on reload) | Persistence |
-| Encryption | Rust crypto, recovery-key verification, recovery setup, undecryptable reasons, encrypted attachments | `setUpRecovery` needs a re-authentication only tested with a password | Other-device verification, identity reset, device list, search index |
+| Encryption | Rust crypto, recovery-key verification, recovery setup, undecryptable reasons, encrypted attachments, SSO re-authentication (fallback page), verification by another device (SAS emoji, both ways), identity reset (key to ToM, D14), device list (verify, sign out), identity-change warning (accept), local search index (IndexedDB, filters) | SSO re-authentication tested with unit tests only (the popup needs a real SSO); the index is plain text on the device (D21) | QR verification; crypto and index off the main thread |
 | Twake services | Well-known discovery (`app.twake.chat` included), ToM directory (contacts, person card, invitation), client config parser | `@linagora/twake-oidc` wrapped but not wired in the session | Address book (D18: ToM has no `twake_chat` to read) |
-| UI | Sign-in, room list (mark read/unread), timeline (new-messages line, inline images, typing line), composer (« @ » completion, emoji picker, drop and paste), thread card and panel, info panel, room search, device verification, message actions (toolbar, quote, reactions, copy link, delete confirmation), creation dialog (DM through ToM contacts or Matrix id, channel, space), invitations, members with roles and person card, room settings and leaving, channels of a space | 5 locales are English copies except what phases 2 and 3 added; no dark theme, no mobile layout; no profile screen (D18) | Settings of the account, calls |
+| UI | Sign-in, links from Twake Space (`?event=`, `?thread=`, `?user=`, back link), profile of a person from a message, security and devices screen, verification dialog, room list (mark read/unread), timeline (new-messages line, inline images, typing line), composer (« @ » completion, emoji picker, drop and paste), thread card and panel, info panel, room search, device verification, message actions (toolbar, quote, reactions, copy link, delete confirmation), creation dialog (DM through ToM contacts or Matrix id, channel, space), invitations, members with roles and person card, room settings and leaving, channels of a space | 5 locales are English copies except what phases 2 and 3 added; no dark theme, no mobile layout; no own profile screen (D18) | Settings of the account, calls |
 | Analytics | `Analytics` port, typed catalogue, PostHog adapter with consent | No consent screen, no `identify`, no page views | |
-| Tests, tooling | 241 unit, 40 integration (Synapse, Postgres, Dex, LDAP, ToM, mail), 20 e2e (one agent assertion through OpenRouter, skipped without a key), CI workflow, e2e hook, demo data in `e2e/scripts/seed.mjs`, a room per e2e test that writes | `realHomeserver` « reply in a thread, then reads it all » fails about one full run in three (`event_not_found` on the receipt) | A first green CI run (no remote yet), axe, keyboard spec, perf budgets |
+| Tests, tooling | 258 unit, 45 integration (Synapse, Postgres, Dex, LDAP, ToM, mail), 25 e2e (one agent assertion through OpenRouter, skipped without a key), CI workflow, e2e hook, demo data in `e2e/scripts/seed.mjs`, a room per e2e test that writes | `realHomeserver` « reply in a thread, then reads it all » fails about one full run in three (`event_not_found` on the receipt) | A first green CI run (no remote yet), axe, keyboard spec, perf budgets |
 | Production | Rsbuild build; POC image (nginx non-root, read-only, `/.env.js` and CSP from the environment, `docs/deploy.md`) | CSP `connect-src` open to any https origin | Narrowed CSP, e2e against the image, release process |
 
 ## 2. Scope of v1
@@ -127,14 +127,19 @@ the member list past 50; reusing an existing DM instead of creating one.
 Goal: none of the top complaints about Element. Addresses C1, C2, C8.
 
 - Done (D14): the recovery key is kept by ToM and a new device unlocks itself.
-- Re-authentication through the SSO, only to replace an existing identity.
-- Verification by another device (emoji, then QR), incoming requests.
-- Identity reset flow, with what it costs said plainly.
-- Devices screen: list, verify, sign out another device.
-- Trust shown on a room and a user only when it is actionable.
-- Encrypted search: a local index (IndexedDB) fed as messages are decrypted,
-  replacing the 20-page scan; filters by author, date, has-file.
-- Crypto and index off the main thread if the measurements ask for it.
+- Done: re-authentication through the SSO fallback page of Synapse (D20),
+  for a device sign-out and an identity reset.
+- Done: verification by another device by comparing emojis, asked from
+  either side; one at a time. Left: QR.
+- Done: identity reset, saying what it costs; the new key goes to ToM.
+- Done: « Security and devices »: list, verify, sign out (a client without
+  keys says so and offers no verification).
+- Done: trust shows only when actionable: a member whose identity changed
+  (room warning, profile, accept).
+- Done: local search index in IndexedDB fed by every message read
+  (decrypted, edited, deleted); filters author, date, with a file (D21).
+- Left: crypto and index off the main thread if the measurements ask for it;
+  the 5 000-message measurement of the index.
 
 Done when: the two-device scenario passes in real browsers with persisted
 stores, including a reload in the middle; a search on a 5 000-message
@@ -144,10 +149,11 @@ encrypted room answers from the index.
 
 Goal: Twake Space sends the user to Chat (D15: a link, no iframe).
 
-- Stable URLs: `/rooms/:roomId`, later a message and a thread; an unknown or
-  not-joined room explains itself.
-- Sign-in keeps the URL asked for (it does today, through the SSO round trip).
-- A way back to Twake Space in the header.
+- Done: `/rooms/:roomId`, `?event=` (scrolled to, highlighted, history read
+  back up to ten pages), `?thread=`, `?user=`; an unknown or not-joined
+  room explains itself and offers to join.
+- Done: sign-in keeps the URL asked for (e2e from a signed-out link).
+- Done: « Back to Twake Space » from `TWAKE_SPACE_URL` (run-time config).
 - To define with the Twake Space team: how Space gets the unread counts and
   the threads of a channel without a frame.
 
