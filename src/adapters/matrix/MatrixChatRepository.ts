@@ -13,6 +13,7 @@ import {
   type ChatRepository,
   type AttachmentContentResult,
   type FetchOlderMessagesError,
+  type RoomListItem,
   type SendAttachmentError,
   type SaveReadReceiptsError,
   type SaveRoomMuteError,
@@ -27,6 +28,7 @@ import { type ThreadSummary } from '@/domain/thread'
 
 import { downloadAttachment, sendAttachment } from './matrixAttachments'
 import {
+  getParentSpaceIds,
   getSpaceRooms,
   normalizeSlidingSyncRoom,
   type SlidingSyncRoomSnapshot
@@ -239,6 +241,19 @@ export class MatrixChatRepository implements ChatRepository {
       return { ok: false, error: 'request_failed' }
     }
     return { ok: true }
+  }
+
+  fetchRoomList(): Promise<readonly RoomListItem[]> {
+    return Promise.resolve(
+      [...this.#snapshots.entries()].map(([roomId, snapshot]) => ({
+        room: {
+          ...snapshot.room,
+          parentSpaceIds: getParentSpaceIds(this.#snapshots, roomId)
+        },
+        lastActivityAt:
+          this.#client.getRoom(roomId)?.getLastActiveTimestamp() ?? 0
+      }))
+    )
   }
 
   fetchSpaceRooms(spaceId: string): Promise<readonly Room[]> {

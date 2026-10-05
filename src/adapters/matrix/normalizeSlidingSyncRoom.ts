@@ -111,6 +111,19 @@ export function normalizeSlidingSyncRoom(
   }
 }
 
+/** Every space that lists the room as a child. */
+export function getParentSpaceIds(
+  snapshots: ReadonlyMap<string, SlidingSyncRoomSnapshot>,
+  roomId: string
+): string[] {
+  return [...snapshots.values()]
+    .filter(
+      snapshot =>
+        snapshot.room.isSpace && snapshot.childRoomIds.includes(roomId)
+    )
+    .map(snapshot => snapshot.room.id)
+}
+
 /**
  * The rooms listed by the `m.space.child` events of the space, each with
  * every space that lists it as a parent.
@@ -120,15 +133,10 @@ export function getSpaceRooms(
   spaceId: string
 ): Room[] {
   const childRoomIds = snapshots.get(spaceId)?.childRoomIds ?? []
-  const spaces = [...snapshots.values()].filter(
-    snapshot => snapshot.room.isSpace
-  )
   return childRoomIds.flatMap(childRoomId => {
     const child = snapshots.get(childRoomId)
     if (!child) return []
-    const parentSpaceIds = spaces
-      .filter(space => space.childRoomIds.includes(childRoomId))
-      .map(space => space.room.id)
+    const parentSpaceIds = getParentSpaceIds(snapshots, childRoomId)
     return [{ ...child.room, parentSpaceIds }]
   })
 }

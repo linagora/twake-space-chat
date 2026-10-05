@@ -35,6 +35,10 @@ import {
   type FetchChatView
 } from '@/application/useCases/fetchChatView'
 import {
+  makeFetchRoomList,
+  type FetchRoomList
+} from '@/application/useCases/fetchRoomList'
+import {
   makeFetchSpaceRoomSummaries,
   type FetchSpaceRoomSummaries
 } from '@/application/useCases/fetchSpaceRoomSummaries'
@@ -59,6 +63,7 @@ import {
 
 /** What the screens receive from the composition root, through a context. */
 export interface ChatApp {
+  fetchRoomList: FetchRoomList
   fetchChatView: FetchChatView
   fetchChannelThreads: FetchChannelThreads
   fetchSpaceRoomSummaries: FetchSpaceRoomSummaries
@@ -92,6 +97,7 @@ export function createChatApp(deps: {
 }): ChatApp {
   const { chatRepository, encryption, analytics, directory } = deps
   return {
+    fetchRoomList: makeFetchRoomList({ chatRepository }),
     fetchChatView: makeFetchChatView({ chatRepository }),
     fetchChannelThreads: makeFetchChannelThreads({ chatRepository }),
     fetchSpaceRoomSummaries: makeFetchSpaceRoomSummaries({ chatRepository }),

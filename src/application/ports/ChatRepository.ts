@@ -22,7 +22,15 @@ export type SaveRoomMuteError = 'room_not_found' | 'request_failed'
 export type SendMessageError =
   'room_not_found' | 'room_not_ready' | 'request_failed'
 
+export interface RoomListItem {
+  room: Room
+  /** Epoch milliseconds of the last event the client holds, 0 if none. */
+  lastActivityAt: number
+}
+
 export interface ChatRepository {
+  /** Every room the user is in, spaces and direct rooms included. */
+  fetchRoomList(): Promise<readonly RoomListItem[]>
   /**
    * Calls the listener after any change of what the repository serves (new
    * message, read state, thread, room). The listener refetches what it shows.

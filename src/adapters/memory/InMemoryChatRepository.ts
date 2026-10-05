@@ -2,6 +2,7 @@ import {
   type ChatRepository,
   type AttachmentContentResult,
   type FetchOlderMessagesError,
+  type RoomListItem,
   type SaveRoomMuteError,
   type SendAttachmentError,
   type SaveReadReceiptsError,
@@ -145,6 +146,15 @@ export class InMemoryChatRepository implements ChatRepository {
     this.sentMessages.push({ roomId, text })
     this.notifyChange()
     return Promise.resolve({ ok: true })
+  }
+
+  fetchRoomList(): Promise<readonly RoomListItem[]> {
+    return Promise.resolve(
+      this.#rooms.map(room => ({
+        room,
+        lastActivityAt: this.#messages[room.id]?.at(-1)?.sentAt ?? 0
+      }))
+    )
   }
 
   fetchSpaceRooms(spaceId: string): Promise<readonly Room[]> {
