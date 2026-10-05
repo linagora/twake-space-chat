@@ -15,6 +15,10 @@ export default defineConfig({
     publicDir: { name: 'public' }
   },
   dev: {
+    // Compiled on demand, the chunk of the Rust crypto (a dynamic import)
+    // was not ready for the first sign-in after a start: « Loading chunk
+    // failed ». Everything is compiled at start instead
+    lazyCompilation: false,
     setupMiddlewares: [
       middlewares => {
         // The runtime configuration: the homeserver of this run (e2e), or
