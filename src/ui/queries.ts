@@ -10,7 +10,8 @@ export const chatKeys = {
     ['chat-view', accountKey, roomId] as const,
   shared: (accountKey: string, roomId: string) =>
     ['shared', accountKey, roomId] as const,
-  security: (accountKey: string) => ['security', accountKey] as const
+  security: (accountKey: string) => ['security', accountKey] as const,
+  sync: (accountKey: string) => ['sync', accountKey] as const
 }
 
 export const roomListQuery = (app: ChatApp, accountKey: string) =>
@@ -43,4 +44,10 @@ export const deviceSecurityQuery = (app: ChatApp, accountKey: string) =>
   queryOptions({
     queryKey: chatKeys.security(accountKey),
     queryFn: () => app.fetchDeviceSecurity()
+  })
+
+export const syncStateQuery = (app: ChatApp, accountKey: string) =>
+  queryOptions({
+    queryKey: chatKeys.sync(accountKey),
+    queryFn: () => app.fetchSyncState()
   })

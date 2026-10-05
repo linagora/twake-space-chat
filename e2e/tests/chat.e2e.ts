@@ -85,3 +85,22 @@ test('the conversation reads like a chat, judged by an agent', async fixtures =>
     'The screen shows a chat conversation named "Child project 1": a list of conversations on the left, messages in bubbles in the middle with a thread preview card under one message that says how many messages the thread has, a text field to write a message at the bottom, and a panel on the right with the name of the room and its number of members.'
   )
 })
+
+test('a user opens a thread from its card and replies in it', async fixtures => {
+  const { screen } = fixtures
+  const reply = `thread reply ${String(Date.now())}`
+  await signIn(fixtures)
+  await screen
+    .getByTestId('room-row')
+    .filter({ hasText: 'Child project 1' })
+    .click({ timeout: 30_000 })
+
+  await screen.getByTestId('thread-card').click()
+  const panel = screen.getByTestId('thread-panel')
+  await expect(panel).toContainText('Release plan for the quantum module')
+  await expect(panel).toContainText('Thanks, shipping Friday')
+
+  await panel.getByTestId('composer-input').fill(reply)
+  await panel.getByTestId('composer-send').click()
+  await expect(panel).toContainText(reply)
+})

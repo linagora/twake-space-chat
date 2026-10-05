@@ -3,7 +3,13 @@ import { useState, type ReactElement } from 'react'
 import { useMatch, useNavigate } from 'react-router'
 
 import { Icon, Logout } from '@linagora/twake-icons'
-import { IconButton, List, SearchBar, Typography } from '@linagora/twake-mui'
+import {
+  IconButton,
+  List,
+  ListSkeleton,
+  SearchBar,
+  Typography
+} from '@linagora/twake-mui'
 
 import { useSession } from '@/app/session'
 import { type RoomListEntry } from '@/application/useCases/fetchRoomList'
@@ -12,7 +18,7 @@ import { SectionTitle } from '@/ds/SectionTitle/SectionTitle'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { useChatApp } from './chatAppContext'
-import { roomListQuery } from './queries'
+import { roomListQuery, syncStateQuery } from './queries'
 import { useI18n } from './useI18n'
 
 export function RoomList(): ReactElement {
@@ -25,9 +31,11 @@ export function RoomList(): ReactElement {
     ? decodeURIComponent(match.params.roomId)
     : null
   const [filter, setFilter] = useState('')
-  const { data: entries = [], isPending } = useQuery(
-    roomListQuery(app, accountKey)
+  const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
+  const { data: syncState = 'initial' } = useQuery(
+    syncStateQuery(app, accountKey)
   )
+  const isSyncing = syncState === 'initial'
 
   const needle = filter.trim().toLowerCase()
   const visible = entries.filter(entry =>
@@ -48,7 +56,7 @@ export function RoomList(): ReactElement {
     <>
       <Stack direction="row" align="center" gap={1} paddingX={2} paddingY={1.5}>
         <Stack grow>
-          <Typography variant="h4" component="h1">
+          <Typography variant="h5" component="h1">
             {t('rooms.title')}
           </Typography>
           <Typography variant="caption" color="text.secondary" noWrap>
@@ -78,7 +86,15 @@ export function RoomList(): ReactElement {
           }}
         />
       </Stack>
-      <Stack grow scroll data-testid="room-list">
+      <Stack
+        grow
+        scroll
+        data-testid="room-list"
+        onNearEnd={() => {
+          if (needle === '') void app.loadMoreRooms()
+        }}
+      >
+        {isSyncing && entries.length === 0 ? <ListSkeleton count={8} /> : null}
         {sections.map(([title, rows]) =>
           rows.length === 0 ? null : (
             <List
@@ -105,7 +121,7 @@ export function RoomList(): ReactElement {
             </List>
           )
         )}
-        {!isPending && visible.length === 0 ? (
+        {!isSyncing && visible.length === 0 ? (
           <Stack padding={2}>
             <Typography variant="body2" color="text.secondary">
               {t('rooms.empty')}

@@ -1,0 +1,95 @@
+import { useQuery } from '@tanstack/react-query'
+import { useEffect, useRef, useState, type ReactElement } from 'react'
+
+import { Cross, Icon } from '@linagora/twake-icons'
+import { CircularProgress, IconButton, Typography } from '@linagora/twake-mui'
+
+import { Composer } from '@/ds/Composer/Composer'
+import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
+import { Stack } from '@/ds/Stack/Stack'
+import { Timeline } from '@/ds/Timeline/Timeline'
+
+import { MessageItem, startsGroup } from './MessageItem'
+import { useChatApp } from './chatAppContext'
+import { useI18n } from './useI18n'
+
+/** A thread in the side pane, in place of the room info (DECISION.md D3). */
+export function ThreadPanel({
+  roomId,
+  threadId,
+  onClose
+}: {
+  roomId: string
+  threadId: string
+  onClose: () => void
+}): ReactElement {
+  const { t } = useI18n()
+  const { app, accountKey } = useChatApp()
+  const scroller = useRef<HTMLDivElement>(null)
+  const [problem, setProblem] = useState<string | null>(null)
+  const { data: messages } = useQuery({
+    queryKey: ['thread', accountKey, roomId, threadId],
+    queryFn: () => app.fetchThreadMessages(roomId, threadId)
+  })
+
+  const lastId = messages?.at(-1)?.id
+  useEffect(() => {
+    const element = scroller.current
+    if (element) element.scrollTop = element.scrollHeight
+  }, [lastId])
+
+  const reply = async (text: string): Promise<void> => {
+    setProblem(null)
+    const result = await app.replyInThread(roomId, threadId, text, 'keyboard')
+    if (!result.ok) setProblem(t('chat.sendFailed', { reason: result.error }))
+  }
+
+  return (
+    <Stack grow data-testid="thread-panel">
+      <PaneHeader
+        title={t('chat.thread')}
+        subtitle={messages?.[0]?.text}
+        actions={
+          <IconButton
+            aria-label={t('common.close')}
+            title={t('common.close')}
+            onClick={onClose}
+          >
+            <Icon icon={Cross} />
+          </IconButton>
+        }
+      />
+      <Timeline scroller={scroller} onScroll={() => undefined}>
+        {messages === undefined ? (
+          <Stack align="center" padding={3}>
+            <CircularProgress aria-label={t('common.loading')} />
+          </Stack>
+        ) : null}
+        {messages?.map((message, index) => (
+          <MessageItem
+            key={message.id}
+            roomId={roomId}
+            message={message}
+            isFirstOfGroup={startsGroup(messages, index)}
+          />
+        ))}
+      </Timeline>
+      {problem ? (
+        <Stack paddingX={2}>
+          <Typography variant="body2" color="error" role="alert">
+            {problem}
+          </Typography>
+        </Stack>
+      ) : null}
+      <Composer
+        placeholder={t('chat.replyInThread')}
+        attachLabel={t('chat.attach')}
+        sendLabel={t('common.send')}
+        onSend={text => {
+          void reply(text)
+        }}
+        onAttach={() => undefined}
+      />
+    </Stack>
+  )
+}

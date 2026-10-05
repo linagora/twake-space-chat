@@ -1,16 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 
-import { Bell, Copy, File, Icon, Magnifier } from '@linagora/twake-icons'
+import { Bell, Copy, Cross, File, Icon, Magnifier } from '@linagora/twake-icons'
 import {
-  Avatar,
-  getInitials,
   IconButton,
   Link,
   List,
   ListItem,
   ListItemText,
-  nameToColor,
   SearchBar,
   Tab,
   Tabs,
@@ -22,6 +19,7 @@ import { PanelCard } from '@/ds/PanelCard/PanelCard'
 import { PanelTile } from '@/ds/PanelTile/PanelTile'
 import { Stack } from '@/ds/Stack/Stack'
 
+import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { chatKeys, chatViewQuery, sharedContentQuery } from './queries'
 import { useI18n } from './useI18n'
@@ -142,7 +140,13 @@ function RoomSearch({ roomId }: { roomId: string }): ReactElement {
   )
 }
 
-export function InfoPanel({ roomId }: { roomId: string }): ReactElement | null {
+export function InfoPanel({
+  roomId,
+  onClose
+}: {
+  roomId: string
+  onClose: () => void
+}): ReactElement | null {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
@@ -169,6 +173,15 @@ export function InfoPanel({ roomId }: { roomId: string }): ReactElement | null {
 
   return (
     <Stack data-testid="info-panel">
+      <Stack direction="row" justify="end" paddingX={1} paddingY={1}>
+        <IconButton
+          aria-label={t('info.hide')}
+          title={t('info.hide')}
+          onClick={onClose}
+        >
+          <Icon icon={Cross} />
+        </IconButton>
+      </Stack>
       <Stack
         align="center"
         gap={1}
@@ -176,9 +189,7 @@ export function InfoPanel({ roomId }: { roomId: string }): ReactElement | null {
         paddingY={3}
         textAlign="center"
       >
-        <Avatar size="xl" color={nameToColor(info.name)}>
-          {getInitials(info.name, '')}
-        </Avatar>
+        <PersonAvatar name={info.name} mxcUrl={info.avatarUrl} size={112} />
         <Stack>
           <Typography variant="h4" component="h2">
             {info.name}
@@ -209,31 +220,36 @@ export function InfoPanel({ roomId }: { roomId: string }): ReactElement | null {
         />
       </Stack>
       {isSearching ? <RoomSearch roomId={roomId} /> : null}
-      <Stack paddingY={1.5}>
-        {info.description ? (
-          <PanelCard title={t('info.description')}>
-            {info.description}
-          </PanelCard>
-        ) : null}
-        {info.shareAlias ? (
-          <PanelCard
-            title={t('info.shareLink')}
-            action={
-              <IconButton
-                size="small"
-                aria-label={isCopied ? t('info.copied') : t('info.copy')}
-                title={isCopied ? t('info.copied') : t('info.copy')}
-                onClick={() => {
-                  void copyAlias(info.shareAlias ?? '')
-                }}
-              >
-                <Icon icon={Copy} />
-              </IconButton>
-            }
-          >
-            {info.shareAlias}
-          </PanelCard>
-        ) : null}
+      <Stack paddingY={2}>
+        <PanelCard
+          sections={[
+            ...(info.description
+              ? [{ title: t('info.description'), content: info.description }]
+              : []),
+            ...(info.shareAlias
+              ? [
+                  {
+                    title: t('info.shareLink'),
+                    content: info.shareAlias,
+                    action: (
+                      <IconButton
+                        size="small"
+                        aria-label={
+                          isCopied ? t('info.copied') : t('info.copy')
+                        }
+                        title={isCopied ? t('info.copied') : t('info.copy')}
+                        onClick={() => {
+                          void copyAlias(info.shareAlias ?? '')
+                        }}
+                      >
+                        <Icon icon={Copy} />
+                      </IconButton>
+                    )
+                  }
+                ]
+              : [])
+          ]}
+        />
       </Stack>
       <Tabs
         value={tab}

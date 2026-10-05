@@ -39,11 +39,12 @@
     "noMessages": "Aucun message. Dites bonjour !",
     "undecryptable": "Ce message n'est pas encore lisible sur cet appareil.",
     "undecryptableHelp": "Vérifiez cet appareil avec votre clé de récupération pour le lire.",
-    "thread": "Fil",
+    "thread": "Fil de discussion",
     "messageCount": "%{smart_count} message |||| %{smart_count} messages",
     "download": "Télécharger %{name}",
     "sendFailed": "Le message n'a pas été envoyé (%{reason}).",
-    "notReady": "La conversation se charge encore, réessayez dans un instant."
+    "notReady": "La conversation se charge encore, réessayez dans un instant.",
+    "replyInThread": "Répondre dans le fil"
   },
   "info": {
     "title": "Infos de la conversation",

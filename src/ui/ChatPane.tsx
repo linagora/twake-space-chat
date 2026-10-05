@@ -1,119 +1,36 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactElement } from 'react'
 
-import { Check, Download, Icon, Info } from '@linagora/twake-icons'
+import { Icon, Info } from '@linagora/twake-icons'
 import {
   Alert,
   Button,
-  Chip,
+  CircularProgress,
   IconButton,
   Typography
 } from '@linagora/twake-mui'
 
-import { type Message } from '@/domain/message'
 import { Composer } from '@/ds/Composer/Composer'
-import { MessageBubble } from '@/ds/MessageBubble/MessageBubble'
-import { Notice } from '@/ds/Notice/Notice'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { Stack } from '@/ds/Stack/Stack'
-import { ThreadCard } from '@/ds/ThreadCard/ThreadCard'
 import { Timeline } from '@/ds/Timeline/Timeline'
 
+import { MessageItem, startsGroup } from './MessageItem'
+import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
-import { formatAge, formatTime } from './format'
 import { chatKeys, chatViewQuery, roomListQuery } from './queries'
 import { useI18n } from './useI18n'
-
-/** A new author, or this long a pause, starts a group of messages. */
-const GROUP_GAP_MS = 5 * 60_000
-
-function MessageItem({
-  roomId,
-  message,
-  isFirstOfGroup
-}: {
-  roomId: string
-  message: Message
-  isFirstOfGroup: boolean
-}): ReactElement {
-  const { t, lang } = useI18n()
-  const { app } = useChatApp()
-  const { attachment, thread } = message
-
-  const download = async (): Promise<void> => {
-    if (!attachment) return
-    const result = await app.openAttachment(roomId, message.id, 'pointer')
-    if (!result.ok) return
-    const url = URL.createObjectURL(
-      new Blob([new Uint8Array(result.data)], { type: attachment.mimeType })
-    )
-    const link = document.createElement('a')
-    link.href = url
-    link.download = attachment.name
-    link.click()
-    URL.revokeObjectURL(url)
-  }
-
-  return (
-    <MessageBubble
-      data-testid="message"
-      isOwn={message.isOwn}
-      isFirstOfGroup={isFirstOfGroup}
-      author={message.senderName}
-      text={message.undecryptable ? '' : message.text}
-      time={formatTime(message.sentAt, lang)}
-      status={
-        message.isOwn && message.isReadByOthers ? (
-          <Icon icon={Check} size={12} />
-        ) : null
-      }
-    >
-      {message.undecryptable ? (
-        <Notice
-          title={t('chat.undecryptable')}
-          help={t('chat.undecryptableHelp')}
-        />
-      ) : null}
-      {attachment ? (
-        <Chip
-          icon={<Icon icon={Download} size={14} />}
-          label={attachment.name}
-          title={t('chat.download', { name: attachment.name })}
-          onClick={() => {
-            void download()
-          }}
-        />
-      ) : null}
-      {thread ? (
-        <ThreadCard
-          data-testid="thread-card"
-          title={thread.title || t('chat.thread')}
-          countLabel={t('chat.messageCount', {
-            smart_count: thread.replyCount
-          })}
-          lastAuthor={thread.lastReply?.senderName ?? null}
-          lastText={thread.lastReply?.text ?? null}
-          lastWhen={
-            thread.lastReply
-              ? formatAge(thread.lastReply.sentAt, Date.now(), lang)
-              : null
-          }
-          isUnread={thread.unread.unreadCount > 0}
-          onClick={() => undefined}
-        />
-      ) : null}
-    </MessageBubble>
-  )
-}
 
 export function ChatPane({
   roomId,
   isInfoOpen,
-  onToggleInfo
+  onToggleInfo,
+  onOpenThread
 }: {
   roomId: string
   isInfoOpen: boolean
   onToggleInfo: () => void
+  onOpenThread: (threadId: string) => void
 }): ReactElement {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
@@ -131,6 +48,11 @@ export function ChatPane({
 
   const messages = view?.messages ?? []
   const lastId = messages.at(-1)?.id ?? ''
+
+  // The open room is synced in full, even outside the room list window
+  useEffect(() => {
+    void app.openRoom(roomId, 'pointer')
+  }, [app, roomId])
 
   // Read what is on screen: once per new message
   useEffect(() => {
@@ -190,18 +112,19 @@ export function ChatPane({
     if (!result.ok) setProblem(describe(result.error))
   }
 
-  const startsGroup = (index: number): boolean => {
-    const previous = messages[index - 1]
-    const current = messages[index]
-    if (!current || previous?.senderId !== current.senderId) return true
-    return current.sentAt - previous.sentAt > GROUP_GAP_MS
-  }
-
   return (
     <Stack grow>
       <PaneHeader
         level={1}
-        withAvatar
+        avatar={
+          view ? (
+            <PersonAvatar
+              name={view.info.name}
+              mxcUrl={view.info.avatarUrl}
+              size={36}
+            />
+          ) : null
+        }
         title={view?.info.name ?? ''}
         subtitle={
           view ? t('info.members', { count: view.info.memberCount }) : undefined
@@ -236,7 +159,12 @@ export function ChatPane({
             </Button>
           </Stack>
         ) : null}
-        {!isPending && messages.length === 0 ? (
+        {isPending || !view ? (
+          <Stack align="center" padding={3}>
+            <CircularProgress aria-label={t('common.loading')} />
+          </Stack>
+        ) : null}
+        {view && messages.length === 0 ? (
           <Stack padding={3} textAlign="center">
             <Typography variant="body2" color="text.secondary">
               {t('chat.noMessages')}
@@ -248,7 +176,8 @@ export function ChatPane({
             key={message.id}
             roomId={roomId}
             message={message}
-            isFirstOfGroup={startsGroup(index)}
+            isFirstOfGroup={startsGroup(messages, index)}
+            onOpenThread={onOpenThread}
           />
         ))}
       </Timeline>

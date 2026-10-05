@@ -43,7 +43,8 @@
     "messageCount": "%{smart_count} message |||| %{smart_count} messages",
     "download": "Download %{name}",
     "sendFailed": "The message was not sent (%{reason}).",
-    "notReady": "The room is still loading, try again in a moment."
+    "notReady": "The room is still loading, try again in a moment.",
+    "replyInThread": "Reply in thread"
   },
   "info": {
     "title": "Room info",

@@ -1,0 +1,31 @@
+import { useQuery } from '@tanstack/react-query'
+
+import { useChatApp } from './chatAppContext'
+
+/**
+ * A picture of the homeserver as a URL an <img> can show: the media is
+ * authenticated, so it is fetched with the token and handed over as a blob.
+ * Null while loading, without a picture, or when it fails.
+ */
+export function useMediaUrl(
+  mxcUrl: string | null,
+  size: number
+): string | null {
+  const { app, accountKey } = useChatApp()
+  const { data } = useQuery({
+    queryKey: ['media', accountKey, mxcUrl, size],
+    enabled: mxcUrl !== null,
+    // A picture does not change: fetched once per page
+    staleTime: Infinity,
+    gcTime: Infinity,
+    queryFn: async () => {
+      const media = mxcUrl ? await app.fetchMedia(mxcUrl, size) : null
+      return media
+        ? URL.createObjectURL(
+            new Blob([new Uint8Array(media.data)], { type: media.mimeType })
+          )
+        : null
+    }
+  })
+  return data ?? null
+}
