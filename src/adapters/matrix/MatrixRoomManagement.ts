@@ -1,6 +1,7 @@
 import {
   EventTimeline,
   EventType,
+  KnownMembership,
   MatrixError,
   Preset,
   RoomType,
@@ -122,9 +123,29 @@ export class MatrixRoomManagement implements RoomManagement {
     }
   }
 
+  /**
+   * A direct room with this user that both still take part in: the user
+   * joined it, the other joined it or is invited. The latest one wins.
+   */
+  #existingDirectRoom(userId: string): string | null {
+    const direct: Record<string, string[] | undefined> =
+      this.#client.getAccountData(EventType.Direct)?.getContent() ?? {}
+    const usable = (direct[userId] ?? []).filter(roomId => {
+      const room = this.#client.getRoom(roomId)
+      const other = room?.getMember(userId)?.membership
+      return (
+        room?.getMyMembership() === KnownMembership.Join &&
+        (other === KnownMembership.Join || other === KnownMembership.Invite)
+      )
+    })
+    return usable.at(-1) ?? null
+  }
+
   async saveDirectRoom(
     userId: string
   ): Promise<CreateRoomResult<RoomManagementError>> {
+    const existing = this.#existingDirectRoom(userId)
+    if (existing) return { ok: true, roomId: existing }
     try {
       const { room_id: roomId } = await this.#client.createRoom({
         is_direct: true,

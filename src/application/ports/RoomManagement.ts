@@ -18,7 +18,7 @@ export type RoomManagementError = 'forbidden' | 'not_found' | 'request_failed'
  */
 export interface RoomManagement {
   saveRoom(room: NewRoom): Promise<CreateRoomResult<RoomManagementError>>
-  /** A direct conversation with this user. */
+  /** The direct conversation with this user: the existing one, or a new one. */
   saveDirectRoom(userId: string): Promise<CreateRoomResult<RoomManagementError>>
   fetchInvites(): Promise<readonly RoomInvite[]>
   saveInviteAnswer(

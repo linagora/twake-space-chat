@@ -144,4 +144,23 @@ describe('room management on a real Synapse', () => {
 
     expect(invite.isDirect).toBe(true)
   })
+
+  it('opens the existing direct conversation instead of a second one', async () => {
+    const guestId = guest.chat.client.getUserId() ?? ''
+    const first = await owner.app.startDirectChat(guestId, 'pointer')
+    if (!first.ok) throw new Error(first.error)
+    // The client learns its own m.direct through the sync
+    await waitFor(async () =>
+      Promise.resolve(
+        owner.chat.client
+          .getAccountData('m.direct' as never)
+          ?.getContent<Record<string, string[]>>()
+          [guestId]?.includes(first.roomId)
+      )
+    )
+
+    const second = await owner.app.startDirectChat(guestId, 'pointer')
+
+    expect(second).toEqual({ ok: true, roomId: first.roomId })
+  })
 })
