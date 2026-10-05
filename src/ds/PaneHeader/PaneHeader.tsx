@@ -2,19 +2,13 @@
 // actions. Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
-import {
-  Avatar,
-  Box,
-  getInitials,
-  nameToColor,
-  Typography
-} from '@linagora/twake-mui'
+import { Box, Typography } from '@linagora/twake-mui'
 
 export interface PaneHeaderProps {
   title: string
   subtitle?: string
-  /** Shows the initials of `title` in an avatar. */
-  withAvatar?: boolean
+  /** A picture before the title. */
+  avatar?: ReactNode
   actions?: ReactNode
   /** h1 for the main area, h2 elsewhere. */
   level?: 1 | 2
@@ -23,7 +17,7 @@ export interface PaneHeaderProps {
 export function PaneHeader({
   title,
   subtitle,
-  withAvatar = false,
+  avatar,
   actions,
   level = 2
 }: PaneHeaderProps): ReactElement {
@@ -33,18 +27,14 @@ export function PaneHeader({
         display: 'flex',
         alignItems: 'center',
         gap: 1.5,
-        px: 2,
-        minHeight: 56,
+        px: 3,
+        minHeight: 64,
         borderBottom: 1,
         borderColor: 'divider',
         flexShrink: 0
       }}
     >
-      {withAvatar ? (
-        <Avatar size="s" color={nameToColor(title)}>
-          {getInitials(title, '')}
-        </Avatar>
-      ) : null}
+      {avatar}
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography variant="h5" component={level === 1 ? 'h1' : 'h2'} noWrap>
           {title}

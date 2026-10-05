@@ -1,6 +1,6 @@
-// Local design system: a conversation in a list, with its unread count.
-// Candidate for twake-ui.
-import { type ReactElement } from 'react'
+// Local design system: a conversation in a list, with its unread count, as
+// in the Twake Space sidebar. Candidate for twake-ui.
+import { type ReactElement, type ReactNode } from 'react'
 
 import {
   Avatar,
@@ -14,6 +14,8 @@ import {
 
 export interface RoomRowProps {
   name: string
+  /** A picture of the room; initials when absent. */
+  avatar?: ReactNode
   unreadCount: number
   /** Someone named the user: the badge shows « @ » in red. */
   hasMention: boolean
@@ -26,6 +28,7 @@ export interface RoomRowProps {
 
 export function RoomRow({
   name,
+  avatar,
   unreadCount,
   hasMention,
   isSelected,
@@ -42,11 +45,22 @@ export function RoomRow({
       onClick={onOpen}
       data-testid={testId}
       aria-current={isSelected ? 'page' : undefined}
-      sx={{ gap: 1.5, mx: 1, borderRadius: 2, py: 0.75 }}
+      sx={{
+        gap: 1.25,
+        mx: 1,
+        px: 1,
+        py: 0.5,
+        minHeight: 40,
+        borderRadius: 2,
+        color: isSelected ? theme.palette.primary.main : undefined,
+        '&.Mui-selected': { backgroundColor: theme.palette.action.selected }
+      }}
     >
-      <Avatar size="s" color={nameToColor(name)}>
-        {getInitials(name, '')}
-      </Avatar>
+      {avatar ?? (
+        <Avatar size={24} color={nameToColor(name)}>
+          {getInitials(name, '')}
+        </Avatar>
+      )}
       <ListItemText
         primary={name}
         slotProps={{
@@ -63,10 +77,10 @@ export function RoomRow({
           aria-label={unreadLabel}
           data-testid="unread-badge"
           sx={{
-            minWidth: 20,
-            height: 20,
-            px: 0.75,
-            borderRadius: 10,
+            minWidth: 18,
+            height: 18,
+            px: 0.5,
+            borderRadius: 9,
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',

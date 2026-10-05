@@ -10,7 +10,7 @@ export function SectionTitle({ children }: { children: string }): ReactElement {
       variant="caption"
       color="text.secondary"
       component="h2"
-      sx={{ display: 'block', px: 3, pt: 1.5, pb: 0.5, fontWeight: 600 }}
+      sx={{ display: 'block', px: 2, pt: 2, pb: 0.75 }}
     >
       {children}
     </Typography>

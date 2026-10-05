@@ -1,6 +1,11 @@
 // Local design system: a flex box with spacing in theme units, so screens
 // lay out without `sx` (twake-react-app section 5). Candidate for twake-ui.
-import { type ElementType, type ReactElement, type ReactNode } from 'react'
+import {
+  type ElementType,
+  type ReactElement,
+  type ReactNode,
+  type UIEvent
+} from 'react'
 
 import { Box } from '@linagora/twake-mui'
 
@@ -20,9 +25,13 @@ export interface StackProps {
   wrap?: boolean
   textAlign?: 'left' | 'center' | 'right'
   component?: ElementType
+  /** With `scroll`: called when the reader nears the end. */
+  onNearEnd?: () => void
   children?: ReactNode
   'data-testid'?: string
 }
+
+const NEAR_END_PX = 200
 
 const FLEX: Record<string, string> = {
   start: 'flex-start',
@@ -46,6 +55,7 @@ export function Stack({
   wrap = false,
   textAlign,
   component = 'div',
+  onNearEnd,
   children,
   'data-testid': testId
 }: StackProps): ReactElement {
@@ -53,6 +63,21 @@ export function Stack({
     <Box
       component={component}
       data-testid={testId}
+      onScroll={
+        onNearEnd
+          ? (event: UIEvent<HTMLDivElement>) => {
+              const element = event.currentTarget
+              if (
+                element.scrollHeight -
+                  element.scrollTop -
+                  element.clientHeight <
+                NEAR_END_PX
+              ) {
+                onNearEnd()
+              }
+            }
+          : undefined
+      }
       sx={{
         display: 'flex',
         flexDirection: direction,

@@ -1,5 +1,6 @@
 // Local design system: the frame of the chat screen, as in the Twake Space
-// mockups: a grey background, white rounded panes. Candidate for twake-ui.
+// mockups: grey side panes, a white main area, no gap between them.
+// Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
 import { Box, useTheme } from '@linagora/twake-mui'
@@ -21,37 +22,36 @@ export function ChatShell({
   end
 }: ChatShellProps): ReactElement {
   const theme = useTheme()
-  const pane = {
-    backgroundColor: theme.palette.background.paper,
-    borderRadius: 4,
-    overflow: 'hidden',
+  const sidePane = {
+    flexShrink: 0,
     display: 'flex',
     flexDirection: 'column',
-    minHeight: 0
+    minHeight: 0,
+    overflowY: 'auto',
+    backgroundColor: theme.palette.background.default
   } as const
 
   return (
-    <Box
-      sx={{
-        height: '100%',
-        display: 'flex',
-        flexDirection: 'column',
-        backgroundColor: theme.palette.background.default
-      }}
-    >
+    <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
       {banner}
-      <Box sx={{ flex: 1, minHeight: 0, display: 'flex', gap: 1, p: 1 }}>
-        <Box component="nav" sx={{ ...pane, width: 300, flexShrink: 0 }}>
+      <Box sx={{ flex: 1, minHeight: 0, display: 'flex' }}>
+        <Box component="nav" sx={{ ...sidePane, width: 280 }}>
           {start}
         </Box>
-        <Box component="main" sx={{ ...pane, flex: 1, minWidth: 0 }}>
+        <Box
+          component="main"
+          sx={{
+            flex: 1,
+            minWidth: 0,
+            display: 'flex',
+            flexDirection: 'column',
+            backgroundColor: theme.palette.background.paper
+          }}
+        >
           {main}
         </Box>
         {end ? (
-          <Box
-            component="aside"
-            sx={{ ...pane, width: 320, flexShrink: 0, overflowY: 'auto' }}
-          >
+          <Box component="aside" sx={{ ...sidePane, width: 360 }}>
             {end}
           </Box>
         ) : null}

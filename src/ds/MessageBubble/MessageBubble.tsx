@@ -16,7 +16,10 @@ import {
 export interface MessageBubbleProps {
   isOwn: boolean
   author: string
-  text: string
+  /** A picture of the author; initials when absent. */
+  avatar?: ReactNode
+  /** Plain text, or the rendered content (formatted text). */
+  content: ReactNode
   time: string
   /** Read tick or any status, after the time. */
   status?: ReactNode
@@ -27,12 +30,13 @@ export interface MessageBubbleProps {
   'data-testid'?: string
 }
 
-const AVATAR_SIZE = 32
+const AVATAR_SIZE = 40
 
 export function MessageBubble({
   isOwn,
   author,
-  text,
+  avatar,
+  content,
   time,
   status,
   isFirstOfGroup = true,
@@ -47,37 +51,40 @@ export function MessageBubble({
       data-testid={testId}
       sx={{
         display: 'flex',
-        gap: 1,
+        gap: 1.5,
         alignItems: 'flex-end',
         flexDirection: isOwn ? 'row-reverse' : 'row',
-        px: 2,
-        pt: isFirstOfGroup ? 1 : 0.25
+        px: 3,
+        pt: isFirstOfGroup ? 1.5 : 0.5
       }}
     >
       {isOwn ? null : showsAuthor ? (
-        <Avatar size={AVATAR_SIZE} color={nameToColor(author)}>
-          {getInitials(author, '')}
-        </Avatar>
+        (avatar ?? (
+          <Avatar size={AVATAR_SIZE} color={nameToColor(author)}>
+            {getInitials(author, '')}
+          </Avatar>
+        ))
       ) : (
         <Box sx={{ width: AVATAR_SIZE, flexShrink: 0 }} />
       )}
       <Box
         sx={{
-          maxWidth: 'min(70%, 640px)',
-          px: 1.5,
-          py: 0.75,
+          maxWidth: 'min(70%, 680px)',
+          minWidth: 0,
+          px: 2,
+          py: 1,
           borderRadius: 4,
           backgroundColor: isOwn
-            ? alpha(theme.palette.primary.main, 0.14)
-            : theme.palette.action.hover
+            ? alpha(theme.palette.primary.main, 0.12)
+            : theme.palette.grey[100]
         }}
       >
         {showsAuthor ? (
           <Typography
-            variant="caption"
+            variant="body2"
             color="primary"
             component="div"
-            sx={{ fontWeight: 600 }}
+            sx={{ fontWeight: 500, mb: 0.25 }}
           >
             {author}
           </Typography>
@@ -87,31 +94,46 @@ export function MessageBubble({
             display: 'flex',
             flexWrap: 'wrap',
             alignItems: 'flex-end',
-            columnGap: 1
+            columnGap: 1.5
           }}
         >
-          {text ? (
-            <Typography
-              variant="body2"
-              component="div"
-              sx={{
-                whiteSpace: 'pre-wrap',
-                overflowWrap: 'anywhere',
-                flex: '1 1 auto'
-              }}
-            >
-              {text}
-            </Typography>
-          ) : null}
+          <Box
+            sx={{
+              typography: 'body1',
+              '& h1, & h2, & h3, & h4, & h5, & h6': { fontSize: '1em', m: 0 },
+              overflowWrap: 'anywhere',
+              flex: '1 1 auto',
+              minWidth: 0,
+              '& p': { m: 0 },
+              '& blockquote': {
+                m: 0,
+                pl: 1.5,
+                borderLeft: 3,
+                borderColor: 'divider',
+                color: 'text.secondary'
+              },
+              '& pre, & code': {
+                fontFamily: 'monospace',
+                fontSize: '0.875em',
+                backgroundColor: alpha(theme.palette.text.primary, 0.06),
+                borderRadius: 1
+              },
+              '& pre': { p: 1, overflowX: 'auto', whiteSpace: 'pre' },
+              '& code': { px: 0.5 },
+              '& ul, & ol': { my: 0.5, pl: 3 },
+              '& a': { color: 'primary.main' }
+            }}
+          >
+            {content}
+          </Box>
           <Typography
             variant="caption"
             color="text.secondary"
             sx={{
               ml: 'auto',
-              fontSize: 11,
               display: 'inline-flex',
               alignItems: 'center',
-              gap: 0.25
+              gap: 0.5
             }}
           >
             {time}

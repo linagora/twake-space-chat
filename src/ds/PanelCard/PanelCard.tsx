@@ -1,49 +1,59 @@
-// Local design system: a block of the info panel, title above its content.
-// Candidate for twake-ui.
-import { type ReactElement, type ReactNode } from 'react'
+// Local design system: a white card of the info panel holding sections
+// (title above content), separated by lines, as in the mockups. Candidate for
+// twake-ui.
+import { Fragment, type ReactElement, type ReactNode } from 'react'
 
-import { Box, Typography, useTheme } from '@linagora/twake-mui'
+import { Box, Divider, Typography, useTheme } from '@linagora/twake-mui'
 
-export interface PanelCardProps {
+export interface PanelSection {
   title: string
-  children: ReactNode
+  content: ReactNode
   /** A control beside the content (copy button). */
   action?: ReactNode
 }
 
 export function PanelCard({
-  title,
-  children,
-  action
-}: PanelCardProps): ReactElement {
+  sections
+}: {
+  sections: PanelSection[]
+}): ReactElement | null {
   const theme = useTheme()
+  if (sections.length === 0) return null
   return (
     <Box
       sx={{
         mx: 2,
-        mb: 1.5,
-        p: 1.5,
-        borderRadius: 3,
-        backgroundColor: theme.palette.action.hover
+        px: 2,
+        borderRadius: 2,
+        backgroundColor: theme.palette.background.paper
       }}
     >
-      <Typography variant="caption" color="text.secondary" component="h3">
-        {title}
-      </Typography>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-        <Box
-          sx={{
-            flex: 1,
-            minWidth: 0,
-            typography: 'body2',
-            overflowWrap: 'anywhere',
-            whiteSpace: 'pre-wrap'
-          }}
-        >
-          {children}
-        </Box>
-        {action}
-      </Box>
+      {sections.map((section, index) => (
+        <Fragment key={section.title}>
+          {index > 0 ? <Divider /> : null}
+          <Box sx={{ py: 1.75 }}>
+            <Typography variant="body2" color="text.secondary" component="h3">
+              {section.title}
+            </Typography>
+            <Box
+              sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5 }}
+            >
+              <Box
+                sx={{
+                  flex: 1,
+                  minWidth: 0,
+                  typography: 'body2',
+                  overflowWrap: 'anywhere',
+                  whiteSpace: 'pre-wrap'
+                }}
+              >
+                {section.content}
+              </Box>
+              {section.action}
+            </Box>
+          </Box>
+        </Fragment>
+      ))}
     </Box>
   )
 }
