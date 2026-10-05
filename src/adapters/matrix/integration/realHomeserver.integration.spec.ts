@@ -284,4 +284,46 @@ describe('a real Synapse', () => {
     )
     expect(all?.hasOlderMessages).toBe(false)
   }, 90_000)
+
+  it('searches a long history by reading it back, and mutes a room', async () => {
+    const searchRoomId = (
+      await alice.createRoom({
+        name: 'Search',
+        invite: [bob.getUserId() ?? '']
+      })
+    ).room_id
+    for (let index = 0; index < 50; index += 1) {
+      await alice.sendTextMessage(
+        searchRoomId,
+        index === 7 ? 'La RÉUNION du lundi' : `filler ${String(index)}`
+      )
+    }
+    await bob.joinRoom(searchRoomId)
+    await waitFor(async () => {
+      const view = await app.fetchChatView(searchRoomId)
+      return view?.messages.length ? view : false
+    })
+
+    const found = await app.searchMessages(
+      searchRoomId,
+      'reunion lundi',
+      'keyboard'
+    )
+    const muted = await app.setRoomMuted(searchRoomId, true, 'pointer')
+    const mutedInfo = await waitFor(async () => {
+      const info = (await app.fetchChatView(searchRoomId))?.info
+      return info?.isMuted ? info : false
+    })
+    const unmuted = await app.setRoomMuted(searchRoomId, false, 'pointer')
+    const unmutedInfo = (await app.fetchChatView(searchRoomId))?.info
+
+    expect(found).toMatchObject({ ok: true, isComplete: true })
+    expect(found.ok && found.messages.map(message => message.text)).toEqual([
+      'La RÉUNION du lundi'
+    ])
+    expect(muted).toEqual({ ok: true })
+    expect(mutedInfo.isMuted).toBe(true)
+    expect(unmuted).toEqual({ ok: true })
+    expect(unmutedInfo?.isMuted).toBe(false)
+  }, 90_000)
 })
