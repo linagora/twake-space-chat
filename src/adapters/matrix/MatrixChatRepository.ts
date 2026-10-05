@@ -1,4 +1,10 @@
-import { type MatrixClient, RoomEvent, SlidingSyncEvent } from 'matrix-js-sdk'
+import {
+  EventTimeline,
+  type MatrixClient,
+  type Room as ClientRoom,
+  RoomEvent,
+  SlidingSyncEvent
+} from 'matrix-js-sdk'
 import { type SlidingSync } from 'matrix-js-sdk/lib/sliding-sync'
 
 import {
@@ -81,12 +87,24 @@ export class MatrixChatRepository implements ChatRepository {
     return Promise.resolve(room ? readRoomInfo(room) : null)
   }
 
+  #isStateLoaded(room: ClientRoom): boolean {
+    const create = room
+      .getLiveTimeline()
+      .getState(EventTimeline.FORWARDS)
+      ?.getStateEvents('m.room.create', '')
+    return create !== null && create !== undefined
+  }
+
   async saveMessage(
     roomId: string,
     text: string
   ): Promise<Result<SendMessageError>> {
-    if (!this.#client.getRoom(roomId)) {
-      return { ok: false, error: 'room_not_found' }
+    const room = this.#client.getRoom(roomId)
+    if (!room) return { ok: false, error: 'room_not_found' }
+    // A room appears before its state: sending now would go out in clear text
+    // in a room that turns out to be encrypted
+    if (!room.hasEncryptionStateEvent() && !this.#isStateLoaded(room)) {
+      return { ok: false, error: 'room_not_ready' }
     }
     try {
       await this.#client.sendTextMessage(roomId, text)

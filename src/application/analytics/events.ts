@@ -13,3 +13,17 @@ export type AnalyticsEvent =
   | { name: 'message_sent'; roomId: string; input: InputMethod }
   | { name: 'message_send_succeeded'; roomId: string }
   | { name: 'message_send_failed'; roomId: string; errorCode: string }
+  | {
+      name: 'device_verification_submitted'
+      method: 'recovery_key'
+      input: InputMethod
+    }
+  | { name: 'device_verification_succeeded'; method: 'recovery_key' }
+  | {
+      name: 'device_verification_failed'
+      method: 'recovery_key'
+      errorCode: string
+    }
+  | { name: 'history_restore_requested'; input: InputMethod }
+  | { name: 'history_restore_succeeded' }
+  | { name: 'history_restore_failed'; errorCode: string }

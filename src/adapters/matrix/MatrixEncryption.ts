@@ -1,0 +1,110 @@
+import { type MatrixClient } from 'matrix-js-sdk'
+import { decodeRecoveryKey } from 'matrix-js-sdk/lib/crypto-api'
+
+import {
+  type Encryption,
+  type RestoreHistoryError,
+  type VerifyDeviceError
+} from '@/application/ports/Encryption'
+import { type DeviceSecurity } from '@/domain/encryption'
+import { type Result } from '@/domain/result'
+
+/**
+ * Holds the recovery key for the time of one verification: the SDK asks for
+ * it through a callback, and it is never kept (twake-react-app section 8: no
+ * secret in web storage).
+ */
+export class RecoveryKeyHolder {
+  #key: Uint8Array | null = null
+
+  hold(key: Uint8Array): void {
+    this.#key = key
+  }
+
+  forget(): void {
+    this.#key = null
+  }
+
+  /** The `getSecretStorageKey` callback of the SDK. */
+  readonly getSecretStorageKey = (opts: {
+    keys: Record<string, unknown>
+  }): Promise<[string, Uint8Array<ArrayBuffer>] | null> => {
+    const keyId = Object.keys(opts.keys)[0]
+    return Promise.resolve(
+      this.#key && keyId ? [keyId, new Uint8Array(this.#key)] : null
+    )
+  }
+}
+
+export class MatrixEncryption implements Encryption {
+  readonly #client: MatrixClient
+  readonly #recoveryKey: RecoveryKeyHolder
+
+  constructor(client: MatrixClient, recoveryKey: RecoveryKeyHolder) {
+    this.#client = client
+    this.#recoveryKey = recoveryKey
+  }
+
+  async fetchDeviceSecurity(): Promise<DeviceSecurity> {
+    const crypto = this.#client.getCrypto()
+    const userId = this.#client.getUserId()
+    const deviceId = this.#client.getDeviceId()
+    if (!crypto || !userId || !deviceId) {
+      return { isDeviceVerified: false, hasKeyBackup: false }
+    }
+    const status = await crypto.getDeviceVerificationStatus(userId, deviceId)
+    return {
+      // Not `isVerified()`: a device always trusts itself locally. Verified
+      // means signed by the identity of the user.
+      isDeviceVerified: status?.crossSigningVerified ?? false,
+      hasKeyBackup: (await crypto.getKeyBackupInfo()) !== null
+    }
+  }
+
+  async saveDeviceVerification(
+    recoveryKey: string
+  ): Promise<Result<VerifyDeviceError>> {
+    const crypto = this.#client.getCrypto()
+    const deviceId = this.#client.getDeviceId()
+    if (!crypto || !deviceId) return { ok: false, error: 'request_failed' }
+
+    let key: Uint8Array
+    try {
+      key = decodeRecoveryKey(recoveryKey)
+    } catch {
+      return { ok: false, error: 'invalid_key' }
+    }
+
+    this.#recoveryKey.hold(key)
+    try {
+      // The first step reads the secret storage: it fails on a wrong key
+      try {
+        await crypto.loadSessionBackupPrivateKeyFromSecretStorage()
+      } catch {
+        return { ok: false, error: 'invalid_key' }
+      }
+      await crypto.bootstrapCrossSigning({})
+      await crypto.crossSignDevice(deviceId)
+      await crypto.restoreKeyBackup()
+      return { ok: true }
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    } finally {
+      this.#recoveryKey.forget()
+    }
+  }
+
+  async saveHistoryRestore(): Promise<Result<RestoreHistoryError>> {
+    const crypto = this.#client.getCrypto()
+    if (!crypto) return { ok: false, error: 'request_failed' }
+    try {
+      if ((await crypto.getKeyBackupInfo()) === null) {
+        return { ok: false, error: 'no_key_backup' }
+      }
+      await crypto.restoreKeyBackup()
+      return { ok: true }
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+  }
+}

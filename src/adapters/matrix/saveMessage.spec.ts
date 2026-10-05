@@ -1,7 +1,13 @@
 import { createServer, type Server } from 'node:http'
 import { type AddressInfo } from 'node:net'
 
-import { createClient, Room } from 'matrix-js-sdk'
+import {
+  createClient,
+  EventTimeline,
+  EventType,
+  MatrixEvent,
+  Room
+} from 'matrix-js-sdk'
 import { SlidingSync } from 'matrix-js-sdk/lib/sliding-sync'
 
 import { MatrixChatRepository } from './MatrixChatRepository'
@@ -61,15 +67,32 @@ const startFakeHomeserver = async (status: number): Promise<FakeHomeserver> => {
 
 const makeRepository = (
   homeserver: FakeHomeserver,
-  hasRoom = true
+  room: 'absent' | 'without-state' | 'ready' = 'ready'
 ): MatrixChatRepository => {
   const client = createClient({
     baseUrl: homeserver.url,
     userId: '@me:twake.app',
     accessToken: 'syt_token'
   })
-  if (hasRoom)
-    client.store.storeRoom(new Room(ROOM_ID, client, '@me:twake.app'))
+  if (room !== 'absent') {
+    const clientRoom = new Room(ROOM_ID, client, '@me:twake.app')
+    if (room === 'ready') {
+      clientRoom
+        .getLiveTimeline()
+        .getState(EventTimeline.FORWARDS)
+        ?.setStateEvents([
+          new MatrixEvent({
+            type: EventType.RoomCreate,
+            state_key: '',
+            sender: '@me:twake.app',
+            event_id: '$create',
+            room_id: ROOM_ID,
+            content: {}
+          })
+        ])
+    }
+    client.store.storeRoom(clientRoom)
+  }
   const slidingSync = new SlidingSync(
     homeserver.url,
     new Map(),
@@ -109,12 +132,24 @@ describe('MatrixChatRepository.saveMessage', () => {
   it('fails without calling the server for a room the client does not know', async () => {
     homeserver = await startFakeHomeserver(200)
 
-    const result = await makeRepository(homeserver, false).saveMessage(
+    const result = await makeRepository(homeserver, 'absent').saveMessage(
       ROOM_ID,
       'hello'
     )
 
     expect(result).toEqual({ ok: false, error: 'room_not_found' })
+    expect(homeserver.sent).toEqual([])
+  })
+
+  it('does not send before the state of the room has arrived', async () => {
+    homeserver = await startFakeHomeserver(200)
+
+    const result = await makeRepository(
+      homeserver,
+      'without-state'
+    ).saveMessage(ROOM_ID, 'hello')
+
+    expect(result).toEqual({ ok: false, error: 'room_not_ready' })
     expect(homeserver.sent).toEqual([])
   })
 

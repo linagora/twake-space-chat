@@ -17,6 +17,7 @@ const MESSAGE: Message = {
   senderId: '@pierre:twake.app',
   senderName: 'Pierre Leblanc',
   text: 'how about we organize a quick chat meeting',
+  undecryptable: null,
   sentAt: 1,
   isOwn: false,
   isReadByOthers: true,

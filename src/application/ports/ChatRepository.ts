@@ -6,7 +6,9 @@ import { type ThreadSummary } from '@/domain/thread'
 
 export type SaveReadReceiptsError = 'event_not_found' | 'request_failed'
 
-export type SendMessageError = 'room_not_found' | 'request_failed'
+/** `room_not_ready`: the state of the room (encryption) has not arrived yet. */
+export type SendMessageError =
+  'room_not_found' | 'room_not_ready' | 'request_failed'
 
 export interface ChatRepository {
   /**

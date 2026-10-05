@@ -1,5 +1,6 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { InMemoryChatRepository } from '@/adapters/memory/InMemoryChatRepository'
+import { InMemoryEncryption } from '@/adapters/memory/InMemoryEncryption'
 
 import { createChatApp } from './createChatApp'
 
@@ -7,7 +8,8 @@ describe('createChatApp', () => {
   it('wires the use cases to the repository and the analytics', async () => {
     const chatRepository = new InMemoryChatRepository({})
     const analytics = new InMemoryAnalytics()
-    const app = createChatApp({ chatRepository, analytics })
+    const encryption = new InMemoryEncryption({ validKey: 'k' })
+    const app = createChatApp({ chatRepository, encryption, analytics })
 
     await app.sendMessage('!a', 'hello', 'keyboard')
 
@@ -20,10 +22,26 @@ describe('createChatApp', () => {
     ])
   })
 
+  it('verifies the device through the encryption port', async () => {
+    const encryption = new InMemoryEncryption({ validKey: 'k' })
+    const app = createChatApp({
+      chatRepository: new InMemoryChatRepository({}),
+      encryption,
+      analytics: new InMemoryAnalytics()
+    })
+
+    await app.verifyDevice('k', 'keyboard')
+
+    expect(await app.fetchDeviceSecurity()).toMatchObject({
+      isDeviceVerified: true
+    })
+  })
+
   it('tells a subscriber about the changes, until it unsubscribes', async () => {
     const chatRepository = new InMemoryChatRepository({})
     const app = createChatApp({
       chatRepository,
+      encryption: new InMemoryEncryption({ validKey: 'k' }),
       analytics: new InMemoryAnalytics()
     })
     const listener = jest.fn()

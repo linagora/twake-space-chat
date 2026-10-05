@@ -2,11 +2,22 @@ import { createClient, type MatrixClient } from 'matrix-js-sdk'
 import { SlidingSync } from 'matrix-js-sdk/lib/sliding-sync'
 
 import { MatrixChatRepository } from './MatrixChatRepository'
+import { MatrixEncryption, RecoveryKeyHolder } from './MatrixEncryption'
 import { type MatrixCredentials } from './matrixLogin'
 
-/** The state the mappers read: every room, newest activity first. */
+/**
+ * The state of every room the client asks for. `m.room.encryption` and the
+ * members are not optional: without them the client believes an encrypted
+ * room is not, and sends in clear text.
+ */
 const REQUIRED_STATE = [
   ['m.room.create', ''],
+  ['m.room.encryption', ''],
+  ['m.room.member', '$ME'],
+  ['m.room.member', '$LAZY'],
+  ['m.room.history_visibility', ''],
+  ['m.room.join_rules', ''],
+  ['m.room.tombstone', ''],
   ['m.room.name', ''],
   ['m.room.topic', ''],
   ['m.room.canonical_alias', ''],
@@ -19,6 +30,9 @@ const SYNC_TIMEOUT_MS = 30_000
 
 export interface MatrixChat {
   repository: MatrixChatRepository
+  encryption: MatrixEncryption
+  /** For setting up the secret storage of an account; see the tests. */
+  recoveryKey: RecoveryKeyHolder
   client: MatrixClient
   /** Stops the sync; the session stays valid. */
   stop: () => void
@@ -29,9 +43,15 @@ export interface MatrixChat {
  * and thread support, and the repository that serves what it syncs.
  */
 export async function startMatrixChat(
-  credentials: MatrixCredentials
+  credentials: MatrixCredentials,
+  options: {
+    /** The keys live in the IndexedDB of the browser; false only in tests. */
+    useIndexedDB?: boolean
+  } = {}
 ): Promise<MatrixChat> {
+  const recoveryKey = new RecoveryKeyHolder()
   const client = createClient({
+    cryptoCallbacks: { getSecretStorageKey: recoveryKey.getSecretStorageKey },
     baseUrl: credentials.homeserverUrl,
     userId: credentials.userId,
     deviceId: credentials.deviceId,
@@ -54,11 +74,14 @@ export async function startMatrixChat(
     SYNC_TIMEOUT_MS
   )
   const repository = new MatrixChatRepository(client, slidingSync)
+  await client.initRustCrypto({ useIndexedDB: options.useIndexedDB ?? true })
   // Without threadSupport the SDK keeps no thread: every reply would land in
   // the main timeline
   await client.startClient({ slidingSync, threadSupport: true })
   return {
     repository,
+    encryption: new MatrixEncryption(client, recoveryKey),
+    recoveryKey,
     client,
     stop: () => {
       client.stopClient()

@@ -1,12 +1,16 @@
 import { EventTimeline, type MatrixEvent, type Room } from 'matrix-js-sdk'
+import { DecryptionFailureCode } from 'matrix-js-sdk/lib/crypto-api'
 
+import { type UndecryptableReason } from '@/domain/encryption'
 import { type Message, type RoomInfo } from '@/domain/message'
 
 import { readThreadSummaries } from './readThreadSummaries'
 
 export function isMessage(event: MatrixEvent): boolean {
+  // An event not decrypted (yet) is still the message of somebody
+  const type = event.getType()
   return (
-    event.getType() === 'm.room.message' &&
+    (type === 'm.room.message' || type === 'm.room.encrypted') &&
     !event.isRedacted() &&
     // A thread reply belongs to its thread, not to the main timeline; the
     // root of a thread stays in it (the SDK gives it its own id as root)
@@ -17,6 +21,29 @@ export function isMessage(event: MatrixEvent): boolean {
 function readText(event: MatrixEvent): string {
   const body: unknown = event.getContent().body
   return typeof body === 'string' ? body : ''
+}
+
+/** Why the event cannot be read, null when it can. */
+export function readUndecryptableReason(
+  event: MatrixEvent
+): UndecryptableReason | null {
+  if (!event.isDecryptionFailure()) return null
+  switch (event.decryptionFailureReason) {
+    case DecryptionFailureCode.MEGOLM_UNKNOWN_INBOUND_SESSION_ID:
+    case DecryptionFailureCode.OLM_UNKNOWN_MESSAGE_INDEX:
+    case DecryptionFailureCode.HISTORICAL_MESSAGE_NO_KEY_BACKUP:
+    case DecryptionFailureCode.HISTORICAL_MESSAGE_BACKUP_UNCONFIGURED:
+    case DecryptionFailureCode.HISTORICAL_MESSAGE_WORKING_BACKUP:
+      return 'missing_keys'
+    case DecryptionFailureCode.MEGOLM_KEY_WITHHELD:
+    case DecryptionFailureCode.MEGOLM_KEY_WITHHELD_FOR_UNVERIFIED_DEVICE:
+      return 'withheld'
+    case DecryptionFailureCode.UNSIGNED_SENDER_DEVICE:
+    case DecryptionFailureCode.SENDER_IDENTITY_PREVIOUSLY_VERIFIED:
+      return 'untrusted_sender'
+    default:
+      return 'unknown'
+  }
 }
 
 /** The messages of the main timeline, oldest first. */
@@ -31,11 +58,14 @@ export function readMessages(room: Room, userId: string): Message[] {
     .map(event => {
       const id = event.getId() ?? ''
       const senderId = event.getSender() ?? ''
+      const undecryptable = readUndecryptableReason(event)
       return {
         id,
         senderId,
         senderName: event.sender?.name ?? senderId,
-        text: readText(event),
+        // The SDK puts its own error message in the body of such an event
+        text: undecryptable ? '' : readText(event),
+        undecryptable,
         sentAt: event.getTs(),
         isOwn: senderId === userId,
         isReadByOthers: room
