@@ -527,6 +527,7 @@ test('a user sees their devices, this one verified, and which can be verified', 
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
+  await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-security').click()
   const list = screen.getByTestId('device-list')
   await expect(list).toContainText('This device')
@@ -600,6 +601,32 @@ test('a link to a conversation the user is not in explains itself', async fixtur
   await app.open('/rooms/!nobody:localhost')
 
   await expect(screen.getByTestId('room-unavailable')).toBeVisible({
+    timeout: 30_000
+  })
+})
+
+test('a user chooses what a room and the account tell them', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Quiet ${stamp}`, 'Too many messages here')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Quiet ${stamp}`)
+
+  await screen.getByTestId('notifications').click()
+  await screen.getByTestId('level-mentions').click()
+  await expect(screen.getByTestId('notifications')).toContainText(
+    'Mentions only',
+    { timeout: 30_000 }
+  )
+
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-notifications').click()
+  await screen.getByTestId('groups-mentions').click()
+  await expect(screen.getByTestId('groups-mentions')).toBeChecked({
+    timeout: 30_000
+  })
+  await screen.getByTestId('groups-all').click()
+  await expect(screen.getByTestId('groups-all')).toBeChecked({
     timeout: 30_000
   })
 })

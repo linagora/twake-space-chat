@@ -8,6 +8,7 @@ import {
   FormControlLabel,
   IconButton,
   Link,
+  Menu,
   MenuItem,
   TextField,
   List,
@@ -20,6 +21,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { type SearchMessagesResult } from '@/application/useCases/roomActions'
+import { type NotificationLevel } from '@/domain/notifications'
 import { PanelCard } from '@/ds/PanelCard/PanelCard'
 import { PanelTile } from '@/ds/PanelTile/PanelTile'
 import { Stack } from '@/ds/Stack/Stack'
@@ -213,6 +215,12 @@ function RoomSearch({ roomId }: { roomId: string }): ReactElement {
   )
 }
 
+const NOTIFICATION_LEVELS: readonly NotificationLevel[] = [
+  'all',
+  'mentions',
+  'none'
+]
+
 export function InfoPanel({
   roomId,
   onClose
@@ -230,9 +238,10 @@ export function InfoPanel({
   const [tab, setTab] = useState<SharedTab>('media')
   const [isSearching, setIsSearching] = useState(false)
   const [isCopied, setIsCopied] = useState(false)
-  const toggleMute = useMutation({
-    mutationFn: (isMuted: boolean) =>
-      app.setRoomMuted(roomId, isMuted, 'pointer'),
+  const [levelMenu, setLevelMenu] = useState<HTMLElement | null>(null)
+  const setLevel = useMutation({
+    mutationFn: (level: NotificationLevel) =>
+      app.setNotificationLevel(roomId, level, 'pointer'),
     onSuccess: () =>
       queryClient.invalidateQueries({
         queryKey: chatKeys.chatView(accountKey, roomId)
@@ -277,15 +286,38 @@ export function InfoPanel({
       </Stack>
       <Stack direction="row" gap={1} paddingX={2}>
         <PanelTile
-          data-testid="mute"
+          data-testid="notifications"
           icon={<Icon icon={Bell} />}
-          label={info.isMuted ? t('info.unmute') : t('info.mute')}
-          isActive={info.isMuted}
-          disabled={toggleMute.isPending}
-          onClick={() => {
-            toggleMute.mutate(!info.isMuted)
-          }}
+          label={t(`info.level.${info.notificationLevel}`)}
+          isActive={info.notificationLevel !== 'all'}
+          disabled={setLevel.isPending}
+          hasMenu
+          onClick={setLevelMenu}
         />
+        <Menu
+          anchorEl={levelMenu}
+          open={levelMenu !== null}
+          onClose={() => {
+            setLevelMenu(null)
+          }}
+        >
+          {NOTIFICATION_LEVELS.map(level => (
+            <MenuItem
+              key={level}
+              data-testid={`level-${level}`}
+              selected={level === info.notificationLevel}
+              onClick={() => {
+                setLevelMenu(null)
+                setLevel.mutate(level)
+              }}
+            >
+              <ListItemText
+                primary={t(`info.levelChoice.${level}`)}
+                secondary={t(`info.levelHelp.${level}`)}
+              />
+            </MenuItem>
+          ))}
+        </Menu>
         <PanelTile
           icon={<Icon icon={Magnifier} />}
           label={t('info.search')}

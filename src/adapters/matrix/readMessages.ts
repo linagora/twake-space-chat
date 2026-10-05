@@ -10,6 +10,7 @@ import { DecryptionFailureCode } from 'matrix-js-sdk/lib/crypto-api'
 
 import { type UndecryptableReason } from '@/domain/encryption'
 import { type Message, type Reaction, type RoomInfo } from '@/domain/message'
+import { type NotificationLevel } from '@/domain/notifications'
 import { type ThreadSummary } from '@/domain/thread'
 
 import { isShownMessage } from './isShownMessage'
@@ -205,7 +206,10 @@ export function readThreadMessages(
   )
 }
 
-export function readRoomInfo(room: Room, isMuted: boolean): RoomInfo {
+export function readRoomInfo(
+  room: Room,
+  notificationLevel: NotificationLevel
+): RoomInfo {
   const topic: unknown = room
     .getLiveTimeline()
     .getState(EventTimeline.FORWARDS)
@@ -218,6 +222,6 @@ export function readRoomInfo(room: Room, isMuted: boolean): RoomInfo {
     memberCount: room.getJoinedMemberCount(),
     description: typeof topic === 'string' && topic !== '' ? topic : null,
     shareAlias: room.getCanonicalAlias(),
-    isMuted
+    notificationLevel
   }
 }

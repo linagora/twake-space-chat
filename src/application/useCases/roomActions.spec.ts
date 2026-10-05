@@ -4,7 +4,11 @@ import { InMemorySearchIndex } from '@/adapters/memory/InMemorySearchIndex'
 import { type Message } from '@/domain/message'
 import { type SearchFilter } from '@/domain/search'
 
-import { makeSearchMessages, makeSetRoomMuted } from './roomActions'
+import {
+  makeSaveNotificationSettings,
+  makeSearchMessages,
+  makeSetNotificationLevel
+} from './roomActions'
 
 const makeMessage = (id: string, text: string): Message => ({
   id,
@@ -25,8 +29,8 @@ const makeMessage = (id: string, text: string): Message => ({
   sendStatus: 'sent'
 })
 
-describe('setRoomMuted', () => {
-  it('mutes the room and tracks the action and its success', async () => {
+describe('setNotificationLevel', () => {
+  it('sets the level of the room and tracks the action and its success', async () => {
     const chatRepository = new InMemoryChatRepository({
       infos: [
         {
@@ -36,33 +40,58 @@ describe('setRoomMuted', () => {
           memberCount: 1,
           description: null,
           shareAlias: null,
-          isMuted: false
+          notificationLevel: 'all'
         }
       ]
     })
     const analytics = new InMemoryAnalytics()
 
-    const result = await makeSetRoomMuted({ chatRepository, analytics })(
-      '!a',
-      true,
-      'pointer'
-    )
+    const result = await makeSetNotificationLevel({
+      chatRepository,
+      analytics
+    })('!a', 'mentions', 'pointer')
 
     expect(result).toEqual({ ok: true })
-    expect((await chatRepository.fetchRoomInfo('!a'))?.isMuted).toBe(true)
-    expect(analytics.events.map(event => event.name)).toEqual([
-      'room_mute_changed',
-      'room_mute_succeeded'
-    ])
+    expect((await chatRepository.fetchRoomInfo('!a'))?.notificationLevel).toBe(
+      'mentions'
+    )
+    expect((await chatRepository.fetchRoomFlags('!a')).notificationLevel).toBe(
+      'mentions'
+    )
+    expect(analytics.events[0]).toEqual({
+      name: 'room_notifications_changed',
+      roomId: '!a',
+      level: 'mentions',
+      input: 'pointer'
+    })
   })
 
   it('fails for a room it does not know', async () => {
-    const result = await makeSetRoomMuted({
+    const result = await makeSetNotificationLevel({
       chatRepository: new InMemoryChatRepository({}),
       analytics: new InMemoryAnalytics()
-    })('!x', true, 'pointer')
+    })('!x', 'none', 'pointer')
 
     expect(result).toEqual({ ok: false, error: 'room_not_found' })
+  })
+})
+
+describe('saveNotificationSettings', () => {
+  it('saves the defaults of the account and tracks them', async () => {
+    const chatRepository = new InMemoryChatRepository({})
+    const analytics = new InMemoryAnalytics()
+    const settings = { directMessages: 'all', groups: 'mentions' } as const
+
+    await makeSaveNotificationSettings({ chatRepository, analytics })(
+      settings,
+      'pointer'
+    )
+
+    expect(await chatRepository.fetchNotificationSettings()).toEqual(settings)
+    expect(analytics.events[0]).toMatchObject({
+      name: 'notification_settings_changed',
+      groups: 'mentions'
+    })
   })
 })
 

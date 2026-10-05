@@ -317,21 +317,33 @@ describe('a real Synapse', () => {
       { query: 'reunion lundi', senderId: null, since: null, hasFile: false },
       'keyboard'
     )
-    const muted = await app.setRoomMuted(searchRoomId, true, 'pointer')
-    const mutedInfo = await waitFor(async () => {
-      const info = (await app.fetchChatView(searchRoomId))?.info
-      return info?.isMuted ? info : false
-    })
-    const unmuted = await app.setRoomMuted(searchRoomId, false, 'pointer')
-    const unmutedInfo = (await app.fetchChatView(searchRoomId))?.info
+    const levelOf = async (): Promise<string | undefined> =>
+      (await app.fetchChatView(searchRoomId))?.info.notificationLevel
+    const silenced = await app.setNotificationLevel(
+      searchRoomId,
+      'none',
+      'pointer'
+    )
+    await waitFor(async () => ((await levelOf()) === 'none' ? true : false))
+    const muted = await app.setNotificationLevel(
+      searchRoomId,
+      'mentions',
+      'pointer'
+    )
+    await waitFor(async () => ((await levelOf()) === 'mentions' ? true : false))
+    const unmuted = await app.setNotificationLevel(
+      searchRoomId,
+      'all',
+      'pointer'
+    )
+    await waitFor(async () => ((await levelOf()) === 'all' ? true : false))
 
     expect(found).toMatchObject({ ok: true, isComplete: true })
     expect(found.ok && found.messages.map(message => message.text)).toEqual([
       'La RÉUNION du lundi'
     ])
+    expect(silenced).toEqual({ ok: true })
     expect(muted).toEqual({ ok: true })
-    expect(mutedInfo.isMuted).toBe(true)
     expect(unmuted).toEqual({ ok: true })
-    expect(unmutedInfo?.isMuted).toBe(false)
   }, 90_000)
 })

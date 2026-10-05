@@ -36,7 +36,8 @@
     "options": "Tùy chọn của %{name}",
     "markRead": "Đánh dấu đã đọc",
     "markUnread": "Đánh dấu chưa đọc",
-    "backToSpace": "Quay lại Twake Space"
+    "backToSpace": "Quay lại Twake Space",
+    "settings": "Cài đặt"
   },
   "chat": {
     "composer": "Tin nhắn văn bản",
@@ -86,8 +87,6 @@
   "info": {
     "title": "Thông tin phòng",
     "members": "%{count} thành viên",
-    "mute": "Tắt thông báo",
-    "unmute": "Bật thông báo",
     "search": "Tìm kiếm",
     "description": "Mô tả",
     "shareLink": "Chia sẻ liên kết",
@@ -106,7 +105,22 @@
     "searchAuthor": "Tác giả",
     "searchAnyone": "Bất kỳ ai",
     "searchSince": "Từ ngày",
-    "searchHasFile": "Có tệp"
+    "searchHasFile": "Có tệp",
+    "level": {
+      "all": "Thông báo",
+      "mentions": "Chỉ khi nhắc đến",
+      "none": "Tắt thông báo"
+    },
+    "levelChoice": {
+      "all": "Mọi tin nhắn",
+      "mentions": "Chỉ khi nhắc đến",
+      "none": "Không gì cả"
+    },
+    "levelHelp": {
+      "all": "Bạn được báo về mọi tin nhắn.",
+      "mentions": "Chỉ những tin nhắn nhắc đến bạn hoặc mọi người.",
+      "none": "Không gì cả, kể cả khi được nhắc đến."
+    }
   },
   "security": {
     "banner": "Thiết bị này chưa được xác minh: một số tin nhắn không đọc được.",
@@ -245,5 +259,12 @@
     "resetDone": "Danh tính của bạn đã được đặt lại. Khóa khôi phục mới được tài khoản Twake lưu giữ.",
     "resetKeepKey": "Danh tính của bạn đã được đặt lại. Hãy cất giữ khóa khôi phục này ở nơi an toàn: %{key}",
     "noEncryption": "Không mã hóa"
+  },
+  "notifications": {
+    "title": "Thông báo",
+    "directMessages": "Tin nhắn trực tiếp",
+    "groups": "Nhóm và kênh",
+    "all": "Mọi tin nhắn",
+    "mentions": "Chỉ khi nhắc đến"
   }
 }

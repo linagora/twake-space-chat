@@ -36,7 +36,8 @@
     "options": "Options de %{name}",
     "markRead": "Marquer comme lu",
     "markUnread": "Marquer comme non lu",
-    "backToSpace": "Retour à Twake Space"
+    "backToSpace": "Retour à Twake Space",
+    "settings": "Paramètres"
   },
   "chat": {
     "composer": "Message",
@@ -86,8 +87,6 @@
   "info": {
     "title": "Infos de la conversation",
     "members": "%{count} membres",
-    "mute": "Mettre en sourdine",
-    "unmute": "Réactiver",
     "search": "Rechercher",
     "description": "Description",
     "shareLink": "Lien de partage",
@@ -106,7 +105,22 @@
     "searchAuthor": "Auteur",
     "searchAnyone": "Tout le monde",
     "searchSince": "Depuis le",
-    "searchHasFile": "Avec un fichier"
+    "searchHasFile": "Avec un fichier",
+    "level": {
+      "all": "Notifications",
+      "mentions": "Mentions seules",
+      "none": "Silence"
+    },
+    "levelChoice": {
+      "all": "Tous les messages",
+      "mentions": "Mentions seulement",
+      "none": "Rien"
+    },
+    "levelHelp": {
+      "all": "Vous êtes prévenu de chaque message.",
+      "mentions": "Seulement les messages qui vous nomment, ou nomment tout le monde.",
+      "none": "Rien, pas même les mentions."
+    }
   },
   "security": {
     "banner": "Cet appareil n'est pas vérifié : certains messages sont illisibles.",
@@ -245,5 +259,12 @@
     "resetDone": "Votre identité a été réinitialisée. La nouvelle clé de récupération est conservée par votre compte Twake.",
     "resetKeepKey": "Votre identité a été réinitialisée. Conservez cette clé de récupération en lieu sûr : %{key}",
     "noEncryption": "Sans chiffrement"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "directMessages": "Messages directs",
+    "groups": "Groupes et canaux",
+    "all": "Tous les messages",
+    "mentions": "Mentions seulement"
   }
 }

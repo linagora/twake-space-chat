@@ -108,9 +108,13 @@ import {
 } from '@/application/useCases/profile'
 import {
   makeSearchMessages,
-  makeSetRoomMuted,
+  makeFetchNotificationSettings,
+  makeSaveNotificationSettings,
+  makeSetNotificationLevel,
   type SearchMessages,
-  type SetRoomMuted
+  type FetchNotificationSettings,
+  type SaveNotificationSettings,
+  type SetNotificationLevel
 } from '@/application/useCases/roomActions'
 import {
   makeAnswerInvite,
@@ -223,7 +227,9 @@ export interface ChatApp {
   markRoomAsUnread: MarkRoomAsUnread
   loadOlderMessages: LoadOlderMessages
   sendAttachment: SendAttachment
-  setRoomMuted: SetRoomMuted
+  setNotificationLevel: SetNotificationLevel
+  fetchNotificationSettings: FetchNotificationSettings
+  saveNotificationSettings: SaveNotificationSettings
   /** Null when the homeserver has no ToM server: the screens hide contacts. */
   searchContacts: SearchContacts | null
   inviteContact: InviteContact | null
@@ -324,7 +330,17 @@ export function createChatApp(deps: {
     markRoomAsUnread: makeMarkRoomAsUnread({ chatRepository, analytics }),
     loadOlderMessages: makeLoadOlderMessages({ chatRepository, analytics }),
     sendAttachment: makeSendAttachment({ chatRepository, analytics }),
-    setRoomMuted: makeSetRoomMuted({ chatRepository, analytics }),
+    setNotificationLevel: makeSetNotificationLevel({
+      chatRepository,
+      analytics
+    }),
+    fetchNotificationSettings: makeFetchNotificationSettings({
+      chatRepository
+    }),
+    saveNotificationSettings: makeSaveNotificationSettings({
+      chatRepository,
+      analytics
+    }),
     searchContacts: directory
       ? makeSearchContacts({ directory, analytics })
       : null,

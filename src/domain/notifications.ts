@@ -1,0 +1,43 @@
+/**
+ * What a room tells the user about: every message, only mentions of them
+ * (« muted »), or nothing at all.
+ */
+export type NotificationLevel = 'all' | 'mentions' | 'none'
+
+/** The defaults of the account, for rooms without their own level. */
+export interface NotificationSettings {
+  /** Direct messages: every message, or only mentions. */
+  directMessages: 'all' | 'mentions'
+  /** Group rooms and channels. */
+  groups: 'all' | 'mentions'
+}
+
+export const DEFAULT_SETTINGS: NotificationSettings = {
+  directMessages: 'all',
+  groups: 'all'
+}
+
+export interface IncomingMessage {
+  isOwn: boolean
+  isDirect: boolean
+  /** The message names the user, or the whole room. */
+  isMention: boolean
+}
+
+/**
+ * The message deserves a notification: never one of the user, a mention
+ * unless the room says nothing at all (a muted room still tells mentions),
+ * any other message by the level of the room, else by the account default.
+ */
+export function shouldNotify(
+  message: IncomingMessage,
+  level: NotificationLevel,
+  settings: NotificationSettings
+): boolean {
+  if (message.isOwn || level === 'none') return false
+  if (message.isMention) return true
+  if (level === 'mentions') return false
+  return (
+    (message.isDirect ? settings.directMessages : settings.groups) === 'all'
+  )
+}

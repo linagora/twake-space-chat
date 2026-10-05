@@ -36,7 +36,8 @@
     "options": "Opciones de %{name}",
     "markRead": "Marcar como leído",
     "markUnread": "Marcar como no leído",
-    "backToSpace": "Volver a Twake Space"
+    "backToSpace": "Volver a Twake Space",
+    "settings": "Ajustes"
   },
   "chat": {
     "composer": "Mensaje de texto",
@@ -86,8 +87,6 @@
   "info": {
     "title": "Información de la sala",
     "members": "%{count} miembros",
-    "mute": "Silenciar",
-    "unmute": "Activar sonido",
     "search": "Buscar",
     "description": "Descripción",
     "shareLink": "Compartir enlace",
@@ -106,7 +105,22 @@
     "searchAuthor": "Autor",
     "searchAnyone": "Cualquiera",
     "searchSince": "Desde",
-    "searchHasFile": "Con archivo"
+    "searchHasFile": "Con archivo",
+    "level": {
+      "all": "Notificaciones",
+      "mentions": "Solo menciones",
+      "none": "Silencio"
+    },
+    "levelChoice": {
+      "all": "Todos los mensajes",
+      "mentions": "Solo menciones",
+      "none": "Nada"
+    },
+    "levelHelp": {
+      "all": "Se le avisa de cada mensaje.",
+      "mentions": "Solo los mensajes que le nombran a usted o a todos.",
+      "none": "Nada, ni siquiera las menciones."
+    }
   },
   "security": {
     "banner": "Este dispositivo no está verificado: algunos mensajes no se pueden leer.",
@@ -245,5 +259,12 @@
     "resetDone": "Tu identidad se ha restablecido. Tu cuenta Twake guarda la nueva clave de recuperación.",
     "resetKeepKey": "Tu identidad se ha restablecido. Guarda esta clave de recuperación en un lugar seguro: %{key}",
     "noEncryption": "Sin cifrado"
+  },
+  "notifications": {
+    "title": "Notificaciones",
+    "directMessages": "Mensajes directos",
+    "groups": "Grupos y canales",
+    "all": "Todos los mensajes",
+    "mentions": "Solo menciones"
   }
 }

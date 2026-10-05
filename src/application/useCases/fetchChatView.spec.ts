@@ -10,7 +10,7 @@ const INFO: RoomInfo = {
   memberCount: 12,
   description: null,
   shareAlias: '#stayinparis:matrix.org',
-  isMuted: false
+  notificationLevel: 'all'
 }
 
 const MESSAGE: Message = {

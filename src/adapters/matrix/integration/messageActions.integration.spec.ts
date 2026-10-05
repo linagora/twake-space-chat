@@ -173,9 +173,10 @@ describe('message actions in an encrypted room of a real Synapse', () => {
     await reader.app.markRoomAsRead(roomId, 'pointer')
     await waitFor(async () => ((await unreadOf()) === 0 ? true : null))
 
-    await reader.app.setRoomMuted(roomId, true, 'pointer')
+    await reader.app.setNotificationLevel(roomId, 'mentions', 'pointer')
     await waitFor(async () =>
-      (await reader.chat.repository.fetchRoomFlags(roomId)).isMuted
+      (await reader.chat.repository.fetchRoomFlags(roomId))
+        .notificationLevel === 'mentions'
         ? true
         : null
     )
@@ -183,7 +184,7 @@ describe('message actions in an encrypted room of a real Synapse', () => {
     await readerSees(message => message.text === 'nobody named here')
 
     expect(await unreadOf()).toBe(0)
-    await reader.app.setRoomMuted(roomId, false, 'pointer')
+    await reader.app.setNotificationLevel(roomId, 'all', 'pointer')
   })
 
   it('mentions someone in a thread: they count a mention there', async () => {
@@ -211,6 +212,26 @@ describe('message actions in an encrypted room of a real Synapse', () => {
     )
 
     expect(room.unread.mentionCount).toBe(1)
+  })
+
+  it('saves the notification defaults of the account in its push rules', async () => {
+    const quietGroups = { directMessages: 'all', groups: 'mentions' } as const
+
+    const saved = await reader.app.saveNotificationSettings(
+      quietGroups,
+      'pointer'
+    )
+    const read = await waitFor(async () => {
+      const settings = await reader.app.fetchNotificationSettings()
+      return settings.groups === 'mentions' ? settings : null
+    })
+    await reader.app.saveNotificationSettings(
+      { directMessages: 'all', groups: 'all' },
+      'pointer'
+    )
+
+    expect(saved).toEqual({ ok: true })
+    expect(read).toEqual(quietGroups)
   })
 
   it('removes a deleted message for the other user', async () => {

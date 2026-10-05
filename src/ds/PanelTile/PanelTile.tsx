@@ -9,7 +9,10 @@ export interface PanelTileProps {
   label: string
   isActive?: boolean
   disabled?: boolean
-  onClick: () => void
+  /** `anchor`: the tile, to open a menu beside it. */
+  onClick: (anchor: HTMLElement) => void
+  /** The tile opens a menu: no pressed state then. */
+  hasMenu?: boolean
   'data-testid'?: string
 }
 
@@ -19,14 +22,18 @@ export function PanelTile({
   isActive = false,
   disabled = false,
   onClick,
+  hasMenu = false,
   'data-testid': testId
 }: PanelTileProps): ReactElement {
   const theme = useTheme()
   return (
     <ButtonBase
-      onClick={onClick}
+      onClick={event => {
+        onClick(event.currentTarget)
+      }}
       disabled={disabled}
-      aria-pressed={isActive}
+      aria-pressed={hasMenu ? undefined : isActive}
+      aria-haspopup={hasMenu ? 'menu' : undefined}
       data-testid={testId}
       sx={{
         flex: 1,

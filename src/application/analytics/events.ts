@@ -130,13 +130,20 @@ export type AnalyticsEvent =
   | { name: 'attachment_opened'; roomId: string; input: InputMethod }
   | { name: 'attachment_open_failed'; roomId: string; errorCode: string }
   | {
-      name: 'room_mute_changed'
+      name: 'room_notifications_changed'
       roomId: string
-      isMuted: boolean
+      level: 'all' | 'mentions' | 'none'
       input: InputMethod
     }
-  | { name: 'room_mute_succeeded'; roomId: string }
-  | { name: 'room_mute_failed'; roomId: string; errorCode: string }
+  | { name: 'room_notifications_succeeded'; roomId: string }
+  | { name: 'room_notifications_failed'; roomId: string; errorCode: string }
+  | {
+      name: 'notification_settings_changed'
+      directMessages: 'all' | 'mentions'
+      groups: 'all' | 'mentions'
+      input: InputMethod
+    }
+  | { name: 'notification_settings_failed'; errorCode: string }
   | {
       name: 'room_search_submitted'
       roomId: string

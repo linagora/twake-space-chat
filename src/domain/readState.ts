@@ -1,3 +1,5 @@
+import { type NotificationLevel } from './notifications'
+
 /** Identifies the main timeline of a room among its timelines. */
 export const MAIN_TIMELINE = 'main'
 
@@ -33,29 +35,35 @@ export interface ReceiptTarget {
 /** What the user decided about a room, besides reading it. */
 export interface RoomFlags {
   /** Notifications off: only mentions count. */
-  isMuted: boolean
+  /** Mentions only (muted) or nothing: see `computeRoomUnread`. */
+  notificationLevel: NotificationLevel
   /** « Mark as unread »: shows unread until the room is opened. */
   isMarkedUnread: boolean
 }
 
-export const NO_FLAGS: RoomFlags = { isMuted: false, isMarkedUnread: false }
+export const NO_FLAGS: RoomFlags = {
+  notificationLevel: 'all',
+  isMarkedUnread: false
+}
 
 /**
  * The single unread count of a room. Messages of the threads the user
  * takes part in count like messages of the main timeline; a mention counts
- * wherever it is, even in a muted room.
+ * wherever it is, even in a muted room; a room that says nothing counts
+ * nothing.
  */
 export function computeRoomUnread(
   state: RoomReadState,
   flags: RoomFlags = NO_FLAGS
 ): UnreadCount {
   const counted = countRoomUnread(state)
-  const unreadCount = flags.isMuted ? 0 : counted.unreadCount
+  const unreadCount =
+    flags.notificationLevel === 'all' ? counted.unreadCount : 0
   return {
     // ponytail: a room marked unread shows « 1 »; a dot of its own if
     // the mockups ask for one
     unreadCount: flags.isMarkedUnread && unreadCount === 0 ? 1 : unreadCount,
-    mentionCount: counted.mentionCount
+    mentionCount: flags.notificationLevel === 'none' ? 0 : counted.mentionCount
   }
 }
 

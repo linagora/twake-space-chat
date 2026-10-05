@@ -35,7 +35,7 @@ describe('loadOlderMessages', () => {
           memberCount: 1,
           description: null,
           shareAlias: null,
-          isMuted: false
+          notificationLevel: 'all'
         }
       ],
       messages: { '!a': [makeMessage('$3')] },

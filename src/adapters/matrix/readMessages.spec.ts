@@ -220,7 +220,7 @@ describe('readRoomInfo', () => {
 
     room.recalculate()
 
-    expect(readRoomInfo(room, false)).toMatchObject({
+    expect(readRoomInfo(room, 'all')).toMatchObject({
       roomId: ROOM_ID,
       name: 'B2B Admin Panel',
       description: 'People staying in Paris',
@@ -230,7 +230,7 @@ describe('readRoomInfo', () => {
   })
 
   it('has no description nor alias when the room sets none', () => {
-    const info = readRoomInfo(makeRoom(), false)
+    const info = readRoomInfo(makeRoom(), 'all')
 
     expect(info.description).toBe(null)
     expect(info.shareAlias).toBe(null)

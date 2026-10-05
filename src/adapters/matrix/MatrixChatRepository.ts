@@ -4,7 +4,11 @@ import {
   EventType,
   MatrixEventEvent,
   MsgType,
+  ConditionKind,
   PushRuleActionName,
+  PushRuleKind,
+  TweakName,
+  type PushRuleAction,
   RelationType,
   Direction,
   EventTimeline,
@@ -39,6 +43,10 @@ import { type AttachmentUpload } from '@/domain/attachment'
 import { type Mention, type RoomMember } from '@/domain/mention'
 import { type Message, type RoomInfo } from '@/domain/message'
 import {
+  type NotificationLevel,
+  type NotificationSettings
+} from '@/domain/notifications'
+import {
   type ReceiptTarget,
   type RoomFlags,
   type RoomReadState
@@ -66,7 +74,13 @@ import {
 } from './readMessages'
 import { readThreadStates } from './readThreadStates'
 import { readThreadSummaries } from './readThreadSummaries'
-import { isRoomMuted, MARKED_UNREAD_TYPES } from './roomFlags'
+import {
+  DIRECT_RULES,
+  GROUP_RULES,
+  MARKED_UNREAD_TYPES,
+  readNotificationLevel,
+  readNotificationSettings
+} from './roomFlags'
 
 const HISTORY_PAGE_SIZE = 30
 /** The list of `startSlidingSync`, widened by this many rooms at a time. */
@@ -85,7 +99,6 @@ export class MatrixChatRepository implements ChatRepository {
   #syncState: SyncState = 'initial'
   readonly #listeners = new Set<() => void>()
   #isNotifyScheduled = false
-  #pushRulesLoaded: Promise<void> | null = null
   /**
    * Local id → server id of the messages sent from here: the screen may act
    * on a message with the id it had before the server confirmed it.
@@ -231,57 +244,94 @@ export class MatrixChatRepository implements ChatRepository {
     return { ok: true }
   }
 
+  /** The push rules of the user, as sliding sync brings them. */
+  #pushRules(): unknown {
+    return this.#client.getAccountData(EventType.PushRules)?.getContent()
+  }
+
   /**
-   * Sliding sync does not bring the notification rules: they are fetched the
-   * first time a room needs its mute state. Loaded at the start of the client
-   * they broke the verification of the device (see DECISION.md).
+   * Writes the rules of the level through the push rules API: the client
+   * never loads them (loaded at start, they broke device verification,
+   * DECISION.md); the new rules come back with the sync.
    */
-  #ensurePushRules(): Promise<void> {
-    this.#pushRulesLoaded ??= this.#loadPushRules()
-    return this.#pushRulesLoaded
-  }
-
-  async #loadPushRules(): Promise<void> {
-    try {
-      this.#client.setPushRules(await this.#client.getPushRules())
-    } catch {
-      // Without rules no room shows as muted; try again next time
-      this.#pushRulesLoaded = null
-    }
-  }
-
-  /** A rule of the user for this room that notifies nothing. */
-  #isMuted(roomId: string): boolean {
-    const rule = this.#client.getRoomPushRule('global', roomId)
-    return (
-      rule !== undefined &&
-      rule.enabled &&
-      (rule.actions.length === 0 ||
-        rule.actions.includes(PushRuleActionName.DontNotify))
-    )
-  }
-
-  async saveRoomMute(
+  async saveNotificationLevel(
     roomId: string,
-    isMuted: boolean
+    level: NotificationLevel
   ): Promise<Result<SaveRoomMuteError>> {
     if (!this.#client.getRoom(roomId)) {
       return { ok: false, error: 'room_not_found' }
     }
-    await this.#ensurePushRules()
+    const remove = (kind: PushRuleKind): Promise<unknown> =>
+      // Absent: nothing to remove
+      this.#client.deletePushRule('global', kind, roomId).catch(() => undefined)
     try {
-      // Undefined when the push rules could not be loaded
-      const request = this.#client.setRoomMutePushRule(
-        'global',
-        roomId,
-        isMuted
-      )
-      if (!request) return { ok: false, error: 'request_failed' }
-      await request
+      await remove(PushRuleKind.Override)
+      await remove(PushRuleKind.RoomSpecific)
+      if (level === 'none') {
+        await this.#client.addPushRule(
+          'global',
+          PushRuleKind.Override,
+          roomId,
+          {
+            actions: [],
+            conditions: [
+              {
+                kind: ConditionKind.EventMatch,
+                key: 'room_id',
+                pattern: roomId
+              }
+            ]
+          }
+        )
+      }
+      if (level === 'mentions') {
+        await this.#client.addPushRule(
+          'global',
+          PushRuleKind.RoomSpecific,
+          roomId,
+          { actions: [] }
+        )
+      }
     } catch {
       return { ok: false, error: 'request_failed' }
     }
-    this.#scheduleNotify()
+    return { ok: true }
+  }
+
+  fetchNotificationSettings(): Promise<NotificationSettings> {
+    return Promise.resolve(readNotificationSettings(this.#pushRules()))
+  }
+
+  async saveNotificationSettings(
+    settings: NotificationSettings
+  ): Promise<Result<SaveRoomMuteError>> {
+    const actionsFor = (level: 'all' | 'mentions'): PushRuleAction[] =>
+      level === 'all'
+        ? [
+            PushRuleActionName.Notify,
+            { set_tweak: TweakName.Sound, value: 'default' }
+          ]
+        : []
+    try {
+      for (const ruleId of DIRECT_RULES) {
+        await this.#client.setPushRuleActions(
+          'global',
+          PushRuleKind.Underride,
+          ruleId,
+          actionsFor(settings.directMessages)
+        )
+      }
+      for (const ruleId of GROUP_RULES) {
+        await this.#client.setPushRuleActions(
+          'global',
+          PushRuleKind.Underride,
+          ruleId,
+          actionsFor(settings.groups)
+        )
+      }
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
     return { ok: true }
   }
 
@@ -337,11 +387,13 @@ export class MatrixChatRepository implements ChatRepository {
     }
   }
 
-  async fetchRoomInfo(roomId: string): Promise<RoomInfo | null> {
+  fetchRoomInfo(roomId: string): Promise<RoomInfo | null> {
     const room = this.#client.getRoom(roomId)
-    if (!room) return null
-    await this.#ensurePushRules()
-    return readRoomInfo(room, this.#isMuted(roomId))
+    return Promise.resolve(
+      room
+        ? readRoomInfo(room, readNotificationLevel(this.#pushRules(), roomId))
+        : null
+    )
   }
 
   #isStateLoaded(room: ClientRoom): boolean {
@@ -671,10 +723,7 @@ export class MatrixChatRepository implements ChatRepository {
       room?.getAccountData(type)?.getContent()
     ).find(content => content !== undefined)
     return Promise.resolve({
-      isMuted: isRoomMuted(
-        this.#client.getAccountData(EventType.PushRules)?.getContent(),
-        roomId
-      ),
+      notificationLevel: readNotificationLevel(this.#pushRules(), roomId),
       isMarkedUnread: marked?.unread === true
     })
   }

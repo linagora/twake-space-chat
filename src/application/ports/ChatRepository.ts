@@ -2,6 +2,10 @@ import { type AttachmentUpload } from '@/domain/attachment'
 import { type Mention, type RoomMember } from '@/domain/mention'
 import { type Message, type RoomInfo } from '@/domain/message'
 import {
+  type NotificationLevel,
+  type NotificationSettings
+} from '@/domain/notifications'
+import {
   type ReceiptTarget,
   type RoomFlags,
   type RoomReadState
@@ -94,9 +98,15 @@ export interface ChatRepository {
     roomId: string,
     messageId: string
   ): Promise<AttachmentContentResult>
-  saveRoomMute(
+  /** Writes the push rules of the room for this level. */
+  saveNotificationLevel(
     roomId: string,
-    isMuted: boolean
+    level: NotificationLevel
+  ): Promise<Result<SaveRoomMuteError>>
+  /** The defaults of the account for direct and group rooms. */
+  fetchNotificationSettings(): Promise<NotificationSettings>
+  saveNotificationSettings(
+    settings: NotificationSettings
   ): Promise<Result<SaveRoomMuteError>>
   fetchRoomInfo(roomId: string): Promise<RoomInfo | null>
   /**

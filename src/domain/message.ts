@@ -1,5 +1,6 @@
 import { type Attachment } from './attachment'
 import { type UndecryptableReason } from './encryption'
+import { type NotificationLevel } from './notifications'
 import { type ThreadSummary } from './thread'
 
 export interface Message {
@@ -83,7 +84,7 @@ export interface RoomInfo {
   /** What the share link shows, e.g. `#stayinparis:matrix.org`. */
   shareAlias: string | null
   /** Notifications of the room are off for the user. */
-  isMuted: boolean
+  notificationLevel: NotificationLevel
 }
 
 /** Lower case, without accents: « Réunion » matches « reunion ». */

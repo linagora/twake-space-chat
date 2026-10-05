@@ -1,37 +1,37 @@
-import { isRoomMuted } from './roomFlags'
+import { readNotificationLevel, readNotificationSettings } from './roomFlags'
 
 const ROOM = '!a:t'
 
-describe('isRoomMuted', () => {
-  it('reads the override rule clients write today', () => {
+const overrideOn = (roomId: string, actions: unknown[]): object => ({
+  rule_id: roomId,
+  enabled: true,
+  actions,
+  conditions: [{ kind: 'event_match', key: 'room_id', pattern: roomId }]
+})
+
+describe('readNotificationLevel', () => {
+  it('reads nothing at all from a silent override rule on the room', () => {
+    const rules = { global: { override: [overrideOn(ROOM, [])] } }
+
+    expect(readNotificationLevel(rules, ROOM)).toBe('none')
+    expect(readNotificationLevel(rules, '!other:t')).toBe('all')
+  })
+
+  it('reads mentions only from a silent room rule, old dont_notify included', () => {
     const rules = {
       global: {
-        override: [
-          {
-            rule_id: ROOM,
-            enabled: true,
-            actions: [],
-            conditions: [{ kind: 'event_match', key: 'room_id', pattern: ROOM }]
-          }
+        room: [
+          { rule_id: ROOM, enabled: true, actions: ['dont_notify'] },
+          { rule_id: '!b:t', enabled: true, actions: [] }
         ]
       }
     }
 
-    expect(isRoomMuted(rules, ROOM)).toBe(true)
-    expect(isRoomMuted(rules, '!other:t')).toBe(false)
+    expect(readNotificationLevel(rules, ROOM)).toBe('mentions')
+    expect(readNotificationLevel(rules, '!b:t')).toBe('mentions')
   })
 
-  it('reads the old room rule with dont_notify', () => {
-    const rules = {
-      global: {
-        room: [{ rule_id: ROOM, enabled: true, actions: ['dont_notify'] }]
-      }
-    }
-
-    expect(isRoomMuted(rules, ROOM)).toBe(true)
-  })
-
-  it('does not count a disabled rule or one that notifies', () => {
+  it('reads every message without rule, or with a disabled or loud one', () => {
     const rules = {
       global: {
         room: [
@@ -41,8 +41,35 @@ describe('isRoomMuted', () => {
       }
     }
 
-    expect(isRoomMuted(rules, ROOM)).toBe(false)
-    expect(isRoomMuted(rules, '!b:t')).toBe(false)
-    expect(isRoomMuted(undefined, ROOM)).toBe(false)
+    expect(readNotificationLevel(rules, ROOM)).toBe('all')
+    expect(readNotificationLevel(rules, '!b:t')).toBe('all')
+    expect(readNotificationLevel(undefined, ROOM)).toBe('all')
+  })
+})
+
+describe('readNotificationSettings', () => {
+  it('reads the defaults of direct and group rooms from their rules', () => {
+    const rules = {
+      global: {
+        underride: [
+          {
+            rule_id: '.m.rule.room_one_to_one',
+            enabled: true,
+            actions: ['notify']
+          },
+          { rule_id: '.m.rule.message', enabled: true, actions: [] },
+          { rule_id: '.m.rule.encrypted', enabled: true, actions: [] }
+        ]
+      }
+    }
+
+    expect(readNotificationSettings(rules)).toEqual({
+      directMessages: 'all',
+      groups: 'mentions'
+    })
+    expect(readNotificationSettings(undefined)).toEqual({
+      directMessages: 'all',
+      groups: 'all'
+    })
   })
 })

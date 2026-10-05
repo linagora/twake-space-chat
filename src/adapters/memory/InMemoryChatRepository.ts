@@ -15,6 +15,11 @@ import { type AttachmentUpload } from '@/domain/attachment'
 import { type Mention, type RoomMember } from '@/domain/mention'
 import { type Message, type RoomInfo } from '@/domain/message'
 import {
+  DEFAULT_SETTINGS,
+  type NotificationLevel,
+  type NotificationSettings
+} from '@/domain/notifications'
+import {
   makeReadRoomState,
   NO_FLAGS,
   type RoomFlags,
@@ -147,13 +152,31 @@ export class InMemoryChatRepository implements ChatRepository {
     )
   }
 
-  saveRoomMute(
+  saveNotificationLevel(
     roomId: string,
-    isMuted: boolean
+    level: NotificationLevel
   ): Promise<Result<SaveRoomMuteError>> {
     const info = this.#infos.get(roomId)
     if (!info) return Promise.resolve({ ok: false, error: 'room_not_found' })
-    this.#infos.set(roomId, { ...info, isMuted })
+    this.#infos.set(roomId, { ...info, notificationLevel: level })
+    this.flags.set(roomId, {
+      ...(this.flags.get(roomId) ?? NO_FLAGS),
+      notificationLevel: level
+    })
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
+  notificationSettings: NotificationSettings = DEFAULT_SETTINGS
+
+  fetchNotificationSettings(): Promise<NotificationSettings> {
+    return Promise.resolve(this.notificationSettings)
+  }
+
+  saveNotificationSettings(
+    settings: NotificationSettings
+  ): Promise<Result<SaveRoomMuteError>> {
+    this.notificationSettings = settings
     this.notifyChange()
     return Promise.resolve({ ok: true })
   }

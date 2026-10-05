@@ -2,9 +2,11 @@ import { useQuery } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 import { useMatch, useNavigate } from 'react-router'
 
-import { Icon, Logout, Plus, Previous, Shield } from '@linagora/twake-icons'
+import { Icon, Plus, Previous, Setting } from '@linagora/twake-icons'
 import {
   IconButton,
+  Menu,
+  MenuItem,
   List,
   ListSkeleton,
   SearchBar,
@@ -19,6 +21,7 @@ import { Stack } from '@/ds/Stack/Stack'
 
 import { CreateRoomDialog } from './CreateRoomDialog'
 import { InvitesSection } from './InvitesSection'
+import { NotificationSettingsDialog } from './NotificationSettingsDialog'
 import { RoomRowMenu } from './RoomRowMenu'
 import { SecurityDialog } from './SecurityDialog'
 import { useChatApp } from './chatAppContext'
@@ -30,6 +33,8 @@ export function RoomList(): ReactElement {
   const { app, accountKey, userId, twakeSpaceUrl } = useChatApp()
   const { signOut } = useSession()
   const [isSecurityOpen, setIsSecurityOpen] = useState(false)
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false)
+  const [settingsMenu, setSettingsMenu] = useState<HTMLElement | null>(null)
   const navigate = useNavigate()
   const match = useMatch('/rooms/:roomId')
   const selectedId = match?.params.roomId
@@ -92,30 +97,63 @@ export function RoomList(): ReactElement {
           <Icon icon={Plus} />
         </IconButton>
         <IconButton
-          aria-label={t('devices.title')}
-          title={t('devices.title')}
-          data-testid="open-security"
-          onClick={() => {
-            setIsSecurityOpen(true)
+          aria-label={t('rooms.settings')}
+          title={t('rooms.settings')}
+          aria-haspopup="menu"
+          aria-expanded={settingsMenu !== null}
+          data-testid="open-settings"
+          onClick={event => {
+            setSettingsMenu(event.currentTarget)
           }}
         >
-          <Icon icon={Shield} />
+          <Icon icon={Setting} />
         </IconButton>
+        <Menu
+          anchorEl={settingsMenu}
+          open={settingsMenu !== null}
+          onClose={() => {
+            setSettingsMenu(null)
+          }}
+        >
+          <MenuItem
+            data-testid="open-notifications"
+            onClick={() => {
+              setSettingsMenu(null)
+              setIsNotificationsOpen(true)
+            }}
+          >
+            {t('notifications.title')}
+          </MenuItem>
+          <MenuItem
+            data-testid="open-security"
+            onClick={() => {
+              setSettingsMenu(null)
+              setIsSecurityOpen(true)
+            }}
+          >
+            {t('devices.title')}
+          </MenuItem>
+          <MenuItem
+            onClick={() => {
+              setSettingsMenu(null)
+              void signOut()
+            }}
+          >
+            {t('rooms.signOut')}
+          </MenuItem>
+        </Menu>
         <SecurityDialog
           open={isSecurityOpen}
           onClose={() => {
             setIsSecurityOpen(false)
           }}
         />
-        <IconButton
-          aria-label={t('rooms.signOut')}
-          title={t('rooms.signOut')}
-          onClick={() => {
-            void signOut()
+        <NotificationSettingsDialog
+          open={isNotificationsOpen}
+          onClose={() => {
+            setIsNotificationsOpen(false)
           }}
-        >
-          <Icon icon={Logout} />
-        </IconButton>
+        />
       </Stack>
       <Stack paddingX={2} paddingY={0.5}>
         <SearchBar

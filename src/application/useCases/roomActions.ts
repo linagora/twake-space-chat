@@ -5,6 +5,10 @@ import {
   type SaveRoomMuteError
 } from '@/application/ports/ChatRepository'
 import { type SearchIndex } from '@/application/ports/SearchIndex'
+import {
+  type NotificationLevel,
+  type NotificationSettings
+} from '@/domain/notifications'
 import { type Result } from '@/domain/result'
 import {
   isEmptyFilter,
@@ -13,27 +17,69 @@ import {
   type SearchFilter
 } from '@/domain/search'
 
-export type SetRoomMuted = (
+export type SetNotificationLevel = (
   roomId: string,
-  isMuted: boolean,
+  level: NotificationLevel,
   input: InputMethod
 ) => Promise<Result<SaveRoomMuteError>>
 
-/** The Mute button of the info panel. */
-export function makeSetRoomMuted(deps: {
+/** The notifications of a room: every message, mentions only, or nothing. */
+export function makeSetNotificationLevel(deps: {
   chatRepository: ChatRepository
   analytics: Analytics
-}): SetRoomMuted {
+}): SetNotificationLevel {
   const { chatRepository, analytics } = deps
 
-  return async (roomId, isMuted, input) => {
-    analytics.track({ name: 'room_mute_changed', roomId, isMuted, input })
-    const result = await chatRepository.saveRoomMute(roomId, isMuted)
+  return async (roomId, level, input) => {
+    analytics.track({
+      name: 'room_notifications_changed',
+      roomId,
+      level,
+      input
+    })
+    const result = await chatRepository.saveNotificationLevel(roomId, level)
     analytics.track(
       result.ok
-        ? { name: 'room_mute_succeeded', roomId }
-        : { name: 'room_mute_failed', roomId, errorCode: result.error }
+        ? { name: 'room_notifications_succeeded', roomId }
+        : { name: 'room_notifications_failed', roomId, errorCode: result.error }
     )
+    return result
+  }
+}
+
+export type FetchNotificationSettings = () => Promise<NotificationSettings>
+
+export function makeFetchNotificationSettings(deps: {
+  chatRepository: ChatRepository
+}): FetchNotificationSettings {
+  return () => deps.chatRepository.fetchNotificationSettings()
+}
+
+export type SaveNotificationSettings = (
+  settings: NotificationSettings,
+  input: InputMethod
+) => Promise<Result<SaveRoomMuteError>>
+
+/** The defaults of the account: direct and group rooms. */
+export function makeSaveNotificationSettings(deps: {
+  chatRepository: ChatRepository
+  analytics: Analytics
+}): SaveNotificationSettings {
+  const { chatRepository, analytics } = deps
+  return async (settings, input) => {
+    analytics.track({
+      name: 'notification_settings_changed',
+      directMessages: settings.directMessages,
+      groups: settings.groups,
+      input
+    })
+    const result = await chatRepository.saveNotificationSettings(settings)
+    if (!result.ok) {
+      analytics.track({
+        name: 'notification_settings_failed',
+        errorCode: result.error
+      })
+    }
     return result
   }
 }

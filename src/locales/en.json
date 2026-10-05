@@ -36,7 +36,8 @@
     "options": "Options of %{name}",
     "markRead": "Mark as read",
     "markUnread": "Mark as unread",
-    "backToSpace": "Back to Twake Space"
+    "backToSpace": "Back to Twake Space",
+    "settings": "Settings"
   },
   "chat": {
     "composer": "Text message",
@@ -86,8 +87,6 @@
   "info": {
     "title": "Room info",
     "members": "%{count} members",
-    "mute": "Mute",
-    "unmute": "Unmute",
     "search": "Search",
     "description": "Description",
     "shareLink": "Share link",
@@ -106,7 +105,22 @@
     "searchAuthor": "Author",
     "searchAnyone": "Anyone",
     "searchSince": "Since",
-    "searchHasFile": "With a file"
+    "searchHasFile": "With a file",
+    "level": {
+      "all": "Notifications on",
+      "mentions": "Mentions only",
+      "none": "Notifications off"
+    },
+    "levelChoice": {
+      "all": "Every message",
+      "mentions": "Mentions only",
+      "none": "Nothing"
+    },
+    "levelHelp": {
+      "all": "You are told about every message.",
+      "mentions": "Only messages that name you, or everyone.",
+      "none": "Nothing, not even mentions."
+    }
   },
   "security": {
     "banner": "This device is not verified: some messages cannot be read.",
@@ -245,5 +259,12 @@
     "resetDone": "Your identity was reset. The new recovery key is kept by your Twake account.",
     "resetKeepKey": "Your identity was reset. Keep this recovery key somewhere safe: %{key}",
     "noEncryption": "No encryption"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "directMessages": "Direct messages",
+    "groups": "Groups and channels",
+    "all": "Every message",
+    "mentions": "Mentions only"
   }
 }

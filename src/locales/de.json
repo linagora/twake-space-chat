@@ -36,7 +36,8 @@
     "options": "Optionen von %{name}",
     "markRead": "Als gelesen markieren",
     "markUnread": "Als ungelesen markieren",
-    "backToSpace": "Zurück zu Twake Space"
+    "backToSpace": "Zurück zu Twake Space",
+    "settings": "Einstellungen"
   },
   "chat": {
     "composer": "Textnachricht",
@@ -86,8 +87,6 @@
   "info": {
     "title": "Rauminfo",
     "members": "%{count} Mitglieder",
-    "mute": "Stummschalten",
-    "unmute": "Ton an",
     "search": "Suchen",
     "description": "Beschreibung",
     "shareLink": "Link teilen",
@@ -106,7 +105,22 @@
     "searchAuthor": "Autor",
     "searchAnyone": "Alle",
     "searchSince": "Seit",
-    "searchHasFile": "Mit Datei"
+    "searchHasFile": "Mit Datei",
+    "level": {
+      "all": "Benachrichtigungen",
+      "mentions": "Nur Erwähnungen",
+      "none": "Stumm"
+    },
+    "levelChoice": {
+      "all": "Alle Nachrichten",
+      "mentions": "Nur Erwähnungen",
+      "none": "Nichts"
+    },
+    "levelHelp": {
+      "all": "Sie werden über jede Nachricht informiert.",
+      "mentions": "Nur Nachrichten, die Sie oder alle nennen.",
+      "none": "Nichts, nicht einmal Erwähnungen."
+    }
   },
   "security": {
     "banner": "Dieses Gerät ist nicht verifiziert: Einige Nachrichten sind nicht lesbar.",
@@ -245,5 +259,12 @@
     "resetDone": "Ihre Identität wurde zurückgesetzt. Der neue Wiederherstellungsschlüssel wird von Ihrem Twake-Konto aufbewahrt.",
     "resetKeepKey": "Ihre Identität wurde zurückgesetzt. Bewahren Sie diesen Wiederherstellungsschlüssel sicher auf: %{key}",
     "noEncryption": "Ohne Verschlüsselung"
+  },
+  "notifications": {
+    "title": "Benachrichtigungen",
+    "directMessages": "Direktnachrichten",
+    "groups": "Gruppen und Kanäle",
+    "all": "Alle Nachrichten",
+    "mentions": "Nur Erwähnungen"
   }
 }

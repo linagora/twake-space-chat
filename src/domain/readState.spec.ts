@@ -34,17 +34,34 @@ describe('computeRoomUnread with the flags of the user', () => {
 
   it('counts only mentions in a muted room', () => {
     expect(
-      computeRoomUnread(state(), { isMuted: true, isMarkedUnread: false })
+      computeRoomUnread(state(), {
+        notificationLevel: 'mentions',
+        isMarkedUnread: false
+      })
     ).toEqual({ unreadCount: 0, mentionCount: 1 })
+  })
+
+  it('counts nothing, mentions included, in a room that says nothing', () => {
+    expect(
+      computeRoomUnread(state(), {
+        notificationLevel: 'none',
+        isMarkedUnread: false
+      })
+    ).toEqual({ unreadCount: 0, mentionCount: 0 })
   })
 
   it('shows a room marked unread as unread, even when all is read', () => {
     expect(
-      computeRoomUnread(makeState(), { isMuted: false, isMarkedUnread: true })
+      computeRoomUnread(makeState(), {
+        notificationLevel: 'all',
+        isMarkedUnread: true
+      })
     ).toEqual({ unreadCount: 1, mentionCount: 0 })
     expect(
-      computeRoomUnread(state(), { isMuted: false, isMarkedUnread: true })
-        .unreadCount
+      computeRoomUnread(state(), {
+        notificationLevel: 'all',
+        isMarkedUnread: true
+      }).unreadCount
     ).toBe(4)
   })
 })
