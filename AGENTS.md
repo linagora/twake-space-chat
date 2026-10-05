@@ -49,8 +49,8 @@ point) are in `DECISION.md`: read it first.
   React 19 release of `@linagora/twake-mui`.
 - The wiring in `src/app/` stops at `createChatApp` (use cases and ports): the React providers, the router and the build come with the UI.
 - Calls to `startMatrixChat` and the OIDC sign-in from `src/app/`.
-- `e2e/` has the stack (Synapse on Postgres, Dex, ToM, a mail catcher), not the
-  `e2e` tests yet. ToM answers only its identity root there (DECISION.md D11).
+- `e2e/` has the stack (Synapse on Postgres, Dex, OpenLDAP, ToM, a mail catcher),
+  not the `e2e` tests yet (DECISION.md D13).
 - The sign-in screens and the wiring of `matrixLogin.ts` with the SSO
   callback route, and the first real sync against a Synapse.
 
@@ -97,7 +97,9 @@ re-authentication page of Synapse in the app (not written yet).
 and federated identity servers, the LiveKit server of the calls, and the
 switches of `app.twake.chat` (invitations, profile updates). Matrix works
 without any of them. `parseClientConfig` reads the `config.json` of the client.
-See `DECISION.md` D11 and D12.
+`TomDirectory` searches contacts and invites by e-mail or phone through ToM
+(`searchContacts` and `inviteContact` are null in `ChatApp` without ToM). See
+`DECISION.md` D11 to D13.
 
 ## Checks
 

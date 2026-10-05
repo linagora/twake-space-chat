@@ -272,3 +272,35 @@ file of `twake-on-matrix`.
 
 Still open: the ToM configuration of production (LDAP or not) for the test
 stack. The public documents above do not say.
+
+## D13. ToM runs in the test stack, shaped like production (decided, 2026-10-05)
+
+The production homeservers (D12) and the `twake-on-matrix` code told enough to
+reproduce a ToM server: the stack now has OpenLDAP (the user directory), the
+TLS federation port that ToM requires, and ToM itself. The ToM calls are
+written and tested against it. What it took, so that nobody rediscovers it:
+
+- **ToM calls Synapse over TLS only.** It validates an OpenID token on
+  `https://<server name>:8448/_matrix/federation/...` and a Matrix access token
+  on `https://<matrix_server>/_matrix/client/r0/account/whoami`. So Synapse
+  serves `client` and `federation` on a TLS listener (8448, self-signed
+  certificate), and ToM runs in the network namespace of Synapse (so that the
+  server name `localhost` is Synapse) with `NODE_TLS_REJECT_UNAUTHORIZED=0`.
+- **Without LDAP, ToM runs a « fake user database »** and its directory
+  endpoints hang or answer `Only LDAP userdb is supported`.
+- **Invitations need `twake_chat.enable_invitations: true` and the `urls`
+  section** (`signup`, `invitation_redirect`...): without them ToM answers 400
+  then 500 (`Invalid URL`). `lookup/match` needs
+  `features.user_directory.enabled`.
+- **The bearer token is the Matrix access token**, as in twake-on-matrix; the
+  identity token also works, the OpenID token does not.
+
+What is written: `TomDirectory` (search contacts, read a person, invite by
+e-mail or phone), tested on the real ToM, including the invitation e-mail
+arriving in the mail catcher. `searchContacts` and `inviteContact` are
+`null` in `ChatApp` when the homeserver announces no ToM, so a screen hides
+them. The address book (`/_twake/addressbook`) and the identity lookup by hash
+answer in this setup but are not used yet: the app does not offer them.
+
+**Not done, on purpose: the recovery words** (`/_twake/recoveryWords`). D11
+says why the recovery key must not go to ToM.
