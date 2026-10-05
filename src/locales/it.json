@@ -113,7 +113,8 @@
     "noBackup": "Il tuo account non ha ancora un backup delle chiavi. Crealo da un altro client Twake.",
     "unlocking": "Sblocco dei tuoi messaggi cifrati…",
     "keepKey": "Non è stato possibile salvare la tua chiave di recupero. Conservala in un luogo sicuro: senza di essa, la cronologia cifrata va persa con questo dispositivo.",
-    "keepKeyTitle": "Conserva la tua chiave di recupero"
+    "keepKeyTitle": "Conserva la tua chiave di recupero",
+    "useOtherDevice": "Usa un altro dispositivo"
   },
   "emoji": {
     "smileys": "Faccine",
@@ -185,5 +186,25 @@
     "otherTabTitle": "Aperto in un’altra scheda",
     "otherTab": "Twake Chat è aperto in un’altra scheda di questo browser. Una sola scheda alla volta protegge le tue chiavi di cifratura.",
     "takeOver": "Usa qui"
+  },
+  "verification": {
+    "accept": "Verifica",
+    "decline": "Non ora",
+    "same": "Corrispondono",
+    "different": "Sono diversi",
+    "title": {
+      "incoming": "Verifica un nuovo dispositivo",
+      "waiting": "In attesa dell’altro dispositivo",
+      "comparing": "Confronta le emoji",
+      "done": "Dispositivo verificato",
+      "cancelled": "Verifica interrotta"
+    },
+    "text": {
+      "incoming": "Uno dei tuoi altri dispositivi chiede di essere verificato. Fallo solo se hai appena effettuato l’accesso lì.",
+      "waiting": "Apri Twake Chat sull’altro dispositivo e accetta la richiesta.",
+      "comparing": "Controlla che l’altro dispositivo mostri le stesse emoji, nello stesso ordine.",
+      "done": "I tuoi dispositivi si fidano l’uno dell’altro: la cronologia cifrata è condivisa con questo dispositivo.",
+      "cancelled": "Non è stata concessa alcuna fiducia. Puoi ricominciare dal banner di sicurezza."
+    }
   }
 }

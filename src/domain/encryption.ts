@@ -23,3 +23,25 @@ export function normalizeRecoveryKey(input: string): string | null {
   const key = input.replace(/\s+/g, '')
   return key === '' ? null : key
 }
+
+/**
+ * Where an interactive verification between two devices of the user stands:
+ * - `incoming`: another device asks to verify this one; the user accepts.
+ * - `waiting`: the other device has to answer or start.
+ * - `comparing`: both devices show the same emojis; the user compares them.
+ * - `done`: this device is verified; `cancelled`: it stopped, nothing changed.
+ */
+export type VerificationPhase =
+  'incoming' | 'waiting' | 'comparing' | 'done' | 'cancelled'
+
+export interface VerificationEmoji {
+  symbol: string
+  /** The English name of the emoji in the Matrix list. */
+  name: string
+}
+
+export interface DeviceVerification {
+  phase: VerificationPhase
+  /** Shown while comparing, empty otherwise. */
+  emojis: readonly VerificationEmoji[]
+}

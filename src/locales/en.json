@@ -113,7 +113,8 @@
     "noBackup": "Your account has no key backup yet. Create it from another Twake client.",
     "unlocking": "Unlocking your encrypted messages…",
     "keepKey": "Your recovery key could not be saved for you. Keep it somewhere safe: without it, your encrypted history is lost with this device.",
-    "keepKeyTitle": "Keep your recovery key"
+    "keepKeyTitle": "Keep your recovery key",
+    "useOtherDevice": "Use another device"
   },
   "emoji": {
     "smileys": "Smileys",
@@ -185,5 +186,25 @@
     "otherTabTitle": "Open in another tab",
     "otherTab": "Twake Chat is open in another tab of this browser. One tab at a time keeps your encryption keys safe.",
     "takeOver": "Use it here"
+  },
+  "verification": {
+    "accept": "Verify",
+    "decline": "Not now",
+    "same": "They match",
+    "different": "They differ",
+    "title": {
+      "incoming": "Verify a new device",
+      "waiting": "Waiting for the other device",
+      "comparing": "Compare the emojis",
+      "done": "Device verified",
+      "cancelled": "Verification stopped"
+    },
+    "text": {
+      "incoming": "One of your other devices asks to be verified. Do it only if you just signed in there.",
+      "waiting": "Open Twake Chat on your other device and accept the request.",
+      "comparing": "Check that your other device shows the same emojis, in the same order.",
+      "done": "Your devices trust each other: the encrypted history is shared with this device.",
+      "cancelled": "Nothing was trusted. You can start again from the security banner."
+    }
   }
 }

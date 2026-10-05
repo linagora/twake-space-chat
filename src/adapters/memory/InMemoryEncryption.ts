@@ -2,9 +2,13 @@ import {
   type Encryption,
   type RestoreHistoryError,
   type SetUpRecoveryResult,
+  type VerificationError,
   type VerifyDeviceError
 } from '@/application/ports/Encryption'
-import { type DeviceSecurity } from '@/domain/encryption'
+import {
+  type DeviceSecurity,
+  type DeviceVerification
+} from '@/domain/encryption'
 import { type Result } from '@/domain/result'
 
 export class InMemoryEncryption implements Encryption {
@@ -63,5 +67,49 @@ export class InMemoryEncryption implements Encryption {
         ? { ok: false, error: this.#restoreError }
         : { ok: true }
     )
+  }
+
+  /** Set by the tests: the verification the other device shows. */
+  verification: DeviceVerification | null = null
+  readonly verificationRequests: (string | null)[] = []
+  readonly comparisons: boolean[] = []
+
+  fetchVerification(): Promise<DeviceVerification | null> {
+    return Promise.resolve(this.verification)
+  }
+
+  subscribeVerification(): () => void {
+    return () => undefined
+  }
+
+  saveVerificationRequest(
+    deviceId: string | null
+  ): Promise<Result<VerificationError>> {
+    this.verificationRequests.push(deviceId)
+    this.verification = { phase: 'waiting', emojis: [] }
+    return Promise.resolve({ ok: true })
+  }
+
+  saveVerificationAccept(): Promise<Result<VerificationError>> {
+    if (!this.verification) {
+      return Promise.resolve({ ok: false, error: 'no_verification' })
+    }
+    this.verification = { phase: 'waiting', emojis: [] }
+    return Promise.resolve({ ok: true })
+  }
+
+  saveEmojiComparison(isSame: boolean): Promise<Result<VerificationError>> {
+    if (this.verification?.phase !== 'comparing') {
+      return Promise.resolve({ ok: false, error: 'no_verification' })
+    }
+    this.comparisons.push(isSame)
+    this.verification = { phase: isSame ? 'done' : 'cancelled', emojis: [] }
+    if (isSame) this.#security = { ...this.#security, isDeviceVerified: true }
+    return Promise.resolve({ ok: true })
+  }
+
+  saveVerificationCancel(): Promise<void> {
+    this.verification = null
+    return Promise.resolve()
   }
 }

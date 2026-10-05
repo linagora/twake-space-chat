@@ -146,9 +146,14 @@ import {
   makeUnlockDevice,
   type UnlockDevice
 } from '@/application/useCases/unlockDevice'
+import {
+  makeVerification,
+  type Verification
+} from '@/application/useCases/verification'
 
 /** What the screens receive from the composition root, through a context. */
 export interface ChatApp {
+  verification: Verification
   createRoom: CreateRoom
   startDirectChat: StartDirectChat
   fetchInvites: FetchInvites
@@ -292,6 +297,7 @@ export function createChatApp(deps: {
     fetchAttachmentPreview: makeFetchAttachmentPreview({ chatRepository }),
     fetchSharedContent: makeFetchSharedContent({ chatRepository }),
     fetchDeviceSecurity: makeFetchDeviceSecurity({ encryption }),
+    verification: makeVerification({ encryption, analytics }),
     verifyDevice: makeVerifyDevice({ encryption, analytics }),
     restoreHistory: makeRestoreHistory({ encryption, analytics }),
     setUpRecovery: makeSetUpRecovery({ encryption, analytics }),

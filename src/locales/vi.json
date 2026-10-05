@@ -113,7 +113,8 @@
     "noBackup": "Tài khoản của bạn chưa có bản sao lưu khóa. Hãy tạo nó từ một ứng dụng Twake khác.",
     "unlocking": "Đang mở khóa tin nhắn được mã hóa…",
     "keepKey": "Không thể lưu khóa khôi phục cho bạn. Hãy cất giữ cẩn thận: nếu mất khóa, lịch sử được mã hóa sẽ mất cùng thiết bị này.",
-    "keepKeyTitle": "Hãy giữ khóa khôi phục của bạn"
+    "keepKeyTitle": "Hãy giữ khóa khôi phục của bạn",
+    "useOtherDevice": "Dùng thiết bị khác"
   },
   "emoji": {
     "smileys": "Biểu cảm",
@@ -185,5 +186,25 @@
     "otherTabTitle": "Đang mở ở thẻ khác",
     "otherTab": "Twake Chat đang mở ở một thẻ khác của trình duyệt này. Mỗi lần chỉ một thẻ để bảo vệ khóa mã hóa của bạn.",
     "takeOver": "Dùng ở đây"
+  },
+  "verification": {
+    "accept": "Xác minh",
+    "decline": "Để sau",
+    "same": "Giống nhau",
+    "different": "Khác nhau",
+    "title": {
+      "incoming": "Xác minh thiết bị mới",
+      "waiting": "Đang chờ thiết bị kia",
+      "comparing": "So sánh các emoji",
+      "done": "Đã xác minh thiết bị",
+      "cancelled": "Đã dừng xác minh"
+    },
+    "text": {
+      "incoming": "Một thiết bị khác của bạn yêu cầu được xác minh. Chỉ làm vậy nếu bạn vừa đăng nhập trên đó.",
+      "waiting": "Mở Twake Chat trên thiết bị kia và chấp nhận yêu cầu.",
+      "comparing": "Kiểm tra thiết bị kia hiển thị cùng các emoji, theo cùng thứ tự.",
+      "done": "Các thiết bị của bạn tin cậy nhau: lịch sử mã hóa được chia sẻ với thiết bị này.",
+      "cancelled": "Chưa có gì được tin cậy. Bạn có thể bắt đầu lại từ thanh cảnh báo bảo mật."
+    }
   }
 }

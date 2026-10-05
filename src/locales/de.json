@@ -113,7 +113,8 @@
     "noBackup": "Ihr Konto hat noch keine Schlüsselsicherung. Erstellen Sie sie in einem anderen Twake-Client.",
     "unlocking": "Ihre verschlüsselten Nachrichten werden entsperrt…",
     "keepKey": "Ihr Wiederherstellungsschlüssel konnte nicht für Sie gespeichert werden. Bewahren Sie ihn sicher auf: Ohne ihn geht Ihr verschlüsselter Verlauf mit diesem Gerät verloren.",
-    "keepKeyTitle": "Bewahren Sie Ihren Wiederherstellungsschlüssel auf"
+    "keepKeyTitle": "Bewahren Sie Ihren Wiederherstellungsschlüssel auf",
+    "useOtherDevice": "Anderes Gerät verwenden"
   },
   "emoji": {
     "smileys": "Smileys",
@@ -185,5 +186,25 @@
     "otherTabTitle": "In einem anderen Tab geöffnet",
     "otherTab": "Twake Chat ist in einem anderen Tab dieses Browsers geöffnet. Nur ein Tab gleichzeitig schützt Ihre Verschlüsselungsschlüssel.",
     "takeOver": "Hier verwenden"
+  },
+  "verification": {
+    "accept": "Verifizieren",
+    "decline": "Nicht jetzt",
+    "same": "Sie stimmen überein",
+    "different": "Sie sind verschieden",
+    "title": {
+      "incoming": "Neues Gerät verifizieren",
+      "waiting": "Warten auf das andere Gerät",
+      "comparing": "Emojis vergleichen",
+      "done": "Gerät verifiziert",
+      "cancelled": "Verifizierung abgebrochen"
+    },
+    "text": {
+      "incoming": "Eines Ihrer anderen Geräte möchte verifiziert werden. Tun Sie das nur, wenn Sie sich dort gerade angemeldet haben.",
+      "waiting": "Öffnen Sie Twake Chat auf Ihrem anderen Gerät und nehmen Sie die Anfrage an.",
+      "comparing": "Prüfen Sie, ob Ihr anderes Gerät dieselben Emojis in derselben Reihenfolge zeigt.",
+      "done": "Ihre Geräte vertrauen einander: Der verschlüsselte Verlauf wird mit diesem Gerät geteilt.",
+      "cancelled": "Es wurde nichts als vertrauenswürdig markiert. Sie können über das Sicherheitsbanner neu beginnen."
+    }
   }
 }

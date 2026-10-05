@@ -1,7 +1,12 @@
-import { type DeviceSecurity } from '@/domain/encryption'
+import {
+  type DeviceSecurity,
+  type DeviceVerification
+} from '@/domain/encryption'
 import { type Result } from '@/domain/result'
 
 export type VerifyDeviceError = 'invalid_key' | 'request_failed'
+/** `no_verification`: nothing in progress to act on. */
+export type VerificationError = 'no_verification' | 'request_failed'
 export type RestoreHistoryError = 'no_key_backup' | 'request_failed'
 
 /**
@@ -32,4 +37,19 @@ export interface Encryption {
   saveRecoverySetup(): Promise<SetUpRecoveryResult>
   /** Asks the key backup again for the keys of the messages not yet readable. */
   saveHistoryRestore(): Promise<Result<RestoreHistoryError>>
+  /** The verification with another device in progress, if any. */
+  fetchVerification(): Promise<DeviceVerification | null>
+  /** Calls the listener when a verification starts, moves or ends. */
+  subscribeVerification(listener: () => void): () => void
+  /**
+   * Asks the other devices of the user (or one of them) to verify this
+   * one, or that one when `deviceId` names another device.
+   */
+  saveVerificationRequest(
+    deviceId: string | null
+  ): Promise<Result<VerificationError>>
+  saveVerificationAccept(): Promise<Result<VerificationError>>
+  /** The user compared the emojis of both devices. */
+  saveEmojiComparison(isSame: boolean): Promise<Result<VerificationError>>
+  saveVerificationCancel(): Promise<void>
 }

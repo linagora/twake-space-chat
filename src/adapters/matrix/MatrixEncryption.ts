@@ -6,10 +6,16 @@ import {
   type Encryption,
   type RestoreHistoryError,
   type SetUpRecoveryResult,
+  type VerificationError,
   type VerifyDeviceError
 } from '@/application/ports/Encryption'
-import { type DeviceSecurity } from '@/domain/encryption'
+import {
+  type DeviceSecurity,
+  type DeviceVerification
+} from '@/domain/encryption'
 import { type Result } from '@/domain/result'
+
+import { MatrixVerification } from './MatrixVerification'
 
 /**
  * Holds the recovery key for the time of one verification: the SDK asks for
@@ -42,6 +48,7 @@ export class MatrixEncryption implements Encryption {
   readonly #client: MatrixClient
   readonly #recoveryKey: RecoveryKeyHolder
   readonly #reauthenticate: UIAuthCallback<void> | undefined
+  readonly #verification: MatrixVerification
 
   constructor(
     client: MatrixClient,
@@ -52,6 +59,38 @@ export class MatrixEncryption implements Encryption {
     this.#client = client
     this.#recoveryKey = recoveryKey
     this.#reauthenticate = reauthenticate
+    this.#verification = new MatrixVerification(client, async () => {
+      // Verified by another device: it sends the secrets; then the history
+      const crypto = client.getCrypto()
+      await crypto?.checkKeyBackupAndEnable().catch(() => null)
+      crypto?.restoreKeyBackup().catch(() => undefined)
+    })
+  }
+
+  fetchVerification(): Promise<DeviceVerification | null> {
+    return Promise.resolve(this.#verification.fetch())
+  }
+
+  subscribeVerification(listener: () => void): () => void {
+    return this.#verification.subscribe(listener)
+  }
+
+  saveVerificationRequest(
+    deviceId: string | null
+  ): Promise<Result<VerificationError>> {
+    return this.#verification.request(deviceId)
+  }
+
+  saveVerificationAccept(): Promise<Result<VerificationError>> {
+    return this.#verification.accept()
+  }
+
+  saveEmojiComparison(isSame: boolean): Promise<Result<VerificationError>> {
+    return this.#verification.compare(isSame)
+  }
+
+  saveVerificationCancel(): Promise<void> {
+    return this.#verification.cancel()
   }
 
   async fetchDeviceSecurity(): Promise<DeviceSecurity> {

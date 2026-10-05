@@ -30,8 +30,15 @@ export async function waitFor<T>(
   }
 }
 
-export async function startUser(username: string): Promise<ChatUser> {
-  await registerUser(HOMESERVER, username, PASSWORD)
+/**
+ * A new user signed in on a first device; `options.isNewDevice` signs an
+ * existing user in on one more device instead.
+ */
+export async function startUser(
+  username: string,
+  options: { isNewDevice?: boolean } = {}
+): Promise<ChatUser> {
+  if (!options.isNewDevice) await registerUser(HOMESERVER, username, PASSWORD)
   const response = await createClient({ baseUrl: HOMESERVER }).loginRequest({
     type: 'm.login.password',
     identifier: { type: 'm.id.user', user: username },

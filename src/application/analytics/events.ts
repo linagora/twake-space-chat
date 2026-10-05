@@ -92,6 +92,15 @@ export type AnalyticsEvent =
   | { name: 'recovery_setup_succeeded' }
   | { name: 'recovery_setup_failed'; errorCode: string }
   | {
+      name: 'verification_requested'
+      input: InputMethod
+      target: 'this_device' | 'other_device'
+    }
+  | { name: 'verification_accepted'; input: InputMethod }
+  | { name: 'verification_compared'; input: InputMethod; isSame: boolean }
+  | { name: 'verification_cancelled'; input: InputMethod }
+  | { name: 'verification_failed'; errorCode: string }
+  | {
       name: 'attachment_sent'
       roomId: string
       kind: string
