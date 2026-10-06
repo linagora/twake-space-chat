@@ -14,7 +14,6 @@ import {
   bobJoinsInvitedRoom,
   bobAnnouncesCommands,
   bobReads,
-  bobReadsEventTypes,
   bobReadsLastContent,
   bobSays,
   bobTypes,
@@ -713,14 +712,11 @@ test('a new user creates a space and a channel, invites a contact found through 
     `hello bob ${stamp}`,
     { timeout: 30_000 }
   )
-  // A channel is encrypted (D17, as Element): the server holds no text of
-  // alice; bob's own message, sent through the API, is the clear one
+  // A channel is in the clear (D17): its history reads for whoever joins
+  // later, and Meet can work in its calls
   await expect
-    .poll(async () => (await bobReadsEventTypes(roomId))[0], {
-      timeout: 30_000
-    })
-    .toBe('m.room.encrypted')
-  expect(await bobReads(roomId)).not.toContain(`hello bob ${stamp}`)
+    .poll(async () => await bobReads(roomId), { timeout: 30_000 })
+    .toContain(`hello bob ${stamp}`)
 })
 
 test('a user accepts an invitation, then leaves the room', async fixtures => {

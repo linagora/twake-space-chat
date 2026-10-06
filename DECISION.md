@@ -393,9 +393,9 @@ is removed at sign-out. A 429 at sign-in tells the user how long to wait.
 
 - **Direct messages** are encrypted (`trusted_private_chat`, `m.room.encryption`
   at creation) and written to `m.direct`, as every client does.
-- **Channels are encrypted**, as the private rooms of Element: whoever joins
-  later reads only what is shared with them (the history visibility of a
-  private room). A channel created in a space has the join rule `restricted`
+- **Channels are in the clear** (changed by Clément, 2026-10-06): what Meet
+  does in a call, and a history readable by late joiners. A channel created
+  in a space has the join rule `restricted`
   to the members of that space: they find it in the space and join it without
   an invitation. A channel outside a space is private (invitation only).
 - **Spaces are not encrypted**, as in Element: a space holds channels, its own
@@ -407,8 +407,10 @@ is removed at sign-out. A 429 at sign-in tells the user how long to wait.
   membership and of its bot commands (MSC4332): a bot invited later needs
   no moderator to announce what it does.
 
-First proposed with channels in clear text, for a history readable by late
-joiners; Clément chose the behaviour of Element instead.
+First proposed with channels in clear text; Clément first chose the
+behaviour of Element (channels encrypted), then the clear again (2026-10-06):
+with every channel encrypted, Meet showed nowhere (D-c). A call is now
+encrypted or not by the choice of whoever starts it (D-c), whatever the room.
 
 ## D18. Client environment and profile (found, 2026-10-05)
 

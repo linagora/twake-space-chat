@@ -63,8 +63,8 @@ import { BOT_COMMANDS_TYPES } from './botCommands'
 const CALL_MEMBER_TYPE = 'org.matrix.msc3401.call.member'
 
 /**
- * The options of `createRoom` for a new room (DECISION.md D17), as Element
- * does: a channel is encrypted, a space is not (it holds no conversation).
+ * The options of `createRoom` for a new room (DECISION.md D17): a channel
+ * and a space are in the clear (a direct conversation is encrypted, apart).
  */
 export function buildCreateRoomOptions(room: NewRoom): ICreateRoomOpts {
   const parent = room.parentSpaceId
@@ -86,7 +86,6 @@ export function buildCreateRoomOptions(room: NewRoom): ICreateRoomOpts {
       }
     },
     initial_state: [
-      ...(room.kind === 'space' ? [] : [ENCRYPTION_STATE]),
       ...(parent
         ? [
             {

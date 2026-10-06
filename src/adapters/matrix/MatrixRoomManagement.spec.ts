@@ -14,10 +14,8 @@ const stateOf = (
   options: ReturnType<typeof buildCreateRoomOptions>
 ): ICreateRoomStateEvent[] => options.initial_state ?? []
 
-const ENCRYPTED = { type: 'm.room.encryption' }
-
-describe('buildCreateRoomOptions (DECISION.md D17, as Element)', () => {
-  it('encrypts a channel, restricted to the members of its space', () => {
+describe('buildCreateRoomOptions (DECISION.md D17)', () => {
+  it('makes a channel in the clear, restricted to the members of its space', () => {
     const options = buildCreateRoomOptions({
       name: 'Dev',
       topic: '',
@@ -26,17 +24,16 @@ describe('buildCreateRoomOptions (DECISION.md D17, as Element)', () => {
     })
 
     expect(stateOf(options).map(event => event.type)).toEqual([
-      'm.room.encryption',
       'm.space.parent',
       'm.room.join_rules'
     ])
-    expect(stateOf(options)[2]?.content).toMatchObject({
+    expect(stateOf(options)[1]?.content).toMatchObject({
       join_rule: 'restricted'
     })
     expect(String(options.preset)).toBe('private_chat')
   })
 
-  it('encrypts a channel outside a space, by invitation only', () => {
+  it('makes a channel outside a space in the clear, by invitation only', () => {
     const options = buildCreateRoomOptions({
       name: 'Dev',
       topic: 'Talk',
@@ -44,7 +41,7 @@ describe('buildCreateRoomOptions (DECISION.md D17, as Element)', () => {
       parentSpaceId: null
     })
 
-    expect(stateOf(options)).toEqual([expect.objectContaining(ENCRYPTED)])
+    expect(stateOf(options)).toEqual([])
     expect(options.topic).toBe('Talk')
     const levels = options.power_level_content_override as {
       events_default?: number
