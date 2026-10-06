@@ -43,8 +43,14 @@ const LIVEKIT_ONLY_IN_ITS_ADAPTER = {
     'Only adapters/livekit/ imports livekit-client: use the CallMedia port.'
 }
 
+const SENTRY_ONLY_IN_ITS_ADAPTER = {
+  name: '@sentry/react',
+  message:
+    'Only adapters/sentry/ imports @sentry/react: go through app/errorReporting.'
+}
+
 const ADAPTERS_IMPORTS = {
-  paths: [NO_POSTHOG, LIVEKIT_ONLY_IN_ITS_ADAPTER],
+  paths: [NO_POSTHOG, LIVEKIT_ONLY_IN_ITS_ADAPTER, SENTRY_ONLY_IN_ITS_ADAPTER],
   patterns: [
     PARENT_RELATIVE,
     {
@@ -138,7 +144,11 @@ export default defineConfig(
       'no-restricted-imports': [
         'error',
         {
-          paths: [NO_POSTHOG, LIVEKIT_ONLY_IN_ITS_ADAPTER],
+          paths: [
+            NO_POSTHOG,
+            LIVEKIT_ONLY_IN_ITS_ADAPTER,
+            SENTRY_ONLY_IN_ITS_ADAPTER
+          ],
           patterns: [
             {
               group: ['@mui/*', 'cozy-ui', 'cozy-ui/*'],
@@ -168,7 +178,19 @@ export default defineConfig(
       'no-restricted-imports': [
         'error',
         {
-          paths: [NO_POSTHOG],
+          paths: [NO_POSTHOG, SENTRY_ONLY_IN_ITS_ADAPTER],
+          patterns: ADAPTERS_IMPORTS.patterns
+        }
+      ]
+    }
+  },
+  {
+    files: ['src/adapters/sentry/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [NO_POSTHOG, LIVEKIT_ONLY_IN_ITS_ADAPTER],
           patterns: ADAPTERS_IMPORTS.patterns
         }
       ]
