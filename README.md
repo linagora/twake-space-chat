@@ -44,24 +44,25 @@
 
 ## ✦ How it works
 
-```
-                     ┌──────────────────────────────┐
-   Browser           │        Twake Chat (React)     │
-                     │  ui ─► application ─► domain  │
-                     │            │                   │
-                     │        adapters/               │
-                     │  matrix · livekit · meet       │
-                     │  oidc · tom · analytics        │
-                     └──────┬──────────┬─────────┬───┘
-                            │          │         │
-              Sliding Sync  │   media  │         │ contacts, recovery key,
-              + E2EE        ▼          ▼         ▼ bots, call tokens
-                     ┌──────────┐ ┌─────────┐ ┌──────────┐
-                     │ Synapse  │ │ LiveKit │ │   ToM    │──► Meet
-                     └────┬─────┘ └─────────┘ └──────────┘
-                          │ SSO
-                          ▼
-                   Twake identity provider
+```mermaid
+flowchart LR
+  subgraph browser["🌐 Browser · Twake Chat (React)"]
+    direction TB
+    ui["ui"] --> app["application"] --> domain["domain"]
+    app --> adapters["adapters<br/>matrix · livekit · meet<br/>oidc · tom · analytics"]
+  end
+
+  adapters -- "Sliding Sync + E2EE" --> synapse[("Synapse<br/>Matrix homeserver")]
+  adapters -- "call media" --> livekit["LiveKit"]
+  adapters -- "contacts · recovery key<br/>bots · call tokens" --> tom["ToM"]
+  adapters -- "recording · captions<br/>raised hands" --> meet["Meet"]
+  tom --> meet
+  synapse -- "SSO" --> idp["🔑 Twake identity provider"]
+
+  classDef chat fill:#0055ff,stroke:#0033aa,color:#fff
+  classDef infra fill:#eef3ff,stroke:#0055ff,color:#0b1f4d
+  class ui,app,domain,adapters chat
+  class synapse,livekit,tom,meet,idp infra
 ```
 
 1. **Sign-in** — Synapse SSO, delegated to the Twake identity provider. The Matrix session lives in the `sessionStorage` of the tab; the device id is kept to reuse its keys.
