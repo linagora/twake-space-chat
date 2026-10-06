@@ -41,7 +41,7 @@ import {
 } from '@/application/ports/ChatRepository'
 import { type SearchIndex } from '@/application/ports/SearchIndex'
 import { type ActivityMention, type ActivityThread } from '@/domain/activity'
-import { type AttachmentUpload } from '@/domain/attachment'
+import { type AttachmentUpload, type UploadProgress } from '@/domain/attachment'
 import { type BotCommand } from '@/domain/botCommand'
 import { type Mention, type RoomMember } from '@/domain/mention'
 import { type Message, type RoomInfo } from '@/domain/message'
@@ -402,7 +402,8 @@ export class MatrixChatRepository implements ChatRepository {
   async saveAttachment(
     roomId: string,
     file: AttachmentUpload,
-    threadId: string | null
+    threadId: string | null,
+    onProgress?: (progress: UploadProgress) => void
   ): Promise<Result<SendAttachmentError>> {
     const room = this.#client.getRoom(roomId)
     if (!room) return { ok: false, error: 'room_not_found' }
@@ -415,7 +416,8 @@ export class MatrixChatRepository implements ChatRepository {
         roomId,
         file,
         room.hasEncryptionStateEvent(),
-        threadId
+        threadId,
+        onProgress
       )
     } catch {
       return { ok: false, error: 'request_failed' }

@@ -36,6 +36,18 @@ describe('sendAttachment', () => {
     expect(JSON.stringify(analytics.events)).not.toContain('secret plan')
   })
 
+  it('tells how far the upload is', async () => {
+    const chatRepository = new InMemoryChatRepository({})
+    const progress: unknown[] = []
+
+    await makeSendAttachment({
+      chatRepository,
+      analytics: new InMemoryAnalytics()
+    })('!a', FILE, 'pointer', null, step => progress.push(step))
+
+    expect(progress).toEqual([{ loaded: 3, total: 3 }])
+  })
+
   it('refuses an empty file without calling the server', async () => {
     const chatRepository = new InMemoryChatRepository({})
     const analytics = new InMemoryAnalytics()

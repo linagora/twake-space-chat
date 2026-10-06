@@ -12,7 +12,7 @@ import {
 } from '@linagora/twake-icons'
 import { Button, Chip, Popover, Typography } from '@linagora/twake-mui'
 
-import { fitPreview } from '@/domain/attachment'
+import { fitPreview, formatDuration } from '@/domain/attachment'
 import { type Message } from '@/domain/message'
 import { EmojiPicker } from '@/ds/EmojiPicker/EmojiPicker'
 import { ImagePreview } from '@/ds/ImagePreview/ImagePreview'
@@ -26,6 +26,7 @@ import { ReactionChips } from '@/ds/ReactionChips/ReactionChips'
 import { RichText } from '@/ds/RichText/RichText'
 import { Stack } from '@/ds/Stack/Stack'
 import { ThreadCard } from '@/ds/ThreadCard/ThreadCard'
+import { VideoPreview } from '@/ds/VideoPreview/VideoPreview'
 
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
@@ -270,7 +271,18 @@ export function MessageItem({
           help={t('chat.undecryptableHelp')}
         />
       ) : null}
-      {attachment && preview !== null ? (
+      {attachment && preview !== null && attachment.kind === 'video' ? (
+        <VideoPreview
+          src={preview ?? null}
+          {...fitPreview(attachment.dimensions, PREVIEW_SIDE)}
+          label={t('chat.video', { name: attachment.name })}
+          durationLabel={
+            attachment.duration === null
+              ? null
+              : formatDuration(attachment.duration)
+          }
+        />
+      ) : attachment && preview !== null ? (
         <ImagePreview
           src={preview ?? null}
           alt={message.text || attachment.name}

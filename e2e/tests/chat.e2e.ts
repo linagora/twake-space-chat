@@ -209,6 +209,28 @@ test('a user sends an image and sees it in the timeline', async fixtures => {
   await expect(image).toHaveAttribute('alt', 'photo.png')
 })
 
+test('a user sends a video and sees it play in place, with its length', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Video ${stamp}`, 'Show me the clip')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Video ${stamp}`)
+
+  await screen
+    .getByTestId('composer-file')
+    .setInputFiles(new URL('../fixtures/clip.mp4', import.meta.url).pathname)
+
+  // Played in place, at its own size (64 × 48), decoded from the bytes of
+  // the server; its length read by the sender from the file (1.2 s)
+  const preview = screen.getByTestId('video-preview')
+  await expect(preview.getByLabel('Video clip.mp4')).toBeVisible({
+    timeout: 30_000
+  })
+  await expect(preview.getByTestId('video-duration')).toHaveText('0:01')
+  // The upload is over: the progress bar is gone
+  await expect(screen.getByTestId('upload-progress')).toBeHidden()
+})
+
 test('a user sees who is typing, without the timeline moving', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())

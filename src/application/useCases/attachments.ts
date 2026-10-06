@@ -9,7 +9,8 @@ import {
   computeAttachmentKind,
   computeSharedContent,
   type AttachmentUpload,
-  type SharedContent
+  type SharedContent,
+  type UploadProgress
 } from '@/domain/attachment'
 import { type Result } from '@/domain/result'
 
@@ -21,7 +22,8 @@ export type SendAttachment = (
   roomId: string,
   file: AttachmentUpload,
   input: InputMethod,
-  threadId?: string | null
+  threadId?: string | null,
+  onProgress?: (progress: UploadProgress) => void
 ) => Promise<Result<SendAttachmentUseCaseError>>
 
 export function makeSendAttachment(deps: {
@@ -30,7 +32,7 @@ export function makeSendAttachment(deps: {
 }): SendAttachment {
   const { chatRepository, analytics } = deps
 
-  return async (roomId, file, input, threadId = null) => {
+  return async (roomId, file, input, threadId = null, onProgress) => {
     // Kind only: a file name is personal data
     const kind = computeAttachmentKind(file.mimeType)
     analytics.track({ name: 'attachment_sent', roomId, kind, input })
@@ -41,7 +43,12 @@ export function makeSendAttachment(deps: {
         ? { ok: false, error: 'empty_file' }
         : maxSize !== null && file.data.length > maxSize
           ? { ok: false, error: 'too_large' }
-          : await chatRepository.saveAttachment(roomId, file, threadId)
+          : await chatRepository.saveAttachment(
+              roomId,
+              file,
+              threadId,
+              onProgress
+            )
 
     analytics.track(
       result.ok

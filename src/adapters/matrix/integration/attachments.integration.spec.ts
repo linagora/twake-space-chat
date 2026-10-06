@@ -42,7 +42,8 @@ describe('attachments on a real Synapse', () => {
       mimeType: 'text/plain',
       size: TEXT_BYTES.length,
       isEncrypted: true,
-      dimensions: null
+      dimensions: null,
+      duration: null
     })
 
     // What the server holds is not the file

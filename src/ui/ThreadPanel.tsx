@@ -123,7 +123,14 @@ export function ThreadPanel({
           ))}
         </Timeline>
         {attachments.isSending ? (
-          <LinearProgress aria-label={t('chat.sendingFile')} />
+          <LinearProgress
+            variant={
+              attachments.progress === null ? 'indeterminate' : 'determinate'
+            }
+            value={attachments.progress ?? undefined}
+            aria-label={t('chat.sendingFile')}
+            data-testid="upload-progress"
+          />
         ) : null}
         {problem ? (
           <Stack paddingX={2}>

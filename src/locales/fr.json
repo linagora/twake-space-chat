@@ -51,6 +51,7 @@
     "thread": "Fil de discussion",
     "messageCount": "%{smart_count} message |||| %{smart_count} messages",
     "download": "Télécharger %{name}",
+    "video": "Vidéo %{name}",
     "sendFailed": "Le message n'a pas été envoyé (%{reason}).",
     "notReady": "La conversation se charge encore, réessayez dans un instant.",
     "replyInThread": "Répondre dans le fil",

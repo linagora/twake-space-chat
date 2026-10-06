@@ -12,7 +12,7 @@ import {
   type SendMessageError
 } from '@/application/ports/ChatRepository'
 import { type ActivityMention, type ActivityThread } from '@/domain/activity'
-import { type AttachmentUpload } from '@/domain/attachment'
+import { type AttachmentUpload, type UploadProgress } from '@/domain/attachment'
 import { type BotCommand } from '@/domain/botCommand'
 import { type Mention, type RoomMember } from '@/domain/mention'
 import { type Message, type RoomInfo } from '@/domain/message'
@@ -139,9 +139,11 @@ export class InMemoryChatRepository implements ChatRepository {
   saveAttachment(
     roomId: string,
     file: AttachmentUpload,
-    threadId: string | null
+    threadId: string | null,
+    onProgress?: (progress: UploadProgress) => void
   ): Promise<Result<SendAttachmentError>> {
     this.sentAttachments.push({ roomId, file, threadId })
+    onProgress?.({ loaded: file.data.length, total: file.data.length })
     this.notifyChange()
     return Promise.resolve({ ok: true })
   }

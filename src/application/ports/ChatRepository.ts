@@ -1,5 +1,5 @@
 import { type ActivityMention, type ActivityThread } from '@/domain/activity'
-import { type AttachmentUpload } from '@/domain/attachment'
+import { type AttachmentUpload, type UploadProgress } from '@/domain/attachment'
 import { type BotCommand } from '@/domain/botCommand'
 import { type Mention, type RoomMember } from '@/domain/mention'
 import { type Message, type RoomInfo } from '@/domain/message'
@@ -93,12 +93,16 @@ export interface ChatRepository {
   fetchHasOlderMessages(roomId: string): Promise<boolean>
   /** Loads older messages into the main timeline; they come with `subscribe`. */
   saveOlderMessages(roomId: string): Promise<Result<FetchOlderMessagesError>>
-  /** Uploads the file, encrypted in an encrypted room, and sends it. */
-  /** `threadId`: sent as a reply of that thread; null in the main timeline. */
+  /**
+   * Uploads the file, encrypted in an encrypted room, and sends it.
+   * `threadId`: sent as a reply of that thread; null in the main timeline.
+   * `onProgress`: called as the bytes go up.
+   */
   saveAttachment(
     roomId: string,
     file: AttachmentUpload,
-    threadId: string | null
+    threadId: string | null,
+    onProgress?: (progress: UploadProgress) => void
   ): Promise<Result<SendAttachmentError>>
   /** The largest upload the homeserver accepts, in bytes; null if it does not say. */
   fetchMaxUploadSize(): Promise<number | null>

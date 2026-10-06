@@ -3,6 +3,7 @@ import {
   computeSharedContent,
   extractLinks,
   fitPreview,
+  formatDuration,
   isPreviewable,
   MAX_PREVIEW_BYTES,
   type Attachment
@@ -42,17 +43,29 @@ const makeAttachment = (
   mimeType: 'x/y',
   size: 1,
   isEncrypted: true,
-  dimensions: null
+  dimensions: null,
+  duration: null
 })
 
 describe('isPreviewable', () => {
-  it('shows images inline, up to a size, and nothing else', () => {
+  it('shows images and videos inline, up to a size, and nothing else', () => {
     const image = makeAttachment('image', 'a.png')
 
     expect(isPreviewable(image)).toBe(true)
     expect(isPreviewable({ ...image, size: null })).toBe(true)
     expect(isPreviewable({ ...image, size: MAX_PREVIEW_BYTES + 1 })).toBe(false)
+    expect(isPreviewable(makeAttachment('video', 'a.mp4'))).toBe(true)
+    expect(isPreviewable(makeAttachment('audio', 'a.ogg'))).toBe(false)
     expect(isPreviewable(makeAttachment('file', 'a.pdf'))).toBe(false)
+  })
+})
+
+describe('formatDuration', () => {
+  it('writes minutes and seconds, hours only past one', () => {
+    expect(formatDuration(5_000)).toBe('0:05')
+    expect(formatDuration(65_400)).toBe('1:05')
+    expect(formatDuration(3_725_000)).toBe('1:02:05')
+    expect(formatDuration(-1)).toBe('0:00')
   })
 })
 

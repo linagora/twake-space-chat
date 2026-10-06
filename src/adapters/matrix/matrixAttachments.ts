@@ -7,7 +7,8 @@ import { type MatrixClient, type MatrixEvent } from 'matrix-js-sdk'
 import {
   computeAttachmentKind,
   type Attachment,
-  type AttachmentUpload
+  type AttachmentUpload,
+  type UploadProgress
 } from '@/domain/attachment'
 
 const ATTACHMENT_TYPES = ['m.image', 'm.video', 'm.audio', 'm.file']
@@ -60,7 +61,9 @@ export function readAttachment(event: MatrixEvent): Attachment | null {
     dimensions:
       isRecord(info) && typeof info.w === 'number' && typeof info.h === 'number'
         ? { width: info.w, height: info.h }
-        : null
+        : null,
+    duration:
+      isRecord(info) && typeof info.duration === 'number' ? info.duration : null
   }
 }
 
@@ -83,7 +86,8 @@ export async function sendAttachment(
   roomId: string,
   file: AttachmentUpload,
   isRoomEncrypted: boolean,
-  threadId: string | null = null
+  threadId: string | null = null,
+  onProgress?: (progress: UploadProgress) => void
 ): Promise<void> {
   const kind = computeAttachmentKind(file.mimeType)
   const msgtype = `m.${kind}`
@@ -93,14 +97,21 @@ export async function sendAttachment(
     ...(file.dimensions && {
       w: file.dimensions.width,
       h: file.dimensions.height
-    })
+    }),
+    ...(file.duration !== null &&
+      file.duration !== undefined && { duration: file.duration })
+  }
+  // The server counts the bytes it receives: of the encrypted file in an
+  // encrypted room, a few more than the file itself
+  const progressHandler = (progress: UploadProgress): void => {
+    onProgress?.(progress)
   }
 
   if (isRoomEncrypted) {
     const encrypted = WasmAttachment.encrypt(file.data)
     const { content_uri: url } = await client.uploadContent(
       new Blob([new Uint8Array(encrypted.encryptedData)]),
-      { type: UNKNOWN_MIME_TYPE, includeFilename: false }
+      { type: UNKNOWN_MIME_TYPE, includeFilename: false, progressHandler }
     )
     if (encrypted.mediaEncryptionInfo === undefined) {
       throw new Error('The attachment has no encryption info')
@@ -117,7 +128,7 @@ export async function sendAttachment(
 
   const { content_uri: url } = await client.uploadContent(
     new Blob([new Uint8Array(file.data)]),
-    { type: file.mimeType, name: file.name }
+    { type: file.mimeType, name: file.name, progressHandler }
   )
   await client.sendMessage(roomId, threadId, {
     msgtype,

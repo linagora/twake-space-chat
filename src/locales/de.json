@@ -51,6 +51,7 @@
     "thread": "Thread",
     "messageCount": "%{smart_count} Nachricht |||| %{smart_count} Nachrichten",
     "download": "%{name} herunterladen",
+    "video": "Video %{name}",
     "sendFailed": "Die Nachricht wurde nicht gesendet (%{reason}).",
     "notReady": "Der Raum wird noch geladen, versuchen Sie es gleich noch einmal.",
     "replyInThread": "Im Thread antworten",

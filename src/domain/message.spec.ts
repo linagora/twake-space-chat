@@ -59,7 +59,8 @@ describe('matchesQuery', () => {
         mimeType: 'application/pdf',
         size: 1,
         isEncrypted: false,
-        dimensions: null
+        dimensions: null,
+        duration: null
       }
     })
 

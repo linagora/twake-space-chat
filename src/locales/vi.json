@@ -51,6 +51,7 @@
     "thread": "Chuỗi",
     "messageCount": "%{smart_count} tin nhắn",
     "download": "Tải xuống %{name}",
+    "video": "Video %{name}",
     "sendFailed": "Tin nhắn chưa được gửi (%{reason}).",
     "notReady": "Phòng vẫn đang tải, hãy thử lại sau giây lát.",
     "replyInThread": "Trả lời trong chuỗi",

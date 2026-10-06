@@ -51,6 +51,7 @@
     "thread": "Hilo",
     "messageCount": "%{smart_count} mensaje |||| %{smart_count} mensajes",
     "download": "Descargar %{name}",
+    "video": "Vídeo %{name}",
     "sendFailed": "El mensaje no se ha enviado (%{reason}).",
     "notReady": "La sala aún se está cargando, inténtalo de nuevo en un momento.",
     "replyInThread": "Responder en el hilo",

@@ -12,17 +12,30 @@ export interface Attachment {
   isEncrypted: boolean
   /** Of an image or a video, in pixels, when the sender said. */
   dimensions: { width: number; height: number } | null
+  /** Of a video or an audio, in milliseconds, when the sender said. */
+  duration: number | null
 }
 
-/** Larger images show as a file to download, not inline. */
+/** Larger images and videos show as a file to download, not inline. */
 export const MAX_PREVIEW_BYTES = 20 * 1024 * 1024
 
-/** An image shown in the timeline, not as a file to download. */
+/** An image or a video shown in the timeline, not as a file to download. */
 export function isPreviewable(attachment: Attachment): boolean {
   return (
-    attachment.kind === 'image' &&
+    (attachment.kind === 'image' || attachment.kind === 'video') &&
     (attachment.size === null || attachment.size <= MAX_PREVIEW_BYTES)
   )
+}
+
+/** « 1:05 » for 65 000 ms; hours only past one. */
+export function formatDuration(milliseconds: number): string {
+  const total = Math.max(0, Math.round(milliseconds / 1000))
+  const seconds = String(total % 60).padStart(2, '0')
+  const minutes = Math.floor(total / 60) % 60
+  const hours = Math.floor(total / 3600)
+  return hours > 0
+    ? `${String(hours)}:${String(minutes).padStart(2, '0')}:${seconds}`
+    : `${String(minutes)}:${seconds}`
 }
 
 /**
@@ -52,8 +65,16 @@ export interface AttachmentUpload {
   name: string
   mimeType: string
   data: Uint8Array
-  /** Of an image, so that every client reserves its place before loading it. */
+  /** Of an image or a video, so that every client reserves its place before loading it. */
   dimensions?: { width: number; height: number } | null
+  /** Of a video, in milliseconds. */
+  duration?: number | null
+}
+
+/** How far an upload is; `total` is the size of the file. */
+export interface UploadProgress {
+  loaded: number
+  total: number
 }
 
 export function computeAttachmentKind(mimeType: string): AttachmentKind {

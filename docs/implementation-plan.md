@@ -82,10 +82,10 @@ Goal: the app holds on a real account, and a reload is instant. Addresses C5.
 Goal: nothing a Slack user expects is missing in a conversation. Addresses C7, C10.
 
 Done: everything below except what « Left » lists, each with its e2e test.
-Left, small and not blocking: video preview inline (videos show as files),
-real upload progress (the bar is indeterminate: the port takes no progress
-callback), read receipts of others beyond the double tick, a searchable full
-emoji set (the picker has 64 common ones), the formatted-HTML composer.
+Left, small and not blocking: read receipts of others beyond the double
+tick, a searchable full emoji set (the picker has 64 common ones), the
+formatted-HTML composer. Video preview and real upload progress: done,
+2026-10-06.
 
 - Thread panel: opens from the card in place of the info panel (D3), reply in
   thread, threaded receipts, thread mention counts.

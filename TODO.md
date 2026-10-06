@@ -88,4 +88,3 @@ and the round trip proven in integration (invite, join, commands offered,
 - [ ] Search index encrypted on the device (D21) and off the main thread.
 - [ ] Budgets of memory and idle CPU; a 300-room account; a 5 000-message
       encrypted search.
-- [ ] Video preview in the timeline; real upload progress.
