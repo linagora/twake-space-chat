@@ -31,9 +31,18 @@ const CATEGORIES: readonly { id: string; emojis: readonly string[] }[] = [
   }
 ]
 
-export function emojiCategories(t: Translate): EmojiCategory[] {
-  return CATEGORIES.map(category => ({
-    label: t(`emoji.${category.id}`),
-    emojis: category.emojis
-  }))
+/** `recent`: the emojis used lately, shown first when there are some. */
+export function emojiCategories(
+  t: Translate,
+  recent: readonly string[] = []
+): EmojiCategory[] {
+  return [
+    ...(recent.length > 0
+      ? [{ label: t('emoji.recent'), emojis: recent }]
+      : []),
+    ...CATEGORIES.map(category => ({
+      label: t(`emoji.${category.id}`),
+      emojis: category.emojis
+    }))
+  ]
 }

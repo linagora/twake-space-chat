@@ -27,6 +27,8 @@ const REQUIRED_STATE = [
   ['m.room.canonical_alias', ''],
   ['m.room.avatar', ''],
   ['m.room.power_levels', ''],
+  // The messages pinned in the room (banner and info panel)
+  ['m.room.pinned_events', ''],
   ['m.space.child', '*'],
   // The commands the bots of the room announce (MSC4332, phase bots)
   ['org.matrix.msc4332.commands', '*'],

@@ -2,6 +2,7 @@ import {
   type NotificationLevel,
   type NotificationSettings
 } from '@/domain/notifications'
+import { type RoomTag } from '@/domain/readState'
 
 /** Marked as unread (spec v1.12), and its unstable name still sent by some clients. */
 export const MARKED_UNREAD_TYPES = [
@@ -18,6 +19,23 @@ interface PushRule {
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null
+
+/** The tags of the spec behind the places of the list (`m.tag`). */
+export const MATRIX_TAGS: Record<RoomTag, string> = {
+  favourite: 'm.favourite',
+  low_priority: 'm.lowpriority'
+}
+
+/**
+ * Where the room is filed, from the content of its `m.tag` account data.
+ * A room with both tags (another client) is a favourite.
+ */
+export function readRoomTag(content: unknown): RoomTag | null {
+  const tags = isRecord(content) && isRecord(content.tags) ? content.tags : {}
+  if (MATRIX_TAGS.favourite in tags) return 'favourite'
+  if (MATRIX_TAGS.low_priority in tags) return 'low_priority'
+  return null
+}
 
 /** A rule that notifies nothing: no action, or the old `dont_notify`. */
 function isSilent(rule: PushRule): boolean {

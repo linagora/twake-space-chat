@@ -15,7 +15,13 @@ import { type ActivityMention, type ActivityThread } from '@/domain/activity'
 import { type AttachmentUpload, type UploadProgress } from '@/domain/attachment'
 import { type BotCommand } from '@/domain/botCommand'
 import { type Mention, type RoomMember } from '@/domain/mention'
-import { type Message, type RoomInfo } from '@/domain/message'
+import {
+  type Message,
+  type MessageReader,
+  type MessageVersion,
+  type RoomInfo,
+  type RoomPins
+} from '@/domain/message'
 import {
   DEFAULT_SETTINGS,
   type IncomingNotice,
@@ -26,6 +32,7 @@ import {
   makeReadRoomState,
   NO_FLAGS,
   type RoomFlags,
+  type RoomTag,
   type ReceiptTarget,
   type RoomReadState
 } from '@/domain/readState'
@@ -113,7 +120,111 @@ export class InMemoryChatRepository implements ChatRepository {
   }
 
   fetchRoomMessages(roomId: string): Promise<readonly Message[]> {
-    return Promise.resolve(this.#messages[roomId] ?? [])
+    return Promise.resolve(
+      (this.#messages[roomId] ?? []).filter(
+        message => !this.ignoredUsers.includes(message.senderId)
+      )
+    )
+  }
+
+  ignoredUsers: readonly string[] = []
+
+  fetchIgnoredUsers(): Promise<readonly string[]> {
+    return Promise.resolve(this.ignoredUsers)
+  }
+
+  saveIgnoredUser(
+    userId: string,
+    isIgnored: boolean
+  ): Promise<Result<'request_failed'>> {
+    if (this.#sendError) {
+      return Promise.resolve({ ok: false, error: 'request_failed' })
+    }
+    const others = this.ignoredUsers.filter(id => id !== userId)
+    this.ignoredUsers = isIgnored ? [...others, userId] : others
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
+  readonly reports: { roomId: string; messageId: string; reason: string }[] = []
+
+  saveReport(
+    roomId: string,
+    messageId: string,
+    reason: string
+  ): Promise<Result<SaveRedactionError>> {
+    if (this.#sendError) {
+      return Promise.resolve({ ok: false, error: 'request_failed' })
+    }
+    this.reports.push({ roomId, messageId, reason })
+    return Promise.resolve({ ok: true })
+  }
+
+  readonly forwards: {
+    fromRoomId: string
+    messageId: string
+    toRoomId: string
+  }[] = []
+
+  saveForward(
+    fromRoomId: string,
+    messageId: string,
+    toRoomId: string
+  ): Promise<Result<SendMessageError>> {
+    return this.#send(() => {
+      this.forwards.push({ fromRoomId, messageId, toRoomId })
+    })
+  }
+
+  /** Pinned ids per room, the last pinned last; who may change them. */
+  readonly pinnedIds = new Map<string, string[]>()
+  canChangePins = true
+
+  fetchPins(roomId: string): Promise<RoomPins> {
+    const messages = this.#messages[roomId] ?? []
+    return Promise.resolve({
+      messages: (this.pinnedIds.get(roomId) ?? [])
+        .toReversed()
+        .map(id => messages.find(message => message.id === id))
+        .filter(message => message !== undefined),
+      canChange: this.canChangePins
+    })
+  }
+
+  savePinned(
+    roomId: string,
+    messageId: string,
+    isPinned: boolean
+  ): Promise<Result<SaveRedactionError>> {
+    if (this.#sendError || !this.canChangePins) {
+      return Promise.resolve({ ok: false, error: 'request_failed' })
+    }
+    const others = (this.pinnedIds.get(roomId) ?? []).filter(
+      id => id !== messageId
+    )
+    this.pinnedIds.set(roomId, isPinned ? [...others, messageId] : others)
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
+  /** Versions per message id, set by the tests. */
+  readonly versions = new Map<string, readonly MessageVersion[]>()
+
+  fetchMessageVersions(
+    _roomId: string,
+    messageId: string
+  ): Promise<readonly MessageVersion[]> {
+    return Promise.resolve(this.versions.get(messageId) ?? [])
+  }
+
+  /** Readers per message id, set by the tests. */
+  readonly readers = new Map<string, readonly MessageReader[]>()
+
+  fetchMessageReaders(
+    _roomId: string,
+    messageId: string
+  ): Promise<readonly MessageReader[]> {
+    return Promise.resolve(this.readers.get(messageId) ?? [])
   }
 
   fetchHasOlderMessages(roomId: string): Promise<boolean> {
@@ -374,10 +485,30 @@ export class InMemoryChatRepository implements ChatRepository {
 
   fetchRoomList(): Promise<readonly RoomListItem[]> {
     return Promise.resolve(
-      this.#rooms.map(room => ({
-        room,
-        lastActivityAt: this.#messages[room.id]?.at(-1)?.sentAt ?? 0
-      }))
+      this.#rooms.map((room): RoomListItem => {
+        const last = this.#messages[room.id]?.at(-1)
+        return {
+          room,
+          lastActivityAt: last?.sentAt ?? 0,
+          lastMessage: last
+            ? {
+                kind: last.undecryptable
+                  ? 'encrypted'
+                  : (last.attachment?.kind ?? 'text'),
+                text: last.undecryptable ? '' : last.text,
+                senderName: last.senderName,
+                isOwn: last.isOwn,
+                sentAt: last.sentAt,
+                tick:
+                  last.isOwn && last.sendStatus === 'sent'
+                    ? last.isReadByOthers
+                      ? 'read'
+                      : 'sent'
+                    : null
+              }
+            : null
+        }
+      })
     )
   }
 
@@ -402,6 +533,15 @@ export class InMemoryChatRepository implements ChatRepository {
       ...(this.flags.get(roomId) ?? NO_FLAGS),
       isMarkedUnread
     })
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
+  saveRoomTag(
+    roomId: string,
+    tag: RoomTag | null
+  ): Promise<Result<SaveRoomMuteError>> {
+    this.flags.set(roomId, { ...(this.flags.get(roomId) ?? NO_FLAGS), tag })
     this.notifyChange()
     return Promise.resolve({ ok: true })
   }

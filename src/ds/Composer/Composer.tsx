@@ -12,7 +12,7 @@ import {
   type SyntheticEvent
 } from 'react'
 
-import { Cross, Icon, Plus, Send } from '@linagora/twake-icons'
+import { Cross, Icon, Send } from '@linagora/twake-icons'
 import {
   Box,
   IconButton,
@@ -25,7 +25,11 @@ import {
 import { findCommandQuery } from '@/domain/botCommand'
 
 import { findMentionQuery } from './findMentionQuery'
+import { isInCodeBlock } from './isInCodeBlock'
 import { EmojiPicker, type EmojiCategory } from '../EmojiPicker/EmojiPicker'
+import { AddCircle, Smiley } from '../icons'
+import { arriving } from '../motion'
+import { wallpaper } from '../wallpaper'
 
 /** What the next message does besides being sent: answer, or correct. */
 export interface ComposerContext {
@@ -73,6 +77,11 @@ export interface ComposerProps {
   insertion?: { id: number; suggestion: ComposerSuggestion } | null
   /** Each change of the text, as typed (for « is typing »). */
   onTextChange?: (text: string) => void
+  /**
+   * ↑ in an empty composer, as in Slack: corrects the last message of the
+   * user. Returns false when there is none (the key then does nothing).
+   */
+  onEditLast?: () => boolean
   /** Absent: no file can be sent here, the « + » is hidden. */
   onAttach?: (file: File) => void
   /** An emoji button in the pill that inserts at the caret; absent: none. */
@@ -97,6 +106,7 @@ export function Composer({
   suggestCommands,
   commandsLabel,
   onTextChange,
+  onEditLast,
   insertion,
   onAttach,
   emoji
@@ -210,8 +220,21 @@ export function Composer({
         return
       }
     }
-    // Shift+Enter makes a new line
-    if (event.key === 'Enter' && !event.shiftKey) {
+    if (
+      event.key === 'ArrowUp' &&
+      text === '' &&
+      !context &&
+      onEditLast?.() === true
+    ) {
+      event.preventDefault()
+      return
+    }
+    // Shift+Enter makes a new line, and so does Enter inside a ``` block
+    if (
+      event.key === 'Enter' &&
+      !event.shiftKey &&
+      !isInCodeBlock(text, caret)
+    ) {
       event.preventDefault()
       send()
     }
@@ -222,18 +245,28 @@ export function Composer({
   }
 
   return (
-    <Box sx={{ px: 3, pt: 1, pb: 2 }} data-testid="composer">
+    <Box
+      sx={theme => ({ px: 2, py: 1, ...wallpaper(theme) })}
+      data-testid="composer"
+    >
       {context ? (
         <Box
           data-testid="composer-context"
           sx={{
+            // Used many times a day: barely a motion
+            ...arriving('translateY(4px)', 125),
             display: 'flex',
             alignItems: 'center',
             gap: 1,
             mb: 1,
             pl: 1.5,
+            pr: 0.5,
+            py: 0.5,
             borderLeft: 3,
-            borderColor: 'primary.main'
+            borderColor: 'primary.main',
+            // A card over the wallpaper of the conversation, readable on it
+            borderRadius: '0 12px 12px 0',
+            backgroundColor: 'background.paper'
           }}
         >
           <Box sx={{ flex: 1, minWidth: 0, typography: 'body2' }}>
@@ -280,12 +313,12 @@ export function Composer({
             display: 'flex',
             alignItems: 'flex-end',
             gap: 0.5,
-            pl: 0.5,
-            pr: 2,
-            py: 0.5,
+            // With the border, the 40 px buttons sit 4 px from every edge and
+            // the field is as tall as the send button
+            p: '3px',
             border: 1,
             borderColor: 'divider',
-            borderRadius: 6,
+            borderRadius: '12px',
             backgroundColor: 'background.paper'
           }}
         >
@@ -367,7 +400,7 @@ export function Composer({
               disabled={disabled}
               onClick={() => fileInput.current?.click()}
             >
-              <Icon icon={Plus} />
+              <Icon icon={AddCircle} size={24} />
             </IconButton>
           ) : (
             <Box sx={{ width: 8 }} />
@@ -414,7 +447,8 @@ export function Composer({
             }}
             inputRef={input}
             onKeyDown={handleKey}
-            sx={{ typography: 'body1', py: 0.75 }}
+            // One line is as tall as the buttons, which stay at the bottom
+            sx={{ typography: 'body1', fontSize: 15, py: 0.5, minHeight: 40 }}
           />
           {emoji ? (
             <>
@@ -428,9 +462,8 @@ export function Composer({
                 onClick={event => {
                   setEmojiAnchor(event.currentTarget)
                 }}
-                sx={{ fontSize: 20, mb: 0.25 }}
               >
-                🙂
+                <Icon icon={Smiley} size={24} />
               </IconButton>
               <Popover
                 anchorEl={emojiAnchor}
@@ -449,7 +482,9 @@ export function Composer({
                 />
               </Popover>
             </>
-          ) : null}
+          ) : (
+            <Box sx={{ width: 8 }} />
+          )}
         </Box>
         <IconButton
           aria-label={sendLabel}

@@ -55,6 +55,28 @@ export interface Reaction {
   count: number
   /** The reaction of the user with this key, to take it back; null if none. */
   ownReactionId: string | null
+  /** Who gave it, in the order they did; the user is among them. */
+  senderNames: readonly string[]
+}
+
+/** A text a message had: the first one sent, then each correction. */
+export interface MessageVersion {
+  text: string
+  /** Epoch milliseconds. */
+  sentAt: number
+}
+
+/** The messages pinned in a room, the most recently pinned first. */
+export interface RoomPins {
+  messages: readonly Message[]
+  /** The user may pin and unpin (power level of `m.room.pinned_events`). */
+  canChange: boolean
+}
+
+/** Someone who has read a message: their receipt is on it or after it. */
+export interface MessageReader {
+  userId: string
+  name: string
 }
 
 /**

@@ -6,9 +6,12 @@ to twake-ui or disappear (twake-react-app section 5).
 | Component | Usage | Used meanwhile | What twake-ui would need |
 |---|---|---|---|
 | `ChatShell` | Frame of the chat screen: grey background, white rounded panes | Raw MUI `Box` | A layout with a navigation pane, a main area and an optional side pane |
+| `AppBar` | App bar of Twake Chat: logo, help, Twake apps, account | MUI `AppBar` + `Toolbar`, the logo of twake-on-matrix as an image | A Twake app bar with the product logo and an apps grid (none in twake-mui, no Twake Chat logo in twake-icons) |
+| `NavRail` | Rail of the sections: icon above label, current item on a pill | `ButtonBase` + `Typography` | A navigation rail (twake-mui `Nav` is a sidebar of rows) |
 | `Stack` | Flex layout with theme spacing, so that screens need no `sx` | Raw MUI `Box` | A `Stack` that takes spacing props (MUI's needs `sx` for padding) |
 | `PaneHeader` | Avatar, title, subtitle and actions of a pane | `Box` + `Typography` | A pane header |
-| `RoomRow` | A conversation in the list, with its unread badge | `ListItemButton` | A list row with a counter badge |
+| `RoomRow` | A conversation in the list: last message, time, unread badge or ticks, mute icon | `ListItemButton` | A list row with a counter badge |
+| `ReadTicks` | One tick sent, two read, after a message of the user | Material `done` / `done_all` paths in `src/ds/icons.tsx` (none in twake-icons, nor a crossed-out speaker) | Read-receipt icons |
 | `SectionTitle` | Light title of a group of a list | `Typography` | A `ListSubheader` without its band |
 | `MessageBubble` | A message, grouped by author | Raw MUI `Box` | A chat bubble with author, time and status |
 | `ImagePreview` | An image in a message, its place kept while it loads | `ButtonBase` + `Skeleton` | An image attachment preview |
@@ -40,3 +43,8 @@ twake-mui labels fall back to English in `de`, `es`, `it` (it ships `en`, `fr`,
 Used from twake-mui as is in phase 3: `ContactPopover` (person card of a
 member, when ToM gives an e-mail), MUI `Autocomplete` (people picker),
 `Dialog`, `Tabs`, `RadioGroup`.
+| `Arriving` (with `motion.ts`) | What shows up now and then arrives instead of popping in (DECISION.md D34): side pane, incoming call, consent bar, reply banner, copy tick | Raw MUI `Box` + `keyframes` | Motion tokens (easings, durations) and an entrance helper |
+| `icons.tsx` | Material icons twake-icons lacks: video camera, plus in a circle, smiley, speech bubble, ticks, crossed-out speaker, chevron | Hand-written `svg` paths | These icons in twake-icons |
+| `wallpaper.ts` | Background of a conversation: the paper and the drawings of the Flutter Twake Chat (`public/chat-background.png`), hard-coded colour `#f4efe8` | A style object spread in `sx` | A `background.wallpaper` colour in both schemes, and the pattern as an asset |
+| `Switch` (override in `src/app/theme.ts`) | A slim switch, 36 × 20, in line with the radios; twake-mui draws a 44 × 28 pill that starts left of them | A `MuiSwitch` size override in the app theme, to become a `ds/Switch` wrapper | A `size` on `Switch`, aligned in a `FormControlLabel` |
+

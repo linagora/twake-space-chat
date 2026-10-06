@@ -7,7 +7,8 @@ import {
 const PREFERENCES_KEY = 'twake-chat.notifications'
 const DEFAULT_PREFERENCES: NotificationPreferences = {
   browser: false,
-  sound: false
+  sound: false,
+  showText: true
 }
 
 /**
@@ -37,8 +38,13 @@ export class BrowserNotifier implements Notifier {
         this.#storage.getItem(PREFERENCES_KEY) ?? 'null'
       )
       if (typeof stored === 'object' && stored !== null) {
-        const { browser, sound } = stored as Record<string, unknown>
-        return { browser: browser === true, sound: sound === true }
+        const { browser, sound, showText } = stored as Record<string, unknown>
+        return {
+          browser: browser === true,
+          sound: sound === true,
+          // Shown unless the user chose otherwise (older saves have no value)
+          showText: showText !== false
+        }
       }
     } catch {
       // A broken value: the defaults

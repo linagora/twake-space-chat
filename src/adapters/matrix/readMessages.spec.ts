@@ -6,7 +6,17 @@ import {
   Room
 } from 'matrix-js-sdk'
 
-import { readMessages, readRoomInfo } from './readMessages'
+import { type RoomPreview } from '@/domain/roomPreview'
+
+import {
+  findLastMessage,
+  readMessages,
+  readPinnedIds,
+  readRoomInfo,
+  readRoomPreview,
+  readVersionText,
+  toForwardedContent
+} from './readMessages'
 
 const ME = '@me:twake.app'
 const PIERRE = '@pierre:twake.app'
@@ -170,8 +180,14 @@ describe('readMessages', () => {
     )
 
     expect(readMessages(room, ME)[0]?.reactions).toEqual([
-      { key: '👍', count: 2, ownReactionId: '$r2' },
-      { key: '🎉', count: 1, ownReactionId: null }
+      {
+        key: '👍',
+        count: 2,
+        ownReactionId: '$r2',
+        // No member event in this room: the ids stand for the names
+        senderNames: [PIERRE, ME]
+      },
+      { key: '🎉', count: 1, ownReactionId: null, senderNames: [PIERRE] }
     ])
   })
 
@@ -182,6 +198,119 @@ describe('readMessages', () => {
     })
 
     expect(readMessages(room, ME)[0]?.thread).toBe(null)
+  })
+})
+
+describe('readRoomPreview', () => {
+  const previewOf = (room: Room): RoomPreview | null => {
+    const event = findLastMessage(room)
+    return event ? readRoomPreview(event, room, ME) : null
+  }
+
+  it('gives the last message of the main timeline, not a thread reply', async () => {
+    const room = makeRoom()
+    const root = makeEvent('$root', PIERRE, 'lunch\n\nat noon?', undefined, 1)
+    await room.addLiveEvents([root], { addToState: false })
+    room
+      .createThread('$root', root, [], false)
+      .addEvents([makeEvent('$r1', ME, 'yes', '$root', 5)], false)
+
+    expect(previewOf(room)).toEqual({
+      kind: 'text',
+      text: 'lunch at noon?',
+      senderName: PIERRE,
+      isOwn: false,
+      sentAt: 1,
+      tick: null
+    })
+  })
+
+  it('ticks a message of the user once sent, twice once someone read it', async () => {
+    const room = makeRoom()
+    await room.addLiveEvents([makeEvent('$1', ME, 'hi')], {
+      addToState: false
+    })
+
+    expect(previewOf(room)?.tick).toBe('sent')
+
+    room.addReceipt(
+      new MatrixEvent({
+        type: EventType.Receipt,
+        room_id: ROOM_ID,
+        content: { $1: { 'm.read': { [PIERRE]: { ts: 2 } } } }
+      })
+    )
+
+    expect(previewOf(room)?.tick).toBe('read')
+  })
+
+  it('names a file, a message deleted, or one not decrypted, never its body', async () => {
+    const room = makeRoom()
+    const image = new MatrixEvent({
+      event_id: '$img',
+      room_id: ROOM_ID,
+      sender: PIERRE,
+      type: EventType.RoomMessage,
+      origin_server_ts: 1,
+      content: {
+        msgtype: 'm.image',
+        body: 'cat.png',
+        info: { mimetype: 'image/png' },
+        url: 'mxc://twake.app/cat'
+      }
+    })
+    await room.addLiveEvents([image], { addToState: false })
+
+    expect(previewOf(room)).toMatchObject({ kind: 'image', text: '' })
+
+    await room.addLiveEvents(
+      [
+        new MatrixEvent({
+          event_id: '$enc',
+          room_id: ROOM_ID,
+          sender: PIERRE,
+          type: EventType.RoomMessageEncrypted,
+          origin_server_ts: 2,
+          content: {
+            algorithm: 'm.megolm.v1.aes-sha2',
+            ciphertext: 'secret',
+            body: '** Unable to decrypt **'
+          }
+        })
+      ],
+      { addToState: false }
+    )
+
+    expect(previewOf(room)).toMatchObject({ kind: 'encrypted', text: '' })
+
+    await room.addLiveEvents(
+      [
+        new MatrixEvent({
+          event_id: '$gone',
+          room_id: ROOM_ID,
+          sender: PIERRE,
+          type: EventType.RoomMessage,
+          origin_server_ts: 3,
+          content: {},
+          unsigned: {
+            redacted_because: {
+              event_id: '$redaction',
+              type: EventType.RoomRedaction,
+              sender: PIERRE,
+              origin_server_ts: 4,
+              content: {}
+            }
+          } as never
+        })
+      ],
+      { addToState: false }
+    )
+
+    expect(previewOf(room)).toMatchObject({ kind: 'deleted', text: '' })
+  })
+
+  it('has nothing to show in a room without message', () => {
+    expect(previewOf(makeRoom())).toBe(null)
   })
 })
 
@@ -234,5 +363,48 @@ describe('readRoomInfo', () => {
 
     expect(info.description).toBe(null)
     expect(info.shareAlias).toBe(null)
+  })
+})
+
+describe('toForwardedContent', () => {
+  it('keeps the text or the file, and drops the reply, the edit and the mentions', () => {
+    const forwarded = toForwardedContent({
+      msgtype: 'm.text',
+      body: '> <@a:t> question\n\nanswer',
+      formatted_body: '<mx-reply>q</mx-reply>answer',
+      format: 'org.matrix.custom.html',
+      'm.relates_to': { 'm.in_reply_to': { event_id: '$q' } },
+      'm.mentions': { user_ids: ['@a:t'] }
+    })
+
+    expect(forwarded).toEqual({
+      msgtype: 'm.text',
+      body: 'answer',
+      formatted_body: 'answer',
+      format: 'org.matrix.custom.html',
+      'm.mentions': {}
+    })
+  })
+
+  it('keeps the key of an encrypted file', () => {
+    const file = { url: 'mxc://t/f', key: { k: 'secret' } }
+
+    expect(
+      toForwardedContent({ msgtype: 'm.file', body: 'a.pdf', file })
+    ).toMatchObject({ file })
+  })
+})
+
+describe('readPinnedIds', () => {
+  it('reads the ids of the pinned events, ignoring anything else', () => {
+    expect(readPinnedIds({ pinned: ['$1', 2, '$3'] })).toEqual(['$1', '$3'])
+    expect(readPinnedIds(undefined)).toEqual([])
+  })
+})
+
+describe('readVersionText', () => {
+  it('reads the body of a version without its reply quote', () => {
+    expect(readVersionText({ body: '> <@a:t> q\n\nfixed' })).toBe('fixed')
+    expect(readVersionText(null)).toBe('')
   })
 })

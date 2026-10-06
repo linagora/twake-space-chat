@@ -102,10 +102,13 @@ test('a keyboard user reads, reacts and writes without the pointer', async fixtu
 
   // F6 moves between the regions of the screen
   await browser.keyboard.press('F6')
-  expect(['NAV', 'MAIN', 'ASIDE']).toContain((await focused(browser)).tag)
+  expect(['HEADER', 'NAV', 'MAIN', 'ASIDE']).toContain(
+    (await focused(browser)).tag
+  )
 
-  // F6 again until the conversation, then write and send
-  for (let presses = 0; presses < 3; presses += 1) {
+  // F6 again until the conversation (app bar, rail, list, main, details),
+  // then write and send
+  for (let presses = 0; presses < 5; presses += 1) {
     if ((await focused(browser)).tag === 'MAIN') break
     await browser.keyboard.press('F6')
   }

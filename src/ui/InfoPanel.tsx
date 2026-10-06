@@ -4,6 +4,7 @@ import { useState, type ReactElement } from 'react'
 import {
   Ai,
   Bell,
+  Check,
   Copy,
   Cross,
   File,
@@ -30,12 +31,15 @@ import {
 
 import { type SearchMessagesResult } from '@/application/useCases/roomActions'
 import { type NotificationLevel } from '@/domain/notifications'
+import { Arriving } from '@/ds/Arriving/Arriving'
 import { PanelCard } from '@/ds/PanelCard/PanelCard'
 import { PanelTile } from '@/ds/PanelTile/PanelTile'
 import { SearchField } from '@/ds/SearchField/SearchField'
 import { Stack } from '@/ds/Stack/Stack'
 
+import { JumpToDate } from './JumpToDate'
 import { PersonAvatar } from './PersonAvatar'
+import { PinnedMessages } from './PinnedMessages'
 import { RoomMembers } from './RoomMembers'
 import { RoomSettings } from './RoomSettings'
 import { SpaceChannels } from './SpaceChannels'
@@ -233,9 +237,12 @@ const NOTIFICATION_LEVELS: readonly NotificationLevel[] = [
 
 export function InfoPanel({
   roomId,
+  startsSearching = false,
   onClose
 }: {
   roomId: string
+  /** Opened by the search of the header: the search is already shown. */
+  startsSearching?: boolean
   onClose: () => void
 }): ReactElement | null {
   const { t } = useI18n()
@@ -246,7 +253,7 @@ export function InfoPanel({
   const isSpace =
     rooms?.find(entry => entry.room.id === roomId)?.room.isSpace ?? false
   const [tab, setTab] = useState<SharedTab>('media')
-  const [isSearching, setIsSearching] = useState(false)
+  const [isSearching, setIsSearching] = useState(startsSearching)
   const [isCopied, setIsCopied] = useState(false)
   const [levelMenu, setLevelMenu] = useState<HTMLElement | null>(null)
   const myBot = useMyBot()
@@ -299,6 +306,10 @@ export function InfoPanel({
   const copyAlias = async (alias: string): Promise<void> => {
     await navigator.clipboard.writeText(alias)
     setIsCopied(true)
+    // The tick answers the click, then the button offers to copy again
+    setTimeout(() => {
+      setIsCopied(false)
+    }, 2000)
   }
 
   return (
@@ -324,7 +335,7 @@ export function InfoPanel({
           <Typography variant="h4" component="h2">
             {info.name}
           </Typography>
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body1" color="text.secondary">
             {t('info.members', { count: info.memberCount })}
           </Typography>
         </Stack>
@@ -371,6 +382,7 @@ export function InfoPanel({
             setIsSearching(open => !open)
           }}
         />
+        <JumpToDate roomId={roomId} />
         {canInviteAssistant ? (
           <PanelTile
             data-testid="invite-assistant"
@@ -406,7 +418,16 @@ export function InfoPanel({
                           void copyAlias(info.shareAlias ?? '')
                         }}
                       >
-                        <Icon icon={Copy} />
+                        {/* A new element at each change: the icon pops in */}
+                        <Arriving
+                          key={String(isCopied)}
+                          isInline
+                          from="scale(0.9)"
+                          ms={150}
+                          data-testid={isCopied ? 'link-copied' : 'link-copy'}
+                        >
+                          <Icon icon={isCopied ? Check : Copy} />
+                        </Arriving>
                       </IconButton>
                     )
                   }
@@ -415,6 +436,7 @@ export function InfoPanel({
           ]}
         />
       </Stack>
+      <PinnedMessages roomId={roomId} />
       {isSpace ? <SpaceChannels spaceId={roomId} /> : null}
       <RoomMembers roomId={roomId} />
       <Tabs

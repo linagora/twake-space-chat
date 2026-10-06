@@ -35,6 +35,7 @@ export function SpaceChannels({ spaceId }: { spaceId: string }): ReactElement {
       <SectionTitle>{t('space.channels')}</SectionTitle>
       <Stack direction="row" gap={1} paddingX={2}>
         <Button
+          variant="text"
           size="small"
           data-testid="space-mark-read"
           onClick={() => {
@@ -45,6 +46,7 @@ export function SpaceChannels({ spaceId }: { spaceId: string }): ReactElement {
         </Button>
         {permissions?.canAddChildren ? (
           <Button
+            variant="text"
             size="small"
             data-testid="space-new-channel"
             onClick={() => {
@@ -63,6 +65,7 @@ export function SpaceChannels({ spaceId }: { spaceId: string }): ReactElement {
             secondaryAction={
               child.isJoined ? (
                 <Button
+                  variant="text"
                   size="small"
                   onClick={() => {
                     open(child.roomId)
@@ -73,7 +76,7 @@ export function SpaceChannels({ spaceId }: { spaceId: string }): ReactElement {
               ) : (
                 <Button
                   size="small"
-                  variant="contained"
+                  variant="text"
                   data-testid="space-join"
                   onClick={() => {
                     void app.joinRoom(child.roomId, 'pointer').then(result => {

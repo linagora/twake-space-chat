@@ -42,7 +42,8 @@ export function makeWatchNotifications(deps: {
         title: notice.isDirect
           ? notice.senderName
           : `${notice.senderName} · ${notice.roomName}`,
-        body: notice.text,
+        // Hidden on a shared screen: the person, never what they wrote
+        body: preferences.showText ? notice.text : '',
         // The same message from two tabs, or twice: shown once
         tag: notice.messageId,
         onClick: () => {
@@ -104,6 +105,7 @@ export function makeSaveNotificationDevice(deps: {
       name: 'notification_device_changed',
       browser: saved.browser,
       sound: saved.sound,
+      showText: saved.showText,
       permission,
       input
     })

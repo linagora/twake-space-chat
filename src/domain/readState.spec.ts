@@ -36,7 +36,8 @@ describe('computeRoomUnread with the flags of the user', () => {
     expect(
       computeRoomUnread(state(), {
         notificationLevel: 'mentions',
-        isMarkedUnread: false
+        isMarkedUnread: false,
+        tag: null
       })
     ).toEqual({ unreadCount: 0, mentionCount: 1 })
   })
@@ -45,7 +46,8 @@ describe('computeRoomUnread with the flags of the user', () => {
     expect(
       computeRoomUnread(state(), {
         notificationLevel: 'none',
-        isMarkedUnread: false
+        isMarkedUnread: false,
+        tag: null
       })
     ).toEqual({ unreadCount: 0, mentionCount: 0 })
   })
@@ -54,13 +56,15 @@ describe('computeRoomUnread with the flags of the user', () => {
     expect(
       computeRoomUnread(makeState(), {
         notificationLevel: 'all',
-        isMarkedUnread: true
+        isMarkedUnread: true,
+        tag: null
       })
     ).toEqual({ unreadCount: 1, mentionCount: 0 })
     expect(
       computeRoomUnread(state(), {
         notificationLevel: 'all',
-        isMarkedUnread: true
+        isMarkedUnread: true,
+        tag: null
       }).unreadCount
     ).toBe(4)
   })

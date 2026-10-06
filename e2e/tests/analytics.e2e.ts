@@ -111,10 +111,8 @@ test('nothing is sent before the user says yes; then batches of the catalogue on
 
   // The settings take the yes back, for the server too
   await screen.getByTestId('open-settings').click()
-  await expect(screen.getByTestId('toggle-analytics')).toHaveAttribute(
-    'aria-checked',
-    'true'
-  )
+  await screen.getByTestId('open-analytics').click()
+  await expect(screen.getByTestId('toggle-analytics')).toBeChecked()
   await screen.getByTestId('toggle-analytics').click()
   await expect.poll(storedConsent, { timeout: 15_000 }).toBe(false)
 })

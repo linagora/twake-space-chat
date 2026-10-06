@@ -637,6 +637,12 @@ Decided with Clément (2026-10-06):
   the commands of a bot are offered to its owner only; the bot ignores the
   commands of others.
 
+- Home channel (2026-10-06): each time the user opens their assistant, the
+  client gives ToM the direct room (`POST /_twake/v1/bots/me/home`), which
+  ToM writes as `MATRIX_HOME_CHANNEL` in the profile, as Hermes' `/sethome`
+  does: where the bot delivers what it does on its own. Until then the
+  profile holds the owner's id, so Hermes never asks to type `/sethome`.
+
 ## D28. Verification by QR code: this device shows its code, or scans the other's (decided, 2026-10-06)
 
 Element verifies a device with a QR code either way; so does Chat. When

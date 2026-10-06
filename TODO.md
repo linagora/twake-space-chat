@@ -28,8 +28,8 @@ the owner of a room, commands offered to the owner of the bot only.
       `feat/bots` (module `bots`, `docs/bots-tom-guide.md`): to review, merge
       and deploy.
 - [ ] Infra: the shared Hermes agent (`gateway.multiplex_profiles: true`,
-      its `profiles` volume shared with ToM, restarted or reconciled after a
-      provisioning), its model key, `bots:` in the config of ToM.
+      its `profiles` volume shared with ToM; it serves a new profile within
+      30 s, no restart), its model key, `bots:` in the config of ToM.
 
 ## ToM team
 

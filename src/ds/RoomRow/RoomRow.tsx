@@ -1,21 +1,47 @@
-// Local design system: a conversation in a list, with its unread count, as
-// in the Twake Space sidebar. Candidate for twake-ui.
+// Local design system: a conversation in a list, as the Flutter Twake Chat
+// draws it: avatar, name and time, then who wrote last and what, with the
+// unread count (or the ticks of the last message of the user) under the
+// time. Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
 import {
   Avatar,
   Box,
   getInitials,
+  IconButton,
   ListItemButton,
-  ListItemText,
   nameToColor,
+  Typography,
   useTheme
 } from '@linagora/twake-mui'
+
+import { ReadTicks } from '@/ds/ReadTicks/ReadTicks'
+import { ExpandMore, VolumeOff } from '@/ds/icons'
 
 export interface RoomRowProps {
   name: string
   /** A picture of the room; initials when absent. */
   avatar?: ReactNode
+  /**
+   * A short row for what is not a conversation (« Activity »). Every
+   * conversation has the same height, with or without a last message.
+   */
+  isCompact?: boolean
+  /**
+   * The reduced view of the list: a small avatar, the name and the unread
+   * count on one line, neither the time nor the last message.
+   */
+  isDense?: boolean
+  /** When the room last moved (« 10:34 », « Mon », « 28 Jul »). */
+  time?: string
+  /** Who wrote the last message, in a room of several people. */
+  sender?: string
+  /** The last message: one line under the sender, two without. */
+  preview?: string
+  /** The last message is the user's: its ticks, when nothing is unread. */
+  tick?: { isRead: boolean; label: string }
+  /** The room is muted: a crossed-out speaker beside the name, named so. */
+  mutedLabel?: string
   unreadCount: number
   /** Someone named the user: the badge shows « @ » in red. */
   hasMention: boolean
@@ -25,24 +51,78 @@ export interface RoomRowProps {
   unreadLabel: string
   /** A menu button beside the row (not inside it: no button in a button). */
   menu?: ReactNode
+  /** How deep the room is in its spaces: 0 at the top, indented below. */
+  depth?: number
+  /**
+   * A space with rooms under it: the chevron that folds them, always shown
+   * beside the menu. `label` says what a press does (« Hide the rooms of… »).
+   */
+  expander?: { isOpen: boolean; label: string; onToggle: () => void }
+  /**
+   * What the user started to write and did not send: shown in italics in
+   * place of the last message.
+   */
+  detail?: string
   'data-testid'?: string
 }
+
+/** The indent of one level of spaces, in theme units (24 px). */
+const LEVEL_INDENT = 3
 
 export function RoomRow({
   name,
   avatar,
+  isCompact = false,
+  isDense = false,
+  time,
+  sender,
+  preview,
+  tick,
+  mutedLabel,
   unreadCount,
   hasMention,
   isSelected,
   onOpen,
   unreadLabel,
   menu,
+  depth = 0,
+  expander,
+  detail,
   'data-testid': testId
 }: RoomRowProps): ReactElement {
   const theme = useTheme()
   // CSS variables: the colours follow the light or dark scheme
   const palette = theme.vars.palette
   const isUnread = unreadCount > 0 || hasMention
+  // Whether lines show under the name; the height does not depend on it
+  const hasDetails = !isDense && Boolean(detail ?? sender ?? preview)
+
+  const badge = isUnread ? (
+    <Box
+      component="span"
+      aria-label={unreadLabel}
+      data-testid="unread-badge"
+      data-gives-way
+      sx={{
+        flexShrink: 0,
+        minWidth: 20,
+        height: 20,
+        px: 0.75,
+        borderRadius: 10,
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        fontSize: 12,
+        fontWeight: 600,
+        // The text colour of each background, in both schemes:
+        // white on the light blue of the dark theme was 1.7:1
+        color: hasMention ? 'error.contrastText' : 'primary.contrastText',
+        backgroundColor: hasMention ? 'error.main' : 'primary.main'
+      }}
+    >
+      {hasMention ? '@' : unreadCount > 99 ? '99+' : unreadCount}
+    </Box>
+  ) : null
 
   const row = (
     <ListItemButton
@@ -51,55 +131,132 @@ export function RoomRow({
       data-testid={testId}
       aria-current={isSelected ? 'page' : undefined}
       sx={{
-        gap: 1.25,
+        gap: 1,
         mx: 1,
+        ml: 1 + depth * LEVEL_INDENT,
         px: 1,
-        py: 0.5,
-        minHeight: 40,
-        borderRadius: 2,
-        color: isSelected ? palette.primary.dark : undefined,
-        '&.Mui-selected': { backgroundColor: palette.action.selected }
+        // The chevron sits over the end of the row: nothing under it
+        ...(expander && { pr: 5 }),
+        py: isDense ? 0.25 : 0.5,
+        minHeight: isDense ? 40 : isCompact ? 56 : 64,
+        borderRadius: '12px',
+        alignItems: 'center',
+        // Light blue, as the Twake Chat mockup selects a conversation; in
+        // the reduced view a grey pill, the name in blue
+        '&.Mui-selected, &.Mui-selected:hover': {
+          backgroundColor: isDense
+            ? palette.action.selected
+            : theme.alpha(palette.primary.main, 0.12)
+        }
       }}
     >
       {avatar ?? (
-        <Avatar size={24} color={nameToColor(name)}>
+        <Avatar size={isDense ? 28 : 40} color={nameToColor(name)}>
           {getInitials(name, '')}
         </Avatar>
       )}
-      <ListItemText
-        primary={name}
-        slotProps={{
-          primary: {
-            variant: 'body2',
-            noWrap: true,
-            sx: { fontWeight: isUnread ? 600 : 400 }
-          }
-        }}
-      />
-      {isUnread ? (
-        <Box
-          component="span"
-          aria-label={unreadLabel}
-          data-testid="unread-badge"
-          sx={{
-            minWidth: 18,
-            height: 18,
-            px: 0.5,
-            borderRadius: 9,
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: 11,
-            fontWeight: 600,
-            // The text colour of each background, in both schemes: white on
-            // the light blue of the dark theme was 1.7:1
-            color: hasMention ? 'error.contrastText' : 'primary.contrastText',
-            backgroundColor: hasMention ? 'error.main' : 'primary.main'
-          }}
-        >
-          {hasMention ? '@' : unreadCount > 99 ? '99+' : unreadCount}
+      <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1 }}>
+          <Typography
+            variant="subtitle2"
+            // Not a heading: the variant would make one in every row
+            component="div"
+            noWrap
+            data-testid="room-name"
+            sx={{
+              minWidth: 0,
+              // Read: plain; something unread: bold, told apart at a glance
+              fontWeight: isUnread ? 700 : 400,
+              ...(isDense && {
+                flex: 1,
+                alignSelf: 'center',
+                color: isSelected ? 'primary.dark' : undefined
+              })
+            }}
+          >
+            {name}
+          </Typography>
+          {mutedLabel ? (
+            <Box
+              component="span"
+              role="img"
+              aria-label={mutedLabel}
+              data-testid="room-muted"
+              sx={{
+                display: 'inline-flex',
+                flexShrink: 0,
+                alignSelf: 'center',
+                color: 'text.secondary'
+              }}
+            >
+              <VolumeOff
+                width={16}
+                height={16}
+                fill="currentColor"
+                aria-hidden
+              />
+            </Box>
+          ) : null}
+          {isDense ? badge : null}
+          {time && !isDense ? (
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              data-testid="room-time"
+              data-gives-way
+              // On the right, past a short name and its icon
+              sx={{ flexShrink: 0, ml: 'auto' }}
+            >
+              {time}
+            </Typography>
+          ) : null}
         </Box>
-      ) : null}
+        {!isDense && (hasDetails || isUnread) ? (
+          <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              {detail ? (
+                <Typography
+                  variant="body2"
+                  color="text.secondary"
+                  noWrap
+                  data-testid="room-row-detail"
+                  sx={{ fontStyle: 'italic' }}
+                >
+                  {detail}
+                </Typography>
+              ) : null}
+              {sender && !detail ? (
+                <Typography variant="body2" noWrap>
+                  {sender}
+                </Typography>
+              ) : null}
+              {preview && !detail ? (
+                <Typography
+                  variant="body2"
+                  color="text.secondary"
+                  data-testid="room-preview"
+                  sx={{
+                    // Two lines between two people, one under a sender
+                    display: '-webkit-box',
+                    WebkitLineClamp: sender ? 1 : 2,
+                    WebkitBoxOrient: 'vertical',
+                    overflow: 'hidden',
+                    overflowWrap: 'anywhere'
+                  }}
+                >
+                  {preview}
+                </Typography>
+              ) : null}
+            </Box>
+            {tick && !isUnread ? (
+              <Box component="span" data-gives-way sx={{ display: 'flex' }}>
+                <ReadTicks {...tick} />
+              </Box>
+            ) : null}
+            {badge}
+          </Box>
+        ) : null}
+      </Box>
     </ListItemButton>
   )
   // A row of a list is an item of it (RGAA 9.3), with or without its menu
@@ -109,9 +266,28 @@ export function RoomRow({
       sx={{
         listStyle: 'none',
         position: 'relative',
+        // A line between two conversations, from the text on
+        '& + &::before': {
+          content: '""',
+          position: 'absolute',
+          top: 0,
+          // After the avatar (margin, padding, 40 px, gap), and faint: the
+          // rows already stand apart
+          left: 64 + depth * LEVEL_INDENT * 8,
+          // No line in the reduced view: the rows are too close for one
+          display: isDense ? 'none' : undefined,
+          right: 16,
+          borderTop: 1,
+          borderColor: 'divider',
+          opacity: 0.5
+        },
         '& [data-row-menu]': { opacity: 0 },
-        '&:hover [data-row-menu], & [data-row-menu]:focus-within, & [data-row-menu][data-open="true"]':
-          { opacity: 1 }
+        '&:hover [data-row-menu], & [data-row-menu]:has(:focus-visible), & [data-row-menu]:has([data-open="true"])':
+          { opacity: 1 },
+        // The menu takes the place of the time, the count and the ticks,
+        // which give way; nothing else moves
+        '&:hover:has([data-row-menu]) [data-gives-way], &:has([data-row-menu] :focus-visible) [data-gives-way], &:has([data-row-menu] [data-open="true"]) [data-gives-way]':
+          { visibility: 'hidden' }
       }}
     >
       {row}
@@ -120,15 +296,45 @@ export function RoomRow({
           data-row-menu
           sx={{
             position: 'absolute',
-            right: 12,
+            // Left of the chevron when there is one
+            right: expander ? 44 : 12,
             top: '50%',
-            transform: 'translateY(-50%)',
-            backgroundColor: 'background.paper',
-            borderRadius: 2
+            transform: 'translateY(-50%)'
           }}
         >
           {menu}
         </Box>
+      ) : null}
+      {expander ? (
+        <IconButton
+          size="small"
+          aria-label={expander.label}
+          title={expander.label}
+          aria-expanded={expander.isOpen}
+          data-testid="room-row-expander"
+          onClick={expander.onToggle}
+          sx={{
+            position: 'absolute',
+            right: 12,
+            top: '50%',
+            transform: 'translateY(-50%)',
+            color: 'text.secondary',
+            '& svg': { transition: 'transform 150ms' },
+            '@media (prefers-reduced-motion: reduce)': {
+              '& svg': { transition: 'none' }
+            }
+          }}
+        >
+          <ExpandMore
+            width={20}
+            height={20}
+            fill="currentColor"
+            aria-hidden
+            style={{
+              transform: expander.isOpen ? undefined : 'rotate(-90deg)'
+            }}
+          />
+        </IconButton>
       ) : null}
     </Box>
   )

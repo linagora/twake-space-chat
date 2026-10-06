@@ -1,0 +1,90 @@
+import { afterEach, test } from '@e2e-dev/web'
+import { expect } from 'e2e'
+
+import { expectNoAxeViolations } from './a11y'
+import { openRoom, showRoomInfo, signIn } from './flows'
+import { createRoom, createRoomWithStranger } from './rooms'
+
+// Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
+afterEach(async ({ browser }) => {
+  await expectNoAxeViolations(browser)
+})
+
+test('a user picks a 24-hour clock and a compact layout', async fixtures => {
+  const { screen } = fixtures
+  const name = `Display ${String(Date.now())}`
+  await createRoom(name, 'what time is it')
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  // Settings, Appearance (D32): the clock and the reduced view
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+  await screen.getByTestId('clock-24h').click()
+  await screen.getByTestId('toggle-compact').click()
+  await expect(screen.getByTestId('clock-24h')).toBeChecked()
+
+  await screen.getByTestId('rail-discussions').click()
+  await openRoom(fixtures, name)
+  // « bob, 14:32 »: two digits for the hour, no AM or PM
+  await expect(
+    screen.getByTestId('message').filter({ hasText: 'what time is it' })
+  ).toHaveAttribute('aria-label', /, \d{2}:\d{2}$/)
+
+  // Back to the defaults for the tests that follow in this browser
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+  await screen.getByTestId('clock-auto').click()
+  await screen.getByTestId('toggle-compact').click()
+})
+
+test('the text of a message can stay out of the notifications', async fixtures => {
+  const { screen } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  await screen.getByTestId('open-settings').click()
+
+  // Shown by default; it only applies once browser notifications are on
+  await expect(screen.getByTestId('notification-text')).toBeChecked()
+})
+
+test('a user goes to a date and lands on its first message', async fixtures => {
+  const { screen } = fixtures
+  const name = `Date ${String(Date.now())}`
+  await createRoom(name, 'written today')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await showRoomInfo(fixtures)
+
+  await screen.getByTestId('jump-to-date').click()
+  await screen.getByTestId('jump-go').click()
+
+  await expect(
+    screen.getByTestId('message').filter({ hasText: 'written today' })
+  ).toHaveAttribute('data-highlighted', 'true')
+})
+
+test('a user ignores someone, then sees their messages again', async fixtures => {
+  const { screen } = fixtures
+  const name = `Ignore ${String(Date.now())}`
+  await createRoomWithStranger(name, 'unwanted words')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const timeline = screen.getByTestId('timeline')
+  await expect(timeline).toContainText('unwanted words')
+
+  await screen
+    .getByRole('button', { name: /^View the profile of stranger/ })
+    .first()
+    .click()
+  await screen.getByTestId('profile-ignore').click()
+  await screen.getByTestId('confirm').click()
+  await expect(timeline).not.toContainText('unwanted words')
+
+  await expect(screen.getByTestId('profile-ignore')).toContainText(
+    'Stop ignoring'
+  )
+  await screen.getByTestId('profile-ignore').click()
+  await expect(timeline).toContainText('unwanted words')
+})

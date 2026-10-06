@@ -169,6 +169,23 @@ describe('normalizeSlidingSyncRoom', () => {
     })
   })
 
+  it('keeps the name of a room when a member joins it', () => {
+    const initial = normalizeSlidingSyncRoom(ROOM_ID, makeRoomData())
+    // Synapse: `heroes` without `name`, the name did not change
+    const heroes = [{ user_id: '@bob:twake.app', displayname: 'bob' }]
+
+    const joined = normalizeSlidingSyncRoom(ROOM_ID, { heroes }, initial)
+    expect(joined.room.name).toBe('General')
+
+    // The name removed: the members name the room again
+    const unnamed = normalizeSlidingSyncRoom(
+      ROOM_ID,
+      { heroes, required_state: [makeStateEvent('m.room.name', {})] },
+      joined
+    )
+    expect(unnamed.room.name).toBe('bob')
+  })
+
   it('adds and removes the children of a space', () => {
     const initial = normalizeSlidingSyncRoom(
       SPACE_ID,

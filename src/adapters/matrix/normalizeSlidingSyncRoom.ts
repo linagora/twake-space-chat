@@ -11,6 +11,8 @@ export interface SlidingSyncRoomSnapshot {
   /** For a space: the rooms its `m.space.child` events list. */
   childRoomIds: readonly string[]
   defaultUserPowerLevel: number
+  /** The name is the `m.room.name` of the room, not one made of its members. */
+  hasName?: boolean
 }
 
 function nonEmpty(value: string | undefined): string | null {
@@ -59,6 +61,8 @@ export function normalizeSlidingSyncRoom(
   let postPowerLevel = previous?.room.postPowerLevel ?? 0
   let defaultUserPowerLevel = previous?.defaultUserPowerLevel ?? 0
   const childRoomIds = new Set(previous?.childRoomIds)
+  // The `m.room.name` of this response, empty when the name was removed
+  let stateName: string | undefined
 
   for (const event of data.required_state ?? []) {
     const content: Record<string, unknown> = event.content
@@ -67,6 +71,8 @@ export function normalizeSlidingSyncRoom(
     } else if (event.type === 'm.room.power_levels') {
       postPowerLevel = getPostPowerLevel(content)
       defaultUserPowerLevel = getNumber(content, 'users_default')
+    } else if (event.type === 'm.room.name') {
+      stateName = typeof content.name === 'string' ? content.name : ''
     } else if (event.type === 'm.space.child') {
       // A child is removed by emptying the content of its event
       if (Array.isArray(content.via) && content.via.length > 0) {
@@ -83,13 +89,22 @@ export function normalizeSlidingSyncRoom(
     event => !isStateEvent(event) && !isThreadReply(event)
   )
   const previousMain = previous?.readState.main
+  // Synapse sends `heroes` without `name` when a member joins a named room
+  // (the name did not change): the name the room has wins over its members
+  const givenName =
+    nonEmpty(data.name) ??
+    (stateName !== undefined
+      ? nonEmpty(stateName)
+      : previous?.hasName === true
+        ? previous.room.name
+        : null)
 
   return {
     room: {
       id: roomId,
       // A room without a name: Synapse gives the members in `heroes`
       name:
-        nonEmpty(data.name) ??
+        givenName ??
         nonEmpty(
           data.heroes?.map(hero => hero.displayname ?? hero.user_id).join(', ')
         ) ??
@@ -118,7 +133,8 @@ export function normalizeSlidingSyncRoom(
       threads: previous?.readState.threads ?? []
     },
     childRoomIds: [...childRoomIds],
-    defaultUserPowerLevel
+    defaultUserPowerLevel,
+    hasName: givenName !== null
   }
 }
 

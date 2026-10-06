@@ -13,7 +13,12 @@ export function SearchField(
   return (
     <Box
       sx={{
-        '& > .MuiPaper-root': { backgroundColor: 'background.default' },
+        // Flat and grey, as the search of the Flutter Twake Chat
+        '& > .MuiPaper-root': {
+          backgroundColor: 'background.default',
+          boxShadow: 'none',
+          borderRadius: '12px'
+        },
         '& > .MuiPaper-root:focus-within': {
           backgroundColor: 'background.paper'
         }

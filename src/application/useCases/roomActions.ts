@@ -9,6 +9,7 @@ import {
   type NotificationLevel,
   type NotificationSettings
 } from '@/domain/notifications'
+import { type RoomTag } from '@/domain/readState'
 import { type Result } from '@/domain/result'
 import {
   isEmptyFilter,
@@ -43,6 +44,37 @@ export function makeSetNotificationLevel(deps: {
         ? { name: 'room_notifications_succeeded', roomId }
         : { name: 'room_notifications_failed', roomId, errorCode: result.error }
     )
+    return result
+  }
+}
+
+export type SetRoomTag = (
+  roomId: string,
+  tag: RoomTag | null,
+  input: InputMethod
+) => Promise<Result<SaveRoomMuteError>>
+
+/** Files a room among the favourites, at the bottom (low priority), or back by its kind. */
+export function makeSetRoomTag(deps: {
+  chatRepository: ChatRepository
+  analytics: Analytics
+}): SetRoomTag {
+  const { chatRepository, analytics } = deps
+  return async (roomId, tag, input) => {
+    analytics.track({
+      name: 'room_tag_changed',
+      roomId,
+      tag: tag ?? 'none',
+      input
+    })
+    const result = await chatRepository.saveRoomTag(roomId, tag)
+    if (!result.ok) {
+      analytics.track({
+        name: 'room_tag_failed',
+        roomId,
+        errorCode: result.error
+      })
+    }
     return result
   }
 }

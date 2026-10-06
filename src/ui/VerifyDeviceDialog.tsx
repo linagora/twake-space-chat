@@ -79,6 +79,7 @@ export function VerifyDeviceDialog({
             <TextField
               fullWidth
               multiline
+              size="small"
               label={t('security.key')}
               value={key}
               autoComplete="off"
@@ -97,7 +98,9 @@ export function VerifyDeviceDialog({
           </Stack>
         </DialogContent>
         <DialogActions>
+          {/* The other way, apart on the left; cancel and verify together */}
           <Button
+            variant="text"
             data-testid="verify-with-device"
             onClick={() => {
               onClose()
@@ -106,7 +109,10 @@ export function VerifyDeviceDialog({
           >
             {t('security.useOtherDevice')}
           </Button>
-          <Button onClick={onClose}>{t('common.cancel')}</Button>
+          <Stack grow />
+          <Button variant="text" onClick={onClose}>
+            {t('common.cancel')}
+          </Button>
           <Button
             type="submit"
             variant="contained"

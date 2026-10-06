@@ -1,7 +1,8 @@
 import { memo, useState, type ReactElement } from 'react'
+import { useNavigate } from 'react-router'
 
 import {
-  Check,
+  Dots,
   Download,
   Icon,
   Link,
@@ -10,7 +11,14 @@ import {
   Reply,
   Trash
 } from '@linagora/twake-icons'
-import { Button, Chip, Popover, Typography } from '@linagora/twake-mui'
+import {
+  Button,
+  Chip,
+  Menu,
+  MenuItem,
+  Popover,
+  Typography
+} from '@linagora/twake-mui'
 
 import { fitPreview, formatDuration } from '@/domain/attachment'
 import { type Message } from '@/domain/message'
@@ -24,6 +32,7 @@ import {
 } from '@/ds/MessageToolbar/MessageToolbar'
 import { Notice } from '@/ds/Notice/Notice'
 import { ReactionChips } from '@/ds/ReactionChips/ReactionChips'
+import { ReadTicks } from '@/ds/ReadTicks/ReadTicks'
 import { RichText } from '@/ds/RichText/RichText'
 import { Stack } from '@/ds/Stack/Stack'
 import { ThreadCard } from '@/ds/ThreadCard/ThreadCard'
@@ -31,8 +40,10 @@ import { VideoPreview } from '@/ds/VideoPreview/VideoPreview'
 
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
+import { useDisplayPreferences } from './displayPreferences'
 import { emojiCategories } from './emojis'
 import { formatAge, formatTime, isSameDay } from './format'
+import { quickReactions, readRecentEmojis, rememberEmoji } from './recentEmojis'
 import { useAttachmentPreview } from './useAttachmentPreview'
 import { useI18n } from './useI18n'
 import { type MessageActions } from './useMessageActions'
@@ -42,7 +53,7 @@ const AVATAR_SIZE = 40
 /** The largest side of an image in the timeline, in pixels. */
 const PREVIEW_SIDE = 320
 
-/** Offered on every message, in the toolbar. */
+/** Offered on every message, in the toolbar, after the recent ones. */
 const QUICK_REACTIONS = ['👍', '❤️', '😂']
 
 function MessageToolbarFor({
@@ -52,14 +63,66 @@ function MessageToolbarFor({
 }): ReactElement {
   const { t } = useI18n()
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
+  const [moreAnchor, setMoreAnchor] = useState<HTMLElement | null>(null)
+  // The rarer actions, in a menu: the toolbar keeps the frequent ones
+  const more: { label: string; testId: string; run: () => void }[] = [
+    ...(actions.onForward
+      ? [
+          {
+            label: t('chat.forward'),
+            testId: 'message-forward',
+            run: actions.onForward
+          }
+        ]
+      : []),
+    ...(actions.pin
+      ? [
+          {
+            label: actions.pin.isPinned ? t('chat.unpin') : t('chat.pin'),
+            testId: 'message-pin',
+            run: actions.pin.onToggle
+          }
+        ]
+      : []),
+    ...(actions.onShowVersions
+      ? [
+          {
+            label: t('chat.versions'),
+            testId: 'message-versions-open',
+            run: actions.onShowVersions
+          }
+        ]
+      : []),
+    {
+      label: t('chat.readers'),
+      testId: 'message-readers-open',
+      run: actions.onShowReaders
+    },
+    ...(actions.onReport
+      ? [
+          {
+            label: t('chat.report'),
+            testId: 'message-report',
+            run: actions.onReport
+          }
+        ]
+      : [])
+  ]
+  const recent = readRecentEmojis()
+  const react = (emoji: string): void => {
+    rememberEmoji(emoji)
+    actions.onReact(emoji)
+  }
   const toolbarActions: MessageToolbarAction[] = [
-    ...QUICK_REACTIONS.map(emoji => ({
-      label: t('chat.react', { emoji }),
-      icon: emoji,
-      onClick: () => {
-        actions.onReact(emoji)
-      }
-    })),
+    ...quickReactions(recent, QUICK_REACTIONS, QUICK_REACTIONS.length).map(
+      emoji => ({
+        label: t('chat.react', { emoji }),
+        icon: emoji,
+        onClick: () => {
+          react(emoji)
+        }
+      })
+    ),
     {
       label: t('chat.moreReactions'),
       icon: <Icon icon={Plus} size={16} />,
@@ -101,12 +164,38 @@ function MessageToolbarFor({
             onClick: actions.onDelete
           }
         ]
-      : [])
+      : []),
+    {
+      label: t('chat.moreActions'),
+      icon: <Icon icon={Dots} size={16} />,
+      'data-testid': 'message-more',
+      onClick: setMoreAnchor
+    }
   ]
 
   return (
     <>
       <MessageToolbar label={t('chat.actions')} actions={toolbarActions} />
+      <Menu
+        anchorEl={moreAnchor}
+        open={moreAnchor !== null}
+        onClose={() => {
+          setMoreAnchor(null)
+        }}
+      >
+        {more.map(item => (
+          <MenuItem
+            key={item.testId}
+            data-testid={item.testId}
+            onClick={() => {
+              setMoreAnchor(null)
+              item.run()
+            }}
+          >
+            {item.label}
+          </MenuItem>
+        ))}
+      </Menu>
       <Popover
         anchorEl={menuAnchor}
         open={menuAnchor !== null}
@@ -118,11 +207,11 @@ function MessageToolbarFor({
       >
         <EmojiPicker
           label={t('chat.moreReactions')}
-          categories={emojiCategories(t)}
+          categories={emojiCategories(t, recent)}
           labelFor={emoji => t('chat.react', { emoji })}
           onPick={emoji => {
             setMenuAnchor(null)
-            actions.onReact(emoji)
+            react(emoji)
           }}
         />
       </Popover>
@@ -152,6 +241,8 @@ function MessageItemView({
 }): ReactElement {
   const { t, lang } = useI18n()
   const { app } = useChatApp()
+  const navigate = useNavigate()
+  const display = useDisplayPreferences()
   const { attachment, thread, replyTo } = message
   const preview = useAttachmentPreview(roomId, message.id, attachment)
   const [isViewerOpen, setIsViewerOpen] = useState(false)
@@ -206,6 +297,12 @@ function MessageItemView({
                   }
                 : undefined
             }
+            onRoomLinkClick={(roomId, eventId) => {
+              void navigate(
+                `/rooms/${encodeURIComponent(roomId)}` +
+                  (eventId ? `?event=${encodeURIComponent(eventId)}` : '')
+              )
+            }}
           />
         )
       }
@@ -234,18 +331,24 @@ function MessageItemView({
               label: t('chat.reaction', {
                 emoji: reaction.key,
                 smart_count: reaction.count
-              })
+              }),
+              names: reaction.senderNames.join(', ')
             }))}
             onToggle={actions.onReact}
           />
         ) : null
       }
-      time={formatTime(message.sentAt, lang)}
+      time={formatTime(message.sentAt, lang, display.clock)}
+      isDense={display.density === 'compact'}
       status={
         message.sendStatus === 'sending' ? (
           <span data-testid="message-sending">{t('chat.sending')}</span>
-        ) : message.isOwn && message.isReadByOthers ? (
-          <Icon icon={Check} size={12} />
+        ) : message.isOwn && message.sendStatus === 'sent' ? (
+          // The ticks of the room list too: one sent, two read
+          <ReadTicks
+            isRead={message.isReadByOthers}
+            label={t(message.isReadByOthers ? 'chat.read' : 'chat.sent')}
+          />
         ) : null
       }
     >

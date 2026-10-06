@@ -1,0 +1,142 @@
+import { afterEach, test } from '@e2e-dev/web'
+import { expect } from 'e2e'
+
+import { expectNoAxeViolations } from './a11y'
+import { openRoom, showRoomInfo, signIn } from './flows'
+import { bobReads, bobReadsAll, createRoom } from './rooms'
+
+// Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
+afterEach(async ({ browser }) => {
+  await expectNoAxeViolations(browser)
+})
+
+test('a user pins a message, finds it from the banner and the info panel, then unpins it', async fixtures => {
+  const { screen } = fixtures
+  const name = `Pins ${String(Date.now())}`
+  await createRoom(name, 'remember this')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const message = screen.getByTestId('message').filter({
+    hasText: 'remember this'
+  })
+
+  await message.hover()
+  await message.getByTestId('message-more').click()
+  await screen.getByTestId('message-pin').click()
+
+  const banner = screen.getByTestId('pinned-banner')
+  await expect(banner).toContainText('remember this')
+  await banner.click()
+  await expect(message).toHaveAttribute('data-highlighted', 'true')
+  await showRoomInfo(fixtures)
+  await expect(screen.getByTestId('pinned-messages')).toContainText(
+    'remember this'
+  )
+
+  await message.hover()
+  await message.getByTestId('message-more').click()
+  await screen.getByTestId('message-pin').click()
+  await expect(banner).toHaveCount(0)
+})
+
+test('a user forwards a message to another conversation', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const from = `From ${stamp}`
+  const to = `To ${stamp}`
+  await createRoom(from, `worth sharing ${stamp}`)
+  const toRoomId = await createRoom(to, 'waiting for news')
+  await signIn(fixtures)
+  await openRoom(fixtures, from)
+  const message = screen.getByTestId('message').filter({
+    hasText: `worth sharing ${stamp}`
+  })
+
+  await message.hover()
+  await message.getByTestId('message-more').click()
+  await screen.getByTestId('message-forward').click()
+  await screen.getByTestId('forward-filter').fill(to)
+  await screen.getByTestId('forward-room').filter({ hasText: to }).click()
+
+  const notice = screen.getByTestId('message-notice')
+  await expect(notice).toContainText(`Forwarded to ${to}`)
+  await expect
+    .poll(() => bobReads(toRoomId))
+    .toContain(`worth sharing ${stamp}`)
+  await expect(notice).toHaveCount(0, { timeout: 10_000 })
+})
+
+test('a user reports a message of someone else', async fixtures => {
+  const { screen } = fixtures
+  const name = `Report ${String(Date.now())}`
+  await createRoom(name, 'something rude')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const message = screen.getByTestId('message').filter({
+    hasText: 'something rude'
+  })
+
+  await message.hover()
+  await message.getByTestId('message-more').click()
+  await screen.getByTestId('message-report').click()
+  await screen.getByTestId('report-reason').fill('Not nice')
+  await screen.getByTestId('confirm-report').click()
+
+  const notice = screen.getByTestId('message-notice')
+  await expect(notice).toContainText('Message reported')
+  // axe reads a notice still fading in as grey: check the screen once it went
+  await expect(notice).toHaveCount(0, { timeout: 10_000 })
+})
+
+test('↑ corrects the last message, its history shows both texts, and « Seen by » names the reader', async fixtures => {
+  const { browser, screen } = fixtures
+  const name = `Edit ${String(Date.now())}`
+  const roomId = await createRoom(name, 'say something')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const composer = screen.getByTestId('composer-input')
+  await composer.fill('first take')
+  await browser.keyboard.press('Enter')
+  const mine = screen.getByTestId('message').filter({ hasText: 'first take' })
+  await expect(mine).toBeVisible()
+
+  // An empty composer: ↑ brings the last message back to correct it
+  await composer.click()
+  await browser.keyboard.press('ArrowUp')
+  await expect(screen.getByTestId('composer-context')).toBeVisible()
+  await composer.fill('second take')
+  await browser.keyboard.press('Enter')
+  const edited = screen.getByTestId('message').filter({
+    hasText: 'second take'
+  })
+  await expect(edited).toContainText('(edited)')
+
+  await edited.hover()
+  await edited.getByTestId('message-more').click()
+  await screen.getByTestId('message-versions-open').click()
+  const versions = screen.getByTestId('message-versions')
+  await expect(versions).toContainText('first take')
+  await expect(versions).toContainText('second take')
+  await browser.keyboard.press('Escape')
+
+  // Bob reads it: « Seen by » names him
+  await bobReadsAll(roomId)
+  await expect
+    .poll(async () => {
+      await edited.hover()
+      await edited.getByTestId('message-more').click()
+      await screen.getByTestId('message-readers-open').click()
+      const text = (await screen.getByRole('dialog').textContent()) ?? ''
+      await browser.keyboard.press('Escape')
+      return text
+    })
+    .toContain('@bob:localhost')
+
+  // A reaction says who gave it
+  await edited.hover()
+  await edited.getByRole('button', { name: /👍/ }).first().click()
+  await expect(edited.getByTestId('reaction')).toHaveAttribute(
+    'title',
+    /alice/i
+  )
+})

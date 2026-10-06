@@ -34,6 +34,20 @@ const makeMessage = (sentAt: number): Message => ({
 })
 
 describe('fetchRoomList', () => {
+  it('says which rooms the user filed as favourite or low priority', async () => {
+    const chatRepository = new InMemoryChatRepository({
+      rooms: [makeRoom('!fav'), makeRoom('!low'), makeRoom('!plain')]
+    })
+    await chatRepository.saveRoomTag('!fav', 'favourite')
+    await chatRepository.saveRoomTag('!low', 'low_priority')
+
+    const list = await makeFetchRoomList({ chatRepository })()
+
+    expect(
+      Object.fromEntries(list.map(entry => [entry.room.id, entry.tag]))
+    ).toEqual({ '!fav': 'favourite', '!low': 'low_priority', '!plain': null })
+  })
+
   it('lists every room, the most recently active first', async () => {
     const chatRepository = new InMemoryChatRepository({
       rooms: [makeRoom('!old'), makeRoom('!new'), makeRoom('!silent')],
@@ -76,7 +90,9 @@ describe('fetchRoomList', () => {
       {
         room: makeRoom('!kept'),
         unread: { unreadCount: 0, mentionCount: 0 },
-        lastActivityAt: 1
+        lastActivityAt: 1,
+        lastMessage: null,
+        notificationLevel: 'all'
       }
     ]
     const roomListCache = {
@@ -95,5 +111,39 @@ describe('fetchRoomList', () => {
     expect(before.map(entry => entry.room.id)).toEqual(['!kept'])
     expect(after).toEqual([])
     expect(kept).toEqual([])
+  })
+
+  it('gives the last message of each room, and keeps it out of the storage', async () => {
+    const chatRepository = new InMemoryChatRepository({
+      rooms: [makeRoom('!a')],
+      messages: { '!a': [makeMessage(10), makeMessage(20)] }
+    })
+    let kept: readonly RoomListEntry[] = []
+    const roomListCache = {
+      read: () => null,
+      write: (entries: readonly RoomListEntry[]) => {
+        kept = entries
+      }
+    }
+
+    const [entry] = await makeFetchRoomList({ chatRepository, roomListCache })()
+
+    expect(entry?.lastMessage).toMatchObject({ kind: 'text', sentAt: 20 })
+    expect(kept.map(cached => cached.lastMessage)).toEqual([null])
+  })
+
+  it('tells a muted room', async () => {
+    const chatRepository = new InMemoryChatRepository({
+      rooms: [makeRoom('!a')]
+    })
+    chatRepository.flags.set('!a', {
+      notificationLevel: 'mentions',
+      isMarkedUnread: false,
+      tag: null
+    })
+
+    const [entry] = await makeFetchRoomList({ chatRepository })()
+
+    expect(entry?.notificationLevel).toBe('mentions')
   })
 })

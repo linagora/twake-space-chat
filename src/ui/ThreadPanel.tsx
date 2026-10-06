@@ -18,6 +18,7 @@ import { Timeline } from '@/ds/Timeline/Timeline'
 
 import { MessageItem, startsDay, startsGroup } from './MessageItem'
 import { useChatApp } from './chatAppContext'
+import { draftKey } from './drafts'
 import { emojiCategories } from './emojis'
 import { formatDay } from './format'
 import { useAttachmentSender } from './useAttachmentSender'
@@ -72,7 +73,8 @@ export function ThreadPanel({
         setProblem(t('chat.sendFailed', { reason: result.error }))
       }
     },
-    false
+    false,
+    draftKey(roomId, threadId)
   )
 
   const attachments = useAttachmentSender(roomId, threadId, setProblem)
@@ -159,6 +161,8 @@ export function ThreadPanel({
             categories: emojiCategories(t),
             labelFor: emoji => t('emoji.insertOne', { emoji })
           }}
+          onTextChange={messageActions.composer.onTextChange}
+          onEditLast={() => messageActions.composer.editLatest(messages ?? [])}
           onAttach={file => {
             attachments.send([file])
           }}

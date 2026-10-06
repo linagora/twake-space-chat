@@ -8,7 +8,11 @@ export class InMemoryNotifier implements Notifier {
   permission: BrowserPermission = 'default'
   /** The answer of the user to the next permission request. */
   answer: BrowserPermission = 'granted'
-  preferences: NotificationPreferences = { browser: true, sound: false }
+  preferences: NotificationPreferences = {
+    browser: true,
+    sound: false,
+    showText: true
+  }
   readonly shown: { title: string; body: string; tag: string }[] = []
   sounds = 0
 

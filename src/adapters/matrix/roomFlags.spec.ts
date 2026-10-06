@@ -1,4 +1,8 @@
-import { readNotificationLevel, readNotificationSettings } from './roomFlags'
+import {
+  readNotificationLevel,
+  readNotificationSettings,
+  readRoomTag
+} from './roomFlags'
 
 const ROOM = '!a:t'
 
@@ -71,5 +75,22 @@ describe('readNotificationSettings', () => {
       directMessages: 'all',
       groups: 'all'
     })
+  })
+})
+
+describe('readRoomTag', () => {
+  it('reads a favourite, a low priority room, or neither', () => {
+    expect(readRoomTag({ tags: { 'm.favourite': { order: 0.5 } } })).toBe(
+      'favourite'
+    )
+    expect(readRoomTag({ tags: { 'm.lowpriority': {} } })).toBe('low_priority')
+    expect(readRoomTag({ tags: { 'u.work': {} } })).toBeNull()
+    expect(readRoomTag(undefined)).toBeNull()
+  })
+
+  it('keeps a room tagged both ways by another client among the favourites', () => {
+    expect(
+      readRoomTag({ tags: { 'm.lowpriority': {}, 'm.favourite': {} } })
+    ).toBe('favourite')
   })
 })

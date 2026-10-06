@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Fragment, useEffect, useRef, useState, type ReactElement } from 'react'
+import { useSearchParams } from 'react-router'
 
-import { Icon, Info } from '@linagora/twake-icons'
+import { Icon, Info, Magnifier } from '@linagora/twake-icons'
 import {
   Alert,
   Button,
@@ -17,6 +18,7 @@ import { DayDivider } from '@/ds/DayDivider/DayDivider'
 import { DropZone } from '@/ds/DropZone/DropZone'
 import { NewMessagesDivider } from '@/ds/NewMessagesDivider/NewMessagesDivider'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
+import { PinnedBanner } from '@/ds/PinnedBanner/PinnedBanner'
 import { Stack } from '@/ds/Stack/Stack'
 import { Timeline } from '@/ds/Timeline/Timeline'
 import { TypingIndicator } from '@/ds/TypingIndicator/TypingIndicator'
@@ -26,6 +28,7 @@ import { CallButton, CallView } from './Calls'
 import { MessageItem, startsDay, startsGroup } from './MessageItem'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
+import { draftKey } from './drafts'
 import { emojiCategories } from './emojis'
 import { formatDay } from './format'
 import { chatKeys, chatViewQuery, roomListQuery } from './queries'
@@ -47,6 +50,12 @@ function describeTyping(names: readonly string[], t: Translate): string | null {
 
 /** Pages of history read back at most to reach a linked message. */
 const MAX_FOCUS_PAGES = 10
+/**
+ * Pages read back to reach a date (`?date=`), 30 messages each.
+ * ponytail: the live timeline paged back; a timeline around the event of
+ * `/timestamp_to_event` if users jump further than 600 messages
+ */
+const MAX_DATE_PAGES = 20
 /** How long a room may take to arrive before it is called unknown. */
 // ponytail: a fixed wait; the sync state of the room if it proves flaky
 const SETTLE_MS = 4000
@@ -96,6 +105,7 @@ export function ChatPane({
   roomId,
   isInfoOpen,
   onToggleInfo,
+  onSearch,
   onOpenThread,
   onOpenProfile,
   mentionInsertion,
@@ -104,6 +114,8 @@ export function ChatPane({
   roomId: string
   isInfoOpen: boolean
   onToggleInfo: () => void
+  /** The search of the room, in its info panel. */
+  onSearch: () => void
   onOpenThread: (threadId: string) => void
   onOpenProfile: (
     userId: string,
@@ -253,9 +265,45 @@ export function ChatPane({
       )
       if (!result.ok) setProblem(describe(result.error))
     },
-    true
+    true,
+    draftKey(roomId)
   )
   const attachments = useAttachmentSender(roomId, null, setProblem)
+  const [searchParams, setSearchParams] = useSearchParams()
+  // « Go to a date »: read the history back to that day, then show its
+  // first message as a linked one (`?event=`)
+  const focusDate = searchParams.get('date')
+  const dateTries = useRef(0)
+  useEffect(() => {
+    if (!focusDate || !view) return
+    const start = new Date(`${focusDate}T00:00:00`).getTime()
+    const oldest = view.messages[0]
+    if (
+      oldest &&
+      oldest.sentAt > start &&
+      view.hasOlderMessages &&
+      dateTries.current < MAX_DATE_PAGES
+    ) {
+      if (!loadOlder.isPending) {
+        dateTries.current += 1
+        loadOlder.mutate()
+      }
+      return
+    }
+    dateTries.current = 0
+    const target =
+      view.messages.find(message => message.sentAt >= start) ??
+      view.messages.at(-1)
+    setSearchParams(target ? { event: target.id } : {}, { replace: true })
+  }, [focusDate, view, loadOlder, setSearchParams])
+  const { data: pins } = useQuery({
+    queryKey: ['pins', accountKey, roomId],
+    queryFn: () => app.fetchPins(roomId)
+  })
+  // Each click shows the next pinned message, from the last pinned
+  const [pinIndex, setPinIndex] = useState(0)
+  const pinned = pins?.messages ?? []
+  const shownPin = pinned[pinIndex % Math.max(pinned.length, 1)]
   const attach = (files: readonly File[]): void => {
     wasNearBottom.current = true
     attachments.send(files)
@@ -272,7 +320,7 @@ export function ChatPane({
             <PersonAvatar
               name={view.info.name}
               mxcUrl={view.info.avatarUrl}
-              size={36}
+              size={40}
             />
           ) : null
         }
@@ -282,6 +330,14 @@ export function ChatPane({
         }
         actions={
           <>
+            <IconButton
+              aria-label={t('info.search')}
+              title={t('info.search')}
+              data-testid="header-search"
+              onClick={onSearch}
+            >
+              <Icon icon={Magnifier} />
+            </IconButton>
             <CallButton
               roomId={roomId}
               isDirect={
@@ -300,6 +356,25 @@ export function ChatPane({
           </>
         }
       />
+      {shownPin ? (
+        <PinnedBanner
+          data-testid="pinned-banner"
+          title={t('chat.pinnedOf', {
+            index: (pinIndex % pinned.length) + 1,
+            count: pinned.length
+          })}
+          text={shownPin.attachment?.name ?? shownPin.text}
+          onClick={() => {
+            setSearchParams({ event: shownPin.id })
+            setPinIndex(index => index + 1)
+            app.trackUiAction({
+              name: 'pinned_message_opened',
+              roomId,
+              input: 'pointer'
+            })
+          }}
+        />
+      ) : null}
       <CallView roomId={roomId} />
       <Timeline
         label={t('chat.timeline')}
@@ -421,8 +496,10 @@ export function ChatPane({
           labelFor: emoji => t('emoji.insertOne', { emoji })
         }}
         onTextChange={text => {
+          messageActions.composer.onTextChange(text)
           app.notifyTyping(roomId, text.trim() !== '')
         }}
+        onEditLast={() => messageActions.composer.editLatest(messages)}
         onAttach={file => {
           attach([file])
         }}

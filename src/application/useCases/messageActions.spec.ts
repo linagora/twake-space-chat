@@ -69,7 +69,7 @@ describe('toggleReaction', () => {
       '!a',
       '$m',
       '👍',
-      [{ key: '👍', count: 2, ownReactionId: null }],
+      [{ key: '👍', count: 2, ownReactionId: null, senderNames: ['B', 'C'] }],
       'pointer'
     )
 
@@ -87,7 +87,7 @@ describe('toggleReaction', () => {
       '!a',
       '$m',
       '👍',
-      [{ key: '👍', count: 1, ownReactionId: '$mine' }],
+      [{ key: '👍', count: 1, ownReactionId: '$mine', senderNames: ['A'] }],
       'pointer'
     )
 

@@ -3,6 +3,8 @@ process.env.TZ = 'UTC'
 
 // Packages published as ES modules only, transpiled to CommonJS for Jest
 const ESM_PACKAGES = [
+  '@linagora/twake-mui',
+  '@linagora/twake-icons',
   'matrix-js-sdk',
   'p-retry',
   'is-network-error',
@@ -25,6 +27,8 @@ export default {
     // Only an `import` condition: point Jest at its entry file
     '^@linagora/twake-oidc$':
       '<rootDir>/node_modules/@linagora/twake-oidc/dist/index.js',
+    '^@linagora/twake-mui$':
+      '<rootDir>/node_modules/@linagora/twake-mui/dist/index.js',
     '^@/(.*)$': '<rootDir>/src/$1'
   }
 }

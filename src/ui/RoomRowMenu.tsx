@@ -10,12 +10,13 @@ import {
 } from '@linagora/twake-mui'
 
 import { type RoomListEntry } from '@/application/useCases/fetchRoomList'
-import { isUnread } from '@/domain/readState'
+import { isUnread, type RoomTag } from '@/domain/readState'
+import { type Result } from '@/domain/result'
 
 import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
 
-/** « Mark as read » or « Mark as unread », from the room list. */
+/** Read or unread, favourite, low priority: from the room list. */
 export function RoomRowMenu({ entry }: { entry: RoomListEntry }): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()
@@ -23,6 +24,20 @@ export function RoomRowMenu({ entry }: { entry: RoomListEntry }): ReactElement {
   const [failure, setFailure] = useState<string | null>(null)
   const unread = isUnread(entry.unread)
   const label = t('rooms.options', { name: entry.room.name })
+  const tag = entry.tag ?? null
+  const run = (action: Promise<Result<string>>): void => {
+    setAnchor(null)
+    void action.then(result => {
+      if (!result.ok) setFailure(result.error)
+      return result
+    })
+  }
+  // The other place of the list, or back by kind when the room is there
+  const toggleTag = (wanted: RoomTag): void => {
+    run(
+      app.setRoomTag(entry.room.id, tag === wanted ? null : wanted, 'pointer')
+    )
+  }
 
   return (
     <>
@@ -50,18 +65,34 @@ export function RoomRowMenu({ entry }: { entry: RoomListEntry }): ReactElement {
         <MenuItem
           data-testid={unread ? 'mark-read' : 'mark-unread'}
           onClick={() => {
-            setAnchor(null)
-            void (
+            run(
               unread
                 ? app.markRoomAsRead(entry.room.id, 'pointer')
                 : app.markRoomAsUnread(entry.room.id, 'pointer')
-            ).then(result => {
-              if (!result.ok) setFailure(result.error)
-              return result
-            })
+            )
           }}
         >
           {unread ? t('rooms.markRead') : t('rooms.markUnread')}
+        </MenuItem>
+        <MenuItem
+          data-testid="toggle-favourite"
+          onClick={() => {
+            toggleTag('favourite')
+          }}
+        >
+          {tag === 'favourite'
+            ? t('rooms.removeFavourite')
+            : t('rooms.addFavourite')}
+        </MenuItem>
+        <MenuItem
+          data-testid="toggle-low-priority"
+          onClick={() => {
+            toggleTag('low_priority')
+          }}
+        >
+          {tag === 'low_priority'
+            ? t('rooms.removeLowPriority')
+            : t('rooms.addLowPriority')}
         </MenuItem>
       </Menu>
       <Snackbar

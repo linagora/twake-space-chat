@@ -2,7 +2,13 @@ import { type ActivityMention, type ActivityThread } from '@/domain/activity'
 import { type AttachmentUpload, type UploadProgress } from '@/domain/attachment'
 import { type BotCommand } from '@/domain/botCommand'
 import { type Mention, type RoomMember } from '@/domain/mention'
-import { type Message, type RoomInfo } from '@/domain/message'
+import {
+  type Message,
+  type MessageReader,
+  type MessageVersion,
+  type RoomInfo,
+  type RoomPins
+} from '@/domain/message'
 import {
   type IncomingNotice,
   type NotificationLevel,
@@ -11,10 +17,12 @@ import {
 import {
   type ReceiptTarget,
   type RoomFlags,
-  type RoomReadState
+  type RoomReadState,
+  type RoomTag
 } from '@/domain/readState'
 import { type Result } from '@/domain/result'
 import { type Room } from '@/domain/room'
+import { type RoomPreview } from '@/domain/roomPreview'
 import { type ThreadSummary } from '@/domain/thread'
 
 export type SaveReadReceiptsError = 'event_not_found' | 'request_failed'
@@ -40,6 +48,8 @@ export interface RoomListItem {
   room: Room
   /** Epoch milliseconds of the last event the client holds, 0 if none. */
   lastActivityAt: number
+  /** The last message of the main timeline the client holds, if any. */
+  lastMessage: RoomPreview | null
 }
 
 /** `initial`: the first sync has not answered yet, lists are not complete. */
@@ -184,6 +194,46 @@ export interface ChatRepository {
     roomId: string,
     isMarkedUnread: boolean
   ): Promise<Result<SaveRoomMuteError>>
+  /** Files the room as a favourite or low priority (`m.tag`); null: neither. */
+  saveRoomTag(
+    roomId: string,
+    tag: RoomTag | null
+  ): Promise<Result<SaveRoomMuteError>>
+  /** The people whose messages the user hides (`m.ignored_user_list`). */
+  fetchIgnoredUsers(): Promise<readonly string[]>
+  /** Their messages are hidden, held ones included, until taken back. */
+  saveIgnoredUser(
+    userId: string,
+    isIgnored: boolean
+  ): Promise<Result<'request_failed'>>
+  /** Reports a message to the administrators of the homeserver. */
+  saveReport(
+    roomId: string,
+    messageId: string,
+    reason: string
+  ): Promise<Result<SaveRedactionError>>
+  /** Sends the text or file of a message, as it is, to another room. */
+  saveForward(
+    fromRoomId: string,
+    messageId: string,
+    toRoomId: string
+  ): Promise<Result<SendMessageError>>
+  fetchPins(roomId: string): Promise<RoomPins>
+  savePinned(
+    roomId: string,
+    messageId: string,
+    isPinned: boolean
+  ): Promise<Result<SaveRedactionError>>
+  /** The first text of a message then each correction, oldest first. */
+  fetchMessageVersions(
+    roomId: string,
+    messageId: string
+  ): Promise<readonly MessageVersion[]>
+  /** The others who have read the message, its author left out. */
+  fetchMessageReaders(
+    roomId: string,
+    messageId: string
+  ): Promise<readonly MessageReader[]>
   fetchRoomThreads(roomId: string): Promise<readonly ThreadSummary[]>
   /**
    * Across the rooms of the user, the messages of others that mention them

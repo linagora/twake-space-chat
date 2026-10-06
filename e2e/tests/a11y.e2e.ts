@@ -2,7 +2,7 @@ import { test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openChildProject, signIn } from './flows'
+import { openChildProject, showRoomInfo, signIn } from './flows'
 import { findRoomId } from './rooms'
 
 // Every screen, in each theme, without one axe violation (phase 8)
@@ -40,6 +40,7 @@ for (const scheme of ['light', 'dark'] as const) {
 
     // A room, its info panel, a thread, a profile
     await openChildProject(fixtures)
+    await showRoomInfo(fixtures)
     await expect(screen.getByTestId('info-panel')).toBeVisible()
     await expectNoAxeViolations(browser)
     await screen.getByTestId('thread-card').click()
@@ -54,21 +55,20 @@ for (const scheme of ['light', 'dark'] as const) {
     })
     await expectNoAxeViolations(browser)
 
-    // The activity view, the dialogs of the settings and of creation
+    // The activity view, the dialog of creation, the sections of the settings
     await screen.getByTestId('open-activity').click()
     await expect(screen.getByTestId('activity')).toBeVisible()
     await expectNoAxeViolations(browser)
-    await screen.getByTestId('open-settings').click()
-    await expectNoAxeViolations(browser)
-    await screen.getByTestId('open-notifications').click()
-    await expect(screen.getByTestId('notification-sound')).toBeVisible()
-    await expectNoAxeViolations(browser)
-    await browser.keyboard.press('Escape')
     await screen.getByTestId('create-room').click()
     await expectNoAxeViolations(browser)
     await browser.keyboard.press('Escape')
     await screen.getByTestId('open-settings').click()
-    await screen.getByTestId('open-security').click()
+    await expect(screen.getByTestId('notification-sound')).toBeVisible()
     await expectNoAxeViolations(browser)
+    for (const section of ['appearance', 'security', 'about']) {
+      await screen.getByTestId(`open-${section}`).click()
+      await expect(screen.getByTestId(`settings-${section}`)).toBeVisible()
+      await expectNoAxeViolations(browser)
+    }
   })
 }

@@ -1,25 +1,27 @@
 // Local design system: the « New messages » line above the first message
-// that was unread when the room opened. Candidate for twake-ui.
+// that was unread when the room opened, as the Flutter Twake Chat draws it:
+// a rule, then the words in the middle. Candidate for twake-ui.
 import { type ReactElement } from 'react'
 
-import { Divider } from '@linagora/twake-mui'
+import { Box } from '@linagora/twake-mui'
 
 export function NewMessagesDivider({ label }: { label: string }): ReactElement {
   return (
-    <Divider
+    <Box
       role="separator"
       data-testid="new-messages"
       sx={{
-        mx: 3,
         mt: 2,
-        mb: 0.5,
+        px: 2,
+        py: 1,
+        borderTop: 1,
+        borderColor: 'divider',
+        textAlign: 'center',
         typography: 'caption',
-        fontWeight: 600,
-        color: 'error.main',
-        '&::before, &::after': { borderColor: 'error.main' }
+        color: 'text.secondary'
       }}
     >
       {label}
-    </Divider>
+    </Box>
   )
 }

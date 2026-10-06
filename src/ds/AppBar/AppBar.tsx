@@ -1,0 +1,110 @@
+// Local design system: the app bar of Twake Chat, full width above the panes:
+// the logo on the left; help, the Twake apps and the account on the right. A
+// button without an action is shown disabled, never hidden. ChatShell holds
+// the banner landmark around it: here a plain div. twake-mui has no app bar
+// of its own, nor an apps grid or a logo (docs/twake-mui-gaps.md): the logo
+// is `public/twake-chat-logo.svg`.
+import { type MouseEvent, type ReactElement, type ReactNode } from 'react'
+
+import { Apps, HelpOutlined, Icon } from '@linagora/twake-icons'
+import {
+  AppBar as MuiAppBar,
+  Box,
+  IconButton,
+  Toolbar,
+  useTheme
+} from '@linagora/twake-mui'
+
+export interface AppBarProps {
+  labels: { help: string; apps: string; account: string }
+  onHelp?: () => void
+  onApps?: (event: MouseEvent<HTMLElement>) => void
+  /** The picture of the user, in the account button. */
+  avatar: ReactNode
+  onAccount?: (event: MouseEvent<HTMLElement>) => void
+  /** Whether the account menu is open. */
+  isAccountOpen?: boolean
+}
+
+export function AppBar({
+  labels,
+  onHelp,
+  onApps,
+  avatar,
+  onAccount,
+  isAccountOpen = false
+}: AppBarProps): ReactElement {
+  // CSS variables: the colours follow the light or dark scheme
+  const palette = useTheme().vars.palette
+  return (
+    <MuiAppBar
+      position="static"
+      component="div"
+      elevation={0}
+      sx={{
+        backgroundColor: palette.background.paper,
+        color: palette.text.primary,
+        borderBottom: 1,
+        borderColor: palette.divider
+      }}
+    >
+      <Toolbar variant="dense" sx={{ gap: 1, minHeight: 56 }}>
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1,
+            flex: 1,
+            minWidth: 0
+          }}
+        >
+          {/* The logo of the Flutter Twake Chat (twake-on-matrix) */}
+          <Box
+            component="img"
+            src="/twake-chat-logo.svg"
+            alt="Twake Chat"
+            sx={theme => ({
+              display: 'block',
+              height: 28,
+              // « Twake » is drawn in black: turned white on the dark scheme,
+              // the purple of « Chat » kept
+              ...theme.applyStyles('dark', {
+                filter: 'invert(1) hue-rotate(180deg)'
+              })
+            })}
+          />
+        </Box>
+        <IconButton
+          aria-label={labels.help}
+          title={labels.help}
+          disabled={!onHelp}
+          onClick={onHelp}
+          data-testid="app-bar-help"
+        >
+          <Icon icon={HelpOutlined} />
+        </IconButton>
+        <IconButton
+          aria-label={labels.apps}
+          title={labels.apps}
+          disabled={!onApps}
+          onClick={onApps}
+          data-testid="app-bar-apps"
+        >
+          <Icon icon={Apps} />
+        </IconButton>
+        <IconButton
+          aria-label={labels.account}
+          title={labels.account}
+          aria-haspopup="menu"
+          aria-expanded={isAccountOpen}
+          disabled={!onAccount}
+          onClick={onAccount}
+          data-testid="app-bar-account"
+          sx={{ padding: 0.5 }}
+        >
+          {avatar}
+        </IconButton>
+      </Toolbar>
+    </MuiAppBar>
+  )
+}

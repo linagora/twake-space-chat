@@ -22,4 +22,16 @@ describe('buildTextContent', () => {
     )
     expect(content.body).toBe('Jean Lepierre and Jean <3\nok')
   })
+
+  it('formats Markdown and keeps the text as typed in the body', () => {
+    const content = buildTextContent('**Jean** ok', [
+      { userId: '@jean:t', name: 'Jean' }
+    ])
+
+    expect(content.formatted_body).toBe(
+      '<strong><a href="https://matrix.to/#/%40jean%3At">Jean</a></strong> ok'
+    )
+    expect(content.body).toBe('**Jean** ok')
+    expect(buildTextContent('*hi*', []).formatted_body).toBe('<em>hi</em>')
+  })
 })
