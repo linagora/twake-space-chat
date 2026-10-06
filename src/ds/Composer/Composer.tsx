@@ -509,6 +509,8 @@ export function Composer({
                       />
                     ) : null}
                     <Tooltip
+                      // No fade: half-faded, it fails the contrast (AA)
+                      slotProps={{ transition: { timeout: 0 } }}
                       title={
                         <Box
                           sx={{
