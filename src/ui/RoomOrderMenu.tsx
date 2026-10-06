@@ -1,9 +1,9 @@
 import { useState, type ReactElement } from 'react'
 
-import { History, Icon } from '@linagora/twake-icons'
 import { Menu, MenuItem } from '@linagora/twake-mui'
 
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { Sort } from '@/ds/icons'
 
 import { useChatApp } from './chatAppContext'
 import {
@@ -35,7 +35,7 @@ export function RoomOrderMenu(): ReactElement {
           setAnchor(event.currentTarget)
         }}
       >
-        <Icon icon={History} size={18} />
+        <Sort width={20} height={20} fill="currentColor" aria-hidden />
       </IconAction>
       <Menu
         anchorEl={anchor}
