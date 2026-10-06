@@ -22,6 +22,7 @@ import { ConfirmDialog } from './ConfirmDialog'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
+import { useMyBot } from './useMyBot'
 
 const ROLES: readonly MemberRole[] = ['member', 'moderator', 'admin']
 
@@ -43,6 +44,7 @@ export function ProfilePanel({
 }): ReactElement {
   const { t } = useI18n()
   const { app, accountKey, userId: ownUserId } = useChatApp()
+  const myBot = useMyBot()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [problem, setProblem] = useState<string | null>(null)
@@ -143,6 +145,11 @@ export function ProfilePanel({
         <Typography variant="h4" component="h2">
           {name}
           {isBot ? <BotBadge label={t('profile.bot')} /> : null}
+          {myBot?.userId === userId ? (
+            <span data-testid="verified-by-twake">
+              <BotBadge label={t('assistant.verifiedByTwake')} />
+            </span>
+          ) : null}
         </Typography>
         <Typography variant="body2" color="text.secondary">
           {userId}

@@ -269,6 +269,19 @@ export async function bobInvitesAlice(name: string): Promise<string> {
  * Ends every session of alice on the server, as an administrator removing
  * her devices would: the next request of the app gets M_UNKNOWN_TOKEN.
  */
+/** The direct room of alice with a user, from her `m.direct`; null if none. */
+export async function aliceDirectRoomWith(
+  userId: string
+): Promise<string | null> {
+  const alice = await login('alice')
+  const direct = (await call(
+    'GET',
+    '/_matrix/client/v3/user/%40alice%3Alocalhost/account_data/m.direct',
+    alice
+  ).catch(() => ({}))) as Record<string, string[]>
+  return direct[userId]?.[0] ?? null
+}
+
 export async function endAliceSessions(): Promise<void> {
   const admin = (
     await call('POST', '/_matrix/client/v3/login', null, {

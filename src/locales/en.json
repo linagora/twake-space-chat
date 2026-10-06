@@ -353,5 +353,10 @@
       "media_failed": "The microphone or the camera could not be opened. Check the permissions of the browser.",
       "connection_failed": "The call server could not be reached."
     }
+  },
+  "assistant": {
+    "open": "My assistant",
+    "invite": "Invite my assistant",
+    "verifiedByTwake": "Verified by Twake"
   }
 }

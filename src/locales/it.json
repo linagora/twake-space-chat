@@ -353,5 +353,10 @@
       "media_failed": "Impossibile aprire il microfono o la fotocamera. Controlla i permessi del browser.",
       "connection_failed": "Il server delle chiamate non è raggiungibile."
     }
+  },
+  "assistant": {
+    "open": "Il mio assistente",
+    "invite": "Invita il mio assistente",
+    "verifiedByTwake": "Verificato da Twake"
   }
 }

@@ -20,12 +20,10 @@ Done: « / » menu of the commands bots announce (MSC4332), sent as `!command`
 for Hermes, « Bot » badge, state right for bots in new rooms; a Hermes
 profile in the e2e stack (`@hermes_demo`), with a publisher of its commands,
 and the round trip proven in integration (invite, join, commands offered,
-`!help` answered).
+`!help` answered); « My assistant » (encrypted direct room with the bot ToM
+gives, its device verified on the word of ToM), « Invite my assistant » for
+the owner of a room, commands offered to the owner of the bot only.
 
-- [ ] Chat: « My assistant » (ToM `POST /_twake/v1/bots/me` → encrypted direct
-      room, bot marked verified from the master key ToM gives), « Invite my
-      assistant » for the owner of a room, commands of a bot offered to its
-      owner only. A fake `bots/me` in the e2e stack points to `@hermes_demo`.
 - [ ] ToM team: `POST /_twake/v1/bots/me` (D27): creates `@bot_<localpart>`
       with the Synapse admin API, a device and a profile on the shared
       Hermes (E2EE on, persistent store), answers `{ userId, deviceId,

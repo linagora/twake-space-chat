@@ -39,6 +39,7 @@ import {
   startMatrixChat
 } from '@/adapters/matrix/startMatrixChat'
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
+import { TomBotProvisioning } from '@/adapters/tom/TomBotProvisioning'
 import { TomDirectory } from '@/adapters/tom/TomDirectory'
 import { TomRecoveryVault } from '@/adapters/tom/TomRecoveryVault'
 import { discoverTwakeServices } from '@/adapters/tom/discoverTwakeServices'
@@ -160,6 +161,9 @@ async function startSession(
       : new InMemoryAnalytics(),
     directory: tomUrl
       ? new TomDirectory(tomUrl, getAuthorizationHeader)
+      : undefined,
+    botProvisioning: tomUrl
+      ? new TomBotProvisioning(tomUrl, getAuthorizationHeader)
       : undefined,
     recoveryVault: tomUrl
       ? new TomRecoveryVault(tomUrl, getAuthorizationHeader)

@@ -353,5 +353,10 @@
       "media_failed": "Không thể mở micrô hoặc máy ảnh. Hãy kiểm tra quyền của trình duyệt.",
       "connection_failed": "Không thể kết nối với máy chủ cuộc gọi."
     }
+  },
+  "assistant": {
+    "open": "Trợ lý của tôi",
+    "invite": "Mời trợ lý của tôi",
+    "verifiedByTwake": "Được Twake xác minh"
   }
 }

@@ -353,5 +353,10 @@
       "media_failed": "Le micro ou la caméra n’a pas pu être ouvert. Vérifiez les autorisations du navigateur.",
       "connection_failed": "Le serveur d’appel est injoignable."
     }
+  },
+  "assistant": {
+    "open": "Mon assistant",
+    "invite": "Inviter mon assistant",
+    "verifiedByTwake": "Vérifié par Twake"
   }
 }

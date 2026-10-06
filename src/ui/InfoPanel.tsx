@@ -1,7 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 
-import { Bell, Copy, Cross, File, Icon, Magnifier } from '@linagora/twake-icons'
+import {
+  Ai,
+  Bell,
+  Copy,
+  Cross,
+  File,
+  Icon,
+  Magnifier
+} from '@linagora/twake-icons'
 import {
   Button,
   Checkbox,
@@ -39,6 +47,7 @@ import {
   sharedContentQuery
 } from './queries'
 import { useI18n } from './useI18n'
+import { useMyBot } from './useMyBot'
 
 type SharedTab = 'media' | 'links' | 'files'
 
@@ -240,6 +249,33 @@ export function InfoPanel({
   const [isSearching, setIsSearching] = useState(false)
   const [isCopied, setIsCopied] = useState(false)
   const [levelMenu, setLevelMenu] = useState<HTMLElement | null>(null)
+  const myBot = useMyBot()
+  const { data: permissions } = useQuery({
+    queryKey: ['permissions', accountKey, roomId],
+    queryFn: () => app.fetchPermissions(roomId)
+  })
+  const { data: members = [] } = useQuery({
+    queryKey: ['members', accountKey, roomId],
+    queryFn: () => app.fetchMembers(roomId)
+  })
+  // The owner of the room invites their assistant (D27); once in, no tile
+  const canInviteAssistant =
+    myBot !== null &&
+    app.inviteMyAssistant !== null &&
+    permissions !== undefined &&
+    permissions.canInvite &&
+    permissions.ownPowerLevel >= 100 &&
+    !members.some(member => member.userId === myBot.userId)
+  const inviteAssistant = useMutation({
+    mutationFn: async () => {
+      const result = await app.inviteMyAssistant?.(roomId, 'pointer')
+      if (!result?.ok) throw new Error(result?.error ?? 'no_assistant')
+    },
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: ['members', accountKey, roomId]
+      })
+  })
   const setLevel = useMutation({
     mutationFn: (level: NotificationLevel) =>
       app.setNotificationLevel(roomId, level, 'pointer'),
@@ -335,6 +371,17 @@ export function InfoPanel({
             setIsSearching(open => !open)
           }}
         />
+        {canInviteAssistant ? (
+          <PanelTile
+            data-testid="invite-assistant"
+            icon={<Icon icon={Ai} />}
+            label={t('assistant.invite')}
+            disabled={inviteAssistant.isPending}
+            onClick={() => {
+              inviteAssistant.mutate()
+            }}
+          />
+        ) : null}
       </Stack>
       {isSearching ? <RoomSearch roomId={roomId} /> : null}
       <Stack paddingY={2}>

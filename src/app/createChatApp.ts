@@ -1,6 +1,7 @@
 import { InMemoryNotifier } from '@/adapters/memory/InMemoryNotifier'
 import { InMemorySearchIndex } from '@/adapters/memory/InMemorySearchIndex'
 import { type Analytics } from '@/application/ports/Analytics'
+import { type BotProvisioning } from '@/application/ports/BotProvisioning'
 import { type CallMedia } from '@/application/ports/CallMedia'
 import { type Calls } from '@/application/ports/Calls'
 import { type ChatRepository } from '@/application/ports/ChatRepository'
@@ -20,6 +21,14 @@ import {
   type TrackPage,
   type TrackUiAction
 } from '@/application/useCases/analyticsConsent'
+import {
+  makeFetchMyBot,
+  makeInviteMyAssistant,
+  makeOpenMyAssistant,
+  type FetchMyBot,
+  type InviteMyAssistant,
+  type OpenMyAssistant
+} from '@/application/useCases/assistant'
 import {
   makeFetchAttachmentPreview,
   makeFetchSharedContent,
@@ -254,6 +263,10 @@ export interface ChatApp {
   fetchTypingNames: FetchTypingNames
   fetchRoomMembers: FetchRoomMembers
   fetchBotCommands: FetchBotCommands
+  /** The assistant of the user (D27); null without ToM. */
+  fetchMyBot: FetchMyBot | null
+  openMyAssistant: OpenMyAssistant | null
+  inviteMyAssistant: InviteMyAssistant | null
   notifyTyping: NotifyTyping
   markRoomAsRead: MarkRoomAsRead
   markRoomAsUnread: MarkRoomAsUnread
@@ -299,6 +312,7 @@ export function createChatApp(deps: {
   analytics: Analytics
   /** Absent without a ToM server. */
   directory?: Directory
+  botProvisioning?: BotProvisioning
   /** Absent without a ToM server. */
   recoveryVault?: RecoveryVault
   /** Absent in tests: no head start on reload. */
@@ -319,6 +333,7 @@ export function createChatApp(deps: {
     encryption,
     analytics,
     directory,
+    botProvisioning,
     recoveryVault,
     roomListCache,
     consentStore,
@@ -388,6 +403,18 @@ export function createChatApp(deps: {
     fetchTypingNames: makeFetchTypingNames({ chatRepository }),
     fetchRoomMembers: makeFetchRoomMembers({ chatRepository }),
     fetchBotCommands: makeFetchBotCommands({ chatRepository }),
+    fetchMyBot: botProvisioning ? makeFetchMyBot({ botProvisioning }) : null,
+    openMyAssistant: botProvisioning
+      ? makeOpenMyAssistant({
+          botProvisioning,
+          roomManagement,
+          encryption,
+          analytics
+        })
+      : null,
+    inviteMyAssistant: botProvisioning
+      ? makeInviteMyAssistant({ botProvisioning, roomManagement, analytics })
+      : null,
     notifyTyping: makeNotifyTyping({ chatRepository, now: Date.now }),
     markRoomAsRead,
     markRoomAsUnread: makeMarkRoomAsUnread({ chatRepository, analytics }),

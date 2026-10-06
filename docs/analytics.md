@@ -159,6 +159,10 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_create_failed` | | `errorCode` |
 | `direct_room_created` | A direct conversation is started | `input` |
 | `direct_room_create_failed` | | `errorCode` |
+| `assistant_opened` | The direct room with the assistant of the user is opened (D27) | `input` |
+| `assistant_open_failed` | | `errorCode`: `no_assistant`, `bot_identity_mismatch`, … |
+| `assistant_invited` | The assistant is invited to a room the user owns | `roomId`, `input` |
+| `assistant_invite_failed` | | `roomId`, `errorCode` |
 | `invite_answered` | An invitation is accepted or declined | `accept`: boolean, `input` |
 | `invite_answer_failed` | | `errorCode` |
 | `room_joined` | A channel of a space is joined | `input` |

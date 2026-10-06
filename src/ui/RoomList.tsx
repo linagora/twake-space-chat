@@ -1,8 +1,8 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { Fragment, useEffect, useState, type ReactElement } from 'react'
 import { useMatch, useNavigate } from 'react-router'
 
-import { Bell, Icon, Plus, Previous, Setting } from '@linagora/twake-icons'
+import { Ai, Bell, Icon, Plus, Previous, Setting } from '@linagora/twake-icons'
 import {
   IconButton,
   Divider,
@@ -31,6 +31,7 @@ import { SecurityDialog } from './SecurityDialog'
 import { useChatApp } from './chatAppContext'
 import { roomListQuery, syncStateQuery } from './queries'
 import { useI18n } from './useI18n'
+import { useMyBot } from './useMyBot'
 import { useThemeMode, type ThemeMode } from './useThemeMode'
 
 const THEME_MODES: readonly ThemeMode[] = ['system', 'light', 'dark']
@@ -48,6 +49,18 @@ export function RoomList(): ReactElement {
   const themeMode = useThemeMode()
   const [settingsMenu, setSettingsMenu] = useState<HTMLElement | null>(null)
   const navigate = useNavigate()
+  const myBot = useMyBot()
+  // The direct room with the assistant of the user (D27): opened in place
+  const openAssistant = useMutation({
+    mutationFn: async () => {
+      const result = await app.openMyAssistant?.('pointer')
+      if (!result?.ok) throw new Error(result?.error ?? 'no_assistant')
+      return result.roomId
+    },
+    onSuccess: roomId => {
+      void navigate(`/rooms/${encodeURIComponent(roomId)}`)
+    }
+  })
   const match = useMatch('/rooms/:roomId')
   const selectedId = match?.params.roomId
     ? decodeURIComponent(match.params.roomId)
@@ -116,6 +129,19 @@ export function RoomList(): ReactElement {
             {t('rooms.account', { name: userId })}
           </Typography>
         </Stack>
+        {myBot && app.openMyAssistant ? (
+          <IconButton
+            aria-label={t('assistant.open')}
+            title={t('assistant.open')}
+            data-testid="open-assistant"
+            disabled={openAssistant.isPending}
+            onClick={() => {
+              openAssistant.mutate()
+            }}
+          >
+            <Icon icon={Ai} />
+          </IconButton>
+        ) : null}
         <IconButton
           aria-label={t('create.title')}
           title={t('create.title')}

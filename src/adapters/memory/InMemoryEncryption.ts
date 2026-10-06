@@ -3,6 +3,7 @@ import {
   type RestoreHistoryError,
   type SetUpRecoveryError,
   type SetUpRecoveryResult,
+  type TrustDeviceError,
   type VerificationError,
   type VerifyDeviceError
 } from '@/application/ports/Encryption'
@@ -223,5 +224,22 @@ export class InMemoryEncryption implements Encryption {
   saveVerificationCancel(): Promise<void> {
     this.verification = null
     return Promise.resolve()
+  }
+
+  /** The master keys the other users publish, as set by the tests. */
+  readonly masterKeys = new Map<string, string>()
+  readonly trustedDevices: { userId: string; deviceId: string }[] = []
+
+  saveTrustedDevice(
+    userId: string,
+    deviceId: string,
+    masterKey: string
+  ): Promise<Result<TrustDeviceError>> {
+    const published = this.masterKeys.get(userId)
+    if (published !== undefined && published !== masterKey) {
+      return Promise.resolve({ ok: false, error: 'identity_mismatch' })
+    }
+    this.trustedDevices.push({ userId, deviceId })
+    return Promise.resolve({ ok: true })
   }
 }

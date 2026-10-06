@@ -14,6 +14,8 @@ export type VerifyDeviceError =
 /** `no_verification`: nothing in progress to act on. */
 export type VerificationError = 'no_verification' | 'request_failed'
 export type RestoreHistoryError = 'no_key_backup' | 'request_failed'
+/** `identity_mismatch`: the user publishes another master key than told. */
+export type TrustDeviceError = 'identity_mismatch' | 'request_failed'
 
 /**
  * - `already_set_up`: the account has a recovery key; replacing it would make
@@ -87,4 +89,14 @@ export interface Encryption {
    */
   saveIdentityReset(): Promise<SetUpRecoveryResult>
   saveIdentityApproval(userId: string): Promise<Result<VerificationError>>
+  /**
+   * Marks a device of another user verified without a verification flow,
+   * on the word of a party trusted for it (ToM, for the assistant of the
+   * user, D27): only if the master key the user publishes is `masterKey`.
+   */
+  saveTrustedDevice(
+    userId: string,
+    deviceId: string,
+    masterKey: string
+  ): Promise<Result<TrustDeviceError>>
 }

@@ -1,4 +1,4 @@
-import { type MatrixClient } from 'matrix-js-sdk'
+import { Method, type MatrixClient } from 'matrix-js-sdk'
 import {
   decodeRecoveryKey,
   DecryptionKeyDoesNotMatchError,
@@ -11,6 +11,7 @@ import {
   type RestoreHistoryError,
   type SetUpRecoveryError,
   type SetUpRecoveryResult,
+  type TrustDeviceError,
   type VerificationError,
   type VerifyDeviceError
 } from '@/application/ports/Encryption'
@@ -49,6 +50,10 @@ export class RecoveryKeyHolder {
     )
   }
 }
+
+/** How long a device of another user may take to be tracked after a join. */
+const TRACKING_ATTEMPTS = 40
+const TRACKING_POLL_MS = 500
 
 export class MatrixEncryption implements Encryption {
   readonly #client: MatrixClient
@@ -240,6 +245,43 @@ export class MatrixEncryption implements Encryption {
       )
     } catch {
       return false
+    }
+  }
+
+  async saveTrustedDevice(
+    userId: string,
+    deviceId: string,
+    masterKey: string
+  ): Promise<Result<TrustDeviceError>> {
+    const crypto = this.#client.getCrypto()
+    if (!crypto) return { ok: false, error: 'request_failed' }
+    try {
+      // The keys the user publishes, from the server: the device, and the
+      // master key the trusted party vouches for
+      await crypto.getUserDeviceInfo([userId], true)
+      const keys = await this.#client.http.authedRequest<{
+        master_keys?: Record<string, { keys?: Record<string, string> }>
+      }>(Method.Post, '/keys/query', undefined, {
+        device_keys: { [userId]: [] }
+      })
+      const published = Object.values(keys.master_keys?.[userId]?.keys ?? {})
+      if (!published.includes(masterKey)) {
+        return { ok: false, error: 'identity_mismatch' }
+      }
+      // The crypto only trusts a device it tracks, which starts with the
+      // membership of the user in a shared room: wait for the sync
+      for (let attempt = 0; ; attempt += 1) {
+        const tracked = await crypto.getUserDeviceInfo([userId])
+        if (tracked.get(userId)?.has(deviceId)) break
+        if (attempt >= TRACKING_ATTEMPTS) {
+          return { ok: false, error: 'request_failed' }
+        }
+        await new Promise(resolve => setTimeout(resolve, TRACKING_POLL_MS))
+      }
+      await crypto.setDeviceVerified(userId, deviceId, true)
+      return { ok: true }
+    } catch {
+      return { ok: false, error: 'request_failed' }
     }
   }
 

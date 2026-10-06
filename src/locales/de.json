@@ -353,5 +353,10 @@
       "media_failed": "Mikrofon oder Kamera konnte nicht geöffnet werden. Prüfen Sie die Berechtigungen des Browsers.",
       "connection_failed": "Der Anrufserver ist nicht erreichbar."
     }
+  },
+  "assistant": {
+    "open": "Mein Assistent",
+    "invite": "Meinen Assistenten einladen",
+    "verifiedByTwake": "Von Twake verifiziert"
   }
 }

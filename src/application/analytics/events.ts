@@ -68,6 +68,10 @@ export type AnalyticsEvent =
   | { name: 'room_create_failed'; errorCode: string }
   | { name: 'direct_room_created'; input: InputMethod }
   | { name: 'direct_room_create_failed'; errorCode: string }
+  | { name: 'assistant_opened'; input: InputMethod }
+  | { name: 'assistant_open_failed'; errorCode: string }
+  | { name: 'assistant_invited'; roomId: string; input: InputMethod }
+  | { name: 'assistant_invite_failed'; roomId: string; errorCode: string }
   | { name: 'invite_answered'; accept: boolean; input: InputMethod }
   | { name: 'invite_answer_failed'; errorCode: string }
   | { name: 'room_joined'; input: InputMethod }

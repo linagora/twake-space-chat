@@ -48,7 +48,11 @@ point) are in `DECISION.md`: read it first.
   `adapters/matrix/botCommands.ts`) or whose id starts with `@bot_` /
   `@hermes_`. The composer offers them after « / » and sends a known one as
   `!command` with the MSC4332 content. Rooms created by the app let any
-  member write that state.
+  member write that state. Each user has one assistant, provisioned by ToM
+  (`TomBotProvisioning`, `POST /_twake/v1/bots/me`): « My assistant » opens
+  the encrypted direct room with it, its device marked verified on the word
+  of ToM (`Encryption.saveTrustedDevice`); the owner of a room invites it;
+  the commands of a bot are offered to its owner only.
 - **Analytics**: every user action is an event of
   `src/application/analytics/events.ts`.
 
@@ -102,7 +106,10 @@ With `OPENROUTER_API_KEY` in `e2e/.env`, the stack also runs a bot: a Hermes
 profile on `@hermes_demo:localhost` (`e2e/docker/docker-compose.yaml`,
 profile `bots`; its `.env` written by `e2e/scripts/hermes-env.mjs`) and
 `e2e/scripts/hermes-commands.mjs`, which announces its commands in every room
-it joins (MSC4332; Hermes does not). Without the key the bot tests skip.
+it joins (MSC4332; Hermes does not). `e2e/scripts/hermes-identity.mjs`
+gives the bot an identity, signs its device and writes
+`e2e/.data/hermes/bot.json`, what ToM answers to `bots/me`: the e2e tests
+serve it in place of ToM. Without the key the bot tests skip.
 
 ## Encryption
 
