@@ -1,0 +1,201 @@
+import { type ActivityMention, type ActivityThread } from '@/domain/activity'
+import { type AttachmentUpload, type UploadProgress } from '@/domain/attachment'
+import { type BotCommand } from '@/domain/botCommand'
+import { type Mention, type RoomMember } from '@/domain/mention'
+import { type Message, type RoomInfo } from '@/domain/message'
+import {
+  type IncomingNotice,
+  type NotificationLevel,
+  type NotificationSettings
+} from '@/domain/notifications'
+import {
+  type ReceiptTarget,
+  type RoomFlags,
+  type RoomReadState
+} from '@/domain/readState'
+import { type Result } from '@/domain/result'
+import { type Room } from '@/domain/room'
+import { type ThreadSummary } from '@/domain/thread'
+
+export type SaveReadReceiptsError = 'event_not_found' | 'request_failed'
+
+/** `room_not_ready`: the state of the room (encryption) has not arrived yet. */
+export type FetchOlderMessagesError = 'room_not_found' | 'request_failed'
+
+export type SendAttachmentError =
+  'room_not_found' | 'room_not_ready' | 'request_failed'
+
+export type AttachmentContentResult =
+  | { ok: true; data: Uint8Array }
+  | { ok: false; error: 'not_found' | 'request_failed' }
+
+export type SaveRoomMuteError = 'room_not_found' | 'request_failed'
+
+export type SaveRedactionError = 'room_not_found' | 'request_failed'
+
+export type SendMessageError =
+  'room_not_found' | 'room_not_ready' | 'request_failed'
+
+export interface RoomListItem {
+  room: Room
+  /** Epoch milliseconds of the last event the client holds, 0 if none. */
+  lastActivityAt: number
+}
+
+/** `initial`: the first sync has not answered yet, lists are not complete. */
+export type SyncState = 'initial' | 'ready'
+
+export interface MediaContent {
+  data: Uint8Array
+  mimeType: string
+}
+
+export interface ChatRepository {
+  /** The root of a thread then its replies, oldest first; null if unknown. */
+  fetchThreadMessages(
+    roomId: string,
+    threadId: string
+  ): Promise<readonly Message[] | null>
+  /** `mentions`: as in `saveMessage`. */
+  saveThreadReply(
+    roomId: string,
+    threadId: string,
+    text: string,
+    mentions: readonly Mention[],
+    command?: BotCommand | null
+  ): Promise<Result<SendMessageError>>
+  /** A picture (`mxc://`) at about this size, null when unavailable. */
+  fetchMedia(mxcUrl: string, size: number): Promise<MediaContent | null>
+  fetchSyncState(): Promise<SyncState>
+  /**
+   * The room the user looks at: synced in full even when it is outside the
+   * window of the room list.
+   */
+  saveOpenRoom(roomId: string): Promise<void>
+  /** Widens the window of the room list; false when every room is in it. */
+  saveMoreRooms(): Promise<boolean>
+  /** Every room the user is in, spaces and direct rooms included. */
+  fetchRoomList(): Promise<readonly RoomListItem[]>
+  /**
+   * Calls the listener after any change of what the repository serves (new
+   * message, read state, thread, room). The listener refetches what it shows.
+   * Returns the function that stops listening.
+   */
+  subscribe(listener: () => void): () => void
+  /**
+   * Calls the listener for each message of others that arrives live, once
+   * readable (decrypted), never for the history of the first sync.
+   */
+  subscribeToIncoming(listener: (notice: IncomingNotice) => void): () => void
+  /** The messages of the main timeline, oldest first. */
+  fetchRoomMessages(roomId: string): Promise<readonly Message[]>
+  /** The server still holds messages older than the oldest one served. */
+  fetchHasOlderMessages(roomId: string): Promise<boolean>
+  /** Loads older messages into the main timeline; they come with `subscribe`. */
+  saveOlderMessages(roomId: string): Promise<Result<FetchOlderMessagesError>>
+  /**
+   * Uploads the file, encrypted in an encrypted room, and sends it.
+   * `threadId`: sent as a reply of that thread; null in the main timeline.
+   * `onProgress`: called as the bytes go up.
+   */
+  saveAttachment(
+    roomId: string,
+    file: AttachmentUpload,
+    threadId: string | null,
+    onProgress?: (progress: UploadProgress) => void
+  ): Promise<Result<SendAttachmentError>>
+  /** The largest upload the homeserver accepts, in bytes; null if it does not say. */
+  fetchMaxUploadSize(): Promise<number | null>
+  /** The bytes of the file of a message, decrypted. */
+  fetchAttachmentContent(
+    roomId: string,
+    messageId: string
+  ): Promise<AttachmentContentResult>
+  /** Writes the push rules of the room for this level. */
+  saveNotificationLevel(
+    roomId: string,
+    level: NotificationLevel
+  ): Promise<Result<SaveRoomMuteError>>
+  /** The defaults of the account for direct and group rooms. */
+  fetchNotificationSettings(): Promise<NotificationSettings>
+  saveNotificationSettings(
+    settings: NotificationSettings
+  ): Promise<Result<SaveRoomMuteError>>
+  fetchRoomInfo(roomId: string): Promise<RoomInfo | null>
+  /**
+   * `replyToId`: the message this one answers, quoted by the clients.
+   * `mentions`: the people named in the text, notified even in a muted room.
+   */
+  /** `command`: the bot command the text is, named for the bot (MSC4332). */
+  saveMessage(
+    roomId: string,
+    text: string,
+    replyToId: string | null,
+    mentions: readonly Mention[],
+    command?: BotCommand | null
+  ): Promise<Result<SendMessageError>>
+  /** The commands the bots of the room announce (MSC4332). */
+  fetchBotCommands(roomId: string): Promise<readonly BotCommand[]>
+  /** The members of the room, all of them (loaded when needed). */
+  fetchRoomMembers(roomId: string): Promise<readonly RoomMember[]>
+  /** Sends again a message of the user that failed. */
+  saveResend(
+    roomId: string,
+    messageId: string
+  ): Promise<Result<SendMessageError>>
+  /** Drops a message of the user that failed: it was never sent. */
+  saveDiscard(
+    roomId: string,
+    messageId: string
+  ): Promise<Result<SendMessageError>>
+  /** Replaces the text of a message of the user. */
+  saveEdit(
+    roomId: string,
+    messageId: string,
+    text: string
+  ): Promise<Result<SendMessageError>>
+  saveReaction(
+    roomId: string,
+    messageId: string,
+    key: string
+  ): Promise<Result<SendMessageError>>
+  /** The names of the others typing in the room now. */
+  fetchTypingNames(roomId: string): Promise<readonly string[]>
+  /**
+   * Tells the others the user is typing, for `timeoutMs`, or stopped. Best
+   * effort: a failure only loses the notice.
+   */
+  saveTyping(
+    roomId: string,
+    isTyping: boolean,
+    timeoutMs: number
+  ): Promise<void>
+  /** Deletes the content of a message or a reaction, for everyone. */
+  saveRedaction(
+    roomId: string,
+    eventId: string
+  ): Promise<Result<SaveRedactionError>>
+  /** The rooms and sub-spaces that are direct children of the space. */
+  fetchSpaceRooms(spaceId: string): Promise<readonly Room[]>
+  fetchRoomReadState(roomId: string): Promise<RoomReadState | null>
+  /** Muted, marked unread: unknown rooms have no flag. */
+  fetchRoomFlags(roomId: string): Promise<RoomFlags>
+  saveMarkedUnread(
+    roomId: string,
+    isMarkedUnread: boolean
+  ): Promise<Result<SaveRoomMuteError>>
+  fetchRoomThreads(roomId: string): Promise<readonly ThreadSummary[]>
+  /**
+   * Across the rooms of the user, the messages of others that mention them
+   * and every thread, from the history the client holds (decrypted, so it
+   * works in encrypted rooms).
+   */
+  fetchActivity(): Promise<{
+    mentions: readonly ActivityMention[]
+    threads: readonly ActivityThread[]
+  }>
+  saveReadReceipts(
+    roomId: string,
+    targets: readonly ReceiptTarget[]
+  ): Promise<Result<SaveReadReceiptsError>>
+}

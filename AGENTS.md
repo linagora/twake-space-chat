@@ -7,37 +7,157 @@ Follow the `twake-react-app` skill of
 [linagora/twake-guidelines](https://github.com/linagora/twake-guidelines/blob/main/skills/twake-react-app/SKILL.md)
 and the skills it lists. This file only adds what is specific to this app.
 
+## Scope of the screen
+
+Twake Chat is the central area of the Chat tab of Twake Space, nothing around
+it: the message list (bubbles with author, avatar, time, read ticks, own
+messages on the right), the composer (attachment, text, emoji, send) and the
+info panel on the right (avatar, name, member count, Mute and Search,
+description, share link with copy, Media / Links / Files tabs). Light and dark
+themes. The app bar, the Space sidebar, the global search, the tabs and the
+call buttons of the header belong to Twake Space.
+
 ## Decisions
+
+The product decisions (a space is also a channel, Discord-like threads, entry
+point) are in `DECISION.md`: read it first.
+
 
 - **SDK**: `matrix-js-sdk` (Rust crypto). Protocol types stay in
   `src/adapters/matrix/`.
 - **Sync**: Simplified Sliding Sync (MSC4186). Homeserver target: Synapse.
-- **Channels**: a discussion or a broadcast room inside a space. A broadcast
-  room is one where posting needs more than the default power level.
-- **Unread**: one count per room, main timeline plus the threads the user
+- **Channels**: a space, or a room inside one. `Room.isSpace` says it contains
+  rooms, `Room.kind` (`discussion`, `broadcast`, `direct`) says who can post. A
+  broadcast room is one where posting needs more than the default power level.
+- **Unread**: computed by the client, not by the server (Synapse sends none
+  with sliding sync): one count per room, main timeline plus the threads the user
   takes part in (`src/domain/readState.ts`). Marking a room as read sends a
   receipt for the main timeline and for every unread thread.
-- **Calls**: MatrixRTC with LiveKit, own UI. No Element Call.
+- **Sign-in**: the Matrix session comes from the SSO of Synapse (Synapse
+  delegates to the Twake identity provider): `buildSsoLoginUrl`, then
+  `loginWithToken` on the `loginToken` of the callback. The session lives in
+  the `sessionStorage` of the tab (DECISION.md D16); the device id is kept so
+  that the next sign-in reuses the device and its end-to-end keys. `adapters/oidc/` (the Twake SSO
+  itself) is for the identity of the user and the other Twake services.
+- **Calls**: MatrixRTC with LiveKit, own UI. No Element Call. `MatrixCalls`
+  (signalling, token service of the well-known) and `LiveKitCallMedia`
+  (media); only `adapters/livekit/` touches `livekit-client`. The media is
+  connected before the user is announced in the call (DECISION.md D25).
+- **Bots** (DECISION.md D27): a bot is a Matrix account that announces its
+  commands in the room (`org.matrix.msc4332.commands`, read by
+  `adapters/matrix/botCommands.ts`) or whose id starts with `@bot_` /
+  `@hermes_`. The composer offers them after « / » and sends a known one as
+  `!command` with the MSC4332 content. Rooms created by the app let any
+  member write that state. Each user has one assistant, provisioned by ToM
+  (`TomBotProvisioning`, `POST /_twake/v1/bots/me`): « My assistant » opens
+  the encrypted direct room with it, its device marked verified on the word
+  of ToM (`Encryption.saveTrustedDevice`); the owner of a room invites it;
+  the commands of a bot are offered to its owner only.
 - **Analytics**: every user action is an event of
   `src/application/analytics/events.ts`.
 
 ## Not there yet
 
-- `src/ui/`, `src/ds/`, `src/locales/`, React and the build: waiting for the
-  React 19 release of `@linagora/twake-mui`.
-- `src/app/` (composition root), OIDC (`AuthSession` port), the PostHog
-  adapter, `e2e/`.
-- Thread read states: sliding sync carries no per-thread count, they have to
-  be computed from threaded read receipts.
-- `MatrixChatRepository` is only type-checked. `matrix-js-sdk` is an ES
-  module: Jest fails to load it on Node 22 ("Must use import to load ES
-  Module") and says Node 24.9+ loads it natively, which has not been tried.
-  Its mapping logic is tested in `normalizeSlidingSyncRoom.spec.ts`, on
-  fixture payloads; a fake homeserver comes with the first real sync.
-- The Matrix adapter ignores `ReceiptTarget.threadId`: the SDK derives the
-  thread of a receipt from the event.
+What is left, in order, is in `docs/implementation-plan.md`.
+
+## SSO of the user
+
+`adapters/oidc/TwakeOidcSession` wraps the shared `@linagora/twake-oidc`
+package (PKCE, tokens in memory, sign-out in every tab). The package does not
+renew tokens: a 401 sends the user back to the SSO. It gives the identity of
+the user (`sub`, for analytics); the Matrix session comes from the SSO of
+Synapse (DECISION.md D4), not from this token.
+
+## Analytics
+
+The app never talks to PostHog (twake-react-app §12, DECISION.md D26):
+`HttpAnalytics` sends the events of `src/application/analytics/events.ts` to
+`POST {ANALYTICS_URL}/events` in batches, with the token of the user, and the
+server publishes them. No `identify()`: the server knows the user by the
+session. The consent lives in the account data
+(`app.twake.chat.analytics_consent`), where the server reads it. Every event
+is documented in `docs/analytics.md` (a test fails when one is missing).
+No file may import `posthog-js` (ESLint).
+
+## Accessibility
+
+Every e2e test ends with axe (`e2e/tests/a11y.ts`): a violation fails it.
+Take colours from the theme (`src/app/theme.ts` corrects twake-mui for AA,
+DECISION.md D23) and, in `ds/`, from `theme.vars` so that they follow the
+dark scheme. A list holds list items only; a new view focuses its title
+(`PaneHeader focusKey`). See `docs/accessibility.md`.
+
+## End-to-end tests
+
+Every feature has an `e2e` test (DECISION.md D9, https://tester.army/e2e) in
+the separate `e2e/` package. A Claude Code hook blocks a commit that changes
+`src/ui/` without one. Run them with `cd e2e && npx e2e run`, on the stack of
+`e2e/scripts/start.sh`, which also seeds the demo data (`e2e/scripts/seed.mjs`,
+once). Integration specs create their own users and rooms: never reuse the
+names of the demo data. `seed-encryption.mjs` sets the encryption of alice
+and bob up (key at ToM): every browser of the suite is a later device. A stack that has run many suites piles up devices
+of alice and slows down: judge a failing test on a fresh stack
+(`stop.sh`, then `start.sh`). The perf budgets of a large account
+(`tests/perf-large.e2e.ts`, tag `perf`) need `scripts/seed-large.mjs` and
+`scripts/seed-large-encrypted.mjs` once (`SEED_LARGE=1 scripts/start.sh`) and
+skip themselves without them; see `docs/performance.md`.
+
+With `OPENROUTER_API_KEY` in `e2e/.env`, the stack also runs a bot: a Hermes
+profile on `@hermes_demo:localhost` (`e2e/docker/docker-compose.yaml`,
+profile `bots`; its `.env` written by `e2e/scripts/hermes-env.mjs`) and
+`e2e/scripts/hermes-commands.mjs`, which announces its commands in every room
+it joins (MSC4332; Hermes does not). `e2e/scripts/hermes-identity.mjs`
+gives the bot an identity, signs its device and writes
+`e2e/.data/hermes/bot.json`, what ToM answers to `bots/me`: the e2e tests
+serve it in place of ToM. Without the key the bot tests skip.
+
+## Encryption
+
+`startMatrixChat` starts the Rust crypto: the keys live in IndexedDB
+(`useIndexedDB: false` only in tests). The recovery key is held in memory for
+the time of one verification (`RecoveryKeyHolder`), never stored. Never ask
+sliding sync for less state than `REQUIRED_STATE` of `startMatrixChat.ts`.
+
+## History and recovery
+
+`loadOlderMessages` pages the main timeline back (30 messages a page) and the
+screen learns about it through `subscribe`. `setUpRecovery` creates the
+cross-signing identity, the recovery key and the key backup of a new account,
+and refuses to replace an existing one (`already_set_up`). It needs the
+`reauthenticate` callback of `startMatrixChat`: a password in tests, the SSO
+re-authentication page of Synapse in the app (not written yet).
+
+## Links and side pane
+
+Twake Space opens Chat by a link (D15): `/rooms/:roomId` with `?event=` (a
+message), `?thread=` or `?user=` (the side pane shows the thread or the
+profile in place of the room info). `TWAKE_SPACE_URL` (run time) gives the
+way back. The search of a room reads the local index (`SearchIndex`, D21),
+sealed on the device and served by a worker: never send its content
+anywhere.
+
+## Twake services
+
+`discoverTwakeServices` reads the well-known of the homeserver: ToM, identity
+and federated identity servers, the LiveKit server of the calls, and the
+switches of `app.twake.chat` (invitations, profile updates). Matrix works
+without any of them. `parseClientConfig` reads the `config.json` of the client.
+`TomDirectory` searches contacts and invites by e-mail or phone through ToM
+(`searchContacts` and `inviteContact` are null in `ChatApp` without ToM). See
+`DECISION.md` D11 to D13.
+
+## Recovery key
+
+`unlockDevice` runs after sign-in: the recovery key is kept by ToM
+(`TomRecoveryVault`), as the Flutter client does (DECISION.md D14). A new
+account reserves its key at ToM before building its secret storage, so that
+two devices starting at once never build two. Never show a « verified » state
+the encryption did not confirm.
 
 ## Checks
+
+`npm run test:integration` runs the adapters against a real Synapse and Dex:
+start them first with `e2e/scripts/start.sh`, stop with `e2e/scripts/stop.sh`.
 
 ```bash
 npm run lint && npm run format:check && npm run typecheck && npm test

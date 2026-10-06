@@ -1,0 +1,253 @@
+/** How the user triggered the action. */
+export type InputMethod = 'pointer' | 'keyboard' | 'touch'
+
+/**
+ * Catalogue of the product analytics events (twake-react-app §12). Names are
+ * `<object>_<action>` in the past tense. Properties are ids, counts, enums
+ * and booleans: never content, never personal data.
+ */
+/**
+ * Actions of the screens themselves (no use case behind them): they change
+ * what is shown, not the data.
+ */
+export type UiActionEvent =
+  | {
+      name: 'theme_changed'
+      mode: 'light' | 'dark' | 'system'
+      input: InputMethod
+    }
+  | {
+      name: 'info_panel_toggled'
+      roomId: string
+      isOpen: boolean
+      input: InputMethod
+    }
+  | {
+      name: 'shared_tab_opened'
+      roomId: string
+      tab: 'media' | 'links' | 'files'
+      input: InputMethod
+    }
+  | { name: 'room_list_filtered'; input: InputMethod }
+  | {
+      name: 'settings_opened'
+      what: 'menu' | 'notifications' | 'devices'
+      input: InputMethod
+    }
+  | { name: 'twake_space_opened'; input: InputMethod }
+  | { name: 'attachment_viewed'; roomId: string; input: InputMethod }
+  | { name: 'attachment_discarded'; roomId: string; input: InputMethod }
+
+export type AnalyticsEvent =
+  | UiActionEvent
+  | {
+      name: 'call_started'
+      roomId: string
+      isVideo: boolean
+      input: InputMethod
+    }
+  | { name: 'call_joined'; roomId: string }
+  | { name: 'call_failed'; roomId: string; errorCode: string }
+  | { name: 'call_left'; roomId: string; input: InputMethod }
+  | {
+      name: 'call_media_toggled'
+      roomId: string
+      kind: 'microphone' | 'camera' | 'screen'
+      isOn: boolean
+      input: InputMethod
+    }
+  | { name: 'analytics_consent_given'; input: InputMethod }
+  | { name: 'room_marked_read'; roomId: string; input: InputMethod }
+  | { name: 'room_marked_read_succeeded'; roomId: string; receiptCount: number }
+  | { name: 'room_marked_read_failed'; roomId: string; errorCode: string }
+  | { name: 'room_marked_unread'; roomId: string; input: InputMethod }
+  | {
+      name: 'room_created'
+      kind: 'discussion' | 'broadcast' | 'space'
+      isInSpace: boolean
+      input: InputMethod
+    }
+  | { name: 'room_create_failed'; errorCode: string }
+  | { name: 'direct_room_created'; input: InputMethod }
+  | { name: 'direct_room_create_failed'; errorCode: string }
+  | { name: 'assistant_opened'; input: InputMethod }
+  | { name: 'assistant_open_failed'; errorCode: string }
+  | { name: 'assistant_invited'; roomId: string; input: InputMethod }
+  | { name: 'assistant_invite_failed'; roomId: string; errorCode: string }
+  | { name: 'invite_answered'; accept: boolean; input: InputMethod }
+  | { name: 'invite_answer_failed'; errorCode: string }
+  | { name: 'room_joined'; input: InputMethod }
+  | { name: 'room_join_failed'; errorCode: string }
+  | { name: 'room_left'; roomId: string; input: InputMethod }
+  | { name: 'room_leave_failed'; roomId: string; errorCode: string }
+  | { name: 'member_invited'; roomId: string; input: InputMethod }
+  | { name: 'member_invite_failed'; roomId: string; errorCode: string }
+  | { name: 'member_removed'; roomId: string; input: InputMethod }
+  | { name: 'member_remove_failed'; roomId: string; errorCode: string }
+  | {
+      name: 'room_settings_saved'
+      roomId: string
+      field: 'name' | 'topic' | 'avatar'
+      input: InputMethod
+    }
+  | { name: 'room_settings_save_failed'; roomId: string; errorCode: string }
+  | {
+      name: 'space_marked_read'
+      roomId: string
+      roomCount: number
+      input: InputMethod
+    }
+  | { name: 'room_marked_unread_failed'; roomId: string; errorCode: string }
+  | {
+      name: 'message_sent'
+      roomId: string
+      input: InputMethod
+      isReply: boolean
+      mentionCount: number
+      /** The text is a command of a bot of the room (MSC4332). */
+      isBotCommand: boolean
+    }
+  | { name: 'message_retried'; roomId: string; input: InputMethod }
+  | { name: 'message_discarded'; roomId: string; input: InputMethod }
+  | { name: 'message_edited'; roomId: string; input: InputMethod }
+  | { name: 'message_edit_succeeded'; roomId: string }
+  | { name: 'message_edit_failed'; roomId: string; errorCode: string }
+  | { name: 'message_link_copied'; roomId: string; input: InputMethod }
+  | { name: 'message_link_copy_failed'; roomId: string; errorCode: string }
+  | { name: 'message_deleted'; roomId: string; input: InputMethod }
+  | { name: 'message_delete_succeeded'; roomId: string }
+  | { name: 'message_delete_failed'; roomId: string; errorCode: string }
+  | {
+      name: 'reaction_toggled'
+      roomId: string
+      input: InputMethod
+      isAdded: boolean
+    }
+  | { name: 'reaction_toggle_succeeded'; roomId: string }
+  | { name: 'reaction_toggle_failed'; roomId: string; errorCode: string }
+  | { name: 'message_send_succeeded'; roomId: string }
+  | { name: 'message_send_failed'; roomId: string; errorCode: string }
+  | {
+      name: 'device_verification_submitted'
+      method: 'recovery_key'
+      input: InputMethod
+    }
+  | { name: 'device_verification_succeeded'; method: 'recovery_key' }
+  | {
+      name: 'device_verification_failed'
+      method: 'recovery_key'
+      errorCode: string
+    }
+  | { name: 'history_restore_requested'; input: InputMethod }
+  | { name: 'history_restore_succeeded' }
+  | { name: 'history_restore_failed'; errorCode: string }
+  | { name: 'older_messages_requested'; roomId: string; input: InputMethod }
+  | { name: 'older_messages_loaded'; roomId: string }
+  | { name: 'older_messages_failed'; roomId: string; errorCode: string }
+  | { name: 'recovery_setup_requested'; input: InputMethod }
+  | { name: 'recovery_setup_succeeded' }
+  | { name: 'recovery_setup_failed'; errorCode: string }
+  | {
+      name: 'verification_requested'
+      input: InputMethod
+      target: 'this_device' | 'other_device'
+    }
+  | { name: 'verification_accepted'; input: InputMethod }
+  | { name: 'verification_compared'; input: InputMethod; isSame: boolean }
+  | { name: 'verification_emojis_chosen'; input: InputMethod }
+  | { name: 'verification_scan_confirmed'; input: InputMethod; isOk: boolean }
+  | { name: 'verification_qr_scanned'; input: InputMethod }
+  | { name: 'verification_cancelled'; input: InputMethod }
+  | { name: 'verification_failed'; errorCode: string }
+  | { name: 'identity_change_approved'; input: InputMethod }
+  | { name: 'device_removed'; input: InputMethod }
+  | { name: 'device_remove_failed'; errorCode: string }
+  | { name: 'identity_reset_requested'; input: InputMethod }
+  | { name: 'identity_reset_failed'; errorCode: string }
+  | { name: 'identity_reset_succeeded'; keySaved: boolean }
+  | {
+      name: 'profile_opened'
+      roomId: string
+      input: InputMethod
+      source: 'author' | 'mention' | 'warning'
+    }
+  | {
+      name: 'member_role_changed'
+      roomId: string
+      role: 'member' | 'moderator' | 'admin'
+      input: InputMethod
+    }
+  | { name: 'member_role_change_failed'; roomId: string; errorCode: string }
+  | {
+      name: 'attachment_sent'
+      roomId: string
+      kind: 'image' | 'video' | 'audio' | 'file'
+      hasCaption: boolean
+      input: InputMethod
+    }
+  | {
+      name: 'attachment_send_succeeded'
+      roomId: string
+      kind: 'image' | 'video' | 'audio' | 'file'
+    }
+  | { name: 'attachment_send_failed'; roomId: string; errorCode: string }
+  | { name: 'attachment_opened'; roomId: string; input: InputMethod }
+  | { name: 'attachment_open_failed'; roomId: string; errorCode: string }
+  | {
+      name: 'room_notifications_changed'
+      roomId: string
+      level: 'all' | 'mentions' | 'none'
+      input: InputMethod
+    }
+  | { name: 'room_notifications_succeeded'; roomId: string }
+  | { name: 'room_notifications_failed'; roomId: string; errorCode: string }
+  | {
+      name: 'notification_settings_changed'
+      directMessages: 'all' | 'mentions'
+      groups: 'all' | 'mentions'
+      input: InputMethod
+    }
+  | { name: 'notification_settings_failed'; errorCode: string }
+  | {
+      name: 'notification_device_changed'
+      browser: boolean
+      sound: boolean
+      permission: 'default' | 'granted' | 'denied' | 'unsupported'
+      input: InputMethod
+    }
+  | {
+      name: 'room_search_submitted'
+      roomId: string
+      input: InputMethod
+      hasAuthorFilter: boolean
+      hasDateFilter: boolean
+      hasFileFilter: boolean
+    }
+  | {
+      name: 'room_search_completed'
+      roomId: string
+      resultCount: number
+      isComplete: boolean
+    }
+  | { name: 'room_search_failed'; roomId: string; errorCode: string }
+  | { name: 'contacts_searched'; input: InputMethod; resultCount: number }
+  | {
+      name: 'invitation_sent'
+      /** `unknown`: what was typed is neither an address nor a number */
+      medium: 'email' | 'msisdn' | 'unknown'
+      input: InputMethod
+    }
+  | { name: 'invitation_succeeded'; medium: 'email' | 'msisdn' }
+  | { name: 'invitation_failed'; errorCode: string }
+  | { name: 'room_opened'; roomId: string; input: InputMethod }
+  | { name: 'more_rooms_requested' }
+  | { name: 'thread_opened'; roomId: string; input: InputMethod }
+  | {
+      name: 'thread_reply_sent'
+      roomId: string
+      input: InputMethod
+      mentionCount: number
+      isBotCommand: boolean
+    }
+  | { name: 'thread_reply_succeeded'; roomId: string }
+  | { name: 'thread_reply_failed'; roomId: string; errorCode: string }

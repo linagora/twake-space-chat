@@ -1,0 +1,82 @@
+# Deploy
+
+One image, configured by its environment: no `config.json`, no rebuild per
+deployment.
+
+## Build
+
+```bash
+docker build -t twake-chat:poc .
+# For an amd64 cluster from an Apple Silicon machine
+docker buildx build --platform linux/amd64 -t twake-chat:poc --load .
+```
+
+## Run
+
+```bash
+docker run -d -p 8080:8080 \
+  --read-only --tmpfs /tmp \
+  --cap-drop ALL --security-opt no-new-privileges \
+  -e HOMESERVER_URL=https://matrix.linagora.com \
+  twake-chat:poc
+```
+
+The container listens on 8080 as the non-root user 101. Its root filesystem
+can be read-only: it only writes `/tmp` (give it a `tmpfs`, or an `emptyDir`
+in Kubernetes). TLS ends at the ingress. `GET /healthz` answers `ok`.
+
+## Environment
+
+At start, `docker/40-twake-env.sh` turns these variables into `/.env.js`,
+which the app reads (`src/app/config.ts`), and into the
+Content-Security-Policy. All are optional.
+
+| Variable | Default | What |
+|---|---|---|
+| `HOMESERVER_URL` | `https://matrix.linagora.com` | Matrix homeserver. Its well-known gives ToM, the identity server and LiveKit |
+| `SSO_IDP_ID` | `oidc-twake` | Identity provider of the SSO of Synapse |
+| `ANALYTICS_URL` | ToM's `/_twake/v1/analytics` | Where the events go (`POST {url}/events`, `docs/analytics.md`); the server publishes them to PostHog (D26). Without it and without ToM, nothing is asked nor sent |
+| `TWAKE_SPACE_URL` | none | Twake Space: the header links back to it (D15); without it, Chat runs alone |
+| `CSP_CONNECT_SRC` | none | Origins the browser may call besides the homeserver and the analytics endpoint, space separated: ToM, LiveKit and its token service, as the well-known of the homeserver gives them. Without it, any `https:`/`wss:` origin is allowed (logged at start) |
+
+### `config.json`
+
+The image serves `/config.json`, the configuration file of twake-on-matrix
+(`public/config.json`, a copy of the one of the Flutter client, served
+without cache). Mount yours over `/usr/share/nginx/html/config.json` as for
+the Flutter client: the app reads its `homeserver` when `HOMESERVER_URL` is
+not set, and the Content-Security-Policy follows it. The order is the
+environment, then `config.json`, then the defaults above.
+
+## What the homeserver must accept
+
+- **SSO redirect**: Synapse sends the user back to `https://<chat host>/callback`.
+  Without that host in `sso.client_whitelist`, Synapse shows a « Continue to
+  your account » page first; it still works.
+- **CORS**: Synapse allows any origin by default.
+- **Content-Security-Policy**: `connect-src` allows the homeserver, the
+  analytics endpoint and the origins of `CSP_CONNECT_SRC`. Set it in production, e.g. for
+  Linagora: `https://tom.linagora.com wss://meet.linagora.com
+  https://meet.linagora.com` (read them from
+  `https://<homeserver>/.well-known/matrix/client`). Unset, any `https:`/`wss:`
+  origin is allowed, because those origins come from the well-known.
+
+- **Analytics endpoint**: when it is not the origin of Chat, it answers the
+  CORS preflight of `POST /events` (headers `authorization`, `content-type`)
+  for the origin of Chat.
+
+## Checking the image
+
+`e2e/scripts/e2e-image.sh` builds the image, runs it locked down against the
+local stack (`e2e/scripts/start.sh` first) and runs the e2e suite on it: a
+request blocked by the CSP fails the test that made it.
+
+## Known limits of this image
+
+- One tab owns the session: the Matrix session lives in the tab
+  (DECISION.md D16), a new tab signs in again through the SSO.
+- No recovery words flow beyond ToM (D14).
+- Bots (D27): the image offers the commands bots announce in a room; the
+  bots themselves (Hermes profiles) run elsewhere, with a Matrix account on
+  the homeserver, and announce their commands (MSC4332) through a publisher
+  like `e2e/scripts/hermes-commands.mjs`. No bot creation flow yet.

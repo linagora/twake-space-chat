@@ -1,0 +1,43 @@
+import { type test } from '@e2e-dev/web'
+import { credentials, expect } from 'e2e'
+
+import { findRoomId } from './rooms'
+
+type Fixtures = Parameters<Parameters<typeof test>[1]>[0]
+
+// Needs the stack of docker/ (scripts/start.sh) and its demo data
+export async function signIn(
+  { app, screen }: Fixtures,
+  user = 'alice'
+): Promise<void> {
+  const account = credentials.user(user)
+  await app.open('/')
+  await screen.getByTestId('sign-in').click()
+  await screen.getByLabel('Email Address').fill(account.username)
+  await screen.getByLabel('Password').fill(account.password)
+  await screen.getByRole('button', { name: 'Login' }).click()
+}
+
+/**
+ * « Child project 1 » of the demo data (scripts/seed.mjs), by its link: it
+ * is only read; a test that writes opens a room of its own (`createRoom`).
+ */
+export async function openChildProject({
+  app,
+  screen
+}: Fixtures): Promise<void> {
+  const roomId = await findRoomId('Child project 1')
+  await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+  await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
+}
+
+export async function openRoom(
+  { screen }: Fixtures,
+  name: string
+): Promise<void> {
+  // The whole name: « Perf 5000 » must not open « Perf 5000 encrypted »
+  await screen
+    .getByTestId('room-row')
+    .filter({ has: screen.getByText(name, { exact: true }) })
+    .click({ timeout: 30_000 })
+}

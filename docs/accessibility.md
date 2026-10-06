@@ -1,0 +1,55 @@
+# Accessibility statement — Twake Chat
+
+Draft, 2026-10-05. Reference: RGAA 4.1 (WCAG 2.1 level AA). This statement
+says what is checked, how, and what is not yet. It is not an audit: an
+audit by an independent auditor gives the compliance rate the law asks for.
+
+## State
+
+**Not audited.** The checks below run on every change; no rate is claimed.
+
+## How it is checked
+
+- **axe-core** runs at the end of every end-to-end test (`e2e/tests/a11y.ts`),
+  WCAG 2.1 A and AA rules: zero violation required.
+- A spec walks every screen in the light and the dark theme with axe:
+  sign-in, room list, a room with its details, a thread, a person's profile,
+  the activity view, the dialogs of settings, notifications, creation and
+  security (`e2e/tests/a11y.e2e.ts`).
+- A keyboard-only spec reaches a room, reads its messages, reacts, crosses
+  the regions and writes (`e2e/tests/keyboard.e2e.ts`).
+- A layout spec at 320 px and 640 px (200 % zoom of 1280 px) checks that
+  nothing scrolls horizontally (`e2e/tests/responsive.e2e.ts`).
+
+## What the app does
+
+- Colours meet 4.5:1 for text in both themes (DECISION.md D23 lists the
+  shades that replace the design-system ones).
+- Landmarks: the list, the conversation and the details are named regions;
+  F6 and Shift+F6 move between them.
+- The conversation is one tab stop; the arrows, Home and End move from
+  message to message; the actions of a message are one stop, arrows inside.
+- Opening a view moves the focus to its title; the tab title names the view.
+- New messages are announced (`role="log"`); « is typing » is a polite live
+  region; errors use `role="alert"`.
+- « Reduce motion » removes transitions and animations.
+- Dialogs keep the focus inside and give it back on closing (MUI).
+- Seven languages; the page language follows the browser.
+
+## Known gaps
+
+- No audit with screen readers (NVDA, JAWS, VoiceOver, TalkBack) yet: axe
+  checks what a machine can, about a third of RGAA criteria.
+- Messages in other formats (HTML of other clients) are sanitised but not
+  checked for their own structure.
+- Images sent without a text: their alternative is the file name.
+- Calls are not built yet (phase 7).
+- The emoji picker has 64 emojis, without search.
+- Scanning a QR code needs a camera and sight: the emojis and the code shown
+  by this device remain, one click away, for everyone else.
+
+## Contact
+
+Report a barrier to the Twake team (address to give with the deployment).
+The service then answers within the time the law sets, or the user may go to
+the Défenseur des droits.

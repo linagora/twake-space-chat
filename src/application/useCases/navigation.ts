@@ -1,0 +1,40 @@
+import { type InputMethod } from '@/application/analytics/events'
+import { type Analytics } from '@/application/ports/Analytics'
+import {
+  type ChatRepository,
+  type SyncState
+} from '@/application/ports/ChatRepository'
+
+export type OpenRoom = (roomId: string, input: InputMethod) => Promise<void>
+
+/** The user opens a conversation: it is synced in full from now on. */
+export function makeOpenRoom(deps: {
+  chatRepository: ChatRepository
+  analytics: Analytics
+}): OpenRoom {
+  return async (roomId, input) => {
+    deps.analytics.track({ name: 'room_opened', roomId, input })
+    await deps.chatRepository.saveOpenRoom(roomId)
+  }
+}
+
+export type LoadMoreRooms = () => Promise<boolean>
+
+/** The user scrolled to the end of the room list. */
+export function makeLoadMoreRooms(deps: {
+  chatRepository: ChatRepository
+  analytics: Analytics
+}): LoadMoreRooms {
+  return async () => {
+    deps.analytics.track({ name: 'more_rooms_requested' })
+    return deps.chatRepository.saveMoreRooms()
+  }
+}
+
+export type FetchSyncState = () => Promise<SyncState>
+
+export function makeFetchSyncState(deps: {
+  chatRepository: ChatRepository
+}): FetchSyncState {
+  return () => deps.chatRepository.fetchSyncState()
+}

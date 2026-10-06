@@ -1,0 +1,989 @@
+import { spawn } from 'node:child_process'
+import { createInterface } from 'node:readline'
+import { fileURLToPath } from 'node:url'
+
+import { afterEach, test } from '@e2e-dev/web'
+import { credentials, expect } from 'e2e'
+
+import { expectNoAxeViolations } from './a11y'
+import { openChildProject, openRoom, signIn } from './flows'
+
+import {
+  bobInvitesAlice,
+  bobMentionsAlice,
+  bobJoinsInvitedRoom,
+  bobAnnouncesCommands,
+  bobReads,
+  bobReadsEventTypes,
+  bobReadsLastContent,
+  bobSays,
+  bobTypes,
+  createRoom,
+  endAliceSessions,
+  newAliceDevice
+} from './rooms'
+
+// Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
+afterEach(async ({ browser }) => {
+  await expectNoAxeViolations(browser)
+})
+
+test('a user signs in through the SSO and sees their conversations', async fixtures => {
+  await signIn(fixtures)
+
+  await expect(fixtures.screen.getByTestId('room-list')).toBeVisible({
+    timeout: 30_000
+  })
+  await expect(fixtures.screen.getByTestId('room-row').first()).toBeVisible()
+  // On a fresh stack this is the first device of the account: closing it
+  // while it builds the encryption would leave the account half set up
+  await expect(fixtures.screen.getByTestId('device-unlocked')).toBeAttached({
+    timeout: 60_000
+  })
+})
+
+test('a new device unlocks itself with the key ToM keeps', async fixtures => {
+  const { screen } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  // The outcome is announced, and no banner asks for the key
+  await expect(screen.getByTestId('device-unlocked')).toBeAttached({
+    timeout: 60_000
+  })
+  await expect(screen.getByTestId('security-banner')).toBeHidden()
+  await expect(screen.getByTestId('keep-recovery-key')).toBeHidden()
+})
+
+test('a user reads a conversation, with its thread and its info panel', async fixtures => {
+  const { screen } = fixtures
+  await signIn(fixtures)
+  await openChildProject(fixtures)
+
+  await expect(screen.getByTestId('timeline')).toContainText(
+    'Anyone has the budget file?'
+  )
+  await expect(screen.getByTestId('thread-card')).toContainText(
+    'Release plan for the quantum module'
+  )
+  await expect(screen.getByTestId('info-panel')).toContainText(
+    'Everything about project 1'
+  )
+  // Trust shows only when it asks for an action: nothing changed here
+  await expect(screen.getByTestId('identity-warning')).toHaveCount(0)
+})
+
+test('a user sends a message', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const text = `e2e message ${stamp}`
+  await createRoom(`Send ${stamp}`, 'Hello')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Send ${stamp}`)
+
+  await screen.getByTestId('composer-input').fill(text)
+  await screen.getByTestId('composer-send').click()
+
+  await expect(screen.getByTestId('timeline')).toContainText(text)
+  // Shown at once, then on the server: no « sending » left, no failure
+  const sent = screen.getByTestId('message').filter({ hasText: text })
+  await expect(sent.getByTestId('message-sending')).toHaveCount(0)
+  await expect(sent.getByTestId('message-failed')).toHaveCount(0)
+  // Messages of today sit under a « Today » divider
+  await expect(screen.getByTestId('day-divider').first()).toHaveText('Today')
+})
+
+test(
+  'the conversation reads like a chat, judged by an agent',
+  // The agent needs an OpenRouter key (e2e/.env, or a CI secret)
+  {
+    skip: process.env.OPENROUTER_API_KEY
+      ? false
+      : 'OPENROUTER_API_KEY is not set'
+  },
+  async fixtures => {
+    const { screen, agent } = fixtures
+    await signIn(fixtures)
+    await openChildProject(fixtures)
+    await expect(screen.getByTestId('timeline')).toContainText(
+      'Anyone has the budget file?'
+    )
+
+    await agent.assert(
+      'The screen shows a chat conversation named "Child project 1": a list of conversations on the left, messages in bubbles in the middle with a thread preview card under one message that says how many messages the thread has, a text field to write a message at the bottom, and a panel on the right with the name of the room and its number of members.'
+    )
+  }
+)
+
+test('a user opens a thread from its card and replies in it', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const reply = `thread reply ${stamp}`
+  await createRoom(`Thread ${stamp}`, 'Release plan for the quantum module', [
+    'Thanks, shipping Friday'
+  ])
+  await signIn(fixtures)
+  await openRoom(fixtures, `Thread ${stamp}`)
+
+  await screen.getByTestId('thread-card').click()
+  const panel = screen.getByTestId('thread-panel')
+  await expect(panel).toContainText('Release plan for the quantum module')
+  await expect(panel).toContainText('Thanks, shipping Friday')
+
+  await panel.getByTestId('composer-input').fill(reply)
+  await panel.getByTestId('composer-send').click()
+  await expect(panel).toContainText(reply)
+
+  // React to the reply and correct it, inside the panel
+  const mine = panel.getByTestId('message').filter({ hasText: reply })
+  await mine.hover()
+  await mine.getByRole('button', { name: /👍/ }).click()
+  await expect(mine.getByTestId('reaction')).toContainText('👍 1')
+  await mine.hover()
+  await mine.getByTestId('message-edit').click()
+  await panel.getByTestId('composer-input').fill(`${reply} (fixed)`)
+  await panel.getByTestId('composer-send').click()
+  await expect(mine).toContainText(`${reply} (fixed)`)
+  await expect(mine).toContainText('(edited)')
+
+  // The edit is never shown as a message of its own, nor on the thread card
+  await expect(screen.getByTestId('timeline').first()).not.toContainText(
+    `* ${reply}`
+  )
+})
+
+test('a user replies to, reacts to, edits and deletes their message', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const original = `typo ${stamp}`
+  const fixed = `fixed ${stamp}`
+  const answer = `answer ${stamp}`
+  await createRoom(`Actions ${stamp}`, 'Hello')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Actions ${stamp}`)
+  await screen.getByTestId('composer-input').fill(original)
+  await screen.getByTestId('composer-send').click()
+  // The reply sent later quotes it: keep it out
+  const mine = screen.getByTestId('message').filter({
+    hasText: new RegExp(`(typo|fixed) ${stamp}(?![\\s\\S]*answer)`)
+  })
+  await expect(mine).toContainText(original)
+
+  // React, then take the reaction back
+  await mine.hover()
+  await mine.getByRole('button', { name: /👍/ }).click()
+  await expect(mine.getByTestId('reaction')).toContainText('👍 1')
+  await mine.getByTestId('reaction').click()
+  await expect(mine.getByTestId('reaction')).toBeHidden()
+
+  // Edit: the text is replaced, marked as edited, not sent twice
+  await mine.hover()
+  await mine.getByTestId('message-edit').click()
+  await expect(screen.getByTestId('composer-context')).toBeVisible()
+  await screen.getByTestId('composer-input').fill(fixed)
+  await screen.getByTestId('composer-send').click()
+  await expect(mine).toContainText(fixed)
+  await expect(mine).toContainText('(edited)')
+  await expect(screen.getByTestId('timeline')).not.toContainText(original)
+
+  // Reply: the answer quotes the message
+  await mine.hover()
+  await mine.getByTestId('message-reply').click()
+  await screen.getByTestId('composer-input').fill(answer)
+  await screen.getByTestId('composer-send').click()
+  const reply = screen.getByTestId('message').filter({ hasText: answer })
+  await expect(reply.getByTestId('message-quote')).toContainText(fixed)
+
+  // Delete, after a confirmation
+  await mine.hover()
+  await mine.getByTestId('message-delete').click()
+  await screen.getByTestId('confirm-delete').click()
+  await expect(mine).toHaveCount(0)
+})
+
+test('a user sends an image with a caption, sees it in the timeline and opens it large', async fixtures => {
+  const { screen, browser } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Image ${stamp}`, 'Show me the photo')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Image ${stamp}`)
+
+  await screen
+    .getByTestId('composer-file')
+    .setInputFiles(new URL('../fixtures/photo.png', import.meta.url).pathname)
+
+  // Nothing leaves before the user confirms it, with a caption if they like
+  const dialog = screen.getByTestId('attachment-dialog')
+  await expect(dialog).toContainText('Send photo.png')
+  await expect(dialog.getByTestId('attachment-image')).toBeVisible()
+  await expectNoAxeViolations(browser)
+  await screen.getByTestId('attachment-caption').fill('Our new office')
+  await screen.getByTestId('attachment-send').click()
+
+  // Shown at its own size (64 × 48), decoded from the bytes of the server
+  const image = screen.getByTestId('image-preview').getByRole('img')
+  await expect(image).toBeVisible({ timeout: 30_000 })
+  await expect(image).toHaveAttribute('alt', 'Our new office')
+  await expect(screen.getByTestId('message').last()).toContainText(
+    'Our new office'
+  )
+
+  // A click shows it large; downloading is a choice made there
+  await screen.getByTestId('image-preview').click()
+  const viewer = screen.getByTestId('image-viewer')
+  await expect(
+    viewer.getByRole('img', { name: 'Our new office' })
+  ).toBeVisible()
+  await expect(viewer.getByLabel('Download photo.png')).toBeVisible()
+  await expectNoAxeViolations(browser)
+  await viewer.getByLabel('Close').click()
+  await expect(viewer).toBeHidden()
+})
+
+test('a user sends a video and sees it play in place, with its length', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Video ${stamp}`, 'Show me the clip')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Video ${stamp}`)
+
+  await screen
+    .getByTestId('composer-file')
+    .setInputFiles(new URL('../fixtures/clip.mp4', import.meta.url).pathname)
+  await screen.getByTestId('attachment-send').click()
+
+  // Played in place, at its own size (64 × 48), decoded from the bytes of
+  // the server; its length read by the sender from the file (1.2 s)
+  const preview = screen.getByTestId('video-preview')
+  await expect(preview.getByLabel('Video clip.mp4')).toBeVisible({
+    timeout: 30_000
+  })
+  await expect(preview.getByTestId('video-duration')).toHaveText('0:01')
+  // The upload is over: the progress bar is gone
+  await expect(screen.getByTestId('upload-progress')).toBeHidden()
+})
+
+test('a user sees who is typing, without the timeline moving', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const roomId = await createRoom(`Typing ${stamp}`, 'Are you there?')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Typing ${stamp}`)
+  await expect(screen.getByTestId('timeline')).toContainText('Are you there?')
+  // Laid over the bottom of the timeline, taking no room: nothing moves when
+  // it fills, and no empty band sits above the composer
+  await expect(screen.getByTestId('typing-indicator')).toBeAttached()
+  await expect(screen.getByTestId('typing-indicator')).toHaveText('')
+
+  await bobTypes(roomId)
+
+  await expect(screen.getByTestId('typing-indicator')).toContainText(
+    'bob is typing',
+    { timeout: 30_000 }
+  )
+})
+
+test('a user mentions someone picked from the « @ » list', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Mention ${stamp}`, 'Who checks the release?')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Mention ${stamp}`)
+  const input = screen.getByTestId('composer-input')
+
+  await input.fill('@bo')
+  await expect(screen.getByTestId('mention-suggestion')).toContainText('bob')
+  await input.press('Enter')
+  await expect(input).toHaveValue('bob ')
+  // The text keeps the picked name: it stays a mention
+  await input.fill(`bob can you check ${stamp}`)
+  await screen.getByTestId('composer-send').click()
+
+  // The name is a link to the person, as every Matrix client shows a pill
+  const sent = screen.getByTestId('message').filter({ hasText: stamp })
+  // The text may name bob twice (what was picked, what was typed)
+  await expect(sent.getByRole('link', { name: 'bob' }).first()).toHaveAttribute(
+    'href',
+    'https://matrix.to/#/%40bob%3Alocalhost'
+  )
+})
+
+test('a user sends an image inside a thread', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Thread file ${stamp}`, 'Plan of the week', ['Any mockup?'])
+  await signIn(fixtures)
+  await openRoom(fixtures, `Thread file ${stamp}`)
+  await screen.getByTestId('thread-card').click()
+  const panel = screen.getByTestId('thread-panel')
+  await expect(panel).toContainText('Any mockup?')
+
+  const photo = new URL('../fixtures/photo.png', import.meta.url).pathname
+  // Given up in the dialog: nothing is sent
+  await panel.getByTestId('composer-file').setInputFiles(photo)
+  const dialog = screen.getByTestId('attachment-dialog')
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(panel.getByTestId('upload-progress')).toHaveCount(0)
+
+  await panel.getByTestId('composer-file').setInputFiles(photo)
+  await screen.getByTestId('attachment-send').click()
+
+  // In the thread, not in the main timeline
+  await expect(panel.getByTestId('image-preview').getByRole('img')).toBeVisible(
+    {
+      timeout: 30_000
+    }
+  )
+  await expect(
+    screen.getByTestId('timeline').first().getByTestId('image-preview')
+  ).toHaveCount(0)
+})
+
+test('a user marks a room unread from the list, and opening it reads it', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Unread ${stamp}`, 'Read me later')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Unread ${stamp}`)
+  await expect(screen.getByTestId('timeline')).toContainText('Read me later')
+  await openChildProject(fixtures)
+  const row = screen
+    .getByTestId('room-row')
+    .filter({ hasText: `Unread ${stamp}` })
+  await expect(row.getByTestId('unread-badge')).toHaveCount(0)
+
+  await row.hover()
+  await screen
+    .getByRole('button', { name: `Options of Unread ${stamp}` })
+    .click()
+  // The page was reloaded (openChildProject): the row may come from the
+  // cached list, before the sync brought its room
+  await screen.getByTestId('mark-unread').click()
+  await expect(row.getByTestId('unread-badge')).toBeVisible()
+
+  await row.click()
+  await expect(row.getByTestId('unread-badge')).toHaveCount(0)
+})
+
+test('a user sees where the new messages start, after reading them', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`New ${stamp}`, 'First news', ['ignored in a thread'])
+  await signIn(fixtures)
+  await openRoom(fixtures, `New ${stamp}`)
+
+  const divider = screen.getByTestId('new-messages')
+  await expect(divider).toContainText('New messages')
+  // Still there once the room is read: it marks what was new at opening
+  const row = screen.getByTestId('room-row').filter({ hasText: `New ${stamp}` })
+  await expect(row.getByTestId('unread-badge')).toHaveCount(0)
+  await expect(divider).toBeVisible()
+})
+
+test('a user copies the link of a message', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Link ${stamp}`, 'Keep this one')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Link ${stamp}`)
+  const message = screen
+    .getByTestId('message')
+    .filter({ hasText: 'Keep this one' })
+
+  await message.hover()
+  await message.getByTestId('message-copy-link').click()
+
+  // Copied, or shown to copy by hand where the clipboard is refused
+  await expect(screen.getByTestId('message-notice')).toContainText(
+    /Link copied|https:\/\/matrix\.to\/#\/!/
+  )
+})
+
+test('a user picks emojis to react and to write', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Emoji ${stamp}`, 'Party tonight')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Emoji ${stamp}`)
+  const message = screen
+    .getByTestId('message')
+    .filter({ hasText: 'Party tonight' })
+
+  await message.hover()
+  await message.getByTestId('more-reactions').click()
+  await screen.getByRole('button', { name: 'React with 🎉' }).click()
+  await expect(message.getByTestId('reaction')).toContainText('🎉 1')
+
+  // In the composer, with the keyboard: the arrows move, Enter inserts
+  const input = screen.getByTestId('composer-input')
+  await input.fill('Yes ')
+  await screen.getByTestId('composer-emoji').click()
+  await screen.getByRole('button', { name: 'Insert 😀' }).press('ArrowRight')
+  await screen.getByRole('button', { name: 'Insert 😁' }).press('Enter')
+  await expect(input).toHaveValue('Yes 😁')
+})
+
+test('a user picks a bot command from the « / » menu, as in Telegram', async fixtures => {
+  const { screen, browser } = fixtures
+  const stamp = String(Date.now())
+  const roomId = await createRoom(`Bot ${stamp}`, 'Ask me anything')
+  // Bob plays the assistant of alice: ToM, answered here, says so (D27: the
+  // commands of a bot are offered to its owner only)
+  await browser.route('http://127.0.0.1:3001/_twake/v1/bots/me', route =>
+    route.fulfill({
+      status: 200,
+      headers: {
+        'access-control-allow-origin': '*',
+        'access-control-allow-headers': 'authorization, content-type',
+        'access-control-allow-methods': 'POST'
+      },
+      json: { userId: '@bob:localhost', deviceId: 'BOB', masterKey: 'none' }
+    })
+  )
+  // A room created before the bot announced its commands still offers them
+  await bobAnnouncesCommands(roomId, [
+    { syntax: 'help', description: 'What I can do' },
+    { syntax: 'leave {days} {reason...}', description: 'Ask for days off' }
+  ])
+  await signIn(fixtures)
+  await openRoom(fixtures, `Bot ${stamp}`)
+  await expect(screen.getByTestId('timeline')).toContainText('Ask me anything')
+  // Bob announces commands: he is a bot, and the timeline says so
+  await expect(
+    screen.getByTestId('message').filter({ hasText: 'Ask me anything' })
+  ).toContainText('Bot')
+
+  const input = screen.getByTestId('composer-input')
+  await input.fill('/le')
+  await expect(screen.getByTestId('command-suggestion')).toContainText(
+    'Ask for days off'
+  )
+  await input.press('Enter')
+  await expect(input).toHaveValue('/leave ')
+  await input.fill(`/leave 2 dentist ${stamp}`)
+  await screen.getByTestId('composer-send').click()
+
+  // Sent with the « ! » bots listen to, and named for the bot (MSC4332)
+  await expect(screen.getByTestId('timeline')).toContainText(
+    `!leave 2 dentist ${stamp}`
+  )
+  await expect
+    .poll(() => bobReadsLastContent(roomId), { timeout: 15_000 })
+    .toMatchObject({
+      body: `!leave 2 dentist ${stamp}`,
+      'org.matrix.msc4332.command': {
+        syntax: 'leave {days} {reason...}',
+        arguments: { days: '2', 'reason...': ['dentist', stamp] }
+      }
+    })
+})
+
+test('a user mentions someone in a thread', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Thread mention ${stamp}`, 'Release notes', ['Draft ready'])
+  await signIn(fixtures)
+  await openRoom(fixtures, `Thread mention ${stamp}`)
+  await screen.getByTestId('thread-card').click()
+  const panel = screen.getByTestId('thread-panel')
+  const input = panel.getByTestId('composer-input')
+
+  await input.fill('@bo')
+  await expect(panel.getByTestId('mention-suggestion')).toContainText('bob')
+  await input.press('Enter')
+  await input.fill(`bob thanks ${stamp}`)
+  await panel.getByTestId('composer-send').click()
+
+  const sent = panel.getByTestId('message').filter({ hasText: stamp })
+  await expect(sent.getByRole('link', { name: 'bob' })).toHaveAttribute(
+    'href',
+    'https://matrix.to/#/%40bob%3Alocalhost'
+  )
+})
+
+test('a new user creates a space and a channel, invites a contact found through ToM, and they talk', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  // A space
+  await screen.getByTestId('create-room').click()
+  await screen.getByRole('tab', { name: 'Space' }).click()
+  await screen.getByTestId('create-name').fill(`Space ${stamp}`)
+  await screen.getByTestId('create-submit').click()
+  await expect(screen.getByTestId('space-channels')).toBeVisible({
+    timeout: 30_000
+  })
+
+  // A channel inside it
+  await screen.getByTestId('space-new-channel').click()
+  await screen.getByTestId('create-name').fill(`Chan ${stamp}`)
+  await screen.getByTestId('create-submit').click()
+  // The panel of the space is already there: wait for the channel's own
+  await expect(screen.getByTestId('info-panel')).toContainText(
+    `Chan ${stamp}`,
+    { timeout: 30_000 }
+  )
+
+  // Bob, found among the contacts of ToM
+  await screen.getByTestId('invite-member').fill('bob')
+  await expect(
+    screen.getByTestId('person-option').filter({ hasText: 'bob' }).first()
+  ).toBeVisible({ timeout: 30_000 })
+  await screen.getByTestId('invite-member').press('ArrowDown')
+  await screen.getByTestId('invite-member').press('Enter')
+  await expect(
+    screen.getByTestId('member').filter({ hasText: 'bob' })
+  ).toContainText('Invited', { timeout: 30_000 })
+  const roomId = await bobJoinsInvitedRoom(`Chan ${stamp}`)
+
+  await bobSays(roomId, `hi from bob ${stamp}`)
+  await expect(screen.getByTestId('timeline')).toContainText(
+    `hi from bob ${stamp}`,
+    { timeout: 30_000 }
+  )
+  await screen.getByTestId('composer-input').fill(`hello bob ${stamp}`)
+  await screen.getByTestId('composer-send').click()
+  await expect(screen.getByTestId('timeline')).toContainText(
+    `hello bob ${stamp}`,
+    { timeout: 30_000 }
+  )
+  // A channel is encrypted (D17, as Element): the server holds no text of
+  // alice; bob's own message, sent through the API, is the clear one
+  await expect
+    .poll(async () => (await bobReadsEventTypes(roomId))[0], {
+      timeout: 30_000
+    })
+    .toBe('m.room.encrypted')
+  expect(await bobReads(roomId)).not.toContain(`hello bob ${stamp}`)
+})
+
+test('a user accepts an invitation, then leaves the room', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await bobInvitesAlice(`Invite ${stamp}`)
+  await signIn(fixtures)
+
+  const invite = screen
+    .getByTestId('invite')
+    .filter({ hasText: `Invite ${stamp}` })
+  await expect(invite).toContainText('bob', { timeout: 30_000 })
+  await invite.getByTestId('invite-accept').click()
+  await expect(screen.getByTestId('info-panel')).toContainText(
+    `Invite ${stamp}`,
+    {
+      timeout: 30_000
+    }
+  )
+  await expect(
+    screen.getByTestId('room-row').filter({ hasText: `Invite ${stamp}` })
+  ).toBeVisible()
+
+  await screen.getByTestId('leave-room').click()
+  await screen.getByTestId('confirm').click()
+  await expect(
+    screen.getByTestId('room-row').filter({ hasText: `Invite ${stamp}` })
+  ).toHaveCount(0, { timeout: 30_000 })
+})
+
+test('a session ended on the server sends the user back to sign in, saying why', async fixtures => {
+  const { screen } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  await endAliceSessions()
+
+  await expect(screen.getByTestId('sign-in')).toBeVisible({ timeout: 60_000 })
+  await expect(screen.getByRole('alert')).toContainText('session has ended')
+})
+
+test('a user opens the profile of an author, mentions them and writes to them', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Profile ${stamp}`, 'Who wants coffee?')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Profile ${stamp}`)
+
+  await screen
+    .getByRole('button', { name: 'View the profile of bob' })
+    .first()
+    .click()
+  const panel = screen.getByTestId('profile-panel')
+  await expect(panel).toContainText('@bob:localhost')
+
+  await panel.getByTestId('profile-mention').click()
+  await expect(screen.getByTestId('composer-input')).toHaveValue('bob ')
+
+  // Opens the direct conversation with bob (reused when there is one)
+  await panel.getByTestId('profile-message').click()
+  await expect(
+    screen.getByRole('heading', { level: 1, name: 'bob' })
+  ).toBeVisible({ timeout: 30_000 })
+  await expect(screen.getByTestId('profile-panel')).toHaveCount(0)
+})
+
+test('a user sees their devices, this one verified, and which can be verified', async fixtures => {
+  const { screen } = fixtures
+  const deviceId = await newAliceDevice()
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-security').click()
+  const list = screen.getByTestId('device-list')
+  await expect(list).toContainText('This device')
+  await expect(list.getByTestId('device').first()).toContainText('Verified')
+
+  // A client that published no keys cannot be verified: no false promise
+  const script = list.getByTestId('device').filter({ hasText: deviceId })
+  await expect(script).toContainText('No encryption')
+  await expect(script.getByTestId('device-verify')).toHaveCount(0)
+})
+
+test('a user searches a conversation with filters', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Search ${stamp}`, 'Who wants coffee?')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Search ${stamp}`)
+  const panel = screen.getByTestId('info-panel')
+  // The panel of this room, loaded, before its Search tile
+  await expect(panel).toContainText(`Search ${stamp}`, { timeout: 30_000 })
+  await panel.getByRole('button', { name: 'Search' }).first().click()
+
+  await panel.getByTestId('room-search').fill('COFFEE')
+  await panel.getByTestId('search-submit').click()
+  await expect(panel.getByTestId('search-results')).toContainText(
+    'Who wants coffee?'
+  )
+
+  // No file in this conversation: the same search with « With a file » finds nothing
+  await panel.getByRole('checkbox', { name: 'With a file' }).check()
+  await panel.getByTestId('search-submit').click()
+  await expect(panel.getByTestId('search-results')).not.toContainText(
+    'Who wants coffee?'
+  )
+
+  // The index that found it holds the message sealed (D21): the text of no
+  // message rests in clear on the device
+  const stored = await fixtures.browser.evaluate(async () => {
+    const databases = await indexedDB.databases()
+    const name = databases
+      .map(database => database.name ?? '')
+      .find(found => found.startsWith('twake-chat-search:'))
+    if (!name) return 'no index'
+    const records = await new Promise<unknown[]>((resolve, reject) => {
+      const open = indexedDB.open(name)
+      open.onerror = () => {
+        reject(open.error)
+      }
+      open.onsuccess = () => {
+        const request = open.result
+          .transaction('messages')
+          .objectStore('messages')
+          .getAll()
+        request.onsuccess = () => {
+          open.result.close()
+          resolve(request.result as unknown[])
+        }
+      }
+    })
+    return JSON.stringify(records, (_, value: unknown) =>
+      value instanceof ArrayBuffer || ArrayBuffer.isView(value)
+        ? String.fromCharCode(...new Uint8Array(value as ArrayBuffer))
+        : value
+    )
+  })
+  expect(stored).not.toBe('no index')
+  expect(stored).toContain('"roomId"')
+  expect(stored.toLowerCase()).not.toContain('coffee')
+})
+
+test('a link from Twake Space opens the message after the sign-in, far back in the history', async fixtures => {
+  const { app, screen } = fixtures
+  const alice = credentials.user('alice')
+  const stamp = String(Date.now())
+  const roomId = await createRoom(`Link ${stamp}`, 'Start of the story')
+  const eventId = await bobSays(roomId, `the linked message ${stamp}`)
+  // Pushes it out of the first page the sync brings
+  for (let index = 0; index < 25; index += 1) {
+    await bobSays(roomId, `later ${String(index)}`)
+  }
+
+  // As Twake Space does: a link to Chat, from another origin, signed out
+  await app.open(
+    `/rooms/${encodeURIComponent(roomId)}?event=${encodeURIComponent(eventId)}`
+  )
+  await screen.getByTestId('sign-in').click()
+  await screen.getByLabel('Email Address').fill(alice.username)
+  await screen.getByLabel('Password').fill(alice.password)
+  await screen.getByRole('button', { name: 'Login' }).click()
+
+  const linked = screen
+    .getByTestId('message')
+    .filter({ hasText: `the linked message ${stamp}` })
+  await expect(linked).toBeVisible({ timeout: 30_000 })
+  await expect(linked).toHaveAttribute('data-highlighted', 'true')
+  await expect(screen.getByTestId('back-to-space')).toHaveAttribute(
+    'href',
+    'https://space.twake.test/'
+  )
+})
+
+test('a link to a conversation the user is not in explains itself', async fixtures => {
+  const { app, screen } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  await app.open('/rooms/!nobody:localhost')
+
+  await expect(screen.getByTestId('room-unavailable')).toBeVisible({
+    timeout: 30_000
+  })
+})
+
+test('a user chooses what a room and the account tell them', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Quiet ${stamp}`, 'Too many messages here')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Quiet ${stamp}`)
+
+  await screen.getByTestId('notifications').click()
+  await screen.getByTestId('level-mentions').click()
+  await expect(screen.getByTestId('notifications')).toContainText(
+    'Mentions only',
+    { timeout: 30_000 }
+  )
+
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-notifications').click()
+  await screen.getByTestId('groups-mentions').click()
+  await expect(screen.getByTestId('groups-mentions')).toBeChecked({
+    timeout: 30_000
+  })
+  await screen.getByTestId('groups-all').click()
+  await expect(screen.getByTestId('groups-all')).toBeChecked({
+    timeout: 30_000
+  })
+})
+
+test('a user switches the notification sound of this device', async fixtures => {
+  const { screen } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-notifications').click()
+  const sound = screen.getByTestId('notification-sound')
+  const wasOn = await sound.isChecked()
+  await sound.click()
+
+  // Kept on this device: reopening the dialog shows the choice
+  await screen.getByRole('button', { name: 'Close' }).click()
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-notifications').click()
+  if (wasOn) {
+    await expect(screen.getByTestId('notification-sound')).not.toBeChecked()
+  } else {
+    await expect(screen.getByTestId('notification-sound')).toBeChecked()
+  }
+})
+
+test('a user finds a mention in the activity view and jumps to it', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const roomId = await createRoom(`Activity ${stamp}`, 'Hello')
+  await bobMentionsAlice(roomId, `alice, check this ${stamp}`)
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  await screen.getByTestId('open-activity').click()
+  const mention = screen
+    .getByTestId('activity-mention')
+    .filter({ hasText: stamp })
+  await expect(mention).toBeVisible({ timeout: 30_000 })
+  await mention.click()
+
+  await expect(screen.getByTestId('timeline')).toContainText(
+    `alice, check this ${stamp}`
+  )
+})
+
+test('a user switches to the dark theme, kept on reload', async fixtures => {
+  const { screen, browser, app } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('theme-dark').click()
+  const scheme = (): Promise<string | null> =>
+    browser.evaluate(() => document.documentElement.getAttribute('data-theme'))
+  await expect.poll(scheme).toBe('dark')
+
+  await app.open('/')
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await expect.poll(scheme).toBe('dark')
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('theme-system').click()
+})
+
+test('a reload keeps the session of the tab, without signing in again', async fixtures => {
+  const { app, screen } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  await expect(screen.getByTestId('room-row').first()).toBeVisible({
+    timeout: 30_000
+  })
+
+  await app.open('/')
+
+  // The list kept by the last session shows at once, before the sync answers
+  await expect(screen.getByTestId('room-row').first()).toBeVisible({
+    timeout: 3_000
+  })
+  await expect(screen.getByTestId('sign-in')).toBeHidden()
+})
+
+/**
+ * The other device of alice (tests/alice-other-device.mjs), in a process of
+ * its own: it asks to be verified, then scans the code the browser shows.
+ */
+function otherAliceDevice(): {
+  printed: (line: string) => Promise<void>
+  send: (line: string) => void
+  stop: () => void
+} {
+  const device = spawn(
+    process.execPath,
+    [fileURLToPath(new URL('alice-other-device.mjs', import.meta.url))],
+    {
+      stdio: ['pipe', 'pipe', 'inherit'],
+      env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '' }
+    }
+  )
+  const lines: string[] = []
+  const waiting = new Map<string, () => void>()
+  createInterface({ input: device.stdout }).on('line', line => {
+    // Its steps, not the logs of its SDK: what it saw, next to a failure
+    if (/^(REQUESTED|READY|PHASE|SCANNED|DONE|FAILED)/.test(line)) {
+      // eslint-disable-next-line no-console
+      console.log(`[other device] ${line}`)
+    }
+    lines.push(line)
+    waiting.get(line)?.()
+  })
+  return {
+    printed: line =>
+      new Promise((resolve, reject) => {
+        if (lines.includes(line)) {
+          resolve()
+          return
+        }
+        waiting.set(line, resolve)
+        device.on('exit', code => {
+          reject(
+            new Error(
+              `The other device left with code ${String(code)}: ${lines.join(' | ')}`
+            )
+          )
+        })
+      }),
+    send: line => {
+      device.stdin.write(`${line}\n`)
+    },
+    stop: () => {
+      device.kill('SIGTERM')
+    }
+  }
+}
+
+test('a user verifies their other device by showing it a QR code', async fixtures => {
+  const { screen, browser } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  // This device is verified first: the code carries the keys of the account
+  await expect(screen.getByTestId('device-unlocked')).toBeAttached({
+    timeout: 60_000
+  })
+
+  const other = otherAliceDevice()
+  try {
+    await other.printed('REQUESTED')
+    await screen.getByTestId('verification-accept').click({ timeout: 30_000 })
+    const code = screen.getByTestId('verification-qr')
+    await expect(code).toBeVisible({ timeout: 30_000 })
+    await expect(code).toHaveAttribute(
+      'aria-label',
+      'QR code to scan with the other device'
+    )
+
+    // The other device scans what the screen shows
+    const bytes = await browser.evaluate(() =>
+      document
+        .querySelector('[data-testid="verification-qr"]')
+        ?.getAttribute('data-qr')
+    )
+    other.send(`QR ${String(bytes)}`)
+    await screen.getByTestId('verification-scan-ok').click({ timeout: 30_000 })
+    await expect(screen.getByTestId('verification-dialog')).toContainText(
+      'Device verified',
+      { timeout: 30_000 }
+    )
+    await other.printed('DONE')
+  } finally {
+    other.stop()
+  }
+})
+
+test('a user without a camera is told so when they try to scan the code of the other device', async fixtures => {
+  const { screen, browser } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await expect(screen.getByTestId('device-unlocked')).toBeAttached({
+    timeout: 60_000
+  })
+
+  // The camera path itself (frames → bytes → SDK) is covered by the unit
+  // round trip of readQrCode and the integration spec: the headless browser
+  // of the suite renders no camera frame (2 × 2 px, whatever the stream)
+  const other = otherAliceDevice()
+  try {
+    await other.printed('REQUESTED')
+    await screen.getByTestId('verification-accept').click({ timeout: 30_000 })
+    await expect(screen.getByTestId('verification-qr')).toBeVisible({
+      timeout: 30_000
+    })
+    await browser.evaluate(() => {
+      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+        value: () =>
+          Promise.reject(new DOMException('Denied', 'NotAllowedError')),
+        configurable: true
+      })
+      return true
+    })
+
+    await screen.getByTestId('verification-scan').click()
+    const alert = screen.getByTestId('camera-error')
+    await expect(alert).toBeVisible()
+    await expect(alert).toContainText('The camera is not available')
+    // The code of this device is still there: the other device scans it
+    const bytes = await browser.evaluate(() =>
+      document
+        .querySelector('[data-testid="verification-qr"]')
+        ?.getAttribute('data-qr')
+    )
+    other.send(`QR ${String(bytes)}`)
+    await screen.getByTestId('verification-scan-ok').click({ timeout: 30_000 })
+    await expect(screen.getByTestId('verification-dialog')).toContainText(
+      'Device verified',
+      { timeout: 30_000 }
+    )
+    await other.printed('DONE')
+  } finally {
+    other.stop()
+  }
+})

@@ -1,0 +1,147 @@
+import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
+import { InMemoryChatRepository } from '@/adapters/memory/InMemoryChatRepository'
+import { computeRoomUnread, type RoomReadState } from '@/domain/readState'
+
+import {
+  makeMarkRoomAsRead,
+  makeMarkRoomAsUnread,
+  type MarkRoomAsRead
+} from './markRoomAsRead'
+
+const ROOM_ID = '!room:twake.app'
+
+const UNREAD_STATE: RoomReadState = {
+  roomId: ROOM_ID,
+  main: { unreadCount: 1, mentionCount: 0, latestEventId: '$main' },
+  threads: [
+    {
+      threadId: '$root',
+      unreadCount: 2,
+      mentionCount: 1,
+      latestEventId: '$reply',
+      isParticipating: true
+    }
+  ]
+}
+
+interface Setup {
+  chatRepository: InMemoryChatRepository
+  analytics: InMemoryAnalytics
+  markRoomAsRead: MarkRoomAsRead
+}
+
+const setup = (readStates: RoomReadState[] = [UNREAD_STATE]): Setup => {
+  const chatRepository = new InMemoryChatRepository({ readStates })
+  const analytics = new InMemoryAnalytics()
+  const markRoomAsRead = makeMarkRoomAsRead({ chatRepository, analytics })
+  return { chatRepository, analytics, markRoomAsRead }
+}
+
+describe('markRoomAsRead', () => {
+  it('sends a receipt for the main timeline and for the unread thread', async () => {
+    const { chatRepository, markRoomAsRead } = setup()
+
+    const result = await markRoomAsRead(ROOM_ID, 'pointer')
+
+    expect(result).toEqual({ ok: true })
+    expect(chatRepository.savedReadReceipts).toEqual([
+      {
+        roomId: ROOM_ID,
+        targets: [
+          { threadId: 'main', eventId: '$main' },
+          { threadId: '$root', eventId: '$reply' }
+        ]
+      }
+    ])
+  })
+
+  it('leaves nothing unread in the room', async () => {
+    const { chatRepository, markRoomAsRead } = setup()
+
+    await markRoomAsRead(ROOM_ID, 'pointer')
+
+    const readState = await chatRepository.fetchRoomReadState(ROOM_ID)
+    expect(readState && computeRoomUnread(readState)).toEqual({
+      unreadCount: 0,
+      mentionCount: 0
+    })
+  })
+
+  it('tracks the action and its success', async () => {
+    const { analytics, markRoomAsRead } = setup()
+
+    await markRoomAsRead(ROOM_ID, 'keyboard')
+
+    expect(analytics.events).toEqual([
+      { name: 'room_marked_read', roomId: ROOM_ID, input: 'keyboard' },
+      { name: 'room_marked_read_succeeded', roomId: ROOM_ID, receiptCount: 2 }
+    ])
+  })
+
+  it('sends nothing when the room is already read', async () => {
+    const { chatRepository, analytics, markRoomAsRead } = setup([
+      {
+        ...UNREAD_STATE,
+        main: { ...UNREAD_STATE.main, unreadCount: 0 },
+        threads: []
+      }
+    ])
+
+    const result = await markRoomAsRead(ROOM_ID, 'pointer')
+
+    expect(result).toEqual({ ok: true })
+    expect(chatRepository.savedReadReceipts).toEqual([])
+    expect(analytics.events.at(-1)).toEqual({
+      name: 'room_marked_read_succeeded',
+      roomId: ROOM_ID,
+      receiptCount: 0
+    })
+  })
+
+  it('fails and tracks the error code when the receipts cannot be saved', async () => {
+    const { chatRepository, analytics, markRoomAsRead } = setup()
+    chatRepository.failSavingWith('request_failed')
+
+    const result = await markRoomAsRead(ROOM_ID, 'pointer')
+
+    expect(result).toEqual({ ok: false, error: 'request_failed' })
+    expect(analytics.events.at(-1)).toEqual({
+      name: 'room_marked_read_failed',
+      roomId: ROOM_ID,
+      errorCode: 'request_failed'
+    })
+  })
+
+  it('fails for a room it does not know', async () => {
+    const { analytics, markRoomAsRead } = setup([])
+
+    const result = await markRoomAsRead(ROOM_ID, 'pointer')
+
+    expect(result).toEqual({ ok: false, error: 'room_not_found' })
+    expect(analytics.events.at(-1)).toEqual({
+      name: 'room_marked_read_failed',
+      roomId: ROOM_ID,
+      errorCode: 'room_not_found'
+    })
+  })
+})
+
+describe('markRoomAsUnread', () => {
+  it('marks the room unread until it is read again', async () => {
+    const { chatRepository, analytics, markRoomAsRead } = setup()
+    const markRoomAsUnread = makeMarkRoomAsUnread({ chatRepository, analytics })
+
+    await markRoomAsUnread(ROOM_ID, 'pointer')
+    const marked = await chatRepository.fetchRoomFlags(ROOM_ID)
+    await markRoomAsRead(ROOM_ID, 'pointer')
+    const read = await chatRepository.fetchRoomFlags(ROOM_ID)
+
+    expect(marked.isMarkedUnread).toBe(true)
+    expect(read.isMarkedUnread).toBe(false)
+    expect(analytics.events[0]).toEqual({
+      name: 'room_marked_unread',
+      roomId: ROOM_ID,
+      input: 'pointer'
+    })
+  })
+})

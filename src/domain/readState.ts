@@ -1,0 +1,135 @@
+import { type NotificationLevel } from './notifications'
+
+/** Identifies the main timeline of a room among its timelines. */
+export const MAIN_TIMELINE = 'main'
+
+export interface UnreadCount {
+  unreadCount: number
+  mentionCount: number
+}
+
+export interface TimelineReadState extends UnreadCount {
+  /** Latest event of the timeline, the one a read receipt points to. */
+  latestEventId: string | null
+}
+
+export interface ThreadReadState extends TimelineReadState {
+  threadId: string
+  /** The user wrote in the thread or follows it. */
+  isParticipating: boolean
+}
+
+/** Read state of a room: one main timeline plus its threads. */
+export interface RoomReadState {
+  roomId: string
+  main: TimelineReadState
+  threads: readonly ThreadReadState[]
+}
+
+export interface ReceiptTarget {
+  /** `MAIN_TIMELINE` or the id of the thread root event. */
+  threadId: string
+  eventId: string
+}
+
+/** What the user decided about a room, besides reading it. */
+export interface RoomFlags {
+  /** Notifications off: only mentions count. */
+  /** Mentions only (muted) or nothing: see `computeRoomUnread`. */
+  notificationLevel: NotificationLevel
+  /** « Mark as unread »: shows unread until the room is opened. */
+  isMarkedUnread: boolean
+}
+
+export const NO_FLAGS: RoomFlags = {
+  notificationLevel: 'all',
+  isMarkedUnread: false
+}
+
+/**
+ * The single unread count of a room. Messages of the threads the user
+ * takes part in count like messages of the main timeline; a mention counts
+ * wherever it is, even in a muted room; a room that says nothing counts
+ * nothing.
+ */
+export function computeRoomUnread(
+  state: RoomReadState,
+  flags: RoomFlags = NO_FLAGS
+): UnreadCount {
+  const counted = countRoomUnread(state)
+  const unreadCount =
+    flags.notificationLevel === 'all' ? counted.unreadCount : 0
+  return {
+    // ponytail: a room marked unread shows « 1 »; a dot of its own if
+    // the mockups ask for one
+    unreadCount: flags.isMarkedUnread && unreadCount === 0 ? 1 : unreadCount,
+    mentionCount: flags.notificationLevel === 'none' ? 0 : counted.mentionCount
+  }
+}
+
+function countRoomUnread(state: RoomReadState): UnreadCount {
+  return state.threads.reduce<UnreadCount>(
+    (total, thread) => ({
+      unreadCount:
+        total.unreadCount + (thread.isParticipating ? thread.unreadCount : 0),
+      mentionCount: total.mentionCount + thread.mentionCount
+    }),
+    {
+      unreadCount: state.main.unreadCount,
+      mentionCount: state.main.mentionCount
+    }
+  )
+}
+
+export function isUnread(count: UnreadCount): boolean {
+  return count.unreadCount > 0 || count.mentionCount > 0
+}
+
+export function computeTotalUnread(
+  counts: readonly UnreadCount[]
+): UnreadCount {
+  return counts.reduce<UnreadCount>(
+    (total, count) => ({
+      unreadCount: total.unreadCount + count.unreadCount,
+      mentionCount: total.mentionCount + count.mentionCount
+    }),
+    { unreadCount: 0, mentionCount: 0 }
+  )
+}
+
+/**
+ * The receipts that leave nothing unread in the room: the main timeline and
+ * every unread thread, followed or not, so that no counter comes back later.
+ */
+export function computeReceiptTargets(state: RoomReadState): ReceiptTarget[] {
+  const timelines = [
+    { threadId: MAIN_TIMELINE, ...state.main },
+    ...state.threads
+  ]
+  return timelines.flatMap(timeline =>
+    isUnread(timeline) && timeline.latestEventId !== null
+      ? [{ threadId: timeline.threadId, eventId: timeline.latestEventId }]
+      : []
+  )
+}
+
+/** A room the sync has not described yet: nothing known unread. */
+export function emptyReadState(roomId: string): RoomReadState {
+  return {
+    roomId,
+    main: { unreadCount: 0, mentionCount: 0, latestEventId: null },
+    threads: []
+  }
+}
+
+export function makeReadRoomState(state: RoomReadState): RoomReadState {
+  return {
+    ...state,
+    main: { ...state.main, unreadCount: 0, mentionCount: 0 },
+    threads: state.threads.map(thread => ({
+      ...thread,
+      unreadCount: 0,
+      mentionCount: 0
+    }))
+  }
+}

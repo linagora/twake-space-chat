@@ -1,0 +1,100 @@
+/**
+ * What the user creates from the room list: a channel where everyone posts,
+ * a broadcast channel where only moderators post, or a space that holds
+ * channels (and is a channel itself, DECISION.md D2).
+ */
+export type NewRoomKind = 'discussion' | 'broadcast' | 'space'
+
+export interface NewRoom {
+  name: string
+  topic: string
+  kind: NewRoomKind
+  /** Created inside this space (a channel or a sub-space, D2b). */
+  parentSpaceId: string | null
+}
+
+/** Power level of a moderator, the level to post in a broadcast channel. */
+export const MODERATOR_LEVEL = 50
+export const ADMIN_LEVEL = 100
+
+export type CreateRoomResult<E extends string> =
+  { ok: true; roomId: string } | { ok: false; error: E }
+
+/** An invitation the user received and has not answered. */
+export interface RoomInvite {
+  roomId: string
+  name: string
+  /** Who invited, when the server says. */
+  inviterName: string | null
+  isSpace: boolean
+  isDirect: boolean
+}
+
+export type MemberRole = 'admin' | 'moderator' | 'member'
+
+export interface RoomMemberDetail {
+  userId: string
+  name: string
+  avatarUrl: string | null
+  powerLevel: number
+  role: MemberRole
+  /** Invited, not joined yet. */
+  isInvited: boolean
+}
+
+/** The power level that gives a role. */
+export function levelOfRole(role: MemberRole): number {
+  return role === 'admin'
+    ? ADMIN_LEVEL
+    : role === 'moderator'
+      ? MODERATOR_LEVEL
+      : 0
+}
+
+export function computeRole(powerLevel: number): MemberRole {
+  if (powerLevel >= ADMIN_LEVEL) return 'admin'
+  if (powerLevel >= MODERATOR_LEVEL) return 'moderator'
+  return 'member'
+}
+
+/** What the power levels let the user do in a room. */
+export interface RoomPermissions {
+  canInvite: boolean
+  /** Remove a member of a lower level. */
+  canRemove: boolean
+  /** Name, topic and avatar. */
+  canEditSettings: boolean
+  /** Add rooms to it, when it is a space. */
+  canAddChildren: boolean
+  ownPowerLevel: number
+}
+
+export const NO_PERMISSIONS: RoomPermissions = {
+  canInvite: false,
+  canRemove: false,
+  canEditSettings: false,
+  canAddChildren: false,
+  ownPowerLevel: 0
+}
+
+/** A room listed in a space, joined or not (the space hierarchy). */
+export interface SpaceChild {
+  roomId: string
+  name: string
+  topic: string | null
+  memberCount: number
+  isSpace: boolean
+  isJoined: boolean
+}
+
+/** `@name:server`, the id of a Matrix user typed by hand; null otherwise. */
+export function parseMatrixUserId(text: string): string | null {
+  const trimmed = text.trim()
+  return /^@[^:\s]+:[^\s:]+(?::\d+)?$/.test(trimmed) ? trimmed : null
+}
+
+/** The name of a new room: trimmed, null when empty. */
+export function normalizeRoomName(name: string): string | null {
+  const trimmed = name.trim()
+  return trimmed === '' ? null : trimmed
+}

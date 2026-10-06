@@ -1,0 +1,449 @@
+import {
+  type ChatRepository,
+  type AttachmentContentResult,
+  type FetchOlderMessagesError,
+  type MediaContent,
+  type RoomListItem,
+  type SyncState,
+  type SaveRoomMuteError,
+  type SendAttachmentError,
+  type SaveReadReceiptsError,
+  type SaveRedactionError,
+  type SendMessageError
+} from '@/application/ports/ChatRepository'
+import { type ActivityMention, type ActivityThread } from '@/domain/activity'
+import { type AttachmentUpload, type UploadProgress } from '@/domain/attachment'
+import { type BotCommand } from '@/domain/botCommand'
+import { type Mention, type RoomMember } from '@/domain/mention'
+import { type Message, type RoomInfo } from '@/domain/message'
+import {
+  DEFAULT_SETTINGS,
+  type IncomingNotice,
+  type NotificationLevel,
+  type NotificationSettings
+} from '@/domain/notifications'
+import {
+  makeReadRoomState,
+  NO_FLAGS,
+  type RoomFlags,
+  type ReceiptTarget,
+  type RoomReadState
+} from '@/domain/readState'
+import { type Result } from '@/domain/result'
+import { type Room } from '@/domain/room'
+import { type ThreadSummary } from '@/domain/thread'
+
+export interface SavedReadReceipts {
+  roomId: string
+  targets: readonly ReceiptTarget[]
+}
+
+export class InMemoryChatRepository implements ChatRepository {
+  readonly savedReadReceipts: SavedReadReceipts[] = []
+  readonly #rooms: readonly Room[]
+  readonly #readStates = new Map<string, RoomReadState>()
+  readonly #threads: Readonly<Record<string, readonly ThreadSummary[]>>
+  readonly #messages: Record<string, readonly Message[]>
+  readonly #olderPages: Record<string, (readonly Message[])[]>
+  readonly #infos: Map<string, RoomInfo>
+  readonly sentAttachments: {
+    roomId: string
+    file: AttachmentUpload
+    threadId: string | null
+  }[] = []
+  /** Bytes served for a message id. */
+  readonly attachmentContents = new Map<string, Uint8Array>()
+  readonly sentMessages: {
+    roomId: string
+    text: string
+    replyToId: string | null
+    mentions: readonly Mention[]
+    command: BotCommand | null
+  }[] = []
+  readonly #listeners = new Set<() => void>()
+  #sendError: SendMessageError | null = null
+  #saveError: SaveReadReceiptsError | null = null
+
+  constructor(seed: {
+    rooms?: readonly Room[]
+    readStates?: readonly RoomReadState[]
+    threads?: Readonly<Record<string, readonly ThreadSummary[]>>
+    messages?: Readonly<Record<string, readonly Message[]>>
+    /** Messages older than the served ones, loaded page by page. */
+    olderPages?: Readonly<Record<string, readonly (readonly Message[])[]>>
+    infos?: readonly RoomInfo[]
+  }) {
+    this.#messages = { ...seed.messages }
+    this.#olderPages = Object.fromEntries(
+      Object.entries(seed.olderPages ?? {}).map(([id, pages]) => [
+        id,
+        [...pages]
+      ])
+    )
+    this.#infos = new Map(seed.infos?.map(info => [info.roomId, info]))
+    this.#threads = seed.threads ?? {}
+    this.#rooms = seed.rooms ?? []
+    for (const readState of seed.readStates ?? []) {
+      this.#readStates.set(readState.roomId, readState)
+    }
+  }
+
+  /** Makes every following `saveReadReceipts` fail with this error. */
+  failSavingWith(error: SaveReadReceiptsError): void {
+    this.#saveError = error
+  }
+
+  subscribe(listener: () => void): () => void {
+    this.#listeners.add(listener)
+    return () => {
+      this.#listeners.delete(listener)
+    }
+  }
+
+  /** Tells the listeners something changed, as the real repository does. */
+  notifyChange(): void {
+    this.#listeners.forEach(listener => {
+      listener()
+    })
+  }
+
+  /** Makes every following `saveMessage` fail with this error. */
+  failSendingWith(error: SendMessageError): void {
+    this.#sendError = error
+  }
+
+  fetchRoomMessages(roomId: string): Promise<readonly Message[]> {
+    return Promise.resolve(this.#messages[roomId] ?? [])
+  }
+
+  fetchHasOlderMessages(roomId: string): Promise<boolean> {
+    return Promise.resolve((this.#olderPages[roomId]?.length ?? 0) > 0)
+  }
+
+  saveOlderMessages(roomId: string): Promise<Result<FetchOlderMessagesError>> {
+    const page = this.#olderPages[roomId]?.pop()
+    if (page) {
+      this.#messages[roomId] = [...page, ...(this.#messages[roomId] ?? [])]
+      this.notifyChange()
+    }
+    return Promise.resolve({ ok: true })
+  }
+
+  /** Set by the tests; null: the homeserver says nothing. */
+  maxUploadSize: number | null = null
+
+  fetchMaxUploadSize(): Promise<number | null> {
+    return Promise.resolve(this.maxUploadSize)
+  }
+
+  saveAttachment(
+    roomId: string,
+    file: AttachmentUpload,
+    threadId: string | null,
+    onProgress?: (progress: UploadProgress) => void
+  ): Promise<Result<SendAttachmentError>> {
+    this.sentAttachments.push({ roomId, file, threadId })
+    onProgress?.({ loaded: file.data.length, total: file.data.length })
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
+  fetchAttachmentContent(
+    _roomId: string,
+    messageId: string
+  ): Promise<AttachmentContentResult> {
+    const data = this.attachmentContents.get(messageId)
+    return Promise.resolve(
+      data ? { ok: true, data } : { ok: false, error: 'not_found' }
+    )
+  }
+
+  saveNotificationLevel(
+    roomId: string,
+    level: NotificationLevel
+  ): Promise<Result<SaveRoomMuteError>> {
+    const info = this.#infos.get(roomId)
+    if (!info) return Promise.resolve({ ok: false, error: 'room_not_found' })
+    this.#infos.set(roomId, { ...info, notificationLevel: level })
+    this.flags.set(roomId, {
+      ...(this.flags.get(roomId) ?? NO_FLAGS),
+      notificationLevel: level
+    })
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
+  readonly #incomingListeners = new Set<(notice: IncomingNotice) => void>()
+
+  subscribeToIncoming(listener: (notice: IncomingNotice) => void): () => void {
+    this.#incomingListeners.add(listener)
+    return () => {
+      this.#incomingListeners.delete(listener)
+    }
+  }
+
+  /** A message of someone else arrives (tests). */
+  emitIncoming(notice: IncomingNotice): void {
+    this.#incomingListeners.forEach(listener => {
+      listener(notice)
+    })
+  }
+
+  notificationSettings: NotificationSettings = DEFAULT_SETTINGS
+
+  fetchNotificationSettings(): Promise<NotificationSettings> {
+    return Promise.resolve(this.notificationSettings)
+  }
+
+  saveNotificationSettings(
+    settings: NotificationSettings
+  ): Promise<Result<SaveRoomMuteError>> {
+    this.notificationSettings = settings
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
+  fetchRoomInfo(roomId: string): Promise<RoomInfo | null> {
+    return Promise.resolve(this.#infos.get(roomId) ?? null)
+  }
+
+  saveMessage(
+    roomId: string,
+    text: string,
+    replyToId: string | null,
+    mentions: readonly Mention[],
+    command: BotCommand | null = null
+  ): Promise<Result<SendMessageError>> {
+    return this.#send(() => {
+      this.sentMessages.push({ roomId, text, replyToId, mentions, command })
+    })
+  }
+
+  /** Commands per room: set by the tests. */
+  readonly botCommands = new Map<string, readonly BotCommand[]>()
+
+  fetchBotCommands(roomId: string): Promise<readonly BotCommand[]> {
+    return Promise.resolve(this.botCommands.get(roomId) ?? [])
+  }
+
+  /** Members per room: set by the tests. */
+  readonly members = new Map<string, readonly RoomMember[]>()
+
+  fetchRoomMembers(roomId: string): Promise<readonly RoomMember[]> {
+    return Promise.resolve(this.members.get(roomId) ?? [])
+  }
+
+  readonly resent: string[] = []
+  readonly discarded: string[] = []
+
+  saveResend(
+    _roomId: string,
+    messageId: string
+  ): Promise<Result<SendMessageError>> {
+    return this.#send(() => {
+      this.resent.push(messageId)
+    })
+  }
+
+  saveDiscard(
+    _roomId: string,
+    messageId: string
+  ): Promise<Result<SendMessageError>> {
+    this.discarded.push(messageId)
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
+  readonly typingNotices: { roomId: string; isTyping: boolean }[] = []
+  /** Who types, per room: set by the tests. */
+  readonly typingNames = new Map<string, readonly string[]>()
+
+  fetchTypingNames(roomId: string): Promise<readonly string[]> {
+    return Promise.resolve(this.typingNames.get(roomId) ?? [])
+  }
+
+  saveTyping(roomId: string, isTyping: boolean): Promise<void> {
+    this.typingNotices.push({ roomId, isTyping })
+    return Promise.resolve()
+  }
+
+  readonly edits: { roomId: string; messageId: string; text: string }[] = []
+  readonly reactions: { roomId: string; messageId: string; key: string }[] = []
+  readonly redactions: { roomId: string; eventId: string }[] = []
+
+  saveEdit(
+    roomId: string,
+    messageId: string,
+    text: string
+  ): Promise<Result<SendMessageError>> {
+    return this.#send(() => {
+      this.edits.push({ roomId, messageId, text })
+    })
+  }
+
+  saveReaction(
+    roomId: string,
+    messageId: string,
+    key: string
+  ): Promise<Result<SendMessageError>> {
+    return this.#send(() => {
+      this.reactions.push({ roomId, messageId, key })
+    })
+  }
+
+  saveRedaction(
+    roomId: string,
+    eventId: string
+  ): Promise<Result<SaveRedactionError>> {
+    if (this.#sendError) {
+      return Promise.resolve({ ok: false, error: 'request_failed' })
+    }
+    this.redactions.push({ roomId, eventId })
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
+  /** Records a write, or fails it with the error set by `failSendingWith`. */
+  #send(record: () => void): Promise<Result<SendMessageError>> {
+    if (this.#sendError) {
+      return Promise.resolve({ ok: false, error: this.#sendError })
+    }
+    record()
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
+  readonly openedRooms: string[] = []
+
+  readonly threadReplies: {
+    roomId: string
+    threadId: string
+    text: string
+    mentions: readonly Mention[]
+    command: BotCommand | null
+  }[] = []
+  readonly #threadMessages = new Map<string, Message[]>()
+  readonly media = new Map<string, MediaContent>()
+
+  /** Seeds a thread: its root then its replies. */
+  seedThread(threadId: string, messages: Message[]): void {
+    this.#threadMessages.set(threadId, messages)
+  }
+
+  fetchThreadMessages(
+    _roomId: string,
+    threadId: string
+  ): Promise<readonly Message[] | null> {
+    return Promise.resolve(this.#threadMessages.get(threadId) ?? null)
+  }
+
+  saveThreadReply(
+    roomId: string,
+    threadId: string,
+    text: string,
+    mentions: readonly Mention[],
+    command: BotCommand | null = null
+  ): Promise<Result<SendMessageError>> {
+    if (this.#sendError) {
+      return Promise.resolve({ ok: false, error: this.#sendError })
+    }
+    this.threadReplies.push({ roomId, threadId, text, mentions, command })
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
+  fetchMedia(mxcUrl: string): Promise<MediaContent | null> {
+    return Promise.resolve(this.media.get(mxcUrl) ?? null)
+  }
+
+  /** Set by the tests: 'initial' until the first sync. */
+  syncState: SyncState = 'ready'
+
+  fetchSyncState(): Promise<SyncState> {
+    return Promise.resolve(this.syncState)
+  }
+
+  saveOpenRoom(roomId: string): Promise<void> {
+    this.openedRooms.push(roomId)
+    return Promise.resolve()
+  }
+
+  saveMoreRooms(): Promise<boolean> {
+    return Promise.resolve(false)
+  }
+
+  fetchRoomList(): Promise<readonly RoomListItem[]> {
+    return Promise.resolve(
+      this.#rooms.map(room => ({
+        room,
+        lastActivityAt: this.#messages[room.id]?.at(-1)?.sentAt ?? 0
+      }))
+    )
+  }
+
+  fetchSpaceRooms(spaceId: string): Promise<readonly Room[]> {
+    return Promise.resolve(
+      this.#rooms.filter(room => room.parentSpaceIds.includes(spaceId))
+    )
+  }
+
+  /** Flags per room: set by the tests, changed by saveMarkedUnread. */
+  readonly flags = new Map<string, RoomFlags>()
+
+  fetchRoomFlags(roomId: string): Promise<RoomFlags> {
+    return Promise.resolve(this.flags.get(roomId) ?? NO_FLAGS)
+  }
+
+  saveMarkedUnread(
+    roomId: string,
+    isMarkedUnread: boolean
+  ): Promise<Result<SaveRoomMuteError>> {
+    this.flags.set(roomId, {
+      ...(this.flags.get(roomId) ?? NO_FLAGS),
+      isMarkedUnread
+    })
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
+  fetchRoomReadState(roomId: string): Promise<RoomReadState | null> {
+    return Promise.resolve(this.#readStates.get(roomId) ?? null)
+  }
+
+  fetchRoomThreads(roomId: string): Promise<readonly ThreadSummary[]> {
+    return Promise.resolve(this.#threads[roomId] ?? [])
+  }
+
+  /** Mentions of the user: set by the tests. */
+  activityMentions: ActivityMention[] = []
+
+  fetchActivity(): Promise<{
+    mentions: readonly ActivityMention[]
+    threads: readonly ActivityThread[]
+  }> {
+    return Promise.resolve({
+      mentions: this.activityMentions,
+      threads: this.#rooms.flatMap(room =>
+        (this.#threads[room.id] ?? []).map(thread => ({
+          roomId: room.id,
+          roomName: room.name,
+          thread
+        }))
+      )
+    })
+  }
+
+  saveReadReceipts(
+    roomId: string,
+    targets: readonly ReceiptTarget[]
+  ): Promise<Result<SaveReadReceiptsError>> {
+    if (this.#saveError) {
+      return Promise.resolve({ ok: false, error: this.#saveError })
+    }
+    this.savedReadReceipts.push({ roomId, targets })
+    const readState = this.#readStates.get(roomId)
+    if (readState) this.#readStates.set(roomId, makeReadRoomState(readState))
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+}

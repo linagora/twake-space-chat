@@ -1,0 +1,342 @@
+import {
+  EventTimeline,
+  EventType,
+  KnownMembership,
+  MatrixError,
+  Preset,
+  RoomType,
+  type ICreateRoomOpts,
+  type MatrixClient
+} from 'matrix-js-sdk'
+
+import {
+  type RoomManagement,
+  type RoomManagementError
+} from '@/application/ports/RoomManagement'
+import { type AttachmentUpload } from '@/domain/attachment'
+import { type Result } from '@/domain/result'
+import {
+  computeRole,
+  MODERATOR_LEVEL,
+  NO_PERMISSIONS,
+  type CreateRoomResult,
+  type NewRoom,
+  type RoomInvite,
+  type RoomMemberDetail,
+  type RoomPermissions,
+  type SpaceChild
+} from '@/domain/roomManagement'
+
+const ENCRYPTION_STATE = {
+  type: EventType.RoomEncryption,
+  state_key: '',
+  content: { algorithm: 'm.megolm.v1.aes-sha2' }
+}
+
+/** The server part of a room id, for `via` when joining through a space. */
+function serverOf(id: string): string {
+  return id.slice(id.indexOf(':') + 1)
+}
+
+function toError(error: unknown): RoomManagementError {
+  if (error instanceof MatrixError) {
+    if (error.httpStatus === 403) return 'forbidden'
+    if (error.httpStatus === 404) return 'not_found'
+  }
+  return 'request_failed'
+}
+
+async function attempt(
+  run: () => Promise<unknown>
+): Promise<Result<RoomManagementError>> {
+  try {
+    await run()
+    return { ok: true }
+  } catch (error) {
+    return { ok: false, error: toError(error) }
+  }
+}
+
+import { BOT_COMMANDS_TYPES } from './botCommands'
+
+/** The state event of a call membership (MatrixRTC, matrix-js-sdk default). */
+const CALL_MEMBER_TYPE = 'org.matrix.msc3401.call.member'
+
+/**
+ * The options of `createRoom` for a new room (DECISION.md D17), as Element
+ * does: a channel is encrypted, a space is not (it holds no conversation).
+ */
+export function buildCreateRoomOptions(room: NewRoom): ICreateRoomOpts {
+  const parent = room.parentSpaceId
+  return {
+    name: room.name,
+    ...(room.topic === '' ? {} : { topic: room.topic }),
+    preset: Preset.PrivateChat,
+    ...(room.kind === 'space'
+      ? { creation_content: { type: RoomType.Space } }
+      : {}),
+    power_level_content_override: {
+      ...(room.kind === 'broadcast' ? { events_default: MODERATOR_LEVEL } : {}),
+      // Everyone may join a call: the call membership is a state event,
+      // which the default power levels keep to moderators (phase 7). A bot
+      // invited to the room announces its commands the same way (MSC4332)
+      events: {
+        [CALL_MEMBER_TYPE]: 0,
+        ...Object.fromEntries(BOT_COMMANDS_TYPES.map(type => [type, 0]))
+      }
+    },
+    initial_state: [
+      ...(room.kind === 'space' ? [] : [ENCRYPTION_STATE]),
+      ...(parent
+        ? [
+            {
+              type: EventType.SpaceParent,
+              state_key: parent,
+              content: { via: [serverOf(parent)], canonical: true }
+            },
+            // Any member of the space may join, without an invitation
+            {
+              type: EventType.RoomJoinRules,
+              state_key: '',
+              content: {
+                join_rule: 'restricted',
+                allow: [{ type: 'm.room_membership', room_id: parent }]
+              }
+            }
+          ]
+        : [])
+    ]
+  }
+}
+
+export class MatrixRoomManagement implements RoomManagement {
+  readonly #client: MatrixClient
+
+  constructor(client: MatrixClient) {
+    this.#client = client
+  }
+
+  #userId(): string {
+    return this.#client.getUserId() ?? ''
+  }
+
+  async saveRoom(
+    room: NewRoom
+  ): Promise<CreateRoomResult<RoomManagementError>> {
+    try {
+      const { room_id: roomId } = await this.#client.createRoom(
+        buildCreateRoomOptions(room)
+      )
+      if (room.parentSpaceId) {
+        await this.#client.sendStateEvent(
+          room.parentSpaceId,
+          EventType.SpaceChild,
+          { via: [serverOf(roomId)] },
+          roomId
+        )
+      }
+      return { ok: true, roomId }
+    } catch (error) {
+      return { ok: false, error: toError(error) }
+    }
+  }
+
+  /**
+   * A direct room with this user that both still take part in: the user
+   * joined it, the other joined it or is invited. The latest one wins.
+   */
+  #existingDirectRoom(userId: string): string | null {
+    const direct: Record<string, string[] | undefined> =
+      this.#client.getAccountData(EventType.Direct)?.getContent() ?? {}
+    const usable = (direct[userId] ?? []).filter(roomId => {
+      const room = this.#client.getRoom(roomId)
+      const other = room?.getMember(userId)?.membership
+      return (
+        room?.getMyMembership() === KnownMembership.Join &&
+        (other === KnownMembership.Join || other === KnownMembership.Invite)
+      )
+    })
+    return usable.at(-1) ?? null
+  }
+
+  async saveDirectRoom(
+    userId: string
+  ): Promise<CreateRoomResult<RoomManagementError>> {
+    const existing = this.#existingDirectRoom(userId)
+    if (existing) return { ok: true, roomId: existing }
+    try {
+      const { room_id: roomId } = await this.#client.createRoom({
+        is_direct: true,
+        invite: [userId],
+        preset: Preset.TrustedPrivateChat,
+        power_level_content_override: { events: { [CALL_MEMBER_TYPE]: 0 } },
+        initial_state: [ENCRYPTION_STATE]
+      })
+      // m.direct: how every client knows the room is a conversation with them
+      const direct: Record<string, string[]> =
+        this.#client.getAccountData(EventType.Direct)?.getContent() ?? {}
+      await this.#client.setAccountData(EventType.Direct, {
+        ...direct,
+        [userId]: [...(direct[userId] ?? []), roomId]
+      })
+      return { ok: true, roomId }
+    } catch (error) {
+      return { ok: false, error: toError(error) }
+    }
+  }
+
+  fetchInvites(): Promise<readonly RoomInvite[]> {
+    const userId = this.#userId()
+    return Promise.resolve(
+      this.#client
+        .getRooms()
+        .filter(room => room.getMyMembership() === 'invite')
+        .map(room => {
+          const own = room.getMember(userId)?.events.member
+          const inviterId = own?.getSender() ?? null
+          return {
+            roomId: room.roomId,
+            name: room.name,
+            inviterName: inviterId
+              ? (room.getMember(inviterId)?.name ?? inviterId)
+              : null,
+            isSpace: room.isSpaceRoom(),
+            isDirect: own?.getContent().is_direct === true
+          }
+        })
+    )
+  }
+
+  saveInviteAnswer(
+    roomId: string,
+    accept: boolean
+  ): Promise<Result<RoomManagementError>> {
+    return attempt(() =>
+      accept ? this.#client.joinRoom(roomId) : this.#client.leave(roomId)
+    )
+  }
+
+  saveJoin(roomIdOrAlias: string): Promise<Result<RoomManagementError>> {
+    return attempt(() =>
+      this.#client.joinRoom(roomIdOrAlias, {
+        viaServers: [serverOf(roomIdOrAlias)]
+      })
+    )
+  }
+
+  saveLeave(roomId: string): Promise<Result<RoomManagementError>> {
+    return attempt(() => this.#client.leave(roomId))
+  }
+
+  saveMemberInvite(
+    roomId: string,
+    userId: string
+  ): Promise<Result<RoomManagementError>> {
+    return attempt(() => this.#client.invite(roomId, userId))
+  }
+
+  saveMemberRemoval(
+    roomId: string,
+    userId: string
+  ): Promise<Result<RoomManagementError>> {
+    return attempt(() => this.#client.kick(roomId, userId))
+  }
+
+  saveMemberLevel(
+    roomId: string,
+    userId: string,
+    powerLevel: number
+  ): Promise<Result<RoomManagementError>> {
+    return attempt(() => this.#client.setPowerLevel(roomId, userId, powerLevel))
+  }
+
+  async fetchMembers(roomId: string): Promise<readonly RoomMemberDetail[]> {
+    const room = this.#client.getRoom(roomId)
+    if (!room) return []
+    await room.loadMembersIfNeeded().catch(() => undefined)
+    return room
+      .getMembers()
+      .filter(
+        member => member.membership === 'join' || member.membership === 'invite'
+      )
+      .map(member => ({
+        userId: member.userId,
+        name: member.name,
+        avatarUrl: member.getMxcAvatarUrl() ?? null,
+        powerLevel: member.powerLevel,
+        role: computeRole(member.powerLevel),
+        isInvited: member.membership === 'invite'
+      }))
+      .sort(
+        (a, b) => b.powerLevel - a.powerLevel || a.name.localeCompare(b.name)
+      )
+  }
+
+  fetchPermissions(roomId: string): Promise<RoomPermissions> {
+    const room = this.#client.getRoom(roomId)
+    const state = room?.getLiveTimeline().getState(EventTimeline.FORWARDS)
+    if (!room || !state) return Promise.resolve(NO_PERMISSIONS)
+    const userId = this.#userId()
+    const level = room.getMember(userId)?.powerLevel ?? 0
+    return Promise.resolve({
+      canInvite: room.canInvite(userId),
+      canRemove: state.hasSufficientPowerLevelFor('kick', level),
+      canEditSettings: state.maySendStateEvent(EventType.RoomName, userId),
+      canAddChildren:
+        room.isSpaceRoom() &&
+        state.maySendStateEvent(EventType.SpaceChild, userId),
+      ownPowerLevel: level
+    })
+  }
+
+  saveRoomSettings(
+    roomId: string,
+    settings: { name?: string; topic?: string }
+  ): Promise<Result<RoomManagementError>> {
+    return attempt(async () => {
+      if (settings.name !== undefined) {
+        await this.#client.setRoomName(roomId, settings.name)
+      }
+      if (settings.topic !== undefined) {
+        await this.#client.setRoomTopic(roomId, settings.topic)
+      }
+    })
+  }
+
+  saveRoomAvatar(
+    roomId: string,
+    file: AttachmentUpload
+  ): Promise<Result<RoomManagementError>> {
+    return attempt(async () => {
+      const { content_uri: url } = await this.#client.uploadContent(
+        new Blob([new Uint8Array(file.data)], { type: file.mimeType }),
+        { type: file.mimeType, name: file.name }
+      )
+      await this.#client.sendStateEvent(
+        roomId,
+        EventType.RoomAvatar,
+        { url },
+        ''
+      )
+    })
+  }
+
+  async fetchSpaceChildren(spaceId: string): Promise<readonly SpaceChild[]> {
+    try {
+      const { rooms } = await this.#client.getRoomHierarchy(spaceId, 100, 1)
+      return rooms
+        .filter(room => room.room_id !== spaceId)
+        .map(room => ({
+          roomId: room.room_id,
+          name: room.name ?? room.canonical_alias ?? room.room_id,
+          topic: room.topic ?? null,
+          memberCount: room.num_joined_members,
+          isSpace: room.room_type === RoomType.Space,
+          isJoined:
+            this.#client.getRoom(room.room_id)?.getMyMembership() === 'join'
+        }))
+    } catch {
+      return []
+    }
+  }
+}

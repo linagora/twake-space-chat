@@ -1,0 +1,39 @@
+import { useQuery } from '@tanstack/react-query'
+
+import { isPreviewable, type Attachment } from '@/domain/attachment'
+
+import { useChatApp } from './chatAppContext'
+
+/**
+ * The image of a message as a URL an <img> can show, decrypted in an
+ * encrypted room. Undefined while loading; null for what is not an image, or
+ * when it fails: the message then offers the file to download.
+ */
+export function useAttachmentPreview(
+  roomId: string,
+  messageId: string,
+  attachment: Attachment | null
+): string | null | undefined {
+  const { app, accountKey } = useChatApp()
+  const isImage = attachment !== null && isPreviewable(attachment)
+  const { data, isError } = useQuery({
+    // Under « media »: live updates do not refetch it (LiveUpdates)
+    queryKey: ['media', accountKey, 'attachment', roomId, messageId],
+    enabled: isImage,
+    staleTime: Infinity,
+    // ponytail: blob URLs are never revoked; fine for a session, revoke on
+    // eviction if memory grows with long sessions
+    gcTime: Infinity,
+    queryFn: async () => {
+      const result = await app.fetchAttachmentPreview(roomId, messageId)
+      return result.ok
+        ? URL.createObjectURL(
+            new Blob([new Uint8Array(result.data)], {
+              type: attachment?.mimeType
+            })
+          )
+        : null
+    }
+  })
+  return isImage && !isError ? data : null
+}

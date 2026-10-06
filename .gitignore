@@ -6,3 +6,6 @@ node_modules
 npm-debug.log*
 .idea/
 .vscode/
+public/.env.js
+dist
+*.tar.gz

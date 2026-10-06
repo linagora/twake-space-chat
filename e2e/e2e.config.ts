@@ -1,0 +1,70 @@
+import { web } from '@e2e-dev/web'
+import { createOpenRouter } from '@openrouter/ai-sdk-provider'
+import type { E2EConfig } from 'e2e'
+
+// The model behind the agent steps: OpenRouter (DECISION.md D9). The key comes
+// from the environment, or from the untracked `.env` next to this file.
+// Steps without `agent.*` need none.
+try {
+  process.loadEnvFile(new URL('.env', import.meta.url))
+} catch {
+  // No .env: the environment decides
+}
+const openrouter = createOpenRouter({ apiKey: process.env.OPENROUTER_API_KEY })
+
+export default {
+  targets: [
+    {
+      // axe-core in every page: each test ends with an accessibility check
+      // (tests/a11y.ts, phase 8)
+      engine: web({
+        initScripts: [
+          { path: 'node_modules/axe-core/axe.min.js' },
+          { path: 'tests/csp-watch.js' }
+        ]
+      }),
+      // E2E_APP_URL: an app already running, the production image of
+      // scripts/e2e-image.sh; otherwise the dev server below
+      app: process.env.E2E_APP_URL
+        ? { url: process.env.E2E_APP_URL }
+        : {
+            // Port 3100: the usual 3000 stays free for a developer's own session
+            url: 'http://127.0.0.1:3100',
+            command: {
+              executable: 'npm',
+              args: ['--prefix', '..', 'run', 'dev'],
+              // The app talks to the local stack of docker/ (scripts/start.sh)
+              env: {
+                // The dev server outgrew the default heap over two full runs
+                NODE_OPTIONS: '--max-old-space-size=6144',
+                HOST: '127.0.0.1',
+                PORT: '3100',
+                HOMESERVER_URL: 'http://127.0.0.1:8008',
+                // Twake Space links to Chat (D15): the way back in the header
+                TWAKE_SPACE_URL: 'https://space.twake.test/'
+              },
+              log: '.e2e/logs/app.log'
+            }
+          }
+    }
+  ],
+  // Two at a time: the whole stack (Synapse, ToM, LiveKit, the dev server)
+  // runs on the same machine, and half the cores overloaded it into timeouts
+  workers: 2,
+  // A room just created through the API needs a sliding sync round trip
+  // before it opens: 5 s, the default, is too short beside the whole stack
+  assertionTimeout: 15_000,
+  // The accounts of the local stack (e2e/docker/dex and ldap): test values
+  credentials: {
+    alice: { username: 'alice@twake.test', password: 'password' },
+    // The large account of tests/perf-large.e2e.ts (scripts/seed-large.mjs)
+    perf: { username: 'perf@twake.test', password: 'password' }
+  },
+  agents: {
+    default: {
+      model: openrouter('anthropic/claude-sonnet-5.5'),
+      system:
+        'You are a thorough QA agent testing Twake Chat, a Matrix chat client. Verify every outcome on screen.'
+    }
+  }
+} satisfies E2EConfig

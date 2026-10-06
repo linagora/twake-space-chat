@@ -1,0 +1,176 @@
+import { type InputMethod } from '@/application/analytics/events'
+import { type Analytics } from '@/application/ports/Analytics'
+import { type CallMedia } from '@/application/ports/CallMedia'
+import { type Calls } from '@/application/ports/Calls'
+import { type ChatRepository } from '@/application/ports/ChatRepository'
+import {
+  countCallPeople,
+  isRinging,
+  type CallChoice,
+  type CallError,
+  type CallMember
+} from '@/domain/call'
+import { type Result } from '@/domain/result'
+
+export type CallMediaKind = 'microphone' | 'camera' | 'screen'
+
+export interface CallView {
+  members: readonly CallMember[]
+  peopleCount: number
+  /** The user is in this call, from this device. */
+  isJoined: boolean
+}
+
+export interface CallControls {
+  /**
+   * Joins the call of the room: the media first, then the announcement, so
+   * that a failure never shows the user in a call they are not in.
+   */
+  join: (
+    roomId: string,
+    choice: CallChoice,
+    isDirect: boolean,
+    input: InputMethod
+  ) => Promise<Result<CallError>>
+  leave: (input: InputMethod) => Promise<void>
+  /** False when the change was refused (a screen share cancelled). */
+  toggle: (
+    kind: CallMediaKind,
+    isOn: boolean,
+    input: InputMethod
+  ) => Promise<boolean>
+  fetchCall: (roomId: string) => Promise<CallView>
+  /** The direct conversations where someone calls the user. */
+  fetchIncomingCalls: (ownUserId: string) => Promise<readonly string[]>
+  /** The room of the call the user is in, null when in none. */
+  currentRoomId: () => string | null
+  media: CallMedia
+  subscribe: (listener: () => void) => () => void
+}
+
+export function makeCallControls(deps: {
+  calls: Calls
+  callMedia: CallMedia
+  chatRepository: ChatRepository
+  analytics: Analytics
+}): CallControls {
+  const { calls, callMedia, chatRepository, analytics } = deps
+  let current: string | null = null
+  let stopKeys: (() => void) | null = null
+  const listeners = new Set<() => void>()
+  const notify = (): void => {
+    listeners.forEach(listener => {
+      listener()
+    })
+  }
+
+  const fail = (roomId: string, error: CallError): Result<CallError> => {
+    analytics.track({ name: 'call_failed', roomId, errorCode: error })
+    return { ok: false, error }
+  }
+
+  return {
+    join: async (roomId, choice, isDirect, input) => {
+      analytics.track({
+        name: 'call_started',
+        roomId,
+        isVideo: choice.withCamera,
+        input
+      })
+      if (current) await callMedia.disconnect()
+      const focusUrl = await calls.fetchFocusUrl()
+      if (!focusUrl) return fail(roomId, 'no_focus')
+      const server = await calls.fetchCallServer(roomId, focusUrl)
+      if (!server.ok) return fail(roomId, server.error)
+      // The keys first: the media is encrypted from its first frame
+      stopKeys?.()
+      stopKeys = server.server.isEncrypted
+        ? calls.subscribeMediaKeys(roomId, (key, index, participantId) => {
+            callMedia.setMediaKey(key, index, participantId)
+          })
+        : null
+      const connected = await callMedia.connect(server.server, choice)
+      if (!connected.ok) return fail(roomId, connected.error)
+      const joined = await calls.saveJoin(roomId, focusUrl, {
+        isVideo: choice.withCamera,
+        isRinging: isDirect
+      })
+      if (!joined.ok) {
+        await callMedia.disconnect()
+        return fail(roomId, joined.error)
+      }
+      current = roomId
+      analytics.track({ name: 'call_joined', roomId })
+      notify()
+      return { ok: true }
+    },
+    leave: async input => {
+      const roomId = current
+      if (!roomId) return
+      current = null
+      stopKeys?.()
+      stopKeys = null
+      analytics.track({ name: 'call_left', roomId, input })
+      await callMedia.disconnect()
+      await calls.saveLeave(roomId)
+      notify()
+    },
+    toggle: async (kind, isOn, input) => {
+      const roomId = current
+      if (!roomId) return false
+      analytics.track({
+        name: 'call_media_toggled',
+        roomId,
+        kind,
+        isOn,
+        input
+      })
+      if (kind === 'microphone') await callMedia.setMicrophone(isOn)
+      if (kind === 'camera') await callMedia.setCamera(isOn)
+      if (kind === 'screen') return callMedia.setScreenShare(isOn)
+      return true
+    },
+    fetchCall: async roomId => {
+      const members = await calls.fetchCallMembers(roomId)
+      return {
+        members,
+        peopleCount: countCallPeople(members),
+        isJoined: current === roomId
+      }
+    },
+    fetchIncomingCalls: async ownUserId => {
+      const roomIds = await calls.fetchActiveCallRoomIds()
+      if (roomIds.length === 0) return []
+      const directIds = new Set(
+        (await chatRepository.fetchRoomList())
+          .filter(item => item.room.kind === 'direct')
+          .map(item => item.room.id)
+      )
+      const ringing = await Promise.all(
+        roomIds.map(async roomId =>
+          isRinging(
+            await calls.fetchCallMembers(roomId),
+            ownUserId,
+            directIds.has(roomId),
+            current === roomId
+          )
+            ? roomId
+            : null
+        )
+      )
+      return ringing.filter((roomId): roomId is string => roomId !== null)
+    },
+    currentRoomId: () => current,
+    media: callMedia,
+    subscribe: listener => {
+      listeners.add(listener)
+      const stopCalls = calls.subscribe(listener)
+      const stopMedia = callMedia.subscribe(listener)
+      return () => {
+        listeners.delete(listener)
+        stopCalls()
+        stopMedia()
+      }
+    }
+  }
+}

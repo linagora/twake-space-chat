@@ -1,0 +1,85 @@
+import { parseTwakeServices } from './twakeServices'
+
+// The public well-known of matrix.twake.app, as read on 2026-10-05
+const TWAKE_APP = {
+  'm.homeserver': { base_url: 'https://matrix.twake.app/' },
+  'm.identity_server': { base_url: 'https://tom.twake.app/' },
+  't.server': { base_url: 'https://tom.twake.app/', server_name: 'twake.app' },
+  'm.federated_identity_services': { base_urls: ['https://fed.twake.app/'] },
+  'app.twake.chat': {
+    common_settings: { application_name: 'settings', enabled: true },
+    enable_invitations: true,
+    matrix_profile_updates_allowed: false,
+    support_contact: '@support:twake.app'
+  },
+  'm.authentication': { issuer: 'https://sign-up.twake.app/' },
+  'org.matrix.msc4143.rtc_foci': [
+    { livekit_base_url: 'https://meet.twake.app/', type: 'livekit' }
+  ]
+}
+
+describe('parseTwakeServices', () => {
+  it('reads every Twake service of a production well-known', () => {
+    expect(parseTwakeServices(TWAKE_APP)).toEqual({
+      tomServerUrl: 'https://tom.twake.app',
+      tomServerName: 'twake.app',
+      identityServerUrl: 'https://tom.twake.app',
+      federatedIdentityServiceUrls: ['https://fed.twake.app'],
+      liveKitUrl: 'https://meet.twake.app',
+      invitationsEnabled: true,
+      profileUpdatesAllowed: false,
+      supportContact: '@support:twake.app'
+    })
+  })
+
+  it('has no ToM, no calls and no federation for a plain homeserver', () => {
+    expect(
+      parseTwakeServices({ 'm.homeserver': { base_url: 'https://m.org' } })
+    ).toEqual({
+      tomServerUrl: null,
+      tomServerName: null,
+      identityServerUrl: null,
+      federatedIdentityServiceUrls: [],
+      liveKitUrl: null,
+      invitationsEnabled: false,
+      profileUpdatesAllowed: true,
+      supportContact: null
+    })
+  })
+
+  it('ignores a service whose address is not a URL', () => {
+    const services = parseTwakeServices({
+      't.server': { base_url: 'not a url' },
+      'org.matrix.msc4143.rtc_foci': [{ type: 'livekit', livekit_base_url: 3 }]
+    })
+
+    expect(services.tomServerUrl).toBe(null)
+    expect(services.liveKitUrl).toBe(null)
+  })
+
+  it('takes the LiveKit focus among others', () => {
+    expect(
+      parseTwakeServices({
+        'org.matrix.msc4143.rtc_foci': [
+          { type: 'other', url: 'https://x.org' },
+          { type: 'livekit', livekit_base_url: 'https://meet.a.org/' }
+        ]
+      }).liveKitUrl
+    ).toBe('https://meet.a.org')
+  })
+
+  it('reads the token service under its name in the spec too', () => {
+    expect(
+      parseTwakeServices({
+        'org.matrix.msc4143.rtc_foci': [
+          { type: 'livekit', livekit_service_url: 'https://rtc.a.org/jwt' }
+        ]
+      }).liveKitUrl
+    ).toBe('https://rtc.a.org/jwt')
+  })
+
+  it('gives no service for something that is not a document', () => {
+    expect(parseTwakeServices('nope').tomServerUrl).toBe(null)
+    expect(parseTwakeServices(null).federatedIdentityServiceUrls).toEqual([])
+  })
+})

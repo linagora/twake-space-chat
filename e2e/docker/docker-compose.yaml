@@ -1,0 +1,151 @@
+# Synapse and its identity provider, for the end-to-end tests of Twake Chat.
+# Every port is bound to 127.0.0.1 (twake-react-app section 11).
+name: twake-chat-e2e
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: twake
+      POSTGRES_PASSWORD: e2e-db-password
+    volumes:
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'twake']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # The user directory ToM reads (the same users as Dex and Synapse)
+  ldap:
+    image: osixia/openldap:1.5.0
+    platform: linux/amd64
+    command: --copy-service
+    environment:
+      LDAP_ORGANISATION: Twake
+      LDAP_DOMAIN: twake.test
+      LDAP_ADMIN_PASSWORD: e2e-ldap-password
+      LDAP_TLS: 'false'
+    volumes:
+      - ./ldap/users.ldif:/container/service/slapd/assets/config/bootstrap/ldif/custom/users.ldif:ro
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'ldapsearch -x -H ldap://localhost -b dc=twake,dc=test -D cn=admin,dc=twake,dc=test -w e2e-ldap-password uid=alice | grep -q "^uid: alice"'
+        ]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+  # Receives the emails of ToM (invitations); its API is at :8025
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - '127.0.0.1:8025:8025'
+
+  dex:
+    image: dexidp/dex:latest
+    command: ['dex', 'serve', '/etc/dex/config.yaml']
+    volumes:
+      - ./dex/config.yaml:/etc/dex/config.yaml:ro
+    ports:
+      - '127.0.0.1:5556:5556'
+    networks:
+      default:
+        # Synapse and the browser both reach the issuer by this name:
+        # `*.localhost` resolves to the loopback in a browser, and to this
+        # container for Synapse
+        aliases: [dex.localhost]
+
+  synapse:
+    image: ghcr.io/element-hq/synapse:latest
+    depends_on:
+      dex:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+    environment:
+      UID: ${E2E_UID:-1000}
+      GID: ${E2E_GID:-1000}
+    volumes:
+      - ../.data/synapse:/data
+    ports:
+      - '127.0.0.1:8008:8008'
+      # ToM shares this network namespace (see `tom`)
+      - '127.0.0.1:3001:3000'
+      # LiveKit and its token service share it too (see `livekit`)
+      - '127.0.0.1:7880:7880'
+      - '127.0.0.1:7881:7881'
+      - '127.0.0.1:7882:7882/udp'
+      - '127.0.0.1:8085:8080'
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', 'http://localhost:8008/health']
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  # Built from the sources, pinned to a commit: no public image.
+  # It shares the network of Synapse: ToM checks an OpenID token by calling
+  # https://<server name>:8448, and the server name is `localhost`.
+  tom:
+    build:
+      context: https://github.com/linagora/ToM-Server.git#6651bd21a75570c6f659d832afec73cbf4a77fef
+    image: twake-chat-e2e-tom
+    network_mode: 'service:synapse'
+    environment:
+      # Synapse's certificate is self-signed
+      NODE_TLS_REJECT_UNAUTHORIZED: '0'
+    depends_on:
+      synapse:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+      ldap:
+        condition: service_healthy
+    volumes:
+      - ./tom/config.yaml:/data/config.yaml:ro
+
+  # Calls (phase 7): the LiveKit SFU and the MatrixRTC token service, in the
+  # network of Synapse: the token service checks the OpenID token of a user
+  # at https://localhost:8448 (the server name), and browsers reach both on
+  # 127.0.0.1 as they reach Synapse.
+  livekit:
+    image: livekit/livekit-server:latest
+    network_mode: 'service:synapse'
+    command: ['--config', '/etc/livekit.yaml']
+    volumes:
+      - ./livekit/livekit.yaml:/etc/livekit.yaml:ro
+    depends_on:
+      synapse:
+        condition: service_healthy
+
+  # A bot (DECISION.md D27): one Hermes profile, one Matrix account
+  # (@hermes_demo:localhost), in the network of Synapse. Its .env is written
+  # by scripts/start.sh (token of the account, model key); the container is
+  # started only when a model key is there. Data under .data/hermes.
+  hermes:
+    image: nousresearch/hermes-agent:latest
+    profiles: ['bots']
+    network_mode: 'service:synapse'
+    command: ['gateway', 'run']
+    volumes:
+      - ../.data/hermes:/opt/data
+    depends_on:
+      synapse:
+        condition: service_healthy
+
+  lk-jwt:
+    image: ghcr.io/element-hq/lk-jwt-service:latest
+    network_mode: 'service:synapse'
+    environment:
+      LIVEKIT_URL: ws://127.0.0.1:7880
+      LIVEKIT_KEY: devkey
+      LIVEKIT_SECRET: twake-chat-e2e-livekit-secret-0123456789
+      LIVEKIT_JWT_BIND: ':8080'
+      LIVEKIT_FULL_ACCESS_HOMESERVERS: localhost
+      # Synapse's federation certificate is self-signed
+      LIVEKIT_INSECURE_SKIP_VERIFY_TLS: YES_I_KNOW_WHAT_I_AM_DOING
+    depends_on:
+      synapse:
+        condition: service_healthy

@@ -1,0 +1,338 @@
+// Local design system: a chat bubble, as in the Twake Space mockups: grey
+// for others with their name and avatar on the first message of a group,
+// light blue for the user. Candidate for twake-ui.
+import { type ReactElement, type ReactNode } from 'react'
+
+import {
+  Avatar,
+  Box,
+  ButtonBase,
+  getInitials,
+  nameToColor,
+  Typography,
+  useTheme
+} from '@linagora/twake-mui'
+
+export interface MessageBubbleProps {
+  isOwn: boolean
+  author: string
+  /** A picture of the author; initials when absent. */
+  avatar?: ReactNode
+  /** Plain text, or the rendered content (formatted text). */
+  content: ReactNode
+  time: string
+  /** Read tick or any status, after the time. */
+  status?: ReactNode
+  /** The id of the element, for a link to this message (`?event=`). */
+  anchorId?: string
+  /** The message a link points to: shown so that the eye finds it. */
+  isHighlighted?: boolean
+  /**
+   * Makes the avatar and the name buttons that open the profile of the
+   * author; `authorLabel` names them (« View the profile of Pierre »).
+   */
+  onAuthorClick?: () => void
+  authorLabel?: string
+  /** « Bot », beside the name of an author that is one. */
+  botLabel?: string | null
+  /** First message of a run by the same author: shows name and avatar. */
+  isFirstOfGroup?: boolean
+  /** The message this one answers, shown above the text. */
+  quote?: { author: string; text: string } | null
+  /** « edited », after the time. */
+  editedLabel?: string | null
+  /** Actions shown while the pointer is on the message or focus is in it. */
+  toolbar?: ReactNode
+  /** Reactions, under the bubble. */
+  footer?: ReactNode
+  /** Attachment, thread card... under the text. */
+  children?: ReactNode
+  'data-testid'?: string
+}
+
+const AVATAR_SIZE = 40
+
+/** The avatar or the name as a button, when the author can be opened. */
+function AuthorButton({
+  onClick,
+  label,
+  isRound = false,
+  isPointerOnly = false,
+  children
+}: {
+  onClick: (() => void) | undefined
+  label: string | undefined
+  isRound?: boolean
+  /**
+   * The avatar repeats the button of the name: one stop for the keyboard
+   * and one name for screen readers (its initials are not its label).
+   */
+  isPointerOnly?: boolean
+  children: ReactNode
+}): ReactElement {
+  if (!onClick) return <>{children}</>
+  return (
+    <ButtonBase
+      aria-label={isPointerOnly ? undefined : label}
+      aria-hidden={isPointerOnly || undefined}
+      tabIndex={isPointerOnly ? -1 : undefined}
+      title={label}
+      data-testid="message-author"
+      onClick={onClick}
+      sx={{
+        borderRadius: isRound ? '50%' : 1,
+        flexShrink: 0,
+        textAlign: 'left',
+        '&:hover': { textDecoration: 'underline' },
+        '&.Mui-focusVisible': { outline: 2, outlineColor: 'primary.main' }
+      }}
+    >
+      {children}
+    </ButtonBase>
+  )
+}
+
+/** The small « Bot » tag beside a name, as Telegram shows it. */
+export function BotBadge({ label }: { label: string }): ReactElement {
+  return (
+    <Box
+      component="span"
+      data-testid="bot-badge"
+      sx={{
+        display: 'inline-block',
+        ml: 0.75,
+        px: 0.75,
+        borderRadius: 1,
+        typography: 'caption',
+        fontWeight: 600,
+        lineHeight: '18px',
+        color: 'text.secondary',
+        border: 1,
+        borderColor: 'divider',
+        verticalAlign: 'middle'
+      }}
+    >
+      {label}
+    </Box>
+  )
+}
+
+export function MessageBubble({
+  isOwn,
+  author,
+  avatar,
+  content,
+  time,
+  status,
+  isFirstOfGroup = true,
+  anchorId,
+  isHighlighted = false,
+  onAuthorClick,
+  authorLabel,
+  botLabel,
+  quote,
+  editedLabel,
+  toolbar,
+  footer,
+  children,
+  'data-testid': testId
+}: MessageBubbleProps): ReactElement {
+  const theme = useTheme()
+  // CSS variables: the colours follow the light or dark scheme
+  const palette = theme.vars.palette
+  const showsAuthor = !isOwn && isFirstOfGroup
+
+  return (
+    <Box
+      data-testid={testId}
+      id={anchorId}
+      data-highlighted={isHighlighted || undefined}
+      // One message at a time for the keyboard: the timeline moves the
+      // focus between them with the arrows
+      data-message
+      role="article"
+      aria-label={`${author}, ${time}`}
+      tabIndex={-1}
+      sx={{
+        position: 'relative',
+        '&:focus-visible': {
+          outline: 2,
+          outlineColor: 'primary.main',
+          outlineOffset: -2
+        },
+        ...(isHighlighted && {
+          backgroundColor: theme.alpha(palette.warning.main, 0.12)
+        }),
+        display: 'flex',
+        gap: 1.5,
+        alignItems: 'flex-end',
+        flexDirection: isOwn ? 'row-reverse' : 'row',
+        px: 3,
+        pt: isFirstOfGroup ? 1.5 : 0.5,
+        // Off-screen messages are neither laid out nor painted: a long
+        // timeline stays fluid without windowing (native, no dependency)
+        contentVisibility: 'auto',
+        containIntrinsicSize: 'auto 64px',
+        // Containment clips what overflows: the toolbar shows above the
+        // message, so the message is fully visible while it has the toolbar
+        '&:hover, &:focus-within': { contentVisibility: 'visible' },
+        '&:hover': { backgroundColor: 'action.hover' },
+        '& [data-message-toolbar]': { opacity: 0, pointerEvents: 'none' },
+        '&:hover [data-message-toolbar], &:focus-within [data-message-toolbar]':
+          { opacity: 1, pointerEvents: 'auto' }
+      }}
+    >
+      {isOwn ? null : showsAuthor ? (
+        <AuthorButton
+          onClick={onAuthorClick}
+          label={authorLabel}
+          isRound
+          isPointerOnly
+        >
+          {avatar ?? (
+            <Avatar size={AVATAR_SIZE} color={nameToColor(author)}>
+              {getInitials(author, '')}
+            </Avatar>
+          )}
+        </AuthorButton>
+      ) : (
+        <Box sx={{ width: AVATAR_SIZE, flexShrink: 0 }} />
+      )}
+      <Box
+        sx={{
+          maxWidth: 'min(70%, 680px)',
+          minWidth: 0,
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: isOwn ? 'flex-end' : 'flex-start',
+          gap: 0.5
+        }}
+      >
+        <Box
+          sx={{
+            position: 'relative',
+            maxWidth: '100%',
+            minWidth: 0,
+            px: 2,
+            py: 1,
+            borderRadius: 4,
+            backgroundColor: isOwn
+              ? theme.alpha(palette.primary.main, 0.12)
+              : palette.background.contrast
+          }}
+        >
+          {toolbar ? (
+            // Over the top corner that holds no text (the author name sits
+            // top left in the bubble of others), growing toward the middle
+            // of the pane: it never leaves a narrow pane
+            <Box
+              data-message-toolbar
+              sx={{
+                position: 'absolute',
+                top: -28,
+                zIndex: 1,
+                ...(isOwn ? { left: 0 } : { right: 0 })
+              }}
+            >
+              {toolbar}
+            </Box>
+          ) : null}
+          {showsAuthor ? (
+            <Box sx={{ display: 'flex', alignItems: 'center', mb: 0.25 }}>
+              <AuthorButton onClick={onAuthorClick} label={authorLabel}>
+                <Typography
+                  variant="body2"
+                  color="primary.dark"
+                  component="div"
+                  sx={{ fontWeight: 500 }}
+                >
+                  {author}
+                </Typography>
+              </AuthorButton>
+              {botLabel ? <BotBadge label={botLabel} /> : null}
+            </Box>
+          ) : null}
+          {quote ? (
+            <Box
+              data-testid="message-quote"
+              sx={{
+                mb: 0.5,
+                pl: 1,
+                borderLeft: 3,
+                borderColor: 'primary.main',
+                color: 'text.secondary',
+                typography: 'body2'
+              }}
+            >
+              <Box sx={{ fontWeight: 500 }}>{quote.author}</Box>
+              <Box
+                sx={{
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap'
+                }}
+              >
+                {quote.text}
+              </Box>
+            </Box>
+          ) : null}
+          <Box
+            sx={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'flex-end',
+              columnGap: 1.5
+            }}
+          >
+            <Box
+              sx={{
+                typography: 'body1',
+                '& h1, & h2, & h3, & h4, & h5, & h6': { fontSize: '1em', m: 0 },
+                overflowWrap: 'anywhere',
+                flex: '1 1 auto',
+                minWidth: 0,
+                '& p': { m: 0 },
+                '& blockquote': {
+                  m: 0,
+                  pl: 1.5,
+                  borderLeft: 3,
+                  borderColor: 'divider',
+                  color: 'text.secondary'
+                },
+                '& pre, & code': {
+                  fontFamily: 'monospace',
+                  fontSize: '0.875em',
+                  backgroundColor: theme.alpha(palette.text.primary, 0.06),
+                  borderRadius: 1
+                },
+                '& pre': { p: 1, overflowX: 'auto', whiteSpace: 'pre' },
+                '& code': { px: 0.5 },
+                '& ul, & ol': { my: 0.5, pl: 3 },
+                // dark: links stay readable on the blue of own bubbles (AA)
+                '& a': { color: 'primary.dark' }
+              }}
+            >
+              {content}
+            </Box>
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              sx={{
+                ml: 'auto',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 0.5
+              }}
+            >
+              {editedLabel ? <span>{editedLabel}</span> : null}
+              {time}
+              {status}
+            </Typography>
+          </Box>
+          {children}
+        </Box>
+        {footer}
+      </Box>
+    </Box>
+  )
+}

@@ -1,6 +1,7 @@
 import { defineConfig } from 'eslint/config'
 import cozyBasics from 'eslint-config-cozy-app/basics'
 import jest from 'eslint-plugin-jest'
+import jsxA11y from 'eslint-plugin-jsx-a11y-x'
 import tseslint from 'typescript-eslint'
 
 // Hexagonal boundaries (twake-react-app §4): dependencies point inwards.
@@ -30,7 +31,20 @@ const APPLICATION_IMPORTS = {
   ]
 }
 
+const NO_POSTHOG = {
+  name: 'posthog-js',
+  message:
+    'No app imports posthog-js: events go to the server, which publishes them (twake-react-app §12).'
+}
+
+const LIVEKIT_ONLY_IN_ITS_ADAPTER = {
+  name: 'livekit-client',
+  message:
+    'Only adapters/livekit/ imports livekit-client: use the CallMedia port.'
+}
+
 const ADAPTERS_IMPORTS = {
+  paths: [NO_POSTHOG, LIVEKIT_ONLY_IN_ITS_ADAPTER],
   patterns: [
     PARENT_RELATIVE,
     {
@@ -57,7 +71,7 @@ const FORBIDDEN_SYNTAX = [
 ]
 
 export default defineConfig(
-  { ignores: ['dist/', 'coverage/', 'node_modules/'] },
+  { ignores: ['dist/', 'coverage/', 'node_modules/', 'e2e/'] },
 
   ...cozyBasics,
 
@@ -65,7 +79,7 @@ export default defineConfig(
   { settings: { 'import/internal-regex': '^@/' } },
 
   {
-    files: ['**/*.ts'],
+    files: ['**/*.{ts,tsx}'],
     extends: [
       ...tseslint.configs.strictTypeChecked,
       ...tseslint.configs.stylisticTypeChecked
@@ -97,10 +111,44 @@ export default defineConfig(
         { fixStyle: 'inline-type-imports' }
       ],
       eqeqeq: ['error', 'always'],
+      'no-console': ['error', { allow: ['info', 'warn', 'error'] }],
       'no-restricted-syntax': ['error', ...FORBIDDEN_SYNTAX]
     }
   },
 
+  {
+    // No inline style, no sx, no raw MUI outside the design system (section 5)
+    files: ['src/ui/**/*.tsx', 'src/app/**/*.tsx'],
+    plugins: { 'jsx-a11y-x': jsxA11y },
+    rules: {
+      ...jsxA11y.configs.strict.rules,
+      'no-restricted-syntax': [
+        'error',
+        ...FORBIDDEN_SYNTAX,
+        {
+          selector: 'JSXAttribute[name.name="sx"]',
+          message:
+            'No sx outside src/ds/: use twake-mui props or a ds component.'
+        },
+        {
+          selector: 'JSXAttribute[name.name="style"]',
+          message: 'No inline style: use twake-mui props or twake-css classes.'
+        }
+      ],
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [NO_POSTHOG, LIVEKIT_ONLY_IN_ITS_ADAPTER],
+          patterns: [
+            {
+              group: ['@mui/*', 'cozy-ui', 'cozy-ui/*'],
+              message: 'Import from @linagora/twake-mui only.'
+            }
+          ]
+        }
+      ]
+    }
+  },
   {
     files: ['src/domain/**/*.ts'],
     rules: { 'no-restricted-imports': ['error', DOMAIN_IMPORTS] }
@@ -112,6 +160,30 @@ export default defineConfig(
   {
     files: ['src/adapters/**/*.ts'],
     rules: { 'no-restricted-imports': ['error', ADAPTERS_IMPORTS] }
+  },
+
+  {
+    files: ['src/adapters/livekit/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [NO_POSTHOG],
+          patterns: ADAPTERS_IMPORTS.patterns
+        }
+      ]
+    }
+  },
+
+  {
+    // Queries are typed by queryOptions: that is their contract
+    files: ['src/ui/queries.ts'],
+    rules: { '@typescript-eslint/explicit-function-return-type': 'off' }
+  },
+  {
+    // Tool configuration files: their tools expect a default export
+    files: ['rsbuild.config.ts', 'jest*.config.js'],
+    rules: { 'no-restricted-syntax': 'off' }
   },
 
   {
@@ -129,5 +201,10 @@ export default defineConfig(
       // Specs wire in-memory adapters into the code under test
       'no-restricted-imports': 'off'
     }
+  },
+  {
+    // Helpers of the integration specs start the whole app, as specs do
+    files: ['src/adapters/**/integration/*.ts'],
+    rules: { 'no-restricted-imports': 'off' }
   }
 )

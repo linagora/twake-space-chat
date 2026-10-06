@@ -1,0 +1,445 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState, type ReactElement } from 'react'
+
+import {
+  Ai,
+  Bell,
+  Copy,
+  Cross,
+  File,
+  Icon,
+  Magnifier
+} from '@linagora/twake-icons'
+import {
+  Button,
+  Checkbox,
+  CircularProgress,
+  FormControlLabel,
+  IconButton,
+  Link,
+  Menu,
+  MenuItem,
+  TextField,
+  List,
+  ListItem,
+  ListItemText,
+  Tab,
+  Tabs,
+  Typography
+} from '@linagora/twake-mui'
+
+import { type SearchMessagesResult } from '@/application/useCases/roomActions'
+import { type NotificationLevel } from '@/domain/notifications'
+import { PanelCard } from '@/ds/PanelCard/PanelCard'
+import { PanelTile } from '@/ds/PanelTile/PanelTile'
+import { SearchField } from '@/ds/SearchField/SearchField'
+import { Stack } from '@/ds/Stack/Stack'
+
+import { PersonAvatar } from './PersonAvatar'
+import { RoomMembers } from './RoomMembers'
+import { RoomSettings } from './RoomSettings'
+import { SpaceChannels } from './SpaceChannels'
+import { useChatApp } from './chatAppContext'
+import {
+  chatKeys,
+  chatViewQuery,
+  roomListQuery,
+  sharedContentQuery
+} from './queries'
+import { useI18n } from './useI18n'
+import { useMyBot } from './useMyBot'
+
+type SharedTab = 'media' | 'links' | 'files'
+
+function SharedList({
+  roomId,
+  tab
+}: {
+  roomId: string
+  tab: SharedTab
+}): ReactElement {
+  const { t } = useI18n()
+  const { app, accountKey } = useChatApp()
+  const { data } = useQuery(sharedContentQuery(app, accountKey, roomId))
+  const rows: { key: string; label: string; href?: string }[] =
+    tab === 'links'
+      ? (data?.links ?? []).map(link => ({
+          key: `${link.messageId}${link.url}`,
+          label: link.url,
+          href: link.url
+        }))
+      : (data?.[tab] ?? []).map(item => ({
+          key: item.messageId,
+          label: item.attachment.name
+        }))
+
+  if (rows.length === 0) {
+    return (
+      <Stack padding={2}>
+        <Typography variant="body2" color="text.secondary">
+          {t('info.nothing')}
+        </Typography>
+      </Stack>
+    )
+  }
+  return (
+    <List dense data-testid={`shared-${tab}`}>
+      {rows.map(row => (
+        <ListItem key={row.key} size="small" ellipsis>
+          {row.href ? null : <Icon icon={File} size={16} />}
+          <ListItemText
+            ellipsis
+            primary={
+              row.href ? (
+                <Link href={row.href} target="_blank" rel="noreferrer noopener">
+                  {row.label}
+                </Link>
+              ) : (
+                row.label
+              )
+            }
+            slotProps={{ primary: { variant: 'body2', noWrap: true } }}
+          />
+        </ListItem>
+      ))}
+    </List>
+  )
+}
+
+function RoomSearch({ roomId }: { roomId: string }): ReactElement {
+  const { t } = useI18n()
+  const { app, accountKey } = useChatApp()
+  const [query, setQuery] = useState('')
+  const [senderId, setSenderId] = useState('')
+  const [since, setSince] = useState('')
+  const [hasFile, setHasFile] = useState(false)
+  const [result, setResult] = useState<SearchMessagesResult | null>(null)
+  const { data: members = [] } = useQuery({
+    queryKey: ['roomMembers', accountKey, roomId],
+    queryFn: () => app.fetchMembers(roomId)
+  })
+  const search = useMutation({
+    mutationFn: () =>
+      app.searchMessages(
+        roomId,
+        {
+          query,
+          senderId: senderId === '' ? null : senderId,
+          since: since === '' ? null : new Date(since).getTime(),
+          hasFile
+        },
+        'keyboard'
+      ),
+    onSuccess: setResult
+  })
+
+  return (
+    <Stack paddingX={2} paddingY={1} gap={1}>
+      <form
+        onSubmit={event => {
+          event.preventDefault()
+          search.mutate()
+        }}
+      >
+        <Stack gap={1}>
+          <SearchField
+            size="small"
+            placeholder={t('info.searchPlaceholder')}
+            value={query}
+            onChange={event => {
+              setQuery(event.target.value)
+            }}
+            onClear={() => {
+              setQuery('')
+              setResult(null)
+            }}
+            componentsProps={{
+              inputBase: { inputProps: { 'data-testid': 'room-search' } }
+            }}
+          />
+          <TextField
+            select
+            size="small"
+            label={t('info.searchAuthor')}
+            value={senderId}
+            slotProps={{ htmlInput: { 'data-testid': 'search-author' } }}
+            onChange={event => {
+              setSenderId(event.target.value)
+            }}
+          >
+            <MenuItem value="">{t('info.searchAnyone')}</MenuItem>
+            {members.map(member => (
+              <MenuItem key={member.userId} value={member.userId}>
+                {member.name}
+              </MenuItem>
+            ))}
+          </TextField>
+          <TextField
+            type="date"
+            size="small"
+            label={t('info.searchSince')}
+            value={since}
+            slotProps={{ inputLabel: { shrink: true } }}
+            onChange={event => {
+              setSince(event.target.value)
+            }}
+          />
+          <FormControlLabel
+            control={
+              <Checkbox
+                checked={hasFile}
+                onChange={event => {
+                  setHasFile(event.target.checked)
+                }}
+              />
+            }
+            label={t('info.searchHasFile')}
+          />
+          <Button type="submit" variant="contained" data-testid="search-submit">
+            {t('info.search')}
+          </Button>
+        </Stack>
+      </form>
+      {result?.ok ? (
+        <Stack data-testid="search-results">
+          <Typography variant="caption" color="text.secondary">
+            {result.messages.length === 0
+              ? t('info.searchNone')
+              : t('info.searchResults', { count: result.messages.length })}
+            {result.isComplete ? '' : ` ${t('info.searchIncomplete')}`}
+          </Typography>
+          <List dense>
+            {result.messages.slice(0, 20).map(message => (
+              <ListItem key={message.messageId} size="small" gutters="disabled">
+                <ListItemText
+                  primary={message.text}
+                  secondary={message.senderName}
+                  slotProps={{ primary: { variant: 'body2', noWrap: true } }}
+                />
+              </ListItem>
+            ))}
+          </List>
+        </Stack>
+      ) : null}
+    </Stack>
+  )
+}
+
+const NOTIFICATION_LEVELS: readonly NotificationLevel[] = [
+  'all',
+  'mentions',
+  'none'
+]
+
+export function InfoPanel({
+  roomId,
+  onClose
+}: {
+  roomId: string
+  onClose: () => void
+}): ReactElement | null {
+  const { t } = useI18n()
+  const { app, accountKey } = useChatApp()
+  const queryClient = useQueryClient()
+  const { data: view } = useQuery(chatViewQuery(app, accountKey, roomId))
+  const { data: rooms } = useQuery(roomListQuery(app, accountKey))
+  const isSpace =
+    rooms?.find(entry => entry.room.id === roomId)?.room.isSpace ?? false
+  const [tab, setTab] = useState<SharedTab>('media')
+  const [isSearching, setIsSearching] = useState(false)
+  const [isCopied, setIsCopied] = useState(false)
+  const [levelMenu, setLevelMenu] = useState<HTMLElement | null>(null)
+  const myBot = useMyBot()
+  const { data: permissions } = useQuery({
+    queryKey: ['permissions', accountKey, roomId],
+    queryFn: () => app.fetchPermissions(roomId)
+  })
+  const { data: members = [] } = useQuery({
+    queryKey: ['members', accountKey, roomId],
+    queryFn: () => app.fetchMembers(roomId)
+  })
+  // The owner of the room invites their assistant (D27); once in, no tile
+  const canInviteAssistant =
+    myBot !== null &&
+    app.inviteMyAssistant !== null &&
+    permissions !== undefined &&
+    permissions.canInvite &&
+    permissions.ownPowerLevel >= 100 &&
+    !members.some(member => member.userId === myBot.userId)
+  const inviteAssistant = useMutation({
+    mutationFn: async () => {
+      const result = await app.inviteMyAssistant?.(roomId, 'pointer')
+      if (!result?.ok) throw new Error(result?.error ?? 'no_assistant')
+    },
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: ['members', accountKey, roomId]
+      })
+  })
+  const setLevel = useMutation({
+    mutationFn: (level: NotificationLevel) =>
+      app.setNotificationLevel(roomId, level, 'pointer'),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: chatKeys.chatView(accountKey, roomId)
+      })
+  })
+
+  const info = view?.info
+  // The panel is there at once, even while the room loads: a phone shows it
+  // alone and must not show an empty pane
+  if (!info) {
+    return (
+      <Stack data-testid="info-panel" align="center" padding={3}>
+        <CircularProgress aria-label={t('common.loading')} />
+      </Stack>
+    )
+  }
+
+  const copyAlias = async (alias: string): Promise<void> => {
+    await navigator.clipboard.writeText(alias)
+    setIsCopied(true)
+  }
+
+  return (
+    <Stack data-testid="info-panel">
+      <Stack direction="row" justify="end" paddingX={1} paddingY={1}>
+        <IconButton
+          aria-label={t('info.hide')}
+          title={t('info.hide')}
+          onClick={onClose}
+        >
+          <Icon icon={Cross} />
+        </IconButton>
+      </Stack>
+      <Stack
+        align="center"
+        gap={1}
+        paddingX={2}
+        paddingY={3}
+        textAlign="center"
+      >
+        <PersonAvatar name={info.name} mxcUrl={info.avatarUrl} size={112} />
+        <Stack>
+          <Typography variant="h4" component="h2">
+            {info.name}
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            {t('info.members', { count: info.memberCount })}
+          </Typography>
+        </Stack>
+      </Stack>
+      <Stack direction="row" gap={1} paddingX={2}>
+        <PanelTile
+          data-testid="notifications"
+          icon={<Icon icon={Bell} />}
+          label={t(`info.level.${info.notificationLevel}`)}
+          isActive={info.notificationLevel !== 'all'}
+          disabled={setLevel.isPending}
+          hasMenu
+          onClick={setLevelMenu}
+        />
+        <Menu
+          anchorEl={levelMenu}
+          open={levelMenu !== null}
+          onClose={() => {
+            setLevelMenu(null)
+          }}
+        >
+          {NOTIFICATION_LEVELS.map(level => (
+            <MenuItem
+              key={level}
+              data-testid={`level-${level}`}
+              selected={level === info.notificationLevel}
+              onClick={() => {
+                setLevelMenu(null)
+                setLevel.mutate(level)
+              }}
+            >
+              <ListItemText
+                primary={t(`info.levelChoice.${level}`)}
+                secondary={t(`info.levelHelp.${level}`)}
+              />
+            </MenuItem>
+          ))}
+        </Menu>
+        <PanelTile
+          icon={<Icon icon={Magnifier} />}
+          label={t('info.search')}
+          isActive={isSearching}
+          onClick={() => {
+            setIsSearching(open => !open)
+          }}
+        />
+        {canInviteAssistant ? (
+          <PanelTile
+            data-testid="invite-assistant"
+            icon={<Icon icon={Ai} />}
+            label={t('assistant.invite')}
+            disabled={inviteAssistant.isPending}
+            onClick={() => {
+              inviteAssistant.mutate()
+            }}
+          />
+        ) : null}
+      </Stack>
+      {isSearching ? <RoomSearch roomId={roomId} /> : null}
+      <Stack paddingY={2}>
+        <PanelCard
+          sections={[
+            ...(info.description
+              ? [{ title: t('info.description'), content: info.description }]
+              : []),
+            ...(info.shareAlias
+              ? [
+                  {
+                    title: t('info.shareLink'),
+                    content: info.shareAlias,
+                    action: (
+                      <IconButton
+                        size="small"
+                        aria-label={
+                          isCopied ? t('info.copied') : t('info.copy')
+                        }
+                        title={isCopied ? t('info.copied') : t('info.copy')}
+                        onClick={() => {
+                          void copyAlias(info.shareAlias ?? '')
+                        }}
+                      >
+                        <Icon icon={Copy} />
+                      </IconButton>
+                    )
+                  }
+                ]
+              : [])
+          ]}
+        />
+      </Stack>
+      {isSpace ? <SpaceChannels spaceId={roomId} /> : null}
+      <RoomMembers roomId={roomId} />
+      <Tabs
+        value={tab}
+        variant="fullWidth"
+        narrowed
+        onChange={(_event, next: SharedTab) => {
+          app.trackUiAction({
+            name: 'shared_tab_opened',
+            roomId,
+            tab: next,
+            input: 'pointer'
+          })
+          setTab(next)
+        }}
+      >
+        <Tab value="media" label={t('info.media')} />
+        <Tab value="links" label={t('info.links')} />
+        <Tab value="files" label={t('info.files')} />
+      </Tabs>
+      <SharedList roomId={roomId} tab={tab} />
+      <RoomSettings
+        key={`${info.name}|${info.description ?? ''}`}
+        info={info}
+      />
+    </Stack>
+  )
+}

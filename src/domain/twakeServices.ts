@@ -1,0 +1,89 @@
+/**
+ * What the homeserver tells about the Twake services around it, in its
+ * `/.well-known/matrix/client`.
+ */
+export interface TwakeServices {
+  /** `t.server`: the ToM server (contacts, user info, invitations). */
+  tomServerUrl: string | null
+  tomServerName: string | null
+  /** `m.identity_server`. */
+  identityServerUrl: string | null
+  /** `m.federated_identity_services`. */
+  federatedIdentityServiceUrls: string[]
+  /**
+   * `org.matrix.msc4143.rtc_foci`: the MatrixRTC token service of the calls,
+   * which gives the LiveKit URL and a token.
+   */
+  liveKitUrl: string | null
+  /** `app.twake.chat`. */
+  invitationsEnabled: boolean
+  /** The user may change their Matrix profile (name, avatar) from the app. */
+  profileUpdatesAllowed: boolean
+  supportContact: string | null
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
+function toUrl(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  try {
+    // Without trailing slash, so that paths are appended as they are
+    return new URL(value).href.replace(/\/+$/, '')
+  } catch {
+    return null
+  }
+}
+
+function readBaseUrl(value: unknown): string | null {
+  return isRecord(value) ? toUrl(value.base_url) : null
+}
+
+function readFederatedUrls(value: unknown): string[] {
+  const urls: unknown = isRecord(value) ? value.base_urls : undefined
+  return Array.isArray(urls)
+    ? urls.map(toUrl).filter((url): url is string => url !== null)
+    : []
+}
+
+function readLiveKitUrl(value: unknown): string | null {
+  if (!Array.isArray(value)) return null
+  for (const focus of value) {
+    if (isRecord(focus) && focus.type === 'livekit') {
+      // The token service (MSC4195): `livekit_service_url` in the spec,
+      // `livekit_base_url` in the well-known of Twake (D12)
+      const url = toUrl(focus.livekit_service_url ?? focus.livekit_base_url)
+      if (url) return url
+    }
+  }
+  return null
+}
+
+/**
+ * The Twake services of a well-known document. Every part is optional: a
+ * homeserver without ToM is a valid Matrix homeserver (twake-on-matrix does
+ * the same), and a document that is not an object gives no service at all.
+ */
+export function parseTwakeServices(wellKnown: unknown): TwakeServices {
+  const doc = isRecord(wellKnown) ? wellKnown : {}
+  const tomServer = doc['t.server']
+  const app = isRecord(doc['app.twake.chat']) ? doc['app.twake.chat'] : {}
+  const serverName: unknown = isRecord(tomServer)
+    ? tomServer.server_name
+    : undefined
+  const supportContact: unknown = app.support_contact
+  return {
+    tomServerUrl: readBaseUrl(tomServer),
+    tomServerName: typeof serverName === 'string' ? serverName : null,
+    identityServerUrl: readBaseUrl(doc['m.identity_server']),
+    federatedIdentityServiceUrls: readFederatedUrls(
+      doc['m.federated_identity_services']
+    ),
+    liveKitUrl: readLiveKitUrl(doc['org.matrix.msc4143.rtc_foci']),
+    invitationsEnabled: app.enable_invitations === true,
+    // Allowed unless the homeserver says no
+    profileUpdatesAllowed: app.matrix_profile_updates_allowed !== false,
+    supportContact: typeof supportContact === 'string' ? supportContact : null
+  }
+}

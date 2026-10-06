@@ -1,0 +1,471 @@
+import { InMemoryNotifier } from '@/adapters/memory/InMemoryNotifier'
+import { InMemorySearchIndex } from '@/adapters/memory/InMemorySearchIndex'
+import { type Analytics } from '@/application/ports/Analytics'
+import { type BotProvisioning } from '@/application/ports/BotProvisioning'
+import { type CallMedia } from '@/application/ports/CallMedia'
+import { type Calls } from '@/application/ports/Calls'
+import { type ChatRepository } from '@/application/ports/ChatRepository'
+import { type ConsentStore } from '@/application/ports/ConsentStore'
+import { type Directory } from '@/application/ports/Directory'
+import { type Encryption } from '@/application/ports/Encryption'
+import { type Notifier } from '@/application/ports/Notifier'
+import { type RecoveryVault } from '@/application/ports/RecoveryVault'
+import { type RoomListCache } from '@/application/ports/RoomListCache'
+import { type RoomManagement } from '@/application/ports/RoomManagement'
+import { type SearchIndex } from '@/application/ports/SearchIndex'
+import {
+  makeAnalyticsConsent,
+  makeTrackPage,
+  makeTrackUiAction,
+  type AnalyticsConsent,
+  type TrackPage,
+  type TrackUiAction
+} from '@/application/useCases/analyticsConsent'
+import {
+  makeFetchMyBot,
+  makeInviteMyAssistant,
+  makeOpenMyAssistant,
+  type FetchMyBot,
+  type InviteMyAssistant,
+  type OpenMyAssistant
+} from '@/application/useCases/assistant'
+import {
+  makeFetchAttachmentPreview,
+  makeFetchSharedContent,
+  makeOpenAttachment,
+  makeSendAttachment,
+  type FetchAttachmentPreview,
+  type FetchSharedContent,
+  type OpenAttachment,
+  type SendAttachment
+} from '@/application/useCases/attachments'
+import {
+  makeFetchBotCommands,
+  type FetchBotCommands
+} from '@/application/useCases/botCommands'
+import {
+  makeCallControls,
+  type CallControls
+} from '@/application/useCases/calls'
+import {
+  makeCopyMessageLink,
+  type CopyMessageLink
+} from '@/application/useCases/copyMessageLink'
+import {
+  makeFetchDeviceSecurity,
+  makeRestoreHistory,
+  makeSetUpRecovery,
+  makeVerifyDevice,
+  type FetchDeviceSecurity,
+  type RestoreHistory,
+  type SetUpRecovery,
+  type VerifyDevice
+} from '@/application/useCases/deviceSecurity'
+import {
+  makeFetchDevices,
+  makeRemoveDevice,
+  makeResetIdentity,
+  type FetchDevices,
+  type RemoveDevice,
+  type ResetIdentity
+} from '@/application/useCases/devices'
+import {
+  makeFetchPerson,
+  makeInviteContact,
+  makeSearchContacts,
+  type FetchPerson,
+  type InviteContact,
+  type SearchContacts
+} from '@/application/useCases/directory'
+import {
+  makeFetchChannelThreads,
+  type FetchChannelThreads
+} from '@/application/useCases/fetchChannelThreads'
+import {
+  makeFetchChatView,
+  type FetchChatView
+} from '@/application/useCases/fetchChatView'
+import {
+  makeFetchRoomList,
+  type FetchRoomList
+} from '@/application/useCases/fetchRoomList'
+import {
+  makeFetchSpaceRoomSummaries,
+  type FetchSpaceRoomSummaries
+} from '@/application/useCases/fetchSpaceRoomSummaries'
+import {
+  makeLoadOlderMessages,
+  type LoadOlderMessages
+} from '@/application/useCases/loadOlderMessages'
+import {
+  makeMarkRoomAsRead,
+  makeMarkRoomAsUnread,
+  type MarkRoomAsRead,
+  type MarkRoomAsUnread
+} from '@/application/useCases/markRoomAsRead'
+import {
+  makeFetchRoomMembers,
+  type FetchRoomMembers
+} from '@/application/useCases/members'
+import {
+  makeDeleteMessage,
+  makeDiscardMessage,
+  makeRetryMessage,
+  makeEditMessage,
+  makeToggleReaction,
+  type DeleteMessage,
+  type RetryMessage,
+  type EditMessage,
+  type ToggleReaction
+} from '@/application/useCases/messageActions'
+import {
+  makeFetchSyncState,
+  makeLoadMoreRooms,
+  makeOpenRoom,
+  type FetchSyncState,
+  type LoadMoreRooms,
+  type OpenRoom
+} from '@/application/useCases/navigation'
+import {
+  makeFetchActivity,
+  makeFetchNotificationDevice,
+  makeSaveNotificationDevice,
+  makeWatchNotifications,
+  type FetchActivity,
+  type FetchNotificationDevice,
+  type SaveNotificationDevice,
+  type WatchNotifications
+} from '@/application/useCases/notifications'
+import {
+  makeApproveIdentity,
+  makeFetchIdentityWarnings,
+  makeFetchIdentityNeedsApproval,
+  makeTrackProfileOpened,
+  type ApproveIdentity,
+  type FetchIdentityWarnings,
+  type FetchIdentityNeedsApproval,
+  type TrackProfileOpened
+} from '@/application/useCases/profile'
+import {
+  makeSearchMessages,
+  makeFetchNotificationSettings,
+  makeSaveNotificationSettings,
+  makeSetNotificationLevel,
+  type SearchMessages,
+  type FetchNotificationSettings,
+  type SaveNotificationSettings,
+  type SetNotificationLevel
+} from '@/application/useCases/roomActions'
+import {
+  makeAnswerInvite,
+  makeCreateRoom,
+  makeFetchInvites,
+  makeFetchMembers,
+  makeFetchPermissions,
+  makeFetchSpaceChildren,
+  makeInviteMember,
+  makeJoinRoom,
+  makeLeaveRoom,
+  makeMarkSpaceAsRead,
+  makeRemoveMember,
+  makeSetMemberRole,
+  makeSaveRoomAvatar,
+  makeSaveRoomSettings,
+  makeStartDirectChat,
+  type AnswerInvite,
+  type CreateRoom,
+  type FetchInvites,
+  type FetchMembers,
+  type FetchPermissions,
+  type FetchSpaceChildren,
+  type InviteMember,
+  type JoinRoom,
+  type LeaveRoom,
+  type MarkSpaceAsRead,
+  type RemoveMember,
+  type SetMemberRole,
+  type SaveRoomAvatar,
+  type SaveRoomSettings,
+  type StartDirectChat
+} from '@/application/useCases/roomManagement'
+import {
+  makeSendMessage,
+  type SendMessage
+} from '@/application/useCases/sendMessage'
+import {
+  makeFetchMedia,
+  makeFetchThreadMessages,
+  makeReplyInThread,
+  makeTrackThreadOpened,
+  type FetchMedia,
+  type FetchThreadMessages,
+  type ReplyInThread,
+  type TrackThreadOpened
+} from '@/application/useCases/threads'
+import {
+  makeFetchTypingNames,
+  makeNotifyTyping,
+  type FetchTypingNames,
+  type NotifyTyping
+} from '@/application/useCases/typing'
+import {
+  makeUnlockDevice,
+  type UnlockDevice
+} from '@/application/useCases/unlockDevice'
+import {
+  makeVerification,
+  type Verification
+} from '@/application/useCases/verification'
+
+/** What the screens receive from the composition root, through a context. */
+export interface ChatApp {
+  verification: Verification
+  fetchDevices: FetchDevices
+  removeDevice: RemoveDevice
+  resetIdentity: ResetIdentity
+  createRoom: CreateRoom
+  startDirectChat: StartDirectChat
+  fetchInvites: FetchInvites
+  answerInvite: AnswerInvite
+  joinRoom: JoinRoom
+  leaveRoom: LeaveRoom
+  inviteMember: InviteMember
+  removeMember: RemoveMember
+  setMemberRole: SetMemberRole
+  trackProfileOpened: TrackProfileOpened
+  fetchIdentityNeedsApproval: FetchIdentityNeedsApproval
+  approveIdentity: ApproveIdentity
+  fetchIdentityWarnings: FetchIdentityWarnings
+  fetchMembers: FetchMembers
+  fetchPermissions: FetchPermissions
+  saveRoomSettings: SaveRoomSettings
+  saveRoomAvatar: SaveRoomAvatar
+  fetchSpaceChildren: FetchSpaceChildren
+  markSpaceAsRead: MarkSpaceAsRead
+  fetchRoomList: FetchRoomList
+  fetchSyncState: FetchSyncState
+  openRoom: OpenRoom
+  loadMoreRooms: LoadMoreRooms
+  fetchChatView: FetchChatView
+  fetchThreadMessages: FetchThreadMessages
+  trackThreadOpened: TrackThreadOpened
+  replyInThread: ReplyInThread
+  fetchMedia: FetchMedia
+  fetchChannelThreads: FetchChannelThreads
+  fetchSpaceRoomSummaries: FetchSpaceRoomSummaries
+  sendMessage: SendMessage
+  editMessage: EditMessage
+  deleteMessage: DeleteMessage
+  retryMessage: RetryMessage
+  discardMessage: RetryMessage
+  toggleReaction: ToggleReaction
+  copyMessageLink: CopyMessageLink
+  fetchTypingNames: FetchTypingNames
+  fetchRoomMembers: FetchRoomMembers
+  fetchBotCommands: FetchBotCommands
+  /** The assistant of the user (D27); null without ToM. */
+  fetchMyBot: FetchMyBot | null
+  openMyAssistant: OpenMyAssistant | null
+  inviteMyAssistant: InviteMyAssistant | null
+  notifyTyping: NotifyTyping
+  markRoomAsRead: MarkRoomAsRead
+  markRoomAsUnread: MarkRoomAsUnread
+  loadOlderMessages: LoadOlderMessages
+  sendAttachment: SendAttachment
+  setNotificationLevel: SetNotificationLevel
+  watchNotifications: WatchNotifications
+  fetchActivity: FetchActivity
+  fetchNotificationDevice: FetchNotificationDevice
+  saveNotificationDevice: SaveNotificationDevice
+  fetchNotificationSettings: FetchNotificationSettings
+  saveNotificationSettings: SaveNotificationSettings
+  /** Null when the homeserver has no ToM server: the screens hide contacts. */
+  searchContacts: SearchContacts | null
+  inviteContact: InviteContact | null
+  fetchPerson: FetchPerson | null
+  searchMessages: SearchMessages
+  openAttachment: OpenAttachment
+  fetchAttachmentPreview: FetchAttachmentPreview
+  fetchSharedContent: FetchSharedContent
+  fetchDeviceSecurity: FetchDeviceSecurity
+  verifyDevice: VerifyDevice
+  restoreHistory: RestoreHistory
+  setUpRecovery: SetUpRecovery
+  /** Null without a vault (no ToM server): the user enters their key. */
+  unlockDevice: UnlockDevice | null
+  analytics: Analytics
+  /** Null without an analytics endpoint: nothing to consent to, nothing asked. */
+  analyticsConsent: AnalyticsConsent | null
+  trackPage: TrackPage
+  trackUiAction: TrackUiAction
+  /** Null without calls (tests): the screens hide the call button. */
+  callControls: CallControls | null
+  /** Calls the listener after any change; returns the unsubscribe function. */
+  subscribe: (listener: () => void) => () => void
+}
+
+/** The only place where the use cases get their ports. */
+export function createChatApp(deps: {
+  chatRepository: ChatRepository
+  roomManagement: RoomManagement
+  encryption: Encryption
+  analytics: Analytics
+  /** Absent without a ToM server. */
+  directory?: Directory
+  botProvisioning?: BotProvisioning
+  /** Absent without a ToM server. */
+  recoveryVault?: RecoveryVault
+  /** Absent in tests: no head start on reload. */
+  roomListCache?: RoomListCache
+  /** The messages read on this device, for the search of encrypted rooms. */
+  searchIndex?: SearchIndex
+  /** Absent in tests: nothing is shown nor played. */
+  notifier?: Notifier
+  /** Absent without an analytics endpoint: nothing is asked nor sent. */
+  consentStore?: ConsentStore
+  /** Absent in tests: no calls. */
+  calls?: Calls
+  callMedia?: CallMedia
+}): ChatApp {
+  const {
+    chatRepository,
+    roomManagement,
+    encryption,
+    analytics,
+    directory,
+    botProvisioning,
+    recoveryVault,
+    roomListCache,
+    consentStore,
+    calls,
+    callMedia,
+    notifier = new InMemoryNotifier()
+  } = deps
+  const markRoomAsRead = makeMarkRoomAsRead({ chatRepository, analytics })
+  const manage = { roomManagement, analytics }
+  return {
+    analyticsConsent: consentStore
+      ? makeAnalyticsConsent({ analytics, consentStore })
+      : null,
+    trackPage: makeTrackPage({ analytics }),
+    trackUiAction: makeTrackUiAction({ analytics }),
+    callControls:
+      calls && callMedia
+        ? makeCallControls({ calls, callMedia, chatRepository, analytics })
+        : null,
+    createRoom: makeCreateRoom(manage),
+    startDirectChat: makeStartDirectChat(manage),
+    fetchInvites: makeFetchInvites(manage),
+    answerInvite: makeAnswerInvite(manage),
+    joinRoom: makeJoinRoom(manage),
+    leaveRoom: makeLeaveRoom(manage),
+    inviteMember: makeInviteMember(manage),
+    removeMember: makeRemoveMember(manage),
+    setMemberRole: makeSetMemberRole(manage),
+    trackProfileOpened: makeTrackProfileOpened({ analytics }),
+    fetchIdentityNeedsApproval: makeFetchIdentityNeedsApproval({ encryption }),
+    approveIdentity: makeApproveIdentity({ encryption, analytics }),
+    fetchIdentityWarnings: makeFetchIdentityWarnings({
+      roomManagement,
+      encryption
+    }),
+    fetchMembers: makeFetchMembers(manage),
+    fetchPermissions: makeFetchPermissions(manage),
+    saveRoomSettings: makeSaveRoomSettings(manage),
+    saveRoomAvatar: makeSaveRoomAvatar(manage),
+    fetchSpaceChildren: makeFetchSpaceChildren(manage),
+    markSpaceAsRead: makeMarkSpaceAsRead({
+      chatRepository,
+      analytics,
+      markRoomAsRead
+    }),
+    fetchRoomList: makeFetchRoomList({ chatRepository, roomListCache }),
+    fetchSyncState: makeFetchSyncState({ chatRepository }),
+    openRoom: makeOpenRoom({ chatRepository, analytics }),
+    loadMoreRooms: makeLoadMoreRooms({ chatRepository, analytics }),
+    fetchChatView: makeFetchChatView({ chatRepository }),
+    fetchThreadMessages: makeFetchThreadMessages({ chatRepository }),
+    trackThreadOpened: makeTrackThreadOpened({ analytics }),
+    replyInThread: makeReplyInThread({ chatRepository, analytics }),
+    fetchMedia: makeFetchMedia({ chatRepository }),
+    fetchChannelThreads: makeFetchChannelThreads({ chatRepository }),
+    fetchSpaceRoomSummaries: makeFetchSpaceRoomSummaries({ chatRepository }),
+    sendMessage: makeSendMessage({ chatRepository, analytics }),
+    editMessage: makeEditMessage({ chatRepository, analytics }),
+    deleteMessage: makeDeleteMessage({ chatRepository, analytics }),
+    retryMessage: makeRetryMessage({ chatRepository, analytics }),
+    discardMessage: makeDiscardMessage({ chatRepository, analytics }),
+    toggleReaction: makeToggleReaction({ chatRepository, analytics }),
+    copyMessageLink: makeCopyMessageLink({
+      analytics,
+      writeText: text => navigator.clipboard.writeText(text)
+    }),
+    fetchTypingNames: makeFetchTypingNames({ chatRepository }),
+    fetchRoomMembers: makeFetchRoomMembers({ chatRepository }),
+    fetchBotCommands: makeFetchBotCommands({ chatRepository }),
+    fetchMyBot: botProvisioning ? makeFetchMyBot({ botProvisioning }) : null,
+    openMyAssistant: botProvisioning
+      ? makeOpenMyAssistant({
+          botProvisioning,
+          roomManagement,
+          encryption,
+          analytics
+        })
+      : null,
+    inviteMyAssistant: botProvisioning
+      ? makeInviteMyAssistant({ botProvisioning, roomManagement, analytics })
+      : null,
+    notifyTyping: makeNotifyTyping({ chatRepository, now: Date.now }),
+    markRoomAsRead,
+    markRoomAsUnread: makeMarkRoomAsUnread({ chatRepository, analytics }),
+    loadOlderMessages: makeLoadOlderMessages({ chatRepository, analytics }),
+    sendAttachment: makeSendAttachment({ chatRepository, analytics }),
+    watchNotifications: makeWatchNotifications({ chatRepository, notifier }),
+    fetchActivity: makeFetchActivity({ chatRepository }),
+    fetchNotificationDevice: makeFetchNotificationDevice({ notifier }),
+    saveNotificationDevice: makeSaveNotificationDevice({
+      notifier,
+      analytics
+    }),
+    setNotificationLevel: makeSetNotificationLevel({
+      chatRepository,
+      analytics
+    }),
+    fetchNotificationSettings: makeFetchNotificationSettings({
+      chatRepository
+    }),
+    saveNotificationSettings: makeSaveNotificationSettings({
+      chatRepository,
+      analytics
+    }),
+    searchContacts: directory
+      ? makeSearchContacts({ directory, analytics })
+      : null,
+    fetchPerson: directory ? makeFetchPerson({ directory }) : null,
+    inviteContact: directory
+      ? makeInviteContact({ directory, analytics })
+      : null,
+    searchMessages: makeSearchMessages({
+      chatRepository,
+      analytics,
+      // Without an index of the device, what this page has read
+      searchIndex: deps.searchIndex ?? new InMemorySearchIndex()
+    }),
+    openAttachment: makeOpenAttachment({ chatRepository, analytics }),
+    fetchAttachmentPreview: makeFetchAttachmentPreview({ chatRepository }),
+    fetchSharedContent: makeFetchSharedContent({ chatRepository }),
+    fetchDeviceSecurity: makeFetchDeviceSecurity({ encryption }),
+    verification: makeVerification({ encryption, analytics }),
+    fetchDevices: makeFetchDevices({ encryption }),
+    removeDevice: makeRemoveDevice({ encryption, analytics }),
+    resetIdentity: makeResetIdentity({ encryption, analytics, recoveryVault }),
+    verifyDevice: makeVerifyDevice({ encryption, analytics }),
+    restoreHistory: makeRestoreHistory({ encryption, analytics }),
+    setUpRecovery: makeSetUpRecovery({ encryption, analytics }),
+    unlockDevice: recoveryVault
+      ? makeUnlockDevice({ encryption, recoveryVault })
+      : null,
+    analytics,
+    subscribe: listener => chatRepository.subscribe(listener)
+  }
+}

@@ -1,0 +1,342 @@
+import {
+  type AnalyticsEvent,
+  type InputMethod
+} from '@/application/analytics/events'
+import { type Analytics } from '@/application/ports/Analytics'
+import { type ChatRepository } from '@/application/ports/ChatRepository'
+import {
+  type RoomManagement,
+  type RoomManagementError
+} from '@/application/ports/RoomManagement'
+import { type AttachmentUpload } from '@/domain/attachment'
+import { type Result } from '@/domain/result'
+import {
+  levelOfRole,
+  normalizeRoomName,
+  parseMatrixUserId,
+  type MemberRole,
+  type CreateRoomResult,
+  type NewRoom,
+  type RoomInvite,
+  type RoomMemberDetail,
+  type RoomPermissions,
+  type SpaceChild
+} from '@/domain/roomManagement'
+
+import { type MarkRoomAsRead } from './markRoomAsRead'
+
+interface Deps {
+  roomManagement: RoomManagement
+  analytics: Analytics
+}
+
+/** Tracks the action, runs it, tracks its failure: the outcome is returned. */
+async function tracked<R extends { ok: boolean }>(
+  analytics: Analytics,
+  action: AnalyticsEvent,
+  run: () => Promise<R>,
+  failure: (errorCode: string) => AnalyticsEvent
+): Promise<R> {
+  analytics.track(action)
+  const result = await run()
+  if (!result.ok) {
+    analytics.track(
+      failure('error' in result ? String(result.error) : 'unknown')
+    )
+  }
+  return result
+}
+
+export type CreateRoomError = 'empty_name' | RoomManagementError
+
+export type CreateRoom = (
+  room: NewRoom,
+  input: InputMethod
+) => Promise<CreateRoomResult<CreateRoomError>>
+
+export function makeCreateRoom({
+  roomManagement,
+  analytics
+}: Deps): CreateRoom {
+  return (room, input) =>
+    tracked(
+      analytics,
+      {
+        name: 'room_created',
+        kind: room.kind,
+        isInSpace: room.parentSpaceId !== null,
+        input
+      },
+      async (): Promise<CreateRoomResult<CreateRoomError>> => {
+        const name = normalizeRoomName(room.name)
+        return name === null
+          ? { ok: false, error: 'empty_name' }
+          : roomManagement.saveRoom({ ...room, name, topic: room.topic.trim() })
+      },
+      errorCode => ({ name: 'room_create_failed', errorCode })
+    )
+}
+
+export type StartDirectChatError = 'invalid_user' | RoomManagementError
+
+/** A direct conversation with a Matrix id typed or picked among contacts. */
+export type StartDirectChat = (
+  userId: string,
+  input: InputMethod
+) => Promise<CreateRoomResult<StartDirectChatError>>
+
+export function makeStartDirectChat({
+  roomManagement,
+  analytics
+}: Deps): StartDirectChat {
+  return (text, input) =>
+    tracked(
+      analytics,
+      { name: 'direct_room_created', input },
+      async (): Promise<CreateRoomResult<StartDirectChatError>> => {
+        const userId = parseMatrixUserId(text)
+        return userId === null
+          ? { ok: false, error: 'invalid_user' }
+          : roomManagement.saveDirectRoom(userId)
+      },
+      errorCode => ({ name: 'direct_room_create_failed', errorCode })
+    )
+}
+
+export type FetchInvites = () => Promise<readonly RoomInvite[]>
+
+export function makeFetchInvites({
+  roomManagement
+}: Pick<Deps, 'roomManagement'>): FetchInvites {
+  return () => roomManagement.fetchInvites()
+}
+
+export type AnswerInvite = (
+  roomId: string,
+  accept: boolean,
+  input: InputMethod
+) => Promise<Result<RoomManagementError>>
+
+export function makeAnswerInvite({
+  roomManagement,
+  analytics
+}: Deps): AnswerInvite {
+  return (roomId, accept, input) =>
+    tracked(
+      analytics,
+      { name: 'invite_answered', accept, input },
+      () => roomManagement.saveInviteAnswer(roomId, accept),
+      errorCode => ({ name: 'invite_answer_failed', errorCode })
+    )
+}
+
+export type JoinRoom = (
+  roomIdOrAlias: string,
+  input: InputMethod
+) => Promise<Result<RoomManagementError>>
+
+export function makeJoinRoom({ roomManagement, analytics }: Deps): JoinRoom {
+  return (roomIdOrAlias, input) =>
+    tracked(
+      analytics,
+      { name: 'room_joined', input },
+      () => roomManagement.saveJoin(roomIdOrAlias),
+      errorCode => ({ name: 'room_join_failed', errorCode })
+    )
+}
+
+export type LeaveRoom = (
+  roomId: string,
+  input: InputMethod
+) => Promise<Result<RoomManagementError>>
+
+export function makeLeaveRoom({ roomManagement, analytics }: Deps): LeaveRoom {
+  return (roomId, input) =>
+    tracked(
+      analytics,
+      { name: 'room_left', roomId, input },
+      () => roomManagement.saveLeave(roomId),
+      errorCode => ({ name: 'room_leave_failed', roomId, errorCode })
+    )
+}
+
+export type InviteMemberError = 'invalid_user' | RoomManagementError
+
+export type InviteMember = (
+  roomId: string,
+  userId: string,
+  input: InputMethod
+) => Promise<Result<InviteMemberError>>
+
+export function makeInviteMember({
+  roomManagement,
+  analytics
+}: Deps): InviteMember {
+  return (roomId, text, input) =>
+    tracked(
+      analytics,
+      { name: 'member_invited', roomId, input },
+      async (): Promise<Result<InviteMemberError>> => {
+        const userId = parseMatrixUserId(text)
+        return userId === null
+          ? { ok: false, error: 'invalid_user' }
+          : roomManagement.saveMemberInvite(roomId, userId)
+      },
+      errorCode => ({ name: 'member_invite_failed', roomId, errorCode })
+    )
+}
+
+export type RemoveMember = (
+  roomId: string,
+  userId: string,
+  input: InputMethod
+) => Promise<Result<RoomManagementError>>
+
+export function makeRemoveMember({
+  roomManagement,
+  analytics
+}: Deps): RemoveMember {
+  return (roomId, userId, input) =>
+    tracked(
+      analytics,
+      { name: 'member_removed', roomId, input },
+      () => roomManagement.saveMemberRemoval(roomId, userId),
+      errorCode => ({ name: 'member_remove_failed', roomId, errorCode })
+    )
+}
+
+export type SetMemberRole = (
+  roomId: string,
+  userId: string,
+  role: MemberRole,
+  input: InputMethod
+) => Promise<Result<RoomManagementError>>
+
+export function makeSetMemberRole({
+  roomManagement,
+  analytics
+}: Deps): SetMemberRole {
+  return (roomId, userId, role, input) =>
+    tracked(
+      analytics,
+      { name: 'member_role_changed', roomId, role, input },
+      () => roomManagement.saveMemberLevel(roomId, userId, levelOfRole(role)),
+      errorCode => ({ name: 'member_role_change_failed', roomId, errorCode })
+    )
+}
+
+export type FetchMembers = (
+  roomId: string
+) => Promise<readonly RoomMemberDetail[]>
+
+export function makeFetchMembers({
+  roomManagement
+}: Pick<Deps, 'roomManagement'>): FetchMembers {
+  return roomId => roomManagement.fetchMembers(roomId)
+}
+
+export type FetchPermissions = (roomId: string) => Promise<RoomPermissions>
+
+export function makeFetchPermissions({
+  roomManagement
+}: Pick<Deps, 'roomManagement'>): FetchPermissions {
+  return roomId => roomManagement.fetchPermissions(roomId)
+}
+
+export type SaveRoomSettingsError = 'empty_name' | RoomManagementError
+
+export type SaveRoomSettings = (
+  roomId: string,
+  settings: { name?: string; topic?: string },
+  input: InputMethod
+) => Promise<Result<SaveRoomSettingsError>>
+
+export function makeSaveRoomSettings({
+  roomManagement,
+  analytics
+}: Deps): SaveRoomSettings {
+  return (roomId, settings, input) =>
+    tracked(
+      analytics,
+      {
+        name: 'room_settings_saved',
+        roomId,
+        field: settings.name === undefined ? 'topic' : 'name',
+        input
+      },
+      async (): Promise<Result<SaveRoomSettingsError>> => {
+        if (settings.name === undefined) {
+          return roomManagement.saveRoomSettings(roomId, {
+            topic: settings.topic?.trim() ?? ''
+          })
+        }
+        const name = normalizeRoomName(settings.name)
+        return name === null
+          ? { ok: false, error: 'empty_name' }
+          : roomManagement.saveRoomSettings(roomId, { name })
+      },
+      errorCode => ({ name: 'room_settings_save_failed', roomId, errorCode })
+    )
+}
+
+export type SaveRoomAvatarError = 'not_an_image' | RoomManagementError
+
+export type SaveRoomAvatar = (
+  roomId: string,
+  file: AttachmentUpload,
+  input: InputMethod
+) => Promise<Result<SaveRoomAvatarError>>
+
+export function makeSaveRoomAvatar({
+  roomManagement,
+  analytics
+}: Deps): SaveRoomAvatar {
+  return (roomId, file, input) =>
+    tracked(
+      analytics,
+      { name: 'room_settings_saved', roomId, field: 'avatar', input },
+      async (): Promise<Result<SaveRoomAvatarError>> =>
+        file.mimeType.startsWith('image/')
+          ? roomManagement.saveRoomAvatar(roomId, file)
+          : { ok: false, error: 'not_an_image' },
+      errorCode => ({ name: 'room_settings_save_failed', roomId, errorCode })
+    )
+}
+
+export type FetchSpaceChildren = (
+  spaceId: string
+) => Promise<readonly SpaceChild[]>
+
+export function makeFetchSpaceChildren({
+  roomManagement
+}: Pick<Deps, 'roomManagement'>): FetchSpaceChildren {
+  return spaceId => roomManagement.fetchSpaceChildren(spaceId)
+}
+
+export type MarkSpaceAsRead = (
+  spaceId: string,
+  input: InputMethod
+) => Promise<void>
+
+/** The space and every room of it the user is in, read at once. */
+export function makeMarkSpaceAsRead(deps: {
+  chatRepository: ChatRepository
+  analytics: Analytics
+  markRoomAsRead: MarkRoomAsRead
+}): MarkSpaceAsRead {
+  const { chatRepository, analytics, markRoomAsRead } = deps
+  return async (spaceId, input) => {
+    const rooms = await chatRepository.fetchSpaceRooms(spaceId)
+    analytics.track({
+      name: 'space_marked_read',
+      roomId: spaceId,
+      roomCount: rooms.length,
+      input
+    })
+    await Promise.all(
+      [spaceId, ...rooms.map(room => room.id)].map(roomId =>
+        markRoomAsRead(roomId, input)
+      )
+    )
+  }
+}

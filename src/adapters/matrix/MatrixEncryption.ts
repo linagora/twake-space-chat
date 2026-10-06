@@ -1,0 +1,431 @@
+import { Method, type MatrixClient } from 'matrix-js-sdk'
+import {
+  decodeRecoveryKey,
+  DecryptionKeyDoesNotMatchError,
+  type GeneratedSecretStorageKey
+} from 'matrix-js-sdk/lib/crypto-api'
+import { type UIAuthCallback } from 'matrix-js-sdk/lib/interactive-auth'
+
+import {
+  type Encryption,
+  type RestoreHistoryError,
+  type SetUpRecoveryError,
+  type SetUpRecoveryResult,
+  type TrustDeviceError,
+  type VerificationError,
+  type VerifyDeviceError
+} from '@/application/ports/Encryption'
+import {
+  type Device,
+  type DeviceSecurity,
+  type DeviceVerification
+} from '@/domain/encryption'
+import { type Result } from '@/domain/result'
+
+import { MatrixVerification } from './MatrixVerification'
+
+/**
+ * Holds the recovery key for the time of one verification: the SDK asks for
+ * it through a callback, and it is never kept (twake-react-app section 8: no
+ * secret in web storage).
+ */
+export class RecoveryKeyHolder {
+  #key: Uint8Array | null = null
+
+  hold(key: Uint8Array): void {
+    this.#key = key
+  }
+
+  forget(): void {
+    this.#key = null
+  }
+
+  /** The `getSecretStorageKey` callback of the SDK. */
+  readonly getSecretStorageKey = (opts: {
+    keys: Record<string, unknown>
+  }): Promise<[string, Uint8Array<ArrayBuffer>] | null> => {
+    const keyId = Object.keys(opts.keys)[0]
+    return Promise.resolve(
+      this.#key && keyId ? [keyId, new Uint8Array(this.#key)] : null
+    )
+  }
+}
+
+/** How long a device of another user may take to be tracked after a join. */
+const TRACKING_ATTEMPTS = 40
+const TRACKING_POLL_MS = 500
+
+export class MatrixEncryption implements Encryption {
+  readonly #client: MatrixClient
+  readonly #recoveryKey: RecoveryKeyHolder
+  readonly #reauthenticate: UIAuthCallback<void> | undefined
+  readonly #verification: MatrixVerification
+
+  constructor(
+    client: MatrixClient,
+    recoveryKey: RecoveryKeyHolder,
+    /** Proves who the user is again when the server asks (password, SSO). */
+    reauthenticate?: UIAuthCallback<void>
+  ) {
+    this.#client = client
+    this.#recoveryKey = recoveryKey
+    this.#reauthenticate = reauthenticate
+    this.#verification = new MatrixVerification(client, async () => {
+      // Verified by another device: it sends the secrets; then the history
+      const crypto = client.getCrypto()
+      await crypto?.checkKeyBackupAndEnable().catch(() => null)
+      crypto?.restoreKeyBackup().catch(() => undefined)
+    })
+  }
+
+  fetchVerification(): Promise<DeviceVerification | null> {
+    return Promise.resolve(this.#verification.fetch())
+  }
+
+  subscribeVerification(listener: () => void): () => void {
+    return this.#verification.subscribe(listener)
+  }
+
+  saveVerificationRequest(
+    deviceId: string | null
+  ): Promise<Result<VerificationError>> {
+    return this.#verification.request(deviceId)
+  }
+
+  saveVerificationAccept(): Promise<Result<VerificationError>> {
+    return this.#verification.accept()
+  }
+
+  saveEmojiComparison(isSame: boolean): Promise<Result<VerificationError>> {
+    return this.#verification.compare(isSame)
+  }
+
+  saveEmojiStart(): Promise<Result<VerificationError>> {
+    return this.#verification.useEmojis()
+  }
+
+  saveScanConfirmation(isOk: boolean): Promise<Result<VerificationError>> {
+    return this.#verification.confirmScan(isOk)
+  }
+
+  saveScannedCode(code: Uint8Array): Promise<Result<VerificationError>> {
+    return this.#verification.scan(code)
+  }
+
+  async fetchIdentityNeedsApproval(userId: string): Promise<boolean> {
+    const status = await this.#client
+      .getCrypto()
+      ?.getUserVerificationStatus(userId)
+      .catch(() => null)
+    return status?.needsUserApproval ?? false
+  }
+
+  async saveIdentityApproval(
+    userId: string
+  ): Promise<Result<VerificationError>> {
+    try {
+      await this.#client.getCrypto()?.pinCurrentUserIdentity(userId)
+      return { ok: true }
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+  }
+
+  saveVerificationCancel(): Promise<void> {
+    return this.#verification.cancel()
+  }
+
+  async fetchDeviceSecurity(): Promise<DeviceSecurity> {
+    const crypto = this.#client.getCrypto()
+    const userId = this.#client.getUserId()
+    const deviceId = this.#client.getDeviceId()
+    if (!crypto || !userId || !deviceId) {
+      return { isDeviceVerified: false, hasKeyBackup: false }
+    }
+    const status = await crypto.getDeviceVerificationStatus(userId, deviceId)
+    return {
+      // Not `isVerified()`: a device always trusts itself locally. Verified
+      // means signed by the identity of the user.
+      isDeviceVerified: status?.crossSigningVerified ?? false,
+      hasKeyBackup: (await crypto.getKeyBackupInfo()) !== null
+    }
+  }
+
+  async saveDeviceVerification(
+    recoveryKey: string,
+    options?: { createMissingBackup: boolean }
+  ): Promise<Result<VerifyDeviceError>> {
+    const crypto = this.#client.getCrypto()
+    const deviceId = this.#client.getDeviceId()
+    if (!crypto || !deviceId) return { ok: false, error: 'request_failed' }
+
+    let key: Uint8Array
+    try {
+      key = decodeRecoveryKey(recoveryKey)
+    } catch {
+      return { ok: false, error: 'invalid_key' }
+    }
+
+    this.#recoveryKey.hold(key)
+    try {
+      // The backup may have been created a moment ago by another device: the
+      // crypto only learns of it by asking the server
+      await crypto.checkKeyBackupAndEnable().catch(() => null)
+      // The first step reads the secret storage: it fails on a wrong key
+      try {
+        await crypto.loadSessionBackupPrivateKeyFromSecretStorage()
+      } catch (error) {
+        if (
+          options?.createMissingBackup &&
+          !(error instanceof DecryptionKeyDoesNotMatchError) &&
+          (await this.#hasIdentitySecrets())
+        ) {
+          // The device that set the account up died before its backup key
+          // reached the secret storage: this one, which opens the storage
+          // (the import of the identity proves it), makes a new backup
+          await crypto.bootstrapCrossSigning({})
+          await crypto.resetKeyBackup()
+          await crypto.loadSessionBackupPrivateKeyFromSecretStorage()
+        } else {
+          // A wrong key cannot open the secret storage. A right key while
+          // another device is still setting up finds no backup on the server
+          // yet, no backup key in the secret storage yet, or a secret storage
+          // half written: anything else than a wrong key is « not yet »
+          return {
+            ok: false,
+            error:
+              error instanceof DecryptionKeyDoesNotMatchError
+                ? 'invalid_key'
+                : 'backup_not_ready'
+          }
+        }
+      }
+      // The import checks the secrets against the public keys of the user: a
+      // device that has not downloaded them yet (just started) would fail
+      const userId = this.#client.getUserId()
+      if (userId) await crypto.userHasCrossSigningKeys(userId, true)
+      await crypto.bootstrapCrossSigning({})
+      await crypto.crossSignDevice(deviceId)
+      // The signature is read back from the server: until then this device
+      // would still say it is not verified
+      if (userId) await crypto.getUserDeviceInfo([userId], true)
+      await crypto.checkKeyBackupAndEnable()
+      // The keys of a message are fetched from the backup when it is shown;
+      // the whole backup (long on an old account) is restored in the
+      // background
+      crypto.restoreKeyBackup().catch((error: unknown) => {
+        console.warn('[encryption] Key backup restore failed', error)
+      })
+      return { ok: true }
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    } finally {
+      this.#recoveryKey.forget()
+    }
+  }
+
+  /**
+   * Whether the secret storage holds the three cross-signing secrets. Without
+   * them `bootstrapCrossSigning` would make a new identity, which the server
+   * only accepts after a re-authentication: a setup cut before them cannot
+   * be finished here (needs the key for reading, held by the caller).
+   */
+  async #hasIdentitySecrets(): Promise<boolean> {
+    const names = [
+      'm.cross_signing.master',
+      'm.cross_signing.self_signing',
+      'm.cross_signing.user_signing'
+    ]
+    try {
+      const secrets = await Promise.all(
+        names.map(name => this.#client.secretStorage.get(name))
+      )
+      return secrets.every(
+        secret => typeof secret === 'string' && secret !== ''
+      )
+    } catch {
+      return false
+    }
+  }
+
+  async saveTrustedDevice(
+    userId: string,
+    deviceId: string,
+    masterKey: string
+  ): Promise<Result<TrustDeviceError>> {
+    const crypto = this.#client.getCrypto()
+    if (!crypto) return { ok: false, error: 'request_failed' }
+    try {
+      // The keys the user publishes, from the server: the device, and the
+      // master key the trusted party vouches for
+      await crypto.getUserDeviceInfo([userId], true)
+      const keys = await this.#client.http.authedRequest<{
+        master_keys?: Record<string, { keys?: Record<string, string> }>
+      }>(Method.Post, '/keys/query', undefined, {
+        device_keys: { [userId]: [] }
+      })
+      const published = Object.values(keys.master_keys?.[userId]?.keys ?? {})
+      if (!published.includes(masterKey)) {
+        return { ok: false, error: 'identity_mismatch' }
+      }
+      // The crypto only trusts a device it tracks, which starts with the
+      // membership of the user in a shared room: wait for the sync
+      for (let attempt = 0; ; attempt += 1) {
+        const tracked = await crypto.getUserDeviceInfo([userId])
+        if (tracked.get(userId)?.has(deviceId)) break
+        if (attempt >= TRACKING_ATTEMPTS) {
+          return { ok: false, error: 'request_failed' }
+        }
+        await new Promise(resolve => setTimeout(resolve, TRACKING_POLL_MS))
+      }
+      await crypto.setDeviceVerified(userId, deviceId, true)
+      return { ok: true }
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+  }
+
+  /** The proof of identity the server may ask for, or a plain request. */
+  readonly #authenticate: UIAuthCallback<void> = makeRequest =>
+    this.#reauthenticate
+      ? this.#reauthenticate(makeRequest)
+      : makeRequest(null).then(() => undefined)
+
+  async fetchDevices(): Promise<readonly Device[]> {
+    const crypto = this.#client.getCrypto()
+    const userId = this.#client.getUserId()
+    const currentId = this.#client.getDeviceId()
+    if (!userId) return []
+    const { devices } = await this.#client.getDevices()
+    // Devices that published keys; a bot or a script may have none
+    const withKeys = (
+      await crypto?.getUserDeviceInfo([userId], true).catch(() => null)
+    )?.get(userId)
+    const listed = await Promise.all(
+      devices.map(async device => {
+        const status = await crypto
+          ?.getDeviceVerificationStatus(userId, device.device_id)
+          .catch(() => null)
+        return {
+          id: device.device_id,
+          name: device.display_name ?? null,
+          lastSeenAt: device.last_seen_ts ?? null,
+          isCurrent: device.device_id === currentId,
+          isVerified: status?.crossSigningVerified ?? false,
+          hasEncryption: withKeys?.has(device.device_id) ?? false
+        }
+      })
+    )
+    return listed.sort(
+      (a, b) =>
+        Number(b.isCurrent) - Number(a.isCurrent) ||
+        (b.lastSeenAt ?? 0) - (a.lastSeenAt ?? 0)
+    )
+  }
+
+  async saveDeviceRemoval(
+    deviceId: string
+  ): Promise<Result<SetUpRecoveryError>> {
+    try {
+      await this.#authenticate(async auth => {
+        await this.#client.deleteMultipleDevices([deviceId], auth ?? undefined)
+      })
+      return { ok: true }
+    } catch {
+      return { ok: false, error: 'reauthentication_failed' }
+    }
+  }
+
+  async saveIdentityReset(): Promise<SetUpRecoveryResult> {
+    const crypto = this.#client.getCrypto()
+    if (!crypto) return { ok: false, error: 'request_failed' }
+    try {
+      await crypto.resetEncryption(this.#authenticate)
+    } catch {
+      return { ok: false, error: 'reauthentication_failed' }
+    }
+    return this.#createRecovery({ hasCrossSigning: true })
+  }
+
+  async createRecoveryKey(): Promise<string> {
+    const crypto = this.#client.getCrypto()
+    const generated = await crypto?.createRecoveryKeyFromPassphrase()
+    if (!generated?.encodedPrivateKey)
+      throw new Error('No crypto to make a key')
+    return generated.encodedPrivateKey
+  }
+
+  async saveRecoverySetup(recoveryKey: string): Promise<SetUpRecoveryResult> {
+    const crypto = this.#client.getCrypto()
+    if (!crypto) return { ok: false, error: 'request_failed' }
+    // Never replace what exists: the other devices would lose their history
+    if (
+      (await crypto.isSecretStorageReady()) ||
+      (await crypto.getKeyBackupInfo()) !== null
+    ) {
+      return { ok: false, error: 'already_set_up' }
+    }
+    // A setup cut short (tab closed) leaves an identity without secret
+    // storage nor backup. Finishing the setup around that identity loses
+    // nobody's history; only the device that created it can sign with it
+    // (otherwise the bootstrap fails, and the user is asked for the key)
+    const hasCrossSigning =
+      (await crypto.getCrossSigningStatus()).publicKeysOnDevice &&
+      (await crypto.isCrossSigningReady())
+    return this.#createRecovery({ hasCrossSigning, recoveryKey })
+  }
+
+  /** A recovery key, the secret storage it opens and a key backup. */
+  async #createRecovery(options: {
+    hasCrossSigning: boolean
+    /** Imposed by the caller (reserved in the vault first), or made here. */
+    recoveryKey?: string
+  }): Promise<SetUpRecoveryResult> {
+    const crypto = this.#client.getCrypto()
+    if (!crypto) return { ok: false, error: 'request_failed' }
+    try {
+      if (!options.hasCrossSigning) {
+        await crypto.bootstrapCrossSigning({
+          setupNewCrossSigning: true,
+          // A first upload needs no proof of identity (MSC3967)
+          authUploadDeviceSigningKeys: this.#authenticate
+        })
+      }
+      const generated: GeneratedSecretStorageKey = options.recoveryKey
+        ? {
+            privateKey: decodeRecoveryKey(options.recoveryKey),
+            encodedPrivateKey: options.recoveryKey
+          }
+        : await crypto.createRecoveryKeyFromPassphrase()
+      const recoveryKey = generated.encodedPrivateKey
+      if (!recoveryKey) return { ok: false, error: 'request_failed' }
+      this.#recoveryKey.hold(decodeRecoveryKey(recoveryKey))
+      try {
+        await crypto.bootstrapSecretStorage({
+          createSecretStorageKey: () => Promise.resolve(generated),
+          setupNewSecretStorage: true,
+          setupNewKeyBackup: true
+        })
+      } finally {
+        this.#recoveryKey.forget()
+      }
+      return { ok: true, recoveryKey }
+    } catch {
+      return { ok: false, error: 'reauthentication_failed' }
+    }
+  }
+
+  async saveHistoryRestore(): Promise<Result<RestoreHistoryError>> {
+    const crypto = this.#client.getCrypto()
+    if (!crypto) return { ok: false, error: 'request_failed' }
+    try {
+      if ((await crypto.getKeyBackupInfo()) === null) {
+        return { ok: false, error: 'no_key_backup' }
+      }
+      await crypto.restoreKeyBackup()
+      return { ok: true }
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+  }
+}

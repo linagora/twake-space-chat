@@ -1,0 +1,273 @@
+import {
+  BaseKeyProvider,
+  createKeyMaterialFromBuffer,
+  Room,
+  RoomEvent,
+  Track,
+  type Participant,
+  type RemoteTrack
+} from 'livekit-client'
+
+import { type CallMedia } from '@/application/ports/CallMedia'
+import { type CallServer } from '@/application/ports/Calls'
+import { type CallChoice, type CallTile, type MediaDevice } from '@/domain/call'
+import { type Result } from '@/domain/result'
+
+/** The token service names a LiveKit participant `<user id>:<device id>`. */
+function userIdOf(identity: string): string {
+  const cut = identity.lastIndexOf(':')
+  return cut > identity.indexOf(':') ? identity.slice(0, cut) : identity
+}
+
+const SCREEN_SUFFIX = '#screen'
+
+/** One key per participant, as MatrixRTC shares them (no ratchet). */
+class MatrixKeyProvider extends BaseKeyProvider {
+  constructor() {
+    super({ ratchetWindowSize: 0, keyringSize: 256 })
+  }
+
+  async setMatrixKey(
+    key: Uint8Array,
+    index: number,
+    participantId: string
+  ): Promise<void> {
+    this.onSetEncryptionKey(
+      await createKeyMaterialFromBuffer(new Uint8Array(key).buffer),
+      participantId,
+      index
+    )
+  }
+}
+
+/**
+ * The media of a call through LiveKit (livekit-client). The sound of the
+ * others plays by itself, in hidden audio elements; video goes where the
+ * screens attach it.
+ */
+export class LiveKitCallMedia implements CallMedia {
+  #room: Room | null = null
+  readonly #listeners = new Set<() => void>()
+  readonly #audio = new Map<string, HTMLMediaElement>()
+  #keyProvider: MatrixKeyProvider | null = null
+  /** Keys that came before the room: set once it exists. */
+  #pendingKeys: [Uint8Array, number, string][] = []
+
+  setMediaKey(key: Uint8Array, index: number, participantId: string): void {
+    if (!this.#keyProvider) {
+      this.#pendingKeys.push([key, index, participantId])
+      return
+    }
+    void this.#keyProvider.setMatrixKey(key, index, participantId)
+  }
+
+  async connect(
+    server: CallServer,
+    choice: CallChoice
+  ): Promise<Result<'media_failed' | 'connection_failed'>> {
+    await this.disconnect()
+    const keyProvider = server.isEncrypted ? new MatrixKeyProvider() : null
+    this.#keyProvider = keyProvider
+    const room = new Room({
+      adaptiveStream: true,
+      dynacast: true,
+      ...(keyProvider && {
+        e2ee: {
+          keyProvider,
+          worker: new Worker(
+            new URL('livekit-client/e2ee-worker', import.meta.url)
+          )
+        }
+      })
+    })
+    for (const [key, index, participantId] of this.#pendingKeys) {
+      void keyProvider?.setMatrixKey(key, index, participantId)
+    }
+    this.#pendingKeys = []
+    const notify = (): void => {
+      this.#notify()
+    }
+    for (const event of [
+      RoomEvent.ParticipantConnected,
+      RoomEvent.ParticipantDisconnected,
+      RoomEvent.TrackSubscribed,
+      RoomEvent.TrackUnsubscribed,
+      RoomEvent.TrackMuted,
+      RoomEvent.TrackUnmuted,
+      RoomEvent.LocalTrackPublished,
+      RoomEvent.LocalTrackUnpublished,
+      RoomEvent.ActiveSpeakersChanged,
+      RoomEvent.Disconnected
+    ]) {
+      room.on(event, notify)
+    }
+    room.on(RoomEvent.TrackSubscribed, (track: RemoteTrack) => {
+      if (track.kind !== Track.Kind.Audio) return
+      const element = track.attach()
+      element.hidden = true
+      document.body.append(element)
+      this.#audio.set(track.sid ?? '', element)
+    })
+    room.on(RoomEvent.TrackUnsubscribed, (track: RemoteTrack) => {
+      if (track.kind !== Track.Kind.Audio) return
+      track.detach().forEach(element => {
+        element.remove()
+      })
+      this.#audio.delete(track.sid ?? '')
+    })
+    try {
+      if (keyProvider) await room.setE2EEEnabled(true)
+      await room.connect(server.url, server.token)
+    } catch {
+      return { ok: false, error: 'connection_failed' }
+    }
+    this.#room = room
+    try {
+      if (choice.withMicrophone) {
+        await room.localParticipant.setMicrophoneEnabled(
+          true,
+          choice.audioInputId ? { deviceId: choice.audioInputId } : undefined
+        )
+      }
+      if (choice.withCamera) {
+        await room.localParticipant.setCameraEnabled(
+          true,
+          choice.videoInputId ? { deviceId: choice.videoInputId } : undefined
+        )
+      }
+    } catch {
+      await this.disconnect()
+      return { ok: false, error: 'media_failed' }
+    }
+    this.#notify()
+    return { ok: true }
+  }
+
+  async disconnect(): Promise<void> {
+    const room = this.#room
+    this.#room = null
+    this.#keyProvider = null
+    this.#audio.forEach(element => {
+      element.remove()
+    })
+    this.#audio.clear()
+    if (room) await room.disconnect()
+    this.#notify()
+  }
+
+  async setMicrophone(isOn: boolean): Promise<void> {
+    await this.#room?.localParticipant.setMicrophoneEnabled(isOn)
+    this.#notify()
+  }
+
+  async setCamera(isOn: boolean): Promise<void> {
+    await this.#room?.localParticipant.setCameraEnabled(isOn)
+    this.#notify()
+  }
+
+  async setScreenShare(isOn: boolean): Promise<boolean> {
+    try {
+      await this.#room?.localParticipant.setScreenShareEnabled(isOn, {
+        audio: true
+      })
+      return true
+    } catch {
+      // Cancelled by the user, or refused by the browser
+      return false
+    } finally {
+      this.#notify()
+    }
+  }
+
+  async fetchDevices(): Promise<{
+    audioInputs: readonly MediaDevice[]
+    videoInputs: readonly MediaDevice[]
+  }> {
+    const toDevice = (device: MediaDeviceInfo): MediaDevice => ({
+      id: device.deviceId,
+      label: device.label
+    })
+    try {
+      const [audio, video] = await Promise.all([
+        Room.getLocalDevices('audioinput', false),
+        Room.getLocalDevices('videoinput', false)
+      ])
+      return {
+        audioInputs: audio.map(toDevice),
+        videoInputs: video.map(toDevice)
+      }
+    } catch {
+      return { audioInputs: [], videoInputs: [] }
+    }
+  }
+
+  tiles(): readonly CallTile[] {
+    const room = this.#room
+    if (!room) return []
+    const tilesOf = (
+      participant: Participant,
+      isLocal: boolean
+    ): CallTile[] => {
+      const camera = participant.getTrackPublication(Track.Source.Camera)
+      const screen = participant.getTrackPublication(Track.Source.ScreenShare)
+      const person: CallTile = {
+        id: participant.identity,
+        userId: userIdOf(participant.identity),
+        isLocal,
+        isScreen: false,
+        hasVideo: camera !== undefined && !camera.isMuted && !!camera.track,
+        isMuted: !participant.isMicrophoneEnabled,
+        isSpeaking: participant.isSpeaking
+      }
+      return screen?.track
+        ? [
+            person,
+            {
+              ...person,
+              id: participant.identity + SCREEN_SUFFIX,
+              isScreen: true,
+              hasVideo: true
+            }
+          ]
+        : [person]
+    }
+    return [
+      ...tilesOf(room.localParticipant, true),
+      ...[...room.remoteParticipants.values()].flatMap(participant =>
+        tilesOf(participant, false)
+      )
+    ]
+  }
+
+  attach(tileId: string, element: HTMLMediaElement): () => void {
+    const room = this.#room
+    if (!room) return () => undefined
+    const isScreen = tileId.endsWith(SCREEN_SUFFIX)
+    const identity = isScreen ? tileId.slice(0, -SCREEN_SUFFIX.length) : tileId
+    const participant =
+      room.localParticipant.identity === identity
+        ? room.localParticipant
+        : room.remoteParticipants.get(identity)
+    const track = participant?.getTrackPublication(
+      isScreen ? Track.Source.ScreenShare : Track.Source.Camera
+    )?.track
+    if (!track) return () => undefined
+    track.attach(element)
+    return () => {
+      track.detach(element)
+    }
+  }
+
+  subscribe(listener: () => void): () => void {
+    this.#listeners.add(listener)
+    return () => {
+      this.#listeners.delete(listener)
+    }
+  }
+
+  #notify(): void {
+    this.#listeners.forEach(listener => {
+      listener()
+    })
+  }
+}

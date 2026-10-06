@@ -1,0 +1,74 @@
+import { test } from '@e2e-dev/web'
+import { expect } from 'e2e'
+
+import { expectNoAxeViolations } from './a11y'
+import { openChildProject, signIn } from './flows'
+import { findRoomId } from './rooms'
+
+// Every screen, in each theme, without one axe violation (phase 8)
+for (const scheme of ['light', 'dark'] as const) {
+  test(`every screen holds WCAG 2.1 AA in the ${scheme} theme`, async fixtures => {
+    const { browser, screen, app } = fixtures
+    // The choice MUI keeps on the device, set before the app reads it
+    await browser.addInitScript((mode: string) => {
+      localStorage.setItem('mui-mode', mode)
+    }, scheme)
+
+    await app.open('/')
+    await expect(screen.getByTestId('sign-in')).toBeVisible({ timeout: 30_000 })
+    await expectNoAxeViolations(browser)
+
+    await signIn(fixtures)
+    await expect(screen.getByTestId('room-list')).toBeVisible({
+      timeout: 30_000
+    })
+    await expectNoAxeViolations(browser)
+    // Each surface follows the theme (the SearchBar of twake-mui did not):
+    // its lightness is on the side of the scheme. axe skips placeholders
+    const searchLightness = await browser.evaluate(() => {
+      const field = document
+        .querySelector('nav input')
+        ?.closest('.MuiPaper-root')
+      const rgb = field
+        ? getComputedStyle(field).backgroundColor.match(/\d+/g)?.map(Number)
+        : undefined
+      return rgb ? (rgb[0] + rgb[1] + rgb[2]) / 3 : -1
+    })
+    expect(
+      scheme === 'dark' ? searchLightness < 128 : searchLightness > 128
+    ).toBe(true)
+
+    // A room, its info panel, a thread, a profile
+    await openChildProject(fixtures)
+    await expect(screen.getByTestId('info-panel')).toBeVisible()
+    await expectNoAxeViolations(browser)
+    await screen.getByTestId('thread-card').click()
+    await expect(screen.getByTestId('thread-panel')).toBeVisible()
+    await expectNoAxeViolations(browser)
+    const roomId = await findRoomId('Child project 1')
+    await app.open(
+      `/rooms/${encodeURIComponent(roomId)}?user=${encodeURIComponent('@bob:localhost')}`
+    )
+    await expect(screen.getByTestId('profile-panel')).toBeVisible({
+      timeout: 30_000
+    })
+    await expectNoAxeViolations(browser)
+
+    // The activity view, the dialogs of the settings and of creation
+    await screen.getByTestId('open-activity').click()
+    await expect(screen.getByTestId('activity')).toBeVisible()
+    await expectNoAxeViolations(browser)
+    await screen.getByTestId('open-settings').click()
+    await expectNoAxeViolations(browser)
+    await screen.getByTestId('open-notifications').click()
+    await expect(screen.getByTestId('notification-sound')).toBeVisible()
+    await expectNoAxeViolations(browser)
+    await browser.keyboard.press('Escape')
+    await screen.getByTestId('create-room').click()
+    await expectNoAxeViolations(browser)
+    await browser.keyboard.press('Escape')
+    await screen.getByTestId('open-settings').click()
+    await screen.getByTestId('open-security').click()
+    await expectNoAxeViolations(browser)
+  })
+}

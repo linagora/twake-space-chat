@@ -1,0 +1,46 @@
+// Local design system: the reactions under a message, one chip per emoji
+// with its count; the user's own are highlighted and a click toggles them.
+// Candidate for twake-ui.
+import { type ReactElement } from 'react'
+
+import { Box, Chip } from '@linagora/twake-mui'
+
+export interface ReactionChip {
+  key: string
+  count: number
+  isOwn: boolean
+  /** « React with 👍 (2) », « Remove your 👍 ». */
+  label: string
+}
+
+export function ReactionChips({
+  reactions,
+  onToggle
+}: {
+  reactions: readonly ReactionChip[]
+  onToggle: (key: string) => void
+}): ReactElement | null {
+  if (reactions.length === 0) return null
+  return (
+    <Box
+      data-testid="reactions"
+      sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}
+    >
+      {reactions.map(reaction => (
+        <Chip
+          key={reaction.key}
+          size="small"
+          data-testid="reaction"
+          label={`${reaction.key} ${String(reaction.count)}`}
+          aria-label={reaction.label}
+          aria-pressed={reaction.isOwn}
+          color={reaction.isOwn ? 'primary' : 'default'}
+          variant={reaction.isOwn ? 'filled' : 'outlined'}
+          onClick={() => {
+            onToggle(reaction.key)
+          }}
+        />
+      ))}
+    </Box>
+  )
+}

@@ -1,0 +1,434 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Fragment, useEffect, useRef, useState, type ReactElement } from 'react'
+
+import { Icon, Info } from '@linagora/twake-icons'
+import {
+  Alert,
+  Button,
+  CircularProgress,
+  IconButton,
+  LinearProgress,
+  Typography
+} from '@linagora/twake-mui'
+
+import { findFirstUnreadId } from '@/domain/message'
+import { Composer, type ComposerSuggestion } from '@/ds/Composer/Composer'
+import { DayDivider } from '@/ds/DayDivider/DayDivider'
+import { DropZone } from '@/ds/DropZone/DropZone'
+import { NewMessagesDivider } from '@/ds/NewMessagesDivider/NewMessagesDivider'
+import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
+import { Stack } from '@/ds/Stack/Stack'
+import { Timeline } from '@/ds/Timeline/Timeline'
+import { TypingIndicator } from '@/ds/TypingIndicator/TypingIndicator'
+
+import { BackToList } from './BackToList'
+import { CallButton, CallView } from './Calls'
+import { MessageItem, startsDay, startsGroup } from './MessageItem'
+import { PersonAvatar } from './PersonAvatar'
+import { useChatApp } from './chatAppContext'
+import { emojiCategories } from './emojis'
+import { formatDay } from './format'
+import { chatKeys, chatViewQuery, roomListQuery } from './queries'
+import { useAttachmentSender } from './useAttachmentSender'
+import { useCommandSuggestions } from './useCommandSuggestions'
+import { useI18n, type Translate } from './useI18n'
+import { useMemberSuggestions } from './useMemberSuggestions'
+import { useMessageActions } from './useMessageActions'
+
+/** The size of an image file, null for any other file or one the browser cannot read. */
+/** « Pierre is typing… », two names, then « Several people… ». */
+function describeTyping(names: readonly string[], t: Translate): string | null {
+  const [first, second] = names
+  if (first === undefined) return null
+  if (second === undefined) return t('chat.typingOne', { name: first })
+  if (names.length === 2) return t('chat.typingTwo', { first, second })
+  return t('chat.typingMany')
+}
+
+/** Pages of history read back at most to reach a linked message. */
+const MAX_FOCUS_PAGES = 10
+/** How long a room may take to arrive before it is called unknown. */
+// ponytail: a fixed wait; the sync state of the room if it proves flaky
+const SETTLE_MS = 4000
+
+/** A link to a room this account cannot see: say so, offer to join. */
+function RoomUnavailable({ roomId }: { roomId: string }): ReactElement {
+  const { t } = useI18n()
+  const { app, accountKey } = useChatApp()
+  const queryClient = useQueryClient()
+  const join = useMutation({
+    mutationFn: () => app.joinRoom(roomId, 'pointer'),
+    onSuccess: result =>
+      result.ok
+        ? queryClient.invalidateQueries({
+            predicate: query => query.queryKey[1] === accountKey
+          })
+        : undefined
+  })
+  return (
+    <Stack
+      padding={3}
+      gap={2}
+      align="center"
+      textAlign="center"
+      data-testid="room-unavailable"
+    >
+      <Typography variant="body1">{t('chat.unavailable')}</Typography>
+      <Button
+        variant="contained"
+        disabled={join.isPending}
+        onClick={() => {
+          join.mutate()
+        }}
+      >
+        {t('chat.tryJoin')}
+      </Button>
+      {join.data && !join.data.ok ? (
+        <Typography variant="body2" color="error" role="alert">
+          {t('chat.joinFailed')}
+        </Typography>
+      ) : null}
+    </Stack>
+  )
+}
+
+export function ChatPane({
+  roomId,
+  isInfoOpen,
+  onToggleInfo,
+  onOpenThread,
+  onOpenProfile,
+  mentionInsertion,
+  focusEventId
+}: {
+  roomId: string
+  isInfoOpen: boolean
+  onToggleInfo: () => void
+  onOpenThread: (threadId: string) => void
+  onOpenProfile: (
+    userId: string,
+    source: 'author' | 'mention' | 'warning'
+  ) => void
+  /** The message a link points to (`?event=`): scrolled to and highlighted. */
+  focusEventId: string | null
+  /** A person to mention, sent from their profile. */
+  mentionInsertion: { id: number; suggestion: ComposerSuggestion } | null
+}): ReactElement {
+  const { t, lang } = useI18n()
+  const { app, accountKey } = useChatApp()
+  const queryClient = useQueryClient()
+  const [isSettled, setIsSettled] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setIsSettled(true)
+    }, SETTLE_MS)
+    return () => {
+      clearTimeout(timer)
+    }
+  }, [])
+  const { data: view, isPending } = useQuery(
+    chatViewQuery(app, accountKey, roomId)
+  )
+  const { data: rooms } = useQuery(roomListQuery(app, accountKey))
+  const unread =
+    rooms?.find(entry => entry.room.id === roomId)?.unread.unreadCount ?? 0
+  const [problem, setProblem] = useState<string | null>(null)
+  const scroller = useRef<HTMLDivElement>(null)
+  const wasNearBottom = useRef(true)
+  const lastMarked = useRef<string>('')
+
+  const messages = view?.messages ?? []
+  const lastId = messages.at(-1)?.id ?? ''
+
+  // The open room is synced in full, even outside the room list window
+  useEffect(() => {
+    void app.openRoom(roomId, 'pointer')
+  }, [app, roomId])
+
+  // What was unread when the room opened keeps its separator after reading
+  const [newSince, setNewSince] = useState<{
+    roomId: string
+    messageId: string | null
+  } | null>(null)
+  const firstNewId = newSince?.roomId === roomId ? newSince.messageId : null
+
+  // Read what is on screen: once per new message, once the messages are in
+  useEffect(() => {
+    const key = `${lastId}:${String(unread)}`
+    if (!view || unread === 0 || lastMarked.current === key) return
+    lastMarked.current = key
+    setNewSince(current =>
+      current?.roomId === roomId
+        ? current
+        : { roomId, messageId: findFirstUnreadId(view.messages, unread) }
+    )
+    void app.markRoomAsRead(roomId, 'pointer')
+  }, [app, roomId, lastId, unread, view])
+
+  // Stay at the bottom while new messages arrive, unless the user scrolled up
+  useEffect(() => {
+    const element = scroller.current
+    if (element && wasNearBottom.current)
+      element.scrollTop = element.scrollHeight
+  }, [messages.length, lastId])
+
+  const loadOlder = useMutation({
+    mutationFn: async () => {
+      const element = scroller.current
+      const before = element?.scrollHeight ?? 0
+      wasNearBottom.current = false
+      await app.loadOlderMessages(roomId, 'pointer')
+      await queryClient.invalidateQueries({
+        queryKey: chatKeys.chatView(accountKey, roomId)
+      })
+      // Keep the reader where they were
+      requestAnimationFrame(() => {
+        if (element) element.scrollTop = element.scrollHeight - before
+      })
+    }
+  })
+
+  // A linked message out of what is loaded: read the history back to it
+  const focusTries = useRef(0)
+  const isFocusLoaded = focusEventId
+    ? messages.some(message => message.id === focusEventId)
+    : false
+  useEffect(() => {
+    if (!focusEventId) return
+    if (isFocusLoaded) {
+      wasNearBottom.current = false
+      document
+        .getElementById(`message-${focusEventId}`)
+        ?.scrollIntoView({ block: 'center' })
+      return
+    }
+    if (
+      view?.hasOlderMessages &&
+      !loadOlder.isPending &&
+      focusTries.current < MAX_FOCUS_PAGES
+    ) {
+      focusTries.current += 1
+      loadOlder.mutate()
+    }
+  }, [focusEventId, isFocusLoaded, view?.hasOlderMessages, loadOlder])
+
+  const describe = (error: string): string =>
+    error === 'room_not_ready'
+      ? t('chat.notReady')
+      : t('chat.sendFailed', { reason: error })
+
+  const suggestMembers = useMemberSuggestions(roomId)
+  const botCommands = useCommandSuggestions(roomId)
+  // The only trust a room shows: something the user can act on
+  const { data: identityWarnings = [] } = useQuery({
+    queryKey: ['identityWarnings', accountKey, roomId],
+    queryFn: () => app.fetchIdentityWarnings(roomId)
+  })
+  const { data: typingNames = [] } = useQuery({
+    queryKey: ['typing', accountKey, roomId],
+    queryFn: () => app.fetchTypingNames(roomId)
+  })
+  // Leaving the room stops « is typing » there
+  useEffect(
+    () => () => {
+      app.notifyTyping(roomId, false)
+    },
+    [app, roomId]
+  )
+
+  const messageActions = useMessageActions(
+    roomId,
+    setProblem,
+    async (text, replyToId, mentions) => {
+      setProblem(null)
+      wasNearBottom.current = true
+      app.notifyTyping(roomId, false)
+      const result = await app.sendMessage(
+        roomId,
+        text,
+        'keyboard',
+        replyToId,
+        mentions,
+        botCommands.commands
+      )
+      if (!result.ok) setProblem(describe(result.error))
+    },
+    true
+  )
+  const attachments = useAttachmentSender(roomId, null, setProblem)
+  const attach = (files: readonly File[]): void => {
+    wasNearBottom.current = true
+    attachments.send(files)
+  }
+
+  return (
+    <DropZone label={t('chat.dropToSend')} onDrop={attach}>
+      <PaneHeader
+        level={1}
+        focusKey={roomId}
+        navigation={<BackToList />}
+        avatar={
+          view ? (
+            <PersonAvatar
+              name={view.info.name}
+              mxcUrl={view.info.avatarUrl}
+              size={36}
+            />
+          ) : null
+        }
+        title={view?.info.name ?? ''}
+        subtitle={
+          view ? t('info.members', { count: view.info.memberCount }) : undefined
+        }
+        actions={
+          <>
+            <CallButton
+              roomId={roomId}
+              isDirect={
+                rooms?.find(entry => entry.room.id === roomId)?.room.kind ===
+                'direct'
+              }
+            />
+            <IconButton
+              aria-label={isInfoOpen ? t('info.hide') : t('info.show')}
+              title={isInfoOpen ? t('info.hide') : t('info.show')}
+              aria-pressed={isInfoOpen}
+              onClick={onToggleInfo}
+            >
+              <Icon icon={Info} />
+            </IconButton>
+          </>
+        }
+      />
+      <CallView roomId={roomId} />
+      <Timeline
+        label={t('chat.timeline')}
+        scroller={scroller}
+        onScroll={isNearBottom => {
+          wasNearBottom.current = isNearBottom
+        }}
+      >
+        {view?.hasOlderMessages ? (
+          <Stack align="center" paddingY={1}>
+            <Button
+              size="small"
+              disabled={loadOlder.isPending}
+              onClick={() => {
+                loadOlder.mutate()
+              }}
+            >
+              {t('chat.older')}
+            </Button>
+          </Stack>
+        ) : null}
+        {view === null && isSettled ? (
+          <RoomUnavailable roomId={roomId} />
+        ) : null}
+        {isPending || (view === undefined && !isSettled) ? (
+          <Stack align="center" padding={3}>
+            <CircularProgress aria-label={t('common.loading')} />
+          </Stack>
+        ) : null}
+        {view && messages.length === 0 ? (
+          <Stack padding={3} textAlign="center">
+            <Typography variant="body2" color="text.secondary">
+              {t('chat.noMessages')}
+            </Typography>
+          </Stack>
+        ) : null}
+        {messages.map((message, index) => (
+          <Fragment key={message.id}>
+            {startsDay(messages, index) ? (
+              <DayDivider label={formatDay(message.sentAt, Date.now(), lang)} />
+            ) : null}
+            {message.id === firstNewId ? (
+              <NewMessagesDivider label={t('chat.newMessages')} />
+            ) : null}
+            <MessageItem
+              roomId={roomId}
+              message={message}
+              isFirstOfGroup={
+                message.id === firstNewId || startsGroup(messages, index)
+              }
+              onOpenThread={onOpenThread}
+              onOpenProfile={onOpenProfile}
+              isHighlighted={message.id === focusEventId}
+              actions={messageActions.actionsFor(message)}
+            />
+          </Fragment>
+        ))}
+      </Timeline>
+      {attachments.isSending ? (
+        <LinearProgress
+          variant={
+            attachments.progress === null ? 'indeterminate' : 'determinate'
+          }
+          value={attachments.progress ?? undefined}
+          aria-label={t('chat.sendingFile')}
+          data-testid="upload-progress"
+        />
+      ) : null}
+      <TypingIndicator label={describeTyping(typingNames, t)} />
+      {identityWarnings.slice(0, 1).map(person => (
+        <Alert
+          key={person.userId}
+          severity="warning"
+          data-testid="identity-warning"
+          action={
+            <Button
+              size="small"
+              onClick={() => {
+                onOpenProfile(person.userId, 'warning')
+              }}
+            >
+              {t('profile.show')}
+            </Button>
+          }
+        >
+          {t('profile.identityChanged', { name: person.name })}
+        </Alert>
+      ))}
+      {problem ? (
+        <Alert
+          severity="warning"
+          role="alert"
+          onClose={() => {
+            setProblem(null)
+          }}
+        >
+          {problem}
+        </Alert>
+      ) : null}
+      <Composer
+        key={messageActions.composer.key}
+        insertion={mentionInsertion}
+        placeholder={t('chat.composer')}
+        attachLabel={t('chat.attach')}
+        sendLabel={t('common.send')}
+        context={messageActions.composer.context}
+        initialText={messageActions.composer.initialText}
+        onSend={messageActions.composer.onSend}
+        suggest={suggestMembers}
+        suggestionsLabel={t('chat.mentionSuggestions')}
+        suggestCommands={
+          botCommands.commands.length > 0 ? botCommands.suggest : undefined
+        }
+        commandsLabel={t('chat.commandSuggestions')}
+        emoji={{
+          buttonLabel: t('emoji.insert'),
+          pickerLabel: t('emoji.picker'),
+          categories: emojiCategories(t),
+          labelFor: emoji => t('emoji.insertOne', { emoji })
+        }}
+        onTextChange={text => {
+          app.notifyTyping(roomId, text.trim() !== '')
+        }}
+        onAttach={file => {
+          attach([file])
+        }}
+      />
+      {messageActions.dialog}
+      {attachments.dialog}
+    </DropZone>
+  )
+}

@@ -1,0 +1,73 @@
+import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
+import { InMemoryEncryption } from '@/adapters/memory/InMemoryEncryption'
+import { InMemoryRecoveryVault } from '@/adapters/memory/InMemoryRecoveryVault'
+
+import { makeRemoveDevice, makeResetIdentity } from './devices'
+
+describe('devices', () => {
+  it('signs another device out', async () => {
+    const encryption = new InMemoryEncryption({ validKey: 'k' })
+    encryption.devices = [
+      {
+        id: 'ME',
+        name: null,
+        lastSeenAt: 2,
+        isCurrent: true,
+        isVerified: true,
+        hasEncryption: true
+      },
+      {
+        id: 'OLD',
+        name: 'Phone',
+        lastSeenAt: 1,
+        isCurrent: false,
+        isVerified: false,
+        hasEncryption: true
+      }
+    ]
+
+    await makeRemoveDevice({ encryption, analytics: new InMemoryAnalytics() })(
+      'OLD',
+      'pointer'
+    )
+
+    expect(encryption.removedDevices).toEqual(['OLD'])
+    expect((await encryption.fetchDevices()).map(device => device.id)).toEqual([
+      'ME'
+    ])
+  })
+})
+
+describe('resetIdentity', () => {
+  it('keeps the new key in the vault, as the first one (D14)', async () => {
+    const encryption = new InMemoryEncryption({ validKey: 'k' })
+    const recoveryVault = new InMemoryRecoveryVault()
+    const analytics = new InMemoryAnalytics()
+
+    const result = await makeResetIdentity({
+      encryption,
+      analytics,
+      recoveryVault
+    })('pointer')
+
+    expect(result).toEqual({ ok: true, keySaved: true })
+    expect(await recoveryVault.fetchRecoveryKey()).toBe('new-key-1')
+    expect(analytics.events.at(-1)).toEqual({
+      name: 'identity_reset_succeeded',
+      keySaved: true
+    })
+  })
+
+  it('gives the key to the user when there is no vault', async () => {
+    const result = await makeResetIdentity({
+      encryption: new InMemoryEncryption({ validKey: 'k' }),
+      analytics: new InMemoryAnalytics()
+    })('pointer')
+
+    expect(result).toEqual({
+      ok: true,
+      keySaved: false,
+      recoveryKey: 'new-key-1'
+    })
+  })
+})

@@ -1,0 +1,60 @@
+import { type ReactElement } from 'react'
+import { BrowserRouter } from 'react-router'
+
+import { Button, CircularProgress } from '@linagora/twake-mui'
+
+import { type AppConfig } from '@/app/config'
+import { useSession } from '@/app/session'
+import { CenteredState } from '@/ds/CenteredState/CenteredState'
+
+import { LiveUpdates } from './LiveUpdates'
+import { LoginScreen } from './LoginScreen'
+import { RoomsScreen } from './RoomsScreen'
+import { ChatAppProvider } from './chatAppContext'
+import { useI18n } from './useI18n'
+
+export function App({ config }: { config: AppConfig }): ReactElement {
+  const { state, takeOver } = useSession()
+  const { t } = useI18n()
+
+  if (state.status === 'loading') {
+    return (
+      <CenteredState
+        visual={<CircularProgress aria-hidden />}
+        text={t('login.starting', { url: state.homeserverUrl })}
+        data-testid="starting"
+      />
+    )
+  }
+  if (state.status === 'other-tab') {
+    return (
+      <CenteredState
+        title={t('session.otherTabTitle')}
+        text={t('session.otherTab')}
+        data-testid="other-tab"
+      >
+        <Button variant="contained" onClick={takeOver}>
+          {t('session.takeOver')}
+        </Button>
+      </CenteredState>
+    )
+  }
+  if (state.status === 'signed-out') {
+    return <LoginScreen config={config} error={state.error} />
+  }
+  return (
+    <ChatAppProvider
+      value={{
+        app: state.app,
+        accountKey: state.accountKey,
+        userId: state.userId,
+        twakeSpaceUrl: config.twakeSpaceUrl
+      }}
+    >
+      <LiveUpdates />
+      <BrowserRouter>
+        <RoomsScreen />
+      </BrowserRouter>
+    </ChatAppProvider>
+  )
+}

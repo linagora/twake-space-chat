@@ -1,15 +1,30 @@
 // Dates are rendered and compared in UTC whatever the machine timezone
 process.env.TZ = 'UTC'
 
+// Packages published as ES modules only, transpiled to CommonJS for Jest
+const ESM_PACKAGES = [
+  'matrix-js-sdk',
+  'p-retry',
+  'is-network-error',
+  'content-type'
+]
+
 /** @type {import('jest').Config} */
 export default {
   testEnvironment: 'node',
+  resetMocks: true,
   roots: ['<rootDir>/src'],
-  testMatch: ['**/*.spec.ts'],
+  testMatch: ['**/*.spec.{ts,tsx}'],
+  // Need the Docker stack: `npm run test:integration`
+  testPathIgnorePatterns: ['/node_modules/', '\\.integration\\.spec\\.ts$'],
   transform: {
-    '^.+\\.ts$': ['ts-jest', { tsconfig: 'tsconfig.jest.json' }]
+    '^.+\\.[cm]?[jt]sx?$': ['ts-jest', { tsconfig: 'tsconfig.jest.json' }]
   },
+  transformIgnorePatterns: [`/node_modules/(?!(${ESM_PACKAGES.join('|')})/)`],
   moduleNameMapper: {
+    // Only an `import` condition: point Jest at its entry file
+    '^@linagora/twake-oidc$':
+      '<rootDir>/node_modules/@linagora/twake-oidc/dist/index.js',
     '^@/(.*)$': '<rootDir>/src/$1'
   }
 }

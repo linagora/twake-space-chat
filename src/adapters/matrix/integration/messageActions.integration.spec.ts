@@ -1,0 +1,269 @@
+// Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
+import { type Message } from '@/domain/message'
+
+import { makeSharedRoom, startUser, waitFor, type ChatUser } from './chatUsers'
+
+const RUN = String(Date.now())
+
+/** Edits and reactions are relations: encrypted, the worst case. */
+describe('message actions in an encrypted room of a real Synapse', () => {
+  let author: ChatUser
+  let reader: ChatUser
+  let roomId: string
+
+  const readerSees = (match: (message: Message) => boolean): Promise<Message> =>
+    waitFor(async () => {
+      const view = await reader.app.fetchChatView(roomId)
+      return view?.messages.find(match)
+    })
+
+  beforeAll(async () => {
+    author = await startUser(`author${RUN}`)
+    reader = await startUser(`reader${RUN}`)
+    roomId = await makeSharedRoom(author, reader, true)
+  }, 120_000)
+
+  afterAll(() => {
+    author.chat.stop()
+    reader.chat.stop()
+  })
+
+  it('shows an edit to the other user in place of the first text', async () => {
+    await author.app.sendMessage(roomId, 'helo', 'keyboard')
+    const sent = await readerSees(message => message.text === 'helo')
+
+    const result = await author.app.editMessage(
+      roomId,
+      sent.id,
+      'hello',
+      'keyboard'
+    )
+    const edited = await readerSees(
+      message => message.id === sent.id && message.isEdited
+    )
+    const view = await reader.app.fetchChatView(roomId)
+
+    expect(result).toEqual({ ok: true })
+    expect(edited.text).toBe('hello')
+    expect(
+      view?.messages.filter(message => message.id === sent.id)
+    ).toHaveLength(1)
+  })
+
+  it('counts a reaction of the other user, then lets them take it back', async () => {
+    const target = await readerSees(message => message.text === 'hello')
+
+    await reader.app.toggleReaction(roomId, target.id, '🎉', [], 'pointer')
+    const reacted = await waitFor(async () => {
+      const view = await author.app.fetchChatView(roomId)
+      return view?.messages.find(
+        message => message.id === target.id && message.reactions.length > 0
+      )
+    })
+    const own = await readerSees(
+      message =>
+        message.id === target.id &&
+        message.reactions[0]?.ownReactionId !== null &&
+        message.reactions.length > 0
+    )
+    await reader.app.toggleReaction(
+      roomId,
+      target.id,
+      '🎉',
+      own.reactions,
+      'pointer'
+    )
+    const cleared = await waitFor(async () => {
+      const view = await author.app.fetchChatView(roomId)
+      return view?.messages.find(
+        message => message.id === target.id && message.reactions.length === 0
+      )
+    })
+
+    expect(reacted.reactions).toEqual([
+      { key: '🎉', count: 1, ownReactionId: null }
+    ])
+    expect(cleared.reactions).toEqual([])
+  })
+
+  it('quotes the answered message in a reply', async () => {
+    const question = await readerSees(message => message.text === 'hello')
+
+    await reader.app.sendMessage(roomId, 'hi!', 'keyboard', question.id)
+    const answer = await waitFor(async () => {
+      const view = await author.app.fetchChatView(roomId)
+      return view?.messages.find(message => message.text === 'hi!')
+    })
+
+    expect(answer.replyTo).toMatchObject({
+      messageId: question.id,
+      text: 'hello'
+    })
+  })
+
+  it('reacts to a message sent a moment ago, before the server confirmed it', async () => {
+    void author.app.sendMessage(roomId, 'just sent', 'keyboard')
+    const pending = await waitFor(async () => {
+      const view = await author.app.fetchChatView(roomId)
+      return view?.messages.find(message => message.text === 'just sent')
+    })
+
+    const result = await author.app.toggleReaction(
+      roomId,
+      pending.id,
+      '👍',
+      [],
+      'pointer'
+    )
+    const seen = await readerSees(
+      message => message.text === 'just sent' && message.reactions.length > 0
+    )
+
+    expect(result).toEqual({ ok: true })
+    expect(seen.reactions[0]).toMatchObject({ key: '👍', count: 1 })
+  })
+
+  it('shows the other user as typing, then not', async () => {
+    const authorName = author.chat.client.getUserId() ?? ''
+
+    author.app.notifyTyping(roomId, true)
+    const typing = await waitFor(async () => {
+      const names = await reader.app.fetchTypingNames(roomId)
+      return names.length > 0 ? names : null
+    })
+    author.app.notifyTyping(roomId, false)
+    await waitFor(async () =>
+      (await reader.app.fetchTypingNames(roomId)).length === 0 ? true : null
+    )
+
+    expect(typing).toEqual([expect.stringContaining(authorName.slice(1, 7))])
+  })
+
+  it('mentions a member found in the list: the other user counts a mention', async () => {
+    const readerId = reader.chat.client.getUserId() ?? ''
+    const members = await author.app.fetchRoomMembers(roomId)
+    const target = members.find(member => member.userId === readerId)
+
+    await author.app.sendMessage(
+      roomId,
+      `${target?.name ?? ''} can you check?`,
+      'keyboard',
+      null,
+      target ? [{ userId: target.userId, name: target.name }] : []
+    )
+    const room = await waitFor(async () =>
+      (await reader.app.fetchRoomList()).find(
+        entry => entry.room.id === roomId && entry.unread.mentionCount > 0
+      )
+    )
+
+    expect(members.map(member => member.userId)).toContain(readerId)
+    expect(room.unread.mentionCount).toBe(1)
+  })
+
+  it('marks a room unread, and counts only mentions once it is muted', async () => {
+    const unreadOf = async (): Promise<number> =>
+      (await reader.app.fetchRoomList()).find(entry => entry.room.id === roomId)
+        ?.unread.unreadCount ?? -1
+    await reader.app.markRoomAsRead(roomId, 'pointer')
+    await waitFor(async () => ((await unreadOf()) === 0 ? true : null))
+
+    await reader.app.markRoomAsUnread(roomId, 'pointer')
+    await waitFor(async () => ((await unreadOf()) === 1 ? true : null))
+    await reader.app.markRoomAsRead(roomId, 'pointer')
+    await waitFor(async () => ((await unreadOf()) === 0 ? true : null))
+
+    await reader.app.setNotificationLevel(roomId, 'mentions', 'pointer')
+    await waitFor(async () =>
+      (await reader.chat.repository.fetchRoomFlags(roomId))
+        .notificationLevel === 'mentions'
+        ? true
+        : null
+    )
+    await author.app.sendMessage(roomId, 'nobody named here', 'keyboard')
+    await readerSees(message => message.text === 'nobody named here')
+
+    expect(await unreadOf()).toBe(0)
+    await reader.app.setNotificationLevel(roomId, 'all', 'pointer')
+  })
+
+  it('mentions someone in a thread: they count a mention there', async () => {
+    const readerId = reader.chat.client.getUserId() ?? ''
+    const target = (await author.app.fetchRoomMembers(roomId)).find(
+      member => member.userId === readerId
+    )
+    await author.app.sendMessage(roomId, 'thread root for mentions', 'keyboard')
+    const root = await readerSees(
+      message => message.text === 'thread root for mentions'
+    )
+    await reader.app.markRoomAsRead(roomId, 'pointer')
+
+    await author.app.replyInThread(
+      roomId,
+      root.id,
+      `${target?.name ?? ''} please review`,
+      'keyboard',
+      target ? [{ userId: target.userId, name: target.name }] : []
+    )
+    const room = await waitFor(async () =>
+      (await reader.app.fetchRoomList()).find(
+        entry => entry.room.id === roomId && entry.unread.mentionCount > 0
+      )
+    )
+
+    expect(room.unread.mentionCount).toBe(1)
+  })
+
+  it('saves the notification defaults of the account in its push rules', async () => {
+    const quietGroups = { directMessages: 'all', groups: 'mentions' } as const
+
+    const saved = await reader.app.saveNotificationSettings(
+      quietGroups,
+      'pointer'
+    )
+    const read = await waitFor(async () => {
+      const settings = await reader.app.fetchNotificationSettings()
+      return settings.groups === 'mentions' ? settings : null
+    })
+    await reader.app.saveNotificationSettings(
+      { directMessages: 'all', groups: 'all' },
+      'pointer'
+    )
+
+    expect(saved).toEqual({ ok: true })
+    expect(read).toEqual(quietGroups)
+  })
+
+  it('lists a mention of an encrypted room in the activity, readable', async () => {
+    const readerId = reader.chat.client.getUserId() ?? ''
+
+    await author.app.sendMessage(roomId, 'activity check', 'keyboard', null, [
+      { userId: readerId, name: 'activity' }
+    ])
+    const activity = await waitFor(async () => {
+      const found = await reader.app.fetchActivity()
+      return found.mentions.some(
+        entry => entry.message.text === 'activity check'
+      )
+        ? found
+        : null
+    })
+
+    expect(activity.mentions[0]).toMatchObject({
+      roomId,
+      message: { text: 'activity check' }
+    })
+  })
+
+  it('removes a deleted message for the other user', async () => {
+    const target = await readerSees(message => message.text === 'hello')
+
+    const result = await author.app.deleteMessage(roomId, target.id, 'pointer')
+    await waitFor(async () => {
+      const view = await reader.app.fetchChatView(roomId)
+      return view?.messages.every(message => message.id !== target.id)
+    })
+
+    expect(result).toEqual({ ok: true })
+  })
+})

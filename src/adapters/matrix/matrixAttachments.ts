@@ -1,0 +1,179 @@
+import {
+  Attachment as WasmAttachment,
+  EncryptedAttachment
+} from '@matrix-org/matrix-sdk-crypto-wasm'
+import { type MatrixClient, type MatrixEvent } from 'matrix-js-sdk'
+
+import {
+  computeAttachmentKind,
+  type Attachment,
+  type AttachmentUpload,
+  type UploadProgress
+} from '@/domain/attachment'
+
+const ATTACHMENT_TYPES = ['m.image', 'm.video', 'm.audio', 'm.file']
+const UNKNOWN_MIME_TYPE = 'application/octet-stream'
+
+interface EncryptedFile extends Record<string, unknown> {
+  url: string
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
+/** The `file` of an encrypted attachment, or null. */
+function readEncryptedFile(
+  content: Record<string, unknown>
+): EncryptedFile | null {
+  const { file } = content
+  return isRecord(file) && typeof file.url === 'string'
+    ? (file as EncryptedFile)
+    : null
+}
+
+/** The attachment a message carries, null for any other message. */
+export function readAttachment(event: MatrixEvent): Attachment | null {
+  const content = event.getContent()
+  const msgtype: unknown = content.msgtype
+  if (typeof msgtype !== 'string' || !ATTACHMENT_TYPES.includes(msgtype)) {
+    return null
+  }
+  const info: unknown = content.info
+  const mimeType =
+    isRecord(info) && typeof info.mimetype === 'string'
+      ? info.mimetype
+      : UNKNOWN_MIME_TYPE
+  const filename: unknown = content.filename
+  const body: unknown = content.body
+  const name =
+    typeof filename === 'string'
+      ? filename
+      : typeof body === 'string'
+        ? body
+        : ''
+  return {
+    kind: computeAttachmentKind(mimeType),
+    name,
+    mimeType,
+    size: isRecord(info) && typeof info.size === 'number' ? info.size : null,
+    isEncrypted: readEncryptedFile(content) !== null,
+    dimensions:
+      isRecord(info) && typeof info.w === 'number' && typeof info.h === 'number'
+        ? { width: info.w, height: info.h }
+        : null,
+    duration:
+      isRecord(info) && typeof info.duration === 'number' ? info.duration : null
+  }
+}
+
+/** The caption of an attachment message: its body when it is not the name. */
+export function readCaption(
+  event: MatrixEvent,
+  attachment: Attachment
+): string {
+  const body: unknown = event.getContent().body
+  return typeof body === 'string' && body !== attachment.name ? body : ''
+}
+
+/**
+ * Uploads the file and sends it as a message. In an encrypted room the file is
+ * encrypted before the upload: the server must never see it, and an
+ * attachment in clear text in such a room would be the same fault as a text.
+ */
+export async function sendAttachment(
+  client: MatrixClient,
+  roomId: string,
+  file: AttachmentUpload,
+  isRoomEncrypted: boolean,
+  threadId: string | null = null,
+  onProgress?: (progress: UploadProgress) => void
+): Promise<void> {
+  const kind = computeAttachmentKind(file.mimeType)
+  const msgtype = `m.${kind}`
+  const info = {
+    mimetype: file.mimeType,
+    size: file.data.length,
+    ...(file.dimensions && {
+      w: file.dimensions.width,
+      h: file.dimensions.height
+    }),
+    ...(file.duration !== null &&
+      file.duration !== undefined && { duration: file.duration })
+  }
+  // With a caption the body is the caption and the name moves to `filename`
+  // (Matrix 1.10); without one the body is the name, as before
+  const text = file.caption
+    ? { body: file.caption, filename: file.name }
+    : { body: file.name }
+  // The server counts the bytes it receives: of the encrypted file in an
+  // encrypted room, a few more than the file itself
+  const progressHandler = (progress: UploadProgress): void => {
+    onProgress?.(progress)
+  }
+
+  if (isRoomEncrypted) {
+    const encrypted = WasmAttachment.encrypt(file.data)
+    const { content_uri: url } = await client.uploadContent(
+      new Blob([new Uint8Array(encrypted.encryptedData)]),
+      { type: UNKNOWN_MIME_TYPE, includeFilename: false, progressHandler }
+    )
+    if (encrypted.mediaEncryptionInfo === undefined) {
+      throw new Error('The attachment has no encryption info')
+    }
+    const mediaInfo: unknown = JSON.parse(encrypted.mediaEncryptionInfo)
+    await client.sendMessage(roomId, threadId, {
+      msgtype,
+      ...text,
+      info,
+      file: { ...(isRecord(mediaInfo) ? mediaInfo : {}), url }
+    } as never)
+    return
+  }
+
+  const { content_uri: url } = await client.uploadContent(
+    new Blob([new Uint8Array(file.data)]),
+    { type: file.mimeType, name: file.name, progressHandler }
+  )
+  await client.sendMessage(roomId, threadId, {
+    msgtype,
+    ...text,
+    info,
+    url
+  } as never)
+}
+
+/** The bytes of the file of a message, decrypted when it is encrypted. */
+export async function downloadAttachment(
+  client: MatrixClient,
+  event: MatrixEvent
+): Promise<Uint8Array | null> {
+  const content = event.getContent()
+  const encryptedFile = readEncryptedFile(content)
+  const plainUrl: unknown = content.url
+  const mxcUrl = encryptedFile?.url ?? plainUrl
+  if (typeof mxcUrl !== 'string') return null
+
+  // Authenticated media: the access token goes in the header
+  const httpUrl = client.mxcUrlToHttp(
+    mxcUrl,
+    undefined,
+    undefined,
+    undefined,
+    false,
+    true,
+    true
+  )
+  if (!httpUrl) return null
+  const response = await fetch(httpUrl, {
+    headers: { Authorization: `Bearer ${client.getAccessToken() ?? ''}` }
+  })
+  if (!response.ok)
+    throw new Error(`Download failed: ${String(response.status)}`)
+  const bytes = new Uint8Array(await response.arrayBuffer())
+  if (!encryptedFile) return bytes
+
+  return WasmAttachment.decrypt(
+    new EncryptedAttachment(bytes, JSON.stringify(encryptedFile))
+  )
+}

@@ -1,0 +1,42 @@
+import { type UnreadCount } from './readState'
+
+const TITLE_MAX_LENGTH = 100
+
+export interface ThreadReply {
+  senderId: string
+  senderName: string
+  text: string
+  /** Epoch milliseconds. */
+  sentAt: number
+}
+
+/** What the card of a thread shows under its root message (DECISION.md, D3). */
+export interface ThreadSummary {
+  threadId: string
+  title: string
+  replyCount: number
+  lastReply: ThreadReply | null
+  unread: UnreadCount
+  /** The user wrote in the thread or follows it. */
+  isParticipating: boolean
+}
+
+/**
+ * A Matrix thread has no name: its title is the beginning of the root
+ * message, first line only.
+ */
+export function computeThreadTitle(rootText: string): string {
+  const firstLine = rootText.trim().split('\n')[0] ?? ''
+  return firstLine.length > TITLE_MAX_LENGTH
+    ? `${firstLine.slice(0, TITLE_MAX_LENGTH - 1).trimEnd()}…`
+    : firstLine
+}
+
+/** Most recently active first; a thread without reply is dated by its id order. */
+export function sortThreadsByActivity(
+  threads: readonly ThreadSummary[]
+): ThreadSummary[] {
+  return [...threads].sort(
+    (a, b) => (b.lastReply?.sentAt ?? 0) - (a.lastReply?.sentAt ?? 0)
+  )
+}

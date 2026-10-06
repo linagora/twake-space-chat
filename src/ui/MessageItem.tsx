@@ -1,0 +1,386 @@
+import { memo, useState, type ReactElement } from 'react'
+
+import {
+  Check,
+  Download,
+  Icon,
+  Link,
+  Pen,
+  Plus,
+  Reply,
+  Trash
+} from '@linagora/twake-icons'
+import { Button, Chip, Popover, Typography } from '@linagora/twake-mui'
+
+import { fitPreview, formatDuration } from '@/domain/attachment'
+import { type Message } from '@/domain/message'
+import { EmojiPicker } from '@/ds/EmojiPicker/EmojiPicker'
+import { ImagePreview } from '@/ds/ImagePreview/ImagePreview'
+import { ImageViewer } from '@/ds/ImageViewer/ImageViewer'
+import { MessageBubble } from '@/ds/MessageBubble/MessageBubble'
+import {
+  MessageToolbar,
+  type MessageToolbarAction
+} from '@/ds/MessageToolbar/MessageToolbar'
+import { Notice } from '@/ds/Notice/Notice'
+import { ReactionChips } from '@/ds/ReactionChips/ReactionChips'
+import { RichText } from '@/ds/RichText/RichText'
+import { Stack } from '@/ds/Stack/Stack'
+import { ThreadCard } from '@/ds/ThreadCard/ThreadCard'
+import { VideoPreview } from '@/ds/VideoPreview/VideoPreview'
+
+import { PersonAvatar } from './PersonAvatar'
+import { useChatApp } from './chatAppContext'
+import { emojiCategories } from './emojis'
+import { formatAge, formatTime, isSameDay } from './format'
+import { useAttachmentPreview } from './useAttachmentPreview'
+import { useI18n } from './useI18n'
+import { type MessageActions } from './useMessageActions'
+
+const AVATAR_SIZE = 40
+
+/** The largest side of an image in the timeline, in pixels. */
+const PREVIEW_SIDE = 320
+
+/** Offered on every message, in the toolbar. */
+const QUICK_REACTIONS = ['👍', '❤️', '😂']
+
+function MessageToolbarFor({
+  actions
+}: {
+  actions: MessageActions
+}): ReactElement {
+  const { t } = useI18n()
+  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
+  const toolbarActions: MessageToolbarAction[] = [
+    ...QUICK_REACTIONS.map(emoji => ({
+      label: t('chat.react', { emoji }),
+      icon: emoji,
+      onClick: () => {
+        actions.onReact(emoji)
+      }
+    })),
+    {
+      label: t('chat.moreReactions'),
+      icon: <Icon icon={Plus} size={16} />,
+      'data-testid': 'more-reactions',
+      onClick: setMenuAnchor
+    },
+    ...(actions.onReply
+      ? [
+          {
+            label: t('chat.reply'),
+            icon: <Icon icon={Reply} size={16} />,
+            'data-testid': 'message-reply',
+            onClick: actions.onReply
+          }
+        ]
+      : []),
+    ...(actions.onEdit
+      ? [
+          {
+            label: t('chat.edit'),
+            icon: <Icon icon={Pen} size={16} />,
+            'data-testid': 'message-edit',
+            onClick: actions.onEdit
+          }
+        ]
+      : []),
+    {
+      label: t('chat.copyLink'),
+      icon: <Icon icon={Link} size={16} />,
+      'data-testid': 'message-copy-link',
+      onClick: actions.onCopyLink
+    },
+    ...(actions.onDelete
+      ? [
+          {
+            label: t('chat.delete'),
+            icon: <Icon icon={Trash} size={16} />,
+            'data-testid': 'message-delete',
+            onClick: actions.onDelete
+          }
+        ]
+      : [])
+  ]
+
+  return (
+    <>
+      <MessageToolbar label={t('chat.actions')} actions={toolbarActions} />
+      <Popover
+        anchorEl={menuAnchor}
+        open={menuAnchor !== null}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+        onClose={() => {
+          setMenuAnchor(null)
+        }}
+      >
+        <EmojiPicker
+          label={t('chat.moreReactions')}
+          categories={emojiCategories(t)}
+          labelFor={emoji => t('chat.react', { emoji })}
+          onPick={emoji => {
+            setMenuAnchor(null)
+            actions.onReact(emoji)
+          }}
+        />
+      </Popover>
+    </>
+  )
+}
+
+function MessageItemView({
+  roomId,
+  message,
+  isFirstOfGroup,
+  onOpenThread,
+  onOpenProfile,
+  isHighlighted = false,
+  actions
+}: {
+  roomId: string
+  message: Message
+  isFirstOfGroup: boolean
+  /** Absent inside a thread: its messages carry no thread card. */
+  onOpenThread?: (threadId: string) => void
+  actions?: MessageActions
+  /** The message a link points to. */
+  isHighlighted?: boolean
+  /** Opens the profile of a person: the author, or someone mentioned. */
+  onOpenProfile?: (userId: string, source: 'author' | 'mention') => void
+}): ReactElement {
+  const { t, lang } = useI18n()
+  const { app } = useChatApp()
+  const { attachment, thread, replyTo } = message
+  const preview = useAttachmentPreview(roomId, message.id, attachment)
+  const [isViewerOpen, setIsViewerOpen] = useState(false)
+
+  const download = async (): Promise<void> => {
+    if (!attachment) return
+    const result = await app.openAttachment(roomId, message.id, 'pointer')
+    if (!result.ok) return
+    const url = URL.createObjectURL(
+      new Blob([new Uint8Array(result.data)], { type: attachment.mimeType })
+    )
+    const link = document.createElement('a')
+    link.href = url
+    link.download = attachment.name
+    link.click()
+    URL.revokeObjectURL(url)
+  }
+
+  return (
+    <MessageBubble
+      data-testid="message"
+      isOwn={message.isOwn}
+      isFirstOfGroup={isFirstOfGroup}
+      author={message.senderName}
+      anchorId={`message-${message.id}`}
+      isHighlighted={isHighlighted}
+      onAuthorClick={
+        onOpenProfile
+          ? () => {
+              onOpenProfile(message.senderId, 'author')
+            }
+          : undefined
+      }
+      authorLabel={t('profile.open', { name: message.senderName })}
+      botLabel={message.isFromBot ? t('profile.bot') : null}
+      avatar={
+        <PersonAvatar
+          name={message.senderName}
+          mxcUrl={message.senderAvatarUrl}
+          size={AVATAR_SIZE}
+        />
+      }
+      content={
+        message.undecryptable ? null : (
+          <RichText
+            html={message.html}
+            text={message.text}
+            onUserLinkClick={
+              onOpenProfile
+                ? userId => {
+                    onOpenProfile(userId, 'mention')
+                  }
+                : undefined
+            }
+          />
+        )
+      }
+      quote={
+        replyTo
+          ? {
+              author: replyTo.senderName ?? '',
+              text: replyTo.text || t('chat.quoteUnavailable')
+            }
+          : null
+      }
+      editedLabel={message.isEdited ? t('chat.edited') : null}
+      // A message not on the server yet takes no action but its own
+      toolbar={
+        actions && message.sendStatus === 'sent' ? (
+          <MessageToolbarFor actions={actions} />
+        ) : null
+      }
+      footer={
+        actions ? (
+          <ReactionChips
+            reactions={message.reactions.map(reaction => ({
+              key: reaction.key,
+              count: reaction.count,
+              isOwn: reaction.ownReactionId !== null,
+              label: t('chat.reaction', {
+                emoji: reaction.key,
+                smart_count: reaction.count
+              })
+            }))}
+            onToggle={actions.onReact}
+          />
+        ) : null
+      }
+      time={formatTime(message.sentAt, lang)}
+      status={
+        message.sendStatus === 'sending' ? (
+          <span data-testid="message-sending">{t('chat.sending')}</span>
+        ) : message.isOwn && message.isReadByOthers ? (
+          <Icon icon={Check} size={12} />
+        ) : null
+      }
+    >
+      {message.sendStatus === 'failed' && actions ? (
+        <Stack
+          direction="row"
+          align="center"
+          gap={1}
+          data-testid="message-failed"
+        >
+          <Typography variant="caption" color="error" role="alert">
+            {t('chat.notSent')}
+          </Typography>
+          <Button size="small" onClick={actions.onRetry}>
+            {t('common.retry')}
+          </Button>
+          <Button size="small" color="error" onClick={actions.onDiscard}>
+            {t('chat.discard')}
+          </Button>
+        </Stack>
+      ) : null}
+      {message.undecryptable ? (
+        <Notice
+          title={t('chat.undecryptable')}
+          help={t('chat.undecryptableHelp')}
+        />
+      ) : null}
+      {attachment && preview !== null && attachment.kind === 'video' ? (
+        <VideoPreview
+          src={preview ?? null}
+          {...fitPreview(attachment.dimensions, PREVIEW_SIDE)}
+          label={t('chat.video', { name: attachment.name })}
+          durationLabel={
+            attachment.duration === null
+              ? null
+              : formatDuration(attachment.duration)
+          }
+        />
+      ) : attachment && preview !== null ? (
+        <ImagePreview
+          src={preview ?? null}
+          alt={message.text || attachment.name}
+          {...fitPreview(attachment.dimensions, PREVIEW_SIDE)}
+          label={t('chat.openImage', { name: attachment.name })}
+          onClick={() => {
+            if (!preview) return
+            setIsViewerOpen(true)
+            app.trackUiAction({
+              name: 'attachment_viewed',
+              roomId,
+              input: 'pointer'
+            })
+          }}
+        />
+      ) : attachment ? (
+        <Chip
+          icon={<Icon icon={Download} size={14} />}
+          label={attachment.name}
+          title={t('chat.download', { name: attachment.name })}
+          onClick={() => {
+            void download()
+          }}
+        />
+      ) : null}
+      {attachment && preview && isViewerOpen ? (
+        <ImageViewer
+          src={preview}
+          alt={message.text || attachment.name}
+          title={attachment.name}
+          downloadLabel={t('chat.download', { name: attachment.name })}
+          closeLabel={t('common.close')}
+          onDownload={() => {
+            void download()
+          }}
+          onClose={() => {
+            setIsViewerOpen(false)
+          }}
+        />
+      ) : null}
+      {thread && onOpenThread ? (
+        <ThreadCard
+          data-testid="thread-card"
+          title={thread.title || t('chat.thread')}
+          countLabel={t('chat.messageCount', {
+            smart_count: thread.replyCount
+          })}
+          lastAuthor={thread.lastReply?.senderName ?? null}
+          lastText={thread.lastReply?.text ?? null}
+          lastWhen={
+            thread.lastReply
+              ? formatAge(thread.lastReply.sentAt, Date.now(), lang)
+              : null
+          }
+          isUnread={thread.unread.unreadCount > 0}
+          onClick={() => {
+            onOpenThread(thread.threadId)
+          }}
+        />
+      ) : null}
+    </MessageBubble>
+  )
+}
+
+/** A new author, or this long a pause, starts a group of messages. */
+const GROUP_GAP_MS = 5 * 60_000
+
+export function startsGroup(
+  messages: readonly Message[],
+  index: number
+): boolean {
+  const previous = messages[index - 1]
+  const current = messages[index]
+  if (!current || previous?.senderId !== current.senderId) return true
+  return (
+    current.sentAt - previous.sentAt > GROUP_GAP_MS ||
+    startsDay(messages, index)
+  )
+}
+
+/** The first message of a day: a day divider goes above it. */
+export function startsDay(
+  messages: readonly Message[],
+  index: number
+): boolean {
+  const previous = messages[index - 1]
+  const current = messages[index]
+  return (
+    current !== undefined &&
+    (previous === undefined || !isSameDay(previous.sentAt, current.sentAt))
+  )
+}
+
+/**
+ * Memoised: a page of history adds thirty messages, the hundreds already
+ * there must not render again. The query keeps the identity of an unchanged
+ * message (structural sharing), and `actions` is cached per message.
+ */
+export const MessageItem = memo(MessageItemView)

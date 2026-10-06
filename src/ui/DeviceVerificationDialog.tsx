@@ -1,0 +1,215 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { useEffect, useState, type ReactElement } from 'react'
+
+import {
+  Button,
+  CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle
+} from '@linagora/twake-mui'
+
+import { type DeviceVerification } from '@/domain/encryption'
+import { CameraScanner } from '@/ds/CameraScanner/CameraScanner'
+import { EmojiComparison } from '@/ds/EmojiComparison/EmojiComparison'
+import { QrCode } from '@/ds/QrCode/QrCode'
+import { Stack } from '@/ds/Stack/Stack'
+
+import { useChatApp } from './chatAppContext'
+import { useI18n } from './useI18n'
+
+/**
+ * The verification with another device, wherever it starts: asked from here
+ * or by the other device. Shown while it runs, and its outcome once.
+ */
+export function DeviceVerificationDialog(): ReactElement | null {
+  const { t } = useI18n()
+  const { app, accountKey } = useChatApp()
+  const queryClient = useQueryClient()
+  const [verification, setVerification] = useState<DeviceVerification | null>(
+    null
+  )
+  const [isDismissed, setIsDismissed] = useState(false)
+  // The camera is open, reading the code of the other device
+  const [isScanning, setIsScanning] = useState(false)
+  const [hasCameraFailed, setHasCameraFailed] = useState(false)
+  // ponytail: the presence of the API, not a permission check; a refusal
+  // shows the camera message
+  const canScan =
+    typeof navigator !== 'undefined' && 'mediaDevices' in navigator
+
+  useEffect(() => {
+    let previous: DeviceVerification['phase'] | null = null
+    const refresh = (): void => {
+      void app.verification.fetch().then(next => {
+        // A new verification shows again after the last one was closed
+        if (next?.phase !== previous && next?.phase !== 'cancelled') {
+          setIsDismissed(false)
+        }
+        if (next?.phase !== previous) {
+          setIsScanning(false)
+          setHasCameraFailed(false)
+        }
+        previous = next?.phase ?? null
+        setVerification(next)
+        if (next?.phase === 'done') {
+          // The banner and every lock icon follow the new trust
+          void queryClient.invalidateQueries({
+            predicate: query => query.queryKey[1] === accountKey
+          })
+        }
+        return next
+      })
+    }
+    refresh()
+    return app.verification.subscribe(refresh)
+  }, [app, accountKey, queryClient])
+
+  if (!verification || isDismissed) return null
+  const { phase } = verification
+  const isRunning = phase !== 'done' && phase !== 'cancelled'
+  const close = (): void => {
+    setIsDismissed(true)
+    if (isRunning) void app.verification.cancel('pointer')
+  }
+
+  return (
+    <Dialog
+      open
+      size="small"
+      onClose={close}
+      aria-labelledby="verification-title"
+      data-testid="verification-dialog"
+    >
+      <DialogTitle id="verification-title">
+        {t(`verification.title.${phase}`)}
+      </DialogTitle>
+      <DialogContent>
+        <Stack gap={2}>
+          <DialogContentText>
+            {t(`verification.text.${phase}`)}
+          </DialogContentText>
+          {hasCameraFailed ? (
+            <DialogContentText role="alert" data-testid="camera-error">
+              {t('verification.cameraError')}
+            </DialogContentText>
+          ) : null}
+          {phase === 'comparing' ? (
+            <EmojiComparison emojis={verification.emojis} />
+          ) : null}
+          {isScanning ? (
+            <CameraScanner
+              label={t('verification.cameraLabel')}
+              onCode={code => {
+                setIsScanning(false)
+                void app.verification.scan(code, 'pointer')
+              }}
+              onError={() => {
+                setIsScanning(false)
+                setHasCameraFailed(true)
+              }}
+            />
+          ) : phase === 'showing_qr' && verification.qrCode ? (
+            <QrCode
+              data={verification.qrCode}
+              label={t('verification.qrLabel')}
+            />
+          ) : null}
+          {(phase === 'waiting' ||
+            phase === 'choosing' ||
+            phase === 'scanned') &&
+          !isScanning ? (
+            <Stack align="center">
+              <CircularProgress aria-label={t('common.loading')} />
+            </Stack>
+          ) : null}
+        </Stack>
+      </DialogContent>
+      <DialogActions>
+        {phase === 'incoming' ? (
+          <>
+            <Button onClick={close}>{t('verification.decline')}</Button>
+            <Button
+              variant="contained"
+              data-testid="verification-accept"
+              onClick={() => {
+                void app.verification.accept('pointer')
+              }}
+            >
+              {t('verification.accept')}
+            </Button>
+          </>
+        ) : phase === 'showing_qr' || phase === 'choosing' ? (
+          <>
+            <Button onClick={close}>{t('common.cancel')}</Button>
+            {canScan && !isScanning ? (
+              <Button
+                data-testid="verification-scan"
+                onClick={() => {
+                  setHasCameraFailed(false)
+                  setIsScanning(true)
+                }}
+              >
+                {t('verification.scan')}
+              </Button>
+            ) : null}
+            <Button
+              data-testid="verification-use-emojis"
+              onClick={() => {
+                void app.verification.useEmojis('pointer')
+              }}
+            >
+              {t('verification.useEmojis')}
+            </Button>
+          </>
+        ) : phase === 'qr_scanned' ? (
+          <>
+            <Button
+              color="error"
+              onClick={() => {
+                void app.verification.confirmScan(false, 'pointer')
+              }}
+            >
+              {t('verification.scanNotOk')}
+            </Button>
+            <Button
+              variant="contained"
+              data-testid="verification-scan-ok"
+              onClick={() => {
+                void app.verification.confirmScan(true, 'pointer')
+              }}
+            >
+              {t('verification.scanOk')}
+            </Button>
+          </>
+        ) : phase === 'comparing' ? (
+          <>
+            <Button
+              color="error"
+              onClick={() => {
+                void app.verification.compare(false, 'pointer')
+              }}
+            >
+              {t('verification.different')}
+            </Button>
+            <Button
+              variant="contained"
+              data-testid="verification-same"
+              onClick={() => {
+                void app.verification.compare(true, 'pointer')
+              }}
+            >
+              {t('verification.same')}
+            </Button>
+          </>
+        ) : (
+          <Button onClick={close}>
+            {isRunning ? t('common.cancel') : t('common.close')}
+          </Button>
+        )}
+      </DialogActions>
+    </Dialog>
+  )
+}

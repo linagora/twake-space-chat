@@ -1,0 +1,44 @@
+import { keepPresentMentions, matchMembers, type RoomMember } from './mention'
+
+const member = (userId: string, name: string): RoomMember => ({
+  userId,
+  name,
+  avatarUrl: null,
+  isBot: false
+})
+
+const MEMBERS = [
+  member('@me:t', 'Clément Guyon'),
+  member('@pierre:t', 'Pierre Leblanc'),
+  member('@jlepierre:t', 'Jean Lepierre'),
+  member('@zoe:t', 'Zoé Martin')
+]
+
+describe('matchMembers', () => {
+  it('puts a name that starts with the query before one that contains it', () => {
+    expect(
+      matchMembers(MEMBERS, 'pierre', '@me:t').map(found => found.userId)
+    ).toEqual(['@pierre:t', '@jlepierre:t'])
+  })
+
+  it('ignores accents and case, and finds the user id', () => {
+    expect(matchMembers(MEMBERS, 'zoe', '@me:t')[0]?.userId).toBe('@zoe:t')
+    expect(matchMembers(MEMBERS, 'MARTIN', '@me:t')[0]?.userId).toBe('@zoe:t')
+  })
+
+  it('never offers the user themselves, and offers everyone else for « @ »', () => {
+    expect(matchMembers(MEMBERS, '', '@me:t')).toHaveLength(3)
+    expect(matchMembers(MEMBERS, 'clem', '@me:t')).toEqual([])
+  })
+})
+
+describe('keepPresentMentions', () => {
+  it('drops a mention erased from the text and keeps each person once', () => {
+    const pierre = { userId: '@pierre:t', name: 'Pierre Leblanc' }
+    const zoe = { userId: '@zoe:t', name: 'Zoé Martin' }
+
+    expect(
+      keepPresentMentions('Pierre Leblanc, see this', [pierre, zoe, pierre])
+    ).toEqual([pierre])
+  })
+})

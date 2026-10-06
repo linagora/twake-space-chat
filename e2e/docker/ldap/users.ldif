@@ -1,0 +1,30 @@
+dn: ou=users,dc=twake,dc=test
+objectClass: organizationalUnit
+ou: users
+
+dn: uid=alice,ou=users,dc=twake,dc=test
+objectClass: inetOrgPerson
+uid: alice
+cn: Alice Martin
+sn: Martin
+givenName: Alice
+mail: alice@twake.test
+mobile: +33600000001
+
+dn: uid=bob,ou=users,dc=twake,dc=test
+objectClass: inetOrgPerson
+uid: bob
+cn: Bob Durand
+sn: Durand
+givenName: Bob
+mail: bob@twake.test
+mobile: +33600000002
+
+dn: uid=perf,ou=users,dc=twake,dc=test
+objectClass: inetOrgPerson
+uid: perf
+cn: Perf Account
+sn: Account
+givenName: Perf
+mail: perf@twake.test
+mobile: +33600000003

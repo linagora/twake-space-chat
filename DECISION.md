@@ -1,0 +1,656 @@
+# Decisions
+
+Product and architecture decisions for Twake Chat, newest last. A decision
+changes only by a new entry that says what it replaces.
+
+Status: **decided** (given by the product owner), **proposed** (my proposal,
+to confirm), **open**.
+
+## D1. Twake Chat is the chat area of Twake Space, nothing around it (decided, 2026-10-05)
+
+Twake Chat is the central area of the Chat tab of Twake Space: message list,
+composer, info panel. The app bar, the Space sidebar, the global search, the
+tabs and the call buttons of the header belong to Twake Space. Twake Chat is
+embedded in an iframe, and shows one room at a time. See `AGENTS.md`.
+
+## D2. A Matrix Space is also a channel (decided, 2026-10-05)
+
+In Twake Space, a space is associated with several apps (Feed, Chat, Files,
+Tasks, Agenda, Mail, Contact). The Chat tab of a space is the channel of that
+space.
+
+- **B2B Admin Panel** is a Matrix Space **and** a channel.
+- **Child project 1** and **Child project 2** are channels inside the Matrix
+  Space B2B Admin Panel.
+
+So a space can carry messages. The domain does not treat "space" and "channel"
+as exclusive: `Room.isSpace` says whether the room contains others, `Room.kind`
+says who can post in it.
+
+### D2a. The messages of a space live in the space room itself (decided, 2026-10-05)
+
+In Matrix a space is a room, so its timeline can hold the messages of its
+channel: no extra room, no link to keep in sync. The cost: other Matrix
+clients (Element) hide the timeline of a space. To confirm with the Twake
+Space team: the alternative is a dedicated child room flagged as the channel
+of the space.
+
+### D2b. A child project is a sub-space (decided, 2026-10-05)
+
+The mockups offer "Add subspace" under a space, and each child project has its
+own apps, so I model it as a sub-space (`m.space.child` of the parent) that is
+also a channel. A plain room without apps inside a space is a channel too,
+without being a space.
+
+## D3. Threads are shown like Discord (decided, 2026-10-05)
+
+Threads live in chats and channels. They appear:
+
+- **Under the root message**, as a card in the timeline: the title of the
+  thread, the number of messages, then the last reply with its author and its
+  age.
+- **In the list of the channel** (Discord nests them under the channel): that
+  list belongs to Twake Space, so Twake Chat exposes the threads of a channel
+  with their unread state and Twake Space draws them.
+
+A Matrix thread has no name. The title is the beginning of the root message,
+as the Discord screenshot does (proposed).
+
+When the user opens a thread, it takes the right panel in place of the room
+info (proposed).
+
+## D4. Stack (decided, 2026-10-05)
+
+`matrix-js-sdk` with Rust crypto, Simplified Sliding Sync, Synapse as target.
+Sign-in through the SSO of Synapse, which delegates to the Twake identity
+provider (option "SSO Synapse", over MAS and JWT login). Calls: MatrixRTC with
+LiveKit, own UI, no Element Call. React 19 and `@linagora/twake-mui`, once its
+React 19 release is out. See `AGENTS.md`.
+
+## D5. Analytics (decided, 2026-10-05)
+
+PostHog on every Twake app, every user action tracked, self-hosted in the EU,
+consent first. See the `twake-react-app` skill, section 12.
+
+## D6. What is not designed yet is built, then adapted (decided, 2026-10-05)
+
+No mockup is needed for what has no design yet (threads, E2EE screens, calls):
+build it from the product rules, adapt it when the design arrives.
+
+## D7. Entry point from Twake Space (proposed)
+
+Twake Space opens the app as a cozy-stack intent handler (`twake-react-app`
+section 9): an `/intents` route that receives the id of the space or room, ids
+only, never URLs. A change of room while the iframe is open goes through
+`postMessage` later.
+
+## D8. End-to-end encryption and calls (proposed)
+
+- **E2EE**: invisible by default. The device is verified at sign-in through
+  one path (recovery key or another device), never a fake success, and a
+  message that cannot be decrypted says why and offers to ask for the key
+  again. Aim: none of the first three complaints about Element.
+- **Calls**: started from the header buttons of Twake Space. Twake Chat shows
+  the call in its own area; microphone only by default, a pre-call screen.
+  After the messaging is solid.
+
+## D9. Every feature has an e2e test written with `e2e` (decided, 2026-10-05)
+
+Every feature is tested end to end with the open source `e2e` framework
+(https://tester.army/e2e): TypeScript tests that mix agent steps
+(`agent.act`, `agent.assert`) and deterministic locators and assertions, and
+replay the cached actions without calling the model.
+
+- **Enforced by a hook**: `.claude/settings.json` runs
+  `scripts/check-e2e-coverage.sh` before every `git commit` made by Claude
+  Code. A commit that changes `src/ui/` without adding or changing an
+  `e2e/**/*.e2e.ts` is blocked.
+- **Not enforced yet**: the screens do not exist (waiting for twake-mui React
+  19), so nothing is installed. `npx e2e init` comes with the first screen,
+  inside the separate `e2e/` package.
+- **Model: OpenRouter** (decided, 2026-10-05), through the `ai` gateway of
+  `e2e`. The key comes from the environment (`OPENROUTER_API_KEY`), never from
+  a file of the repo. Until a key is provided the suite cannot run in the
+  hook nor in CI. Replays of cached actions avoid most calls.
+- **All end-to-end testing goes through `e2e`**: no separate Playwright suite.
+  The `twake-react-app` skill says so (branch `feat/react-app-e2e` of
+  twake-guidelines, not published yet). The axe accessibility check stays
+  required on every screen; how it runs inside `e2e` is to settle with the
+  first screen.
+
+## D10. Synapse and the identity provider are local (decided, 2026-10-05)
+
+No Twake Synapse is available for tests: `e2e/docker/` boots Synapse and Dex
+(the identity provider), so the SSO sign-in of D4 is tested for real
+(`twake-react-app` section 11).
+
+### Found against the real Synapse (1.162)
+
+- The identity provider id of the SSO is `oidc-twake`: Synapse prefixes the
+  `idp_id` of its configuration with `oidc-`.
+- Simplified Sliding Sync (MSC4186) is there, but Synapse sends no
+  notification count with it: `notification_count` and `highlight_count` are
+  always 0 (its source says notifications can only be right on the client,
+  because of encrypted rooms). Twake Chat therefore computes every unread count
+  itself, from the read receipts and the messages it holds.
+
+### Found with encryption against the real Synapse
+
+- **A client sent in clear text in an encrypted room.** A room appears in
+  sliding sync before its state, and `m.room.encryption` was not even asked
+  for. Now the state is requested (`m.room.encryption`, members `$ME` and
+  `$LAZY`, history visibility, join rules, tombstone), and `saveMessage`
+  refuses (`room_not_ready`) until the state of the room has arrived.
+- **`isVerified()` is true for any device that looks at itself**
+  (`localVerified`). A device is verified only when signed by the identity of
+  the user (`crossSigningVerified`): that is what `DeviceSecurity` reports, so
+  the screen never shows a success the encryption did not confirm (D8).
+- **The recovery key flow works**: a second device of the same user, started
+  after the first one left, cannot read the message (`missing_keys`), refuses a
+  key that is not the account's (`invalid_key`), and reads the history once the
+  right key is entered.
+
+## D11. ToM server (proposed, 2026-10-05; from reading `linagora/twake-on-matrix`)
+
+How the Flutter client talks to ToM, and what Twake Chat takes from it.
+
+**Discovery.** The homeserver announces the ToM server in its
+`/.well-known/matrix/client`: `t.server` (`base_url`, `server_name`), and the
+identity server as `m.identity_server`. The same document carries
+`app.twake.chat`, `m.federated_identity_services` and the RTC focus. The client
+keeps the result per account. **Done**: `discoverTomConfiguration`, tested on
+the real Synapse of the test stack.
+
+**Authentication.** Every call to ToM carries the Matrix access token of the
+user as `Authorization: Bearer`. The identity server (`/_matrix/identity/v2`
+and `/_twake/identity/v1`) uses the standard flow: an OpenID token
+(`requestOpenIdToken`) exchanged on `/account/register`.
+
+**Endpoints** (ToM, under `/_twake/v1` unless noted):
+
+| Use | Endpoint |
+|---|---|
+| Contacts | `/_twake/identity/v1/lookup/match`, `/lookup`, `/hash_details` (merged list: user registry + synced address book) |
+| Address book | `/_twake/addressbook` (GET, POST) |
+| Invitations | `/invite`, `/invite/generate`, `/invite/{id}/status` |
+| User info | `/user_info/{userId}` and its visibility |
+| Recovery words | `/_twake/recoveryWords` (GET, POST, DELETE) |
+
+**Matrix must work without ToM.** The Flutter client sets ToM up only when
+`t.server` is present and never lets a ToM failure block Matrix. Same here:
+discovery failure means « no ToM ».
+
+**Not taken: recovery words stored on ToM.** The Flutter client sends the
+recovery key to the ToM server so that the user does not have to keep it. A
+server that holds the recovery key can read the encrypted history, which
+removes what end-to-end encryption promises. D8 forbids it: the recovery key
+stays with the user. If the product wants a server-side recovery, it must be
+a decision of its own, with the key encrypted by something only the user has.
+
+**Next, when a ToM server runs in the test stack** (an image of
+`linagora/tom-server`, to confirm): contacts lookup, user info, invitations,
+each behind a port like the Matrix ones, with a test against the real server.
+Until then no ToM call is written: the endpoints above come from the Flutter
+code, not from a server I could run.
+
+### Found with mute and search against the real Synapse
+
+- Sliding sync does not bring the notification rules, so `client.pushRules`
+  is empty and a mute cannot be read nor written. They are fetched the first
+  time a room needs its mute state. **Fetching them inside `startMatrixChat`,
+  before it returned, made the recovery-key verification fail**
+  (`importCrossSigningKeys failed to import the keys`), reproducibly: keep
+  them lazy.
+- The mute rule the SDK writes has the action `dont_notify`, not an empty
+  list: both mean muted.
+- A search reads the history back page by page (at most 20 pages) and matches
+  what the client holds, because only the client can read an encrypted room.
+  It says when it stopped before the end of the history.
+
+### Found with a real ToM server (built from `linagora/ToM-Server`, pinned)
+
+No image is published and the `twake-on-matrix` repository holds no ToM
+configuration (its CI runs a plain Synapse). The test stack builds ToM from the
+sources, with Postgres (for Synapse and for ToM) and a mail catcher. What it
+showed:
+
+- ToM **starts and answers** `/_matrix/identity/v2`. Everything else needs more
+  than the stack has:
+  - **An LDAP user directory**: `/_twake/v1/user_info/...` answers
+    `500 Only LDAP userdb is supported`.
+  - **TLS federation**: ToM checks an OpenID token by calling
+    `https://<matrix_server_name>:8448/_matrix/federation/...`, so the
+    identity `register` answers `401 Token rejected` until Synapse serves
+    federation over HTTPS on that name.
+  - `/_twake/addressbook` and `/_twake/recoveryWords` never answer in this
+    setup.
+- So no ToM call (contacts, user info, invitations) is written: it would be
+  tested against nothing. To go on, the stack needs an LDAP server, a name for
+  Synapse that ToM can resolve, and a certificate for it (ToM runs with
+  `NODE_TLS_REJECT_UNAUTHORIZED=0` in its own dev setup), or a real ToM
+  deployment to test against. **Which one Twake runs in production (LDAP, OIDC
+  `issuer`, `features.*`) decides this: I need that configuration.**
+- ToM also serves the **environment config of the client** (`twake_chat`:
+  application name, privacy URL, registration URL, invitations switch, app grid):
+  Twake Chat should read it from ToM instead of hard-coding it.
+
+### Found with encryption, again
+
+- **Verifying a device right after it started could fail**
+  (`importCrossSigningKeys failed to import the keys`): the import checks the
+  secrets against the public cross-signing keys, which a just-started device
+  had not downloaded. `saveDeviceVerification` now forces that download first.
+
+## D12. What the production homeservers say (read 2026-10-05, public GET)
+
+Read from `matrix.linagora.com` and `matrix.twake.app` (the two homeservers of
+the `twake-on-matrix` config), no account involved.
+
+- **D4 is confirmed.** Both offer `m.login.sso` with the identity provider
+  `oidc-twake`, the id of the test stack, next to `m.login.token` and
+  `m.login.password`. They advertise `m.authentication.issuer` but have no
+  `auth_issuer` endpoint: it is a hint, not native OIDC, so the Matrix session
+  keeps coming from the SSO of Synapse.
+- **Sliding sync is there**: `org.matrix.simplified_msc3575` is true (Matrix
+  1.11 to 1.12).
+- **ToM**: `https://tom.linagora.com` and `https://tom.twake.app`, announced as
+  `t.server` and as the identity server. `m.federated_identity_services` points
+  to `fed.twake.app` (and a staging host for linagora).
+- **Calls**: the well-known lists a LiveKit focus
+  (`org.matrix.msc4143.rtc_foci`: `meet.linagora.com`, `meet.twake.app`), which
+  settles the question left open in D4. `msc4143` itself is false in the
+  unstable features: the focus comes from the well-known, not from the
+  versions endpoint.
+- **`app.twake.chat`** carries `enable_invitations`,
+  `matrix_profile_updates_allowed` (false on both: the app must not offer to
+  edit the profile) and `support_contact`.
+
+`discoverTwakeServices` reads all of it and is tested against these two real
+documents and against the test Synapse. The environment of the client
+(`config.json`: name, links, switches) is `parseClientConfig`, tested with the
+file of `twake-on-matrix`.
+
+Still open: the ToM configuration of production (LDAP or not) for the test
+stack. The public documents above do not say.
+
+## D13. ToM runs in the test stack, shaped like production (decided, 2026-10-05)
+
+The production homeservers (D12) and the `twake-on-matrix` code told enough to
+reproduce a ToM server: the stack now has OpenLDAP (the user directory), the
+TLS federation port that ToM requires, and ToM itself. The ToM calls are
+written and tested against it. What it took, so that nobody rediscovers it:
+
+- **ToM calls Synapse over TLS only.** It validates an OpenID token on
+  `https://<server name>:8448/_matrix/federation/...` and a Matrix access token
+  on `https://<matrix_server>/_matrix/client/r0/account/whoami`. So Synapse
+  serves `client` and `federation` on a TLS listener (8448, self-signed
+  certificate), and ToM runs in the network namespace of Synapse (so that the
+  server name `localhost` is Synapse) with `NODE_TLS_REJECT_UNAUTHORIZED=0`.
+- **Without LDAP, ToM runs a « fake user database »** and its directory
+  endpoints hang or answer `Only LDAP userdb is supported`.
+- **Invitations need `twake_chat.enable_invitations: true` and the `urls`
+  section** (`signup`, `invitation_redirect`...): without them ToM answers 400
+  then 500 (`Invalid URL`). `lookup/match` needs
+  `features.user_directory.enabled`.
+- **The bearer token is the Matrix access token**, as in twake-on-matrix; the
+  identity token also works, the OpenID token does not.
+
+What is written: `TomDirectory` (search contacts, read a person, invite by
+e-mail or phone), tested on the real ToM, including the invitation e-mail
+arriving in the mail catcher. `searchContacts` and `inviteContact` are
+`null` in `ChatApp` when the homeserver announces no ToM, so a screen hides
+them. The address book (`/_twake/addressbook`) and the identity lookup by hash
+answer in this setup but are not used yet: the app does not offer them.
+
+**Not done, on purpose: the recovery words** (`/_twake/recoveryWords`). D11
+says why the recovery key must not go to ToM.
+
+## D14. The recovery key is kept by ToM, as Twake Chat does (decided, 2026-10-05)
+
+Replaces the refusal of D11 and the « recovery key stays with the user » of D8.
+The product owner chose the behaviour of the Flutter client: the recovery key
+is stored on the ToM server (`/_twake/recoveryWords`, body `{ words }`), so a
+new device unlocks itself and the user is asked nothing. Known cost, accepted:
+whoever controls ToM can read the encrypted history of the account.
+
+- `unlockDevice` runs once after sign-in: verified device, nothing; key in the
+  vault, the device is verified with it; account without encryption, it is set
+  up and its key given to the vault; otherwise the user enters the key (the
+  dialog stays as the fallback, and for homeservers without ToM).
+- If the vault refuses a new key, the key is shown to the user: it must never
+  be lost silently.
+- The same endpoint and shape as the Flutter client, so both share one key.
+- Two devices of a new account may start at once (two tabs). ToM keeps one key
+  per account and refuses a second (409), so it is the point of
+  serialisation: the key is reserved there *before* the secret storage is
+  created, and the device ToM refuses takes the key of the other instead of
+  building (it would replace the default key of the account, and the first
+  key would open nothing any more). A setup that fails after the reservation
+  deletes its key from ToM. A tab closed before the backup key reached the
+  secret storage (seen in the e2e suite, whose first test lasts seconds)
+  leaves an account without backup: the next device waits 20 s for it, then
+  makes the backup itself, since the key of ToM opens the storage. A live
+  device slower than 20 s would see its backup replaced; the next device
+  waits and repairs again, so the account heals, at the cost of one more
+  wait. Seen once on the test stack, not reproduced in four later fresh
+  runs, cause unknown: ToM answered 404 to a device 600 ms after it had
+  accepted the key of another device of the same account (201); the
+  devices then each reserved, found the account set up and deleted their
+  own key, so nobody had one. A key at ToM that opens nothing, on an account without any encryption (a
+  tab closed between the reservation and the secret storage), is replaced:
+  the next device builds and keeps its own key, since `saveRecoverySetup`
+  refuses to touch an account that is set up.
+- A first upload of cross-signing keys needs no re-authentication (MSC3967),
+  so the SSO re-authentication is only needed to replace an identity.
+- The whole key backup is restored in the background; the keys of a message
+  are fetched when it is shown.
+
+## D15. No iframe: Twake Space links to Chat (decided, 2026-10-05)
+
+Replaces the iframe of D1 and the `/intents` and `postMessage` of D7. Twake
+Space sends the user to Twake Chat with a normal navigation to a URL that names
+the room (`/rooms/:roomId`); Chat is a full page that signs the user in with
+its own SSO redirect. The scope of the screen (D1) is otherwise unchanged. What
+Twake Space needs from Chat (unread counts, threads of a channel) is to define
+with its team: without a frame it cannot come from `postMessage`.
+
+## D9, update: the OpenRouter key (2026-10-05)
+
+The key lives in `e2e/.env` (`OPENROUTER_API_KEY`), untracked and readable by
+its owner only, or in the environment (CI secret). Model:
+`anthropic/claude-sonnet-5.5`.
+
+## D16. The Matrix session lives as long as the tab (decided, 2026-10-05)
+
+Deviates from `twake-react-app` section 8 (tokens in memory only) for the
+Matrix access token, not for the SSO tokens. With the token in memory, every
+reload signed in again through the SSO, and Synapse limits sign-ins per
+account: a few reloads and `POST /login` answered 429, on the real
+`matrix.linagora.com`. The Matrix session is kept in `sessionStorage`: it
+survives a reload, dies with the tab, is checked with `whoami` before use, and
+is removed at sign-out. A 429 at sign-in tells the user how long to wait.
+
+### Found with message actions against the real Synapse
+
+- matrix-js-sdk sends `m.reaction` in clear text in an encrypted room, as
+  Element does: the server sees who reacted with which emoji, not to what
+  text. Edits and replies are encrypted.
+- A reaction taken back leaves its key in the aggregation of the SDK with no
+  event: without a filter the screen showed « 🎉 0 ».
+- A thread reply carries an `m.in_reply_to` to the previous reply, marked
+  `is_falling_back`: it is not a quote.
+- The demo data of the e2e tests is seeded once by `e2e/scripts/seed.mjs`; an
+  integration spec that created rooms with the same names for `alice` made
+  the e2e tests pick the wrong copy.
+
+## D17. What a new room is: as Element (decided by Clément, 2026-10-06)
+
+- **Direct messages** are encrypted (`trusted_private_chat`, `m.room.encryption`
+  at creation) and written to `m.direct`, as every client does.
+- **Channels are encrypted**, as the private rooms of Element: whoever joins
+  later reads only what is shared with them (the history visibility of a
+  private room). A channel created in a space has the join rule `restricted`
+  to the members of that space: they find it in the space and join it without
+  an invitation. A channel outside a space is private (invitation only).
+- **Spaces are not encrypted**, as in Element: a space holds channels, its own
+  timeline (D2a) carries no private conversation.
+- **Broadcast**: `events_default` is raised to moderator (50); only moderators
+  and admins post (D2a).
+- Invitations are listed apart from the room list; left rooms disappear from it.
+- A room created by the app lets any member write the state of a call
+  membership and of its bot commands (MSC4332): a bot invited later needs
+  no moderator to announce what it does.
+
+First proposed with channels in clear text, for a history readable by late
+joiners; Clément chose the behaviour of Element instead.
+
+## D18. Client environment and profile (found, 2026-10-05)
+
+- ToM exposes no `twake_chat` environment: the Flutter client reads
+  `app.twake.chat` from the well-known of the homeserver (`common_settings`,
+  `enable_invitations`), which `discoverTwakeServices` already does, and the
+  rest from its own static `config.json`. Here that is `/.env.js`, written
+  from the environment of the image. Nothing more to read from ToM.
+- The app has no profile screen yet, so `matrix_profile_updates_allowed` has
+  nothing to hide; a profile screen must check it first.
+
+## D19. One tab owns the session; the room list is kept for reloads (decided, 2026-10-05)
+
+- Sliding sync keeps nothing on the device (matrix-js-sdk restores a saved
+  sync only for `/sync`), so a reload showed an empty list until the server
+  answered. The app keeps the last room list (names and counts, never
+  messages) in `localStorage`, per account, shows it until the first sync
+  answers, and forgets it at sign-out.
+- Two tabs of one browser share the device and its IndexedDB keys store; two
+  Rust crypto instances on one store corrupt it. A Web Lock per homeserver
+  gives the session to one tab. Another tab says so and offers « Use it
+  here », which steals the lock; the tab that lost it reloads and says the
+  same, as Element does with its « open in another window » screen.
+
+
+## D20. Proving identity again goes through the SSO fallback page (decided, 2026-10-05)
+
+When Synapse asks for user-interactive auth (signing out a device, replacing
+the cross-signing keys), the app opens
+`/_matrix/client/v3/auth/m.login.sso/fallback/web?session=…` in a popup and
+waits for the `authDone` message the page posts to its opener (checked in the
+templates of Synapse 1.162), then replays the request. A first upload of
+cross-signing keys needs no proof (MSC3967) and never opens it. The popup
+must come from a click: an automatic run would be blocked by the browser.
+
+## D21. The search index lives on the device, sealed, in a worker (decided, 2026-10-05; sealed 2026-10-06)
+
+Encrypted rooms can only be searched on the client. Every message this
+device reads goes into an IndexedDB database (one per account and device),
+so a search finds what was read in earlier sessions. Element encrypts its
+index (Seshat) on desktop only; the web has no index at all.
+
+- **Sealed at rest.** Each entry (text, author, date, file flag) is encrypted
+  with AES-GCM under a 256-bit key made by WebCrypto on the device and kept
+  in the same database as a non-extractable `CryptoKey`: the browser can use
+  it, nothing can read it out, and a copy of the profile holds the text of no
+  message. The room and message ids stay in clear: the index looks up and
+  deletes by them, and they name nothing. The key is not derived from the
+  secret storage of Matrix: the index must work before the device is
+  verified, and it indexes nothing that the device could not read anyway.
+- **Sign-out deletes the database**, key included: the index of an account
+  does not survive its session on the device (and v1 reads nothing of a
+  plain-text index from before: it is dropped and fills again).
+- **Off the main thread.** Indexing and search run in a Web Worker
+  (`searchIndex.worker.ts`); the application sees the same `SearchIndex`
+  port through `WorkerSearchIndex`, one request, one answer, by id.
+
+### Found with verification and trust against the real Synapse
+
+- After a verification, the signature of this device comes back from the
+  server later; the app reads the keys of the user back and refreshes on
+  `userTrustStatusChanged`, or it kept saying « not verified » under load.
+- A client signed in by password without encryption (a script) has no device
+  keys: a verification request to it fails, so the screen does not offer it.
+- The shared-secret registration of the test stack creates a device of its
+  own: a test user has one more device than it signed in.
+
+## D22. Notifications: levels in push rules, no web push yet (decided, 2026-10-05)
+
+A room tells **every message**, **mentions only** (« muted ») or **nothing**:
+no rule, a silent room rule, a silent override rule on the room id. Mentions
+come from the override rules of the server, evaluated before room rules, so a
+muted room still tells them; « nothing » silences them too. The account
+defaults are the underride rules `.m.rule.room_one_to_one` (and its encrypted
+twin) for direct rooms and `.m.rule.message` / `.m.rule.encrypted` for groups.
+The client writes rules through the push rules API and reads them back from
+the `m.push_rules` account data of the sync: it never loads them itself
+(loading them at start broke device verification).
+
+Browser notifications are decided on the client (`shouldNotify`), for
+messages that arrive live and once decrypted, so they work in encrypted rooms;
+the permission is asked only when the user switches them on. One tab holds
+the session (D19) and a notification is tagged with the message id, so a
+message is shown once.
+
+**Web push (closed tab) is not built.** It needs, on the deployment side:
+- a push gateway (Sygnal) with a `webpush` app: VAPID key pair, contact
+  address, reachable by the homeserver;
+- its public VAPID key and app id given to the client (`web_push_enabled` and
+  the key of the client config, D12), and `connect-src` allowing the push
+  service of each browser vendor;
+- in the client, a service worker that shows the push and a pusher
+  (`POST /pushers/set`, kind `http`, the gateway URL, the subscription as
+  push key).
+The local stack cannot check it end to end: the browser push services
+(Google FCM, Mozilla autopush, Apple) are outside it. To do once open
+decision 4 (which gateway) is settled.
+
+## D23. Colours that pass AA, darker than the brand (decided, 2026-10-05; to bring to the design system)
+
+axe, run at the end of every e2e test, measured the twake-mui palette below
+the contrast RGAA 4.1 / WCAG 2.1 AA asks for text (4.5:1): the brand blue
+`#0a84ff` (3.6:1 on white, and white on it), the secondary text (3.5:1), the
+error red, the success green (2.2:1) and the warning orange. `src/app/theme.ts`
+replaces them, for the light scheme, by darker shades of the same hues
+(blue `#006bd8`, its dark `#0157ad` for text on light greys, secondary text
+`#5d5e61`, red `#d32c3c`, green `#137336`, orange `#94501a`). Public-sector
+customers need AA; the design system should take these values so that every
+Twake app passes.
+
+## D24. Analytics: asked once, started on a yes, a pseudonymous id (decided, 2026-10-05)
+
+- The user is asked once per browser (a bar at the bottom), and can change
+  their mind in the settings. Without `POSTHOG_KEY` and `POSTHOG_HOST` nothing
+  is asked and nothing is sent.
+- posthog-js is started at the first yes, not at load: started opted out, it
+  still fetched its remote config and feature flags with an id of the browser
+  (seen in the e2e test). Flags and surveys stay off.
+- `identify` uses the SHA-256 of the Matrix id. It tells a user apart without
+  naming them, but it is pseudonymous, not anonymous: whoever knows a login can
+  compute it.
+- `@linagora/twake-oidc` does not give the `sub`: the Matrix session comes
+  from the SSO of Synapse (D4), and a second OIDC sign-in only for analytics
+  would add a redirect. The adapter stays for the other Twake services that
+  will need its token; nothing calls it today.
+- posthog-js drops the events of headless browsers (its bot filter): the e2e
+  test checks that nothing leaves before the yes and that posthog-js starts
+  after it, not the events themselves.
+
+## D25. Calls: MatrixRTC with the token service of the well-known (decided, 2026-10-05)
+
+- The well-known names a token service (`livekit_service_url`, MSC4195):
+  the app sends it an OpenID token and gets the LiveKit URL and a token
+  (`/sfu/get`). Twake's well-known says `livekit_base_url` (`meet.*`); it is
+  read the same way, but nothing here proves that `meet.linagora.com` is such
+  a service: to check with the infra and the Flutter client, whose call code
+  is not in its repository today.
+- The membership is the `org.matrix.msc3401.call.member` state event (the
+  default of matrix-js-sdk). The default power levels keep state events to
+  moderators: rooms created by the app set that event to 0, and a room that
+  does not gets a clear « you may not join a call here ».
+- The media is connected first, the user announced after: a failure never
+  shows someone in a call they are not in.
+- In an encrypted room the media is encrypted end to end: each device shares
+  a media key through MatrixRTC (to-device, encrypted), and LiveKit's E2EE
+  worker encrypts each frame with it; the server sees only ciphertext. In a
+  room that is not encrypted (a channel, D17) the media is encrypted to the
+  LiveKit server only (DTLS), as its messages are.
+
+## D26. Analytics go through ToM, which publishes them (decided by Clément, 2026-10-05; replaces the PostHog part of D24)
+
+- Rule of twake-react-app §12 (linagora/twake-guidelines#63): no app talks to
+  PostHog; the server publishes. For Chat the server is **ToM**: it is the
+  Twake server Chat already calls with the identity of the user (Bearer =
+  Matrix token, as the directory and the recovery vault), found by the
+  well-known (`t.server`); the Flutter client has no PostHog at all.
+- The app sends `POST {t.server}/_twake/v1/analytics/events` in batches
+  (`docs/analytics.md`: format, catalogue, what ToM must do). `ANALYTICS_URL`
+  in `/.env.js` overrides the base. Without ToM and without it, nothing is
+  asked nor sent.
+- **That endpoint does not exist in ToM yet**: the ToM team builds it from
+  `docs/analytics.md`. Until then the requests fail and are dropped; the app
+  works the same.
+- No `identify()`: ToM derives a pseudonym of the user from the session. The
+  SHA-256 id of D24 is gone, and so is posthog-js (ESLint bans it).
+- The consent lives in the account data `app.twake.chat.analytics_consent`
+  (`{ granted, at }`): it follows the user, and ToM reads it before publishing.
+- Found on the way: the native `fetch`, called as a method of the adapter,
+  threw « Illegal invocation » in a timer: nothing was ever sent, silently.
+  A unit test now calls it as the browser does.
+
+## D27. Bots: Matrix accounts, commands announced in the room (decided, 2026-10-06)
+
+Asked by Clément: bots managed « like Telegram », via `/` in the composer,
+with Hermes as the agent behind them (`docs/research/bots-matrix.md`).
+
+- **A bot is a Matrix account** on the same homeserver, nothing else: no
+  application service, no second server. Hermes (v0.21.1, read in its source)
+  has a native Matrix adapter: it joins when invited by an allowed user,
+  records direct rooms in `m.direct`, answers in threads, and listens to
+  `!command` because Matrix clients keep `/` for themselves.
+- **Chat recognises a bot** by the commands it announces in the room
+  (MSC4332, `org.matrix.msc4332.commands` state event, state key the bot's
+  id; `m.bot.commands` once stable) or by its id (`@bot_*`, `@hermes_*`).
+  Nothing in the spec says « this is a bot ». A bot gets a « Bot » badge on its
+  messages and its profile.
+- **The composer offers the commands after « / »**, as it offers people after
+  « @ »; a known command is sent as `!command …` (what Hermes reads) with the
+  `org.matrix.msc4332.command` content naming the command and its arguments,
+  so a bot that reads the proposal needs no parsing. An unknown `/text` is
+  sent as written.
+- **A room created by the app lets any member write `m.bot.commands`**: a
+  bot invited later announces what it does without a moderator (D17).
+- Sliding sync asks for the commands state events (`REQUIRED_STATE`).
+
+Proven on the test stack (2026-10-06): a Hermes profile on
+`@hermes_demo:localhost` (official image, `.env` with the token of the
+account and `MATRIX_ALLOW_ALL_USERS`, model through OpenRouter) joins when
+invited within a second, its commands are announced by
+`e2e/scripts/hermes-commands.mjs` (Hermes has no MSC4332), the composer
+offers them, and `!help` gets an answer. `MATRIX_E2EE_MODE=off` for now.
+
+Decided with Clément (2026-10-06):
+
+- **One bot per user, nobody « creates » one.** A shared Hermes agent runs on
+  the Twake infrastructure, Linagora pays its model, its keys are generated
+  there. Each user has their own bot (`@bot_<localpart>`), which only its
+  owner can invoke; there is nothing to list, since everyone has exactly one.
+- **No BotFather: ToM provisions.** `POST /_twake/v1/bots/me`, with the
+  Matrix token of the user, creates the account of the bot if needed, gives
+  it a profile on the shared Hermes, and answers `{ userId, deviceId,
+  masterKey }`; idempotent. The « My assistant » action of Chat calls it and
+  opens the encrypted direct room with the bot. Without the endpoint the
+  action is not shown (TODO.md, ToM team).
+- **Direct rooms with a bot are encrypted.** No human can compare emojis
+  with a bot: ToM attests its identity (the master key above), and Chat
+  marks the bot verified, « verified by Twake ». ToM already keeps the
+  recovery key (D14): same trust, nothing new. Hermes runs with E2EE on and
+  a persistent store per profile.
+- **Only the owner of the room and of the bot invites it** to a channel;
+  the commands of a bot are offered to its owner only; the bot ignores the
+  commands of others.
+
+## D28. Verification by QR code: this device shows its code, or scans the other's (decided, 2026-10-06)
+
+Element verifies a device with a QR code either way; so does Chat. When
+both devices agreed on a verification and the other one can scan
+(`m.qr_code.scan.v1`), this device shows its code (`generateQRCode()` of the
+SDK, drawn as SVG by `qrcode-generator`, loaded when first needed); the
+other device scans it, and the user confirms here that it shows a success
+(`m.reciprocate.v1`). When this device has a camera, the user may scan the
+code of the other device instead: the frames are read by `jsqr` (MIT, loaded
+when first needed), which gives the bytes of the code as they are (a text
+decoder, as `BarcodeDetector` offers, would mangle a binary code), and the
+bytes go to `scanQRCode()` of the SDK; the other device confirms. The emojis
+stay one click away at every step, and are started by the one who asked when
+neither device can show a code.
+
+- The code is always dark on white, whatever the theme: a scanner reads it.
+- The camera stops as soon as a code is read, on cancel and on close;
+  without a camera (or when it is refused) the dialog says so and keeps the
+  code and the emojis.
+- The e2e suite scans the browser's code with a bare SDK in a process of its
+  own (`e2e/tests/alice-other-device.mjs`), and checks the « no camera »
+  path: its headless browser renders no camera frame (2 × 2 px, whatever the
+  stream), so frames → bytes is proven by the unit round trip of
+  `readQrCode` and bytes → SDK by the integration spec.
+- `qrcode-generator` (MIT, no dependency) rather than an encoder of our
+  own: Reed-Solomon and masking are not a few lines, and a wrong module
+  shows as an unscannable code that no unit test would catch.
+

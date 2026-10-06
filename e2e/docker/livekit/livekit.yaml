@@ -1,0 +1,14 @@
+# LiveKit SFU of the test stack (phase 7). It shares the network namespace
+# of Synapse (docker-compose.yaml): browsers reach it on 127.0.0.1, so does
+# the token service. Test values only.
+port: 7880
+bind_addresses: ['0.0.0.0']
+rtc:
+  tcp_port: 7881
+  udp_port: 7882
+  use_external_ip: false
+  node_ip: 127.0.0.1
+keys:
+  devkey: twake-chat-e2e-livekit-secret-0123456789
+logging:
+  level: info

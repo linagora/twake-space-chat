@@ -1,0 +1,171 @@
+import { useQuery } from '@tanstack/react-query'
+import { Fragment, useEffect, useRef, useState, type ReactElement } from 'react'
+
+import { Cross, Icon } from '@linagora/twake-icons'
+import {
+  CircularProgress,
+  IconButton,
+  LinearProgress,
+  Typography
+} from '@linagora/twake-mui'
+
+import { Composer } from '@/ds/Composer/Composer'
+import { DayDivider } from '@/ds/DayDivider/DayDivider'
+import { DropZone } from '@/ds/DropZone/DropZone'
+import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
+import { Stack } from '@/ds/Stack/Stack'
+import { Timeline } from '@/ds/Timeline/Timeline'
+
+import { MessageItem, startsDay, startsGroup } from './MessageItem'
+import { useChatApp } from './chatAppContext'
+import { emojiCategories } from './emojis'
+import { formatDay } from './format'
+import { useAttachmentSender } from './useAttachmentSender'
+import { useCommandSuggestions } from './useCommandSuggestions'
+import { useI18n } from './useI18n'
+import { useMemberSuggestions } from './useMemberSuggestions'
+import { useMessageActions } from './useMessageActions'
+
+/** A thread in the side pane, in place of the room info (DECISION.md D3). */
+export function ThreadPanel({
+  roomId,
+  threadId,
+  onClose,
+  onOpenProfile
+}: {
+  roomId: string
+  threadId: string
+  onClose: () => void
+  onOpenProfile: (userId: string, source: 'author' | 'mention') => void
+}): ReactElement {
+  const { t, lang } = useI18n()
+  const { app, accountKey } = useChatApp()
+  const scroller = useRef<HTMLDivElement>(null)
+  const [problem, setProblem] = useState<string | null>(null)
+  const { data: messages } = useQuery({
+    queryKey: ['thread', accountKey, roomId, threadId],
+    queryFn: () => app.fetchThreadMessages(roomId, threadId)
+  })
+
+  const lastId = messages?.at(-1)?.id
+  useEffect(() => {
+    const element = scroller.current
+    if (element) element.scrollTop = element.scrollHeight
+  }, [lastId])
+
+  // Replies of a thread follow each other: no quote inside it
+  const botCommands = useCommandSuggestions(roomId)
+  const messageActions = useMessageActions(
+    roomId,
+    setProblem,
+    async (text, _replyToId, mentions) => {
+      setProblem(null)
+      const result = await app.replyInThread(
+        roomId,
+        threadId,
+        text,
+        'keyboard',
+        mentions,
+        botCommands.commands
+      )
+      if (!result.ok) {
+        setProblem(t('chat.sendFailed', { reason: result.error }))
+      }
+    },
+    false
+  )
+
+  const attachments = useAttachmentSender(roomId, threadId, setProblem)
+  const suggestMembers = useMemberSuggestions(roomId)
+
+  return (
+    <DropZone label={t('chat.dropToSend')} onDrop={attachments.send}>
+      <Stack grow data-testid="thread-panel">
+        <PaneHeader
+          focusKey={threadId}
+          title={t('chat.thread')}
+          subtitle={messages?.[0]?.text}
+          actions={
+            <IconButton
+              aria-label={t('common.close')}
+              title={t('common.close')}
+              onClick={onClose}
+            >
+              <Icon icon={Cross} />
+            </IconButton>
+          }
+        />
+        <Timeline
+          label={t('chat.threadTimeline')}
+          scroller={scroller}
+          onScroll={() => undefined}
+        >
+          {messages === undefined ? (
+            <Stack align="center" padding={3}>
+              <CircularProgress aria-label={t('common.loading')} />
+            </Stack>
+          ) : null}
+          {messages?.map((message, index) => (
+            <Fragment key={message.id}>
+              {startsDay(messages, index) ? (
+                <DayDivider
+                  label={formatDay(message.sentAt, Date.now(), lang)}
+                />
+              ) : null}
+              <MessageItem
+                roomId={roomId}
+                message={message}
+                isFirstOfGroup={startsGroup(messages, index)}
+                actions={messageActions.actionsFor(message)}
+                onOpenProfile={onOpenProfile}
+              />
+            </Fragment>
+          ))}
+        </Timeline>
+        {attachments.isSending ? (
+          <LinearProgress
+            variant={
+              attachments.progress === null ? 'indeterminate' : 'determinate'
+            }
+            value={attachments.progress ?? undefined}
+            aria-label={t('chat.sendingFile')}
+            data-testid="upload-progress"
+          />
+        ) : null}
+        {problem ? (
+          <Stack paddingX={2}>
+            <Typography variant="body2" color="error" role="alert">
+              {problem}
+            </Typography>
+          </Stack>
+        ) : null}
+        <Composer
+          key={messageActions.composer.key}
+          placeholder={t('chat.replyInThread')}
+          attachLabel={t('chat.attach')}
+          sendLabel={t('common.send')}
+          context={messageActions.composer.context}
+          initialText={messageActions.composer.initialText}
+          onSend={messageActions.composer.onSend}
+          suggest={suggestMembers}
+          suggestionsLabel={t('chat.mentionSuggestions')}
+          suggestCommands={
+            botCommands.commands.length > 0 ? botCommands.suggest : undefined
+          }
+          commandsLabel={t('chat.commandSuggestions')}
+          emoji={{
+            buttonLabel: t('emoji.insert'),
+            pickerLabel: t('emoji.picker'),
+            categories: emojiCategories(t),
+            labelFor: emoji => t('emoji.insertOne', { emoji })
+          }}
+          onAttach={file => {
+            attachments.send([file])
+          }}
+        />
+        {messageActions.dialog}
+        {attachments.dialog}
+      </Stack>
+    </DropZone>
+  )
+}

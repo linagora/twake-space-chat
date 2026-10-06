@@ -1,0 +1,121 @@
+import { createClient, type MatrixClient } from 'matrix-js-sdk'
+import { type UIAuthCallback } from 'matrix-js-sdk/lib/interactive-auth'
+import { SlidingSync } from 'matrix-js-sdk/lib/sliding-sync'
+
+import { type SearchIndex } from '@/application/ports/SearchIndex'
+
+import { MatrixChatRepository, ROOM_LIST } from './MatrixChatRepository'
+import { MatrixEncryption, RecoveryKeyHolder } from './MatrixEncryption'
+import { MatrixRoomManagement } from './MatrixRoomManagement'
+import { type MatrixCredentials } from './matrixLogin'
+
+/**
+ * The state of every room the client asks for. `m.room.encryption` and the
+ * members are not optional: without them the client believes an encrypted
+ * room is not, and sends in clear text.
+ */
+const REQUIRED_STATE = [
+  ['m.room.create', ''],
+  ['m.room.encryption', ''],
+  ['m.room.member', '$ME'],
+  ['m.room.member', '$LAZY'],
+  ['m.room.history_visibility', ''],
+  ['m.room.join_rules', ''],
+  ['m.room.tombstone', ''],
+  ['m.room.name', ''],
+  ['m.room.topic', ''],
+  ['m.room.canonical_alias', ''],
+  ['m.room.avatar', ''],
+  ['m.room.power_levels', ''],
+  ['m.space.child', '*'],
+  // The commands the bots of the room announce (MSC4332, phase bots)
+  ['org.matrix.msc4332.commands', '*'],
+  ['m.bot.commands', '*'],
+  // Who is in the call of the room (MatrixRTC, phase 7)
+  ['org.matrix.msc3401.call.member', '*']
+]
+const TIMELINE_LIMIT = 20
+const SYNC_TIMEOUT_MS = 30_000
+
+/** The IndexedDB name of the keys of a device. */
+export function cryptoDatabasePrefix(credentials: MatrixCredentials): string {
+  return `twake-chat:${credentials.homeserverUrl}:${credentials.userId}:${credentials.deviceId}`
+}
+
+export interface MatrixChat {
+  repository: MatrixChatRepository
+  roomManagement: MatrixRoomManagement
+  encryption: MatrixEncryption
+  client: MatrixClient
+  /** Stops the sync; the session stays valid. */
+  stop: () => void
+}
+
+/**
+ * Starts the Matrix client of a signed-in user with Simplified Sliding Sync
+ * and thread support, and the repository that serves what it syncs.
+ */
+export async function startMatrixChat(
+  credentials: MatrixCredentials,
+  options: {
+    /** The keys live in the IndexedDB of the browser; false only in tests. */
+    useIndexedDB?: boolean
+    /** Asked when the server wants the user to prove who they are again. */
+    reauthenticate?: UIAuthCallback<void>
+    /** Fed with every message read here, for the search of encrypted rooms. */
+    searchIndex?: SearchIndex
+  } = {}
+): Promise<MatrixChat> {
+  const recoveryKey = new RecoveryKeyHolder()
+  const client = createClient({
+    cryptoCallbacks: { getSecretStorageKey: recoveryKey.getSecretStorageKey },
+    baseUrl: credentials.homeserverUrl,
+    userId: credentials.userId,
+    deviceId: credentials.deviceId,
+    accessToken: credentials.accessToken
+  })
+  const slidingSync = new SlidingSync(
+    credentials.homeserverUrl,
+    new Map([
+      [
+        ROOM_LIST,
+        {
+          ranges: [[0, 99]],
+          timeline_limit: TIMELINE_LIMIT,
+          required_state: REQUIRED_STATE
+        }
+      ]
+    ]),
+    { timeline_limit: TIMELINE_LIMIT, required_state: REQUIRED_STATE },
+    client,
+    SYNC_TIMEOUT_MS
+  )
+  const repository = new MatrixChatRepository(
+    client,
+    slidingSync,
+    options.searchIndex
+  )
+  const roomManagement = new MatrixRoomManagement(client)
+  await client.initRustCrypto({
+    useIndexedDB: options.useIndexedDB ?? true,
+    // One store per account and device: a store holds the keys of one device
+    // only, and the SDK refuses to open the store of another account
+    cryptoDatabasePrefix: cryptoDatabasePrefix(credentials)
+  })
+  // Without threadSupport the SDK keeps no thread: every reply would land in
+  // the main timeline
+  await client.startClient({ slidingSync, threadSupport: true })
+  return {
+    repository,
+    roomManagement,
+    encryption: new MatrixEncryption(
+      client,
+      recoveryKey,
+      options.reauthenticate
+    ),
+    client,
+    stop: () => {
+      client.stopClient()
+    }
+  }
+}

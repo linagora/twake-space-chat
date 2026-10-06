@@ -1,0 +1,124 @@
+import { type InputMethod } from '@/application/analytics/events'
+import { type Analytics } from '@/application/ports/Analytics'
+import { type ChatRepository } from '@/application/ports/ChatRepository'
+import { type Notifier } from '@/application/ports/Notifier'
+import { buildActivity, type Activity } from '@/domain/activity'
+import {
+  shouldNotify,
+  type BrowserPermission,
+  type IncomingNotice,
+  type NotificationPreferences
+} from '@/domain/notifications'
+
+/**
+ * Tells the user about the messages that deserve it (`shouldNotify`), unless
+ * they are looking at that room. Returns the function that stops.
+ * `onOpen`: what a click on the notification does.
+ */
+export type WatchNotifications = (screen: {
+  isRoomOnScreen: (roomId: string) => boolean
+  onOpen: (roomId: string) => void
+}) => () => void
+
+export function makeWatchNotifications(deps: {
+  chatRepository: ChatRepository
+  notifier: Notifier
+}): WatchNotifications {
+  const { chatRepository, notifier } = deps
+
+  const tell = async (
+    notice: IncomingNotice,
+    screen: Parameters<WatchNotifications>[0]
+  ): Promise<void> => {
+    if (screen.isRoomOnScreen(notice.roomId)) return
+    const [flags, settings] = await Promise.all([
+      chatRepository.fetchRoomFlags(notice.roomId),
+      chatRepository.fetchNotificationSettings()
+    ])
+    if (!shouldNotify(notice, flags.notificationLevel, settings)) return
+    const preferences = notifier.fetchPreferences()
+    if (preferences.browser) {
+      notifier.show({
+        title: notice.isDirect
+          ? notice.senderName
+          : `${notice.senderName} · ${notice.roomName}`,
+        body: notice.text,
+        // The same message from two tabs, or twice: shown once
+        tag: notice.messageId,
+        onClick: () => {
+          screen.onOpen(notice.roomId)
+        }
+      })
+    }
+    if (preferences.sound) notifier.playSound()
+  }
+
+  return screen =>
+    chatRepository.subscribeToIncoming(notice => {
+      void tell(notice, screen)
+    })
+}
+
+export interface NotificationDevice {
+  preferences: NotificationPreferences
+  permission: BrowserPermission
+}
+
+export type FetchNotificationDevice = () => NotificationDevice
+
+export function makeFetchNotificationDevice(deps: {
+  notifier: Notifier
+}): FetchNotificationDevice {
+  return () => ({
+    preferences: deps.notifier.fetchPreferences(),
+    permission: deps.notifier.fetchPermission()
+  })
+}
+
+/**
+ * Saves the choices of this device. Switching browser notifications on asks
+ * the permission (this runs on a click); refused, they stay off.
+ */
+export type SaveNotificationDevice = (
+  preferences: NotificationPreferences,
+  input: InputMethod
+) => Promise<NotificationDevice>
+
+export function makeSaveNotificationDevice(deps: {
+  notifier: Notifier
+  analytics: Analytics
+}): SaveNotificationDevice {
+  const { notifier, analytics } = deps
+
+  return async (preferences, input) => {
+    let permission = notifier.fetchPermission()
+    if (preferences.browser && permission !== 'granted') {
+      permission = await notifier.savePermissionRequest()
+    }
+    const saved = {
+      ...preferences,
+      browser: preferences.browser && permission === 'granted'
+    }
+    notifier.savePreferences(saved)
+    analytics.track({
+      name: 'notification_device_changed',
+      browser: saved.browser,
+      sound: saved.sound,
+      permission,
+      input
+    })
+    return { preferences: saved, permission }
+  }
+}
+
+export type FetchActivity = () => Promise<Activity>
+
+/** The activity view: mentions and followed threads across the rooms. */
+export function makeFetchActivity(deps: {
+  chatRepository: ChatRepository
+}): FetchActivity {
+  return async () => {
+    const { mentions, threads } = await deps.chatRepository.fetchActivity()
+    return buildActivity(mentions, threads)
+  }
+}

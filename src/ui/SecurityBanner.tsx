@@ -1,0 +1,117 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useState, type ReactElement } from 'react'
+
+import { Alert, Button } from '@linagora/twake-mui'
+
+import { type UnlockDeviceOutcome } from '@/application/useCases/unlockDevice'
+
+import { VerifyDeviceDialog } from './VerifyDeviceDialog'
+import { useChatApp } from './chatAppContext'
+import { deviceSecurityQuery } from './queries'
+import { useI18n } from './useI18n'
+
+// One unlock per account and page: React StrictMode runs effects twice
+const unlocks = new Map<string, Promise<UnlockDeviceOutcome | null>>()
+
+/**
+ * Unlocks the device with the key the vault keeps (DECISION.md D14), and
+ * tells when this device still cannot read everything, and how to fix it.
+ */
+export function SecurityBanner(): ReactElement | null {
+  const { t } = useI18n()
+  const { app, accountKey } = useChatApp()
+  const queryClient = useQueryClient()
+  const [isOpen, setIsOpen] = useState(false)
+  const [outcome, setOutcome] = useState<UnlockDeviceOutcome | null>(null)
+  const [isUnlocking, setIsUnlocking] = useState(app.unlockDevice !== null)
+  const { data: security } = useQuery(deviceSecurityQuery(app, accountKey))
+
+  useEffect(() => {
+    let isCurrent = true
+    const run = async (): Promise<void> => {
+      if (!unlocks.has(accountKey)) {
+        unlocks.set(
+          accountKey,
+          app.unlockDevice
+            ? app.unlockDevice().catch(() => null)
+            : Promise.resolve(null)
+        )
+      }
+      const result = await unlocks.get(accountKey)
+      if (!isCurrent) return
+      setOutcome(result ?? null)
+      setIsUnlocking(false)
+      // The messages can be read now: show them
+      await queryClient.invalidateQueries({
+        predicate: query =>
+          query.queryKey[1] === accountKey && query.queryKey[0] !== 'media'
+      })
+    }
+    void run()
+    return () => {
+      isCurrent = false
+    }
+  }, [app, accountKey, queryClient])
+
+  if (outcome?.status === 'set_up_not_saved') {
+    return (
+      <Alert severity="error" role="alert" data-testid="keep-recovery-key">
+        <strong>{t('security.keepKeyTitle')}</strong> {t('security.keepKey')}{' '}
+        <code>{outcome.recoveryKey}</code>
+      </Alert>
+    )
+  }
+  if (
+    outcome?.status === 'verified_from_vault' ||
+    outcome?.status === 'set_up'
+  ) {
+    // Nothing to see: announced to screen readers only
+    return (
+      <span
+        role="status"
+        className="u-visuallyhidden"
+        data-testid="device-unlocked"
+      >
+        {t('security.done')}
+      </span>
+    )
+  }
+  if (!security || security.isDeviceVerified) return null
+  if (isUnlocking) {
+    return (
+      <Alert severity="info" role="status" data-testid="unlocking">
+        {t('security.unlocking')}
+      </Alert>
+    )
+  }
+
+  return (
+    <>
+      <Alert
+        severity="warning"
+        data-testid="security-banner"
+        action={
+          security.hasKeyBackup ? (
+            <Button
+              color="inherit"
+              size="small"
+              onClick={() => {
+                setIsOpen(true)
+              }}
+            >
+              {t('security.verify')}
+            </Button>
+          ) : null
+        }
+      >
+        {security.hasKeyBackup ? t('security.banner') : t('security.noBackup')}
+      </Alert>
+      <VerifyDeviceDialog
+        open={isOpen}
+        onClose={() => {
+          setIsOpen(false)
+        }}
+      />
+    </>
+  )
+}

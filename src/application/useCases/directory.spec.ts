@@ -1,0 +1,90 @@
+import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
+import { InMemoryDirectory } from '@/adapters/memory/InMemoryDirectory'
+import { type Contact } from '@/domain/contact'
+
+import { makeInviteContact, makeSearchContacts } from './directory'
+
+const BOB: Contact = {
+  userId: '@bob:twake.app',
+  displayName: 'Bob Durand',
+  firstName: 'Bob',
+  lastName: 'Durand',
+  emails: [],
+  phones: [],
+  avatarUrl: null
+}
+
+describe('searchContacts', () => {
+  it('finds people and tracks that a search ran, never what was typed', async () => {
+    const analytics = new InMemoryAnalytics()
+    const search = makeSearchContacts({
+      directory: new InMemoryDirectory({ contacts: [BOB] }),
+      analytics
+    })
+
+    const contacts = await search(' durand ', 'keyboard')
+
+    expect(contacts).toEqual([BOB])
+    expect(analytics.events).toEqual([
+      { name: 'contacts_searched', input: 'keyboard', resultCount: 1 }
+    ])
+    expect(JSON.stringify(analytics.events)).not.toContain('durand')
+  })
+
+  it('does not ask the server for an empty query', async () => {
+    const search = makeSearchContacts({
+      directory: new InMemoryDirectory({ contacts: [BOB] }),
+      analytics: new InMemoryAnalytics()
+    })
+
+    expect(await search('  ', 'keyboard')).toEqual([])
+  })
+})
+
+describe('inviteContact', () => {
+  it('invites an e-mail address and tracks the medium, not the address', async () => {
+    const directory = new InMemoryDirectory({})
+    const analytics = new InMemoryAnalytics()
+
+    const result = await makeInviteContact({ directory, analytics })(
+      ' friend@example.com ',
+      'pointer'
+    )
+
+    expect(result).toEqual({ ok: true })
+    expect(directory.invitations).toEqual([
+      { contact: 'friend@example.com', medium: 'email' }
+    ])
+    expect(analytics.events.map(event => event.name)).toEqual([
+      'invitation_sent',
+      'invitation_succeeded'
+    ])
+    expect(JSON.stringify(analytics.events)).not.toContain('friend')
+  })
+
+  it('refuses something that is not an address, without calling ToM', async () => {
+    const directory = new InMemoryDirectory({})
+    const analytics = new InMemoryAnalytics()
+
+    const result = await makeInviteContact({ directory, analytics })(
+      'nobody',
+      'pointer'
+    )
+
+    expect(result).toEqual({ ok: false, error: 'invalid_contact' })
+    expect(directory.invitations).toEqual([])
+    expect(analytics.events.at(-1)).toEqual({
+      name: 'invitation_failed',
+      errorCode: 'invalid_contact'
+    })
+  })
+
+  it('reports invitations that the organisation switched off', async () => {
+    const result = await makeInviteContact({
+      directory: new InMemoryDirectory({ invitationsEnabled: false }),
+      analytics: new InMemoryAnalytics()
+    })('a@b.co', 'pointer')
+
+    expect(result).toEqual({ ok: false, error: 'invitations_disabled' })
+  })
+})
