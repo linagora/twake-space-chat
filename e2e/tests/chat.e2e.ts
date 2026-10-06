@@ -244,8 +244,12 @@ test(
       'Anyone has the budget file?'
     )
 
+    // The room list put away: with every room of the stack in it, the tree
+    // the agent reads came cut before the messages (the list has tests of
+    // its own; a screenshot is refused after the password of the sign-in)
+    await screen.getByTestId('fold-list').click()
     await agent.assert(
-      'The screen shows a chat conversation named "Child project 1": a list of conversations on the left, messages in bubbles in the middle with a thread preview card under one message that says how many messages the thread has, a text field to write a message at the bottom, and a header above the messages with the name of the room and its number of members.'
+      'The screen shows a chat conversation named "Child project 1": messages in bubbles with a thread preview card under one message that says how many messages the thread has, a text field to write a message at the bottom, and a header above the messages with the name of the room and its number of members.'
     )
   }
 )
