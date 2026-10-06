@@ -978,3 +978,40 @@ condition on `TWAKE_SPACE_URL`.
 - Out of scope, as in the ADR: no message with Twake Space (theme, locale,
   address), the links to another room open the full Chat inside the frame,
   and the sign-in of Twake Drive (D36) still navigates the page.
+
+## D40. Sentry for errors and user feedback (decided, 2026-10-07; ADR 011 of Twake Space)
+
+Under the contract of ADR 011 of
+[twake-space-architecture](https://github.com/linagora/twake-space-architecture)
+(user feedback with Sentry, the same configuration in every app). D26 stays:
+the app never talks to a third-party analytics service. A self-hosted Sentry
+of Linagora is first-party infrastructure, like ToM, not third-party
+analytics.
+
+- Chat has its own Sentry project (`twake-chat`). Three runtime variables:
+  `SENTRY_DSN`, `SENTRY_ENVIRONMENT`, `SENTRY_FEEDBACK_ENABLED` (`true`; off
+  by default). No DSN, no Sentry: nothing is loaded, the SDK is a separate
+  chunk fetched only with a DSN. The image adds the origin of the DSN to the
+  `connect-src` of the CSP. Every event has the tag `app: twake-chat` and
+  the version of the app as release.
+- Errors follow the analytics consent (D26): the account data
+  `app.twake.chat.analytics_consent` is read after the first sync, so Sentry
+  starts at once but `beforeSend` drops every error event until the user has
+  said yes (and again after a no or a sign-out). Without an analytics
+  endpoint there is no consent to read: no error leaves. Errors before the
+  sign-in are never sent.
+- Feedback is the user's own act: sending the form is the consent for that
+  feedback, so `beforeSend` never drops an event of type `feedback`.
+- The widget is `feedbackIntegration`, bundled: its lazy variant loads code
+  from Sentry's CDN, which `script-src 'self'` refuses. It does not inject
+  its button: the standalone shell (`FramedShell`) mounts it with
+  `createWidget()`, so an embed route (D39) never shows it. Every label comes
+  from the translations (`feedback.*`, seven languages). The button floats at
+  the bottom right, lifted above the composer.
+- No `setUser`: neither the e-mail nor the Matrix id (personal) is on the
+  events. The form shows an optional e-mail field, empty, no name field.
+- The screenshot is on: the browser asks which tab to share
+  (`getDisplayMedia`), it does not exist on a phone. The user can hide parts
+  of it before sending. Session Replay stays off.
+- A screenshot can show messages and names: the feedback project holds
+  personal data, with the retention of Sentry. Said in ADR 011.
