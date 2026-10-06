@@ -461,9 +461,8 @@
     "decline": "Rifiuta",
     "joinTitle": "Partecipa alla chiamata",
     "followsChoice": "La chiamata resta come l’ha scelta chi l’ha avviata: cifrata o no.",
-    "encrypted": "Cifrata end-to-end",
-    "encryptedHint": "Trascrizione, sottotitoli e registrazione disattivati: solo le persone della chiamata la vedono e la sentono.",
-    "clearHint": "Registrazione, sottotitoli e trascrizione da Twake. Il server può leggere la chiamata."
+    "encryptedHint": "Cifrare la chiamata disattiva trascrizione, sottotitoli e registrazione: solo le persone della chiamata la vedono e la sentono.",
+    "encrypt": "Cifra la chiamata"
   },
   "assistant": {
     "open": "Il mio assistente",

@@ -461,9 +461,8 @@
     "decline": "Ablehnen",
     "joinTitle": "Dem Anruf beitreten",
     "followsChoice": "Der Anruf bleibt so, wie die Person ihn gestartet hat: verschlüsselt oder nicht.",
-    "encrypted": "Ende-zu-Ende-verschlüsselt",
-    "encryptedHint": "Transkription, Untertitel und Aufnahme sind aus: nur die Teilnehmenden sehen und hören den Anruf.",
-    "clearHint": "Aufnahme, Untertitel und Transkription durch Twake. Der Server kann den Anruf lesen."
+    "encryptedHint": "Die Verschlüsselung schaltet Transkription, Untertitel und Aufnahme ab: Nur die Personen im Anruf sehen und hören ihn.",
+    "encrypt": "Anruf verschlüsseln"
   },
   "assistant": {
     "open": "Mein Assistent",

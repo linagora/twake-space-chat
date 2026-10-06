@@ -461,9 +461,8 @@
     "decline": "Rechazar",
     "joinTitle": "Unirse a la llamada",
     "followsChoice": "La llamada sigue como la eligió quien la inició: cifrada o no.",
-    "encrypted": "Cifrada de extremo a extremo",
-    "encryptedHint": "Transcripción, subtítulos y grabación desactivados: solo las personas de la llamada la ven y la oyen.",
-    "clearHint": "Grabación, subtítulos y transcripción por Twake. El servidor puede leer la llamada."
+    "encryptedHint": "Cifrar la llamada desactiva la transcripción, los subtítulos y la grabación: solo las personas de la llamada la ven y la oyen.",
+    "encrypt": "Cifrar la llamada"
   },
   "assistant": {
     "open": "Mi asistente",

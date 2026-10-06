@@ -34,6 +34,9 @@ audit by an independent auditor gives the compliance rate the law asks for.
 - The conversation is one tab stop; the arrows, Home and End move from
   message to message; the actions of a message are one stop, arrows inside.
 - Opening a view moves the focus to its title; the tab title names the view.
+  A conversation, on a device with a mouse, puts it in its message field
+  instead, as Slack does (the title is still its name for screen readers);
+  on a touch screen it stays on the title, so the keyboard stays down.
 - New messages are announced (`role="log"`); « is typing » is a polite live
   region; errors use `role="alert"`.
 - « Reduce motion » removes transitions and animations.

@@ -507,6 +507,7 @@ export function ChatPane({
           }
           commandsLabel={t('chat.commandSuggestions')}
           formatting={composerFormatting(t, app, roomId)}
+          focusKey={roomId}
           emoji={{
             buttonLabel: t('emoji.insert'),
             pickerLabel: t('emoji.picker'),

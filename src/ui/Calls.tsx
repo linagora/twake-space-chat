@@ -8,7 +8,7 @@ import {
 } from 'react'
 import { useNavigate } from 'react-router'
 
-import { Icon } from '@linagora/twake-icons'
+import { Cross, Icon } from '@linagora/twake-icons'
 import {
   Alert,
   Button,
@@ -16,9 +16,7 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  FormControlLabel,
   IconButton,
-  Switch,
   Typography
 } from '@linagora/twake-mui'
 
@@ -231,10 +229,11 @@ export function CallButton({
 }
 
 /**
- * Before a call: encrypted end to end, or in the clear with what Meet does
- * (recording, captions, transcription). Joining a call going on follows the
- * choice of whoever started it. The microphone is asked for once the call
- * shows, not here.
+ * Before a call, as two buttons: « Join the call » in the clear, with what
+ * Meet does (recording, captions, transcription), or « Encrypt the call »
+ * end to end, whose cost the red notice states. Joining a call going on
+ * follows the choice of whoever started it. The microphone is asked for once
+ * the call shows, not here.
  */
 function PreCallDialog({
   roomId,
@@ -249,12 +248,10 @@ function PreCallDialog({
 }): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()
-  // A direct conversation is encrypted by default, a channel is not (D17)
-  const [isEncrypted, setIsEncrypted] = useState(isDirect)
   const [error, setError] = useState<string | null>(null)
   const [isJoining, setIsJoining] = useState(false)
 
-  const join = async (): Promise<void> => {
+  const join = async (isEncrypted: boolean): Promise<void> => {
     const controls = app.callControls
     if (!controls) return
     setIsJoining(true)
@@ -272,39 +269,29 @@ function PreCallDialog({
 
   return (
     <Dialog open size="small" onClose={onClose} aria-labelledby="call-title">
-      <DialogTitle id="call-title">
-        {isOngoing ? t('call.joinTitle') : t('call.prepare')}
-      </DialogTitle>
+      <Stack direction="row" align="center" justify="space-between">
+        <DialogTitle id="call-title">
+          {isOngoing ? t('call.joinTitle') : t('call.prepare')}
+        </DialogTitle>
+        <Stack paddingX={1.5}>
+          <IconButton
+            aria-label={t('common.close')}
+            title={t('common.close')}
+            data-testid="call-dialog-close"
+            onClick={onClose}
+          >
+            <Icon icon={Cross} />
+          </IconButton>
+        </Stack>
+      </Stack>
       <DialogContent>
-        <Stack gap={1.5} paddingY={1}>
+        <Stack gap={1.5}>
           {isOngoing ? (
             <Typography variant="body2">{t('call.followsChoice')}</Typography>
           ) : (
-            <>
-              <FormControlLabel
-                control={
-                  <Switch
-                    checked={isEncrypted}
-                    slotProps={{
-                      input: { 'data-testid': 'call-encrypted' } as object
-                    }}
-                    onChange={(_event, checked) => {
-                      setIsEncrypted(checked)
-                    }}
-                  />
-                }
-                label={t('call.encrypted')}
-              />
-              {isEncrypted ? (
-                <Alert severity="error" data-testid="call-encrypted-warning">
-                  {t('call.encryptedHint')}
-                </Alert>
-              ) : (
-                <Typography variant="caption" color="text.secondary">
-                  {t('call.clearHint')}
-                </Typography>
-              )}
-            </>
+            <Alert severity="error" data-testid="call-encrypted-warning">
+              {t('call.encryptedHint')}
+            </Alert>
           )}
           {error ? (
             <Alert severity="error" role="alert" data-testid="call-error">
@@ -314,16 +301,27 @@ function PreCallDialog({
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>{t('common.cancel')}</Button>
+        {isOngoing ? null : (
+          <Button
+            disabled={isJoining}
+            data-testid="call-encrypt"
+            onClick={() => {
+              void join(true)
+            }}
+          >
+            {t('call.encrypt')}
+          </Button>
+        )}
         <Button
           variant="contained"
           disabled={isJoining}
           data-testid="join-call"
           onClick={() => {
-            void join()
+            // Joining a call going on follows its choice, whatever this says
+            void join(false)
           }}
         >
-          {t('call.go')}
+          {t('call.joinTitle')}
         </Button>
       </DialogActions>
     </Dialog>

@@ -85,6 +85,11 @@ export interface ComposerProps {
    * `id` inserts it at the caret, as if picked after « @ ».
    */
   insertion?: { id: number; suggestion: ComposerSuggestion } | null
+  /**
+   * Each new value (the room) puts the caret in the text, as in Slack, on a
+   * device with a mouse; on a touch screen the keyboard stays down.
+   */
+  focusKey?: string
   /** Each change of the text, as typed (for « is typing »). */
   onTextChange?: (text: string) => void
   /**
@@ -156,7 +161,8 @@ export function Composer({
   insertion,
   onAttach,
   emoji,
-  formatting
+  formatting,
+  focusKey
 }: ComposerProps): ReactElement {
   const theme = useTheme()
   // CSS variables: the colours follow the light or dark scheme
@@ -251,6 +257,12 @@ export function Composer({
       input.current?.setSelectionRange(position, position)
     })
   }
+
+  useEffect(() => {
+    if (focusKey === undefined) return
+    if (!window.matchMedia('(pointer: fine)').matches) return
+    input.current?.focus({ preventScroll: true })
+  }, [focusKey])
 
   // Choosing to answer or to correct a message moves the focus here
   const contextText = context?.text

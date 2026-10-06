@@ -722,9 +722,10 @@ LiveKit token. `lk-jwt` goes away. The decisions:
   no human enters through Meet's UI. Deliveries (Drive, recap e-mail) go to
   the person who started the recording.
 - **D-c** Whoever starts a call chooses: encrypted end to end, or in the
-  clear with all of Meet (recording, captions, transcription); the default
-  follows the room (a direct conversation encrypted, a channel in the clear,
-  D17). The choice goes in the call membership (`app.twake.encrypted`) and
+  clear with all of Meet (recording, captions, transcription). Two buttons,
+  no switch (Clément, 2026-10-06): « Join the call » (in the clear) and
+  « Encrypt the call », under a red notice of what encryption takes away,
+  whatever the room. The choice goes in the call membership (`app.twake.encrypted`) and
   those who join follow it; a call another client started follows the room.
   An encrypted call keeps the raised hand (Meet does not touch the media
   for it) and nothing else of Meet: the server never gets the media. A

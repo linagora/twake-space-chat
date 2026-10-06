@@ -461,9 +461,8 @@
     "decline": "Từ chối",
     "joinTitle": "Tham gia cuộc gọi",
     "followsChoice": "Cuộc gọi giữ nguyên như người bắt đầu đã chọn: mã hóa hoặc không.",
-    "encrypted": "Mã hóa đầu cuối",
-    "encryptedHint": "Bản ghi lời, phụ đề và ghi âm bị tắt: chỉ những người trong cuộc gọi thấy và nghe được.",
-    "clearHint": "Ghi, phụ đề và bản ghi lời bởi Twake. Máy chủ có thể đọc cuộc gọi."
+    "encryptedHint": "Mã hóa cuộc gọi sẽ tắt bản ghi lời, phụ đề và ghi âm: chỉ những người trong cuộc gọi mới thấy và nghe được.",
+    "encrypt": "Mã hóa cuộc gọi"
   },
   "assistant": {
     "open": "Trợ lý của tôi",

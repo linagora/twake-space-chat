@@ -49,11 +49,11 @@ try {
   )
   await page.goto(new URL(`/rooms/${encodeURIComponent(roomId)}`, baseUrl).href)
   await page.getByTestId('start-call').click({ timeout: 60_000 })
-  // The choice of encryption shows only to whoever starts the call
-  if (encryption === 'encrypted')
-    await page.getByTestId('call-encrypted').check()
-  if (encryption === 'clear') await page.getByTestId('call-encrypted').uncheck()
-  await page.getByTestId('join-call').click()
+  // The choice of encryption shows only to whoever starts the call: « Join
+  // the call » in the clear, or « Encrypt the call »
+  await page
+    .getByTestId(encryption === 'encrypted' ? 'call-encrypt' : 'join-call')
+    .click()
   await page.getByTestId('call-stage').waitFor({ timeout: 60_000 })
   // The microphone comes by itself; the camera on demand, in the call
   await page.getByTestId('call-camera').click()

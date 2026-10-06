@@ -110,7 +110,7 @@ async function aliceJoins(
   )
   await start.click()
   // A call going on: no choice of encryption, its starter made it
-  await expect(screen.getByTestId('call-encrypted')).toHaveCount(0)
+  await expect(screen.getByTestId('call-encrypt')).toHaveCount(0)
   await screen.getByTestId('join-call').click()
   await expect(screen.getByTestId('call-tile')).toHaveCount(tiles, {
     timeout: 30_000
@@ -390,15 +390,17 @@ describe('calls', { serial: true }, () => {
       await app.open(`/rooms/${encodeURIComponent(roomId)}`)
       // Rings of the earlier tests may still last: declined first
       await declineRing(screen, false)
+      // The cross closes the dialog without a call
       await screen.getByTestId('start-call').click()
-      // Whoever starts the call chooses: here, in the clear
-      // Encrypted: a red line says what goes away with it
-      await screen.getByTestId('call-encrypted').check()
+      await screen.getByTestId('call-dialog-close').click()
+      await expect(screen.getByTestId('join-call')).toHaveCount(0)
+      await screen.getByTestId('start-call').click()
+      // Whoever starts the call chooses: here, in the clear. A red notice
+      // says what « Encrypt the call » would take away
       await expect(screen.getByTestId('call-encrypted-warning')).toContainText(
-        'Transcription'
+        'transcription'
       )
-      await screen.getByTestId('call-encrypted').uncheck()
-      await expect(screen.getByTestId('call-encrypted-warning')).toHaveCount(0)
+      await expect(screen.getByTestId('call-encrypt')).toBeVisible()
       await screen.getByTestId('join-call').click()
 
       await expect(screen.getByTestId('call-stage')).toHaveAttribute(

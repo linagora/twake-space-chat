@@ -17,6 +17,8 @@ test('a user formats a message from the toolbar and sends a code block', async f
   await signIn(fixtures)
   await openRoom(fixtures, name)
   const input = screen.getByTestId('composer-input')
+  // Opening a room puts the caret in its message field, as in Slack
+  await expect(input).toBeFocused()
 
   // Nothing selected: the marks go around the caret
   await input.click()

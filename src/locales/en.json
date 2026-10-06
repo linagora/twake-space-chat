@@ -461,9 +461,8 @@
     "decline": "Decline",
     "joinTitle": "Join the call",
     "followsChoice": "The call stays as whoever started it chose: encrypted or not.",
-    "encrypted": "Encrypted end to end",
-    "encryptedHint": "Transcription, captions and recording are off: only the people of the call see and hear it.",
-    "clearHint": "Recording, captions and transcription by Twake. The server can read the call."
+    "encryptedHint": "Encrypting the call turns off transcription, captions and recording: only the people of the call see and hear it.",
+    "encrypt": "Encrypt the call"
   },
   "assistant": {
     "open": "My assistant",
