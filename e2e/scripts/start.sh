@@ -54,6 +54,7 @@ curl -fsS -X POST http://127.0.0.1:8008/_matrix/client/v3/login \
   -d '{"type":"m.login.password","identifier":{"type":"m.id.user","user":"alice"},"password":"password"}' \
   >/dev/null
 node scripts/seed.mjs
+node scripts/seed-encryption.mjs
 # The large account of the perf tests (300 rooms, 5 000 messages) takes a
 # few minutes: only on demand
 if [ -n "${SEED_LARGE:-}" ]; then

@@ -90,7 +90,8 @@ the separate `e2e/` package. A Claude Code hook blocks a commit that changes
 `src/ui/` without one. Run them with `cd e2e && npx e2e run`, on the stack of
 `e2e/scripts/start.sh`, which also seeds the demo data (`e2e/scripts/seed.mjs`,
 once). Integration specs create their own users and rooms: never reuse the
-names of the demo data. A stack that has run many suites piles up devices
+names of the demo data. `seed-encryption.mjs` sets the encryption of alice
+and bob up (key at ToM): every browser of the suite is a later device. A stack that has run many suites piles up devices
 of alice and slows down: judge a failing test on a fresh stack
 (`stop.sh`, then `start.sh`). The perf budgets of a large account
 (`tests/perf-large.e2e.ts`, tag `perf`) need `scripts/seed-large.mjs` and
