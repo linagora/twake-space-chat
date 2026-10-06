@@ -437,13 +437,8 @@
     "camera": "Kamera",
     "defaultDevice": "Standardgerät",
     "go": "Beitreten",
-    "mute": "Mikrofon ausschalten",
-    "unmute": "Mikrofon einschalten",
     "muted": "Mikrofon aus",
-    "cameraOn": "Kamera einschalten",
-    "cameraOff": "Kamera ausschalten",
     "share": "Bildschirm teilen",
-    "shareStop": "Bildschirmfreigabe beenden",
     "leave": "Anruf verlassen",
     "screenOf": "Bildschirm von %{name}",
     "incoming": "%{name} ruft Sie an",
@@ -476,7 +471,8 @@
     "followsChoice": "Der Anruf bleibt so, wie die Person ihn gestartet hat: verschlüsselt oder nicht.",
     "encryptedHint": "Die Verschlüsselung schaltet Transkription, Untertitel und Aufnahme ab: Nur die Personen im Anruf sehen und hören ihn.",
     "encrypt": "Anruf verschlüsseln",
-    "ongoing": "Ein Anruf läuft, %{smart_count} Person |||| Ein Anruf läuft, %{smart_count} Personen"
+    "ongoing": "Ein Anruf läuft, %{smart_count} Person |||| Ein Anruf läuft, %{smart_count} Personen",
+    "controls": "Anrufsteuerung"
   },
   "assistant": {
     "open": "Mein Assistent",

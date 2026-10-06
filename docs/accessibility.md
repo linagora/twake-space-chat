@@ -39,8 +39,17 @@ audit by an independent auditor gives the compliance rate the law asks for.
   A conversation opened with a mouse puts it in its message field instead,
   as Slack does; opened with the keyboard, or on a touch screen, it stays on
   the title.
-- New messages are announced (`role="log"`); « is typing » is a polite live
-  region; errors use `role="alert"`.
+- A new message of someone else is announced in a hidden status (« bob:
+  hello »); the timeline (`role="log"`) is silent, so that a page of older
+  messages is not read whole. « is typing », « Link copied », the count of
+  a search and a file going out are polite statuses (`ds/LiveStatus`);
+  errors use `role="alert"`, and the error of a field is linked to it.
+- Every control reached by the keyboard shows a ring of 2 px in the primary
+  colour (`focusVisible` of the theme); a button that waits keeps the focus
+  (`aria-disabled`, not `disabled`). The edge of a text field is at 3:1.
+- A toggle keeps its name and says its state (`aria-pressed`): Microphone,
+  Camera. A choice in a menu says it is checked (`menuitemradio`).
+- On a phone, the one pane shown is the main landmark.
 - « Reduce motion » removes transitions and animations.
 - Every icon button is named, and shows its name in a tooltip on hover and
   on keyboard focus; the tooltip stays while the pointer is over it and

@@ -35,6 +35,7 @@ import { type NotificationLevel } from '@/domain/notifications'
 import { Arriving } from '@/ds/Arriving/Arriving'
 import { Highlight } from '@/ds/Highlight/Highlight'
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { PanelCard } from '@/ds/PanelCard/PanelCard'
 import { PanelTile } from '@/ds/PanelTile/PanelTile'
 import { SearchField } from '@/ds/SearchField/SearchField'
@@ -56,8 +57,10 @@ import {
 import { setRoomSearchMatches } from './roomSearchMatches'
 import { useI18n } from './useI18n'
 import { useMyBot } from './useMyBot'
+import { useSidePaneLevel } from './useSidePaneLevel'
 
 type SharedTab = 'media' | 'links' | 'files'
+const SHARED_TABS: readonly SharedTab[] = ['media', 'links', 'files']
 
 function SharedList({
   roomId,
@@ -233,6 +236,16 @@ function RoomSearch({ roomId }: { roomId: string }): ReactElement {
           </Button>
         </Stack>
       </form>
+      {/* The count, said when a search ends (WCAG 4.1.3) */}
+      <LiveStatus
+        text={
+          result?.ok
+            ? result.messages.length === 0
+              ? t('info.searchNone')
+              : t('info.searchResults', { count: result.messages.length })
+            : ''
+        }
+      />
       {result?.ok ? (
         <Stack data-testid="search-results">
           <Typography variant="caption" color="text.secondary">
@@ -286,6 +299,7 @@ export function InfoPanel({
   startsSearching?: boolean
   onClose: () => void
 }): ReactElement | null {
+  const level = useSidePaneLevel()
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
@@ -369,7 +383,7 @@ export function InfoPanel({
       >
         <PersonAvatar name={info.name} mxcUrl={info.avatarUrl} size={112} />
         <Stack>
-          <Typography variant="h4" component="h2">
+          <Typography variant="h4" component={level === 1 ? 'h1' : 'h2'}>
             {info.name}
           </Typography>
           <Typography variant="body1" color="text.secondary">
@@ -398,6 +412,9 @@ export function InfoPanel({
             <MenuItem
               key={level}
               data-testid={`level-${level}`}
+              // One choice of three: said checked, not only drawn selected
+              role="menuitemradio"
+              aria-checked={level === info.notificationLevel}
               selected={level === info.notificationLevel}
               onClick={() => {
                 setLevelMenu(null)
@@ -487,11 +504,26 @@ export function InfoPanel({
           setTab(next)
         }}
       >
-        <Tab value="media" label={t('info.media')} />
-        <Tab value="links" label={t('info.links')} />
-        <Tab value="files" label={t('info.files')} />
+        {SHARED_TABS.map(each => (
+          <Tab
+            key={each}
+            value={each}
+            label={t(`info.${each}`)}
+            id={`shared-tab-${each}`}
+            aria-controls="shared-panel"
+          />
+        ))}
       </Tabs>
-      <SharedList roomId={roomId} tab={tab} />
+      {/* What the chosen tab shows, named by it (WAI-ARIA tabs) */}
+      <div
+        role="tabpanel"
+        id="shared-panel"
+        aria-labelledby={`shared-tab-${tab}`}
+      >
+        <SharedList roomId={roomId} tab={tab} />
+      </div>
+      {/* « Copied », said: the name of the button changes unheard */}
+      <LiveStatus text={isCopied ? t('info.copied') : ''} />
       <RoomSettings
         key={`${info.name}|${info.description ?? ''}`}
         info={info}

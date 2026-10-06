@@ -146,7 +146,9 @@ export function FramedShell(
           setAccountMenu(null)
         }}
       >
-        <MenuItem disabled data-testid="account-identity">
+        {/* Who is signed in: read in full colour, not faded as a disabled
+            item (1.4.3), and still reached by the arrows; it does nothing */}
+        <MenuItem aria-disabled data-testid="account-identity">
           <Typography variant="body2" noWrap>
             {t('rooms.account', { name })}
           </Typography>

@@ -18,6 +18,7 @@ import { Composer, type ComposerSuggestion } from '@/ds/Composer/Composer'
 import { DayDivider } from '@/ds/DayDivider/DayDivider'
 import { DropZone } from '@/ds/DropZone/DropZone'
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { NewMessagesDivider } from '@/ds/NewMessagesDivider/NewMessagesDivider'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { PinnedBanner } from '@/ds/PinnedBanner/PinnedBanner'
@@ -176,6 +177,19 @@ export function ChatPane({
 
   const messages = view?.messages ?? []
   const lastId = messages.at(-1)?.id ?? ''
+  // What a screen reader says: a new last message of someone else, never
+  // the room as it opens nor a page of older ones (they come before it)
+  const [announcement, setAnnouncement] = useState('')
+  const announcedId = useRef<string | null>(null)
+  useEffect(() => {
+    const last = messages.at(-1)
+    if (!last) return
+    if (announcedId.current !== null && announcedId.current !== last.id) {
+      if (!last.isOwn) setAnnouncement(`${last.senderName}: ${last.text}`)
+    }
+    announcedId.current = last.id
+    // On a new last message only
+  }, [lastId])
 
   // The open room is synced in full, even outside the room list window
   useEffect(() => {
@@ -474,6 +488,7 @@ export function ChatPane({
       <CallLayout isActive={isInCall} call={<CallView roomId={roomId} fills />}>
         <Timeline
           label={t('chat.timeline')}
+          announcement={announcement}
           scroller={scroller}
           onScroll={isNearBottom => {
             wasNearBottom.current = isNearBottom
@@ -483,9 +498,11 @@ export function ChatPane({
             <Stack align="center" paddingY={1}>
               <Button
                 size="small"
-                disabled={loadOlder.isPending}
+                // Not `disabled`: the button pressed keeps the focus of the
+                // keyboard while the page loads (WCAG 2.4.3)
+                aria-disabled={loadOlder.isPending}
                 onClick={() => {
-                  loadOlder.mutate()
+                  if (!loadOlder.isPending) loadOlder.mutate()
                 }}
               >
                 {t('chat.older')}
@@ -531,6 +548,8 @@ export function ChatPane({
             </Fragment>
           ))}
         </Timeline>
+        {/* Said when a file starts going out (WCAG 4.1.3) */}
+        <LiveStatus text={attachments.isSending ? t('chat.sendingFile') : ''} />
         {attachments.isSending ? (
           <LinearProgress
             variant={

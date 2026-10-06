@@ -12,6 +12,7 @@ import {
 
 import { Box } from '@linagora/twake-mui'
 
+import { LiveStatus } from '../LiveStatus/LiveStatus'
 import { wallpaper } from '../wallpaper'
 
 const NEAR_BOTTOM_PX = 120
@@ -23,6 +24,11 @@ export interface TimelineProps {
   label: string
   scroller: RefObject<HTMLDivElement | null>
   onScroll: (isNearBottom: boolean) => void
+  /**
+   * The last message received, said by screen readers (« bob: hello »):
+   * only it, not the page of older ones a scroll back loads.
+   */
+  announcement?: string
   children: ReactNode
 }
 
@@ -60,6 +66,7 @@ export function Timeline({
   label,
   scroller,
   onScroll,
+  announcement,
   children
 }: TimelineProps): ReactElement {
   const content = useRef<HTMLDivElement>(null)
@@ -85,7 +92,9 @@ export function Timeline({
       ref={scroller}
       data-testid="timeline"
       role="log"
-      aria-live="polite"
+      // Silent: a page of older messages would be read whole; the hidden
+      // status below says the new one
+      aria-live="off"
       // One tab stop for the whole conversation; the arrows go through it
       tabIndex={0}
       aria-label={label}
@@ -118,6 +127,7 @@ export function Timeline({
       <Box ref={content} sx={{ flexShrink: 0, pb: 1 }}>
         {children}
       </Box>
+      <LiveStatus text={announcement ?? ''} />
     </Box>
   )
 }

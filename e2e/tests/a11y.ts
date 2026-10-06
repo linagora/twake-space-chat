@@ -47,10 +47,18 @@ export async function expectNoAxeViolations(browser: Browser): Promise<void> {
     const result = await axe.run(document, {
       runOnly: { type: 'tag', values: tags }
     })
-    // The best practices, but on the page: a tooltip floats outside the
-    // landmarks by nature, and repeats the name of its button
+    // The best practices, but on the page: a tooltip, a menu or a list of
+    // choices floats outside the landmarks by nature (a portal at the end
+    // of the body); the WCAG rules above still check them
     const practices = await axe.run(
-      { include: [document], exclude: [['[role="tooltip"]']] },
+      {
+        include: [document],
+        exclude: [
+          ['[role="tooltip"]'],
+          ['.MuiPopover-root'],
+          ['.MuiPopper-root']
+        ]
+      },
       { runOnly: { type: 'tag', values: ['best-practice'] } }
     )
     return [...result.violations, ...practices.violations].map(

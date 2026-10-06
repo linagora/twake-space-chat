@@ -437,13 +437,8 @@
     "camera": "Cámara",
     "defaultDevice": "Dispositivo predeterminado",
     "go": "Unirse",
-    "mute": "Apagar el micrófono",
-    "unmute": "Encender el micrófono",
     "muted": "micrófono apagado",
-    "cameraOn": "Encender la cámara",
-    "cameraOff": "Apagar la cámara",
     "share": "Compartir la pantalla",
-    "shareStop": "Dejar de compartir la pantalla",
     "leave": "Salir de la llamada",
     "screenOf": "Pantalla de %{name}",
     "incoming": "%{name} te está llamando",
@@ -476,7 +471,8 @@
     "followsChoice": "La llamada sigue como la eligió quien la inició: cifrada o no.",
     "encryptedHint": "Cifrar la llamada desactiva la transcripción, los subtítulos y la grabación: solo las personas de la llamada la ven y la oyen.",
     "encrypt": "Cifrar la llamada",
-    "ongoing": "Llamada en curso, %{smart_count} persona |||| Llamada en curso, %{smart_count} personas"
+    "ongoing": "Llamada en curso, %{smart_count} persona |||| Llamada en curso, %{smart_count} personas",
+    "controls": "Controles de la llamada"
   },
   "assistant": {
     "open": "Mi asistente",

@@ -478,6 +478,9 @@ function MessageItemView({
               : null
           }
           isUnread={thread.unread.unreadCount > 0}
+          unreadLabel={t('rooms.unread', {
+            smart_count: thread.unread.unreadCount
+          })}
           onClick={() => {
             onOpenThread(thread.threadId)
           }}

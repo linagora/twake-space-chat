@@ -4,6 +4,8 @@ import { type ReactElement } from 'react'
 
 import { Box, ButtonBase, Typography, useTheme } from '@linagora/twake-mui'
 
+import { visuallyHidden } from '../visuallyHidden'
+
 export interface ThreadCardProps {
   title: string
   /** « 3 messages ». */
@@ -13,6 +15,8 @@ export interface ThreadCardProps {
   /** « 2 min ago ». */
   lastWhen: string | null
   isUnread: boolean
+  /** « 2 unread messages »: said, and drawn as a dot (not by colour alone). */
+  unreadLabel?: string
   onClick: () => void
   'data-testid'?: string
 }
@@ -24,6 +28,7 @@ export function ThreadCard({
   lastText,
   lastWhen,
   isUnread,
+  unreadLabel,
   onClick,
   'data-testid': testId
 }: ThreadCardProps): ReactElement {
@@ -46,14 +51,35 @@ export function ThreadCard({
         backgroundColor: palette.background.paper
       }}
     >
-      <Typography
-        variant="body2"
-        component="div"
-        noWrap
-        sx={{ fontWeight: 600 }}
-      >
-        {title}
-      </Typography>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+        {isUnread ? (
+          // A shape beside the colour of the border (WCAG 1.4.1)
+          <Box
+            component="span"
+            aria-hidden
+            sx={{
+              flexShrink: 0,
+              width: 8,
+              height: 8,
+              borderRadius: '50%',
+              backgroundColor: palette.primary.main
+            }}
+          />
+        ) : null}
+        <Typography
+          variant="body2"
+          component="div"
+          noWrap
+          sx={{ fontWeight: 600, minWidth: 0 }}
+        >
+          {title}
+        </Typography>
+      </Box>
+      {isUnread && unreadLabel ? (
+        <Box component="span" sx={visuallyHidden}>
+          {unreadLabel}
+        </Box>
+      ) : null}
       <Typography variant="caption" color="primary" component="div">
         {countLabel} ›
       </Typography>

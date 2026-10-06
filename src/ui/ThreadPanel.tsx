@@ -12,6 +12,7 @@ import { Composer } from '@/ds/Composer/Composer'
 import { DayDivider } from '@/ds/DayDivider/DayDivider'
 import { DropZone } from '@/ds/DropZone/DropZone'
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { Stack } from '@/ds/Stack/Stack'
 import { Timeline } from '@/ds/Timeline/Timeline'
@@ -28,6 +29,7 @@ import { useDrivePicker } from './useDrivePicker'
 import { useI18n } from './useI18n'
 import { useMemberSuggestions } from './useMemberSuggestions'
 import { useMessageActions } from './useMessageActions'
+import { useSidePaneLevel } from './useSidePaneLevel'
 
 /** A thread in the side pane, in place of the room info (DECISION.md D3). */
 export function ThreadPanel({
@@ -41,6 +43,7 @@ export function ThreadPanel({
   onClose: () => void
   onOpenProfile: (userId: string, source: 'author' | 'mention') => void
 }): ReactElement {
+  const level = useSidePaneLevel()
   const { t, lang } = useI18n()
   const { app, accountKey } = useChatApp()
   const scroller = useRef<HTMLDivElement>(null)
@@ -93,6 +96,7 @@ export function ThreadPanel({
     <DropZone label={t('chat.dropToSend')} onDrop={attachments.send}>
       <Stack grow data-testid="thread-panel">
         <PaneHeader
+          level={level}
           focusKey={threadId}
           title={t('chat.thread')}
           subtitle={messages?.[0]?.text}
@@ -129,6 +133,8 @@ export function ThreadPanel({
             </Fragment>
           ))}
         </Timeline>
+        {/* Said when a file starts going out (WCAG 4.1.3) */}
+        <LiveStatus text={attachments.isSending ? t('chat.sendingFile') : ''} />
         {attachments.isSending ? (
           <LinearProgress
             variant={

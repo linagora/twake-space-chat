@@ -478,6 +478,7 @@ export function CallView({
   return (
     <CallStage
       label={t('call.title')}
+      controlsLabel={t('call.controls')}
       banner={
         // The recording as the call server says it, never as asked (D8); the
         // last two lines of the captions
@@ -540,7 +541,8 @@ export function CallView({
       controls={[
         {
           // Off: crossed out and red, as in every call app
-          label: isMuted ? t('call.unmute') : t('call.mute'),
+          // A toggle: its name stays, `aria-pressed` says its state (WAI-ARIA)
+          label: t('call.microphone'),
           icon: <Icon icon={isMuted ? MicOff : Mic} />,
           isPressed: !isMuted,
           isDanger: isMuted,
@@ -551,7 +553,7 @@ export function CallView({
           }
         },
         {
-          label: hasCamera ? t('call.cameraOff') : t('call.cameraOn'),
+          label: t('call.camera'),
           icon: <Icon icon={hasCamera ? Videocam : VideocamOff} />,
           isPressed: hasCamera,
           isDanger: !hasCamera,
@@ -562,7 +564,7 @@ export function CallView({
           }
         },
         {
-          label: isSharing ? t('call.shareStop') : t('call.share'),
+          label: t('call.share'),
           icon: <Icon icon={isSharing ? StopScreenShare : ScreenShare} />,
           isPressed: isSharing,
           isBusy: busy.has('call-share'),

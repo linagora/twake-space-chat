@@ -212,10 +212,8 @@ describe('calls', { serial: true }, () => {
         await expect(microphone).toHaveAttribute('aria-pressed', 'true', {
           timeout: 15_000
         })
-        await expect(microphone).toHaveAttribute(
-          'aria-label',
-          'Turn the microphone off'
-        )
+        // A toggle: its name stays, its state is aria-pressed
+        await expect(microphone).toHaveAttribute('aria-label', 'Microphone')
         await microphone.click()
         await expect(microphone).toHaveAttribute('aria-pressed', 'false', {
           timeout: 15_000

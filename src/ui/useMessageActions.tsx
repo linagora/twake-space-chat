@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useCallback, useMemo, useState, type ReactElement } from 'react'
 
+import { Cross, Icon } from '@linagora/twake-icons'
 import {
   Button,
   Dialog,
@@ -18,6 +19,7 @@ import {
   type ComposerContext,
   type ComposerSuggestion
 } from '@/ds/Composer/Composer'
+import { IconAction } from '@/ds/IconAction/IconAction'
 
 import { MessageDialogs, type MessageDialog } from './MessageDialogs'
 import { useChatApp } from './chatAppContext'
@@ -290,7 +292,20 @@ export function useMessageActions(
         <Snackbar
           open={notice !== null}
           message={notice}
-          autoHideDuration={4000}
+          // Time to read it, paused under the pointer, closed at will (WCAG
+          // 2.2.1)
+          autoHideDuration={10_000}
+          action={
+            <IconAction
+              size="small"
+              label={t('common.close')}
+              onClick={() => {
+                setNotice(null)
+              }}
+            >
+              <Icon icon={Cross} size={16} />
+            </IconAction>
+          }
           data-testid="message-notice"
           onClose={() => {
             setNotice(null)

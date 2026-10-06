@@ -437,13 +437,8 @@
     "camera": "Caméra",
     "defaultDevice": "Appareil par défaut",
     "go": "Rejoindre",
-    "mute": "Couper le micro",
-    "unmute": "Activer le micro",
     "muted": "micro coupé",
-    "cameraOn": "Activer la caméra",
-    "cameraOff": "Couper la caméra",
     "share": "Partager l’écran",
-    "shareStop": "Arrêter le partage d’écran",
     "leave": "Quitter l’appel",
     "screenOf": "Écran de %{name}",
     "incoming": "%{name} vous appelle",
@@ -476,7 +471,8 @@
     "followsChoice": "L’appel reste tel que l’a choisi la personne qui l’a lancé : chiffré ou non.",
     "encryptedHint": "Chiffrer l’appel coupe la transcription, les sous-titres et l’enregistrement : seules les personnes de l’appel le voient et l’entendent.",
     "encrypt": "Chiffrer l’appel",
-    "ongoing": "Appel en cours, %{smart_count} personne |||| Appel en cours, %{smart_count} personnes"
+    "ongoing": "Appel en cours, %{smart_count} personne |||| Appel en cours, %{smart_count} personnes",
+    "controls": "Commandes de l'appel"
   },
   "assistant": {
     "open": "Mon assistant",

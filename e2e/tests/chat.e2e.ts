@@ -94,7 +94,7 @@ test('what shows up now and then arrives with a short motion', async fixtures =>
   // The side pane slides in (D34)
   await showRoomInfo(fixtures)
   await expect(screen.getByTestId('info-panel')).toBeVisible()
-  expect(await arrival('aside')).toBe('0.2s')
+  expect(await arrival('[role="complementary"]')).toBe('0.2s')
 
   // The banner of a reply, used all day: barely a motion
   const message = screen

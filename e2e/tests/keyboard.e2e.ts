@@ -102,8 +102,12 @@ test('a keyboard user reads, reacts and writes without the pointer', async fixtu
 
   // F6 moves between the regions of the screen
   await browser.keyboard.press('F6')
+  // A landmark: by its element or by its role
+  const region = await focused(browser)
   expect(['HEADER', 'NAV', 'MAIN', 'ASIDE']).toContain(
-    (await focused(browser)).tag
+    ['navigation', 'main', 'complementary'].includes(region.role ?? '')
+      ? 'NAV'
+      : region.tag
   )
 
   // F6 again until the conversation (app bar, rail, list, main, details),

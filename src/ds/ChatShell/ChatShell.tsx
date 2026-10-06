@@ -1,6 +1,7 @@
-// Local design system: the frame of the chat screen, as in the Twake Space
-// mockups: grey side panes, a white main area, no gap between them; the app
-// bar above, the rail on the left. On a phone the panes stack: one shows at
+// Local design system: the frame of the chat screen: the app bar above, the
+// rail on the left, then the list, the conversation and the side pane, each
+// a card of its own on the grey of the frame, as Discord sets its windows
+// apart. On a phone the panes stack: one shows at
 // a time. F6 moves between them.
 // Candidate for twake-ui.
 import {
@@ -10,7 +11,7 @@ import {
   type ReactNode
 } from 'react'
 
-import { Box, useTheme } from '@linagora/twake-mui'
+import { Box, useMediaQuery, useTheme } from '@linagora/twake-mui'
 
 import { arriving, EASE_DRAWER } from '../motion'
 
@@ -73,6 +74,12 @@ export function ChatShell({
   const regions = useRef<(HTMLElement | null)[]>([null, null, null, null, null])
   const narrow = theme.breakpoints.down('md')
   const wide = theme.breakpoints.up('md')
+  // On a phone the one pane shown is the main landmark of the page (the
+  // conversation, hidden behind the list, cannot be): a role, not another
+  // element, so that nothing is made again when the pane changes
+  const isNarrow = useMediaQuery(narrow)
+  const mainRole = (pane: ShellPane): 'main' | undefined =>
+    isNarrow && narrowPane === pane && pane !== 'main' ? 'main' : undefined
   const shownWhenNarrow = (pane: ShellPane): object => ({
     [narrow]:
       pane === narrowPane
@@ -88,6 +95,16 @@ export function ChatShell({
     backgroundColor: palette.background.default,
     '&:focus-visible': { outline: 2, outlineOffset: -2 }
   } as const
+  // On a large screen, a pane is a card: rounded, outlined, apart from the
+  // next one, so that a thread beside its room reads as another window
+  const card = {
+    [wide]: {
+      borderRadius: '12px',
+      border: 1,
+      borderColor: palette.divider,
+      overflow: 'hidden'
+    }
+  }
 
   return (
     <Box
@@ -120,7 +137,9 @@ export function ChatShell({
           minHeight: 0,
           display: 'flex',
           // The side pane arrives from a few pixels further right
-          overflowX: 'clip'
+          overflowX: 'clip',
+          backgroundColor: palette.background.default,
+          [wide]: { gap: 1, pr: 1, pb: 1 }
         }}
       >
         {rail ? (
@@ -140,7 +159,9 @@ export function ChatShell({
           </Box>
         ) : null}
         <Box
-          component="nav"
+          // A box with the role of a landmark, which changes on a phone
+          // (`main` is not allowed on a `nav`)
+          role={mainRole('start') ?? 'navigation'}
           aria-label={labels.start}
           tabIndex={-1}
           ref={(element: HTMLElement | null) => {
@@ -150,9 +171,8 @@ export function ChatShell({
             ...sidePane,
             // White beside the grey rail, as the Flutter Twake Chat
             backgroundColor: palette.background.paper,
-            borderRight: 1,
-            borderColor: palette.divider,
             width: 384,
+            ...card,
             ...(isStartFolded && { [wide]: { display: 'none' } }),
             ...shownWhenNarrow('start')
           }}
@@ -173,6 +193,7 @@ export function ChatShell({
             flexDirection: 'column',
             backgroundColor: palette.background.paper,
             '&:focus-visible': { outline: 2, outlineOffset: -2 },
+            ...card,
             ...shownWhenNarrow('main')
           }}
         >
@@ -180,7 +201,7 @@ export function ChatShell({
         </Box>
         {end ? (
           <Box
-            component="aside"
+            role={mainRole('end') ?? 'complementary'}
             aria-label={labels.end}
             tabIndex={-1}
             ref={(element: HTMLElement | null) => {
@@ -189,6 +210,7 @@ export function ChatShell({
             sx={{
               ...sidePane,
               width: 360,
+              ...card,
               // Slides in when it opens; changing what it shows does not
               // replay it
               ...arriving('translateX(16px)', 200, EASE_DRAWER),

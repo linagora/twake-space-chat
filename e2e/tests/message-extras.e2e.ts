@@ -90,8 +90,9 @@ test('a user reports a message of someone else', async fixtures => {
 
   const notice = screen.getByTestId('message-notice')
   await expect(notice).toContainText('Message reported')
-  // axe reads a notice still fading in as grey: check the screen once it went
-  await expect(notice).toHaveCount(0, { timeout: 10_000 })
+  // It stays until read, and closes at will
+  await notice.getByRole('button', { name: 'Close' }).click()
+  await expect(notice).toHaveCount(0)
 })
 
 test('↑ corrects the last message, its history shows both texts, and « Seen by » names the reader', async fixtures => {

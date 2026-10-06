@@ -437,13 +437,8 @@
     "camera": "Camera",
     "defaultDevice": "Default device",
     "go": "Join",
-    "mute": "Turn the microphone off",
-    "unmute": "Turn the microphone on",
     "muted": "microphone off",
-    "cameraOn": "Turn the camera on",
-    "cameraOff": "Turn the camera off",
     "share": "Share the screen",
-    "shareStop": "Stop sharing the screen",
     "leave": "Leave the call",
     "screenOf": "Screen of %{name}",
     "incoming": "%{name} is calling you",
@@ -476,7 +471,8 @@
     "followsChoice": "The call stays as whoever started it chose: encrypted or not.",
     "encryptedHint": "Encrypting the call turns off transcription, captions and recording: only the people of the call see and hear it.",
     "encrypt": "Encrypt the call",
-    "ongoing": "A call is going on, %{smart_count} person in it |||| A call is going on, %{smart_count} people in it"
+    "ongoing": "A call is going on, %{smart_count} person in it |||| A call is going on, %{smart_count} people in it",
+    "controls": "Call controls"
   },
   "assistant": {
     "open": "My assistant",
