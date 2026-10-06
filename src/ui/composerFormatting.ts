@@ -12,6 +12,8 @@ export function composerFormatting(
   return {
     label: t('format.toolbar'),
     labelFor: format => t(`format.${format}`),
+    codeLabel: t('format.codeField'),
+    removeCodeLabel: t('format.removeCode'),
     onFormat: (format, input) => {
       app.trackUiAction({ name: 'text_formatted', roomId, format, input })
     }

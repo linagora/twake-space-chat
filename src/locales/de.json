@@ -491,6 +491,8 @@
     "bullet_list": "Aufzählung",
     "quote": "Zitat",
     "code": "Code",
-    "code_block": "Codeblock"
+    "code_block": "Codeblock",
+    "codeField": "Code",
+    "removeCode": "Codeblock wieder in Text umwandeln"
   }
 }

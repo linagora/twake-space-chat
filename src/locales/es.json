@@ -491,6 +491,8 @@
     "bullet_list": "Lista con viñetas",
     "quote": "Cita",
     "code": "Código",
-    "code_block": "Bloque de código"
+    "code_block": "Bloque de código",
+    "codeField": "Código",
+    "removeCode": "Volver a convertir el bloque de código en texto"
   }
 }

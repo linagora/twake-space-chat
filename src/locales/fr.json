@@ -491,6 +491,8 @@
     "bullet_list": "Liste à puces",
     "quote": "Citation",
     "code": "Code",
-    "code_block": "Bloc de code"
+    "code_block": "Bloc de code",
+    "codeField": "Code",
+    "removeCode": "Repasser le bloc de code en texte"
   }
 }

@@ -856,3 +856,7 @@ Markdown of the app reads. The message is sent as `org.matrix.custom.html`
 (`adapters/matrix/markdown.ts`). A code block is shown as in Slack: a
 bordered grey block in a monospace font that keeps every space and scrolls
 sideways instead of wrapping. Each use sends `text_formatted`.
+In the composer a code block is a card of its own, as in Slack (the code
+block button, ⌘⌥⇧C, or « ``` » then Enter): a grey field in the font of
+code; Backspace in an empty card or its × turns it back into text, Ctrl/⌘ +
+Enter sends. The message underneath is still the same Markdown.

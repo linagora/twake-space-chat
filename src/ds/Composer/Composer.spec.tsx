@@ -56,7 +56,13 @@ describe('Composer', () => {
   it('formats the selection from the toolbar and from a shortcut', () => {
     const onFormat = jest.fn()
     renderComposer({
-      formatting: { label: 'Formatting', labelFor: f => f, onFormat }
+      formatting: {
+        label: 'Formatting',
+        labelFor: f => f,
+        onFormat,
+        codeLabel: 'Code',
+        removeCodeLabel: 'Remove the code block'
+      }
     })
     const input = screen.getByRole<HTMLTextAreaElement>('textbox', {
       name: 'Text message'
@@ -85,7 +91,37 @@ describe('Composer', () => {
       altKey: true,
       shiftKey: true
     })
-    expect(input.value).toBe('**hello**\n```\n\n```')
+    // The code block is a card of its own, its fences out of the text
+    expect(input.value).toBe('**hello**')
+    expect(screen.getByRole('textbox', { name: 'Code' })).toBeTruthy()
     expect(onFormat).toHaveBeenLastCalledWith('code_block', 'keyboard')
+  })
+
+  it('turns « ``` » then Enter into a card, and sends it as a fenced block', () => {
+    const onSend = jest.fn()
+    renderComposer({
+      onSend,
+      formatting: {
+        label: 'Formatting',
+        labelFor: f => f,
+        codeLabel: 'Code',
+        removeCodeLabel: 'Remove the code block'
+      }
+    })
+    const input = screen.getByRole<HTMLTextAreaElement>('textbox', {
+      name: 'Text message'
+    })
+    fireEvent.change(input, {
+      target: { value: 'see\n```', selectionStart: 7 }
+    })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(onSend).not.toHaveBeenCalled()
+
+    const code = screen.getByRole<HTMLTextAreaElement>('textbox', {
+      name: 'Code'
+    })
+    fireEvent.change(code, { target: { value: 'if x:\n    y()' } })
+    fireEvent.keyDown(code, { key: 'Enter', ctrlKey: true })
+    expect(onSend).toHaveBeenCalledWith('see\n```\nif x:\n    y()\n```', [])
   })
 })

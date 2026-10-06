@@ -35,6 +35,13 @@ import {
 import { findMentionQuery } from './findMentionQuery'
 import { FORMAT_ICONS } from './formatIcons'
 import { isInCodeBlock } from './isInCodeBlock'
+import {
+  closeCodeBlock,
+  openCodeBlock,
+  parseSegments,
+  serializeSegments,
+  type Segment
+} from './segments'
 import { EmojiPicker, type EmojiCategory } from '../EmojiPicker/EmojiPicker'
 import { Highlight } from '../Highlight/Highlight'
 import { KEY_STEPS } from '../MessageToolbar/MessageToolbar'
@@ -118,6 +125,10 @@ export interface ComposerProps {
     labelFor: (format: TextFormat) => string
     /** Each format applied, by a button or a shortcut. */
     onFormat?: (format: TextFormat, input: 'pointer' | 'keyboard') => void
+    /** Names the field of a code block: « Code ». */
+    codeLabel: string
+    /** Its × that turns it back into text. */
+    removeCodeLabel: string
   }
 }
 
@@ -169,10 +180,32 @@ export function Composer({
   const theme = useTheme()
   // CSS variables: the colours follow the light or dark scheme
   const palette = theme.vars.palette
-  const [text, setText] = useState(initialText)
+  // With the toolbar, a code block is a card of its own (as in Slack): the
+  // message is text and cards; `text` is the text being written in
+  const [segments, setSegments] = useState<Segment[]>(() =>
+    formatting
+      ? parseSegments(initialText)
+      : [{ kind: 'text', value: initialText }]
+  )
+  const [editing, setEditing] = useState(0)
+  const text = segments[editing]?.value ?? ''
+  const message = serializeSegments(segments)
+  const fieldRefs = useRef<(HTMLTextAreaElement | null)[]>([])
+  // The field of the text being written
+  const input = {
+    get current(): HTMLTextAreaElement | null {
+      return fieldRefs.current[editing] ?? null
+    }
+  }
+  const focusField = (index: number, from: number, to = from): void => {
+    requestAnimationFrame(() => {
+      const element = fieldRefs.current[index]
+      element?.focus()
+      element?.setSelectionRange(from, to)
+    })
+  }
   const fileInput = useRef<HTMLInputElement>(null)
-  const input = useRef<HTMLTextAreaElement>(null)
-  const canSend = !disabled && text.trim() !== ''
+  const canSend = !disabled && message.trim() !== ''
   const listId = useId()
   const [caret, setCaret] = useState(initialText.length)
   const [picked, setPicked] = useState<ComposerSuggestion[]>([])
@@ -193,11 +226,31 @@ export function Composer({
   const listLabel = command ? commandsLabel : suggestionsLabel
   const activeIndex = Math.min(active, suggestions.length - 1)
 
+  const changeSegments = (next: Segment[]): void => {
+    setSegments(next)
+    onTextChange?.(serializeSegments(next))
+  }
   const changeText = (next: string, nextCaret: number): void => {
-    setText(next)
+    changeSegments(
+      segments.map((segment, index) =>
+        index === editing ? { ...segment, value: next } : segment
+      )
+    )
     setCaret(nextCaret)
     setActive(0)
-    onTextChange?.(next)
+  }
+  // The selection, or the line of « ``` » just typed, becomes a card
+  const openCard = (from: number, to: number, code: string): void => {
+    changeSegments(openCodeBlock(segments, editing, from, to, code))
+    setEditing(editing + 2)
+    focusField(editing + 1, code.length)
+  }
+  const closeCard = (index: number): void => {
+    const closed = closeCodeBlock(segments, index)
+    changeSegments(closed.segments)
+    setEditing(index - 1)
+    setCaret(closed.caret)
+    focusField(index - 1, closed.caret)
   }
   const [emojiAnchor, setEmojiAnchor] = useState<HTMLElement | null>(null)
   const insertEmoji = (value: string): void => {
@@ -214,10 +267,16 @@ export function Composer({
   useEffect(() => {
     if (!insertion) return
     const inserted = `${insertion.suggestion.label} `
-    setText(current => {
-      const at = Math.min(caret, current.length)
-      return current.slice(0, at) + inserted + current.slice(at)
-    })
+    setSegments(current =>
+      current.map((segment, index) => {
+        if (index !== editing) return segment
+        const at = Math.min(caret, segment.value.length)
+        return {
+          ...segment,
+          value: segment.value.slice(0, at) + inserted + segment.value.slice(at)
+        }
+      })
+    )
     setPicked(current => [...current, insertion.suggestion])
     input.current?.focus()
     // Only a new insertion, not a new caret, inserts again
@@ -229,6 +288,12 @@ export function Composer({
   const format = (chosen: TextFormat, method: 'pointer' | 'keyboard'): void => {
     const element = input.current
     if (!element) return
+    if (chosen === 'code_block') {
+      const { selectionStart: from, selectionEnd: to } = element
+      formatting?.onFormat?.(chosen, method)
+      openCard(from, to, text.slice(from, to))
+      return
+    }
     const change = applyFormat(
       text,
       element.selectionStart,
@@ -280,8 +345,9 @@ export function Composer({
 
   const send = (): void => {
     if (!canSend) return
-    onSend(text, picked)
-    setText('')
+    onSend(message, picked)
+    setSegments([{ kind: 'text', value: '' }])
+    setEditing(0)
     setPicked([])
     setCaret(0)
   }
@@ -315,11 +381,24 @@ export function Composer({
     }
     if (
       event.key === 'ArrowUp' &&
-      text === '' &&
+      message === '' &&
       !context &&
       onEditLast?.() === true
     ) {
       event.preventDefault()
+      return
+    }
+    // « ``` » alone on its line, then Enter: a code card, as in Slack
+    const fence = /(^|\n)```[^\n`]*$/.exec(text.slice(0, caret))
+    if (
+      formatting &&
+      fence &&
+      event.key === 'Enter' &&
+      !event.shiftKey &&
+      (text[caret] ?? '\n') === '\n'
+    ) {
+      event.preventDefault()
+      openCard(fence.index + (fence[1] ?? '').length, caret, '')
       return
     }
     // Shift+Enter makes a new line, and so does Enter inside a ``` block
@@ -613,51 +692,114 @@ export function Composer({
             ) : (
               <Box sx={{ width: 8 }} />
             )}
-            <InputBase
-              multiline
-              maxRows={8}
-              fullWidth
-              placeholder={placeholder}
-              value={text}
-              disabled={disabled}
-              inputProps={{
-                'aria-label': placeholder,
-                'data-testid': 'composer-input',
-                // A combobox while « @ » offers people or « / » commands
-                ...((suggest ?? suggestCommands) && {
-                  role: 'combobox',
-                  'aria-autocomplete': 'list',
-                  'aria-expanded': suggestions.length > 0,
-                  'aria-controls': listId,
-                  'aria-activedescendant':
-                    suggestions.length > 0
-                      ? `${listId}-${String(activeIndex)}`
-                      : undefined
-                }),
-                onSelect: (
-                  event: SyntheticEvent<HTMLInputElement | HTMLTextAreaElement>
-                ) => {
-                  setCaret(event.currentTarget.selectionStart ?? 0)
-                }
+            <Box
+              sx={{
+                flex: 1,
+                minWidth: 0,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 0.5
               }}
-              onPaste={event => {
-                // A pasted file (a screenshot) is sent like an attached one
-                const files = [...event.clipboardData.files]
-                if (files.length === 0 || !onAttach) return
-                event.preventDefault()
-                files.forEach(onAttach)
-              }}
-              onChange={event => {
-                changeText(
-                  event.target.value,
-                  event.target.selectionStart ?? event.target.value.length
+            >
+              {segments.map((segment, index) =>
+                segment.kind === 'code' ? (
+                  <CodeCard
+                    key={`code-${String(index)}`}
+                    value={segment.value}
+                    label={formatting?.codeLabel ?? ''}
+                    removeLabel={formatting?.removeCodeLabel ?? ''}
+                    disabled={disabled}
+                    inputRef={element => {
+                      fieldRefs.current[index] = element
+                    }}
+                    onChange={value => {
+                      changeSegments(
+                        segments.map((other, at) =>
+                          at === index ? { ...other, value } : other
+                        )
+                      )
+                    }}
+                    onRemove={() => {
+                      closeCard(index)
+                    }}
+                    onSend={send}
+                    onLeave={direction => {
+                      const next = index + (direction === 'up' ? -1 : 1)
+                      setEditing(next)
+                      focusField(
+                        next,
+                        direction === 'up'
+                          ? (segments[next]?.value.length ?? 0)
+                          : 0
+                      )
+                    }}
+                  />
+                ) : (
+                  <InputBase
+                    multiline
+                    maxRows={8}
+                    fullWidth
+                    placeholder={
+                      segments.length === 1 ? placeholder : undefined
+                    }
+                    value={segment.value}
+                    disabled={disabled}
+                    inputProps={{
+                      'aria-label': placeholder,
+                      // The first field keeps its name: the one tests and drafts know
+                      'data-testid':
+                        index === 0 ? 'composer-input' : 'composer-text',
+                      // A combobox while « @ » offers people or « / » commands
+                      ...((suggest ?? suggestCommands) && {
+                        role: 'combobox',
+                        'aria-autocomplete': 'list',
+                        'aria-expanded': suggestions.length > 0,
+                        'aria-controls': listId,
+                        'aria-activedescendant':
+                          suggestions.length > 0
+                            ? `${listId}-${String(activeIndex)}`
+                            : undefined
+                      }),
+                      onSelect: (
+                        event: SyntheticEvent<
+                          HTMLInputElement | HTMLTextAreaElement
+                        >
+                      ) => {
+                        setCaret(event.currentTarget.selectionStart ?? 0)
+                      }
+                    }}
+                    onPaste={event => {
+                      // A pasted file (a screenshot) is sent like an attached one
+                      const files = [...event.clipboardData.files]
+                      if (files.length === 0 || !onAttach) return
+                      event.preventDefault()
+                      files.forEach(onAttach)
+                    }}
+                    onChange={event => {
+                      if (index !== editing) return
+                      changeText(
+                        event.target.value,
+                        event.target.selectionStart ?? event.target.value.length
+                      )
+                    }}
+                    inputRef={(element: HTMLTextAreaElement | null) => {
+                      fieldRefs.current[index] = element
+                    }}
+                    onFocus={() => {
+                      setEditing(index)
+                    }}
+                    onKeyDown={handleKey}
+                    // One line is as tall as the buttons, which stay at the bottom
+                    sx={{
+                      typography: 'body1',
+                      fontSize: 15,
+                      py: 0.5,
+                      minHeight: 40
+                    }}
+                  />
                 )
-              }}
-              inputRef={input}
-              onKeyDown={handleKey}
-              // One line is as tall as the buttons, which stay at the bottom
-              sx={{ typography: 'body1', fontSize: 15, py: 0.5, minHeight: 40 }}
-            />
+              )}
+            </Box>
             {emoji ? (
               <>
                 <IconButton
@@ -716,6 +858,109 @@ export function Composer({
           <Icon icon={Send} />
         </IconButton>
       </Box>
+    </Box>
+  )
+}
+
+/**
+ * A code block being written, as Slack draws it: a grey card in the font of
+ * code, which keeps every space. Backspace in an empty card or its × turns
+ * it back into text; Ctrl/⌘+Enter sends; the arrows leave it at its ends.
+ *
+ * ponytail: no Tab indentation, no colouring, no language; fences pasted in
+ * the text stay text until the message is opened again
+ */
+function CodeCard({
+  value,
+  label,
+  removeLabel,
+  disabled,
+  inputRef,
+  onChange,
+  onRemove,
+  onSend,
+  onLeave
+}: {
+  value: string
+  label: string
+  removeLabel: string
+  disabled: boolean
+  inputRef: (element: HTMLTextAreaElement | null) => void
+  onChange: (value: string) => void
+  onRemove: () => void
+  onSend: () => void
+  onLeave: (direction: 'up' | 'down') => void
+}): ReactElement {
+  const theme = useTheme()
+  return (
+    <Box
+      data-testid="composer-code-card"
+      sx={{
+        position: 'relative',
+        mx: 0.5,
+        border: 1,
+        borderColor: 'divider',
+        borderRadius: '8px',
+        backgroundColor: theme.alpha(theme.vars.palette.text.primary, 0.06)
+      }}
+    >
+      <InputBase
+        multiline
+        maxRows={12}
+        fullWidth
+        value={value}
+        disabled={disabled}
+        inputRef={inputRef}
+        inputProps={{ 'aria-label': label, 'data-testid': 'composer-code' }}
+        onChange={event => {
+          onChange(event.target.value)
+        }}
+        onKeyDown={event => {
+          const field = event.currentTarget.querySelector('textarea')
+          const start = field?.selectionStart ?? 0
+          const end = field?.selectionEnd ?? 0
+          if (event.key === 'Backspace' && value === '') {
+            event.preventDefault()
+            onRemove()
+          } else if (
+            event.key === 'Enter' &&
+            (event.metaKey || event.ctrlKey)
+          ) {
+            event.preventDefault()
+            onSend()
+          } else if (event.key === 'ArrowUp' && start === 0 && end === 0) {
+            event.preventDefault()
+            onLeave('up')
+          } else if (
+            event.key === 'ArrowDown' &&
+            start === value.length &&
+            end === value.length
+          ) {
+            event.preventDefault()
+            onLeave('down')
+          }
+        }}
+        sx={{
+          px: 1.5,
+          py: 1,
+          pr: 5,
+          fontFamily:
+            'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
+          fontSize: 13,
+          lineHeight: 1.5,
+          '& textarea': { whiteSpace: 'pre', overflowX: 'auto' }
+        }}
+      />
+      <IconButton
+        size="small"
+        aria-label={removeLabel}
+        title={removeLabel}
+        data-testid="composer-code-remove"
+        onClick={onRemove}
+        sx={{ position: 'absolute', top: 4, right: 4 }}
+      >
+        <Icon icon={Cross} size={16} />
+      </IconButton>
     </Box>
   )
 }

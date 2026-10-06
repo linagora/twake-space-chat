@@ -491,6 +491,8 @@
     "bullet_list": "Bulleted list",
     "quote": "Quote",
     "code": "Code",
-    "code_block": "Code block"
+    "code_block": "Code block",
+    "codeField": "Code",
+    "removeCode": "Turn the code block back into text"
   }
 }

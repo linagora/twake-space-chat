@@ -491,6 +491,8 @@
     "bullet_list": "Danh sách dấu đầu dòng",
     "quote": "Trích dẫn",
     "code": "Mã",
-    "code_block": "Khối mã"
+    "code_block": "Khối mã",
+    "codeField": "Mã",
+    "removeCode": "Chuyển khối mã về văn bản"
   }
 }
