@@ -96,7 +96,7 @@ async function aliceJoins(
   }
   await app.open(`/rooms/${encodeURIComponent(roomId)}`)
   // The ring lasts 90 s and the dialog is modal: declined before joining
-  // from the room, without a microphone (a reload shows it again)
+  // from the room, without a microphone
   await declineRing(screen, rings)
   const start = screen.getByTestId('start-call')
   await expect(start).toHaveAttribute(
@@ -167,11 +167,9 @@ describe('calls', { serial: true }, () => {
           `Call ${stamp}`
         )
         await expect(screen.getByTestId('answer-call')).toBeVisible()
-        await app.open(`/rooms/${encodeURIComponent(roomId)}`)
-        // The ring lasts 90 s and the dialog is modal (a reload shows it
-        // again): Alice declines it, and joins from the room without a
-        // microphone (this browser has none)
+        // Declined, it stays quiet while the call lasts, reload included
         await declineRing(screen)
+        await app.open(`/rooms/${encodeURIComponent(roomId)}`)
 
         // The call goes on: the button says how many are in it
         const start = screen.getByTestId('start-call')
@@ -180,6 +178,7 @@ describe('calls', { serial: true }, () => {
           /Join the call \(1 /,
           { timeout: 30_000 }
         )
+        await expect(screen.getByTestId('incoming-call')).toHaveCount(0)
         await start.click()
         await joinWithoutMicrophone(screen)
 

@@ -45,6 +45,7 @@ import {
 
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
+import { syncStateQuery } from './queries'
 import { useI18n, type Translate } from './useI18n'
 
 const CHOICE_KEY = 'twake-chat.call-choice'
@@ -498,15 +499,43 @@ export function CallView({ roomId }: { roomId: string }): ReactElement | null {
   )
 }
 
-/** « Pierre is calling you »: a call rings until joined or declined. */
+const DECLINED_KEY = 'twake-chat.declined-calls'
+
+/** The rooms whose ring the user declined, kept in the tab until the call ends. */
+function readDeclined(): string[] {
+  try {
+    const stored: unknown = JSON.parse(
+      sessionStorage.getItem(DECLINED_KEY) ?? '[]'
+    )
+    return Array.isArray(stored)
+      ? stored.filter((id): id is string => typeof id === 'string')
+      : []
+  } catch {
+    return []
+  }
+}
+
+function saveDeclined(roomIds: readonly string[]): void {
+  try {
+    sessionStorage.setItem(DECLINED_KEY, JSON.stringify(roomIds))
+  } catch {
+    // Kept for this page only: a reload rings again
+  }
+}
+
+/**
+ * « Pierre is calling you »: a call rings until joined or declined. A
+ * declined call stays quiet, reload included, until it ends; one that rings
+ * during another call is a banner, never a dialog over the call.
+ */
 export function IncomingCallBanner(): ReactElement | null {
   const { t } = useI18n()
   const { app, accountKey, userId } = useChatApp()
   const controls = app.callControls
   const navigate = useNavigate()
   useCallUpdates(controls)
-  const [dismissed, setDismissed] = useState<readonly string[]>([])
-  const { data: ringing = [] } = useQuery({
+  const [declined, setDeclined] = useState<readonly string[]>(readDeclined)
+  const { data: ringing = [], isSuccess } = useQuery({
     queryKey: ['call', accountKey, 'incoming'],
     enabled: controls !== null,
     queryFn: () => controls?.fetchIncomingCalls(userId) ?? []
@@ -515,13 +544,60 @@ export function IncomingCallBanner(): ReactElement | null {
     queryKey: ['call', accountKey, 'rooms'],
     queryFn: () => app.fetchRoomList()
   })
-  const roomId = ringing.find(id => !dismissed.includes(id))
+  // Before the first sync no call is known yet: nothing is forgotten then
+  const { data: syncState = 'initial' } = useQuery(
+    syncStateQuery(app, accountKey)
+  )
+  // A call that stopped ringing is forgotten: the next one rings again
+  const stillRinging = declined.filter(id => ringing.includes(id))
+  const isStale =
+    isSuccess &&
+    syncState === 'ready' &&
+    stillRinging.length !== declined.length
+  useEffect(() => {
+    if (!isStale) return
+    setDeclined(stillRinging)
+    saveDeclined(stillRinging)
+  }, [isStale, stillRinging])
+  const roomId = ringing.find(id => !declined.includes(id))
   if (!controls || !roomId) return null
   const name = rooms.find(entry => entry.room.id === roomId)?.room.name ?? ''
 
   const answer = (): void => {
     void navigate(`/rooms/${encodeURIComponent(roomId)}`)
     void controls.join(roomId, readChoice(), true, 'pointer')
+  }
+  const decline = (): void => {
+    const next = [...declined, roomId]
+    setDeclined(next)
+    saveDeclined(next)
+  }
+
+  // Already in a call: a banner above it, the call stays usable
+  if (controls.currentRoomId() !== null) {
+    return (
+      <Alert
+        severity="info"
+        role="alert"
+        data-testid="incoming-call"
+        action={
+          <>
+            <Button data-testid="decline-call" onClick={decline}>
+              {t('call.decline')}
+            </Button>
+            <Button
+              variant="contained"
+              data-testid="answer-call"
+              onClick={answer}
+            >
+              {t('call.answer')}
+            </Button>
+          </>
+        }
+      >
+        {t('call.incoming', { name })}
+      </Alert>
+    )
   }
 
   // Centred over the app, as a phone rings: hard to miss
@@ -536,9 +612,7 @@ export function IncomingCallBanner(): ReactElement | null {
       subtitle={t('call.isCalling')}
       declineLabel={t('call.decline')}
       answerLabel={t('call.answer')}
-      onDecline={() => {
-        setDismissed(current => [...current, roomId])
-      }}
+      onDecline={decline}
       onAnswer={answer}
     />
   )
