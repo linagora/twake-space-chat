@@ -517,5 +517,29 @@
     "invited": "Invitación enviada.",
     "inviteFailed": "No se pudo enviar la invitación.",
     "openFailed": "No se pudo abrir la conversación."
+  },
+  "feedback": {
+    "trigger": "Opinión",
+    "triggerAria": "Enviar una opinión sobre Twake Chat",
+    "formTitle": "Enviar una opinión",
+    "messageLabel": "Su opinión",
+    "messagePlaceholder": "¿Qué ha pasado? ¿Qué esperaba?",
+    "emailLabel": "Correo electrónico (opcional)",
+    "emailPlaceholder": "usted@ejemplo.es",
+    "submit": "Enviar",
+    "cancel": "Cancelar",
+    "confirm": "Hecho",
+    "success": "¡Gracias por su opinión!",
+    "required": "(obligatorio)",
+    "addScreenshot": "Añadir una captura de pantalla",
+    "removeScreenshot": "Quitar la captura de pantalla",
+    "highlight": "Resaltar",
+    "hide": "Ocultar",
+    "removeHighlight": "Quitar el resaltado o la máscara",
+    "errorEmptyMessage": "Escriba un mensaje antes de enviar.",
+    "errorNoClient": "No se pudo enviar la opinión: el servicio no está disponible.",
+    "errorTimeout": "El envío ha tardado demasiado. Inténtelo de nuevo.",
+    "errorForbidden": "No se pudo enviar la opinión: esta dirección no está permitida.",
+    "errorGeneric": "No se pudo enviar la opinión. Compruebe su conexión e inténtelo de nuevo."
   }
 }
