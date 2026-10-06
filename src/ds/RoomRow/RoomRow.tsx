@@ -133,6 +133,9 @@ export function UnreadBadge({
   return (
     <Box
       component="span"
+      // Named as a picture: a plain span may not carry a name (ARIA 1.2),
+      // and « 3 » alone would be read without saying of what
+      role="img"
       aria-label={label}
       data-testid={testId}
       data-gives-way
@@ -219,7 +222,10 @@ export function RoomRow({
         '&.Mui-selected, &.Mui-selected:hover': {
           backgroundColor: isDense
             ? palette.action.selected
-            : theme.alpha(palette.primary.main, 0.12)
+            : theme.alpha(palette.primary.main, 0.12),
+          // The pale fill alone is 1.1:1 to its surface: a bar of the
+          // primary colour says « open » at 3:1 at least (WCAG 1.4.11)
+          boxShadow: `inset 3px 0 0 ${palette.primary.main}`
         }
       }}
     >

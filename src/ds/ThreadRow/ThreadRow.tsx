@@ -89,7 +89,9 @@ export function ThreadRow({
           minHeight: 32,
           borderRadius: '8px',
           '&.Mui-selected, &.Mui-selected:hover': {
-            backgroundColor: theme.alpha(palette.primary.main, 0.12)
+            backgroundColor: theme.alpha(palette.primary.main, 0.12),
+            // As a selected room: a bar at 3:1, not the pale fill alone
+            boxShadow: `inset 3px 0 0 ${palette.primary.main}`
           }
         }}
       >

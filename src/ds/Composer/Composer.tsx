@@ -489,7 +489,10 @@ export function Composer({
             display: 'flex',
             flexDirection: 'column',
             border: 1,
-            borderColor: 'divider',
+            // The edge of the field at 3:1 at least (WCAG 1.4.11), as the
+            // text fields of the theme
+            borderColor:
+              'color-mix(in srgb, var(--twake-palette-text-secondary) 75%, transparent)',
             borderRadius: '12px',
             backgroundColor: 'background.paper'
           }}

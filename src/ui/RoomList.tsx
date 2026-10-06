@@ -21,6 +21,7 @@ import {
   FloatingActionSpacer
 } from '@/ds/FloatingAction/FloatingAction'
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { RoomRow, type RoomRowProps } from '@/ds/RoomRow/RoomRow'
 import { SearchField } from '@/ds/SearchField/SearchField'
 import {
@@ -562,6 +563,16 @@ export function RoomList(): ReactElement {
               </Fragment>
             )
           })}
+          {/* Said when a filter or a search leaves nothing (WCAG 4.1.3) */}
+          <LiveStatus
+            text={
+              !isSyncing && visible.length === 0
+                ? view === 'all'
+                  ? t('rooms.empty')
+                  : t('rooms.emptyView')
+                : ''
+            }
+          />
           {!isSyncing && visible.length === 0 ? (
             <Stack padding={2}>
               <Typography variant="body2" color="text.secondary">

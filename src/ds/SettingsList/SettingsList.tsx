@@ -96,7 +96,9 @@ export function SettingsList({
                   ...row,
                   // Light blue, as the Twake Chat mockup selects a conversation
                   '&.Mui-selected, &.Mui-selected:hover': {
-                    backgroundColor: theme.alpha(palette.primary.main, 0.12)
+                    backgroundColor: theme.alpha(palette.primary.main, 0.12),
+                    // A bar at 3:1, not the pale fill alone (WCAG 1.4.11)
+                    boxShadow: `inset 3px 0 0 ${palette.primary.main}`
                   }
                 }}
               >

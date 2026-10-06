@@ -49,6 +49,10 @@ export function PanelTile({
         backgroundColor: isActive
           ? palette.action.selected
           : palette.background.paper,
+        // On: an outline at 3:1, not the pale fill alone (WCAG 1.4.11)
+        ...(isActive && {
+          boxShadow: `inset 0 0 0 2px ${palette.primary.main}`
+        }),
         '&:hover': { backgroundColor: palette.action.hover }
       }}
     >
