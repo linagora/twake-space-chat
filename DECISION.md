@@ -329,8 +329,14 @@ whoever controls ToM can read the encrypted history of the account.
   deletes its key from ToM. A tab closed before the backup key reached the
   secret storage (seen in the e2e suite, whose first test lasts seconds)
   leaves an account without backup: the next device waits 20 s for it, then
-  makes the backup itself, since the key of ToM opens the storage. Known
-  ceiling: a tab closed between the reservation and the secret storage
+  makes the backup itself, since the key of ToM opens the storage. A live
+  device slower than 20 s would see its backup replaced; the next device
+  waits and repairs again, so the account heals, at the cost of one more
+  wait. Seen once on the test stack, not reproduced in four later fresh
+  runs, cause unknown: ToM answered 404 to a device 600 ms after it had
+  accepted the key of another device of the same account (201); the
+  devices then each reserved, found the account set up and deleted their
+  own key, so nobody had one. Known ceiling: a tab closed between the reservation and the secret storage
   leaves a key at ToM that opens nothing; the way out is a DELETE at ToM
   (no automatic recovery yet, see TODO.md).
 - A first upload of cross-signing keys needs no re-authentication (MSC3967),
