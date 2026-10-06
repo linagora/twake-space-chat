@@ -44,41 +44,11 @@
 
 ## ✦ How it works
 
-```mermaid
-flowchart TB
-  subgraph browser["🌐 Browser · Twake Chat (React)"]
-    direction LR
-    ui["ui"] --> app["application"] --> domain["domain"]
-    app --> adapters["adapters<br/>matrix · livekit · meet<br/>oidc · tom · analytics"]
-  end
+<p align="center">
+  <img src="docs/architecture.svg" alt="Architecture of Twake Chat: the React client, Synapse, ToM, LiveKit, Meet and the Hermes assistant" width="760" />
+</p>
 
-  adapters -- "Sliding Sync + E2EE" --> synapse[("Synapse<br/>Matrix homeserver")]
-  adapters -- "call media" --> livekit["LiveKit"]
-  adapters -- "contacts · recovery key<br/>call tokens" --> tom["ToM"]
-  adapters -- "recording · captions<br/>raised hands" --> meet["Meet"]
-  tom --> meet
-  synapse -- "SSO" --> idp["🔑 Twake identity provider"]
-
-  subgraph agent["🤖 Autonomous assistant"]
-    direction TB
-    hermes["Hermes agent<br/>one profile per user<br/>@bot_&lt;user&gt;"]
-    llm["LLM<br/>(OpenRouter)"]
-    hermes -- "prompts" --> llm
-  end
-
-  adapters -- "POST /bots/me" --> tom
-  tom -- "admin API:<br/>bot account + device" --> synapse
-  tom -- "writes the profile<br/>(token, owner only)" --> hermes
-  tom -. "master key of the bot<br/>(verified by Twake)" .-> adapters
-  hermes <-- "encrypted direct room<br/>!commands · replies (MSC4332)" --> synapse
-
-  classDef chat fill:#0055ff,stroke:#0033aa,color:#fff
-  classDef infra fill:#eef3ff,stroke:#0055ff,color:#0b1f4d
-  class ui,app,domain,adapters chat
-  class synapse,livekit,tom,meet,idp infra
-  classDef bot fill:#f3e8ff,stroke:#7c3aed,color:#2e1065
-  class hermes,llm bot
-```
+<sub>Source: [`docs/architecture.puml`](docs/architecture.puml) (PlantUML).</sub>
 
 1. **Sign-in** — Synapse SSO, delegated to the Twake identity provider. The Matrix session lives in the `sessionStorage` of the tab; the device id is kept to reuse its keys.
 2. **Discovery** — the `.well-known` of the homeserver gives ToM, identity servers, LiveKit and Meet. Matrix works without any of them.
