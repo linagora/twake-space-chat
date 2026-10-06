@@ -123,17 +123,33 @@ export class MatrixRoomManagement implements RoomManagement {
   async saveRoom(
     room: NewRoom
   ): Promise<CreateRoomResult<RoomManagementError>> {
+    const parent = room.parentSpaceId
+    // A space not synced yet (just created) is checked by the server alone
+    if (
+      parent &&
+      this.#client.getRoom(parent) &&
+      !(await this.fetchPermissions(parent)).canAddChildren
+    ) {
+      return { ok: false, error: 'forbidden' }
+    }
     try {
       const { room_id: roomId } = await this.#client.createRoom(
         buildCreateRoomOptions(room)
       )
-      if (room.parentSpaceId) {
-        await this.#client.sendStateEvent(
-          room.parentSpaceId,
-          EventType.SpaceChild,
-          { via: [serverOf(roomId)] },
-          roomId
-        )
+      if (parent) {
+        try {
+          await this.#client.sendStateEvent(
+            parent,
+            EventType.SpaceChild,
+            { via: [serverOf(roomId)] },
+            roomId
+          )
+        } catch (error) {
+          // Never leave a room outside the space it was made for
+          await this.#client.leave(roomId).catch(() => undefined)
+          await this.#client.forget(roomId).catch(() => undefined)
+          throw error
+        }
       }
       return { ok: true, roomId }
     } catch (error) {

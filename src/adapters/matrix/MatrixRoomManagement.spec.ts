@@ -1,6 +1,13 @@
-import { type ICreateRoomStateEvent } from 'matrix-js-sdk'
+import {
+  type ICreateRoomStateEvent,
+  MatrixError,
+  createClient
+} from 'matrix-js-sdk'
 
-import { buildCreateRoomOptions } from './MatrixRoomManagement'
+import {
+  buildCreateRoomOptions,
+  MatrixRoomManagement
+} from './MatrixRoomManagement'
 
 /** The state events of a new room; the SDK types them loosely. */
 const stateOf = (
@@ -58,5 +65,57 @@ describe('buildCreateRoomOptions (DECISION.md D17, as Element)', () => {
 
     expect(options.creation_content).toEqual({ type: 'm.space' })
     expect(stateOf(options)).toEqual([])
+  })
+})
+
+describe('MatrixRoomManagement.saveRoom in a space', () => {
+  const forbidden = new MatrixError({ errcode: 'M_FORBIDDEN' }, 403)
+  const client = (
+    sendStateEvent: () => Promise<unknown>
+  ): {
+    leave: jest.SpyInstance
+    forget: jest.SpyInstance
+    rooms: MatrixRoomManagement
+  } => {
+    const fake = createClient({
+      baseUrl: 'https://matrix.twake.app',
+      userId: '@alice:twake.app'
+    })
+    jest
+      .spyOn(fake, 'createRoom')
+      .mockResolvedValue({ room_id: '!new:twake.app' })
+    jest
+      .spyOn(fake, 'sendStateEvent')
+      .mockImplementation(sendStateEvent as never)
+    const leave = jest.spyOn(fake, 'leave').mockResolvedValue({})
+    const forget = jest.spyOn(fake, 'forget').mockResolvedValue({})
+    return { leave, forget, rooms: new MatrixRoomManagement(fake) }
+  }
+  const room = {
+    name: 'Dev',
+    topic: '',
+    kind: 'discussion' as const,
+    parentSpaceId: '!space:twake.app'
+  }
+
+  it('leaves and forgets the new room when the space refuses it', async () => {
+    const { leave, forget, rooms } = client(() => Promise.reject(forbidden))
+
+    await expect(rooms.saveRoom(room)).resolves.toEqual({
+      ok: false,
+      error: 'forbidden'
+    })
+    expect(leave).toHaveBeenCalledWith('!new:twake.app')
+    expect(forget).toHaveBeenCalledWith('!new:twake.app')
+  })
+
+  it('keeps the room once the space lists it', async () => {
+    const { leave, rooms } = client(() => Promise.resolve({}))
+
+    await expect(rooms.saveRoom(room)).resolves.toEqual({
+      ok: true,
+      roomId: '!new:twake.app'
+    })
+    expect(leave).not.toHaveBeenCalled()
   })
 })

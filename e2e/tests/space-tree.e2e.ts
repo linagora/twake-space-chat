@@ -3,7 +3,7 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { signIn } from './flows'
-import { createSpaceWithChannel } from './rooms'
+import { bobSpaceAliceJoined, createSpaceWithChannel } from './rooms'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
@@ -72,4 +72,26 @@ test('the channels of a space show under it, fold, and a subspace is added from 
       )
     })
     .toBe(true)
+})
+
+test('a new channel is offered only the spaces the user may add a room to', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const own = `Own space ${stamp}`
+  const foreign = `Foreign space ${stamp}`
+  await createSpaceWithChannel(own, `Own leaf ${stamp}`)
+  await bobSpaceAliceJoined(foreign)
+  await signIn(fixtures)
+  await expect(
+    screen.getByTestId('room-row').filter({ hasText: foreign })
+  ).toBeVisible({ timeout: 30_000 })
+
+  await screen.getByTestId('create-room').click()
+  await screen.getByRole('combobox', { name: 'In the space' }).click()
+  const options = screen.getByRole('option')
+  await expect(options.filter({ hasText: own })).toBeVisible()
+  // A plain member of Bob's space: it is not offered, so no room is left
+  // outside it by a refusal of the server
+  await expect(options.filter({ hasText: foreign })).toHaveCount(0)
+  await fixtures.browser.keyboard.press('Escape')
 })

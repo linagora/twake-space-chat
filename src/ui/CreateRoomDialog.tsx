@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQueries, useQuery } from '@tanstack/react-query'
 import { useState, type ReactElement, type SubmitEvent } from 'react'
 import { useNavigate } from 'react-router'
 
@@ -49,7 +49,17 @@ export function CreateRoomDialog({
   const { app, accountKey } = useChatApp()
   const navigate = useNavigate()
   const { data: rooms = [] } = useQuery(roomListQuery(app, accountKey))
-  const spaces = rooms.filter(entry => entry.room.isSpace)
+  const allSpaces = rooms.filter(entry => entry.room.isSpace)
+  // Only the spaces the user may add a room to (`m.space.child`)
+  const permissions = useQueries({
+    queries: allSpaces.map(entry => ({
+      queryKey: ['permissions', accountKey, entry.room.id],
+      queryFn: () => app.fetchPermissions(entry.room.id)
+    }))
+  })
+  const spaces = allSpaces.filter(
+    (_, index) => permissions[index]?.data?.canAddChildren === true
+  )
   const [mode, setMode] = useState<CreateMode>(initialMode)
   const [name, setName] = useState('')
   const [topic, setTopic] = useState('')

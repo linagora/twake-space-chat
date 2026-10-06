@@ -449,3 +449,26 @@ export async function createRoomWithStranger(
   await send(stranger, roomId, text)
   return { roomId, strangerId }
 }
+
+/**
+ * A space Bob made and Alice joined as a plain member: she may read it, not
+ * add a room to it (`m.space.child` needs a moderator).
+ */
+export async function bobSpaceAliceJoined(name: string): Promise<string> {
+  const alice = await login('alice')
+  const bob = await login('bob')
+  const spaceId = (
+    await call('POST', '/_matrix/client/v3/createRoom', bob, {
+      name,
+      preset: 'public_chat',
+      creation_content: { type: 'm.space' }
+    })
+  ).room_id as string
+  await call(
+    'POST',
+    `/_matrix/client/v3/join/${encodeURIComponent(spaceId)}`,
+    alice,
+    {}
+  )
+  return spaceId
+}
