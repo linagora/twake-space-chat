@@ -30,7 +30,13 @@ describe('sendAttachment', () => {
       { roomId: '!a', file: FILE, threadId: null }
     ])
     expect(analytics.events).toEqual([
-      { name: 'attachment_sent', roomId: '!a', kind: 'file', input: 'pointer' },
+      {
+        name: 'attachment_sent',
+        roomId: '!a',
+        kind: 'file',
+        hasCaption: false,
+        input: 'pointer'
+      },
       { name: 'attachment_send_succeeded', roomId: '!a', kind: 'file' }
     ])
     expect(JSON.stringify(analytics.events)).not.toContain('secret plan')

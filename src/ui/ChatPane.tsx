@@ -428,6 +428,7 @@ export function ChatPane({
         }}
       />
       {messageActions.dialog}
+      {attachments.dialog}
     </DropZone>
   )
 }

@@ -101,6 +101,11 @@ export async function sendAttachment(
     ...(file.duration !== null &&
       file.duration !== undefined && { duration: file.duration })
   }
+  // With a caption the body is the caption and the name moves to `filename`
+  // (Matrix 1.10); without one the body is the name, as before
+  const text = file.caption
+    ? { body: file.caption, filename: file.name }
+    : { body: file.name }
   // The server counts the bytes it receives: of the encrypted file in an
   // encrypted room, a few more than the file itself
   const progressHandler = (progress: UploadProgress): void => {
@@ -119,7 +124,7 @@ export async function sendAttachment(
     const mediaInfo: unknown = JSON.parse(encrypted.mediaEncryptionInfo)
     await client.sendMessage(roomId, threadId, {
       msgtype,
-      body: file.name,
+      ...text,
       info,
       file: { ...(isRecord(mediaInfo) ? mediaInfo : {}), url }
     } as never)
@@ -132,7 +137,7 @@ export async function sendAttachment(
   )
   await client.sendMessage(roomId, threadId, {
     msgtype,
-    body: file.name,
+    ...text,
     info,
     url
   } as never)

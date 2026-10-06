@@ -35,6 +35,8 @@ export type UiActionEvent =
       input: InputMethod
     }
   | { name: 'twake_space_opened'; input: InputMethod }
+  | { name: 'attachment_viewed'; roomId: string; input: InputMethod }
+  | { name: 'attachment_discarded'; roomId: string; input: InputMethod }
 
 export type AnalyticsEvent =
   | UiActionEvent
@@ -180,6 +182,7 @@ export type AnalyticsEvent =
       name: 'attachment_sent'
       roomId: string
       kind: 'image' | 'video' | 'audio' | 'file'
+      hasCaption: boolean
       input: InputMethod
     }
   | {

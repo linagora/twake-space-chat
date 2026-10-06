@@ -11,7 +11,7 @@ export interface ImagePreviewProps {
   alt: string
   width: number
   height: number
-  /** « Download photo.png ». */
+  /** « Open photo.png ». */
   label: string
   onClick: () => void
 }

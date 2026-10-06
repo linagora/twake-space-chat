@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useRef, useState, type ReactElement } from 'react'
 
 import { type AttachmentUpload } from '@/domain/attachment'
+import { AttachmentDialog } from '@/ds/AttachmentDialog/AttachmentDialog'
 
 import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
@@ -54,11 +55,23 @@ function readMediaInfo(file: File): Promise<MediaInfo> {
   return Promise.resolve({ dimensions: null, duration: null })
 }
 
+/** A file the user picked and has not confirmed yet. */
+interface StagedFile {
+  file: File
+  /** Of an image, to show it in the dialog. */
+  previewUrl: string | null
+}
+
+function release(staged: StagedFile): void {
+  if (staged.previewUrl) URL.revokeObjectURL(staged.previewUrl)
+}
+
 /**
- * Sends files picked, dropped or pasted, one after the other, in the room
- * or in a thread. `isSending` and `progress` (0 to 100 of the file going
- * up, null before the first byte) drive a progress bar; a failure goes to
- * `report` in words.
+ * Sends files picked, dropped or pasted, in the room or in a thread. Nothing
+ * leaves before the user confirms it in `dialog`, one file after the other,
+ * each with the caption they write. `isSending` and `progress` (0 to 100 of
+ * the file going up, null before the first byte) drive a progress bar; a
+ * failure goes to `report` in words.
  */
 export function useAttachmentSender(
   roomId: string,
@@ -68,13 +81,17 @@ export function useAttachmentSender(
   send: (files: readonly File[]) => void
   isSending: boolean
   progress: number | null
+  dialog: ReactElement | null
 } {
   const { t } = useI18n()
   const { app } = useChatApp()
+  const [staged, setStaged] = useState<readonly StagedFile[]>([])
   const [pending, setPending] = useState(0)
   const [progress, setProgress] = useState<number | null>(null)
+  // Uploads go one at a time: they share the progress bar
+  const lastUpload = useRef<Promise<void>>(Promise.resolve())
 
-  const sendOne = async (file: File): Promise<void> => {
+  const sendOne = async (file: File, caption: string): Promise<void> => {
     setProgress(null)
     const result = await app.sendAttachment(
       roomId,
@@ -82,6 +99,7 @@ export function useAttachmentSender(
         name: file.name,
         mimeType: file.type || 'application/octet-stream',
         data: new Uint8Array(await file.arrayBuffer()),
+        caption,
         ...(await readMediaInfo(file))
       },
       'pointer',
@@ -103,19 +121,57 @@ export function useAttachmentSender(
   const send = (files: readonly File[]): void => {
     if (files.length === 0) return
     report(null)
-    setPending(count => count + files.length)
-    void files
-      .reduce(
-        (previous, file) =>
-          previous.then(() =>
-            sendOne(file).finally(() => {
-              setPending(count => count - 1)
-            })
-          ),
-        Promise.resolve()
-      )
-      .catch(() => undefined)
+    const added = files.map(file => ({
+      file,
+      previewUrl: file.type.startsWith('image/')
+        ? URL.createObjectURL(file)
+        : null
+    }))
+    setStaged(current => [...current, ...added])
   }
 
-  return { send, isSending: pending > 0, progress }
+  const [current, ...next] = staged
+
+  const confirm = (caption: string): void => {
+    if (!current) return
+    release(current)
+    setStaged(next)
+    setPending(count => count + 1)
+    lastUpload.current = lastUpload.current
+      .then(() => sendOne(current.file, caption))
+      .catch(() => undefined)
+      .finally(() => {
+        setPending(count => count - 1)
+      })
+  }
+
+  /** Nothing left to send by accident: the files not confirmed yet go too. */
+  const cancel = (): void => {
+    staged.forEach(release)
+    setStaged([])
+    app.trackUiAction({
+      name: 'attachment_discarded',
+      roomId,
+      input: 'pointer'
+    })
+  }
+
+  return {
+    send,
+    isSending: pending > 0,
+    progress,
+    dialog: current ? (
+      <AttachmentDialog
+        // A new caption for each file
+        key={staged.length}
+        title={t('chat.sendFileTitle', { name: current.file.name })}
+        imageSrc={current.previewUrl}
+        captionLabel={t('chat.caption')}
+        cancelLabel={t('common.cancel')}
+        sendLabel={t('common.send')}
+        onSend={confirm}
+        onCancel={cancel}
+      />
+    ) : null
+  }
 }

@@ -35,7 +35,13 @@ export function makeSendAttachment(deps: {
   return async (roomId, file, input, threadId = null, onProgress) => {
     // Kind only: a file name is personal data
     const kind = computeAttachmentKind(file.mimeType)
-    analytics.track({ name: 'attachment_sent', roomId, kind, input })
+    analytics.track({
+      name: 'attachment_sent',
+      roomId,
+      kind,
+      hasCaption: Boolean(file.caption),
+      input
+    })
 
     const maxSize = await chatRepository.fetchMaxUploadSize()
     const result: Result<SendAttachmentUseCaseError> =

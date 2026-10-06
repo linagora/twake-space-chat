@@ -95,6 +95,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `settings_opened` | The settings menu or one of its dialogs | `what`: `menu`, `notifications`, `devices`, `input` |
 | `theme_changed` | A theme is chosen | `mode`: `light`, `dark`, `system`, `input` |
 | `twake_space_opened` | The link back to Twake Space | `input` |
+| `attachment_viewed` | The image of a message is opened large | `roomId`, `input` |
+| `attachment_discarded` | The files about to be sent are given up, in the dialog shown before sending | `roomId`, `input` |
 | `profile_opened` | The profile of a person is opened | `roomId`, `source`: `author`, `mention`, `warning`, `input` |
 | `analytics_consent_given` | The user says yes to the measurement | `input` |
 
@@ -121,7 +123,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `older_messages_requested` | Older messages are asked for | `roomId`, `input` |
 | `older_messages_loaded` | | `roomId` |
 | `older_messages_failed` | | `roomId`, `errorCode` |
-| `attachment_sent` | A file is sent | `roomId`, `kind`: `image`, `video`, `audio`, `file`, `input` |
+| `attachment_sent` | A file is sent, confirmed in the dialog shown before sending | `roomId`, `kind`: `image`, `video`, `audio`, `file`, `hasCaption`: boolean, `input` |
 | `attachment_send_succeeded` | | `roomId`, `kind` |
 | `attachment_send_failed` | | `roomId`, `errorCode` (`empty_file`, `too_large`...) |
 | `attachment_opened` | A file is opened or downloaded | `roomId`, `input` |

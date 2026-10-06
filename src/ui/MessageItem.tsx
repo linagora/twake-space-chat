@@ -16,6 +16,7 @@ import { fitPreview, formatDuration } from '@/domain/attachment'
 import { type Message } from '@/domain/message'
 import { EmojiPicker } from '@/ds/EmojiPicker/EmojiPicker'
 import { ImagePreview } from '@/ds/ImagePreview/ImagePreview'
+import { ImageViewer } from '@/ds/ImageViewer/ImageViewer'
 import { MessageBubble } from '@/ds/MessageBubble/MessageBubble'
 import {
   MessageToolbar,
@@ -153,6 +154,7 @@ function MessageItemView({
   const { app } = useChatApp()
   const { attachment, thread, replyTo } = message
   const preview = useAttachmentPreview(roomId, message.id, attachment)
+  const [isViewerOpen, setIsViewerOpen] = useState(false)
 
   const download = async (): Promise<void> => {
     if (!attachment) return
@@ -287,9 +289,15 @@ function MessageItemView({
           src={preview ?? null}
           alt={message.text || attachment.name}
           {...fitPreview(attachment.dimensions, PREVIEW_SIDE)}
-          label={t('chat.download', { name: attachment.name })}
+          label={t('chat.openImage', { name: attachment.name })}
           onClick={() => {
-            void download()
+            if (!preview) return
+            setIsViewerOpen(true)
+            app.trackUiAction({
+              name: 'attachment_viewed',
+              roomId,
+              input: 'pointer'
+            })
           }}
         />
       ) : attachment ? (
@@ -299,6 +307,21 @@ function MessageItemView({
           title={t('chat.download', { name: attachment.name })}
           onClick={() => {
             void download()
+          }}
+        />
+      ) : null}
+      {attachment && preview && isViewerOpen ? (
+        <ImageViewer
+          src={preview}
+          alt={message.text || attachment.name}
+          title={attachment.name}
+          downloadLabel={t('chat.download', { name: attachment.name })}
+          closeLabel={t('common.close')}
+          onDownload={() => {
+            void download()
+          }}
+          onClose={() => {
+            setIsViewerOpen(false)
           }}
         />
       ) : null}

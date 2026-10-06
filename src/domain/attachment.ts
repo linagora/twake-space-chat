@@ -69,6 +69,8 @@ export interface AttachmentUpload {
   dimensions?: { width: number; height: number } | null
   /** Of a video, in milliseconds. */
   duration?: number | null
+  /** What the user wrote under the file; empty or absent: none. */
+  caption?: string
 }
 
 /** How far an upload is; `total` is the size of the file. */

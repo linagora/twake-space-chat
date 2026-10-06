@@ -201,8 +201,8 @@ test('a user replies to, reacts to, edits and deletes their message', async fixt
   await expect(mine).toHaveCount(0)
 })
 
-test('a user sends an image and sees it in the timeline', async fixtures => {
-  const { screen } = fixtures
+test('a user sends an image with a caption, sees it in the timeline and opens it large', async fixtures => {
+  const { screen, browser } = fixtures
   const stamp = String(Date.now())
   await createRoom(`Image ${stamp}`, 'Show me the photo')
   await signIn(fixtures)
@@ -212,10 +212,32 @@ test('a user sends an image and sees it in the timeline', async fixtures => {
     .getByTestId('composer-file')
     .setInputFiles(new URL('../fixtures/photo.png', import.meta.url).pathname)
 
+  // Nothing leaves before the user confirms it, with a caption if they like
+  const dialog = screen.getByTestId('attachment-dialog')
+  await expect(dialog).toContainText('Send photo.png')
+  await expect(dialog.getByTestId('attachment-image')).toBeVisible()
+  await expectNoAxeViolations(browser)
+  await screen.getByTestId('attachment-caption').fill('Our new office')
+  await screen.getByTestId('attachment-send').click()
+
   // Shown at its own size (64 × 48), decoded from the bytes of the server
   const image = screen.getByTestId('image-preview').getByRole('img')
   await expect(image).toBeVisible({ timeout: 30_000 })
-  await expect(image).toHaveAttribute('alt', 'photo.png')
+  await expect(image).toHaveAttribute('alt', 'Our new office')
+  await expect(screen.getByTestId('message').last()).toContainText(
+    'Our new office'
+  )
+
+  // A click shows it large; downloading is a choice made there
+  await screen.getByTestId('image-preview').click()
+  const viewer = screen.getByTestId('image-viewer')
+  await expect(
+    viewer.getByRole('img', { name: 'Our new office' })
+  ).toBeVisible()
+  await expect(viewer.getByLabel('Download photo.png')).toBeVisible()
+  await expectNoAxeViolations(browser)
+  await viewer.getByLabel('Close').click()
+  await expect(viewer).toBeHidden()
 })
 
 test('a user sends a video and sees it play in place, with its length', async fixtures => {
@@ -228,6 +250,7 @@ test('a user sends a video and sees it play in place, with its length', async fi
   await screen
     .getByTestId('composer-file')
     .setInputFiles(new URL('../fixtures/clip.mp4', import.meta.url).pathname)
+  await screen.getByTestId('attachment-send').click()
 
   // Played in place, at its own size (64 × 48), decoded from the bytes of
   // the server; its length read by the sender from the file (1.2 s)
@@ -295,9 +318,16 @@ test('a user sends an image inside a thread', async fixtures => {
   const panel = screen.getByTestId('thread-panel')
   await expect(panel).toContainText('Any mockup?')
 
-  await panel
-    .getByTestId('composer-file')
-    .setInputFiles(new URL('../fixtures/photo.png', import.meta.url).pathname)
+  const photo = new URL('../fixtures/photo.png', import.meta.url).pathname
+  // Given up in the dialog: nothing is sent
+  await panel.getByTestId('composer-file').setInputFiles(photo)
+  const dialog = screen.getByTestId('attachment-dialog')
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(panel.getByTestId('upload-progress')).toHaveCount(0)
+
+  await panel.getByTestId('composer-file').setInputFiles(photo)
+  await screen.getByTestId('attachment-send').click()
 
   // In the thread, not in the main timeline
   await expect(panel.getByTestId('image-preview').getByRole('img')).toBeVisible(

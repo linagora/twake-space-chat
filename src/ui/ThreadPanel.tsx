@@ -164,6 +164,7 @@ export function ThreadPanel({
           }}
         />
         {messageActions.dialog}
+        {attachments.dialog}
       </Stack>
     </DropZone>
   )
