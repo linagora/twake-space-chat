@@ -156,6 +156,21 @@ export class InMemoryEncryption implements Encryption {
     return Promise.resolve({ ok: true })
   }
 
+  /** The codes this device scanned, for the tests. */
+  readonly scannedCodes: Uint8Array[] = []
+
+  saveScannedCode(code: Uint8Array): Promise<Result<VerificationError>> {
+    if (
+      this.verification?.phase !== 'showing_qr' &&
+      this.verification?.phase !== 'choosing'
+    ) {
+      return Promise.resolve({ ok: false, error: 'no_verification' })
+    }
+    this.scannedCodes.push(code)
+    this.verification = { phase: 'scanned', emojis: [], qrCode: null }
+    return Promise.resolve({ ok: true })
+  }
+
   saveScanConfirmation(isOk: boolean): Promise<Result<VerificationError>> {
     if (this.verification?.phase !== 'qr_scanned') {
       return Promise.resolve({ ok: false, error: 'no_verification' })

@@ -61,6 +61,46 @@ describe('verification of a new device by another one, on a real Synapse', () =>
   }, 90_000)
 })
 
+describe('verification of a new device that scans the code of another one', () => {
+  let first: ChatUser
+  let second: ChatUser
+
+  beforeAll(async () => {
+    first = await startUser(`scanner${RUN}`)
+    const setUp = await first.app.setUpRecovery('pointer')
+    if (!setUp.ok) throw new Error(setUp.error)
+    second = await startUser(`scanner${RUN}`, { isNewDevice: true })
+  }, 120_000)
+
+  afterAll(() => {
+    first.chat.stop()
+    second.chat.stop()
+  })
+
+  it('verifies the new device once it scanned the code and the other device confirmed', async () => {
+    await second.app.verification.request(null, 'pointer')
+    await phaseOf(first, 'incoming')
+    await first.app.verification.accept('pointer')
+    const shown = await phaseOf(first, 'showing_qr')
+    if (!shown.qrCode) throw new Error('No code shown')
+
+    // The camera of the new device read the code of the first one
+    const scanned = await second.app.verification.scan(shown.qrCode, 'pointer')
+    expect(scanned).toEqual({ ok: true })
+    expect((await second.app.verification.fetch())?.phase).toBe('scanned')
+
+    await phaseOf(first, 'qr_scanned')
+    await first.app.verification.confirmScan(true, 'pointer')
+    await phaseOf(second, 'done')
+    const security = await waitFor(async () => {
+      const current = await second.app.fetchDeviceSecurity()
+      return current.isDeviceVerified ? current : null
+    })
+
+    expect(security.isDeviceVerified).toBe(true)
+  }, 90_000)
+})
+
 describe('verification of a new device by scanning the code of another one', () => {
   let first: ChatUser
   let second: ChatUser

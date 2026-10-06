@@ -12,6 +12,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { type DeviceVerification } from '@/domain/encryption'
+import { CameraScanner } from '@/ds/CameraScanner/CameraScanner'
 import { EmojiComparison } from '@/ds/EmojiComparison/EmojiComparison'
 import { QrCode } from '@/ds/QrCode/QrCode'
 import { Stack } from '@/ds/Stack/Stack'
@@ -31,6 +32,13 @@ export function DeviceVerificationDialog(): ReactElement | null {
     null
   )
   const [isDismissed, setIsDismissed] = useState(false)
+  // The camera is open, reading the code of the other device
+  const [isScanning, setIsScanning] = useState(false)
+  const [hasCameraFailed, setHasCameraFailed] = useState(false)
+  // ponytail: the presence of the API, not a permission check; a refusal
+  // shows the camera message
+  const canScan =
+    typeof navigator !== 'undefined' && 'mediaDevices' in navigator
 
   useEffect(() => {
     let previous: DeviceVerification['phase'] | null = null
@@ -39,6 +47,10 @@ export function DeviceVerificationDialog(): ReactElement | null {
         // A new verification shows again after the last one was closed
         if (next?.phase !== previous && next?.phase !== 'cancelled') {
           setIsDismissed(false)
+        }
+        if (next?.phase !== previous) {
+          setIsScanning(false)
+          setHasCameraFailed(false)
         }
         previous = next?.phase ?? null
         setVerification(next)
@@ -79,16 +91,36 @@ export function DeviceVerificationDialog(): ReactElement | null {
           <DialogContentText>
             {t(`verification.text.${phase}`)}
           </DialogContentText>
+          {hasCameraFailed ? (
+            <DialogContentText role="alert" data-testid="camera-error">
+              {t('verification.cameraError')}
+            </DialogContentText>
+          ) : null}
           {phase === 'comparing' ? (
             <EmojiComparison emojis={verification.emojis} />
           ) : null}
-          {phase === 'showing_qr' && verification.qrCode ? (
+          {isScanning ? (
+            <CameraScanner
+              label={t('verification.cameraLabel')}
+              onCode={code => {
+                setIsScanning(false)
+                void app.verification.scan(code, 'pointer')
+              }}
+              onError={() => {
+                setIsScanning(false)
+                setHasCameraFailed(true)
+              }}
+            />
+          ) : phase === 'showing_qr' && verification.qrCode ? (
             <QrCode
               data={verification.qrCode}
               label={t('verification.qrLabel')}
             />
           ) : null}
-          {phase === 'waiting' || phase === 'choosing' ? (
+          {(phase === 'waiting' ||
+            phase === 'choosing' ||
+            phase === 'scanned') &&
+          !isScanning ? (
             <Stack align="center">
               <CircularProgress aria-label={t('common.loading')} />
             </Stack>
@@ -112,6 +144,17 @@ export function DeviceVerificationDialog(): ReactElement | null {
         ) : phase === 'showing_qr' || phase === 'choosing' ? (
           <>
             <Button onClick={close}>{t('common.cancel')}</Button>
+            {canScan && !isScanning ? (
+              <Button
+                data-testid="verification-scan"
+                onClick={() => {
+                  setHasCameraFailed(false)
+                  setIsScanning(true)
+                }}
+              >
+                {t('verification.scan')}
+              </Button>
+            ) : null}
             <Button
               data-testid="verification-use-emojis"
               onClick={() => {

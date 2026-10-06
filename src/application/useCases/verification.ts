@@ -27,6 +27,11 @@ export interface Verification {
     isOk: boolean,
     input: InputMethod
   ) => Promise<Result<VerificationError>>
+  /** This device scanned the code of the other one with its camera. */
+  scan: (
+    code: Uint8Array,
+    input: InputMethod
+  ) => Promise<Result<VerificationError>>
   cancel: (input: InputMethod) => Promise<void>
 }
 
@@ -75,6 +80,10 @@ export function makeVerification(deps: {
     confirmScan: (isOk, input) => {
       analytics.track({ name: 'verification_scan_confirmed', input, isOk })
       return tracked(() => encryption.saveScanConfirmation(isOk))
+    },
+    scan: (code, input) => {
+      analytics.track({ name: 'verification_qr_scanned', input })
+      return tracked(() => encryption.saveScannedCode(code))
     },
     cancel: input => {
       analytics.track({ name: 'verification_cancelled', input })

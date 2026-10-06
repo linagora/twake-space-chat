@@ -228,7 +228,8 @@
       "cancelled": "Verifica interrotta",
       "showing_qr": "Scansiona questo codice",
       "choosing": "In attesa dell’altro dispositivo",
-      "qr_scanned": "Ha funzionato?"
+      "qr_scanned": "Ha funzionato?",
+      "scanned": "Codice scansionato"
     },
     "text": {
       "incoming": "Uno dei tuoi altri dispositivi chiede di essere verificato. Fallo solo se hai appena effettuato l’accesso lì.",
@@ -238,12 +239,16 @@
       "cancelled": "Non è stata concessa alcuna fiducia. Puoi ricominciare dal banner di sicurezza.",
       "showing_qr": "Scansiona questo codice con l’altro dispositivo.",
       "choosing": "L’altro dispositivo mostra un codice, oppure confronta le emoji.",
-      "qr_scanned": "L’altro dispositivo mostra un segno di spunta verde?"
+      "qr_scanned": "L’altro dispositivo mostra un segno di spunta verde?",
+      "scanned": "Conferma sull’altro dispositivo che mostra un successo."
     },
     "useEmojis": "Confronta le emoji",
     "qrLabel": "Codice QR da scansionare con l’altro dispositivo",
     "scanOk": "Sì",
-    "scanNotOk": "No"
+    "scanNotOk": "No",
+    "scan": "Scansiona il codice dell’altro dispositivo",
+    "cameraLabel": "Fotocamera, puntata sul codice dell’altro dispositivo",
+    "cameraError": "La fotocamera non è disponibile. Mostra il tuo codice o confronta le emoji."
   },
   "profile": {
     "open": "Vedi il profilo di %{name}",

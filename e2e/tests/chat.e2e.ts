@@ -890,3 +890,52 @@ test('a user verifies their other device by showing it a QR code', async fixture
     other.stop()
   }
 })
+
+test('a user without a camera is told so when they try to scan the code of the other device', async fixtures => {
+  const { screen, browser } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await expect(screen.getByTestId('device-unlocked')).toBeAttached({
+    timeout: 60_000
+  })
+
+  // The camera path itself (frames → bytes → SDK) is covered by the unit
+  // round trip of readQrCode and the integration spec: the headless browser
+  // of the suite renders no camera frame (2 × 2 px, whatever the stream)
+  const other = otherAliceDevice()
+  try {
+    await other.printed('REQUESTED')
+    await screen.getByTestId('verification-accept').click({ timeout: 30_000 })
+    await expect(screen.getByTestId('verification-qr')).toBeVisible({
+      timeout: 30_000
+    })
+    await browser.evaluate(() => {
+      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+        value: () =>
+          Promise.reject(new DOMException('Denied', 'NotAllowedError')),
+        configurable: true
+      })
+      return true
+    })
+
+    await screen.getByTestId('verification-scan').click()
+    const alert = screen.getByTestId('camera-error')
+    await expect(alert).toBeVisible()
+    await expect(alert).toContainText('The camera is not available')
+    // The code of this device is still there: the other device scans it
+    const bytes = await browser.evaluate(() =>
+      document
+        .querySelector('[data-testid="verification-qr"]')
+        ?.getAttribute('data-qr')
+    )
+    other.send(`QR ${String(bytes)}`)
+    await screen.getByTestId('verification-scan-ok').click({ timeout: 30_000 })
+    await expect(screen.getByTestId('verification-dialog')).toContainText(
+      'Device verified',
+      { timeout: 30_000 }
+    )
+    await other.printed('DONE')
+  } finally {
+    other.stop()
+  }
+})

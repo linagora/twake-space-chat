@@ -228,7 +228,8 @@
       "cancelled": "Đã dừng xác minh",
       "showing_qr": "Quét mã này",
       "choosing": "Đang chờ thiết bị kia",
-      "qr_scanned": "Đã thành công chưa?"
+      "qr_scanned": "Đã thành công chưa?",
+      "scanned": "Đã quét mã"
     },
     "text": {
       "incoming": "Một thiết bị khác của bạn yêu cầu được xác minh. Chỉ làm vậy nếu bạn vừa đăng nhập trên đó.",
@@ -238,12 +239,16 @@
       "cancelled": "Chưa có gì được tin cậy. Bạn có thể bắt đầu lại từ thanh cảnh báo bảo mật.",
       "showing_qr": "Quét mã này bằng thiết bị kia của bạn.",
       "choosing": "Thiết bị kia hiển thị một mã, hoặc so sánh emoji thay thế.",
-      "qr_scanned": "Thiết bị kia có hiển thị dấu kiểm màu xanh không?"
+      "qr_scanned": "Thiết bị kia có hiển thị dấu kiểm màu xanh không?",
+      "scanned": "Xác nhận trên thiết bị kia rằng nó hiển thị thành công."
     },
     "useEmojis": "So sánh emoji thay thế",
     "qrLabel": "Mã QR để quét bằng thiết bị kia",
     "scanOk": "Có",
-    "scanNotOk": "Không"
+    "scanNotOk": "Không",
+    "scan": "Quét mã của thiết bị kia",
+    "cameraLabel": "Máy ảnh, hướng vào mã của thiết bị kia",
+    "cameraError": "Máy ảnh không khả dụng. Hãy hiện mã của bạn hoặc so sánh các biểu tượng cảm xúc."
   },
   "profile": {
     "open": "Xem hồ sơ của %{name}",

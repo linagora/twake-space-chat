@@ -611,21 +611,30 @@ a BotFather-like bot, or an HTTP call), how to list bots (ToM), whether bot
 direct rooms stay encrypted with an unverified device, who may invite a bot
 to a channel.
 
-## D28. Verification by QR code: this device shows, the other scans (decided, 2026-10-06)
+## D28. Verification by QR code: this device shows its code, or scans the other's (decided, 2026-10-06)
 
-Element verifies a device with a QR code either way; the first slice here
-is the half that needs no camera: when both devices agreed on a
-verification and the other one can scan (`m.qr_code.scan.v1`), this device
-shows its code (`generateQRCode()` of the SDK, drawn as SVG by
-`qrcode-generator`, loaded when first needed). The other device scans it,
-and the user confirms here that it shows a success (`m.reciprocate.v1`).
-The emojis stay one click away at every step, and are started by the one
-who asked when neither device can show a code.
+Element verifies a device with a QR code either way; so does Chat. When
+both devices agreed on a verification and the other one can scan
+(`m.qr_code.scan.v1`), this device shows its code (`generateQRCode()` of the
+SDK, drawn as SVG by `qrcode-generator`, loaded when first needed); the
+other device scans it, and the user confirms here that it shows a success
+(`m.reciprocate.v1`). When this device has a camera, the user may scan the
+code of the other device instead: the frames are read by `jsqr` (MIT, loaded
+when first needed), which gives the bytes of the code as they are (a text
+decoder, as `BarcodeDetector` offers, would mangle a binary code), and the
+bytes go to `scanQRCode()` of the SDK; the other device confirms. The emojis
+stay one click away at every step, and are started by the one who asked when
+neither device can show a code.
 
 - The code is always dark on white, whatever the theme: a scanner reads it.
-- Scanning (camera) is not done: another Twake client scans. Noted in
-  TODO.md; the e2e test scans with a bare SDK in a process of its own
-  (`e2e/tests/alice-other-device.mjs`).
+- The camera stops as soon as a code is read, on cancel and on close;
+  without a camera (or when it is refused) the dialog says so and keeps the
+  code and the emojis.
+- The e2e suite scans the browser's code with a bare SDK in a process of its
+  own (`e2e/tests/alice-other-device.mjs`), and checks the « no camera »
+  path: its headless browser renders no camera frame (2 × 2 px, whatever the
+  stream), so frames → bytes is proven by the unit round trip of
+  `readQrCode` and bytes → SDK by the integration spec.
 - `qrcode-generator` (MIT, no dependency) rather than an encoder of our
   own: Reed-Solomon and masking are not a few lines, and a wrong module
   shows as an unscannable code that no unit test would catch.

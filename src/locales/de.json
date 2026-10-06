@@ -228,7 +228,8 @@
       "cancelled": "Verifizierung abgebrochen",
       "showing_qr": "Diesen Code scannen",
       "choosing": "Warten auf das andere Gerät",
-      "qr_scanned": "Hat es geklappt?"
+      "qr_scanned": "Hat es geklappt?",
+      "scanned": "Code gescannt"
     },
     "text": {
       "incoming": "Eines Ihrer anderen Geräte möchte verifiziert werden. Tun Sie das nur, wenn Sie sich dort gerade angemeldet haben.",
@@ -238,12 +239,16 @@
       "cancelled": "Es wurde nichts als vertrauenswürdig markiert. Sie können über das Sicherheitsbanner neu beginnen.",
       "showing_qr": "Scannen Sie diesen Code mit Ihrem anderen Gerät.",
       "choosing": "Ihr anderes Gerät zeigt einen Code, oder vergleichen Sie stattdessen die Emojis.",
-      "qr_scanned": "Zeigt Ihr anderes Gerät ein grünes Häkchen?"
+      "qr_scanned": "Zeigt Ihr anderes Gerät ein grünes Häkchen?",
+      "scanned": "Bestätigen Sie auf Ihrem anderen Gerät, dass es einen Erfolg anzeigt."
     },
     "useEmojis": "Stattdessen Emojis vergleichen",
     "qrLabel": "QR-Code zum Scannen mit dem anderen Gerät",
     "scanOk": "Ja",
-    "scanNotOk": "Nein"
+    "scanNotOk": "Nein",
+    "scan": "Code des anderen Geräts scannen",
+    "cameraLabel": "Kamera, auf den Code des anderen Geräts gerichtet",
+    "cameraError": "Die Kamera ist nicht verfügbar. Zeigen Sie Ihren Code oder vergleichen Sie die Emojis."
   },
   "profile": {
     "open": "Profil von %{name} anzeigen",

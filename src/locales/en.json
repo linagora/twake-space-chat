@@ -228,7 +228,8 @@
       "cancelled": "Verification stopped",
       "showing_qr": "Scan this code",
       "choosing": "Waiting for the other device",
-      "qr_scanned": "Did it work?"
+      "qr_scanned": "Did it work?",
+      "scanned": "Code scanned"
     },
     "text": {
       "incoming": "One of your other devices asks to be verified. Do it only if you just signed in there.",
@@ -238,12 +239,16 @@
       "cancelled": "Nothing was trusted. You can start again from the security banner.",
       "showing_qr": "Scan this code with your other device.",
       "choosing": "Your other device shows a code, or compare the emojis instead.",
-      "qr_scanned": "Does your other device show a green check?"
+      "qr_scanned": "Does your other device show a green check?",
+      "scanned": "Confirm on your other device that it shows a success."
     },
     "useEmojis": "Compare emojis instead",
     "qrLabel": "QR code to scan with the other device",
     "scanOk": "Yes",
-    "scanNotOk": "No"
+    "scanNotOk": "No",
+    "scan": "Scan the code of the other device",
+    "cameraLabel": "Camera, pointed at the code of the other device",
+    "cameraError": "The camera is not available. Show your code or compare the emojis instead."
   },
   "profile": {
     "open": "View the profile of %{name}",

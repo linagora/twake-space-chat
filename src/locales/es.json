@@ -228,7 +228,8 @@
       "cancelled": "Verificación detenida",
       "showing_qr": "Escanea este código",
       "choosing": "Esperando al otro dispositivo",
-      "qr_scanned": "¿Ha funcionado?"
+      "qr_scanned": "¿Ha funcionado?",
+      "scanned": "Código escaneado"
     },
     "text": {
       "incoming": "Otro de tus dispositivos pide ser verificado. Hazlo solo si acabas de iniciar sesión en él.",
@@ -238,12 +239,16 @@
       "cancelled": "No se ha confiado en nada. Puedes empezar de nuevo desde el aviso de seguridad.",
       "showing_qr": "Escanea este código con tu otro dispositivo.",
       "choosing": "Tu otro dispositivo muestra un código, o compara los emojis en su lugar.",
-      "qr_scanned": "¿Tu otro dispositivo muestra una marca verde?"
+      "qr_scanned": "¿Tu otro dispositivo muestra una marca verde?",
+      "scanned": "Confirme en su otro dispositivo que muestra un éxito."
     },
     "useEmojis": "Comparar emojis en su lugar",
     "qrLabel": "Código QR para escanear con el otro dispositivo",
     "scanOk": "Sí",
-    "scanNotOk": "No"
+    "scanNotOk": "No",
+    "scan": "Escanear el código del otro dispositivo",
+    "cameraLabel": "Cámara, apuntando al código del otro dispositivo",
+    "cameraError": "La cámara no está disponible. Muestre su código o compare los emojis."
   },
   "profile": {
     "open": "Ver el perfil de %{name}",

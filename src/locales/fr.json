@@ -228,7 +228,8 @@
       "cancelled": "Vérification arrêtée",
       "showing_qr": "Scannez ce code",
       "choosing": "En attente de l’autre appareil",
-      "qr_scanned": "Est-ce que ça a marché ?"
+      "qr_scanned": "Est-ce que ça a marché ?",
+      "scanned": "Code scanné"
     },
     "text": {
       "incoming": "Un de vos autres appareils demande à être vérifié. Ne le faites que si vous venez de vous y connecter.",
@@ -238,12 +239,16 @@
       "cancelled": "Aucune confiance n’a été accordée. Vous pouvez recommencer depuis le bandeau de sécurité.",
       "showing_qr": "Scannez ce code avec votre autre appareil.",
       "choosing": "Votre autre appareil affiche un code, ou comparez plutôt les emojis.",
-      "qr_scanned": "Votre autre appareil affiche-t-il une coche verte ?"
+      "qr_scanned": "Votre autre appareil affiche-t-il une coche verte ?",
+      "scanned": "Confirmez sur votre autre appareil qu’il affiche une réussite."
     },
     "useEmojis": "Comparer plutôt les emojis",
     "qrLabel": "QR code à scanner avec l’autre appareil",
     "scanOk": "Oui",
-    "scanNotOk": "Non"
+    "scanNotOk": "Non",
+    "scan": "Scanner le code de l’autre appareil",
+    "cameraLabel": "Caméra, pointée vers le code de l’autre appareil",
+    "cameraError": "La caméra n’est pas disponible. Montrez votre code ou comparez les emojis."
   },
   "profile": {
     "open": "Voir le profil de %{name}",

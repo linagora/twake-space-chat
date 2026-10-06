@@ -84,5 +84,3 @@ and the round trip proven in integration (invite, join, commands offered,
 
 - [ ] Accessibility audit by a person (screen reader, RGAA 4.1): axe covers
       about a third of the criteria (`docs/accessibility.md`).
-- [ ] Scan the QR code of another device (camera): this device shows its
-      code (D28), the other Twake client scans it.

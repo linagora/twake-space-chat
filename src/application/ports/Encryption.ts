@@ -68,6 +68,8 @@ export interface Encryption {
   saveEmojiStart(): Promise<Result<VerificationError>>
   /** The other device scanned the code: does it show a success? */
   saveScanConfirmation(isOk: boolean): Promise<Result<VerificationError>>
+  /** This device scanned the code of the other one (its bytes). */
+  saveScannedCode(code: Uint8Array): Promise<Result<VerificationError>>
   saveVerificationCancel(): Promise<void>
   /**
    * The identity of that user changed since this device first saw it: the

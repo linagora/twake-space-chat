@@ -103,6 +103,10 @@ export class MatrixEncryption implements Encryption {
     return this.#verification.confirmScan(isOk)
   }
 
+  saveScannedCode(code: Uint8Array): Promise<Result<VerificationError>> {
+    return this.#verification.scan(code)
+  }
+
   async fetchIdentityNeedsApproval(userId: string): Promise<boolean> {
     const status = await this.#client
       .getCrypto()

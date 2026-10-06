@@ -34,6 +34,8 @@ export function normalizeRecoveryKey(input: string): string | null {
  *   shows its own, or the user compares emojis.
  * - `qr_scanned`: the other device scanned the code; the user confirms that
  *   it shows a success.
+ * - `scanned`: this device scanned the code of the other one; the other
+ *   device confirms.
  * - `comparing`: both devices show the same emojis; the user compares them.
  * - `done`: this device is verified; `cancelled`: it stopped, nothing changed.
  */
@@ -43,6 +45,7 @@ export type VerificationPhase =
   | 'showing_qr'
   | 'choosing'
   | 'qr_scanned'
+  | 'scanned'
   | 'comparing'
   | 'done'
   | 'cancelled'

@@ -45,6 +45,8 @@ audit by an independent auditor gives the compliance rate the law asks for.
 - Images sent without a text: their alternative is the file name.
 - Calls are not built yet (phase 7).
 - The emoji picker has 64 emojis, without search.
+- Scanning a QR code needs a camera and sight: the emojis and the code shown
+  by this device remain, one click away, for everyone else.
 
 ## Contact
 

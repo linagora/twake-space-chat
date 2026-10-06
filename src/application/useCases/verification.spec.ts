@@ -49,6 +49,22 @@ describe('verification', () => {
     ])
   })
 
+  it('hands the code this device scanned to the encryption, then the other device confirms', async () => {
+    const encryption = new InMemoryEncryption({ validKey: 'k' })
+    const analytics = new InMemoryAnalytics()
+    const verification = makeVerification({ encryption, analytics })
+    encryption.verification = { phase: 'choosing', emojis: [], qrCode: null }
+
+    const result = await verification.scan(new Uint8Array([7, 8, 9]), 'pointer')
+
+    expect(result).toEqual({ ok: true })
+    expect(encryption.scannedCodes).toEqual([new Uint8Array([7, 8, 9])])
+    expect((await verification.fetch())?.phase).toBe('scanned')
+    expect(analytics.events).toEqual([
+      { name: 'verification_qr_scanned', input: 'pointer' }
+    ])
+  })
+
   it('lets the user prefer the emojis to the code', async () => {
     const encryption = new InMemoryEncryption({ validKey: 'k' })
     const analytics = new InMemoryAnalytics()

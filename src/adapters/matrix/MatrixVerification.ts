@@ -31,6 +31,8 @@ export class MatrixVerification {
   #sas: ShowSasCallbacks | null = null
   #reciprocate: ShowQrCodeCallbacks | null = null
   #qrCode: Uint8Array | null = null
+  /** This device scanned the code of the other one, which confirms. */
+  #hasScanned = false
   #isReady = false
   readonly #onDone: () => Promise<void>
 
@@ -68,6 +70,7 @@ export class MatrixVerification {
     this.#sas = null
     this.#reciprocate = null
     this.#qrCode = null
+    this.#hasScanned = false
     this.#isReady = false
     const onChange = (): void => {
       if (request.phase === VerificationPhase.Ready && !this.#isReady) {
@@ -135,6 +138,15 @@ export class MatrixVerification {
     const request = this.#request
     if (!request) return null
     const idle = { emojis: [], qrCode: null } as const
+    // Scanned here: the other device confirms, whatever the SDK calls the
+    // phase meanwhile
+    if (
+      this.#hasScanned &&
+      request.phase !== VerificationPhase.Done &&
+      request.phase !== VerificationPhase.Cancelled
+    ) {
+      return { phase: 'scanned', ...idle }
+    }
     switch (request.phase) {
       case VerificationPhase.Done:
         return { phase: 'done', ...idle }
@@ -230,6 +242,27 @@ export class MatrixVerification {
     return Promise.resolve({ ok: true })
   }
 
+  /**
+   * The camera read the code of the other device: its bytes go to the SDK,
+   * which checks the keys they carry; the other device then confirms.
+   */
+  async scan(code: Uint8Array): Promise<Result<VerificationError>> {
+    const request = this.#request
+    if (request?.phase !== VerificationPhase.Ready || this.#verifier) {
+      return { ok: false, error: 'no_verification' }
+    }
+    try {
+      const verifier = await request.scanQRCode(new Uint8ClampedArray(code))
+      this.#verifier = verifier
+      this.#hasScanned = true
+      this.#notify()
+      verifier.verify().catch(() => undefined)
+      return { ok: true }
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+  }
+
   async cancel(): Promise<void> {
     const request = this.#request
     if (request && this.#isRunning()) {
@@ -240,6 +273,7 @@ export class MatrixVerification {
     this.#sas = null
     this.#reciprocate = null
     this.#qrCode = null
+    this.#hasScanned = false
     this.#notify()
   }
 }
