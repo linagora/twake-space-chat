@@ -530,6 +530,7 @@ export function IncomingCallBanner(): ReactElement | null {
       open
       data-testid="incoming-call"
       answerTestId="answer-call"
+      declineTestId="decline-call"
       name={name}
       avatar={<PersonAvatar name={name} mxcUrl={null} size={96} />}
       subtitle={t('call.isCalling')}

@@ -77,7 +77,8 @@ export function CallInvite({
   onDecline,
   onAnswer,
   'data-testid': testId,
-  answerTestId
+  answerTestId,
+  declineTestId
 }: {
   open: boolean
   name: string
@@ -90,6 +91,7 @@ export function CallInvite({
   onAnswer: () => void
   'data-testid'?: string
   answerTestId?: string
+  declineTestId?: string
 }): ReactElement {
   return (
     <Dialog
@@ -151,6 +153,7 @@ export function CallInvite({
             label={declineLabel}
             color="error"
             isDecline
+            data-testid={declineTestId}
             onClick={onDecline}
           />
           <CallAction

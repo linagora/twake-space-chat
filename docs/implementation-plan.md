@@ -204,14 +204,18 @@ raised hands) in the calls of Chat, with Chat's own call screen.
 - Done: the actions of Meet in a call (`adapters/meet/MeetActions.ts`, the
   LiveKit token as bearer): record and stop, captions, transcription, hand
   raised; the recording badge and the raised hands come from LiveKit, never
-  assumed; nothing of Meet in an encrypted call (D-c). E2E `calls-meet.e2e.ts`.
+  assumed; nothing of Meet in an encrypted call (D-c). E2E `calls.e2e.ts`
+  (a serial group: every call rings Alice, in a modal dialog).
+- Done: whoever starts a call rings everyone of the room (MSC4075, D-m),
+  read even when the call began before the session (the session manager of
+  matrix-js-sdk misses those under sliding sync: the memberships are read
+  from the room state) and when the ring came encrypted.
 - Not done: the LinTO live transcription itself (Meet accepts it, the bot is
   driven by the LinTO Studio SDK of Meet's screen: to bring into Chat or to
   make server side); the captions text in e2e (no speech engine in the
-  stack); mute and remove a participant (fork F6/F7, D-l); the ring of every
-  member of a group call (MSC4075 `rtc.notification`, the SDK sends it:
-  today only direct rooms ring); the rebase of the fork; a table for the
-  room mapping of ToM (in memory today).
+  stack); mute and remove a participant (fork F6/F7, D-l); a declined ring
+  rings again after a reload (MSC4310 decline event); the rebase of the
+  fork; a table for the room mapping of ToM (in memory today).
 
 ### Phase 6. Notifications (M) — done, except web push
 
