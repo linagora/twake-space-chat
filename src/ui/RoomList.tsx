@@ -8,7 +8,7 @@ import {
 } from 'react'
 import { useMatch, useNavigate } from 'react-router'
 
-import { Ai, Bell, Icon, Pen, Previous } from '@linagora/twake-icons'
+import { Ai, Bell, Icon, Pen, Plus, Previous } from '@linagora/twake-icons'
 import {
   Collapse,
   IconButton,
@@ -26,7 +26,6 @@ import {
   FloatingAction,
   FloatingActionSpacer
 } from '@/ds/FloatingAction/FloatingAction'
-import { ListAddButton } from '@/ds/ListAddButton/ListAddButton'
 import { RoomRow, type RoomRowProps } from '@/ds/RoomRow/RoomRow'
 import { SearchField } from '@/ds/SearchField/SearchField'
 import { SectionTitle } from '@/ds/SectionTitle/SectionTitle'
@@ -186,7 +185,7 @@ export function RoomList(): ReactElement {
   // The reduced view of the settings: names and unread counts only
   const isDense = useDisplayPreferences().density === 'compact'
   const [isCreating, setIsCreating] = useState(false)
-  // « Add subspace » under a space: the dialog opens with it as the parent
+  // The « + » of a space: the dialog opens with it as the parent
   const [creatingIn, setCreatingIn] = useState<string | null>(null)
   const [folded, toggleFolded] = useFoldedSpaces()
   const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
@@ -231,7 +230,8 @@ export function RoomList(): ReactElement {
   const renderRow = (
     entry: RoomListEntry,
     depth: number,
-    expander?: RoomRowProps['expander']
+    expander?: RoomRowProps['expander'],
+    action?: ReactNode
   ): ReactElement => (
     <RoomRow
       key={entry.room.id}
@@ -248,6 +248,7 @@ export function RoomList(): ReactElement {
       })}
       isSelected={entry.room.id === selectedId}
       menu={<RoomRowMenu entry={entry} />}
+      action={action}
       detail={draftOf(entry.room.id)}
       depth={depth}
       expander={expander}
@@ -284,7 +285,21 @@ export function RoomList(): ReactElement {
                 })
               }
             }
-          : undefined
+          : undefined,
+        // A subspace of a space at the top, left of its menu
+        depth === 0 ? (
+          <IconButton
+            size="small"
+            aria-label={t('rooms.addSubspaceTo', { name: name || id })}
+            title={t('rooms.addSubspace')}
+            data-testid="add-subspace"
+            onClick={() => {
+              setCreatingIn(id)
+            }}
+          >
+            <Icon icon={Plus} size={14} />
+          </IconButton>
+        ) : undefined
       ),
       // What it holds folds and unfolds under it (D34): an item of the list
       // that holds a list, gone from the page once folded
@@ -297,31 +312,11 @@ export function RoomList(): ReactElement {
         unmountOnExit
       >
         <List dense disablePadding>
-          {[
-            ...node.children.flatMap(child =>
-              child.item.room.isSpace
-                ? renderSpace(child, depth + 1)
-                : [renderRow(child.item, depth + 1)]
-            ),
-            ...(depth === 0
-              ? [
-                  <ListAddButton
-                    key={`add:${id}`}
-                    // Under the avatar of the space, as the mockup aligns it
-                    depth={depth}
-                    isDense={isDense}
-                    label={t('rooms.addSubspace')}
-                    accessibleLabel={t('rooms.addSubspaceTo', {
-                      name: name || id
-                    })}
-                    data-testid="add-subspace"
-                    onClick={() => {
-                      setCreatingIn(id)
-                    }}
-                  />
-                ]
-              : [])
-          ]}
+          {node.children.flatMap(child =>
+            child.item.room.isSpace
+              ? renderSpace(child, depth + 1)
+              : [renderRow(child.item, depth + 1)]
+          )}
         </List>
       </Collapse>
     ]

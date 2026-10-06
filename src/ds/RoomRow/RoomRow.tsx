@@ -51,6 +51,8 @@ export interface RoomRowProps {
   unreadLabel: string
   /** A menu button beside the row (not inside it: no button in a button). */
   menu?: ReactNode
+  /** A button left of the menu, shown with it (« + » of a space). */
+  action?: ReactNode
   /** How deep the room is in its spaces: 0 at the top, indented below. */
   depth?: number
   /**
@@ -85,6 +87,7 @@ export function RoomRow({
   onOpen,
   unreadLabel,
   menu,
+  action,
   depth = 0,
   expander,
   detail,
@@ -266,6 +269,20 @@ export function RoomRow({
       sx={{
         listStyle: 'none',
         position: 'relative',
+        // A line down from each space above, under its avatar: who is under
+        // whom reads at a glance
+        ...(depth > 0 && {
+          backgroundImage: Array.from(
+            { length: depth },
+            () => `linear-gradient(${palette.divider}, ${palette.divider})`
+          ).join(', '),
+          backgroundSize: '2px 100%',
+          backgroundRepeat: 'no-repeat',
+          backgroundPosition: Array.from(
+            { length: depth },
+            (_, level) => `${String(26 + level * LEVEL_INDENT * 8)}px 0`
+          ).join(', ')
+        }),
         // A line between two conversations, from the text on
         '& + &::before': {
           content: '""',
@@ -291,10 +308,11 @@ export function RoomRow({
       }}
     >
       {row}
-      {menu ? (
+      {menu || action ? (
         <Box
           data-row-menu
           sx={{
+            display: 'flex',
             position: 'absolute',
             // Left of the chevron when there is one
             right: expander ? 44 : 12,
@@ -302,6 +320,7 @@ export function RoomRow({
             transform: 'translateY(-50%)'
           }}
         >
+          {action}
           {menu}
         </Box>
       ) : null}
