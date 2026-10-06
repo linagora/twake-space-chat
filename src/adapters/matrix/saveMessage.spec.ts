@@ -133,13 +133,18 @@ describe('MatrixChatRepository.saveMessage', () => {
 
   it('fails without calling the server for a room the client does not know', async () => {
     homeserver = await startFakeHomeserver(200)
+    // It waits a few seconds for the room to sync, then gives up
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] })
 
-    const result = await makeRepository(homeserver, 'absent').saveMessage(
+    const sending = makeRepository(homeserver, 'absent').saveMessage(
       ROOM_ID,
       'hello',
       null,
       []
     )
+    await jest.advanceTimersByTimeAsync(10_000)
+    const result = await sending
+    jest.useRealTimers()
 
     expect(result).toEqual({ ok: false, error: 'room_not_found' })
     expect(homeserver.sent).toEqual([])
@@ -147,11 +152,17 @@ describe('MatrixChatRepository.saveMessage', () => {
 
   it('does not send before the state of the room has arrived', async () => {
     homeserver = await startFakeHomeserver(200)
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] })
 
-    const result = await makeRepository(
-      homeserver,
-      'without-state'
-    ).saveMessage(ROOM_ID, 'hello', null, [])
+    const sending = makeRepository(homeserver, 'without-state').saveMessage(
+      ROOM_ID,
+      'hello',
+      null,
+      []
+    )
+    await jest.advanceTimersByTimeAsync(10_000)
+    const result = await sending
+    jest.useRealTimers()
 
     expect(result).toEqual({ ok: false, error: 'room_not_ready' })
     expect(homeserver.sent).toEqual([])
