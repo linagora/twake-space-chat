@@ -17,6 +17,7 @@ import { type RecoveryVault } from '@/application/ports/RecoveryVault'
 import { type RoomListCache } from '@/application/ports/RoomListCache'
 import { type RoomManagement } from '@/application/ports/RoomManagement'
 import { type SearchIndex } from '@/application/ports/SearchIndex'
+import { type UserSettings } from '@/application/ports/UserSettings'
 import {
   makeAnalyticsConsent,
   makeTrackPage,
@@ -244,7 +245,7 @@ import {
   makeSyncWebPush,
   type SyncWebPush
 } from '@/application/useCases/webPush'
-import { type MeetFeatures } from '@/domain/twakeServices'
+import { type MeetFeatures, type SharedTheme } from '@/domain/twakeServices'
 import { type WebPushConfig } from '@/domain/webPush'
 
 /** What the screens receive from the composition root, through a context. */
@@ -295,6 +296,13 @@ export interface ChatApp {
   fetchBotCommands: FetchBotCommands
   /** The assistant of the user (D27); null without ToM. */
   fetchMyBot: FetchMyBot | null
+  /**
+   * The theme of the common settings (D38): it wins over the choice made on
+   * this device. Null without ToM or without common settings.
+   */
+  fetchSharedTheme: (() => Promise<SharedTheme | null>) | null
+  /** Where the user changes the common settings; null without the page. */
+  commonSettingsUrl: string | null
   openMyAssistant: OpenMyAssistant | null
   inviteMyAssistant: InviteMyAssistant | null
   notifyTyping: NotifyTyping
@@ -358,6 +366,9 @@ export function createChatApp(deps: {
   botProvisioning?: BotProvisioning
   /** Absent without a ToM server. */
   recoveryVault?: RecoveryVault
+  /** Absent without ToM or without common settings (D38). */
+  userSettings?: UserSettings
+  commonSettingsUrl?: string | null
   /** Absent in tests: no head start on reload. */
   roomListCache?: RoomListCache
   /** The messages read on this device, for the search of encrypted rooms. */
@@ -389,6 +400,8 @@ export function createChatApp(deps: {
     directory,
     botProvisioning,
     recoveryVault,
+    userSettings,
+    commonSettingsUrl = null,
     roomListCache,
     consentStore,
     webPush,
@@ -470,6 +483,8 @@ export function createChatApp(deps: {
     fetchRoomMembers: makeFetchRoomMembers({ chatRepository }),
     fetchBotCommands: makeFetchBotCommands({ chatRepository }),
     fetchMyBot: botProvisioning ? makeFetchMyBot({ botProvisioning }) : null,
+    fetchSharedTheme: userSettings ? () => userSettings.fetchTheme() : null,
+    commonSettingsUrl,
     openMyAssistant: botProvisioning
       ? makeOpenMyAssistant({
           botProvisioning,

@@ -1,4 +1,9 @@
-import { parseTwakeServices } from './twakeServices'
+import {
+  type CommonSettings,
+  commonSettingsUrlFor,
+  parseSharedTheme,
+  parseTwakeServices
+} from './twakeServices'
 
 // The public well-known of matrix.twake.app, as read on 2026-10-05
 const TWAKE_APP = {
@@ -29,7 +34,8 @@ describe('parseTwakeServices', () => {
       meet: null,
       invitationsEnabled: true,
       profileUpdatesAllowed: false,
-      supportContact: '@support:twake.app'
+      supportContact: '@support:twake.app',
+      commonSettings: { applicationUrl: null }
     })
   })
 
@@ -64,8 +70,45 @@ describe('parseTwakeServices', () => {
       meet: null,
       invitationsEnabled: false,
       profileUpdatesAllowed: true,
-      supportContact: null
+      supportContact: null,
+      commonSettings: null
     })
+  })
+
+  it('reads the common settings only when they are switched on (D38)', () => {
+    const read = (common_settings: unknown): CommonSettings | null =>
+      parseTwakeServices({ 'app.twake.chat': { common_settings } })
+        .commonSettings
+    expect(
+      read({ enabled: true, application_url: 'https://{username}.a.org/s' })
+    ).toEqual({ applicationUrl: 'https://{username}.a.org/s' })
+    expect(read({ enabled: false, application_url: 'https://a.org' })).toBe(
+      null
+    )
+  })
+
+  it('puts the username in the page of the common settings', () => {
+    const settings = { applicationUrl: 'https://{username}-settings.a.org/' }
+    expect(commonSettingsUrlFor(settings, '@alice:a.org')).toBe(
+      'https://alice-settings.a.org/'
+    )
+    expect(
+      commonSettingsUrlFor({ applicationUrl: 'https://a.org' }, '@alice:a.org')
+    ).toBe(null)
+    expect(commonSettingsUrlFor({ applicationUrl: null }, '@alice:a.org')).toBe(
+      null
+    )
+    expect(
+      commonSettingsUrlFor(
+        { applicationUrl: 'javascript:alert("{username}")' },
+        '@alice:a.org'
+      )
+    ).toBe(null)
+  })
+
+  it('knows the three shared themes only', () => {
+    expect(parseSharedTheme('auto')).toBe('auto')
+    expect(parseSharedTheme('system')).toBe(null)
   })
 
   it('ignores a service whose address is not a URL', () => {

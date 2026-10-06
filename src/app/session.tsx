@@ -50,7 +50,9 @@ import {
 import { TomBotProvisioning } from '@/adapters/tom/TomBotProvisioning'
 import { TomDirectory } from '@/adapters/tom/TomDirectory'
 import { TomRecoveryVault } from '@/adapters/tom/TomRecoveryVault'
+import { TomUserSettings } from '@/adapters/tom/TomUserSettings'
 import { discoverTwakeServices } from '@/adapters/tom/discoverTwakeServices'
+import { commonSettingsUrlFor } from '@/domain/twakeServices'
 import { clearDrafts } from '@/ui/drafts'
 
 import { APP_VERSION, type AppConfig } from './config'
@@ -195,6 +197,18 @@ async function startSession(
     recoveryVault: tomUrl
       ? new TomRecoveryVault(tomUrl, getAuthorizationHeader)
       : undefined,
+    // The theme of the common settings, shared by the Twake apps (D38)
+    userSettings:
+      tomUrl && services.commonSettings
+        ? new TomUserSettings(
+            tomUrl,
+            credentials.userId,
+            getAuthorizationHeader
+          )
+        : undefined,
+    commonSettingsUrl: services.commonSettings
+      ? commonSettingsUrlFor(services.commonSettings, credentials.userId)
+      : null,
     roomListCache: new StorageRoomListCache(localStorage, credentials.userId),
     notifier: new BrowserNotifier(localStorage),
     searchIndex,

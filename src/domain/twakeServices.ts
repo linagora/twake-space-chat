@@ -25,6 +25,49 @@ export interface TwakeServices {
   /** The user may change their Matrix profile (name, avatar) from the app. */
   profileUpdatesAllowed: boolean
   supportContact: string | null
+  /**
+   * `app.twake.chat.common_settings`: the settings shared by the Twake apps
+   * (D38); null when the homeserver has none.
+   */
+  commonSettings: CommonSettings | null
+}
+
+export interface CommonSettings {
+  /** Where the user changes them, `{username}` in place; null without one. */
+  applicationUrl: string | null
+}
+
+/** The theme chosen in the common settings, the same for every Twake app. */
+export type SharedTheme = 'light' | 'dark' | 'auto'
+
+export function parseSharedTheme(value: unknown): SharedTheme | null {
+  return value === 'light' || value === 'dark' || value === 'auto'
+    ? value
+    : null
+}
+
+/**
+ * The page of the common settings for a user: `{username}` is the local
+ * part of the Matrix id, as twake-on-matrix does. Http(s) only: the
+ * well-known must not turn into a script link.
+ */
+export function commonSettingsUrlFor(
+  settings: CommonSettings,
+  userId: string
+): string | null {
+  const username = /^@([^:]+):/.exec(userId)?.[1]
+  const url = settings.applicationUrl
+  if (!url?.includes('{username}') || !username) return null
+  try {
+    const page = new URL(
+      url.replaceAll('{username}', encodeURIComponent(username))
+    )
+    return page.protocol === 'https:' || page.protocol === 'http:'
+      ? page.href
+      : null
+  } catch {
+    return null
+  }
 }
 
 /** What Meet is switched on for, as the well-known says. */
@@ -69,6 +112,12 @@ function toUrl(value: unknown): string | null {
 
 function readBaseUrl(value: unknown): string | null {
   return isRecord(value) ? toUrl(value.base_url) : null
+}
+
+function readCommonSettings(value: unknown): CommonSettings | null {
+  if (!isRecord(value) || value.enabled !== true) return null
+  const url = value.application_url
+  return { applicationUrl: typeof url === 'string' && url ? url : null }
 }
 
 function readFederatedUrls(value: unknown): string[] {
@@ -116,6 +165,7 @@ export function parseTwakeServices(wellKnown: unknown): TwakeServices {
     invitationsEnabled: app.enable_invitations === true,
     // Allowed unless the homeserver says no
     profileUpdatesAllowed: app.matrix_profile_updates_allowed !== false,
-    supportContact: typeof supportContact === 'string' ? supportContact : null
+    supportContact: typeof supportContact === 'string' ? supportContact : null,
+    commonSettings: readCommonSettings(app.common_settings)
   }
 }
