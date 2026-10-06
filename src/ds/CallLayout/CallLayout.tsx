@@ -46,6 +46,8 @@ export function CallLayout({
                 flexDirection: 'column',
                 [wide]: {
                   flex: '0 0 380px',
+                  // Its content never widens it: the call keeps the width
+                  minWidth: 0,
                   borderLeft: 1,
                   borderColor: 'divider'
                 }

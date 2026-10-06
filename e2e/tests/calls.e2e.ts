@@ -66,7 +66,11 @@ async function declineRing(
   else await dialog.waitFor({ timeout: 5_000 }).catch(() => undefined)
   for (let attempt = 0; attempt < 6; attempt += 1) {
     if (!(await dialog.isVisible().catch(() => false))) break
-    await screen.getByTestId('decline-call').click()
+    // The ring may end between the look and the click: nothing to decline
+    await screen
+      .getByTestId('decline-call')
+      .click({ timeout: 2_000 })
+      .catch(() => undefined)
     await new Promise(resolve => setTimeout(resolve, 500))
   }
   await expect(dialog).toHaveCount(0)

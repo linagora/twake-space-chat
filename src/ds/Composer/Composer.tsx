@@ -480,6 +480,8 @@ export function Composer({
               }}
               sx={{
                 display: 'flex',
+                // A narrow column (beside a call) wraps it, never widens
+                flexWrap: 'wrap',
                 alignItems: 'center',
                 gap: 0.25,
                 px: 1,
