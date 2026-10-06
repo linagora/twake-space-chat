@@ -45,24 +45,39 @@
 ## ✦ How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph browser["🌐 Browser · Twake Chat (React)"]
-    direction TB
+    direction LR
     ui["ui"] --> app["application"] --> domain["domain"]
     app --> adapters["adapters<br/>matrix · livekit · meet<br/>oidc · tom · analytics"]
   end
 
   adapters -- "Sliding Sync + E2EE" --> synapse[("Synapse<br/>Matrix homeserver")]
   adapters -- "call media" --> livekit["LiveKit"]
-  adapters -- "contacts · recovery key<br/>bots · call tokens" --> tom["ToM"]
+  adapters -- "contacts · recovery key<br/>call tokens" --> tom["ToM"]
   adapters -- "recording · captions<br/>raised hands" --> meet["Meet"]
   tom --> meet
   synapse -- "SSO" --> idp["🔑 Twake identity provider"]
+
+  subgraph agent["🤖 Autonomous assistant"]
+    direction TB
+    hermes["Hermes agent<br/>one profile per user<br/>@bot_&lt;user&gt;"]
+    llm["LLM<br/>(OpenRouter)"]
+    hermes -- "prompts" --> llm
+  end
+
+  adapters -- "POST /bots/me" --> tom
+  tom -- "admin API:<br/>bot account + device" --> synapse
+  tom -- "writes the profile<br/>(token, owner only)" --> hermes
+  tom -. "master key of the bot<br/>(verified by Twake)" .-> adapters
+  hermes <-- "encrypted direct room<br/>!commands · replies (MSC4332)" --> synapse
 
   classDef chat fill:#0055ff,stroke:#0033aa,color:#fff
   classDef infra fill:#eef3ff,stroke:#0055ff,color:#0b1f4d
   class ui,app,domain,adapters chat
   class synapse,livekit,tom,meet,idp infra
+  classDef bot fill:#f3e8ff,stroke:#7c3aed,color:#2e1065
+  class hermes,llm bot
 ```
 
 1. **Sign-in** — Synapse SSO, delegated to the Twake identity provider. The Matrix session lives in the `sessionStorage` of the tab; the device id is kept to reuse its keys.
@@ -70,6 +85,7 @@ flowchart LR
 3. **Sync** — Sliding Sync streams rooms; unread counts are computed by the client (main timeline + threads you take part in).
 4. **Unlock** — after sign-in, the recovery key comes from ToM and unlocks history on the new device.
 5. **Calls** — media connects first through LiveKit, then you are announced in the call.
+6. **Assistant** — « My assistant » asks ToM (`POST /_twake/v1/bots/me`). ToM creates the bot account on Synapse, writes its Hermes profile (owner only) and returns its master key: Chat opens an encrypted direct room and trusts the bot on the word of ToM. Hermes then listens to `!commands` there and answers with the LLM.
 
 Architecture: `src/ui` → `src/application` → `src/domain`, with every protocol behind `src/adapters`. Product decisions live in [`DECISION.md`](DECISION.md).
 
