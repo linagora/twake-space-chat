@@ -148,7 +148,8 @@
     "searchOlder": "Risultato precedente",
     "searchNewer": "Risultato più recente",
     "searchClose": "Chiudi la ricerca",
-    "cannotPost": "Solo i moderatori possono scrivere in questa stanza."
+    "cannotPost": "Solo i moderatori possono scrivere in questa stanza.",
+    "startThread": "Avvia un thread"
   },
   "info": {
     "title": "Informazioni sulla stanza",

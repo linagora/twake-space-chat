@@ -40,6 +40,7 @@ import { InvitesSection } from './InvitesSection'
 import { QuickSwitcher } from './QuickSwitcher'
 import { RoomOrderMenu } from './RoomOrderMenu'
 import { RoomRowMenu } from './RoomRowMenu'
+import { RoomThreads } from './RoomThreads'
 import { useChatApp } from './chatAppContext'
 import { useDisplayPreferences } from './displayPreferences'
 import { draftKey, readDraft, useDraftsVersion } from './drafts'
@@ -245,29 +246,36 @@ export function RoomList(): ReactElement {
     expander?: RoomRowProps['expander'],
     action?: ReactNode
   ): ReactElement => (
-    <RoomRow
-      key={entry.room.id}
-      data-testid="room-row"
-      name={entry.room.name || entry.room.id}
-      time={describeTime(entry, lang)}
-      isDense={isDense}
-      {...describeLastMessage(entry, t)}
-      mutedLabel={describeMute(entry, t)}
-      unreadCount={entry.unread.unreadCount}
-      hasMention={entry.unread.mentionCount > 0}
-      unreadLabel={t('rooms.unread', {
-        smart_count: entry.unread.unreadCount
-      })}
-      isSelected={entry.room.id === selectedId}
-      menu={<RoomRowMenu entry={entry} />}
-      action={action}
-      detail={draftOf(entry.room.id)}
-      depth={depth}
-      expander={expander}
-      onOpen={() => {
-        void navigate(`/rooms/${encodeURIComponent(entry.room.id)}`)
-      }}
-    />
+    // The room, then the threads the user takes part in, under it
+    <Fragment key={entry.room.id}>
+      <RoomRow
+        data-testid="room-row"
+        name={entry.room.name || entry.room.id}
+        time={describeTime(entry, lang)}
+        isDense={isDense}
+        {...describeLastMessage(entry, t)}
+        mutedLabel={describeMute(entry, t)}
+        unreadCount={entry.unread.unreadCount}
+        hasMention={entry.unread.mentionCount > 0}
+        unreadLabel={t('rooms.unread', {
+          smart_count: entry.unread.unreadCount
+        })}
+        isSelected={entry.room.id === selectedId}
+        menu={<RoomRowMenu entry={entry} />}
+        action={action}
+        detail={draftOf(entry.room.id)}
+        depth={depth}
+        expander={expander}
+        onOpen={() => {
+          void navigate(`/rooms/${encodeURIComponent(entry.room.id)}`)
+        }}
+      />
+      <RoomThreads
+        roomId={entry.room.id}
+        depth={depth}
+        isRoomOpen={entry.room.id === selectedId}
+      />
+    </Fragment>
   )
   // A space, then what it holds when it is open; a search opens them all
   const renderSpace = (

@@ -148,7 +148,8 @@
     "searchOlder": "Kết quả cũ hơn",
     "searchNewer": "Kết quả mới hơn",
     "searchClose": "Đóng tìm kiếm",
-    "cannotPost": "Chỉ người điều hành mới có thể viết trong phòng này."
+    "cannotPost": "Chỉ người điều hành mới có thể viết trong phòng này.",
+    "startThread": "Bắt đầu chuỗi"
   },
   "info": {
     "title": "Thông tin phòng",

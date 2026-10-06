@@ -148,4 +148,15 @@ describe('readThreadStates', () => {
     expect(readThreadStates(started, ME)[0]?.isParticipating).toBe(true)
     expect(readThreadStates(other, ME)[0]?.isParticipating).toBe(false)
   })
+
+  it('follows a new thread the user replied to, once the SDK forgot it', () => {
+    const room = setup(ALICE)
+    addReplies(room, [ME])
+    // What the SDK does when it has loaded the start of a new thread
+    Object.assign(room.getThread('$root') ?? {}, {
+      _currentUserParticipated: false
+    })
+
+    expect(readThreadStates(room, ME)[0]?.isParticipating).toBe(true)
+  })
 })

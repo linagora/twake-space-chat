@@ -148,7 +148,8 @@
     "searchOlder": "Older result",
     "searchNewer": "Newer result",
     "searchClose": "Close the search",
-    "cannotPost": "Only moderators can post in this room."
+    "cannotPost": "Only moderators can post in this room.",
+    "startThread": "Start a thread"
   },
   "info": {
     "title": "Room info",

@@ -148,7 +148,8 @@
     "searchOlder": "Resultado anterior",
     "searchNewer": "Resultado más reciente",
     "searchClose": "Cerrar la búsqueda",
-    "cannotPost": "Solo los moderadores pueden escribir en esta sala."
+    "cannotPost": "Solo los moderadores pueden escribir en esta sala.",
+    "startThread": "Iniciar un hilo"
   },
   "info": {
     "title": "Información de la sala",

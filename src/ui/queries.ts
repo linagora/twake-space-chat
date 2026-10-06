@@ -12,13 +12,26 @@ export const chatKeys = {
   shared: (accountKey: string, roomId: string) =>
     ['shared', accountKey, roomId] as const,
   security: (accountKey: string) => ['security', accountKey] as const,
-  sync: (accountKey: string) => ['sync', accountKey] as const
+  sync: (accountKey: string) => ['sync', accountKey] as const,
+  threads: (accountKey: string, roomId: string) =>
+    ['threads', accountKey, roomId] as const
 }
 
 export const roomListQuery = (app: ChatApp, accountKey: string) =>
   queryOptions({
     queryKey: chatKeys.rooms(accountKey),
     queryFn: () => app.fetchRoomList()
+  })
+
+/** The threads of a room, most recently active first. */
+export const roomThreadsQuery = (
+  app: ChatApp,
+  accountKey: string,
+  roomId: string
+) =>
+  queryOptions({
+    queryKey: chatKeys.threads(accountKey, roomId),
+    queryFn: () => app.fetchChannelThreads(roomId)
   })
 
 export const chatViewQuery = (

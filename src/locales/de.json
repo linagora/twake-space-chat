@@ -148,7 +148,8 @@
     "searchOlder": "Älterer Treffer",
     "searchNewer": "Neuerer Treffer",
     "searchClose": "Suche schließen",
-    "cannotPost": "Nur Moderatoren können in diesem Raum schreiben."
+    "cannotPost": "Nur Moderatoren können in diesem Raum schreiben.",
+    "startThread": "Thread starten"
   },
   "info": {
     "title": "Rauminfo",

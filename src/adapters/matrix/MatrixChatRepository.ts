@@ -1,5 +1,6 @@
 import {
   ClientEvent,
+  ThreadEvent,
   EventStatus,
   EventType,
   KnownMembership,
@@ -282,6 +283,21 @@ export class MatrixChatRepository implements ChatRepository {
       this.#listeners.forEach(listener => {
         listener()
       })
+    })
+  }
+
+  readonly #threadWatched = new WeakSet<ClientRoom>()
+
+  /**
+   * The threads of a room, watched once a thread is shown or answered: one
+   * born from a first reply fills in after it, its events loaded without a
+   * timeline event (the client does not pass thread events on).
+   */
+  #watchThreads(room: ClientRoom): void {
+    if (this.#threadWatched.has(room)) return
+    this.#threadWatched.add(room)
+    room.on(ThreadEvent.Update, () => {
+      this.#scheduleNotify()
     })
   }
 
@@ -926,7 +942,14 @@ export class MatrixChatRepository implements ChatRepository {
     const room = this.#client.getRoom(roomId)
     const userId = this.#client.getUserId()
     if (!room || !userId) return null
-    const thread = room.getThread(threadId)
+    this.#watchThreads(room)
+    // A thread about to start: made here, as Element does when it opens
+    // one, so that the first reply of the user goes in it (the SDK makes a
+    // thread from a reply of another, never from its own echo)
+    const root = room.getThread(threadId) ? null : room.findEventById(threadId)
+    const thread =
+      room.getThread(threadId) ??
+      (root ? room.createThread(threadId, root, [], true) : undefined)
     // A thread first shown may only hold its last reply: load its history
     if (thread?.liveTimeline.getPaginationToken(Direction.Backward)) {
       await this.#client

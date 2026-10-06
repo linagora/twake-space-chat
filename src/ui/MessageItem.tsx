@@ -2,6 +2,7 @@ import { memo, useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
 import {
+  Comment,
   Dots,
   Download,
   Icon,
@@ -57,9 +58,12 @@ const PREVIEW_SIDE = 320
 const QUICK_REACTIONS = ['👍', '❤️', '😂']
 
 function MessageToolbarFor({
-  actions
+  actions,
+  onStartThread
 }: {
   actions: MessageActions
+  /** A message with no thread yet, in a room the user may post in. */
+  onStartThread?: () => void
 }): ReactElement {
   const { t } = useI18n()
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
@@ -136,6 +140,16 @@ function MessageToolbarFor({
             icon: <Icon icon={Reply} size={16} />,
             'data-testid': 'message-reply',
             onClick: actions.onReply
+          }
+        ]
+      : []),
+    ...(onStartThread
+      ? [
+          {
+            label: t('chat.startThread'),
+            icon: <Icon icon={Comment} size={16} />,
+            'data-testid': 'message-start-thread',
+            onClick: onStartThread
           }
         ]
       : []),
@@ -318,7 +332,21 @@ function MessageItemView({
       // A message not on the server yet takes no action but its own
       toolbar={
         actions && message.sendStatus === 'sent' ? (
-          <MessageToolbarFor actions={actions} />
+          <MessageToolbarFor
+            actions={actions}
+            onStartThread={
+              // A thread starts where one may answer, and opens from its
+              // card once it has replies
+              onOpenThread &&
+              actions.onReply &&
+              !thread &&
+              !message.undecryptable
+                ? () => {
+                    onOpenThread(message.id)
+                  }
+                : undefined
+            }
+          />
         ) : null
       }
       footer={

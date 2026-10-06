@@ -290,7 +290,8 @@ export function ChatPane({
       )
       if (!result.ok) setProblem(describe(result.error))
     },
-    true,
+    // No reply, nor thread, where the user may not post
+    mayPost,
     draftKey(roomId)
   )
   const attachments = useAttachmentSender(roomId, null, setProblem)

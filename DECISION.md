@@ -58,6 +58,14 @@ Threads live in chats and channels. They appear:
 - **In the list of the channel** (Discord nests them under the channel): that
   list belongs to Twake Space, so Twake Chat exposes the threads of a channel
   with their unread state and Twake Space draws them.
+- **Under their room in the room list of Chat** (2026-10-06, asked by the
+  user): the threads the user takes part in, on a line bent from the avatar
+  of the room, with their unread count; a click opens the thread. Only the
+  threads this device has synced: a room never opened may show none.
+
+Any message of the main timeline without a thread offers « Start a thread »
+where the user may post: the panel opens on the message alone and the first
+reply makes the thread.
 
 A Matrix thread has no name. The title is the beginning of the root message,
 as the Discord screenshot does (proposed).
