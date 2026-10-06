@@ -19,7 +19,7 @@
 ![a11y](https://img.shields.io/badge/a11y-axe%20on%20every%20test-7c3aed?style=flat-square)
 ![Made in France](https://img.shields.io/badge/made%20in-France%20🇫🇷-002395?style=flat-square)
 
-[Overview](#-overview) · [How it works](#-how-it-works) · [Install](#-install) · [Configure](#%EF%B8%8F-configure) · [Develop](#-develop) · [Contacts](#-contacts)
+[Overview](#-overview) · [How it works](#-how-it-works) · [Install](#-install) · [Configure](#%EF%B8%8F-configure) · [Develop](#-develop)
 
 </div>
 
@@ -165,17 +165,6 @@ Every feature ships with its e2e test. Every user action is an analytics event d
 ### 📚 Docs
 
 [`DECISION.md`](DECISION.md) · [`docs/implementation-plan.md`](docs/implementation-plan.md) · [`docs/accessibility.md`](docs/accessibility.md) · [`docs/performance.md`](docs/performance.md) · [`docs/bots-tom-guide.md`](docs/bots-tom-guide.md) · [`docs/release.md`](docs/release.md)
-
----
-
-## ✦ Contacts
-
-| Who                  | Role                        | Reach                                                   |
-| -------------------- | --------------------------- | ------------------------------------------------------- |
-| **Clément Guyon**    | Lead developer              | [cguyon@linagora.com](mailto:cguyon@linagora.com)       |
-| **LINAGORA**         | Editor of the Twake suite   | [linagora.com](https://linagora.com)                    |
-| **Twake support**    | Users and customers         | [twake.app/support](https://twake.app/support)          |
-| **Issues**           | Bugs and ideas              | [GitHub issues](https://github.com/linagora/twake-space-chat/issues) |
 
 ---
 
