@@ -46,18 +46,15 @@ describe('a room with more history than the sync window', () => {
       analytics: new InMemoryAnalytics()
     })
     const result = await markRoomAsRead(roomId, 'pointer')
-    // The local echo of the receipt cannot be ordered against a receipt
-    // outside the window: the sync brings the receipt back within a second
-    const after = await waitFor(async () => {
-      const state = await again.chat.repository.fetchRoomReadState(roomId)
-      return state?.main.unreadCount === 0 ? state : null
-    })
+    // At once: the SDK drops the local echo of a receipt it cannot order
+    // against one outside the window, and the sync may be slow to echo it
+    const after = await again.chat.repository.fetchRoomReadState(roomId)
     owner.chat.stop()
     again.chat.stop()
 
     expect(before.main.unreadCount).toBe(20)
     expect(result).toEqual({ ok: true })
-    expect(after.main.unreadCount).toBe(0)
+    expect(after?.main.unreadCount).toBe(0)
   }, 120_000)
 
   it('is marked read when opened, the unread being in a thread', async () => {
@@ -119,20 +116,12 @@ describe('a room with more history than the sync window', () => {
       analytics: new InMemoryAnalytics()
     })
     const result = await markRoomAsRead(roomId, 'pointer')
-    let last: unknown = null
-    const after = await waitFor(async () => {
-      const state = await again.chat.repository.fetchRoomReadState(roomId)
-      last = state?.threads
-      const thread = state?.threads.find(t => t.threadId === rootId)
-      return thread?.unreadCount === 0 ? state : null
-    }).catch(() => null)
-    process.stdout.write(
-      `\nREPRO-THREAD before=${JSON.stringify(before.threads)} result=${JSON.stringify(result)} last=${JSON.stringify(last)}\n`
-    )
+    const after = await again.chat.repository.fetchRoomReadState(roomId)
     owner.chat.stop()
     again.chat.stop()
 
+    expect(before.threads.find(t => t.threadId === rootId)?.unreadCount).toBe(5)
     expect(result).toEqual({ ok: true })
-    expect(after).not.toBeNull()
+    expect(after?.threads.find(t => t.threadId === rootId)?.unreadCount).toBe(0)
   }, 120_000)
 })

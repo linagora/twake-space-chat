@@ -24,14 +24,24 @@ export function isMention(event: MatrixEvent, userId: string): boolean {
  * after their own last message, whichever is later. Only the messages the
  * client holds are counted.
  */
-export function readMainState(room: Room, userId: string): TimelineReadState {
+export function readMainState(
+  room: Room,
+  userId: string,
+  /** What this device read a moment ago, whatever the SDK kept (see below). */
+  markedEventId: string | null = null
+): TimelineReadState {
   const messages = room.getLiveTimeline().getEvents().filter(isMessage)
   const lastReadEventId = room.getReadReceiptForUserId(userId)?.eventId
   const lastOwnIndex = messages.findLastIndex(
     event => event.getSender() === userId
   )
-  const receiptIndex = messages.findIndex(
-    event => event.getId() === lastReadEventId
+  // The SDK drops the local echo of a receipt it cannot order against the
+  // one it holds (an older event outside the loaded window, stamped later
+  // by another client), and the server may echo the receipt late: the
+  // receipt this device sent counts, whichever is further
+  const receiptIndex = Math.max(
+    messages.findIndex(event => event.getId() === lastReadEventId),
+    messages.findIndex(event => event.getId() === markedEventId)
   )
   const unread = messages
     .slice(Math.max(lastOwnIndex, receiptIndex) + 1)

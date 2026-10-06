@@ -8,7 +8,8 @@ import { isMention } from './readMainState'
 function readThread(
   room: Room,
   thread: Thread,
-  userId: string
+  userId: string,
+  markedEventId: string | null
 ): ThreadReadState {
   const replies = thread.events.filter(
     event =>
@@ -17,8 +18,10 @@ function readThread(
       isShownMessage(event)
   )
   const lastReadEventId = thread.getReadReceiptForUserId(userId)?.eventId
-  const readIndex = thread.events.findIndex(
-    event => event.getId() === lastReadEventId
+  // As readMainState: what this device read counts, whatever the SDK kept
+  const readIndex = Math.max(
+    thread.events.findIndex(event => event.getId() === lastReadEventId),
+    thread.events.findIndex(event => event.getId() === markedEventId)
   )
   // Without a receipt, or with one the thread does not hold, every reply by
   // someone else is unread
@@ -49,7 +52,13 @@ function readThread(
  */
 export function readThreadStates(
   room: Room,
-  userId: string
+  userId: string,
+  /** By thread id: what this device read a moment ago. */
+  marked: ReadonlyMap<string, string> = new Map()
 ): ThreadReadState[] {
-  return room.getThreads().map(thread => readThread(room, thread, userId))
+  return room
+    .getThreads()
+    .map(thread =>
+      readThread(room, thread, userId, marked.get(thread.id) ?? null)
+    )
 }

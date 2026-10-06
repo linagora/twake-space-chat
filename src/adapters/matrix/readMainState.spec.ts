@@ -114,6 +114,20 @@ describe('readMainState', () => {
     })
   })
 
+  it('counts what this device just read, even when the SDK kept an older receipt', async () => {
+    const room = await makeRoom([
+      makeMessage('$1', ALICE),
+      makeMessage('$2', ALICE, { 'm.mentions': { user_ids: [ME] } }),
+      makeMessage('$3', ALICE)
+    ])
+
+    expect(readMainState(room, ME, '$2')).toMatchObject({
+      unreadCount: 1,
+      mentionCount: 0
+    })
+    expect(readMainState(room, ME, '$3').unreadCount).toBe(0)
+  })
+
   it('has nothing unread nor a latest event in an empty room', async () => {
     expect(readMainState(await makeRoom([]), ME)).toEqual({
       unreadCount: 0,

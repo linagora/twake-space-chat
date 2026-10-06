@@ -53,7 +53,8 @@ import {
 import {
   type ReceiptTarget,
   type RoomFlags,
-  type RoomReadState
+  type RoomReadState,
+  MAIN_TIMELINE
 } from '@/domain/readState'
 import { type Result } from '@/domain/result'
 import { type Room } from '@/domain/room'
@@ -109,6 +110,8 @@ export class MatrixChatRepository implements ChatRepository {
   readonly #slidingSync: SlidingSync
   #syncState: SyncState = 'initial'
   readonly #listeners = new Set<() => void>()
+  /** By room, then by thread (`main` included): the receipts this device sent. */
+  readonly #readMarks = new Map<string, Map<string, string>>()
   #isNotifyScheduled = false
   /**
    * Local id → server id of the messages sent from here: the screen may act
@@ -840,8 +843,12 @@ export class MatrixChatRepository implements ChatRepository {
       room && userId
         ? {
             ...readState,
-            main: readMainState(room, userId),
-            threads: readThreadStates(room, userId)
+            main: readMainState(
+              room,
+              userId,
+              this.#readMarks.get(roomId)?.get(MAIN_TIMELINE) ?? null
+            ),
+            threads: readThreadStates(room, userId, this.#readMarks.get(roomId))
           }
         : readState
     )
@@ -919,10 +926,16 @@ export class MatrixChatRepository implements ChatRepository {
           (await this.#fetchEvent(roomId, target.eventId))
         if (!event) return { ok: false, error: 'event_not_found' }
         await this.#client.sendReadReceipt(event)
+        // Remembered here: the SDK may drop its local echo, and the server
+        // may be slow to echo it (readMainState)
+        const marks = this.#readMarks.get(roomId) ?? new Map<string, string>()
+        marks.set(target.threadId, target.eventId)
+        this.#readMarks.set(roomId, marks)
       }
     } catch {
       return { ok: false, error: 'request_failed' }
     }
+    this.#scheduleNotify()
     return { ok: true }
   }
 }
