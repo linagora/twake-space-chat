@@ -449,7 +449,9 @@
       "connection_failed": "Không thể kết nối với máy chủ cuộc gọi.",
       "meet_failed": "Dịch vụ cuộc gọi không thực hiện được. Hãy thử lại sau giây lát.",
       "meet_forbidden": "Dịch vụ cuộc gọi không cho phép thao tác này."
-    }
+    },
+    "isCalling": "đang gọi cho bạn",
+    "decline": "Từ chối"
   },
   "assistant": {
     "open": "Trợ lý của tôi",

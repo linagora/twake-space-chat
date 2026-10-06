@@ -449,7 +449,9 @@
       "connection_failed": "The call server could not be reached.",
       "meet_failed": "The call service could not do that. Try again in a moment.",
       "meet_forbidden": "The call service did not allow that."
-    }
+    },
+    "isCalling": "is calling you",
+    "decline": "Decline"
   },
   "assistant": {
     "open": "My assistant",

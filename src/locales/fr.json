@@ -449,7 +449,9 @@
       "connection_failed": "Le serveur d’appel est injoignable.",
       "meet_failed": "Le service d’appel n’a pas pu le faire. Réessayez dans un instant.",
       "meet_forbidden": "Le service d’appel ne l’a pas autorisé."
-    }
+    },
+    "isCalling": "vous appelle",
+    "decline": "Refuser"
   },
   "assistant": {
     "open": "Mon assistant",

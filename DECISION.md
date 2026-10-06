@@ -793,7 +793,7 @@ From an audit with the method of Emil Kowalski (« you don't need
 animations »): a chat is used all day, so what is seen all day stays instant.
 
 - Arrive instead of popping in (`src/ds/motion.ts`, `Arriving`): the side
-  pane (200 ms), the incoming call (250 ms), the consent bar (300 ms), the
+  pane (200 ms), the incoming call (a centred dialog that fades in, its ring pulsing), the consent bar (300 ms), the
   « drop to send » frame (150 ms), the reply / edit banner of the composer
   (125 ms), the tick after « copy the link » (150 ms).
 - What a space holds in the room list folds and unfolds under it: its

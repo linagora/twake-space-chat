@@ -31,7 +31,7 @@ import {
   type MeetActionError,
   type MediaDevice
 } from '@/domain/call'
-import { Arriving } from '@/ds/Arriving/Arriving'
+import { CallInvite } from '@/ds/CallInvite/CallInvite'
 import { CallBanner } from '@/ds/CallStage/CallBanner'
 import { CallStage, type CallStageControl } from '@/ds/CallStage/CallStage'
 import { Stack } from '@/ds/Stack/Stack'
@@ -42,7 +42,6 @@ import {
   Transcript,
   Videocam
 } from '@/ds/icons'
-import { EASE_DRAWER } from '@/ds/motion'
 
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
@@ -499,7 +498,7 @@ export function CallView({ roomId }: { roomId: string }): ReactElement | null {
   )
 }
 
-/** « Pierre is calling »: a direct conversation rings until joined or dismissed. */
+/** « Pierre is calling you »: a call rings until joined or declined. */
 export function IncomingCallBanner(): ReactElement | null {
   const { t } = useI18n()
   const { app, accountKey, userId } = useChatApp()
@@ -520,39 +519,26 @@ export function IncomingCallBanner(): ReactElement | null {
   if (!controls || !roomId) return null
   const name = rooms.find(entry => entry.room.id === roomId)?.room.name ?? ''
 
+  const answer = (): void => {
+    void navigate(`/rooms/${encodeURIComponent(roomId)}`)
+    void controls.join(roomId, readChoice(), true, 'pointer')
+  }
+
+  // Centred over the app, as a phone rings: hard to miss
   return (
-    // Comes down from the top edge of the window
-    <Arriving from="translateY(-100%)" ms={250} ease={EASE_DRAWER}>
-      <Alert
-        severity="info"
-        role="alert"
-        data-testid="incoming-call"
-        action={
-          <>
-            <Button
-              color="inherit"
-              onClick={() => {
-                setDismissed(current => [...current, roomId])
-              }}
-            >
-              {t('call.ignore')}
-            </Button>
-            <Button
-              variant="contained"
-              color="inherit"
-              data-testid="answer-call"
-              onClick={() => {
-                void navigate(`/rooms/${encodeURIComponent(roomId)}`)
-                void controls.join(roomId, readChoice(), true, 'pointer')
-              }}
-            >
-              {t('call.answer')}
-            </Button>
-          </>
-        }
-      >
-        {t('call.incoming', { name })}
-      </Alert>
-    </Arriving>
+    <CallInvite
+      open
+      data-testid="incoming-call"
+      answerTestId="answer-call"
+      name={name}
+      avatar={<PersonAvatar name={name} mxcUrl={null} size={96} />}
+      subtitle={t('call.isCalling')}
+      declineLabel={t('call.decline')}
+      answerLabel={t('call.answer')}
+      onDecline={() => {
+        setDismissed(current => [...current, roomId])
+      }}
+      onAnswer={answer}
+    />
   )
 }

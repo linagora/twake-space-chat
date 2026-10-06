@@ -449,7 +449,9 @@
       "connection_failed": "Der Anrufserver ist nicht erreichbar.",
       "meet_failed": "Der Anrufdienst konnte das nicht ausführen. Versuchen Sie es gleich noch einmal.",
       "meet_forbidden": "Der Anrufdienst hat das nicht erlaubt."
-    }
+    },
+    "isCalling": "ruft Sie an",
+    "decline": "Ablehnen"
   },
   "assistant": {
     "open": "Mein Assistent",

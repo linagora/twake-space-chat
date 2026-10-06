@@ -1,0 +1,166 @@
+// Local design system: an incoming call, centred over the app as a phone
+// shows it: who calls, a pulsing ring around them, decline in red and answer
+// in green. Candidate for twake-ui.
+import { type ReactElement, type ReactNode } from 'react'
+
+import {
+  Box,
+  Dialog,
+  IconButton,
+  Typography,
+  keyframes
+} from '@linagora/twake-mui'
+
+import { CallEnd, CallHandset } from '@/ds/icons'
+
+const ring = keyframes`
+  0% { transform: scale(1); opacity: 0.5; }
+  100% { transform: scale(1.6); opacity: 0; }
+`
+
+function CallAction({
+  label,
+  color,
+  isDecline = false,
+  onClick,
+  'data-testid': testId
+}: {
+  label: string
+  color: 'error' | 'success'
+  isDecline?: boolean
+  onClick: () => void
+  'data-testid'?: string
+}): ReactElement {
+  return (
+    <Box
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        gap: 1
+      }}
+    >
+      <IconButton
+        aria-label={label}
+        data-testid={testId}
+        onClick={onClick}
+        sx={{
+          width: 64,
+          height: 64,
+          // Round, whatever the corners of the other buttons (theme)
+          '&.MuiButtonBase-root.MuiIconButton-root': { borderRadius: '50%' },
+          color: `${color}.contrastText`,
+          backgroundColor: `${color}.main`,
+          '&:hover': { backgroundColor: `${color}.dark` }
+        }}
+      >
+        {isDecline ? (
+          <CallEnd width={30} height={30} fill="currentColor" aria-hidden />
+        ) : (
+          <CallHandset width={28} height={28} fill="currentColor" aria-hidden />
+        )}
+      </IconButton>
+      <Typography variant="body2" aria-hidden>
+        {label}
+      </Typography>
+    </Box>
+  )
+}
+
+export function CallInvite({
+  open,
+  name,
+  avatar,
+  subtitle,
+  declineLabel,
+  answerLabel,
+  onDecline,
+  onAnswer,
+  'data-testid': testId,
+  answerTestId
+}: {
+  open: boolean
+  name: string
+  avatar: ReactNode
+  /** « is calling you ». */
+  subtitle: string
+  declineLabel: string
+  answerLabel: string
+  onDecline: () => void
+  onAnswer: () => void
+  'data-testid'?: string
+  answerTestId?: string
+}): ReactElement {
+  return (
+    <Dialog
+      open={open}
+      onClose={onDecline}
+      aria-labelledby="call-invite-name"
+      aria-describedby="call-invite-subtitle"
+      slotProps={{
+        paper: {
+          'data-testid': testId,
+          sx: { borderRadius: '24px', minWidth: 320, px: 4, py: 5 }
+        } as object
+      }}
+    >
+      <Box
+        sx={{
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: 1.5,
+          textAlign: 'center'
+        }}
+      >
+        <Box
+          sx={{
+            position: 'relative',
+            mb: 1,
+            // A ring that grows and fades, as a phone rings; none with
+            // « reduce motion »
+            '&::before, &::after': {
+              content: '""',
+              position: 'absolute',
+              inset: 0,
+              borderRadius: '50%',
+              backgroundColor: 'success.main',
+              animation: `${ring} 1.6s ease-out infinite`
+            },
+            '&::after': { animationDelay: '0.8s' },
+            '@media (prefers-reduced-motion: reduce)': {
+              '&::before, &::after': { animation: 'none', opacity: 0 }
+            },
+            '& > *': { position: 'relative', zIndex: 1 }
+          }}
+        >
+          {avatar}
+        </Box>
+        <Typography id="call-invite-name" variant="h4" component="h2">
+          {name}
+        </Typography>
+        <Typography
+          id="call-invite-subtitle"
+          variant="body2"
+          color="text.secondary"
+        >
+          {subtitle}
+        </Typography>
+        <Box sx={{ display: 'flex', gap: 6, mt: 3 }}>
+          <CallAction
+            label={declineLabel}
+            color="error"
+            isDecline
+            onClick={onDecline}
+          />
+          <CallAction
+            label={answerLabel}
+            color="success"
+            data-testid={answerTestId}
+            onClick={onAnswer}
+          />
+        </Box>
+      </Box>
+    </Dialog>
+  )
+}

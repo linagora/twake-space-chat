@@ -449,7 +449,9 @@
       "connection_failed": "No se puede contactar con el servidor de llamadas.",
       "meet_failed": "El servicio de llamadas no ha podido hacerlo. Inténtelo de nuevo en un momento.",
       "meet_forbidden": "El servicio de llamadas no lo ha permitido."
-    }
+    },
+    "isCalling": "le está llamando",
+    "decline": "Rechazar"
   },
   "assistant": {
     "open": "Mi asistente",

@@ -449,7 +449,9 @@
       "connection_failed": "Il server delle chiamate non è raggiungibile.",
       "meet_failed": "Il servizio di chiamata non è riuscito a farlo. Riprova tra un istante.",
       "meet_forbidden": "Il servizio di chiamata non lo ha consentito."
-    }
+    },
+    "isCalling": "ti sta chiamando",
+    "decline": "Rifiuta"
   },
   "assistant": {
     "open": "Il mio assistente",

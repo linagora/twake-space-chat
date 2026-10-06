@@ -28,6 +28,11 @@ test(
       await expect(screen.getByTestId('incoming-call')).toBeVisible({
         timeout: 30_000
       })
+      // A dialog in the middle of the screen: who calls, answer or decline
+      await expect(screen.getByTestId('incoming-call')).toContainText(
+        `Call ${stamp}`
+      )
+      await expect(screen.getByTestId('answer-call')).toBeVisible()
       await app.open(`/rooms/${encodeURIComponent(roomId)}`)
 
       // The call goes on: the button says how many are in it
