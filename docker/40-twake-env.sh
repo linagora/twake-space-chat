@@ -22,7 +22,7 @@ done
 
 # The origin (scheme://host[:port]) of a URL, empty when it is not one
 origin() {
-  printf '%s' "$1" | sed -n -E 's#^((https?|wss?)://[A-Za-z0-9.:-]+).*#\1#p'
+  printf '%s' "$1" | sed -n -E 's#^((https?|wss?)://[A-Za-z0-9.:*-]+).*#\1#p'
 }
 
 # connect-src: the homeserver (the default of src/app/config.ts when unset),
@@ -48,7 +48,7 @@ fi
 # The URL is a template ({localpart}): the first label of the host becomes « * »
 drive_origin=""
 if [ -n "${TWAKE_DRIVE_URL:-}" ]; then
-  drive_origin=$(origin "$(printf '%s' "$TWAKE_DRIVE_URL" | sed -E 's#^(https?://)[^./]*\{[^}]*\}[^./]*\.#\1*.#')")
+  drive_origin=$(origin "$(printf '%s' "$TWAKE_DRIVE_URL" | sed -E 's#^(https?://)[^./]*[{][^}]*[}][^./]*[.]#\1*.#')")
   connect="$connect $drive_origin $(origin "${SSO_URL:-}")"
 fi
 frame="'self'"
