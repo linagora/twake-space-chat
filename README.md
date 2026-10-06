@@ -44,32 +44,18 @@
 
 ## ✦ How it works
 
-```mermaid
-flowchart LR
-  subgraph browser["🌐 Browser · Twake Chat (React)"]
-    direction TB
-    ui["ui"] --> app["application"] --> domain["domain"]
-    app --> adapters["adapters<br/>matrix · livekit · meet<br/>oidc · tom · analytics"]
-  end
+<p align="center">
+  <img src="docs/architecture.svg" alt="Architecture of Twake Chat: the React client, Synapse, ToM, LiveKit, Meet and the Hermes assistant" width="760" />
+</p>
 
-  adapters -- "Sliding Sync + E2EE" --> synapse[("Synapse<br/>Matrix homeserver")]
-  adapters -- "call media" --> livekit["LiveKit"]
-  adapters -- "contacts · recovery key<br/>bots · call tokens" --> tom["ToM"]
-  adapters -- "recording · captions<br/>raised hands" --> meet["Meet"]
-  tom --> meet
-  synapse -- "SSO" --> idp["🔑 Twake identity provider"]
-
-  classDef chat fill:#0055ff,stroke:#0033aa,color:#fff
-  classDef infra fill:#eef3ff,stroke:#0055ff,color:#0b1f4d
-  class ui,app,domain,adapters chat
-  class synapse,livekit,tom,meet,idp infra
-```
+<sub>Source: [`docs/architecture.puml`](docs/architecture.puml) (PlantUML).</sub>
 
 1. **Sign-in** — Synapse SSO, delegated to the Twake identity provider. The Matrix session lives in the `sessionStorage` of the tab; the device id is kept to reuse its keys.
 2. **Discovery** — the `.well-known` of the homeserver gives ToM, identity servers, LiveKit and Meet. Matrix works without any of them.
 3. **Sync** — Sliding Sync streams rooms; unread counts are computed by the client (main timeline + threads you take part in).
 4. **Unlock** — after sign-in, the recovery key comes from ToM and unlocks history on the new device.
 5. **Calls** — media connects first through LiveKit, then you are announced in the call.
+6. **Assistant** — « My assistant » asks ToM (`POST /_twake/v1/bots/me`). ToM creates the bot account on Synapse, writes its Hermes profile (owner only) and returns its master key: Chat opens an encrypted direct room and trusts the bot on the word of ToM. Hermes then listens to `!commands` there and answers with the LLM.
 
 Architecture: `src/ui` → `src/application` → `src/domain`, with every protocol behind `src/adapters`. Product decisions live in [`DECISION.md`](DECISION.md).
 
