@@ -17,7 +17,6 @@ import {
   Checkbox,
   CircularProgress,
   FormControlLabel,
-  IconButton,
   Link,
   Menu,
   MenuItem,
@@ -35,6 +34,7 @@ import { type SearchMessagesResult } from '@/application/useCases/roomActions'
 import { type NotificationLevel } from '@/domain/notifications'
 import { Arriving } from '@/ds/Arriving/Arriving'
 import { Highlight } from '@/ds/Highlight/Highlight'
+import { IconAction } from '@/ds/IconAction/IconAction'
 import { PanelCard } from '@/ds/PanelCard/PanelCard'
 import { PanelTile } from '@/ds/PanelTile/PanelTile'
 import { SearchField } from '@/ds/SearchField/SearchField'
@@ -356,13 +356,9 @@ export function InfoPanel({
   return (
     <Stack data-testid="info-panel">
       <Stack direction="row" justify="end" paddingX={1} paddingY={1}>
-        <IconButton
-          aria-label={t('info.hide')}
-          title={t('info.hide')}
-          onClick={onClose}
-        >
+        <IconAction label={t('info.hide')} onClick={onClose}>
           <Icon icon={Cross} />
-        </IconButton>
+        </IconAction>
       </Stack>
       <Stack
         align="center"
@@ -449,12 +445,9 @@ export function InfoPanel({
                     title: t('info.shareLink'),
                     content: info.shareAlias,
                     action: (
-                      <IconButton
+                      <IconAction
                         size="small"
-                        aria-label={
-                          isCopied ? t('info.copied') : t('info.copy')
-                        }
-                        title={isCopied ? t('info.copied') : t('info.copy')}
+                        label={isCopied ? t('info.copied') : t('info.copy')}
                         onClick={() => {
                           void copyAlias(info.shareAlias ?? '')
                         }}
@@ -469,7 +462,7 @@ export function InfoPanel({
                         >
                           <Icon icon={isCopied ? Check : Copy} />
                         </Arriving>
-                      </IconButton>
+                      </IconAction>
                     )
                   }
                 ]

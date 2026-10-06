@@ -9,13 +9,7 @@ import {
 import { useMatch, useNavigate } from 'react-router'
 
 import { Ai, Bell, Icon, Pen, Plus, Previous } from '@linagora/twake-icons'
-import {
-  Collapse,
-  IconButton,
-  List,
-  ListSkeleton,
-  Typography
-} from '@linagora/twake-mui'
+import { Collapse, List, ListSkeleton, Typography } from '@linagora/twake-mui'
 
 import { type RoomListEntry } from '@/application/useCases/fetchRoomList'
 import { type NotificationLevel } from '@/domain/notifications'
@@ -26,6 +20,7 @@ import {
   FloatingAction,
   FloatingActionSpacer
 } from '@/ds/FloatingAction/FloatingAction'
+import { IconAction } from '@/ds/IconAction/IconAction'
 import { RoomRow, type RoomRowProps } from '@/ds/RoomRow/RoomRow'
 import { SearchField } from '@/ds/SearchField/SearchField'
 import {
@@ -308,17 +303,17 @@ export function RoomList(): ReactElement {
           : undefined,
         // A subspace of a space at the top, left of its menu
         depth === 0 ? (
-          <IconButton
+          <IconAction
             size="small"
-            aria-label={t('rooms.addSubspaceTo', { name: name || id })}
-            title={t('rooms.addSubspace')}
+            label={t('rooms.addSubspaceTo', { name: name || id })}
+            tooltip={t('rooms.addSubspace')}
             data-testid="add-subspace"
             onClick={() => {
               setCreatingIn(id)
             }}
           >
             <Icon icon={Plus} size={14} />
-          </IconButton>
+          </IconAction>
         ) : undefined
       ),
       // What it holds folds and unfolds under it (D34): an item of the list
@@ -415,11 +410,9 @@ export function RoomList(): ReactElement {
         {/* The account is in the menu of the app bar, not here */}
         {twakeSpaceUrl ? (
           // Twake Space links here (D15): the way back
-          <IconButton
-            component="a"
+          <IconAction
             href={twakeSpaceUrl}
-            aria-label={t('rooms.backToSpace')}
-            title={t('rooms.backToSpace')}
+            label={t('rooms.backToSpace')}
             data-testid="back-to-space"
             onClick={() => {
               app.trackUiAction({
@@ -429,7 +422,7 @@ export function RoomList(): ReactElement {
             }}
           >
             <Icon icon={Previous} />
-          </IconButton>
+          </IconAction>
         ) : null}
         <Stack grow>
           <Typography variant="h4" component="h1" noWrap>
@@ -438,10 +431,9 @@ export function RoomList(): ReactElement {
         </Stack>
         <RoomOrderMenu />
         {myBot && app.openMyAssistant ? (
-          <IconButton
+          <IconAction
             size="xsmall"
-            aria-label={t('assistant.open')}
-            title={t('assistant.open')}
+            label={t('assistant.open')}
             data-testid="open-assistant"
             disabled={openAssistant.isPending}
             onClick={() => {
@@ -449,7 +441,7 @@ export function RoomList(): ReactElement {
             }}
           >
             <Icon icon={Ai} size={32} />
-          </IconButton>
+          </IconAction>
         ) : null}
       </Stack>
       <Stack paddingX={2} paddingY={0.5}>

@@ -7,7 +7,6 @@ import {
   Alert,
   Button,
   CircularProgress,
-  IconButton,
   LinearProgress,
   Typography
 } from '@linagora/twake-mui'
@@ -18,6 +17,7 @@ import { CallLayout } from '@/ds/CallLayout/CallLayout'
 import { Composer, type ComposerSuggestion } from '@/ds/Composer/Composer'
 import { DayDivider } from '@/ds/DayDivider/DayDivider'
 import { DropZone } from '@/ds/DropZone/DropZone'
+import { IconAction } from '@/ds/IconAction/IconAction'
 import { NewMessagesDivider } from '@/ds/NewMessagesDivider/NewMessagesDivider'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { PinnedBanner } from '@/ds/PinnedBanner/PinnedBanner'
@@ -382,14 +382,13 @@ export function ChatPane({
         }
         actions={
           <>
-            <IconButton
-              aria-label={t('info.search')}
-              title={t('info.search')}
+            <IconAction
+              label={t('info.search')}
               data-testid="header-search"
               onClick={onSearch}
             >
               <Icon icon={Magnifier} />
-            </IconButton>
+            </IconAction>
             <CallButton
               roomId={roomId}
               isDirect={
@@ -397,14 +396,13 @@ export function ChatPane({
                 'direct'
               }
             />
-            <IconButton
-              aria-label={isInfoOpen ? t('info.hide') : t('info.show')}
-              title={isInfoOpen ? t('info.hide') : t('info.show')}
+            <IconAction
+              label={isInfoOpen ? t('info.hide') : t('info.show')}
               aria-pressed={isInfoOpen}
               onClick={onToggleInfo}
             >
               <Icon icon={Info} />
-            </IconButton>
+            </IconAction>
           </>
         }
       />

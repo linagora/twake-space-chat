@@ -4,7 +4,6 @@ import { Fragment, useEffect, useRef, useState, type ReactElement } from 'react'
 import { Cross, Icon } from '@linagora/twake-icons'
 import {
   CircularProgress,
-  IconButton,
   LinearProgress,
   Typography
 } from '@linagora/twake-mui'
@@ -12,6 +11,7 @@ import {
 import { Composer } from '@/ds/Composer/Composer'
 import { DayDivider } from '@/ds/DayDivider/DayDivider'
 import { DropZone } from '@/ds/DropZone/DropZone'
+import { IconAction } from '@/ds/IconAction/IconAction'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { Stack } from '@/ds/Stack/Stack'
 import { Timeline } from '@/ds/Timeline/Timeline'
@@ -97,13 +97,9 @@ export function ThreadPanel({
           title={t('chat.thread')}
           subtitle={messages?.[0]?.text}
           actions={
-            <IconButton
-              aria-label={t('common.close')}
-              title={t('common.close')}
-              onClick={onClose}
-            >
+            <IconAction label={t('common.close')} onClick={onClose}>
               <Icon icon={Cross} />
-            </IconButton>
+            </IconAction>
           }
         />
         <Timeline

@@ -149,8 +149,9 @@ test('the buttons of the message field keep the same distance to its edges', asy
   const measure = (): Promise<{ gaps: number[]; heights: number[] }> =>
     browser.evaluate(() => {
       const emoji = document.querySelector('[data-testid="composer-emoji"]')
-      const field = emoji?.parentElement
-      const attach = field?.querySelector(':scope > button')
+      // Each icon button sits in the box of its tooltip
+      const field = emoji?.parentElement?.parentElement
+      const attach = field?.querySelector(':scope > span > button')
       const send = document.querySelector('[data-testid="composer-send"]')
       if (!emoji || !field || !attach || !send) throw new Error('no composer')
       const [f, a, e] = [field, attach, emoji].map(element =>

@@ -1,7 +1,9 @@
 import { useState, type ReactElement } from 'react'
 
 import { History, Icon } from '@linagora/twake-icons'
-import { IconButton, Menu, MenuItem } from '@linagora/twake-mui'
+import { Menu, MenuItem } from '@linagora/twake-mui'
+
+import { IconAction } from '@/ds/IconAction/IconAction'
 
 import { useChatApp } from './chatAppContext'
 import {
@@ -23,10 +25,9 @@ export function RoomOrderMenu(): ReactElement {
 
   return (
     <>
-      <IconButton
+      <IconAction
         size="small"
-        aria-label={label}
-        title={label}
+        label={label}
         aria-haspopup="menu"
         aria-expanded={anchor !== null}
         data-testid="room-order"
@@ -35,7 +36,7 @@ export function RoomOrderMenu(): ReactElement {
         }}
       >
         <Icon icon={History} size={18} />
-      </IconButton>
+      </IconAction>
       <Menu
         anchorEl={anchor}
         open={anchor !== null}

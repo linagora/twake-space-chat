@@ -3,7 +3,7 @@
 // Candidate for twake-ui.
 import { useRef, useState, type KeyboardEvent, type ReactElement } from 'react'
 
-import { Box, ButtonBase, Typography } from '@linagora/twake-mui'
+import { Box, ButtonBase, Tooltip, Typography } from '@linagora/twake-mui'
 
 export interface EmojiCategory {
   label: string
@@ -72,36 +72,42 @@ export function EmojiPicker({
               index += 1
               const position = index
               return (
-                <ButtonBase
+                <Tooltip
                   key={emoji}
-                  ref={element => {
-                    buttons.current[position] = element
-                  }}
-                  aria-label={labelFor(emoji)}
                   title={labelFor(emoji)}
-                  tabIndex={position === active ? 0 : -1}
-                  data-testid="emoji"
-                  onFocus={() => {
-                    setActive(position)
-                  }}
-                  onKeyDown={event => {
-                    move(event, position)
-                  }}
-                  onClick={() => {
-                    onPick(emoji)
-                  }}
-                  sx={{
-                    width: 36,
-                    height: 36,
-                    fontSize: 22,
-                    borderRadius: 2,
-                    '&:hover, &.Mui-focusVisible': {
-                      backgroundColor: 'action.hover'
-                    }
-                  }}
+                  describeChild
+                  // No fade: half-faded, it fails the contrast (AA)
+                  slotProps={{ transition: { timeout: 0 } }}
                 >
-                  {emoji}
-                </ButtonBase>
+                  <ButtonBase
+                    ref={element => {
+                      buttons.current[position] = element
+                    }}
+                    aria-label={labelFor(emoji)}
+                    tabIndex={position === active ? 0 : -1}
+                    data-testid="emoji"
+                    onFocus={() => {
+                      setActive(position)
+                    }}
+                    onKeyDown={event => {
+                      move(event, position)
+                    }}
+                    onClick={() => {
+                      onPick(emoji)
+                    }}
+                    sx={{
+                      width: 36,
+                      height: 36,
+                      fontSize: 22,
+                      borderRadius: 2,
+                      '&:hover, &.Mui-focusVisible': {
+                        backgroundColor: 'action.hover'
+                      }
+                    }}
+                  >
+                    {emoji}
+                  </ButtonBase>
+                </Tooltip>
               )
             })}
           </Box>

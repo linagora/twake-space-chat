@@ -2,8 +2,9 @@ import { type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
 import { Icon, Previous } from '@linagora/twake-icons'
-import { IconButton, useMediaQuery, useTheme } from '@linagora/twake-mui'
+import { useMediaQuery, useTheme } from '@linagora/twake-mui'
 
+import { IconAction } from '@/ds/IconAction/IconAction'
 import { Menu, MenuOpen } from '@/ds/icons'
 
 import { useI18n } from './useI18n'
@@ -24,16 +25,15 @@ export function BackToList({
   const isNarrow = useMediaQuery(useTheme().breakpoints.down('md'))
   if (!isNarrow) return null
   return (
-    <IconButton
-      aria-label={label ?? t('regions.back')}
-      title={label ?? t('regions.back')}
+    <IconAction
+      label={label ?? t('regions.back')}
       data-testid="back-to-list"
       onClick={() => {
         void navigate(to)
       }}
     >
       <Icon icon={Previous} />
-    </IconButton>
+    </IconAction>
   )
 }
 
@@ -53,14 +53,13 @@ export function ListFoldButton({
   if (isNarrow) return null
   const label = isFolded ? t('regions.showList') : t('regions.hideList')
   return (
-    <IconButton
-      aria-label={label}
-      title={label}
+    <IconAction
+      label={label}
       aria-expanded={!isFolded}
       data-testid="fold-list"
       onClick={onToggle}
     >
       <Icon icon={isFolded ? Menu : MenuOpen} />
-    </IconButton>
+    </IconAction>
   )
 }

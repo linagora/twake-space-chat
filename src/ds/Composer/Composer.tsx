@@ -24,6 +24,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { findCommandQuery } from '@/domain/botCommand'
+import { IconAction } from '@/ds/IconAction/IconAction'
 
 import {
   applyFormat,
@@ -459,14 +460,13 @@ export function Composer({
               {context.text}
             </Box>
           </Box>
-          <IconButton
+          <IconAction
             size="small"
-            aria-label={context.cancelLabel}
-            title={context.cancelLabel}
+            label={context.cancelLabel}
             onClick={context.onCancel}
           >
             <Icon icon={Cross} />
-          </IconButton>
+          </IconAction>
         </Box>
       ) : null}
       <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1.5 }}>
@@ -683,30 +683,28 @@ export function Composer({
             }}
           >
             {onAttach ? (
-              <IconButton
+              <IconAction
                 size="small"
-                aria-label={attachLabel}
-                title={attachLabel}
+                label={attachLabel}
                 disabled={disabled}
                 onClick={() => fileInput.current?.click()}
               >
                 <Icon icon={AddCircle} size={24} />
-              </IconButton>
+              </IconAction>
             ) : (
               <Box sx={{ width: 8 }} />
             )}
             {drive ? (
-              <IconButton
+              <IconAction
                 size="small"
-                aria-label={drive.label}
-                title={drive.label}
+                label={drive.label}
                 aria-haspopup="dialog"
                 data-testid="composer-drive"
                 disabled={disabled}
                 onClick={drive.onClick}
               >
                 <Icon icon={Drive} size={24} />
-              </IconButton>
+              </IconAction>
             ) : null}
             <Box
               sx={{
@@ -818,10 +816,9 @@ export function Composer({
             </Box>
             {emoji ? (
               <>
-                <IconButton
+                <IconAction
                   size="small"
-                  aria-label={emoji.buttonLabel}
-                  title={emoji.buttonLabel}
+                  label={emoji.buttonLabel}
                   aria-haspopup="dialog"
                   data-testid="composer-emoji"
                   disabled={disabled}
@@ -830,7 +827,7 @@ export function Composer({
                   }}
                 >
                   <Icon icon={Smiley} size={24} />
-                </IconButton>
+                </IconAction>
                 <Popover
                   anchorEl={emojiAnchor}
                   open={emojiAnchor !== null}
@@ -853,9 +850,8 @@ export function Composer({
             )}
           </Box>
         </Box>
-        <IconButton
-          aria-label={sendLabel}
-          title={sendLabel}
+        <IconAction
+          label={sendLabel}
           disabled={!canSend}
           data-testid="composer-send"
           onClick={send}
@@ -872,7 +868,7 @@ export function Composer({
           }}
         >
           <Icon icon={Send} />
-        </IconButton>
+        </IconAction>
       </Box>
     </Box>
   )
@@ -967,16 +963,15 @@ function CodeCard({
           '& textarea': { whiteSpace: 'pre', overflowX: 'auto' }
         }}
       />
-      <IconButton
+      <IconAction
         size="small"
-        aria-label={removeLabel}
-        title={removeLabel}
+        label={removeLabel}
         data-testid="composer-code-remove"
         onClick={onRemove}
         sx={{ position: 'absolute', top: 4, right: 4 }}
       >
         <Icon icon={Cross} size={16} />
-      </IconButton>
+      </IconAction>
     </Box>
   )
 }

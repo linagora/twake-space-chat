@@ -8,13 +8,13 @@ import {
   Avatar,
   Box,
   getInitials,
-  IconButton,
   ListItemButton,
   nameToColor,
   Typography,
   useTheme
 } from '@linagora/twake-mui'
 
+import { IconAction } from '@/ds/IconAction/IconAction'
 import { ReadTicks } from '@/ds/ReadTicks/ReadTicks'
 import { ExpandMore, VolumeOff } from '@/ds/icons'
 
@@ -351,10 +351,9 @@ export function RoomRow({
         </Box>
       ) : null}
       {expander ? (
-        <IconButton
+        <IconAction
           size="small"
-          aria-label={expander.label}
-          title={expander.label}
+          label={expander.label}
           aria-expanded={expander.isOpen}
           data-testid="room-row-expander"
           onClick={expander.onToggle}
@@ -379,7 +378,7 @@ export function RoomRow({
               transform: expander.isOpen ? undefined : 'rotate(-90deg)'
             }}
           />
-        </IconButton>
+        </IconAction>
       ) : null}
     </Box>
   )

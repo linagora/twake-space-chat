@@ -4,7 +4,9 @@
 import { type ReactElement } from 'react'
 
 import { Cross, Down, Icon, Magnifier, Up } from '@linagora/twake-icons'
-import { Box, IconButton } from '@linagora/twake-mui'
+import { Box } from '@linagora/twake-mui'
+
+import { IconAction } from '@/ds/IconAction/IconAction'
 
 export interface SearchMatchBarProps {
   /** What was searched. */
@@ -68,35 +70,32 @@ export function SearchMatchBar({
       >
         {position}
       </Box>
-      <IconButton
+      <IconAction
         size="small"
-        aria-label={olderLabel}
-        title={olderLabel}
+        label={olderLabel}
         data-testid="search-match-older"
         disabled={onOlder === null}
         onClick={onOlder ?? undefined}
       >
         <Icon icon={Up} size={16} />
-      </IconButton>
-      <IconButton
+      </IconAction>
+      <IconAction
         size="small"
-        aria-label={newerLabel}
-        title={newerLabel}
+        label={newerLabel}
         data-testid="search-match-newer"
         disabled={onNewer === null}
         onClick={onNewer ?? undefined}
       >
         <Icon icon={Down} size={16} />
-      </IconButton>
-      <IconButton
+      </IconAction>
+      <IconAction
         size="small"
-        aria-label={closeLabel}
-        title={closeLabel}
+        label={closeLabel}
         data-testid="search-match-close"
         onClick={onClose}
       >
         <Icon icon={Cross} size={16} />
-      </IconButton>
+      </IconAction>
     </Box>
   )
 }

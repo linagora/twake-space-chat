@@ -10,10 +10,11 @@ import { Apps, HelpOutlined, Icon } from '@linagora/twake-icons'
 import {
   AppBar as MuiAppBar,
   Box,
-  IconButton,
   Toolbar,
   useTheme
 } from '@linagora/twake-mui'
+
+import { IconAction } from '@/ds/IconAction/IconAction'
 
 export interface AppBarProps {
   labels: { help: string; apps: string; account: string }
@@ -74,27 +75,24 @@ export function AppBar({
             })}
           />
         </Box>
-        <IconButton
-          aria-label={labels.help}
-          title={labels.help}
+        <IconAction
+          label={labels.help}
           disabled={!onHelp}
           onClick={onHelp}
           data-testid="app-bar-help"
         >
           <Icon icon={HelpOutlined} />
-        </IconButton>
-        <IconButton
-          aria-label={labels.apps}
-          title={labels.apps}
+        </IconAction>
+        <IconAction
+          label={labels.apps}
           disabled={!onApps}
           onClick={onApps}
           data-testid="app-bar-apps"
         >
           <Icon icon={Apps} />
-        </IconButton>
-        <IconButton
-          aria-label={labels.account}
-          title={labels.account}
+        </IconAction>
+        <IconAction
+          label={labels.account}
           aria-haspopup="menu"
           aria-expanded={isAccountOpen}
           disabled={!onAccount}
@@ -103,7 +101,7 @@ export function AppBar({
           sx={{ padding: 0.5 }}
         >
           {avatar}
-        </IconButton>
+        </IconAction>
       </Toolbar>
     </MuiAppBar>
   )

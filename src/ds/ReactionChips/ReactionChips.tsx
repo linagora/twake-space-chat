@@ -3,7 +3,7 @@
 // Candidate for twake-ui.
 import { type ReactElement } from 'react'
 
-import { Box, Chip } from '@linagora/twake-mui'
+import { Box, Chip, Tooltip } from '@linagora/twake-mui'
 
 export interface ReactionChip {
   key: string
@@ -29,24 +29,30 @@ export function ReactionChips({
       sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}
     >
       {reactions.map(reaction => (
-        <Chip
+        <Tooltip
           key={reaction.key}
-          size="small"
-          data-testid="reaction"
-          label={`${reaction.key} ${String(reaction.count)}`}
-          aria-label={
-            reaction.names
-              ? `${reaction.label}: ${reaction.names}`
-              : reaction.label
-          }
-          title={reaction.names}
-          aria-pressed={reaction.isOwn}
-          color={reaction.isOwn ? 'primary' : 'default'}
-          variant={reaction.isOwn ? 'filled' : 'outlined'}
-          onClick={() => {
-            onToggle(reaction.key)
-          }}
-        />
+          title={reaction.names ?? ''}
+          describeChild
+          // No fade: half-faded, it fails the contrast (AA)
+          slotProps={{ transition: { timeout: 0 } }}
+        >
+          <Chip
+            size="small"
+            data-testid="reaction"
+            label={`${reaction.key} ${String(reaction.count)}`}
+            aria-label={
+              reaction.names
+                ? `${reaction.label}: ${reaction.names}`
+                : reaction.label
+            }
+            aria-pressed={reaction.isOwn}
+            color={reaction.isOwn ? 'primary' : 'default'}
+            variant={reaction.isOwn ? 'filled' : 'outlined'}
+            onClick={() => {
+              onToggle(reaction.key)
+            }}
+          />
+        </Tooltip>
       ))}
     </Box>
   )

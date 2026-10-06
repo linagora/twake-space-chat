@@ -1,17 +1,12 @@
 import { useState, type ReactElement } from 'react'
 
 import { Dots, Icon } from '@linagora/twake-icons'
-import {
-  Alert,
-  IconButton,
-  Menu,
-  MenuItem,
-  Snackbar
-} from '@linagora/twake-mui'
+import { Alert, Menu, MenuItem, Snackbar } from '@linagora/twake-mui'
 
 import { type RoomListEntry } from '@/application/useCases/fetchRoomList'
 import { isUnread, type RoomTag } from '@/domain/readState'
 import { type Result } from '@/domain/result'
+import { IconAction } from '@/ds/IconAction/IconAction'
 
 import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
@@ -41,10 +36,9 @@ export function RoomRowMenu({ entry }: { entry: RoomListEntry }): ReactElement {
 
   return (
     <>
-      <IconButton
+      <IconAction
         size="small"
-        aria-label={label}
-        title={label}
+        label={label}
         aria-haspopup="menu"
         aria-expanded={anchor !== null}
         data-testid="room-row-menu"
@@ -54,7 +48,7 @@ export function RoomRowMenu({ entry }: { entry: RoomListEntry }): ReactElement {
         }}
       >
         <Icon icon={Dots} size={14} />
-      </IconButton>
+      </IconAction>
       <Menu
         anchorEl={anchor}
         open={anchor !== null}

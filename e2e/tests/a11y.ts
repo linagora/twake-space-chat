@@ -2,7 +2,7 @@ import { type Browser } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 /** The rules of RGAA 4.1 that axe can check: WCAG 2.1, levels A and AA. */
-const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
+const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
 /**
  * Runs axe-core (loaded in every page by e2e.config.ts) on what is on

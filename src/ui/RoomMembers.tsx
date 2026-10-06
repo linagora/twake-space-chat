@@ -6,13 +6,13 @@ import {
   Alert,
   Chip,
   ContactPopover,
-  IconButton,
   List,
   ListItem,
   ListItemText
 } from '@linagora/twake-mui'
 
 import { type RoomMemberDetail } from '@/domain/roomManagement'
+import { IconAction } from '@/ds/IconAction/IconAction'
 import { SectionTitle } from '@/ds/SectionTitle/SectionTitle'
 import { Stack } from '@/ds/Stack/Stack'
 
@@ -119,16 +119,15 @@ export function RoomMembers({ roomId }: { roomId: string }): ReactElement {
               permissions?.canRemove &&
               member.userId !== userId &&
               member.powerLevel < permissions.ownPowerLevel ? (
-                <IconButton
+                <IconAction
                   size="small"
-                  aria-label={t('members.remove', { name: member.name })}
-                  title={t('members.remove', { name: member.name })}
+                  label={t('members.remove', { name: member.name })}
                   onClick={() => {
                     setRemoving(member)
                   }}
                 >
                   <Icon icon={Cross} size={14} />
-                </IconButton>
+                </IconAction>
               ) : null
             }
           >

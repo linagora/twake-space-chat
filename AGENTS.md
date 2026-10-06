@@ -95,7 +95,10 @@ Every e2e test ends with axe (`e2e/tests/a11y.ts`): a violation fails it.
 Take colours from the theme (`src/app/theme.ts` corrects twake-mui for AA,
 DECISION.md D23) and, in `ds/`, from `theme.vars` so that they follow the
 dark scheme. A list holds list items only; a new view focuses its title
-(`PaneHeader focusKey`). See `docs/accessibility.md`.
+(`PaneHeader focusKey`). A button drawn as an icon is `ds/IconAction`: its
+name shows in a tooltip on hover and keyboard focus, never in a native
+`title`. Axe also runs the AA rules of WCAG 2.2 (targets of 24 px). See
+`docs/accessibility.md`.
 
 ## End-to-end tests
 

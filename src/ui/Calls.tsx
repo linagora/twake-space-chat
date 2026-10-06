@@ -16,7 +16,6 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  IconButton,
   Typography
 } from '@linagora/twake-mui'
 
@@ -30,6 +29,7 @@ import {
 import { CallInvite } from '@/ds/CallInvite/CallInvite'
 import { CallBanner } from '@/ds/CallStage/CallBanner'
 import { CallStage, type CallStageControl } from '@/ds/CallStage/CallStage'
+import { IconAction } from '@/ds/IconAction/IconAction'
 import { Stack } from '@/ds/Stack/Stack'
 import {
   CallEnd,
@@ -254,16 +254,15 @@ export function CallButton({
       : t('call.start')
   return (
     <>
-      <IconButton
-        aria-label={label}
-        title={label}
+      <IconAction
+        label={label}
         data-testid="start-call"
         onClick={() => {
           setIsPreparing(true)
         }}
       >
         <Icon icon={Videocam} size={24} />
-      </IconButton>
+      </IconAction>
       {isPreparing ? (
         <PreCallDialog
           roomId={roomId}
@@ -324,14 +323,13 @@ function PreCallDialog({
           {isOngoing ? t('call.joinTitle') : t('call.prepare')}
         </DialogTitle>
         <Stack paddingX={1.5}>
-          <IconButton
-            aria-label={t('common.close')}
-            title={t('common.close')}
+          <IconAction
+            label={t('common.close')}
             data-testid="call-dialog-close"
             onClick={onClose}
           >
             <Icon icon={Cross} />
-          </IconButton>
+          </IconAction>
         </Stack>
       </Stack>
       <DialogContent>

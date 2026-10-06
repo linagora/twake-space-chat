@@ -18,6 +18,7 @@ import {
   Menu,
   MenuItem,
   Popover,
+  Tooltip,
   Typography
 } from '@linagora/twake-mui'
 
@@ -432,14 +433,20 @@ function MessageItemView({
           }}
         />
       ) : attachment ? (
-        <Chip
-          icon={<Icon icon={Download} size={14} />}
-          label={attachment.name}
+        <Tooltip
           title={t('chat.download', { name: attachment.name })}
-          onClick={() => {
-            void download()
-          }}
-        />
+          describeChild
+          // No fade: half-faded, it fails the contrast (AA)
+          slotProps={{ transition: { timeout: 0 } }}
+        >
+          <Chip
+            icon={<Icon icon={Download} size={14} />}
+            label={attachment.name}
+            onClick={() => {
+              void download()
+            }}
+          />
+        </Tooltip>
       ) : null}
       {attachment && preview && isViewerOpen ? (
         <ImageViewer

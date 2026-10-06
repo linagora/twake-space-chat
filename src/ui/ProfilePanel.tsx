@@ -6,13 +6,13 @@ import { Chat, Cross, Icon, Trash } from '@linagora/twake-icons'
 import {
   Alert,
   Button,
-  IconButton,
   MenuItem,
   TextField,
   Typography
 } from '@linagora/twake-mui'
 
 import { type MemberRole } from '@/domain/roomManagement'
+import { IconAction } from '@/ds/IconAction/IconAction'
 import { BotBadge } from '@/ds/MessageBubble/MessageBubble'
 import { PanelCard } from '@/ds/PanelCard/PanelCard'
 import { PanelTile } from '@/ds/PanelTile/PanelTile'
@@ -135,13 +135,9 @@ export function ProfilePanel({
   return (
     <Stack data-testid="profile-panel">
       <Stack direction="row" justify="end" paddingX={1} paddingY={1}>
-        <IconButton
-          aria-label={t('common.close')}
-          title={t('common.close')}
-          onClick={onClose}
-        >
+        <IconAction label={t('common.close')} onClick={onClose}>
           <Icon icon={Cross} />
-        </IconButton>
+        </IconAction>
       </Stack>
       <Stack
         align="center"

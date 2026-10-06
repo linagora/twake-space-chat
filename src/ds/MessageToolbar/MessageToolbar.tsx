@@ -10,7 +10,9 @@ import {
   type ReactNode
 } from 'react'
 
-import { IconButton, Paper } from '@linagora/twake-mui'
+import { Paper } from '@linagora/twake-mui'
+
+import { IconAction } from '@/ds/IconAction/IconAction'
 
 export interface MessageToolbarAction {
   label: string
@@ -63,15 +65,14 @@ export function MessageToolbar({
       sx={{ display: 'flex', gap: 0.25, p: 0.25, borderRadius: 2 }}
     >
       {actions.map((action, index) => (
-        <IconButton
+        <IconAction
           key={action.label}
           ref={(element: HTMLButtonElement | null) => {
             buttons.current[index] = element
           }}
           size="small"
           tabIndex={index === current ? 0 : -1}
-          aria-label={action.label}
-          title={action.label}
+          label={action.label}
           data-testid={action['data-testid']}
           onFocus={() => {
             setActive(index)
@@ -82,7 +83,7 @@ export function MessageToolbar({
           sx={{ width: 32, height: 32, fontSize: 18 }}
         >
           {action.icon}
-        </IconButton>
+        </IconAction>
       ))}
     </Paper>
   )

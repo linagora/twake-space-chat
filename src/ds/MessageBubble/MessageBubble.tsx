@@ -9,6 +9,7 @@ import {
   ButtonBase,
   getInitials,
   nameToColor,
+  Tooltip,
   Typography,
   useTheme
 } from '@linagora/twake-mui'
@@ -74,23 +75,33 @@ function AuthorButton({
 }): ReactElement {
   if (!onClick) return <>{children}</>
   return (
-    <ButtonBase
-      aria-label={isPointerOnly ? undefined : label}
-      aria-hidden={isPointerOnly || undefined}
-      tabIndex={isPointerOnly ? -1 : undefined}
+    <Tooltip
       title={label}
-      data-testid="message-author"
-      onClick={onClick}
-      sx={{
-        borderRadius: isRound ? '50%' : 1,
-        flexShrink: 0,
-        textAlign: 'left',
-        '&:hover': { textDecoration: 'underline' },
-        '&.Mui-focusVisible': { outline: 2, outlineColor: 'primary.main' }
-      }}
+      describeChild
+      // No fade: half-faded, it fails the contrast (AA)
+      slotProps={{ transition: { timeout: 0 } }}
     >
-      {children}
-    </ButtonBase>
+      <ButtonBase
+        aria-label={isPointerOnly ? undefined : label}
+        aria-hidden={isPointerOnly || undefined}
+        tabIndex={isPointerOnly ? -1 : undefined}
+        data-testid="message-author"
+        onClick={onClick}
+        sx={{
+          borderRadius: isRound ? '50%' : 1,
+          flexShrink: 0,
+          // A target of 24 px at least (WCAG 2.2, 2.5.8): a short name is
+          // smaller
+          minWidth: 24,
+          minHeight: 24,
+          textAlign: 'left',
+          '&:hover': { textDecoration: 'underline' },
+          '&.Mui-focusVisible': { outline: 2, outlineColor: 'primary.main' }
+        }}
+      >
+        {children}
+      </ButtonBase>
+    </Tooltip>
   )
 }
 

@@ -4,13 +4,9 @@
 import { useEffect, useRef, type ReactElement } from 'react'
 
 import { Cross, Icon } from '@linagora/twake-icons'
-import {
-  Alert,
-  Box,
-  Dialog,
-  DialogTitle,
-  IconButton
-} from '@linagora/twake-mui'
+import { Alert, Box, Dialog, DialogTitle } from '@linagora/twake-mui'
+
+import { IconAction } from '@/ds/IconAction/IconAction'
 
 export interface DriveDialogProps {
   open: boolean
@@ -61,14 +57,13 @@ export function DriveDialog({
         <DialogTitle id="drive-title" sx={{ flex: 1 }}>
           {title}
         </DialogTitle>
-        <IconButton
-          aria-label={closeLabel}
-          title={closeLabel}
+        <IconAction
+          label={closeLabel}
           data-testid="drive-close"
           onClick={onClose}
         >
           <Icon icon={Cross} />
-        </IconButton>
+        </IconAction>
       </Box>
       {error ? (
         <Alert severity="error" role="alert" sx={{ mx: 3, mb: 2 }}>
