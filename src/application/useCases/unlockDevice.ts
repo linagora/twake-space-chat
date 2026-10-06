@@ -75,7 +75,23 @@ export function makeUnlockDevice(deps: {
       'vault.first',
       storedKey === null ? 'empty' : storedKey ? 'key' : 'down'
     )
-    if (storedKey) return verifyWith(storedKey)
+    if (storedKey) {
+      const verified = await verifyWith(storedKey)
+      if (verified.status !== 'needs_key') return verified
+      // The key opens nothing. If the account has no encryption at all, the
+      // device that kept it died before building anything (a tab closed):
+      // the key is dead, this device starts over. `saveRecoverySetup`
+      // refuses by itself when the account is set up: nothing is replaced
+      const freshKey = await encryption.createRecoveryKey()
+      const setUp = await encryption.saveRecoverySetup(freshKey)
+      step('setUp.afterDeadKey', setUp.ok ? 'ok' : setUp.error)
+      if (!setUp.ok) return verified
+      await recoveryVault.deleteRecoveryKey()
+      const kept = await recoveryVault.saveRecoveryKey(freshKey)
+      return kept.ok
+        ? { status: 'set_up' }
+        : { status: 'set_up_not_saved', recoveryKey: freshKey }
+    }
 
     // A new account: the key is reserved in the vault before anything is
     // created on the server, so that two devices starting at once cannot

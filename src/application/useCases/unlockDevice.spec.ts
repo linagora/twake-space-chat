@@ -166,6 +166,21 @@ describe('unlockDevice', () => {
     expect(outcome).toEqual({ status: 'needs_key' })
   })
 
+  it('starts over when the key of the vault is dead and the account has no encryption', async () => {
+    // The device that reserved the key died before building anything
+    const encryption = new InMemoryEncryption({
+      validKey: KEY,
+      security: NEW_ACCOUNT
+    })
+    const recoveryVault = new InMemoryRecoveryVault({ recoveryKey: 'dead' })
+
+    const outcome = await makeUnlockDevice({ encryption, recoveryVault })()
+
+    expect(outcome).toEqual({ status: 'set_up' })
+    expect(recoveryVault.recoveryKey).toBe(KEY)
+    expect((await encryption.fetchDeviceSecurity()).isDeviceVerified).toBe(true)
+  })
+
   it('asks the user when the key of the vault is not the one of the account', async () => {
     const encryption = new InMemoryEncryption({ validKey: KEY })
 

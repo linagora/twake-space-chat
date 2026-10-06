@@ -85,10 +85,6 @@ and the round trip proven in integration (invite, join, commands offered,
 - [ ] Accessibility audit by a person (screen reader, RGAA 4.1): axe covers
       about a third of the criteria (`docs/accessibility.md`).
 - [ ] Device verification by QR code.
-- [ ] A key reserved at ToM whose setup never finished (tab closed in
-      between, D14) makes every sign-in ask for a key nobody has: offer a way
-      out in the key dialog (start over, DELETE at ToM) when the account has
-      no secret storage.
 - [ ] Search index encrypted on the device (D21) and off the main thread.
 - [ ] Budgets of memory and idle CPU; a 300-room account; a 5 000-message
       encrypted search.

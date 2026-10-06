@@ -336,9 +336,10 @@ whoever controls ToM can read the encrypted history of the account.
   runs, cause unknown: ToM answered 404 to a device 600 ms after it had
   accepted the key of another device of the same account (201); the
   devices then each reserved, found the account set up and deleted their
-  own key, so nobody had one. Known ceiling: a tab closed between the reservation and the secret storage
-  leaves a key at ToM that opens nothing; the way out is a DELETE at ToM
-  (no automatic recovery yet, see TODO.md).
+  own key, so nobody had one. A key at ToM that opens nothing, on an account without any encryption (a
+  tab closed between the reservation and the secret storage), is replaced:
+  the next device builds and keeps its own key, since `saveRecoverySetup`
+  refuses to touch an account that is set up.
 - A first upload of cross-signing keys needs no re-authentication (MSC3967),
   so the SSO re-authentication is only needed to replace an identity.
 - The whole key backup is restored in the background; the keys of a message

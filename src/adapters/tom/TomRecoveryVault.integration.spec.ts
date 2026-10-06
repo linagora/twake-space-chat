@@ -190,6 +190,29 @@ describe('the recovery key kept by a real ToM server', () => {
     expect(backup?.version).toBeDefined()
   }, 120_000)
 
+  it('starts over when ToM keeps a key of a device that built nothing', async () => {
+    const user = `hal${String(Date.now())}`
+    await registerUser(HOMESERVER, user, PASSWORD)
+    const device = await startDevice(user)
+    expect(await device.vault.saveRecoveryKey('EsTx dead key')).toEqual({
+      ok: true
+    })
+
+    const outcome = await makeUnlockDevice({
+      encryption: device.chat.encryption,
+      recoveryVault: device.vault,
+      wait: () => Promise.resolve()
+    })()
+    const security = await device.app.fetchDeviceSecurity()
+    const kept = await device.vault.fetchRecoveryKey()
+    device.chat.stop()
+
+    expect(outcome).toEqual({ status: 'set_up' })
+    expect(security.isDeviceVerified).toBe(true)
+    expect(kept).not.toBe('EsTx dead key')
+    expect(kept).not.toBe(null)
+  }, 120_000)
+
   it('lets go of a key whose setup failed, so that a real one can be kept', async () => {
     const user = `fay${String(Date.now())}`
     await registerUser(HOMESERVER, user, PASSWORD)
