@@ -117,7 +117,6 @@ function SharedList({
 function RoomSearch({ roomId }: { roomId: string }): ReactElement {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
-  const queryClient = useQueryClient()
   const [, setSearchParams] = useSearchParams()
   // A message found opens in the conversation, the side pane stays
   const show = (messageId: string): void => {
@@ -152,7 +151,6 @@ function RoomSearch({ roomId }: { roomId: string }): ReactElement {
       if (!found.ok) return
       // The bar under the header goes through them, from the newest
       setRoomSearchMatches(
-        queryClient,
         accountKey,
         roomId,
         found.messages.length === 0
@@ -186,7 +184,7 @@ function RoomSearch({ roomId }: { roomId: string }): ReactElement {
             onClear={() => {
               setQuery('')
               setResult(null)
-              setRoomSearchMatches(queryClient, accountKey, roomId, null)
+              setRoomSearchMatches(accountKey, roomId, null)
             }}
             componentsProps={{
               inputBase: { inputProps: { 'data-testid': 'room-search' } }

@@ -461,7 +461,7 @@ export function ChatPane({
               : null
           }
           onClose={() => {
-            setRoomSearchMatches(queryClient, accountKey, roomId, null)
+            setRoomSearchMatches(accountKey, roomId, null)
           }}
         />
       ) : null}

@@ -1,4 +1,4 @@
-import { useQuery, type QueryClient } from '@tanstack/react-query'
+import { useSyncExternalStore } from 'react'
 
 /**
  * The messages a search of the room found, newest first, shared by the
@@ -9,31 +9,37 @@ export interface RoomSearchMatches {
   messageIds: readonly string[]
 }
 
-const key = (accountKey: string, roomId: string): unknown[] => [
-  'roomSearchMatches',
-  accountKey,
-  roomId
-]
+// Kept out of the query cache: a sync refreshes the queries, not this
+const stored = new Map<string, RoomSearchMatches>()
+const listeners = new Set<() => void>()
+const key = (accountKey: string, roomId: string): string =>
+  `${accountKey}\n${roomId}`
 
-// ponytail: the query cache as a small shared store; a context if it grows
+const subscribe = (listener: () => void): (() => void) => {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
 export function useRoomSearchMatches(
   accountKey: string,
   roomId: string
 ): RoomSearchMatches | null {
-  const { data = null } = useQuery<RoomSearchMatches | null>({
-    queryKey: key(accountKey, roomId),
-    queryFn: () => null,
-    staleTime: Number.POSITIVE_INFINITY,
-    gcTime: Number.POSITIVE_INFINITY
-  })
-  return data
+  return useSyncExternalStore(
+    subscribe,
+    () => stored.get(key(accountKey, roomId)) ?? null
+  )
 }
 
 export function setRoomSearchMatches(
-  queryClient: QueryClient,
   accountKey: string,
   roomId: string,
   matches: RoomSearchMatches | null
 ): void {
-  queryClient.setQueryData(key(accountKey, roomId), matches)
+  if (matches) stored.set(key(accountKey, roomId), matches)
+  else stored.delete(key(accountKey, roomId))
+  listeners.forEach(listener => {
+    listener()
+  })
 }

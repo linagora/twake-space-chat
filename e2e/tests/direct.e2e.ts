@@ -23,8 +23,7 @@ test('a user picks a person, sees what they typed in bold, and starts the conver
   await expect(bob.first()).toBeVisible({ timeout: 30_000 })
   // The letters typed show in bold in each result
   await expect(bob.first().getByTestId('highlight').first()).toHaveText(/^bo$/i)
-  await field.press('ArrowDown')
-  await field.press('Enter')
+  await bob.first().click()
 
   // Picking is not creating: the dialog waits for « Create »
   await expect(field).toHaveValue(/bob/i)
