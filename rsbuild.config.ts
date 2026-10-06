@@ -34,7 +34,14 @@ export default defineConfig({
           if (request.url === '/.env.js' && !existsSync('public/.env.js')) {
             response.setHeader('content-type', 'text/javascript')
             response.end(
-              ['HOMESERVER_URL', 'TWAKE_SPACE_URL', 'PUSH_GATEWAY_URL']
+              [
+                'HOMESERVER_URL',
+                'TWAKE_SPACE_URL',
+                'PUSH_GATEWAY_URL',
+                'TWAKE_DRIVE_URL',
+                'SSO_URL',
+                'SSO_CLIENT_ID'
+              ]
                 .filter(name => process.env[name])
                 .map(
                   name =>
