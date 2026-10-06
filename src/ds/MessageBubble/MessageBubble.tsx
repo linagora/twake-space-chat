@@ -231,16 +231,15 @@ export function MessageBubble({
           }}
         >
           {toolbar ? (
-            // Over the top corner that holds no text (the author name sits
-            // top left in the bubble of others), growing toward the middle
-            // of the pane: it never leaves a narrow pane
+            // Above the bubble, from its outer edge toward the middle of the
+            // pane: wider than a short bubble, it never leaves the pane
             <Box
               data-message-toolbar
               sx={{
                 position: 'absolute',
                 top: -28,
                 zIndex: 1,
-                ...(isOwn ? { left: 0 } : { right: 0 })
+                ...(isOwn ? { right: 0 } : { left: 0 })
               }}
             >
               {toolbar}

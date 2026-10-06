@@ -3,7 +3,7 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, showRoomInfo, signIn } from './flows'
-import { bobReads, bobReadsAll, createRoom } from './rooms'
+import { bobReads, bobReadsAll, bobSays, createRoom } from './rooms'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
@@ -139,4 +139,29 @@ test('↑ corrects the last message, its history shows both texts, and « Seen b
     'title',
     /alice/i
   )
+})
+
+test('the actions of a short message stay inside the conversation, from either side', async fixtures => {
+  const { browser, screen } = fixtures
+  const name = `Short ${String(Date.now())}`
+  const roomId = await createRoom(name, 'ok')
+  await bobSays(roomId, 'k')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  for (const text of ['ok', 'k']) {
+    await screen.getByTestId('message').filter({ hasText: text }).last().hover()
+    const sticksOut = await browser.evaluate(() => {
+      const pane = document
+        .querySelector('[data-testid="timeline"]')
+        ?.getBoundingClientRect()
+      const bar = [...document.querySelectorAll('[data-message-toolbar]')].find(
+        element => getComputedStyle(element).opacity === '1'
+      )
+      const rect = bar?.getBoundingClientRect()
+      if (!pane || !rect) throw new Error('no toolbar shown')
+      return rect.left < pane.left || rect.right > pane.right
+    })
+    expect(sticksOut).toBe(false)
+  }
 })
