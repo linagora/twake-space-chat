@@ -35,8 +35,9 @@ export async function openRoom(
   { screen }: Fixtures,
   name: string
 ): Promise<void> {
+  // The whole name: « Perf 5000 » must not open « Perf 5000 encrypted »
   await screen
     .getByTestId('room-row')
-    .filter({ hasText: name })
+    .filter({ has: screen.getByText(name, { exact: true }) })
     .click({ timeout: 30_000 })
 }

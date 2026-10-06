@@ -86,7 +86,3 @@ and the round trip proven in integration (invite, join, commands offered,
       about a third of the criteria (`docs/accessibility.md`).
 - [ ] Scan the QR code of another device (camera): this device shows its
       code (D28), the other Twake client scans it.
-- [ ] The cost of decrypting 5 000 messages on a first sync is not measured:
-      the big room of `seed-large.mjs` is in clear (a script cannot share its
-      keys with the browser device). Needs a seed that sets the account up
-      and backs its keys up, as the app does.

@@ -56,7 +56,10 @@ curl -fsS -X POST http://127.0.0.1:8008/_matrix/client/v3/login \
 node scripts/seed.mjs
 # The large account of the perf tests (300 rooms, 5 000 messages) takes a
 # few minutes: only on demand
-if [ -n "${SEED_LARGE:-}" ]; then node scripts/seed-large.mjs; fi
+if [ -n "${SEED_LARGE:-}" ]; then
+  node scripts/seed-large.mjs
+  node scripts/seed-large-encrypted.mjs
+fi
 
 # A bot, when a model key is there (e2e/.env or the environment): a Hermes
 # profile on the account @hermes_demo:localhost (DECISION.md D27). Without a

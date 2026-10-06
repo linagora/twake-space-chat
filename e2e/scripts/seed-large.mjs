@@ -2,9 +2,8 @@
 // user `perf`, a space with 300 channels and, in one of them, 5 000 messages.
 // Takes a few minutes; does nothing when the space is already there. Run it
 // by hand (`node scripts/seed-large.mjs`) or with `SEED_LARGE=1 scripts/start.sh`.
-// ponytail: the big room is not encrypted. A script cannot share its keys
-// with the browser device that will read it; the search runs on decrypted
-// text either way, so the cost of the index and the query is the same
+// The big room is in clear: the search and the pages of history cost the
+// same either way. The encrypted one is made by seed-large-encrypted.mjs.
 const HOMESERVER = 'http://127.0.0.1:8008'
 export const PERF_SPACE = 'Perf space'
 export const PERF_ROOM = 'Perf 5000'

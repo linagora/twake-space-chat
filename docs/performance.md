@@ -22,11 +22,15 @@ account (a handful of rooms), after a reload. Budget 3 000 ms.
 
 `e2e/tests/perf-large.e2e.ts` (tag `perf`), on the account `perf` seeded by
 `e2e/scripts/seed-large.mjs` (a space of 300 channels, one with 5 000
-messages; 47 s on the reference machine). The tests skip themselves when
-that account is not there; the suite runs them when it is (about 45 s):
+messages; 47 s on the reference machine) and `seed-large-encrypted.mjs` (an
+encrypted room of 5 000 messages sent by a throwaway device, every session
+in the key backup, the recovery key at ToM as the app keeps it; 85 s). The
+tests skip themselves when that account is not there; the suite runs them
+when it is (about 50 s):
 
 ```bash
-cd e2e && node scripts/seed-large.mjs   # once, or SEED_LARGE=1 scripts/start.sh
+cd e2e && node scripts/seed-large.mjs && node scripts/seed-large-encrypted.mjs
+# or SEED_LARGE=1 scripts/start.sh
 npx e2e run perf-large                  # or --tag perf
 ```
 
@@ -38,6 +42,9 @@ npx e2e run perf-large                  # or --tag perf
 | Main thread at rest, 5 s | long tasks (> 50 ms) added up; the lag of a 50 ms timer is logged | 0 ms (lag 34 ms) | 100 ms |
 | A page of history, ten pages back | « Load earlier messages », 30 messages, until they show | 174 → 390 ms | 750 ms |
 | Search in the 5 000-message room | from the click to the first result, over the 320 messages read | 144 ms | 1 000 ms |
+| Encrypted room on a new device, first message read | from the click on the room, the device unlocked with the key of ToM a moment before | 240 ms | 1 000 ms |
+| Encrypted room on a new device, the 20 messages of the sync read | same start, until nothing is left unreadable | 492 ms | 1 500 ms |
+| JS heap after that, and a page of history read | `performance.memory.usedJSHeapSize` | 111 MB | 170 MB |
 
 Fixed (2026-10-06): a page of history used to cost more the deeper it went
 (206 ms for the first, 1 036 ms for the tenth), because every loaded
@@ -59,6 +66,16 @@ Limits of the method:
 - The search runs on what the device holds of the room (the sliding sync
   window and the pages the user went back to), as in the app: ten pages,
   not the 5 000 messages.
-- The big room is not encrypted: a script cannot share its keys with the
-  browser device that reads it. The cost of decrypting 5 000 messages on a
-  first sync is not measured.
+- The encrypted room measures what a new device pays to read a room whose
+  keys are in the backup (the key of each session is fetched when a message
+  that needs it is shown; the whole backup is restored in the background),
+  not the decryption of 5 000 messages at once: the device reads the 20 of
+  the sync, then a page at a time, as a user does.
+
+Fixed (2026-10-06) while measuring: with sliding sync the SDK decrypts by
+itself only the last event of a room and those past the read receipt; the
+other messages of an encrypted room stayed as empty bubbles until something
+else made them decrypt. `MatrixChatRepository` now asks for the decryption
+of every message it serves (`decryptEventIfNeeded`), tells the screen when
+one is read (`MatrixEventEvent.Decrypted`), and a message still encrypted
+shows as « cannot be read yet » rather than empty.

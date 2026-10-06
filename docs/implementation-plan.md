@@ -236,7 +236,8 @@ Goal: one image runs everywhere, and usage is measured with consent.
   sign-in), time to the room list on reload (perf e2e test), the version
   injected at build, `docs/release.md`. The CI runs them all.
 - Done: budgets of a 300-room account (time to the list, heap and main
-  thread at rest) and of a search in a 5 000-message room
+  thread at rest), of a search in a 5 000-message room and of a new device
+  reading a 5 000-message encrypted room from the key backup
   (`e2e/tests/perf-large.e2e.ts`, `docs/performance.md`).
 
 ## 5. Order and dependencies

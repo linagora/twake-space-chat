@@ -20,6 +20,10 @@ const LONG_TASKS_AT_REST_MS = 100
 const HISTORY_PAGES = 10
 const HISTORY_PAGE_MS = 750
 const SEARCH_MS = 1000
+const FIRST_DECRYPTED_MS = 1000
+const FIRST_PAGE_DECRYPTED_MS = 1500
+const HEAP_AFTER_ENCRYPTED_MB = 170
+const ENCRYPTED_ROOM = 'Perf 5000 encrypted'
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
@@ -43,7 +47,10 @@ async function scrollToEveryRoom({
     })
     await new Promise(resolve => setTimeout(resolve, 1000))
   }
-  await expect(rows).toHaveCount(ROOM_COUNT + 1, { timeout: 60_000 })
+  // The space, its 300 channels and the encrypted room, at least
+  await expect
+    .poll(() => rows.count(), { timeout: 60_000 })
+    .toBeGreaterThanOrEqual(ROOM_COUNT + 1)
 }
 
 test(
@@ -164,5 +171,54 @@ test(
     console.log(`search in the 5 000-message room: ${String(elapsed)} ms`)
     expect(Math.max(...pagesMs)).toBeLessThan(HISTORY_PAGE_MS)
     expect(elapsed).toBeLessThan(SEARCH_MS)
+  }
+)
+
+test(
+  'a new device reads a 5 000-message encrypted room within its budget',
+  { tags: ['perf'], timeout: 300_000 },
+  async fixtures => {
+    const roomId = await findRoomId(ENCRYPTED_ROOM, 'perf').catch(() => null)
+    test.skip(roomId === null, 'run scripts/seed-large-encrypted.mjs first')
+    const { browser, screen } = fixtures
+    // A device that has never seen the room: it unlocks itself with the key
+    // ToM keeps (D14), then the keys of the messages come from the backup
+    await signIn(fixtures, 'perf')
+    await expect(screen.getByTestId('room-row').first()).toBeVisible({
+      timeout: 60_000
+    })
+    const startedAt = Date.now()
+    await openRoom(fixtures, ENCRYPTED_ROOM)
+    const messages = screen.getByTestId('message')
+    const readable = messages.filter({ hasText: 'Encrypted message' })
+    await expect(readable.first()).toBeVisible({ timeout: 120_000 })
+    const firstDecryptedMs = Date.now() - startedAt
+    // Everything the sync brought (20 messages), nothing left unreadable
+    await expect
+      .poll(() => readable.count(), { timeout: 120_000 })
+      .toBeGreaterThanOrEqual(20)
+    await expect(screen.getByTestId('undecryptable')).toHaveCount(0, {
+      timeout: 60_000
+    })
+    const firstPageDecryptedMs = Date.now() - startedAt
+    // A page of history: its messages are read too
+    await screen.getByRole('button', { name: 'Load earlier messages' }).click()
+    await expect
+      .poll(() => readable.count(), { timeout: 60_000 })
+      .toBeGreaterThanOrEqual(50)
+    await expect(screen.getByTestId('undecryptable')).toHaveCount(0)
+    const heapMb = await browser.evaluate(
+      () =>
+        ((performance as { memory?: { usedJSHeapSize: number } }).memory
+          ?.usedJSHeapSize ?? -1) / 1_048_576
+    )
+
+    console.log(
+      `encrypted room on a new device: first message read in ${String(firstDecryptedMs)} ms, the 20 of the sync in ${String(firstPageDecryptedMs)} ms, ${String(await readable.count())} readable after a page of history, heap ${heapMb.toFixed(0)} MB`
+    )
+    expect(firstDecryptedMs).toBeLessThan(FIRST_DECRYPTED_MS)
+    expect(firstPageDecryptedMs).toBeLessThan(FIRST_PAGE_DECRYPTED_MS)
+    expect(heapMb).toBeGreaterThan(0)
+    expect(heapMb).toBeLessThan(HEAP_AFTER_ENCRYPTED_MB)
   }
 )
