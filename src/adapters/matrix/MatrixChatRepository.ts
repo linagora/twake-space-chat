@@ -14,7 +14,7 @@ import {
   Direction,
   EventTimeline,
   type MatrixClient,
-  type MatrixEvent,
+  MatrixEvent,
   type Room as ClientRoom,
   RoomEvent,
   RoomMemberEvent,
@@ -872,6 +872,18 @@ export class MatrixChatRepository implements ChatRepository {
     )
   }
 
+  /** An event the server has and the client has not loaded; null if none. */
+  async #fetchEvent(
+    roomId: string,
+    eventId: string
+  ): Promise<MatrixEvent | null> {
+    try {
+      return new MatrixEvent(await this.#client.fetchRoomEvent(roomId, eventId))
+    } catch {
+      return null
+    }
+  }
+
   async saveReadReceipts(
     roomId: string,
     targets: readonly ReceiptTarget[]
@@ -879,8 +891,12 @@ export class MatrixChatRepository implements ChatRepository {
     const room = this.#client.getRoom(roomId)
     try {
       for (const target of targets) {
-        // The SDK derives the thread of the receipt from the event itself
-        const event = room?.findEventById(target.eventId)
+        // The SDK derives the thread of the receipt from the event itself.
+        // The last reply of a thread may be known from its summary only
+        // (the thread not loaded yet): the event is then fetched
+        const event =
+          room?.findEventById(target.eventId) ??
+          (await this.#fetchEvent(roomId, target.eventId))
         if (!event) return { ok: false, error: 'event_not_found' }
         await this.#client.sendReadReceipt(event)
       }

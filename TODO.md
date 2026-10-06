@@ -89,6 +89,3 @@ and the round trip proven in integration (invite, join, commands offered,
 - [ ] Budgets of memory and idle CPU; a 300-room account; a 5 000-message
       encrypted search.
 - [ ] Video preview in the timeline; real upload progress.
-- [ ] The test « reply in a thread, then reads it all » of
-      `realHomeserver.integration.spec.ts` fails about one full run in three
-      (`event_not_found` on the receipt).
