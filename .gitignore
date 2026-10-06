@@ -9,3 +9,6 @@ npm-debug.log*
 public/.env.js
 dist
 *.tar.gz
+
+# Cache of the test runner
+.vitest/
