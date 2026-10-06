@@ -193,7 +193,8 @@ export function MessageBubble({
         // Containment clips what overflows: the toolbar shows above the
         // message, so the message is fully visible while it has the toolbar
         '&:hover, &:focus-within': { contentVisibility: 'visible' },
-        '&:hover': { backgroundColor: 'action.hover' },
+        // The bubble and its reactions, with a margin: not the whole row
+        '&:hover [data-message-column]': { backgroundColor: 'action.hover' },
         '& [data-message-toolbar]': { opacity: 0, pointerEvents: 'none' },
         '&:hover [data-message-toolbar], &:focus-within [data-message-toolbar]':
           { opacity: 1, pointerEvents: 'auto' }
@@ -216,9 +217,14 @@ export function MessageBubble({
         <Box sx={{ width: AVATAR_SIZE, flexShrink: 0 }} />
       )}
       <Box
+        data-message-column
         sx={{
           maxWidth: 'min(75%, 520px)',
           minWidth: 0,
+          // Room for the hover background around the bubble, layout unchanged
+          p: 0.5,
+          m: -0.5,
+          borderRadius: '16px',
           display: 'flex',
           flexDirection: 'column',
           alignItems: isOwn ? 'flex-end' : 'flex-start',
