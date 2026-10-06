@@ -225,15 +225,25 @@
       "waiting": "Esperando al otro dispositivo",
       "comparing": "Compara los emojis",
       "done": "Dispositivo verificado",
-      "cancelled": "Verificación detenida"
+      "cancelled": "Verificación detenida",
+      "showing_qr": "Escanea este código",
+      "choosing": "Esperando al otro dispositivo",
+      "qr_scanned": "¿Ha funcionado?"
     },
     "text": {
       "incoming": "Otro de tus dispositivos pide ser verificado. Hazlo solo si acabas de iniciar sesión en él.",
       "waiting": "Abre Twake Chat en tu otro dispositivo y acepta la solicitud.",
       "comparing": "Comprueba que tu otro dispositivo muestra los mismos emojis, en el mismo orden.",
       "done": "Tus dispositivos confían entre sí: el historial cifrado se comparte con este dispositivo.",
-      "cancelled": "No se ha confiado en nada. Puedes empezar de nuevo desde el aviso de seguridad."
-    }
+      "cancelled": "No se ha confiado en nada. Puedes empezar de nuevo desde el aviso de seguridad.",
+      "showing_qr": "Escanea este código con tu otro dispositivo.",
+      "choosing": "Tu otro dispositivo muestra un código, o compara los emojis en su lugar.",
+      "qr_scanned": "¿Tu otro dispositivo muestra una marca verde?"
+    },
+    "useEmojis": "Comparar emojis en su lugar",
+    "qrLabel": "Código QR para escanear con el otro dispositivo",
+    "scanOk": "Sí",
+    "scanNotOk": "No"
   },
   "profile": {
     "open": "Ver el perfil de %{name}",

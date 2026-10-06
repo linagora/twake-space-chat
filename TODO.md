@@ -84,7 +84,8 @@ and the round trip proven in integration (invite, join, commands offered,
 
 - [ ] Accessibility audit by a person (screen reader, RGAA 4.1): axe covers
       about a third of the criteria (`docs/accessibility.md`).
-- [ ] Device verification by QR code.
+- [ ] Scan the QR code of another device (camera): this device shows its
+      code (D28), the other Twake client scans it.
 - [ ] The cost of decrypting 5 000 messages on a first sync is not measured:
       the big room of `seed-large.mjs` is in clear (a script cannot share its
       keys with the browser device). Needs a seed that sets the account up

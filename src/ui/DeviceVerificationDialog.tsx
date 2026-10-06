@@ -13,6 +13,7 @@ import {
 
 import { type DeviceVerification } from '@/domain/encryption'
 import { EmojiComparison } from '@/ds/EmojiComparison/EmojiComparison'
+import { QrCode } from '@/ds/QrCode/QrCode'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { useChatApp } from './chatAppContext'
@@ -81,7 +82,13 @@ export function DeviceVerificationDialog(): ReactElement | null {
           {phase === 'comparing' ? (
             <EmojiComparison emojis={verification.emojis} />
           ) : null}
-          {phase === 'waiting' ? (
+          {phase === 'showing_qr' && verification.qrCode ? (
+            <QrCode
+              data={verification.qrCode}
+              label={t('verification.qrLabel')}
+            />
+          ) : null}
+          {phase === 'waiting' || phase === 'choosing' ? (
             <Stack align="center">
               <CircularProgress aria-label={t('common.loading')} />
             </Stack>
@@ -100,6 +107,38 @@ export function DeviceVerificationDialog(): ReactElement | null {
               }}
             >
               {t('verification.accept')}
+            </Button>
+          </>
+        ) : phase === 'showing_qr' || phase === 'choosing' ? (
+          <>
+            <Button onClick={close}>{t('common.cancel')}</Button>
+            <Button
+              data-testid="verification-use-emojis"
+              onClick={() => {
+                void app.verification.useEmojis('pointer')
+              }}
+            >
+              {t('verification.useEmojis')}
+            </Button>
+          </>
+        ) : phase === 'qr_scanned' ? (
+          <>
+            <Button
+              color="error"
+              onClick={() => {
+                void app.verification.confirmScan(false, 'pointer')
+              }}
+            >
+              {t('verification.scanNotOk')}
+            </Button>
+            <Button
+              variant="contained"
+              data-testid="verification-scan-ok"
+              onClick={() => {
+                void app.verification.confirmScan(true, 'pointer')
+              }}
+            >
+              {t('verification.scanOk')}
             </Button>
           </>
         ) : phase === 'comparing' ? (

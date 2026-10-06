@@ -119,7 +119,7 @@ export class InMemoryEncryption implements Encryption {
     deviceId: string | null
   ): Promise<Result<VerificationError>> {
     this.verificationRequests.push(deviceId)
-    this.verification = { phase: 'waiting', emojis: [] }
+    this.verification = { phase: 'waiting', emojis: [], qrCode: null }
     return Promise.resolve({ ok: true })
   }
 
@@ -127,7 +127,7 @@ export class InMemoryEncryption implements Encryption {
     if (!this.verification) {
       return Promise.resolve({ ok: false, error: 'no_verification' })
     }
-    this.verification = { phase: 'waiting', emojis: [] }
+    this.verification = { phase: 'waiting', emojis: [], qrCode: null }
     return Promise.resolve({ ok: true })
   }
 
@@ -136,8 +136,36 @@ export class InMemoryEncryption implements Encryption {
       return Promise.resolve({ ok: false, error: 'no_verification' })
     }
     this.comparisons.push(isSame)
-    this.verification = { phase: isSame ? 'done' : 'cancelled', emojis: [] }
+    this.verification = {
+      phase: isSame ? 'done' : 'cancelled',
+      emojis: [],
+      qrCode: null
+    }
     if (isSame) this.#security = { ...this.#security, isDeviceVerified: true }
+    return Promise.resolve({ ok: true })
+  }
+
+  saveEmojiStart(): Promise<Result<VerificationError>> {
+    if (
+      this.verification?.phase !== 'showing_qr' &&
+      this.verification?.phase !== 'choosing'
+    ) {
+      return Promise.resolve({ ok: false, error: 'no_verification' })
+    }
+    this.verification = { phase: 'waiting', emojis: [], qrCode: null }
+    return Promise.resolve({ ok: true })
+  }
+
+  saveScanConfirmation(isOk: boolean): Promise<Result<VerificationError>> {
+    if (this.verification?.phase !== 'qr_scanned') {
+      return Promise.resolve({ ok: false, error: 'no_verification' })
+    }
+    this.verification = {
+      phase: isOk ? 'done' : 'cancelled',
+      emojis: [],
+      qrCode: null
+    }
+    if (isOk) this.#security = { ...this.#security, isDeviceVerified: true }
     return Promise.resolve({ ok: true })
   }
 

@@ -20,10 +20,20 @@ export interface Verification {
     isSame: boolean,
     input: InputMethod
   ) => Promise<Result<VerificationError>>
+  /** Emojis rather than the QR code. */
+  useEmojis: (input: InputMethod) => Promise<Result<VerificationError>>
+  /** The other device scanned the code: does it show a success? */
+  confirmScan: (
+    isOk: boolean,
+    input: InputMethod
+  ) => Promise<Result<VerificationError>>
   cancel: (input: InputMethod) => Promise<void>
 }
 
-/** Verification of a device by another one, comparing emojis. */
+/**
+ * Verification of a device by another one: this device shows a QR code the
+ * other scans, or both compare emojis.
+ */
 export function makeVerification(deps: {
   encryption: Encryption
   analytics: Analytics
@@ -57,6 +67,14 @@ export function makeVerification(deps: {
     compare: (isSame, input) => {
       analytics.track({ name: 'verification_compared', input, isSame })
       return tracked(() => encryption.saveEmojiComparison(isSame))
+    },
+    useEmojis: input => {
+      analytics.track({ name: 'verification_emojis_chosen', input })
+      return tracked(() => encryption.saveEmojiStart())
+    },
+    confirmScan: (isOk, input) => {
+      analytics.track({ name: 'verification_scan_confirmed', input, isOk })
+      return tracked(() => encryption.saveScanConfirmation(isOk))
     },
     cancel: input => {
       analytics.track({ name: 'verification_cancelled', input })

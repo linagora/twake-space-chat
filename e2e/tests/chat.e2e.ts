@@ -1,3 +1,7 @@
+import { spawn } from 'node:child_process'
+import { createInterface } from 'node:readline'
+import { fileURLToPath } from 'node:url'
+
 import { afterEach, test } from '@e2e-dev/web'
 import { credentials, expect } from 'e2e'
 
@@ -794,4 +798,95 @@ test('a reload keeps the session of the tab, without signing in again', async fi
     timeout: 3_000
   })
   await expect(screen.getByTestId('sign-in')).toBeHidden()
+})
+
+/**
+ * The other device of alice (tests/alice-other-device.mjs), in a process of
+ * its own: it asks to be verified, then scans the code the browser shows.
+ */
+function otherAliceDevice(): {
+  printed: (line: string) => Promise<void>
+  send: (line: string) => void
+  stop: () => void
+} {
+  const device = spawn(
+    process.execPath,
+    [fileURLToPath(new URL('alice-other-device.mjs', import.meta.url))],
+    {
+      stdio: ['pipe', 'pipe', 'inherit'],
+      env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '' }
+    }
+  )
+  const lines: string[] = []
+  const waiting = new Map<string, () => void>()
+  createInterface({ input: device.stdout }).on('line', line => {
+    // Its steps, not the logs of its SDK: what it saw, next to a failure
+    if (/^(REQUESTED|READY|PHASE|SCANNED|DONE|FAILED)/.test(line)) {
+      // eslint-disable-next-line no-console
+      console.log(`[other device] ${line}`)
+    }
+    lines.push(line)
+    waiting.get(line)?.()
+  })
+  return {
+    printed: line =>
+      new Promise((resolve, reject) => {
+        if (lines.includes(line)) {
+          resolve()
+          return
+        }
+        waiting.set(line, resolve)
+        device.on('exit', code => {
+          reject(
+            new Error(
+              `The other device left with code ${String(code)}: ${lines.join(' | ')}`
+            )
+          )
+        })
+      }),
+    send: line => {
+      device.stdin.write(`${line}\n`)
+    },
+    stop: () => {
+      device.kill('SIGTERM')
+    }
+  }
+}
+
+test('a user verifies their other device by showing it a QR code', async fixtures => {
+  const { screen, browser } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  // This device is verified first: the code carries the keys of the account
+  await expect(screen.getByTestId('device-unlocked')).toBeAttached({
+    timeout: 60_000
+  })
+
+  const other = otherAliceDevice()
+  try {
+    await other.printed('REQUESTED')
+    await screen.getByTestId('verification-accept').click({ timeout: 30_000 })
+    const code = screen.getByTestId('verification-qr')
+    await expect(code).toBeVisible({ timeout: 30_000 })
+    await expect(code).toHaveAttribute(
+      'aria-label',
+      'QR code to scan with the other device'
+    )
+
+    // The other device scans what the screen shows
+    const bytes = await browser.evaluate(() =>
+      document
+        .querySelector('[data-testid="verification-qr"]')
+        ?.getAttribute('data-qr')
+    )
+    other.send(`QR ${String(bytes)}`)
+    await screen.getByTestId('verification-scan-ok').click({ timeout: 30_000 })
+    await expect(screen.getByTestId('verification-dialog')).toContainText(
+      'Device verified',
+      { timeout: 30_000 }
+    )
+    await other.printed('DONE')
+  } finally {
+    other.stop()
+  }
 })

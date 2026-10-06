@@ -28,11 +28,24 @@ export function normalizeRecoveryKey(input: string): string | null {
  * Where an interactive verification between two devices of the user stands:
  * - `incoming`: another device asks to verify this one; the user accepts.
  * - `waiting`: the other device has to answer or start.
+ * - `showing_qr`: this device shows a QR code for the other one to scan; the
+ *   user may compare emojis instead.
+ * - `choosing`: both agreed, this device has no code to show: the other one
+ *   shows its own, or the user compares emojis.
+ * - `qr_scanned`: the other device scanned the code; the user confirms that
+ *   it shows a success.
  * - `comparing`: both devices show the same emojis; the user compares them.
  * - `done`: this device is verified; `cancelled`: it stopped, nothing changed.
  */
 export type VerificationPhase =
-  'incoming' | 'waiting' | 'comparing' | 'done' | 'cancelled'
+  | 'incoming'
+  | 'waiting'
+  | 'showing_qr'
+  | 'choosing'
+  | 'qr_scanned'
+  | 'comparing'
+  | 'done'
+  | 'cancelled'
 
 export interface VerificationEmoji {
   symbol: string
@@ -44,6 +57,8 @@ export interface DeviceVerification {
   phase: VerificationPhase
   /** Shown while comparing, empty otherwise. */
   emojis: readonly VerificationEmoji[]
+  /** The code to show while `showing_qr`, null otherwise. */
+  qrCode: Uint8Array | null
 }
 
 /** A device (session) of the user. */

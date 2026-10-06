@@ -95,6 +95,14 @@ export class MatrixEncryption implements Encryption {
     return this.#verification.compare(isSame)
   }
 
+  saveEmojiStart(): Promise<Result<VerificationError>> {
+    return this.#verification.useEmojis()
+  }
+
+  saveScanConfirmation(isOk: boolean): Promise<Result<VerificationError>> {
+    return this.#verification.confirmScan(isOk)
+  }
+
   async fetchIdentityNeedsApproval(userId: string): Promise<boolean> {
     const status = await this.#client
       .getCrypto()

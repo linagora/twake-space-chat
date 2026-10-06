@@ -225,15 +225,25 @@
       "waiting": "Đang chờ thiết bị kia",
       "comparing": "So sánh các emoji",
       "done": "Đã xác minh thiết bị",
-      "cancelled": "Đã dừng xác minh"
+      "cancelled": "Đã dừng xác minh",
+      "showing_qr": "Quét mã này",
+      "choosing": "Đang chờ thiết bị kia",
+      "qr_scanned": "Đã thành công chưa?"
     },
     "text": {
       "incoming": "Một thiết bị khác của bạn yêu cầu được xác minh. Chỉ làm vậy nếu bạn vừa đăng nhập trên đó.",
       "waiting": "Mở Twake Chat trên thiết bị kia và chấp nhận yêu cầu.",
       "comparing": "Kiểm tra thiết bị kia hiển thị cùng các emoji, theo cùng thứ tự.",
       "done": "Các thiết bị của bạn tin cậy nhau: lịch sử mã hóa được chia sẻ với thiết bị này.",
-      "cancelled": "Chưa có gì được tin cậy. Bạn có thể bắt đầu lại từ thanh cảnh báo bảo mật."
-    }
+      "cancelled": "Chưa có gì được tin cậy. Bạn có thể bắt đầu lại từ thanh cảnh báo bảo mật.",
+      "showing_qr": "Quét mã này bằng thiết bị kia của bạn.",
+      "choosing": "Thiết bị kia hiển thị một mã, hoặc so sánh emoji thay thế.",
+      "qr_scanned": "Thiết bị kia có hiển thị dấu kiểm màu xanh không?"
+    },
+    "useEmojis": "So sánh emoji thay thế",
+    "qrLabel": "Mã QR để quét bằng thiết bị kia",
+    "scanOk": "Có",
+    "scanNotOk": "Không"
   },
   "profile": {
     "open": "Xem hồ sơ của %{name}",

@@ -17,6 +17,7 @@ to twake-ui or disappear (twake-react-app section 5).
 | `ConsentBar` | A question at the bottom of the screen that hides nothing | `Paper` | A consent banner |
 | `DropZone` | A pane that takes dropped files, with a veil while they are dragged | Raw MUI `Box` | A file drop zone |
 | `NewMessagesDivider` | « New messages » line above the first unread message | `Divider` | A timeline divider with a label |
+| `QrCode` | A QR code drawn as SVG from bytes (verification by another device), the library loaded when first needed | Raw MUI `Box` + `qrcode-generator` | A QR code |
 | `EmojiPicker` | Grid of emojis by category, one tab stop, arrows inside | `ButtonBase` grid | An emoji picker |
 | `DayDivider` | « Today », « Monday 5 October » between the messages of two days | `Divider` | A date separator |
 | `SearchField` | The SearchBar of twake-mui with a background that follows the dark theme (its root reads `theme.palette`, not `theme.vars`) | `SearchBar` | SearchBar fixed for CSS-variable colour schemes, then remove |

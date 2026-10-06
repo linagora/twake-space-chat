@@ -64,6 +64,10 @@ export interface Encryption {
   saveVerificationAccept(): Promise<Result<VerificationError>>
   /** The user compared the emojis of both devices. */
   saveEmojiComparison(isSame: boolean): Promise<Result<VerificationError>>
+  /** The user prefers the emojis to the QR code: start them. */
+  saveEmojiStart(): Promise<Result<VerificationError>>
+  /** The other device scanned the code: does it show a success? */
+  saveScanConfirmation(isOk: boolean): Promise<Result<VerificationError>>
   saveVerificationCancel(): Promise<void>
   /**
    * The identity of that user changed since this device first saw it: the

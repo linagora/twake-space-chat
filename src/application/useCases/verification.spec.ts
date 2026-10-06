@@ -12,12 +12,17 @@ describe('verification', () => {
     await verification.request(null, 'pointer')
     encryption.verification = {
       phase: 'comparing',
-      emojis: [{ symbol: '🐶', name: 'Dog' }]
+      emojis: [{ symbol: '🐶', name: 'Dog' }],
+      qrCode: null
     }
     await verification.compare(true, 'pointer')
 
     expect(encryption.verificationRequests).toEqual([null])
-    expect(await verification.fetch()).toEqual({ phase: 'done', emojis: [] })
+    expect(await verification.fetch()).toEqual({
+      phase: 'done',
+      emojis: [],
+      qrCode: null
+    })
     expect((await encryption.fetchDeviceSecurity()).isDeviceVerified).toBe(true)
     expect(analytics.events.map(event => event.name)).toEqual([
       'verification_requested',
@@ -25,9 +30,46 @@ describe('verification', () => {
     ])
   })
 
+  it('verifies the device once the user confirms that the other one scanned the code', async () => {
+    const encryption = new InMemoryEncryption({ validKey: 'k' })
+    const analytics = new InMemoryAnalytics()
+    const verification = makeVerification({ encryption, analytics })
+    encryption.verification = {
+      phase: 'qr_scanned',
+      emojis: [],
+      qrCode: null
+    }
+
+    await verification.confirmScan(true, 'pointer')
+
+    expect((await verification.fetch())?.phase).toBe('done')
+    expect((await encryption.fetchDeviceSecurity()).isDeviceVerified).toBe(true)
+    expect(analytics.events).toEqual([
+      { name: 'verification_scan_confirmed', input: 'pointer', isOk: true }
+    ])
+  })
+
+  it('lets the user prefer the emojis to the code', async () => {
+    const encryption = new InMemoryEncryption({ validKey: 'k' })
+    const analytics = new InMemoryAnalytics()
+    const verification = makeVerification({ encryption, analytics })
+    encryption.verification = {
+      phase: 'showing_qr',
+      emojis: [],
+      qrCode: new Uint8Array([1, 2, 3])
+    }
+
+    await verification.useEmojis('pointer')
+
+    expect((await verification.fetch())?.phase).toBe('waiting')
+    expect(analytics.events.map(event => event.name)).toEqual([
+      'verification_emojis_chosen'
+    ])
+  })
+
   it('trusts nothing when the emojis differ', async () => {
     const encryption = new InMemoryEncryption({ validKey: 'k' })
-    encryption.verification = { phase: 'comparing', emojis: [] }
+    encryption.verification = { phase: 'comparing', emojis: [], qrCode: null }
     const verification = makeVerification({
       encryption,
       analytics: new InMemoryAnalytics()

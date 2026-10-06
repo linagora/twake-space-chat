@@ -225,15 +225,25 @@
       "waiting": "Waiting for the other device",
       "comparing": "Compare the emojis",
       "done": "Device verified",
-      "cancelled": "Verification stopped"
+      "cancelled": "Verification stopped",
+      "showing_qr": "Scan this code",
+      "choosing": "Waiting for the other device",
+      "qr_scanned": "Did it work?"
     },
     "text": {
       "incoming": "One of your other devices asks to be verified. Do it only if you just signed in there.",
       "waiting": "Open Twake Chat on your other device and accept the request.",
       "comparing": "Check that your other device shows the same emojis, in the same order.",
       "done": "Your devices trust each other: the encrypted history is shared with this device.",
-      "cancelled": "Nothing was trusted. You can start again from the security banner."
-    }
+      "cancelled": "Nothing was trusted. You can start again from the security banner.",
+      "showing_qr": "Scan this code with your other device.",
+      "choosing": "Your other device shows a code, or compare the emojis instead.",
+      "qr_scanned": "Does your other device show a green check?"
+    },
+    "useEmojis": "Compare emojis instead",
+    "qrLabel": "QR code to scan with the other device",
+    "scanOk": "Yes",
+    "scanNotOk": "No"
   },
   "profile": {
     "open": "View the profile of %{name}",

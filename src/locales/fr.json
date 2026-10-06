@@ -225,15 +225,25 @@
       "waiting": "En attente de l’autre appareil",
       "comparing": "Comparez les emojis",
       "done": "Appareil vérifié",
-      "cancelled": "Vérification arrêtée"
+      "cancelled": "Vérification arrêtée",
+      "showing_qr": "Scannez ce code",
+      "choosing": "En attente de l’autre appareil",
+      "qr_scanned": "Est-ce que ça a marché ?"
     },
     "text": {
       "incoming": "Un de vos autres appareils demande à être vérifié. Ne le faites que si vous venez de vous y connecter.",
       "waiting": "Ouvrez Twake Chat sur votre autre appareil et acceptez la demande.",
       "comparing": "Vérifiez que votre autre appareil affiche les mêmes emojis, dans le même ordre.",
       "done": "Vos appareils se font confiance : l’historique chiffré est partagé avec cet appareil.",
-      "cancelled": "Aucune confiance n’a été accordée. Vous pouvez recommencer depuis le bandeau de sécurité."
-    }
+      "cancelled": "Aucune confiance n’a été accordée. Vous pouvez recommencer depuis le bandeau de sécurité.",
+      "showing_qr": "Scannez ce code avec votre autre appareil.",
+      "choosing": "Votre autre appareil affiche un code, ou comparez plutôt les emojis.",
+      "qr_scanned": "Votre autre appareil affiche-t-il une coche verte ?"
+    },
+    "useEmojis": "Comparer plutôt les emojis",
+    "qrLabel": "QR code à scanner avec l’autre appareil",
+    "scanOk": "Oui",
+    "scanNotOk": "Non"
   },
   "profile": {
     "open": "Voir le profil de %{name}",

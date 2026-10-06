@@ -204,6 +204,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `verification_requested` | A verification with another device | `input`, `target`: `this_device`, `other_device` |
 | `verification_accepted` | | `input` |
 | `verification_compared` | The emojis are compared | `input`, `isSame`: boolean |
+| `verification_emojis_chosen` | Emojis chosen over the QR code | `input` |
+| `verification_scan_confirmed` | The other device scanned the QR code; does it show a success | `input`, `isOk`: boolean |
 | `verification_cancelled` | | `input` |
 | `verification_failed` | | `errorCode` |
 | `identity_change_approved` | A changed identity is accepted | `input` |

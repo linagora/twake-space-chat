@@ -148,6 +148,8 @@ export type AnalyticsEvent =
     }
   | { name: 'verification_accepted'; input: InputMethod }
   | { name: 'verification_compared'; input: InputMethod; isSame: boolean }
+  | { name: 'verification_emojis_chosen'; input: InputMethod }
+  | { name: 'verification_scan_confirmed'; input: InputMethod; isOk: boolean }
   | { name: 'verification_cancelled'; input: InputMethod }
   | { name: 'verification_failed'; errorCode: string }
   | { name: 'identity_change_approved'; input: InputMethod }

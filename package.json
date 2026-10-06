@@ -33,6 +33,7 @@
     "dompurify": "^3.4.16",
     "livekit-client": "^2.22.3",
     "matrix-js-sdk": "^43.0.0",
+    "qrcode-generator": "^2.0.4",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "react-router": "^8.4.0",

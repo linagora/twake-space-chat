@@ -39,6 +39,10 @@ describe('verification of a new device by another one, on a real Synapse', () =>
     await second.app.verification.request(null, 'pointer')
     await phaseOf(first, 'incoming')
     await first.app.verification.accept('pointer')
+    // The first device shows a code; the user prefers the emojis
+    const shown = await phaseOf(first, 'showing_qr')
+    expect(shown.qrCode).not.toBeNull()
+    await first.app.verification.useEmojis('pointer')
     const onFirst = await phaseOf(first, 'comparing')
     const onSecond = await phaseOf(second, 'comparing')
     await Promise.all([
@@ -53,6 +57,53 @@ describe('verification of a new device by another one, on a real Synapse', () =>
 
     expect(onFirst.emojis).toHaveLength(7)
     expect(onSecond.emojis).toEqual(onFirst.emojis)
+    expect(security.isDeviceVerified).toBe(true)
+  }, 90_000)
+})
+
+describe('verification of a new device by scanning the code of another one', () => {
+  let first: ChatUser
+  let second: ChatUser
+
+  beforeAll(async () => {
+    first = await startUser(`scan${RUN}`)
+    const setUp = await first.app.setUpRecovery('pointer')
+    if (!setUp.ok) throw new Error(setUp.error)
+    second = await startUser(`scan${RUN}`, { isNewDevice: true })
+  }, 120_000)
+
+  afterAll(() => {
+    first.chat.stop()
+    second.chat.stop()
+  })
+
+  it('verifies the new device once the user confirms that it scanned the code', async () => {
+    await second.app.verification.request(null, 'pointer')
+    await phaseOf(first, 'incoming')
+    await first.app.verification.accept('pointer')
+    const shown = await phaseOf(first, 'showing_qr')
+    if (!shown.qrCode) throw new Error('No code shown')
+
+    // The new device scans the code, as a camera would: no camera here, the
+    // bytes go straight to its SDK
+    const userId = second.chat.client.getUserId() ?? ''
+    const request = second.chat.client
+      .getCrypto()
+      ?.getVerificationRequestsToDeviceInProgress(userId)[0]
+    if (!request) throw new Error('No request on the new device')
+    const verifier = await request.scanQRCode(
+      new Uint8ClampedArray(shown.qrCode)
+    )
+    void verifier.verify()
+
+    await phaseOf(first, 'qr_scanned')
+    await first.app.verification.confirmScan(true, 'pointer')
+    await phaseOf(second, 'done')
+    const security = await waitFor(async () => {
+      const current = await second.app.fetchDeviceSecurity()
+      return current.isDeviceVerified ? current : null
+    })
+
     expect(security.isDeviceVerified).toBe(true)
   }, 90_000)
 })

@@ -4,8 +4,10 @@ import {
   VerificationPhase,
   VerificationRequestEvent,
   VerifierEvent,
+  type ShowQrCodeCallbacks,
   type ShowSasCallbacks,
-  type VerificationRequest
+  type VerificationRequest,
+  type Verifier
 } from 'matrix-js-sdk/lib/crypto-api'
 
 import { type VerificationError } from '@/application/ports/Encryption'
@@ -13,17 +15,23 @@ import { type DeviceVerification } from '@/domain/encryption'
 import { type Result } from '@/domain/result'
 
 const SAS = 'm.sas.v1'
+const QR_SCAN = 'm.qr_code.scan.v1'
+const QR_SHOW = 'm.qr_code.show.v1'
 
 /**
- * Interactive verification between two devices of the user, by comparing
- * emojis (SAS). One at a time: a second request while one runs is ignored,
- * as other clients do.
+ * Interactive verification between two devices of the user: this device
+ * shows a QR code the other scans, or both compare emojis (SAS). One at a
+ * time: a second request while one runs is ignored, as other clients do.
  */
 export class MatrixVerification {
   readonly #client: MatrixClient
   readonly #listeners = new Set<() => void>()
   #request: VerificationRequest | null = null
+  #verifier: Verifier | null = null
   #sas: ShowSasCallbacks | null = null
+  #reciprocate: ShowQrCodeCallbacks | null = null
+  #qrCode: Uint8Array | null = null
+  #isReady = false
   readonly #onDone: () => Promise<void>
 
   constructor(
@@ -56,16 +64,26 @@ export class MatrixVerification {
 
   #follow(request: VerificationRequest): void {
     this.#request = request
+    this.#verifier = null
     this.#sas = null
+    this.#reciprocate = null
+    this.#qrCode = null
+    this.#isReady = false
     const onChange = (): void => {
-      // The one who asked starts the emoji comparison once the other is ready
-      if (request.phase === VerificationPhase.Ready && request.initiatedByMe) {
-        request.startVerification(SAS).catch(() => undefined)
+      if (request.phase === VerificationPhase.Ready && !this.#isReady) {
+        this.#isReady = true
+        void this.#offerQrCode(request)
       }
       const verifier = request.verifier
-      if (verifier && !verifier.hasBeenCancelled && this.#sas === null) {
+      if (verifier && !verifier.hasBeenCancelled && this.#verifier === null) {
+        this.#verifier = verifier
         verifier.once(VerifierEvent.ShowSas, sas => {
           this.#sas = sas
+          this.#notify()
+        })
+        // The other device scanned our code: the user confirms it succeeded
+        verifier.once(VerifierEvent.ShowReciprocateQr, callbacks => {
+          this.#reciprocate = callbacks
           this.#notify()
         })
         verifier.verify().catch(() => undefined)
@@ -85,6 +103,27 @@ export class MatrixVerification {
     onChange()
   }
 
+  /**
+   * Both devices agreed: show a code when the other one can scan it (and
+   * this device holds the keys the code needs). Without a code, the one who
+   * asked starts the emojis, unless the other device can show a code of its
+   * own; the user may ask for the emojis at any time.
+   */
+  async #offerQrCode(request: VerificationRequest): Promise<void> {
+    const code = request.otherPartySupportsMethod(QR_SCAN)
+      ? await request.generateQRCode().catch(() => undefined)
+      : undefined
+    if (code) {
+      this.#qrCode = new Uint8Array(code)
+    } else if (
+      request.initiatedByMe &&
+      !request.otherPartySupportsMethod(QR_SHOW)
+    ) {
+      await request.startVerification(SAS).catch(() => undefined)
+    }
+    this.#notify()
+  }
+
   subscribe(listener: () => void): () => void {
     this.#listeners.add(listener)
     return () => {
@@ -95,24 +134,32 @@ export class MatrixVerification {
   fetch(): DeviceVerification | null {
     const request = this.#request
     if (!request) return null
+    const idle = { emojis: [], qrCode: null } as const
     switch (request.phase) {
       case VerificationPhase.Done:
-        return { phase: 'done', emojis: [] }
+        return { phase: 'done', ...idle }
       case VerificationPhase.Cancelled:
-        return { phase: 'cancelled', emojis: [] }
+        return { phase: 'cancelled', ...idle }
       case VerificationPhase.Requested:
         return {
           phase: request.initiatedByMe ? 'waiting' : 'incoming',
-          emojis: []
+          ...idle
         }
+      case VerificationPhase.Ready:
+        if (!this.#isReady) return { phase: 'waiting', ...idle }
+        return this.#qrCode
+          ? { phase: 'showing_qr', emojis: [], qrCode: this.#qrCode }
+          : { phase: 'choosing', ...idle }
       default: {
+        if (this.#reciprocate) return { phase: 'qr_scanned', ...idle }
         const emojis = this.#sas?.sas.emoji ?? []
         return emojis.length > 0
           ? {
               phase: 'comparing',
-              emojis: emojis.map(([symbol, name]) => ({ symbol, name }))
+              emojis: emojis.map(([symbol, name]) => ({ symbol, name })),
+              qrCode: null
             }
-          : { phase: 'waiting', emojis: [] }
+          : { phase: 'waiting', ...idle }
       }
     }
   }
@@ -143,6 +190,19 @@ export class MatrixVerification {
     }
   }
 
+  async useEmojis(): Promise<Result<VerificationError>> {
+    const request = this.#request
+    if (request?.phase !== VerificationPhase.Ready) {
+      return { ok: false, error: 'no_verification' }
+    }
+    try {
+      await request.startVerification(SAS)
+      return { ok: true }
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+  }
+
   async compare(isSame: boolean): Promise<Result<VerificationError>> {
     const sas = this.#sas
     if (!sas) return { ok: false, error: 'no_verification' }
@@ -159,13 +219,27 @@ export class MatrixVerification {
     }
   }
 
+  confirmScan(isOk: boolean): Promise<Result<VerificationError>> {
+    const callbacks = this.#reciprocate
+    if (!callbacks) {
+      return Promise.resolve({ ok: false, error: 'no_verification' })
+    }
+    // No success on the other device: someone may be in the middle
+    if (isOk) callbacks.confirm()
+    else callbacks.cancel()
+    return Promise.resolve({ ok: true })
+  }
+
   async cancel(): Promise<void> {
     const request = this.#request
     if (request && this.#isRunning()) {
       await request.cancel().catch(() => undefined)
     }
     this.#request = null
+    this.#verifier = null
     this.#sas = null
+    this.#reciprocate = null
+    this.#qrCode = null
     this.#notify()
   }
 }
