@@ -76,6 +76,10 @@ if [ -n "$OPENROUTER_API_KEY" ]; then
   # The bot announces its commands in every room it is in (MSC4332); Hermes
   # does not do it itself
   node scripts/hermes-commands.mjs >.data/hermes-commands.log 2>&1 &
+  # What ToM will do for the assistant of a user (D27): an identity for the
+  # bot, its device signed, and the answer of `bots/me` in .data/hermes/bot.json
+  # for the tests. Waits for Hermes to publish its keys: in the background
+  node scripts/hermes-identity.mjs .data/hermes >.data/hermes-identity.log 2>&1 &
   echo "Bot @hermes_demo:localhost: Hermes gateway started"
 fi
 echo "Synapse :8008, ToM :3001, Dex dex.localhost:5556, mails :8025: ready"
