@@ -279,7 +279,8 @@ test('a user opens a thread from its card and replies in it', async fixtures => 
   await mine.getByRole('button', { name: /👍/ }).click()
   await expect(mine.getByTestId('reaction')).toContainText('👍 1')
   await mine.hover()
-  await mine.getByTestId('message-edit').click()
+  await mine.getByTestId('message-more').click()
+  await screen.getByTestId('message-edit').click()
   await panel.getByTestId('composer-input').fill(`${reply} (fixed)`)
   await panel.getByTestId('composer-send').click()
   await expect(mine).toContainText(`${reply} (fixed)`)
@@ -317,7 +318,8 @@ test('a user replies to, reacts to, edits and deletes their message', async fixt
 
   // Edit: the text is replaced, marked as edited, not sent twice
   await mine.hover()
-  await mine.getByTestId('message-edit').click()
+  await mine.getByTestId('message-more').click()
+  await screen.getByTestId('message-edit').click()
   await expect(screen.getByTestId('composer-context')).toBeVisible()
   await screen.getByTestId('composer-input').fill(fixed)
   await screen.getByTestId('composer-send').click()
@@ -335,7 +337,8 @@ test('a user replies to, reacts to, edits and deletes their message', async fixt
 
   // Delete, after a confirmation
   await mine.hover()
-  await mine.getByTestId('message-delete').click()
+  await mine.getByTestId('message-more').click()
+  await screen.getByTestId('message-delete').click()
   await screen.getByTestId('confirm-delete').click()
   await expect(mine).toHaveCount(0)
 })
@@ -531,7 +534,8 @@ test('a user copies the link of a message', async fixtures => {
     .filter({ hasText: 'Keep this one' })
 
   await message.hover()
-  await message.getByTestId('message-copy-link').click()
+  await message.getByTestId('message-more').click()
+  await screen.getByTestId('message-copy-link').click()
 
   // Copied, or shown to copy by hand where the clipboard is refused
   await expect(screen.getByTestId('message-notice')).toContainText(

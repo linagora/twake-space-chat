@@ -6,11 +6,8 @@ import {
   Dots,
   Download,
   Icon,
-  Link,
-  Pen,
   Plus,
-  Reply,
-  Trash
+  Reply
 } from '@linagora/twake-icons'
 import {
   Button,
@@ -69,8 +66,16 @@ function MessageToolbarFor({
   const { t } = useI18n()
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
   const [moreAnchor, setMoreAnchor] = useState<HTMLElement | null>(null)
-  // The rarer actions, in a menu: the toolbar keeps the frequent ones
+  // The rarer actions, in a menu: the toolbar keeps reactions and replies
   const more: { label: string; testId: string; run: () => void }[] = [
+    ...(actions.onEdit
+      ? [{ label: t('chat.edit'), testId: 'message-edit', run: actions.onEdit }]
+      : []),
+    {
+      label: t('chat.copyLink'),
+      testId: 'message-copy-link',
+      run: actions.onCopyLink
+    },
     ...(actions.onForward
       ? [
           {
@@ -109,6 +114,15 @@ function MessageToolbarFor({
             label: t('chat.report'),
             testId: 'message-report',
             run: actions.onReport
+          }
+        ]
+      : []),
+    ...(actions.onDelete
+      ? [
+          {
+            label: t('chat.delete'),
+            testId: 'message-delete',
+            run: actions.onDelete
           }
         ]
       : [])
@@ -151,32 +165,6 @@ function MessageToolbarFor({
             icon: <Icon icon={Comment} size={16} />,
             'data-testid': 'message-start-thread',
             onClick: onStartThread
-          }
-        ]
-      : []),
-    ...(actions.onEdit
-      ? [
-          {
-            label: t('chat.edit'),
-            icon: <Icon icon={Pen} size={16} />,
-            'data-testid': 'message-edit',
-            onClick: actions.onEdit
-          }
-        ]
-      : []),
-    {
-      label: t('chat.copyLink'),
-      icon: <Icon icon={Link} size={16} />,
-      'data-testid': 'message-copy-link',
-      onClick: actions.onCopyLink
-    },
-    ...(actions.onDelete
-      ? [
-          {
-            label: t('chat.delete'),
-            icon: <Icon icon={Trash} size={16} />,
-            'data-testid': 'message-delete',
-            onClick: actions.onDelete
           }
         ]
       : []),
