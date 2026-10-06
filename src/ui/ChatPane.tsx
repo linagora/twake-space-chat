@@ -39,6 +39,7 @@ import { chatKeys, chatViewQuery, roomListQuery } from './queries'
 import { setRoomSearchMatches, useRoomSearchMatches } from './roomSearchMatches'
 import { useAttachmentSender } from './useAttachmentSender'
 import { useCommandSuggestions } from './useCommandSuggestions'
+import { useDrivePicker } from './useDrivePicker'
 import { useI18n, type Translate } from './useI18n'
 import { useMemberSuggestions } from './useMemberSuggestions'
 import { useMessageActions } from './useMessageActions'
@@ -352,6 +353,7 @@ export function ChatPane({
     wasNearBottom.current = true
     attachments.send(files)
   }
+  const drive = useDrivePicker(roomId, attach, !isPending && view !== undefined)
 
   return (
     <DropZone label={t('chat.dropToSend')} onDrop={attach}>
@@ -598,6 +600,7 @@ export function ChatPane({
             onAttach={file => {
               attach([file])
             }}
+            drive={drive.button}
           />
         ) : (
           <Stack paddingX={3} paddingY={2} data-testid="cannot-post">
@@ -609,6 +612,7 @@ export function ChatPane({
       </CallLayout>
       {messageActions.dialog}
       {attachments.dialog}
+      {drive.dialog}
     </DropZone>
   )
 }

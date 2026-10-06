@@ -24,6 +24,7 @@ import { emojiCategories } from './emojis'
 import { formatDay } from './format'
 import { useAttachmentSender } from './useAttachmentSender'
 import { useCommandSuggestions } from './useCommandSuggestions'
+import { useDrivePicker } from './useDrivePicker'
 import { useI18n } from './useI18n'
 import { useMemberSuggestions } from './useMemberSuggestions'
 import { useMessageActions } from './useMessageActions'
@@ -79,6 +80,13 @@ export function ThreadPanel({
   )
 
   const attachments = useAttachmentSender(roomId, threadId, setProblem)
+  const drive = useDrivePicker(
+    roomId,
+    files => {
+      attachments.send(files)
+    },
+    messages !== undefined
+  )
   const suggestMembers = useMemberSuggestions(roomId)
 
   return (
@@ -168,9 +176,11 @@ export function ThreadPanel({
           onAttach={file => {
             attachments.send([file])
           }}
+          drive={drive.button}
         />
         {messageActions.dialog}
         {attachments.dialog}
+        {drive.dialog}
       </Stack>
     </DropZone>
   )

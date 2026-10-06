@@ -13,7 +13,7 @@ js_string() {
   printf '"%s"' "$(printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/</\\u003c/g')"
 }
 
-for name in HOMESERVER_URL SSO_IDP_ID ANALYTICS_URL TWAKE_SPACE_URL PUSH_GATEWAY_URL; do
+for name in HOMESERVER_URL SSO_IDP_ID ANALYTICS_URL TWAKE_SPACE_URL PUSH_GATEWAY_URL TWAKE_DRIVE_URL SSO_URL SSO_CLIENT_ID; do
   eval "value=\${$name:-}"
   if [ -n "$value" ]; then
     printf 'window.%s = %s\n' "$name" "$(js_string "$value")" >>"$out"
@@ -44,9 +44,18 @@ else
   connect="$connect https: wss:"
   echo "twake-chat: CSP_CONNECT_SRC unset, connect-src allows any https and wss origin"
 fi
+# Twake Drive (D36): its picker is an iframe, its API is called from here.
+# The URL is a template ({localpart}): the first label of the host becomes « * »
+drive_origin=""
+if [ -n "${TWAKE_DRIVE_URL:-}" ]; then
+  drive_origin=$(origin "$(printf '%s' "$TWAKE_DRIVE_URL" | sed -E 's#^(https?://)[^./]*\{[^}]*\}[^./]*\.#\1*.#')")
+  connect="$connect $drive_origin $(origin "${SSO_URL:-}")"
+fi
+frame="'self'"
+[ -n "$drive_origin" ] && frame="$frame $drive_origin"
 mkdir -p /tmp/nginx
 cat >/tmp/nginx/csp.conf <<EOF
-add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; connect-src $connect; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; connect-src $connect; worker-src 'self' blob:; frame-src $frame; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
 EOF
 
 echo "twake-chat: runtime configuration and CSP written for ${HOMESERVER_URL:-the default homeserver}"

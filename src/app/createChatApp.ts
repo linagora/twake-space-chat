@@ -7,6 +7,7 @@ import { type Calls } from '@/application/ports/Calls'
 import { type ChatRepository } from '@/application/ports/ChatRepository'
 import { type ConsentStore } from '@/application/ports/ConsentStore'
 import { type Directory } from '@/application/ports/Directory'
+import { type DrivePicker } from '@/application/ports/DrivePicker'
 import { type Encryption } from '@/application/ports/Encryption'
 import { type MeetingActions } from '@/application/ports/MeetingActions'
 import { type Notifier } from '@/application/ports/Notifier'
@@ -340,6 +341,8 @@ export interface ChatApp {
   trackUiAction: TrackUiAction
   /** Null without calls (tests): the screens hide the call button. */
   callControls: CallControls | null
+  /** Null without Twake Drive and the Twake SSO (D36): no Drive button. */
+  drivePicker: DrivePicker | null
   /** Calls the listener after any change; returns the unsubscribe function. */
   subscribe: (listener: () => void) => () => void
 }
@@ -375,6 +378,8 @@ export function createChatApp(deps: {
   /** Absent without Meet behind the calls (D30). */
   meetingActions?: MeetingActions
   meetFeatures?: MeetFeatures | null
+  /** Absent without Twake Drive and the Twake SSO (D36). */
+  drivePicker?: DrivePicker
 }): ChatApp {
   const {
     chatRepository,
@@ -391,11 +396,13 @@ export function createChatApp(deps: {
     callMedia,
     meetingActions,
     meetFeatures,
+    drivePicker,
     notifier = new InMemoryNotifier()
   } = deps
   const markRoomAsRead = makeMarkRoomAsRead({ chatRepository, analytics })
   const manage = { roomManagement, analytics }
   return {
+    drivePicker: drivePicker ?? null,
     analyticsConsent: consentStore
       ? makeAnalyticsConsent({ analytics, consentStore })
       : null,

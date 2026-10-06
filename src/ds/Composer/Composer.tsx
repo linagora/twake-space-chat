@@ -12,7 +12,7 @@ import {
   type SyntheticEvent
 } from 'react'
 
-import { Cross, Icon, Send } from '@linagora/twake-icons'
+import { Cross, Drive, Icon, Send } from '@linagora/twake-icons'
 import {
   Box,
   IconButton,
@@ -108,6 +108,8 @@ export interface ComposerProps {
   onEditLast?: () => boolean
   /** Absent: no file can be sent here, the « + » is hidden. */
   onAttach?: (file: File) => void
+  /** Files of Twake Drive, beside the « + » (D36); absent: no button. */
+  drive?: { label: string; onClick: () => void }
   /** An emoji button in the pill that inserts at the caret; absent: none. */
   emoji?: {
     buttonLabel: string
@@ -173,6 +175,7 @@ export function Composer({
   onEditLast,
   insertion,
   onAttach,
+  drive,
   emoji,
   formatting,
   focusKey
@@ -692,6 +695,19 @@ export function Composer({
             ) : (
               <Box sx={{ width: 8 }} />
             )}
+            {drive ? (
+              <IconButton
+                size="small"
+                aria-label={drive.label}
+                title={drive.label}
+                aria-haspopup="dialog"
+                data-testid="composer-drive"
+                disabled={disabled}
+                onClick={drive.onClick}
+              >
+                <Icon icon={Drive} size={24} />
+              </IconButton>
+            ) : null}
             <Box
               sx={{
                 flex: 1,

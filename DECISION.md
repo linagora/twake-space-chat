@@ -860,3 +860,21 @@ In the composer a code block is a card of its own, as in Slack (the code
 block button, ⌘⌥⇧C, or « ``` » then Enter): a grey field in the font of
 code; Backspace in an empty card or its × turns it back into text, Ctrl/⌘ +
 Enter sends. The message underneath is still the same Markdown.
+
+## D36. Files of Twake Drive in the composer (decided, 2026-10-06)
+
+A Drive button right of the « + » opens the file picker of Twake Drive in a
+dialog, as Twake Calendar does: a Cozy intent (`PICK io.cozy.files`) shown
+by `cozy-interapp`. Drive takes the ID token of the Twake SSO in exchange for
+its own token (`POST {drive}/auth/token_exchange`), so Chat signs in to the
+Twake SSO too, apart from the Matrix one (D4): on the first click in a page,
+through `/oidc/callback`, then the picker opens again in the same room; the
+tokens stay in the memory of the page (a reload asks again, silently while
+the SSO session lasts). The picker offers « Attach » only (temporary
+download links, 5 minutes): Chat downloads the files and sends them as
+attachments, encrypted in an encrypted room, so the readers need no Drive
+(Clément, 2026-10-06; a public sharing link was the other choice). Without
+`TWAKE_DRIVE_URL`, `SSO_URL` and `SSO_CLIENT_ID` there is no button. To work
+on a deployment, Drive must allow the origin of Chat (CORS) on the token
+exchange, the intents and its download links.
+

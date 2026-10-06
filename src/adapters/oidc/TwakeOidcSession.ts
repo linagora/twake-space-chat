@@ -21,6 +21,13 @@ export interface TwakeOidcSession extends AuthSession {
   isAuthenticated: () => boolean
   /** The `sub` of the signed-in user, for analytics; null before sign-in. */
   getSubject: () => string | null
+  /**
+   * The ID token of this sign-in, which other Twake services (Drive) take in
+   * exchange for theirs; null before sign-in. Kept in memory only.
+   */
+  getIdToken: () => string | null
+  /** The e-mail of the signed-in user; null before sign-in or without one. */
+  getEmail: () => string | null
   logout: () => Promise<void>
   /** Calls back when another tab signs out. Returns the unsubscribe. */
   onSessionEndedElsewhere: (onEnded: () => void) => () => void
@@ -35,6 +42,8 @@ export interface TwakeOidcSession extends AuthSession {
 export function createTwakeOidcSession(config: AuthConfig): TwakeOidcSession {
   configureAuth(config)
   let subject: string | null = null
+  let idToken: string | null = null
+  let email: string | null = null
 
   return {
     getAuthorizationHeader: () => {
@@ -51,12 +60,19 @@ export function createTwakeOidcSession(config: AuthConfig): TwakeOidcSession {
       const result = await completeLogin()
       if (!result) return null
       subject = result.userinfo.sub
+      idToken = result.tokenSet.id_token ?? null
+      email =
+        typeof result.userinfo.email === 'string' ? result.userinfo.email : null
       return { returnTo: result.returnTo }
     },
     isAuthenticated: () => getAccessToken() !== undefined,
     getSubject: () => subject,
+    getIdToken: () => idToken,
+    getEmail: () => email,
     logout: async () => {
       subject = null
+      idToken = null
+      email = null
       await logOut()
     },
     onSessionEndedElsewhere: onEnded =>

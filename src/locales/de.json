@@ -494,5 +494,11 @@
     "code_block": "Codeblock",
     "codeField": "Code",
     "removeCode": "Codeblock wieder in Text umwandeln"
+  },
+  "drive": {
+    "title": "Twake Drive",
+    "open": "Aus Twake Drive hinzufügen",
+    "attach": "Anhängen",
+    "failed": "Twake Drive konnte nicht geöffnet werden oder hat keine Datei geliefert. Versuchen Sie es erneut."
   }
 }

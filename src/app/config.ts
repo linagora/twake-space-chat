@@ -8,6 +8,9 @@ declare global {
     ANALYTICS_URL?: string
     TWAKE_SPACE_URL?: string
     PUSH_GATEWAY_URL?: string
+    TWAKE_DRIVE_URL?: string
+    SSO_URL?: string
+    SSO_CLIENT_ID?: string
   }
 }
 
@@ -21,6 +24,13 @@ export interface AppConfig {
   twakeSpaceUrl: string | null
   /** Notifications with the tab closed (D22); null when off or without key. */
   webPush: WebPushConfig | null
+  /**
+   * Twake Drive of the user (D36), a URI template: `{localpart}` is the part
+   * of their e-mail before « @ ». Null: no Drive button.
+   */
+  twakeDriveUrl: string | null
+  /** The Twake SSO, for the services that want its token (Drive); null: none. */
+  sso: { url: string; clientId: string } | null
 }
 
 /** An http(s) URL, or null: a link of the page never runs a script. */
@@ -61,6 +71,17 @@ export function readConfig(
     analyticsUrl:
       readHttpsUrl(source.ANALYTICS_URL)?.replace(/\/+$/, '') ?? null,
     twakeSpaceUrl: readHttpsUrl(source.TWAKE_SPACE_URL),
+    // A template: its braces are not a URL yet
+    twakeDriveUrl: /^https?:\/\//.test(source.TWAKE_DRIVE_URL ?? '')
+      ? (source.TWAKE_DRIVE_URL ?? '').replace(/\/+$/, '')
+      : null,
+    sso:
+      readHttpsUrl(source.SSO_URL) && source.SSO_CLIENT_ID
+        ? {
+            url: (readHttpsUrl(source.SSO_URL) ?? '').replace(/\/+$/, ''),
+            clientId: source.SSO_CLIENT_ID
+          }
+        : null,
     webPush:
       clientConfig.webPushEnabled && clientConfig.vapidPublicKey
         ? {

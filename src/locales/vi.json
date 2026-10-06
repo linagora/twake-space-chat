@@ -494,5 +494,11 @@
     "code_block": "Khối mã",
     "codeField": "Mã",
     "removeCode": "Chuyển khối mã về văn bản"
+  },
+  "drive": {
+    "title": "Twake Drive",
+    "open": "Thêm từ Twake Drive",
+    "attach": "Đính kèm",
+    "failed": "Không thể mở Twake Drive hoặc không nhận được tệp. Hãy thử lại."
   }
 }

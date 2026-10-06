@@ -38,6 +38,13 @@ export type UiActionEvent =
     }
   | { name: 'room_list_filtered'; input: InputMethod }
   | { name: 'search_result_opened'; roomId: string; input: InputMethod }
+  | { name: 'drive_picker_opened'; roomId: string; input: InputMethod }
+  | {
+      name: 'drive_files_picked'
+      roomId: string
+      count: number
+      input: InputMethod
+    }
   | {
       name: 'search_match_moved'
       roomId: string

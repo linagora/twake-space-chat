@@ -16,6 +16,7 @@ import {
   clearRoomListCaches,
   StorageRoomListCache
 } from '@/adapters/browser/StorageRoomListCache'
+import { TwakeDrivePicker } from '@/adapters/drive/TwakeDrivePicker'
 import { WorkerSearchIndex } from '@/adapters/indexeddb/searchIndexWorker'
 import { LiveKitCallMedia } from '@/adapters/livekit/LiveKitCallMedia'
 import { MatrixCalls } from '@/adapters/matrix/MatrixCalls'
@@ -42,6 +43,10 @@ import {
 } from '@/adapters/matrix/startMatrixChat'
 import { MeetActions } from '@/adapters/meet/MeetActions'
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
+import {
+  createTwakeOidcSession,
+  type TwakeOidcSession
+} from '@/adapters/oidc/TwakeOidcSession'
 import { TomBotProvisioning } from '@/adapters/tom/TomBotProvisioning'
 import { TomDirectory } from '@/adapters/tom/TomDirectory'
 import { TomRecoveryVault } from '@/adapters/tom/TomRecoveryVault'
@@ -84,6 +89,23 @@ export interface SessionApi {
 const SessionContext = createContext<SessionApi | null>(null)
 
 let stopChat: (() => Promise<void>) | null = null
+
+// The Twake SSO, apart from the Matrix one (D4): only Drive asks for it
+// (D36), on demand; its tokens live in this page's memory
+const TWAKE_SSO_CALLBACK_PATH = '/oidc/callback'
+let twakeSso: TwakeOidcSession | null = null
+function twakeSsoOf(config: AppConfig): TwakeOidcSession | null {
+  if (!config.sso) return null
+  twakeSso ??= createTwakeOidcSession({
+    ssoUrl: config.sso.url,
+    clientId: config.sso.clientId,
+    scope: 'openid email profile',
+    redirectUri: `${window.location.origin}${TWAKE_SSO_CALLBACK_PATH}`,
+    postLogoutRedirectUri: window.location.origin,
+    apiUrl: window.location.origin
+  })
+  return twakeSso
+}
 
 const TAKE_OVER_KEY = 'twake-chat.take-over'
 
@@ -194,7 +216,17 @@ async function startSession(
     meetingActions: services.meet
       ? new MeetActions(services.meet.baseUrl)
       : undefined,
-    meetFeatures: services.meet?.features ?? null
+    meetFeatures: services.meet?.features ?? null,
+    drivePicker: (() => {
+      const sso = twakeSsoOf(config)
+      return config.twakeDriveUrl && sso
+        ? new TwakeDrivePicker(
+            config.twakeDriveUrl,
+            sso,
+            credentials.userId.replace(/^@/, '').split(':')[0] ?? ''
+          )
+        : undefined
+    })()
   })
   stopChat = async () => {
     app.analyticsConsent?.end()
@@ -263,6 +295,17 @@ let bootstrapPromise: Promise<SessionState> | null = null
 function bootstrap(config: AppConfig): Promise<SessionState> {
   bootstrapPromise ??= (async (): Promise<SessionState> => {
     const url = new URL(window.location.href)
+    // Back from the Twake SSO (Drive, D36): its tokens, then the Matrix
+    // session of the tab as on a reload
+    const sso = twakeSsoOf(config)
+    if (url.pathname === TWAKE_SSO_CALLBACK_PATH && sso) {
+      const signedIn = await sso.completeLogin().catch(() => null)
+      window.history.replaceState(
+        null,
+        '',
+        toLocalPath(signedIn?.returnTo ?? '/')
+      )
+    }
     if (url.pathname === CALLBACK_PATH) {
       const loginToken = readLoginToken(url)
       const returnTo = toLocalPath(sessionStorage.getItem(RETURN_TO_KEY))
