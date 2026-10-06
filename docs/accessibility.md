@@ -60,6 +60,9 @@ audit by an independent auditor gives the compliance rate the law asks for.
 
 ## Known gaps
 
+- The checks a person must make with a screen reader are listed in
+  `docs/accessibility-manual-checks.md`.
+
 - No audit with screen readers (NVDA, JAWS, VoiceOver, TalkBack) yet: axe
   checks what a machine can, about a third of RGAA criteria.
 - Messages in other formats (HTML of other clients) are sanitised but not
