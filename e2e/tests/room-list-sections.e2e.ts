@@ -94,3 +94,45 @@ test('the invitations and the spaces fold too', async fixtures => {
   await inviteRow.getByTestId('invite-decline').click()
   await expect(inviteRow).toHaveCount(0, { timeout: 30_000 })
 })
+
+test('the list shows every room most recent first, then by category again', async fixtures => {
+  const { app, screen } = fixtures
+  const stamp = String(Date.now())
+  const space = `Ordered space ${stamp}`
+  const channel = `Ordered leaf ${stamp}`
+  const room = `Ordered room ${stamp}`
+  await createSpaceWithChannel(space, channel)
+  // Written after: the most recent of the three
+  await createRoom(room, 'Newest')
+  await signIn(fixtures)
+  const list = screen.getByTestId('room-list')
+  const row = (name: string) =>
+    screen.getByTestId('room-row').filter({ hasText: name })
+  await expect(row(room)).toBeVisible({ timeout: 30_000 })
+  await expect(row(channel)).toBeVisible({ timeout: 30_000 })
+  const isFirst = async (first: string, then: string): Promise<boolean> => {
+    const text = (await list.textContent()) ?? ''
+    return text.indexOf(first) < text.indexOf(then)
+  }
+  // By category: the channel under its space, before the rooms without one
+  await expect.poll(() => isFirst(channel, room)).toBe(true)
+
+  await screen.getByRole('button', { name: 'Order of the list' }).click()
+  await screen.getByRole('menuitemradio', { name: 'Most recent first' }).click()
+  await expect(screen.getByRole('heading', { name: 'Recent' })).toBeVisible()
+  await expect(screen.getByRole('heading', { name: 'Spaces' })).toHaveCount(0)
+  await expect.poll(() => isFirst(room, channel)).toBe(true)
+
+  // Kept on the device
+  await app.open('/')
+  await expect(screen.getByRole('heading', { name: 'Recent' })).toBeVisible({
+    timeout: 30_000
+  })
+  await screen.getByRole('button', { name: 'Order of the list' }).click()
+  await expect(
+    screen.getByRole('menuitemradio', { name: 'Most recent first' })
+  ).toHaveAttribute('aria-checked', 'true')
+  await screen.getByRole('menuitemradio', { name: 'By category' }).click()
+  await expect(screen.getByRole('heading', { name: 'Recent' })).toHaveCount(0)
+  await expect.poll(() => isFirst(channel, room)).toBe(true)
+})

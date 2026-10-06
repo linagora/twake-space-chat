@@ -64,7 +64,13 @@
     "viewFavourites": "Избранное",
     "viewDirects": "Личные",
     "emptyView": "Здесь ничего нет.",
-    "draft": "Черновик: %{text}"
+    "draft": "Черновик: %{text}",
+    "order": "Порядок списка",
+    "orderChoice": {
+      "category": "По категориям",
+      "recent": "Сначала новые"
+    },
+    "recent": "Недавние"
   },
   "chat": {
     "composer": "Текстовое сообщение",

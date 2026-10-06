@@ -38,6 +38,7 @@ import { EASE_OUT } from '@/ds/motion'
 import { CreateRoomDialog } from './CreateRoomDialog'
 import { InvitesSection } from './InvitesSection'
 import { QuickSwitcher } from './QuickSwitcher'
+import { RoomOrderMenu } from './RoomOrderMenu'
 import { RoomRowMenu } from './RoomRowMenu'
 import { useChatApp } from './chatAppContext'
 import { useDisplayPreferences } from './displayPreferences'
@@ -190,7 +191,8 @@ export function RoomList(): ReactElement {
   // Read again when a conversation gains or loses its draft
   useDraftsVersion()
   // The reduced view of the settings: names and unread counts only
-  const isDense = useDisplayPreferences().density === 'compact'
+  const display = useDisplayPreferences()
+  const isDense = display.density === 'compact'
   const [isCreating, setIsCreating] = useState(false)
   // The « + » of a space: the dialog opens with it as the parent
   const [creatingIn, setCreatingIn] = useState<string | null>(null)
@@ -359,33 +361,45 @@ export function RoomList(): ReactElement {
     rows: ReactNode[]
     /** A section that folds, with its rooms: their unread count shows then */
     fold?: { section: FoldableSection; entries: readonly RoomListEntry[] }
-  }[] = [
-    {
-      title: t('rooms.favourites'),
-      rows: visible
-        .filter(entry => entry.tag === 'favourite')
-        .map(entry => renderRow(entry, 0))
-    },
-    {
-      title: t('rooms.spaces'),
-      rows: arranged.spaces.flatMap(node => renderSpace(node, 0)),
-      fold: { section: 'spaces', entries: arranged.spaces.flatMap(inSpace) }
-    },
-    {
-      title: t('rooms.channels'),
-      rows: arranged.channels.map(entry => renderRow(entry, 0))
-    },
-    {
-      title: t('rooms.directs'),
-      rows: arranged.directs.map(entry => renderRow(entry, 0)),
-      fold: { section: 'directs', entries: arranged.directs }
-    },
-    {
-      title: t('rooms.lowPriority'),
-      rows: lowPriority.map(entry => renderRow(entry, 0)),
-      fold: { section: 'low_priority', entries: lowPriority }
-    }
-  ]
+  }[] =
+    // Most recent first: one list, whatever the kind of each room
+    display.roomOrder === 'recent'
+      ? [
+          {
+            title: t('rooms.recent'),
+            rows: visible.map(entry => renderRow(entry, 0))
+          }
+        ]
+      : [
+          {
+            title: t('rooms.favourites'),
+            rows: visible
+              .filter(entry => entry.tag === 'favourite')
+              .map(entry => renderRow(entry, 0))
+          },
+          {
+            title: t('rooms.spaces'),
+            rows: arranged.spaces.flatMap(node => renderSpace(node, 0)),
+            fold: {
+              section: 'spaces',
+              entries: arranged.spaces.flatMap(inSpace)
+            }
+          },
+          {
+            title: t('rooms.channels'),
+            rows: arranged.channels.map(entry => renderRow(entry, 0))
+          },
+          {
+            title: t('rooms.directs'),
+            rows: arranged.directs.map(entry => renderRow(entry, 0)),
+            fold: { section: 'directs', entries: arranged.directs }
+          },
+          {
+            title: t('rooms.lowPriority'),
+            rows: lowPriority.map(entry => renderRow(entry, 0)),
+            fold: { section: 'low_priority', entries: lowPriority }
+          }
+        ]
 
   return (
     <>
@@ -414,6 +428,7 @@ export function RoomList(): ReactElement {
             {t('frame.discussions')}
           </Typography>
         </Stack>
+        <RoomOrderMenu />
         {myBot && app.openMyAssistant ? (
           <IconButton
             size="xsmall"

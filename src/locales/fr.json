@@ -64,7 +64,13 @@
     "viewFavourites": "Favoris",
     "viewDirects": "Directs",
     "emptyView": "Rien ici.",
-    "draft": "Brouillon : %{text}"
+    "draft": "Brouillon : %{text}",
+    "order": "Ordre de la liste",
+    "orderChoice": {
+      "category": "Par catégorie",
+      "recent": "Les plus récentes d'abord"
+    },
+    "recent": "Récentes"
   },
   "chat": {
     "composer": "Message",

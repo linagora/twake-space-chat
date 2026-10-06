@@ -64,7 +64,13 @@
     "viewFavourites": "Yêu thích",
     "viewDirects": "Trực tiếp",
     "emptyView": "Không có gì ở đây.",
-    "draft": "Bản nháp: %{text}"
+    "draft": "Bản nháp: %{text}",
+    "order": "Thứ tự danh sách",
+    "orderChoice": {
+      "category": "Theo danh mục",
+      "recent": "Mới nhất trước"
+    },
+    "recent": "Gần đây"
   },
   "chat": {
     "composer": "Tin nhắn văn bản",

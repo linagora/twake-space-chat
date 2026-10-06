@@ -82,7 +82,7 @@ export type UiActionEvent =
     }
   | {
       name: 'display_setting_changed'
-      setting: 'clock' | 'density'
+      setting: 'clock' | 'density' | 'room_order'
       value: string
       input: InputMethod
     }

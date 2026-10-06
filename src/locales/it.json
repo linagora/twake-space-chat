@@ -64,7 +64,13 @@
     "viewFavourites": "Preferiti",
     "viewDirects": "Diretti",
     "emptyView": "Qui non c'è niente.",
-    "draft": "Bozza: %{text}"
+    "draft": "Bozza: %{text}",
+    "order": "Ordine dell'elenco",
+    "orderChoice": {
+      "category": "Per categoria",
+      "recent": "Più recenti prima"
+    },
+    "recent": "Recenti"
   },
   "chat": {
     "composer": "Messaggio di testo",
