@@ -3,7 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-docker compose -f docker/docker-compose.yaml down -v --remove-orphans
+pkill -f 'scripts/hermes-commands.mjs' 2>/dev/null || true
+docker compose -f docker/docker-compose.yaml --profile bots down -v --remove-orphans
 # The data belongs to the container user: remove it through Docker
 if [ -d .data ]; then
   docker run --rm -v "$PWD/.data:/data" alpine sh -c 'rm -rf /data/*' >/dev/null

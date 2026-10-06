@@ -66,4 +66,8 @@ request blocked by the CSP fails the test that made it.
 
 - One tab owns the session: the Matrix session lives in the tab
   (DECISION.md D16), a new tab signs in again through the SSO.
-- No recovery words flow beyond ToM (D14), no calls yet.
+- No recovery words flow beyond ToM (D14).
+- Bots (D27): the image offers the commands bots announce in a room; the
+  bots themselves (Hermes profiles) run elsewhere, with a Matrix account on
+  the homeserver, and announce their commands (MSC4332) through a publisher
+  like `e2e/scripts/hermes-commands.mjs`. No bot creation flow yet.

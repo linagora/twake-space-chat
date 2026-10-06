@@ -54,4 +54,21 @@ curl -fsS -X POST http://127.0.0.1:8008/_matrix/client/v3/login \
   -d '{"type":"m.login.password","identifier":{"type":"m.id.user","user":"alice"},"password":"password"}' \
   >/dev/null
 node scripts/seed.mjs
+
+# A bot, when a model key is there (e2e/.env or the environment): a Hermes
+# profile on the account @hermes_demo:localhost (DECISION.md D27). Without a
+# key the stack runs without bots and the bot tests skip themselves.
+OPENROUTER_API_KEY="${OPENROUTER_API_KEY:-$(grep -s '^OPENROUTER_API_KEY=' .env | cut -d= -f2-)}"
+if [ -n "$OPENROUTER_API_KEY" ]; then
+  docker compose -f docker/docker-compose.yaml exec -T synapse \
+    register_new_matrix_user -u hermes_demo -p hermes-demo-password --no-admin \
+    -c /data/homeserver.yaml http://localhost:8008 >/dev/null 2>&1 || true
+  mkdir -p .data/hermes
+  OPENROUTER_API_KEY="$OPENROUTER_API_KEY" node scripts/hermes-env.mjs .data/hermes
+  docker compose -f docker/docker-compose.yaml --profile bots up -d hermes
+  # The bot announces its commands in every room it is in (MSC4332); Hermes
+  # does not do it itself
+  node scripts/hermes-commands.mjs >.data/hermes-commands.log 2>&1 &
+  echo "Bot @hermes_demo:localhost: Hermes gateway started"
+fi
 echo "Synapse :8008, ToM :3001, Dex dex.localhost:5556, mails :8025: ready"

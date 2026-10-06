@@ -247,7 +247,8 @@ test('a user mentions someone picked from the « @ » list', async fixtures => {
 
   // The name is a link to the person, as every Matrix client shows a pill
   const sent = screen.getByTestId('message').filter({ hasText: stamp })
-  await expect(sent.getByRole('link', { name: 'bob' })).toHaveAttribute(
+  // The text may name bob twice (what was picked, what was typed)
+  await expect(sent.getByRole('link', { name: 'bob' }).first()).toHaveAttribute(
     'href',
     'https://matrix.to/#/%40bob%3Alocalhost'
   )

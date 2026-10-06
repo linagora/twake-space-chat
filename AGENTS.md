@@ -43,6 +43,12 @@ point) are in `DECISION.md`: read it first.
   (signalling, token service of the well-known) and `LiveKitCallMedia`
   (media); only `adapters/livekit/` touches `livekit-client`. The media is
   connected before the user is announced in the call (DECISION.md D25).
+- **Bots** (DECISION.md D27): a bot is a Matrix account that announces its
+  commands in the room (`org.matrix.msc4332.commands`, read by
+  `adapters/matrix/botCommands.ts`) or whose id starts with `@bot_` /
+  `@hermes_`. The composer offers them after « / » and sends a known one as
+  `!command` with the MSC4332 content. Rooms created by the app let any
+  member write that state.
 - **Analytics**: every user action is an event of
   `src/application/analytics/events.ts`.
 
@@ -85,6 +91,12 @@ the separate `e2e/` package. A Claude Code hook blocks a commit that changes
 `e2e/scripts/start.sh`, which also seeds the demo data (`e2e/scripts/seed.mjs`,
 once). Integration specs create their own users and rooms: never reuse the
 names of the demo data.
+
+With `OPENROUTER_API_KEY` in `e2e/.env`, the stack also runs a bot: a Hermes
+profile on `@hermes_demo:localhost` (`e2e/docker/docker-compose.yaml`,
+profile `bots`; its `.env` written by `e2e/scripts/hermes-env.mjs`) and
+`e2e/scripts/hermes-commands.mjs`, which announces its commands in every room
+it joins (MSC4332; Hermes does not). Without the key the bot tests skip.
 
 ## Encryption
 

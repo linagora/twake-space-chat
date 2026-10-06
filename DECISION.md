@@ -576,6 +576,13 @@ with Hermes as the agent behind them (`docs/research/bots-matrix.md`).
   bot invited later announces what it does without a moderator (D17).
 - Sliding sync asks for the commands state events (`REQUIRED_STATE`).
 
+Proven on the test stack (2026-10-06): a Hermes profile on
+`@hermes_demo:localhost` (official image, `.env` with the token of the
+account and `MATRIX_ALLOW_ALL_USERS`, model through OpenRouter) joins when
+invited within a second, its commands are announced by
+`e2e/scripts/hermes-commands.mjs` (Hermes has no MSC4332), the composer
+offers them, and `!help` gets an answer. `MATRIX_E2EE_MODE=off` for now.
+
 Open, waiting for Clément (asked 2026-10-06): who creates a bot, where Hermes
 runs and who pays its model, what the « new bot » CTA triggers (a message to
 a BotFather-like bot, or an HTTP call), how to list bots (ToM), whether bot

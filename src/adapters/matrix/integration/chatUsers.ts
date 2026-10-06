@@ -5,6 +5,7 @@ import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { InMemorySearchIndex } from '@/adapters/memory/InMemorySearchIndex'
 import { createChatApp, type ChatApp } from '@/app/createChatApp'
 
+import { buildCreateRoomOptions } from '../MatrixRoomManagement'
 import { registerUser } from './registerUser'
 import { startMatrixChat, type MatrixChat } from '../startMatrixChat'
 
@@ -94,7 +95,14 @@ export async function makeSharedRoom(
 ): Promise<string> {
   const roomId = (
     await owner.chat.client.createRoom({
-      name: isEncrypted ? 'Encrypted' : 'Plain',
+      // As the app creates rooms (D17): any member may announce a call or
+      // the commands of a bot
+      ...buildCreateRoomOptions({
+        name: isEncrypted ? 'Encrypted' : 'Plain',
+        topic: '',
+        kind: 'discussion',
+        parentSpaceId: null
+      }),
       invite: [member.chat.client.getUserId() ?? ''],
       initial_state: isEncrypted
         ? [

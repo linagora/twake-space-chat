@@ -120,6 +120,21 @@ services:
       synapse:
         condition: service_healthy
 
+  # A bot (DECISION.md D27): one Hermes profile, one Matrix account
+  # (@hermes_demo:localhost), in the network of Synapse. Its .env is written
+  # by scripts/start.sh (token of the account, model key); the container is
+  # started only when a model key is there. Data under .data/hermes.
+  hermes:
+    image: nousresearch/hermes-agent:latest
+    profiles: ['bots']
+    network_mode: 'service:synapse'
+    command: ['gateway', 'run']
+    volumes:
+      - ../.data/hermes:/opt/data
+    depends_on:
+      synapse:
+        condition: service_healthy
+
   lk-jwt:
     image: ghcr.io/element-hq/lk-jwt-service:latest
     network_mode: 'service:synapse'
