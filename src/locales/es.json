@@ -388,7 +388,9 @@
       "light": "Tema claro",
       "dark": "Tema oscuro",
       "system": "Tema del sistema"
-    }
+    },
+    "shared": "Tu tema viene de los ajustes de Twake, comunes a todas las aplicaciones Twake.",
+    "openSharedSettings": "Cambiarlo en los ajustes de Twake"
   },
   "regions": {
     "conversations": "Conversaciones",

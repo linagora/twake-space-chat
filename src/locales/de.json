@@ -388,7 +388,9 @@
       "light": "Helles Design",
       "dark": "Dunkles Design",
       "system": "Design des Systems"
-    }
+    },
+    "shared": "Ihr Design kommt aus den Twake-Einstellungen, die alle Twake-Apps teilen.",
+    "openSharedSettings": "In den Twake-Einstellungen ändern"
   },
   "regions": {
     "conversations": "Unterhaltungen",

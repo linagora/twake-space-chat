@@ -12,6 +12,7 @@ import { LoginScreen } from './LoginScreen'
 import { RoomsScreen } from './RoomsScreen'
 import { ChatAppProvider } from './chatAppContext'
 import { useI18n } from './useI18n'
+import { SharedTheme } from './useThemeMode'
 
 export function App({ config }: { config: AppConfig }): ReactElement {
   const { state, takeOver } = useSession()
@@ -54,6 +55,7 @@ export function App({ config }: { config: AppConfig }): ReactElement {
       }}
     >
       <LiveUpdates />
+      <SharedTheme />
       <BrowserRouter>
         <RoomsScreen />
       </BrowserRouter>

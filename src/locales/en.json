@@ -388,7 +388,9 @@
       "light": "Light theme",
       "dark": "Dark theme",
       "system": "Theme of the system"
-    }
+    },
+    "shared": "Your theme comes from the Twake settings, shared by every Twake app.",
+    "openSharedSettings": "Change it in the Twake settings"
   },
   "regions": {
     "conversations": "Conversations",

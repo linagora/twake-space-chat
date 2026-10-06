@@ -910,3 +910,28 @@ fold, as a space does (D34, 200 ms). Favourites and Channels do not.
   while an invitation waits.
 - Each fold sends `room_section_folded`.
 
+
+## D38. The theme of the common settings wins (decided, 2026-10-06)
+
+Asked by Clément: a dark mode chosen once applies to every Twake app, not
+only to Chat. The theme lives in the common settings
+(`twake-workplace-common-settings`, PR 24: `theme`, `light`, `dark` or
+`auto`), which ToM-Bridge copies to the `usersettings` table of ToM.
+
+- ToM returns `theme` in `user_info` to the user themself only: a
+  preference, not a profile field. Branch `feat/twake-chat-calls` of
+  ToM-Server.
+- Chat asks for it once signed in, when the well-known has
+  `app.twake.chat.common_settings` switched on (`TomUserSettings`). `auto`
+  is the theme of the system.
+- It wins over the choice made on the device: the choices of Appearance
+  are then disabled, with a link to the page of the common settings
+  (`application_url`, `{username}` replaced) when there is one. Chat cannot
+  write the common settings: only their own app does.
+- Without a theme there, nothing changes: the choice of the device stays.
+  While the shared theme wins, that choice is set aside
+  (`twake-chat.local-theme`) and comes back once the theme is removed from
+  the common settings. ToM down is not « no theme »: the theme in place
+  stays.
+- The link is http(s) only, whatever the well-known says.
+- The link sends `common_settings_opened`.

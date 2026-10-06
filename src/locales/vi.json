@@ -388,7 +388,9 @@
       "light": "Giao diện sáng",
       "dark": "Giao diện tối",
       "system": "Giao diện theo hệ thống"
-    }
+    },
+    "shared": "Giao diện của bạn lấy từ cài đặt Twake, dùng chung cho mọi ứng dụng Twake.",
+    "openSharedSettings": "Thay đổi trong cài đặt Twake"
   },
   "regions": {
     "conversations": "Cuộc trò chuyện",

@@ -1004,6 +1004,74 @@ test('a user switches to the dark theme, kept on reload', async fixtures => {
   await screen.getByTestId('theme-system').click()
 })
 
+test('the theme of the common settings applies, and is changed there only', async fixtures => {
+  const { screen, browser } = fixtures
+  const cors = {
+    'access-control-allow-origin': '*',
+    'access-control-allow-headers': 'authorization, content-type'
+  }
+  // The common settings switched on in the well-known (D38), whatever the
+  // stack says; ToM gives the theme alice chose there
+  const wellKnown = (await (
+    await fetch('http://127.0.0.1:8008/.well-known/matrix/client')
+  ).json()) as Record<string, Record<string, unknown>>
+  await browser.route(
+    'http://127.0.0.1:8008/.well-known/matrix/client',
+    route =>
+      route.fulfill({
+        status: 200,
+        headers: cors,
+        json: {
+          ...wellKnown,
+          'app.twake.chat': {
+            ...wellKnown['app.twake.chat'],
+            common_settings: {
+              enabled: true,
+              application_url: 'http://127.0.0.1:3000/settings/{username}'
+            }
+          }
+        }
+      })
+  )
+  await browser.route(
+    'http://127.0.0.1:3001/_twake/v1/user_info/%40alice%3Alocalhost',
+    route =>
+      route.fulfill({
+        status: 200,
+        headers: cors,
+        json: { uid: '@alice:localhost', theme: 'dark' }
+      })
+  )
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await expect
+    .poll(() =>
+      browser.evaluate(() =>
+        document.documentElement.getAttribute('data-theme')
+      )
+    )
+    .toBe('dark')
+
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+  await expect(screen.getByTestId('theme-shared')).toBeVisible()
+  await expect(screen.getByTestId('theme-dark')).toBeChecked()
+  await expect(screen.getByTestId('theme-light')).toBeDisabled()
+  await expect(
+    screen.getByRole('link', { name: 'Change it in the Twake settings' })
+  ).toHaveAttribute('href', 'http://127.0.0.1:3000/settings/alice')
+
+  // The next test starts with the theme of the system again
+  await browser.unroute('http://127.0.0.1:8008/.well-known/matrix/client')
+  await browser.unroute(
+    'http://127.0.0.1:3001/_twake/v1/user_info/%40alice%3Alocalhost'
+  )
+  await browser.evaluate(() => {
+    localStorage.removeItem('mui-mode')
+    localStorage.removeItem('twake-chat.local-theme')
+  })
+})
+
 test('a reload keeps the session of the tab, without signing in again', async fixtures => {
   const { app, screen } = fixtures
   await signIn(fixtures)

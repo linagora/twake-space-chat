@@ -12,6 +12,7 @@ import {
 } from '@linagora/twake-icons'
 import {
   FormControlLabel,
+  Link,
   Radio,
   RadioGroup,
   Switch,
@@ -57,6 +58,27 @@ function AppearanceSettings({ label }: { label: string }): ReactElement {
   const display = useDisplayPreferences()
   return (
     <>
+      {/* The theme of the common settings wins (D38): changed there only */}
+      {themeMode.shared && (
+        <Typography variant="body2" data-testid="theme-shared">
+          {t('theme.shared')}{' '}
+          {app.commonSettingsUrl && (
+            <Link
+              href={app.commonSettingsUrl}
+              target="_blank"
+              rel="noreferrer noopener"
+              onClick={() => {
+                app.trackUiAction({
+                  name: 'common_settings_opened',
+                  input: 'pointer'
+                })
+              }}
+            >
+              {t('theme.openSharedSettings')}
+            </Link>
+          )}
+        </Typography>
+      )}
       <RadioGroup
         aria-label={label}
         value={themeMode.mode}
@@ -71,6 +93,7 @@ function AppearanceSettings({ label }: { label: string }): ReactElement {
           <FormControlLabel
             key={choice}
             value={choice}
+            disabled={themeMode.shared}
             control={
               <Radio
                 slotProps={{

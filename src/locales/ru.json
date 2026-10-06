@@ -388,7 +388,9 @@
       "light": "Светлая тема",
       "dark": "Тёмная тема",
       "system": "Тема системы"
-    }
+    },
+    "shared": "Ваша тема задана в настройках Twake, общих для всех приложений Twake.",
+    "openSharedSettings": "Изменить в настройках Twake"
   },
   "regions": {
     "conversations": "Беседы",
