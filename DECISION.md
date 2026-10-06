@@ -878,3 +878,20 @@ attachments, encrypted in an encrypted room, so the readers need no Drive
 on a deployment, Drive must allow the origin of Chat (CORS) on the token
 exchange, the intents and its download links.
 
+## D37. Sections of the room list that fold (decided, 2026-10-06)
+
+Asked by Clément: Invitations, Spaces, Direct messages and Low priority
+fold, as a space does (D34, 200 ms). Favourites and Channels do not.
+
+- The title is the button (`aria-expanded`, a chevron at its end); the `h2`
+  stays around it, so the list is still read by its headings.
+- Kept on the device (`twake-chat.folded-sections`, fixed keys, never a
+  translated title), apart from the folded spaces.
+- A search opens every section; once it is cleared, they fold back.
+- A folded section shows the unread count of its rooms, « @ » in red when
+  someone named the user: the count per section users of Element ask for
+  (`docs/research/critiques-element.md`).
+  Folded invitations show their title only: the section is there only
+  while an invitation waits.
+- Each fold sends `room_section_folded`.
+

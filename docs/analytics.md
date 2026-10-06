@@ -91,6 +91,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `more_rooms_requested` | The room list asks for its next rooms | — |
 | `room_list_filtered` | The first character typed in the room list filter (once per search) | `input` |
 | `space_folded` | The rooms under a space folded or shown again, in the room list | `isFolded`: boolean, `input` |
+| `room_section_folded` | A section of the room list folded or shown again by its title | `section`: `invites`, `spaces`, `directs`, `low_priority`, `isFolded`: boolean, `input` |
 | `info_panel_toggled` | The info panel is shown or hidden | `roomId`, `isOpen`: boolean, `input` |
 | `room_list_folded` | The room list is put away or brought back, on a large screen (it folds by itself during a call) | `roomId`, `isFolded`: boolean, `input` |
 | `shared_tab_opened` | A tab of the shared content is chosen | `roomId`, `tab`: `media`, `links`, `files`, `input` |

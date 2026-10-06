@@ -71,6 +71,50 @@ export interface RoomRowProps {
 /** The indent of one level of spaces, in theme units (24 px). */
 const LEVEL_INDENT = 3
 
+/**
+ * The unread count of a room, or of a folded section of the list: « @ » in
+ * red when someone named the user.
+ */
+export function UnreadBadge({
+  count,
+  hasMention,
+  label,
+  'data-testid': testId
+}: {
+  count: number
+  hasMention: boolean
+  /** Accessible label (« 3 unread messages »). */
+  label: string
+  'data-testid'?: string
+}): ReactElement {
+  return (
+    <Box
+      component="span"
+      aria-label={label}
+      data-testid={testId}
+      data-gives-way
+      sx={{
+        flexShrink: 0,
+        minWidth: 20,
+        height: 20,
+        px: 0.75,
+        borderRadius: 10,
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        fontSize: 12,
+        fontWeight: 600,
+        // The text colour of each background, in both schemes:
+        // white on the light blue of the dark theme was 1.7:1
+        color: hasMention ? 'error.contrastText' : 'primary.contrastText',
+        backgroundColor: hasMention ? 'error.main' : 'primary.main'
+      }}
+    >
+      {hasMention ? '@' : count > 99 ? '99+' : count}
+    </Box>
+  )
+}
+
 export function RoomRow({
   name,
   avatar,
@@ -101,30 +145,12 @@ export function RoomRow({
   const hasDetails = !isDense && Boolean(detail ?? sender ?? preview)
 
   const badge = isUnread ? (
-    <Box
-      component="span"
-      aria-label={unreadLabel}
+    <UnreadBadge
+      count={unreadCount}
+      hasMention={hasMention}
+      label={unreadLabel}
       data-testid="unread-badge"
-      data-gives-way
-      sx={{
-        flexShrink: 0,
-        minWidth: 20,
-        height: 20,
-        px: 0.75,
-        borderRadius: 10,
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        fontSize: 12,
-        fontWeight: 600,
-        // The text colour of each background, in both schemes:
-        // white on the light blue of the dark theme was 1.7:1
-        color: hasMention ? 'error.contrastText' : 'primary.contrastText',
-        backgroundColor: hasMention ? 'error.main' : 'primary.main'
-      }}
-    >
-      {hasMention ? '@' : unreadCount > 99 ? '99+' : unreadCount}
-    </Box>
+    />
   ) : null
 
   const row = (

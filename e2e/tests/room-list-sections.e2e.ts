@@ -1,0 +1,96 @@
+import { afterEach, test } from '@e2e-dev/web'
+import { expect } from 'e2e'
+
+import { expectNoAxeViolations } from './a11y'
+import { signIn } from './flows'
+import { bobInvitesAlice, createRoom, createSpaceWithChannel } from './rooms'
+
+// Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
+afterEach(async ({ browser }) => {
+  await expectNoAxeViolations(browser)
+})
+
+test('a section folds by its title, shows what is unread in it, stays folded, and a search opens it', async fixtures => {
+  const { app, screen } = fixtures
+  const room = `Folded ${String(Date.now())}`
+  // Bob wrote in it: unread for alice
+  await createRoom(room, 'Before the fold')
+  await signIn(fixtures)
+  const row = screen.getByTestId('room-row').filter({ hasText: room })
+  await expect(row).toBeVisible({ timeout: 30_000 })
+
+  // Filed in low priority, from its menu
+  await screen.getByRole('button', { name: `Options of ${room}` }).click()
+  await screen.getByTestId('toggle-low-priority').click()
+  const title = screen
+    .getByTestId('section-expander')
+    .filter({ hasText: 'Low priority' })
+  await expect(title).toHaveAttribute('aria-expanded', 'true', {
+    timeout: 30_000
+  })
+  await expect(row).toBeVisible()
+
+  // Folded: its rooms are gone, their unread count shows on the title (D37)
+  await title.click()
+  await expect(title).toHaveAttribute('aria-expanded', 'false')
+  await expect(row).toHaveCount(0)
+  await expect(title.getByTestId('section-unread')).toHaveAttribute(
+    'aria-label',
+    /unread message/
+  )
+  // The title folded, with its count, holds AA too
+  await expectNoAxeViolations(fixtures.browser)
+
+  // Kept on the device
+  await app.open('/')
+  await expect(title).toHaveAttribute('aria-expanded', 'false', {
+    timeout: 30_000
+  })
+  await expect(row).toHaveCount(0)
+
+  // A search opens it; cleared, it folds back
+  const search = screen.getByPlaceholder('Search a conversation')
+  await search.fill(room)
+  await expect(row).toBeVisible()
+  await expect(title).toHaveAttribute('aria-expanded', 'true')
+  await search.fill('')
+  await expect(row).toHaveCount(0)
+
+  // And it opens again; the room goes back where it was
+  await title.click()
+  await expect(row).toBeVisible()
+  await screen.getByRole('button', { name: `Options of ${room}` }).click()
+  await screen.getByTestId('toggle-low-priority').click()
+  await expect(row).toBeVisible()
+})
+
+test('the invitations and the spaces fold too', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const invite = `Invited ${stamp}`
+  const space = `Folded space ${stamp}`
+  await bobInvitesAlice(invite)
+  await createSpaceWithChannel(space, `Folded leaf ${stamp}`)
+  await signIn(fixtures)
+  const inviteRow = screen.getByTestId('invite').filter({ hasText: invite })
+
+  for (const [section, item] of [
+    ['Invitations', inviteRow],
+    ['Spaces', screen.getByTestId('room-row').filter({ hasText: space })]
+  ] as const) {
+    const title = screen
+      .getByTestId('section-expander')
+      .filter({ hasText: section })
+    await expect(item).toBeVisible({ timeout: 30_000 })
+    await title.click()
+    await expect(title).toHaveAttribute('aria-expanded', 'false')
+    await expect(item).toHaveCount(0)
+    await title.click()
+    await expect(title).toHaveAttribute('aria-expanded', 'true')
+    await expect(item).toBeVisible()
+  }
+
+  // The invitation of this test goes, the list stays as it was
+  await inviteRow.getByTestId('invite-decline').click()
+  await expect(inviteRow).toHaveCount(0, { timeout: 30_000 })
+})

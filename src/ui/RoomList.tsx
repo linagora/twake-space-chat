@@ -28,7 +28,10 @@ import {
 } from '@/ds/FloatingAction/FloatingAction'
 import { RoomRow, type RoomRowProps } from '@/ds/RoomRow/RoomRow'
 import { SearchField } from '@/ds/SearchField/SearchField'
-import { SectionTitle } from '@/ds/SectionTitle/SectionTitle'
+import {
+  SectionTitle,
+  type SectionTitleProps
+} from '@/ds/SectionTitle/SectionTitle'
 import { Stack } from '@/ds/Stack/Stack'
 import { EASE_OUT } from '@/ds/motion'
 
@@ -126,15 +129,19 @@ function describeMute(
     : undefined
 }
 
-const FOLDED_KEY = 'twake-chat.folded-spaces'
+/** The sections of the list that fold, by a key that is never translated. */
+type FoldableSection = 'invites' | 'spaces' | 'directs' | 'low_priority'
 
-/** The spaces the user folded, on this device (ids only). */
-function useFoldedSpaces(): [ReadonlySet<string>, (id: string) => void] {
+/**
+ * What the user folded, on this device: the ids of spaces, or the keys of
+ * sections.
+ */
+function useFolded(
+  key: 'twake-chat.folded-spaces' | 'twake-chat.folded-sections'
+): [ReadonlySet<string>, (id: string) => void] {
   const [folded, setFolded] = useState<ReadonlySet<string>>(() => {
     try {
-      const stored: unknown = JSON.parse(
-        localStorage.getItem(FOLDED_KEY) ?? '[]'
-      )
+      const stored: unknown = JSON.parse(localStorage.getItem(key) ?? '[]')
       return new Set(
         Array.isArray(stored)
           ? stored.filter((id): id is string => typeof id === 'string')
@@ -149,7 +156,7 @@ function useFoldedSpaces(): [ReadonlySet<string>, (id: string) => void] {
     if (!next.delete(id)) next.add(id)
     setFolded(next)
     try {
-      localStorage.setItem(FOLDED_KEY, JSON.stringify([...next]))
+      localStorage.setItem(key, JSON.stringify([...next]))
     } catch {
       // Kept for this page only
     }
@@ -187,7 +194,10 @@ export function RoomList(): ReactElement {
   const [isCreating, setIsCreating] = useState(false)
   // The « + » of a space: the dialog opens with it as the parent
   const [creatingIn, setCreatingIn] = useState<string | null>(null)
-  const [folded, toggleFolded] = useFoldedSpaces()
+  const [folded, toggleFolded] = useFolded('twake-chat.folded-spaces')
+  const [foldedSections, toggleFoldedSection] = useFolded(
+    'twake-chat.folded-sections'
+  )
   const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
   // The time to the room list, read by the perf e2e test: the first time
   // rooms are on screen in this page
@@ -321,22 +331,60 @@ export function RoomList(): ReactElement {
       </Collapse>
     ]
   }
-  const sections: [string, ReactNode[]][] = [
-    [
-      t('rooms.favourites'),
-      visible
+  // A section folds as a space does (D37); a search opens them all
+  const sectionExpander = (
+    section: FoldableSection
+  ): NonNullable<SectionTitleProps['expander']> => {
+    const isOpen = needle !== '' || !foldedSections.has(section)
+    return {
+      isOpen,
+      onToggle: () => {
+        toggleFoldedSection(section)
+        app.trackUiAction({
+          name: 'room_section_folded',
+          section,
+          isFolded: isOpen,
+          input: 'pointer'
+        })
+      }
+    }
+  }
+  const inSpace = (node: SpaceNode<RoomListEntry>): RoomListEntry[] => [
+    node.item,
+    ...node.children.flatMap(inSpace)
+  ]
+  const lowPriority = visible.filter(entry => entry.tag === 'low_priority')
+  const sections: {
+    title: string
+    rows: ReactNode[]
+    /** A section that folds, with its rooms: their unread count shows then */
+    fold?: { section: FoldableSection; entries: readonly RoomListEntry[] }
+  }[] = [
+    {
+      title: t('rooms.favourites'),
+      rows: visible
         .filter(entry => entry.tag === 'favourite')
         .map(entry => renderRow(entry, 0))
-    ],
-    [t('rooms.spaces'), arranged.spaces.flatMap(node => renderSpace(node, 0))],
-    [t('rooms.channels'), arranged.channels.map(entry => renderRow(entry, 0))],
-    [t('rooms.directs'), arranged.directs.map(entry => renderRow(entry, 0))],
-    [
-      t('rooms.lowPriority'),
-      visible
-        .filter(entry => entry.tag === 'low_priority')
-        .map(entry => renderRow(entry, 0))
-    ]
+    },
+    {
+      title: t('rooms.spaces'),
+      rows: arranged.spaces.flatMap(node => renderSpace(node, 0)),
+      fold: { section: 'spaces', entries: arranged.spaces.flatMap(inSpace) }
+    },
+    {
+      title: t('rooms.channels'),
+      rows: arranged.channels.map(entry => renderRow(entry, 0))
+    },
+    {
+      title: t('rooms.directs'),
+      rows: arranged.directs.map(entry => renderRow(entry, 0)),
+      fold: { section: 'directs', entries: arranged.directs }
+    },
+    {
+      title: t('rooms.lowPriority'),
+      rows: lowPriority.map(entry => renderRow(entry, 0)),
+      fold: { section: 'low_priority', entries: lowPriority }
+    }
   ]
 
   return (
@@ -452,18 +500,51 @@ export function RoomList(): ReactElement {
               }}
             />
           </List>
-          <InvitesSection />
+          <InvitesSection expander={sectionExpander('invites')} />
           {isSyncing && entries.length === 0 ? (
             <ListSkeleton count={8} />
           ) : null}
-          {sections.map(([title, rows]) =>
-            rows.length === 0 ? null : (
+          {sections.map(({ title, rows, fold }) => {
+            if (rows.length === 0) return null
+            if (!fold) {
+              return (
+                <Fragment key={title}>
+                  <SectionTitle>{title}</SectionTitle>
+                  <List dense>{rows}</List>
+                </Fragment>
+              )
+            }
+            const expander = sectionExpander(fold.section)
+            const total = computeTotalUnread(
+              fold.entries.map(entry => entry.unread)
+            )
+            return (
               <Fragment key={title}>
-                <SectionTitle>{title}</SectionTitle>
-                <List dense>{rows}</List>
+                <SectionTitle
+                  expander={expander}
+                  unread={{
+                    count: total.unreadCount,
+                    hasMention: total.mentionCount > 0,
+                    label: t('rooms.unread', { smart_count: total.unreadCount })
+                  }}
+                >
+                  {title}
+                </SectionTitle>
+                {/* A block of its own: in the scrolling column the Collapse
+                    (overflow hidden) would shrink and its rooms spill over the next title */}
+                <div>
+                  <Collapse
+                    in={expander.isOpen}
+                    timeout={200}
+                    easing={EASE_OUT}
+                    unmountOnExit
+                  >
+                    <List dense>{rows}</List>
+                  </Collapse>
+                </div>
               </Fragment>
             )
-          )}
+          })}
           {!isSyncing && visible.length === 0 ? (
             <Stack padding={2}>
               <Typography variant="body2" color="text.secondary">

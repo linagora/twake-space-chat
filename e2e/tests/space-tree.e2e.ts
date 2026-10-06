@@ -45,13 +45,18 @@ test('the channels of a space show under it, fold, and a subspace is added from 
     .getByRole('button', { name: `Show the rooms of ${space}` })
     .click()
   await expect(channelRow).toBeVisible()
-  // They fold and unfold in a short motion (D34), not at once
+  // They fold and unfold in a short motion (D34), not at once (the item
+  // under the space, not the section around it)
   expect(
     await fixtures.browser.evaluate(
-      () =>
-        document.querySelector<HTMLElement>(
-          '[data-testid="room-list"] .MuiCollapse-root'
-        )?.style.transitionDuration
+      (name: string) =>
+        [
+          ...document.querySelectorAll<HTMLElement>(
+            '[data-testid="room-list"] li.MuiCollapse-root'
+          )
+        ].find(item => item.textContent.includes(name))?.style
+          .transitionDuration,
+      channel
     )
   ).toBe('200ms')
 
