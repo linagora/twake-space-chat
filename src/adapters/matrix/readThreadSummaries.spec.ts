@@ -39,6 +39,13 @@ const makeRoom = (): Room => {
 }
 
 describe('readThreadSummaries', () => {
+  it('leaves out a thread opened on a message with no reply sent yet', () => {
+    const room = makeRoom()
+    room.createThread('$root', makeEvent('$root', CLEMENT, 'test'), [], false)
+
+    expect(readThreadSummaries(room, ME)).toEqual([])
+  })
+
   it('shows the root, the reply count and the last reply of a thread', () => {
     const room = makeRoom()
     const thread = room.createThread(
@@ -103,16 +110,6 @@ describe('readThreadSummaries', () => {
 
     expect(summary?.lastReply?.text).not.toBe('* hello')
     expect(summary?.unread.unreadCount).toBe(1)
-  })
-
-  it('has no last reply for a thread without reply', () => {
-    const room = makeRoom()
-    room.createThread('$root', makeEvent('$root', ME, 'alone'), [], false)
-
-    const [summary] = readThreadSummaries(room, ME)
-
-    expect(summary?.lastReply).toBe(null)
-    expect(summary?.unread.unreadCount).toBe(0)
   })
 
   it('lists nothing for a room without thread', () => {

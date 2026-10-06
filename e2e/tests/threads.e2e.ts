@@ -32,6 +32,16 @@ test('a user starts a thread on a message, and finds it under its room', async f
   await message.getByRole('button', { name: 'Start a thread' }).click()
   const panel = screen.getByTestId('thread-panel')
   await expect(panel).toContainText(root)
+  // Closed without a reply: no thread, no card, no row under the room
+  await panel.getByRole('button', { name: 'Close' }).click()
+  await expect(panel).toHaveCount(0)
+  await expect(message.getByTestId('thread-card')).toHaveCount(0)
+  await expect(
+    screen.getByTestId('thread-row').filter({ hasText: root })
+  ).toHaveCount(0)
+  await message.hover()
+  await message.getByRole('button', { name: 'Start a thread' }).click()
+  await expect(panel).toContainText(root)
 
   await panel.getByTestId('composer-input').fill(reply)
   await panel.getByTestId('composer-send').click()
