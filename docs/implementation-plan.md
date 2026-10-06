@@ -185,6 +185,11 @@ Goal: Twake Space sends the user to Chat (D15: a link, no iframe).
   room explains itself and offers to join.
 - Done: sign-in keeps the URL asked for (e2e from a signed-out link).
 - Done: « Back to Twake Space » from `TWAKE_SPACE_URL` (run-time config).
+- Done: the Chat tab of Twake Space frames `/embed/rooms/:roomId` (D39,
+  ADR 010): the room alone with its info panel, sign-in in a hidden frame
+  then a popup, `frame-ancestors` from `TWAKE_SPACE_URL`.
+- To do: the entry of Chat in the table of embedded apps of Twake Space
+  (their repository).
 - To define with the Twake Space team: how Space gets the unread counts and
   the threads of a channel without a frame.
 

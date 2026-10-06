@@ -57,5 +57,22 @@ mkdir -p /tmp/nginx
 cat >/tmp/nginx/csp.conf <<EOF
 add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; connect-src $connect; worker-src 'self' blob:; frame-src $frame; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
 EOF
+# The routes /embed/ (D39, ADR 010 of Twake Space): framed by Twake Space
+# (TWAKE_SPACE_URL) and by Chat itself, which signs in in a hidden frame
+# through the homeserver and the identity provider Synapse sends the user
+# to (SSO_URL, or the origins of CSP_FRAME_SRC, space separated, when
+# Synapse sends the user elsewhere). No Cross-Origin-Opener-Policy there
+# (embed-headers.conf)
+space_origin=$(origin "${TWAKE_SPACE_URL:-}")
+embed_frame="$frame $(origin "${HOMESERVER_URL:-${file_homeserver:-https://matrix.linagora.com}}") $(origin "${SSO_URL:-}")"
+for url in ${CSP_FRAME_SRC:-}; do
+  embed_frame="$embed_frame $(origin "$url")"
+done
+cat >/tmp/nginx/csp-embed.conf <<EOF
+add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; connect-src $connect; worker-src 'self' blob:; frame-src $embed_frame; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' $space_origin" always;
+EOF
+if [ -z "$space_origin" ]; then
+  echo "twake-chat: TWAKE_SPACE_URL unset, Twake Space cannot frame /embed/"
+fi
 
 echo "twake-chat: runtime configuration and CSP written for ${HOMESERVER_URL:-the default homeserver}"

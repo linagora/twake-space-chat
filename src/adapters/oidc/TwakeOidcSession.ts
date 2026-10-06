@@ -1,9 +1,12 @@
+import * as client from 'openid-client'
+
 import {
   completeLogin,
   configureAuth,
   getAccessToken,
   logOut,
   onSessionEndedElsewhere,
+  setTokenSet,
   startLogin,
   type AuthConfig
 } from '@linagora/twake-oidc'
@@ -11,7 +14,10 @@ import {
 import { type AuthSession } from '@/application/ports/AuthSession'
 
 export interface TwakeOidcSession extends AuthSession {
-  /** Sends the user to the SSO; they come back on the redirect URI. */
+  /**
+   * Sends the user to the SSO; they come back on the redirect URI. With
+   * `signInInPopup`, the SSO opens in a popup and this resolves signed in.
+   */
   startLogin: () => Promise<void>
   /**
    * On the redirect URI: finishes the sign-in. The path to go back to, or
@@ -44,12 +50,71 @@ export interface TwakeOidcSession extends AuthSession {
  * access token ends, the user signs in again, silently while the SSO session
  * lasts. The Matrix session does not depend on it (DECISION.md D4).
  */
-export function createTwakeOidcSession(config: AuthConfig): TwakeOidcSession {
+export function createTwakeOidcSession(
+  config: AuthConfig,
+  /**
+   * Inside Twake Space (D39) the page may not leave for the SSO: a popup
+   * shows it, then hands over the URL of its callback (`state` given).
+   */
+  signInInPopup?: (
+    authorize: (state: string) => Promise<string>
+  ) => Promise<URL>
+): TwakeOidcSession {
   configureAuth(config)
   let subject: string | null = null
   let idToken: string | null = null
   let email: string | null = null
   let workplaceFqdn: string | null = null
+  const remember = (
+    tokenSet: { id_token?: string },
+    userinfo: client.UserInfoResponse
+  ): void => {
+    subject = userinfo.sub
+    idToken = tokenSet.id_token ?? null
+    email = typeof userinfo.email === 'string' ? userinfo.email : null
+    workplaceFqdn =
+      typeof userinfo.workplaceFqdn === 'string' ? userinfo.workplaceFqdn : null
+  }
+
+  // The flow of twake-oidc, with the code coming back from the popup
+  const loginInPopup = async (
+    open: (authorize: (state: string) => Promise<string>) => Promise<URL>
+  ): Promise<void> => {
+    const sso: { configuration?: client.Configuration } = {}
+    const verifier = client.randomPKCECodeVerifier()
+    let expectedState = ''
+    const callback = await open(async state => {
+      expectedState = state
+      sso.configuration = await client.discovery(
+        new URL(config.ssoUrl),
+        config.clientId,
+        { [client.clockSkew]: 300 }
+      )
+      return client.buildAuthorizationUrl(sso.configuration, {
+        redirect_uri: config.redirectUri,
+        scope: config.scope,
+        code_challenge: await client.calculatePKCECodeChallenge(verifier),
+        code_challenge_method: 'S256',
+        state
+      }).href
+    })
+    const { configuration } = sso
+    if (!configuration) throw new Error('The SSO was not discovered')
+    const tokenSet = await client.authorizationCodeGrant(
+      configuration,
+      callback,
+      { pkceCodeVerifier: verifier, expectedState }
+    )
+    const sub = tokenSet.claims()?.sub
+    if (!sub) throw new Error('The SSO returned no ID token')
+    const userinfo = await client.fetchUserInfo(
+      configuration,
+      tokenSet.access_token,
+      sub
+    )
+    setTokenSet(tokenSet)
+    remember(tokenSet, userinfo)
+  }
 
   return {
     getAuthorizationHeader: () => {
@@ -57,22 +122,15 @@ export function createTwakeOidcSession(config: AuthConfig): TwakeOidcSession {
       return Promise.resolve(token ? `Bearer ${token}` : null)
     },
     onUnauthorized: async () => {
-      // Nothing to renew with: back to the SSO
-      await startLogin()
+      // Nothing to renew with: back to the SSO (a popup needs a click)
+      if (!signInInPopup) await startLogin()
       return false
     },
-    startLogin,
+    startLogin: signInInPopup ? () => loginInPopup(signInInPopup) : startLogin,
     completeLogin: async () => {
       const result = await completeLogin()
       if (!result) return null
-      subject = result.userinfo.sub
-      idToken = result.tokenSet.id_token ?? null
-      email =
-        typeof result.userinfo.email === 'string' ? result.userinfo.email : null
-      workplaceFqdn =
-        typeof result.userinfo.workplaceFqdn === 'string'
-          ? result.userinfo.workplaceFqdn
-          : null
+      remember(result.tokenSet, result.userinfo)
       return { returnTo: result.returnTo }
     },
     isAuthenticated: () => getAccessToken() !== undefined,

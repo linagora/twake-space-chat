@@ -8,7 +8,11 @@ const ESM_PACKAGES = [
   'matrix-js-sdk',
   'p-retry',
   'is-network-error',
-  'content-type'
+  'content-type',
+  // openid-client (the popup sign-in of the Twake SSO, D39) and its deps
+  'openid-client',
+  'oauth4webapi',
+  'jose'
 ]
 
 /** @type {import('jest').Config} */

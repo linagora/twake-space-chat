@@ -19,7 +19,22 @@ export interface PaneHeaderProps {
    * to screen readers, and the keyboard starts from it (RGAA 12.x).
    */
   focusKey?: string
+  /**
+   * The title is read by screen readers only, and the header draws its
+   * actions alone: inside a page that already names the view (Twake Space).
+   */
+  isTitleHidden?: boolean
 }
+
+// Out of sight, still read and focusable
+const VISUALLY_HIDDEN = {
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  overflow: 'hidden',
+  clip: 'rect(0 0 0 0)',
+  whiteSpace: 'nowrap'
+} as const
 
 export function PaneHeader({
   title,
@@ -28,7 +43,8 @@ export function PaneHeader({
   actions,
   level = 2,
   navigation,
-  focusKey
+  focusKey,
+  isTitleHidden = false
 }: PaneHeaderProps): ReactElement {
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
@@ -42,16 +58,20 @@ export function PaneHeader({
         alignItems: 'center',
         gap: 1,
         px: 2,
-        minHeight: 56,
-        backgroundColor: 'background.paper',
-        borderBottom: 1,
-        borderColor: 'divider',
-        flexShrink: 0
+        flexShrink: 0,
+        ...(isTitleHidden
+          ? { justifyContent: 'flex-end', pt: 1 }
+          : {
+              minHeight: 56,
+              backgroundColor: 'background.paper',
+              borderBottom: 1,
+              borderColor: 'divider'
+            })
       }}
     >
       {navigation}
       {avatar}
-      <Box sx={{ flex: 1, minWidth: 0 }}>
+      <Box sx={isTitleHidden ? VISUALLY_HIDDEN : { flex: 1, minWidth: 0 }}>
         <Typography
           variant="h5"
           component={level === 1 ? 'h1' : 'h2'}
