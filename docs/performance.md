@@ -36,13 +36,19 @@ npx e2e run perf-large                  # or --tag perf
 | Every room on screen | scrolling the list to its end, pages of 100 | 3 283 ms more | 5 000 ms |
 | JS heap after 10 s at rest | `performance.memory.usedJSHeapSize` | 125 MB | 190 MB |
 | Main thread at rest, 5 s | long tasks (> 50 ms) added up; the lag of a 50 ms timer is logged | 0 ms (lag 34 ms) | 100 ms |
-| A page of history, ten pages back | « Load earlier messages », 30 messages, until they show | 206 → 1 036 ms | 2 000 ms |
+| A page of history, ten pages back | « Load earlier messages », 30 messages, until they show | 174 → 390 ms | 750 ms |
 | Search in the 5 000-message room | from the click to the first result, over the 320 messages read | 144 ms | 1 000 ms |
 
-Finding (2026-10-06): a page of history costs more the deeper it goes
-(206 ms for the first, 971 ms for the tenth): the timeline renders every
-loaded message again at each page. Reading the whole 5 000-message history
-that way takes more than ten minutes. See TODO.md.
+Fixed (2026-10-06): a page of history used to cost more the deeper it went
+(206 ms for the first, 1 036 ms for the tenth), because every loaded
+message rendered again at each page: the query shared its data by position,
+and a page of older messages shifts every position. `chatViewQuery` now
+keeps the identity of every unchanged message (`keepUnchangedMessages`),
+`MessageItem` is memoised and its actions are cached per message: a page
+renders its thirty messages, not the hundreds already there. The data layer
+is not the cost (`fetchChatView` takes about 1 ms for 320 messages). What
+remains grows with the DOM (layout of a longer list): virtualising the
+timeline would remove it, not needed under the budget.
 
 Limits of the method:
 

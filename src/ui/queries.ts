@@ -1,6 +1,7 @@
-import { queryOptions } from '@tanstack/react-query'
+import { queryOptions, replaceEqualDeep } from '@tanstack/react-query'
 
 import { type ChatApp } from '@/app/createChatApp'
+import { type ChatView } from '@/application/useCases/fetchChatView'
 
 // Keys start with the feature, then the account (twake-react-app section 4)
 export const chatKeys = {
@@ -27,8 +28,45 @@ export const chatViewQuery = (
 ) =>
   queryOptions({
     queryKey: chatKeys.chatView(accountKey, roomId),
-    queryFn: () => app.fetchChatView(roomId)
+    queryFn: () => app.fetchChatView(roomId),
+    structuralSharing: keepUnchangedMessages
   })
+
+/**
+ * Keeps the identity of every message that did not change, so that the
+ * memoised `MessageItem` renders only what did. The default sharing of the
+ * query compares the messages by position: a page of older messages shifts
+ * every position, and all of them would render again.
+ */
+export function keepUnchangedMessages(
+  previous: unknown,
+  next: unknown
+): unknown {
+  const before = previous as ChatView | null | undefined
+  const after = next as ChatView | null | undefined
+  if (!before || !after) return next
+  const known = new Map(before.messages.map(message => [message.id, message]))
+  const messages = after.messages.map(message => {
+    const old = known.get(message.id)
+    return old ? replaceEqualDeep(old, message) : message
+  })
+  const sameMessages =
+    messages.length === before.messages.length &&
+    messages.every((message, index) => message === before.messages[index])
+  const info = replaceEqualDeep(before.info, after.info)
+  if (
+    sameMessages &&
+    info === before.info &&
+    after.hasOlderMessages === before.hasOlderMessages
+  ) {
+    return before
+  }
+  return {
+    ...after,
+    info,
+    messages: sameMessages ? before.messages : messages
+  }
+}
 
 export const sharedContentQuery = (
   app: ChatApp,

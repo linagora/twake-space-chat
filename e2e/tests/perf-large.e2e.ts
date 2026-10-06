@@ -18,7 +18,7 @@ const ALL_ROOMS_MS = 5000
 const HEAP_AT_REST_MB = 190
 const LONG_TASKS_AT_REST_MS = 100
 const HISTORY_PAGES = 10
-const HISTORY_PAGE_MS = 2000
+const HISTORY_PAGE_MS = 750
 const SEARCH_MS = 1000
 
 afterEach(async ({ browser }) => {
@@ -133,9 +133,9 @@ test(
     const panel = screen.getByTestId('info-panel')
     await expect(panel).toContainText('Perf 5000', { timeout: 60_000 })
     // The search covers what the device has read (D21): ten pages back, as
-    // a reader looking for last week's message would. Each page is timed:
-    // the timeline is not virtualised, a page deep in the history costs
-    // more than the first (docs/performance.md)
+    // a reader looking for last week's message would. Each page is timed: a
+    // page deep in the history must cost about what the first one did (the
+    // messages already there are not rendered again, docs/performance.md)
     const older = screen.getByRole('button', { name: 'Load earlier messages' })
     const pagesMs: number[] = []
     for (let page = 0; page < HISTORY_PAGES; page += 1) {

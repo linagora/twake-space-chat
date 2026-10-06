@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from 'react'
+import { memo, useState, type ReactElement } from 'react'
 
 import {
   Check,
@@ -129,7 +129,7 @@ function MessageToolbarFor({
   )
 }
 
-export function MessageItem({
+function MessageItemView({
   roomId,
   message,
   isFirstOfGroup,
@@ -354,3 +354,10 @@ export function startsDay(
     (previous === undefined || !isSameDay(previous.sentAt, current.sentAt))
   )
 }
+
+/**
+ * Memoised: a page of history adds thirty messages, the hundreds already
+ * there must not render again. The query keeps the identity of an unchanged
+ * message (structural sharing), and `actions` is cached per message.
+ */
+export const MessageItem = memo(MessageItemView)

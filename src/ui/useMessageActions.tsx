@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from 'react'
+import { useCallback, useMemo, useState, type ReactElement } from 'react'
 
 import {
   Button,
@@ -64,59 +64,86 @@ export function useMessageActions(
   const [deleting, setDeleting] = useState<Message | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
-  const reportFailure = (result: Result<string>): void => {
-    if (!result.ok) report(t('chat.actionFailed', { reason: result.error }))
-  }
+  const reportFailure = useCallback(
+    (result: Result<string>): void => {
+      if (!result.ok) report(t('chat.actionFailed', { reason: result.error }))
+    },
+    [report, t]
+  )
   const cancel = (): void => {
     setReplyTo(null)
     setEditing(null)
   }
 
-  const actionsFor = (message: Message): MessageActions => ({
-    onReply: canReply
-      ? () => {
-          setEditing(null)
-          setReplyTo(message)
-        }
-      : undefined,
-    // Only a text of the user can be corrected
-    onEdit:
-      message.isOwn && !message.attachment && !message.undecryptable
-        ? () => {
-            setReplyTo(null)
-            setEditing(message)
-          }
-        : undefined,
-    onDelete: message.isOwn
-      ? () => {
-          setDeleting(message)
-        }
-      : undefined,
-    onRetry: () => {
-      void app.retryMessage(roomId, message.id, 'pointer').then(reportFailure)
+  const copyLink = useCallback(
+    async (messageId: string): Promise<void> => {
+      const result = await app.copyMessageLink(roomId, messageId, 'pointer')
+      // Refused clipboard (no https, no permission): the link to copy by hand
+      setNotice(
+        result.ok
+          ? t('chat.linkCopied')
+          : t('chat.linkToCopy', { link: result.link })
+      )
     },
-    onDiscard: () => {
-      void app.discardMessage(roomId, message.id, 'pointer').then(reportFailure)
-    },
-    onReact: key => {
-      void app
-        .toggleReaction(roomId, message.id, key, message.reactions, 'pointer')
-        .then(reportFailure)
-    },
-    onCopyLink: () => {
-      void copyLink(message.id)
-    }
-  })
+    [app, roomId, t]
+  )
 
-  const copyLink = async (messageId: string): Promise<void> => {
-    const result = await app.copyMessageLink(roomId, messageId, 'pointer')
-    // Refused clipboard (no https, no permission): the link to copy by hand
-    setNotice(
-      result.ok
-        ? t('chat.linkCopied')
-        : t('chat.linkToCopy', { link: result.link })
-    )
-  }
+  // One object per message, kept while the message is the same: the
+  // memoised `MessageItem` renders again only when its message changed
+  const actionsFor = useMemo(() => {
+    const cache = new WeakMap<Message, MessageActions>()
+    return (message: Message): MessageActions => {
+      const cached = cache.get(message)
+      if (cached) return cached
+      const actions: MessageActions = {
+        onReply: canReply
+          ? () => {
+              setEditing(null)
+              setReplyTo(message)
+            }
+          : undefined,
+        // Only a text of the user can be corrected
+        onEdit:
+          message.isOwn && !message.attachment && !message.undecryptable
+            ? () => {
+                setReplyTo(null)
+                setEditing(message)
+              }
+            : undefined,
+        onDelete: message.isOwn
+          ? () => {
+              setDeleting(message)
+            }
+          : undefined,
+        onRetry: () => {
+          void app
+            .retryMessage(roomId, message.id, 'pointer')
+            .then(reportFailure)
+        },
+        onDiscard: () => {
+          void app
+            .discardMessage(roomId, message.id, 'pointer')
+            .then(reportFailure)
+        },
+        onReact: key => {
+          void app
+            .toggleReaction(
+              roomId,
+              message.id,
+              key,
+              message.reactions,
+              'pointer'
+            )
+            .then(reportFailure)
+        },
+        onCopyLink: () => {
+          void copyLink(message.id)
+        }
+      }
+      cache.set(message, actions)
+      return actions
+    }
+  }, [app, canReply, copyLink, reportFailure, roomId])
 
   const context: ComposerContext | null = editing
     ? {
