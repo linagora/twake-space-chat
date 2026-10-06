@@ -1,4 +1,4 @@
-import { type Room, type Thread } from 'matrix-js-sdk'
+import { type Room, type Thread, THREAD_RELATION_TYPE } from 'matrix-js-sdk'
 
 import { type ThreadReadState } from '@/domain/readState'
 
@@ -38,10 +38,17 @@ function readThread(
     mentionCount: unreadReplies.filter(event => isMention(event, userId))
       .length,
     latestEventId: thread.events.at(-1)?.getId() ?? null,
-    // The author of the root follows the thread without having replied
+    // The author of the root follows the thread without having replied. A
+    // reply of the user counts at once: the SDK forgets it when it loads a
+    // new thread, until the server sends the root again
     isParticipating:
       thread.hasCurrentUserParticipated ||
-      thread.rootEvent?.getSender() === userId
+      thread.rootEvent?.getSender() === userId ||
+      thread.events.some(
+        event =>
+          event.getSender() === userId &&
+          event.isRelation(THREAD_RELATION_TYPE.name)
+      )
   }
 }
 

@@ -7,7 +7,6 @@ import {
   Alert,
   Button,
   CircularProgress,
-  IconButton,
   LinearProgress,
   Typography
 } from '@linagora/twake-mui'
@@ -18,6 +17,8 @@ import { CallLayout } from '@/ds/CallLayout/CallLayout'
 import { Composer, type ComposerSuggestion } from '@/ds/Composer/Composer'
 import { DayDivider } from '@/ds/DayDivider/DayDivider'
 import { DropZone } from '@/ds/DropZone/DropZone'
+import { IconAction } from '@/ds/IconAction/IconAction'
+import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { NewMessagesDivider } from '@/ds/NewMessagesDivider/NewMessagesDivider'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { PinnedBanner } from '@/ds/PinnedBanner/PinnedBanner'
@@ -39,6 +40,7 @@ import { chatKeys, chatViewQuery, roomListQuery } from './queries'
 import { setRoomSearchMatches, useRoomSearchMatches } from './roomSearchMatches'
 import { useAttachmentSender } from './useAttachmentSender'
 import { useCommandSuggestions } from './useCommandSuggestions'
+import { useDrivePicker } from './useDrivePicker'
 import { useI18n, type Translate } from './useI18n'
 import { useMemberSuggestions } from './useMemberSuggestions'
 import { useMessageActions } from './useMessageActions'
@@ -116,13 +118,19 @@ export function ChatPane({
   mentionInsertion,
   focusEventId,
   isListFolded,
-  onToggleList
+  onToggleList,
+  isEmbedded = false
 }: {
   roomId: string
   isInfoOpen: boolean
   /** The room list is put away, on a large screen. */
   isListFolded: boolean
   onToggleList: () => void
+  /**
+   * Inside Twake Space (D39): the messages, the composer and the info
+   * panel; Twake Space names the space and holds the calls.
+   */
+  isEmbedded?: boolean
   onToggleInfo: () => void
   /** The search of the room, in its info panel. */
   onSearch: () => void
@@ -175,6 +183,19 @@ export function ChatPane({
 
   const messages = view?.messages ?? []
   const lastId = messages.at(-1)?.id ?? ''
+  // What a screen reader says: a new last message of someone else, never
+  // the room as it opens nor a page of older ones (they come before it)
+  const [announcement, setAnnouncement] = useState('')
+  const announcedId = useRef<string | null>(null)
+  useEffect(() => {
+    const last = messages.at(-1)
+    if (!last) return
+    if (announcedId.current !== null && announcedId.current !== last.id) {
+      if (!last.isOwn) setAnnouncement(`${last.senderName}: ${last.text}`)
+    }
+    announcedId.current = last.id
+    // On a new last message only
+  }, [lastId])
 
   // The open room is synced in full, even outside the room list window
   useEffect(() => {
@@ -289,7 +310,8 @@ export function ChatPane({
       )
       if (!result.ok) setProblem(describe(result.error))
     },
-    true,
+    // No reply, nor thread, where the user may not post
+    mayPost,
     draftKey(roomId)
   )
   const attachments = useAttachmentSender(roomId, null, setProblem)
@@ -352,20 +374,24 @@ export function ChatPane({
     wasNearBottom.current = true
     attachments.send(files)
   }
+  const drive = useDrivePicker(roomId, attach, !isPending && view !== undefined)
 
   return (
     <DropZone label={t('chat.dropToSend')} onDrop={attach}>
       <PaneHeader
         level={1}
         focusKey={roomId}
+        isTitleHidden={isEmbedded}
         navigation={
-          <>
-            <BackToList />
-            <ListFoldButton isFolded={isListFolded} onToggle={onToggleList} />
-          </>
+          isEmbedded ? undefined : (
+            <>
+              <BackToList />
+              <ListFoldButton isFolded={isListFolded} onToggle={onToggleList} />
+            </>
+          )
         }
         avatar={
-          view ? (
+          view && !isEmbedded ? (
             <PersonAvatar
               name={view.info.name}
               mxcUrl={view.info.avatarUrl}
@@ -373,35 +399,42 @@ export function ChatPane({
             />
           ) : null
         }
-        title={view?.info.name ?? ''}
+        // Never an empty heading (RGAA 9.1): the name of the list, then a
+        // wait, until the room is read
+        title={
+          [view?.info.name, listedRoom?.name].find(Boolean) ??
+          t('common.loading')
+        }
         subtitle={
           view ? t('info.members', { count: view.info.memberCount }) : undefined
         }
         actions={
           <>
-            <IconButton
-              aria-label={t('info.search')}
-              title={t('info.search')}
-              data-testid="header-search"
-              onClick={onSearch}
-            >
-              <Icon icon={Magnifier} />
-            </IconButton>
-            <CallButton
-              roomId={roomId}
-              isDirect={
-                rooms?.find(entry => entry.room.id === roomId)?.room.kind ===
-                'direct'
-              }
-            />
-            <IconButton
-              aria-label={isInfoOpen ? t('info.hide') : t('info.show')}
-              title={isInfoOpen ? t('info.hide') : t('info.show')}
+            {isEmbedded ? null : (
+              <>
+                <IconAction
+                  label={t('info.search')}
+                  data-testid="header-search"
+                  onClick={onSearch}
+                >
+                  <Icon icon={Magnifier} />
+                </IconAction>
+                <CallButton
+                  roomId={roomId}
+                  isDirect={
+                    rooms?.find(entry => entry.room.id === roomId)?.room
+                      .kind === 'direct'
+                  }
+                />
+              </>
+            )}
+            <IconAction
+              label={isInfoOpen ? t('info.hide') : t('info.show')}
               aria-pressed={isInfoOpen}
               onClick={onToggleInfo}
             >
               <Icon icon={Info} />
-            </IconButton>
+            </IconAction>
           </>
         }
       />
@@ -424,12 +457,15 @@ export function ChatPane({
           }}
         />
       ) : null}
-      <OngoingCallBanner
-        roomId={roomId}
-        isDirect={
-          rooms?.find(entry => entry.room.id === roomId)?.room.kind === 'direct'
-        }
-      />
+      {isEmbedded ? null : (
+        <OngoingCallBanner
+          roomId={roomId}
+          isDirect={
+            rooms?.find(entry => entry.room.id === roomId)?.room.kind ===
+            'direct'
+          }
+        />
+      )}
       {searchMatches ? (
         <SearchMatchBar
           query={searchMatches.query}
@@ -468,6 +504,7 @@ export function ChatPane({
       <CallLayout isActive={isInCall} call={<CallView roomId={roomId} fills />}>
         <Timeline
           label={t('chat.timeline')}
+          announcement={announcement}
           scroller={scroller}
           onScroll={isNearBottom => {
             wasNearBottom.current = isNearBottom
@@ -477,9 +514,11 @@ export function ChatPane({
             <Stack align="center" paddingY={1}>
               <Button
                 size="small"
-                disabled={loadOlder.isPending}
+                // Not `disabled`: the button pressed keeps the focus of the
+                // keyboard while the page loads (WCAG 2.4.3)
+                aria-disabled={loadOlder.isPending}
                 onClick={() => {
-                  loadOlder.mutate()
+                  if (!loadOlder.isPending) loadOlder.mutate()
                 }}
               >
                 {t('chat.older')}
@@ -525,6 +564,8 @@ export function ChatPane({
             </Fragment>
           ))}
         </Timeline>
+        {/* Said when a file starts going out (WCAG 4.1.3) */}
+        <LiveStatus text={attachments.isSending ? t('chat.sendingFile') : ''} />
         {attachments.isSending ? (
           <LinearProgress
             variant={
@@ -598,6 +639,7 @@ export function ChatPane({
             onAttach={file => {
               attach([file])
             }}
+            drive={drive.button}
           />
         ) : (
           <Stack paddingX={3} paddingY={2} data-testid="cannot-post">
@@ -609,6 +651,7 @@ export function ChatPane({
       </CallLayout>
       {messageActions.dialog}
       {attachments.dialog}
+      {drive.dialog}
     </DropZone>
   )
 }

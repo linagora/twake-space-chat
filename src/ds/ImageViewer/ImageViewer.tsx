@@ -3,7 +3,9 @@
 import { useId, type ReactElement } from 'react'
 
 import { Cross, Download, Icon } from '@linagora/twake-icons'
-import { Box, Dialog, IconButton, Typography } from '@linagora/twake-mui'
+import { Box, Dialog, Typography } from '@linagora/twake-mui'
+
+import { IconAction } from '@/ds/IconAction/IconAction'
 
 export interface ImageViewerProps {
   src: string
@@ -38,21 +40,16 @@ export function ImageViewer({
         <Typography id={titleId} variant="subtitle1" noWrap sx={{ flex: 1 }}>
           {title}
         </Typography>
-        <IconButton
-          aria-label={downloadLabel}
-          title={downloadLabel}
+        <IconAction
+          label={downloadLabel}
           data-testid="image-viewer-download"
           onClick={onDownload}
         >
           <Icon icon={Download} />
-        </IconButton>
-        <IconButton
-          aria-label={closeLabel}
-          title={closeLabel}
-          onClick={onClose}
-        >
+        </IconAction>
+        <IconAction label={closeLabel} onClick={onClose}>
           <Icon icon={Cross} />
-        </IconButton>
+        </IconAction>
       </Box>
       <Box
         component="img"

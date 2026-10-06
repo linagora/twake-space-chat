@@ -2,14 +2,12 @@ import { memo, useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
 import {
+  Comment,
   Dots,
   Download,
   Icon,
-  Link,
-  Pen,
   Plus,
-  Reply,
-  Trash
+  Reply
 } from '@linagora/twake-icons'
 import {
   Button,
@@ -17,6 +15,7 @@ import {
   Menu,
   MenuItem,
   Popover,
+  Tooltip,
   Typography
 } from '@linagora/twake-mui'
 
@@ -57,15 +56,26 @@ const PREVIEW_SIDE = 320
 const QUICK_REACTIONS = ['👍', '❤️', '😂']
 
 function MessageToolbarFor({
-  actions
+  actions,
+  onStartThread
 }: {
   actions: MessageActions
+  /** A message with no thread yet, in a room the user may post in. */
+  onStartThread?: () => void
 }): ReactElement {
   const { t } = useI18n()
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
   const [moreAnchor, setMoreAnchor] = useState<HTMLElement | null>(null)
-  // The rarer actions, in a menu: the toolbar keeps the frequent ones
+  // The rarer actions, in a menu: the toolbar keeps reactions and replies
   const more: { label: string; testId: string; run: () => void }[] = [
+    ...(actions.onEdit
+      ? [{ label: t('chat.edit'), testId: 'message-edit', run: actions.onEdit }]
+      : []),
+    {
+      label: t('chat.copyLink'),
+      testId: 'message-copy-link',
+      run: actions.onCopyLink
+    },
     ...(actions.onForward
       ? [
           {
@@ -106,6 +116,15 @@ function MessageToolbarFor({
             run: actions.onReport
           }
         ]
+      : []),
+    ...(actions.onDelete
+      ? [
+          {
+            label: t('chat.delete'),
+            testId: 'message-delete',
+            run: actions.onDelete
+          }
+        ]
       : [])
   ]
   const recent = readRecentEmojis()
@@ -139,29 +158,13 @@ function MessageToolbarFor({
           }
         ]
       : []),
-    ...(actions.onEdit
+    ...(onStartThread
       ? [
           {
-            label: t('chat.edit'),
-            icon: <Icon icon={Pen} size={16} />,
-            'data-testid': 'message-edit',
-            onClick: actions.onEdit
-          }
-        ]
-      : []),
-    {
-      label: t('chat.copyLink'),
-      icon: <Icon icon={Link} size={16} />,
-      'data-testid': 'message-copy-link',
-      onClick: actions.onCopyLink
-    },
-    ...(actions.onDelete
-      ? [
-          {
-            label: t('chat.delete'),
-            icon: <Icon icon={Trash} size={16} />,
-            'data-testid': 'message-delete',
-            onClick: actions.onDelete
+            label: t('chat.startThread'),
+            icon: <Icon icon={Comment} size={16} />,
+            'data-testid': 'message-start-thread',
+            onClick: onStartThread
           }
         ]
       : []),
@@ -318,7 +321,21 @@ function MessageItemView({
       // A message not on the server yet takes no action but its own
       toolbar={
         actions && message.sendStatus === 'sent' ? (
-          <MessageToolbarFor actions={actions} />
+          <MessageToolbarFor
+            actions={actions}
+            onStartThread={
+              // A thread starts where one may answer, and opens from its
+              // card once it has replies
+              onOpenThread &&
+              actions.onReply &&
+              !thread &&
+              !message.undecryptable
+                ? () => {
+                    onOpenThread(message.id)
+                  }
+                : undefined
+            }
+          />
         ) : null
       }
       footer={
@@ -404,14 +421,20 @@ function MessageItemView({
           }}
         />
       ) : attachment ? (
-        <Chip
-          icon={<Icon icon={Download} size={14} />}
-          label={attachment.name}
+        <Tooltip
           title={t('chat.download', { name: attachment.name })}
-          onClick={() => {
-            void download()
-          }}
-        />
+          describeChild
+          // No fade: half-faded, it fails the contrast (AA)
+          slotProps={{ transition: { timeout: 0 } }}
+        >
+          <Chip
+            icon={<Icon icon={Download} size={14} />}
+            label={attachment.name}
+            onClick={() => {
+              void download()
+            }}
+          />
+        </Tooltip>
       ) : null}
       {attachment && preview && isViewerOpen ? (
         <ImageViewer
@@ -443,6 +466,9 @@ function MessageItemView({
               : null
           }
           isUnread={thread.unread.unreadCount > 0}
+          unreadLabel={t('rooms.unread', {
+            smart_count: thread.unread.unreadCount
+          })}
           onClick={() => {
             onOpenThread(thread.threadId)
           }}

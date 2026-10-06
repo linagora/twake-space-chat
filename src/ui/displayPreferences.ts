@@ -3,14 +3,21 @@ import { useSyncExternalStore } from 'react'
 /** `auto`: as the language of the interface writes the time. */
 export type ClockFormat = 'auto' | '12h' | '24h'
 export type Density = 'comfortable' | 'compact'
+/** The room list: by kind under titles, or every room by its last activity. */
+export type RoomOrder = 'category' | 'recent'
 
 export interface DisplayPreferences {
   clock: ClockFormat
   density: Density
+  roomOrder: RoomOrder
 }
 
 const KEY = 'twake-chat.display'
-const DEFAULTS: DisplayPreferences = { clock: 'auto', density: 'comfortable' }
+const DEFAULTS: DisplayPreferences = {
+  clock: 'auto',
+  density: 'comfortable',
+  roomOrder: 'category'
+}
 
 const listeners = new Set<() => void>()
 let cached: DisplayPreferences | null = null
@@ -31,7 +38,8 @@ export function readDisplayPreferences(): DisplayPreferences {
   cached = {
     clock:
       value.clock === '12h' || value.clock === '24h' ? value.clock : 'auto',
-    density: value.density === 'compact' ? 'compact' : 'comfortable'
+    density: value.density === 'compact' ? 'compact' : 'comfortable',
+    roomOrder: value.roomOrder === 'recent' ? 'recent' : 'category'
   }
   return cached
 }

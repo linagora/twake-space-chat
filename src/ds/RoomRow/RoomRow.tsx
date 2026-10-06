@@ -8,13 +8,13 @@ import {
   Avatar,
   Box,
   getInitials,
-  IconButton,
   ListItemButton,
   nameToColor,
   Typography,
   useTheme
 } from '@linagora/twake-mui'
 
+import { IconAction } from '@/ds/IconAction/IconAction'
 import { ReadTicks } from '@/ds/ReadTicks/ReadTicks'
 import { ExpandMore, VolumeOff } from '@/ds/icons'
 
@@ -53,8 +53,12 @@ export interface RoomRowProps {
   menu?: ReactNode
   /** A button left of the menu, shown with it (« + » of a space). */
   action?: ReactNode
-  /** How deep the room is in its spaces: 0 at the top, indented below. */
-  depth?: number
+  /**
+   * Where the room sits in its spaces, one entry a level down from the top:
+   * is the space (then the room) the last under its parent? Empty at the
+   * top. A line goes on down a level only while something follows there.
+   */
+  lastAt?: readonly boolean[]
   /**
    * A space with rooms under it: the chevron that folds them, always shown
    * beside the menu. `label` says what a press does (« Hide the rooms of… »).
@@ -71,40 +75,69 @@ export interface RoomRowProps {
 /** The indent of one level of spaces, in theme units (24 px). */
 const LEVEL_INDENT = 3
 
-export function RoomRow({
-  name,
-  avatar,
-  isCompact = false,
-  isDense = false,
-  time,
-  sender,
-  preview,
-  tick,
-  mutedLabel,
-  unreadCount,
-  hasMention,
-  isSelected,
-  onOpen,
-  unreadLabel,
-  menu,
-  action,
-  depth = 0,
-  expander,
-  detail,
-  'data-testid': testId
-}: RoomRowProps): ReactElement {
-  const theme = useTheme()
-  // CSS variables: the colours follow the light or dark scheme
-  const palette = theme.vars.palette
-  const isUnread = unreadCount > 0 || hasMention
-  // Whether lines show under the name; the height does not depend on it
-  const hasDetails = !isDense && Boolean(detail ?? sender ?? preview)
+/** The line under the avatar of a space at `level`, in px from the list. */
+const guideLeft = (level: number): number => 26 + level * LEVEL_INDENT * 8
 
-  const badge = isUnread ? (
+/**
+ * The straight lines of a row in the tree of spaces: under each space above
+ * that still has a sibling below. At the last level, the row's own: only
+ * its lower half, under the elbow, and only when a sibling follows.
+ * `hasElbow: false` (a thread under its room) draws the last level whole.
+ */
+export function treeGuides(
+  lastAt: readonly boolean[],
+  color: string,
+  hasElbow = true
+): Record<string, string> {
+  const lines = lastAt.flatMap((isLast, level) =>
+    isLast
+      ? []
+      : [
+          {
+            x: guideLeft(level),
+            isHalf: hasElbow && level === lastAt.length - 1
+          }
+        ]
+  )
+  if (lines.length === 0) return {}
+  return {
+    backgroundImage: lines
+      .map(() => `linear-gradient(${color}, ${color})`)
+      .join(', '),
+    backgroundSize: lines
+      .map(line => (line.isHalf ? '2px 50%' : '2px 100%'))
+      .join(', '),
+    backgroundRepeat: 'no-repeat',
+    backgroundPosition: lines
+      .map(line => `${String(line.x)}px ${line.isHalf ? '100%' : '0'}`)
+      .join(', ')
+  }
+}
+
+/**
+ * The unread count of a room, or of a folded section of the list: « @ » in
+ * red when someone named the user.
+ */
+export function UnreadBadge({
+  count,
+  hasMention,
+  label,
+  'data-testid': testId
+}: {
+  count: number
+  hasMention: boolean
+  /** Accessible label (« 3 unread messages »). */
+  label: string
+  'data-testid'?: string
+}): ReactElement {
+  return (
     <Box
       component="span"
-      aria-label={unreadLabel}
-      data-testid="unread-badge"
+      // Named as a picture: a plain span may not carry a name (ARIA 1.2),
+      // and « 3 » alone would be read without saying of what
+      role="img"
+      aria-label={label}
+      data-testid={testId}
       data-gives-way
       sx={{
         flexShrink: 0,
@@ -123,8 +156,48 @@ export function RoomRow({
         backgroundColor: hasMention ? 'error.main' : 'primary.main'
       }}
     >
-      {hasMention ? '@' : unreadCount > 99 ? '99+' : unreadCount}
+      {hasMention ? '@' : count > 99 ? '99+' : count}
     </Box>
+  )
+}
+
+export function RoomRow({
+  name,
+  avatar,
+  isCompact = false,
+  isDense = false,
+  time,
+  sender,
+  preview,
+  tick,
+  mutedLabel,
+  unreadCount,
+  hasMention,
+  isSelected,
+  onOpen,
+  unreadLabel,
+  menu,
+  action,
+  lastAt = [],
+  expander,
+  detail,
+  'data-testid': testId
+}: RoomRowProps): ReactElement {
+  const theme = useTheme()
+  const depth = lastAt.length
+  // CSS variables: the colours follow the light or dark scheme
+  const palette = theme.vars.palette
+  const isUnread = unreadCount > 0 || hasMention
+  // Whether lines show under the name; the height does not depend on it
+  const hasDetails = !isDense && Boolean(detail ?? sender ?? preview)
+
+  const badge = isUnread ? (
+    <UnreadBadge
+      count={unreadCount}
+      hasMention={hasMention}
+      label={unreadLabel}
+      data-testid="unread-badge"
+    />
   ) : null
 
   const row = (
@@ -269,19 +342,22 @@ export function RoomRow({
       sx={{
         listStyle: 'none',
         position: 'relative',
-        // A line down from each space above, under its avatar: who is under
-        // whom reads at a glance
+        // A tree, as a file tree: a line bent from the space above to the
+        // avatar, going on down only to a sibling below
         ...(depth > 0 && {
-          backgroundImage: Array.from(
-            { length: depth },
-            () => `linear-gradient(${palette.divider}, ${palette.divider})`
-          ).join(', '),
-          backgroundSize: '2px 100%',
-          backgroundRepeat: 'no-repeat',
-          backgroundPosition: Array.from(
-            { length: depth },
-            (_, level) => `${String(26 + level * LEVEL_INDENT * 8)}px 0`
-          ).join(', ')
+          ...treeGuides(lastAt, palette.divider),
+          '&::after': {
+            content: '""',
+            position: 'absolute',
+            left: guideLeft(depth - 1),
+            top: 0,
+            height: '50%',
+            width: 12,
+            borderLeft: 2,
+            borderBottom: 2,
+            borderColor: 'divider',
+            borderBottomLeftRadius: 8
+          }
         }),
         // A line between two conversations, from the text on
         '& + &::before': {
@@ -325,35 +401,42 @@ export function RoomRow({
         </Box>
       ) : null}
       {expander ? (
-        <IconButton
-          size="small"
-          aria-label={expander.label}
-          title={expander.label}
-          aria-expanded={expander.isOpen}
-          data-testid="room-row-expander"
-          onClick={expander.onToggle}
+        // Placed by a box: IconAction wraps its button in a span that would
+        // otherwise stay in the flow, under the row
+        <Box
           sx={{
+            display: 'flex',
             position: 'absolute',
             right: 12,
             top: '50%',
-            transform: 'translateY(-50%)',
-            color: 'text.secondary',
-            '& svg': { transition: 'transform 150ms' },
-            '@media (prefers-reduced-motion: reduce)': {
-              '& svg': { transition: 'none' }
-            }
+            transform: 'translateY(-50%)'
           }}
         >
-          <ExpandMore
-            width={20}
-            height={20}
-            fill="currentColor"
-            aria-hidden
-            style={{
-              transform: expander.isOpen ? undefined : 'rotate(-90deg)'
+          <IconAction
+            size="small"
+            label={expander.label}
+            aria-expanded={expander.isOpen}
+            data-testid="room-row-expander"
+            onClick={expander.onToggle}
+            sx={{
+              color: 'text.secondary',
+              '& svg': { transition: 'transform 150ms' },
+              '@media (prefers-reduced-motion: reduce)': {
+                '& svg': { transition: 'none' }
+              }
             }}
-          />
-        </IconButton>
+          >
+            <ExpandMore
+              width={20}
+              height={20}
+              fill="currentColor"
+              aria-hidden
+              style={{
+                transform: expander.isOpen ? undefined : 'rotate(-90deg)'
+              }}
+            />
+          </IconAction>
+        </Box>
       ) : null}
     </Box>
   )

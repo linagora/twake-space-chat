@@ -102,8 +102,12 @@ test('a keyboard user reads, reacts and writes without the pointer', async fixtu
 
   // F6 moves between the regions of the screen
   await browser.keyboard.press('F6')
+  // A landmark: by its element or by its role
+  const region = await focused(browser)
   expect(['HEADER', 'NAV', 'MAIN', 'ASIDE']).toContain(
-    (await focused(browser)).tag
+    ['navigation', 'main', 'complementary'].includes(region.role ?? '')
+      ? 'NAV'
+      : region.tag
   )
 
   // F6 again until the conversation (app bar, rail, list, main, details),
@@ -124,4 +128,31 @@ test('a keyboard user reads, reacts and writes without the pointer', async fixtu
     `by keyboard ${stamp}`
   )
   await expectNoAxeViolations(browser)
+})
+
+test('an icon button shows its name in a tooltip, on the keyboard as on hover, and Escape hides it', async fixtures => {
+  const { browser, screen } = fixtures
+  await signIn(fixtures)
+  const orderButton = screen.getByRole('button', { name: 'Order of the list' })
+  await expect(orderButton).toBeVisible({ timeout: 30_000 })
+  const tooltip = screen.getByRole('tooltip')
+
+  // Reached by Tab: the tip shows without a pointer (WCAG 1.4.13)
+  await tabTo(
+    'the order of the list',
+    browser,
+    element => element.label === 'Order of the list'
+  )
+  await expect(tooltip).toHaveText('Order of the list')
+  // Its colours hold AA while it shows
+  await expectNoAxeViolations(browser)
+  // Dismissed without moving the focus
+  await browser.keyboard.press('Escape')
+  await expect(tooltip).toHaveCount(0)
+  expect((await focused(browser)).label).toBe('Order of the list')
+
+  // On hover too, in place of the title of the browser
+  await expect(orderButton).not.toHaveAttribute('title')
+  await orderButton.hover()
+  await expect(tooltip).toHaveText('Order of the list')
 })

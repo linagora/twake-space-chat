@@ -83,15 +83,21 @@ export function VerifyDeviceDialog({
               label={t('security.key')}
               value={key}
               autoComplete="off"
+              // A wrong key: the field says so and points to why (RGAA 11.10)
+              error={Boolean(error)}
               slotProps={{
-                htmlInput: { 'data-testid': 'recovery-key', spellCheck: false }
+                htmlInput: {
+                  'data-testid': 'recovery-key',
+                  spellCheck: false,
+                  'aria-describedby': error ? 'verify-error' : undefined
+                }
               }}
               onChange={event => {
                 setKey(event.target.value)
               }}
             />
             {error ? (
-              <Alert severity="error" role="alert">
+              <Alert id="verify-error" severity="error" role="alert">
                 {error}
               </Alert>
             ) : null}

@@ -11,13 +11,15 @@ audit by an independent auditor gives the compliance rate the law asks for.
 ## How it is checked
 
 - **axe-core** runs at the end of every end-to-end test (`e2e/tests/a11y.ts`),
-  WCAG 2.1 A and AA rules: zero violation required.
+  WCAG 2.1 A and AA rules, and the AA rules of WCAG 2.2 (a target of 24 px
+  at least): zero violation required.
 - A spec walks every screen in the light and the dark theme with axe:
   sign-in, room list, a room with its details, a thread, a person's profile,
   the activity view, the dialogs of settings, notifications, creation and
   security (`e2e/tests/a11y.e2e.ts`).
 - A keyboard-only spec reaches a room, reads its messages, reacts, crosses
-  the regions and writes (`e2e/tests/keyboard.e2e.ts`).
+  the regions and writes, and checks that the tooltip of an icon button
+  shows on focus and closes on Escape (`e2e/tests/keyboard.e2e.ts`).
 - A layout spec at 320 px and 640 px (200 % zoom of 1280 px) checks that
   nothing scrolls horizontally (`e2e/tests/responsive.e2e.ts`).
 
@@ -37,13 +39,29 @@ audit by an independent auditor gives the compliance rate the law asks for.
   A conversation opened with a mouse puts it in its message field instead,
   as Slack does; opened with the keyboard, or on a touch screen, it stays on
   the title.
-- New messages are announced (`role="log"`); « is typing » is a polite live
-  region; errors use `role="alert"`.
+- A new message of someone else is announced in a hidden status (« bob:
+  hello »); the timeline (`role="log"`) is silent, so that a page of older
+  messages is not read whole. « is typing », « Link copied », the count of
+  a search and a file going out are polite statuses (`ds/LiveStatus`);
+  errors use `role="alert"`, and the error of a field is linked to it.
+- Every control reached by the keyboard shows a ring of 2 px in the primary
+  colour (`focusVisible` of the theme); a button that waits keeps the focus
+  (`aria-disabled`, not `disabled`). The edge of a text field is at 3:1.
+- A toggle keeps its name and says its state (`aria-pressed`): Microphone,
+  Camera. A choice in a menu says it is checked (`menuitemradio`).
+- On a phone, the one pane shown is the main landmark.
 - « Reduce motion » removes transitions and animations.
+- Every icon button is named, and shows its name in a tooltip on hover and
+  on keyboard focus; the tooltip stays while the pointer is over it and
+  closes on Escape (WCAG 1.4.13). A button drawn as an icon is
+  `ds/IconAction`, never an `IconButton` with a native `title`.
 - Dialogs keep the focus inside and give it back on closing (MUI).
 - Seven languages; the page language follows the browser.
 
 ## Known gaps
+
+- The checks a person must make with a screen reader are listed in
+  `docs/accessibility-manual-checks.md`.
 
 - No audit with screen readers (NVDA, JAWS, VoiceOver, TalkBack) yet: axe
   checks what a machine can, about a third of RGAA criteria.

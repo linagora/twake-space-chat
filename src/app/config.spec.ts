@@ -71,4 +71,24 @@ describe('readConfig', () => {
         .webPush
     ).toBe(null)
   })
+
+  it('reads Twake Drive as a template and the SSO only with its client', () => {
+    const config = readConfig({
+      TWAKE_DRIVE_URL: 'https://{localpart}-drive.twake.app/',
+      SSO_URL: 'https://sso.twake.app/',
+      SSO_CLIENT_ID: 'twake-chat'
+    } as Window)
+    expect(config.twakeDriveUrl).toBe('https://{localpart}-drive.twake.app')
+    expect(config.sso).toEqual({
+      url: 'https://sso.twake.app',
+      clientId: 'twake-chat'
+    })
+    expect(readConfig({ SSO_URL: 'https://sso.twake.app' } as Window).sso).toBe(
+      null
+    )
+    expect(
+      readConfig({ TWAKE_DRIVE_URL: 'javascript:alert(1)' } as Window)
+        .twakeDriveUrl
+    ).toBe(null)
+  })
 })

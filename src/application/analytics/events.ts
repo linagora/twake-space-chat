@@ -38,6 +38,13 @@ export type UiActionEvent =
     }
   | { name: 'room_list_filtered'; input: InputMethod }
   | { name: 'search_result_opened'; roomId: string; input: InputMethod }
+  | { name: 'drive_picker_opened'; roomId: string; input: InputMethod }
+  | {
+      name: 'drive_files_picked'
+      roomId: string
+      count: number
+      input: InputMethod
+    }
   | {
       name: 'search_match_moved'
       roomId: string
@@ -51,6 +58,12 @@ export type UiActionEvent =
       input: InputMethod
     }
   | { name: 'space_folded'; isFolded: boolean; input: InputMethod }
+  | {
+      name: 'room_section_folded'
+      section: 'invites' | 'spaces' | 'directs' | 'low_priority'
+      isFolded: boolean
+      input: InputMethod
+    }
   | {
       name: 'room_list_view_chosen'
       view: 'all' | 'unread' | 'favourites' | 'directs'
@@ -69,11 +82,12 @@ export type UiActionEvent =
     }
   | {
       name: 'display_setting_changed'
-      setting: 'clock' | 'density'
+      setting: 'clock' | 'density' | 'room_order'
       value: string
       input: InputMethod
     }
   | { name: 'twake_space_opened'; input: InputMethod }
+  | { name: 'common_settings_opened'; input: InputMethod }
   | {
       name: 'app_frame_used'
       target: 'discussions' | 'account'

@@ -18,9 +18,14 @@ themes. Around them, Chat always draws its own frame, whatever
 `TWAKE_SPACE_URL` says (DECISION.md D29): the app bar (logo; help, Twake
 apps, account menu) and the rail (Contacts, Discussions, Settings, the
 account at the bottom), built in `src/ds/AppBar` and `src/ds/NavRail`, wired
-in `src/ui/AppFrame.tsx`. A button without an action is shown disabled. A
-mode inside Twake Space without this frame is a later request: do not add a
-condition on `TWAKE_SPACE_URL`.
+in `src/ui/AppFrame.tsx`. A button without an action is shown disabled.
+
+Inside Twake Space (DECISION.md D39, ADR 010 of Twake Space), the Chat tab
+frames `/embed/rooms/:roomId` (the Matrix space of the Twake Space space):
+the room alone, without that frame, the room list or calls. It is a route,
+never a condition on `TWAKE_SPACE_URL`. The frame never navigates for the
+SSO: `src/app/embedSignIn.ts` signs in in a hidden frame, then a popup.
+Only `/embed/` may be framed (`docker/nginx/embed-headers.conf`).
 
 ## Decisions
 
@@ -59,7 +64,8 @@ point) are in `DECISION.md`: read it first.
   `@hermes_`. The composer offers them after « / » and sends a known one as
   `!command` with the MSC4332 content. Rooms created by the app let any
   member write that state. Each user has one assistant, provisioned by ToM
-  (`TomBotProvisioning`, `POST /_twake/v1/bots/me`): « My assistant » opens
+  (`TomBotProvisioning`, `POST /_twake/v1/bots/me`, with the timezone of the
+  browser, which ToM writes in the profile of the bot): « My assistant » opens
   the encrypted direct room with it, its device marked verified on the word
   of ToM (`Encryption.saveTrustedDevice`); the owner of a room invites it;
   the commands of a bot are offered to its owner only.
@@ -95,7 +101,10 @@ Every e2e test ends with axe (`e2e/tests/a11y.ts`): a violation fails it.
 Take colours from the theme (`src/app/theme.ts` corrects twake-mui for AA,
 DECISION.md D23) and, in `ds/`, from `theme.vars` so that they follow the
 dark scheme. A list holds list items only; a new view focuses its title
-(`PaneHeader focusKey`). See `docs/accessibility.md`.
+(`PaneHeader focusKey`). A button drawn as an icon is `ds/IconAction`: its
+name shows in a tooltip on hover and keyboard focus, never in a native
+`title`. Axe also runs the AA rules of WCAG 2.2 (targets of 24 px). See
+`docs/accessibility.md`.
 
 ## End-to-end tests
 

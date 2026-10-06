@@ -91,24 +91,28 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `more_rooms_requested` | The room list asks for its next rooms | — |
 | `room_list_filtered` | The first character typed in the room list filter (once per search) | `input` |
 | `space_folded` | The rooms under a space folded or shown again, in the room list | `isFolded`: boolean, `input` |
+| `room_section_folded` | A section of the room list folded or shown again by its title | `section`: `invites`, `spaces`, `directs`, `low_priority`, `isFolded`: boolean, `input` |
 | `info_panel_toggled` | The info panel is shown or hidden | `roomId`, `isOpen`: boolean, `input` |
 | `room_list_folded` | The room list is put away or brought back, on a large screen (it folds by itself during a call) | `roomId`, `isFolded`: boolean, `input` |
 | `shared_tab_opened` | A tab of the shared content is chosen | `roomId`, `tab`: `media`, `links`, `files`, `input` |
 | `settings_opened` | The settings screen (from the rail) or one of its sections | `what`: `screen`, `notifications`, `appearance`, `analytics`, `security`, `about`, `input` |
-| `display_setting_changed` | A display setting of this device: the clock, the reduced view | `setting`: `clock`, `density`, `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`), `input` |
+| `display_setting_changed` | A display setting of this device: the clock, the reduced view | `setting`: `clock`, `density`, `room_order` (the order of the room list), `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`, `category`, `recent`), `input` |
+| `drive_picker_opened` | The Twake Drive button of the composer (the first time in a page, it goes through the Twake SSO) | `roomId`, `input` |
+| `drive_files_picked` | Files picked in Twake Drive, sent as attachments | `roomId`, `count`: number, `input` |
 | `search_result_opened` | A message found by the search of a room, opened from the list of results | `roomId`, `input` |
 | `search_match_moved` | ↑ or ↓ of the bar of a search, to an older or newer message found | `roomId`, `direction`: `older`, `newer`, `input` |
 | `text_formatted` | A format of the composer toolbar, by its button or its shortcut | `roomId`, `format`: `bold`, `italic`, `underline`, `strike`, `link`, `ordered_list`, `bullet_list`, `quote`, `code`, `code_block`, `input` |
 | `room_list_view_chosen` | A quick filter of the room list: all, unread, favourites, direct messages | `view`: `all`, `unread`, `favourites`, `directs`, `input` |
 | `theme_changed` | A theme is chosen | `mode`: `light`, `dark`, `system`, `input` |
 | `twake_space_opened` | The link back to Twake Space | `input` |
+| `common_settings_opened` | The link to the common settings, where the shared theme is changed (D38) | `input` |
 | `app_frame_used` | A button of the app bar or the rail: Discussions, or the account menu (Settings sends `settings_opened`) | `target`: `discussions`, `account`, `input` |
 | `attachment_viewed` | The image of a message is opened large | `roomId`, `input` |
 | `pinned_message_opened` | A pinned message shown from the banner or the info panel | `roomId`, `input` |
 | `room_date_jumped` | « Go to a date » in a conversation | `roomId`, `input` |
 | `quick_switcher_opened` | The quick switcher (Ctrl/Cmd+K) | `input` |
 | `quick_switcher_room_opened` | A conversation opened from the quick switcher | `input` |
-| `display_setting_changed` | A display setting of this device: clock, compact layout | `setting`: `clock`, `density`, `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`), `input` |
+| `display_setting_changed` | A display setting of this device: clock, compact layout | `setting`: `clock`, `density`, `room_order` (the order of the room list), `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`, `category`, `recent`), `input` |
 | `attachment_discarded` | The files about to be sent are given up, in the dialog shown before sending | `roomId`, `input` |
 | `profile_opened` | The profile of a person is opened | `roomId`, `source`: `author`, `mention`, `warning`, `account_menu` (« My profile »), `input` |
 | `analytics_consent_given` | The user says yes to the measurement | `input` |

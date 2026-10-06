@@ -64,7 +64,13 @@
     "viewFavourites": "Favourites",
     "viewDirects": "Direct",
     "emptyView": "Nothing here.",
-    "draft": "Draft: %{text}"
+    "draft": "Draft: %{text}",
+    "order": "Order of the list",
+    "orderChoice": {
+      "category": "By category",
+      "recent": "Most recent first"
+    },
+    "recent": "Recent"
   },
   "chat": {
     "composer": "Text message",
@@ -142,7 +148,8 @@
     "searchOlder": "Older result",
     "searchNewer": "Newer result",
     "searchClose": "Close the search",
-    "cannotPost": "Only moderators can post in this room."
+    "cannotPost": "Only moderators can post in this room.",
+    "startThread": "Start a thread"
   },
   "info": {
     "title": "Room info",
@@ -381,7 +388,9 @@
       "light": "Light theme",
       "dark": "Dark theme",
       "system": "Theme of the system"
-    }
+    },
+    "shared": "Your theme comes from the Twake settings, shared by every Twake app.",
+    "openSharedSettings": "Change it in the Twake settings"
   },
   "regions": {
     "conversations": "Conversations",
@@ -430,13 +439,8 @@
     "camera": "Camera",
     "defaultDevice": "Default device",
     "go": "Join",
-    "mute": "Turn the microphone off",
-    "unmute": "Turn the microphone on",
     "muted": "microphone off",
-    "cameraOn": "Turn the camera on",
-    "cameraOff": "Turn the camera off",
     "share": "Share the screen",
-    "shareStop": "Stop sharing the screen",
     "leave": "Leave the call",
     "screenOf": "Screen of %{name}",
     "incoming": "%{name} is calling you",
@@ -469,7 +473,8 @@
     "followsChoice": "The call stays as whoever started it chose: encrypted or not.",
     "encryptedHint": "Encrypting the call turns off transcription, captions and recording: only the people of the call see and hear it.",
     "encrypt": "Encrypt the call",
-    "ongoing": "A call is going on, %{smart_count} person in it |||| A call is going on, %{smart_count} people in it"
+    "ongoing": "A call is going on, %{smart_count} person in it |||| A call is going on, %{smart_count} people in it",
+    "controls": "Call controls"
   },
   "assistant": {
     "open": "My assistant",
@@ -494,5 +499,11 @@
     "code_block": "Code block",
     "codeField": "Code",
     "removeCode": "Turn the code block back into text"
+  },
+  "drive": {
+    "title": "Twake Drive",
+    "open": "Add from Twake Drive",
+    "attach": "Attach",
+    "failed": "Twake Drive could not be opened, or gave no file. Try again."
   }
 }

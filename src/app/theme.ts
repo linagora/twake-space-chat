@@ -12,7 +12,21 @@ import { type ThemeOptions } from '@mui/material/styles'
  * (RGAA 13.8).
  */
 export const ACCESSIBLE_THEME: Partial<ThemeOptions> = {
+  // A ring of 2 px in the primary colour on every control reached by the
+  // keyboard (WCAG 2.4.7, 1.4.11): the default ripple or tint of MUI was
+  // 1.1:1 to 1.6:1 against its surface, and some controls had none
+  focusVisible: true,
   components: {
+    // The edge of a text field at 3:1 at least against its surface (WCAG
+    // 1.4.11): the border of twake-mui was 1.3:1 on white
+    MuiOutlinedInput: {
+      styleOverrides: {
+        notchedOutline: {
+          borderColor:
+            'color-mix(in srgb, var(--twake-palette-text-secondary) 75%, transparent)'
+        }
+      }
+    },
     MuiCssBaseline: {
       styleOverrides: {
         // Thin scroll bars without a track, grey enough for both schemes;
@@ -70,6 +84,11 @@ export const ACCESSIBLE_THEME: Partial<ThemeOptions> = {
     // primary action says `variant="contained"`
     MuiButton: {
       defaultProps: { variant: 'text' }
+    },
+    // No fade: half-faded, a notice fails the contrast (AA), and it now
+    // stays long enough to be measured
+    MuiSnackbar: {
+      defaultProps: { slotProps: { transition: { timeout: 0 } } }
     },
     MuiSwitch: {
       styleOverrides: {

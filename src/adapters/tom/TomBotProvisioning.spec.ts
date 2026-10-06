@@ -46,6 +46,15 @@ describe('TomBotProvisioning', () => {
     expect(fetchMock).toHaveBeenCalledTimes(3)
   })
 
+  it('sends the timezone of the browser', async () => {
+    fetchMock.mockResolvedValueOnce(answer(200, BOT))
+    await provisioning().fetchMyBot()
+    const [[, init]] = fetchMock.mock.calls as [[string, { body: string }]]
+    expect(JSON.parse(init.body)).toEqual({
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone
+    })
+  })
+
   it('tries again when a request times out', async () => {
     fetchMock.mockImplementationOnce(hang)
     fetchMock.mockResolvedValueOnce(answer(200, BOT))

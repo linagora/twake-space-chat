@@ -1,5 +1,6 @@
 import {
   ClientEvent,
+  ThreadEvent,
   EventStatus,
   EventType,
   KnownMembership,
@@ -109,6 +110,8 @@ import {
 /** How old a live message may be and still be news (clock skew). */
 const INCOMING_GRACE_MS = 10_000
 const HISTORY_PAGE_SIZE = 30
+// How long a message sent just after a reload waits for its room to sync
+const ROOM_SYNC_WAIT_MS = 10_000
 /** The list of `startSlidingSync`, widened by this many rooms at a time. */
 export const ROOM_LIST = 'all'
 const ROOM_LIST_STEP = 100
@@ -283,6 +286,21 @@ export class MatrixChatRepository implements ChatRepository {
     })
   }
 
+  readonly #threadWatched = new WeakSet<ClientRoom>()
+
+  /**
+   * The threads of a room, watched once a thread is shown or answered: one
+   * born from a first reply fills in after it, its events loaded without a
+   * timeline event (the client does not pass thread events on).
+   */
+  #watchThreads(room: ClientRoom): void {
+    if (this.#threadWatched.has(room)) return
+    this.#threadWatched.add(room)
+    room.on(ThreadEvent.Update, () => {
+      this.#scheduleNotify()
+    })
+  }
+
   fetchRoomMessages(roomId: string): Promise<readonly Message[]> {
     const room = this.#client.getRoom(roomId)
     const userId = this.#client.getUserId()
@@ -437,13 +455,30 @@ export class MatrixChatRepository implements ChatRepository {
     return this.#maxUploadSize
   }
 
+  /**
+   * The room, once sync has it with its state. Just after a reload the
+   * screen shows it from the cache before sync brings it: what is sent then
+   * waits for it a few seconds instead of failing.
+   */
+  async #roomWhenSynced(roomId: string): Promise<ClientRoom | null> {
+    const isReady = (room: ClientRoom | null): room is ClientRoom =>
+      room !== null &&
+      (room.hasEncryptionStateEvent() || this.#isStateLoaded(room))
+    for (let waited = 0; waited < ROOM_SYNC_WAIT_MS; waited += 250) {
+      const room = this.#client.getRoom(roomId)
+      if (isReady(room)) return room
+      await new Promise(resolve => setTimeout(resolve, 250))
+    }
+    return this.#client.getRoom(roomId)
+  }
+
   async saveAttachment(
     roomId: string,
     file: AttachmentUpload,
     threadId: string | null,
     onProgress?: (progress: UploadProgress) => void
   ): Promise<Result<SendAttachmentError>> {
-    const room = this.#client.getRoom(roomId)
+    const room = await this.#roomWhenSynced(roomId)
     if (!room) return { ok: false, error: 'room_not_found' }
     if (!room.hasEncryptionStateEvent() && !this.#isStateLoaded(room)) {
       return { ok: false, error: 'room_not_ready' }
@@ -499,7 +534,7 @@ export class MatrixChatRepository implements ChatRepository {
     roomId: string,
     send: () => Promise<unknown>
   ): Promise<Result<SendMessageError>> {
-    const room = this.#client.getRoom(roomId)
+    const room = await this.#roomWhenSynced(roomId)
     if (!room) return { ok: false, error: 'room_not_found' }
     // A room appears before its state: sending now would go out in clear text
     // in a room that turns out to be encrypted
@@ -907,7 +942,14 @@ export class MatrixChatRepository implements ChatRepository {
     const room = this.#client.getRoom(roomId)
     const userId = this.#client.getUserId()
     if (!room || !userId) return null
-    const thread = room.getThread(threadId)
+    this.#watchThreads(room)
+    // A thread about to start: made here, as Element does when it opens
+    // one, so that the first reply of the user goes in it (the SDK makes a
+    // thread from a reply of another, never from its own echo)
+    const root = room.getThread(threadId) ? null : room.findEventById(threadId)
+    const thread =
+      room.getThread(threadId) ??
+      (root ? room.createThread(threadId, root, [], true) : undefined)
     // A thread first shown may only hold its last reply: load its history
     if (thread?.liveTimeline.getPaginationToken(Direction.Backward)) {
       await this.#client

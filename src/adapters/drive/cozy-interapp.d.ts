@@ -1,0 +1,25 @@
+// The part of cozy-interapp (no types of its own) the Drive picker uses
+declare module 'cozy-interapp' {
+  /** The intent being created; `start` shows its service in an iframe. */
+  export type CozyIntent = Promise<unknown> & {
+    start: (
+      element: HTMLElement,
+      options?: { onReady?: () => void; onReadyToUse?: () => void }
+    ) => StartedCozyIntent
+  }
+  /** Resolves with the document of the service, null when cancelled. */
+  export type StartedCozyIntent = Promise<unknown> & { stop: () => void }
+
+  // eslint-disable-next-line no-restricted-syntax -- the shape of the package
+  export default class Intents {
+    constructor(options: {
+      fetch: (method: string, path: string, body?: unknown) => Promise<unknown>
+    })
+    create(
+      action: string,
+      type: string,
+      data?: Record<string, unknown>,
+      permissions?: string[]
+    ): CozyIntent
+  }
+}

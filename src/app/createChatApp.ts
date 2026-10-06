@@ -7,6 +7,7 @@ import { type Calls } from '@/application/ports/Calls'
 import { type ChatRepository } from '@/application/ports/ChatRepository'
 import { type ConsentStore } from '@/application/ports/ConsentStore'
 import { type Directory } from '@/application/ports/Directory'
+import { type DrivePicker } from '@/application/ports/DrivePicker'
 import { type Encryption } from '@/application/ports/Encryption'
 import { type MeetingActions } from '@/application/ports/MeetingActions'
 import { type Notifier } from '@/application/ports/Notifier'
@@ -16,6 +17,7 @@ import { type RecoveryVault } from '@/application/ports/RecoveryVault'
 import { type RoomListCache } from '@/application/ports/RoomListCache'
 import { type RoomManagement } from '@/application/ports/RoomManagement'
 import { type SearchIndex } from '@/application/ports/SearchIndex'
+import { type UserSettings } from '@/application/ports/UserSettings'
 import {
   makeAnalyticsConsent,
   makeTrackPage,
@@ -243,7 +245,7 @@ import {
   makeSyncWebPush,
   type SyncWebPush
 } from '@/application/useCases/webPush'
-import { type MeetFeatures } from '@/domain/twakeServices'
+import { type MeetFeatures, type SharedTheme } from '@/domain/twakeServices'
 import { type WebPushConfig } from '@/domain/webPush'
 
 /** What the screens receive from the composition root, through a context. */
@@ -294,6 +296,13 @@ export interface ChatApp {
   fetchBotCommands: FetchBotCommands
   /** The assistant of the user (D27); null without ToM. */
   fetchMyBot: FetchMyBot | null
+  /**
+   * The theme of the common settings (D38): it wins over the choice made on
+   * this device. Null without ToM or without common settings.
+   */
+  fetchSharedTheme: (() => Promise<SharedTheme | null>) | null
+  /** Where the user changes the common settings; null without the page. */
+  commonSettingsUrl: string | null
   openMyAssistant: OpenMyAssistant | null
   inviteMyAssistant: InviteMyAssistant | null
   notifyTyping: NotifyTyping
@@ -340,6 +349,8 @@ export interface ChatApp {
   trackUiAction: TrackUiAction
   /** Null without calls (tests): the screens hide the call button. */
   callControls: CallControls | null
+  /** Null without Twake Drive and the Twake SSO (D36): no Drive button. */
+  drivePicker: DrivePicker | null
   /** Calls the listener after any change; returns the unsubscribe function. */
   subscribe: (listener: () => void) => () => void
 }
@@ -355,6 +366,9 @@ export function createChatApp(deps: {
   botProvisioning?: BotProvisioning
   /** Absent without a ToM server. */
   recoveryVault?: RecoveryVault
+  /** Absent without ToM or without common settings (D38). */
+  userSettings?: UserSettings
+  commonSettingsUrl?: string | null
   /** Absent in tests: no head start on reload. */
   roomListCache?: RoomListCache
   /** The messages read on this device, for the search of encrypted rooms. */
@@ -375,6 +389,8 @@ export function createChatApp(deps: {
   /** Absent without Meet behind the calls (D30). */
   meetingActions?: MeetingActions
   meetFeatures?: MeetFeatures | null
+  /** Absent without Twake Drive and the Twake SSO (D36). */
+  drivePicker?: DrivePicker
 }): ChatApp {
   const {
     chatRepository,
@@ -384,6 +400,8 @@ export function createChatApp(deps: {
     directory,
     botProvisioning,
     recoveryVault,
+    userSettings,
+    commonSettingsUrl = null,
     roomListCache,
     consentStore,
     webPush,
@@ -391,11 +409,13 @@ export function createChatApp(deps: {
     callMedia,
     meetingActions,
     meetFeatures,
+    drivePicker,
     notifier = new InMemoryNotifier()
   } = deps
   const markRoomAsRead = makeMarkRoomAsRead({ chatRepository, analytics })
   const manage = { roomManagement, analytics }
   return {
+    drivePicker: drivePicker ?? null,
     analyticsConsent: consentStore
       ? makeAnalyticsConsent({ analytics, consentStore })
       : null,
@@ -463,6 +483,8 @@ export function createChatApp(deps: {
     fetchRoomMembers: makeFetchRoomMembers({ chatRepository }),
     fetchBotCommands: makeFetchBotCommands({ chatRepository }),
     fetchMyBot: botProvisioning ? makeFetchMyBot({ botProvisioning }) : null,
+    fetchSharedTheme: userSettings ? () => userSettings.fetchTheme() : null,
+    commonSettingsUrl,
     openMyAssistant: botProvisioning
       ? makeOpenMyAssistant({
           botProvisioning,

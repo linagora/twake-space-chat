@@ -12,7 +12,7 @@ import {
   type SyntheticEvent
 } from 'react'
 
-import { Cross, Icon, Send } from '@linagora/twake-icons'
+import { Cross, Drive, Icon, Send } from '@linagora/twake-icons'
 import {
   Box,
   IconButton,
@@ -24,6 +24,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { findCommandQuery } from '@/domain/botCommand'
+import { IconAction } from '@/ds/IconAction/IconAction'
 
 import {
   applyFormat,
@@ -108,6 +109,8 @@ export interface ComposerProps {
   onEditLast?: () => boolean
   /** Absent: no file can be sent here, the « + » is hidden. */
   onAttach?: (file: File) => void
+  /** Files of Twake Drive, beside the « + » (D36); absent: no button. */
+  drive?: { label: string; onClick: () => void }
   /** An emoji button in the pill that inserts at the caret; absent: none. */
   emoji?: {
     buttonLabel: string
@@ -173,6 +176,7 @@ export function Composer({
   onEditLast,
   insertion,
   onAttach,
+  drive,
   emoji,
   formatting,
   focusKey
@@ -456,14 +460,13 @@ export function Composer({
               {context.text}
             </Box>
           </Box>
-          <IconButton
+          <IconAction
             size="small"
-            aria-label={context.cancelLabel}
-            title={context.cancelLabel}
+            label={context.cancelLabel}
             onClick={context.onCancel}
           >
             <Icon icon={Cross} />
-          </IconButton>
+          </IconAction>
         </Box>
       ) : null}
       <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1.5 }}>
@@ -486,7 +489,10 @@ export function Composer({
             display: 'flex',
             flexDirection: 'column',
             border: 1,
-            borderColor: 'divider',
+            // The edge of the field at 3:1 at least (WCAG 1.4.11), as the
+            // text fields of the theme
+            borderColor:
+              'color-mix(in srgb, var(--twake-palette-text-secondary) 75%, transparent)',
             borderRadius: '12px',
             backgroundColor: 'background.paper'
           }}
@@ -680,18 +686,29 @@ export function Composer({
             }}
           >
             {onAttach ? (
-              <IconButton
+              <IconAction
                 size="small"
-                aria-label={attachLabel}
-                title={attachLabel}
+                label={attachLabel}
                 disabled={disabled}
                 onClick={() => fileInput.current?.click()}
               >
                 <Icon icon={AddCircle} size={24} />
-              </IconButton>
+              </IconAction>
             ) : (
               <Box sx={{ width: 8 }} />
             )}
+            {drive ? (
+              <IconAction
+                size="small"
+                label={drive.label}
+                aria-haspopup="dialog"
+                data-testid="composer-drive"
+                disabled={disabled}
+                onClick={drive.onClick}
+              >
+                <Icon icon={Drive} size={24} />
+              </IconAction>
+            ) : null}
             <Box
               sx={{
                 flex: 1,
@@ -749,16 +766,16 @@ export function Composer({
                       // The first field keeps its name: the one tests and drafts know
                       'data-testid':
                         index === 0 ? 'composer-input' : 'composer-text',
-                      // A combobox while « @ » offers people or « / » commands
+                      // A text box that offers people after « @ » or
+                      // commands after « / »: no combobox role, which a
+                      // textarea may not take (ARIA in HTML); the list and
+                      // its active option are linked while it shows
                       ...((suggest ?? suggestCommands) && {
-                        role: 'combobox',
                         'aria-autocomplete': 'list',
-                        'aria-expanded': suggestions.length > 0,
-                        'aria-controls': listId,
-                        'aria-activedescendant':
-                          suggestions.length > 0
-                            ? `${listId}-${String(activeIndex)}`
-                            : undefined
+                        ...(suggestions.length > 0 && {
+                          'aria-controls': listId,
+                          'aria-activedescendant': `${listId}-${String(activeIndex)}`
+                        })
                       }),
                       onSelect: (
                         event: SyntheticEvent<
@@ -802,10 +819,9 @@ export function Composer({
             </Box>
             {emoji ? (
               <>
-                <IconButton
+                <IconAction
                   size="small"
-                  aria-label={emoji.buttonLabel}
-                  title={emoji.buttonLabel}
+                  label={emoji.buttonLabel}
                   aria-haspopup="dialog"
                   data-testid="composer-emoji"
                   disabled={disabled}
@@ -814,7 +830,7 @@ export function Composer({
                   }}
                 >
                   <Icon icon={Smiley} size={24} />
-                </IconButton>
+                </IconAction>
                 <Popover
                   anchorEl={emojiAnchor}
                   open={emojiAnchor !== null}
@@ -837,9 +853,8 @@ export function Composer({
             )}
           </Box>
         </Box>
-        <IconButton
-          aria-label={sendLabel}
-          title={sendLabel}
+        <IconAction
+          label={sendLabel}
           disabled={!canSend}
           data-testid="composer-send"
           onClick={send}
@@ -856,7 +871,7 @@ export function Composer({
           }}
         >
           <Icon icon={Send} />
-        </IconButton>
+        </IconAction>
       </Box>
     </Box>
   )
@@ -951,16 +966,16 @@ function CodeCard({
           '& textarea': { whiteSpace: 'pre', overflowX: 'auto' }
         }}
       />
-      <IconButton
-        size="small"
-        aria-label={removeLabel}
-        title={removeLabel}
-        data-testid="composer-code-remove"
-        onClick={onRemove}
-        sx={{ position: 'absolute', top: 4, right: 4 }}
-      >
-        <Icon icon={Cross} size={16} />
-      </IconButton>
+      <Box sx={{ display: 'flex', position: 'absolute', top: 4, right: 4 }}>
+        <IconAction
+          size="small"
+          label={removeLabel}
+          data-testid="composer-code-remove"
+          onClick={onRemove}
+        >
+          <Icon icon={Cross} size={16} />
+        </IconAction>
+      </Box>
     </Box>
   )
 }

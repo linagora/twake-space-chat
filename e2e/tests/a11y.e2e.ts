@@ -27,7 +27,7 @@ for (const scheme of ['light', 'dark'] as const) {
     // its lightness is on the side of the scheme. axe skips placeholders
     const searchLightness = await browser.evaluate(() => {
       const field = document
-        .querySelector('nav input')
+        .querySelector('[role="navigation"] input')
         ?.closest('.MuiPaper-root')
       const rgb = field
         ? getComputedStyle(field).backgroundColor.match(/\d+/g)?.map(Number)

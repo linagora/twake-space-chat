@@ -93,8 +93,14 @@ export function NavRail({
               </Box>
               <Typography
                 variant="caption"
-                noWrap
-                sx={{ maxWidth: '100%', color: 'inherit' }}
+                // On two lines rather than cut, when the reader widens the
+                // spacing of the text (WCAG 1.4.12)
+                sx={{
+                  maxWidth: '100%',
+                  color: 'inherit',
+                  textAlign: 'center',
+                  overflowWrap: 'anywhere'
+                }}
               >
                 {item.label}
               </Typography>

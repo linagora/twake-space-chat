@@ -3,14 +3,9 @@
 // in green. Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
-import {
-  Box,
-  Dialog,
-  IconButton,
-  Typography,
-  keyframes
-} from '@linagora/twake-mui'
+import { Box, Dialog, Typography, keyframes } from '@linagora/twake-mui'
 
+import { IconAction } from '@/ds/IconAction/IconAction'
 import { CallEnd, CallHandset } from '@/ds/icons'
 
 const ring = keyframes`
@@ -40,8 +35,8 @@ function CallAction({
         gap: 1
       }}
     >
-      <IconButton
-        aria-label={label}
+      <IconAction
+        label={label}
         data-testid={testId}
         onClick={onClick}
         sx={{
@@ -59,7 +54,7 @@ function CallAction({
         ) : (
           <CallHandset width={28} height={28} fill="currentColor" aria-hidden />
         )}
-      </IconButton>
+      </IconAction>
       <Typography variant="body2" aria-hidden>
         {label}
       </Typography>

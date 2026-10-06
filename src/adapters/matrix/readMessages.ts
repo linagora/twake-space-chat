@@ -316,7 +316,11 @@ export function readThreadMessages(
   userId: string
 ): Message[] | null {
   const thread = room.getThread(threadId)
-  if (!thread) return null
+  if (!thread) {
+    // A thread about to start: its root alone, the first reply makes it
+    const root = room.findEventById(threadId)
+    return root ? [toMessage(root, room, userId, null)] : null
+  }
   const root = thread.rootEvent ?? room.findEventById(threadId)
   const replies = thread.events.filter(
     event => event.getId() !== threadId && isShownMessage(event)

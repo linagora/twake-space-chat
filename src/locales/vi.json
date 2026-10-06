@@ -64,7 +64,13 @@
     "viewFavourites": "Yêu thích",
     "viewDirects": "Trực tiếp",
     "emptyView": "Không có gì ở đây.",
-    "draft": "Bản nháp: %{text}"
+    "draft": "Bản nháp: %{text}",
+    "order": "Thứ tự danh sách",
+    "orderChoice": {
+      "category": "Theo danh mục",
+      "recent": "Mới nhất trước"
+    },
+    "recent": "Gần đây"
   },
   "chat": {
     "composer": "Tin nhắn văn bản",
@@ -142,7 +148,8 @@
     "searchOlder": "Kết quả cũ hơn",
     "searchNewer": "Kết quả mới hơn",
     "searchClose": "Đóng tìm kiếm",
-    "cannotPost": "Chỉ người điều hành mới có thể viết trong phòng này."
+    "cannotPost": "Chỉ người điều hành mới có thể viết trong phòng này.",
+    "startThread": "Bắt đầu chuỗi"
   },
   "info": {
     "title": "Thông tin phòng",
@@ -381,7 +388,9 @@
       "light": "Giao diện sáng",
       "dark": "Giao diện tối",
       "system": "Giao diện theo hệ thống"
-    }
+    },
+    "shared": "Giao diện của bạn lấy từ cài đặt Twake, dùng chung cho mọi ứng dụng Twake.",
+    "openSharedSettings": "Thay đổi trong cài đặt Twake"
   },
   "regions": {
     "conversations": "Cuộc trò chuyện",
@@ -430,13 +439,8 @@
     "camera": "Máy ảnh",
     "defaultDevice": "Thiết bị mặc định",
     "go": "Tham gia",
-    "mute": "Tắt micrô",
-    "unmute": "Bật micrô",
     "muted": "đã tắt micrô",
-    "cameraOn": "Bật máy ảnh",
-    "cameraOff": "Tắt máy ảnh",
     "share": "Chia sẻ màn hình",
-    "shareStop": "Dừng chia sẻ màn hình",
     "leave": "Rời cuộc gọi",
     "screenOf": "Màn hình của %{name}",
     "incoming": "%{name} đang gọi cho bạn",
@@ -469,7 +473,8 @@
     "followsChoice": "Cuộc gọi giữ nguyên như người bắt đầu đã chọn: mã hóa hoặc không.",
     "encryptedHint": "Mã hóa cuộc gọi sẽ tắt bản ghi lời, phụ đề và ghi âm: chỉ những người trong cuộc gọi mới thấy và nghe được.",
     "encrypt": "Mã hóa cuộc gọi",
-    "ongoing": "Cuộc gọi đang diễn ra, %{smart_count} người"
+    "ongoing": "Cuộc gọi đang diễn ra, %{smart_count} người",
+    "controls": "Điều khiển cuộc gọi"
   },
   "assistant": {
     "open": "Trợ lý của tôi",
@@ -494,5 +499,11 @@
     "code_block": "Khối mã",
     "codeField": "Mã",
     "removeCode": "Chuyển khối mã về văn bản"
+  },
+  "drive": {
+    "title": "Twake Drive",
+    "open": "Thêm từ Twake Drive",
+    "attach": "Đính kèm",
+    "failed": "Không thể mở Twake Drive hoặc không nhận được tệp. Hãy thử lại."
   }
 }

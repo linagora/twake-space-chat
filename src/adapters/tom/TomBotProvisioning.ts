@@ -22,6 +22,8 @@ export interface RetryTiming {
  * until Hermes serves the new bot and its keys are published (Hermes picks
  * a new profile up within 30 s): the request is tried again every 5 s, for
  * 90 s at most. A 404 (bots disabled) or any other answer gives null.
+ * The body carries the timezone of the browser: ToM gives it to the agent,
+ * whose clock and reminders follow it.
  */
 export class TomBotProvisioning implements BotProvisioning {
   readonly #baseUrl: string
@@ -79,6 +81,9 @@ export class TomBotProvisioning implements BotProvisioning {
           'content-type': 'application/json',
           authorization: this.#getAuthorizationHeader() ?? ''
         },
+        body: JSON.stringify({
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone
+        }),
         signal: AbortSignal.timeout(this.#timing.requestTimeoutMs)
       })
       if (response.status === 503) return 'not_ready'

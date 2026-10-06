@@ -12,6 +12,7 @@ import { LoginScreen } from './LoginScreen'
 import { RoomsScreen } from './RoomsScreen'
 import { ChatAppProvider } from './chatAppContext'
 import { useI18n } from './useI18n'
+import { SharedTheme } from './useThemeMode'
 
 export function App({ config }: { config: AppConfig }): ReactElement {
   const { state, takeOver } = useSession()
@@ -22,6 +23,7 @@ export function App({ config }: { config: AppConfig }): ReactElement {
       <CenteredState
         visual={<CircularProgress aria-hidden />}
         text={t('login.starting', { url: state.homeserverUrl })}
+        isPage
         data-testid="starting"
       />
     )
@@ -31,6 +33,7 @@ export function App({ config }: { config: AppConfig }): ReactElement {
       <CenteredState
         title={t('session.otherTabTitle')}
         text={t('session.otherTab')}
+        isPage
         data-testid="other-tab"
       >
         <Button variant="contained" onClick={takeOver}>
@@ -52,6 +55,7 @@ export function App({ config }: { config: AppConfig }): ReactElement {
       }}
     >
       <LiveUpdates />
+      <SharedTheme />
       <BrowserRouter>
         <RoomsScreen />
       </BrowserRouter>

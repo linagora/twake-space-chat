@@ -13,7 +13,7 @@ js_string() {
   printf '"%s"' "$(printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/</\\u003c/g')"
 }
 
-for name in HOMESERVER_URL SSO_IDP_ID ANALYTICS_URL TWAKE_SPACE_URL PUSH_GATEWAY_URL; do
+for name in HOMESERVER_URL SSO_IDP_ID ANALYTICS_URL TWAKE_SPACE_URL PUSH_GATEWAY_URL TWAKE_DRIVE_URL SSO_URL SSO_CLIENT_ID; do
   eval "value=\${$name:-}"
   if [ -n "$value" ]; then
     printf 'window.%s = %s\n' "$name" "$(js_string "$value")" >>"$out"
@@ -22,7 +22,7 @@ done
 
 # The origin (scheme://host[:port]) of a URL, empty when it is not one
 origin() {
-  printf '%s' "$1" | sed -n -E 's#^((https?|wss?)://[A-Za-z0-9.:-]+).*#\1#p'
+  printf '%s' "$1" | sed -n -E 's#^((https?|wss?)://[A-Za-z0-9.:*-]+).*#\1#p'
 }
 
 # connect-src: the homeserver (the default of src/app/config.ts when unset),
@@ -44,9 +44,35 @@ else
   connect="$connect https: wss:"
   echo "twake-chat: CSP_CONNECT_SRC unset, connect-src allows any https and wss origin"
 fi
+# Twake Drive (D36): its picker is an iframe, its API is called from here.
+# The URL is a template ({localpart}): the first label of the host becomes « * »
+drive_origin=""
+if [ -n "${TWAKE_DRIVE_URL:-}" ]; then
+  drive_origin=$(origin "$(printf '%s' "$TWAKE_DRIVE_URL" | sed -E 's#^(https?://)[^./]*[{][^}]*[}][^./]*[.]#\1*.#')")
+  connect="$connect $drive_origin $(origin "${SSO_URL:-}")"
+fi
+frame="'self'"
+[ -n "$drive_origin" ] && frame="$frame $drive_origin"
 mkdir -p /tmp/nginx
 cat >/tmp/nginx/csp.conf <<EOF
-add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; connect-src $connect; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; connect-src $connect; worker-src 'self' blob:; frame-src $frame; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
 EOF
+# The routes /embed/ (D39, ADR 010 of Twake Space): framed by Twake Space
+# (TWAKE_SPACE_URL) and by Chat itself, which signs in in a hidden frame
+# through the homeserver and the identity provider Synapse sends the user
+# to (SSO_URL, or the origins of CSP_FRAME_SRC, space separated, when
+# Synapse sends the user elsewhere). No Cross-Origin-Opener-Policy there
+# (embed-headers.conf)
+space_origin=$(origin "${TWAKE_SPACE_URL:-}")
+embed_frame="$frame $(origin "${HOMESERVER_URL:-${file_homeserver:-https://matrix.linagora.com}}") $(origin "${SSO_URL:-}")"
+for url in ${CSP_FRAME_SRC:-}; do
+  embed_frame="$embed_frame $(origin "$url")"
+done
+cat >/tmp/nginx/csp-embed.conf <<EOF
+add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; connect-src $connect; worker-src 'self' blob:; frame-src $embed_frame; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' $space_origin" always;
+EOF
+if [ -z "$space_origin" ]; then
+  echo "twake-chat: TWAKE_SPACE_URL unset, Twake Space cannot frame /embed/"
+fi
 
 echo "twake-chat: runtime configuration and CSP written for ${HOMESERVER_URL:-the default homeserver}"

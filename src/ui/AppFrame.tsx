@@ -3,17 +3,12 @@ import { useState, type ReactElement } from 'react'
 import { useMatch, useNavigate, useSearchParams } from 'react-router'
 
 import { Discuss, Icon, People, Setting } from '@linagora/twake-icons'
-import {
-  Divider,
-  IconButton,
-  Menu,
-  MenuItem,
-  Typography
-} from '@linagora/twake-mui'
+import { Divider, Menu, MenuItem, Typography } from '@linagora/twake-mui'
 
 import { useSession } from '@/app/session'
 import { AppBar } from '@/ds/AppBar/AppBar'
 import { ChatShell, type ChatShellProps } from '@/ds/ChatShell/ChatShell'
+import { IconAction } from '@/ds/IconAction/IconAction'
 import { NavRail } from '@/ds/NavRail/NavRail'
 
 import { PersonAvatar } from './PersonAvatar'
@@ -129,9 +124,8 @@ export function FramedShell(
               }
             ]}
             footer={
-              <IconButton
-                aria-label={t('frame.account')}
-                title={t('frame.account')}
+              <IconAction
+                label={t('frame.account')}
                 aria-haspopup="menu"
                 aria-expanded={accountMenu !== null}
                 data-testid="rail-account"
@@ -140,7 +134,7 @@ export function FramedShell(
                 }}
               >
                 {avatar(40)}
-              </IconButton>
+              </IconAction>
             }
           />
         }
@@ -152,7 +146,9 @@ export function FramedShell(
           setAccountMenu(null)
         }}
       >
-        <MenuItem disabled data-testid="account-identity">
+        {/* Who is signed in: read in full colour, not faded as a disabled
+            item (1.4.3), and still reached by the arrows; it does nothing */}
+        <MenuItem aria-disabled data-testid="account-identity">
           <Typography variant="body2" noWrap>
             {t('rooms.account', { name })}
           </Typography>

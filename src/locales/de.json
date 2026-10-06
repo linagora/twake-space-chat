@@ -64,7 +64,13 @@
     "viewFavourites": "Favoriten",
     "viewDirects": "Direkt",
     "emptyView": "Hier ist nichts.",
-    "draft": "Entwurf: %{text}"
+    "draft": "Entwurf: %{text}",
+    "order": "Reihenfolge der Liste",
+    "orderChoice": {
+      "category": "Nach Kategorie",
+      "recent": "Neueste zuerst"
+    },
+    "recent": "Neueste"
   },
   "chat": {
     "composer": "Textnachricht",
@@ -142,7 +148,8 @@
     "searchOlder": "Älterer Treffer",
     "searchNewer": "Neuerer Treffer",
     "searchClose": "Suche schließen",
-    "cannotPost": "Nur Moderatoren können in diesem Raum schreiben."
+    "cannotPost": "Nur Moderatoren können in diesem Raum schreiben.",
+    "startThread": "Thread starten"
   },
   "info": {
     "title": "Rauminfo",
@@ -381,7 +388,9 @@
       "light": "Helles Design",
       "dark": "Dunkles Design",
       "system": "Design des Systems"
-    }
+    },
+    "shared": "Ihr Design kommt aus den Twake-Einstellungen, die alle Twake-Apps teilen.",
+    "openSharedSettings": "In den Twake-Einstellungen ändern"
   },
   "regions": {
     "conversations": "Unterhaltungen",
@@ -430,13 +439,8 @@
     "camera": "Kamera",
     "defaultDevice": "Standardgerät",
     "go": "Beitreten",
-    "mute": "Mikrofon ausschalten",
-    "unmute": "Mikrofon einschalten",
     "muted": "Mikrofon aus",
-    "cameraOn": "Kamera einschalten",
-    "cameraOff": "Kamera ausschalten",
     "share": "Bildschirm teilen",
-    "shareStop": "Bildschirmfreigabe beenden",
     "leave": "Anruf verlassen",
     "screenOf": "Bildschirm von %{name}",
     "incoming": "%{name} ruft Sie an",
@@ -469,7 +473,8 @@
     "followsChoice": "Der Anruf bleibt so, wie die Person ihn gestartet hat: verschlüsselt oder nicht.",
     "encryptedHint": "Die Verschlüsselung schaltet Transkription, Untertitel und Aufnahme ab: Nur die Personen im Anruf sehen und hören ihn.",
     "encrypt": "Anruf verschlüsseln",
-    "ongoing": "Ein Anruf läuft, %{smart_count} Person |||| Ein Anruf läuft, %{smart_count} Personen"
+    "ongoing": "Ein Anruf läuft, %{smart_count} Person |||| Ein Anruf läuft, %{smart_count} Personen",
+    "controls": "Anrufsteuerung"
   },
   "assistant": {
     "open": "Mein Assistent",
@@ -494,5 +499,11 @@
     "code_block": "Codeblock",
     "codeField": "Code",
     "removeCode": "Codeblock wieder in Text umwandeln"
+  },
+  "drive": {
+    "title": "Twake Drive",
+    "open": "Aus Twake Drive hinzufügen",
+    "attach": "Anhängen",
+    "failed": "Twake Drive konnte nicht geöffnet werden oder hat keine Datei geliefert. Versuchen Sie es erneut."
   }
 }

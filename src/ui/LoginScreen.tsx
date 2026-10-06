@@ -22,6 +22,7 @@ export function LoginScreen({
     <CenteredState
       title={t('login.title')}
       text={t('login.subtitle')}
+      isPage
       data-testid="login"
     >
       {error ? (

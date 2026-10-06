@@ -94,7 +94,7 @@ test('what shows up now and then arrives with a short motion', async fixtures =>
   // The side pane slides in (D34)
   await showRoomInfo(fixtures)
   await expect(screen.getByTestId('info-panel')).toBeVisible()
-  expect(await arrival('aside')).toBe('0.2s')
+  expect(await arrival('[role="complementary"]')).toBe('0.2s')
 
   // The banner of a reply, used all day: barely a motion
   const message = screen
@@ -149,8 +149,9 @@ test('the buttons of the message field keep the same distance to its edges', asy
   const measure = (): Promise<{ gaps: number[]; heights: number[] }> =>
     browser.evaluate(() => {
       const emoji = document.querySelector('[data-testid="composer-emoji"]')
-      const field = emoji?.parentElement
-      const attach = field?.querySelector(':scope > button')
+      // Each icon button sits in the box of its tooltip
+      const field = emoji?.parentElement?.parentElement
+      const attach = field?.querySelector(':scope > span > button')
       const send = document.querySelector('[data-testid="composer-send"]')
       if (!emoji || !field || !attach || !send) throw new Error('no composer')
       const [f, a, e] = [field, attach, emoji].map(element =>
@@ -243,8 +244,12 @@ test(
       'Anyone has the budget file?'
     )
 
+    // The room list put away: with every room of the stack in it, the tree
+    // the agent reads came cut before the messages (the list has tests of
+    // its own; a screenshot is refused after the password of the sign-in)
+    await screen.getByTestId('fold-list').click()
     await agent.assert(
-      'The screen shows a chat conversation named "Child project 1": a list of conversations on the left, messages in bubbles in the middle with a thread preview card under one message that says how many messages the thread has, a text field to write a message at the bottom, and a header above the messages with the name of the room and its number of members.'
+      'The screen shows a chat conversation named "Child project 1": messages in bubbles with a thread preview card under one message that says how many messages the thread has, a text field to write a message at the bottom, and a header above the messages with the name of the room and its number of members.'
     )
   }
 )
@@ -274,7 +279,8 @@ test('a user opens a thread from its card and replies in it', async fixtures => 
   await mine.getByRole('button', { name: /👍/ }).click()
   await expect(mine.getByTestId('reaction')).toContainText('👍 1')
   await mine.hover()
-  await mine.getByTestId('message-edit').click()
+  await mine.getByTestId('message-more').click()
+  await screen.getByTestId('message-edit').click()
   await panel.getByTestId('composer-input').fill(`${reply} (fixed)`)
   await panel.getByTestId('composer-send').click()
   await expect(mine).toContainText(`${reply} (fixed)`)
@@ -312,7 +318,8 @@ test('a user replies to, reacts to, edits and deletes their message', async fixt
 
   // Edit: the text is replaced, marked as edited, not sent twice
   await mine.hover()
-  await mine.getByTestId('message-edit').click()
+  await mine.getByTestId('message-more').click()
+  await screen.getByTestId('message-edit').click()
   await expect(screen.getByTestId('composer-context')).toBeVisible()
   await screen.getByTestId('composer-input').fill(fixed)
   await screen.getByTestId('composer-send').click()
@@ -330,7 +337,8 @@ test('a user replies to, reacts to, edits and deletes their message', async fixt
 
   // Delete, after a confirmation
   await mine.hover()
-  await mine.getByTestId('message-delete').click()
+  await mine.getByTestId('message-more').click()
+  await screen.getByTestId('message-delete').click()
   await screen.getByTestId('confirm-delete').click()
   await expect(mine).toHaveCount(0)
 })
@@ -526,7 +534,8 @@ test('a user copies the link of a message', async fixtures => {
     .filter({ hasText: 'Keep this one' })
 
   await message.hover()
-  await message.getByTestId('message-copy-link').click()
+  await message.getByTestId('message-more').click()
+  await screen.getByTestId('message-copy-link').click()
 
   // Copied, or shown to copy by hand where the clipboard is refused
   await expect(screen.getByTestId('message-notice')).toContainText(
@@ -1001,6 +1010,74 @@ test('a user switches to the dark theme, kept on reload', async fixtures => {
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('theme-system').click()
+})
+
+test('the theme of the common settings applies, and is changed there only', async fixtures => {
+  const { screen, browser } = fixtures
+  const cors = {
+    'access-control-allow-origin': '*',
+    'access-control-allow-headers': 'authorization, content-type'
+  }
+  // The common settings switched on in the well-known (D38), whatever the
+  // stack says; ToM gives the theme alice chose there
+  const wellKnown = (await (
+    await fetch('http://127.0.0.1:8008/.well-known/matrix/client')
+  ).json()) as Record<string, Record<string, unknown>>
+  await browser.route(
+    'http://127.0.0.1:8008/.well-known/matrix/client',
+    route =>
+      route.fulfill({
+        status: 200,
+        headers: cors,
+        json: {
+          ...wellKnown,
+          'app.twake.chat': {
+            ...wellKnown['app.twake.chat'],
+            common_settings: {
+              enabled: true,
+              application_url: 'http://127.0.0.1:3000/settings/{username}'
+            }
+          }
+        }
+      })
+  )
+  await browser.route(
+    'http://127.0.0.1:3001/_twake/v1/user_info/%40alice%3Alocalhost',
+    route =>
+      route.fulfill({
+        status: 200,
+        headers: cors,
+        json: { uid: '@alice:localhost', theme: 'dark' }
+      })
+  )
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await expect
+    .poll(() =>
+      browser.evaluate(() =>
+        document.documentElement.getAttribute('data-theme')
+      )
+    )
+    .toBe('dark')
+
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+  await expect(screen.getByTestId('theme-shared')).toBeVisible()
+  await expect(screen.getByTestId('theme-dark')).toBeChecked()
+  await expect(screen.getByTestId('theme-light')).toBeDisabled()
+  await expect(
+    screen.getByRole('link', { name: 'Change it in the Twake settings' })
+  ).toHaveAttribute('href', 'http://127.0.0.1:3000/settings/alice')
+
+  // The next test starts with the theme of the system again
+  await browser.unroute('http://127.0.0.1:8008/.well-known/matrix/client')
+  await browser.unroute(
+    'http://127.0.0.1:3001/_twake/v1/user_info/%40alice%3Alocalhost'
+  )
+  await browser.evaluate(() => {
+    localStorage.removeItem('mui-mode')
+    localStorage.removeItem('twake-chat.local-theme')
+  })
 })
 
 test('a reload keeps the session of the tab, without signing in again', async fixtures => {

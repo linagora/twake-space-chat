@@ -14,6 +14,7 @@ import {
   readPinnedIds,
   readRoomInfo,
   readRoomPreview,
+  readThreadMessages,
   readVersionText,
   toForwardedContent
 } from './readMessages'
@@ -406,5 +407,17 @@ describe('readVersionText', () => {
   it('reads the body of a version without its reply quote', () => {
     expect(readVersionText({ body: '> <@a:t> q\n\nfixed' })).toBe('fixed')
     expect(readVersionText(null)).toBe('')
+  })
+
+  it('opens a thread on a message without replies: its root alone', async () => {
+    const room = makeRoom()
+    await room.addLiveEvents([makeEvent('$lone', PIERRE, 'start here')], {
+      addToState: false
+    })
+
+    expect(
+      readThreadMessages(room, '$lone', ME)?.map(message => message.text)
+    ).toEqual(['start here'])
+    expect(readThreadMessages(room, '$unknown', ME)).toBeNull()
   })
 })

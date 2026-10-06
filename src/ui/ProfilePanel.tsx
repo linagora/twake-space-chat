@@ -6,13 +6,13 @@ import { Chat, Cross, Icon, Trash } from '@linagora/twake-icons'
 import {
   Alert,
   Button,
-  IconButton,
   MenuItem,
   TextField,
   Typography
 } from '@linagora/twake-mui'
 
 import { type MemberRole } from '@/domain/roomManagement'
+import { IconAction } from '@/ds/IconAction/IconAction'
 import { BotBadge } from '@/ds/MessageBubble/MessageBubble'
 import { PanelCard } from '@/ds/PanelCard/PanelCard'
 import { PanelTile } from '@/ds/PanelTile/PanelTile'
@@ -23,6 +23,7 @@ import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
 import { useMyBot } from './useMyBot'
+import { useSidePaneLevel } from './useSidePaneLevel'
 
 const ROLES: readonly MemberRole[] = ['member', 'moderator', 'admin']
 
@@ -42,6 +43,7 @@ export function ProfilePanel({
   /** Puts the name of the person in the composer, as a mention. */
   onMention: (person: { userId: string; name: string }) => void
 }): ReactElement {
+  const level = useSidePaneLevel()
   const { t } = useI18n()
   const { app, accountKey, userId: ownUserId } = useChatApp()
   const myBot = useMyBot()
@@ -135,13 +137,9 @@ export function ProfilePanel({
   return (
     <Stack data-testid="profile-panel">
       <Stack direction="row" justify="end" paddingX={1} paddingY={1}>
-        <IconButton
-          aria-label={t('common.close')}
-          title={t('common.close')}
-          onClick={onClose}
-        >
+        <IconAction label={t('common.close')} onClick={onClose}>
           <Icon icon={Cross} />
-        </IconButton>
+        </IconAction>
       </Stack>
       <Stack
         align="center"
@@ -155,7 +153,7 @@ export function ProfilePanel({
           mxcUrl={member?.avatarUrl ?? person?.avatarUrl ?? null}
           size={112}
         />
-        <Typography variant="h4" component="h2">
+        <Typography variant="h4" component={level === 1 ? 'h1' : 'h2'}>
           {name}
           {isBot ? <BotBadge label={t('profile.bot')} /> : null}
           {myBot?.userId === userId ? (

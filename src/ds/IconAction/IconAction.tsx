@@ -1,0 +1,44 @@
+// Local design system: a button drawn as an icon, named by a tooltip that
+// shows on hover and on keyboard focus, stays while the pointer is over it
+// and closes on Escape (WCAG 1.4.13), where the native `title` shows on
+// hover only. Candidate for twake-ui.
+import { type ReactElement } from 'react'
+
+import {
+  Box,
+  IconButton,
+  Tooltip,
+  type IconButtonProps
+} from '@linagora/twake-mui'
+
+export type IconActionProps = Omit<IconButtonProps, 'title'> & {
+  /** The name of the button, read by screen readers. */
+  label: string
+  /** What the tooltip says, when shorter than `label`. */
+  tooltip?: string
+  /** A link drawn as an icon (the button renders an `a`). */
+  href?: string
+}
+
+export function IconAction({
+  label,
+  tooltip,
+  ...props
+}: IconActionProps): ReactElement {
+  return (
+    <Tooltip
+      title={tooltip ?? label}
+      // The button has its name: the tip describes, it does not name the
+      // box around it
+      describeChild
+      // No fade: half-faded, it fails the contrast (AA)
+      slotProps={{ transition: { timeout: 0 } }}
+    >
+      {/* Always in a box: a disabled button gets no pointer event, and a
+          box added only then would make a new button and lose the focus */}
+      <Box component="span" sx={{ display: 'inline-flex' }}>
+        <IconButton aria-label={label} {...props} />
+      </Box>
+    </Tooltip>
+  )
+}

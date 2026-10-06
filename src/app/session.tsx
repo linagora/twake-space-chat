@@ -16,6 +16,7 @@ import {
   clearRoomListCaches,
   StorageRoomListCache
 } from '@/adapters/browser/StorageRoomListCache'
+import { TwakeDrivePicker } from '@/adapters/drive/TwakeDrivePicker'
 import { WorkerSearchIndex } from '@/adapters/indexeddb/searchIndexWorker'
 import { LiveKitCallMedia } from '@/adapters/livekit/LiveKitCallMedia'
 import { MatrixCalls } from '@/adapters/matrix/MatrixCalls'
@@ -42,14 +43,26 @@ import {
 } from '@/adapters/matrix/startMatrixChat'
 import { MeetActions } from '@/adapters/meet/MeetActions'
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
+import {
+  createTwakeOidcSession,
+  type TwakeOidcSession
+} from '@/adapters/oidc/TwakeOidcSession'
 import { TomBotProvisioning } from '@/adapters/tom/TomBotProvisioning'
 import { TomDirectory } from '@/adapters/tom/TomDirectory'
 import { TomRecoveryVault } from '@/adapters/tom/TomRecoveryVault'
+import { TomUserSettings } from '@/adapters/tom/TomUserSettings'
 import { discoverTwakeServices } from '@/adapters/tom/discoverTwakeServices'
+import { commonSettingsUrlFor } from '@/domain/twakeServices'
 import { clearDrafts } from '@/ui/drafts'
 
 import { APP_VERSION, type AppConfig } from './config'
 import { createChatApp, type ChatApp } from './createChatApp'
+import {
+  isEmbedded,
+  signInInPopup,
+  signInSilently,
+  signInWithPopup
+} from './embedSignIn'
 import { toLocalPath } from './returnTo'
 import { openSsoFallbackWindow } from './ssoFallbackWindow'
 
@@ -85,7 +98,32 @@ const SessionContext = createContext<SessionApi | null>(null)
 
 let stopChat: (() => Promise<void>) | null = null
 
+// The Twake SSO, apart from the Matrix one (D4): only Drive asks for it
+// (D36), on demand; its tokens live in this page's memory
+const TWAKE_SSO_CALLBACK_PATH = '/oidc/callback'
+let twakeSso: TwakeOidcSession | null = null
+function twakeSsoOf(config: AppConfig): TwakeOidcSession | null {
+  if (!config.sso) return null
+  twakeSso ??= createTwakeOidcSession(
+    {
+      ssoUrl: config.sso.url,
+      clientId: config.sso.clientId,
+      scope: 'openid email profile',
+      redirectUri: `${window.location.origin}${TWAKE_SSO_CALLBACK_PATH}`,
+      postLogoutRedirectUri: window.location.origin,
+      apiUrl: window.location.origin
+    },
+    // Inside Twake Space, the frame never leaves for the SSO (D39)
+    isEmbedded() ? signInInPopup : undefined
+  )
+  return twakeSso
+}
+
 const TAKE_OVER_KEY = 'twake-chat.take-over'
+
+// Twake Space replaces the frame of Chat when the user opens another space
+// (ADR 010): the old frame may still hold the lock for a moment
+const EMBED_LOCK_WAIT_MS = 5_000
 
 /**
  * One tab owns the keys store of a device: two Rust crypto instances on one
@@ -96,17 +134,32 @@ const TAKE_OVER_KEY = 'twake-chat.take-over'
 function holdTabLock(name: string, steal: boolean): Promise<boolean> {
   // ponytail: browsers without Web Locks (none supported today) share the store
   if (!('locks' in navigator)) return Promise.resolve(true)
+  const options: LockOptions = steal
+    ? { steal: true }
+    : isEmbedded()
+      ? { signal: AbortSignal.timeout(EMBED_LOCK_WAIT_MS) }
+      : { ifAvailable: true }
   return new Promise(resolve => {
+    let isHeld = false
     navigator.locks
-      .request(name, steal ? { steal: true } : { ifAvailable: true }, lock => {
-        resolve(lock !== null)
+      .request(name, options, lock => {
+        isHeld = lock !== null
+        resolve(isHeld)
         return lock ? new Promise<void>(() => undefined) : undefined
       })
       .catch(() => {
         // Stolen by another tab: this one stops using the store at once
-        window.location.reload()
+        if (isHeld) window.location.reload()
+        // Still held elsewhere after the wait of a frame
+        else resolve(false)
       })
   })
+}
+
+/** Back to the start: the room list, or the same room in Twake Space. */
+function restart(): void {
+  if (isEmbedded()) window.location.reload()
+  else window.location.assign('/')
 }
 
 async function startOwnedSession(
@@ -173,6 +226,18 @@ async function startSession(
     recoveryVault: tomUrl
       ? new TomRecoveryVault(tomUrl, getAuthorizationHeader)
       : undefined,
+    // The theme of the common settings, shared by the Twake apps (D38)
+    userSettings:
+      tomUrl && services.commonSettings
+        ? new TomUserSettings(
+            tomUrl,
+            credentials.userId,
+            getAuthorizationHeader
+          )
+        : undefined,
+    commonSettingsUrl: services.commonSettings
+      ? commonSettingsUrlFor(services.commonSettings, credentials.userId)
+      : null,
     roomListCache: new StorageRoomListCache(localStorage, credentials.userId),
     notifier: new BrowserNotifier(localStorage),
     searchIndex,
@@ -194,7 +259,17 @@ async function startSession(
     meetingActions: services.meet
       ? new MeetActions(services.meet.baseUrl)
       : undefined,
-    meetFeatures: services.meet?.features ?? null
+    meetFeatures: services.meet?.features ?? null,
+    drivePicker: (() => {
+      const sso = twakeSsoOf(config)
+      return config.twakeDriveUrl && sso
+        ? new TwakeDrivePicker(
+            config.twakeDriveUrl,
+            sso,
+            credentials.userId.replace(/^@/, '').split(':')[0] ?? ''
+          )
+        : undefined
+    })()
   })
   stopChat = async () => {
     app.analyticsConsent?.end()
@@ -213,7 +288,9 @@ async function startSession(
     forgetSession(sessionStorage, config.homeserverUrl)
     if (isSoft) {
       // Soft logout: the device and its keys stay; signing in again resumes
-      redirectToSso(config)
+      // (in Twake Space, silently on the reload)
+      if (isEmbedded()) window.location.reload()
+      else redirectToSso(config)
       return
     }
     localStorage.removeItem(deviceIdStorageKey(config.homeserverUrl))
@@ -227,7 +304,7 @@ async function startSession(
     } catch {
       // The keys of a device the server removed are useless anyway
     }
-    window.location.assign('/')
+    restart()
   }
   chat.client.once(HttpApiEvent.SessionLoggedOut, error => {
     void endSession(error.data.soft_logout === true)
@@ -256,6 +333,36 @@ function redirectToSso(config: AppConfig): void {
   )
 }
 
+/** Exchanges the `loginToken` of an SSO callback for the session of the tab. */
+async function signInWith(
+  config: AppConfig,
+  callback: URL
+): Promise<SessionState> {
+  const loginToken = readLoginToken(callback)
+  if (!loginToken) return { status: 'signed-out', error: null }
+  try {
+    const credentials = await loginWithToken(
+      config.homeserverUrl,
+      loginToken,
+      localStorage
+    )
+    storeSession(sessionStorage, credentials)
+    return await startOwnedSession(config, credentials)
+  } catch (error) {
+    const retryAfter = readRetryAfterSeconds(error)
+    if (retryAfter !== null) {
+      return {
+        status: 'signed-out',
+        error: `rate-limited:${String(retryAfter)}`
+      }
+    }
+    return {
+      status: 'signed-out',
+      error: error instanceof Error ? error.message : String(error)
+    }
+  }
+}
+
 // One bootstrap per page: the login token can be used once, and React
 // StrictMode runs effects twice in development
 let bootstrapPromise: Promise<SessionState> | null = null
@@ -263,32 +370,21 @@ let bootstrapPromise: Promise<SessionState> | null = null
 function bootstrap(config: AppConfig): Promise<SessionState> {
   bootstrapPromise ??= (async (): Promise<SessionState> => {
     const url = new URL(window.location.href)
+    // Back from the Twake SSO (Drive, D36): its tokens, then the Matrix
+    // session of the tab as on a reload
+    const sso = twakeSsoOf(config)
+    if (url.pathname === TWAKE_SSO_CALLBACK_PATH && sso) {
+      const signedIn = await sso.completeLogin().catch(() => null)
+      window.history.replaceState(
+        null,
+        '',
+        toLocalPath(signedIn?.returnTo ?? '/')
+      )
+    }
     if (url.pathname === CALLBACK_PATH) {
-      const loginToken = readLoginToken(url)
       const returnTo = toLocalPath(sessionStorage.getItem(RETURN_TO_KEY))
       window.history.replaceState(null, '', returnTo)
-      if (!loginToken) return { status: 'signed-out', error: null }
-      try {
-        const credentials = await loginWithToken(
-          config.homeserverUrl,
-          loginToken,
-          localStorage
-        )
-        storeSession(sessionStorage, credentials)
-        return await startOwnedSession(config, credentials)
-      } catch (error) {
-        const retryAfter = readRetryAfterSeconds(error)
-        if (retryAfter !== null) {
-          return {
-            status: 'signed-out',
-            error: `rate-limited:${String(retryAfter)}`
-          }
-        }
-        return {
-          status: 'signed-out',
-          error: error instanceof Error ? error.message : String(error)
-        }
-      }
+      return signInWith(config, url)
     }
     // A reload: the session of this tab, without signing in again
     const stored = readStoredSession(sessionStorage, config.homeserverUrl)
@@ -297,6 +393,23 @@ function bootstrap(config: AppConfig): Promise<SessionState> {
         return startOwnedSession(config, stored)
       }
       forgetSession(sessionStorage, config.homeserverUrl)
+    }
+    // In Twake Space, the frame signs in without leaving its page (D39)
+    if (isEmbedded()) {
+      if (sessionStorage.getItem(SESSION_ENDED_KEY) !== null) {
+        sessionStorage.removeItem(SESSION_ENDED_KEY)
+        return { status: 'signed-out', error: 'session-ended' }
+      }
+      if (sessionStorage.getItem(NO_AUTO_SIGN_IN_KEY) !== null) {
+        return { status: 'signed-out', error: null }
+      }
+      const callback = await signInSilently(redirect =>
+        buildSsoLoginUrl(config.homeserverUrl, redirect, config.ssoIdpId)
+      ).catch(() => null)
+      // Not signed in at the SSO: the sign-in button opens a popup
+      return callback
+        ? signInWith(config, callback)
+        : { status: 'signed-out', error: null }
     }
     // A device from a previous sign-in: the SSO signs back in silently
     if (
@@ -345,7 +458,24 @@ export function SessionProvider({
       state,
       signIn: () => {
         sessionStorage.removeItem(NO_AUTO_SIGN_IN_KEY)
-        redirectToSso(config)
+        if (!isEmbedded()) {
+          redirectToSso(config)
+          return
+        }
+        // In Twake Space: a popup, opened from the click (D39)
+        signInWithPopup(redirect =>
+          buildSsoLoginUrl(config.homeserverUrl, redirect, config.ssoIdpId)
+        )
+          .then(callback => {
+            setState({ status: 'loading', homeserverUrl: config.homeserverUrl })
+            return signInWith(config, callback)
+          })
+          .catch((error: unknown) => ({
+            status: 'signed-out' as const,
+            error: error instanceof Error ? error.message : String(error)
+          }))
+          .then(setState)
+          .catch(() => undefined)
       },
       takeOver: () => {
         sessionStorage.setItem(TAKE_OVER_KEY, '1')
@@ -362,7 +492,7 @@ export function SessionProvider({
         clearRoomListCaches(localStorage)
         clearDrafts(sessionStorage)
         sessionStorage.setItem(NO_AUTO_SIGN_IN_KEY, '1')
-        window.location.assign('/')
+        restart()
       }
     }),
     [state, config]

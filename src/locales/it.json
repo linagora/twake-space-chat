@@ -64,7 +64,13 @@
     "viewFavourites": "Preferiti",
     "viewDirects": "Diretti",
     "emptyView": "Qui non c'è niente.",
-    "draft": "Bozza: %{text}"
+    "draft": "Bozza: %{text}",
+    "order": "Ordine dell'elenco",
+    "orderChoice": {
+      "category": "Per categoria",
+      "recent": "Più recenti prima"
+    },
+    "recent": "Recenti"
   },
   "chat": {
     "composer": "Messaggio di testo",
@@ -142,7 +148,8 @@
     "searchOlder": "Risultato precedente",
     "searchNewer": "Risultato più recente",
     "searchClose": "Chiudi la ricerca",
-    "cannotPost": "Solo i moderatori possono scrivere in questa stanza."
+    "cannotPost": "Solo i moderatori possono scrivere in questa stanza.",
+    "startThread": "Avvia un thread"
   },
   "info": {
     "title": "Informazioni sulla stanza",
@@ -381,7 +388,9 @@
       "light": "Tema chiaro",
       "dark": "Tema scuro",
       "system": "Tema del sistema"
-    }
+    },
+    "shared": "Il tuo tema viene dalle impostazioni Twake, comuni a tutte le app Twake.",
+    "openSharedSettings": "Cambialo nelle impostazioni Twake"
   },
   "regions": {
     "conversations": "Conversazioni",
@@ -430,13 +439,8 @@
     "camera": "Fotocamera",
     "defaultDevice": "Dispositivo predefinito",
     "go": "Partecipa",
-    "mute": "Disattiva il microfono",
-    "unmute": "Attiva il microfono",
     "muted": "microfono disattivato",
-    "cameraOn": "Attiva la fotocamera",
-    "cameraOff": "Disattiva la fotocamera",
     "share": "Condividi lo schermo",
-    "shareStop": "Interrompi la condivisione dello schermo",
     "leave": "Esci dalla chiamata",
     "screenOf": "Schermo di %{name}",
     "incoming": "%{name} ti sta chiamando",
@@ -469,7 +473,8 @@
     "followsChoice": "La chiamata resta come l’ha scelta chi l’ha avviata: cifrata o no.",
     "encryptedHint": "Cifrare la chiamata disattiva trascrizione, sottotitoli e registrazione: solo le persone della chiamata la vedono e la sentono.",
     "encrypt": "Cifra la chiamata",
-    "ongoing": "Chiamata in corso, %{smart_count} persona |||| Chiamata in corso, %{smart_count} persone"
+    "ongoing": "Chiamata in corso, %{smart_count} persona |||| Chiamata in corso, %{smart_count} persone",
+    "controls": "Comandi della chiamata"
   },
   "assistant": {
     "open": "Il mio assistente",
@@ -494,5 +499,11 @@
     "code_block": "Blocco di codice",
     "codeField": "Codice",
     "removeCode": "Riconvertire il blocco di codice in testo"
+  },
+  "drive": {
+    "title": "Twake Drive",
+    "open": "Aggiungi da Twake Drive",
+    "attach": "Allega",
+    "failed": "Impossibile aprire Twake Drive o nessun file restituito. Riprova."
   }
 }

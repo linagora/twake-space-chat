@@ -16,7 +16,6 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  IconButton,
   Typography
 } from '@linagora/twake-mui'
 
@@ -30,6 +29,7 @@ import {
 import { CallInvite } from '@/ds/CallInvite/CallInvite'
 import { CallBanner } from '@/ds/CallStage/CallBanner'
 import { CallStage, type CallStageControl } from '@/ds/CallStage/CallStage'
+import { IconAction } from '@/ds/IconAction/IconAction'
 import { Stack } from '@/ds/Stack/Stack'
 import {
   CallEnd,
@@ -254,16 +254,15 @@ export function CallButton({
       : t('call.start')
   return (
     <>
-      <IconButton
-        aria-label={label}
-        title={label}
+      <IconAction
+        label={label}
         data-testid="start-call"
         onClick={() => {
           setIsPreparing(true)
         }}
       >
         <Icon icon={Videocam} size={24} />
-      </IconButton>
+      </IconAction>
       {isPreparing ? (
         <PreCallDialog
           roomId={roomId}
@@ -324,14 +323,13 @@ function PreCallDialog({
           {isOngoing ? t('call.joinTitle') : t('call.prepare')}
         </DialogTitle>
         <Stack paddingX={1.5}>
-          <IconButton
-            aria-label={t('common.close')}
-            title={t('common.close')}
+          <IconAction
+            label={t('common.close')}
             data-testid="call-dialog-close"
             onClick={onClose}
           >
             <Icon icon={Cross} />
-          </IconButton>
+          </IconAction>
         </Stack>
       </Stack>
       <DialogContent>
@@ -480,6 +478,7 @@ export function CallView({
   return (
     <CallStage
       label={t('call.title')}
+      controlsLabel={t('call.controls')}
       banner={
         // The recording as the call server says it, never as asked (D8); the
         // last two lines of the captions
@@ -542,7 +541,8 @@ export function CallView({
       controls={[
         {
           // Off: crossed out and red, as in every call app
-          label: isMuted ? t('call.unmute') : t('call.mute'),
+          // A toggle: its name stays, `aria-pressed` says its state (WAI-ARIA)
+          label: t('call.microphone'),
           icon: <Icon icon={isMuted ? MicOff : Mic} />,
           isPressed: !isMuted,
           isDanger: isMuted,
@@ -553,7 +553,7 @@ export function CallView({
           }
         },
         {
-          label: hasCamera ? t('call.cameraOff') : t('call.cameraOn'),
+          label: t('call.camera'),
           icon: <Icon icon={hasCamera ? Videocam : VideocamOff} />,
           isPressed: hasCamera,
           isDanger: !hasCamera,
@@ -564,7 +564,7 @@ export function CallView({
           }
         },
         {
-          label: isSharing ? t('call.shareStop') : t('call.share'),
+          label: t('call.share'),
           icon: <Icon icon={isSharing ? StopScreenShare : ScreenShare} />,
           isPressed: isSharing,
           isBusy: busy.has('call-share'),

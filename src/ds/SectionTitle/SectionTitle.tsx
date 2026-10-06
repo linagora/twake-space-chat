@@ -2,9 +2,40 @@
 // band of `ListSubheader`. Candidate for twake-ui.
 import { type ReactElement } from 'react'
 
-import { Typography } from '@linagora/twake-mui'
+import { Box, Typography } from '@linagora/twake-mui'
 
-export function SectionTitle({ children }: { children: string }): ReactElement {
+import { UnreadBadge } from '@/ds/RoomRow/RoomRow'
+import { ExpandMore } from '@/ds/icons'
+
+export interface SectionTitleProps {
+  children: string
+  /**
+   * A group that folds: the title is the button that folds it, its state
+   * in `aria-expanded` (the « disclosure » of the WAI), the chevron at the
+   * end as on a space.
+   */
+  expander?: { isOpen: boolean; onToggle: () => void }
+  /** What is unread in the group: shown while it is folded. */
+  unread?: { count: number; hasMention: boolean; label: string }
+}
+
+export function SectionTitle({
+  children,
+  expander,
+  unread
+}: SectionTitleProps): ReactElement {
+  const badge =
+    expander &&
+    !expander.isOpen &&
+    unread &&
+    (unread.count > 0 || unread.hasMention) ? (
+      <UnreadBadge
+        count={unread.count}
+        hasMention={unread.hasMention}
+        label={unread.label}
+        data-testid="section-unread"
+      />
+    ) : null
   return (
     <Typography
       variant="caption"
@@ -12,7 +43,49 @@ export function SectionTitle({ children }: { children: string }): ReactElement {
       component="h2"
       sx={{ display: 'block', px: 2, pt: 2, pb: 0.75 }}
     >
-      {children}
+      {expander ? (
+        <Box
+          component="button"
+          type="button"
+          aria-expanded={expander.isOpen}
+          data-testid="section-expander"
+          onClick={expander.onToggle}
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1,
+            width: '100%',
+            p: 0,
+            border: 0,
+            borderRadius: 1,
+            background: 'none',
+            font: 'inherit',
+            color: 'inherit',
+            textAlign: 'start',
+            cursor: 'pointer',
+            '& svg': { transition: 'transform 150ms' },
+            '@media (prefers-reduced-motion: reduce)': {
+              '& svg': { transition: 'none' }
+            }
+          }}
+        >
+          <Box component="span" sx={{ flex: 1, minWidth: 0 }}>
+            {children}
+          </Box>
+          {badge}
+          <ExpandMore
+            width={18}
+            height={18}
+            fill="currentColor"
+            aria-hidden
+            style={{
+              transform: expander.isOpen ? undefined : 'rotate(-90deg)'
+            }}
+          />
+        </Box>
+      ) : (
+        children
+      )}
     </Typography>
   )
 }

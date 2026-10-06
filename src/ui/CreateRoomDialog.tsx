@@ -9,7 +9,9 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  FormControl,
   FormControlLabel,
+  FormLabel,
   MenuItem,
   Radio,
   RadioGroup,
@@ -162,24 +164,29 @@ export function CreateRoomDialog({
                   }}
                 />
                 {mode === 'channel' ? (
-                  <RadioGroup
-                    aria-label={t('create.whoPosts')}
-                    value={isBroadcast ? 'broadcast' : 'discussion'}
-                    onChange={event => {
-                      setIsBroadcast(event.target.value === 'broadcast')
-                    }}
-                  >
-                    <FormControlLabel
-                      value="discussion"
-                      control={<Radio />}
-                      label={t('create.discussion')}
-                    />
-                    <FormControlLabel
-                      value="broadcast"
-                      control={<Radio />}
-                      label={t('create.broadcast')}
-                    />
-                  </RadioGroup>
+                  // A visible legend for the choice (RGAA 11.5)
+                  <FormControl component="fieldset">
+                    <FormLabel component="legend">
+                      {t('create.whoPosts')}
+                    </FormLabel>
+                    <RadioGroup
+                      value={isBroadcast ? 'broadcast' : 'discussion'}
+                      onChange={event => {
+                        setIsBroadcast(event.target.value === 'broadcast')
+                      }}
+                    >
+                      <FormControlLabel
+                        value="discussion"
+                        control={<Radio />}
+                        label={t('create.discussion')}
+                      />
+                      <FormControlLabel
+                        value="broadcast"
+                        control={<Radio />}
+                        label={t('create.broadcast')}
+                      />
+                    </RadioGroup>
+                  </FormControl>
                 ) : null}
                 <TextField
                   select

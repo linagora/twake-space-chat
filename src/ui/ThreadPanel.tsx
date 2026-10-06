@@ -4,7 +4,6 @@ import { Fragment, useEffect, useRef, useState, type ReactElement } from 'react'
 import { Cross, Icon } from '@linagora/twake-icons'
 import {
   CircularProgress,
-  IconButton,
   LinearProgress,
   Typography
 } from '@linagora/twake-mui'
@@ -12,6 +11,8 @@ import {
 import { Composer } from '@/ds/Composer/Composer'
 import { DayDivider } from '@/ds/DayDivider/DayDivider'
 import { DropZone } from '@/ds/DropZone/DropZone'
+import { IconAction } from '@/ds/IconAction/IconAction'
+import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { Stack } from '@/ds/Stack/Stack'
 import { Timeline } from '@/ds/Timeline/Timeline'
@@ -24,9 +25,11 @@ import { emojiCategories } from './emojis'
 import { formatDay } from './format'
 import { useAttachmentSender } from './useAttachmentSender'
 import { useCommandSuggestions } from './useCommandSuggestions'
+import { useDrivePicker } from './useDrivePicker'
 import { useI18n } from './useI18n'
 import { useMemberSuggestions } from './useMemberSuggestions'
 import { useMessageActions } from './useMessageActions'
+import { useSidePaneLevel } from './useSidePaneLevel'
 
 /** A thread in the side pane, in place of the room info (DECISION.md D3). */
 export function ThreadPanel({
@@ -40,6 +43,7 @@ export function ThreadPanel({
   onClose: () => void
   onOpenProfile: (userId: string, source: 'author' | 'mention') => void
 }): ReactElement {
+  const level = useSidePaneLevel()
   const { t, lang } = useI18n()
   const { app, accountKey } = useChatApp()
   const scroller = useRef<HTMLDivElement>(null)
@@ -79,23 +83,27 @@ export function ThreadPanel({
   )
 
   const attachments = useAttachmentSender(roomId, threadId, setProblem)
+  const drive = useDrivePicker(
+    roomId,
+    files => {
+      attachments.send(files)
+    },
+    messages !== undefined
+  )
   const suggestMembers = useMemberSuggestions(roomId)
 
   return (
     <DropZone label={t('chat.dropToSend')} onDrop={attachments.send}>
       <Stack grow data-testid="thread-panel">
         <PaneHeader
+          level={level}
           focusKey={threadId}
           title={t('chat.thread')}
           subtitle={messages?.[0]?.text}
           actions={
-            <IconButton
-              aria-label={t('common.close')}
-              title={t('common.close')}
-              onClick={onClose}
-            >
+            <IconAction label={t('common.close')} onClick={onClose}>
               <Icon icon={Cross} />
-            </IconButton>
+            </IconAction>
           }
         />
         <Timeline
@@ -125,6 +133,8 @@ export function ThreadPanel({
             </Fragment>
           ))}
         </Timeline>
+        {/* Said when a file starts going out (WCAG 4.1.3) */}
+        <LiveStatus text={attachments.isSending ? t('chat.sendingFile') : ''} />
         {attachments.isSending ? (
           <LinearProgress
             variant={
@@ -168,9 +178,11 @@ export function ThreadPanel({
           onAttach={file => {
             attachments.send([file])
           }}
+          drive={drive.button}
         />
         {messageActions.dialog}
         {attachments.dialog}
+        {drive.dialog}
       </Stack>
     </DropZone>
   )

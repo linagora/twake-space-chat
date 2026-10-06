@@ -2,13 +2,9 @@
 // shared screens, and the controls under it. Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
-import {
-  alpha,
-  Box,
-  IconButton,
-  Typography,
-  useTheme
-} from '@linagora/twake-mui'
+import { alpha, Box, Typography, useTheme } from '@linagora/twake-mui'
+
+import { IconAction } from '@/ds/IconAction/IconAction'
 
 export interface CallStageTile {
   id: string
@@ -39,6 +35,7 @@ export interface CallStageControl {
 
 export function CallStage({
   label,
+  controlsLabel,
   tiles,
   controls,
   banner,
@@ -47,6 +44,8 @@ export function CallStage({
 }: {
   /** Names the region: « Call ». */
   label: string
+  /** The name of the bar of buttons, another than the one of the call. */
+  controlsLabel: string
   tiles: readonly CallStageTile[]
   controls: readonly CallStageControl[]
   /** Above the grid: what the call server says (recording), the captions. */
@@ -160,21 +159,24 @@ export function CallStage({
       </Box>
       <Box
         role="toolbar"
-        aria-label={label}
+        aria-label={controlsLabel}
         sx={{ display: 'flex', justifyContent: 'center', gap: 1.5 }}
       >
         {controls.map(control => (
-          <IconButton
+          <IconAction
             // Not the label: it changes with the state, and a new button
             // would lose the focus of the keyboard
             key={control['data-testid'] ?? control.label}
-            aria-label={control.label}
-            title={control.label}
+            label={control.label}
             aria-pressed={control.isPressed}
             aria-busy={control.isBusy}
-            disabled={control.isBusy}
+            // Not `disabled`: the button just pressed would lose the focus
+            // of the keyboard (WCAG 2.4.3); a press while busy does nothing
+            aria-disabled={control.isBusy}
             data-testid={control['data-testid']}
-            onClick={control.onClick}
+            onClick={() => {
+              if (!control.isBusy) control.onClick()
+            }}
             sx={{
               width: 48,
               height: 48,
@@ -195,7 +197,7 @@ export function CallStage({
             }}
           >
             {control.icon}
-          </IconButton>
+          </IconAction>
         ))}
       </Box>
     </Box>

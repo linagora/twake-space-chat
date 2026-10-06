@@ -108,3 +108,6 @@ export const MenuOpen = icon(
 
 /** Three lines: show the room list again. */
 export const Menu = icon('M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z')
+
+/** Three lines, shorter and shorter: the order of a list. */
+export const Sort = icon('M3 18h6v-2H3v2zM3 6v2h18V6H3zm0 7h12v-2H3v2z')

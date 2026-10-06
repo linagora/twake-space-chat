@@ -1,7 +1,14 @@
 import { useState, type ReactElement } from 'react'
-import { Route, Routes, useParams, useSearchParams } from 'react-router'
+import {
+  Route,
+  Routes,
+  useLocation,
+  useParams,
+  useSearchParams
+} from 'react-router'
 
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
+import { ChatShell } from '@/ds/ChatShell/ChatShell'
 import { type ComposerSuggestion } from '@/ds/Composer/Composer'
 
 import { ActivityScreen } from './ActivityScreen'
@@ -30,7 +37,15 @@ function useShellLabels(): { start: string; main: string; end: string } {
   }
 }
 
-function RoomScreen(): ReactElement {
+/**
+ * One room. Inside Twake Space (D39, `/embed/rooms/:roomId`): the room alone,
+ * with its side pane, without the frame and the room list of Chat.
+ */
+function RoomScreen({
+  isEmbedded = false
+}: {
+  isEmbedded?: boolean
+}): ReactElement {
   const { roomId = '' } = useParams()
   const id = decodeURIComponent(roomId)
   // A room opens on its conversation: the info panel waits for its button
@@ -69,8 +84,10 @@ function RoomScreen(): ReactElement {
     setSearchParams({})
   }
 
+  const Shell = isEmbedded ? ChatShell : FramedShell
+
   return (
-    <FramedShell
+    <Shell
       labels={labels}
       narrowPane={profileId || threadId || isInfoOpen ? 'end' : 'main'}
       isStartFolded={isListFolded}
@@ -81,11 +98,12 @@ function RoomScreen(): ReactElement {
           <DeviceVerificationDialog />
         </>
       }
-      start={<RoomList />}
+      start={isEmbedded ? undefined : <RoomList />}
       main={
         <ChatPane
           key={id}
           roomId={id}
+          isEmbedded={isEmbedded}
           isInfoOpen={isInfoOpen}
           onToggleInfo={() => {
             app.trackUiAction({
@@ -193,14 +211,25 @@ function NoRoomScreen(): ReactElement {
 }
 
 export function RoomsScreen(): ReactElement {
+  // Inside Twake Space, which holds the calls; a frame of another origin
+  // may not ask for notifications
+  const isEmbedded = useLocation().pathname.startsWith('/embed/')
   return (
     <>
-      <NotificationsWatcher />
-      <IncomingCallBanner />
+      {isEmbedded ? null : (
+        <>
+          <NotificationsWatcher />
+          <IncomingCallBanner />
+        </>
+      )}
       <PageViews />
       <AnalyticsConsentBar />
       <Routes>
         <Route path="/rooms/:roomId" element={<RoomScreen />} />
+        <Route
+          path="/embed/rooms/:roomId"
+          element={<RoomScreen isEmbedded />}
+        />
         <Route path="/activity" element={<ActivityRoute />} />
         <Route path="/settings" element={<SettingsScreen />} />
         <Route path="/settings/:section" element={<SettingsScreen />} />
