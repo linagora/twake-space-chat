@@ -381,7 +381,9 @@
     "conversations": "Unterhaltungen",
     "main": "Unterhaltung",
     "details": "Details",
-    "back": "Zurück zu den Unterhaltungen"
+    "back": "Zurück zu den Unterhaltungen",
+    "hideList": "Gesprächsliste ausblenden",
+    "showList": "Gesprächsliste einblenden"
   },
   "display": {
     "density": "Layout",
@@ -456,7 +458,12 @@
       "meet_forbidden": "Der Anrufdienst hat das nicht erlaubt."
     },
     "isCalling": "ruft Sie an",
-    "decline": "Ablehnen"
+    "decline": "Ablehnen",
+    "joinTitle": "Dem Anruf beitreten",
+    "followsChoice": "Der Anruf bleibt so, wie die Person ihn gestartet hat: verschlüsselt oder nicht.",
+    "encrypted": "Ende-zu-Ende-verschlüsselt",
+    "encryptedHint": "Transkription, Untertitel und Aufnahme sind aus: nur die Teilnehmenden sehen und hören den Anruf.",
+    "clearHint": "Aufnahme, Untertitel und Transkription durch Twake. Der Server kann den Anruf lesen."
   },
   "assistant": {
     "open": "Mein Assistent",

@@ -381,7 +381,9 @@
     "conversations": "Conversaciones",
     "main": "Conversación",
     "details": "Detalles",
-    "back": "Volver a las conversaciones"
+    "back": "Volver a las conversaciones",
+    "hideList": "Ocultar la lista de conversaciones",
+    "showList": "Mostrar la lista de conversaciones"
   },
   "display": {
     "density": "Disposición",
@@ -456,7 +458,12 @@
       "meet_forbidden": "El servicio de llamadas no lo ha permitido."
     },
     "isCalling": "le está llamando",
-    "decline": "Rechazar"
+    "decline": "Rechazar",
+    "joinTitle": "Unirse a la llamada",
+    "followsChoice": "La llamada sigue como la eligió quien la inició: cifrada o no.",
+    "encrypted": "Cifrada de extremo a extremo",
+    "encryptedHint": "Transcripción, subtítulos y grabación desactivados: solo las personas de la llamada la ven y la oyen.",
+    "clearHint": "Grabación, subtítulos y transcripción por Twake. El servidor puede leer la llamada."
   },
   "assistant": {
     "open": "Mi asistente",

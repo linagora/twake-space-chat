@@ -92,6 +92,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_list_filtered` | The first character typed in the room list filter (once per search) | `input` |
 | `space_folded` | The rooms under a space folded or shown again, in the room list | `isFolded`: boolean, `input` |
 | `info_panel_toggled` | The info panel is shown or hidden | `roomId`, `isOpen`: boolean, `input` |
+| `room_list_folded` | The room list is put away or brought back, on a large screen (it folds by itself during a call) | `roomId`, `isFolded`: boolean, `input` |
 | `shared_tab_opened` | A tab of the shared content is chosen | `roomId`, `tab`: `media`, `links`, `files`, `input` |
 | `settings_opened` | The settings screen (from the rail) or one of its sections | `what`: `screen`, `notifications`, `appearance`, `analytics`, `security`, `about`, `input` |
 | `display_setting_changed` | A display setting of this device: the clock, the reduced view | `setting`: `clock`, `density`, `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`), `input` |

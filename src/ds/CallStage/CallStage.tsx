@@ -29,8 +29,10 @@ export interface CallStageControl {
   icon: ReactNode
   /** On/off controls (microphone, camera, screen); absent for an action. */
   isPressed?: boolean
-  /** The red one: hang up. */
+  /** Red: hang up, or a microphone or a camera that is off. */
   isDanger?: boolean
+  /** Waiting for the browser or the call server: not clickable again. */
+  isBusy?: boolean
   onClick: () => void
   'data-testid'?: string
 }
@@ -40,7 +42,8 @@ export function CallStage({
   tiles,
   controls,
   banner,
-  isEncrypted
+  isEncrypted,
+  fills = false
 }: {
   /** Names the region: « Call ». */
   label: string
@@ -50,8 +53,14 @@ export function CallStage({
   banner?: ReactNode
   /** The media is encrypted end to end: said to the tests, shown later. */
   isEncrypted?: boolean
+  /**
+   * Takes all the height it is given, the videos as large as they fit
+   * (a call beside the conversation); otherwise above it, its height capped.
+   */
+  fills?: boolean
 }): ReactElement {
   const theme = useTheme()
+  const wide = theme.breakpoints.up('md')
   return (
     <Box
       component="section"
@@ -66,7 +75,8 @@ export function CallStage({
         gap: 1.5,
         p: 1.5,
         backgroundColor: theme.palette.grey[900],
-        color: theme.palette.common.white
+        color: theme.palette.common.white,
+        ...(fills && { [wide]: { flex: 1, minHeight: 0, minWidth: 0 } })
       }}
     >
       {banner}
@@ -80,7 +90,16 @@ export function CallStage({
           gap: 1,
           gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
           maxHeight: '40vh',
-          overflowY: 'auto'
+          overflowY: 'auto',
+          ...(fills && {
+            [wide]: {
+              flex: 1,
+              minHeight: 0,
+              maxHeight: 'none',
+              alignContent: 'center',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))'
+            }
+          })
         }}
       >
         {tiles.map(tile => (
@@ -146,10 +165,14 @@ export function CallStage({
       >
         {controls.map(control => (
           <IconButton
-            key={control.label}
+            // Not the label: it changes with the state, and a new button
+            // would lose the focus of the keyboard
+            key={control['data-testid'] ?? control.label}
             aria-label={control.label}
             title={control.label}
             aria-pressed={control.isPressed}
+            aria-busy={control.isBusy}
+            disabled={control.isBusy}
             data-testid={control['data-testid']}
             onClick={control.onClick}
             sx={{
@@ -165,6 +188,9 @@ export function CallStage({
                 backgroundColor: control.isDanger
                   ? theme.palette.error.dark
                   : alpha(theme.palette.common.white, 0.32)
+              },
+              '&.Mui-disabled': {
+                color: alpha(theme.palette.common.white, 0.6)
               }
             }}
           >

@@ -5,7 +5,7 @@ import { type Result } from '@/domain/result'
 export interface CallServer {
   url: string
   token: string
-  /** An encrypted room: the media is encrypted end to end (D25). */
+  /** The media is encrypted end to end (D25): the choice of the call. */
   isEncrypted: boolean
 }
 
@@ -33,8 +33,13 @@ export interface Calls {
   saveJoin(
     roomId: string,
     focusUrl: string,
-    options: { isVideo: boolean; isRinging: boolean }
+    options: { isVideo: boolean; isRinging: boolean; isEncrypted: boolean }
   ): Promise<Result<CallError>>
+  /**
+   * Whether the call going on in the room is encrypted, as whoever started
+   * it chose (its members say it); null when no call goes on.
+   */
+  fetchCallEncryption(roomId: string): Promise<boolean | null>
   saveLeave(roomId: string): Promise<void>
   /** The devices in the call of the room now, the user's included. */
   fetchCallMembers(roomId: string): Promise<readonly CallMember[]>

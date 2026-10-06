@@ -381,7 +381,9 @@
     "conversations": "Conversazioni",
     "main": "Conversazione",
     "details": "Dettagli",
-    "back": "Torna alle conversazioni"
+    "back": "Torna alle conversazioni",
+    "hideList": "Nascondi l’elenco delle conversazioni",
+    "showList": "Mostra l’elenco delle conversazioni"
   },
   "display": {
     "density": "Layout",
@@ -456,7 +458,12 @@
       "meet_forbidden": "Il servizio di chiamata non lo ha consentito."
     },
     "isCalling": "ti sta chiamando",
-    "decline": "Rifiuta"
+    "decline": "Rifiuta",
+    "joinTitle": "Partecipa alla chiamata",
+    "followsChoice": "La chiamata resta come l’ha scelta chi l’ha avviata: cifrata o no.",
+    "encrypted": "Cifrata end-to-end",
+    "encryptedHint": "Trascrizione, sottotitoli e registrazione disattivati: solo le persone della chiamata la vedono e la sentono.",
+    "clearHint": "Registrazione, sottotitoli e trascrizione da Twake. Il server può leggere la chiamata."
   },
   "assistant": {
     "open": "Il mio assistente",

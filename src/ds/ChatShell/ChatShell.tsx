@@ -31,6 +31,8 @@ export interface ChatShellProps {
   end?: ReactNode
   /** On a narrow screen, the one pane shown. */
   narrowPane?: ShellPane
+  /** On a large screen, the room list is put away (a call takes its place). */
+  isStartFolded?: boolean
   /** Names of the regions for screen readers. */
   labels: { start: string; main: string; end: string; rail?: string }
 }
@@ -61,6 +63,7 @@ export function ChatShell({
   main,
   end,
   narrowPane = 'start',
+  isStartFolded = false,
   labels
 }: ChatShellProps): ReactElement {
   const theme = useTheme()
@@ -69,6 +72,7 @@ export function ChatShell({
   // In the order of F6: app bar, rail, list, conversation, side pane
   const regions = useRef<(HTMLElement | null)[]>([null, null, null, null, null])
   const narrow = theme.breakpoints.down('md')
+  const wide = theme.breakpoints.up('md')
   const shownWhenNarrow = (pane: ShellPane): object => ({
     [narrow]:
       pane === narrowPane
@@ -149,6 +153,7 @@ export function ChatShell({
             borderRight: 1,
             borderColor: palette.divider,
             width: 384,
+            ...(isStartFolded && { [wide]: { display: 'none' } }),
             ...shownWhenNarrow('start')
           }}
         >

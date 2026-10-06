@@ -50,8 +50,9 @@ point) are in `DECISION.md`: read it first.
   connected before the user is announced in the call (DECISION.md D25).
   The token service is ToM, with Meet behind it (D30): `adapters/meet/`
   asks Meet what it does in a call beyond the media (recording, captions,
-  transcription, raised hands), with the LiveKit token of the call. Nothing
-  of Meet in an encrypted call (D-c).
+  transcription, raised hands), with the LiveKit token of the call. Whoever
+  starts a call chooses whether it is encrypted (D-c); an encrypted call
+  keeps only the raised hand of Meet.
 - **Bots** (DECISION.md D27): a bot is a Matrix account that announces its
   commands in the room (`org.matrix.msc4332.commands`, read by
   `adapters/matrix/botCommands.ts`) or whose id starts with `@bot_` /

@@ -25,8 +25,12 @@ export class InMemoryCalls implements Calls {
   serverError: CallError | null = null
   joinError: CallError | null = null
   readonly members = new Map<string, CallMember[]>()
-  readonly joined: { roomId: string; isVideo: boolean; isRinging: boolean }[] =
-    []
+  readonly joined: {
+    roomId: string
+    isVideo: boolean
+    isRinging: boolean
+    isEncrypted: boolean
+  }[] = []
   readonly left: string[] = []
   readonly encryptedRooms = new Set<string>()
   /** The rooms where someone else just started a call and rang (MSC4075). */
@@ -71,13 +75,20 @@ export class InMemoryCalls implements Calls {
   saveJoin(
     roomId: string,
     _focusUrl: string,
-    options: { isVideo: boolean; isRinging: boolean }
+    options: { isVideo: boolean; isRinging: boolean; isEncrypted: boolean }
   ): Promise<Result<CallError>> {
     if (this.joinError) {
       return Promise.resolve({ ok: false, error: this.joinError })
     }
     this.joined.push({ roomId, ...options })
     return Promise.resolve({ ok: true })
+  }
+
+  /** The encryption of the calls going on, as their members say it. */
+  readonly callEncryption = new Map<string, boolean>()
+
+  fetchCallEncryption(roomId: string): Promise<boolean | null> {
+    return Promise.resolve(this.callEncryption.get(roomId) ?? null)
   }
 
   saveLeave(roomId: string): Promise<void> {
@@ -136,14 +147,17 @@ export class InMemoryCallMedia implements CallMedia {
     this.keys.push({ index, participantId })
   }
 
-  setMicrophone(isOn: boolean): Promise<void> {
+  /** The browser refuses the microphone and the camera. */
+  devicesRefused = false
+
+  setMicrophone(isOn: boolean): Promise<boolean> {
     this.toggles.push(`microphone:${String(isOn)}`)
-    return Promise.resolve()
+    return Promise.resolve(!this.devicesRefused)
   }
 
-  setCamera(isOn: boolean): Promise<void> {
+  setCamera(isOn: boolean): Promise<boolean> {
     this.toggles.push(`camera:${String(isOn)}`)
-    return Promise.resolve()
+    return Promise.resolve(!this.devicesRefused)
   }
 
   setScreenShare(isOn: boolean): Promise<boolean> {
@@ -179,8 +193,20 @@ export class InMemoryCallMedia implements CallMedia {
     return () => undefined
   }
 
-  subscribe(): () => void {
-    return () => undefined
+  readonly #listeners = new Set<() => void>()
+
+  subscribe(listener: () => void): () => void {
+    this.#listeners.add(listener)
+    return () => {
+      this.#listeners.delete(listener)
+    }
+  }
+
+  /** A change of the media, as a speaker who starts talking. */
+  notifyChange(): void {
+    this.#listeners.forEach(listener => {
+      listener()
+    })
   }
 }
 

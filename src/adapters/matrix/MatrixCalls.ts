@@ -32,6 +32,8 @@ const RING_EVENT_TYPES: ReadonlySet<string> = new Set([
   EventType.RTCNotification,
   EventType.CallNotify
 ])
+/** Whether the call is encrypted, in the membership of a Twake client. */
+const ENCRYPTED_KEY = 'app.twake.encrypted'
 /** The membership of a device in a call, a state event per device. */
 const CALL_MEMBER_TYPE: string = EventType.GroupCallMemberPrefix
 
@@ -63,6 +65,17 @@ function readRing(event: MatrixEvent): { until: number } | null {
  * the memberships asynchronously, after it listed the rooms).
  */
 function callMembersOf(room: Room, now: number): CallMember[] {
+  return liveMemberEvents(room, now).map(({ userId, deviceId }) => ({
+    userId,
+    deviceId
+  }))
+}
+
+/** The membership events of the devices in the call now, with their content. */
+function liveMemberEvents(
+  room: Room,
+  now: number
+): { userId: string; deviceId: string; content: Record<string, unknown> }[] {
   const state = room.getLiveTimeline().getState(EventTimeline.FORWARDS)
   const events = state?.getStateEvents(EventType.GroupCallMemberPrefix) ?? []
   return events.flatMap(event => {
@@ -79,7 +92,13 @@ function callMembersOf(room: Room, now: number): CallMember[] {
         : event.getTs()
     const expires = typeof content.expires === 'number' ? content.expires : 0
     if (expires > 0 && createdAt + expires <= now) return []
-    return [{ userId, deviceId: content.device_id }]
+    return [
+      {
+        userId,
+        deviceId: content.device_id,
+        content: event.getContent<Record<string, unknown>>()
+      }
+    ]
   })
 }
 
@@ -163,6 +182,7 @@ export class MatrixCalls implements Calls {
             server: {
               url: body.url,
               token: body.jwt,
+              // The room by default; the call decides (fetchCallEncryption)
               isEncrypted:
                 this.#client.getRoom(roomId)?.hasEncryptionStateEvent() === true
             }
@@ -176,7 +196,7 @@ export class MatrixCalls implements Calls {
   saveJoin(
     roomId: string,
     focusUrl: string,
-    options: { isVideo: boolean; isRinging: boolean }
+    options: { isVideo: boolean; isRinging: boolean; isEncrypted: boolean }
   ): Promise<Result<CallError>> {
     const room = this.#client.getRoom(roomId)
     const userId = this.#client.getUserId()
@@ -202,13 +222,28 @@ export class MatrixCalls implements Calls {
       { type: 'livekit', focus_selection: 'oldest_membership' },
       {
         callIntent: options.isVideo ? 'video' : 'audio',
-        // In an encrypted room, each device shares a media key with the
-        // others (to-device, encrypted): LiveKit sees only ciphertext (D25)
-        manageMediaKeys: room.hasEncryptionStateEvent(),
+        // An encrypted call: each device shares a media key with the others
+        // (to-device, encrypted), LiveKit sees only ciphertext (D25). The
+        // choice goes in the membership, for those who join after
+        manageMediaKeys: options.isEncrypted,
+        applicationData: { [ENCRYPTED_KEY]: options.isEncrypted },
         ...(options.isRinging ? { notificationType: 'ring' as const } : {})
       }
     )
     return Promise.resolve({ ok: true })
+  }
+
+  fetchCallEncryption(roomId: string): Promise<boolean | null> {
+    const room = this.#client.getRoom(roomId)
+    if (!room) return Promise.resolve(null)
+    const live = liveMemberEvents(room, Date.now())
+    if (live.length === 0) return Promise.resolve(null)
+    // What a Twake client wrote; a call another client started follows the
+    // room, as Element Call does
+    const chosen = live
+      .map(member => member.content[ENCRYPTED_KEY])
+      .find((value): value is boolean => typeof value === 'boolean')
+    return Promise.resolve(chosen ?? room.hasEncryptionStateEvent())
   }
 
   subscribeMediaKeys(roomId: string, listener: MediaKeyListener): () => void {

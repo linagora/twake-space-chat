@@ -381,7 +381,9 @@
     "conversations": "Conversations",
     "main": "Conversation",
     "details": "Détails",
-    "back": "Retour aux conversations"
+    "back": "Retour aux conversations",
+    "hideList": "Masquer la liste des conversations",
+    "showList": "Afficher la liste des conversations"
   },
   "display": {
     "density": "Disposition",
@@ -456,7 +458,12 @@
       "meet_forbidden": "Le service d’appel ne l’a pas autorisé."
     },
     "isCalling": "vous appelle",
-    "decline": "Refuser"
+    "decline": "Refuser",
+    "joinTitle": "Rejoindre l’appel",
+    "followsChoice": "L’appel reste tel que l’a choisi la personne qui l’a lancé : chiffré ou non.",
+    "encrypted": "Chiffré de bout en bout",
+    "encryptedHint": "Transcription, sous-titres et enregistrement désactivés : seules les personnes de l’appel le voient et l’entendent.",
+    "clearHint": "Enregistrement, sous-titres et transcription par Twake. Le serveur peut lire l’appel."
   },
   "assistant": {
     "open": "Mon assistant",

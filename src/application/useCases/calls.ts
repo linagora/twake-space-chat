@@ -46,7 +46,10 @@ export interface CallControls {
     input: InputMethod
   ) => Promise<Result<CallError>>
   leave: (input: InputMethod) => Promise<void>
-  /** False when the change was refused (a screen share cancelled). */
+  /**
+   * False when the browser refused the change: a microphone or a camera it
+   * could not open, a screen share cancelled.
+   */
   toggle: (
     kind: CallMediaKind,
     isOn: boolean,
@@ -60,17 +63,27 @@ export interface CallControls {
   /** The media of the current call is encrypted end to end (D25). */
   isEncrypted: () => boolean
   /**
-   * What Meet offers in the current call (D30): null without Meet, and in
-   * an encrypted call, whose media Meet cannot read (D-c).
+   * What Meet offers in the current call (D30): null without Meet; in an
+   * encrypted call, whose media Meet cannot read (D-c), the hand only.
    */
   meet: () => MeetView | null
   /** Records the call, or stops: the state shown is the one the call server says. */
   toggleRecording: (input: InputMethod) => Promise<Result<MeetActionError>>
-  startSubtitles: (input: InputMethod) => Promise<Result<MeetActionError>>
+  /**
+   * Shows the live captions, started on Meet the first time; hides them
+   * again (Meet goes on captioning for the others).
+   */
+  toggleSubtitles: (input: InputMethod) => Promise<Result<MeetActionError>>
   toggleTranscription: (input: InputMethod) => Promise<Result<MeetActionError>>
   toggleHand: (input: InputMethod) => Promise<Result<MeetActionError>>
   media: CallMedia
+  /** Every change: members, tracks, speakers, captions. */
   subscribe: (listener: () => void) => () => void
+  /**
+   * Who is in which call, and the own join and leave: what the lists of
+   * calls depend on, without the many changes of the media.
+   */
+  subscribeMembers: (listener: () => void) => () => void
 }
 
 export function makeCallControls(deps: {
@@ -89,6 +102,7 @@ export function makeCallControls(deps: {
   let token: string | null = null
   let isEncrypted = false
   let isCaptioning = false
+  let hasStartedSubtitles = false
   let isTranscribing = false
   let stopKeys: (() => void) | null = null
   const listeners = new Set<() => void>()
@@ -103,12 +117,16 @@ export function makeCallControls(deps: {
     return { ok: false, error }
   }
 
+  /**
+   * In an encrypted call Meet never gets the media (D-c): only what does not
+   * need it, the raised hand.
+   */
   const meet = (): MeetView | null => {
-    if (!meetingActions || !features || !current || isEncrypted) return null
+    if (!meetingActions || !features || !current) return null
     return {
-      canRecord: features.recording,
-      canCaption: features.subtitles,
-      canTranscribe: features.transcription,
+      canRecord: features.recording && !isEncrypted,
+      canCaption: features.subtitles && !isEncrypted,
+      canTranscribe: features.transcription && !isEncrypted,
       canRaiseHand: true,
       isCaptioning,
       isTranscribing
@@ -154,20 +172,27 @@ export function makeCallControls(deps: {
       if (!focusUrl) return fail(roomId, 'no_focus')
       const server = await calls.fetchCallServer(roomId, focusUrl)
       if (!server.ok) return fail(roomId, server.error)
+      // A call going on keeps the choice of whoever started it
+      const encrypted =
+        (await calls.fetchCallEncryption(roomId)) ?? choice.isEncrypted
       // The keys first: the media is encrypted from its first frame
       stopKeys?.()
-      stopKeys = server.server.isEncrypted
+      stopKeys = encrypted
         ? calls.subscribeMediaKeys(roomId, (key, index, participantId) => {
             callMedia.setMediaKey(key, index, participantId)
           })
         : null
-      const connected = await callMedia.connect(server.server, choice)
+      const connected = await callMedia.connect(
+        { ...server.server, isEncrypted: encrypted },
+        choice
+      )
       if (!connected.ok) return fail(roomId, connected.error)
       // Whoever starts the call rings everyone of the room (MSC4075): a
       // direct conversation as a group. The call server tells the others
       const joined = await calls.saveJoin(roomId, focusUrl, {
         isVideo: choice.withCamera,
-        isRinging: true
+        isRinging: true,
+        isEncrypted: encrypted
       })
       if (!joined.ok) {
         await callMedia.disconnect()
@@ -175,8 +200,9 @@ export function makeCallControls(deps: {
       }
       current = roomId
       token = server.server.token
-      isEncrypted = server.server.isEncrypted
+      isEncrypted = encrypted
       isCaptioning = false
+      hasStartedSubtitles = false
       isTranscribing = false
       analytics.track({ name: 'call_joined', roomId })
       notify()
@@ -204,10 +230,9 @@ export function makeCallControls(deps: {
         isOn,
         input
       })
-      if (kind === 'microphone') await callMedia.setMicrophone(isOn)
-      if (kind === 'camera') await callMedia.setCamera(isOn)
-      if (kind === 'screen') return callMedia.setScreenShare(isOn)
-      return true
+      if (kind === 'microphone') return callMedia.setMicrophone(isOn)
+      if (kind === 'camera') return callMedia.setCamera(isOn)
+      return callMedia.setScreenShare(isOn)
     },
     fetchCall: async roomId => {
       const members = await calls.fetchCallMembers(roomId)
@@ -251,11 +276,18 @@ export function makeCallControls(deps: {
         analytics.track({ name: 'call_recording_toggled', roomId, isOn, input })
         return isOn ? actions.startRecording(call) : actions.stopRecording(call)
       }),
-    startSubtitles: input =>
+    toggleSubtitles: input =>
       act('subtitles', async (actions, call, roomId) => {
+        if (isCaptioning || hasStartedSubtitles) {
+          isCaptioning = !isCaptioning
+          return { ok: true }
+        }
         analytics.track({ name: 'call_subtitles_started', roomId, input })
         const result = await actions.startSubtitles(call)
-        if (result.ok) isCaptioning = true
+        if (result.ok) {
+          hasStartedSubtitles = true
+          isCaptioning = true
+        }
         return result
       }),
     toggleTranscription: input =>
@@ -290,6 +322,14 @@ export function makeCallControls(deps: {
         listeners.delete(listener)
         stopCalls()
         stopMedia()
+      }
+    },
+    subscribeMembers: listener => {
+      listeners.add(listener)
+      const stopCalls = calls.subscribe(listener)
+      return () => {
+        listeners.delete(listener)
+        stopCalls()
       }
     }
   }

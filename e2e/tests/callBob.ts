@@ -20,7 +20,9 @@ export interface BobInACall {
 export function bobJoinsTheCall(
   baseUrl: string,
   roomId: string,
-  user = 'bob'
+  user = 'bob',
+  /** How Bob starts the call when he is the first: the default of the room otherwise. */
+  encryption: 'encrypted' | 'clear' | '' = ''
 ): Promise<BobInACall> {
   const bob = spawn(
     process.execPath,
@@ -28,7 +30,8 @@ export function bobJoinsTheCall(
       fileURLToPath(new URL('bob-in-a-call.mjs', import.meta.url)),
       baseUrl,
       roomId,
-      user
+      user,
+      encryption
     ],
     {
       stdio: ['ignore', 'pipe', 'inherit'],

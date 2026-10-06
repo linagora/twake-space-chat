@@ -97,7 +97,11 @@ only, never URLs. A change of room while the iframe is open goes through
   message that cannot be decrypted says why and offers to ask for the key
   again. Aim: none of the first three complaints about Element.
 - **Calls**: started from the header buttons of Twake Space. Twake Chat shows
-  the call in its own area; microphone only by default, a pre-call screen.
+  the call in its own area; a pre-call screen asks only whether the call is
+  encrypted (D-c), the microphone is asked for once the call shows, the
+  camera on demand (Clément, 2026-10-06). During a call the video comes
+  first: the conversation goes to a column on its right and the room list
+  folds by itself, back on demand and after the call.
   After the messaging is solid.
 
 ## D9. Every feature has an e2e test written with `e2e` (decided, 2026-10-05)
@@ -717,9 +721,16 @@ LiveKit token. `lk-jwt` goes away. The decisions:
 - **D-b** The Meet rooms belong to a service account (dedicated e-mail);
   no human enters through Meet's UI. Deliveries (Drive, recap e-mail) go to
   the person who started the recording.
-- **D-c** An encrypted direct conversation has an encrypted call, without
-  Meet's functions; a channel is in the clear with all of Meet. « E2EE
-  everywhere » is withdrawn.
+- **D-c** Whoever starts a call chooses: encrypted end to end, or in the
+  clear with all of Meet (recording, captions, transcription); the default
+  follows the room (a direct conversation encrypted, a channel in the clear,
+  D17). The choice goes in the call membership (`app.twake.encrypted`) and
+  those who join follow it; a call another client started follows the room.
+  An encrypted call keeps the raised hand (Meet does not touch the media
+  for it) and nothing else of Meet: the server never gets the media. A
+  transcription of an encrypted call would need a bot that joins the call as
+  a Matrix participant and receives the keys: not built. « E2EE everywhere »
+  is withdrawn (Clément, 2026-10-06).
 - **D-d** ToM has a degraded mode: when Meet is down or disabled it signs
   the LiveKit token itself (same key as Meet), for the Meet room already
   mapped to the Matrix room when there is one.

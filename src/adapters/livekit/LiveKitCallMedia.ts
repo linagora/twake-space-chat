@@ -4,6 +4,7 @@ import {
   Room,
   RoomEvent,
   Track,
+  type LocalParticipant,
   type Participant,
   type RemoteTrack,
   type TranscriptionSegment
@@ -177,24 +178,31 @@ export class LiveKitCallMedia implements CallMedia {
     this.#notify()
   }
 
-  async setMicrophone(isOn: boolean): Promise<void> {
-    await this.#room?.localParticipant.setMicrophoneEnabled(isOn)
-    this.#notify()
+  setMicrophone(isOn: boolean): Promise<boolean> {
+    return this.#change(participant => participant.setMicrophoneEnabled(isOn))
   }
 
-  async setCamera(isOn: boolean): Promise<void> {
-    await this.#room?.localParticipant.setCameraEnabled(isOn)
-    this.#notify()
+  setCamera(isOn: boolean): Promise<boolean> {
+    return this.#change(participant => participant.setCameraEnabled(isOn))
   }
 
-  async setScreenShare(isOn: boolean): Promise<boolean> {
+  setScreenShare(isOn: boolean): Promise<boolean> {
+    // Cancelled by the user, or refused by the browser: false
+    return this.#change(participant =>
+      participant.setScreenShareEnabled(isOn, { audio: true })
+    )
+  }
+
+  /** A change of the own media: false when the browser refused it. */
+  async #change(
+    run: (participant: LocalParticipant) => Promise<unknown>
+  ): Promise<boolean> {
+    const participant = this.#room?.localParticipant
+    if (!participant) return false
     try {
-      await this.#room?.localParticipant.setScreenShareEnabled(isOn, {
-        audio: true
-      })
+      await run(participant)
       return true
     } catch {
-      // Cancelled by the user, or refused by the browser
       return false
     } finally {
       this.#notify()

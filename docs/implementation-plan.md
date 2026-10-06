@@ -239,7 +239,8 @@ Goal: calls that work between Twake clients. Addresses C9. After messaging.
   stack, announced by the well-known (`livekit_service_url`; Twake's
   `livekit_base_url` is read too); MatrixRTC session (`org.matrix.msc3401.call.member`
   state event), media connected before the user is announced; screen before
-  the call (microphone only by default, remembered, device choice), grid,
+  the call (encrypted or not, D-c; the microphone asked for once the call
+  shows), grid,
   microphone, camera and screen sharing with sound, clear error per cause
   (no call server, no permission, token, media, connection); a direct
   conversation rings, with an incoming call bar. Rooms created by the app let

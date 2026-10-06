@@ -81,3 +81,5 @@ request blocked by the CSP fails the test that made it.
   bots themselves (Hermes profiles) run elsewhere, with a Matrix account on
   the homeserver, and announce their commands (MSC4332) through a publisher
   like `e2e/scripts/hermes-commands.mjs`. No bot creation flow yet.
+
+The calls on a Kubernetes dev environment (ToM for the calls, LiveKit, Meet): `docs/deploy-calls.md`.

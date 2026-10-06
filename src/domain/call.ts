@@ -26,6 +26,12 @@ export interface CallMember {
 export interface CallChoice {
   withCamera: boolean
   withMicrophone: boolean
+  /**
+   * The media is encrypted end to end, without what Meet does with it
+   * (recording, captions, transcription): chosen by whoever starts the call,
+   * followed by those who join it.
+   */
+  isEncrypted: boolean
   /** Null: the default device of the browser. */
   audioInputId: string | null
   videoInputId: string | null
@@ -35,6 +41,7 @@ export interface CallChoice {
 export const DEFAULT_CALL_CHOICE: CallChoice = {
   withCamera: false,
   withMicrophone: true,
+  isEncrypted: true,
   audioInputId: null,
   videoInputId: null
 }

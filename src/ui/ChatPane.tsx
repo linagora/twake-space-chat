@@ -13,6 +13,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { findFirstUnreadId } from '@/domain/message'
+import { CallLayout } from '@/ds/CallLayout/CallLayout'
 import { Composer, type ComposerSuggestion } from '@/ds/Composer/Composer'
 import { DayDivider } from '@/ds/DayDivider/DayDivider'
 import { DropZone } from '@/ds/DropZone/DropZone'
@@ -23,8 +24,8 @@ import { Stack } from '@/ds/Stack/Stack'
 import { Timeline } from '@/ds/Timeline/Timeline'
 import { TypingIndicator } from '@/ds/TypingIndicator/TypingIndicator'
 
-import { BackToList } from './BackToList'
-import { CallButton, CallView } from './Calls'
+import { BackToList, ListFoldButton } from './BackToList'
+import { CallButton, CallView, useIsInCall } from './Calls'
 import { MessageItem, startsDay, startsGroup } from './MessageItem'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
@@ -109,10 +110,15 @@ export function ChatPane({
   onOpenThread,
   onOpenProfile,
   mentionInsertion,
-  focusEventId
+  focusEventId,
+  isListFolded,
+  onToggleList
 }: {
   roomId: string
   isInfoOpen: boolean
+  /** The room list is put away, on a large screen. */
+  isListFolded: boolean
+  onToggleList: () => void
   onToggleInfo: () => void
   /** The search of the room, in its info panel. */
   onSearch: () => void
@@ -129,6 +135,9 @@ export function ChatPane({
   const { t, lang } = useI18n()
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
+  // In a call, on a large screen: the call first, the conversation in a
+  // column on its right (D8)
+  const isInCall = useIsInCall(roomId)
   const [isSettled, setIsSettled] = useState(false)
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -314,7 +323,12 @@ export function ChatPane({
       <PaneHeader
         level={1}
         focusKey={roomId}
-        navigation={<BackToList />}
+        navigation={
+          <>
+            <BackToList />
+            <ListFoldButton isFolded={isListFolded} onToggle={onToggleList} />
+          </>
+        }
         avatar={
           view ? (
             <PersonAvatar
@@ -375,135 +389,138 @@ export function ChatPane({
           }}
         />
       ) : null}
-      <CallView roomId={roomId} />
-      <Timeline
-        label={t('chat.timeline')}
-        scroller={scroller}
-        onScroll={isNearBottom => {
-          wasNearBottom.current = isNearBottom
-        }}
-      >
-        {view?.hasOlderMessages ? (
-          <Stack align="center" paddingY={1}>
-            <Button
-              size="small"
-              disabled={loadOlder.isPending}
-              onClick={() => {
-                loadOlder.mutate()
-              }}
-            >
-              {t('chat.older')}
-            </Button>
-          </Stack>
-        ) : null}
-        {view === null && isSettled ? (
-          <RoomUnavailable roomId={roomId} />
-        ) : null}
-        {isPending || (view === undefined && !isSettled) ? (
-          <Stack align="center" padding={3}>
-            <CircularProgress aria-label={t('common.loading')} />
-          </Stack>
-        ) : null}
-        {view && messages.length === 0 ? (
-          <Stack padding={3} textAlign="center">
-            <Typography variant="body2" color="text.secondary">
-              {t('chat.noMessages')}
-            </Typography>
-          </Stack>
-        ) : null}
-        {messages.map((message, index) => (
-          <Fragment key={message.id}>
-            {startsDay(messages, index) ? (
-              <DayDivider label={formatDay(message.sentAt, Date.now(), lang)} />
-            ) : null}
-            {message.id === firstNewId ? (
-              <NewMessagesDivider label={t('chat.newMessages')} />
-            ) : null}
-            <MessageItem
-              roomId={roomId}
-              message={message}
-              isFirstOfGroup={
-                message.id === firstNewId || startsGroup(messages, index)
-              }
-              onOpenThread={onOpenThread}
-              onOpenProfile={onOpenProfile}
-              isHighlighted={message.id === focusEventId}
-              actions={messageActions.actionsFor(message)}
-            />
-          </Fragment>
-        ))}
-      </Timeline>
-      {attachments.isSending ? (
-        <LinearProgress
-          variant={
-            attachments.progress === null ? 'indeterminate' : 'determinate'
-          }
-          value={attachments.progress ?? undefined}
-          aria-label={t('chat.sendingFile')}
-          data-testid="upload-progress"
-        />
-      ) : null}
-      <TypingIndicator label={describeTyping(typingNames, t)} />
-      {identityWarnings.slice(0, 1).map(person => (
-        <Alert
-          key={person.userId}
-          severity="warning"
-          data-testid="identity-warning"
-          action={
-            <Button
-              size="small"
-              onClick={() => {
-                onOpenProfile(person.userId, 'warning')
-              }}
-            >
-              {t('profile.show')}
-            </Button>
-          }
-        >
-          {t('profile.identityChanged', { name: person.name })}
-        </Alert>
-      ))}
-      {problem ? (
-        <Alert
-          severity="warning"
-          role="alert"
-          onClose={() => {
-            setProblem(null)
+      <CallLayout isActive={isInCall} call={<CallView roomId={roomId} fills />}>
+        <Timeline
+          label={t('chat.timeline')}
+          scroller={scroller}
+          onScroll={isNearBottom => {
+            wasNearBottom.current = isNearBottom
           }}
         >
-          {problem}
-        </Alert>
-      ) : null}
-      <Composer
-        key={messageActions.composer.key}
-        insertion={mentionInsertion}
-        placeholder={t('chat.composer')}
-        attachLabel={t('chat.attach')}
-        sendLabel={t('common.send')}
-        context={messageActions.composer.context}
-        initialText={messageActions.composer.initialText}
-        onSend={messageActions.composer.onSend}
-        suggest={suggestMembers}
-        suggestionsLabel={t('chat.mentionSuggestions')}
-        suggestCommands={
-          botCommands.commands.length > 0 ? botCommands.suggest : undefined
-        }
-        commandsLabel={t('chat.commandSuggestions')}
-        emoji={{
-          buttonLabel: t('emoji.insert'),
-          pickerLabel: t('emoji.picker'),
-          categories: emojiCategories(t),
-          labelFor: emoji => t('emoji.insertOne', { emoji })
-        }}
-        onTextChange={text => {
-          messageActions.composer.onTextChange(text)
-          app.notifyTyping(roomId, text.trim() !== '')
-        }}
-        onEditLast={() => messageActions.composer.editLatest(messages)}
-        onAttach={file => {
-          attach([file])
-        }}
-      />
+          {view?.hasOlderMessages ? (
+            <Stack align="center" paddingY={1}>
+              <Button
+                size="small"
+                disabled={loadOlder.isPending}
+                onClick={() => {
+                  loadOlder.mutate()
+                }}
+              >
+                {t('chat.older')}
+              </Button>
+            </Stack>
+          ) : null}
+          {view === null && isSettled ? (
+            <RoomUnavailable roomId={roomId} />
+          ) : null}
+          {isPending || (view === undefined && !isSettled) ? (
+            <Stack align="center" padding={3}>
+              <CircularProgress aria-label={t('common.loading')} />
+            </Stack>
+          ) : null}
+          {view && messages.length === 0 ? (
+            <Stack padding={3} textAlign="center">
+              <Typography variant="body2" color="text.secondary">
+                {t('chat.noMessages')}
+              </Typography>
+            </Stack>
+          ) : null}
+          {messages.map((message, index) => (
+            <Fragment key={message.id}>
+              {startsDay(messages, index) ? (
+                <DayDivider
+                  label={formatDay(message.sentAt, Date.now(), lang)}
+                />
+              ) : null}
+              {message.id === firstNewId ? (
+                <NewMessagesDivider label={t('chat.newMessages')} />
+              ) : null}
+              <MessageItem
+                roomId={roomId}
+                message={message}
+                isFirstOfGroup={
+                  message.id === firstNewId || startsGroup(messages, index)
+                }
+                onOpenThread={onOpenThread}
+                onOpenProfile={onOpenProfile}
+                isHighlighted={message.id === focusEventId}
+                actions={messageActions.actionsFor(message)}
+              />
+            </Fragment>
+          ))}
+        </Timeline>
+        {attachments.isSending ? (
+          <LinearProgress
+            variant={
+              attachments.progress === null ? 'indeterminate' : 'determinate'
+            }
+            value={attachments.progress ?? undefined}
+            aria-label={t('chat.sendingFile')}
+            data-testid="upload-progress"
+          />
+        ) : null}
+        <TypingIndicator label={describeTyping(typingNames, t)} />
+        {identityWarnings.slice(0, 1).map(person => (
+          <Alert
+            key={person.userId}
+            severity="warning"
+            data-testid="identity-warning"
+            action={
+              <Button
+                size="small"
+                onClick={() => {
+                  onOpenProfile(person.userId, 'warning')
+                }}
+              >
+                {t('profile.show')}
+              </Button>
+            }
+          >
+            {t('profile.identityChanged', { name: person.name })}
+          </Alert>
+        ))}
+        {problem ? (
+          <Alert
+            severity="warning"
+            role="alert"
+            onClose={() => {
+              setProblem(null)
+            }}
+          >
+            {problem}
+          </Alert>
+        ) : null}
+        <Composer
+          key={messageActions.composer.key}
+          insertion={mentionInsertion}
+          placeholder={t('chat.composer')}
+          attachLabel={t('chat.attach')}
+          sendLabel={t('common.send')}
+          context={messageActions.composer.context}
+          initialText={messageActions.composer.initialText}
+          onSend={messageActions.composer.onSend}
+          suggest={suggestMembers}
+          suggestionsLabel={t('chat.mentionSuggestions')}
+          suggestCommands={
+            botCommands.commands.length > 0 ? botCommands.suggest : undefined
+          }
+          commandsLabel={t('chat.commandSuggestions')}
+          emoji={{
+            buttonLabel: t('emoji.insert'),
+            pickerLabel: t('emoji.picker'),
+            categories: emojiCategories(t),
+            labelFor: emoji => t('emoji.insertOne', { emoji })
+          }}
+          onTextChange={text => {
+            messageActions.composer.onTextChange(text)
+            app.notifyTyping(roomId, text.trim() !== '')
+          }}
+          onEditLast={() => messageActions.composer.editLatest(messages)}
+          onAttach={file => {
+            attach([file])
+          }}
+        />
+      </CallLayout>
       {messageActions.dialog}
       {attachments.dialog}
     </DropZone>

@@ -10,6 +10,10 @@ import { type Room } from '@/domain/room'
 
 import { makeCallControls } from './calls'
 
+/** A call started in the clear, and one encrypted end to end. */
+const CLEAR = { ...DEFAULT_CALL_CHOICE, isEncrypted: false }
+const ENCRYPTED = { ...DEFAULT_CALL_CHOICE, isEncrypted: true }
+
 const ownTile = (hasHandRaised: boolean): CallTile => ({
   id: '@me:t:A',
   userId: '@me:t',
@@ -82,7 +86,7 @@ describe('callControls.join', () => {
     expect(result).toEqual({ ok: true })
     expect(callMedia.connected?.server.token).toBe('t-!dm')
     expect(calls.joined).toEqual([
-      { roomId: '!dm', isVideo: false, isRinging: true }
+      { roomId: '!dm', isVideo: false, isRinging: true, isEncrypted: true }
     ])
     expect(controls.currentRoomId()).toBe('!dm')
     expect(analytics.events.map(event => event.name)).toEqual([
@@ -95,9 +99,10 @@ describe('callControls.join', () => {
     const { calls, controls } = setup()
     calls.focusUrl = null
 
-    expect(
-      await controls.join('!team', DEFAULT_CALL_CHOICE, false, 'pointer')
-    ).toEqual({ ok: false, error: 'no_focus' })
+    expect(await controls.join('!team', CLEAR, false, 'pointer')).toEqual({
+      ok: false,
+      error: 'no_focus'
+    })
   })
 
   it('never announces a user whose microphone could not open', async () => {
@@ -135,12 +140,11 @@ describe('callControls.join', () => {
 describe('callControls in an encrypted room', () => {
   it('hands the media keys of MatrixRTC to the media before it connects', async () => {
     const { calls, callMedia, controls } = setup()
-    calls.encryptedRooms.add('!dm')
     calls.mediaKeys.set('!dm', [
       { key: new Uint8Array([1]), index: 0, participantId: '@bob:t:B' }
     ])
 
-    await controls.join('!dm', DEFAULT_CALL_CHOICE, true, 'pointer')
+    await controls.join('!dm', ENCRYPTED, true, 'pointer')
 
     expect(callMedia.connected?.server.isEncrypted).toBe(true)
     expect(callMedia.keys).toEqual([{ index: 0, participantId: '@bob:t:B' }])
@@ -152,7 +156,7 @@ describe('callControls in an encrypted room', () => {
       { key: new Uint8Array([1]), index: 0, participantId: '@bob:t:B' }
     ])
 
-    await controls.join('!team', DEFAULT_CALL_CHOICE, false, 'pointer')
+    await controls.join('!team', CLEAR, false, 'pointer')
 
     expect(callMedia.keys).toEqual([])
   })
@@ -162,7 +166,7 @@ describe('callControls with Meet behind the call (D30)', () => {
   it('offers nothing without Meet, nor outside a call', async () => {
     const { controls } = setup()
     expect(controls.meet()).toBe(null)
-    await controls.join('!team', DEFAULT_CALL_CHOICE, false, 'pointer')
+    await controls.join('!team', CLEAR, false, 'pointer')
     expect(controls.meet()).toBe(null)
 
     const { controls: withMeet } = setup('all')
@@ -175,7 +179,7 @@ describe('callControls with Meet behind the call (D30)', () => {
 
   it('offers what Meet is switched on for, once in a call in the clear', async () => {
     const { controls } = setup('recording')
-    await controls.join('!team', DEFAULT_CALL_CHOICE, false, 'pointer')
+    await controls.join('!team', CLEAR, false, 'pointer')
 
     expect(controls.meet()).toEqual({
       canRecord: true,
@@ -187,17 +191,30 @@ describe('callControls with Meet behind the call (D30)', () => {
     })
   })
 
-  it('offers nothing in an encrypted call: Meet cannot read its media (D-c)', async () => {
-    const { calls, controls } = setup('all')
-    calls.encryptedRooms.add('!dm')
-    await controls.join('!dm', DEFAULT_CALL_CHOICE, true, 'pointer')
+  it('offers only the hand in an encrypted call: Meet cannot read its media (D-c)', async () => {
+    const { controls } = setup('all')
+    await controls.join('!dm', ENCRYPTED, true, 'pointer')
 
-    expect(controls.meet()).toBe(null)
+    expect(controls.meet()).toMatchObject({
+      canRecord: false,
+      canCaption: false,
+      canTranscribe: false,
+      canRaiseHand: true
+    })
+  })
+
+  it('joins a call going on as whoever started it chose', async () => {
+    const { calls, callMedia, controls } = setup('all')
+    calls.callEncryption.set('!dm', false)
+    await controls.join('!dm', ENCRYPTED, true, 'pointer')
+
+    expect(callMedia.connected?.server.isEncrypted).toBe(false)
+    expect(controls.meet()?.canTranscribe).toBe(true)
   })
 
   it('records with the token of the call, and stops when the server says it records', async () => {
     const { callMedia, meetingActions, controls, analytics } = setup('all')
-    await controls.join('!team', DEFAULT_CALL_CHOICE, false, 'pointer')
+    await controls.join('!team', CLEAR, false, 'pointer')
 
     expect(await controls.toggleRecording('pointer')).toEqual({ ok: true })
     callMedia.recording = true
@@ -225,7 +242,7 @@ describe('callControls with Meet behind the call (D30)', () => {
 
   it('raises the hand, then lowers it once the server shows it raised', async () => {
     const { callMedia, meetingActions, controls } = setup('all')
-    await controls.join('!team', DEFAULT_CALL_CHOICE, false, 'pointer')
+    await controls.join('!team', CLEAR, false, 'pointer')
     callMedia.tileList.push(ownTile(false))
 
     await controls.toggleHand('pointer')
@@ -240,9 +257,9 @@ describe('callControls with Meet behind the call (D30)', () => {
 
   it('remembers the captions and the transcription it turned on', async () => {
     const { meetingActions, controls } = setup('all')
-    await controls.join('!team', DEFAULT_CALL_CHOICE, false, 'pointer')
+    await controls.join('!team', CLEAR, false, 'pointer')
 
-    await controls.startSubtitles('pointer')
+    await controls.toggleSubtitles('pointer')
     await controls.toggleTranscription('pointer')
     expect(controls.meet()).toMatchObject({
       isCaptioning: true,
@@ -258,9 +275,44 @@ describe('callControls with Meet behind the call (D30)', () => {
     ])
   })
 
+  it('hides the captions and shows them again without asking Meet twice', async () => {
+    const { meetingActions, controls } = setup('all')
+    await controls.join('!team', CLEAR, false, 'pointer')
+
+    await controls.toggleSubtitles('pointer')
+    await controls.toggleSubtitles('pointer')
+    expect(controls.meet()?.isCaptioning).toBe(false)
+    await controls.toggleSubtitles('pointer')
+
+    expect(controls.meet()?.isCaptioning).toBe(true)
+    expect(meetingActions.actions).toEqual(['subtitles:start@t-!team'])
+  })
+
+  it('says when the browser refused the microphone', async () => {
+    const { callMedia, controls } = setup('all')
+    await controls.join('!team', CLEAR, false, 'pointer')
+    callMedia.devicesRefused = true
+
+    expect(await controls.toggle('microphone', true, 'pointer')).toBe(false)
+  })
+
+  it('tells the lists of calls of a join, not of every change of the media', async () => {
+    const { callMedia, controls } = setup('all')
+    let changes = 0
+    controls.subscribeMembers(() => {
+      changes += 1
+    })
+    await controls.join('!team', CLEAR, false, 'pointer')
+    const afterJoin = changes
+    callMedia.notifyChange()
+
+    expect(afterJoin).toBeGreaterThan(0)
+    expect(changes).toBe(afterJoin)
+  })
+
   it('reports what Meet refused', async () => {
     const { meetingActions, controls, analytics } = setup('all')
-    await controls.join('!team', DEFAULT_CALL_CHOICE, false, 'pointer')
+    await controls.join('!team', CLEAR, false, 'pointer')
     meetingActions.error = 'meet_forbidden'
 
     expect(await controls.toggleRecording('pointer')).toEqual({
@@ -279,7 +331,7 @@ describe('callControls with Meet behind the call (D30)', () => {
 describe('callControls.leave and incoming calls', () => {
   it('leaves the call and its media', async () => {
     const { calls, callMedia, controls } = setup()
-    await controls.join('!team', DEFAULT_CALL_CHOICE, false, 'pointer')
+    await controls.join('!team', CLEAR, false, 'pointer')
 
     await controls.leave('pointer')
 
@@ -310,10 +362,10 @@ describe('callControls.leave and incoming calls', () => {
   it('rings everyone of the room when starting its call', async () => {
     const { calls, controls } = setup()
 
-    await controls.join('!team', DEFAULT_CALL_CHOICE, false, 'pointer')
+    await controls.join('!team', CLEAR, false, 'pointer')
 
     expect(calls.joined).toEqual([
-      { roomId: '!team', isVideo: false, isRinging: true }
+      { roomId: '!team', isVideo: false, isRinging: true, isEncrypted: false }
     ])
   })
 

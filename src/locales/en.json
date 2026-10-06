@@ -381,7 +381,9 @@
     "conversations": "Conversations",
     "main": "Conversation",
     "details": "Details",
-    "back": "Back to the conversations"
+    "back": "Back to the conversations",
+    "hideList": "Hide the room list",
+    "showList": "Show the room list"
   },
   "display": {
     "density": "Layout",
@@ -456,7 +458,12 @@
       "meet_forbidden": "The call service did not allow that."
     },
     "isCalling": "is calling you",
-    "decline": "Decline"
+    "decline": "Decline",
+    "joinTitle": "Join the call",
+    "followsChoice": "The call stays as whoever started it chose: encrypted or not.",
+    "encrypted": "Encrypted end to end",
+    "encryptedHint": "Transcription, captions and recording are off: only the people of the call see and hear it.",
+    "clearHint": "Recording, captions and transcription by Twake. The server can read the call."
   },
   "assistant": {
     "open": "My assistant",

@@ -17,8 +17,10 @@ export interface CallMedia {
   disconnect(): Promise<void>
   /** A media key of a participant (end-to-end encrypted calls). */
   setMediaKey(key: Uint8Array, index: number, participantId: string): void
-  setMicrophone(isOn: boolean): Promise<void>
-  setCamera(isOn: boolean): Promise<void>
+  /** False when the browser refused the microphone (permission, device). */
+  setMicrophone(isOn: boolean): Promise<boolean>
+  /** False when the browser refused the camera. */
+  setCamera(isOn: boolean): Promise<boolean>
   /** False when the browser or the user refused to share a screen. */
   setScreenShare(isOn: boolean): Promise<boolean>
   /** Microphones and cameras; labels need a permission already given. */

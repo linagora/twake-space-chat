@@ -20,7 +20,8 @@ export default {
       engine: web({
         initScripts: [
           { path: 'node_modules/axe-core/axe.min.js' },
-          { path: 'tests/csp-watch.js' }
+          { path: 'tests/csp-watch.js' },
+          { path: 'tests/fake-media.js' }
         ]
       }),
       // E2E_APP_URL: an app already running, the production image of

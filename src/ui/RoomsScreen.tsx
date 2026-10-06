@@ -7,7 +7,7 @@ import { type ComposerSuggestion } from '@/ds/Composer/Composer'
 import { ActivityScreen } from './ActivityScreen'
 import { AnalyticsConsentBar, PageViews } from './AnalyticsConsentBar'
 import { FramedShell } from './AppFrame'
-import { IncomingCallBanner } from './Calls'
+import { IncomingCallBanner, useIsInCall } from './Calls'
 import { ChatPane } from './ChatPane'
 import { DeviceVerificationDialog } from './DeviceVerificationDialog'
 import { InfoPanel } from './InfoPanel'
@@ -40,6 +40,15 @@ function RoomScreen(): ReactElement {
   )
   const isInfoOpen = infoPanel !== 'closed'
   const labels = useShellLabels()
+  // The room list folds by itself during a call, and comes back after it;
+  // what the user chose holds until the call starts or ends
+  const isInCall = useIsInCall(id)
+  const [foldChoice, setFoldChoice] = useState<{
+    isInCall: boolean
+    isFolded: boolean
+  } | null>(null)
+  const isListFolded =
+    foldChoice?.isInCall === isInCall ? foldChoice.isFolded : isInCall
   const [searchParams, setSearchParams] = useSearchParams()
   const threadId = searchParams.get('thread')
   const profileId = searchParams.get('user')
@@ -64,6 +73,7 @@ function RoomScreen(): ReactElement {
     <FramedShell
       labels={labels}
       narrowPane={profileId || threadId || isInfoOpen ? 'end' : 'main'}
+      isStartFolded={isListFolded}
       banner={
         <>
           <SecurityBanner />
@@ -96,6 +106,16 @@ function RoomScreen(): ReactElement {
           onOpenProfile={openProfile}
           mentionInsertion={mention}
           focusEventId={focusEventId}
+          isListFolded={isListFolded}
+          onToggleList={() => {
+            app.trackUiAction({
+              name: 'room_list_folded',
+              roomId: id,
+              isFolded: !isListFolded,
+              input: 'pointer'
+            })
+            setFoldChoice({ isInCall, isFolded: !isListFolded })
+          }}
         />
       }
       end={

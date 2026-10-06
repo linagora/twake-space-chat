@@ -4,10 +4,11 @@
 // once in the call, then each second TILES <n>, RECORDING on|off (the badge
 // the call server sets) and HAND <names>|off (the tiles with a raised hand),
 // until killed.
-// Usage: node tests/bob-in-a-call.mjs <app url> <room id> [user]
+// Usage: node tests/bob-in-a-call.mjs <app url> <room id> [user] [encrypted|clear]
+// (the last: how Bob starts the call, when he is the first in it)
 import { chromium } from 'playwright-core'
 
-const [baseUrl, roomId, user = 'bob'] = process.argv.slice(2)
+const [baseUrl, roomId, user = 'bob', encryption = ''] = process.argv.slice(2)
 const browser = await chromium.launch({
   args: [
     '--use-fake-device-for-media-stream',
@@ -48,9 +49,17 @@ try {
   )
   await page.goto(new URL(`/rooms/${encodeURIComponent(roomId)}`, baseUrl).href)
   await page.getByTestId('start-call').click({ timeout: 60_000 })
-  await page.getByTestId('call-camera-switch').check()
+  // The choice of encryption shows only to whoever starts the call
+  if (encryption === 'encrypted')
+    await page.getByTestId('call-encrypted').check()
+  if (encryption === 'clear') await page.getByTestId('call-encrypted').uncheck()
   await page.getByTestId('join-call').click()
   await page.getByTestId('call-stage').waitFor({ timeout: 60_000 })
+  // The microphone comes by itself; the camera on demand, in the call
+  await page.getByTestId('call-camera').click()
+  await page
+    .locator('[data-testid="call-camera"][aria-pressed="true"]')
+    .waitFor({ timeout: 30_000 })
   console.log('JOINED')
 } catch (error) {
   const text = await page

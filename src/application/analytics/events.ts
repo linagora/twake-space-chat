@@ -23,6 +23,12 @@ export type UiActionEvent =
       input: InputMethod
     }
   | {
+      name: 'room_list_folded'
+      roomId: string
+      isFolded: boolean
+      input: InputMethod
+    }
+  | {
       name: 'shared_tab_opened'
       roomId: string
       tab: 'media' | 'links' | 'files'

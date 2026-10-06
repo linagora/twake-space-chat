@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router'
 import { Icon, Previous } from '@linagora/twake-icons'
 import { IconButton, useMediaQuery, useTheme } from '@linagora/twake-mui'
 
+import { Menu, MenuOpen } from '@/ds/icons'
+
 import { useI18n } from './useI18n'
 
 /**
@@ -31,6 +33,34 @@ export function BackToList({
       }}
     >
       <Icon icon={Previous} />
+    </IconButton>
+  )
+}
+
+/**
+ * On a large screen: puts the room list away, or brings it back (a call
+ * takes the width it leaves).
+ */
+export function ListFoldButton({
+  isFolded,
+  onToggle
+}: {
+  isFolded: boolean
+  onToggle: () => void
+}): ReactElement | null {
+  const { t } = useI18n()
+  const isNarrow = useMediaQuery(useTheme().breakpoints.down('md'))
+  if (isNarrow) return null
+  const label = isFolded ? t('regions.showList') : t('regions.hideList')
+  return (
+    <IconButton
+      aria-label={label}
+      title={label}
+      aria-expanded={!isFolded}
+      data-testid="fold-list"
+      onClick={onToggle}
+    >
+      <Icon icon={isFolded ? Menu : MenuOpen} />
     </IconButton>
   )
 }

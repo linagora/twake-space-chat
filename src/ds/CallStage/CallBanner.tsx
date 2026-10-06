@@ -62,7 +62,14 @@ export function CallBanner({
         </Box>
       ) : null}
       {error ? (
-        <Alert severity="error" role="alert" data-testid="call-error">
+        // Filled: the stage is dark in both themes, a standard alert took its
+        // text colour from the page and could not be read
+        <Alert
+          severity="error"
+          variant="filled"
+          role="alert"
+          data-testid="call-error"
+        >
           {error}
         </Alert>
       ) : null}

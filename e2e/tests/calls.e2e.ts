@@ -105,24 +105,12 @@ async function aliceJoins(
     { timeout: 30_000 }
   )
   await start.click()
-  await joinWithoutMicrophone(screen)
+  // A call going on: no choice of encryption, its starter made it
+  await expect(screen.getByTestId('call-encrypted')).toHaveCount(0)
+  await screen.getByTestId('join-call').click()
   await expect(screen.getByTestId('call-tile')).toHaveCount(tiles, {
     timeout: 30_000
   })
-}
-
-/**
- * Joins from the screen before the call without a microphone (this browser
- * has none). The switch remembers the last choice: turned off, not toggled.
- */
-async function joinWithoutMicrophone(
-  screen: Fixtures['screen']
-): Promise<void> {
-  const microphone = screen.getByTestId('call-microphone-switch')
-  await expect(microphone).toBeVisible()
-  // The testid is on the control; the switch itself carries the state
-  if (await microphone.getByRole('switch').isChecked()) await microphone.click()
-  await screen.getByTestId('join-call').click()
 }
 
 /** Bob's camera decodes in his tile (with a wrong key, no frame would). */
@@ -180,7 +168,7 @@ describe('calls', { serial: true }, () => {
         )
         await expect(screen.getByTestId('incoming-call')).toHaveCount(0)
         await start.click()
-        await joinWithoutMicrophone(screen)
+        await screen.getByTestId('join-call').click()
 
         await expect(screen.getByTestId('call-tile')).toHaveCount(2, {
           timeout: 30_000
@@ -194,11 +182,60 @@ describe('calls', { serial: true }, () => {
         // And Bob sees Alice arrive
         await expect.poll(() => bob.tiles(), { timeout: 30_000 }).toBe(2)
 
-        // The call screen itself passes axe, in the middle of the call
+        // The call comes first: the room list folds by itself, the
+        // conversation goes to a column on the right of the call
+        await expect(screen.getByTestId('room-list')).toBeHidden()
+        const widthOf = async (testId: string): Promise<number> =>
+          (await screen.getByTestId(testId).boundingBox())?.width ?? 0
+        expect(await widthOf('call-stage')).toBeGreaterThan(
+          2 * (await widthOf('call-conversation'))
+        )
+        await expect(screen.getByTestId('composer')).toBeVisible()
+        // The list comes back on demand, and goes again
+        await screen.getByTestId('fold-list').click()
+        await expect(screen.getByTestId('room-list')).toBeVisible()
+        await screen.getByTestId('fold-list').click()
+        await expect(screen.getByTestId('room-list')).toBeHidden()
+
+        // The microphone was asked for once the call showed: it is on, and
+        // answers at once, said by its state and its label
+        const microphone = screen.getByTestId('call-microphone')
+        await expect(microphone).toHaveAttribute('aria-pressed', 'true', {
+          timeout: 15_000
+        })
+        await expect(microphone).toHaveAttribute(
+          'aria-label',
+          'Turn the microphone off'
+        )
+        await microphone.click()
+        await expect(microphone).toHaveAttribute('aria-pressed', 'false', {
+          timeout: 15_000
+        })
+        await microphone.click()
+        await expect(microphone).toHaveAttribute('aria-pressed', 'true', {
+          timeout: 15_000
+        })
+        // A camera the browser refuses: said, never silent, and still off
+        await browser.evaluate(() => {
+          navigator.mediaDevices.getUserMedia = () =>
+            Promise.reject(new DOMException('Denied', 'NotAllowedError'))
+        })
+        await screen.getByTestId('call-camera').click()
+        await expect(screen.getByTestId('call-error')).toContainText(
+          'could not be opened',
+          { timeout: 15_000 }
+        )
+        await expect(screen.getByTestId('call-camera')).toHaveAttribute(
+          'aria-pressed',
+          'false'
+        )
+
         await expectNoAxeViolations(browser)
 
         await screen.getByTestId('leave-call').click()
         await expect(screen.getByTestId('call-stage')).toHaveCount(0)
+        // After the call, the room list is back
+        await expect(screen.getByTestId('room-list')).toBeVisible()
       } finally {
         bob.stop()
       }
@@ -281,7 +318,7 @@ describe('calls', { serial: true }, () => {
   )
 
   test(
-    'in an encrypted direct room the call is held, and Meet offers nothing',
+    'a call started encrypted is held, and Meet offers only the hand',
     { timeout: 300_000 },
     async fixtures => {
       const { app, browser, screen } = fixtures
@@ -289,7 +326,12 @@ describe('calls', { serial: true }, () => {
       const roomId = await createRoom(`Private ${stamp}`, 'Just us', [], {
         encrypted: true
       })
-      const bob = await bobJoinsTheCall(app.baseUrl ?? '', roomId)
+      const bob = await bobJoinsTheCall(
+        app.baseUrl ?? '',
+        roomId,
+        'bob',
+        'encrypted'
+      )
       try {
         // No ring expected here: Alice's device may be newer than the ring,
         // which came encrypted for the devices of its time; a real direct
@@ -307,13 +349,15 @@ describe('calls', { serial: true }, () => {
           .poll(() => soundFlows(browser), { timeout: 30_000 })
           .toBe(true)
 
-        // The media is end-to-end encrypted: Meet could not read it (D-c)
+        // The media is end-to-end encrypted: Meet cannot read it (D-c), it
+        // only marks the raised hands
         await expect(screen.getByTestId('call-stage')).toHaveAttribute(
           'data-encrypted',
           'true'
         )
         await expect(screen.getByTestId('call-record')).toHaveCount(0)
-        await expect(screen.getByTestId('call-hand')).toHaveCount(0)
+        await expect(screen.getByTestId('call-transcription')).toHaveCount(0)
+        await expect(screen.getByTestId('call-hand')).toBeVisible()
         await expect(screen.getByTestId('call-microphone')).toBeVisible()
 
         await screen.getByTestId('leave-call').click()
@@ -321,6 +365,48 @@ describe('calls', { serial: true }, () => {
       } finally {
         bob.stop()
       }
+    }
+  )
+
+  test(
+    'a call started in the clear in an encrypted room offers the transcription',
+    { timeout: 300_000 },
+    async fixtures => {
+      const { app, screen } = fixtures
+      const stamp = String(Date.now())
+      const roomId = await createRoom(
+        `Clear call ${stamp}`,
+        'Transcribe us',
+        [],
+        {
+          encrypted: true
+        }
+      )
+      await aliceSignedIn(fixtures)
+      await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+      // Rings of the earlier tests may still last: declined first
+      await declineRing(screen, false)
+      await screen.getByTestId('start-call').click()
+      // Whoever starts the call chooses: here, in the clear
+      // Encrypted: a red line says what goes away with it
+      await screen.getByTestId('call-encrypted').check()
+      await expect(screen.getByTestId('call-encrypted-warning')).toContainText(
+        'Transcription'
+      )
+      await screen.getByTestId('call-encrypted').uncheck()
+      await expect(screen.getByTestId('call-encrypted-warning')).toHaveCount(0)
+      await screen.getByTestId('join-call').click()
+
+      await expect(screen.getByTestId('call-stage')).toHaveAttribute(
+        'data-encrypted',
+        'false',
+        { timeout: 30_000 }
+      )
+      await expect(screen.getByTestId('call-transcription')).toBeVisible()
+      await expect(screen.getByTestId('call-subtitles')).toBeVisible()
+
+      await screen.getByTestId('leave-call').click()
+      await expect(screen.getByTestId('call-stage')).toHaveCount(0)
     }
   )
 
