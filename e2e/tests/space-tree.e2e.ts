@@ -58,20 +58,35 @@ test('the channels of a space show under it, fold, and a subspace is added from 
   // « Add subspace » under the space: the new one shows under it
   await screen.getByRole('button', { name: `Add subspace to ${space}` }).click()
   await screen.getByTestId('create-name').fill(subspace)
+  // The list as it is the first time the new subspace shows in it
+  await fixtures.browser.evaluate((name: string) => {
+    const list = document.querySelector('[data-testid="room-list"]')
+    if (!list) return
+    const observer = new MutationObserver(() => {
+      const text = list.textContent ?? ''
+      if (!text.includes(name)) return
+      document.body.dataset.firstList = text
+      observer.disconnect()
+    })
+    observer.observe(list, {
+      childList: true,
+      subtree: true,
+      characterData: true
+    })
+  }, subspace)
   await screen.getByTestId('create-submit').click()
   await expect(
     screen.getByTestId('room-row').filter({ hasText: subspace })
   ).toBeVisible({ timeout: 30_000 })
-  await expect
-    .poll(async () => {
-      const text = (await list.textContent()) ?? ''
-      const at = text.indexOf(subspace)
-      return (
-        at > text.indexOf(space) &&
-        (text.indexOf('Channels') === -1 || at < text.indexOf('Channels'))
-      )
-    })
-    .toBe(true)
+  // Under its space from its first showing: it never passes by the top
+  const text = await fixtures.browser.evaluate(
+    () => document.body.dataset.firstList ?? ''
+  )
+  const at = text.indexOf(subspace)
+  expect(at).toBeGreaterThan(text.indexOf(space))
+  if (text.includes('Channels')) {
+    expect(at).toBeLessThan(text.indexOf('Channels'))
+  }
 })
 
 test('a new channel is offered only the spaces the user may add a room to', async fixtures => {

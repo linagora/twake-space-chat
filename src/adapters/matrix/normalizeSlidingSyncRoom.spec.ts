@@ -2,6 +2,7 @@ import { type MSC3575RoomData } from 'matrix-js-sdk/lib/sliding-sync'
 import { type IStateEvent } from 'matrix-js-sdk/lib/sync-accumulator'
 
 import {
+  getParentSpaceIds,
   getSpaceRooms,
   normalizeSlidingSyncRoom,
   type SlidingSyncRoomSnapshot
@@ -251,5 +252,36 @@ describe('getSpaceRooms', () => {
 
   it('lists nothing for a space it does not know', () => {
     expect(getSpaceRooms(makeSnapshots(), '!missing')).toEqual([])
+  })
+})
+
+describe('getParentSpaceIds', () => {
+  const space = normalizeSlidingSyncRoom(
+    SPACE_ID,
+    makeRoomData({
+      required_state: [makeStateEvent('m.room.create', { type: 'm.space' })]
+    })
+  )
+  const room = (parents: string[]): SlidingSyncRoomSnapshot =>
+    normalizeSlidingSyncRoom(
+      '!new',
+      makeRoomData({
+        required_state: parents.map(parent =>
+          makeStateEvent('m.space.parent', { via: ['twake.app'] }, parent)
+        )
+      })
+    )
+
+  it('takes the space a new room names, before the space lists it', () => {
+    const snapshots = new Map([
+      [SPACE_ID, space],
+      ['!new', room([SPACE_ID])]
+    ])
+    expect(getParentSpaceIds(snapshots, '!new')).toEqual([SPACE_ID])
+  })
+
+  it('ignores a named parent that is not a space of the user', () => {
+    const snapshots = new Map([['!new', room(['!elsewhere'])]])
+    expect(getParentSpaceIds(snapshots, '!new')).toEqual([])
   })
 })

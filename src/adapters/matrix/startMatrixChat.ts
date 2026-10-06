@@ -30,6 +30,9 @@ const REQUIRED_STATE = [
   // The messages pinned in the room (banner and info panel)
   ['m.room.pinned_events', ''],
   ['m.space.child', '*'],
+  // The space a room names as its parent: a new channel shows under it at
+  // once, before the space lists it
+  ['m.space.parent', '*'],
   // The commands the bots of the room announce (MSC4332, phase bots)
   ['org.matrix.msc4332.commands', '*'],
   ['m.bot.commands', '*'],
