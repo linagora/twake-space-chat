@@ -351,34 +351,42 @@ export function RoomRow({
         </Box>
       ) : null}
       {expander ? (
-        <IconAction
-          size="small"
-          label={expander.label}
-          aria-expanded={expander.isOpen}
-          data-testid="room-row-expander"
-          onClick={expander.onToggle}
+        // Placed by a box: IconAction wraps its button in a span that would
+        // otherwise stay in the flow, under the row
+        <Box
           sx={{
+            display: 'flex',
             position: 'absolute',
             right: 12,
             top: '50%',
-            transform: 'translateY(-50%)',
-            color: 'text.secondary',
-            '& svg': { transition: 'transform 150ms' },
-            '@media (prefers-reduced-motion: reduce)': {
-              '& svg': { transition: 'none' }
-            }
+            transform: 'translateY(-50%)'
           }}
         >
-          <ExpandMore
-            width={20}
-            height={20}
-            fill="currentColor"
-            aria-hidden
-            style={{
-              transform: expander.isOpen ? undefined : 'rotate(-90deg)'
+          <IconAction
+            size="small"
+            label={expander.label}
+            aria-expanded={expander.isOpen}
+            data-testid="room-row-expander"
+            onClick={expander.onToggle}
+            sx={{
+              color: 'text.secondary',
+              '& svg': { transition: 'transform 150ms' },
+              '@media (prefers-reduced-motion: reduce)': {
+                '& svg': { transition: 'none' }
+              }
             }}
-          />
-        </IconAction>
+          >
+            <ExpandMore
+              width={20}
+              height={20}
+              fill="currentColor"
+              aria-hidden
+              style={{
+                transform: expander.isOpen ? undefined : 'rotate(-90deg)'
+              }}
+            />
+          </IconAction>
+        </Box>
       ) : null}
     </Box>
   )

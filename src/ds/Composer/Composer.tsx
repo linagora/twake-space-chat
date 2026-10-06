@@ -963,15 +963,16 @@ function CodeCard({
           '& textarea': { whiteSpace: 'pre', overflowX: 'auto' }
         }}
       />
-      <IconAction
-        size="small"
-        label={removeLabel}
-        data-testid="composer-code-remove"
-        onClick={onRemove}
-        sx={{ position: 'absolute', top: 4, right: 4 }}
-      >
-        <Icon icon={Cross} size={16} />
-      </IconAction>
+      <Box sx={{ display: 'flex', position: 'absolute', top: 4, right: 4 }}>
+        <IconAction
+          size="small"
+          label={removeLabel}
+          data-testid="composer-code-remove"
+          onClick={onRemove}
+        >
+          <Icon icon={Cross} size={16} />
+        </IconAction>
+      </Box>
     </Box>
   )
 }
