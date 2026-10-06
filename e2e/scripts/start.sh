@@ -41,6 +41,25 @@ done
 docker compose -f docker/docker-compose.yaml exec -T synapse \
   register_new_matrix_user -u tomadmin -p tomadmin-password --admin \
   -c /data/homeserver.yaml http://localhost:8008 >/dev/null 2>&1 || true
+# The configuration of ToM, with the assistants (D27) when a model key is
+# there: ToM writes their Hermes profiles under .data/hermes/profiles
+OPENROUTER_API_KEY="${OPENROUTER_API_KEY:-$(grep -s '^OPENROUTER_API_KEY=' .env | cut -d= -f2-)}"
+mkdir -p .data/tom .data/hermes/profiles
+cp docker/tom/config.yaml .data/tom/config.yaml
+if [ -n "$OPENROUTER_API_KEY" ]; then
+  cat >>.data/tom/config.yaml <<TOM_BOTS
+
+bots:
+  enabled: true
+  hermes_profiles_dir: /data/hermes/profiles
+  hermes_homeserver_url: http://127.0.0.1:8008
+  model:
+    provider: openrouter
+    name: anthropic/claude-haiku-4.5
+    api_key: $OPENROUTER_API_KEY
+  publish_interval_ms: 5000
+TOM_BOTS
+fi
 docker compose -f docker/docker-compose.yaml up -d --build tom livekit lk-jwt
 for attempt in $(seq 1 60); do
   curl -fsS http://127.0.0.1:3001/_matrix/identity/v2 >/dev/null 2>&1 && break
@@ -65,7 +84,6 @@ fi
 # A bot, when a model key is there (e2e/.env or the environment): a Hermes
 # profile on the account @hermes_demo:localhost (DECISION.md D27). Without a
 # key the stack runs without bots and the bot tests skip themselves.
-OPENROUTER_API_KEY="${OPENROUTER_API_KEY:-$(grep -s '^OPENROUTER_API_KEY=' .env | cut -d= -f2-)}"
 if [ -n "$OPENROUTER_API_KEY" ]; then
   docker compose -f docker/docker-compose.yaml exec -T synapse \
     register_new_matrix_user -u hermes_demo -p hermes-demo-password --no-admin \

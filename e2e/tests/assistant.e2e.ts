@@ -1,80 +1,131 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { execFile } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import { promisify } from 'node:util'
 
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { signIn } from './flows'
-import { aliceDirectRoomWith, bobInvitesAlice, createRoom } from './rooms'
+import {
+  aliceDirectRoomWith,
+  bobInvitesAlice,
+  createRoom,
+  login
+} from './rooms'
 
-// The assistant of the user (DECISION.md D27): what ToM answers to
-// `POST /_twake/v1/bots/me` is, on the test stack, the demo bot of Hermes,
-// whose identity scripts/hermes-identity.mjs made (.data/hermes/bot.json).
-// Without the bot (no OPENROUTER_API_KEY) the tests skip themselves.
+// The assistant of the user (DECISION.md D27), provisioned by the real ToM
+// of the stack (`POST /_twake/v1/bots/me`, the module `bots` of ToM-Server):
+// the account @bot_alice, its Hermes profile under .data/hermes/profiles, its
+// keys published by Hermes once restarted on the new profile. Without the
+// assistants (no OPENROUTER_API_KEY: ToM answers 404) the tests skip.
 const TOM = 'http://127.0.0.1:3001'
-const BOT_FILE = fileURLToPath(
-  new URL('../.data/hermes/bot.json', import.meta.url)
+const COMPOSE = fileURLToPath(
+  new URL('../docker/docker-compose.yaml', import.meta.url)
 )
-const BOT_WAIT_MS = 120_000
+const READY_WAIT_MS = 240_000
+
+const run = promisify(execFile)
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-/** The answer of ToM, once hermes-identity.mjs wrote it; null without bot. */
-async function myBot(): Promise<{ userId: string } | null> {
-  const deadline = Date.now() + BOT_WAIT_MS
-  while (!existsSync(BOT_FILE)) {
-    if (
-      !existsSync(fileURLToPath(new URL('../.data/hermes', import.meta.url)))
-    ) {
-      return null
-    }
-    if (Date.now() > deadline) return null
-    await new Promise(resolve => setTimeout(resolve, 2000))
-  }
-  return JSON.parse(readFileSync(BOT_FILE, 'utf8')) as { userId: string }
+interface MyBot {
+  userId: string
+  deviceId: string
+  masterKey: string
 }
 
-/** ToM, answered here: the bot of the stack is the assistant of alice. */
-async function tomGivesTheBot(
-  browser: Parameters<Parameters<typeof test>[1]>[0]['browser']
-): Promise<void> {
-  const cors = {
-    'access-control-allow-origin': '*',
-    'access-control-allow-headers': 'authorization, content-type',
-    'access-control-allow-methods': 'POST'
-  }
-  await browser.route(`${TOM}/_twake/v1/bots/me`, async route => {
-    await route.fulfill({
-      status: 200,
-      headers: cors,
-      body: readFileSync(BOT_FILE, 'utf8'),
-      contentType: 'application/json'
-    })
+async function askTom(
+  token: string
+): Promise<{ status: number; bot: MyBot | null }> {
+  const response = await fetch(`${TOM}/_twake/v1/bots/me`, {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${token}`,
+      'content-type': 'application/json'
+    }
   })
+  return {
+    status: response.status,
+    bot: response.ok ? ((await response.json()) as MyBot) : null
+  }
+}
+
+/**
+ * The assistant of alice, from ToM. A first call provisions it and answers
+ * 503 until Hermes publishes the keys of the bot: Hermes learns about a new
+ * profile at its start (its container boot reconciles the profiles), so the
+ * stack restarts it once. Null when ToM has no assistants (404).
+ */
+async function myBot(): Promise<MyBot | null> {
+  const token = await login('alice')
+  let answer = await askTom(token)
+  if (answer.status === 404) return null
+  if (answer.status === 503) {
+    await run('docker', [
+      'compose',
+      '-f',
+      COMPOSE,
+      '--profile',
+      'bots',
+      'restart',
+      'hermes'
+    ])
+  }
+  const deadline = Date.now() + READY_WAIT_MS
+  while (!answer.bot) {
+    if (Date.now() > deadline)
+      throw new Error(
+        `ToM never answered the bot (last status ${String(answer.status)})`
+      )
+    await new Promise(resolve => setTimeout(resolve, 5000))
+    answer = await askTom(token)
+  }
+  return answer.bot
 }
 
 test('a user opens the encrypted conversation with their assistant, verified by Twake', async fixtures => {
-  const { screen, browser } = fixtures
+  const { screen } = fixtures
   const bot = await myBot()
   if (!bot) {
-    console.warn('No bot on the stack (OPENROUTER_API_KEY unset): skipped')
+    console.warn(
+      'No assistants on the stack (OPENROUTER_API_KEY unset): skipped'
+    )
     return
   }
-  await tomGivesTheBot(browser)
+  expect(bot.userId).toBe('@bot_alice:localhost')
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await expect(screen.getByTestId('device-unlocked')).toBeAttached({
     timeout: 60_000
   })
 
-  await screen.getByTestId('open-assistant').click()
+  await screen.getByTestId('open-assistant').click({ timeout: 30_000 })
   await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
-  await expect(screen.getByTestId('info-panel')).toContainText('hermes_demo', {
-    timeout: 30_000
-  })
+  // ToM names the bot after its owner
+  await expect(screen.getByTestId('info-panel')).toContainText(
+    'alice — assistant',
+    { timeout: 30_000 }
+  )
+
+  // The commands ToM announced for the bot are offered after « / », and the
+  // bot answers
+  const composer = screen.getByTestId('composer-input')
+  await composer.click()
+  await composer.fill('/hel')
+  await expect(screen.getByTestId('command-suggestion').first()).toContainText(
+    'help',
+    {
+      timeout: 60_000
+    }
+  )
+  await screen.getByTestId('command-suggestion').first().click()
+  await composer.press('Enter')
+  await expect(
+    screen.getByTestId('message').filter({ hasText: 'assistant' }).first()
+  ).toBeVisible({ timeout: 120_000 })
 
   // The bot is the assistant ToM attested: shown as such on its profile
   const roomId = await aliceDirectRoomWith(bot.userId)
@@ -88,13 +139,14 @@ test('a user opens the encrypted conversation with their assistant, verified by 
 })
 
 test('the owner of a room invites their assistant; a guest cannot', async fixtures => {
-  const { screen, browser } = fixtures
+  const { screen } = fixtures
   const bot = await myBot()
   if (!bot) {
-    console.warn('No bot on the stack (OPENROUTER_API_KEY unset): skipped')
+    console.warn(
+      'No assistants on the stack (OPENROUTER_API_KEY unset): skipped'
+    )
     return
   }
-  await tomGivesTheBot(browser)
   const ownRoom = await createRoom(`Assistant room ${String(Date.now())}`, 'hi')
   const guestRoom = await bobInvitesAlice(`Guest room ${String(Date.now())}`)
   await signIn(fixtures)
@@ -104,7 +156,7 @@ test('the owner of a room invites their assistant; a guest cannot', async fixtur
   await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
   await screen.getByTestId('invite-assistant').click({ timeout: 30_000 })
   await expect(
-    screen.getByTestId('member').filter({ hasText: 'hermes_demo' })
+    screen.getByTestId('member').filter({ hasText: 'alice — assistant' })
   ).toBeVisible({ timeout: 30_000 })
   await expect(screen.getByTestId('invite-assistant')).toHaveCount(0)
 

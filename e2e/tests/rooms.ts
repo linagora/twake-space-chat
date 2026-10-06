@@ -21,7 +21,7 @@ async function call(
   return json
 }
 
-async function login(user: string): Promise<string> {
+export async function login(user: string): Promise<string> {
   const json = await call('POST', '/_matrix/client/v3/login', null, {
     type: 'm.login.password',
     identifier: { type: 'm.id.user', user },

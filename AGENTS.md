@@ -108,8 +108,12 @@ profile `bots`; its `.env` written by `e2e/scripts/hermes-env.mjs`) and
 `e2e/scripts/hermes-commands.mjs`, which announces its commands in every room
 it joins (MSC4332; Hermes does not). `e2e/scripts/hermes-identity.mjs`
 gives the bot an identity, signs its device and writes
-`e2e/.data/hermes/bot.json`, what ToM answers to `bots/me`: the e2e tests
-serve it in place of ToM. Without the key the bot tests skip.
+`e2e/.data/hermes/bot.json`, what ToM answers to `bots/me`: the « / » test
+serves it in place of ToM. The assistant itself (`e2e/tests/assistant.e2e.ts`)
+goes through the real ToM of the stack, built from the clone `../ToM-Server`
+(branch `feat/bots`, D27): it provisions `@bot_alice` and restarts Hermes,
+which serves the profiles ToM writes (`gateway.multiplex_profiles`). Without
+the key the bot tests skip.
 
 ## Encryption
 

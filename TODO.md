@@ -24,12 +24,12 @@ and the round trip proven in integration (invite, join, commands offered,
 gives, its device verified on the word of ToM), « Invite my assistant » for
 the owner of a room, commands offered to the owner of the bot only.
 
-- [ ] ToM team: `POST /_twake/v1/bots/me` (D27): creates `@bot_<localpart>`
-      with the Synapse admin API, a device and a profile on the shared
-      Hermes (E2EE on, persistent store), answers `{ userId, deviceId,
-      masterKey }`, idempotent; publishes the commands of the bot in its
-      rooms (MSC4332, `e2e/scripts/hermes-commands.mjs` shows how).
-- [ ] Infra: the shared Hermes agent, its model key, one profile per user.
+- [x] ToM team: `POST /_twake/v1/bots/me` (D27), done in ToM-Server branch
+      `feat/bots` (module `bots`, `docs/bots-tom-guide.md`): to review, merge
+      and deploy.
+- [ ] Infra: the shared Hermes agent (`gateway.multiplex_profiles: true`,
+      its `profiles` volume shared with ToM, restarted or reconciled after a
+      provisioning), its model key, `bots:` in the config of ToM.
 
 ## ToM team
 

@@ -90,7 +90,9 @@ services:
   # https://<server name>:8448, and the server name is `localhost`.
   tom:
     build:
-      context: https://github.com/linagora/ToM-Server.git#6651bd21a75570c6f659d832afec73cbf4a77fef
+      # The local clone, branch feat/bots (the assistants, D27), until it is
+      # merged: then a commit of github.com/linagora/ToM-Server.git again
+      context: ../../../ToM-Server
     image: twake-chat-e2e-tom
     network_mode: 'service:synapse'
     environment:
@@ -104,7 +106,11 @@ services:
       ldap:
         condition: service_healthy
     volumes:
-      - ./tom/config.yaml:/data/config.yaml:ro
+      # Written by scripts/start.sh from docker/tom/config.yaml (the key of
+      # the model of the assistants comes from the environment)
+      - ../.data/tom/config.yaml:/data/config.yaml:ro
+      # The profiles of the assistants, read by the Hermes agent (D27)
+      - ../.data/hermes:/data/hermes
 
   # Calls (phase 7): the LiveKit SFU and the MatrixRTC token service, in the
   # network of Synapse: the token service checks the OpenID token of a user
