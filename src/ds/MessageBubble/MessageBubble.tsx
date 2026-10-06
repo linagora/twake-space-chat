@@ -264,15 +264,16 @@ export function MessageBubble({
             }}
           >
             {toolbar ? (
-              // Above the bubble, from its outer edge toward the middle of the
-              // pane: wider than a short bubble, it never leaves the pane
+              // Above the bubble, from a little inside its outer edge toward
+              // the middle of the pane: wider than a short bubble, it never
+              // leaves the pane
               <Box
                 data-message-toolbar
                 sx={{
                   position: 'absolute',
                   top: -28,
                   zIndex: 1,
-                  ...(isOwn ? { right: 0 } : { left: 0 })
+                  ...(isOwn ? { right: 32 } : { left: 32 })
                 }}
               >
                 {toolbar}
