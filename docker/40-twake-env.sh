@@ -13,7 +13,7 @@ js_string() {
   printf '"%s"' "$(printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/</\\u003c/g')"
 }
 
-for name in HOMESERVER_URL SSO_IDP_ID ANALYTICS_URL TWAKE_SPACE_URL PUSH_GATEWAY_URL TWAKE_DRIVE_URL SSO_URL SSO_CLIENT_ID; do
+for name in HOMESERVER_URL SSO_IDP_ID ANALYTICS_URL TWAKE_SPACE_URL PUSH_GATEWAY_URL TWAKE_DRIVE_URL SSO_URL SSO_CLIENT_ID SENTRY_DSN SENTRY_ENVIRONMENT SENTRY_FEEDBACK_ENABLED; do
   eval "value=\${$name:-}"
   if [ -n "$value" ]; then
     printf 'window.%s = %s\n' "$name" "$(js_string "$value")" >>"$out"
@@ -23,6 +23,11 @@ done
 # The origin (scheme://host[:port]) of a URL, empty when it is not one
 origin() {
   printf '%s' "$1" | sed -n -E 's#^((https?|wss?)://[A-Za-z0-9.:*-]+).*#\1#p'
+}
+
+# The origin of a Sentry DSN (https://key@host/project): the key is not part of it
+dsn_origin() {
+  origin "$(printf '%s' "$1" | sed -E 's#^(https?://)[^@/]*@#\1#')"
 }
 
 # connect-src: the homeserver (the default of src/app/config.ts when unset),
@@ -35,7 +40,7 @@ origin() {
 # Without HOMESERVER_URL the app reads the homeserver of config.json (the
 # file of the image, or the one the infrastructure mounts over it)
 file_homeserver=$(sed -n 's/.*"homeserver" *: *"\([^"]*\)".*/\1/p' /usr/share/nginx/html/config.json 2>/dev/null | head -n 1)
-connect="'self' $(origin "${HOMESERVER_URL:-${file_homeserver:-https://matrix.linagora.com}}") $(origin "${ANALYTICS_URL:-}")"
+connect="'self' $(origin "${HOMESERVER_URL:-${file_homeserver:-https://matrix.linagora.com}}") $(origin "${ANALYTICS_URL:-}") $(dsn_origin "${SENTRY_DSN:-}")"
 if [ -n "${CSP_CONNECT_SRC:-}" ]; then
   for url in $CSP_CONNECT_SRC; do
     connect="$connect $(origin "$url")"

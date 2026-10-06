@@ -91,4 +91,34 @@ describe('readConfig', () => {
         .twakeDriveUrl
     ).toBe(null)
   })
+
+  it('turns Sentry on with a DSN, and the feedback only with the flag', () => {
+    const dsn = 'https://abc123@sentry.test/7'
+    expect(readConfig({} as Window).sentry).toBe(null)
+    expect(readConfig({ SENTRY_DSN: 'not a url' } as Window).sentry).toBe(null)
+    expect(
+      readConfig({ SENTRY_DSN: 'https://sentry.test/7' } as Window).sentry
+    ).toBe(null)
+    expect(readConfig({ SENTRY_DSN: dsn } as Window).sentry).toEqual({
+      dsn,
+      environment: 'production',
+      isFeedbackEnabled: false
+    })
+    expect(
+      readConfig({
+        SENTRY_DSN: dsn,
+        SENTRY_ENVIRONMENT: 'staging',
+        SENTRY_FEEDBACK_ENABLED: 'true'
+      } as Window).sentry
+    ).toEqual({ dsn, environment: 'staging', isFeedbackEnabled: true })
+    // Only « true » enables it
+    expect(
+      readConfig({ SENTRY_DSN: dsn, SENTRY_FEEDBACK_ENABLED: '1' } as Window)
+        .sentry?.isFeedbackEnabled
+    ).toBe(false)
+    // The flag alone does nothing
+    expect(
+      readConfig({ SENTRY_FEEDBACK_ENABLED: 'true' } as Window).sentry
+    ).toBe(null)
+  })
 })
