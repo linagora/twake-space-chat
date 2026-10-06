@@ -355,7 +355,12 @@
       "denied": "Der Browser blockiert Benachrichtigungen dieser Seite: erlauben Sie sie in seinen Einstellungen.",
       "unsupported": "Dieser Browser kann keine Benachrichtigungen anzeigen."
     },
-    "showText": "Text der Nachricht anzeigen"
+    "showText": "Text der Nachricht anzeigen",
+    "pushBody": "Neue Nachricht",
+    "closedTab": {
+      "on": "Benachrichtigungen kommen auch an, wenn Twake Chat geschlossen ist, ohne den Nachrichtentext.",
+      "off": "Benachrichtigungen kommen nur an, solange Twake Chat geöffnet ist."
+    }
   },
   "activity": {
     "title": "Aktivität",

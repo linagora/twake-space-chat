@@ -13,7 +13,7 @@ js_string() {
   printf '"%s"' "$(printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/</\\u003c/g')"
 }
 
-for name in HOMESERVER_URL SSO_IDP_ID ANALYTICS_URL TWAKE_SPACE_URL; do
+for name in HOMESERVER_URL SSO_IDP_ID ANALYTICS_URL TWAKE_SPACE_URL PUSH_GATEWAY_URL; do
   eval "value=\${$name:-}"
   if [ -n "$value" ]; then
     printf 'window.%s = %s\n' "$name" "$(js_string "$value")" >>"$out"

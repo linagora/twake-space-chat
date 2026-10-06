@@ -52,8 +52,8 @@ the owner of a room, commands offered to the owner of the bot only.
 - [ ] Calls: a MatrixRTC token service (lk-jwt-service) next to LiveKit, in
       `org.matrix.msc4143.rtc_foci` of the well-known. Is `meet.linagora.com`
       one? (D25)
-- [ ] Web push: a push gateway (Sygnal), the VAPID key, then the service
-      worker of the app (D22).
+- [x] Web push: built (D22). Left to check by hand: a real push on a
+      closed tab against `push.twake.app`.
 
 ## Twake Space team
 

@@ -355,7 +355,12 @@
       "denied": "El navegador bloquea las notificaciones de este sitio: permítalas en sus ajustes.",
       "unsupported": "Este navegador no puede mostrar notificaciones."
     },
-    "showText": "Mostrar el texto del mensaje"
+    "showText": "Mostrar el texto del mensaje",
+    "pushBody": "Mensaje nuevo",
+    "closedTab": {
+      "on": "Las notificaciones también llegan con Twake Chat cerrado, sin el texto del mensaje.",
+      "off": "Las notificaciones solo llegan mientras Twake Chat está abierto."
+    }
   },
   "activity": {
     "title": "Actividad",

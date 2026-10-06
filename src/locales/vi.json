@@ -355,7 +355,12 @@
       "denied": "Trình duyệt đang chặn thông báo của trang này: hãy cho phép trong phần cài đặt của nó.",
       "unsupported": "Trình duyệt này không thể hiển thị thông báo."
     },
-    "showText": "Hiển thị nội dung tin nhắn"
+    "showText": "Hiển thị nội dung tin nhắn",
+    "pushBody": "Tin nhắn mới",
+    "closedTab": {
+      "on": "Thông báo vẫn đến khi Twake Chat đã đóng, không kèm nội dung tin nhắn.",
+      "off": "Thông báo chỉ đến khi Twake Chat đang mở."
+    }
   },
   "activity": {
     "title": "Hoạt động",

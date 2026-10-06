@@ -1,0 +1,22 @@
+/** What the deployment gives for notifications with the tab closed (D22). */
+export interface WebPushConfig {
+  /** The public VAPID key of the push gateway, base64url. */
+  vapidPublicKey: string
+  /** Where the homeserver sends the pushes (a Sygnal `notify` URL). */
+  gatewayUrl: string
+  appId: string
+}
+
+/** A subscription of this browser to its push service; keys in base64url. */
+export interface WebPushSubscription {
+  endpoint: string
+  p256dh: string
+  auth: string
+}
+
+/** What the pusher tells the gateway, in the language of the account. */
+export interface WebPushContent {
+  lang: string
+  /** The generic body of a notification: the push carries no message text. */
+  body: string
+}

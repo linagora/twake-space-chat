@@ -41,7 +41,9 @@ export default {
                 PORT: '3100',
                 HOMESERVER_URL: 'http://127.0.0.1:8008',
                 // Twake Space links to Chat (D15): the way back in the header
-                TWAKE_SPACE_URL: 'https://space.twake.test/'
+                TWAKE_SPACE_URL: 'https://space.twake.test/',
+                // Never the production gateway: nothing listens on port 9
+                PUSH_GATEWAY_URL: 'http://127.0.0.1:9/_matrix/push/v1/notify'
               },
               log: '.e2e/logs/app.log'
             }

@@ -355,7 +355,12 @@
       "denied": "Il browser blocca le notifiche di questo sito: consentile nelle sue impostazioni.",
       "unsupported": "Questo browser non può mostrare notifiche."
     },
-    "showText": "Mostra il testo del messaggio"
+    "showText": "Mostra il testo del messaggio",
+    "pushBody": "Nuovo messaggio",
+    "closedTab": {
+      "on": "Le notifiche arrivano anche con Twake Chat chiuso, senza il testo del messaggio.",
+      "off": "Le notifiche arrivano solo mentre Twake Chat è aperto."
+    }
   },
   "activity": {
     "title": "Attività",

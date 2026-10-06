@@ -46,4 +46,29 @@ describe('readConfig', () => {
     expect(read('javascript:alert(1)')).toBe(null)
     expect(read(undefined)).toBe(null)
   })
+
+  it('turns web push on with the key of config.json, the gateway from the environment first', () => {
+    const fromFile = parseClientConfig({
+      web_push_enabled: true,
+      vapid_public_key: 'BKey'
+    })
+
+    expect(readConfig({} as Window, fromFile).webPush).toEqual({
+      vapidPublicKey: 'BKey',
+      gatewayUrl: 'https://push.twake.app/_matrix/push/v1/notify',
+      appId: 'app.twake.web.chat'
+    })
+    expect(
+      readConfig(
+        { PUSH_GATEWAY_URL: 'http://127.0.0.1:9/notify' } as Window,
+        fromFile
+      ).webPush?.gatewayUrl
+    ).toBe('http://127.0.0.1:9/notify')
+    // Off, or without a key: nothing to subscribe to
+    expect(readConfig({} as Window).webPush).toBe(null)
+    expect(
+      readConfig({} as Window, parseClientConfig({ web_push_enabled: true }))
+        .webPush
+    ).toBe(null)
+  })
 })

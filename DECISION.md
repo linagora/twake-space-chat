@@ -480,7 +480,7 @@ index (Seshat) on desktop only; the web has no index at all.
 - The shared-secret registration of the test stack creates a device of its
   own: a test user has one more device than it signed in.
 
-## D22. Notifications: levels in push rules, no web push yet (decided, 2026-10-05)
+## D22. Notifications: levels in push rules, web push with the tab closed (decided, 2026-10-05; web push built 2026-10-06)
 
 A room tells **every message**, **mentions only** (« muted ») or **nothing**:
 no rule, a silent room rule, a silent override rule on the room id. Mentions
@@ -498,18 +498,24 @@ the permission is asked only when the user switches them on. One tab holds
 the session (D19) and a notification is tagged with the message id, so a
 message is shown once.
 
-**Web push (closed tab) is not built.** It needs, on the deployment side:
-- a push gateway (Sygnal) with a `webpush` app: VAPID key pair, contact
-  address, reachable by the homeserver;
-- its public VAPID key and app id given to the client (`web_push_enabled` and
-  the key of the client config, D12), and `connect-src` allowing the push
-  service of each browser vendor;
-- in the client, a service worker that shows the push and a pusher
-  (`POST /pushers/set`, kind `http`, the gateway URL, the subscription as
-  push key).
-The local stack cannot check it end to end: the browser push services
-(Google FCM, Mozilla autopush, Apple) are outside it. To do once open
-decision 4 (which gateway) is settled.
+**Web push (closed tab) is built.** The gateway is the Sygnal of Twake
+(`https://push.twake.app/_matrix/push/v1/notify`, app id `app.twake.web.chat`,
+the one the Flutter web client uses), read from `config.json`
+(`web_push_enabled`, `vapid_public_key`, optional `push_gateway_url` and
+`push_app_id`) and overridden at run time by `PUSH_GATEWAY_URL`. It follows
+the browser-notification switch of the device: `syncWebPush` subscribes
+(`public/push-sw.js`, scope `/`) and sets an `event_id_only` pusher when the
+switch is on and the permission granted, removes both otherwise; it runs at
+start and after each save, never throws, and sign-out unsubscribes the
+browser (Synapse drops the pusher with the device). Pushers of other browsers
+are left alone. **Limit:** the session is in the tab (D16), so the worker has
+no token and no keys: a closed-tab notification is generic (« New message »,
+from the `default_payload`), and a click opens the room. It is shown only
+when no tab of the app is open (an open tab notifies by itself). A rotated
+endpoint is renewed at the next start of the app. The e2e stack points
+`PUSH_GATEWAY_URL` at an unreachable address and fakes the subscription: the
+push services of the browsers are outside it, so the delivery itself is only
+checked by hand.
 
 ## D23. Colours that pass AA, darker than the brand (decided, 2026-10-05; to bring to the design system)
 

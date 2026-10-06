@@ -10,6 +10,8 @@ import { type Directory } from '@/application/ports/Directory'
 import { type Encryption } from '@/application/ports/Encryption'
 import { type MeetingActions } from '@/application/ports/MeetingActions'
 import { type Notifier } from '@/application/ports/Notifier'
+import { type PushPusher } from '@/application/ports/PushPusher'
+import { type PushSubscriber } from '@/application/ports/PushSubscriber'
 import { type RecoveryVault } from '@/application/ports/RecoveryVault'
 import { type RoomListCache } from '@/application/ports/RoomListCache'
 import { type RoomManagement } from '@/application/ports/RoomManagement'
@@ -237,7 +239,12 @@ import {
   makeVerification,
   type Verification
 } from '@/application/useCases/verification'
+import {
+  makeSyncWebPush,
+  type SyncWebPush
+} from '@/application/useCases/webPush'
 import { type MeetFeatures } from '@/domain/twakeServices'
+import { type WebPushConfig } from '@/domain/webPush'
 
 /** What the screens receive from the composition root, through a context. */
 export interface ChatApp {
@@ -308,6 +315,8 @@ export interface ChatApp {
   fetchActivity: FetchActivity
   fetchNotificationDevice: FetchNotificationDevice
   saveNotificationDevice: SaveNotificationDevice
+  /** Null without a push gateway: notifications need the tab open. */
+  syncWebPush: SyncWebPush | null
   fetchNotificationSettings: FetchNotificationSettings
   saveNotificationSettings: SaveNotificationSettings
   /** Null when the homeserver has no ToM server: the screens hide contacts. */
@@ -354,6 +363,12 @@ export function createChatApp(deps: {
   notifier?: Notifier
   /** Absent without an analytics endpoint: nothing is asked nor sent. */
   consentStore?: ConsentStore
+  /** Absent without a push gateway (D22): no notification with the tab closed. */
+  webPush?: {
+    config: WebPushConfig
+    subscriber: PushSubscriber
+    pusher: PushPusher
+  }
   /** Absent in tests: no calls. */
   calls?: Calls
   callMedia?: CallMedia
@@ -371,6 +386,7 @@ export function createChatApp(deps: {
     recoveryVault,
     roomListCache,
     consentStore,
+    webPush,
     calls,
     callMedia,
     meetingActions,
@@ -470,6 +486,7 @@ export function createChatApp(deps: {
       notifier,
       analytics
     }),
+    syncWebPush: webPush ? makeSyncWebPush({ ...webPush, notifier }) : null,
     setNotificationLevel: makeSetNotificationLevel({
       chatRepository,
       analytics

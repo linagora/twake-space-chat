@@ -20,6 +20,11 @@ export interface ClientConfig {
   /** The app grid of Twake Space is available. */
   appGridAvailable: boolean
   enableLogs: boolean
+  /** Notifications with the tab closed (D22); needs the VAPID key. */
+  webPushEnabled: boolean
+  vapidPublicKey: string | null
+  pushGatewayUrl: string | null
+  pushAppId: string | null
 }
 
 const DEFAULT_APPLICATION_NAME = 'Twake Chat'
@@ -64,6 +69,10 @@ export function parseClientConfig(raw: unknown): ClientConfig {
       'app_grid_dashboard_available',
       false
     ),
-    enableLogs: readBoolean(config, 'enable_logs', false)
+    enableLogs: readBoolean(config, 'enable_logs', false),
+    webPushEnabled: readBoolean(config, 'web_push_enabled', false),
+    vapidPublicKey: readString(config, 'vapid_public_key'),
+    pushGatewayUrl: readString(config, 'push_gateway_url'),
+    pushAppId: readString(config, 'push_app_id')
   }
 }

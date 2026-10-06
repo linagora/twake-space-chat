@@ -35,8 +35,18 @@ describe('parseClientConfig', () => {
       hideRedactedEvents: false,
       hideUnknownEvents: false,
       appGridAvailable: true,
-      enableLogs: true
+      enableLogs: true,
+      webPushEnabled: false,
+      vapidPublicKey: null,
+      pushGatewayUrl: null,
+      pushAppId: null
     })
+  })
+
+  it('reads the web push switch and its key', () => {
+    expect(
+      parseClientConfig({ web_push_enabled: true, vapid_public_key: 'BKey' })
+    ).toMatchObject({ webPushEnabled: true, vapidPublicKey: 'BKey' })
   })
 
   it('works with an empty file, and with something that is not a file', () => {

@@ -37,6 +37,7 @@ Content-Security-Policy. All are optional.
 | `SSO_IDP_ID` | `oidc-twake` | Identity provider of the SSO of Synapse |
 | `ANALYTICS_URL` | ToM's `/_twake/v1/analytics` | Where the events go (`POST {url}/events`, `docs/analytics.md`); the server publishes them to PostHog (D26). Without it and without ToM, nothing is asked nor sent |
 | `TWAKE_SPACE_URL` | none | Twake Space: the header links back to it (D15); without it, Chat runs alone |
+| `PUSH_GATEWAY_URL` | `https://push.twake.app/_matrix/push/v1/notify` | Sygnal gateway the homeserver calls for notifications with the tab closed (D22); used only when `config.json` has `web_push_enabled` and `vapid_public_key` |
 | `CSP_CONNECT_SRC` | none | Origins the browser may call besides the homeserver and the analytics endpoint, space separated: ToM (also the token service of the calls, D30), LiveKit and Meet (`app.twake.chat.meet` of the well-known), as the well-known of the homeserver gives them. Without it, any `https:`/`wss:` origin is allowed (logged at start) |
 
 ### `config.json`

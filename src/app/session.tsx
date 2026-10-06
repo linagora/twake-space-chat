@@ -11,6 +11,7 @@ import {
 
 import { HttpAnalytics } from '@/adapters/analytics/HttpAnalytics'
 import { BrowserNotifier } from '@/adapters/browser/BrowserNotifier'
+import { BrowserPushSubscriber } from '@/adapters/browser/BrowserPushSubscriber'
 import {
   clearRoomListCaches,
   StorageRoomListCache
@@ -19,6 +20,7 @@ import { WorkerSearchIndex } from '@/adapters/indexeddb/searchIndexWorker'
 import { LiveKitCallMedia } from '@/adapters/livekit/LiveKitCallMedia'
 import { MatrixCalls } from '@/adapters/matrix/MatrixCalls'
 import { MatrixConsentStore } from '@/adapters/matrix/MatrixConsentStore'
+import { MatrixPushPusher } from '@/adapters/matrix/MatrixPushPusher'
 import {
   buildSsoLoginUrl,
   deviceIdStorageKey,
@@ -148,6 +150,7 @@ async function startSession(
   // The events go to ToM, which publishes them (D26); ANALYTICS_URL overrides
   const analyticsUrl =
     config.analyticsUrl ?? (tomUrl ? `${tomUrl}/_twake/v1/analytics` : null)
+  const pushSubscriber = new BrowserPushSubscriber()
   const app = createChatApp({
     chatRepository: chat.repository,
     roomManagement: chat.roomManagement,
@@ -176,6 +179,13 @@ async function startSession(
     consentStore: analyticsUrl
       ? new MatrixConsentStore(chat.client)
       : undefined,
+    webPush: config.webPush
+      ? {
+          config: config.webPush,
+          subscriber: pushSubscriber,
+          pusher: new MatrixPushPusher(chat.client)
+        }
+      : undefined,
     calls: new MatrixCalls(chat.client, () =>
       Promise.resolve(services.liveKitUrl)
     ),
@@ -189,6 +199,8 @@ async function startSession(
   stopChat = async () => {
     app.analyticsConsent?.end()
     await app.callControls?.leave('pointer')
+    // This browser stops receiving: Synapse drops the pusher with the device
+    await pushSubscriber.unsubscribe().catch(() => undefined)
     // Server side too: the token and the device go, as in any sign-out
     await chat.client.logout(true)
     // Then the keys and the cache of this device, which no longer exists

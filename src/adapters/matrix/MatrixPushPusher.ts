@@ -1,0 +1,64 @@
+import { type MatrixClient } from 'matrix-js-sdk'
+
+import { type PushPusher } from '@/application/ports/PushPusher'
+import {
+  type WebPushConfig,
+  type WebPushContent,
+  type WebPushSubscription
+} from '@/domain/webPush'
+
+/**
+ * The pusher of a browser, as the Flutter web client sets it: the push key is
+ * the p256dh key, and the gateway (Sygnal) gets the endpoint and the auth
+ * secret in `data`. `event_id_only`: the push carries no message text.
+ * Pushers of other browsers stay: each one has its own push key.
+ */
+export class MatrixPushPusher implements PushPusher {
+  readonly #client: MatrixClient
+
+  constructor(client: MatrixClient) {
+    this.#client = client
+  }
+
+  async save(
+    subscription: WebPushSubscription,
+    config: WebPushConfig,
+    content: WebPushContent
+  ): Promise<void> {
+    // The SDK types `data` with the fields it knows only
+    const data = {
+      url: config.gatewayUrl,
+      format: 'event_id_only',
+      endpoint: subscription.endpoint,
+      auth: subscription.auth,
+      events_only: true,
+      default_payload: { title: 'Twake Chat', body: content.body }
+    }
+    await this.#client.setPusher({
+      kind: 'http',
+      app_id: config.appId,
+      pushkey: subscription.p256dh,
+      app_display_name: 'Twake Chat',
+      device_display_name: 'Twake Chat (web)',
+      lang: content.lang,
+      data
+    })
+  }
+
+  async remove(
+    subscription: WebPushSubscription,
+    config: WebPushConfig
+  ): Promise<void> {
+    // The API removes a pusher with a null kind; the SDK types it as a string
+    const kind = null as never
+    await this.#client.setPusher({
+      kind,
+      app_id: config.appId,
+      pushkey: subscription.p256dh,
+      app_display_name: 'Twake Chat',
+      device_display_name: 'Twake Chat (web)',
+      lang: 'en',
+      data: {}
+    })
+  }
+}

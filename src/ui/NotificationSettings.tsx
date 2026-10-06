@@ -24,7 +24,7 @@ type Kind = keyof Levels
 
 /** The defaults of the account: what direct and group rooms tell. */
 export function NotificationSettings(): ReactElement {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
   const labelId = useId()
@@ -39,10 +39,28 @@ export function NotificationSettings(): ReactElement {
   })
 
   const [device, setDevice] = useState(() => app.fetchNotificationDevice())
+  const webPushKey = ['webPush', accountKey]
   const saveDevice = useMutation({
-    mutationFn: (preferences: NotificationPreferences) =>
-      app.saveNotificationDevice(preferences, 'pointer'),
+    mutationFn: async (preferences: NotificationPreferences) => {
+      const saved = await app.saveNotificationDevice(preferences, 'pointer')
+      const isOn = await app.syncWebPush?.({
+        lang,
+        body: t('notifications.pushBody')
+      })
+      queryClient.setQueryData(webPushKey, isOn ?? false)
+      return saved
+    },
     onSuccess: setDevice
+  })
+  // Whether a closed tab notifies: what the sync of this device says
+  const { data: isPushOn } = useQuery({
+    queryKey: webPushKey,
+    queryFn: async () =>
+      (await app.syncWebPush?.({
+        lang,
+        body: t('notifications.pushBody')
+      })) ?? false,
+    enabled: app.syncWebPush !== null
   })
 
   const choice = (kind: Kind): ReactElement => (
@@ -115,6 +133,20 @@ export function NotificationSettings(): ReactElement {
         device.permission === 'unsupported' ? (
           <Typography variant="caption" color="text.secondary" role="status">
             {t(`notifications.permission.${device.permission}`)}
+          </Typography>
+        ) : null}
+        {app.syncWebPush && device.preferences.browser ? (
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            role="status"
+            data-testid="closed-tab-notifications"
+          >
+            {t(
+              isPushOn
+                ? 'notifications.closedTab.on'
+                : 'notifications.closedTab.off'
+            )}
           </Typography>
         ) : null}
         <FormControlLabel
