@@ -136,7 +136,13 @@
     "reportTitle": "Signaler ce message",
     "reportText": "Les administrateurs de votre serveur reçoivent le message et votre motif.",
     "reportReason": "Motif (facultatif)",
-    "reported": "Message signalé"
+    "reported": "Message signalé",
+    "searchPosition": "%{index} sur %{count}",
+    "searchCount": "%{smart_count} résultat |||| %{smart_count} résultats",
+    "searchOlder": "Résultat plus ancien",
+    "searchNewer": "Résultat plus récent",
+    "searchClose": "Fermer la recherche",
+    "cannotPost": "Seuls les modérateurs peuvent écrire dans ce salon."
   },
   "info": {
     "title": "Infos de la conversation",

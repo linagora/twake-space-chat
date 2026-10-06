@@ -472,3 +472,24 @@ export async function bobSpaceAliceJoined(name: string): Promise<string> {
   )
   return spaceId
 }
+
+/** A broadcast room of Bob (only moderators post) that Alice joined. */
+export async function bobBroadcastAliceJoined(name: string): Promise<string> {
+  const alice = await login('alice')
+  const bob = await login('bob')
+  const roomId = (
+    await call('POST', '/_matrix/client/v3/createRoom', bob, {
+      name,
+      preset: 'public_chat',
+      power_level_content_override: { events_default: 50 }
+    })
+  ).room_id as string
+  await call(
+    'POST',
+    `/_matrix/client/v3/join/${encodeURIComponent(roomId)}`,
+    alice,
+    {}
+  )
+  await bobSays(roomId, 'Announcements only')
+  return roomId
+}

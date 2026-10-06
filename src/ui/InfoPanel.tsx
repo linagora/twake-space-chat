@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
+import { useSearchParams } from 'react-router'
 
 import {
   Ai,
@@ -23,6 +24,7 @@ import {
   TextField,
   List,
   ListItem,
+  ListItemButton,
   ListItemText,
   Tab,
   Tabs,
@@ -32,6 +34,7 @@ import {
 import { type SearchMessagesResult } from '@/application/useCases/roomActions'
 import { type NotificationLevel } from '@/domain/notifications'
 import { Arriving } from '@/ds/Arriving/Arriving'
+import { Highlight } from '@/ds/Highlight/Highlight'
 import { PanelCard } from '@/ds/PanelCard/PanelCard'
 import { PanelTile } from '@/ds/PanelTile/PanelTile'
 import { SearchField } from '@/ds/SearchField/SearchField'
@@ -50,6 +53,7 @@ import {
   roomListQuery,
   sharedContentQuery
 } from './queries'
+import { setRoomSearchMatches } from './roomSearchMatches'
 import { useI18n } from './useI18n'
 import { useMyBot } from './useMyBot'
 
@@ -113,6 +117,15 @@ function SharedList({
 function RoomSearch({ roomId }: { roomId: string }): ReactElement {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
+  const queryClient = useQueryClient()
+  const [, setSearchParams] = useSearchParams()
+  // A message found opens in the conversation, the side pane stays
+  const show = (messageId: string): void => {
+    setSearchParams(params => {
+      params.set('event', messageId)
+      return params
+    })
+  }
   const [query, setQuery] = useState('')
   const [senderId, setSenderId] = useState('')
   const [since, setSince] = useState('')
@@ -134,7 +147,24 @@ function RoomSearch({ roomId }: { roomId: string }): ReactElement {
         },
         'keyboard'
       ),
-    onSuccess: setResult
+    onSuccess: found => {
+      setResult(found)
+      if (!found.ok) return
+      // The bar under the header goes through them, from the newest
+      setRoomSearchMatches(
+        queryClient,
+        accountKey,
+        roomId,
+        found.messages.length === 0
+          ? null
+          : {
+              query,
+              messageIds: found.messages.map(message => message.messageId)
+            }
+      )
+      const newest = found.messages[0]
+      if (newest) show(newest.messageId)
+    }
   })
 
   return (
@@ -156,6 +186,7 @@ function RoomSearch({ roomId }: { roomId: string }): ReactElement {
             onClear={() => {
               setQuery('')
               setResult(null)
+              setRoomSearchMatches(queryClient, accountKey, roomId, null)
             }}
             componentsProps={{
               inputBase: { inputProps: { 'data-testid': 'room-search' } }
@@ -214,12 +245,24 @@ function RoomSearch({ roomId }: { roomId: string }): ReactElement {
           </Typography>
           <List dense>
             {result.messages.slice(0, 20).map(message => (
-              <ListItem key={message.messageId} size="small" gutters="disabled">
-                <ListItemText
-                  primary={message.text}
-                  secondary={message.senderName}
-                  slotProps={{ primary: { variant: 'body2', noWrap: true } }}
-                />
+              <ListItem key={message.messageId} disablePadding>
+                <ListItemButton
+                  data-testid="search-result"
+                  onClick={() => {
+                    show(message.messageId)
+                    app.trackUiAction({
+                      name: 'search_result_opened',
+                      roomId,
+                      input: 'pointer'
+                    })
+                  }}
+                >
+                  <ListItemText
+                    primary={<Highlight text={message.text} query={query} />}
+                    secondary={message.senderName}
+                    slotProps={{ primary: { variant: 'body2', noWrap: true } }}
+                  />
+                </ListItemButton>
               </ListItem>
             ))}
           </List>

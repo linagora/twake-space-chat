@@ -13,6 +13,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { findFirstUnreadId } from '@/domain/message'
+import { canPost } from '@/domain/room'
 import { CallLayout } from '@/ds/CallLayout/CallLayout'
 import { Composer, type ComposerSuggestion } from '@/ds/Composer/Composer'
 import { DayDivider } from '@/ds/DayDivider/DayDivider'
@@ -20,6 +21,7 @@ import { DropZone } from '@/ds/DropZone/DropZone'
 import { NewMessagesDivider } from '@/ds/NewMessagesDivider/NewMessagesDivider'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { PinnedBanner } from '@/ds/PinnedBanner/PinnedBanner'
+import { SearchMatchBar } from '@/ds/SearchMatchBar/SearchMatchBar'
 import { Stack } from '@/ds/Stack/Stack'
 import { Timeline } from '@/ds/Timeline/Timeline'
 import { TypingIndicator } from '@/ds/TypingIndicator/TypingIndicator'
@@ -34,6 +36,7 @@ import { draftKey } from './drafts'
 import { emojiCategories } from './emojis'
 import { formatDay } from './format'
 import { chatKeys, chatViewQuery, roomListQuery } from './queries'
+import { setRoomSearchMatches, useRoomSearchMatches } from './roomSearchMatches'
 import { useAttachmentSender } from './useAttachmentSender'
 import { useCommandSuggestions } from './useCommandSuggestions'
 import { useI18n, type Translate } from './useI18n'
@@ -154,6 +157,17 @@ export function ChatPane({
   const { data: rooms } = useQuery(roomListQuery(app, accountKey))
   const unread =
     rooms?.find(entry => entry.room.id === roomId)?.unread.unreadCount ?? 0
+  // A broadcast room: only those of the level it asks may post, the others
+  // get no field the server would refuse (403)
+  const listedRoom = rooms?.find(entry => entry.room.id === roomId)?.room
+  const { data: permissions } = useQuery({
+    queryKey: ['permissions', accountKey, roomId],
+    queryFn: () => app.fetchPermissions(roomId)
+  })
+  const mayPost =
+    !listedRoom ||
+    !permissions ||
+    canPost(listedRoom, permissions.ownPowerLevel)
   const [problem, setProblem] = useState<string | null>(null)
   const scroller = useRef<HTMLDivElement>(null)
   const wasNearBottom = useRef(true)
@@ -314,6 +328,26 @@ export function ChatPane({
   const [pinIndex, setPinIndex] = useState(0)
   const pinned = pins?.messages ?? []
   const shownPin = pinned[pinIndex % Math.max(pinned.length, 1)]
+  // A search of the room: the bar goes from one message found to the next
+  const searchMatches = useRoomSearchMatches(accountKey, roomId)
+  const matchIndex =
+    searchMatches && focusEventId
+      ? searchMatches.messageIds.indexOf(focusEventId)
+      : -1
+  const goToMatch = (index: number, direction: 'older' | 'newer'): void => {
+    const messageId = searchMatches?.messageIds[index]
+    if (!messageId) return
+    setSearchParams(params => {
+      params.set('event', messageId)
+      return params
+    })
+    app.trackUiAction({
+      name: 'search_match_moved',
+      roomId,
+      direction,
+      input: 'pointer'
+    })
+  }
   const attach = (files: readonly File[]): void => {
     wasNearBottom.current = true
     attachments.send(files)
@@ -387,6 +421,41 @@ export function ChatPane({
               roomId,
               input: 'pointer'
             })
+          }}
+        />
+      ) : null}
+      {searchMatches ? (
+        <SearchMatchBar
+          query={searchMatches.query}
+          position={
+            matchIndex === -1
+              ? t('chat.searchCount', {
+                  smart_count: searchMatches.messageIds.length
+                })
+              : t('chat.searchPosition', {
+                  index: matchIndex + 1,
+                  count: searchMatches.messageIds.length
+                })
+          }
+          olderLabel={t('chat.searchOlder')}
+          newerLabel={t('chat.searchNewer')}
+          closeLabel={t('chat.searchClose')}
+          onOlder={
+            matchIndex < searchMatches.messageIds.length - 1
+              ? () => {
+                  goToMatch(matchIndex + 1, 'older')
+                }
+              : null
+          }
+          onNewer={
+            matchIndex > 0
+              ? () => {
+                  goToMatch(matchIndex - 1, 'newer')
+                }
+              : null
+          }
+          onClose={() => {
+            setRoomSearchMatches(queryClient, accountKey, roomId, null)
           }}
         />
       ) : null}
@@ -491,38 +560,46 @@ export function ChatPane({
             {problem}
           </Alert>
         ) : null}
-        <Composer
-          key={messageActions.composer.key}
-          insertion={mentionInsertion}
-          placeholder={t('chat.composer')}
-          attachLabel={t('chat.attach')}
-          sendLabel={t('common.send')}
-          context={messageActions.composer.context}
-          initialText={messageActions.composer.initialText}
-          onSend={messageActions.composer.onSend}
-          suggest={suggestMembers}
-          suggestionsLabel={t('chat.mentionSuggestions')}
-          suggestCommands={
-            botCommands.commands.length > 0 ? botCommands.suggest : undefined
-          }
-          commandsLabel={t('chat.commandSuggestions')}
-          formatting={composerFormatting(t, app, roomId)}
-          focusKey={roomId}
-          emoji={{
-            buttonLabel: t('emoji.insert'),
-            pickerLabel: t('emoji.picker'),
-            categories: emojiCategories(t),
-            labelFor: emoji => t('emoji.insertOne', { emoji })
-          }}
-          onTextChange={text => {
-            messageActions.composer.onTextChange(text)
-            app.notifyTyping(roomId, text.trim() !== '')
-          }}
-          onEditLast={() => messageActions.composer.editLatest(messages)}
-          onAttach={file => {
-            attach([file])
-          }}
-        />
+        {mayPost ? (
+          <Composer
+            key={messageActions.composer.key}
+            insertion={mentionInsertion}
+            placeholder={t('chat.composer')}
+            attachLabel={t('chat.attach')}
+            sendLabel={t('common.send')}
+            context={messageActions.composer.context}
+            initialText={messageActions.composer.initialText}
+            onSend={messageActions.composer.onSend}
+            suggest={suggestMembers}
+            suggestionsLabel={t('chat.mentionSuggestions')}
+            suggestCommands={
+              botCommands.commands.length > 0 ? botCommands.suggest : undefined
+            }
+            commandsLabel={t('chat.commandSuggestions')}
+            formatting={composerFormatting(t, app, roomId)}
+            focusKey={roomId}
+            emoji={{
+              buttonLabel: t('emoji.insert'),
+              pickerLabel: t('emoji.picker'),
+              categories: emojiCategories(t),
+              labelFor: emoji => t('emoji.insertOne', { emoji })
+            }}
+            onTextChange={text => {
+              messageActions.composer.onTextChange(text)
+              app.notifyTyping(roomId, text.trim() !== '')
+            }}
+            onEditLast={() => messageActions.composer.editLatest(messages)}
+            onAttach={file => {
+              attach([file])
+            }}
+          />
+        ) : (
+          <Stack paddingX={3} paddingY={2} data-testid="cannot-post">
+            <Typography variant="body2" color="text.secondary">
+              {t('chat.cannotPost')}
+            </Typography>
+          </Stack>
+        )}
       </CallLayout>
       {messageActions.dialog}
       {attachments.dialog}

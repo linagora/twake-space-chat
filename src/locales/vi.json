@@ -136,7 +136,13 @@
     "reportTitle": "Báo cáo tin nhắn này",
     "reportText": "Quản trị viên máy chủ của bạn sẽ nhận tin nhắn và lý do của bạn.",
     "reportReason": "Lý do (không bắt buộc)",
-    "reported": "Đã báo cáo tin nhắn"
+    "reported": "Đã báo cáo tin nhắn",
+    "searchPosition": "%{index} / %{count}",
+    "searchCount": "%{smart_count} kết quả",
+    "searchOlder": "Kết quả cũ hơn",
+    "searchNewer": "Kết quả mới hơn",
+    "searchClose": "Đóng tìm kiếm",
+    "cannotPost": "Chỉ người điều hành mới có thể viết trong phòng này."
   },
   "info": {
     "title": "Thông tin phòng",

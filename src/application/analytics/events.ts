@@ -37,6 +37,13 @@ export type UiActionEvent =
       input: InputMethod
     }
   | { name: 'room_list_filtered'; input: InputMethod }
+  | { name: 'search_result_opened'; roomId: string; input: InputMethod }
+  | {
+      name: 'search_match_moved'
+      roomId: string
+      direction: 'older' | 'newer'
+      input: InputMethod
+    }
   | {
       name: 'text_formatted'
       roomId: string

@@ -136,7 +136,13 @@
     "reportTitle": "Report this message",
     "reportText": "The administrators of your server receive the message and your reason.",
     "reportReason": "Reason (optional)",
-    "reported": "Message reported"
+    "reported": "Message reported",
+    "searchPosition": "%{index} of %{count}",
+    "searchCount": "%{smart_count} result |||| %{smart_count} results",
+    "searchOlder": "Older result",
+    "searchNewer": "Newer result",
+    "searchClose": "Close the search",
+    "cannotPost": "Only moderators can post in this room."
   },
   "info": {
     "title": "Room info",

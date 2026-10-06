@@ -136,7 +136,13 @@
     "reportTitle": "Diesen Beitrag melden",
     "reportText": "Die Administratoren Ihres Servers erhalten den Beitrag und Ihre Begründung.",
     "reportReason": "Begründung (optional)",
-    "reported": "Beitrag gemeldet"
+    "reported": "Beitrag gemeldet",
+    "searchPosition": "%{index} von %{count}",
+    "searchCount": "%{smart_count} Treffer |||| %{smart_count} Treffer",
+    "searchOlder": "Älterer Treffer",
+    "searchNewer": "Neuerer Treffer",
+    "searchClose": "Suche schließen",
+    "cannotPost": "Nur Moderatoren können in diesem Raum schreiben."
   },
   "info": {
     "title": "Rauminfo",

@@ -136,7 +136,13 @@
     "reportTitle": "Segnala questo messaggio",
     "reportText": "Gli amministratori del tuo server ricevono il messaggio e il tuo motivo.",
     "reportReason": "Motivo (facoltativo)",
-    "reported": "Messaggio segnalato"
+    "reported": "Messaggio segnalato",
+    "searchPosition": "%{index} di %{count}",
+    "searchCount": "%{smart_count} risultato |||| %{smart_count} risultati",
+    "searchOlder": "Risultato precedente",
+    "searchNewer": "Risultato più recente",
+    "searchClose": "Chiudi la ricerca",
+    "cannotPost": "Solo i moderatori possono scrivere in questa stanza."
   },
   "info": {
     "title": "Informazioni sulla stanza",

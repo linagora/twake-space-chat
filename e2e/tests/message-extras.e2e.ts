@@ -3,7 +3,13 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, showRoomInfo, signIn } from './flows'
-import { bobReads, bobReadsAll, bobSays, createRoom } from './rooms'
+import {
+  bobBroadcastAliceJoined,
+  bobReads,
+  bobReadsAll,
+  bobSays,
+  createRoom
+} from './rooms'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
@@ -164,4 +170,66 @@ test('the actions of a short message stay inside the conversation, from either s
     })
     expect(sticksOut).toBe(false)
   }
+})
+
+test('in a broadcast room, a member who may not post gets no message field', async fixtures => {
+  const { screen } = fixtures
+  const name = `Broadcast ${String(Date.now())}`
+  await bobBroadcastAliceJoined(name)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await expect(screen.getByTestId('timeline')).toContainText(
+    'Announcements only',
+    { timeout: 30_000 }
+  )
+  // The server would refuse her message (403): she is told so instead
+  await expect(screen.getByTestId('cannot-post')).toContainText(
+    'Only moderators'
+  )
+  await expect(screen.getByTestId('composer-input')).toHaveCount(0)
+})
+
+test('a search of a conversation shows the messages found one by one, from a bar under its header', async fixtures => {
+  const { screen } = fixtures
+  const name = `Find ${String(Date.now())}`
+  const roomId = await createRoom(name, 'Coffee at nine?')
+  await bobSays(roomId, 'Some tea first')
+  await bobSays(roomId, 'Then coffee again')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await screen.getByTestId('header-search').click({ timeout: 30_000 })
+  const panel = screen.getByTestId('info-panel')
+  await panel.getByTestId('room-search').fill('coffee')
+  await panel.getByTestId('search-submit').click()
+
+  // The letters searched are in bold in the results
+  await expect(
+    panel.getByTestId('search-result').first().getByTestId('highlight')
+  ).toHaveText(/coffee/i)
+
+  // The newest message found shows at once, the bar counts them
+  const newest = screen
+    .getByTestId('message')
+    .filter({ hasText: 'Then coffee again' })
+  const oldest = screen
+    .getByTestId('message')
+    .filter({ hasText: 'Coffee at nine?' })
+  const position = screen.getByTestId('search-match-position')
+  await expect(position).toHaveText('1 of 2')
+  await expect(newest).toHaveAttribute('data-highlighted', 'true')
+  await expect(screen.getByTestId('search-match-newer')).toBeDisabled()
+
+  // ↑ goes to the older one, ↓ back
+  await screen.getByTestId('search-match-older').click()
+  await expect(position).toHaveText('2 of 2')
+  await expect(oldest).toHaveAttribute('data-highlighted', 'true')
+  await screen.getByTestId('search-match-newer').click()
+  await expect(position).toHaveText('1 of 2')
+
+  // A result of the list opens its message too
+  await panel.getByTestId('search-result').last().click()
+  await expect(position).toHaveText('2 of 2')
+
+  await screen.getByTestId('search-match-close').click()
+  await expect(screen.getByTestId('search-match-bar')).toHaveCount(0)
 })

@@ -136,7 +136,13 @@
     "reportTitle": "Denunciar este mensaje",
     "reportText": "Los administradores de su servidor reciben el mensaje y su motivo.",
     "reportReason": "Motivo (opcional)",
-    "reported": "Mensaje denunciado"
+    "reported": "Mensaje denunciado",
+    "searchPosition": "%{index} de %{count}",
+    "searchCount": "%{smart_count} resultado |||| %{smart_count} resultados",
+    "searchOlder": "Resultado anterior",
+    "searchNewer": "Resultado más reciente",
+    "searchClose": "Cerrar la búsqueda",
+    "cannotPost": "Solo los moderadores pueden escribir en esta sala."
   },
   "info": {
     "title": "Información de la sala",
