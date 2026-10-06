@@ -605,11 +605,26 @@ invited within a second, its commands are announced by
 `e2e/scripts/hermes-commands.mjs` (Hermes has no MSC4332), the composer
 offers them, and `!help` gets an answer. `MATRIX_E2EE_MODE=off` for now.
 
-Open, waiting for Clément (asked 2026-10-06): who creates a bot, where Hermes
-runs and who pays its model, what the « new bot » CTA triggers (a message to
-a BotFather-like bot, or an HTTP call), how to list bots (ToM), whether bot
-direct rooms stay encrypted with an unverified device, who may invite a bot
-to a channel.
+Decided with Clément (2026-10-06):
+
+- **One bot per user, nobody « creates » one.** A shared Hermes agent runs on
+  the Twake infrastructure, Linagora pays its model, its keys are generated
+  there. Each user has their own bot (`@bot_<localpart>`), which only its
+  owner can invoke; there is nothing to list, since everyone has exactly one.
+- **No BotFather: ToM provisions.** `POST /_twake/v1/bots/me`, with the
+  Matrix token of the user, creates the account of the bot if needed, gives
+  it a profile on the shared Hermes, and answers `{ userId, deviceId,
+  masterKey }`; idempotent. The « My assistant » action of Chat calls it and
+  opens the encrypted direct room with the bot. Without the endpoint the
+  action is not shown (TODO.md, ToM team).
+- **Direct rooms with a bot are encrypted.** No human can compare emojis
+  with a bot: ToM attests its identity (the master key above), and Chat
+  marks the bot verified, « verified by Twake ». ToM already keeps the
+  recovery key (D14): same trust, nothing new. Hermes runs with E2EE on and
+  a persistent store per profile.
+- **Only the owner of the room and of the bot invites it** to a channel;
+  the commands of a bot are offered to its owner only; the bot ignores the
+  commands of others.
 
 ## D28. Verification by QR code: this device shows its code, or scans the other's (decided, 2026-10-06)
 

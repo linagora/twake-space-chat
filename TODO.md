@@ -22,17 +22,16 @@ profile in the e2e stack (`@hermes_demo`), with a publisher of its commands,
 and the round trip proven in integration (invite, join, commands offered,
 `!help` answered).
 
-- [ ] Clément: answer the open questions of D27 (who creates a bot, where
-      Hermes runs and who pays, what the « new bot » CTA triggers, listing,
-      encryption of bot DMs, who may invite a bot).
-- [ ] Then: the « new bot » flow (BotFather-like bot or HTTP call), a « Bots »
-      section when creating a conversation.
-- [ ] Hermes does not announce its commands (no MSC4332):
-      `e2e/scripts/hermes-commands.mjs` does it for the test stack; a Hermes
-      plugin (or the same script next to each profile) is needed in production.
-- [ ] Bot DMs and E2EE: the demo bot runs with `MATRIX_E2EE_MODE=off`; the
-      channels of the app are encrypted (D17), so a bot in a channel needs
-      E2EE on, and its device signed or shown as unverified (D8).
+- [ ] Chat: « My assistant » (ToM `POST /_twake/v1/bots/me` → encrypted direct
+      room, bot marked verified from the master key ToM gives), « Invite my
+      assistant » for the owner of a room, commands of a bot offered to its
+      owner only. A fake `bots/me` in the e2e stack points to `@hermes_demo`.
+- [ ] ToM team: `POST /_twake/v1/bots/me` (D27): creates `@bot_<localpart>`
+      with the Synapse admin API, a device and a profile on the shared
+      Hermes (E2EE on, persistent store), answers `{ userId, deviceId,
+      masterKey }`, idempotent; publishes the commands of the bot in its
+      rooms (MSC4332, `e2e/scripts/hermes-commands.mjs` shows how).
+- [ ] Infra: the shared Hermes agent, its model key, one profile per user.
 
 ## ToM team
 
