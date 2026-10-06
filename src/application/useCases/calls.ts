@@ -98,6 +98,9 @@ export function makeCallControls(deps: {
   const { calls, callMedia, chatRepository, analytics, meetingActions } = deps
   const features = deps.meetFeatures ?? null
   let current: string | null = null
+  // The calls the user was in: one left while others stay does not ring
+  // again; forgotten once it ends
+  const attended = new Set<string>()
   /** The token of the current call: Meet knows the call by it. */
   let token: string | null = null
   let isEncrypted = false
@@ -199,6 +202,7 @@ export function makeCallControls(deps: {
         return fail(roomId, joined.error)
       }
       current = roomId
+      attended.add(roomId)
       token = server.server.token
       isEncrypted = encrypted
       isCaptioning = false
@@ -244,6 +248,9 @@ export function makeCallControls(deps: {
     },
     fetchIncomingCalls: async ownUserId => {
       const roomIds = await calls.fetchActiveCallRoomIds()
+      for (const roomId of attended) {
+        if (!roomIds.includes(roomId)) attended.delete(roomId)
+      }
       if (roomIds.length === 0) return []
       // A direct conversation rings as long as the other is in the call; a
       // group rings while the ring of whoever started the call lasts
@@ -255,6 +262,7 @@ export function makeCallControls(deps: {
       const rungIds = new Set(await calls.fetchRingingRoomIds())
       const ringing = await Promise.all(
         roomIds.map(async roomId =>
+          !attended.has(roomId) &&
           isRinging(
             await calls.fetchCallMembers(roomId),
             ownUserId,

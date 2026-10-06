@@ -468,7 +468,8 @@
     "joinTitle": "Rejoindre l’appel",
     "followsChoice": "L’appel reste tel que l’a choisi la personne qui l’a lancé : chiffré ou non.",
     "encryptedHint": "Chiffrer l’appel coupe la transcription, les sous-titres et l’enregistrement : seules les personnes de l’appel le voient et l’entendent.",
-    "encrypt": "Chiffrer l’appel"
+    "encrypt": "Chiffrer l’appel",
+    "ongoing": "Appel en cours, %{smart_count} personne |||| Appel en cours, %{smart_count} personnes"
   },
   "assistant": {
     "open": "Mon assistant",

@@ -171,9 +171,14 @@ describe('calls', { serial: true }, () => {
           { timeout: 30_000 }
         )
         await expect(screen.getByTestId('incoming-call')).toHaveCount(0)
+        // A green banner under the header says a call goes on without her
+        await expect(screen.getByTestId('ongoing-call')).toContainText(
+          'A call is going on, 1 person'
+        )
         await start.click()
         await screen.getByTestId('join-call').click()
 
+        await expect(screen.getByTestId('ongoing-call')).toHaveCount(0)
         await expect(screen.getByTestId('call-tile')).toHaveCount(2, {
           timeout: 30_000
         })
@@ -240,6 +245,12 @@ describe('calls', { serial: true }, () => {
         await expect(screen.getByTestId('call-stage')).toHaveCount(0)
         // After the call, the room list is back
         await expect(screen.getByTestId('room-list')).toBeVisible()
+        // Bob stays: the call she left does not ring again, the banner
+        // offers to join it again
+        await expect(screen.getByTestId('ongoing-call')).toBeVisible({
+          timeout: 30_000
+        })
+        await expect(screen.getByTestId('incoming-call')).toHaveCount(0)
       } finally {
         bob.stop()
       }

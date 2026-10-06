@@ -27,7 +27,7 @@ import { Timeline } from '@/ds/Timeline/Timeline'
 import { TypingIndicator } from '@/ds/TypingIndicator/TypingIndicator'
 
 import { BackToList, ListFoldButton } from './BackToList'
-import { CallButton, CallView, useIsInCall } from './Calls'
+import { CallButton, CallView, OngoingCallBanner, useIsInCall } from './Calls'
 import { MessageItem, startsDay, startsGroup } from './MessageItem'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
@@ -424,6 +424,12 @@ export function ChatPane({
           }}
         />
       ) : null}
+      <OngoingCallBanner
+        roomId={roomId}
+        isDirect={
+          rooms?.find(entry => entry.room.id === roomId)?.room.kind === 'direct'
+        }
+      />
       {searchMatches ? (
         <SearchMatchBar
           query={searchMatches.query}

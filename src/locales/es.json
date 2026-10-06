@@ -468,7 +468,8 @@
     "joinTitle": "Unirse a la llamada",
     "followsChoice": "La llamada sigue como la eligió quien la inició: cifrada o no.",
     "encryptedHint": "Cifrar la llamada desactiva la transcripción, los subtítulos y la grabación: solo las personas de la llamada la ven y la oyen.",
-    "encrypt": "Cifrar la llamada"
+    "encrypt": "Cifrar la llamada",
+    "ongoing": "Llamada en curso, %{smart_count} persona |||| Llamada en curso, %{smart_count} personas"
   },
   "assistant": {
     "open": "Mi asistente",

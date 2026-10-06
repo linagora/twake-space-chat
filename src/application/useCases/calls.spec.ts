@@ -348,6 +348,22 @@ describe('callControls.leave and incoming calls', () => {
     expect(await controls.fetchIncomingCalls('@me:t')).toEqual(['!dm'])
   })
 
+  it('does not ring again for a call the user left while others stay, until it ends', async () => {
+    const { calls, controls } = setup()
+    calls.members.set('!dm', [{ userId: '@bob:t', deviceId: 'B' }])
+    await controls.join('!dm', CLEAR, true, 'pointer')
+    await controls.leave('pointer')
+    calls.members.set('!dm', [{ userId: '@bob:t', deviceId: 'B' }])
+
+    expect(await controls.fetchIncomingCalls('@me:t')).toEqual([])
+
+    // The call ends, then Bob calls again: it rings
+    calls.members.set('!dm', [])
+    expect(await controls.fetchIncomingCalls('@me:t')).toEqual([])
+    calls.members.set('!dm', [{ userId: '@bob:t', deviceId: 'B' }])
+    expect(await controls.fetchIncomingCalls('@me:t')).toEqual(['!dm'])
+  })
+
   it('rings for a group while the ring of whoever started the call lasts', async () => {
     const { calls, controls } = setup()
     calls.members.set('!team', [{ userId: '@bob:t', deviceId: 'B' }])

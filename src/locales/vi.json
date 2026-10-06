@@ -468,7 +468,8 @@
     "joinTitle": "Tham gia cuộc gọi",
     "followsChoice": "Cuộc gọi giữ nguyên như người bắt đầu đã chọn: mã hóa hoặc không.",
     "encryptedHint": "Mã hóa cuộc gọi sẽ tắt bản ghi lời, phụ đề và ghi âm: chỉ những người trong cuộc gọi mới thấy và nghe được.",
-    "encrypt": "Mã hóa cuộc gọi"
+    "encrypt": "Mã hóa cuộc gọi",
+    "ongoing": "Cuộc gọi đang diễn ra, %{smart_count} người"
   },
   "assistant": {
     "open": "Trợ lý của tôi",

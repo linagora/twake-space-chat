@@ -186,6 +186,56 @@ export function useCall(roomId: string): {
   return controls ? (data ?? { peopleCount: 0, isJoined: false }) : null
 }
 
+/**
+ * A green banner under the header while a call goes on in the room without
+ * the user: who is in it, and « Join the call » through the screen before it.
+ */
+export function OngoingCallBanner({
+  roomId,
+  isDirect
+}: {
+  roomId: string
+  isDirect: boolean
+}): ReactElement | null {
+  const { t } = useI18n()
+  const call = useCall(roomId)
+  const [isPreparing, setIsPreparing] = useState(false)
+  if (!call || call.isJoined || call.peopleCount === 0) return null
+  return (
+    <>
+      <Alert
+        severity="success"
+        square
+        icon={<Icon icon={Videocam} />}
+        data-testid="ongoing-call"
+        action={
+          <Button
+            color="inherit"
+            data-testid="ongoing-call-join"
+            onClick={() => {
+              setIsPreparing(true)
+            }}
+          >
+            {t('call.joinTitle')}
+          </Button>
+        }
+      >
+        {t('call.ongoing', { smart_count: call.peopleCount })}
+      </Alert>
+      {isPreparing ? (
+        <PreCallDialog
+          roomId={roomId}
+          isDirect={isDirect}
+          isOngoing
+          onClose={() => {
+            setIsPreparing(false)
+          }}
+        />
+      ) : null}
+    </>
+  )
+}
+
 /** Starts or joins the call of the room, through the screen before it. */
 export function CallButton({
   roomId,

@@ -468,7 +468,8 @@
     "joinTitle": "Partecipa alla chiamata",
     "followsChoice": "La chiamata resta come l’ha scelta chi l’ha avviata: cifrata o no.",
     "encryptedHint": "Cifrare la chiamata disattiva trascrizione, sottotitoli e registrazione: solo le persone della chiamata la vedono e la sentono.",
-    "encrypt": "Cifra la chiamata"
+    "encrypt": "Cifra la chiamata",
+    "ongoing": "Chiamata in corso, %{smart_count} persona |||| Chiamata in corso, %{smart_count} persone"
   },
   "assistant": {
     "open": "Il mio assistente",

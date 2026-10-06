@@ -468,7 +468,8 @@
     "joinTitle": "Dem Anruf beitreten",
     "followsChoice": "Der Anruf bleibt so, wie die Person ihn gestartet hat: verschlüsselt oder nicht.",
     "encryptedHint": "Die Verschlüsselung schaltet Transkription, Untertitel und Aufnahme ab: Nur die Personen im Anruf sehen und hören ihn.",
-    "encrypt": "Anruf verschlüsseln"
+    "encrypt": "Anruf verschlüsseln",
+    "ongoing": "Ein Anruf läuft, %{smart_count} Person |||| Ein Anruf läuft, %{smart_count} Personen"
   },
   "assistant": {
     "open": "Mein Assistent",
