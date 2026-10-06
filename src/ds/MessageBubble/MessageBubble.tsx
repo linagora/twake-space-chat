@@ -171,9 +171,10 @@ export function MessageBubble({
         alignItems: 'flex-end',
         flexDirection: isOwn ? 'row-reverse' : 'row',
         px: 2,
-        // 8 px above another author, 4 px inside a group (two bubbles never
-        // touch); half of it in the compact layout
-        pt: isFirstOfGroup ? (isDense ? 0.5 : 1) : isDense ? 0.25 : 0.5,
+        // 16 px above another author (clear of the reactions of the last
+        // message), 4 px inside a group (two bubbles never touch); half of it
+        // in the compact layout
+        pt: isFirstOfGroup ? (isDense ? 1 : 2) : isDense ? 0.25 : 0.5,
         // Off-screen messages are neither laid out nor painted: a long
         // timeline stays fluid without windowing (native, no dependency)
         contentVisibility: 'auto',
