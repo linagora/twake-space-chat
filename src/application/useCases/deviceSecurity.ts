@@ -91,7 +91,9 @@ export function makeSetUpRecovery(deps: {
 
   return async input => {
     analytics.track({ name: 'recovery_setup_requested', input })
-    const result = await encryption.saveRecoverySetup()
+    const result = await encryption.saveRecoverySetup(
+      await encryption.createRecoveryKey()
+    )
     analytics.track(
       result.ok
         ? { name: 'recovery_setup_succeeded' }

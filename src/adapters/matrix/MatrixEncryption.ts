@@ -1,5 +1,9 @@
 import { type MatrixClient } from 'matrix-js-sdk'
-import { decodeRecoveryKey } from 'matrix-js-sdk/lib/crypto-api'
+import {
+  decodeRecoveryKey,
+  DecryptionKeyDoesNotMatchError,
+  type GeneratedSecretStorageKey
+} from 'matrix-js-sdk/lib/crypto-api'
 import { type UIAuthCallback } from 'matrix-js-sdk/lib/interactive-auth'
 
 import {
@@ -146,11 +150,27 @@ export class MatrixEncryption implements Encryption {
 
     this.#recoveryKey.hold(key)
     try {
+      // The backup may have been created a moment ago by another device: the
+      // crypto only learns of it by asking the server
+      await crypto.checkKeyBackupAndEnable().catch(() => null)
       // The first step reads the secret storage: it fails on a wrong key
       try {
         await crypto.loadSessionBackupPrivateKeyFromSecretStorage()
-      } catch {
-        return { ok: false, error: 'invalid_key' }
+      } catch (error) {
+        // A wrong key cannot open the secret storage. A right key while
+        // another device is still setting up finds no backup on the server
+        // yet, or no backup key in the secret storage yet: try again soon
+        if (error instanceof DecryptionKeyDoesNotMatchError) {
+          return { ok: false, error: 'invalid_key' }
+        }
+        const message = error instanceof Error ? error.message : ''
+        const isSettingUp =
+          message.includes('unable to get backup version') ||
+          message.includes('missing decryption key in secret storage')
+        return {
+          ok: false,
+          error: isSettingUp ? 'backup_not_ready' : 'invalid_key'
+        }
       }
       // The import checks the secrets against the public keys of the user: a
       // device that has not downloaded them yet (just started) would fail
@@ -238,7 +258,15 @@ export class MatrixEncryption implements Encryption {
     return this.#createRecovery({ hasCrossSigning: true })
   }
 
-  async saveRecoverySetup(): Promise<SetUpRecoveryResult> {
+  async createRecoveryKey(): Promise<string> {
+    const crypto = this.#client.getCrypto()
+    const generated = await crypto?.createRecoveryKeyFromPassphrase()
+    if (!generated?.encodedPrivateKey)
+      throw new Error('No crypto to make a key')
+    return generated.encodedPrivateKey
+  }
+
+  async saveRecoverySetup(recoveryKey: string): Promise<SetUpRecoveryResult> {
     const crypto = this.#client.getCrypto()
     if (!crypto) return { ok: false, error: 'request_failed' }
     // Never replace what exists: the other devices would lose their history
@@ -248,12 +276,21 @@ export class MatrixEncryption implements Encryption {
     ) {
       return { ok: false, error: 'already_set_up' }
     }
-    return this.#createRecovery({ hasCrossSigning: false })
+    // A setup cut short (tab closed) leaves an identity without secret
+    // storage nor backup. Finishing the setup around that identity loses
+    // nobody's history; only the device that created it can sign with it
+    // (otherwise the bootstrap fails, and the user is asked for the key)
+    const hasCrossSigning =
+      (await crypto.getCrossSigningStatus()).publicKeysOnDevice &&
+      (await crypto.isCrossSigningReady())
+    return this.#createRecovery({ hasCrossSigning, recoveryKey })
   }
 
   /** A recovery key, the secret storage it opens and a key backup. */
   async #createRecovery(options: {
     hasCrossSigning: boolean
+    /** Imposed by the caller (reserved in the vault first), or made here. */
+    recoveryKey?: string
   }): Promise<SetUpRecoveryResult> {
     const crypto = this.#client.getCrypto()
     if (!crypto) return { ok: false, error: 'request_failed' }
@@ -265,7 +302,12 @@ export class MatrixEncryption implements Encryption {
           authUploadDeviceSigningKeys: this.#authenticate
         })
       }
-      const generated = await crypto.createRecoveryKeyFromPassphrase()
+      const generated: GeneratedSecretStorageKey = options.recoveryKey
+        ? {
+            privateKey: decodeRecoveryKey(options.recoveryKey),
+            encodedPrivateKey: options.recoveryKey
+          }
+        : await crypto.createRecoveryKeyFromPassphrase()
       const recoveryKey = generated.encodedPrivateKey
       if (!recoveryKey) return { ok: false, error: 'request_failed' }
       this.#recoveryKey.hold(decodeRecoveryKey(recoveryKey))

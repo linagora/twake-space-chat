@@ -5,7 +5,12 @@ import {
 } from '@/domain/encryption'
 import { type Result } from '@/domain/result'
 
-export type VerifyDeviceError = 'invalid_key' | 'request_failed'
+/**
+ * `backup_not_ready`: the key opens the secret storage, but the account has
+ * no key backup yet: another device is finishing the setup, try again soon.
+ */
+export type VerifyDeviceError =
+  'invalid_key' | 'backup_not_ready' | 'request_failed'
 /** `no_verification`: nothing in progress to act on. */
 export type VerificationError = 'no_verification' | 'request_failed'
 export type RestoreHistoryError = 'no_key_backup' | 'request_failed'
@@ -31,11 +36,15 @@ export interface Encryption {
   saveDeviceVerification(
     recoveryKey: string
   ): Promise<Result<VerifyDeviceError>>
+  /** A new recovery key, encoded for the user; nothing is set up yet. */
+  createRecoveryKey(): Promise<string>
   /**
-   * First use of an account: creates the cross-signing identity, the recovery
-   * key and the key backup. The key is returned once, for the user to keep.
+   * First use of an account: creates the cross-signing identity, the secret
+   * storage opened by `recoveryKey` (made by `createRecoveryKey`, so that it
+   * can be reserved in the vault first) and the key backup. The key is
+   * returned once, for the user to keep.
    */
-  saveRecoverySetup(): Promise<SetUpRecoveryResult>
+  saveRecoverySetup(recoveryKey: string): Promise<SetUpRecoveryResult>
   /** Asks the key backup again for the keys of the messages not yet readable. */
   saveHistoryRestore(): Promise<Result<RestoreHistoryError>>
   /** The verification with another device in progress, if any. */

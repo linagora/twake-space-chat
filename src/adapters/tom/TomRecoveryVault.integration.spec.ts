@@ -10,6 +10,7 @@ import {
 } from '@/adapters/matrix/startMatrixChat'
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp, type ChatApp } from '@/app/createChatApp'
+import { makeUnlockDevice } from '@/application/useCases/unlockDevice'
 
 import { TomRecoveryVault } from './TomRecoveryVault'
 
@@ -29,14 +30,14 @@ async function waitFor<T>(read: () => Promise<T | null | false>): Promise<T> {
   }
 }
 
-async function startDevice(): Promise<{
+async function startDevice(user: string = USER): Promise<{
   chat: MatrixChat
   app: ChatApp
   vault: TomRecoveryVault
 }> {
   const response = await createClient({ baseUrl: HOMESERVER }).loginRequest({
     type: 'm.login.password',
-    identifier: { type: 'm.id.user', user: USER },
+    identifier: { type: 'm.id.user', user },
     password: PASSWORD
   })
   const credentials: MatrixCredentials = {
@@ -113,4 +114,74 @@ describe('the recovery key kept by a real ToM server', () => {
     expect(secondOutcome).toEqual({ status: 'verified_from_vault' })
     expect(view.messages[0]?.undecryptable).toBe(null)
   }, 120_000)
+
+  it('lets two devices of a new account start at once: both end up verified, one key kept', async () => {
+    // What the e2e suite does with two workers signing in as the same new
+    // user: ToM keeps one key, so the device whose key it refuses must take
+    // the other's instead of building a second secret storage
+    const user = `erin${String(Date.now())}`
+    await registerUser(HOMESERVER, user, PASSWORD)
+    const [one, two] = await Promise.all([startDevice(user), startDevice(user)])
+
+    // The use case with its steps recorded: a race is only readable with them
+    const steps: string[] = []
+    const started = Date.now()
+    const unlock = (
+      name: string,
+      device: typeof one
+    ): ReturnType<typeof makeUnlockDevice> =>
+      makeUnlockDevice({
+        encryption: device.chat.encryption,
+        recoveryVault: device.vault,
+        onStep: (step, detail) => {
+          steps.push(
+            `${String(Date.now() - started)}ms ${name} ${step} ${detail}`
+          )
+        }
+      })
+    const outcomes = await Promise.all([
+      unlock('one', one)(),
+      unlock('two', two)()
+    ])
+    const securities = await Promise.all([
+      one.app.fetchDeviceSecurity(),
+      two.app.fetchDeviceSecurity()
+    ])
+    const storedKey = await one.vault.fetchRecoveryKey()
+    one.chat.stop()
+    two.chat.stop()
+
+    for (const outcome of outcomes) {
+      // The steps say what went wrong: a plain status would not
+      expect([outcome.status, ...steps]).toContain(
+        outcome.status === 'set_up' ? 'set_up' : 'verified_from_vault'
+      )
+    }
+    expect(securities.every(security => security.isDeviceVerified)).toBe(true)
+    expect(storedKey).not.toBe(null)
+  }, 120_000)
+
+  it('lets go of a key whose setup failed, so that a real one can be kept', async () => {
+    const user = `fay${String(Date.now())}`
+    await registerUser(HOMESERVER, user, PASSWORD)
+    const response = await createClient({ baseUrl: HOMESERVER }).loginRequest({
+      type: 'm.login.password',
+      identifier: { type: 'm.id.user', user },
+      password: PASSWORD
+    })
+    const vault = new TomRecoveryVault(
+      TOM,
+      () => `Bearer ${response.access_token}`
+    )
+
+    expect(await vault.saveRecoveryKey('dead key')).toEqual({ ok: true })
+    expect(await vault.saveRecoveryKey('other')).toEqual({
+      ok: false,
+      error: 'already_kept'
+    })
+    await vault.deleteRecoveryKey()
+    expect(await vault.fetchRecoveryKey()).toBe(null)
+    expect(await vault.saveRecoveryKey('real key')).toEqual({ ok: true })
+    expect(await vault.fetchRecoveryKey()).toBe('real key')
+  }, 30_000)
 })

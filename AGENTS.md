@@ -123,8 +123,10 @@ without any of them. `parseClientConfig` reads the `config.json` of the client.
 ## Recovery key
 
 `unlockDevice` runs after sign-in: the recovery key is kept by ToM
-(`TomRecoveryVault`), as the Flutter client does (DECISION.md D14). Never show
-a « verified » state the encryption did not confirm.
+(`TomRecoveryVault`), as the Flutter client does (DECISION.md D14). A new
+account reserves its key at ToM before building its secret storage, so that
+two devices starting at once never build two. Never show a « verified » state
+the encryption did not confirm.
 
 ## Checks
 

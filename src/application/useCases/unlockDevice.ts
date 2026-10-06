@@ -13,6 +13,7 @@ import { type RecoveryVault } from '@/application/ports/RecoveryVault'
 export type UnlockDeviceOutcome =
   | { status: 'already_verified' }
   | { status: 'verified_from_vault' }
+  // also the device that lost a start race and took the key of the other
   | { status: 'set_up' }
   | { status: 'set_up_not_saved'; recoveryKey: string }
   | { status: 'needs_key' }
@@ -24,28 +25,77 @@ export type UnlockDevice = () => Promise<UnlockDeviceOutcome>
  * anything, the way Twake Chat does: the recovery key lives in the vault.
  * Runs once after sign-in; it is not a user action, so it tracks nothing.
  */
+/** How long a device waits for the key another device is about to keep. */
+const VAULT_WAIT_MS = 20_000
+const VAULT_POLL_MS = 1000
+
 export function makeUnlockDevice(deps: {
   encryption: Encryption
   recoveryVault: RecoveryVault
+  /** Injected by the tests; the clock otherwise. */
+  wait?: (ms: number) => Promise<void>
+  /** Each step taken, for the tests of a race between devices. */
+  onStep?: (step: string, detail: string) => void
 }): UnlockDevice {
   const { encryption, recoveryVault } = deps
+  const step = deps.onStep ?? ((): void => undefined)
+  const wait =
+    deps.wait ?? (ms => new Promise(resolve => setTimeout(resolve, ms)))
+
+  /**
+   * Verifies with the key of the vault. `backup_not_ready` means the device
+   * that kept it is still finishing: try again for a while.
+   */
+  const verifyWith = async (key: string): Promise<UnlockDeviceOutcome> => {
+    for (let waited = 0; ; waited += VAULT_POLL_MS) {
+      const verified = await encryption.saveDeviceVerification(key)
+      step('verify', verified.ok ? 'ok' : verified.error)
+      if (verified.ok) return { status: 'verified_from_vault' }
+      if (verified.error !== 'backup_not_ready' || waited >= VAULT_WAIT_MS) {
+        return { status: 'needs_key' }
+      }
+      await wait(VAULT_POLL_MS)
+    }
+  }
 
   return async () => {
     const security = await encryption.fetchDeviceSecurity()
     if (security.isDeviceVerified) return { status: 'already_verified' }
 
     const storedKey = await recoveryVault.fetchRecoveryKey()
-    if (storedKey !== null) {
-      const verified = await encryption.saveDeviceVerification(storedKey)
-      return { status: verified.ok ? 'verified_from_vault' : 'needs_key' }
-    }
+    step('vault.first', storedKey === null ? 'empty' : 'key')
+    if (storedKey !== null) return verifyWith(storedKey)
 
-    // Refuses by itself when the account already has encryption set up
-    const setUp = await encryption.saveRecoverySetup()
-    if (!setUp.ok) return { status: 'needs_key' }
-    const saved = await recoveryVault.saveRecoveryKey(setUp.recoveryKey)
-    return saved.ok
-      ? { status: 'set_up' }
-      : { status: 'set_up_not_saved', recoveryKey: setUp.recoveryKey }
+    // A new account: the key is reserved in the vault before anything is
+    // created on the server, so that two devices starting at once cannot
+    // both create a secret storage (the second would replace the first's
+    // default key, and the first's key would open nothing any more). The
+    // vault keeps one key per account: the device it refuses adopts the
+    // other's
+    const madeKey = await encryption.createRecoveryKey()
+    const reserved = await recoveryVault.saveRecoveryKey(madeKey)
+    step('vault.reserve', reserved.ok ? 'ok' : reserved.error)
+    if (reserved.ok || reserved.error !== 'already_kept') {
+      // Refuses by itself when the account already has encryption set up
+      const setUp = await encryption.saveRecoverySetup(madeKey)
+      step('setUp', setUp.ok ? 'ok' : setUp.error)
+      if (setUp.ok) {
+        return reserved.ok
+          ? { status: 'set_up' }
+          : { status: 'set_up_not_saved', recoveryKey: madeKey }
+      }
+      // Nothing was built: the key reserved opens nothing, let it go
+      if (reserved.ok) await recoveryVault.deleteRecoveryKey()
+    }
+    // The other device reserved its key a moment ago, or set the account up
+    // (another client) and is about to keep its key: wait for it before
+    // asking the user for a key nobody has yet
+    for (let waited = 0; ; waited += VAULT_POLL_MS) {
+      const key = await recoveryVault.fetchRecoveryKey()
+      if (key !== null) return verifyWith(key)
+      if (waited >= VAULT_WAIT_MS) break
+      await wait(VAULT_POLL_MS)
+    }
+    return { status: 'needs_key' }
   }
 }

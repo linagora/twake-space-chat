@@ -4,6 +4,7 @@ import { InMemoryRecoveryVault } from '@/adapters/memory/InMemoryRecoveryVault'
 import { makeUnlockDevice } from './unlockDevice'
 
 const KEY = 'EsTc3jGqbn9a'
+const OTHER_KEY = 'AbCd1234EfGh'
 const NEW_ACCOUNT = { isDeviceVerified: false, hasKeyBackup: false }
 
 describe('unlockDevice', () => {
@@ -57,10 +58,91 @@ describe('unlockDevice', () => {
     expect(outcome).toEqual({ status: 'set_up_not_saved', recoveryKey: KEY })
   })
 
+  it('waits for the key another device is about to keep, when the account is set up and the vault empty', async () => {
+    const encryption = new InMemoryEncryption({ validKey: KEY })
+    const recoveryVault = new InMemoryRecoveryVault()
+    let polls = 0
+
+    const outcome = await makeUnlockDevice({
+      encryption,
+      recoveryVault,
+      wait: async () => {
+        // The other device keeps its key during the third second
+        polls += 1
+        if (polls === 3) await recoveryVault.saveRecoveryKey(KEY)
+      }
+    })()
+
+    expect(outcome).toEqual({ status: 'verified_from_vault' })
+    expect(polls).toBe(3)
+  })
+
+  it('takes the key of the device that kept its key first, when both set up at once', async () => {
+    // This device makes its own key (OTHER_KEY); the vault already holds
+    // the key of the other device (KEY), which is the one of the account:
+    // nothing is built here, the key of the vault is taken
+    const encryption = new InMemoryEncryption({
+      validKey: KEY,
+      security: NEW_ACCOUNT,
+      setUpKey: OTHER_KEY
+    })
+    const recoveryVault = new InMemoryRecoveryVault({ recoveryKey: KEY })
+    // The vault looked empty a moment ago
+    const fetches = jest
+      .spyOn(recoveryVault, 'fetchRecoveryKey')
+      .mockResolvedValueOnce(null)
+
+    const outcome = await makeUnlockDevice({ encryption, recoveryVault })()
+
+    expect(outcome).toEqual({ status: 'verified_from_vault' })
+    expect(encryption.submittedKeys).toEqual([KEY])
+    expect(recoveryVault.recoveryKey).toBe(KEY)
+    fetches.mockRestore()
+  })
+
+  it('lets go of the reserved key and waits for the other device when its own setup failed', async () => {
+    const encryption = new InMemoryEncryption({
+      validKey: KEY,
+      security: NEW_ACCOUNT,
+      setUpError: 'reauthentication_failed'
+    })
+    const recoveryVault = new InMemoryRecoveryVault()
+
+    const outcome = await makeUnlockDevice({
+      encryption,
+      recoveryVault,
+      wait: async () => {
+        // The reserved key is gone: the other device keeps its own
+        expect(recoveryVault.recoveryKey).toBeNull()
+        await recoveryVault.saveRecoveryKey(KEY)
+      }
+    })()
+
+    expect(outcome).toEqual({ status: 'verified_from_vault' })
+    expect(recoveryVault.recoveryKey).toBe(KEY)
+  })
+
+  it('tries again while the other device finishes its key backup', async () => {
+    const encryption = new InMemoryEncryption({
+      validKey: KEY,
+      backupReadyAfter: 2
+    })
+
+    const outcome = await makeUnlockDevice({
+      encryption,
+      recoveryVault: new InMemoryRecoveryVault({ recoveryKey: KEY }),
+      wait: () => Promise.resolve()
+    })()
+
+    expect(outcome).toEqual({ status: 'verified_from_vault' })
+    expect(encryption.submittedKeys).toEqual([KEY, KEY, KEY])
+  })
+
   it('asks the user when the account is set up and the vault has no key', async () => {
     const outcome = await makeUnlockDevice({
       encryption: new InMemoryEncryption({ validKey: KEY }),
-      recoveryVault: new InMemoryRecoveryVault()
+      recoveryVault: new InMemoryRecoveryVault(),
+      wait: () => Promise.resolve()
     })()
 
     expect(outcome).toEqual({ status: 'needs_key' })

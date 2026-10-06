@@ -85,4 +85,8 @@ for Hermes, « Bot » badge, state right for bots in new rooms.
 - [ ] Video preview in the timeline; real upload progress.
 - [ ] The test « reply in a thread, then reads it all » of
       `realHomeserver.integration.spec.ts` fails about one full run in three
+- [ ] A key reserved at ToM whose setup never finished (tab closed in
+      between, D14) makes every sign-in ask for a key nobody has: offer a way
+      out in the key dialog (start over, DELETE at ToM) when the account has
+      no secret storage.
       (`event_not_found` on the receipt).

@@ -1,4 +1,7 @@
-import { type RecoveryVault } from '@/application/ports/RecoveryVault'
+import {
+  type RecoveryVault,
+  type SaveRecoveryKeyError
+} from '@/application/ports/RecoveryVault'
 import { type Result } from '@/domain/result'
 
 const REQUEST_TIMEOUT_MS = 15_000
@@ -17,7 +20,10 @@ export class TomRecoveryVault implements RecoveryVault {
     this.#getAuthorizationHeader = getAuthorizationHeader
   }
 
-  #request(method: 'GET' | 'POST', body?: unknown): Promise<Response> {
+  #request(
+    method: 'GET' | 'POST' | 'DELETE',
+    body?: unknown
+  ): Promise<Response> {
     return fetch(`${this.#baseUrl}${RECOVERY_WORDS_PATH}`, {
       method,
       headers: {
@@ -46,12 +52,29 @@ export class TomRecoveryVault implements RecoveryVault {
 
   async saveRecoveryKey(
     recoveryKey: string
-  ): Promise<Result<'request_failed'>> {
+  ): Promise<Result<SaveRecoveryKeyError>> {
     try {
       const response = await this.#request('POST', { words: recoveryKey })
-      return response.ok ? { ok: true } : { ok: false, error: 'request_failed' }
+      if (response.ok) return { ok: true }
+      // 409 « User already has recovery words »: another device kept its
+      // key first; ToM never replaces it. Two keys posted at the same
+      // moment make ToM fail instead (unique constraint): the vault says
+      // whose key stayed
+      if (response.status === 409) return { ok: false, error: 'already_kept' }
+      const kept = await this.fetchRecoveryKey()
+      return {
+        ok: false,
+        error:
+          kept !== null && kept !== recoveryKey
+            ? 'already_kept'
+            : 'request_failed'
+      }
     } catch {
       return { ok: false, error: 'request_failed' }
     }
+  }
+
+  async deleteRecoveryKey(): Promise<void> {
+    await this.#request('DELETE').catch(() => null)
   }
 }

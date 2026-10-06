@@ -320,6 +320,16 @@ whoever controls ToM can read the encrypted history of the account.
 - If the vault refuses a new key, the key is shown to the user: it must never
   be lost silently.
 - The same endpoint and shape as the Flutter client, so both share one key.
+- Two devices of a new account may start at once (two tabs). ToM keeps one key
+  per account and refuses a second (409), so it is the point of
+  serialisation: the key is reserved there *before* the secret storage is
+  created, and the device ToM refuses takes the key of the other instead of
+  building (it would replace the default key of the account, and the first
+  key would open nothing any more). A setup that fails after the reservation
+  deletes its key from ToM. Known ceiling: a tab closed between the
+  reservation and the end of the setup leaves a key at ToM that opens
+  nothing; the next sign-in asks the user for a key nobody has, and the way
+  out is a DELETE at ToM (no automatic recovery yet, see TODO.md).
 - A first upload of cross-signing keys needs no re-authentication (MSC3967),
   so the SSO re-authentication is only needed to replace an identity.
 - The whole key backup is restored in the background; the keys of a message

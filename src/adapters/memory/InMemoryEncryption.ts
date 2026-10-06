@@ -21,12 +21,25 @@ export class InMemoryEncryption implements Encryption {
   #hasRecovery: boolean
   readonly #restoreError: RestoreHistoryError | null
 
+  readonly #setUpKey: string
+  readonly #setUpError: SetUpRecoveryError | null
+  #backupReadyAfter: number
+
   constructor(options: {
     validKey: string
     security?: DeviceSecurity
     restoreError?: RestoreHistoryError
+    /** The key a setup makes; the valid one unless the tests say otherwise. */
+    setUpKey?: string
+    /** Makes every setup fail so, as a refused upload would. */
+    setUpError?: SetUpRecoveryError
+    /** The first verifications find no backup yet, as during a start race. */
+    backupReadyAfter?: number
   }) {
+    this.#backupReadyAfter = options.backupReadyAfter ?? 0
+    this.#setUpError = options.setUpError ?? null
     this.#validKey = options.validKey
+    this.#setUpKey = options.setUpKey ?? options.validKey
     this.#hasRecovery = options.security?.hasKeyBackup ?? true
     this.#security = options.security ?? {
       isDeviceVerified: false,
@@ -46,11 +59,22 @@ export class InMemoryEncryption implements Encryption {
     if (recoveryKey !== this.#validKey) {
       return Promise.resolve({ ok: false, error: 'invalid_key' })
     }
+    if (this.#backupReadyAfter > 0) {
+      this.#backupReadyAfter -= 1
+      return Promise.resolve({ ok: false, error: 'backup_not_ready' })
+    }
     this.#security = { ...this.#security, isDeviceVerified: true }
     return Promise.resolve({ ok: true })
   }
 
-  saveRecoverySetup(): Promise<SetUpRecoveryResult> {
+  createRecoveryKey(): Promise<string> {
+    return Promise.resolve(this.#setUpKey)
+  }
+
+  saveRecoverySetup(recoveryKey: string): Promise<SetUpRecoveryResult> {
+    if (this.#setUpError) {
+      return Promise.resolve({ ok: false, error: this.#setUpError })
+    }
     if (this.#hasRecovery) {
       return Promise.resolve({ ok: false, error: 'already_set_up' })
     }
@@ -59,7 +83,7 @@ export class InMemoryEncryption implements Encryption {
       isDeviceVerified: true,
       hasKeyBackup: true
     }
-    return Promise.resolve({ ok: true, recoveryKey: this.#validKey })
+    return Promise.resolve({ ok: true, recoveryKey })
   }
 
   saveHistoryRestore(): Promise<Result<RestoreHistoryError>> {
