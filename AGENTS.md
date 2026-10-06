@@ -14,8 +14,13 @@ it: the message list (bubbles with author, avatar, time, read ticks, own
 messages on the right), the composer (attachment, text, emoji, send) and the
 info panel on the right (avatar, name, member count, Mute and Search,
 description, share link with copy, Media / Links / Files tabs). Light and dark
-themes. The app bar, the Space sidebar, the global search, the tabs and the
-call buttons of the header belong to Twake Space.
+themes. Around them, Chat always draws its own frame, whatever
+`TWAKE_SPACE_URL` says (DECISION.md D29): the app bar (logo; help, Twake
+apps, account menu) and the rail (Contacts, Discussions, Settings, the
+account at the bottom), built in `src/ds/AppBar` and `src/ds/NavRail`, wired
+in `src/ui/AppFrame.tsx`. A button without an action is shown disabled. A
+mode inside Twake Space without this frame is a later request: do not add a
+condition on `TWAKE_SPACE_URL`.
 
 ## Decisions
 
@@ -43,6 +48,11 @@ point) are in `DECISION.md`: read it first.
   (signalling, token service of the well-known) and `LiveKitCallMedia`
   (media); only `adapters/livekit/` touches `livekit-client`. The media is
   connected before the user is announced in the call (DECISION.md D25).
+  The token service is ToM, with Meet behind it (D30): `adapters/meet/`
+  asks Meet what it does in a call beyond the media (recording, captions,
+  transcription, raised hands), with the LiveKit token of the call. Whoever
+  starts a call chooses whether it is encrypted (D-c); an encrypted call
+  keeps only the raised hand of Meet.
 - **Bots** (DECISION.md D27): a bot is a Matrix account that announces its
   commands in the room (`org.matrix.msc4332.commands`, read by
   `adapters/matrix/botCommands.ts`) or whose id starts with `@bot_` /
@@ -94,7 +104,10 @@ the separate `e2e/` package. A Claude Code hook blocks a commit that changes
 `src/ui/` without one. Run them with `cd e2e && npx e2e run`, on the stack of
 `e2e/scripts/start.sh`, which also seeds the demo data (`e2e/scripts/seed.mjs`,
 once). Integration specs create their own users and rooms: never reuse the
-names of the demo data. `seed-encryption.mjs` sets the encryption of alice
+names of the demo data. The stack builds ToM and Meet from local clones, on
+their branch `feat/twake-chat-calls` until it is merged: `../ToM-Server`
+(github.com/linagora/ToM-Server) and `../meet` (github.com/linto-ai/meet,
+branch `linto`), or `TOM_SRC` / `MEET_SRC` in the environment. `seed-encryption.mjs` sets the encryption of alice
 and bob up (key at ToM): every browser of the suite is a later device. A stack that has run many suites piles up devices
 of alice and slows down: judge a failing test on a fresh stack
 (`stop.sh`, then `start.sh`). The perf budgets of a large account
@@ -108,8 +121,13 @@ profile `bots`; its `.env` written by `e2e/scripts/hermes-env.mjs`) and
 `e2e/scripts/hermes-commands.mjs`, which announces its commands in every room
 it joins (MSC4332; Hermes does not). `e2e/scripts/hermes-identity.mjs`
 gives the bot an identity, signs its device and writes
-`e2e/.data/hermes/bot.json`, what ToM answers to `bots/me`: the e2e tests
-serve it in place of ToM. Without the key the bot tests skip.
+`e2e/.data/hermes/bot.json`, what ToM answers to `bots/me`: the « / » test
+serves it in place of ToM. The assistant itself (`e2e/tests/assistant.e2e.ts`)
+goes through the real ToM of the stack, built from the clone `../ToM-Server`
+(branch `feat/bots`, D27): it provisions `@bot_alice`, and Hermes serves the
+profiles ToM writes (`gateway.multiplex_profiles`) within 30 s, without a
+restart; until then `bots/me` answers 503 and the client tries again. Without
+the key the bot tests skip.
 
 ## Encryption
 

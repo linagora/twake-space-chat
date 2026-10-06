@@ -37,9 +37,34 @@
     "options": "Opciones de %{name}",
     "markRead": "Marcar como leído",
     "markUnread": "Marcar como no leído",
+    "preview": {
+      "encrypted": "Mensaje cifrado",
+      "deleted": "Mensaje eliminado",
+      "image": "Imagen",
+      "video": "Vídeo",
+      "audio": "Audio",
+      "file": "Archivo"
+    },
     "backToSpace": "Volver a Twake Space",
     "settings": "Ajustes",
-    "version": "Versión %{version}"
+    "version": "Versión %{version}",
+    "fold": "Ocultar las salas de %{name}",
+    "unfold": "Mostrar las salas de %{name}",
+    "addSubspace": "Añadir subespacio",
+    "addSubspaceTo": "Añadir subespacio a %{name}",
+    "favourites": "Favoritos",
+    "lowPriority": "Prioridad baja",
+    "addFavourite": "Añadir a favoritos",
+    "removeFavourite": "Quitar de favoritos",
+    "addLowPriority": "Pasar a prioridad baja",
+    "removeLowPriority": "Quitar de prioridad baja",
+    "views": "Mostrar",
+    "viewAll": "Todo",
+    "viewUnread": "No leídos",
+    "viewFavourites": "Favoritos",
+    "viewDirects": "Directos",
+    "emptyView": "No hay nada aquí.",
+    "draft": "Borrador: %{text}"
   },
   "chat": {
     "composer": "Mensaje de texto",
@@ -91,7 +116,33 @@
     "joinFailed": "No puedes unirte: pide a un miembro que te invite.",
     "timeline": "Mensajes. Las flechas pasan de un mensaje a otro.",
     "threadTimeline": "Respuestas del hilo. Las flechas pasan de un mensaje a otro.",
-    "commandSuggestions": "Comandos del bot"
+    "sent": "Enviado",
+    "read": "Leído",
+    "commandSuggestions": "Comandos del bot",
+    "moreActions": "Más acciones",
+    "forward": "Reenviar",
+    "forwardTitle": "Reenviar a…",
+    "forwarded": "Reenviado a %{name}",
+    "pin": "Fijar",
+    "unpin": "Dejar de fijar",
+    "pinnedOf": "Mensaje fijado %{index} de %{count}",
+    "versions": "Historial de ediciones",
+    "versionsTitle": "Historial de ediciones",
+    "currentVersion": "actual",
+    "readers": "Visto por",
+    "readersTitle": "Visto por",
+    "noReaders": "Nadie más lo ha leído todavía.",
+    "report": "Denunciar",
+    "reportTitle": "Denunciar este mensaje",
+    "reportText": "Los administradores de su servidor reciben el mensaje y su motivo.",
+    "reportReason": "Motivo (opcional)",
+    "reported": "Mensaje denunciado",
+    "searchPosition": "%{index} de %{count}",
+    "searchCount": "%{smart_count} resultado |||| %{smart_count} resultados",
+    "searchOlder": "Resultado anterior",
+    "searchNewer": "Resultado más reciente",
+    "searchClose": "Cerrar la búsqueda",
+    "cannotPost": "Solo los moderadores pueden escribir en esta sala."
   },
   "info": {
     "title": "Información de la sala",
@@ -129,7 +180,11 @@
       "all": "Se le avisa de cada mensaje.",
       "mentions": "Solo los mensajes que le nombran a usted o a todos.",
       "none": "Nada, ni siquiera las menciones."
-    }
+    },
+    "pinned": "Mensajes fijados",
+    "jumpToDate": "Ir a una fecha",
+    "date": "Fecha",
+    "go": "Ir"
   },
   "security": {
     "banner": "Este dispositivo no está verificado: algunos mensajes no se pueden leer.",
@@ -153,7 +208,8 @@
     "symbols": "Símbolos",
     "insert": "Insertar un emoji",
     "insertOne": "Insertar %{emoji}",
-    "picker": "Emojis"
+    "picker": "Emojis",
+    "recent": "Recientes"
   },
   "create": {
     "title": "Nueva conversación",
@@ -199,6 +255,9 @@
     }
   },
   "settings": {
+    "appearance": "Apariencia",
+    "about": "Acerca de",
+    "back": "Volver a los ajustes",
     "title": "Ajustes",
     "avatar": "Cambiar la imagen",
     "leave": "Salir",
@@ -263,7 +322,11 @@
     "approve": "Aceptar",
     "identityChanged": "La identidad de %{name} ha cambiado. Acéptala si lo esperabas o vuelve a verificar a esta persona.",
     "show": "Ver",
-    "bot": "Bot"
+    "bot": "Bot",
+    "ignore": "Ignorar",
+    "unignore": "Dejar de ignorar",
+    "ignoreTitle": "¿Ignorar a %{name}?",
+    "ignoreText": "Dejará de ver sus mensajes en todas las conversaciones. Puede deshacerlo desde su perfil."
   },
   "devices": {
     "title": "Seguridad y dispositivos",
@@ -297,6 +360,12 @@
     "permission": {
       "denied": "El navegador bloquea las notificaciones de este sitio: permítalas en sus ajustes.",
       "unsupported": "Este navegador no puede mostrar notificaciones."
+    },
+    "showText": "Mostrar el texto del mensaje",
+    "pushBody": "Mensaje nuevo",
+    "closedTab": {
+      "on": "Las notificaciones también llegan con Twake Chat cerrado, sin el texto del mensaje.",
+      "off": "Las notificaciones solo llegan mientras Twake Chat está abierto."
     }
   },
   "activity": {
@@ -318,7 +387,32 @@
     "conversations": "Conversaciones",
     "main": "Conversación",
     "details": "Detalles",
-    "back": "Volver a las conversaciones"
+    "back": "Volver a las conversaciones",
+    "hideList": "Ocultar la lista de conversaciones",
+    "showList": "Mostrar la lista de conversaciones"
+  },
+  "display": {
+    "density": "Disposición",
+    "densityChoice": {
+      "compact": "Compacta",
+      "comfortable": "Cómoda"
+    },
+    "title": "Visualización",
+    "clock": "Hora",
+    "clockChoice": {
+      "auto": "Según el idioma",
+      "24h": "24 horas (14:30)",
+      "12h": "12 horas (2:30 PM)"
+    }
+  },
+  "frame": {
+    "rail": "Secciones",
+    "contacts": "Contactos",
+    "discussions": "Discusiones",
+    "help": "Ayuda",
+    "apps": "Aplicaciones Twake",
+    "account": "Mi cuenta",
+    "myProfile": "Mi perfil"
   },
   "analytics": {
     "title": "¿Ayudar a mejorar Twake Chat?",
@@ -348,18 +442,57 @@
     "incoming": "%{name} te está llamando",
     "answer": "Responder",
     "ignore": "Ignorar",
+    "record": "Grabar la llamada",
+    "recordStop": "Detener la grabación",
+    "recording": "Grabación en curso",
+    "subtitles": "Activar los subtítulos",
+    "subtitlesOn": "Subtítulos activados",
+    "captions": "Subtítulos",
+    "transcription": "Iniciar la transcripción",
+    "transcriptionStop": "Detener la transcripción",
+    "hand": "Levantar la mano",
+    "handLower": "Bajar la mano",
+    "handRaised": "mano levantada",
     "error": {
       "no_focus": "Este servidor no ofrece llamadas.",
       "no_permission": "No puedes unirte a una llamada en esta conversación.",
       "room_not_found": "Esta conversación aún no está cargada.",
       "token_failed": "El servidor de llamadas rechazó la llamada. Inténtalo de nuevo en un momento.",
       "media_failed": "No se pudo abrir el micrófono o la cámara. Revisa los permisos del navegador.",
-      "connection_failed": "No se puede contactar con el servidor de llamadas."
-    }
+      "connection_failed": "No se puede contactar con el servidor de llamadas.",
+      "meet_failed": "El servicio de llamadas no ha podido hacerlo. Inténtelo de nuevo en un momento.",
+      "meet_forbidden": "El servicio de llamadas no lo ha permitido."
+    },
+    "isCalling": "le está llamando",
+    "decline": "Rechazar",
+    "joinTitle": "Unirse a la llamada",
+    "followsChoice": "La llamada sigue como la eligió quien la inició: cifrada o no.",
+    "encryptedHint": "Cifrar la llamada desactiva la transcripción, los subtítulos y la grabación: solo las personas de la llamada la ven y la oyen.",
+    "encrypt": "Cifrar la llamada",
+    "ongoing": "Llamada en curso, %{smart_count} persona |||| Llamada en curso, %{smart_count} personas"
   },
   "assistant": {
     "open": "Mi asistente",
     "invite": "Invitar a mi asistente",
     "verifiedByTwake": "Verificado por Twake"
+  },
+  "switcher": {
+    "title": "Ir a una conversación",
+    "placeholder": "Escriba un nombre (Ctrl+K)"
+  },
+  "format": {
+    "toolbar": "Formato",
+    "bold": "Negrita",
+    "italic": "Cursiva",
+    "underline": "Subrayado",
+    "strike": "Tachado",
+    "link": "Enlace",
+    "ordered_list": "Lista numerada",
+    "bullet_list": "Lista con viñetas",
+    "quote": "Cita",
+    "code": "Código",
+    "code_block": "Bloque de código",
+    "codeField": "Código",
+    "removeCode": "Volver a convertir el bloque de código en texto"
   }
 }

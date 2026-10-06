@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query'
 import { useCallback, useMemo, useState, type ReactElement } from 'react'
 
 import {
@@ -18,7 +19,9 @@ import {
   type ComposerSuggestion
 } from '@/ds/Composer/Composer'
 
+import { MessageDialogs, type MessageDialog } from './MessageDialogs'
 import { useChatApp } from './chatAppContext'
+import { readDraft, saveDraft } from './drafts'
 import { useI18n } from './useI18n'
 
 /** What a message lets the user do; an absent handler hides its button. */
@@ -31,12 +34,26 @@ export interface MessageActions {
   /** A message of the user that failed to go out. */
   onRetry: () => void
   onDiscard: () => void
+  /** Under « More actions ». */
+  onForward?: () => void
+  onReport?: () => void
+  /** Only for a corrected message: its earlier versions. */
+  onShowVersions?: () => void
+  onShowReaders: () => void
+  /** Absent when the user may not pin in this room. */
+  pin?: { isPinned: boolean; onToggle: () => void }
+}
+
+/** A text of the user that can still be corrected. */
+function isEditable(message: Message): boolean {
+  return message.isOwn && !message.attachment && !message.undecryptable
 }
 
 /**
  * Reply, edit, delete and react, for one list of messages (a room or a
  * thread) and its composer. `send` posts a new message, `replyToId` set when
- * it answers one; null when the list has no replies (a thread).
+ * it answers one; null when the list has no replies (a thread). `draft`:
+ * where the composer keeps what the user started to write (`draftKey`).
  */
 export function useMessageActions(
   roomId: string,
@@ -46,7 +63,8 @@ export function useMessageActions(
     replyToId: string | null,
     mentions: readonly Mention[]
   ) => Promise<void>,
-  canReply: boolean
+  canReply: boolean,
+  draft: string
 ): {
   actionsFor: (message: Message) => MessageActions
   composer: {
@@ -54,12 +72,23 @@ export function useMessageActions(
     context: ComposerContext | null
     initialText: string
     onSend: (text: string, picked: readonly ComposerSuggestion[]) => void
+    onTextChange: (text: string) => void
+    /** ↑ in an empty composer: corrects the last text of the user, if any. */
+    editLatest: (messages: readonly Message[]) => boolean
   }
   dialog: ReactElement
 } {
   const { t } = useI18n()
-  const { app } = useChatApp()
+  const { app, accountKey } = useChatApp()
   const [replyTo, setReplyTo] = useState<Message | null>(null)
+  const [messageDialog, setMessageDialog] = useState<MessageDialog>(null)
+  const { data: pins } = useQuery({
+    queryKey: ['pins', accountKey, roomId],
+    queryFn: () => app.fetchPins(roomId)
+  })
+  const canPin = pins?.canChange ?? false
+  // A string: the memo below changes only when the pins do
+  const pinnedKey = (pins?.messages ?? []).map(pinned => pinned.id).join(' ')
   const [editing, setEditing] = useState<Message | null>(null)
   const [deleting, setDeleting] = useState<Message | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -103,13 +132,12 @@ export function useMessageActions(
             }
           : undefined,
         // Only a text of the user can be corrected
-        onEdit:
-          message.isOwn && !message.attachment && !message.undecryptable
-            ? () => {
-                setReplyTo(null)
-                setEditing(message)
-              }
-            : undefined,
+        onEdit: isEditable(message)
+          ? () => {
+              setReplyTo(null)
+              setEditing(message)
+            }
+          : undefined,
         onDelete: message.isOwn
           ? () => {
               setDeleting(message)
@@ -138,12 +166,45 @@ export function useMessageActions(
         },
         onCopyLink: () => {
           void copyLink(message.id)
-        }
+        },
+        onForward: message.undecryptable
+          ? undefined
+          : () => {
+              setMessageDialog({ kind: 'forward', message })
+            },
+        onReport: message.isOwn
+          ? undefined
+          : () => {
+              setMessageDialog({ kind: 'report', message })
+            },
+        onShowVersions: message.isEdited
+          ? () => {
+              setMessageDialog({ kind: 'versions', message })
+            }
+          : undefined,
+        onShowReaders: () => {
+          setMessageDialog({ kind: 'readers', message })
+        },
+        pin: canPin
+          ? {
+              isPinned: pinnedKey.split(' ').includes(message.id),
+              onToggle: () => {
+                void app
+                  .setPinned(
+                    roomId,
+                    message.id,
+                    !pinnedKey.split(' ').includes(message.id),
+                    'pointer'
+                  )
+                  .then(reportFailure)
+              }
+            }
+          : undefined
       }
       cache.set(message, actions)
       return actions
     }
-  }, [app, canReply, copyLink, reportFailure, roomId])
+  }, [app, canReply, canPin, copyLink, pinnedKey, reportFailure, roomId])
 
   const context: ComposerContext | null = editing
     ? {
@@ -189,9 +250,10 @@ export function useMessageActions(
       // A new key starts the composer from the text being corrected
       key: editing ? `edit:${editing.id}` : 'new',
       context,
-      initialText: editing?.text ?? '',
+      initialText: editing ? editing.text : readDraft(draft),
       // A suggestion of the composer is a member: its id is the user id
       onSend: (text, picked) => {
+        if (!editing) saveDraft(draft, '')
         void submit(
           text,
           picked.map(suggestion => ({
@@ -199,10 +261,32 @@ export function useMessageActions(
             name: suggestion.label
           }))
         )
+      },
+      // A correction is not a draft: the draft comes back after it
+      onTextChange: text => {
+        if (!editing) saveDraft(draft, text)
+      },
+      editLatest: messages => {
+        // Still on its way counts: the edit waits for its id on the server
+        const latest = messages.findLast(
+          message => message.isOwn && message.sendStatus !== 'failed'
+        )
+        if (!latest || !isEditable(latest)) return false
+        setReplyTo(null)
+        setEditing(latest)
+        return true
       }
     },
     dialog: (
       <>
+        <MessageDialogs
+          roomId={roomId}
+          dialog={messageDialog}
+          onClose={() => {
+            setMessageDialog(null)
+          }}
+          onDone={setNotice}
+        />
         <Snackbar
           open={notice !== null}
           message={notice}

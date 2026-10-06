@@ -43,16 +43,17 @@ export function PanelTile({
         gap: 0.5,
         py: 1.5,
         borderRadius: 3,
-        // dark: the label stays readable on the grey of the tile (AA)
-        color: palette.primary.dark,
+        // A white card on the grey of the panel, a blue icon, a dark label
+        // (Twake Chat mockup)
+        color: palette.primary.main,
         backgroundColor: isActive
           ? palette.action.selected
-          : palette.action.hover,
-        '&:hover': { backgroundColor: palette.action.selected }
+          : palette.background.paper,
+        '&:hover': { backgroundColor: palette.action.hover }
       }}
     >
       {icon}
-      <Typography variant="caption" color="text.primary">
+      <Typography variant="caption" sx={{ color: palette.text.primary }}>
         {label}
       </Typography>
     </ButtonBase>

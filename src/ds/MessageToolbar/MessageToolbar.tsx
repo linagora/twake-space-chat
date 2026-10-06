@@ -21,7 +21,10 @@ export interface MessageToolbarAction {
   'data-testid'?: string
 }
 
-const KEY_STEPS: Record<string, (index: number, count: number) => number> = {
+export const KEY_STEPS: Record<
+  string,
+  (index: number, count: number) => number
+> = {
   ArrowRight: (index, count) => (index + 1) % count,
   ArrowLeft: (index, count) => (index + count - 1) % count,
   Home: () => 0,

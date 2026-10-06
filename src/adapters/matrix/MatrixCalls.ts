@@ -1,4 +1,15 @@
-import { EventTimeline, EventType, type MatrixClient } from 'matrix-js-sdk'
+import {
+  ClientEvent,
+  EventTimeline,
+  EventType,
+  MatrixEventEvent,
+  RoomEvent,
+  RoomStateEvent,
+  SyncState,
+  type MatrixClient,
+  type MatrixEvent,
+  type Room
+} from 'matrix-js-sdk'
 import {
   MatrixRTCSessionEvent,
   MatrixRTCSessionManagerEvents
@@ -12,6 +23,85 @@ import {
 import { type CallError, type CallMember } from '@/domain/call'
 import { type Result } from '@/domain/result'
 
+/** A ring lasts at most this long, whatever the sender says (MSC4075). */
+const MAX_RING_MS = 120_000
+/** How far back the timeline of a room in a call is read for its ring. */
+const RING_SCAN = 20
+/** The ring of a call (MSC4075), and its earlier name. */
+const RING_EVENT_TYPES: ReadonlySet<string> = new Set([
+  EventType.RTCNotification,
+  EventType.CallNotify
+])
+/** Whether the call is encrypted, in the membership of a Twake client. */
+const ENCRYPTED_KEY = 'app.twake.encrypted'
+/** The membership of a device in a call, a state event per device. */
+const CALL_MEMBER_TYPE: string = EventType.GroupCallMemberPrefix
+
+/** The ring of a call (MSC4075), as the one who starts the call sends it. */
+function readRing(event: MatrixEvent): { until: number } | null {
+  if (!RING_EVENT_TYPES.has(event.getType())) return null
+  const content = event.getContent<{
+    sender_ts?: unknown
+    lifetime?: unknown
+    notification_type?: unknown
+    notify_type?: unknown
+  }>()
+  if ((content.notification_type ?? content.notify_type) !== 'ring') {
+    return null
+  }
+  const sentAt =
+    typeof content.sender_ts === 'number' ? content.sender_ts : event.getTs()
+  const lifetime =
+    typeof content.lifetime === 'number' ? content.lifetime : MAX_RING_MS
+  return { until: sentAt + Math.min(lifetime, MAX_RING_MS) }
+}
+
+/**
+ * The devices in the call of a room, read from its state: one membership
+ * event per device (`org.matrix.msc3401.call.member`), empty once left,
+ * expired after `expires` from its creation. Read here rather than from the
+ * session manager of matrix-js-sdk: with sliding sync, the manager misses
+ * the rooms that were in a call before the first sync ended (it computes
+ * the memberships asynchronously, after it listed the rooms).
+ */
+function callMembersOf(room: Room, now: number): CallMember[] {
+  return liveMemberEvents(room, now).map(({ userId, deviceId }) => ({
+    userId,
+    deviceId
+  }))
+}
+
+/** The membership events of the devices in the call now, with their content. */
+function liveMemberEvents(
+  room: Room,
+  now: number
+): { userId: string; deviceId: string; content: Record<string, unknown> }[] {
+  const state = room.getLiveTimeline().getState(EventTimeline.FORWARDS)
+  const events = state?.getStateEvents(EventType.GroupCallMemberPrefix) ?? []
+  return events.flatMap(event => {
+    const content = event.getContent<{
+      device_id?: unknown
+      expires?: unknown
+      created_ts?: unknown
+    }>()
+    const userId = event.getSender()
+    if (typeof content.device_id !== 'string' || !userId) return []
+    const createdAt =
+      typeof content.created_ts === 'number'
+        ? content.created_ts
+        : event.getTs()
+    const expires = typeof content.expires === 'number' ? content.expires : 0
+    if (expires > 0 && createdAt + expires <= now) return []
+    return [
+      {
+        userId,
+        deviceId: content.device_id,
+        content: event.getContent<Record<string, unknown>>()
+      }
+    ]
+  })
+}
+
 /**
  * Calls through MatrixRTC (MSC4143) with a LiveKit focus: the token service
  * of the well-known hands out the LiveKit URL and a token (MSC4195, its
@@ -22,8 +112,8 @@ export class MatrixCalls implements Calls {
   readonly #client: MatrixClient
   readonly #focusUrl: () => Promise<string | null>
   readonly #listeners = new Set<() => void>()
-  /** Listens to the members of the call of a room, once per room. */
-  readonly #watch: (roomId: string) => void
+  /** The rooms someone else rang for, and until when the ring lasts. */
+  readonly #rings = new Map<string, number>()
 
   constructor(client: MatrixClient, focusUrl: () => Promise<string | null>) {
     this.#client = client
@@ -33,21 +123,36 @@ export class MatrixCalls implements Calls {
         listener()
       })
     }
-    const manager = client.matrixRTC
-    manager.on(MatrixRTCSessionManagerEvents.SessionStarted, notify)
-    manager.on(MatrixRTCSessionManagerEvents.SessionEnded, notify)
-    // The members of each call: watched as their sessions appear
-    const watched = new Set<string>()
-    const watch = (roomId: string): void => {
-      const room = client.getRoom(roomId)
-      if (!room || watched.has(roomId)) return
-      watched.add(roomId)
-      manager
-        .getRoomSession(room)
-        .on(MatrixRTCSessionEvent.MembershipsChanged, notify)
+    // Whoever starts a call rings the room (MSC4075): the others are asked.
+    // In an encrypted room the ring arrives encrypted: read once decrypted
+    const consider = (event: MatrixEvent, room: Room): void => {
+      if (event.getSender() === client.getUserId()) return
+      const ring = readRing(event)
+      if (!ring || ring.until <= Date.now()) return
+      this.#rings.set(room.roomId, ring.until)
+      notify()
     }
-    manager.on(MatrixRTCSessionManagerEvents.SessionStarted, watch)
-    this.#watch = watch
+    client.on(RoomEvent.Timeline, (event: MatrixEvent, room?: Room) => {
+      if (!room) return
+      if (event.isEncrypted() && !event.getClearContent()) {
+        event.once(MatrixEventEvent.Decrypted, () => {
+          consider(event, room)
+        })
+        return
+      }
+      consider(event, room)
+    })
+    // Who is in which call: every membership event, the end of the first
+    // sync (the calls that went on before this session), and the sessions
+    // of matrix-js-sdk for the call the user is in
+    client.on(RoomStateEvent.Events, (event: MatrixEvent) => {
+      if (event.getType() === CALL_MEMBER_TYPE) notify()
+    })
+    client.on(ClientEvent.Sync, (state: SyncState) => {
+      if (state === SyncState.Prepared) notify()
+    })
+    client.matrixRTC.on(MatrixRTCSessionManagerEvents.SessionStarted, notify)
+    client.matrixRTC.on(MatrixRTCSessionManagerEvents.SessionEnded, notify)
   }
 
   fetchFocusUrl(): Promise<string | null> {
@@ -77,6 +182,7 @@ export class MatrixCalls implements Calls {
             server: {
               url: body.url,
               token: body.jwt,
+              // The room by default; the call decides (fetchCallEncryption)
               isEncrypted:
                 this.#client.getRoom(roomId)?.hasEncryptionStateEvent() === true
             }
@@ -90,7 +196,7 @@ export class MatrixCalls implements Calls {
   saveJoin(
     roomId: string,
     focusUrl: string,
-    options: { isVideo: boolean; isRinging: boolean }
+    options: { isVideo: boolean; isRinging: boolean; isEncrypted: boolean }
   ): Promise<Result<CallError>> {
     const room = this.#client.getRoom(roomId)
     const userId = this.#client.getUserId()
@@ -103,7 +209,11 @@ export class MatrixCalls implements Calls {
       return Promise.resolve({ ok: false, error: 'no_permission' })
     }
     const session = this.#client.matrixRTC.getRoomSession(room)
-    this.#watch(roomId)
+    session.on(MatrixRTCSessionEvent.MembershipsChanged, () => {
+      this.#listeners.forEach(listener => {
+        listener()
+      })
+    })
     const deviceId = this.#client.getDeviceId() ?? ''
     session.joinRTCSession(
       // The member id the token service gives LiveKit: `<user>:<device>`
@@ -112,13 +222,28 @@ export class MatrixCalls implements Calls {
       { type: 'livekit', focus_selection: 'oldest_membership' },
       {
         callIntent: options.isVideo ? 'video' : 'audio',
-        // In an encrypted room, each device shares a media key with the
-        // others (to-device, encrypted): LiveKit sees only ciphertext (D25)
-        manageMediaKeys: room.hasEncryptionStateEvent(),
+        // An encrypted call: each device shares a media key with the others
+        // (to-device, encrypted), LiveKit sees only ciphertext (D25). The
+        // choice goes in the membership, for those who join after
+        manageMediaKeys: options.isEncrypted,
+        applicationData: { [ENCRYPTED_KEY]: options.isEncrypted },
         ...(options.isRinging ? { notificationType: 'ring' as const } : {})
       }
     )
     return Promise.resolve({ ok: true })
+  }
+
+  fetchCallEncryption(roomId: string): Promise<boolean | null> {
+    const room = this.#client.getRoom(roomId)
+    if (!room) return Promise.resolve(null)
+    const live = liveMemberEvents(room, Date.now())
+    if (live.length === 0) return Promise.resolve(null)
+    // What a Twake client wrote; a call another client started follows the
+    // room, as Element Call does
+    const chosen = live
+      .map(member => member.content[ENCRYPTED_KEY])
+      .find((value): value is boolean => typeof value === 'boolean')
+    return Promise.resolve(chosen ?? room.hasEncryptionStateEvent())
   }
 
   subscribeMediaKeys(roomId: string, listener: MediaKeyListener): () => void {
@@ -152,28 +277,43 @@ export class MatrixCalls implements Calls {
 
   fetchCallMembers(roomId: string): Promise<readonly CallMember[]> {
     const room = this.#client.getRoom(roomId)
-    if (!room) return Promise.resolve([])
-    this.#watch(roomId)
-    return Promise.resolve(
-      this.#client.matrixRTC
-        .getRoomSession(room)
-        .memberships.map(membership => ({
-          userId: membership.userId,
-          deviceId: membership.deviceId
-        }))
-    )
+    return Promise.resolve(room ? callMembersOf(room, Date.now()) : [])
   }
 
   fetchActiveCallRoomIds(): Promise<readonly string[]> {
+    const now = Date.now()
     return Promise.resolve(
       this.#client
         .getRooms()
-        .filter(
-          room =>
-            this.#client.matrixRTC.getActiveRoomSession(room) !== undefined
-        )
+        .filter(room => callMembersOf(room, now).length > 0)
         .map(room => room.roomId)
     )
+  }
+
+  fetchRingingRoomIds(): Promise<readonly string[]> {
+    const now = Date.now()
+    // A ring that came before this listened (the first sync of the session)
+    // is still in the timeline of the room whose call goes on
+    for (const room of this.#client.getRooms()) {
+      if (callMembersOf(room, now).length === 0) continue
+      for (const event of room
+        .getLiveTimeline()
+        .getEvents()
+        .slice(-RING_SCAN)) {
+        if (event.getSender() === this.#client.getUserId()) continue
+        const ring = readRing(event)
+        if (ring && ring.until > now) {
+          this.#rings.set(
+            room.roomId,
+            Math.max(ring.until, this.#rings.get(room.roomId) ?? 0)
+          )
+        }
+      }
+    }
+    for (const [roomId, until] of this.#rings) {
+      if (until <= now) this.#rings.delete(roomId)
+    }
+    return Promise.resolve([...this.#rings.keys()])
   }
 
   subscribe(listener: () => void): () => void {

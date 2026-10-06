@@ -25,11 +25,18 @@ audit by an independent auditor gives the compliance rate the law asks for.
 
 - Colours meet 4.5:1 for text in both themes (DECISION.md D23 lists the
   shades that replace the design-system ones).
-- Landmarks: the list, the conversation and the details are named regions;
-  F6 and Shift+F6 move between them.
+- Landmarks: the app bar is the one banner; the rail (« Sections »), the
+  list (« Conversations »), the conversation and the details are named
+  regions. F6 and Shift+F6 move between them in that order, skipping the
+  hidden ones (on a phone, the rail shows with the list only). A button of
+  the frame without an action is disabled, not hidden
+  (`e2e/tests/app-frame.e2e.ts`).
 - The conversation is one tab stop; the arrows, Home and End move from
   message to message; the actions of a message are one stop, arrows inside.
 - Opening a view moves the focus to its title; the tab title names the view.
+  A conversation opened with a mouse puts it in its message field instead,
+  as Slack does; opened with the keyboard, or on a touch screen, it stays on
+  the title.
 - New messages are announced (`role="log"`); « is typing » is a polite live
   region; errors use `role="alert"`.
 - « Reduce motion » removes transitions and animations.

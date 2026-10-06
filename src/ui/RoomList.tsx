@@ -1,53 +1,165 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Fragment, useEffect, useState, type ReactElement } from 'react'
+import {
+  Fragment,
+  useEffect,
+  useState,
+  type ReactElement,
+  type ReactNode
+} from 'react'
 import { useMatch, useNavigate } from 'react-router'
 
-import { Ai, Bell, Icon, Plus, Previous, Setting } from '@linagora/twake-icons'
+import { Ai, Bell, Icon, Pen, Plus, Previous } from '@linagora/twake-icons'
 import {
+  Collapse,
   IconButton,
-  Divider,
-  Menu,
-  MenuItem,
   List,
   ListSkeleton,
   Typography
 } from '@linagora/twake-mui'
 
-import { APP_VERSION } from '@/app/config'
-import { useSession } from '@/app/session'
 import { type RoomListEntry } from '@/application/useCases/fetchRoomList'
-import { computeTotalUnread } from '@/domain/readState'
-import { RoomRow } from '@/ds/RoomRow/RoomRow'
+import { type NotificationLevel } from '@/domain/notifications'
+import { computeTotalUnread, isUnread } from '@/domain/readState'
+import { arrangeRooms, type SpaceNode } from '@/domain/spaceTree'
+import { FilterChips } from '@/ds/FilterChips/FilterChips'
+import {
+  FloatingAction,
+  FloatingActionSpacer
+} from '@/ds/FloatingAction/FloatingAction'
+import { RoomRow, type RoomRowProps } from '@/ds/RoomRow/RoomRow'
 import { SearchField } from '@/ds/SearchField/SearchField'
 import { SectionTitle } from '@/ds/SectionTitle/SectionTitle'
 import { Stack } from '@/ds/Stack/Stack'
+import { EASE_OUT } from '@/ds/motion'
 
-import { useAnalyticsConsent } from './AnalyticsConsentBar'
 import { CreateRoomDialog } from './CreateRoomDialog'
 import { InvitesSection } from './InvitesSection'
-import { NotificationSettingsDialog } from './NotificationSettingsDialog'
+import { QuickSwitcher } from './QuickSwitcher'
 import { RoomRowMenu } from './RoomRowMenu'
-import { SecurityDialog } from './SecurityDialog'
 import { useChatApp } from './chatAppContext'
+import { useDisplayPreferences } from './displayPreferences'
+import { draftKey, readDraft, useDraftsVersion } from './drafts'
+import { formatListTime } from './format'
 import { roomListQuery, syncStateQuery } from './queries'
 import { useI18n } from './useI18n'
 import { useMyBot } from './useMyBot'
-import { useThemeMode, type ThemeMode } from './useThemeMode'
 
-const THEME_MODES: readonly ThemeMode[] = ['system', 'light', 'dark']
+type RoomListView = 'all' | 'unread' | 'favourites' | 'directs'
+
+const VIEWS: readonly [RoomListView, string][] = [
+  ['all', 'rooms.viewAll'],
+  ['unread', 'rooms.viewUnread'],
+  ['favourites', 'rooms.viewFavourites'],
+  ['directs', 'rooms.viewDirects']
+]
+
+function isInView(
+  entry: RoomListEntry,
+  view: RoomListView,
+  selectedId: string | null
+): boolean {
+  switch (view) {
+    case 'all':
+      return true
+    // The open room stays while it is read, as Slack keeps it
+    case 'unread':
+      return isUnread(entry.unread) || entry.room.id === selectedId
+    case 'favourites':
+      return entry.tag === 'favourite'
+    case 'directs':
+      return entry.room.kind === 'direct'
+  }
+}
 
 /** Set once the room list first shows rooms (time to the room list). */
 const ROOM_LIST_MARK = 'twake-chat:room-list'
 
+/**
+ * Who wrote last in a room and what, the lines under its name, and its ticks
+ * when it is the user's. Never the body of a message not decrypted.
+ */
+function describeLastMessage(
+  entry: RoomListEntry,
+  t: ReturnType<typeof useI18n>['t']
+): Pick<RoomRowProps, 'sender' | 'preview' | 'tick'> {
+  // Absent from a list kept by the last session, which holds no message
+  const last = entry.lastMessage as RoomListEntry['lastMessage'] | undefined
+  if (!last) return {}
+  return {
+    // Between two people, the name of the room says who
+    sender:
+      entry.room.kind === 'direct'
+        ? undefined
+        : last.isOwn
+          ? t('common.you')
+          : last.senderName,
+    preview:
+      last.kind === 'text'
+        ? last.text
+        : last.text || t(`rooms.preview.${last.kind}`),
+    tick: last.tick
+      ? { isRead: last.tick === 'read', label: t(`chat.${last.tick}`) }
+      : undefined
+  }
+}
+
+/**
+ * When the last message was sent; when the room last moved for a list kept
+ * by the last session, which holds no message. The order stays the one of
+ * the last activity.
+ */
+function describeTime(entry: RoomListEntry, lang: string): string | undefined {
+  const last = entry.lastMessage as RoomListEntry['lastMessage'] | undefined
+  const at = last?.sentAt ?? entry.lastActivityAt
+  return at > 0 ? formatListTime(at, Date.now(), lang) : undefined
+}
+
+/** The name of the icon of a muted room; none when it is not. */
+function describeMute(
+  entry: RoomListEntry,
+  t: ReturnType<typeof useI18n>['t']
+): string | undefined {
+  // Absent from a list kept by an older session
+  const level = entry.notificationLevel as NotificationLevel | undefined
+  return level === 'mentions' || level === 'none'
+    ? t(`info.level.${level}`)
+    : undefined
+}
+
+const FOLDED_KEY = 'twake-chat.folded-spaces'
+
+/** The spaces the user folded, on this device (ids only). */
+function useFoldedSpaces(): [ReadonlySet<string>, (id: string) => void] {
+  const [folded, setFolded] = useState<ReadonlySet<string>>(() => {
+    try {
+      const stored: unknown = JSON.parse(
+        localStorage.getItem(FOLDED_KEY) ?? '[]'
+      )
+      return new Set(
+        Array.isArray(stored)
+          ? stored.filter((id): id is string => typeof id === 'string')
+          : []
+      )
+    } catch {
+      return new Set()
+    }
+  })
+  const toggle = (id: string): void => {
+    const next = new Set(folded)
+    if (!next.delete(id)) next.add(id)
+    setFolded(next)
+    try {
+      localStorage.setItem(FOLDED_KEY, JSON.stringify([...next]))
+    } catch {
+      // Kept for this page only
+    }
+  }
+  return [folded, toggle]
+}
+
 export function RoomList(): ReactElement {
-  const { t } = useI18n()
-  const { app, accountKey, userId, twakeSpaceUrl } = useChatApp()
-  const analyticsConsent = useAnalyticsConsent()
-  const { signOut } = useSession()
-  const [isSecurityOpen, setIsSecurityOpen] = useState(false)
-  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false)
-  const themeMode = useThemeMode()
-  const [settingsMenu, setSettingsMenu] = useState<HTMLElement | null>(null)
+  const { t, lang } = useI18n()
+  const { app, accountKey, twakeSpaceUrl } = useChatApp()
   const navigate = useNavigate()
   const myBot = useMyBot()
   // The direct room with the assistant of the user (D27): opened in place
@@ -67,7 +179,15 @@ export function RoomList(): ReactElement {
     : null
   const isActivity = useMatch('/activity') !== null
   const [filter, setFilter] = useState('')
+  const [view, setView] = useState<RoomListView>('all')
+  // Read again when a conversation gains or loses its draft
+  useDraftsVersion()
+  // The reduced view of the settings: names and unread counts only
+  const isDense = useDisplayPreferences().density === 'compact'
   const [isCreating, setIsCreating] = useState(false)
+  // The « + » of a space: the dialog opens with it as the parent
+  const [creatingIn, setCreatingIn] = useState<string | null>(null)
+  const [folded, toggleFolded] = useFoldedSpaces()
   const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
   // The time to the room list, read by the perf e2e test: the first time
   // rooms are on screen in this page
@@ -86,23 +206,143 @@ export function RoomList(): ReactElement {
   const isSyncing = syncState === 'initial'
 
   const needle = filter.trim().toLowerCase()
-  const visible = entries.filter(entry =>
-    (entry.room.name || entry.room.id).toLowerCase().includes(needle)
+  const visible = entries.filter(
+    entry =>
+      (entry.room.name || entry.room.id).toLowerCase().includes(needle) &&
+      isInView(entry, view, selectedId)
   )
-  const sections: [string, RoomListEntry[]][] = [
-    [t('rooms.spaces'), visible.filter(entry => entry.room.isSpace)],
+  // Favourites on top, low priority at the bottom; the rest by kind, each
+  // channel and sub-space under its space (D2b). A favourite that lives in
+  // a space stays in its space too: the space keeps all its channels
+  const filed = visible.filter(
+    entry =>
+      !entry.tag ||
+      (entry.tag === 'favourite' && entry.room.parentSpaceIds.length > 0)
+  )
+  const arranged = arrangeRooms(filed)
+
+  const draftOf = (roomId: string): string | undefined => {
+    // The open room shows its draft in the composer
+    const draft = roomId === selectedId ? '' : readDraft(draftKey(roomId))
+    return draft === '' ? undefined : t('rooms.draft', { text: draft })
+  }
+
+  const renderRow = (
+    entry: RoomListEntry,
+    depth: number,
+    expander?: RoomRowProps['expander'],
+    action?: ReactNode
+  ): ReactElement => (
+    <RoomRow
+      key={entry.room.id}
+      data-testid="room-row"
+      name={entry.room.name || entry.room.id}
+      time={describeTime(entry, lang)}
+      isDense={isDense}
+      {...describeLastMessage(entry, t)}
+      mutedLabel={describeMute(entry, t)}
+      unreadCount={entry.unread.unreadCount}
+      hasMention={entry.unread.mentionCount > 0}
+      unreadLabel={t('rooms.unread', {
+        smart_count: entry.unread.unreadCount
+      })}
+      isSelected={entry.room.id === selectedId}
+      menu={<RoomRowMenu entry={entry} />}
+      action={action}
+      detail={draftOf(entry.room.id)}
+      depth={depth}
+      expander={expander}
+      onOpen={() => {
+        void navigate(`/rooms/${encodeURIComponent(entry.room.id)}`)
+      }}
+    />
+  )
+  // A space, then what it holds when it is open; a search opens them all
+  const renderSpace = (
+    node: SpaceNode<RoomListEntry>,
+    depth: number
+  ): ReactNode[] => {
+    const { id, name } = node.item.room
+    const isOpen = needle !== '' || !folded.has(id)
+    // A sub-space shows its chevron only when it holds rooms (as the mockup)
+    const canFold = depth === 0 || node.children.length > 0
+    return [
+      renderRow(
+        node.item,
+        depth,
+        canFold
+          ? {
+              isOpen,
+              label: t(isOpen ? 'rooms.fold' : 'rooms.unfold', {
+                name: name || id
+              }),
+              onToggle: () => {
+                toggleFolded(id)
+                app.trackUiAction({
+                  name: 'space_folded',
+                  isFolded: isOpen,
+                  input: 'pointer'
+                })
+              }
+            }
+          : undefined,
+        // A subspace of a space at the top, left of its menu
+        depth === 0 ? (
+          <IconButton
+            size="small"
+            aria-label={t('rooms.addSubspaceTo', { name: name || id })}
+            title={t('rooms.addSubspace')}
+            data-testid="add-subspace"
+            onClick={() => {
+              setCreatingIn(id)
+            }}
+          >
+            <Icon icon={Plus} size={14} />
+          </IconButton>
+        ) : undefined
+      ),
+      // What it holds folds and unfolds under it (D34): an item of the list
+      // that holds a list, gone from the page once folded
+      <Collapse
+        key={`under:${id}`}
+        component="li"
+        in={isOpen}
+        timeout={200}
+        easing={EASE_OUT}
+        unmountOnExit
+      >
+        <List dense disablePadding>
+          {node.children.flatMap(child =>
+            child.item.room.isSpace
+              ? renderSpace(child, depth + 1)
+              : [renderRow(child.item, depth + 1)]
+          )}
+        </List>
+      </Collapse>
+    ]
+  }
+  const sections: [string, ReactNode[]][] = [
     [
-      t('rooms.channels'),
-      visible.filter(
-        entry => !entry.room.isSpace && entry.room.kind !== 'direct'
-      )
+      t('rooms.favourites'),
+      visible
+        .filter(entry => entry.tag === 'favourite')
+        .map(entry => renderRow(entry, 0))
     ],
-    [t('rooms.directs'), visible.filter(entry => entry.room.kind === 'direct')]
+    [t('rooms.spaces'), arranged.spaces.flatMap(node => renderSpace(node, 0))],
+    [t('rooms.channels'), arranged.channels.map(entry => renderRow(entry, 0))],
+    [t('rooms.directs'), arranged.directs.map(entry => renderRow(entry, 0))],
+    [
+      t('rooms.lowPriority'),
+      visible
+        .filter(entry => entry.tag === 'low_priority')
+        .map(entry => renderRow(entry, 0))
+    ]
   ]
 
   return (
     <>
       <Stack direction="row" align="center" gap={1} paddingX={2} paddingY={1.5}>
+        {/* The account is in the menu of the app bar, not here */}
         {twakeSpaceUrl ? (
           // Twake Space links here (D15): the way back
           <IconButton
@@ -122,15 +362,13 @@ export function RoomList(): ReactElement {
           </IconButton>
         ) : null}
         <Stack grow>
-          <Typography variant="h5" component="h1">
-            {t('rooms.title')}
-          </Typography>
-          <Typography variant="caption" color="text.secondary" noWrap>
-            {t('rooms.account', { name: userId })}
+          <Typography variant="h4" component="h1" noWrap>
+            {t('frame.discussions')}
           </Typography>
         </Stack>
         {myBot && app.openMyAssistant ? (
           <IconButton
+            size="xsmall"
             aria-label={t('assistant.open')}
             title={t('assistant.open')}
             data-testid="open-assistant"
@@ -139,131 +377,9 @@ export function RoomList(): ReactElement {
               openAssistant.mutate()
             }}
           >
-            <Icon icon={Ai} />
+            <Icon icon={Ai} size={32} />
           </IconButton>
         ) : null}
-        <IconButton
-          aria-label={t('create.title')}
-          title={t('create.title')}
-          data-testid="create-room"
-          onClick={() => {
-            setIsCreating(true)
-          }}
-        >
-          <Icon icon={Plus} />
-        </IconButton>
-        <IconButton
-          aria-label={t('rooms.settings')}
-          title={t('rooms.settings')}
-          aria-haspopup="menu"
-          aria-expanded={settingsMenu !== null}
-          data-testid="open-settings"
-          onClick={event => {
-            app.trackUiAction({
-              name: 'settings_opened',
-              what: 'menu',
-              input: 'pointer'
-            })
-            setSettingsMenu(event.currentTarget)
-          }}
-        >
-          <Icon icon={Setting} />
-        </IconButton>
-        <Menu
-          anchorEl={settingsMenu}
-          open={settingsMenu !== null}
-          onClose={() => {
-            setSettingsMenu(null)
-          }}
-        >
-          <MenuItem
-            data-testid="open-notifications"
-            onClick={() => {
-              setSettingsMenu(null)
-              app.trackUiAction({
-                name: 'settings_opened',
-                what: 'notifications',
-                input: 'pointer'
-              })
-              setIsNotificationsOpen(true)
-            }}
-          >
-            {t('notifications.title')}
-          </MenuItem>
-          {THEME_MODES.map(choice => (
-            <MenuItem
-              key={choice}
-              data-testid={`theme-${choice}`}
-              selected={choice === themeMode.mode}
-              aria-checked={choice === themeMode.mode}
-              role="menuitemradio"
-              onClick={() => {
-                setSettingsMenu(null)
-                app.trackUiAction({
-                  name: 'theme_changed',
-                  mode: choice,
-                  input: 'pointer'
-                })
-                themeMode.setMode(choice)
-              }}
-            >
-              {t(`theme.choice.${choice}`)}
-            </MenuItem>
-          ))}
-          {analyticsConsent ? (
-            <MenuItem
-              data-testid="toggle-analytics"
-              role="menuitemcheckbox"
-              aria-checked={analyticsConsent.choice === true}
-              selected={analyticsConsent.choice === true}
-              onClick={() => {
-                setSettingsMenu(null)
-                analyticsConsent.choose(analyticsConsent.choice !== true)
-              }}
-            >
-              {t('analytics.setting')}
-            </MenuItem>
-          ) : null}
-          <Divider />
-          <MenuItem
-            data-testid="open-security"
-            onClick={() => {
-              setSettingsMenu(null)
-              app.trackUiAction({
-                name: 'settings_opened',
-                what: 'devices',
-                input: 'pointer'
-              })
-              setIsSecurityOpen(true)
-            }}
-          >
-            {t('devices.title')}
-          </MenuItem>
-          <MenuItem
-            onClick={() => {
-              setSettingsMenu(null)
-              void signOut()
-            }}
-          >
-            {t('rooms.signOut')}
-          </MenuItem>
-          {/* For support: which release is running */}
-          <MenuItem disabled data-testid="app-version">
-            {t('rooms.version', { version: APP_VERSION })}
-          </MenuItem>
-        </Menu>
-        <SecurityDialog
-          open={isSecurityOpen}
-          onClose={() => {
-            setIsSecurityOpen(false)
-          }}
-        />
-        <NotificationSettingsDialog
-          open={isNotificationsOpen}
-          onClose={() => {
-            setIsNotificationsOpen(false)
-          }}
-        />
       </Stack>
       <Stack paddingX={2} paddingY={0.5}>
         <SearchField
@@ -285,73 +401,96 @@ export function RoomList(): ReactElement {
           }}
         />
       </Stack>
-      <Stack
-        grow
-        scroll
-        data-testid="room-list"
-        onNearEnd={() => {
-          if (needle === '') void app.loadMoreRooms()
+      <FilterChips
+        label={t('rooms.views')}
+        data-testid="room-view"
+        options={VIEWS.map(([value, label]) => ({ value, label: t(label) }))}
+        value={view}
+        onChange={value => {
+          setView(value)
+          app.trackUiAction({
+            name: 'room_list_view_chosen',
+            view: value,
+            input: 'pointer'
+          })
+        }}
+      />
+      {/* The button to start a conversation floats over the end of the list */}
+      <FloatingAction
+        label={t('create.title')}
+        icon={<Icon icon={Pen} size={18} />}
+        data-testid="create-room"
+        onClick={() => {
+          setIsCreating(true)
         }}
       >
-        <List dense>
-          <RoomRow
-            data-testid="open-activity"
-            name={t('activity.title')}
-            avatar={<Icon icon={Bell} size={20} />}
-            unreadCount={0}
-            hasMention={mentionCount > 0}
-            unreadLabel={t('activity.mentionCount', {
-              smart_count: mentionCount
-            })}
-            isSelected={isActivity}
-            onOpen={() => {
-              void navigate('/activity')
-            }}
-          />
-        </List>
-        <InvitesSection />
-        {isSyncing && entries.length === 0 ? <ListSkeleton count={8} /> : null}
-        {sections.map(([title, rows]) =>
-          rows.length === 0 ? null : (
-            <Fragment key={title}>
-              <SectionTitle>{title}</SectionTitle>
-              <List dense>
-                {rows.map(entry => (
-                  <RoomRow
-                    key={entry.room.id}
-                    data-testid="room-row"
-                    name={entry.room.name || entry.room.id}
-                    unreadCount={entry.unread.unreadCount}
-                    hasMention={entry.unread.mentionCount > 0}
-                    unreadLabel={t('rooms.unread', {
-                      smart_count: entry.unread.unreadCount
-                    })}
-                    isSelected={entry.room.id === selectedId}
-                    menu={<RoomRowMenu entry={entry} />}
-                    onOpen={() => {
-                      void navigate(
-                        `/rooms/${encodeURIComponent(entry.room.id)}`
-                      )
-                    }}
-                  />
-                ))}
-              </List>
-            </Fragment>
-          )
-        )}
-        {!isSyncing && visible.length === 0 ? (
-          <Stack padding={2}>
-            <Typography variant="body2" color="text.secondary">
-              {t('rooms.empty')}
-            </Typography>
-          </Stack>
-        ) : null}
-      </Stack>
+        <Stack
+          grow
+          scroll
+          data-testid="room-list"
+          onNearEnd={() => {
+            // ponytail: the other views filter the rooms synced so far; a
+            // favourite past the window shows once All has scrolled to it
+            // (a sliding sync list filtered by tag if users miss some)
+            if (needle === '' && view === 'all') void app.loadMoreRooms()
+          }}
+        >
+          <List dense>
+            <RoomRow
+              data-testid="open-activity"
+              name={t('activity.title')}
+              avatar={<Icon icon={Bell} size={20} />}
+              isCompact
+              unreadCount={0}
+              hasMention={mentionCount > 0}
+              unreadLabel={t('activity.mentionCount', {
+                smart_count: mentionCount
+              })}
+              isSelected={isActivity}
+              onOpen={() => {
+                void navigate('/activity')
+              }}
+            />
+          </List>
+          <InvitesSection />
+          {isSyncing && entries.length === 0 ? (
+            <ListSkeleton count={8} />
+          ) : null}
+          {sections.map(([title, rows]) =>
+            rows.length === 0 ? null : (
+              <Fragment key={title}>
+                <SectionTitle>{title}</SectionTitle>
+                <List dense>{rows}</List>
+              </Fragment>
+            )
+          )}
+          {!isSyncing && visible.length === 0 ? (
+            <Stack padding={2}>
+              <Typography variant="body2" color="text.secondary">
+                {view === 'all' ? t('rooms.empty') : t('rooms.emptyView')}
+              </Typography>
+            </Stack>
+          ) : null}
+          {/* The last conversation scrolls clear of the floating button */}
+          <FloatingActionSpacer />
+        </Stack>
+      </FloatingAction>
+      <QuickSwitcher />
       {isCreating ? (
         <CreateRoomDialog
           open
           onClose={() => {
             setIsCreating(false)
+          }}
+        />
+      ) : null}
+      {creatingIn ? (
+        <CreateRoomDialog
+          open
+          initialMode="space"
+          parentSpaceId={creatingIn}
+          onClose={() => {
+            setCreatingIn(null)
           }}
         />
       ) : null}

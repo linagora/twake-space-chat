@@ -25,8 +25,8 @@ No durations: order, dependencies and a size (S, M, L) only.
 | Matrix adapter | Sliding sync (growing window, open-room subscription), SSO sign-in, session of the tab (one tab owns it), soft and hard logout, local echo with retry, send text and files, receipts, relations (edits, replies, reactions), redaction, typing, `m.push_rules` and `m.marked_unread` account data, `RoomManagement` (createRoom per D17, invitations, membership, power levels, hierarchy) | Memory store (full resync on reload) | Persistence |
 | Encryption | Rust crypto, recovery-key verification, recovery setup, undecryptable reasons, encrypted attachments, SSO re-authentication (fallback page), verification by another device (SAS emoji, both ways), identity reset (key to ToM, D14), device list (verify, sign out), identity-change warning (accept), local search index (IndexedDB, filters) | SSO re-authentication tested with unit tests only (the popup needs a real SSO); the index is plain text on the device (D21) | Crypto off the main thread |
 | Twake services | Well-known discovery (`app.twake.chat` included), ToM directory (contacts, person card, invitation), client config parser | `@linagora/twake-oidc` wrapped but not wired in the session | Address book (D18: ToM has no `twake_chat` to read) |
-| UI | Light, dark and system themes, phone layout (stacked panes), keyboard (one stop per conversation and per toolbar, F6 regions, focus on view change), Sign-in, links from Twake Space (`?event=`, `?thread=`, `?user=`, back link), profile of a person from a message, security and devices screen, verification dialog, room list (mark read/unread), timeline (new-messages line, inline images, typing line), composer (« @ » completion, emoji picker, drop and paste), thread card and panel, info panel, room search, device verification, message actions (toolbar, quote, reactions, copy link, delete confirmation), creation dialog (DM through ToM contacts or Matrix id, channel, space), invitations, members with roles and person card, room settings and leaving, channels of a space | 5 locales are English copies except what phases 2 and 3 added; no own profile screen (D18) | Settings of the account, calls |
-| Notifications | Levels per room (every message, mentions, nothing) and account defaults in push rules (D22), browser notifications (live, decrypted, once per message, permission on demand), tab title and icon badge, optional sound, activity view (mentions, followed threads) | | Web push with the tab closed: needs a push gateway (D22, open decision 4) |
+| UI | Light, dark and system themes, phone layout (stacked panes), keyboard (one stop per conversation and per toolbar, F6 regions, focus on view change), Sign-in, links from Twake Space (`?event=`, `?thread=`, `?user=`, back link), profile of a person from a message, security and devices screen, verification dialog, room list (mark read/unread, favourites, low priority, quick filters, drafts, Ctrl+K; author, last message, time, ticks and mute of each row, D31; spaces as a tree with their channels and sub-spaces, foldable, « Add subspace », D2b), timeline (new-messages line, inline images, typing line, pinned banner, go to a date), composer (« @ » completion, emoji picker, drop and paste, drafts, ↑ to edit, Markdown), thread card and panel, info panel, room search, device verification, message actions (toolbar, quote, reactions with their names, copy link, delete confirmation, forward, pin, edit history, seen by, report), ignore a person, creation dialog (DM through ToM contacts or Matrix id, channel, space), invitations, members with roles and person card, room settings and leaving, channels of a space | 5 locales are English copies except what phases 2 and 3 added; no own profile screen (D18) | Settings of the account, calls |
+| Notifications | Levels per room (every message, mentions, nothing) and account defaults in push rules (D22), browser notifications (live, decrypted, once per message, permission on demand), tab title and icon badge, optional sound, activity view (mentions, followed threads), web push with the tab closed (Sygnal gateway, generic content, D22) | | |
 | Analytics | `Analytics` port, typed catalogue documented event by event, consent in the account data, batches to ToM (D26), page views | | The endpoint in ToM (ToM team) |
 | Tests, tooling | 272 unit, 50 integration (Synapse, Postgres, Dex, LDAP, ToM, mail), 35 e2e with axe on every screen (one agent assertion through OpenRouter, skipped without a key), CI workflow, e2e hook, demo data in `e2e/scripts/seed.mjs`, a room per e2e test that writes | `realHomeserver` « reply in a thread, then reads it all » fails about one full run in three (`event_not_found` on the receipt) | A first green CI run (no remote yet), perf budgets, screen reader audit |
 | Production | Rsbuild build; POC image (nginx non-root, read-only, `/.env.js` and CSP from the environment, `docs/deploy.md`) | CSP `connect-src` open to any https origin | Narrowed CSP, e2e against the image, release process |
@@ -82,10 +82,9 @@ Goal: the app holds on a real account, and a reload is instant. Addresses C5.
 Goal: nothing a Slack user expects is missing in a conversation. Addresses C7, C10.
 
 Done: everything below except what « Left » lists, each with its e2e test.
-Left, small and not blocking: read receipts of others beyond the double
-tick, a searchable full emoji set (the picker has 64 common ones), the
-formatted-HTML composer. Video preview and real upload progress: done,
-2026-10-06.
+Left, small and not blocking: a searchable full emoji set (the picker has
+64 common ones), a formatting toolbar in the composer. Video preview and
+real upload progress: done, 2026-10-06.
 
 - Thread panel: opens from the card in place of the info panel (D3), reply in
   thread, threaded receipts, thread mention counts.
@@ -101,6 +100,35 @@ formatted-HTML composer. Video preview and real upload progress: done,
 
 Done when: each action has its e2e test; the thread scenario of D3 passes in
 the browser (card, panel, reply, room becomes unread for the other user).
+
+### Phase 2b. What other messengers taught us (« top 20 ») — done, 2026-10-06
+
+Chosen from `docs/research/bonnes-idees-messageries.md` for their low cost
+and high use; each item has its unit tests and an e2e test
+(`organise`, `message-extras`, `display`), the adapter work its integration
+test (`messageExtras.integration.spec.ts`).
+
+- Room list: favourites and low priority (`m.tag`, row menu, sections on top
+  and at the bottom), quick filters All / Unread / Favourites / Direct (the
+  open room stays in Unread), the draft of a conversation on its row,
+  Ctrl/Cmd+K to open a conversation by its name.
+- Composer: a draft per conversation and per thread (storage of the tab,
+  never `localStorage`), ↑ in an empty composer corrects the last message,
+  chat Markdown (bold, italic, struck, code, code blocks, links, quotes,
+  lists; Enter inside a ``` block makes a new line), for edits too.
+- Messages, under « More actions »: forward (a file keeps its key), pin and
+  unpin (`m.room.pinned_events`, banner under the header, list in the info
+  panel), edit history, « Seen by », report to the server admins; the names
+  behind a reaction on its chip; the recent reactions first.
+- People: ignore someone from their profile (`m.ignored_user_list`), their
+  messages hidden, held ones included.
+- Settings: a Display dialog (12/24-hour clock, compact layout), the text of
+  the message in browser notifications or not; « Go to a date » in the info
+  panel (`?date=`).
+- Not done, known ceilings: « Go to a date » reads at most 20 pages back;
+  the filters only see the rooms synced so far; a forwarded encrypted file
+  carries its key into the target room, as in Element (in clear text if
+  that room is not encrypted).
 
 ### Phase 3. Rooms, Spaces, people (M)
 
@@ -163,15 +191,41 @@ Goal: Twake Space sends the user to Chat (D15: a link, no iframe).
 Done when: a link from another origin to a room opens that room after the
 sign-in (e2e).
 
-### Phase 6. Notifications (M) — done, except web push
+### Phase 7 bis. Meet behind the calls (M) — local stack done (DECISION.md D30)
+
+Goal: the functions of Meet (recording, captions, LinTO transcription,
+raised hands) in the calls of Chat, with Chat's own call screen.
+
+- Done: ToM is the MatrixRTC token service (`POST /sfu/get`, MSC4195) and
+  asks Meet (fork `linto-ai/meet@linto`, external API) the room and the
+  LiveKit token of each participant, with the identity MatrixRTC derives
+  (`user:device`); it signs the token itself when Meet is down. `lk-jwt` is
+  gone from the stack. The stack runs Meet, Redis, MinIO and LiveKit Egress.
+- Done: the actions of Meet in a call (`adapters/meet/MeetActions.ts`, the
+  LiveKit token as bearer): record and stop, captions, transcription, hand
+  raised; the recording badge and the raised hands come from LiveKit, never
+  assumed; nothing of Meet in an encrypted call (D-c). E2E `calls.e2e.ts`
+  (a serial group: every call rings Alice, in a modal dialog).
+- Done: whoever starts a call rings everyone of the room (MSC4075, D-m),
+  read even when the call began before the session (the session manager of
+  matrix-js-sdk misses those under sliding sync: the memberships are read
+  from the room state) and when the ring came encrypted.
+- Not done: the LinTO live transcription itself (Meet accepts it, the bot is
+  driven by the LinTO Studio SDK of Meet's screen: to bring into Chat or to
+  make server side); the captions text in e2e (no speech engine in the
+  stack); mute and remove a participant (fork F6/F7, D-l); a declined ring
+  rings again after a reload (MSC4310 decline event); the rebase of the
+  fork; a table for the room mapping of ToM (in memory today).
+
+### Phase 6. Notifications (M) — done
 
 Goal: a message is never missed, never announced twice. Addresses C3.
 
 - Done: levels per room and account defaults in push rules (D22); browser
   notifications, tab title and icon badge, optional sound; activity view of
   mentions and followed threads, working in encrypted rooms.
-- Not done: web push with the tab closed. It needs a push gateway and the
-  VAPID key of the deployment (D22 lists what); open decision 4.
+- Web push with the tab closed: service worker, subscription and pusher
+  (D22). Generic content: the worker has no token. Delivery to a real push service not checked yet.
 
 Done when (met): reading on one device clears the badge on the other
 (integration, two devices of one user), and a mention in a muted room still
@@ -185,7 +239,8 @@ Goal: calls that work between Twake clients. Addresses C9. After messaging.
   stack, announced by the well-known (`livekit_service_url`; Twake's
   `livekit_base_url` is read too); MatrixRTC session (`org.matrix.msc3401.call.member`
   state event), media connected before the user is announced; screen before
-  the call (microphone only by default, remembered, device choice), grid,
+  the call (encrypted or not, D-c; the microphone asked for once the call
+  shows), grid,
   microphone, camera and screen sharing with sound, clear error per cause
   (no call server, no permission, token, media, connection); a direct
   conversation rings, with an incoming call bar. Rooms created by the app let
@@ -259,7 +314,7 @@ that can change the plan.
 |---|---|---|
 | 2 | How Twake Space gets unread counts and threads from Chat, now that there is no frame (D15) | Twake Space team |
 | 3 | Does the deployment run the LiveKit token service? | Infra |
-| 4 | Web push: which push gateway? | Infra |
+| 4 | ~~Web push: which push gateway?~~ Sygnal of Twake (D22) | Infra |
 | 5 | Does Chat keep its own room list in standalone mode in production, or is it only a development aid? | Product owner |
 | 7 | OpenRouter key as a CI secret (it is set locally, D9) | Product owner |
 | 8 | Branch and review cadence: `feat/scaffold-core` holds every commit and was never pushed; the repository has no remote | Product owner |

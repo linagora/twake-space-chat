@@ -1,16 +1,22 @@
 // Local design system: the scrolling list of messages, which tells whether
-// the reader is near its bottom (to follow new messages). Candidate for
-// twake-ui.
+// the reader is near its bottom (to follow new messages) and keeps a reader
+// who is at the bottom there. Candidate for twake-ui.
 import {
   type KeyboardEvent,
   type ReactElement,
   type ReactNode,
-  type RefObject
+  type RefObject,
+  useEffect,
+  useRef
 } from 'react'
 
 import { Box } from '@linagora/twake-mui'
 
+import { wallpaper } from '../wallpaper'
+
 const NEAR_BOTTOM_PX = 120
+// A zoomed screen scrolls by fractions of a pixel
+const AT_BOTTOM_PX = 2
 
 export interface TimelineProps {
   /** « Messages », with how to move: for screen readers. */
@@ -56,6 +62,24 @@ export function Timeline({
   onScroll,
   children
 }: TimelineProps): ReactElement {
+  const content = useRef<HTMLDivElement>(null)
+  const isAtBottom = useRef(true)
+  // A message takes its height once on screen (off screen it is a box of
+  // 64 px, see MessageBubble) and the list shrinks when the composer grows:
+  // neither moves a reader away from the bottom
+  useEffect(() => {
+    const element = scroller.current
+    if (!element || !content.current) return
+    const observer = new ResizeObserver(() => {
+      if (isAtBottom.current) element.scrollTop = element.scrollHeight
+    })
+    observer.observe(element)
+    observer.observe(content.current)
+    return () => {
+      observer.disconnect()
+    }
+  }, [scroller])
+
   return (
     <Box
       ref={scroller}
@@ -69,23 +93,31 @@ export function Timeline({
       onKeyDown={moveBetweenMessages}
       onScroll={event => {
         const element = event.currentTarget
-        onScroll(
-          element.scrollHeight - element.scrollTop - element.clientHeight <
-            NEAR_BOTTOM_PX
-        )
+        const fromBottom =
+          element.scrollHeight - element.scrollTop - element.clientHeight
+        isAtBottom.current = fromBottom < AT_BOTTOM_PX
+        onScroll(fromBottom < NEAR_BOTTOM_PX)
       }}
-      sx={{
+      sx={theme => ({
         flex: 1,
         minHeight: 0,
         overflowY: 'auto',
         py: 2,
+        // The white bubbles of others stand out on it
+        ...wallpaper(theme),
         display: 'flex',
         flexDirection: 'column'
-      }}
+      })}
     >
       {/* Few messages sit at the bottom, near the composer */}
       <Box sx={{ flex: 1 }} />
-      {children}
+      {/* Never squeezed: a message off screen would shrink to nothing */}
+      {/* The bottom margin on the content: a scrolling flex box may drop
+          its own padding at the end, and the last bubble would touch the
+          composer */}
+      <Box ref={content} sx={{ flexShrink: 0, pb: 1 }}>
+        {children}
+      </Box>
     </Box>
   )
 }

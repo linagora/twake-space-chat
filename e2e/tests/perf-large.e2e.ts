@@ -2,7 +2,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, signIn } from './flows'
+import { openRoom, showRoomInfo, signIn } from './flows'
 import { findRoomId } from './rooms'
 
 /**
@@ -137,6 +137,7 @@ test(
     const { screen } = fixtures
     await signIn(fixtures, 'perf')
     await openRoom(fixtures, 'Perf 5000')
+    await showRoomInfo(fixtures)
     const panel = screen.getByTestId('info-panel')
     await expect(panel).toContainText('Perf 5000', { timeout: 60_000 })
     // The search covers what the device has read (D21): ten pages back, as

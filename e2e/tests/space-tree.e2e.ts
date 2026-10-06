@@ -1,0 +1,112 @@
+import { afterEach, test } from '@e2e-dev/web'
+import { expect } from 'e2e'
+
+import { expectNoAxeViolations } from './a11y'
+import { signIn } from './flows'
+import { bobSpaceAliceJoined, createSpaceWithChannel } from './rooms'
+
+// Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
+afterEach(async ({ browser }) => {
+  await expectNoAxeViolations(browser)
+})
+
+test('the channels of a space show under it, fold, and a subspace is added from there', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const space = `Tree ${stamp}`
+  const channel = `Leaf ${stamp}`
+  const subspace = `Branch ${stamp}`
+  await createSpaceWithChannel(space, channel)
+  await signIn(fixtures)
+  const list = screen.getByTestId('room-list')
+  const spaceRow = screen.getByTestId('room-row').filter({ hasText: space })
+  const channelRow = screen.getByTestId('room-row').filter({ hasText: channel })
+  await expect(channelRow).toBeVisible({ timeout: 30_000 })
+
+  // Under its space, not among the channels without a space
+  await expect
+    .poll(async () => {
+      const text = (await list.textContent()) ?? ''
+      const at = text.indexOf(channel)
+      return (
+        at > text.indexOf(space) &&
+        (text.indexOf('Channels') === -1 || at < text.indexOf('Channels'))
+      )
+    })
+    .toBe(true)
+
+  // The chevron folds the space, then shows its rooms again
+  await screen
+    .getByRole('button', { name: `Hide the rooms of ${space}` })
+    .click()
+  await expect(channelRow).toHaveCount(0)
+  await expect(spaceRow).toBeVisible()
+  await screen
+    .getByRole('button', { name: `Show the rooms of ${space}` })
+    .click()
+  await expect(channelRow).toBeVisible()
+  // They fold and unfold in a short motion (D34), not at once
+  expect(
+    await fixtures.browser.evaluate(
+      () =>
+        document.querySelector<HTMLElement>(
+          '[data-testid="room-list"] .MuiCollapse-root'
+        )?.style.transitionDuration
+    )
+  ).toBe('200ms')
+
+  // « Add subspace » under the space: the new one shows under it
+  await screen.getByRole('button', { name: `Add subspace to ${space}` }).click()
+  await screen.getByTestId('create-name').fill(subspace)
+  // The list as it is the first time the new subspace shows in it
+  await fixtures.browser.evaluate((name: string) => {
+    const list = document.querySelector('[data-testid="room-list"]')
+    if (!list) return
+    const observer = new MutationObserver(() => {
+      const text = list.textContent ?? ''
+      if (!text.includes(name)) return
+      document.body.dataset.firstList = text
+      observer.disconnect()
+    })
+    observer.observe(list, {
+      childList: true,
+      subtree: true,
+      characterData: true
+    })
+  }, subspace)
+  await screen.getByTestId('create-submit').click()
+  await expect(
+    screen.getByTestId('room-row').filter({ hasText: subspace })
+  ).toBeVisible({ timeout: 30_000 })
+  // Under its space from its first showing: it never passes by the top
+  const text = await fixtures.browser.evaluate(
+    () => document.body.dataset.firstList ?? ''
+  )
+  const at = text.indexOf(subspace)
+  expect(at).toBeGreaterThan(text.indexOf(space))
+  if (text.includes('Channels')) {
+    expect(at).toBeLessThan(text.indexOf('Channels'))
+  }
+})
+
+test('a new channel is offered only the spaces the user may add a room to', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const own = `Own space ${stamp}`
+  const foreign = `Foreign space ${stamp}`
+  await createSpaceWithChannel(own, `Own leaf ${stamp}`)
+  await bobSpaceAliceJoined(foreign)
+  await signIn(fixtures)
+  await expect(
+    screen.getByTestId('room-row').filter({ hasText: foreign })
+  ).toBeVisible({ timeout: 30_000 })
+
+  await screen.getByTestId('create-room').click()
+  await screen.getByRole('combobox', { name: 'In the space' }).click()
+  const options = screen.getByRole('option')
+  await expect(options.filter({ hasText: own })).toBeVisible()
+  // A plain member of Bob's space: it is not offered, so no room is left
+  // outside it by a refusal of the server
+  await expect(options.filter({ hasText: foreign })).toHaveCount(0)
+  await fixtures.browser.keyboard.press('Escape')
+})

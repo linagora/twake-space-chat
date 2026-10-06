@@ -11,4 +11,11 @@ export class InMemoryBotProvisioning implements BotProvisioning {
   fetchMyBot(): Promise<MyBot | null> {
     return Promise.resolve(this.#bot)
   }
+
+  readonly homeRooms: string[] = []
+
+  saveHomeRoom(roomId: string): Promise<void> {
+    this.homeRooms.push(roomId)
+    return Promise.resolve()
+  }
 }

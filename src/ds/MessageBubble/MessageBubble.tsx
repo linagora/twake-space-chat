@@ -1,6 +1,6 @@
-// Local design system: a chat bubble, as in the Twake Space mockups: grey
-// for others with their name and avatar on the first message of a group,
-// light blue for the user. Candidate for twake-ui.
+// Local design system: a chat bubble, as in the Twake Chat mockups: white on
+// the grey timeline for others, with their name and avatar on the first
+// message of a group, light blue for the user. Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
 import {
@@ -47,6 +47,8 @@ export interface MessageBubbleProps {
   footer?: ReactNode
   /** Attachment, thread card... under the text. */
   children?: ReactNode
+  /** Compact layout: less space around and inside the bubble. */
+  isDense?: boolean
   'data-testid'?: string
 }
 
@@ -135,6 +137,7 @@ export function MessageBubble({
   toolbar,
   footer,
   children,
+  isDense = false,
   'data-testid': testId
 }: MessageBubbleProps): ReactElement {
   const theme = useTheme()
@@ -164,11 +167,14 @@ export function MessageBubble({
           backgroundColor: theme.alpha(palette.warning.main, 0.12)
         }),
         display: 'flex',
-        gap: 1.5,
+        gap: 1,
         alignItems: 'flex-end',
         flexDirection: isOwn ? 'row-reverse' : 'row',
-        px: 3,
-        pt: isFirstOfGroup ? 1.5 : 0.5,
+        px: 2,
+        // 16 px above another author (clear of the reactions of the last
+        // message), 4 px inside a group (two bubbles never touch); half of it
+        // in the compact layout
+        pt: isFirstOfGroup ? (isDense ? 1 : 2) : isDense ? 0.25 : 0.5,
         // Off-screen messages are neither laid out nor painted: a long
         // timeline stays fluid without windowing (native, no dependency)
         contentVisibility: 'auto',
@@ -200,7 +206,7 @@ export function MessageBubble({
       )}
       <Box
         sx={{
-          maxWidth: 'min(70%, 680px)',
+          maxWidth: 'min(75%, 520px)',
           minWidth: 0,
           display: 'flex',
           flexDirection: 'column',
@@ -213,25 +219,28 @@ export function MessageBubble({
             position: 'relative',
             maxWidth: '100%',
             minWidth: 0,
-            px: 2,
-            py: 1,
-            borderRadius: 4,
+            // The compact layout tightens the space between messages, not
+            // inside them: the text keeps its margin in the bubble
+            px: 1.5,
+            py: isDense ? 0.75 : 1,
+            borderRadius: '12px',
+            // Opaque: the light blue of own messages, whatever lies behind
             backgroundColor: isOwn
-              ? theme.alpha(palette.primary.main, 0.12)
-              : palette.background.contrast
+              ? `color-mix(in srgb, ${palette.primary.main} 12%, ${palette.background.paper})`
+              : palette.background.paper,
+            boxShadow: '0 1px 1px rgba(0, 0, 0, 0.1)'
           }}
         >
           {toolbar ? (
-            // Over the top corner that holds no text (the author name sits
-            // top left in the bubble of others), growing toward the middle
-            // of the pane: it never leaves a narrow pane
+            // Above the bubble, from its outer edge toward the middle of the
+            // pane: wider than a short bubble, it never leaves the pane
             <Box
               data-message-toolbar
               sx={{
                 position: 'absolute',
                 top: -28,
                 zIndex: 1,
-                ...(isOwn ? { left: 0 } : { right: 0 })
+                ...(isOwn ? { right: 0 } : { left: 0 })
               }}
             >
               {toolbar}
@@ -241,7 +250,7 @@ export function MessageBubble({
             <Box sx={{ display: 'flex', alignItems: 'center', mb: 0.25 }}>
               <AuthorButton onClick={onAuthorClick} label={authorLabel}>
                 <Typography
-                  variant="body2"
+                  variant="caption"
                   color="primary.dark"
                   component="div"
                   sx={{ fontWeight: 500 }}
@@ -287,6 +296,8 @@ export function MessageBubble({
             <Box
               sx={{
                 typography: 'body1',
+                fontSize: 15,
+                lineHeight: '20px',
                 '& h1, & h2, & h3, & h4, & h5, & h6': { fontSize: '1em', m: 0 },
                 overflowWrap: 'anywhere',
                 flex: '1 1 auto',
@@ -299,14 +310,34 @@ export function MessageBubble({
                   borderColor: 'divider',
                   color: 'text.secondary'
                 },
+                // Code as in Slack: a bordered grey block that keeps every
+                // space and scrolls sideways, never wraps
                 '& pre, & code': {
-                  fontFamily: 'monospace',
+                  fontFamily:
+                    'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
                   fontSize: '0.875em',
                   backgroundColor: theme.alpha(palette.text.primary, 0.06),
+                  border: 1,
+                  borderColor: 'divider',
                   borderRadius: 1
                 },
-                '& pre': { p: 1, overflowX: 'auto', whiteSpace: 'pre' },
-                '& code': { px: 0.5 },
+                '& pre': {
+                  my: 0.5,
+                  px: 1.5,
+                  py: 1,
+                  lineHeight: 1.5,
+                  overflowX: 'auto',
+                  whiteSpace: 'pre',
+                  overflowWrap: 'normal',
+                  tabSize: 4
+                },
+                '& code': { px: 0.5, py: '1px' },
+                '& pre code': {
+                  p: 0,
+                  border: 0,
+                  fontSize: 'inherit',
+                  backgroundColor: 'transparent'
+                },
                 '& ul, & ol': { my: 0.5, pl: 3 },
                 // dark: links stay readable on the blue of own bubbles (AA)
                 '& a': { color: 'primary.dark' }

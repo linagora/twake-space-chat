@@ -1,0 +1,124 @@
+import { afterEach, test } from '@e2e-dev/web'
+import { expect } from 'e2e'
+
+import { expectNoAxeViolations } from './a11y'
+import { signIn } from './flows'
+
+afterEach(async ({ browser }) => {
+  await expectNoAxeViolations(browser)
+})
+
+const HOMESERVER = 'http://127.0.0.1:8008'
+const APP_ID = 'app.twake.web.chat'
+
+interface Pusher {
+  app_id: string
+  pushkey: string
+  data: { format?: string; endpoint?: string; events_only?: boolean }
+}
+
+async function aliceToken(): Promise<string> {
+  const response = await fetch(`${HOMESERVER}/_matrix/client/v3/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      type: 'm.login.password',
+      identifier: { type: 'm.id.user', user: 'alice' },
+      password: 'password'
+    })
+  })
+  return ((await response.json()) as { access_token: string }).access_token
+}
+
+/** The web push pushers of alice, all her devices. */
+async function webPushers(token: string): Promise<Pusher[]> {
+  const response = await fetch(`${HOMESERVER}/_matrix/client/v3/pushers`, {
+    headers: { authorization: `Bearer ${token}` }
+  })
+  const { pushers } = (await response.json()) as { pushers: Pusher[] }
+  return pushers.filter(pusher => pusher.app_id === APP_ID)
+}
+
+test('a user switches browser notifications on and the device is set up for push with the tab closed', async fixtures => {
+  const { browser, screen } = fixtures
+  const token = await aliceToken()
+  try {
+    await signIn(fixtures)
+    await expect(screen.getByTestId('room-list')).toBeVisible({
+      timeout: 30_000
+    })
+
+    // No push service in the test browser: a fake subscription, and the
+    // permission granted without a prompt
+    await browser.evaluate(() => {
+      const key = (text: string): ArrayBuffer =>
+        new TextEncoder().encode(text).buffer
+      let subscribed = false
+      const subscription = {
+        endpoint: 'https://push.example.test/e2e-subscription',
+        getKey: (name: string) =>
+          key(name === 'p256dh' ? 'e2e-p256dh-key' : 'e2e-auth-key'),
+        unsubscribe: () => {
+          subscribed = false
+          return Promise.resolve(true)
+        }
+      }
+      Object.defineProperties(PushManager.prototype, {
+        getSubscription: {
+          value: () => Promise.resolve(subscribed ? subscription : null)
+        },
+        subscribe: {
+          value: () => {
+            subscribed = true
+            return Promise.resolve(subscription)
+          }
+        }
+      })
+      Object.defineProperty(Notification, 'permission', {
+        get: () => 'granted'
+      })
+      Notification.requestPermission = () => Promise.resolve('granted')
+    })
+
+    await screen.getByTestId('open-settings').click()
+    await screen.getByTestId('open-notifications').click()
+    await screen.getByTestId('browser-notifications').click()
+
+    await expect(screen.getByTestId('closed-tab-notifications')).toContainText(
+      'also arrive when Twake Chat is closed',
+      { timeout: 30_000 }
+    )
+    // The homeserver now calls the gateway for this device, with ids only
+    await expect
+      .poll(async () => (await webPushers(token)).length, { timeout: 30_000 })
+      .toBeGreaterThan(0)
+    const [pusher] = await webPushers(token)
+    expect(pusher?.data.format).toBe('event_id_only')
+    expect(pusher?.data.endpoint).toBe(
+      'https://push.example.test/e2e-subscription'
+    )
+    expect(pusher?.data.events_only).toBe(true)
+
+    // Off again: the pusher goes
+    await screen.getByTestId('browser-notifications').click()
+    await expect
+      .poll(async () => (await webPushers(token)).length, { timeout: 30_000 })
+      .toBe(0)
+  } finally {
+    // Whatever happened, later tests find no pusher of this one
+    for (const pusher of await webPushers(token)) {
+      await fetch(`${HOMESERVER}/_matrix/client/v3/pushers/set`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          kind: null,
+          app_id: pusher.app_id,
+          pushkey: pusher.pushkey
+        })
+      })
+    }
+  }
+})

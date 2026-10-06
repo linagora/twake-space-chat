@@ -57,6 +57,8 @@ export interface NotificationPreferences {
   /** Notifications of the browser (asks the permission when switched on). */
   browser: boolean
   sound: boolean
+  /** The text of the message in the notification; off: only who wrote. */
+  showText: boolean
 }
 
 export type BrowserPermission = 'granted' | 'denied' | 'default' | 'unsupported'

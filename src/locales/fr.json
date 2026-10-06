@@ -37,9 +37,34 @@
     "options": "Options de %{name}",
     "markRead": "Marquer comme lu",
     "markUnread": "Marquer comme non lu",
+    "preview": {
+      "encrypted": "Message chiffré",
+      "deleted": "Message supprimé",
+      "image": "Image",
+      "video": "Vidéo",
+      "audio": "Audio",
+      "file": "Fichier"
+    },
     "backToSpace": "Retour à Twake Space",
     "settings": "Paramètres",
-    "version": "Version %{version}"
+    "version": "Version %{version}",
+    "fold": "Masquer les salons de %{name}",
+    "unfold": "Afficher les salons de %{name}",
+    "addSubspace": "Ajouter un sous-espace",
+    "addSubspaceTo": "Ajouter un sous-espace à %{name}",
+    "favourites": "Favoris",
+    "lowPriority": "Basse priorité",
+    "addFavourite": "Ajouter aux favoris",
+    "removeFavourite": "Retirer des favoris",
+    "addLowPriority": "Mettre en basse priorité",
+    "removeLowPriority": "Retirer de la basse priorité",
+    "views": "Afficher",
+    "viewAll": "Tout",
+    "viewUnread": "Non lus",
+    "viewFavourites": "Favoris",
+    "viewDirects": "Directs",
+    "emptyView": "Rien ici.",
+    "draft": "Brouillon : %{text}"
   },
   "chat": {
     "composer": "Message",
@@ -91,7 +116,33 @@
     "joinFailed": "Impossible de la rejoindre : demandez à un membre de vous inviter.",
     "timeline": "Messages. Les flèches passent d’un message à l’autre.",
     "threadTimeline": "Réponses du fil. Les flèches passent d’un message à l’autre.",
-    "commandSuggestions": "Commandes du bot"
+    "sent": "Envoyé",
+    "read": "Lu",
+    "commandSuggestions": "Commandes du bot",
+    "moreActions": "Plus d'actions",
+    "forward": "Transférer",
+    "forwardTitle": "Transférer à…",
+    "forwarded": "Transféré à %{name}",
+    "pin": "Épingler",
+    "unpin": "Désépingler",
+    "pinnedOf": "Message épinglé %{index} sur %{count}",
+    "versions": "Historique des modifications",
+    "versionsTitle": "Historique des modifications",
+    "currentVersion": "actuel",
+    "readers": "Vu par",
+    "readersTitle": "Vu par",
+    "noReaders": "Personne d'autre ne l'a encore lu.",
+    "report": "Signaler",
+    "reportTitle": "Signaler ce message",
+    "reportText": "Les administrateurs de votre serveur reçoivent le message et votre motif.",
+    "reportReason": "Motif (facultatif)",
+    "reported": "Message signalé",
+    "searchPosition": "%{index} sur %{count}",
+    "searchCount": "%{smart_count} résultat |||| %{smart_count} résultats",
+    "searchOlder": "Résultat plus ancien",
+    "searchNewer": "Résultat plus récent",
+    "searchClose": "Fermer la recherche",
+    "cannotPost": "Seuls les modérateurs peuvent écrire dans ce salon."
   },
   "info": {
     "title": "Infos de la conversation",
@@ -129,7 +180,11 @@
       "all": "Vous êtes prévenu de chaque message.",
       "mentions": "Seulement les messages qui vous nomment, ou nomment tout le monde.",
       "none": "Rien, pas même les mentions."
-    }
+    },
+    "pinned": "Messages épinglés",
+    "jumpToDate": "Aller à une date",
+    "date": "Date",
+    "go": "Aller"
   },
   "security": {
     "banner": "Cet appareil n'est pas vérifié : certains messages sont illisibles.",
@@ -153,7 +208,8 @@
     "symbols": "Symboles",
     "insert": "Insérer un emoji",
     "insertOne": "Insérer %{emoji}",
-    "picker": "Emojis"
+    "picker": "Emojis",
+    "recent": "Récents"
   },
   "create": {
     "title": "Nouvelle conversation",
@@ -199,6 +255,9 @@
     }
   },
   "settings": {
+    "appearance": "Apparence",
+    "about": "À propos",
+    "back": "Retour aux réglages",
     "title": "Réglages",
     "avatar": "Changer l’image",
     "leave": "Quitter",
@@ -263,7 +322,11 @@
     "approve": "Accepter",
     "identityChanged": "L’identité de %{name} a changé. Acceptez-la si vous vous y attendiez, sinon vérifiez à nouveau cette personne.",
     "show": "Voir",
-    "bot": "Bot"
+    "bot": "Bot",
+    "ignore": "Ignorer",
+    "unignore": "Ne plus ignorer",
+    "ignoreTitle": "Ignorer %{name} ?",
+    "ignoreText": "Vous ne verrez plus ses messages, dans aucune conversation. Vous pouvez annuler depuis son profil."
   },
   "devices": {
     "title": "Sécurité et appareils",
@@ -297,6 +360,12 @@
     "permission": {
       "denied": "Le navigateur bloque les notifications de ce site : autorisez-les dans ses réglages.",
       "unsupported": "Ce navigateur ne peut pas afficher de notifications."
+    },
+    "showText": "Afficher le texte du message",
+    "pushBody": "Nouveau message",
+    "closedTab": {
+      "on": "Les notifications arrivent aussi quand Twake Chat est fermé, sans le texte du message.",
+      "off": "Les notifications n'arrivent que lorsque Twake Chat est ouvert."
     }
   },
   "activity": {
@@ -318,7 +387,32 @@
     "conversations": "Conversations",
     "main": "Conversation",
     "details": "Détails",
-    "back": "Retour aux conversations"
+    "back": "Retour aux conversations",
+    "hideList": "Masquer la liste des conversations",
+    "showList": "Afficher la liste des conversations"
+  },
+  "display": {
+    "density": "Disposition",
+    "densityChoice": {
+      "compact": "Compacte",
+      "comfortable": "Confortable"
+    },
+    "title": "Affichage",
+    "clock": "Heure",
+    "clockChoice": {
+      "auto": "Selon la langue",
+      "24h": "24 heures (14:30)",
+      "12h": "12 heures (2:30 PM)"
+    }
+  },
+  "frame": {
+    "rail": "Rubriques",
+    "contacts": "Contacts",
+    "discussions": "Discussions",
+    "help": "Aide",
+    "apps": "Applications Twake",
+    "account": "Mon compte",
+    "myProfile": "Mon profil"
   },
   "analytics": {
     "title": "Aider à améliorer Twake Chat ?",
@@ -348,18 +442,57 @@
     "incoming": "%{name} vous appelle",
     "answer": "Répondre",
     "ignore": "Ignorer",
+    "record": "Enregistrer l’appel",
+    "recordStop": "Arrêter l’enregistrement",
+    "recording": "Enregistrement en cours",
+    "subtitles": "Activer les sous-titres",
+    "subtitlesOn": "Sous-titres activés",
+    "captions": "Sous-titres",
+    "transcription": "Démarrer la transcription",
+    "transcriptionStop": "Arrêter la transcription",
+    "hand": "Lever la main",
+    "handLower": "Baisser la main",
+    "handRaised": "main levée",
     "error": {
       "no_focus": "Ce serveur ne propose pas d’appels.",
       "no_permission": "Vous ne pouvez pas rejoindre d’appel dans cette conversation.",
       "room_not_found": "Cette conversation n’est pas encore chargée.",
       "token_failed": "Le serveur d’appel a refusé l’appel. Réessayez dans un instant.",
       "media_failed": "Le micro ou la caméra n’a pas pu être ouvert. Vérifiez les autorisations du navigateur.",
-      "connection_failed": "Le serveur d’appel est injoignable."
-    }
+      "connection_failed": "Le serveur d’appel est injoignable.",
+      "meet_failed": "Le service d’appel n’a pas pu le faire. Réessayez dans un instant.",
+      "meet_forbidden": "Le service d’appel ne l’a pas autorisé."
+    },
+    "isCalling": "vous appelle",
+    "decline": "Refuser",
+    "joinTitle": "Rejoindre l’appel",
+    "followsChoice": "L’appel reste tel que l’a choisi la personne qui l’a lancé : chiffré ou non.",
+    "encryptedHint": "Chiffrer l’appel coupe la transcription, les sous-titres et l’enregistrement : seules les personnes de l’appel le voient et l’entendent.",
+    "encrypt": "Chiffrer l’appel",
+    "ongoing": "Appel en cours, %{smart_count} personne |||| Appel en cours, %{smart_count} personnes"
   },
   "assistant": {
     "open": "Mon assistant",
     "invite": "Inviter mon assistant",
     "verifiedByTwake": "Vérifié par Twake"
+  },
+  "switcher": {
+    "title": "Aller à une conversation",
+    "placeholder": "Tapez un nom (Ctrl+K)"
+  },
+  "format": {
+    "toolbar": "Mise en forme",
+    "bold": "Gras",
+    "italic": "Italique",
+    "underline": "Souligné",
+    "strike": "Barré",
+    "link": "Lien",
+    "ordered_list": "Liste numérotée",
+    "bullet_list": "Liste à puces",
+    "quote": "Citation",
+    "code": "Code",
+    "code_block": "Bloc de code",
+    "codeField": "Code",
+    "removeCode": "Repasser le bloc de code en texte"
   }
 }

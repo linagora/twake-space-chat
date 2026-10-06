@@ -6,6 +6,14 @@ import { type MyBot } from '@/domain/bot'
  * homeserver has no ToM.
  */
 export interface BotProvisioning {
-  /** Null when ToM has no assistant to give (no endpoint, or an error). */
+  /**
+   * Null when ToM has no assistant to give (no endpoint, or an error). Waits
+   * while a new assistant is not ready yet, so a call may take a while.
+   */
   fetchMyBot(): Promise<MyBot | null>
+  /**
+   * The direct room with the assistant: where it delivers what it does on its
+   * own (its home channel). Best effort: a failure only keeps the former one.
+   */
+  saveHomeRoom(roomId: string): Promise<void>
 }

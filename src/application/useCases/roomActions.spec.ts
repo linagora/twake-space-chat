@@ -7,7 +7,8 @@ import { type SearchFilter } from '@/domain/search'
 import {
   makeSaveNotificationSettings,
   makeSearchMessages,
-  makeSetNotificationLevel
+  makeSetNotificationLevel,
+  makeSetRoomTag
 } from './roomActions'
 
 const makeMessage = (id: string, text: string): Message => ({
@@ -74,6 +75,29 @@ describe('setNotificationLevel', () => {
     })('!x', 'none', 'pointer')
 
     expect(result).toEqual({ ok: false, error: 'room_not_found' })
+  })
+})
+
+describe('setRoomTag', () => {
+  it('files a room among the favourites, then back by its kind, tracking both', async () => {
+    const chatRepository = new InMemoryChatRepository({})
+    const analytics = new InMemoryAnalytics()
+    const setRoomTag = makeSetRoomTag({ chatRepository, analytics })
+
+    expect(await setRoomTag('!a', 'favourite', 'pointer')).toEqual({ ok: true })
+    expect((await chatRepository.fetchRoomFlags('!a')).tag).toBe('favourite')
+
+    await setRoomTag('!a', null, 'keyboard')
+    expect((await chatRepository.fetchRoomFlags('!a')).tag).toBeNull()
+    expect(analytics.events).toEqual([
+      {
+        name: 'room_tag_changed',
+        roomId: '!a',
+        tag: 'favourite',
+        input: 'pointer'
+      },
+      { name: 'room_tag_changed', roomId: '!a', tag: 'none', input: 'keyboard' }
+    ])
   })
 })
 

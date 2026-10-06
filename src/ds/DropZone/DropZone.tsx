@@ -10,6 +10,8 @@ import {
 
 import { Box, Typography, useTheme } from '@linagora/twake-mui'
 
+import { EASE_OUT } from '../motion'
+
 const hasFiles = (event: DragEvent): boolean =>
   event.dataTransfer.types.includes('Files')
 
@@ -63,29 +65,36 @@ export function DropZone({
       }}
     >
       {children}
-      {isOver ? (
-        <Box
-          aria-hidden
-          sx={{
-            position: 'absolute',
-            inset: 8,
-            zIndex: 3,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            border: 2,
-            borderStyle: 'dashed',
-            borderColor: 'primary.main',
-            borderRadius: 4,
-            backgroundColor: theme.alpha(palette.primary.main, 0.08),
-            pointerEvents: 'none'
-          }}
-        >
-          <Typography variant="h6" color="primary">
-            {label}
-          </Typography>
-        </Box>
-      ) : null}
+      {/* Always there: shown and hidden by a transition, which a file moving
+          over one child after another retargets instead of restarting */}
+      <Box
+        aria-hidden
+        data-testid="drop-overlay"
+        sx={{
+          opacity: isOver ? 1 : 0,
+          transform: isOver ? 'none' : 'scale(0.98)',
+          visibility: isOver ? 'visible' : 'hidden',
+          transition: isOver
+            ? `opacity 150ms ${EASE_OUT}, transform 150ms ${EASE_OUT}`
+            : `opacity 100ms ${EASE_OUT}, transform 100ms ${EASE_OUT}, visibility 0s 100ms`,
+          position: 'absolute',
+          inset: 8,
+          zIndex: 3,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          border: 2,
+          borderStyle: 'dashed',
+          borderColor: 'primary.main',
+          borderRadius: 4,
+          backgroundColor: theme.alpha(palette.primary.main, 0.08),
+          pointerEvents: 'none'
+        }}
+      >
+        <Typography variant="h6" color="primary">
+          {label}
+        </Typography>
+      </Box>
     </Box>
   )
 }

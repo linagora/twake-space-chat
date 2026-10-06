@@ -40,9 +40,10 @@ export function PaneHeader({
       sx={{
         display: 'flex',
         alignItems: 'center',
-        gap: 1.5,
-        px: 3,
-        minHeight: 64,
+        gap: 1,
+        px: 2,
+        minHeight: 56,
+        backgroundColor: 'background.paper',
         borderBottom: 1,
         borderColor: 'divider',
         flexShrink: 0

@@ -6,7 +6,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { credentials, expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openChildProject, openRoom, signIn } from './flows'
+import { openChildProject, openRoom, showRoomInfo, signIn } from './flows'
 
 import {
   bobInvitesAlice,
@@ -14,7 +14,6 @@ import {
   bobJoinsInvitedRoom,
   bobAnnouncesCommands,
   bobReads,
-  bobReadsEventTypes,
   bobReadsLastContent,
   bobSays,
   bobTypes,
@@ -66,11 +65,49 @@ test('a user reads a conversation, with its thread and its info panel', async fi
   await expect(screen.getByTestId('thread-card')).toContainText(
     'Release plan for the quantum module'
   )
+  // The room opens on its conversation alone
+  await expect(screen.getByTestId('info-panel')).toHaveCount(0)
+  await showRoomInfo(fixtures)
   await expect(screen.getByTestId('info-panel')).toContainText(
     'Everything about project 1'
   )
   // Trust shows only when it asks for an action: nothing changed here
   await expect(screen.getByTestId('identity-warning')).toHaveCount(0)
+})
+
+test('what shows up now and then arrives with a short motion', async fixtures => {
+  const { browser, screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Motion ${stamp}`, 'Reply to me')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Motion ${stamp}`)
+
+  /** The animation an element plays when it is drawn: its length in seconds. */
+  const arrival = (selector: string): Promise<string> =>
+    browser.evaluate((query: string) => {
+      const element = document.querySelector(query)
+      if (!element) throw new Error(`no ${query}`)
+      const style = getComputedStyle(element)
+      return style.animationName === 'none' ? 'none' : style.animationDuration
+    }, selector)
+
+  // The side pane slides in (D34)
+  await showRoomInfo(fixtures)
+  await expect(screen.getByTestId('info-panel')).toBeVisible()
+  expect(await arrival('aside')).toBe('0.2s')
+
+  // The banner of a reply, used all day: barely a motion
+  const message = screen
+    .getByTestId('message')
+    .filter({ hasText: 'Reply to me' })
+  await message.hover()
+  await message.getByTestId('message-reply').click()
+  await expect(screen.getByTestId('composer-context')).toBeVisible()
+  expect(await arrival('[data-testid="composer-context"]')).toBe('0.125s')
+
+  // What is used all day does not move: a message, a row of the list
+  expect(await arrival('[data-testid="message"]')).toBe('none')
+  expect(await arrival('[data-testid="room-row"]')).toBe('none')
 })
 
 test('a user sends a message', async fixtures => {
@@ -91,6 +128,103 @@ test('a user sends a message', async fixtures => {
   await expect(sent.getByTestId('message-failed')).toHaveCount(0)
   // Messages of today sit under a « Today » divider
   await expect(screen.getByTestId('day-divider').first()).toHaveText('Today')
+  // The list says who wrote last in the room, what and when
+  const row = screen
+    .getByTestId('room-row')
+    .filter({ hasText: `Send ${stamp}` })
+  await expect(row.getByTestId('room-preview')).toHaveText(text)
+  await expect(row).toContainText('You')
+  await expect(row.getByTestId('room-time')).toHaveText(/\d{1,2}:\d{2}/)
+})
+
+test('the buttons of the message field keep the same distance to its edges', async fixtures => {
+  const { browser, screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Field ${stamp}`, 'Hello')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Field ${stamp}`)
+  await expect(screen.getByTestId('composer-emoji')).toBeVisible()
+
+  // Left, top and bottom of « attach », then top, bottom and right of « emoji »
+  const measure = (): Promise<{ gaps: number[]; heights: number[] }> =>
+    browser.evaluate(() => {
+      const emoji = document.querySelector('[data-testid="composer-emoji"]')
+      const field = emoji?.parentElement
+      const attach = field?.querySelector(':scope > button')
+      const send = document.querySelector('[data-testid="composer-send"]')
+      if (!emoji || !field || !attach || !send) throw new Error('no composer')
+      const [f, a, e] = [field, attach, emoji].map(element =>
+        element.getBoundingClientRect()
+      )
+      return {
+        gaps: [
+          a.left - f.left,
+          a.top - f.top,
+          f.bottom - a.bottom,
+          e.top - f.top,
+          f.bottom - e.bottom,
+          f.right - e.right
+        ].map(Math.round),
+        heights: [f.height, send.getBoundingClientRect().height].map(Math.round)
+      }
+    })
+
+  const oneLine = await measure()
+  expect(oneLine.gaps).toEqual(oneLine.gaps.map(() => oneLine.gaps[0]))
+  // As tall as the send button next to it
+  expect(oneLine.heights[0]).toBe(oneLine.heights[1])
+
+  // A long message grows the field upwards: the buttons stay at the bottom
+  await screen.getByTestId('composer-input').fill('one\ntwo\nthree')
+  const threeLines = await measure()
+  expect(threeLines.heights[0]).toBeGreaterThan(oneLine.heights[0])
+  expect([threeLines.gaps[2], threeLines.gaps[4]]).toEqual([
+    oneLine.gaps[2],
+    oneLine.gaps[4]
+  ])
+})
+
+test('a long conversation opens at its last message, and a reader at the bottom stays there', async fixtures => {
+  const { browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const roomId = await createRoom(`Long ${stamp}`, 'first')
+  // Taller than the box a message has while it is off screen
+  for (let index = 0; index < 20; index += 1)
+    await bobSays(roomId, `line ${String(index)}\ntwo\nthree\nfour`)
+  await signIn(fixtures)
+  await openRoom(fixtures, `Long ${stamp}`)
+  await expect(screen.getByTestId('timeline')).toContainText('line 19')
+
+  /** How far the timeline is from its bottom, once it has settled. */
+  const fromBottom = async (): Promise<number> => {
+    await new Promise(resolve => setTimeout(resolve, 500))
+    return browser.evaluate(() => {
+      const timeline = document.querySelector('[data-testid="timeline"]')
+      if (!timeline) throw new Error('no timeline')
+      return Math.round(
+        timeline.scrollHeight - timeline.scrollTop - timeline.clientHeight
+      )
+    })
+  }
+  expect(await fromBottom()).toBe(0)
+
+  // The composer grows over the timeline: the last message stays in view
+  await screen.getByTestId('composer-input').fill('one\ntwo\nthree')
+  expect(await fromBottom()).toBe(0)
+
+  // A reader who went up is left where they are
+  await browser.evaluate(() => {
+    const timeline = document.querySelector('[data-testid="timeline"]')
+    if (timeline) timeline.scrollTop = 0
+  })
+  expect(await fromBottom()).toBeGreaterThan(200)
+
+  // Back down: the messages that take their height do not push them up again
+  await browser.evaluate(() => {
+    const timeline = document.querySelector('[data-testid="timeline"]')
+    if (timeline) timeline.scrollTop = timeline.scrollHeight
+  })
+  expect(await fromBottom()).toBe(0)
 })
 
 test(
@@ -110,7 +244,7 @@ test(
     )
 
     await agent.assert(
-      'The screen shows a chat conversation named "Child project 1": a list of conversations on the left, messages in bubbles in the middle with a thread preview card under one message that says how many messages the thread has, a text field to write a message at the bottom, and a panel on the right with the name of the room and its number of members.'
+      'The screen shows a chat conversation named "Child project 1": a list of conversations on the left, messages in bubbles in the middle with a thread preview card under one message that says how many messages the thread has, a text field to write a message at the bottom, and a header above the messages with the name of the room and its number of members.'
     )
   }
 )
@@ -400,6 +534,33 @@ test('a user copies the link of a message', async fixtures => {
   )
 })
 
+test('a matrix.to link to a message opens it here, not on matrix.to', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const targetId = await createRoom(`Target ${stamp}`, 'Start')
+  const eventId = await bobSays(targetId, `the target ${stamp}`)
+  const fromId = await createRoom(`From ${stamp}`, 'Look')
+  // As copyMessageLink writes it, sent as plain text
+  await bobSays(
+    fromId,
+    `see https://matrix.to/#/${encodeURIComponent(targetId)}/${encodeURIComponent(eventId)}`
+  )
+  await signIn(fixtures)
+  await openRoom(fixtures, `From ${stamp}`)
+
+  await screen
+    .getByTestId('message')
+    .getByRole('link', { name: /matrix\.to/ })
+    .click()
+
+  const target = screen
+    .getByTestId('message')
+    .filter({ hasText: `the target ${stamp}` })
+  await expect(target).toHaveAttribute('data-highlighted', 'true', {
+    timeout: 30_000
+  })
+})
+
 test('a user picks emojis to react and to write', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
@@ -513,6 +674,7 @@ test('a new user creates a space and a channel, invites a contact found through 
   await screen.getByRole('tab', { name: 'Space' }).click()
   await screen.getByTestId('create-name').fill(`Space ${stamp}`)
   await screen.getByTestId('create-submit').click()
+  await showRoomInfo(fixtures)
   await expect(screen.getByTestId('space-channels')).toBeVisible({
     timeout: 30_000
   })
@@ -550,14 +712,11 @@ test('a new user creates a space and a channel, invites a contact found through 
     `hello bob ${stamp}`,
     { timeout: 30_000 }
   )
-  // A channel is encrypted (D17, as Element): the server holds no text of
-  // alice; bob's own message, sent through the API, is the clear one
+  // A channel is in the clear (D17): its history reads for whoever joins
+  // later, and Meet can work in its calls
   await expect
-    .poll(async () => (await bobReadsEventTypes(roomId))[0], {
-      timeout: 30_000
-    })
-    .toBe('m.room.encrypted')
-  expect(await bobReads(roomId)).not.toContain(`hello bob ${stamp}`)
+    .poll(async () => await bobReads(roomId), { timeout: 30_000 })
+    .toContain(`hello bob ${stamp}`)
 })
 
 test('a user accepts an invitation, then leaves the room', async fixtures => {
@@ -570,7 +729,18 @@ test('a user accepts an invitation, then leaves the room', async fixtures => {
     .getByTestId('invite')
     .filter({ hasText: `Invite ${stamp}` })
   await expect(invite).toContainText('bob', { timeout: 30_000 })
+  // Drawn at the measures of a room row: the same avatar, the same margins
+  const avatarSizes = await fixtures.browser.evaluate(() =>
+    ['[data-testid="invite"]', '[data-testid="room-row"]'].map(
+      row =>
+        document
+          .querySelector(`${row} .MuiAvatar-root`)
+          ?.getBoundingClientRect().width ?? 0
+    )
+  )
+  expect(avatarSizes[0]).toBe(avatarSizes[1])
   await invite.getByTestId('invite-accept').click()
+  await showRoomInfo(fixtures)
   await expect(screen.getByTestId('info-panel')).toContainText(
     `Invite ${stamp}`,
     {
@@ -648,10 +818,10 @@ test('a user searches a conversation with filters', async fixtures => {
   await createRoom(`Search ${stamp}`, 'Who wants coffee?')
   await signIn(fixtures)
   await openRoom(fixtures, `Search ${stamp}`)
+  // The search of the header opens the info panel of the room on its search
+  await screen.getByTestId('header-search').click({ timeout: 30_000 })
   const panel = screen.getByTestId('info-panel')
-  // The panel of this room, loaded, before its Search tile
   await expect(panel).toContainText(`Search ${stamp}`, { timeout: 30_000 })
-  await panel.getByRole('button', { name: 'Search' }).first().click()
 
   await panel.getByTestId('room-search').fill('COFFEE')
   await panel.getByTestId('search-submit').click()
@@ -750,6 +920,7 @@ test('a user chooses what a room and the account tell them', async fixtures => {
   await createRoom(`Quiet ${stamp}`, 'Too many messages here')
   await signIn(fixtures)
   await openRoom(fixtures, `Quiet ${stamp}`)
+  await showRoomInfo(fixtures)
 
   await screen.getByTestId('notifications').click()
   await screen.getByTestId('level-mentions').click()
@@ -781,8 +952,8 @@ test('a user switches the notification sound of this device', async fixtures => 
   const wasOn = await sound.isChecked()
   await sound.click()
 
-  // Kept on this device: reopening the dialog shows the choice
-  await screen.getByRole('button', { name: 'Close' }).click()
+  // Kept on this device: coming back to the settings shows the choice
+  await screen.getByTestId('rail-discussions').click()
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-notifications').click()
   if (wasOn) {
@@ -818,6 +989,7 @@ test('a user switches to the dark theme, kept on reload', async fixtures => {
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('theme-dark').click()
   const scheme = (): Promise<string | null> =>
     browser.evaluate(() => document.documentElement.getAttribute('data-theme'))
@@ -827,6 +999,7 @@ test('a user switches to the dark theme, kept on reload', async fixtures => {
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await expect.poll(scheme).toBe('dark')
   await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('theme-system').click()
 })
 

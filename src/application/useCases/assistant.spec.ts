@@ -16,6 +16,7 @@ function setup(bot: typeof BOT | null = BOT): {
   analytics: InMemoryAnalytics
   encryption: InMemoryEncryption
   roomManagement: InMemoryRoomManagement
+  botProvisioning: InMemoryBotProvisioning
   open: ReturnType<typeof makeOpenMyAssistant>
   invite: ReturnType<typeof makeInviteMyAssistant>
 } {
@@ -27,6 +28,7 @@ function setup(bot: typeof BOT | null = BOT): {
     analytics,
     encryption,
     roomManagement,
+    botProvisioning,
     open: makeOpenMyAssistant({
       botProvisioning,
       roomManagement,
@@ -43,7 +45,8 @@ function setup(bot: typeof BOT | null = BOT): {
 
 describe('my assistant', () => {
   it('opens the direct room with the bot, its device trusted on the word of ToM', async () => {
-    const { open, encryption, roomManagement, analytics } = setup()
+    const { open, encryption, roomManagement, analytics, botProvisioning } =
+      setup()
     encryption.masterKeys.set(BOT.userId, BOT.masterKey)
 
     const result = await open('pointer')
@@ -53,18 +56,22 @@ describe('my assistant', () => {
       { userId: BOT.userId, deviceId: BOT.deviceId }
     ])
     expect(roomManagement.directWith).toEqual([BOT.userId])
+    // Its home channel from the first opening (no /sethome to type)
+    expect(botProvisioning.homeRooms).toEqual([`!dm-${BOT.userId}`])
     expect(analytics.events.map(event => event.name)).toEqual([
       'assistant_opened'
     ])
   })
 
   it('refuses a bot whose identity is not the one ToM attests', async () => {
-    const { open, encryption, roomManagement, analytics } = setup()
+    const { open, encryption, roomManagement, analytics, botProvisioning } =
+      setup()
     encryption.masterKeys.set(BOT.userId, 'another-master-key')
 
     const result = await open('pointer')
 
     expect(result).toEqual({ ok: false, error: 'bot_identity_mismatch' })
+    expect(botProvisioning.homeRooms).toEqual([])
     // The room made to read its keys is left at once
     expect(roomManagement.left).toEqual([`!dm-${BOT.userId}`])
     expect(analytics.events.at(-1)).toEqual({

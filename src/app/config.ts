@@ -1,4 +1,5 @@
 import { type ClientConfig, parseClientConfig } from '@/domain/clientConfig'
+import { type WebPushConfig } from '@/domain/webPush'
 
 declare global {
   interface Window {
@@ -6,6 +7,7 @@ declare global {
     SSO_IDP_ID?: string
     ANALYTICS_URL?: string
     TWAKE_SPACE_URL?: string
+    PUSH_GATEWAY_URL?: string
   }
 }
 
@@ -17,6 +19,8 @@ export interface AppConfig {
   analyticsUrl: string | null
   /** Twake Space, which links to Chat (D15): the way back; null alone. */
   twakeSpaceUrl: string | null
+  /** Notifications with the tab closed (D22); null when off or without key. */
+  webPush: WebPushConfig | null
 }
 
 /** An http(s) URL, or null: a link of the page never runs a script. */
@@ -33,6 +37,9 @@ function readHttpsUrl(value: string | undefined): string | null {
 }
 
 const DEFAULT_HOMESERVER_URL = 'https://matrix.linagora.com'
+// The Sygnal gateway of Twake, and the app it serves (as the Flutter web client)
+const DEFAULT_PUSH_GATEWAY_URL = 'https://push.twake.app/_matrix/push/v1/notify'
+const DEFAULT_PUSH_APP_ID = 'app.twake.web.chat'
 
 /**
  * Read at runtime, so one build runs everywhere: the environment of the
@@ -53,7 +60,18 @@ export function readConfig(
     ssoIdpId: source.SSO_IDP_ID ?? 'oidc-twake',
     analyticsUrl:
       readHttpsUrl(source.ANALYTICS_URL)?.replace(/\/+$/, '') ?? null,
-    twakeSpaceUrl: readHttpsUrl(source.TWAKE_SPACE_URL)
+    twakeSpaceUrl: readHttpsUrl(source.TWAKE_SPACE_URL),
+    webPush:
+      clientConfig.webPushEnabled && clientConfig.vapidPublicKey
+        ? {
+            vapidPublicKey: clientConfig.vapidPublicKey,
+            gatewayUrl:
+              readHttpsUrl(source.PUSH_GATEWAY_URL) ??
+              readHttpsUrl(clientConfig.pushGatewayUrl ?? undefined) ??
+              DEFAULT_PUSH_GATEWAY_URL,
+            appId: clientConfig.pushAppId ?? DEFAULT_PUSH_APP_ID
+          }
+        : null
   }
 }
 

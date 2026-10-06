@@ -4,6 +4,7 @@ import { useState, type ReactElement } from 'react'
 import { Autocomplete, TextField } from '@linagora/twake-mui'
 
 import { parseMatrixUserId } from '@/domain/roomManagement'
+import { Highlight } from '@/ds/Highlight/Highlight'
 
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
@@ -20,17 +21,25 @@ interface Option extends PickedPerson {
 
 /**
  * Finds a person among the contacts of ToM, or takes a Matrix id typed in
- * full (`@name:server`): without ToM, only the latter.
+ * full (`@name:server`): without ToM, only the latter. The letters typed show
+ * in bold in the results.
+ *
+ * With `selected`, the picked person stays in the field until another
+ * action uses it (a « Create » button), and clearing the field gives null;
+ * without, each pick acts at once and the field empties.
  */
 export function PeoplePicker({
   label,
   onPick,
+  selected,
   'data-testid': testId
 }: {
   label: string
-  onPick: (person: PickedPerson) => void
+  onPick: (person: PickedPerson | null) => void
+  selected?: PickedPerson | null
   'data-testid'?: string
 }): ReactElement {
+  const isControlled = selected !== undefined
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const [query, setQuery] = useState('')
@@ -67,11 +76,14 @@ export function PeoplePicker({
       onInputChange={(_event, value) => {
         setQuery(value)
       }}
-      value={null}
+      value={selected ? { ...selected, avatarUrl: null } : null}
       onChange={(_event, option) => {
-        if (!option) return
+        if (!option) {
+          if (isControlled) onPick(null)
+          return
+        }
         onPick({ userId: option.userId, name: option.name })
-        setQuery('')
+        if (!isControlled) setQuery('')
       }}
       renderOption={({ key: _key, ...props }, option) => (
         <li {...props} key={option.userId} data-testid="person-option">
@@ -80,8 +92,14 @@ export function PeoplePicker({
             mxcUrl={option.avatarUrl}
             size={28}
           />
-          &nbsp;{option.name}
-          {option.name === option.userId ? '' : ` · ${option.userId}`}
+          &nbsp;
+          <Highlight text={option.name} query={query} />
+          {option.name === option.userId ? null : (
+            <>
+              {' · '}
+              <Highlight text={option.userId} query={query} />
+            </>
+          )}
         </li>
       )}
       renderInput={params => (

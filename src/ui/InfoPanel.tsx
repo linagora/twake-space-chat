@@ -1,9 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
+import { useSearchParams } from 'react-router'
 
 import {
   Ai,
   Bell,
+  Check,
   Copy,
   Cross,
   File,
@@ -22,6 +24,7 @@ import {
   TextField,
   List,
   ListItem,
+  ListItemButton,
   ListItemText,
   Tab,
   Tabs,
@@ -30,12 +33,16 @@ import {
 
 import { type SearchMessagesResult } from '@/application/useCases/roomActions'
 import { type NotificationLevel } from '@/domain/notifications'
+import { Arriving } from '@/ds/Arriving/Arriving'
+import { Highlight } from '@/ds/Highlight/Highlight'
 import { PanelCard } from '@/ds/PanelCard/PanelCard'
 import { PanelTile } from '@/ds/PanelTile/PanelTile'
 import { SearchField } from '@/ds/SearchField/SearchField'
 import { Stack } from '@/ds/Stack/Stack'
 
+import { JumpToDate } from './JumpToDate'
 import { PersonAvatar } from './PersonAvatar'
+import { PinnedMessages } from './PinnedMessages'
 import { RoomMembers } from './RoomMembers'
 import { RoomSettings } from './RoomSettings'
 import { SpaceChannels } from './SpaceChannels'
@@ -46,6 +53,7 @@ import {
   roomListQuery,
   sharedContentQuery
 } from './queries'
+import { setRoomSearchMatches } from './roomSearchMatches'
 import { useI18n } from './useI18n'
 import { useMyBot } from './useMyBot'
 
@@ -109,6 +117,14 @@ function SharedList({
 function RoomSearch({ roomId }: { roomId: string }): ReactElement {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
+  const [, setSearchParams] = useSearchParams()
+  // A message found opens in the conversation, the side pane stays
+  const show = (messageId: string): void => {
+    setSearchParams(params => {
+      params.set('event', messageId)
+      return params
+    })
+  }
   const [query, setQuery] = useState('')
   const [senderId, setSenderId] = useState('')
   const [since, setSince] = useState('')
@@ -130,7 +146,23 @@ function RoomSearch({ roomId }: { roomId: string }): ReactElement {
         },
         'keyboard'
       ),
-    onSuccess: setResult
+    onSuccess: found => {
+      setResult(found)
+      if (!found.ok) return
+      // The bar under the header goes through them, from the newest
+      setRoomSearchMatches(
+        accountKey,
+        roomId,
+        found.messages.length === 0
+          ? null
+          : {
+              query,
+              messageIds: found.messages.map(message => message.messageId)
+            }
+      )
+      const newest = found.messages[0]
+      if (newest) show(newest.messageId)
+    }
   })
 
   return (
@@ -152,6 +184,7 @@ function RoomSearch({ roomId }: { roomId: string }): ReactElement {
             onClear={() => {
               setQuery('')
               setResult(null)
+              setRoomSearchMatches(accountKey, roomId, null)
             }}
             componentsProps={{
               inputBase: { inputProps: { 'data-testid': 'room-search' } }
@@ -210,12 +243,24 @@ function RoomSearch({ roomId }: { roomId: string }): ReactElement {
           </Typography>
           <List dense>
             {result.messages.slice(0, 20).map(message => (
-              <ListItem key={message.messageId} size="small" gutters="disabled">
-                <ListItemText
-                  primary={message.text}
-                  secondary={message.senderName}
-                  slotProps={{ primary: { variant: 'body2', noWrap: true } }}
-                />
+              <ListItem key={message.messageId} disablePadding>
+                <ListItemButton
+                  data-testid="search-result"
+                  onClick={() => {
+                    show(message.messageId)
+                    app.trackUiAction({
+                      name: 'search_result_opened',
+                      roomId,
+                      input: 'pointer'
+                    })
+                  }}
+                >
+                  <ListItemText
+                    primary={<Highlight text={message.text} query={query} />}
+                    secondary={message.senderName}
+                    slotProps={{ primary: { variant: 'body2', noWrap: true } }}
+                  />
+                </ListItemButton>
               </ListItem>
             ))}
           </List>
@@ -233,9 +278,12 @@ const NOTIFICATION_LEVELS: readonly NotificationLevel[] = [
 
 export function InfoPanel({
   roomId,
+  startsSearching = false,
   onClose
 }: {
   roomId: string
+  /** Opened by the search of the header: the search is already shown. */
+  startsSearching?: boolean
   onClose: () => void
 }): ReactElement | null {
   const { t } = useI18n()
@@ -246,7 +294,7 @@ export function InfoPanel({
   const isSpace =
     rooms?.find(entry => entry.room.id === roomId)?.room.isSpace ?? false
   const [tab, setTab] = useState<SharedTab>('media')
-  const [isSearching, setIsSearching] = useState(false)
+  const [isSearching, setIsSearching] = useState(startsSearching)
   const [isCopied, setIsCopied] = useState(false)
   const [levelMenu, setLevelMenu] = useState<HTMLElement | null>(null)
   const myBot = useMyBot()
@@ -299,6 +347,10 @@ export function InfoPanel({
   const copyAlias = async (alias: string): Promise<void> => {
     await navigator.clipboard.writeText(alias)
     setIsCopied(true)
+    // The tick answers the click, then the button offers to copy again
+    setTimeout(() => {
+      setIsCopied(false)
+    }, 2000)
   }
 
   return (
@@ -324,7 +376,7 @@ export function InfoPanel({
           <Typography variant="h4" component="h2">
             {info.name}
           </Typography>
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body1" color="text.secondary">
             {t('info.members', { count: info.memberCount })}
           </Typography>
         </Stack>
@@ -371,6 +423,7 @@ export function InfoPanel({
             setIsSearching(open => !open)
           }}
         />
+        <JumpToDate roomId={roomId} />
         {canInviteAssistant ? (
           <PanelTile
             data-testid="invite-assistant"
@@ -406,7 +459,16 @@ export function InfoPanel({
                           void copyAlias(info.shareAlias ?? '')
                         }}
                       >
-                        <Icon icon={Copy} />
+                        {/* A new element at each change: the icon pops in */}
+                        <Arriving
+                          key={String(isCopied)}
+                          isInline
+                          from="scale(0.9)"
+                          ms={150}
+                          data-testid={isCopied ? 'link-copied' : 'link-copy'}
+                        >
+                          <Icon icon={isCopied ? Check : Copy} />
+                        </Arriving>
                       </IconButton>
                     )
                   }
@@ -415,6 +477,7 @@ export function InfoPanel({
           ]}
         />
       </Stack>
+      <PinnedMessages roomId={roomId} />
       {isSpace ? <SpaceChannels spaceId={roomId} /> : null}
       <RoomMembers roomId={roomId} />
       <Tabs

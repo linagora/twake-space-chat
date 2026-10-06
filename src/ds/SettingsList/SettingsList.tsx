@@ -1,0 +1,131 @@
+// Local design system: the list of the settings, as the Flutter Twake Chat
+// draws it: the title, the user (picture, name, id), a row per section with
+// its icon and a chevron, the chosen one on light blue as a conversation,
+// and the sign-out in red at the end. Candidate for twake-ui.
+import { type ReactElement, type ReactNode } from 'react'
+
+import { Icon, Right } from '@linagora/twake-icons'
+import {
+  Box,
+  List,
+  ListItem,
+  ListItemButton,
+  ListItemIcon,
+  ListItemText,
+  Typography,
+  useTheme
+} from '@linagora/twake-mui'
+
+import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
+
+export interface SettingsSection {
+  id: string
+  label: string
+  icon: ReactNode
+  'data-testid'?: string
+}
+
+export interface SettingsListProps {
+  title: string
+  /** The user: picture, name, Matrix id. */
+  profile: { avatar: ReactNode; name: string; id: string }
+  sections: readonly SettingsSection[]
+  /** The section on screen: on light blue, `aria-current="page"`. */
+  selectedId: string | null
+  onSelect: (id: string) => void
+  signOutLabel: string
+  signOutIcon: ReactNode
+  onSignOut: () => void
+}
+
+export function SettingsList({
+  title,
+  profile,
+  sections,
+  selectedId,
+  onSelect,
+  signOutLabel,
+  signOutIcon,
+  onSignOut
+}: SettingsListProps): ReactElement {
+  const theme = useTheme()
+  // CSS variables: the colours follow the light or dark scheme
+  const palette = theme.vars.palette
+  const row = {
+    gap: 2,
+    mx: 1,
+    borderRadius: '4px',
+    minHeight: 56
+  } as const
+
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+      <PaneHeader title={title} />
+      <Box
+        data-testid="settings-profile"
+        sx={{ display: 'flex', alignItems: 'center', gap: 2, px: 2, py: 2 }}
+      >
+        {profile.avatar}
+        <Box sx={{ minWidth: 0 }}>
+          <Typography variant="subtitle1" component="p" noWrap>
+            {profile.name}
+          </Typography>
+          <Typography
+            variant="body2"
+            component="p"
+            noWrap
+            sx={{ color: palette.text.secondary }}
+          >
+            {profile.id}
+          </Typography>
+        </Box>
+      </Box>
+      <List disablePadding>
+        {sections.map(section => {
+          const isSelected = section.id === selectedId
+          return (
+            <ListItem key={section.id} disablePadding>
+              <ListItemButton
+                selected={isSelected}
+                aria-current={isSelected ? 'page' : undefined}
+                data-testid={section['data-testid']}
+                onClick={() => {
+                  onSelect(section.id)
+                }}
+                sx={{
+                  ...row,
+                  // Light blue, as the Twake Chat mockup selects a conversation
+                  '&.Mui-selected, &.Mui-selected:hover': {
+                    backgroundColor: theme.alpha(palette.primary.main, 0.12)
+                  }
+                }}
+              >
+                <ListItemIcon sx={{ minWidth: 0, color: 'inherit' }}>
+                  {section.icon}
+                </ListItemIcon>
+                <ListItemText primary={section.label} />
+                <Box
+                  component="span"
+                  aria-hidden
+                  sx={{ display: 'inline-flex', color: palette.text.secondary }}
+                >
+                  <Icon icon={Right} />
+                </Box>
+              </ListItemButton>
+            </ListItem>
+          )
+        })}
+      </List>
+      <ListItemButton
+        data-testid="settings-sign-out"
+        onClick={onSignOut}
+        sx={{ ...row, flexGrow: 0, color: palette.error.main }}
+      >
+        <ListItemIcon sx={{ minWidth: 0, color: 'inherit' }}>
+          {signOutIcon}
+        </ListItemIcon>
+        <ListItemText primary={signOutLabel} />
+      </ListItemButton>
+    </Box>
+  )
+}

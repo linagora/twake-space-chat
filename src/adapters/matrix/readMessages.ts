@@ -11,6 +11,7 @@ import { DecryptionFailureCode } from 'matrix-js-sdk/lib/crypto-api'
 import { type UndecryptableReason } from '@/domain/encryption'
 import { type Message, type Reaction, type RoomInfo } from '@/domain/message'
 import { type NotificationLevel } from '@/domain/notifications'
+import { toPreviewText, type RoomPreview } from '@/domain/roomPreview'
 import { type ThreadSummary } from '@/domain/thread'
 
 import { isBotMember } from './botCommands'
@@ -18,12 +19,21 @@ import { isShownMessage } from './isShownMessage'
 import { readAttachment, readCaption } from './matrixAttachments'
 import { readThreadSummaries } from './readThreadSummaries'
 
+// A thread reply belongs to its thread, not to the main timeline; the root of
+// a thread stays in it (the SDK gives it its own id as root)
+const isInMainTimeline = (event: MatrixEvent): boolean =>
+  event.threadRootId === undefined || event.threadRootId === event.getId()
+
 export function isMessage(event: MatrixEvent): boolean {
+  return isShownMessage(event) && isInMainTimeline(event)
+}
+
+/** A message deleted for everyone: the list says so rather than hide it. */
+function isDeletedMessage(event: MatrixEvent): boolean {
+  const type = event.getType()
   return (
-    isShownMessage(event) &&
-    // A thread reply belongs to its thread, not to the main timeline; the
-    // root of a thread stays in it (the SDK gives it its own id as root)
-    (event.threadRootId === undefined || event.threadRootId === event.getId())
+    event.isRedacted() &&
+    (type === 'm.room.message' || type === 'm.room.encrypted')
   )
 }
 
@@ -41,6 +51,50 @@ export function stripReplyFallback(body: string): string {
 
 export function stripHtmlReplyFallback(html: string): string {
   return html.replace(/^<mx-reply>[\s\S]*?<\/mx-reply>/, '')
+}
+
+/**
+ * The content of a message sent again elsewhere: the same text or file (an
+ * encrypted file keeps its key), without what ties it to its room: no reply,
+ * no edit, nobody mentioned again.
+ */
+export function toForwardedContent(
+  content: Record<string, unknown>
+): Record<string, unknown> {
+  const {
+    'm.relates_to': _relation,
+    'm.new_content': _replacement,
+    'm.mentions': _mentions,
+    ...rest
+  } = content
+  const forwarded: Record<string, unknown> = { ...rest, 'm.mentions': {} }
+  if (typeof rest.body === 'string' && _relation !== undefined) {
+    forwarded.body = stripReplyFallback(rest.body)
+  }
+  if (typeof rest.formatted_body === 'string') {
+    forwarded.formatted_body = stripHtmlReplyFallback(rest.formatted_body)
+  }
+  return forwarded
+}
+
+/** The ids of `m.room.pinned_events`, in the order of the list. */
+export function readPinnedIds(content: unknown): string[] {
+  const pinned =
+    typeof content === 'object' && content !== null && 'pinned' in content
+      ? content.pinned
+      : null
+  return Array.isArray(pinned)
+    ? pinned.filter((id): id is string => typeof id === 'string')
+    : []
+}
+
+/** The text of a version of a message, its reply quote taken off. */
+export function readVersionText(content: unknown): string {
+  const body =
+    typeof content === 'object' && content !== null && 'body' in content
+      ? content.body
+      : null
+  return typeof body === 'string' ? stripReplyFallback(body) : ''
 }
 
 /**
@@ -96,7 +150,13 @@ function readReactions(
       ownReactionId:
         [...events]
           .find(reaction => reaction.getSender() === userId)
-          ?.getId() ?? null
+          ?.getId() ?? null,
+      senderNames: [...events]
+        .sort((a, b) => a.getTs() - b.getTs())
+        .map(reaction => {
+          const sender = reaction.getSender() ?? ''
+          return room.getMember(sender)?.name ?? sender
+        })
     }))
 }
 
@@ -180,6 +240,58 @@ export function toMessage(
     isEdited: event.replacingEventId() !== undefined,
     reactions: readReactions(event, room, userId),
     sendStatus: readSendStatus(event)
+  }
+}
+
+/** The last message of the main timeline, deleted ones included. */
+export function findLastMessage(room: Room): MatrixEvent | undefined {
+  return room
+    .getLiveTimeline()
+    .getEvents()
+    .findLast(
+      event =>
+        (isShownMessage(event) || isDeletedMessage(event)) &&
+        isInMainTimeline(event)
+    )
+}
+
+/**
+ * A message as the room list shows it. Lighter than `toMessage`: it runs for
+ * every room at each change, and reads neither reactions nor quotes.
+ */
+export function readRoomPreview(
+  event: MatrixEvent,
+  room: Room,
+  userId: string
+): RoomPreview {
+  const senderId = event.getSender() ?? ''
+  const isOwn = senderId === userId
+  // Never the body of an event not decrypted: the SDK puts its error there
+  const isUnreadable = readUndecryptableReason(event) !== null
+  const attachment =
+    event.isRedacted() || isUnreadable ? null : readAttachment(event)
+  const isSentByMe = isOwn && readSendStatus(event) === 'sent'
+  return {
+    kind: event.isRedacted()
+      ? 'deleted'
+      : isUnreadable
+        ? 'encrypted'
+        : (attachment?.kind ?? 'text'),
+    text:
+      event.isRedacted() || isUnreadable
+        ? ''
+        : toPreviewText(
+            attachment ? readCaption(event, attachment) : readText(event)
+          ),
+    senderName: event.sender?.name ?? senderId,
+    isOwn,
+    sentAt: event.getTs(),
+    // Receipts are read only for a message of the user
+    tick: isSentByMe
+      ? room.getUsersReadUpTo(event).some(readerId => readerId !== userId)
+        ? 'read'
+        : 'sent'
+      : null
   }
 }
 

@@ -114,6 +114,19 @@ export function ProfilePanel({
       else report(result.error)
     }
   })
+  const { data: ignoredUsers = [] } = useQuery({
+    queryKey: ['ignoredUsers', accountKey],
+    queryFn: () => app.fetchIgnoredUsers()
+  })
+  const isIgnored = ignoredUsers.includes(userId)
+  const [isIgnoring, setIsIgnoring] = useState(false)
+  const ignore = useMutation({
+    mutationFn: (next: boolean) => app.ignorePerson(userId, next, 'pointer'),
+    onSuccess: result => {
+      if (result.ok) void refresh()
+      else report(result.error)
+    }
+  })
   const approve = useMutation({
     mutationFn: () => app.approveIdentity(userId, 'pointer'),
     onSuccess: () => refresh()
@@ -277,6 +290,34 @@ export function ProfilePanel({
           />
         </Stack>
       ) : null}
+      {isSelf ? null : (
+        <Stack paddingX={2} paddingY={2}>
+          <Button
+            color={isIgnored ? 'primary' : 'error'}
+            data-testid="profile-ignore"
+            disabled={ignore.isPending}
+            onClick={() => {
+              if (isIgnored) ignore.mutate(false)
+              else setIsIgnoring(true)
+            }}
+          >
+            {isIgnored ? t('profile.unignore') : t('profile.ignore')}
+          </Button>
+          <ConfirmDialog
+            open={isIgnoring}
+            title={t('profile.ignoreTitle', { name })}
+            text={t('profile.ignoreText')}
+            confirmLabel={t('profile.ignore')}
+            onClose={() => {
+              setIsIgnoring(false)
+            }}
+            onConfirm={() => {
+              setIsIgnoring(false)
+              ignore.mutate(true)
+            }}
+          />
+        </Stack>
+      )}
     </Stack>
   )
 }

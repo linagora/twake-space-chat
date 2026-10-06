@@ -1,8 +1,16 @@
-/** « 14:32 » in the language of the interface. */
-export function formatTime(epochMs: number, locale: string): string {
+/**
+ * « 14:32 » in the language of the interface; `clock` forces a 12- or a
+ * 24-hour clock whatever the language.
+ */
+export function formatTime(
+  epochMs: number,
+  locale: string,
+  clock: 'auto' | '12h' | '24h' = 'auto'
+): string {
   return new Intl.DateTimeFormat(locale, {
     hour: '2-digit',
-    minute: '2-digit'
+    minute: '2-digit',
+    ...(clock === 'auto' ? {} : { hourCycle: clock === '24h' ? 'h23' : 'h12' })
   }).format(epochMs)
 }
 
@@ -42,6 +50,30 @@ export function formatDay(
     ...(new Date(epochMs).getFullYear() === new Date(now).getFullYear()
       ? {}
       : { year: 'numeric' })
+  }).format(epochMs)
+}
+
+/**
+ * When a conversation last moved, short enough for a list: the time today,
+ * the day this week (« Mon »), « 28 Jul » before, with the year when it is
+ * not this one.
+ */
+export function formatListTime(
+  epochMs: number,
+  now: number,
+  locale: string
+): string {
+  const days = Math.round((startOfDay(now) - startOfDay(epochMs)) / DAY_MS)
+  if (days === 0) return formatTime(epochMs, locale)
+  if (days > 0 && days < 7) {
+    return new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(epochMs)
+  }
+  return new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'short',
+    ...(new Date(epochMs).getFullYear() === new Date(now).getFullYear()
+      ? {}
+      : { year: '2-digit' })
   }).format(epochMs)
 }
 

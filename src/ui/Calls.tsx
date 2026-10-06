@@ -8,14 +8,7 @@ import {
 } from 'react'
 import { useNavigate } from 'react-router'
 
-import {
-  Camera,
-  DeviceLaptop,
-  Icon,
-  Phone,
-  Sound,
-  Telephone
-} from '@linagora/twake-icons'
+import { Cross, Icon } from '@linagora/twake-icons'
 import {
   Alert,
   Button,
@@ -23,65 +16,158 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  FormControlLabel,
   IconButton,
-  MenuItem,
-  Switch,
-  TextField
+  Typography
 } from '@linagora/twake-mui'
 
-import { type CallControls } from '@/application/useCases/calls'
+import { type CallControls, type MeetView } from '@/application/useCases/calls'
 import {
   DEFAULT_CALL_CHOICE,
   type CallChoice,
   type CallError,
-  type MediaDevice
+  type MeetActionError
 } from '@/domain/call'
-import { CallStage } from '@/ds/CallStage/CallStage'
+import { CallInvite } from '@/ds/CallInvite/CallInvite'
+import { CallBanner } from '@/ds/CallStage/CallBanner'
+import { CallStage, type CallStageControl } from '@/ds/CallStage/CallStage'
 import { Stack } from '@/ds/Stack/Stack'
+import {
+  CallEnd,
+  ClosedCaption,
+  HandRaised,
+  Mic,
+  MicOff,
+  RecordCircle,
+  ScreenShare,
+  StopScreenShare,
+  Transcript,
+  Videocam,
+  VideocamOff
+} from '@/ds/icons'
 
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
+import { syncStateQuery } from './queries'
 import { useI18n, type Translate } from './useI18n'
 
-const CHOICE_KEY = 'twake-chat.call-choice'
-
-/** The choice of the last call: microphone only until the user changes it. */
-function readChoice(): CallChoice {
-  try {
-    const raw = localStorage.getItem(CHOICE_KEY)
-    return raw
-      ? { ...DEFAULT_CALL_CHOICE, ...(JSON.parse(raw) as Partial<CallChoice>) }
-      : DEFAULT_CALL_CHOICE
-  } catch {
-    return DEFAULT_CALL_CHOICE
+/**
+ * How a call is joined: without microphone nor camera, asked for once the
+ * call shows (CallView); encrypted or not, unless the call going on decided.
+ */
+function joinChoice(isEncrypted: boolean): CallChoice {
+  return {
+    ...DEFAULT_CALL_CHOICE,
+    withMicrophone: false,
+    withCamera: false,
+    isEncrypted
   }
 }
 
-function saveChoice(choice: CallChoice): void {
-  try {
-    localStorage.setItem(CHOICE_KEY, JSON.stringify(choice))
-  } catch {
-    // The next call starts from the default again
-  }
+const describeError = (
+  error: CallError | MeetActionError,
+  t: Translate
+): string => t(`call.error.${error}`)
+
+/** The controls Meet adds to a call (D30): recording, captions, transcription, hand. */
+function meetControls(
+  meet: MeetView,
+  controls: CallControls,
+  hasHandRaised: boolean,
+  t: Translate,
+  run: (
+    id: string,
+    result: () => Promise<{ ok: boolean; error?: MeetActionError }>
+  ) => void,
+  busy: ReadonlySet<string>
+): CallStageControl[] {
+  const isRecording = controls.media.isRecording()
+  return [
+    ...(meet.canRecord
+      ? [
+          {
+            label: isRecording ? t('call.recordStop') : t('call.record'),
+            icon: <Icon icon={RecordCircle} />,
+            isPressed: isRecording,
+            isBusy: busy.has('call-record'),
+            'data-testid': 'call-record',
+            onClick: () => {
+              run('call-record', () => controls.toggleRecording('pointer'))
+            }
+          }
+        ]
+      : []),
+    ...(meet.canCaption
+      ? [
+          {
+            label: meet.isCaptioning
+              ? t('call.subtitlesOn')
+              : t('call.subtitles'),
+            icon: <Icon icon={ClosedCaption} />,
+            isPressed: meet.isCaptioning,
+            isBusy: busy.has('call-subtitles'),
+            'data-testid': 'call-subtitles',
+            onClick: () => {
+              run('call-subtitles', () => controls.toggleSubtitles('pointer'))
+            }
+          }
+        ]
+      : []),
+    ...(meet.canTranscribe
+      ? [
+          {
+            label: meet.isTranscribing
+              ? t('call.transcriptionStop')
+              : t('call.transcription'),
+            icon: <Icon icon={Transcript} />,
+            isPressed: meet.isTranscribing,
+            isBusy: busy.has('call-transcription'),
+            'data-testid': 'call-transcription',
+            onClick: () => {
+              run('call-transcription', () =>
+                controls.toggleTranscription('pointer')
+              )
+            }
+          }
+        ]
+      : []),
+    {
+      label: hasHandRaised ? t('call.handLower') : t('call.hand'),
+      icon: <Icon icon={HandRaised} />,
+      isPressed: hasHandRaised,
+      isBusy: busy.has('call-hand'),
+      'data-testid': 'call-hand',
+      onClick: () => {
+        run('call-hand', () => controls.toggleHand('pointer'))
+      }
+    }
+  ]
 }
 
-const describeError = (error: CallError, t: Translate): string =>
-  t(`call.error.${error}`)
-
-/** Re-renders on every change of the calls (members, tracks, speakers). */
+/**
+ * Re-renders on every change of the calls (members, tracks, speakers); the
+ * queries of the calls are fetched again only when someone joins or leaves,
+ * not each time someone starts talking.
+ */
 function useCallUpdates(controls: CallControls | null): void {
   const { accountKey } = useChatApp()
   const queryClient = useQueryClient()
   const [, refresh] = useReducer((count: number) => count + 1, 0)
+  useEffect(() => controls?.subscribe(refresh), [controls])
   useEffect(
     () =>
-      controls?.subscribe(() => {
-        refresh()
+      controls?.subscribeMembers(() => {
         void queryClient.invalidateQueries({ queryKey: ['call', accountKey] })
       }),
     [controls, queryClient, accountKey]
   )
+}
+
+/** The user is in the call of this room, from this device. */
+export function useIsInCall(roomId: string): boolean {
+  const { app } = useChatApp()
+  const controls = app.callControls
+  useCallUpdates(controls)
+  return controls !== null && controls.currentRoomId() === roomId
 }
 
 export function useCall(roomId: string): {
@@ -98,6 +184,56 @@ export function useCall(roomId: string): {
       controls?.fetchCall(roomId) ?? { peopleCount: 0, isJoined: false }
   })
   return controls ? (data ?? { peopleCount: 0, isJoined: false }) : null
+}
+
+/**
+ * A green banner under the header while a call goes on in the room without
+ * the user: who is in it, and « Join the call » through the screen before it.
+ */
+export function OngoingCallBanner({
+  roomId,
+  isDirect
+}: {
+  roomId: string
+  isDirect: boolean
+}): ReactElement | null {
+  const { t } = useI18n()
+  const call = useCall(roomId)
+  const [isPreparing, setIsPreparing] = useState(false)
+  if (!call || call.isJoined || call.peopleCount === 0) return null
+  return (
+    <>
+      <Alert
+        severity="success"
+        square
+        icon={<Icon icon={Videocam} />}
+        data-testid="ongoing-call"
+        action={
+          <Button
+            color="inherit"
+            data-testid="ongoing-call-join"
+            onClick={() => {
+              setIsPreparing(true)
+            }}
+          >
+            {t('call.joinTitle')}
+          </Button>
+        }
+      >
+        {t('call.ongoing', { smart_count: call.peopleCount })}
+      </Alert>
+      {isPreparing ? (
+        <PreCallDialog
+          roomId={roomId}
+          isDirect={isDirect}
+          isOngoing
+          onClose={() => {
+            setIsPreparing(false)
+          }}
+        />
+      ) : null}
+    </>
+  )
 }
 
 /** Starts or joins the call of the room, through the screen before it. */
@@ -126,12 +262,13 @@ export function CallButton({
           setIsPreparing(true)
         }}
       >
-        <Icon icon={Telephone} />
+        <Icon icon={Videocam} size={24} />
       </IconButton>
       {isPreparing ? (
         <PreCallDialog
           roomId={roomId}
           isDirect={isDirect}
+          isOngoing={call.peopleCount > 0}
           onClose={() => {
             setIsPreparing(false)
           }}
@@ -141,105 +278,71 @@ export function CallButton({
   )
 }
 
+/**
+ * Before a call, as two buttons: « Join the call » in the clear, with what
+ * Meet does (recording, captions, transcription), or « Encrypt the call »
+ * end to end, whose cost the red notice states. Joining a call going on
+ * follows the choice of whoever started it. The microphone is asked for once
+ * the call shows, not here.
+ */
 function PreCallDialog({
   roomId,
   isDirect,
+  isOngoing,
   onClose
 }: {
   roomId: string
   isDirect: boolean
+  isOngoing: boolean
   onClose: () => void
 }): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()
-  const [choice, setChoice] = useState(readChoice)
-  const [devices, setDevices] = useState<{
-    audioInputs: readonly MediaDevice[]
-    videoInputs: readonly MediaDevice[]
-  }>({ audioInputs: [], videoInputs: [] })
   const [error, setError] = useState<string | null>(null)
   const [isJoining, setIsJoining] = useState(false)
 
-  useEffect(() => {
-    void app.callControls?.media.fetchDevices().then(setDevices)
-  }, [app])
-
-  const join = async (): Promise<void> => {
+  const join = async (isEncrypted: boolean): Promise<void> => {
     const controls = app.callControls
     if (!controls) return
     setIsJoining(true)
     setError(null)
-    saveChoice(choice)
-    const result = await controls.join(roomId, choice, isDirect, 'pointer')
+    const result = await controls.join(
+      roomId,
+      joinChoice(isEncrypted),
+      isDirect,
+      'pointer'
+    )
     setIsJoining(false)
     if (result.ok) onClose()
     else setError(describeError(result.error, t))
   }
 
-  const select = (
-    kind: 'audioInputId' | 'videoInputId',
-    list: readonly MediaDevice[],
-    label: string
-  ): ReactElement | null =>
-    list.length > 1 ? (
-      <TextField
-        select
-        size="small"
-        label={label}
-        value={choice[kind] ?? ''}
-        onChange={event => {
-          setChoice(current => ({
-            ...current,
-            [kind]: event.target.value === '' ? null : event.target.value
-          }))
-        }}
-      >
-        <MenuItem value="">{t('call.defaultDevice')}</MenuItem>
-        {list.map((device, index) => (
-          <MenuItem key={device.id} value={device.id}>
-            {device.label || `${label} ${String(index + 1)}`}
-          </MenuItem>
-        ))}
-      </TextField>
-    ) : null
-
   return (
     <Dialog open size="small" onClose={onClose} aria-labelledby="call-title">
-      <DialogTitle id="call-title">{t('call.prepare')}</DialogTitle>
+      <Stack direction="row" align="center" justify="space-between">
+        <DialogTitle id="call-title">
+          {isOngoing ? t('call.joinTitle') : t('call.prepare')}
+        </DialogTitle>
+        <Stack paddingX={1.5}>
+          <IconButton
+            aria-label={t('common.close')}
+            title={t('common.close')}
+            data-testid="call-dialog-close"
+            onClick={onClose}
+          >
+            <Icon icon={Cross} />
+          </IconButton>
+        </Stack>
+      </Stack>
       <DialogContent>
-        <Stack gap={1.5} paddingY={1}>
-          <FormControlLabel
-            control={
-              <Switch
-                checked={choice.withMicrophone}
-                data-testid="call-microphone-switch"
-                onChange={event => {
-                  setChoice(current => ({
-                    ...current,
-                    withMicrophone: event.target.checked
-                  }))
-                }}
-              />
-            }
-            label={t('call.microphone')}
-          />
-          {select('audioInputId', devices.audioInputs, t('call.microphone'))}
-          <FormControlLabel
-            control={
-              <Switch
-                checked={choice.withCamera}
-                data-testid="call-camera-switch"
-                onChange={event => {
-                  setChoice(current => ({
-                    ...current,
-                    withCamera: event.target.checked
-                  }))
-                }}
-              />
-            }
-            label={t('call.camera')}
-          />
-          {select('videoInputId', devices.videoInputs, t('call.camera'))}
+        <Stack gap={1.5}>
+          {isOngoing ? (
+            <Typography variant="body2">{t('call.followsChoice')}</Typography>
+          ) : (
+            <Alert severity="error" data-testid="call-encrypted-warning">
+              {t('call.encryptedHint')}
+            </Alert>
+          )}
           {error ? (
             <Alert severity="error" role="alert" data-testid="call-error">
               {error}
@@ -248,16 +351,27 @@ function PreCallDialog({
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>{t('common.cancel')}</Button>
+        {isOngoing ? null : (
+          <Button
+            disabled={isJoining}
+            data-testid="call-encrypt"
+            onClick={() => {
+              void join(true)
+            }}
+          >
+            {t('call.encrypt')}
+          </Button>
+        )}
         <Button
           variant="contained"
           disabled={isJoining}
           data-testid="join-call"
           onClick={() => {
-            void join()
+            // Joining a call going on follows its choice, whatever this says
+            void join(false)
           }}
         >
-          {t('call.go')}
+          {t('call.joinTitle')}
         </Button>
       </DialogActions>
     </Dialog>
@@ -288,8 +402,17 @@ function TileVideo({
   )
 }
 
-/** The call of the room, when the user is in it. */
-export function CallView({ roomId }: { roomId: string }): ReactElement | null {
+/**
+ * The call of the room, when the user is in it. `fills`: the call takes the
+ * place it is given (beside the conversation, on a large screen).
+ */
+export function CallView({
+  roomId,
+  fills = false
+}: {
+  roomId: string
+  fills?: boolean
+}): ReactElement | null {
   const { t } = useI18n()
   const { app } = useChatApp()
   const controls = app.callControls
@@ -298,17 +421,87 @@ export function CallView({ roomId }: { roomId: string }): ReactElement | null {
     queryKey: ['call', 'names', roomId],
     queryFn: () => app.fetchRoomMembers(roomId)
   })
+  const [callError, setCallError] = useState<string | null>(null)
+  // The controls that wait for the browser or the call server
+  const [busy, setBusy] = useState<ReadonlySet<string>>(new Set())
   const isInThisCall = controls?.currentRoomId() === roomId
+  const run = (
+    id: string,
+    action: () => Promise<{ ok: boolean; error?: CallError | MeetActionError }>
+  ): void => {
+    if (busy.has(id)) return
+    setBusy(current => new Set(current).add(id))
+    void (async (): Promise<void> => {
+      const outcome = await action()
+      setCallError(
+        outcome.ok ? null : describeError(outcome.error ?? 'meet_failed', t)
+      )
+      setBusy(current => {
+        const next = new Set(current)
+        next.delete(id)
+        return next
+      })
+    })()
+  }
+  /** A change of the own media; a cancelled screen share says nothing. */
+  const toggleMedia = (
+    id: string,
+    kind: 'microphone' | 'camera' | 'screen',
+    isOn: boolean
+  ): void => {
+    run(id, async () =>
+      (await controls?.toggle(kind, isOn, 'pointer')) || kind === 'screen'
+        ? { ok: true }
+        : { ok: false, error: 'media_failed' }
+    )
+  }
+  // The microphone is asked for once the call shows: the browser prompts
+  // over the call already there, a refusal is said in it
+  const askedFor = useRef<string | null>(null)
+  useEffect(() => {
+    if (!isInThisCall) {
+      askedFor.current = null
+      return
+    }
+    if (askedFor.current === roomId) return
+    askedFor.current = roomId
+    toggleMedia('call-microphone', 'microphone', true)
+  })
   if (!controls || !isInThisCall) return null
   const tiles = controls.media.tiles()
   const self = tiles.find(tile => tile.isLocal && !tile.isScreen)
   const isSharing = tiles.some(tile => tile.isLocal && tile.isScreen)
+  const isMuted = self?.isMuted ?? true
+  const hasCamera = self?.hasVideo ?? false
   const nameOf = (userId: string): string =>
     members.find(member => member.userId === userId)?.name ?? userId
+  const meet = controls.meet()
 
   return (
     <CallStage
       label={t('call.title')}
+      banner={
+        // The recording as the call server says it, never as asked (D8); the
+        // last two lines of the captions
+        <CallBanner
+          recordingLabel={
+            controls.media.isRecording() ? t('call.recording') : null
+          }
+          captionsLabel={t('call.captions')}
+          captions={(meet && !meet.isCaptioning
+            ? []
+            : controls.media.captions()
+          )
+            .slice(-2)
+            .map(caption => ({
+              id: caption.id,
+              text: `${nameOf(caption.userId)}: ${caption.text}`
+            }))}
+          error={callError}
+        />
+      }
+      isEncrypted={controls.isEncrypted()}
+      fills={fills}
       tiles={tiles.map(tile => ({
         id: tile.id,
         name: tile.isScreen
@@ -334,39 +527,65 @@ export function CallView({ roomId }: { roomId: string }): ReactElement | null {
           />
         ),
         isSpeaking: tile.isSpeaking,
-        statusLabel: tile.isMuted && !tile.isScreen ? t('call.muted') : null
+        statusLabel:
+          [
+            tile.isMuted && !tile.isScreen ? t('call.muted') : null,
+            tile.hasHandRaised && !tile.isScreen ? t('call.handRaised') : null
+          ]
+            .filter((label): label is string => label !== null)
+            .join(' · ') || null,
+        mark:
+          tile.hasHandRaised && !tile.isScreen ? (
+            <Icon icon={HandRaised} size={16} />
+          ) : undefined
       }))}
       controls={[
         {
-          label: self?.isMuted ? t('call.unmute') : t('call.mute'),
-          icon: <Icon icon={Sound} />,
-          isPressed: !self?.isMuted,
+          // Off: crossed out and red, as in every call app
+          label: isMuted ? t('call.unmute') : t('call.mute'),
+          icon: <Icon icon={isMuted ? MicOff : Mic} />,
+          isPressed: !isMuted,
+          isDanger: isMuted,
+          isBusy: busy.has('call-microphone'),
           'data-testid': 'call-microphone',
           onClick: () => {
-            void controls.toggle('microphone', self?.isMuted ?? true, 'pointer')
+            toggleMedia('call-microphone', 'microphone', isMuted)
           }
         },
         {
-          label: self?.hasVideo ? t('call.cameraOff') : t('call.cameraOn'),
-          icon: <Icon icon={Camera} />,
-          isPressed: self?.hasVideo ?? false,
+          label: hasCamera ? t('call.cameraOff') : t('call.cameraOn'),
+          icon: <Icon icon={hasCamera ? Videocam : VideocamOff} />,
+          isPressed: hasCamera,
+          isDanger: !hasCamera,
+          isBusy: busy.has('call-camera'),
           'data-testid': 'call-camera',
           onClick: () => {
-            void controls.toggle('camera', !self?.hasVideo, 'pointer')
+            toggleMedia('call-camera', 'camera', !hasCamera)
           }
         },
         {
           label: isSharing ? t('call.shareStop') : t('call.share'),
-          icon: <Icon icon={DeviceLaptop} />,
+          icon: <Icon icon={isSharing ? StopScreenShare : ScreenShare} />,
           isPressed: isSharing,
+          isBusy: busy.has('call-share'),
           'data-testid': 'call-share',
           onClick: () => {
-            void controls.toggle('screen', !isSharing, 'pointer')
+            toggleMedia('call-share', 'screen', !isSharing)
           }
         },
+        ...(meet
+          ? meetControls(
+              meet,
+              controls,
+              self?.hasHandRaised ?? false,
+              t,
+              run,
+              busy
+            )
+          : []),
         {
           label: t('call.leave'),
-          icon: <Icon icon={Phone} />,
+          icon: <Icon icon={CallEnd} />,
           isDanger: true,
           'data-testid': 'leave-call',
           onClick: () => {
@@ -378,15 +597,43 @@ export function CallView({ roomId }: { roomId: string }): ReactElement | null {
   )
 }
 
-/** « Pierre is calling »: a direct conversation rings until joined or dismissed. */
+const DECLINED_KEY = 'twake-chat.declined-calls'
+
+/** The rooms whose ring the user declined, kept in the tab until the call ends. */
+function readDeclined(): string[] {
+  try {
+    const stored: unknown = JSON.parse(
+      sessionStorage.getItem(DECLINED_KEY) ?? '[]'
+    )
+    return Array.isArray(stored)
+      ? stored.filter((id): id is string => typeof id === 'string')
+      : []
+  } catch {
+    return []
+  }
+}
+
+function saveDeclined(roomIds: readonly string[]): void {
+  try {
+    sessionStorage.setItem(DECLINED_KEY, JSON.stringify(roomIds))
+  } catch {
+    // Kept for this page only: a reload rings again
+  }
+}
+
+/**
+ * « Pierre is calling you »: a call rings until joined or declined. A
+ * declined call stays quiet, reload included, until it ends; one that rings
+ * during another call is a banner, never a dialog over the call.
+ */
 export function IncomingCallBanner(): ReactElement | null {
   const { t } = useI18n()
   const { app, accountKey, userId } = useChatApp()
   const controls = app.callControls
   const navigate = useNavigate()
   useCallUpdates(controls)
-  const [dismissed, setDismissed] = useState<readonly string[]>([])
-  const { data: ringing = [] } = useQuery({
+  const [declined, setDeclined] = useState<readonly string[]>(readDeclined)
+  const { data: ringing = [], isSuccess } = useQuery({
     queryKey: ['call', accountKey, 'incoming'],
     enabled: controls !== null,
     queryFn: () => controls?.fetchIncomingCalls(userId) ?? []
@@ -395,39 +642,76 @@ export function IncomingCallBanner(): ReactElement | null {
     queryKey: ['call', accountKey, 'rooms'],
     queryFn: () => app.fetchRoomList()
   })
-  const roomId = ringing.find(id => !dismissed.includes(id))
+  // Before the first sync no call is known yet: nothing is forgotten then
+  const { data: syncState = 'initial' } = useQuery(
+    syncStateQuery(app, accountKey)
+  )
+  // A call that stopped ringing is forgotten: the next one rings again
+  const stillRinging = declined.filter(id => ringing.includes(id))
+  const isStale =
+    isSuccess &&
+    syncState === 'ready' &&
+    stillRinging.length !== declined.length
+  useEffect(() => {
+    if (!isStale) return
+    setDeclined(stillRinging)
+    saveDeclined(stillRinging)
+  }, [isStale, stillRinging])
+  const roomId = ringing.find(id => !declined.includes(id))
   if (!controls || !roomId) return null
   const name = rooms.find(entry => entry.room.id === roomId)?.room.name ?? ''
 
+  const answer = (): void => {
+    void navigate(`/rooms/${encodeURIComponent(roomId)}`)
+    void controls.join(roomId, joinChoice(true), true, 'pointer')
+  }
+  const decline = (): void => {
+    const next = [...declined, roomId]
+    setDeclined(next)
+    saveDeclined(next)
+  }
+
+  // Already in a call: a banner above it, the call stays usable
+  if (controls.currentRoomId() !== null) {
+    return (
+      <Alert
+        severity="info"
+        role="alert"
+        data-testid="incoming-call"
+        action={
+          <>
+            <Button data-testid="decline-call" onClick={decline}>
+              {t('call.decline')}
+            </Button>
+            <Button
+              variant="contained"
+              data-testid="answer-call"
+              onClick={answer}
+            >
+              {t('call.answer')}
+            </Button>
+          </>
+        }
+      >
+        {t('call.incoming', { name })}
+      </Alert>
+    )
+  }
+
+  // Centred over the app, as a phone rings: hard to miss
   return (
-    <Alert
-      severity="info"
-      role="alert"
+    <CallInvite
+      open
       data-testid="incoming-call"
-      action={
-        <>
-          <Button
-            color="inherit"
-            onClick={() => {
-              setDismissed(current => [...current, roomId])
-            }}
-          >
-            {t('call.ignore')}
-          </Button>
-          <Button
-            color="inherit"
-            data-testid="answer-call"
-            onClick={() => {
-              void navigate(`/rooms/${encodeURIComponent(roomId)}`)
-              void controls.join(roomId, readChoice(), true, 'pointer')
-            }}
-          >
-            {t('call.answer')}
-          </Button>
-        </>
-      }
-    >
-      {t('call.incoming', { name })}
-    </Alert>
+      answerTestId="answer-call"
+      declineTestId="decline-call"
+      name={name}
+      avatar={<PersonAvatar name={name} mxcUrl={null} size={96} />}
+      subtitle={t('call.isCalling')}
+      declineLabel={t('call.decline')}
+      answerLabel={t('call.answer')}
+      onDecline={decline}
+      onAnswer={answer}
+    />
   )
 }

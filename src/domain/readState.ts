@@ -39,11 +39,17 @@ export interface RoomFlags {
   notificationLevel: NotificationLevel
   /** « Mark as unread »: shows unread until the room is opened. */
   isMarkedUnread: boolean
+  /** Where the user files the room in the list; null: by its kind. */
+  tag: RoomTag | null
 }
+
+/** A favourite shows on top of the list, a low priority room at its bottom. */
+export type RoomTag = 'favourite' | 'low_priority'
 
 export const NO_FLAGS: RoomFlags = {
   notificationLevel: 'all',
-  isMarkedUnread: false
+  isMarkedUnread: false,
+  tag: null
 }
 
 /**

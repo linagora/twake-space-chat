@@ -2,22 +2,23 @@
 // of two days. Candidate for twake-ui.
 import { type ReactElement } from 'react'
 
-import { Divider } from '@linagora/twake-mui'
+import { Box } from '@linagora/twake-mui'
 
 export function DayDivider({ label }: { label: string }): ReactElement {
   return (
-    <Divider
+    <Box
       role="separator"
       data-testid="day-divider"
       sx={{
-        mx: 3,
-        mt: 2,
-        mb: 0.5,
+        mt: 1,
+        px: 2,
+        py: 1,
+        textAlign: 'center',
         typography: 'caption',
         color: 'text.secondary'
       }}
     >
       {label}
-    </Divider>
+    </Box>
   )
 }

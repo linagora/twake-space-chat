@@ -1,8 +1,8 @@
 # Release
 
 One number per release, `MAJOR.MINOR.PATCH` (semantic versioning), kept in
-`package.json`. The build injects it (`rsbuild.config.ts`): the settings menu
-shows it and every analytics event carries it (`app_version`).
+`package.json`. The build injects it (`rsbuild.config.ts`): the settings
+(« About ») show it and every analytics event carries it (`app_version`).
 
 ## Making a release
 

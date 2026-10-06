@@ -1,16 +1,6 @@
 import { type Mention } from '@/domain/mention'
 
-const HTML_ESCAPES: Record<string, string> = {
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
-  "'": '&#39;'
-}
-
-function escapeHtml(text: string): string {
-  return text.replace(/[&<>"']/g, char => HTML_ESCAPES[char] ?? char)
-}
+import { escapeHtml, markdownToHtml } from './markdown'
 
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -18,8 +8,9 @@ function escapeRegExp(text: string): string {
 
 /**
  * The content of a text message (spec v1.7+): `m.mentions` always, so that
- * servers never guess mentions from the body; with mentions, a formatted body
- * where each name is a matrix.to link, which clients show as a pill.
+ * servers never guess mentions from the body; with Markdown or mentions, a
+ * formatted body where each name is a matrix.to link, which clients show as
+ * a pill. The body keeps the text as typed.
  */
 export function buildTextContent(
   text: string,
@@ -33,7 +24,16 @@ export function buildTextContent(
         ? { user_ids: mentions.map(mention => mention.userId) }
         : {}
   }
-  if (mentions.length === 0) return content
+  const markdown = markdownToHtml(text)
+  if (mentions.length === 0 && markdown === null) return content
+  const formatted = markdown ?? escapeHtml(text).replace(/\n/g, '<br>')
+  if (mentions.length === 0) {
+    return {
+      ...content,
+      format: 'org.matrix.custom.html',
+      formatted_body: formatted
+    }
+  }
 
   const byName = new Map(
     mentions.map(mention => [escapeHtml(mention.name), mention.userId])
@@ -47,12 +47,11 @@ export function buildTextContent(
       .join('|'),
     'g'
   )
-  const html = escapeHtml(text)
-    .replace(pattern, name => {
-      const userId = byName.get(name) ?? ''
-      return `<a href="https://matrix.to/#/${encodeURIComponent(userId)}">${name}</a>`
-    })
-    .replace(/\n/g, '<br>')
+  // ponytail: names are linked in the HTML, code and links included
+  const html = formatted.replace(pattern, name => {
+    const userId = byName.get(name) ?? ''
+    return `<a href="https://matrix.to/#/${encodeURIComponent(userId)}">${name}</a>`
+  })
   return {
     ...content,
     format: 'org.matrix.custom.html',

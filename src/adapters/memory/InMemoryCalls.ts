@@ -5,10 +5,16 @@ import {
   type Calls
 } from '@/application/ports/Calls'
 import {
+  type MeetCall,
+  type MeetingActions
+} from '@/application/ports/MeetingActions'
+import {
+  type CallCaption,
   type CallChoice,
   type CallError,
   type CallMember,
   type CallTile,
+  type MeetActionError,
   type MediaDevice
 } from '@/domain/call'
 import { type Result } from '@/domain/result'
@@ -19,10 +25,16 @@ export class InMemoryCalls implements Calls {
   serverError: CallError | null = null
   joinError: CallError | null = null
   readonly members = new Map<string, CallMember[]>()
-  readonly joined: { roomId: string; isVideo: boolean; isRinging: boolean }[] =
-    []
+  readonly joined: {
+    roomId: string
+    isVideo: boolean
+    isRinging: boolean
+    isEncrypted: boolean
+  }[] = []
   readonly left: string[] = []
   readonly encryptedRooms = new Set<string>()
+  /** The rooms where someone else just started a call and rang (MSC4075). */
+  readonly rung = new Set<string>()
   /** The media keys each room shares, as MatrixRTC would. */
   readonly mediaKeys = new Map<
     string,
@@ -63,13 +75,20 @@ export class InMemoryCalls implements Calls {
   saveJoin(
     roomId: string,
     _focusUrl: string,
-    options: { isVideo: boolean; isRinging: boolean }
+    options: { isVideo: boolean; isRinging: boolean; isEncrypted: boolean }
   ): Promise<Result<CallError>> {
     if (this.joinError) {
       return Promise.resolve({ ok: false, error: this.joinError })
     }
     this.joined.push({ roomId, ...options })
     return Promise.resolve({ ok: true })
+  }
+
+  /** The encryption of the calls going on, as their members say it. */
+  readonly callEncryption = new Map<string, boolean>()
+
+  fetchCallEncryption(roomId: string): Promise<boolean | null> {
+    return Promise.resolve(this.callEncryption.get(roomId) ?? null)
   }
 
   saveLeave(roomId: string): Promise<void> {
@@ -85,6 +104,10 @@ export class InMemoryCalls implements Calls {
     return Promise.resolve(
       [...this.members].filter(([, list]) => list.length > 0).map(([id]) => id)
     )
+  }
+
+  fetchRingingRoomIds(): Promise<readonly string[]> {
+    return Promise.resolve([...this.rung])
   }
 
   subscribe(listener: () => void): () => void {
@@ -124,14 +147,17 @@ export class InMemoryCallMedia implements CallMedia {
     this.keys.push({ index, participantId })
   }
 
-  setMicrophone(isOn: boolean): Promise<void> {
+  /** The browser refuses the microphone and the camera. */
+  devicesRefused = false
+
+  setMicrophone(isOn: boolean): Promise<boolean> {
     this.toggles.push(`microphone:${String(isOn)}`)
-    return Promise.resolve()
+    return Promise.resolve(!this.devicesRefused)
   }
 
-  setCamera(isOn: boolean): Promise<void> {
+  setCamera(isOn: boolean): Promise<boolean> {
     this.toggles.push(`camera:${String(isOn)}`)
-    return Promise.resolve()
+    return Promise.resolve(!this.devicesRefused)
   }
 
   setScreenShare(isOn: boolean): Promise<boolean> {
@@ -146,15 +172,80 @@ export class InMemoryCallMedia implements CallMedia {
     return Promise.resolve({ audioInputs: [], videoInputs: [] })
   }
 
+  /** What the tests put in the grid. */
+  readonly tileList: CallTile[] = []
+  recording = false
+  readonly captionList: CallCaption[] = []
+
   tiles(): readonly CallTile[] {
-    return []
+    return this.tileList
+  }
+
+  isRecording(): boolean {
+    return this.recording
+  }
+
+  captions(): readonly CallCaption[] {
+    return this.captionList
   }
 
   attach(): () => void {
     return () => undefined
   }
 
-  subscribe(): () => void {
-    return () => undefined
+  readonly #listeners = new Set<() => void>()
+
+  subscribe(listener: () => void): () => void {
+    this.#listeners.add(listener)
+    return () => {
+      this.#listeners.delete(listener)
+    }
+  }
+
+  /** A change of the media, as a speaker who starts talking. */
+  notifyChange(): void {
+    this.#listeners.forEach(listener => {
+      listener()
+    })
+  }
+}
+
+/** Meet without a server: records the actions the use cases asked. */
+export class InMemoryMeetingActions implements MeetingActions {
+  error: MeetActionError | null = null
+  readonly actions: string[] = []
+
+  startRecording(call: MeetCall): Promise<Result<MeetActionError>> {
+    return this.#record('recording:start', call)
+  }
+
+  stopRecording(call: MeetCall): Promise<Result<MeetActionError>> {
+    return this.#record('recording:stop', call)
+  }
+
+  startSubtitles(call: MeetCall): Promise<Result<MeetActionError>> {
+    return this.#record('subtitles:start', call)
+  }
+
+  startTranscription(call: MeetCall): Promise<Result<MeetActionError>> {
+    return this.#record('transcription:start', call)
+  }
+
+  stopTranscription(call: MeetCall): Promise<Result<MeetActionError>> {
+    return this.#record('transcription:stop', call)
+  }
+
+  setHandRaised(
+    call: MeetCall,
+    isRaised: boolean
+  ): Promise<Result<MeetActionError>> {
+    return this.#record(`hand:${String(isRaised)}`, call)
+  }
+
+  #record(action: string, call: MeetCall): Promise<Result<MeetActionError>> {
+    this.actions.push(`${action}@${call.token}`)
+    return Promise.resolve(
+      this.error ? { ok: false, error: this.error } : { ok: true }
+    )
   }
 }

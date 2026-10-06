@@ -74,23 +74,24 @@ services:
       - '127.0.0.1:8008:8008'
       # ToM shares this network namespace (see `tom`)
       - '127.0.0.1:3001:3000'
-      # LiveKit and its token service share it too (see `livekit`)
+      # LiveKit shares it too (see `livekit`)
       - '127.0.0.1:7880:7880'
       - '127.0.0.1:7881:7881'
       - '127.0.0.1:7882:7882/udp'
-      - '127.0.0.1:8085:8080'
     healthcheck:
       test: ['CMD', 'curl', '-fsS', 'http://localhost:8008/health']
       interval: 3s
       timeout: 3s
       retries: 40
 
-  # Built from the sources, pinned to a commit: no public image.
+  # Built from the sources: no public image. The local clone, branch
+  # feat/twake-chat-calls (the token service of the calls, D30), until it is
+  # merged: then a commit of github.com/linagora/ToM-Server.git again.
   # It shares the network of Synapse: ToM checks an OpenID token by calling
   # https://<server name>:8448, and the server name is `localhost`.
   tom:
     build:
-      context: https://github.com/linagora/ToM-Server.git#6651bd21a75570c6f659d832afec73cbf4a77fef
+      context: ${TOM_SRC:-../../../ToM-Server}
     image: twake-chat-e2e-tom
     network_mode: 'service:synapse'
     environment:
@@ -104,12 +105,15 @@ services:
       ldap:
         condition: service_healthy
     volumes:
-      - ./tom/config.yaml:/data/config.yaml:ro
+      # Written by scripts/start.sh from docker/tom/config.yaml (the key of
+      # the model of the assistants comes from the environment)
+      - ../.data/tom/config.yaml:/data/config.yaml:ro
+      # The profiles of the assistants, read by the Hermes agent (D27)
+      - ../.data/hermes:/data/hermes
 
-  # Calls (phase 7): the LiveKit SFU and the MatrixRTC token service, in the
-  # network of Synapse: the token service checks the OpenID token of a user
-  # at https://localhost:8448 (the server name), and browsers reach both on
-  # 127.0.0.1 as they reach Synapse.
+  # Calls (phase 7, D30): the LiveKit SFU, in the network of Synapse: the
+  # browsers reach it on 127.0.0.1 as they reach Synapse. The MatrixRTC token
+  # service is ToM (`livekit` of docker/tom/config.yaml), Meet behind it.
   livekit:
     image: livekit/livekit-server:latest
     network_mode: 'service:synapse'
@@ -119,33 +123,86 @@ services:
     depends_on:
       synapse:
         condition: service_healthy
+      redis:
+        condition: service_started
+
+  # LiveKit and Egress talk through it; Meet caches in it
+  redis:
+    image: redis:7-alpine
+
+  # Records the calls Meet asks for (D30). In the network of Synapse: LiveKit
+  # announces 127.0.0.1 as its address. The recordings go to MinIO.
+  egress:
+    image: livekit/egress:v1.11.0
+    network_mode: 'service:synapse'
+    shm_size: 1gb
+    environment:
+      EGRESS_CONFIG_FILE: /egress.yaml
+    volumes:
+      - ./livekit/egress.yaml:/egress.yaml:ro
+    depends_on:
+      livekit:
+        condition: service_started
+      minio:
+        condition: service_healthy
+
+  # Where the recordings go. The Bitnami image: the ones of MinIO itself are
+  # no longer published where Docker pulls them; it makes the bucket itself
+  minio:
+    image: bitnamilegacy/minio:latest
+    environment:
+      MINIO_ROOT_USER: meet
+      MINIO_ROOT_PASSWORD: password
+      MINIO_DEFAULT_BUCKETS: meet-media-storage
+    healthcheck:
+      test: ['CMD-SHELL', 'mc ready local']
+      interval: 3s
+      timeout: 5s
+      retries: 60
+
+  # Meet (the Linagora fork, branch linto): its backend only, built from the
+  # local clone, for the calls of Twake Chat (D30). ToM talks to it as
+  # http://meet:8000; the browsers as 127.0.0.1:8071 (the actions in a call).
+  meet:
+    build:
+      context: ${MEET_SRC:-../../../meet}
+      target: backend-development
+      args:
+        DOCKER_USER: ${E2E_UID:-1000}
+    image: twake-chat-e2e-meet
+    user: ${E2E_UID:-1000}
+    env_file: ./meet/env
+    # The entrypoint of the image runs no migration
+    command:
+      [
+        'sh',
+        '-c',
+        'python manage.py migrate --noinput && python manage.py shell < /seed.py && python manage.py runserver 0.0.0.0:8000'
+      ]
+    volumes:
+      - ./meet/seed.py:/seed.py:ro
+    ports:
+      - '127.0.0.1:8071:8000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      minio:
+        condition: service_healthy
 
   # A bot (DECISION.md D27): one Hermes profile, one Matrix account
   # (@hermes_demo:localhost), in the network of Synapse. Its .env is written
   # by scripts/start.sh (token of the account, model key); the container is
   # started only when a model key is there. Data under .data/hermes.
   hermes:
-    image: nousresearch/hermes-agent:latest
+    # v0.21.5: it serves a profile ToM writes within 30 s, with no restart
+    image: nousresearch/hermes-agent@sha256:d4da4a40cd7a28aba983775d9fd31d94cbf153eeb0cb9e844d6d0f612b7c24db
     profiles: ['bots']
     network_mode: 'service:synapse'
     command: ['gateway', 'run']
     volumes:
       - ../.data/hermes:/opt/data
-    depends_on:
-      synapse:
-        condition: service_healthy
-
-  lk-jwt:
-    image: ghcr.io/element-hq/lk-jwt-service:latest
-    network_mode: 'service:synapse'
-    environment:
-      LIVEKIT_URL: ws://127.0.0.1:7880
-      LIVEKIT_KEY: devkey
-      LIVEKIT_SECRET: twake-chat-e2e-livekit-secret-0123456789
-      LIVEKIT_JWT_BIND: ':8080'
-      LIVEKIT_FULL_ACCESS_HOMESERVERS: localhost
-      # Synapse's federation certificate is self-signed
-      LIVEKIT_INSECURE_SKIP_VERIFY_TLS: YES_I_KNOW_WHAT_I_AM_DOING
     depends_on:
       synapse:
         condition: service_healthy

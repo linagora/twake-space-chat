@@ -57,6 +57,19 @@ describe('watchNotifications', () => {
     ])
   })
 
+  it('shows who wrote but not the text, when the user hides it', async () => {
+    const { chatRepository, notifier, watch } = setup()
+    notifier.preferences = { browser: true, sound: false, showText: false }
+    watch()
+
+    chatRepository.emitIncoming(NOTICE)
+    await flush()
+
+    expect(notifier.shown).toEqual([
+      { title: 'Bob · Release', body: '', tag: '$1' }
+    ])
+  })
+
   it('stays quiet for the room on screen, and after it stopped', async () => {
     const { chatRepository, notifier, watch } = setup()
     const stop = watch('!a')
@@ -74,7 +87,8 @@ describe('watchNotifications', () => {
     const { chatRepository, notifier, watch } = setup()
     chatRepository.flags.set('!a', {
       notificationLevel: 'mentions',
-      isMarkedUnread: false
+      isMarkedUnread: false,
+      tag: null
     })
     watch()
 
@@ -87,7 +101,7 @@ describe('watchNotifications', () => {
 
   it('plays the sound only when the user chose it', async () => {
     const { chatRepository, notifier, watch } = setup()
-    notifier.preferences = { browser: false, sound: true }
+    notifier.preferences = { browser: false, sound: true, showText: true }
     watch()
 
     chatRepository.emitIncoming(NOTICE)
@@ -106,14 +120,20 @@ describe('saveNotificationDevice', () => {
       analytics: new InMemoryAnalytics()
     })
 
-    const granted = await save({ browser: true, sound: false }, 'pointer')
+    const granted = await save(
+      { browser: true, sound: false, showText: true },
+      'pointer'
+    )
     notifier.permission = 'default'
     notifier.answer = 'denied'
-    const refused = await save({ browser: true, sound: true }, 'pointer')
+    const refused = await save(
+      { browser: true, sound: true, showText: true },
+      'pointer'
+    )
 
     expect(granted.preferences.browser).toBe(true)
     expect(refused).toEqual({
-      preferences: { browser: false, sound: true },
+      preferences: { browser: false, sound: true, showText: true },
       permission: 'denied'
     })
   })

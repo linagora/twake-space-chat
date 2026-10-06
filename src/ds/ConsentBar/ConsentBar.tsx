@@ -4,6 +4,8 @@ import { type ReactElement, type ReactNode } from 'react'
 
 import { Box, Paper, Typography } from '@linagora/twake-mui'
 
+import { arriving } from '../motion'
+
 export function ConsentBar({
   title,
   text,
@@ -21,6 +23,8 @@ export function ConsentBar({
       data-testid="consent-bar"
       elevation={6}
       sx={{
+        // Comes up from the edge it sits on
+        ...arriving('translateY(100%)', 300),
         position: 'fixed',
         insetInline: 16,
         bottom: 16,

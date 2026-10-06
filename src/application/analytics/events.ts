@@ -1,3 +1,5 @@
+import { type TextFormat } from '@/domain/textFormat'
+
 /** How the user triggered the action. */
 export type InputMethod = 'pointer' | 'keyboard' | 'touch'
 
@@ -23,19 +25,65 @@ export type UiActionEvent =
       input: InputMethod
     }
   | {
+      name: 'room_list_folded'
+      roomId: string
+      isFolded: boolean
+      input: InputMethod
+    }
+  | {
       name: 'shared_tab_opened'
       roomId: string
       tab: 'media' | 'links' | 'files'
       input: InputMethod
     }
   | { name: 'room_list_filtered'; input: InputMethod }
+  | { name: 'search_result_opened'; roomId: string; input: InputMethod }
+  | {
+      name: 'search_match_moved'
+      roomId: string
+      direction: 'older' | 'newer'
+      input: InputMethod
+    }
+  | {
+      name: 'text_formatted'
+      roomId: string
+      format: TextFormat
+      input: InputMethod
+    }
+  | { name: 'space_folded'; isFolded: boolean; input: InputMethod }
+  | {
+      name: 'room_list_view_chosen'
+      view: 'all' | 'unread' | 'favourites' | 'directs'
+      input: InputMethod
+    }
   | {
       name: 'settings_opened'
-      what: 'menu' | 'notifications' | 'devices'
+      what:
+        | 'screen'
+        | 'notifications'
+        | 'appearance'
+        | 'analytics'
+        | 'security'
+        | 'about'
+      input: InputMethod
+    }
+  | {
+      name: 'display_setting_changed'
+      setting: 'clock' | 'density'
+      value: string
       input: InputMethod
     }
   | { name: 'twake_space_opened'; input: InputMethod }
+  | {
+      name: 'app_frame_used'
+      target: 'discussions' | 'account'
+      input: InputMethod
+    }
   | { name: 'attachment_viewed'; roomId: string; input: InputMethod }
+  | { name: 'pinned_message_opened'; roomId: string; input: InputMethod }
+  | { name: 'room_date_jumped'; roomId: string; input: InputMethod }
+  | { name: 'quick_switcher_opened'; input: InputMethod }
+  | { name: 'quick_switcher_room_opened'; input: InputMethod }
   | { name: 'attachment_discarded'; roomId: string; input: InputMethod }
 
 export type AnalyticsEvent =
@@ -56,11 +104,43 @@ export type AnalyticsEvent =
       isOn: boolean
       input: InputMethod
     }
+  | {
+      name: 'call_recording_toggled'
+      roomId: string
+      isOn: boolean
+      input: InputMethod
+    }
+  | { name: 'call_subtitles_started'; roomId: string; input: InputMethod }
+  | {
+      name: 'call_transcription_toggled'
+      roomId: string
+      isOn: boolean
+      input: InputMethod
+    }
+  | {
+      name: 'call_hand_toggled'
+      roomId: string
+      isRaised: boolean
+      input: InputMethod
+    }
+  | {
+      name: 'call_meet_action_failed'
+      roomId: string
+      action: 'recording' | 'subtitles' | 'transcription' | 'hand'
+      errorCode: string
+    }
   | { name: 'analytics_consent_given'; input: InputMethod }
   | { name: 'room_marked_read'; roomId: string; input: InputMethod }
   | { name: 'room_marked_read_succeeded'; roomId: string; receiptCount: number }
   | { name: 'room_marked_read_failed'; roomId: string; errorCode: string }
   | { name: 'room_marked_unread'; roomId: string; input: InputMethod }
+  | {
+      name: 'room_tag_changed'
+      roomId: string
+      tag: 'favourite' | 'low_priority' | 'none'
+      input: InputMethod
+    }
+  | { name: 'room_tag_failed'; roomId: string; errorCode: string }
   | {
       name: 'room_created'
       kind: 'discussion' | 'broadcast' | 'space'
@@ -117,6 +197,41 @@ export type AnalyticsEvent =
   | { name: 'message_deleted'; roomId: string; input: InputMethod }
   | { name: 'message_delete_succeeded'; roomId: string }
   | { name: 'message_delete_failed'; roomId: string; errorCode: string }
+  | { name: 'person_ignored'; isIgnored: boolean; input: InputMethod }
+  | { name: 'person_ignore_failed'; errorCode: string }
+  | {
+      name: 'message_reported'
+      roomId: string
+      hasReason: boolean
+      input: InputMethod
+    }
+  | { name: 'message_report_failed'; roomId: string; errorCode: string }
+  | {
+      name: 'message_forwarded'
+      roomId: string
+      toRoomId: string
+      input: InputMethod
+    }
+  | { name: 'message_forward_failed'; roomId: string; errorCode: string }
+  | {
+      name: 'message_pinned'
+      roomId: string
+      isPinned: boolean
+      input: InputMethod
+    }
+  | { name: 'message_pin_failed'; roomId: string; errorCode: string }
+  | {
+      name: 'message_history_opened'
+      roomId: string
+      versionCount: number
+      input: InputMethod
+    }
+  | {
+      name: 'message_readers_opened'
+      roomId: string
+      readerCount: number
+      input: InputMethod
+    }
   | {
       name: 'reaction_toggled'
       roomId: string
@@ -169,7 +284,7 @@ export type AnalyticsEvent =
       name: 'profile_opened'
       roomId: string
       input: InputMethod
-      source: 'author' | 'mention' | 'warning'
+      source: 'author' | 'mention' | 'warning' | 'account_menu'
     }
   | {
       name: 'member_role_changed'
@@ -212,6 +327,7 @@ export type AnalyticsEvent =
       name: 'notification_device_changed'
       browser: boolean
       sound: boolean
+      showText: boolean
       permission: 'default' | 'granted' | 'denied' | 'unsupported'
       input: InputMethod
     }

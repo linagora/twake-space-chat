@@ -11,6 +11,8 @@ export interface ReactionChip {
   isOwn: boolean
   /** « React with 👍 (2) », « Remove your 👍 ». */
   label: string
+  /** Who gave it (« Pierre, Marie »): shown on hover and read after the label. */
+  names?: string
 }
 
 export function ReactionChips({
@@ -32,7 +34,12 @@ export function ReactionChips({
           size="small"
           data-testid="reaction"
           label={`${reaction.key} ${String(reaction.count)}`}
-          aria-label={reaction.label}
+          aria-label={
+            reaction.names
+              ? `${reaction.label}: ${reaction.names}`
+              : reaction.label
+          }
+          title={reaction.names}
           aria-pressed={reaction.isOwn}
           color={reaction.isOwn ? 'primary' : 'default'}
           variant={reaction.isOwn ? 'filled' : 'outlined'}

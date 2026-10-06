@@ -37,9 +37,34 @@
     "options": "Options of %{name}",
     "markRead": "Mark as read",
     "markUnread": "Mark as unread",
+    "preview": {
+      "encrypted": "Encrypted message",
+      "deleted": "Message deleted",
+      "image": "Image",
+      "video": "Video",
+      "audio": "Audio",
+      "file": "File"
+    },
     "backToSpace": "Back to Twake Space",
     "settings": "Settings",
-    "version": "Version %{version}"
+    "version": "Version %{version}",
+    "fold": "Hide the rooms of %{name}",
+    "unfold": "Show the rooms of %{name}",
+    "addSubspace": "Add subspace",
+    "addSubspaceTo": "Add subspace to %{name}",
+    "favourites": "Favourites",
+    "lowPriority": "Low priority",
+    "addFavourite": "Add to favourites",
+    "removeFavourite": "Remove from favourites",
+    "addLowPriority": "Move to low priority",
+    "removeLowPriority": "Remove from low priority",
+    "views": "Show",
+    "viewAll": "All",
+    "viewUnread": "Unread",
+    "viewFavourites": "Favourites",
+    "viewDirects": "Direct",
+    "emptyView": "Nothing here.",
+    "draft": "Draft: %{text}"
   },
   "chat": {
     "composer": "Text message",
@@ -91,7 +116,33 @@
     "joinFailed": "You cannot join it: ask someone in it to invite you.",
     "timeline": "Messages. Arrows move from message to message.",
     "threadTimeline": "Replies of the thread. Arrows move from message to message.",
-    "commandSuggestions": "Bot commands"
+    "sent": "Sent",
+    "read": "Read",
+    "commandSuggestions": "Bot commands",
+    "moreActions": "More actions",
+    "forward": "Forward",
+    "forwardTitle": "Forward to…",
+    "forwarded": "Forwarded to %{name}",
+    "pin": "Pin",
+    "unpin": "Unpin",
+    "pinnedOf": "Pinned message %{index} of %{count}",
+    "versions": "Edit history",
+    "versionsTitle": "Edit history",
+    "currentVersion": "current",
+    "readers": "Seen by",
+    "readersTitle": "Seen by",
+    "noReaders": "Nobody else has read it yet.",
+    "report": "Report",
+    "reportTitle": "Report this message",
+    "reportText": "The administrators of your server receive the message and your reason.",
+    "reportReason": "Reason (optional)",
+    "reported": "Message reported",
+    "searchPosition": "%{index} of %{count}",
+    "searchCount": "%{smart_count} result |||| %{smart_count} results",
+    "searchOlder": "Older result",
+    "searchNewer": "Newer result",
+    "searchClose": "Close the search",
+    "cannotPost": "Only moderators can post in this room."
   },
   "info": {
     "title": "Room info",
@@ -129,7 +180,11 @@
       "all": "You are told about every message.",
       "mentions": "Only messages that name you, or everyone.",
       "none": "Nothing, not even mentions."
-    }
+    },
+    "pinned": "Pinned messages",
+    "jumpToDate": "Go to a date",
+    "date": "Date",
+    "go": "Go"
   },
   "security": {
     "banner": "This device is not verified: some messages cannot be read.",
@@ -153,7 +208,8 @@
     "symbols": "Symbols",
     "insert": "Insert an emoji",
     "insertOne": "Insert %{emoji}",
-    "picker": "Emojis"
+    "picker": "Emojis",
+    "recent": "Recent"
   },
   "create": {
     "title": "New conversation",
@@ -199,6 +255,9 @@
     }
   },
   "settings": {
+    "appearance": "Appearance",
+    "about": "About",
+    "back": "Back to the settings",
     "title": "Settings",
     "avatar": "Change the picture",
     "leave": "Leave",
@@ -263,7 +322,11 @@
     "approve": "Accept",
     "identityChanged": "The identity of %{name} changed. Accept it if you expected it, or verify them again.",
     "show": "View",
-    "bot": "Bot"
+    "bot": "Bot",
+    "ignore": "Ignore",
+    "unignore": "Stop ignoring",
+    "ignoreTitle": "Ignore %{name}?",
+    "ignoreText": "You will no longer see their messages, in any conversation. You can undo it from their profile."
   },
   "devices": {
     "title": "Security and devices",
@@ -297,6 +360,12 @@
     "permission": {
       "denied": "The browser blocks notifications for this site: allow them in its settings.",
       "unsupported": "This browser cannot show notifications."
+    },
+    "showText": "Show the text of the message",
+    "pushBody": "New message",
+    "closedTab": {
+      "on": "Notifications also arrive when Twake Chat is closed, without the message text.",
+      "off": "Notifications arrive only while Twake Chat is open."
     }
   },
   "activity": {
@@ -318,7 +387,32 @@
     "conversations": "Conversations",
     "main": "Conversation",
     "details": "Details",
-    "back": "Back to the conversations"
+    "back": "Back to the conversations",
+    "hideList": "Hide the room list",
+    "showList": "Show the room list"
+  },
+  "display": {
+    "density": "Layout",
+    "densityChoice": {
+      "compact": "Compact",
+      "comfortable": "Comfortable"
+    },
+    "title": "Display",
+    "clock": "Time",
+    "clockChoice": {
+      "auto": "As the language writes it",
+      "24h": "24-hour (14:30)",
+      "12h": "12-hour (2:30 PM)"
+    }
+  },
+  "frame": {
+    "rail": "Sections",
+    "contacts": "Contacts",
+    "discussions": "Discussions",
+    "help": "Help",
+    "apps": "Twake apps",
+    "account": "My account",
+    "myProfile": "My profile"
   },
   "analytics": {
     "title": "Help improve Twake Chat?",
@@ -348,18 +442,57 @@
     "incoming": "%{name} is calling you",
     "answer": "Answer",
     "ignore": "Ignore",
+    "record": "Record the call",
+    "recordStop": "Stop the recording",
+    "recording": "Recording in progress",
+    "subtitles": "Turn the captions on",
+    "subtitlesOn": "Captions on",
+    "captions": "Captions",
+    "transcription": "Start the transcription",
+    "transcriptionStop": "Stop the transcription",
+    "hand": "Raise the hand",
+    "handLower": "Lower the hand",
+    "handRaised": "hand raised",
     "error": {
       "no_focus": "This server offers no calls.",
       "no_permission": "You may not join a call in this conversation.",
       "room_not_found": "This conversation is not loaded yet.",
       "token_failed": "The call server refused the call. Try again in a moment.",
       "media_failed": "The microphone or the camera could not be opened. Check the permissions of the browser.",
-      "connection_failed": "The call server could not be reached."
-    }
+      "connection_failed": "The call server could not be reached.",
+      "meet_failed": "The call service could not do that. Try again in a moment.",
+      "meet_forbidden": "The call service did not allow that."
+    },
+    "isCalling": "is calling you",
+    "decline": "Decline",
+    "joinTitle": "Join the call",
+    "followsChoice": "The call stays as whoever started it chose: encrypted or not.",
+    "encryptedHint": "Encrypting the call turns off transcription, captions and recording: only the people of the call see and hear it.",
+    "encrypt": "Encrypt the call",
+    "ongoing": "A call is going on, %{smart_count} person in it |||| A call is going on, %{smart_count} people in it"
   },
   "assistant": {
     "open": "My assistant",
     "invite": "Invite my assistant",
     "verifiedByTwake": "Verified by Twake"
+  },
+  "switcher": {
+    "title": "Go to a conversation",
+    "placeholder": "Type a name (Ctrl+K)"
+  },
+  "format": {
+    "toolbar": "Formatting",
+    "bold": "Bold",
+    "italic": "Italic",
+    "underline": "Underline",
+    "strike": "Strikethrough",
+    "link": "Link",
+    "ordered_list": "Numbered list",
+    "bullet_list": "Bulleted list",
+    "quote": "Quote",
+    "code": "Code",
+    "code_block": "Code block",
+    "codeField": "Code",
+    "removeCode": "Turn the code block back into text"
   }
 }

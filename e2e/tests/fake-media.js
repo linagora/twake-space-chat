@@ -1,0 +1,35 @@
+// The e2e browser has no microphone nor camera, and its engine takes no
+// flag of the browser: a tone and a drawn picture instead, so that a call
+// asks for them as with real devices. A test replaces it to see a refusal.
+;(() => {
+  const devices = navigator.mediaDevices
+  if (!devices) return
+  devices.getUserMedia = constraints => {
+    const stream = new MediaStream()
+    if (constraints && constraints.audio) {
+      const audio = new AudioContext()
+      const tone = audio.createOscillator()
+      const out = audio.createMediaStreamDestination()
+      tone.connect(out)
+      tone.start()
+      out.stream.getAudioTracks().forEach(track => stream.addTrack(track))
+    }
+    if (constraints && constraints.video) {
+      const canvas = document.createElement('canvas')
+      canvas.width = 320
+      canvas.height = 180
+      const context = canvas.getContext('2d')
+      let hue = 0
+      setInterval(() => {
+        hue = (hue + 10) % 360
+        context.fillStyle = `hsl(${String(hue)}, 60%, 50%)`
+        context.fillRect(0, 0, canvas.width, canvas.height)
+      }, 100)
+      canvas
+        .captureStream(10)
+        .getVideoTracks()
+        .forEach(track => stream.addTrack(track))
+    }
+    return Promise.resolve(stream)
+  }
+})()

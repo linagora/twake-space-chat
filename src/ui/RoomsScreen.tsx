@@ -1,15 +1,13 @@
 import { useState, type ReactElement } from 'react'
 import { Route, Routes, useParams, useSearchParams } from 'react-router'
 
-import { useMediaQuery, useTheme } from '@linagora/twake-mui'
-
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
-import { ChatShell } from '@/ds/ChatShell/ChatShell'
 import { type ComposerSuggestion } from '@/ds/Composer/Composer'
 
 import { ActivityScreen } from './ActivityScreen'
 import { AnalyticsConsentBar, PageViews } from './AnalyticsConsentBar'
-import { IncomingCallBanner } from './Calls'
+import { FramedShell } from './AppFrame'
+import { IncomingCallBanner, useIsInCall } from './Calls'
 import { ChatPane } from './ChatPane'
 import { DeviceVerificationDialog } from './DeviceVerificationDialog'
 import { InfoPanel } from './InfoPanel'
@@ -17,6 +15,7 @@ import { NotificationsWatcher } from './NotificationsWatcher'
 import { ProfilePanel } from './ProfilePanel'
 import { RoomList } from './RoomList'
 import { SecurityBanner } from './SecurityBanner'
+import { SettingsScreen } from './SettingsScreen'
 import { ThreadPanel } from './ThreadPanel'
 import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
@@ -34,11 +33,22 @@ function useShellLabels(): { start: string; main: string; end: string } {
 function RoomScreen(): ReactElement {
   const { roomId = '' } = useParams()
   const id = decodeURIComponent(roomId)
-  // The info panel opens with the room on a wide screen; a phone shows
-  // one pane, the conversation first
-  const isWide = useMediaQuery(useTheme().breakpoints.up('md'))
-  const [isInfoOpen, setIsInfoOpen] = useState(isWide)
+  // A room opens on its conversation: the info panel waits for its button
+  // or for the search of the header, which opens it on its search
+  const [infoPanel, setInfoPanel] = useState<'closed' | 'info' | 'search'>(
+    'closed'
+  )
+  const isInfoOpen = infoPanel !== 'closed'
   const labels = useShellLabels()
+  // The room list folds by itself during a call, and comes back after it;
+  // what the user chose holds until the call starts or ends
+  const isInCall = useIsInCall(id)
+  const [foldChoice, setFoldChoice] = useState<{
+    isInCall: boolean
+    isFolded: boolean
+  } | null>(null)
+  const isListFolded =
+    foldChoice?.isInCall === isInCall ? foldChoice.isFolded : isInCall
   const [searchParams, setSearchParams] = useSearchParams()
   const threadId = searchParams.get('thread')
   const profileId = searchParams.get('user')
@@ -60,9 +70,10 @@ function RoomScreen(): ReactElement {
   }
 
   return (
-    <ChatShell
+    <FramedShell
       labels={labels}
       narrowPane={profileId || threadId || isInfoOpen ? 'end' : 'main'}
+      isStartFolded={isListFolded}
       banner={
         <>
           <SecurityBanner />
@@ -83,7 +94,10 @@ function RoomScreen(): ReactElement {
               isOpen: !isInfoOpen,
               input: 'pointer'
             })
-            setIsInfoOpen(open => !open)
+            setInfoPanel(isInfoOpen ? 'closed' : 'info')
+          }}
+          onSearch={() => {
+            setInfoPanel('search')
           }}
           onOpenThread={nextThreadId => {
             app.trackThreadOpened(id, 'pointer')
@@ -92,6 +106,16 @@ function RoomScreen(): ReactElement {
           onOpenProfile={openProfile}
           mentionInsertion={mention}
           focusEventId={focusEventId}
+          isListFolded={isListFolded}
+          onToggleList={() => {
+            app.trackUiAction({
+              name: 'room_list_folded',
+              roomId: id,
+              isFolded: !isListFolded,
+              input: 'pointer'
+            })
+            setFoldChoice({ isInCall, isFolded: !isListFolded })
+          }}
         />
       }
       end={
@@ -122,10 +146,11 @@ function RoomScreen(): ReactElement {
           />
         ) : isInfoOpen ? (
           <InfoPanel
-            key={id}
+            key={`${id}:${infoPanel}`}
             roomId={id}
+            startsSearching={infoPanel === 'search'}
             onClose={() => {
-              setIsInfoOpen(false)
+              setInfoPanel('closed')
             }}
           />
         ) : undefined
@@ -137,7 +162,7 @@ function RoomScreen(): ReactElement {
 function ActivityRoute(): ReactElement {
   const labels = useShellLabels()
   return (
-    <ChatShell
+    <FramedShell
       labels={labels}
       narrowPane="main"
       banner={<SecurityBanner />}
@@ -151,7 +176,7 @@ function NoRoomScreen(): ReactElement {
   const { t } = useI18n()
   const labels = useShellLabels()
   return (
-    <ChatShell
+    <FramedShell
       labels={labels}
       narrowPane="start"
       banner={
@@ -177,6 +202,8 @@ export function RoomsScreen(): ReactElement {
       <Routes>
         <Route path="/rooms/:roomId" element={<RoomScreen />} />
         <Route path="/activity" element={<ActivityRoute />} />
+        <Route path="/settings" element={<SettingsScreen />} />
+        <Route path="/settings/:section" element={<SettingsScreen />} />
         <Route path="*" element={<NoRoomScreen />} />
       </Routes>
     </>

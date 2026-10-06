@@ -41,6 +41,7 @@ test('the settings say which release runs', async fixtures => {
   const { screen } = fixtures
   await signIn(fixtures)
   await screen.getByTestId('open-settings').click({ timeout: 30_000 })
+  await screen.getByTestId('open-about').click()
 
   await expect(screen.getByTestId('app-version')).toHaveText(
     /^Version \d+\.\d+\.\d+$/

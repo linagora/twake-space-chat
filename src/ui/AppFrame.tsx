@@ -1,0 +1,186 @@
+import { useQuery } from '@tanstack/react-query'
+import { useState, type ReactElement } from 'react'
+import { useMatch, useNavigate, useSearchParams } from 'react-router'
+
+import { Discuss, Icon, People, Setting } from '@linagora/twake-icons'
+import {
+  Divider,
+  IconButton,
+  Menu,
+  MenuItem,
+  Typography
+} from '@linagora/twake-mui'
+
+import { useSession } from '@/app/session'
+import { AppBar } from '@/ds/AppBar/AppBar'
+import { ChatShell, type ChatShellProps } from '@/ds/ChatShell/ChatShell'
+import { NavRail } from '@/ds/NavRail/NavRail'
+
+import { PersonAvatar } from './PersonAvatar'
+import { useChatApp } from './chatAppContext'
+import { useI18n } from './useI18n'
+
+/** The name and the picture of the user, as the frame and the settings show them. */
+export function useOwnProfile(): { name: string; mxcUrl: string | null } {
+  const { app, accountKey, userId } = useChatApp()
+  // ToM knows the name and the picture; without it, the initials of the id
+  // ponytail: no Matrix profile lookup; add one if accounts without ToM matter
+  const { data: person } = useQuery({
+    queryKey: ['person', accountKey, userId],
+    enabled: app.fetchPerson !== null,
+    staleTime: Infinity,
+    queryFn: () => app.fetchPerson?.(userId) ?? null
+  })
+  return {
+    name: person?.displayName ?? userId,
+    mxcUrl: person?.avatarUrl ?? null
+  }
+}
+
+/**
+ * The chat screen in the frame of Twake Chat: the app bar and the rail around
+ * the panes, always (DECISION.md D29). A button without an action of the app
+ * is shown disabled: Contacts, help and the Twake apps.
+ */
+export function FramedShell(
+  props: Omit<ChatShellProps, 'appBar' | 'rail'>
+): ReactElement {
+  const { t } = useI18n()
+  const { app, userId } = useChatApp()
+  const { signOut } = useSession()
+  const navigate = useNavigate()
+  const [, setSearchParams] = useSearchParams()
+  const match = useMatch('/rooms/:roomId')
+  const roomId = match?.params.roomId
+    ? decodeURIComponent(match.params.roomId)
+    : null
+  // The settings are a screen of their own, beside the discussions
+  const isSettings = useMatch('/settings/*') !== null
+  const [accountMenu, setAccountMenu] = useState<HTMLElement | null>(null)
+  const { name, mxcUrl } = useOwnProfile()
+  const avatar = (size: number): ReactElement => (
+    <PersonAvatar name={name} mxcUrl={mxcUrl} size={size} inButton />
+  )
+  const openAccount = (anchor: HTMLElement): void => {
+    app.trackUiAction({
+      name: 'app_frame_used',
+      target: 'account',
+      input: 'pointer'
+    })
+    setAccountMenu(anchor)
+  }
+
+  return (
+    <>
+      <ChatShell
+        {...props}
+        labels={{ ...props.labels, rail: t('frame.rail') }}
+        appBar={
+          <AppBar
+            labels={{
+              help: t('frame.help'),
+              apps: t('frame.apps'),
+              account: t('frame.account')
+            }}
+            avatar={avatar(32)}
+            isAccountOpen={accountMenu !== null}
+            onAccount={event => {
+              openAccount(event.currentTarget)
+            }}
+          />
+        }
+        rail={
+          <NavRail
+            items={[
+              {
+                key: 'contacts',
+                icon: <Icon icon={People} />,
+                label: t('frame.contacts')
+              },
+              {
+                key: 'discussions',
+                icon: <Icon icon={Discuss} />,
+                label: t('frame.discussions'),
+                isSelected: !isSettings,
+                'data-testid': 'rail-discussions',
+                onClick: () => {
+                  app.trackUiAction({
+                    name: 'app_frame_used',
+                    target: 'discussions',
+                    input: 'pointer'
+                  })
+                  void navigate('/')
+                }
+              },
+              {
+                key: 'settings',
+                icon: <Icon icon={Setting} />,
+                label: t('rooms.settings'),
+                isSelected: isSettings,
+                'data-testid': 'open-settings',
+                onClick: () => {
+                  app.trackUiAction({
+                    name: 'settings_opened',
+                    what: 'screen',
+                    input: 'pointer'
+                  })
+                  void navigate('/settings')
+                }
+              }
+            ]}
+            footer={
+              <IconButton
+                aria-label={t('frame.account')}
+                title={t('frame.account')}
+                aria-haspopup="menu"
+                aria-expanded={accountMenu !== null}
+                data-testid="rail-account"
+                onClick={event => {
+                  openAccount(event.currentTarget)
+                }}
+              >
+                {avatar(40)}
+              </IconButton>
+            }
+          />
+        }
+      />
+      <Menu
+        anchorEl={accountMenu}
+        open={accountMenu !== null}
+        onClose={() => {
+          setAccountMenu(null)
+        }}
+      >
+        <MenuItem disabled data-testid="account-identity">
+          <Typography variant="body2" noWrap>
+            {t('rooms.account', { name })}
+          </Typography>
+        </MenuItem>
+        <Divider />
+        {/* The profile opens in the side pane of a room (?user=) */}
+        <MenuItem
+          data-testid="open-my-profile"
+          disabled={roomId === null}
+          onClick={() => {
+            setAccountMenu(null)
+            if (roomId === null) return
+            app.trackProfileOpened(roomId, 'account_menu', 'pointer')
+            setSearchParams({ user: userId })
+          }}
+        >
+          {t('frame.myProfile')}
+        </MenuItem>
+        <MenuItem
+          data-testid="account-sign-out"
+          onClick={() => {
+            setAccountMenu(null)
+            void signOut()
+          }}
+        >
+          {t('rooms.signOut')}
+        </MenuItem>
+      </Menu>
+    </>
+  )
+}

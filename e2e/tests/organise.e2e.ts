@@ -1,0 +1,109 @@
+import { afterEach, test } from '@e2e-dev/web'
+import { expect } from 'e2e'
+
+import { expectNoAxeViolations } from './a11y'
+import { openRoom, signIn } from './flows'
+import { createRoom } from './rooms'
+
+// Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
+afterEach(async ({ browser }) => {
+  await expectNoAxeViolations(browser)
+})
+
+test('a user files a room among the favourites, then low priority', async fixtures => {
+  const { screen } = fixtures
+  const name = `Fav ${String(Date.now())}`
+  await createRoom(name, 'hello favourite')
+  await signIn(fixtures)
+  const row = screen.getByTestId('room-row').filter({ hasText: name })
+  await expect(row).toBeVisible({ timeout: 30_000 })
+
+  await row.hover()
+  await screen.getByRole('button', { name: `Options of ${name}` }).click()
+  await screen.getByTestId('toggle-favourite').click()
+
+  // The Favourites filter shows it, and the section heads the list
+  await screen.getByTestId('room-view-favourites').click()
+  await expect(row).toBeVisible()
+  await expect(screen.getByTestId('room-list')).toContainText('Favourites')
+
+  // Low priority takes it out of the favourites, to the bottom of the list
+  await row.hover()
+  await screen.getByRole('button', { name: `Options of ${name}` }).click()
+  await screen.getByTestId('toggle-low-priority').click()
+  await expect(row).toHaveCount(0)
+  await screen.getByTestId('room-view-all').click()
+  await expect
+    .poll(async () => {
+      const text = (await screen.getByTestId('room-list').textContent()) ?? ''
+      return text.indexOf(name) > text.lastIndexOf('Low priority')
+    })
+    .toBe(true)
+})
+
+test('the Unread filter keeps the open room while it is read', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const read = `Read ${stamp}`
+  const waiting = `Waiting ${stamp}`
+  await createRoom(read, 'already read')
+  await createRoom(waiting, 'still waiting')
+  await signIn(fixtures)
+  await openRoom(fixtures, read)
+  await expect(screen.getByTestId('timeline')).toContainText('already read')
+
+  await screen.getByTestId('room-view-unread').click()
+  const readRow = screen.getByTestId('room-row').filter({ hasText: read })
+  await expect(readRow).toBeVisible()
+  await expect(
+    screen.getByTestId('room-row').filter({ hasText: waiting })
+  ).toBeVisible()
+
+  // Once another room is open, the read one leaves the filter
+  await openRoom(fixtures, waiting)
+  await expect(readRow).toHaveCount(0)
+})
+
+test('a user keeps a draft per conversation and sees it in the list', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const first = `Draft ${stamp}`
+  const second = `Other ${stamp}`
+  await createRoom(first, 'write back')
+  await createRoom(second, 'elsewhere')
+  await signIn(fixtures)
+  await openRoom(fixtures, first)
+  await screen.getByTestId('composer-input').fill('half written')
+
+  await openRoom(fixtures, second)
+  const row = screen.getByTestId('room-row').filter({ hasText: first })
+  await expect(row.getByTestId('room-row-detail')).toContainText(
+    'Draft: half written'
+  )
+
+  // Back in the room, the text is where the user left it
+  await openRoom(fixtures, first)
+  await expect(screen.getByTestId('composer-input')).toHaveValue('half written')
+  await screen.getByTestId('composer-send').click()
+  await openRoom(fixtures, second)
+  await expect(row.getByTestId('room-row-detail')).toHaveCount(0)
+})
+
+test('Ctrl+K opens a conversation from the keyboard', async fixtures => {
+  const { browser, screen } = fixtures
+  const name = `Switch ${String(Date.now())}`
+  await createRoom(name, 'found by its name')
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-row').first()).toBeVisible({
+    timeout: 30_000
+  })
+
+  await browser.keyboard.press('Control+k')
+  await screen.getByTestId('switcher-input').fill(name)
+  await browser.keyboard.press('Enter')
+
+  await expect(screen.getByTestId('timeline')).toContainText(
+    'found by its name',
+    { timeout: 30_000 }
+  )
+})

@@ -15,6 +15,22 @@ export const ACCESSIBLE_THEME: Partial<ThemeOptions> = {
   components: {
     MuiCssBaseline: {
       styleOverrides: {
+        // Thin scroll bars without a track, grey enough for both schemes;
+        // the standard properties for Chrome and Firefox, webkit for Safari
+        '*': {
+          scrollbarWidth: 'thin',
+          scrollbarColor: 'rgba(128, 128, 128, 0.45) transparent'
+        },
+        '::-webkit-scrollbar': { width: 8, height: 8 },
+        '::-webkit-scrollbar-track': { background: 'transparent' },
+        '::-webkit-scrollbar-thumb': {
+          background: 'rgba(128, 128, 128, 0.45)',
+          borderRadius: 4
+        },
+        // Buttons have 12 px corners, not pills nor circles (Twake Chat
+        // mockups): two classes beat the one of each component style
+        '.MuiButtonBase-root.MuiButton-root, .MuiButtonBase-root.MuiIconButton-root, .MuiButtonBase-root.MuiFab-root, .MuiButtonBase-root.MuiToggleButton-root, .MuiChip-root.MuiChip-root':
+          { borderRadius: 12 },
         '@media (prefers-reduced-motion: reduce)': {
           '*, *::before, *::after': {
             animationDuration: '0.01ms !important',
@@ -22,6 +38,53 @@ export const ACCESSIBLE_THEME: Partial<ThemeOptions> = {
             transitionDuration: '0.01ms !important',
             scrollBehavior: 'auto !important'
           }
+        }
+      }
+    },
+    // twake-mui colours an icon button from `theme.palette`, the light scheme
+    // whatever the one on screen: dark grey on the dark greys. The override
+    // replaces its whole `root`, so the paddings of its sizes come along; to
+    // fix in twake-mui, then remove
+    MuiIconButton: {
+      styleOverrides: {
+        root: {
+          variants: [
+            {
+              props: { color: 'default' },
+              style: { color: 'var(--twake-palette-text-secondary)' }
+            },
+            { props: { size: 'xsmall' }, style: { padding: '5px' } },
+            { props: { size: 'small' }, style: { padding: '8px' } },
+            { props: { size: 'medium' }, style: { padding: '12px' } },
+            { props: { size: 'large' }, style: { padding: '16px' } }
+          ]
+        }
+      }
+    },
+    // The switch of twake-mui (cozy-ui) is a thick pill, 44 × 28, that starts
+    // left of the radios it sits under: here a slim one, 36 × 20 with a 16 px
+    // thumb, in line with them (the margins make up for the -11 px of a
+    // `FormControlLabel`). Only sizes: the colours stay those of twake-mui
+    // A button without a variant is a text button: twake-mui makes it a
+    // filled pill, which turned every « Cancel » into a call to action. A
+    // primary action says `variant="contained"`
+    MuiButton: {
+      defaultProps: { variant: 'text' }
+    },
+    MuiSwitch: {
+      styleOverrides: {
+        root: {
+          width: 36,
+          height: 20,
+          padding: 0,
+          margin: '10px 12px 10px 11px',
+          flexShrink: 0,
+          '& .MuiSwitch-switchBase': { padding: 2, top: 0, left: 0 },
+          '& .MuiSwitch-switchBase.Mui-checked': {
+            transform: 'translateX(16px)'
+          },
+          '& .MuiSwitch-switchBase .switchThumb': { width: 16, height: 16 },
+          '& .MuiSwitch-track': { width: '100%', borderRadius: 10 }
         }
       }
     }

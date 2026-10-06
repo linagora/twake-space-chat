@@ -10,5 +10,8 @@ rtc:
   node_ip: 127.0.0.1
 keys:
   devkey: twake-chat-e2e-livekit-secret-0123456789
+# Egress (the recordings of Meet, D30) talks to the server through Redis
+redis:
+  address: redis:6379
 logging:
   level: info

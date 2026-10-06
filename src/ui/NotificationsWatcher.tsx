@@ -51,7 +51,7 @@ function setFavicon(href: string): void {
  * unread rooms in the title of the tab, and a dot on its icon.
  */
 export function NotificationsWatcher(): null {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const { app, accountKey } = useChatApp()
   const navigate = useNavigate()
   const location = useLocation()
@@ -72,6 +72,11 @@ export function NotificationsWatcher(): null {
       }),
     [app, navigate]
   )
+
+  // Notifications with the tab closed follow this device; kept in line at start
+  useEffect(() => {
+    void app.syncWebPush?.({ lang, body: t('notifications.pushBody') })
+  }, [app, lang, t])
 
   const unreadRooms = (rooms ?? []).filter(entry =>
     isUnread(entry.unread)

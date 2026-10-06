@@ -42,6 +42,12 @@ own apps, so I model it as a sub-space (`m.space.child` of the parent) that is
 also a channel. A plain room without apps inside a space is a channel too,
 without being a space.
 
+The room list shows it as a tree (2026-10-06, `domain/spaceTree.ts`): each
+channel and sub-space under its space, indented, a chevron that folds a space
+(remembered on the device), and « Add subspace » under each top space. A room
+in two spaces goes under the first one listed; a room whose space the user is
+not in stays among the channels.
+
 ## D3. Threads are shown like Discord (decided, 2026-10-05)
 
 Threads live in chats and channels. They appear:
@@ -91,7 +97,11 @@ only, never URLs. A change of room while the iframe is open goes through
   message that cannot be decrypted says why and offers to ask for the key
   again. Aim: none of the first three complaints about Element.
 - **Calls**: started from the header buttons of Twake Space. Twake Chat shows
-  the call in its own area; microphone only by default, a pre-call screen.
+  the call in its own area; a pre-call screen asks only whether the call is
+  encrypted (D-c), the microphone is asked for once the call shows, the
+  camera on demand (Clément, 2026-10-06). During a call the video comes
+  first: the conversation goes to a column on its right and the room list
+  folds by itself, back on demand and after the call.
   After the messaging is solid.
 
 ## D9. Every feature has an e2e test written with `e2e` (decided, 2026-10-05)
@@ -387,9 +397,9 @@ is removed at sign-out. A 429 at sign-in tells the user how long to wait.
 
 - **Direct messages** are encrypted (`trusted_private_chat`, `m.room.encryption`
   at creation) and written to `m.direct`, as every client does.
-- **Channels are encrypted**, as the private rooms of Element: whoever joins
-  later reads only what is shared with them (the history visibility of a
-  private room). A channel created in a space has the join rule `restricted`
+- **Channels are in the clear** (changed by Clément, 2026-10-06): what Meet
+  does in a call, and a history readable by late joiners. A channel created
+  in a space has the join rule `restricted`
   to the members of that space: they find it in the space and join it without
   an invitation. A channel outside a space is private (invitation only).
 - **Spaces are not encrypted**, as in Element: a space holds channels, its own
@@ -401,8 +411,10 @@ is removed at sign-out. A 429 at sign-in tells the user how long to wait.
   membership and of its bot commands (MSC4332): a bot invited later needs
   no moderator to announce what it does.
 
-First proposed with channels in clear text, for a history readable by late
-joiners; Clément chose the behaviour of Element instead.
+First proposed with channels in clear text; Clément first chose the
+behaviour of Element (channels encrypted), then the clear again (2026-10-06):
+with every channel encrypted, Meet showed nowhere (D-c). A call is now
+encrypted or not by the choice of whoever starts it (D-c), whatever the room.
 
 ## D18. Client environment and profile (found, 2026-10-05)
 
@@ -411,8 +423,10 @@ joiners; Clément chose the behaviour of Element instead.
   `enable_invitations`), which `discoverTwakeServices` already does, and the
   rest from its own static `config.json`. Here that is `/.env.js`, written
   from the environment of the image. Nothing more to read from ToM.
-- The app has no profile screen yet, so `matrix_profile_updates_allowed` has
-  nothing to hide; a profile screen must check it first.
+- The profile panel (`ProfilePanel`, `?user=`, also « My profile » of the
+  account menu) only shows a person: nothing edits the profile of the user
+  yet, so `matrix_profile_updates_allowed` has nothing to hide; an edit of
+  the profile must check it first.
 
 ## D19. One tab owns the session; the room list is kept for reloads (decided, 2026-10-05)
 
@@ -470,7 +484,7 @@ index (Seshat) on desktop only; the web has no index at all.
 - The shared-secret registration of the test stack creates a device of its
   own: a test user has one more device than it signed in.
 
-## D22. Notifications: levels in push rules, no web push yet (decided, 2026-10-05)
+## D22. Notifications: levels in push rules, web push with the tab closed (decided, 2026-10-05; web push built 2026-10-06)
 
 A room tells **every message**, **mentions only** (« muted ») or **nothing**:
 no rule, a silent room rule, a silent override rule on the room id. Mentions
@@ -488,18 +502,24 @@ the permission is asked only when the user switches them on. One tab holds
 the session (D19) and a notification is tagged with the message id, so a
 message is shown once.
 
-**Web push (closed tab) is not built.** It needs, on the deployment side:
-- a push gateway (Sygnal) with a `webpush` app: VAPID key pair, contact
-  address, reachable by the homeserver;
-- its public VAPID key and app id given to the client (`web_push_enabled` and
-  the key of the client config, D12), and `connect-src` allowing the push
-  service of each browser vendor;
-- in the client, a service worker that shows the push and a pusher
-  (`POST /pushers/set`, kind `http`, the gateway URL, the subscription as
-  push key).
-The local stack cannot check it end to end: the browser push services
-(Google FCM, Mozilla autopush, Apple) are outside it. To do once open
-decision 4 (which gateway) is settled.
+**Web push (closed tab) is built.** The gateway is the Sygnal of Twake
+(`https://push.twake.app/_matrix/push/v1/notify`, app id `app.twake.web.chat`,
+the one the Flutter web client uses), read from `config.json`
+(`web_push_enabled`, `vapid_public_key`, optional `push_gateway_url` and
+`push_app_id`) and overridden at run time by `PUSH_GATEWAY_URL`. It follows
+the browser-notification switch of the device: `syncWebPush` subscribes
+(`public/push-sw.js`, scope `/`) and sets an `event_id_only` pusher when the
+switch is on and the permission granted, removes both otherwise; it runs at
+start and after each save, never throws, and sign-out unsubscribes the
+browser (Synapse drops the pusher with the device). Pushers of other browsers
+are left alone. **Limit:** the session is in the tab (D16), so the worker has
+no token and no keys: a closed-tab notification is generic (« New message »,
+from the `default_payload`), and a click opens the room. It is shown only
+when no tab of the app is open (an open tab notifies by itself). A rotated
+endpoint is renewed at the next start of the app. The e2e stack points
+`PUSH_GATEWAY_URL` at an unreachable address and fakes the subscription: the
+push services of the browsers are outside it, so the delivery itself is only
+checked by hand.
 
 ## D23. Colours that pass AA, darker than the brand (decided, 2026-10-05; to bring to the design system)
 
@@ -616,7 +636,10 @@ Decided with Clément (2026-10-06):
   it a profile on the shared Hermes, and answers `{ userId, deviceId,
   masterKey }`; idempotent. The « My assistant » action of Chat calls it and
   opens the encrypted direct room with the bot. Without the endpoint the
-  action is not shown (TODO.md, ToM team).
+  action is not shown (TODO.md, ToM team). Hermes (v0.21.5 on the stack) reads its
+  profiles every 30 s and serves a new one without a restart; until the
+  keys of the bot are published ToM answers 503, and Chat tries again every
+  5 s for 90 s at most; « My assistant » shows up once ToM answers.
 - **Direct rooms with a bot are encrypted.** No human can compare emojis
   with a bot: ToM attests its identity (the master key above), and Chat
   marks the bot verified, « verified by Twake ». ToM already keeps the
@@ -625,6 +648,12 @@ Decided with Clément (2026-10-06):
 - **Only the owner of the room and of the bot invites it** to a channel;
   the commands of a bot are offered to its owner only; the bot ignores the
   commands of others.
+
+- Home channel (2026-10-06): each time the user opens their assistant, the
+  client gives ToM the direct room (`POST /_twake/v1/bots/me/home`), which
+  ToM writes as `MATRIX_HOME_CHANNEL` in the profile, as Hermes' `/sethome`
+  does: where the bot delivers what it does on its own. Until then the
+  profile holds the owner's id, so Hermes never asks to type `/sethome`.
 
 ## D28. Verification by QR code: this device shows its code, or scans the other's (decided, 2026-10-06)
 
@@ -654,3 +683,180 @@ neither device can show a code.
   own: Reed-Solomon and masking are not a few lines, and a wrong module
   shows as an unscannable code that no unit test would catch.
 
+## D29. Chat draws its own frame (decided, 2026-10-06)
+
+Decided by Clément: the screen of the Flutter Twake Chat (app bar with logo,
+help, apps and avatar; a rail with Contacts, Discussions, Settings; a video
+call button in the room header). Replaces the « nothing around it » of D1
+and the « calls started from the header buttons of Twake Space » of D8.
+
+- Chat **always** draws the app bar and the rail, whatever
+  `TWAKE_SPACE_URL` says: no condition on it. A mode inside Twake Space,
+  without them, will be a request of its own; not built.
+- The app bar (`src/ds/AppBar`) and the rail (`src/ds/NavRail`) are wired
+  in `src/ui/AppFrame.tsx`: Discussions goes to the room list, Settings
+  opens the settings menu (notifications, theme, measurement, devices, sign
+  out), the avatar opens the account menu (« My profile » in the side pane
+  of a room, sign out).
+- A button without an action is shown disabled, never hidden: Contacts,
+  help, the Twake apps, and « My profile » outside a room (the profile panel
+  belongs to a room).
+- The call button of the header (`CallButton`, `src/ui/Calls.tsx`) records
+  the departure from D8.
+- The restyle of the room list, the header, the bubbles and the composer
+  (colours of `src/app/theme.ts`, AA in both schemes, D23) applies as well.
+
+
+## D30. Calls: Chat's UI on Meet's backend, ToM as the MatrixRTC token service (decided by Clément, 2026-10-06; completes D25)
+
+Framing and plan: `docs/research/meet-dans-chat.md`. Option C: Chat keeps
+MatrixRTC and its own call UI; ToM serves `POST /sfu/get` (MSC4195) and,
+behind it, asks Meet (fork `linto-ai/meet@linto`) for the room and the
+LiveKit token. `lk-jwt` goes away. The decisions:
+
+- **D-a** Every member of the room may record and start a transcription
+  (room configuration `screen_recording_permission` and
+  `transcript_permission` at `authenticated`; ToM already hands tokens to
+  members only).
+- **D-b** The Meet rooms belong to a service account (dedicated e-mail);
+  no human enters through Meet's UI. Deliveries (Drive, recap e-mail) go to
+  the person who started the recording.
+- **D-c** Whoever starts a call chooses: encrypted end to end, or in the
+  clear with all of Meet (recording, captions, transcription). Two buttons,
+  no switch (Clément, 2026-10-06): « Join the call » (in the clear) and
+  « Encrypt the call », under a red notice of what encryption takes away,
+  whatever the room. The choice goes in the call membership (`app.twake.encrypted`) and
+  those who join follow it; a call another client started follows the room.
+  An encrypted call keeps the raised hand (Meet does not touch the media
+  for it) and nothing else of Meet: the server never gets the media. A
+  transcription of an encrypted call would need a bot that joins the call as
+  a Matrix participant and receives the keys: not built. « E2EE everywhere »
+  is withdrawn (Clément, 2026-10-06).
+- **D-d** ToM has a degraded mode: when Meet is down or disabled it signs
+  the LiveKit token itself (same key as Meet), for the Meet room already
+  mapped to the Matrix room when there is one.
+- **D-e** Users of another homeserver are refused (403) in v1.
+- **D-f** LinTO live transcription uses the service account (one at a time
+  per instance): the control shows « busy », the deferred transcription is
+  always there.
+- **D-g** The changes of the Meet fork (F1 to F7 of the plan) are part of
+  this plan; who carries them is not assigned. Rebase of the fork at lot 0,
+  pull request upstream for F1 to F3.
+- **D-h** Well-known (served by ToM): `org.matrix.msc4143.rtc_foci` points
+  to ToM; `app.twake.chat.meet: { base_url, features }` lists Meet's origin
+  and the functions switched on.
+- **D-i** The call buttons of Twake Space for a chat room open Chat on the
+  room; Chat starts the call. `video_call/rooms` stays for meetings without
+  a room.
+- **D-j** UI of the first lot: record, subtitles, live transcription,
+  raised hand. Mute and remove come with the moderation lot.
+- **D-k** A member with power level ≥ 50 is `administrator` in Meet
+  (`room_admin` of LiveKit).
+- **D-l** `everyone_can_mute` is false: moderators only, through the token
+  role (F7).
+- **D-m** (added by Clément, 2026-10-06) Whoever starts a call rings everyone
+  of the room, a group as a direct conversation: the official way, MSC4075
+  (`org.matrix.msc4075.rtc.notification`, `m.mentions.room`, sent by
+  matrix-js-sdk when the call starts). Chat shows « X is calling you » to
+  every member while the ring lasts (90 s); the push rules of Synapse carry
+  it to the other devices.
+
+## D31. What a row of the room list shows (decided, 2026-10-06)
+
+As the Flutter Twake Chat draws it (completes D29):
+
+- Under the name, the author of the last message in a room of several
+  people (« You » for the user), then the message: two lines in a direct
+  room, one under an author. Its time on the right of the name: the hour
+  today, the day this week (« Mon »), a short date before.
+- A message the device cannot read (yet) says « Encrypted message », never
+  its body; a deleted one « Message deleted »; a file without caption its
+  kind (« Image », « Video », « Audio », « File »).
+- Under the time, the unread badge, else the ticks of a last message of the
+  user: one once the server has it, two in blue once someone read it. The
+  bubbles of the timeline use the same ticks (until now one tick meant
+  read).
+- A muted room (level `mentions` or `none`, D22) shows a crossed-out speaker
+  beside its name, named by the level for screen readers.
+- No pinned rooms: favourites (`m.tag`, section on top of the list) play
+  that part.
+- The last message never goes to the storage of the browser (D19): the
+  cached list shows names only until the first sync.
+
+## D32. The settings are a screen (decided, 2026-10-06)
+
+As the Flutter Twake Chat (completes D29, where Settings opened a menu):
+
+- « Settings » of the rail goes to `/settings`: the sections on the left
+  (notifications, appearance, usage measurement, security, about) under the
+  picture, the name and the Matrix id of the user; the one chosen in the
+  main area, at `/settings/:section`. Sign out ends the list.
+- A wide screen shows the first section until one is chosen; a phone shows
+  the list first, then the section with a way back.
+- The menu and its two dialogs (notifications, devices) are gone: their
+  content is the sections `NotificationSettings` and `SecuritySettings`.
+
+## D33. A reduced view of the room list (decided, 2026-10-06)
+
+Asked by Clément, as the sidebar of Twake Space draws its conversations:
+
+- « Compact », a switch of the Appearance section of the settings (D32),
+  kept on the device (`src/ui/displayPreferences.ts`, no content).
+- On: a row is one short line, a small avatar, the name and the unread
+  count; neither the time nor the last message (D31). Off: D31.
+- In both views, a room with something unread has its name in bold, a read
+  one in plain weight.
+
+## D34. Little motion, where it helps (decided, 2026-10-06)
+
+From an audit with the method of Emil Kowalski (« you don't need
+animations »): a chat is used all day, so what is seen all day stays instant.
+
+- Arrive instead of popping in (`src/ds/motion.ts`, `Arriving`): the side
+  pane (200 ms), the incoming call (a centred dialog that fades in, its ring pulsing), the consent bar (300 ms), the
+  « drop to send » frame (150 ms), the reply / edit banner of the composer
+  (125 ms), the tick after « copy the link » (150 ms).
+- What a space holds in the room list folds and unfolds under it: its
+  height, 200 ms (the one motion that is not `transform` or `opacity`: a
+  list that opens has to push what follows).
+- `transform` and `opacity` only, under 300 ms; nothing waits for an exit.
+- Never animated: the messages, the rows and the badges of the room list,
+  the « @ » and « / » suggestions, the toolbar of a message, the sections
+  of the settings.
+- « Reduce motion » cuts all of it (`src/app/theme.ts`, RGAA 13.8).
+
+### Found with the « top 20 » against the real Synapse (2026-10-06)
+
+- `m.tag` reaches the client through the account data of sliding sync, as
+  `m.marked_unread` does: favourites and low priority need no extension.
+  Removing a tag the room does not have answers 200.
+- Two pins in a row lost the first: the second started from the state the
+  sync had not brought back yet. The repository keeps the list it wrote
+  until the sync returns the same one (as it does for tags and for « mark
+  as unread »).
+- A pinned message older than the first sync of a device is fetched by id
+  (`/rooms/{id}/event/{id}`), then decrypted, once.
+- A read receipt that points at an edit (`m.replace`) is not in the
+  timeline the SDK orders: « Seen by » counts the receipts on messages, as
+  clients set them.
+- Ignoring someone stops the server sending their events; those already
+  held are hidden by the client and come back when they are no longer
+  ignored.
+
+
+## D35. Formatting in the composer, as in Slack (decided, 2026-10-06)
+
+The composer has a formatting toolbar over the text, as Slack: bold,
+italic, underline, struck | link, numbered and bulleted lists | quote, code,
+code block, each with its shortcut (⌘ or Ctrl: B, I, U, ⇧X, ⇧U, ⇧7, ⇧8, ⇧9,
+⇧C, ⌥⇧C) shown in its tooltip. The text stays plain Markdown in the field
+(no rich editor): a button writes the syntax around the selection and takes
+it off on a second press; underline is `<u>…</u>`, the one tag the
+Markdown of the app reads. The message is sent as `org.matrix.custom.html`
+(`adapters/matrix/markdown.ts`). A code block is shown as in Slack: a
+bordered grey block in a monospace font that keeps every space and scrolls
+sideways instead of wrapping. Each use sends `text_formatted`.
+In the composer a code block is a card of its own, as in Slack (the code
+block button, ⌘⌥⇧C, or « ``` » then Enter): a grey field in the font of
+code; Backspace in an empty card or its × turns it back into text, Ctrl/⌘ +
+Enter sends. The message underneath is still the same Markdown.

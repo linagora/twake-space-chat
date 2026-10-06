@@ -1,0 +1,33 @@
+import { type AttachmentKind } from './attachment'
+
+/**
+ * What the last message of a room is, for the line under its name: a text,
+ * a file, a message this device cannot read (yet), or one deleted.
+ */
+export type RoomPreviewKind = 'text' | AttachmentKind | 'encrypted' | 'deleted'
+
+/** The last message of a room, as the room list shows it. */
+export interface RoomPreview {
+  kind: RoomPreviewKind
+  /** The text, or the caption of a file; empty when there is none. */
+  text: string
+  senderName: string
+  isOwn: boolean
+  /** Epoch milliseconds. */
+  sentAt: number
+  /**
+   * Of a message of the user: on the server, then read by someone else.
+   * Null for the messages of others, and while sending or failed.
+   */
+  tick: 'sent' | 'read' | null
+}
+
+/** Longer than two lines of the list: the rest is never shown. */
+const PREVIEW_MAX_LENGTH = 200
+
+/** The text on one line, cut short: a long message stays out of the list. */
+export function toPreviewText(text: string): string {
+  const line = text.replace(/\s+/g, ' ').trim().slice(0, PREVIEW_MAX_LENGTH)
+  // Never half an emoji
+  return line.replace(/[\uD800-\uDBFF]$/, '')
+}

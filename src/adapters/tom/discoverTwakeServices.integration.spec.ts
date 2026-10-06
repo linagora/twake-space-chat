@@ -8,7 +8,11 @@ describe('discoverTwakeServices on a real Synapse', () => {
       tomServerName: 'localhost',
       identityServerUrl: 'http://127.0.0.1:3001',
       federatedIdentityServiceUrls: ['http://127.0.0.1:3002'],
-      liveKitUrl: 'http://127.0.0.1:8085',
+      liveKitUrl: 'http://127.0.0.1:3001/_twake/v1/video_call',
+      meet: {
+        baseUrl: 'http://127.0.0.1:8071',
+        features: { recording: true, subtitles: true, transcription: true }
+      },
       invitationsEnabled: true,
       profileUpdatesAllowed: false,
       supportContact: '@support:localhost'

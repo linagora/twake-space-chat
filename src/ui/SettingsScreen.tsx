@@ -1,0 +1,305 @@
+import { type ReactElement, type ReactNode } from 'react'
+import { Navigate, useNavigate, useParams } from 'react-router'
+
+import {
+  Bell,
+  Icon,
+  InfoOutlined,
+  Lock,
+  Logout,
+  Palette,
+  Stats
+} from '@linagora/twake-icons'
+import {
+  FormControlLabel,
+  Radio,
+  RadioGroup,
+  Switch,
+  Typography,
+  useMediaQuery,
+  useTheme
+} from '@linagora/twake-mui'
+
+import { APP_VERSION } from '@/app/config'
+import { useSession } from '@/app/session'
+import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
+import { SettingsList } from '@/ds/SettingsList/SettingsList'
+import { Stack } from '@/ds/Stack/Stack'
+
+import { useAnalyticsConsent } from './AnalyticsConsentBar'
+import { FramedShell, useOwnProfile } from './AppFrame'
+import { BackToList } from './BackToList'
+import { DeviceVerificationDialog } from './DeviceVerificationDialog'
+import { NotificationSettings } from './NotificationSettings'
+import { PersonAvatar } from './PersonAvatar'
+import { SecurityBanner } from './SecurityBanner'
+import { SecuritySettings } from './SecuritySettings'
+import { useChatApp } from './chatAppContext'
+import {
+  saveDisplayPreferences,
+  useDisplayPreferences,
+  type ClockFormat
+} from './displayPreferences'
+import { useI18n } from './useI18n'
+import { useThemeMode, type ThemeMode } from './useThemeMode'
+
+type SectionId =
+  'notifications' | 'appearance' | 'analytics' | 'security' | 'about'
+
+const THEME_MODES: readonly ThemeMode[] = ['system', 'light', 'dark']
+
+const CLOCKS: readonly ClockFormat[] = ['auto', '24h', '12h']
+
+function AppearanceSettings({ label }: { label: string }): ReactElement {
+  const { t } = useI18n()
+  const { app } = useChatApp()
+  const themeMode = useThemeMode()
+  const display = useDisplayPreferences()
+  return (
+    <>
+      <RadioGroup
+        aria-label={label}
+        value={themeMode.mode}
+        onChange={(_event, value) => {
+          const mode = THEME_MODES.find(choice => choice === value)
+          if (!mode) return
+          app.trackUiAction({ name: 'theme_changed', mode, input: 'pointer' })
+          themeMode.setMode(mode)
+        }}
+      >
+        {THEME_MODES.map(choice => (
+          <FormControlLabel
+            key={choice}
+            value={choice}
+            control={
+              <Radio
+                slotProps={{
+                  input: { 'data-testid': `theme-${choice}` } as object
+                }}
+              />
+            }
+            label={t(`theme.choice.${choice}`)}
+          />
+        ))}
+      </RadioGroup>
+      <Typography variant="subtitle2" component="h2">
+        {t('display.density')}
+      </Typography>
+      {/* The reduced view of the room list: small avatars, no last message */}
+      <FormControlLabel
+        control={
+          <Switch
+            checked={display.density === 'compact'}
+            slotProps={{
+              input: { 'data-testid': 'toggle-compact' } as object
+            }}
+            onChange={(_event, checked) => {
+              const density = checked ? 'compact' : 'comfortable'
+              saveDisplayPreferences({ density })
+              app.trackUiAction({
+                name: 'display_setting_changed',
+                setting: 'density',
+                value: density,
+                input: 'pointer'
+              })
+            }}
+          />
+        }
+        label={t('display.densityChoice.compact')}
+      />
+      <Typography variant="subtitle2" component="h2">
+        {t('display.clock')}
+      </Typography>
+      <RadioGroup
+        aria-label={t('display.clock')}
+        value={display.clock}
+        onChange={(_event, value) => {
+          const clock = CLOCKS.find(choice => choice === value)
+          if (!clock) return
+          saveDisplayPreferences({ clock })
+          app.trackUiAction({
+            name: 'display_setting_changed',
+            setting: 'clock',
+            value: clock,
+            input: 'pointer'
+          })
+        }}
+      >
+        {CLOCKS.map(clock => (
+          <FormControlLabel
+            key={clock}
+            value={clock}
+            control={
+              <Radio
+                slotProps={{
+                  input: { 'data-testid': `clock-${clock}` } as object
+                }}
+              />
+            }
+            label={t(`display.clockChoice.${clock}`)}
+          />
+        ))}
+      </RadioGroup>
+    </>
+  )
+}
+
+/**
+ * The settings of the account, a screen of their own (DECISION.md D32): the
+ * sections on the left, the one chosen in the main area. On a phone, the
+ * list first, then the section with a way back.
+ */
+export function SettingsScreen(): ReactElement {
+  const { t } = useI18n()
+  const { app, userId } = useChatApp()
+  const { signOut } = useSession()
+  const navigate = useNavigate()
+  const { section: param } = useParams()
+  const isNarrow = useMediaQuery(useTheme().breakpoints.down('md'))
+  const analyticsConsent = useAnalyticsConsent()
+  const profile = useOwnProfile()
+
+  const sections: {
+    id: SectionId
+    label: string
+    icon: ReactNode
+    content: ReactNode
+  }[] = [
+    {
+      id: 'notifications',
+      label: t('notifications.title'),
+      icon: <Icon icon={Bell} />,
+      content: <NotificationSettings />
+    },
+    {
+      id: 'appearance',
+      label: t('settings.appearance'),
+      icon: <Icon icon={Palette} />,
+      content: <AppearanceSettings label={t('settings.appearance')} />
+    },
+    // Without an analytics endpoint, nothing to consent to
+    ...(analyticsConsent
+      ? [
+          {
+            id: 'analytics' as const,
+            label: t('analytics.setting'),
+            icon: <Icon icon={Stats} />,
+            content: (
+              <FormControlLabel
+                control={
+                  <Switch
+                    checked={analyticsConsent.choice === true}
+                    slotProps={{
+                      input: { 'data-testid': 'toggle-analytics' } as object
+                    }}
+                    onChange={(_event, checked) => {
+                      analyticsConsent.choose(checked)
+                    }}
+                  />
+                }
+                label={t('analytics.setting')}
+              />
+            )
+          }
+        ]
+      : []),
+    {
+      id: 'security',
+      label: t('devices.title'),
+      icon: <Icon icon={Lock} />,
+      content: <SecuritySettings />
+    },
+    {
+      id: 'about',
+      label: t('settings.about'),
+      icon: <Icon icon={InfoOutlined} />,
+      // For support: which release is running
+      content: (
+        <Typography data-testid="app-version">
+          {t('rooms.version', { version: APP_VERSION })}
+        </Typography>
+      )
+    }
+  ]
+  // A wide screen shows the first section until one is chosen
+  const shown =
+    param === undefined
+      ? isNarrow
+        ? undefined
+        : sections[0]
+      : sections.find(section => section.id === param)
+  if (param !== undefined && !shown) return <Navigate to="/settings" replace />
+
+  return (
+    <FramedShell
+      labels={{
+        start: t('rooms.settings'),
+        main: shown?.label ?? t('rooms.settings'),
+        end: t('regions.details')
+      }}
+      narrowPane={param === undefined ? 'start' : 'main'}
+      banner={
+        <>
+          <SecurityBanner />
+          {/* The verification of a device, asked from its section, shows here */}
+          <DeviceVerificationDialog />
+        </>
+      }
+      start={
+        <SettingsList
+          title={t('rooms.settings')}
+          profile={{
+            avatar: (
+              <PersonAvatar
+                name={profile.name}
+                mxcUrl={profile.mxcUrl}
+                size={56}
+              />
+            ),
+            name: profile.name,
+            id: userId
+          }}
+          sections={sections.map(({ id, label, icon }) => ({
+            id,
+            label,
+            icon,
+            'data-testid': `open-${id}`
+          }))}
+          selectedId={shown?.id ?? null}
+          onSelect={id => {
+            const section = sections.find(found => found.id === id)
+            if (!section) return
+            app.trackUiAction({
+              name: 'settings_opened',
+              what: section.id,
+              input: 'pointer'
+            })
+            void navigate(`/settings/${id}`)
+          }}
+          signOutLabel={t('rooms.signOut')}
+          signOutIcon={<Icon icon={Logout} />}
+          onSignOut={() => {
+            void signOut()
+          }}
+        />
+      }
+      main={
+        shown ? (
+          <Stack grow data-testid={`settings-${shown.id}`}>
+            <PaneHeader
+              level={1}
+              focusKey={shown.id}
+              navigation={
+                <BackToList to="/settings" label={t('settings.back')} />
+              }
+              title={shown.label}
+            />
+            <Stack grow scroll padding={2} gap={2}>
+              {shown.content}
+            </Stack>
+          </Stack>
+        ) : null
+      }
+    />
+  )
+}

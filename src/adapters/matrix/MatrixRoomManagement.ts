@@ -63,8 +63,8 @@ import { BOT_COMMANDS_TYPES } from './botCommands'
 const CALL_MEMBER_TYPE = 'org.matrix.msc3401.call.member'
 
 /**
- * The options of `createRoom` for a new room (DECISION.md D17), as Element
- * does: a channel is encrypted, a space is not (it holds no conversation).
+ * The options of `createRoom` for a new room (DECISION.md D17): a channel
+ * and a space are in the clear (a direct conversation is encrypted, apart).
  */
 export function buildCreateRoomOptions(room: NewRoom): ICreateRoomOpts {
   const parent = room.parentSpaceId
@@ -86,7 +86,6 @@ export function buildCreateRoomOptions(room: NewRoom): ICreateRoomOpts {
       }
     },
     initial_state: [
-      ...(room.kind === 'space' ? [] : [ENCRYPTION_STATE]),
       ...(parent
         ? [
             {
@@ -123,17 +122,33 @@ export class MatrixRoomManagement implements RoomManagement {
   async saveRoom(
     room: NewRoom
   ): Promise<CreateRoomResult<RoomManagementError>> {
+    const parent = room.parentSpaceId
+    // A space not synced yet (just created) is checked by the server alone
+    if (
+      parent &&
+      this.#client.getRoom(parent) &&
+      !(await this.fetchPermissions(parent)).canAddChildren
+    ) {
+      return { ok: false, error: 'forbidden' }
+    }
     try {
       const { room_id: roomId } = await this.#client.createRoom(
         buildCreateRoomOptions(room)
       )
-      if (room.parentSpaceId) {
-        await this.#client.sendStateEvent(
-          room.parentSpaceId,
-          EventType.SpaceChild,
-          { via: [serverOf(roomId)] },
-          roomId
-        )
+      if (parent) {
+        try {
+          await this.#client.sendStateEvent(
+            parent,
+            EventType.SpaceChild,
+            { via: [serverOf(roomId)] },
+            roomId
+          )
+        } catch (error) {
+          // Never leave a room outside the space it was made for
+          await this.#client.leave(roomId).catch(() => undefined)
+          await this.#client.forget(roomId).catch(() => undefined)
+          throw error
+        }
       }
       return { ok: true, roomId }
     } catch (error) {

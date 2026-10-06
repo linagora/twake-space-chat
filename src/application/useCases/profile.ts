@@ -9,7 +9,7 @@ import { type Result } from '@/domain/result'
 
 export type TrackProfileOpened = (
   roomId: string,
-  source: 'author' | 'mention' | 'warning',
+  source: 'author' | 'mention' | 'warning' | 'account_menu',
   input: InputMethod
 ) => void
 

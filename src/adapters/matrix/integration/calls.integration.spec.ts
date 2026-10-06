@@ -1,6 +1,6 @@
 // Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
 // The signalling of calls is real (Synapse, MatrixRTC, the token service of
-// lk-jwt); the media is not: Node has no WebRTC, the e2e tests cover it.
+// ToM, D30); the media is not: Node has no WebRTC, the e2e tests cover it.
 import { EventTimeline } from 'matrix-js-sdk'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
@@ -15,7 +15,7 @@ import { makeSharedRoom, startUser, waitFor, type ChatUser } from './chatUsers'
 import { MatrixCalls } from '../MatrixCalls'
 
 const RUN = String(Date.now())
-const FOCUS = 'http://127.0.0.1:8085'
+const FOCUS = 'http://127.0.0.1:3001/_twake/v1/video_call'
 
 const callsOf = (
   user: ChatUser,
@@ -33,7 +33,7 @@ const callsOf = (
   }
 }
 
-describe('calls on a real Synapse with MatrixRTC and lk-jwt', () => {
+describe('calls on a real Synapse with MatrixRTC and the token service of ToM', () => {
   let caller: ChatUser
   let callee: ChatUser
   let roomId: string
