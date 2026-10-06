@@ -22,6 +22,7 @@ export function App({ config }: { config: AppConfig }): ReactElement {
       <CenteredState
         visual={<CircularProgress aria-hidden />}
         text={t('login.starting', { url: state.homeserverUrl })}
+        isPage
         data-testid="starting"
       />
     )
@@ -31,6 +32,7 @@ export function App({ config }: { config: AppConfig }): ReactElement {
       <CenteredState
         title={t('session.otherTabTitle')}
         text={t('session.otherTab')}
+        isPage
         data-testid="other-tab"
       >
         <Button variant="contained" onClick={takeOver}>

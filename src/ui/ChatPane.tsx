@@ -376,7 +376,12 @@ export function ChatPane({
             />
           ) : null
         }
-        title={view?.info.name ?? ''}
+        // Never an empty heading (RGAA 9.1): the name of the list, then a
+        // wait, until the room is read
+        title={
+          [view?.info.name, listedRoom?.name].find(Boolean) ??
+          t('common.loading')
+        }
         subtitle={
           view ? t('info.members', { count: view.info.memberCount }) : undefined
         }

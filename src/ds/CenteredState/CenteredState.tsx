@@ -10,6 +10,8 @@ export interface CenteredStateProps {
   /** Above the title: a logo, a progress indicator. */
   visual?: ReactNode
   children?: ReactNode
+  /** The whole page (sign-in, loading): its main landmark. */
+  isPage?: boolean
   'data-testid'?: string
 }
 
@@ -18,10 +20,12 @@ export function CenteredState({
   text,
   visual,
   children,
+  isPage = false,
   'data-testid': testId
 }: CenteredStateProps): ReactElement {
   return (
     <Box
+      component={isPage ? 'main' : 'div'}
       data-testid={testId}
       sx={{
         flex: 1,

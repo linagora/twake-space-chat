@@ -763,16 +763,16 @@ export function Composer({
                       // The first field keeps its name: the one tests and drafts know
                       'data-testid':
                         index === 0 ? 'composer-input' : 'composer-text',
-                      // A combobox while « @ » offers people or « / » commands
+                      // A text box that offers people after « @ » or
+                      // commands after « / »: no combobox role, which a
+                      // textarea may not take (ARIA in HTML); the list and
+                      // its active option are linked while it shows
                       ...((suggest ?? suggestCommands) && {
-                        role: 'combobox',
                         'aria-autocomplete': 'list',
-                        'aria-expanded': suggestions.length > 0,
-                        'aria-controls': listId,
-                        'aria-activedescendant':
-                          suggestions.length > 0
-                            ? `${listId}-${String(activeIndex)}`
-                            : undefined
+                        ...(suggestions.length > 0 && {
+                          'aria-controls': listId,
+                          'aria-activedescendant': `${listId}-${String(activeIndex)}`
+                        })
                       }),
                       onSelect: (
                         event: SyntheticEvent<

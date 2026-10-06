@@ -1,7 +1,10 @@
 import { type Browser } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
-/** The rules of RGAA 4.1 that axe can check: WCAG 2.1, levels A and AA. */
+/**
+ * The rules of RGAA 4.1 that axe can check: WCAG 2.1 and 2.2, levels A and
+ * AA, then its best practices (landmarks, headings, one main...).
+ */
 const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
 /**
@@ -25,7 +28,7 @@ export async function expectNoAxeViolations(browser: Browser): Promise<void> {
       window as unknown as {
         axe?: {
           run: (
-            context: Document,
+            context: object,
             options: object
           ) => Promise<{
             violations: {
@@ -44,7 +47,13 @@ export async function expectNoAxeViolations(browser: Browser): Promise<void> {
     const result = await axe.run(document, {
       runOnly: { type: 'tag', values: tags }
     })
-    return result.violations.map(
+    // The best practices, but on the page: a tooltip floats outside the
+    // landmarks by nature, and repeats the name of its button
+    const practices = await axe.run(
+      { include: [document], exclude: [['[role="tooltip"]']] },
+      { runOnly: { type: 'tag', values: ['best-practice'] } }
+    )
+    return [...result.violations, ...practices.violations].map(
       violation =>
         `${violation.id}: ${violation.nodes
           .slice(0, 4)
