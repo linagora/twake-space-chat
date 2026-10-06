@@ -90,7 +90,9 @@ the separate `e2e/` package. A Claude Code hook blocks a commit that changes
 `src/ui/` without one. Run them with `cd e2e && npx e2e run`, on the stack of
 `e2e/scripts/start.sh`, which also seeds the demo data (`e2e/scripts/seed.mjs`,
 once). Integration specs create their own users and rooms: never reuse the
-names of the demo data.
+names of the demo data. A stack that has run many suites piles up devices
+of alice and slows down: judge a failing test on a fresh stack
+(`stop.sh`, then `start.sh`).
 
 With `OPENROUTER_API_KEY` in `e2e/.env`, the stack also runs a bot: a Hermes
 profile on `@hermes_demo:localhost` (`e2e/docker/docker-compose.yaml`,
