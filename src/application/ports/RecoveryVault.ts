@@ -9,7 +9,7 @@ import { type Result } from '@/domain/result'
 export type SaveRecoveryKeyError = 'already_kept' | 'request_failed'
 
 export interface RecoveryVault {
-  /** Null when the vault holds no key, or cannot be reached. */
+  /** Null when the vault holds no key; throws when it cannot answer. */
   fetchRecoveryKey(): Promise<string | null>
   saveRecoveryKey(recoveryKey: string): Promise<Result<SaveRecoveryKeyError>>
   /** Lets go of a key that opens nothing (a setup that failed). Best effort. */

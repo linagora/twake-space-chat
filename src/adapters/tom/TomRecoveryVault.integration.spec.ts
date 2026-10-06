@@ -161,6 +161,35 @@ describe('the recovery key kept by a real ToM server', () => {
     expect(storedKey).not.toBe(null)
   }, 120_000)
 
+  it('makes the backup for an account whose setup was cut short, from the key ToM keeps', async () => {
+    const user = `gus${String(Date.now())}`
+    await registerUser(HOMESERVER, user, PASSWORD)
+    const first = await startDevice(user)
+    expect((await first.app.unlockDevice?.())?.status).toBe('set_up')
+    // The first device dies before its backup key reaches the secret
+    // storage: the backup is gone, the storage has no key for it
+    const crypto = first.chat.client.getCrypto()
+    const version = (await crypto?.getKeyBackupInfo())?.version
+    if (!crypto || !version) throw new Error('No backup to remove')
+    await crypto.deleteKeyBackupVersion(version)
+    await first.chat.client.setAccountData('m.megolm_backup.v1', {})
+    first.chat.stop()
+
+    const second = await startDevice(user)
+    const outcome = await makeUnlockDevice({
+      encryption: second.chat.encryption,
+      recoveryVault: second.vault,
+      wait: () => Promise.resolve()
+    })()
+    const security = await second.app.fetchDeviceSecurity()
+    const backup = await second.chat.client.getCrypto()?.getKeyBackupInfo()
+    second.chat.stop()
+
+    expect(outcome).toEqual({ status: 'verified_from_vault' })
+    expect(security.isDeviceVerified).toBe(true)
+    expect(backup?.version).toBeDefined()
+  }, 120_000)
+
   it('lets go of a key whose setup failed, so that a real one can be kept', async () => {
     const user = `fay${String(Date.now())}`
     await registerUser(HOMESERVER, user, PASSWORD)

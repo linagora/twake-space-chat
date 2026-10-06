@@ -32,9 +32,12 @@ export interface Encryption {
   /**
    * Verifies this device with the recovery key of the account, and restores
    * the message history the key backup holds. `recoveryKey` is normalised.
+   * `createMissingBackup`: the key opens the secret storage but the account
+   * has no key backup (a setup cut short): make one rather than fail.
    */
   saveDeviceVerification(
-    recoveryKey: string
+    recoveryKey: string,
+    options?: { createMissingBackup: boolean }
   ): Promise<Result<VerifyDeviceError>>
   /** A new recovery key, encoded for the user; nothing is set up yet. */
   createRecoveryKey(): Promise<string>

@@ -36,18 +36,17 @@ export class TomRecoveryVault implements RecoveryVault {
   }
 
   async fetchRecoveryKey(): Promise<string | null> {
-    try {
-      const response = await this.#request('GET')
-      if (!response.ok) return null
-      const body: unknown = await response.json()
-      const words =
-        typeof body === 'object' && body !== null && 'words' in body
-          ? body.words
-          : null
-      return typeof words === 'string' && words !== '' ? words : null
-    } catch {
-      return null
-    }
+    const response = await this.#request('GET')
+    // 404 « User has no recovery sentence »: the account has no key yet.
+    // Anything else (rate limit, outage) is not an answer
+    if (response.status === 404) return null
+    if (!response.ok) throw new Error(`ToM answered ${String(response.status)}`)
+    const body: unknown = await response.json()
+    const words =
+      typeof body === 'object' && body !== null && 'words' in body
+        ? body.words
+        : null
+    return typeof words === 'string' && words !== '' ? words : null
   }
 
   async saveRecoveryKey(

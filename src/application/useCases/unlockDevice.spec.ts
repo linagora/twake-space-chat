@@ -138,6 +138,24 @@ describe('unlockDevice', () => {
     expect(encryption.submittedKeys).toEqual([KEY, KEY, KEY])
   })
 
+  it('makes the backup itself when the device that set up never kept its backup key', async () => {
+    const encryption = new InMemoryEncryption({
+      validKey: KEY,
+      backupReadyAfter: Number.POSITIVE_INFINITY
+    })
+
+    const outcome = await makeUnlockDevice({
+      encryption,
+      recoveryVault: new InMemoryRecoveryVault({ recoveryKey: KEY }),
+      wait: () => Promise.resolve()
+    })()
+
+    expect(outcome).toEqual({ status: 'verified_from_vault' })
+    expect(encryption.createdBackups).toBe(1)
+    // Only once the other device had its time: 20 tries a second apart
+    expect(encryption.submittedKeys).toHaveLength(21)
+  })
+
   it('asks the user when the account is set up and the vault has no key', async () => {
     const outcome = await makeUnlockDevice({
       encryption: new InMemoryEncryption({ validKey: KEY }),

@@ -326,10 +326,13 @@ whoever controls ToM can read the encrypted history of the account.
   created, and the device ToM refuses takes the key of the other instead of
   building (it would replace the default key of the account, and the first
   key would open nothing any more). A setup that fails after the reservation
-  deletes its key from ToM. Known ceiling: a tab closed between the
-  reservation and the end of the setup leaves a key at ToM that opens
-  nothing; the next sign-in asks the user for a key nobody has, and the way
-  out is a DELETE at ToM (no automatic recovery yet, see TODO.md).
+  deletes its key from ToM. A tab closed before the backup key reached the
+  secret storage (seen in the e2e suite, whose first test lasts seconds)
+  leaves an account without backup: the next device waits 20 s for it, then
+  makes the backup itself, since the key of ToM opens the storage. Known
+  ceiling: a tab closed between the reservation and the secret storage
+  leaves a key at ToM that opens nothing; the way out is a DELETE at ToM
+  (no automatic recovery yet, see TODO.md).
 - A first upload of cross-signing keys needs no re-authentication (MSC3967),
   so the SSO re-authentication is only needed to replace an identity.
 - The whole key backup is restored in the background; the keys of a message

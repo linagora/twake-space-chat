@@ -135,7 +135,8 @@ export class MatrixEncryption implements Encryption {
   }
 
   async saveDeviceVerification(
-    recoveryKey: string
+    recoveryKey: string,
+    options?: { createMissingBackup: boolean }
   ): Promise<Result<VerifyDeviceError>> {
     const crypto = this.#client.getCrypto()
     const deviceId = this.#client.getDeviceId()
@@ -157,19 +158,28 @@ export class MatrixEncryption implements Encryption {
       try {
         await crypto.loadSessionBackupPrivateKeyFromSecretStorage()
       } catch (error) {
-        // A wrong key cannot open the secret storage. A right key while
-        // another device is still setting up finds no backup on the server
-        // yet, or no backup key in the secret storage yet: try again soon
-        if (error instanceof DecryptionKeyDoesNotMatchError) {
-          return { ok: false, error: 'invalid_key' }
-        }
-        const message = error instanceof Error ? error.message : ''
-        const isSettingUp =
-          message.includes('unable to get backup version') ||
-          message.includes('missing decryption key in secret storage')
-        return {
-          ok: false,
-          error: isSettingUp ? 'backup_not_ready' : 'invalid_key'
+        if (
+          options?.createMissingBackup &&
+          !(error instanceof DecryptionKeyDoesNotMatchError)
+        ) {
+          // The device that set the account up died before its backup key
+          // reached the secret storage: this one, which opens the storage
+          // (the import of the identity proves it), makes a new backup
+          await crypto.bootstrapCrossSigning({})
+          await crypto.resetKeyBackup()
+          await crypto.loadSessionBackupPrivateKeyFromSecretStorage()
+        } else {
+          // A wrong key cannot open the secret storage. A right key while
+          // another device is still setting up finds no backup on the server
+          // yet, no backup key in the secret storage yet, or a secret storage
+          // half written: anything else than a wrong key is « not yet »
+          return {
+            ok: false,
+            error:
+              error instanceof DecryptionKeyDoesNotMatchError
+                ? 'invalid_key'
+                : 'backup_not_ready'
+          }
         }
       }
       // The import checks the secrets against the public keys of the user: a

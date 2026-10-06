@@ -14,6 +14,7 @@ export class InMemoryRecoveryVault implements RecoveryVault {
   }
 
   fetchRecoveryKey(): Promise<string | null> {
+    if (this.#isFailing) return Promise.reject(new Error('Vault down'))
     return Promise.resolve(this.recoveryKey)
   }
 

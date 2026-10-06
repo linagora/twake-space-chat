@@ -16,6 +16,8 @@ import { type Result } from '@/domain/result'
 export class InMemoryEncryption implements Encryption {
   readonly submittedKeys: string[] = []
   restoreCount = 0
+  /** Backups made for an account whose setup was cut short. */
+  createdBackups = 0
   #security: DeviceSecurity
   readonly #validKey: string
   #hasRecovery: boolean
@@ -53,11 +55,16 @@ export class InMemoryEncryption implements Encryption {
   }
 
   saveDeviceVerification(
-    recoveryKey: string
+    recoveryKey: string,
+    options?: { createMissingBackup: boolean }
   ): Promise<Result<VerifyDeviceError>> {
     this.submittedKeys.push(recoveryKey)
     if (recoveryKey !== this.#validKey) {
       return Promise.resolve({ ok: false, error: 'invalid_key' })
+    }
+    if (options?.createMissingBackup) {
+      this.createdBackups += 1
+      this.#backupReadyAfter = 0
     }
     if (this.#backupReadyAfter > 0) {
       this.#backupReadyAfter -= 1

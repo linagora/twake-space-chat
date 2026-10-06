@@ -43,37 +43,52 @@ export function makeUnlockDevice(deps: {
     deps.wait ?? (ms => new Promise(resolve => setTimeout(resolve, ms)))
 
   /**
-   * Verifies with the key of the vault. `backup_not_ready` means the device
-   * that kept it is still finishing: try again for a while.
+   * Verifies with the key of the vault. Anything but a wrong key may mean
+   * that the device that kept it is still finishing: try again for a while.
+   * Past that, the other device died before its backup key was kept (a tab
+   * closed): this one makes the backup, since the key opens the storage.
    */
   const verifyWith = async (key: string): Promise<UnlockDeviceOutcome> => {
     for (let waited = 0; ; waited += VAULT_POLL_MS) {
-      const verified = await encryption.saveDeviceVerification(key)
+      const verified = await encryption.saveDeviceVerification(key, {
+        createMissingBackup: waited >= VAULT_WAIT_MS
+      })
       step('verify', verified.ok ? 'ok' : verified.error)
       if (verified.ok) return { status: 'verified_from_vault' }
-      if (verified.error !== 'backup_not_ready' || waited >= VAULT_WAIT_MS) {
+      if (verified.error === 'invalid_key' || waited >= VAULT_WAIT_MS) {
         return { status: 'needs_key' }
       }
       await wait(VAULT_POLL_MS)
     }
   }
 
+  /** The key of the vault; `undefined` when the vault cannot answer. */
+  const readVault = (): Promise<string | null | undefined> =>
+    recoveryVault.fetchRecoveryKey().catch(() => undefined)
+
   return async () => {
     const security = await encryption.fetchDeviceSecurity()
     if (security.isDeviceVerified) return { status: 'already_verified' }
 
-    const storedKey = await recoveryVault.fetchRecoveryKey()
-    step('vault.first', storedKey === null ? 'empty' : 'key')
-    if (storedKey !== null) return verifyWith(storedKey)
+    const storedKey = await readVault()
+    step(
+      'vault.first',
+      storedKey === null ? 'empty' : storedKey ? 'key' : 'down'
+    )
+    if (storedKey) return verifyWith(storedKey)
 
     // A new account: the key is reserved in the vault before anything is
     // created on the server, so that two devices starting at once cannot
     // both create a secret storage (the second would replace the first's
     // default key, and the first's key would open nothing any more). The
     // vault keeps one key per account: the device it refuses adopts the
-    // other's
+    // other's. A vault that does not answer keeps nothing: the key is
+    // shown to the user instead
     const madeKey = await encryption.createRecoveryKey()
-    const reserved = await recoveryVault.saveRecoveryKey(madeKey)
+    const reserved =
+      storedKey === null
+        ? await recoveryVault.saveRecoveryKey(madeKey)
+        : { ok: false as const, error: 'request_failed' as const }
     step('vault.reserve', reserved.ok ? 'ok' : reserved.error)
     if (reserved.ok || reserved.error !== 'already_kept') {
       // Refuses by itself when the account already has encryption set up
@@ -91,8 +106,8 @@ export function makeUnlockDevice(deps: {
     // (another client) and is about to keep its key: wait for it before
     // asking the user for a key nobody has yet
     for (let waited = 0; ; waited += VAULT_POLL_MS) {
-      const key = await recoveryVault.fetchRecoveryKey()
-      if (key !== null) return verifyWith(key)
+      const key = await readVault()
+      if (key) return verifyWith(key)
       if (waited >= VAULT_WAIT_MS) break
       await wait(VAULT_POLL_MS)
     }
