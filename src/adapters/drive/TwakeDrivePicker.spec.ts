@@ -3,8 +3,7 @@ import { TwakeDrivePicker, driveUrlOf } from './TwakeDrivePicker'
 
 describe('driveUrlOf', () => {
   it('finds the workplace of the user, whose stack serves Drive, B2C and B2B', () => {
-    const template =
-      'https://{workplaceFqdn.localpart}.dev.twake.lin-saas.com'
+    const template = 'https://{workplaceFqdn.localpart}.dev.twake.lin-saas.com'
     expect(
       driveUrlOf(template, {
         email: 'khaled@twake.app',
