@@ -32,7 +32,10 @@ origin() {
 # well-known at run time: say so in the logs, it is the open setting.
 # 'wasm-unsafe-eval': the Rust crypto of matrix-js-sdk is WebAssembly.
 # 'unsafe-inline' styles: MUI (emotion) injects its styles at run time.
-connect="'self' $(origin "${HOMESERVER_URL:-https://matrix.linagora.com}") $(origin "${ANALYTICS_URL:-}")"
+# Without HOMESERVER_URL the app reads the homeserver of config.json (the
+# file of the image, or the one the infrastructure mounts over it)
+file_homeserver=$(sed -n 's/.*"homeserver" *: *"\([^"]*\)".*/\1/p' /usr/share/nginx/html/config.json 2>/dev/null | head -n 1)
+connect="'self' $(origin "${HOMESERVER_URL:-${file_homeserver:-https://matrix.linagora.com}}") $(origin "${ANALYTICS_URL:-}")"
 if [ -n "${CSP_CONNECT_SRC:-}" ]; then
   for url in $CSP_CONNECT_SRC; do
     connect="$connect $(origin "$url")"

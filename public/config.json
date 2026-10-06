@@ -1,0 +1,20 @@
+{
+  "app_grid_dashboard_available": true,
+  "application_name": "Twake Chat",
+  "application_welcome_message": "Welcome to Twake Chat!",
+  "default_homeserver": "matrix.linagora.com",
+  "hide_redacted_events": false,
+  "hide_unknown_events": false,
+  "homeserver": "https://matrix.linagora.com/",
+  "issue_id": "",
+  "platform": "linagora",
+  "privacy_url": "https://twake.app/en/privacy/",
+  "registration_url": "https://sign-up.twake.app/",
+  "render_html": true,
+  "twake_workplace_homeserver": "https://matrix.twake.app/",
+  "qr_code_download_url": "https://sign-up.twake.app/download/chat",
+  "enable_logs": true,
+  "support_url": "https://twake.app/support",
+  "web_push_enabled": true,
+  "vapid_public_key": "BLeDxdli-j5NuM1MxlZCMhVKooKevkuzSZLhi0b3EjgbrNZXj1r4A2VNhbD9h-bYHehyplYfyodVTyKdSmtQbmI"
+}

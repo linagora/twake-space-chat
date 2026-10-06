@@ -39,6 +39,15 @@ Content-Security-Policy. All are optional.
 | `TWAKE_SPACE_URL` | none | Twake Space: the header links back to it (D15); without it, Chat runs alone |
 | `CSP_CONNECT_SRC` | none | Origins the browser may call besides the homeserver and the analytics endpoint, space separated: ToM, LiveKit and its token service, as the well-known of the homeserver gives them. Without it, any `https:`/`wss:` origin is allowed (logged at start) |
 
+### `config.json`
+
+The image serves `/config.json`, the configuration file of twake-on-matrix
+(`public/config.json`, a copy of the one of the Flutter client, served
+without cache). Mount yours over `/usr/share/nginx/html/config.json` as for
+the Flutter client: the app reads its `homeserver` when `HOMESERVER_URL` is
+not set, and the Content-Security-Policy follows it. The order is the
+environment, then `config.json`, then the defaults above.
+
 ## What the homeserver must accept
 
 - **SSO redirect**: Synapse sends the user back to `https://<chat host>/callback`.

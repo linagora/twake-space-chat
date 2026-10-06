@@ -9,13 +9,13 @@ import { TwakeMuiThemeProvider } from '@linagora/twake-mui'
 
 import { App } from '@/ui/App'
 
-import { readConfig } from './config'
+import { loadConfig } from './config'
 import { I18nProvider } from './i18n'
 import { findPreferredLanguage } from './languages'
 import { SessionProvider } from './session'
 import { ACCESSIBLE_THEME } from './theme'
 
-const config = readConfig()
+const config = await loadConfig()
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } }
 })

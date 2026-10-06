@@ -1,3 +1,5 @@
+import { type ClientConfig, parseClientConfig } from '@/domain/clientConfig'
+
 declare global {
   interface Window {
     HOMESERVER_URL?: string
@@ -30,11 +32,23 @@ function readHttpsUrl(value: string | undefined): string | null {
   }
 }
 
-/** Read at runtime from `/.env.js`, so one build runs everywhere. */
-export function readConfig(source: Window = window): AppConfig {
+const DEFAULT_HOMESERVER_URL = 'https://matrix.linagora.com'
+
+/**
+ * Read at runtime, so one build runs everywhere: the environment of the
+ * container (`/.env.js`) first, then the `config.json` of twake-on-matrix
+ * served next to the app (the one the infrastructure mounts, as for the
+ * Flutter client), then the defaults.
+ */
+export function readConfig(
+  source: Window = window,
+  clientConfig: ClientConfig = parseClientConfig(null)
+): AppConfig {
   return {
     homeserverUrl: (
-      source.HOMESERVER_URL ?? 'https://matrix.linagora.com'
+      source.HOMESERVER_URL ??
+      clientConfig.homeserverUrl ??
+      DEFAULT_HOMESERVER_URL
     ).replace(/\/+$/, ''),
     ssoIdpId: source.SSO_IDP_ID ?? 'oidc-twake',
     analyticsUrl:
@@ -45,3 +59,19 @@ export function readConfig(source: Window = window): AppConfig {
 
 /** Injected by the build (rsbuild.config.ts); `dev` in tests. */
 export const APP_VERSION = process.env.APP_VERSION ?? 'dev'
+
+/** `/config.json` next to the app; an absent or broken file is no config. */
+export async function fetchClientConfig(
+  fetchFn: typeof fetch = fetch
+): Promise<ClientConfig> {
+  try {
+    const response = await fetchFn('/config.json', { cache: 'no-store' })
+    return parseClientConfig(response.ok ? await response.json() : null)
+  } catch {
+    return parseClientConfig(null)
+  }
+}
+
+export async function loadConfig(): Promise<AppConfig> {
+  return readConfig(window, await fetchClientConfig())
+}
