@@ -729,6 +729,16 @@ test('a user accepts an invitation, then leaves the room', async fixtures => {
     .getByTestId('invite')
     .filter({ hasText: `Invite ${stamp}` })
   await expect(invite).toContainText('bob', { timeout: 30_000 })
+  // Drawn at the measures of a room row: the same avatar, the same margins
+  const avatarSizes = await fixtures.browser.evaluate(() =>
+    ['[data-testid="invite"]', '[data-testid="room-row"]'].map(
+      row =>
+        document
+          .querySelector(`${row} .MuiAvatar-root`)
+          ?.getBoundingClientRect().width ?? 0
+    )
+  )
+  expect(avatarSizes[0]).toBe(avatarSizes[1])
   await invite.getByTestId('invite-accept').click()
   await showRoomInfo(fixtures)
   await expect(screen.getByTestId('info-panel')).toContainText(
