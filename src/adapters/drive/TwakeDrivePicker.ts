@@ -16,12 +16,28 @@ interface FilePickerEntry {
 export interface DriveSso {
   getIdToken: () => string | null
   getEmail: () => string | null
+  getWorkplaceFqdn: () => string | null
   startLogin: () => Promise<void>
 }
 
-/** The Drive of the user: `{localpart}` is the part of their e-mail before « @ ». */
-export function driveUrlOf(template: string, email: string): string {
-  return template.replace(/\{localpart\}/g, email.split('@')[0] ?? '')
+/**
+ * The Twake workplace of the user, whose stack serves the API of Drive (the
+ * token exchange, the intents; the picker itself comes from the Drive app,
+ * `<first label>-drive.<domain>`, which the intent names). A template as
+ * Twake Calendar's (RFC 6570 style): `{workplaceFqdn}` is the host of the
+ * `workplaceFqdn` claim, `{workplaceFqdn.localpart}` its first label,
+ * `{workplaceFqdn.domain}` the rest, `{localpart}` the e-mail before « @ ».
+ */
+export function driveUrlOf(
+  template: string,
+  user: { email: string; workplaceFqdn: string | null }
+): string {
+  const [first = '', ...rest] = (user.workplaceFqdn ?? '').split('.')
+  return template
+    .replace(/\{workplaceFqdn\}/g, user.workplaceFqdn ?? '')
+    .replace(/\{workplaceFqdn\.localpart\}/g, first)
+    .replace(/\{workplaceFqdn\.domain\}/g, rest.join('.'))
+    .replace(/\{localpart\}/g, user.email.split('@')[0] ?? '')
 }
 
 /**
@@ -61,10 +77,14 @@ export class TwakeDrivePicker implements DrivePicker {
   ): Promise<readonly File[] | null> {
     const idToken = this.#sso.getIdToken()
     if (!idToken) throw new Error('not_signed_in')
-    const driveUrl = driveUrlOf(
-      this.#template,
-      this.#sso.getEmail() ?? `${this.#fallbackLocalpart}@`
-    )
+    const workplaceFqdn = this.#sso.getWorkplaceFqdn()
+    if (this.#template.includes('{workplaceFqdn') && !workplaceFqdn) {
+      throw new Error('no_workplace')
+    }
+    const driveUrl = driveUrlOf(this.#template, {
+      email: this.#sso.getEmail() ?? `${this.#fallbackLocalpart}@`,
+      workplaceFqdn
+    })
     const exchange = await fetch(`${driveUrl}/auth/token_exchange`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

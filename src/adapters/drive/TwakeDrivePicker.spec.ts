@@ -2,9 +2,38 @@
 import { TwakeDrivePicker, driveUrlOf } from './TwakeDrivePicker'
 
 describe('driveUrlOf', () => {
-  it('puts the part of the e-mail before « @ » in the template', () => {
+  it('finds the workplace of the user, whose stack serves Drive, B2C and B2B', () => {
+    const template =
+      'https://{workplaceFqdn.localpart}.dev.twake.lin-saas.com'
     expect(
-      driveUrlOf('https://{localpart}-drive.twake.app', 'alice@twake.app')
+      driveUrlOf(template, {
+        email: 'khaled@twake.app',
+        workplaceFqdn: 'khaled.dev.twake.lin-saas.com'
+      })
+    ).toBe('https://khaled.dev.twake.lin-saas.com')
+    expect(
+      driveUrlOf(template, {
+        email: 'khaled@linagora.com',
+        workplaceFqdn: 'khaledtwakespaceibbc4a.dev.twake.lin-saas.com'
+      })
+    ).toBe('https://khaledtwakespaceibbc4a.dev.twake.lin-saas.com')
+    expect(
+      driveUrlOf(
+        'https://{workplaceFqdn.localpart}-drive.{workplaceFqdn.domain}',
+        {
+          email: 'a@b',
+          workplaceFqdn: 'alice.twake.app'
+        }
+      )
+    ).toBe('https://alice-drive.twake.app')
+  })
+
+  it('takes the part of the e-mail before « @ » for {localpart}', () => {
+    expect(
+      driveUrlOf('https://{localpart}-drive.twake.app', {
+        email: 'alice@twake.app',
+        workplaceFqdn: null
+      })
     ).toBe('https://alice-drive.twake.app')
   })
 })
@@ -15,7 +44,12 @@ describe('TwakeDrivePicker', () => {
     let idToken: string | null = null
     const picker = new TwakeDrivePicker(
       'https://{localpart}-drive.twake.app',
-      { getIdToken: () => idToken, getEmail: () => null, startLogin },
+      {
+        getIdToken: () => idToken,
+        getEmail: () => null,
+        getWorkplaceFqdn: () => null,
+        startLogin
+      },
       'alice'
     )
     expect(picker.isSignedIn()).toBe(false)
@@ -31,6 +65,7 @@ describe('TwakeDrivePicker', () => {
       {
         getIdToken: () => null,
         getEmail: () => null,
+        getWorkplaceFqdn: () => null,
         startLogin: () => Promise.resolve()
       },
       'alice'

@@ -28,6 +28,11 @@ export interface TwakeOidcSession extends AuthSession {
   getIdToken: () => string | null
   /** The e-mail of the signed-in user; null before sign-in or without one. */
   getEmail: () => string | null
+  /**
+   * The host of the user's Twake workplace (`workplaceFqdn` claim), where
+   * their Drive lives; null before sign-in or without one.
+   */
+  getWorkplaceFqdn: () => string | null
   logout: () => Promise<void>
   /** Calls back when another tab signs out. Returns the unsubscribe. */
   onSessionEndedElsewhere: (onEnded: () => void) => () => void
@@ -44,6 +49,7 @@ export function createTwakeOidcSession(config: AuthConfig): TwakeOidcSession {
   let subject: string | null = null
   let idToken: string | null = null
   let email: string | null = null
+  let workplaceFqdn: string | null = null
 
   return {
     getAuthorizationHeader: () => {
@@ -63,16 +69,22 @@ export function createTwakeOidcSession(config: AuthConfig): TwakeOidcSession {
       idToken = result.tokenSet.id_token ?? null
       email =
         typeof result.userinfo.email === 'string' ? result.userinfo.email : null
+      workplaceFqdn =
+        typeof result.userinfo.workplaceFqdn === 'string'
+          ? result.userinfo.workplaceFqdn
+          : null
       return { returnTo: result.returnTo }
     },
     isAuthenticated: () => getAccessToken() !== undefined,
     getSubject: () => subject,
     getIdToken: () => idToken,
     getEmail: () => email,
+    getWorkplaceFqdn: () => workplaceFqdn,
     logout: async () => {
       subject = null
       idToken = null
       email = null
+      workplaceFqdn = null
       await logOut()
     },
     onSessionEndedElsewhere: onEnded =>

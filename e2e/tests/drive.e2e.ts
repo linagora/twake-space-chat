@@ -14,7 +14,9 @@ const HOMESERVER = 'http://127.0.0.1:8008'
 // The Twake SSO and Twake Drive are outside the stack: answered here, as
 // the real ones answer (twake-drive docs/file-picker-intent.md)
 const SSO = 'https://sso.twake.test'
-const DRIVE = 'https://alice-drive.twake.test'
+// The stack of the workplace serves the API; the Drive app, the picker
+const DRIVE = 'https://alice.twake.test'
+const DRIVE_APP = 'https://alice-drive.twake.test'
 const INTENT = 'intent-e2e'
 const cors = {
   'access-control-allow-origin': '*',
@@ -62,7 +64,7 @@ test('a user adds a file from Twake Drive, signing in to the Twake SSO on the wa
       contentType: 'text/javascript',
       body: [
         `window.HOMESERVER_URL = '${HOMESERVER}'`,
-        `window.TWAKE_DRIVE_URL = 'https://{localpart}-drive.twake.test'`,
+        `window.TWAKE_DRIVE_URL = 'https://{workplaceFqdn.localpart}.twake.test'`,
         `window.SSO_URL = '${SSO}'`,
         `window.SSO_CLIENT_ID = 'twake-chat'`
       ].join('\n')
@@ -106,11 +108,18 @@ test('a user adds a file from Twake Drive, signing in to the Twake SSO on the wa
       await route.fulfill({
         status: 200,
         headers: cors,
-        json: { sub: 'alice', email: 'alice@twake.test' }
+        json: {
+          sub: 'alice',
+          email: 'alice@twake.test',
+          workplaceFqdn: 'alice.twake.test'
+        }
       })
     }
   })
   let exchanged = ''
+  await browser.route(`${DRIVE_APP}/**`, route =>
+    route.fulfill({ status: 200, contentType: 'text/html', body: PICKER })
+  )
   await browser.route(`${DRIVE}/**`, async route => {
     const url = new URL(route.request.url)
     if (url.pathname === '/auth/token_exchange') {
@@ -128,16 +137,10 @@ test('a user adds a file from Twake Drive, signing in to the Twake SSO on the wa
           data: {
             id: INTENT.replace('intent-', ''),
             attributes: {
-              services: [{ href: `${DRIVE}/pick?intent=e2e` }]
+              services: [{ href: `${DRIVE_APP}/pick?intent=e2e` }]
             }
           }
         }
-      })
-    } else if (url.pathname === '/pick') {
-      await route.fulfill({
-        status: 200,
-        contentType: 'text/html',
-        body: PICKER
       })
     } else {
       await route.fulfill({

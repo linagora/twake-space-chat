@@ -878,7 +878,14 @@ its own token (`POST {drive}/auth/token_exchange`), so Chat signs in to the
 Twake SSO too, apart from the Matrix one (D4): on the first click in a page,
 through `/oidc/callback`, then the picker opens again in the same room; the
 tokens stay in the memory of the page (a reload asks again, silently while
-the SSO session lasts). The picker offers « Attach » only (temporary
+the SSO session lasts). The workplace of the user is the
+`workplaceFqdn` claim (dev: `khaled.dev.twake.lin-saas.com`, B2C and B2B):
+its stack serves the token exchange and the intents, and the intent names
+the Drive app that shows the picker (`khaled-drive.dev.twake.lin-saas.com`).
+The client of Chat is public, with PKCE (`twake-chat-react`). The stack lets
+any origin create intents but only listed ones exchange tokens: checked on
+2026-10-06, `calendar.dev` is listed, Chat is not (« the origin of this
+application is not allowed »). The picker offers « Attach » only (temporary
 download links, 5 minutes): Chat downloads the files and sends them as
 attachments, encrypted in an encrypted room, so the readers need no Drive
 (Clément, 2026-10-06; a public sharing link was the other choice). Without
