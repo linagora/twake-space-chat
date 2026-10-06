@@ -90,9 +90,8 @@ services:
   # https://<server name>:8448, and the server name is `localhost`.
   tom:
     build:
-      # The local clone, branch feat/bots (the assistants, D27), until it is
-      # merged: then a commit of github.com/linagora/ToM-Server.git again
-      context: ../../../ToM-Server
+      # Branch feat/bots of ToM (the assistants, D27), until it is merged
+      context: https://github.com/linagora/ToM-Server.git#bec750d
     image: twake-chat-e2e-tom
     network_mode: 'service:synapse'
     environment:
