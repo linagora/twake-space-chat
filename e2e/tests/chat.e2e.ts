@@ -613,6 +613,40 @@ test('a user searches a conversation with filters', async fixtures => {
   await expect(panel.getByTestId('search-results')).not.toContainText(
     'Who wants coffee?'
   )
+
+  // The index that found it holds the message sealed (D21): the text of no
+  // message rests in clear on the device
+  const stored = await fixtures.browser.evaluate(async () => {
+    const databases = await indexedDB.databases()
+    const name = databases
+      .map(database => database.name ?? '')
+      .find(found => found.startsWith('twake-chat-search:'))
+    if (!name) return 'no index'
+    const records = await new Promise<unknown[]>((resolve, reject) => {
+      const open = indexedDB.open(name)
+      open.onerror = () => {
+        reject(open.error)
+      }
+      open.onsuccess = () => {
+        const request = open.result
+          .transaction('messages')
+          .objectStore('messages')
+          .getAll()
+        request.onsuccess = () => {
+          open.result.close()
+          resolve(request.result as unknown[])
+        }
+      }
+    })
+    return JSON.stringify(records, (_, value: unknown) =>
+      value instanceof ArrayBuffer || ArrayBuffer.isView(value)
+        ? String.fromCharCode(...new Uint8Array(value as ArrayBuffer))
+        : value
+    )
+  })
+  expect(stored).not.toBe('no index')
+  expect(stored).toContain('"roomId"')
+  expect(stored.toLowerCase()).not.toContain('coffee')
 })
 
 test('a link from Twake Space opens the message after the sign-in, far back in the history', async fixtures => {

@@ -438,15 +438,27 @@ templates of Synapse 1.162), then replays the request. A first upload of
 cross-signing keys needs no proof (MSC3967) and never opens it. The popup
 must come from a click: an automatic run would be blocked by the browser.
 
-## D21. The search index is plain text on the device (decided, 2026-10-05; risk accepted for v1)
+## D21. The search index lives on the device, sealed, in a worker (decided, 2026-10-05; sealed 2026-10-06)
 
 Encrypted rooms can only be searched on the client. Every message this
-device reads goes into an IndexedDB database (one per account and device,
-deleted at sign-out), so a search finds what was read in earlier sessions.
-The index is not encrypted at rest: anyone with access to the browser
-profile reads it, as they could read the session. Element encrypts its
-index (Seshat) on desktop only; the web has no index at all. To revisit if
-a customer requires encryption at rest (a key from the secret storage).
+device reads goes into an IndexedDB database (one per account and device),
+so a search finds what was read in earlier sessions. Element encrypts its
+index (Seshat) on desktop only; the web has no index at all.
+
+- **Sealed at rest.** Each entry (text, author, date, file flag) is encrypted
+  with AES-GCM under a 256-bit key made by WebCrypto on the device and kept
+  in the same database as a non-extractable `CryptoKey`: the browser can use
+  it, nothing can read it out, and a copy of the profile holds the text of no
+  message. The room and message ids stay in clear: the index looks up and
+  deletes by them, and they name nothing. The key is not derived from the
+  secret storage of Matrix: the index must work before the device is
+  verified, and it indexes nothing that the device could not read anyway.
+- **Sign-out deletes the database**, key included: the index of an account
+  does not survive its session on the device (and v1 reads nothing of a
+  plain-text index from before: it is dropped and fills again).
+- **Off the main thread.** Indexing and search run in a Web Worker
+  (`searchIndex.worker.ts`); the application sees the same `SearchIndex`
+  port through `WorkerSearchIndex`, one request, one answer, by id.
 
 ### Found with verification and trust against the real Synapse
 

@@ -138,7 +138,8 @@ Goal: none of the top complaints about Element. Addresses C1, C2, C8.
 - Done: trust shows only when actionable: a member whose identity changed
   (room warning, profile, accept).
 - Done: local search index in IndexedDB fed by every message read
-  (decrypted, edited, deleted); filters author, date, with a file (D21).
+  (decrypted, edited, deleted); filters author, date, with a file (D21);
+  sealed at rest and served by a worker.
 - Left: crypto and index off the main thread if the measurements ask for it;
   the 5 000-message measurement of the index.
 

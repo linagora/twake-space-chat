@@ -15,7 +15,7 @@ import {
   clearRoomListCaches,
   StorageRoomListCache
 } from '@/adapters/browser/StorageRoomListCache'
-import { IndexedDbSearchIndex } from '@/adapters/indexeddb/IndexedDbSearchIndex'
+import { WorkerSearchIndex } from '@/adapters/indexeddb/searchIndexWorker'
 import { LiveKitCallMedia } from '@/adapters/livekit/LiveKitCallMedia'
 import { MatrixCalls } from '@/adapters/matrix/MatrixCalls'
 import { MatrixConsentStore } from '@/adapters/matrix/MatrixConsentStore'
@@ -119,7 +119,18 @@ async function startSession(
   credentials: MatrixCredentials
 ): Promise<SessionState> {
   const searchIndexName = `twake-chat-search:${cryptoDatabasePrefix(credentials)}`
-  const searchIndex = new IndexedDbSearchIndex(searchIndexName)
+  // Indexing and search run off the main thread (D21)
+  const searchWorker = new Worker(
+    new URL('../adapters/indexeddb/searchIndex.worker.ts', import.meta.url),
+    { type: 'module' }
+  )
+  const searchIndex = new WorkerSearchIndex(searchWorker, searchIndexName)
+  // The worker lets go of the database, then it can be deleted with its key
+  const deleteSearchIndex = async (): Promise<void> => {
+    await searchIndex.close().catch(() => undefined)
+    searchWorker.terminate()
+    indexedDB.deleteDatabase(searchIndexName)
+  }
   const chat = await startMatrixChat(credentials, {
     searchIndex,
     reauthenticate: makeSsoReauthenticate(
@@ -171,7 +182,7 @@ async function startSession(
     await chat.client.logout(true)
     // Then the keys and the cache of this device, which no longer exists
     await chat.client.clearStores()
-    indexedDB.deleteDatabase(searchIndexName)
+    await deleteSearchIndex()
   }
   // The server ended the session (token expired or revoked, device removed)
   const endSession = async (isSoft: boolean): Promise<void> => {
@@ -188,7 +199,7 @@ async function startSession(
     sessionStorage.setItem(SESSION_ENDED_KEY, '1')
     try {
       await chat.client.clearStores()
-      indexedDB.deleteDatabase(searchIndexName)
+      await deleteSearchIndex()
     } catch {
       // The keys of a device the server removed are useless anyway
     }

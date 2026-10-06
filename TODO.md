@@ -85,6 +85,5 @@ and the round trip proven in integration (invite, join, commands offered,
 - [ ] Accessibility audit by a person (screen reader, RGAA 4.1): axe covers
       about a third of the criteria (`docs/accessibility.md`).
 - [ ] Device verification by QR code.
-- [ ] Search index encrypted on the device (D21) and off the main thread.
 - [ ] Budgets of memory and idle CPU; a 300-room account; a 5 000-message
       encrypted search.
