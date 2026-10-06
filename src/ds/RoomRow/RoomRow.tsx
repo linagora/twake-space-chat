@@ -138,7 +138,7 @@ export function RoomRow({
         // The chevron sits over the end of the row: nothing under it
         ...(expander && { pr: 5 }),
         py: isDense ? 0.25 : 0.5,
-        minHeight: isDense ? 40 : isCompact ? 56 : 64,
+        minHeight: isDense ? 40 : isCompact ? 52 : 56,
         borderRadius: '12px',
         alignItems: 'center',
         // Light blue, as the Twake Chat mockup selects a conversation; in
@@ -151,7 +151,7 @@ export function RoomRow({
       }}
     >
       {avatar ?? (
-        <Avatar size={isDense ? 28 : 40} color={nameToColor(name)}>
+        <Avatar size={isDense ? 28 : 32} color={nameToColor(name)}>
           {getInitials(name, '')}
         </Avatar>
       )}

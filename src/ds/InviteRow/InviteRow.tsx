@@ -1,5 +1,5 @@
 // Local design system: an invitation in the room list, at the measures of a
-// room row (40 px avatar, 64 px high, same margins and type): its name, who
+// room row (32 px avatar, 56 px high, same margins and type): its name, who
 // invites, and « Join » / « Decline » under them. Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
@@ -43,11 +43,11 @@ export function InviteRow({
         mx: 1,
         px: 1,
         py: 1,
-        minHeight: 64,
+        minHeight: 56,
         borderRadius: '12px'
       }}
     >
-      <Avatar size={40} color={nameToColor(name)}>
+      <Avatar size={32} color={nameToColor(name)}>
         {getInitials(name, '')}
       </Avatar>
       <Box sx={{ flex: 1, minWidth: 0 }}>
