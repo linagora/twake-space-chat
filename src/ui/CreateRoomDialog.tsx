@@ -21,7 +21,7 @@ import {
 import { type NewRoomKind } from '@/domain/roomManagement'
 import { Stack } from '@/ds/Stack/Stack'
 
-import { PeoplePicker } from './PeoplePicker'
+import { PeoplePicker, type PickedPerson } from './PeoplePicker'
 import { useChatApp } from './chatAppContext'
 import { roomListQuery } from './queries'
 import { useI18n } from './useI18n'
@@ -65,6 +65,7 @@ export function CreateRoomDialog({
   const [topic, setTopic] = useState('')
   const [isBroadcast, setIsBroadcast] = useState(false)
   const [parent, setParent] = useState(parentSpaceId ?? NO_PARENT)
+  const [person, setPerson] = useState<PickedPerson | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
   const [isBusy, setIsBusy] = useState(false)
 
@@ -79,16 +80,19 @@ export function CreateRoomDialog({
         ? t('create.forbidden')
         : t('create.failed', { reason: error })
 
-  const startDirect = async (userId: string): Promise<void> => {
-    const result = await app.startDirectChat(userId, 'pointer')
-    if (result.ok) done(result.roomId)
-    else setProblem(describe(result.error))
-  }
-
   const create = async (event: SubmitEvent): Promise<void> => {
     event.preventDefault()
     setIsBusy(true)
     setProblem(null)
+    // A direct conversation starts on « Create », not on picking the person
+    if (mode === 'direct') {
+      if (!person) return
+      const direct = await app.startDirectChat(person.userId, 'pointer')
+      setIsBusy(false)
+      if (direct.ok) done(direct.roomId)
+      else setProblem(describe(direct.error))
+      return
+    }
     const kind: NewRoomKind =
       mode === 'space' ? 'space' : isBroadcast ? 'broadcast' : 'discussion'
     const result = await app.createRoom(
@@ -135,9 +139,8 @@ export function CreateRoomDialog({
               <PeoplePicker
                 label={t('create.person')}
                 data-testid="create-person"
-                onPick={person => {
-                  void startDirect(person.userId)
-                }}
+                selected={person}
+                onPick={setPerson}
               />
             ) : (
               <>
@@ -205,16 +208,14 @@ export function CreateRoomDialog({
         </DialogContent>
         <DialogActions>
           <Button onClick={onClose}>{t('common.cancel')}</Button>
-          {mode === 'direct' ? null : (
-            <Button
-              type="submit"
-              variant="contained"
-              disabled={isBusy}
-              data-testid="create-submit"
-            >
-              {t('create.submit')}
-            </Button>
-          )}
+          <Button
+            type="submit"
+            variant="contained"
+            disabled={isBusy || (mode === 'direct' && person === null)}
+            data-testid="create-submit"
+          >
+            {t('create.submit')}
+          </Button>
         </DialogActions>
       </form>
     </Dialog>

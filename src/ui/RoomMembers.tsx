@@ -93,6 +93,7 @@ export function RoomMembers({ roomId }: { roomId: string }): ReactElement {
             label={t('members.invite')}
             data-testid="invite-member"
             onPick={person => {
+              if (!person) return
               setProblem(null)
               void app
                 .inviteMember(roomId, person.userId, 'pointer')

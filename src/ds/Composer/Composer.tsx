@@ -36,6 +36,7 @@ import { findMentionQuery } from './findMentionQuery'
 import { FORMAT_ICONS } from './formatIcons'
 import { isInCodeBlock } from './isInCodeBlock'
 import { EmojiPicker, type EmojiCategory } from '../EmojiPicker/EmojiPicker'
+import { Highlight } from '../Highlight/Highlight'
 import { KEY_STEPS } from '../MessageToolbar/MessageToolbar'
 import { AddCircle, Smiley } from '../icons'
 import { arriving } from '../motion'
@@ -462,7 +463,10 @@ export function Composer({
                   {suggestion.avatar}
                   <Box sx={{ minWidth: 0 }}>
                     <Box sx={{ typography: 'body2', fontWeight: 500 }}>
-                      {suggestion.label}
+                      <Highlight
+                        text={suggestion.label}
+                        query={query?.query ?? ''}
+                      />
                     </Box>
                     {suggestion.detail ? (
                       <Box
