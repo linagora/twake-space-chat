@@ -86,8 +86,9 @@ export interface ComposerProps {
    */
   insertion?: { id: number; suggestion: ComposerSuggestion } | null
   /**
-   * Each new value (the room) puts the caret in the text, as in Slack, on a
-   * device with a mouse; on a touch screen the keyboard stays down.
+   * Each new value (the room) puts the caret in the text, as in Slack, when
+   * the room was opened with a mouse; a keyboard user stays on the title,
+   * and on a touch screen the keyboard stays down.
    */
   focusKey?: string
   /** Each change of the text, as typed (for « is typing »). */
@@ -261,6 +262,9 @@ export function Composer({
   useEffect(() => {
     if (focusKey === undefined) return
     if (!window.matchMedia('(pointer: fine)').matches) return
+    // A keyboard user stays on the title the pane just focused (its focus
+    // shows only after a key): from there they read the conversation
+    if (document.activeElement?.matches(':focus-visible')) return
     input.current?.focus({ preventScroll: true })
   }, [focusKey])
 
