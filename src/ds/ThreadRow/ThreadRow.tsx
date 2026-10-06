@@ -5,7 +5,7 @@ import { type ReactElement } from 'react'
 
 import { Box, ListItemButton, Typography, useTheme } from '@linagora/twake-mui'
 
-import { UnreadBadge } from '@/ds/RoomRow/RoomRow'
+import { UnreadBadge, treeGuides } from '@/ds/RoomRow/RoomRow'
 
 /** The indent of one level of spaces in a room row, in px. */
 const LEVEL_INDENT_PX = 24
@@ -14,7 +14,7 @@ const AVATAR_CENTRE_PX = 32
 
 export function ThreadRow({
   title,
-  depth = 0,
+  lastAt = [],
   isSelected,
   isLast = true,
   unread,
@@ -23,8 +23,8 @@ export function ThreadRow({
 }: {
   /** The beginning of its root message (a Matrix thread has no name). */
   title: string
-  /** The depth of its room in its spaces. */
-  depth?: number
+  /** Where its room sits in its spaces (`lastAt` of `RoomRow`). */
+  lastAt?: readonly boolean[]
   isSelected: boolean
   /** The last thread of its room: the line stops at it. */
   isLast?: boolean
@@ -35,7 +35,7 @@ export function ThreadRow({
 }): ReactElement {
   const theme = useTheme()
   const palette = theme.vars.palette
-  const left = AVATAR_CENTRE_PX + depth * LEVEL_INDENT_PX
+  const left = AVATAR_CENTRE_PX + lastAt.length * LEVEL_INDENT_PX
   const isUnread =
     unread !== undefined && (unread.count > 0 || unread.hasMention)
 
@@ -45,6 +45,8 @@ export function ThreadRow({
       sx={{
         listStyle: 'none',
         position: 'relative',
+        // The lines of the spaces above that go on past the room
+        ...treeGuides(lastAt, palette.divider, false),
         // The bent line, from the room above (or the thread before) down to
         // half the row, then across to the title
         '&::before': {

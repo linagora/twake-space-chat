@@ -16,11 +16,12 @@ import { useI18n } from './useI18n'
  */
 export function RoomThreads({
   roomId,
-  depth,
+  lastAt,
   isRoomOpen
 }: {
   roomId: string
-  depth: number
+  /** Where the room sits in its spaces (`lastAt` of `RoomRow`). */
+  lastAt: readonly boolean[]
   /** The room is the one on screen: its open thread is selected. */
   isRoomOpen: boolean
 }): ReactElement | null {
@@ -42,7 +43,7 @@ export function RoomThreads({
           key={thread.threadId}
           data-testid="thread-row"
           title={thread.title || t('chat.thread')}
-          depth={depth}
+          lastAt={lastAt}
           isLast={index === joined.length - 1}
           isSelected={thread.threadId === openThreadId}
           unread={{

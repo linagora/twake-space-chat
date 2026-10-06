@@ -237,7 +237,7 @@ export function RoomList(): ReactElement {
 
   const renderRow = (
     entry: RoomListEntry,
-    depth: number,
+    lastAt: readonly boolean[],
     expander?: RoomRowProps['expander'],
     action?: ReactNode
   ): ReactElement => (
@@ -259,7 +259,7 @@ export function RoomList(): ReactElement {
         menu={<RoomRowMenu entry={entry} />}
         action={action}
         detail={draftOf(entry.room.id)}
-        depth={depth}
+        lastAt={lastAt}
         expander={expander}
         onOpen={() => {
           void navigate(`/rooms/${encodeURIComponent(entry.room.id)}`)
@@ -267,7 +267,7 @@ export function RoomList(): ReactElement {
       />
       <RoomThreads
         roomId={entry.room.id}
-        depth={depth}
+        lastAt={lastAt}
         isRoomOpen={entry.room.id === selectedId}
       />
     </Fragment>
@@ -275,8 +275,9 @@ export function RoomList(): ReactElement {
   // A space, then what it holds when it is open; a search opens them all
   const renderSpace = (
     node: SpaceNode<RoomListEntry>,
-    depth: number
+    lastAt: readonly boolean[]
   ): ReactNode[] => {
+    const depth = lastAt.length
     const { id, name } = node.item.room
     const isOpen = needle !== '' || !folded.has(id)
     // A sub-space shows its chevron only when it holds rooms (as the mockup)
@@ -284,7 +285,7 @@ export function RoomList(): ReactElement {
     return [
       renderRow(
         node.item,
-        depth,
+        lastAt,
         canFold
           ? {
               isOpen,
@@ -327,11 +328,12 @@ export function RoomList(): ReactElement {
         unmountOnExit
       >
         <List dense disablePadding>
-          {node.children.flatMap(child =>
-            child.item.room.isSpace
-              ? renderSpace(child, depth + 1)
-              : [renderRow(child.item, depth + 1)]
-          )}
+          {node.children.flatMap((child, index, all) => {
+            const at = [...lastAt, index === all.length - 1]
+            return child.item.room.isSpace
+              ? renderSpace(child, at)
+              : [renderRow(child.item, at)]
+          })}
         </List>
       </Collapse>
     ]
@@ -370,7 +372,7 @@ export function RoomList(): ReactElement {
       ? [
           {
             title: t('rooms.recent'),
-            rows: visible.map(entry => renderRow(entry, 0))
+            rows: visible.map(entry => renderRow(entry, []))
           }
         ]
       : [
@@ -378,11 +380,11 @@ export function RoomList(): ReactElement {
             title: t('rooms.favourites'),
             rows: visible
               .filter(entry => entry.tag === 'favourite')
-              .map(entry => renderRow(entry, 0))
+              .map(entry => renderRow(entry, []))
           },
           {
             title: t('rooms.spaces'),
-            rows: arranged.spaces.flatMap(node => renderSpace(node, 0)),
+            rows: arranged.spaces.flatMap(node => renderSpace(node, [])),
             fold: {
               section: 'spaces',
               entries: arranged.spaces.flatMap(inSpace)
@@ -390,16 +392,16 @@ export function RoomList(): ReactElement {
           },
           {
             title: t('rooms.channels'),
-            rows: arranged.channels.map(entry => renderRow(entry, 0))
+            rows: arranged.channels.map(entry => renderRow(entry, []))
           },
           {
             title: t('rooms.directs'),
-            rows: arranged.directs.map(entry => renderRow(entry, 0)),
+            rows: arranged.directs.map(entry => renderRow(entry, [])),
             fold: { section: 'directs', entries: arranged.directs }
           },
           {
             title: t('rooms.lowPriority'),
-            rows: lowPriority.map(entry => renderRow(entry, 0)),
+            rows: lowPriority.map(entry => renderRow(entry, [])),
             fold: { section: 'low_priority', entries: lowPriority }
           }
         ]

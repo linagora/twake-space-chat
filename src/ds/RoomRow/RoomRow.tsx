@@ -53,8 +53,12 @@ export interface RoomRowProps {
   menu?: ReactNode
   /** A button left of the menu, shown with it (« + » of a space). */
   action?: ReactNode
-  /** How deep the room is in its spaces: 0 at the top, indented below. */
-  depth?: number
+  /**
+   * Where the room sits in its spaces, one entry a level down from the top:
+   * is the space (then the room) the last under its parent? Empty at the
+   * top. A line goes on down a level only while something follows there.
+   */
+  lastAt?: readonly boolean[]
   /**
    * A space with rooms under it: the chevron that folds them, always shown
    * beside the menu. `label` says what a press does (« Hide the rooms of… »).
@@ -70,6 +74,45 @@ export interface RoomRowProps {
 
 /** The indent of one level of spaces, in theme units (24 px). */
 const LEVEL_INDENT = 3
+
+/** The line under the avatar of a space at `level`, in px from the list. */
+const guideLeft = (level: number): number => 26 + level * LEVEL_INDENT * 8
+
+/**
+ * The straight lines of a row in the tree of spaces: under each space above
+ * that still has a sibling below. At the last level, the row's own: only
+ * its lower half, under the elbow, and only when a sibling follows.
+ * `hasElbow: false` (a thread under its room) draws the last level whole.
+ */
+export function treeGuides(
+  lastAt: readonly boolean[],
+  color: string,
+  hasElbow = true
+): Record<string, string> {
+  const lines = lastAt.flatMap((isLast, level) =>
+    isLast
+      ? []
+      : [
+          {
+            x: guideLeft(level),
+            isHalf: hasElbow && level === lastAt.length - 1
+          }
+        ]
+  )
+  if (lines.length === 0) return {}
+  return {
+    backgroundImage: lines
+      .map(() => `linear-gradient(${color}, ${color})`)
+      .join(', '),
+    backgroundSize: lines
+      .map(line => (line.isHalf ? '2px 50%' : '2px 100%'))
+      .join(', '),
+    backgroundRepeat: 'no-repeat',
+    backgroundPosition: lines
+      .map(line => `${String(line.x)}px ${line.isHalf ? '100%' : '0'}`)
+      .join(', ')
+  }
+}
 
 /**
  * The unread count of a room, or of a folded section of the list: « @ » in
@@ -132,12 +175,13 @@ export function RoomRow({
   unreadLabel,
   menu,
   action,
-  depth = 0,
+  lastAt = [],
   expander,
   detail,
   'data-testid': testId
 }: RoomRowProps): ReactElement {
   const theme = useTheme()
+  const depth = lastAt.length
   // CSS variables: the colours follow the light or dark scheme
   const palette = theme.vars.palette
   const isUnread = unreadCount > 0 || hasMention
@@ -295,19 +339,22 @@ export function RoomRow({
       sx={{
         listStyle: 'none',
         position: 'relative',
-        // A line down from each space above, under its avatar: who is under
-        // whom reads at a glance
+        // A tree, as a file tree: a line bent from the space above to the
+        // avatar, going on down only to a sibling below
         ...(depth > 0 && {
-          backgroundImage: Array.from(
-            { length: depth },
-            () => `linear-gradient(${palette.divider}, ${palette.divider})`
-          ).join(', '),
-          backgroundSize: '2px 100%',
-          backgroundRepeat: 'no-repeat',
-          backgroundPosition: Array.from(
-            { length: depth },
-            (_, level) => `${String(26 + level * LEVEL_INDENT * 8)}px 0`
-          ).join(', ')
+          ...treeGuides(lastAt, palette.divider),
+          '&::after': {
+            content: '""',
+            position: 'absolute',
+            left: guideLeft(depth - 1),
+            top: 0,
+            height: '50%',
+            width: 12,
+            borderLeft: 2,
+            borderBottom: 2,
+            borderColor: 'divider',
+            borderBottomLeftRadius: 8
+          }
         }),
         // A line between two conversations, from the text on
         '& + &::before': {
