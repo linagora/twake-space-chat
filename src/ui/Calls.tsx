@@ -8,14 +8,7 @@ import {
 } from 'react'
 import { useNavigate } from 'react-router'
 
-import {
-  Camera,
-  DeviceLaptop,
-  Icon,
-  Phone,
-  Sound,
-  Telephone
-} from '@linagora/twake-icons'
+import { Camera, DeviceLaptop, Icon, Phone, Sound } from '@linagora/twake-icons'
 import {
   Alert,
   Button,
@@ -30,15 +23,26 @@ import {
   TextField
 } from '@linagora/twake-mui'
 
-import { type CallControls } from '@/application/useCases/calls'
+import { type CallControls, type MeetView } from '@/application/useCases/calls'
 import {
   DEFAULT_CALL_CHOICE,
   type CallChoice,
   type CallError,
+  type MeetActionError,
   type MediaDevice
 } from '@/domain/call'
-import { CallStage } from '@/ds/CallStage/CallStage'
+import { Arriving } from '@/ds/Arriving/Arriving'
+import { CallBanner } from '@/ds/CallStage/CallBanner'
+import { CallStage, type CallStageControl } from '@/ds/CallStage/CallStage'
 import { Stack } from '@/ds/Stack/Stack'
+import {
+  ClosedCaption,
+  HandRaised,
+  RecordCircle,
+  Transcript,
+  Videocam
+} from '@/ds/icons'
+import { EASE_DRAWER } from '@/ds/motion'
 
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
@@ -66,8 +70,75 @@ function saveChoice(choice: CallChoice): void {
   }
 }
 
-const describeError = (error: CallError, t: Translate): string =>
-  t(`call.error.${error}`)
+const describeError = (
+  error: CallError | MeetActionError,
+  t: Translate
+): string => t(`call.error.${error}`)
+
+/** The controls Meet adds to a call (D30): recording, captions, transcription, hand. */
+function meetControls(
+  meet: MeetView,
+  controls: CallControls,
+  hasHandRaised: boolean,
+  t: Translate,
+  report: (result: Promise<{ ok: boolean; error?: MeetActionError }>) => void
+): CallStageControl[] {
+  const isRecording = controls.media.isRecording()
+  return [
+    ...(meet.canRecord
+      ? [
+          {
+            label: isRecording ? t('call.recordStop') : t('call.record'),
+            icon: <Icon icon={RecordCircle} />,
+            isPressed: isRecording,
+            'data-testid': 'call-record',
+            onClick: () => {
+              report(controls.toggleRecording('pointer'))
+            }
+          }
+        ]
+      : []),
+    ...(meet.canCaption
+      ? [
+          {
+            label: meet.isCaptioning
+              ? t('call.subtitlesOn')
+              : t('call.subtitles'),
+            icon: <Icon icon={ClosedCaption} />,
+            isPressed: meet.isCaptioning,
+            'data-testid': 'call-subtitles',
+            onClick: () => {
+              if (!meet.isCaptioning) report(controls.startSubtitles('pointer'))
+            }
+          }
+        ]
+      : []),
+    ...(meet.canTranscribe
+      ? [
+          {
+            label: meet.isTranscribing
+              ? t('call.transcriptionStop')
+              : t('call.transcription'),
+            icon: <Icon icon={Transcript} />,
+            isPressed: meet.isTranscribing,
+            'data-testid': 'call-transcription',
+            onClick: () => {
+              report(controls.toggleTranscription('pointer'))
+            }
+          }
+        ]
+      : []),
+    {
+      label: hasHandRaised ? t('call.handLower') : t('call.hand'),
+      icon: <Icon icon={HandRaised} />,
+      isPressed: hasHandRaised,
+      'data-testid': 'call-hand',
+      onClick: () => {
+        report(controls.toggleHand('pointer'))
+      }
+    }
+  ]
+}
 
 /** Re-renders on every change of the calls (members, tracks, speakers). */
 function useCallUpdates(controls: CallControls | null): void {
@@ -126,7 +197,7 @@ export function CallButton({
           setIsPreparing(true)
         }}
       >
-        <Icon icon={Telephone} />
+        <Icon icon={Videocam} size={24} />
       </IconButton>
       {isPreparing ? (
         <PreCallDialog
@@ -298,6 +369,7 @@ export function CallView({ roomId }: { roomId: string }): ReactElement | null {
     queryKey: ['call', 'names', roomId],
     queryFn: () => app.fetchRoomMembers(roomId)
   })
+  const [meetError, setMeetError] = useState<string | null>(null)
   const isInThisCall = controls?.currentRoomId() === roomId
   if (!controls || !isInThisCall) return null
   const tiles = controls.media.tiles()
@@ -305,10 +377,40 @@ export function CallView({ roomId }: { roomId: string }): ReactElement | null {
   const isSharing = tiles.some(tile => tile.isLocal && tile.isScreen)
   const nameOf = (userId: string): string =>
     members.find(member => member.userId === userId)?.name ?? userId
+  const meet = controls.meet()
+  const report = (
+    result: Promise<{ ok: boolean; error?: MeetActionError }>
+  ): void => {
+    void (async (): Promise<void> => {
+      const outcome = await result
+      setMeetError(
+        outcome.ok ? null : describeError(outcome.error ?? 'meet_failed', t)
+      )
+    })()
+  }
 
   return (
     <CallStage
       label={t('call.title')}
+      banner={
+        // The recording as the call server says it, never as asked (D8); the
+        // last two lines of the captions
+        <CallBanner
+          recordingLabel={
+            controls.media.isRecording() ? t('call.recording') : null
+          }
+          captionsLabel={t('call.captions')}
+          captions={controls.media
+            .captions()
+            .slice(-2)
+            .map(caption => ({
+              id: caption.id,
+              text: `${nameOf(caption.userId)}: ${caption.text}`
+            }))}
+          error={meetError}
+        />
+      }
+      isEncrypted={controls.isEncrypted()}
       tiles={tiles.map(tile => ({
         id: tile.id,
         name: tile.isScreen
@@ -334,7 +436,17 @@ export function CallView({ roomId }: { roomId: string }): ReactElement | null {
           />
         ),
         isSpeaking: tile.isSpeaking,
-        statusLabel: tile.isMuted && !tile.isScreen ? t('call.muted') : null
+        statusLabel:
+          [
+            tile.isMuted && !tile.isScreen ? t('call.muted') : null,
+            tile.hasHandRaised && !tile.isScreen ? t('call.handRaised') : null
+          ]
+            .filter((label): label is string => label !== null)
+            .join(' · ') || null,
+        mark:
+          tile.hasHandRaised && !tile.isScreen ? (
+            <Icon icon={HandRaised} size={16} />
+          ) : undefined
       }))}
       controls={[
         {
@@ -364,6 +476,15 @@ export function CallView({ roomId }: { roomId: string }): ReactElement | null {
             void controls.toggle('screen', !isSharing, 'pointer')
           }
         },
+        ...(meet
+          ? meetControls(
+              meet,
+              controls,
+              self?.hasHandRaised ?? false,
+              t,
+              report
+            )
+          : []),
         {
           label: t('call.leave'),
           icon: <Icon icon={Phone} />,
@@ -400,34 +521,38 @@ export function IncomingCallBanner(): ReactElement | null {
   const name = rooms.find(entry => entry.room.id === roomId)?.room.name ?? ''
 
   return (
-    <Alert
-      severity="info"
-      role="alert"
-      data-testid="incoming-call"
-      action={
-        <>
-          <Button
-            color="inherit"
-            onClick={() => {
-              setDismissed(current => [...current, roomId])
-            }}
-          >
-            {t('call.ignore')}
-          </Button>
-          <Button
-            color="inherit"
-            data-testid="answer-call"
-            onClick={() => {
-              void navigate(`/rooms/${encodeURIComponent(roomId)}`)
-              void controls.join(roomId, readChoice(), true, 'pointer')
-            }}
-          >
-            {t('call.answer')}
-          </Button>
-        </>
-      }
-    >
-      {t('call.incoming', { name })}
-    </Alert>
+    // Comes down from the top edge of the window
+    <Arriving from="translateY(-100%)" ms={250} ease={EASE_DRAWER}>
+      <Alert
+        severity="info"
+        role="alert"
+        data-testid="incoming-call"
+        action={
+          <>
+            <Button
+              color="inherit"
+              onClick={() => {
+                setDismissed(current => [...current, roomId])
+              }}
+            >
+              {t('call.ignore')}
+            </Button>
+            <Button
+              variant="contained"
+              color="inherit"
+              data-testid="answer-call"
+              onClick={() => {
+                void navigate(`/rooms/${encodeURIComponent(roomId)}`)
+                void controls.join(roomId, readChoice(), true, 'pointer')
+              }}
+            >
+              {t('call.answer')}
+            </Button>
+          </>
+        }
+      >
+        {t('call.incoming', { name })}
+      </Alert>
+    </Arriving>
   )
 }

@@ -5,10 +5,16 @@ import {
   type Calls
 } from '@/application/ports/Calls'
 import {
+  type MeetCall,
+  type MeetingActions
+} from '@/application/ports/MeetingActions'
+import {
+  type CallCaption,
   type CallChoice,
   type CallError,
   type CallMember,
   type CallTile,
+  type MeetActionError,
   type MediaDevice
 } from '@/domain/call'
 import { type Result } from '@/domain/result'
@@ -23,6 +29,8 @@ export class InMemoryCalls implements Calls {
     []
   readonly left: string[] = []
   readonly encryptedRooms = new Set<string>()
+  /** The rooms where someone else just started a call and rang (MSC4075). */
+  readonly rung = new Set<string>()
   /** The media keys each room shares, as MatrixRTC would. */
   readonly mediaKeys = new Map<
     string,
@@ -87,6 +95,10 @@ export class InMemoryCalls implements Calls {
     )
   }
 
+  fetchRingingRoomIds(): Promise<readonly string[]> {
+    return Promise.resolve([...this.rung])
+  }
+
   subscribe(listener: () => void): () => void {
     this.#listeners.add(listener)
     return () => {
@@ -146,8 +158,21 @@ export class InMemoryCallMedia implements CallMedia {
     return Promise.resolve({ audioInputs: [], videoInputs: [] })
   }
 
+  /** What the tests put in the grid. */
+  readonly tileList: CallTile[] = []
+  recording = false
+  readonly captionList: CallCaption[] = []
+
   tiles(): readonly CallTile[] {
-    return []
+    return this.tileList
+  }
+
+  isRecording(): boolean {
+    return this.recording
+  }
+
+  captions(): readonly CallCaption[] {
+    return this.captionList
   }
 
   attach(): () => void {
@@ -156,5 +181,45 @@ export class InMemoryCallMedia implements CallMedia {
 
   subscribe(): () => void {
     return () => undefined
+  }
+}
+
+/** Meet without a server: records the actions the use cases asked. */
+export class InMemoryMeetingActions implements MeetingActions {
+  error: MeetActionError | null = null
+  readonly actions: string[] = []
+
+  startRecording(call: MeetCall): Promise<Result<MeetActionError>> {
+    return this.#record('recording:start', call)
+  }
+
+  stopRecording(call: MeetCall): Promise<Result<MeetActionError>> {
+    return this.#record('recording:stop', call)
+  }
+
+  startSubtitles(call: MeetCall): Promise<Result<MeetActionError>> {
+    return this.#record('subtitles:start', call)
+  }
+
+  startTranscription(call: MeetCall): Promise<Result<MeetActionError>> {
+    return this.#record('transcription:start', call)
+  }
+
+  stopTranscription(call: MeetCall): Promise<Result<MeetActionError>> {
+    return this.#record('transcription:stop', call)
+  }
+
+  setHandRaised(
+    call: MeetCall,
+    isRaised: boolean
+  ): Promise<Result<MeetActionError>> {
+    return this.#record(`hand:${String(isRaised)}`, call)
+  }
+
+  #record(action: string, call: MeetCall): Promise<Result<MeetActionError>> {
+    this.actions.push(`${action}@${call.token}`)
+    return Promise.resolve(
+      this.error ? { ok: false, error: this.error } : { ok: true }
+    )
   }
 }

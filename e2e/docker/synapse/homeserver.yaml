@@ -97,11 +97,19 @@ extra_well_known_client_content:
     enable_invitations: true
     matrix_profile_updates_allowed: false
     support_contact: '@support:localhost'
-  # The MatrixRTC focus (MSC4143): the token service of `lk-jwt`, which hands
-  # out the LiveKit URL and a token (MSC4195)
+    # Meet behind the calls (D30): what it does in a call beyond the media
+    meet:
+      base_url: http://127.0.0.1:8071
+      features:
+        recording: true
+        subtitles: true
+        transcription: true
+  # The MatrixRTC focus (MSC4143): the token service of ToM, which hands out
+  # the LiveKit URL and a token (MSC4195, `/sfu/get` appended), minted by
+  # Meet when it is there (D30)
   org.matrix.msc4143.rtc_foci:
     - type: livekit
-      livekit_service_url: http://127.0.0.1:8085
+      livekit_service_url: http://127.0.0.1:3001/_twake/v1/video_call
 
 # MatrixRTC (phase 7): delayed events (MSC4140) remove the call membership of
 # a client that vanishes without leaving

@@ -60,7 +60,8 @@ async function send(
 export async function createRoom(
   name: string,
   rootText: string,
-  replies: readonly string[] = []
+  replies: readonly string[] = [],
+  options: { encrypted?: boolean } = {}
 ): Promise<string> {
   const alice = await login('alice')
   const bob = await login('bob')
@@ -76,7 +77,18 @@ export async function createRoom(
           'org.matrix.msc4332.commands': 0,
           'm.bot.commands': 0
         }
-      }
+      },
+      // A direct conversation is encrypted (D17): so is its call (D25)
+      ...(options.encrypted && {
+        is_direct: true,
+        initial_state: [
+          {
+            type: 'm.room.encryption',
+            state_key: '',
+            content: { algorithm: 'm.megolm.v1.aes-sha2' }
+          }
+        ]
+      })
     })
   ).room_id as string
   await call(
@@ -124,6 +136,24 @@ export async function bobReadsLastContent(
   )
   const [event] = page.chunk as { content: Record<string, unknown> }[]
   return event?.content ?? {}
+}
+
+/** Bob reads the room up to its last event, as his client would say. */
+export async function bobReadsUpToLast(roomId: string): Promise<void> {
+  const bob = await login('bob')
+  const page = await call(
+    'GET',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/messages?dir=b&limit=1`,
+    bob
+  )
+  const [event] = page.chunk as { event_id: string }[]
+  if (!event) throw new Error(`No event in ${roomId}`)
+  await call(
+    'POST',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/receipt/m.read/${encodeURIComponent(event.event_id)}`,
+    bob,
+    {}
+  )
 }
 
 /** Bob types in the room for `timeoutMs`, as his client would say. */
@@ -310,4 +340,112 @@ export async function newAliceDevice(): Promise<string> {
     initial_device_display_name: 'E2E phone'
   })
   return json.device_id as string
+}
+
+/**
+ * A space of alice named `name` holding a channel `channelName` (both ways:
+ * `m.space.child` in the space, `m.space.parent` in the channel), as the app
+ * links them.
+ */
+export async function createSpaceWithChannel(
+  name: string,
+  channelName: string
+): Promise<{ spaceId: string; channelId: string }> {
+  const alice = await login('alice')
+  const create = async (roomName: string, isSpace: boolean): Promise<string> =>
+    (
+      await call('POST', '/_matrix/client/v3/createRoom', alice, {
+        name: roomName,
+        ...(isSpace && { creation_content: { type: 'm.space' } })
+      })
+    ).room_id as string
+  const spaceId = await create(name, true)
+  const channelId = await create(channelName, false)
+  const state = (roomId: string, type: string, key: string): string =>
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/state/${type}/${encodeURIComponent(key)}`
+  await call('PUT', state(spaceId, 'm.space.child', channelId), alice, {
+    via: ['localhost']
+  })
+  await call('PUT', state(channelId, 'm.space.parent', spaceId), alice, {
+    via: ['localhost'],
+    canonical: true
+  })
+  return { spaceId, channelId }
+}
+
+/**
+ * Bob has read everything in the room: his receipt on its last message, as
+ * a client sets it (an edit is not a message of its own).
+ */
+export async function bobReadsAll(roomId: string): Promise<void> {
+  const bob = await login('bob')
+  const page = await call(
+    'GET',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/messages?dir=b&limit=10`,
+    bob
+  )
+  const event = (
+    page.chunk as {
+      event_id: string
+      type: string
+      content: { 'm.relates_to'?: { rel_type?: string } }
+    }[]
+  ).find(
+    candidate =>
+      candidate.type === 'm.room.message' &&
+      candidate.content['m.relates_to']?.rel_type !== 'm.replace'
+  )
+  if (!event) return
+  await call(
+    'POST',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/receipt/m.read/${encodeURIComponent(event.event_id)}`,
+    bob,
+    {}
+  )
+}
+
+/** `registration_shared_secret` of docker/synapse/homeserver.yaml. */
+const REGISTRATION_SECRET = 'e2e-registration-secret'
+
+/**
+ * A room of alice and a new user who said `text`: a test that ignores
+ * someone ignores this one, never bob, whom the other tests need.
+ */
+export async function createRoomWithStranger(
+  name: string,
+  text: string
+): Promise<{ roomId: string; strangerId: string }> {
+  const { createHmac } = await import('node:crypto')
+  const username = `stranger${String(Date.now())}`
+  const registerUrl = `${HOMESERVER}/_synapse/admin/v1/register`
+  const { nonce } = (await (await fetch(registerUrl)).json()) as {
+    nonce: string
+  }
+  const mac = createHmac('sha1', REGISTRATION_SECRET)
+    .update([nonce, username, 'password', 'notadmin'].join('\0'))
+    .digest('hex')
+  await call('POST', '/_synapse/admin/v1/register', null, {
+    nonce,
+    username,
+    password: 'password',
+    admin: false,
+    mac
+  })
+  const strangerId = `@${username}:localhost`
+  const alice = await login('alice')
+  const stranger = await login(username)
+  const roomId = (
+    await call('POST', '/_matrix/client/v3/createRoom', alice, {
+      name,
+      invite: [strangerId]
+    })
+  ).room_id as string
+  await call(
+    'POST',
+    `/_matrix/client/v3/join/${encodeURIComponent(roomId)}`,
+    stranger,
+    {}
+  )
+  await send(stranger, roomId, text)
+  return { roomId, strangerId }
 }

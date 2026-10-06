@@ -26,10 +26,30 @@ describe('parseTwakeServices', () => {
       identityServerUrl: 'https://tom.twake.app',
       federatedIdentityServiceUrls: ['https://fed.twake.app'],
       liveKitUrl: 'https://meet.twake.app',
+      meet: null,
       invitationsEnabled: true,
       profileUpdatesAllowed: false,
       supportContact: '@support:twake.app'
     })
+  })
+
+  it('reads Meet and what it is switched on for (D30)', () => {
+    expect(
+      parseTwakeServices({
+        'app.twake.chat': {
+          meet: {
+            base_url: 'https://meet.a.org/',
+            features: { recording: true, subtitles: 'yes' }
+          }
+        }
+      }).meet
+    ).toEqual({
+      baseUrl: 'https://meet.a.org',
+      features: { recording: true, subtitles: false, transcription: false }
+    })
+    expect(
+      parseTwakeServices({ 'app.twake.chat': { meet: { features: {} } } }).meet
+    ).toBe(null)
   })
 
   it('has no ToM, no calls and no federation for a plain homeserver', () => {
@@ -41,6 +61,7 @@ describe('parseTwakeServices', () => {
       identityServerUrl: null,
       federatedIdentityServiceUrls: [],
       liveKitUrl: null,
+      meet: null,
       invitationsEnabled: false,
       profileUpdatesAllowed: true,
       supportContact: null

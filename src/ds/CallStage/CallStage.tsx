@@ -20,6 +20,8 @@ export interface CallStageTile {
   isSpeaking: boolean
   /** « Microphone off », read with the name. */
   statusLabel: string | null
+  /** A mark on the tile (a raised hand); its meaning is in `statusLabel`. */
+  mark?: ReactNode
 }
 
 export interface CallStageControl {
@@ -36,12 +38,18 @@ export interface CallStageControl {
 export function CallStage({
   label,
   tiles,
-  controls
+  controls,
+  banner,
+  isEncrypted
 }: {
   /** Names the region: « Call ». */
   label: string
   tiles: readonly CallStageTile[]
   controls: readonly CallStageControl[]
+  /** Above the grid: what the call server says (recording), the captions. */
+  banner?: ReactNode
+  /** The media is encrypted end to end: said to the tests, shown later. */
+  isEncrypted?: boolean
 }): ReactElement {
   const theme = useTheme()
   return (
@@ -49,6 +57,9 @@ export function CallStage({
       component="section"
       aria-label={label}
       data-testid="call-stage"
+      data-encrypted={
+        isEncrypted === undefined ? undefined : String(isEncrypted)
+      }
       sx={{
         display: 'flex',
         flexDirection: 'column',
@@ -58,6 +69,7 @@ export function CallStage({
         color: theme.palette.common.white
       }}
     >
+      {banner}
       <Box
         component="ul"
         sx={{
@@ -92,6 +104,23 @@ export function CallStage({
             }}
           >
             {tile.video ?? tile.avatar}
+            {tile.mark ? (
+              <Box
+                aria-hidden
+                sx={{
+                  position: 'absolute',
+                  top: 6,
+                  right: 8,
+                  display: 'flex',
+                  p: 0.5,
+                  borderRadius: 1,
+                  color: theme.palette.common.black,
+                  backgroundColor: theme.palette.warning.light
+                }}
+              >
+                {tile.mark}
+              </Box>
+            ) : null}
             <Typography
               variant="caption"
               sx={{

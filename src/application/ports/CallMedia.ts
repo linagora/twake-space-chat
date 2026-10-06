@@ -1,5 +1,6 @@
 import { type CallServer } from '@/application/ports/Calls'
 import {
+  type CallCaption,
   type CallChoice,
   type CallError,
   type CallTile,
@@ -27,6 +28,10 @@ export interface CallMedia {
   }>
   /** The people and shared screens of the call, the user first. */
   tiles(): readonly CallTile[]
+  /** The call is being recorded, as the call server says: never assumed. */
+  isRecording(): boolean
+  /** The last lines of the live captions, oldest first. */
+  captions(): readonly CallCaption[]
   /** Plays the video (or audio) of a tile in an element; returns the detach. */
   attach(tileId: string, element: HTMLMediaElement): () => void
   subscribe(listener: () => void): () => void

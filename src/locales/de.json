@@ -37,9 +37,34 @@
     "options": "Optionen von %{name}",
     "markRead": "Als gelesen markieren",
     "markUnread": "Als ungelesen markieren",
+    "preview": {
+      "encrypted": "Verschlüsselte Nachricht",
+      "deleted": "Nachricht gelöscht",
+      "image": "Bild",
+      "video": "Video",
+      "audio": "Audio",
+      "file": "Datei"
+    },
     "backToSpace": "Zurück zu Twake Space",
     "settings": "Einstellungen",
-    "version": "Version %{version}"
+    "version": "Version %{version}",
+    "fold": "Räume von %{name} ausblenden",
+    "unfold": "Räume von %{name} anzeigen",
+    "addSubspace": "Unterbereich hinzufügen",
+    "addSubspaceTo": "Unterbereich hinzufügen zu %{name}",
+    "favourites": "Favoriten",
+    "lowPriority": "Niedrige Priorität",
+    "addFavourite": "Zu Favoriten hinzufügen",
+    "removeFavourite": "Aus Favoriten entfernen",
+    "addLowPriority": "Auf niedrige Priorität setzen",
+    "removeLowPriority": "Aus niedriger Priorität entfernen",
+    "views": "Anzeigen",
+    "viewAll": "Alle",
+    "viewUnread": "Ungelesen",
+    "viewFavourites": "Favoriten",
+    "viewDirects": "Direkt",
+    "emptyView": "Hier ist nichts.",
+    "draft": "Entwurf: %{text}"
   },
   "chat": {
     "composer": "Textnachricht",
@@ -91,7 +116,27 @@
     "joinFailed": "Beitritt nicht möglich: Bitten Sie ein Mitglied um eine Einladung.",
     "timeline": "Nachrichten. Die Pfeiltasten wechseln von Nachricht zu Nachricht.",
     "threadTimeline": "Antworten des Threads. Die Pfeiltasten wechseln von Nachricht zu Nachricht.",
-    "commandSuggestions": "Bot-Befehle"
+    "sent": "Gesendet",
+    "read": "Gelesen",
+    "commandSuggestions": "Bot-Befehle",
+    "moreActions": "Weitere Aktionen",
+    "forward": "Weiterleiten",
+    "forwardTitle": "Weiterleiten an…",
+    "forwarded": "An %{name} weitergeleitet",
+    "pin": "Anheften",
+    "unpin": "Loslösen",
+    "pinnedOf": "Angehefteter Beitrag %{index} von %{count}",
+    "versions": "Bearbeitungsverlauf",
+    "versionsTitle": "Bearbeitungsverlauf",
+    "currentVersion": "aktuell",
+    "readers": "Gesehen von",
+    "readersTitle": "Gesehen von",
+    "noReaders": "Noch niemand sonst hat es gelesen.",
+    "report": "Melden",
+    "reportTitle": "Diesen Beitrag melden",
+    "reportText": "Die Administratoren Ihres Servers erhalten den Beitrag und Ihre Begründung.",
+    "reportReason": "Begründung (optional)",
+    "reported": "Beitrag gemeldet"
   },
   "info": {
     "title": "Rauminfo",
@@ -129,7 +174,11 @@
       "all": "Sie werden über jede Nachricht informiert.",
       "mentions": "Nur Nachrichten, die Sie oder alle nennen.",
       "none": "Nichts, nicht einmal Erwähnungen."
-    }
+    },
+    "pinned": "Angeheftete Beiträge",
+    "jumpToDate": "Zu einem Datum",
+    "date": "Datum",
+    "go": "Los"
   },
   "security": {
     "banner": "Dieses Gerät ist nicht verifiziert: Einige Nachrichten sind nicht lesbar.",
@@ -153,7 +202,8 @@
     "symbols": "Symbole",
     "insert": "Emoji einfügen",
     "insertOne": "%{emoji} einfügen",
-    "picker": "Emojis"
+    "picker": "Emojis",
+    "recent": "Zuletzt verwendet"
   },
   "create": {
     "title": "Neue Unterhaltung",
@@ -199,6 +249,9 @@
     }
   },
   "settings": {
+    "appearance": "Darstellung",
+    "about": "Über",
+    "back": "Zurück zu den Einstellungen",
     "title": "Einstellungen",
     "avatar": "Bild ändern",
     "leave": "Verlassen",
@@ -263,7 +316,11 @@
     "approve": "Akzeptieren",
     "identityChanged": "Die Identität von %{name} hat sich geändert. Akzeptieren Sie sie, wenn Sie das erwartet haben, oder verifizieren Sie die Person erneut.",
     "show": "Anzeigen",
-    "bot": "Bot"
+    "bot": "Bot",
+    "ignore": "Ignorieren",
+    "unignore": "Nicht mehr ignorieren",
+    "ignoreTitle": "%{name} ignorieren?",
+    "ignoreText": "Sie sehen deren Beiträge in keiner Unterhaltung mehr. Sie können das im Profil rückgängig machen."
   },
   "devices": {
     "title": "Sicherheit und Geräte",
@@ -297,7 +354,8 @@
     "permission": {
       "denied": "Der Browser blockiert Benachrichtigungen dieser Seite: erlauben Sie sie in seinen Einstellungen.",
       "unsupported": "Dieser Browser kann keine Benachrichtigungen anzeigen."
-    }
+    },
+    "showText": "Text der Nachricht anzeigen"
   },
   "activity": {
     "title": "Aktivität",
@@ -319,6 +377,29 @@
     "main": "Unterhaltung",
     "details": "Details",
     "back": "Zurück zu den Unterhaltungen"
+  },
+  "display": {
+    "density": "Layout",
+    "densityChoice": {
+      "compact": "Kompakt",
+      "comfortable": "Komfortabel"
+    },
+    "title": "Anzeige",
+    "clock": "Uhrzeit",
+    "clockChoice": {
+      "auto": "Wie in der Sprache üblich",
+      "24h": "24 Stunden (14:30)",
+      "12h": "12 Stunden (2:30 PM)"
+    }
+  },
+  "frame": {
+    "rail": "Bereiche",
+    "contacts": "Kontakte",
+    "discussions": "Diskussionen",
+    "help": "Hilfe",
+    "apps": "Twake-Apps",
+    "account": "Mein Konto",
+    "myProfile": "Mein Profil"
   },
   "analytics": {
     "title": "Twake Chat verbessern helfen?",
@@ -348,18 +429,35 @@
     "incoming": "%{name} ruft Sie an",
     "answer": "Annehmen",
     "ignore": "Ignorieren",
+    "record": "Anruf aufzeichnen",
+    "recordStop": "Aufzeichnung beenden",
+    "recording": "Aufzeichnung läuft",
+    "subtitles": "Untertitel einschalten",
+    "subtitlesOn": "Untertitel eingeschaltet",
+    "captions": "Untertitel",
+    "transcription": "Transkription starten",
+    "transcriptionStop": "Transkription beenden",
+    "hand": "Hand heben",
+    "handLower": "Hand senken",
+    "handRaised": "Hand gehoben",
     "error": {
       "no_focus": "Dieser Server bietet keine Anrufe an.",
       "no_permission": "Sie dürfen in dieser Unterhaltung keinem Anruf beitreten.",
       "room_not_found": "Diese Unterhaltung ist noch nicht geladen.",
       "token_failed": "Der Anrufserver hat den Anruf abgelehnt. Versuchen Sie es gleich noch einmal.",
       "media_failed": "Mikrofon oder Kamera konnte nicht geöffnet werden. Prüfen Sie die Berechtigungen des Browsers.",
-      "connection_failed": "Der Anrufserver ist nicht erreichbar."
+      "connection_failed": "Der Anrufserver ist nicht erreichbar.",
+      "meet_failed": "Der Anrufdienst konnte das nicht ausführen. Versuchen Sie es gleich noch einmal.",
+      "meet_forbidden": "Der Anrufdienst hat das nicht erlaubt."
     }
   },
   "assistant": {
     "open": "Mein Assistent",
     "invite": "Meinen Assistenten einladen",
     "verifiedByTwake": "Von Twake verifiziert"
+  },
+  "switcher": {
+    "title": "Zu einer Unterhaltung",
+    "placeholder": "Namen eingeben (Strg+K)"
   }
 }

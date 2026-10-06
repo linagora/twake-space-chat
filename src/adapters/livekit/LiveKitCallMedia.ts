@@ -5,13 +5,24 @@ import {
   RoomEvent,
   Track,
   type Participant,
-  type RemoteTrack
+  type RemoteTrack,
+  type TranscriptionSegment
 } from 'livekit-client'
 
 import { type CallMedia } from '@/application/ports/CallMedia'
 import { type CallServer } from '@/application/ports/Calls'
-import { type CallChoice, type CallTile, type MediaDevice } from '@/domain/call'
+import {
+  type CallCaption,
+  type CallChoice,
+  type CallTile,
+  type MediaDevice
+} from '@/domain/call'
 import { type Result } from '@/domain/result'
+
+/** How many lines of captions are kept: the last ones, the screen shows two. */
+const CAPTIONS_KEPT = 10
+/** The attribute Meet sets on a participant who raised their hand (a date). */
+const HAND_RAISED_ATTRIBUTE = 'handRaisedAt'
 
 /** The token service names a LiveKit participant `<user id>:<device id>`. */
 function userIdOf(identity: string): string {
@@ -52,6 +63,7 @@ export class LiveKitCallMedia implements CallMedia {
   #keyProvider: MatrixKeyProvider | null = null
   /** Keys that came before the room: set once it exists. */
   #pendingKeys: [Uint8Array, number, string][] = []
+  #captions: CallCaption[] = []
 
   setMediaKey(key: Uint8Array, index: number, participantId: string): void {
     if (!this.#keyProvider) {
@@ -97,10 +109,19 @@ export class LiveKitCallMedia implements CallMedia {
       RoomEvent.LocalTrackPublished,
       RoomEvent.LocalTrackUnpublished,
       RoomEvent.ActiveSpeakersChanged,
-      RoomEvent.Disconnected
+      RoomEvent.Disconnected,
+      // What Meet does in the call (D30): the recording, the raised hands
+      RoomEvent.RecordingStatusChanged,
+      RoomEvent.ParticipantAttributesChanged
     ]) {
       room.on(event, notify)
     }
+    room.on(
+      RoomEvent.TranscriptionReceived,
+      (segments: TranscriptionSegment[], participant?: Participant) => {
+        this.#addCaptions(segments, participant?.identity ?? '')
+      }
+    )
     room.on(RoomEvent.TrackSubscribed, (track: RemoteTrack) => {
       if (track.kind !== Track.Kind.Audio) return
       const element = track.attach()
@@ -147,6 +168,7 @@ export class LiveKitCallMedia implements CallMedia {
     const room = this.#room
     this.#room = null
     this.#keyProvider = null
+    this.#captions = []
     this.#audio.forEach(element => {
       element.remove()
     })
@@ -217,7 +239,8 @@ export class LiveKitCallMedia implements CallMedia {
         isScreen: false,
         hasVideo: camera !== undefined && !camera.isMuted && !!camera.track,
         isMuted: !participant.isMicrophoneEnabled,
-        isSpeaking: participant.isSpeaking
+        isSpeaking: participant.isSpeaking,
+        hasHandRaised: Boolean(participant.attributes[HAND_RAISED_ATTRIBUTE])
       }
       return screen?.track
         ? [
@@ -258,11 +281,36 @@ export class LiveKitCallMedia implements CallMedia {
     }
   }
 
+  isRecording(): boolean {
+    return this.#room?.isRecording ?? false
+  }
+
+  captions(): readonly CallCaption[] {
+    return this.#captions
+  }
+
   subscribe(listener: () => void): () => void {
     this.#listeners.add(listener)
     return () => {
       this.#listeners.delete(listener)
     }
+  }
+
+  /** A segment comes several times while it is spoken: the last version wins. */
+  #addCaptions(segments: TranscriptionSegment[], identity: string): void {
+    const kept = this.#captions.filter(
+      caption => !segments.some(segment => segment.id === caption.id)
+    )
+    this.#captions = [
+      ...kept,
+      ...segments.map(segment => ({
+        id: segment.id,
+        userId: userIdOf(identity),
+        text: segment.text,
+        isFinal: segment.final
+      }))
+    ].slice(-CAPTIONS_KEPT)
+    this.#notify()
   }
 
   #notify(): void {

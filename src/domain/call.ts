@@ -48,7 +48,23 @@ export interface CallTile {
   hasVideo: boolean
   isMuted: boolean
   isSpeaking: boolean
+  /** The participant raised their hand (an attribute Meet sets, D30). */
+  hasHandRaised: boolean
 }
+
+/** A line of the live captions, as LiveKit relays what a participant says. */
+export interface CallCaption {
+  id: string
+  userId: string
+  text: string
+  isFinal: boolean
+}
+
+/**
+ * What Meet answered to an action in a call (D30): `meet_forbidden` when it
+ * refused it to this participant, `meet_failed` otherwise.
+ */
+export type MeetActionError = 'meet_failed' | 'meet_forbidden'
 
 export interface MediaDevice {
   id: string
@@ -64,8 +80,9 @@ export function countCallPeople(members: readonly CallMember[]): number {
 }
 
 /**
- * The call rings for the user: a direct conversation where someone else is
- * in a call the user has not joined.
+ * The call rings for the user: someone else is in a call the user has not
+ * joined, in a direct conversation, or in a group whose ring (MSC4075) still
+ * lasts (`isDirect` is then true as well).
  */
 export function isRinging(
   members: readonly CallMember[],

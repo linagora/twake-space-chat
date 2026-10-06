@@ -1,11 +1,13 @@
-// Bob, the second person of the call test (calls.e2e.ts), in a process of
-// his own: a Chromium with the fake devices of the browser (a tone and a
-// test pattern), which the e2e browser cannot have. Prints JOINED once in the
-// call, then TILES <n> each second, until killed.
-// Usage: node tests/bob-in-a-call.mjs <app url> <room id>
+// Bob, the second person of the call tests (calls.e2e.ts, calls-meet.e2e.ts),
+// in a process of his own: a Chromium with the fake devices of the browser (a
+// tone and a test pattern), which the e2e browser cannot have. Prints JOINED
+// once in the call, then each second TILES <n>, RECORDING on|off (the badge
+// the call server sets) and HAND <names>|off (the tiles with a raised hand),
+// until killed.
+// Usage: node tests/bob-in-a-call.mjs <app url> <room id> [user]
 import { chromium } from 'playwright-core'
 
-const [baseUrl, roomId] = process.argv.slice(2)
+const [baseUrl, roomId, user = 'bob'] = process.argv.slice(2)
 const browser = await chromium.launch({
   args: [
     '--use-fake-device-for-media-stream',
@@ -27,7 +29,7 @@ try {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
         type: 'm.login.password',
-        identifier: { type: 'm.id.user', user: 'bob' },
+        identifier: { type: 'm.id.user', user },
         password: 'password'
       })
     })
@@ -76,6 +78,24 @@ const stop = async () => {
 }
 process.on('SIGTERM', () => void stop())
 for (;;) {
-  console.log(`TILES ${String(await page.getByTestId('call-tile').count())}`)
+  const seen = await page.evaluate(() => {
+    const tiles = [...document.querySelectorAll('[data-testid="call-tile"]')]
+    return {
+      tiles: tiles.length,
+      recording:
+        document.querySelector('[data-testid="call-recording"]') !== null,
+      // The caption of a tile: « name · microphone off · hand raised »
+      hands: tiles
+        .map(
+          tile =>
+            tile.querySelector('.MuiTypography-caption')?.textContent ?? ''
+        )
+        .filter(caption => caption.includes('hand raised'))
+        .map(caption => caption.split(' · ')[0] ?? '')
+    }
+  })
+  console.log(`TILES ${String(seen.tiles)}`)
+  console.log(`RECORDING ${seen.recording ? 'on' : 'off'}`)
+  console.log(`HAND ${seen.hands.length > 0 ? seen.hands.join('|') : 'off'}`)
   await new Promise(resolve => setTimeout(resolve, 1000))
 }

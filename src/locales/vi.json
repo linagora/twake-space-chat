@@ -37,9 +37,34 @@
     "options": "Tùy chọn của %{name}",
     "markRead": "Đánh dấu đã đọc",
     "markUnread": "Đánh dấu chưa đọc",
+    "preview": {
+      "encrypted": "Tin nhắn được mã hóa",
+      "deleted": "Tin nhắn đã bị xóa",
+      "image": "Hình ảnh",
+      "video": "Video",
+      "audio": "Âm thanh",
+      "file": "Tệp"
+    },
     "backToSpace": "Quay lại Twake Space",
     "settings": "Cài đặt",
-    "version": "Phiên bản %{version}"
+    "version": "Phiên bản %{version}",
+    "fold": "Ẩn các phòng của %{name}",
+    "unfold": "Hiện các phòng của %{name}",
+    "addSubspace": "Thêm không gian con",
+    "addSubspaceTo": "Thêm không gian con vào %{name}",
+    "favourites": "Yêu thích",
+    "lowPriority": "Ưu tiên thấp",
+    "addFavourite": "Thêm vào yêu thích",
+    "removeFavourite": "Bỏ khỏi yêu thích",
+    "addLowPriority": "Chuyển sang ưu tiên thấp",
+    "removeLowPriority": "Bỏ khỏi ưu tiên thấp",
+    "views": "Hiển thị",
+    "viewAll": "Tất cả",
+    "viewUnread": "Chưa đọc",
+    "viewFavourites": "Yêu thích",
+    "viewDirects": "Trực tiếp",
+    "emptyView": "Không có gì ở đây.",
+    "draft": "Bản nháp: %{text}"
   },
   "chat": {
     "composer": "Tin nhắn văn bản",
@@ -91,7 +116,27 @@
     "joinFailed": "Không thể tham gia: hãy nhờ một thành viên mời bạn.",
     "timeline": "Tin nhắn. Phím mũi tên chuyển giữa các tin nhắn.",
     "threadTimeline": "Trả lời trong chủ đề. Phím mũi tên chuyển giữa các tin nhắn.",
-    "commandSuggestions": "Lệnh của bot"
+    "sent": "Đã gửi",
+    "read": "Đã xem",
+    "commandSuggestions": "Lệnh của bot",
+    "moreActions": "Thêm thao tác",
+    "forward": "Chuyển tiếp",
+    "forwardTitle": "Chuyển tiếp tới…",
+    "forwarded": "Đã chuyển tiếp tới %{name}",
+    "pin": "Ghim",
+    "unpin": "Bỏ ghim",
+    "pinnedOf": "Tin nhắn đã ghim %{index}/%{count}",
+    "versions": "Lịch sử chỉnh sửa",
+    "versionsTitle": "Lịch sử chỉnh sửa",
+    "currentVersion": "hiện tại",
+    "readers": "Đã xem bởi",
+    "readersTitle": "Đã xem bởi",
+    "noReaders": "Chưa có ai khác đọc.",
+    "report": "Báo cáo",
+    "reportTitle": "Báo cáo tin nhắn này",
+    "reportText": "Quản trị viên máy chủ của bạn sẽ nhận tin nhắn và lý do của bạn.",
+    "reportReason": "Lý do (không bắt buộc)",
+    "reported": "Đã báo cáo tin nhắn"
   },
   "info": {
     "title": "Thông tin phòng",
@@ -129,7 +174,11 @@
       "all": "Bạn được báo về mọi tin nhắn.",
       "mentions": "Chỉ những tin nhắn nhắc đến bạn hoặc mọi người.",
       "none": "Không gì cả, kể cả khi được nhắc đến."
-    }
+    },
+    "pinned": "Tin nhắn đã ghim",
+    "jumpToDate": "Đến ngày",
+    "date": "Ngày",
+    "go": "Đi"
   },
   "security": {
     "banner": "Thiết bị này chưa được xác minh: một số tin nhắn không đọc được.",
@@ -153,7 +202,8 @@
     "symbols": "Biểu tượng",
     "insert": "Chèn biểu tượng cảm xúc",
     "insertOne": "Chèn %{emoji}",
-    "picker": "Biểu tượng cảm xúc"
+    "picker": "Biểu tượng cảm xúc",
+    "recent": "Gần đây"
   },
   "create": {
     "title": "Cuộc trò chuyện mới",
@@ -199,6 +249,9 @@
     }
   },
   "settings": {
+    "appearance": "Giao diện",
+    "about": "Giới thiệu",
+    "back": "Quay lại cài đặt",
     "title": "Cài đặt",
     "avatar": "Đổi ảnh",
     "leave": "Rời khỏi",
@@ -263,7 +316,11 @@
     "approve": "Chấp nhận",
     "identityChanged": "Danh tính của %{name} đã thay đổi. Hãy chấp nhận nếu bạn đã biết trước, hoặc xác minh lại người này.",
     "show": "Xem",
-    "bot": "Bot"
+    "bot": "Bot",
+    "ignore": "Bỏ qua",
+    "unignore": "Ngừng bỏ qua",
+    "ignoreTitle": "Bỏ qua %{name}?",
+    "ignoreText": "Bạn sẽ không còn thấy tin nhắn của họ trong mọi cuộc trò chuyện. Có thể hoàn tác từ hồ sơ của họ."
   },
   "devices": {
     "title": "Bảo mật và thiết bị",
@@ -297,7 +354,8 @@
     "permission": {
       "denied": "Trình duyệt đang chặn thông báo của trang này: hãy cho phép trong phần cài đặt của nó.",
       "unsupported": "Trình duyệt này không thể hiển thị thông báo."
-    }
+    },
+    "showText": "Hiển thị nội dung tin nhắn"
   },
   "activity": {
     "title": "Hoạt động",
@@ -319,6 +377,29 @@
     "main": "Cuộc trò chuyện đang mở",
     "details": "Chi tiết",
     "back": "Quay lại danh sách trò chuyện"
+  },
+  "display": {
+    "density": "Bố cục",
+    "densityChoice": {
+      "compact": "Gọn",
+      "comfortable": "Thoải mái"
+    },
+    "title": "Hiển thị",
+    "clock": "Giờ",
+    "clockChoice": {
+      "auto": "Theo ngôn ngữ",
+      "24h": "24 giờ (14:30)",
+      "12h": "12 giờ (2:30 PM)"
+    }
+  },
+  "frame": {
+    "rail": "Mục",
+    "contacts": "Danh bạ",
+    "discussions": "Thảo luận",
+    "help": "Trợ giúp",
+    "apps": "Ứng dụng Twake",
+    "account": "Tài khoản của tôi",
+    "myProfile": "Hồ sơ của tôi"
   },
   "analytics": {
     "title": "Giúp cải thiện Twake Chat?",
@@ -348,18 +429,35 @@
     "incoming": "%{name} đang gọi cho bạn",
     "answer": "Trả lời",
     "ignore": "Bỏ qua",
+    "record": "Ghi lại cuộc gọi",
+    "recordStop": "Dừng ghi",
+    "recording": "Đang ghi",
+    "subtitles": "Bật phụ đề",
+    "subtitlesOn": "Phụ đề đang bật",
+    "captions": "Phụ đề",
+    "transcription": "Bắt đầu chuyển lời thành văn bản",
+    "transcriptionStop": "Dừng chuyển lời thành văn bản",
+    "hand": "Giơ tay",
+    "handLower": "Hạ tay",
+    "handRaised": "đã giơ tay",
     "error": {
       "no_focus": "Máy chủ này không hỗ trợ cuộc gọi.",
       "no_permission": "Bạn không thể tham gia cuộc gọi trong cuộc trò chuyện này.",
       "room_not_found": "Cuộc trò chuyện này chưa được tải.",
       "token_failed": "Máy chủ cuộc gọi đã từ chối. Hãy thử lại sau giây lát.",
       "media_failed": "Không thể mở micrô hoặc máy ảnh. Hãy kiểm tra quyền của trình duyệt.",
-      "connection_failed": "Không thể kết nối với máy chủ cuộc gọi."
+      "connection_failed": "Không thể kết nối với máy chủ cuộc gọi.",
+      "meet_failed": "Dịch vụ cuộc gọi không thực hiện được. Hãy thử lại sau giây lát.",
+      "meet_forbidden": "Dịch vụ cuộc gọi không cho phép thao tác này."
     }
   },
   "assistant": {
     "open": "Trợ lý của tôi",
     "invite": "Mời trợ lý của tôi",
     "verifiedByTwake": "Được Twake xác minh"
+  },
+  "switcher": {
+    "title": "Đến cuộc trò chuyện",
+    "placeholder": "Nhập tên (Ctrl+K)"
   }
 }

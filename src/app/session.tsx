@@ -38,11 +38,13 @@ import {
   cryptoDatabasePrefix,
   startMatrixChat
 } from '@/adapters/matrix/startMatrixChat'
+import { MeetActions } from '@/adapters/meet/MeetActions'
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { TomBotProvisioning } from '@/adapters/tom/TomBotProvisioning'
 import { TomDirectory } from '@/adapters/tom/TomDirectory'
 import { TomRecoveryVault } from '@/adapters/tom/TomRecoveryVault'
 import { discoverTwakeServices } from '@/adapters/tom/discoverTwakeServices'
+import { clearDrafts } from '@/ui/drafts'
 
 import { APP_VERSION, type AppConfig } from './config'
 import { createChatApp, type ChatApp } from './createChatApp'
@@ -177,7 +179,12 @@ async function startSession(
     calls: new MatrixCalls(chat.client, () =>
       Promise.resolve(services.liveKitUrl)
     ),
-    callMedia: new LiveKitCallMedia()
+    callMedia: new LiveKitCallMedia(),
+    // What Meet does in a call beyond the media (D30), when it is there
+    meetingActions: services.meet
+      ? new MeetActions(services.meet.baseUrl)
+      : undefined,
+    meetFeatures: services.meet?.features ?? null
   })
   stopChat = async () => {
     app.analyticsConsent?.end()
@@ -199,6 +206,7 @@ async function startSession(
     }
     localStorage.removeItem(deviceIdStorageKey(config.homeserverUrl))
     clearRoomListCaches(localStorage)
+    clearDrafts(sessionStorage)
     sessionStorage.setItem(NO_AUTO_SIGN_IN_KEY, '1')
     sessionStorage.setItem(SESSION_ENDED_KEY, '1')
     try {
@@ -340,6 +348,7 @@ export function SessionProvider({
         localStorage.removeItem(deviceIdStorageKey(config.homeserverUrl))
         forgetSession(sessionStorage, config.homeserverUrl)
         clearRoomListCaches(localStorage)
+        clearDrafts(sessionStorage)
         sessionStorage.setItem(NO_AUTO_SIGN_IN_KEY, '1')
         window.location.assign('/')
       }

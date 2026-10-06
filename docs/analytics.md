@@ -55,7 +55,7 @@ to the Twake PostHog instance, self-hosted in the EU.
 
 - Asked once, by a bar at the bottom of the screen, after the first sync
   (when the account settings are known). Refusing is one click, as accepting.
-- Changed at any time in the settings menu (« Usage measurement »).
+- Changed at any time in the settings (« Usage measurement »).
 - Stored in the account data `app.twake.chat.analytics_consent`: it follows
   the user from device to device, and ToM reads it.
 - Before a yes, nothing is sent nor kept: a later yes sends nothing older.
@@ -90,14 +90,23 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_opened` | A conversation is opened | `roomId`, `input` |
 | `more_rooms_requested` | The room list asks for its next rooms | — |
 | `room_list_filtered` | The first character typed in the room list filter (once per search) | `input` |
+| `space_folded` | The rooms under a space folded or shown again, in the room list | `isFolded`: boolean, `input` |
 | `info_panel_toggled` | The info panel is shown or hidden | `roomId`, `isOpen`: boolean, `input` |
 | `shared_tab_opened` | A tab of the shared content is chosen | `roomId`, `tab`: `media`, `links`, `files`, `input` |
-| `settings_opened` | The settings menu or one of its dialogs | `what`: `menu`, `notifications`, `devices`, `input` |
+| `settings_opened` | The settings screen (from the rail) or one of its sections | `what`: `screen`, `notifications`, `appearance`, `analytics`, `security`, `about`, `input` |
+| `display_setting_changed` | A display setting of this device: the clock, the reduced view | `setting`: `clock`, `density`, `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`), `input` |
+| `room_list_view_chosen` | A quick filter of the room list: all, unread, favourites, direct messages | `view`: `all`, `unread`, `favourites`, `directs`, `input` |
 | `theme_changed` | A theme is chosen | `mode`: `light`, `dark`, `system`, `input` |
 | `twake_space_opened` | The link back to Twake Space | `input` |
+| `app_frame_used` | A button of the app bar or the rail: Discussions, or the account menu (Settings sends `settings_opened`) | `target`: `discussions`, `account`, `input` |
 | `attachment_viewed` | The image of a message is opened large | `roomId`, `input` |
+| `pinned_message_opened` | A pinned message shown from the banner or the info panel | `roomId`, `input` |
+| `room_date_jumped` | « Go to a date » in a conversation | `roomId`, `input` |
+| `quick_switcher_opened` | The quick switcher (Ctrl/Cmd+K) | `input` |
+| `quick_switcher_room_opened` | A conversation opened from the quick switcher | `input` |
+| `display_setting_changed` | A display setting of this device: clock, compact layout | `setting`: `clock`, `density`, `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`), `input` |
 | `attachment_discarded` | The files about to be sent are given up, in the dialog shown before sending | `roomId`, `input` |
-| `profile_opened` | The profile of a person is opened | `roomId`, `source`: `author`, `mention`, `warning`, `input` |
+| `profile_opened` | The profile of a person is opened | `roomId`, `source`: `author`, `mention`, `warning`, `account_menu` (« My profile »), `input` |
 | `analytics_consent_given` | The user says yes to the measurement | `input` |
 
 ### Messages
@@ -115,6 +124,16 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `message_deleted` | A message is deleted | `roomId`, `input` |
 | `message_delete_succeeded` | | `roomId` |
 | `message_delete_failed` | | `roomId`, `errorCode` |
+| `person_ignored` | A person ignored (their messages hidden) or shown again, from their profile; never who | `isIgnored`: boolean, `input` |
+| `person_ignore_failed` | | `errorCode` |
+| `message_reported` | A message reported to the administrators of the homeserver; never the reason | `roomId`, `hasReason`: boolean, `input` |
+| `message_report_failed` | | `roomId`, `errorCode` |
+| `message_forwarded` | A message sent again to another conversation | `roomId`, `toRoomId`, `input` |
+| `message_forward_failed` | | `roomId`, `errorCode` |
+| `message_pinned` | A message pinned or unpinned for every member | `roomId`, `isPinned`: boolean, `input` |
+| `message_pin_failed` | | `roomId`, `errorCode` |
+| `message_history_opened` | The earlier versions of a corrected message | `roomId`, `versionCount`: number, `input` |
+| `message_readers_opened` | Who has read a message | `roomId`, `readerCount`: number, `input` |
 | `message_link_copied` | The link of a message is copied | `roomId`, `input` |
 | `message_link_copy_failed` | The clipboard refused | `roomId`, `errorCode` |
 | `reaction_toggled` | A reaction is added or taken back | `roomId`, `input`, `isAdded`: boolean |
@@ -145,13 +164,15 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_marked_read_failed` | | `roomId`, `errorCode` |
 | `room_marked_unread` | « Mark as unread » | `roomId`, `input` |
 | `room_marked_unread_failed` | | `roomId`, `errorCode` |
+| `room_tag_changed` | A room filed among the favourites, at the bottom (low priority), or back by its kind | `roomId`, `tag`: `favourite`, `low_priority`, `none`, `input` |
+| `room_tag_failed` | | `roomId`, `errorCode` |
 | `space_marked_read` | A whole space is marked as read | `roomId` (the space), `roomCount`: number, `input` |
 | `room_notifications_changed` | The notification level of a room | `roomId`, `level`: `all`, `mentions`, `none`, `input` |
 | `room_notifications_succeeded` | | `roomId` |
 | `room_notifications_failed` | | `roomId`, `errorCode` |
 | `notification_settings_changed` | The account-wide levels | `directMessages`: `all`, `mentions`, `groups`: `all`, `mentions`, `input` |
 | `notification_settings_failed` | | `errorCode` |
-| `notification_device_changed` | Browser notifications and sound on this device | `browser`: boolean, `sound`: boolean, `permission`: `default`, `granted`, `denied`, `unsupported`, `input` |
+| `notification_device_changed` | Browser notifications, sound and the text of the message in them, on this device | `browser`: boolean, `sound`: boolean, `showText`: boolean, `permission`: `default`, `granted`, `denied`, `unsupported`, `input` |
 
 ### Rooms and people
 
@@ -193,6 +214,11 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `call_failed` | | `roomId`, `errorCode`: `no_focus`, `no_permission`, `room_not_found`, `token_failed`, `media_failed`, `connection_failed` |
 | `call_left` | The user hangs up | `roomId`, `input` |
 | `call_media_toggled` | Microphone, camera or screen sharing | `roomId`, `kind`: `microphone`, `camera`, `screen`, `isOn`: boolean, `input` |
+| `call_recording_toggled` | Recording asked to Meet (D30), on or off | `roomId`, `isOn`: boolean, `input` |
+| `call_subtitles_started` | Live captions asked to Meet | `roomId`, `input` |
+| `call_transcription_toggled` | LinTO transcription asked to Meet, on or off | `roomId`, `isOn`: boolean, `input` |
+| `call_hand_toggled` | Hand raised or lowered | `roomId`, `isRaised`: boolean, `input` |
+| `call_meet_action_failed` | Meet refused or failed an action | `roomId`, `action`: `recording`, `subtitles`, `transcription`, `hand`, `errorCode`: `meet_failed`, `meet_forbidden` |
 
 ### Security
 

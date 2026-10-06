@@ -44,6 +44,23 @@ ldap:
 twake_chat:
   enable_invitations: true
 
+# The MatrixRTC token service of the calls (D30): Meet mints the LiveKit
+# tokens through its external API; ToM signs them itself when Meet is down.
+# The key is the one of docker/livekit/livekit.yaml.
+livekit:
+  enabled: true
+  url: ws://127.0.0.1:7880
+  api_key: devkey
+  api_secret: twake-chat-e2e-livekit-secret-0123456789
+
+visio:
+  enabled: true
+  base_url: http://meet:8000
+  client_id: tom
+  client_secret: twake-chat-e2e-meet-client-secret
+  room_access_level: restricted
+  service_account_email: visio@twake.test
+
 features:
   user_directory:
     enabled: true

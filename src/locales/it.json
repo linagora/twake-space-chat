@@ -37,9 +37,34 @@
     "options": "Opzioni di %{name}",
     "markRead": "Segna come letto",
     "markUnread": "Segna come non letto",
+    "preview": {
+      "encrypted": "Messaggio cifrato",
+      "deleted": "Messaggio eliminato",
+      "image": "Immagine",
+      "video": "Video",
+      "audio": "Audio",
+      "file": "File"
+    },
     "backToSpace": "Torna a Twake Space",
     "settings": "Impostazioni",
-    "version": "Versione %{version}"
+    "version": "Versione %{version}",
+    "fold": "Nascondi le stanze di %{name}",
+    "unfold": "Mostra le stanze di %{name}",
+    "addSubspace": "Aggiungi sottospazio",
+    "addSubspaceTo": "Aggiungi sottospazio a %{name}",
+    "favourites": "Preferiti",
+    "lowPriority": "Bassa priorità",
+    "addFavourite": "Aggiungi ai preferiti",
+    "removeFavourite": "Rimuovi dai preferiti",
+    "addLowPriority": "Sposta in bassa priorità",
+    "removeLowPriority": "Rimuovi dalla bassa priorità",
+    "views": "Mostra",
+    "viewAll": "Tutto",
+    "viewUnread": "Non letti",
+    "viewFavourites": "Preferiti",
+    "viewDirects": "Diretti",
+    "emptyView": "Qui non c'è niente.",
+    "draft": "Bozza: %{text}"
   },
   "chat": {
     "composer": "Messaggio di testo",
@@ -91,7 +116,27 @@
     "joinFailed": "Non puoi entrare: chiedi a un membro di invitarti.",
     "timeline": "Messaggi. Le frecce passano da un messaggio all’altro.",
     "threadTimeline": "Risposte del thread. Le frecce passano da un messaggio all’altro.",
-    "commandSuggestions": "Comandi del bot"
+    "sent": "Inviato",
+    "read": "Letto",
+    "commandSuggestions": "Comandi del bot",
+    "moreActions": "Altre azioni",
+    "forward": "Inoltra",
+    "forwardTitle": "Inoltra a…",
+    "forwarded": "Inoltrato a %{name}",
+    "pin": "Fissa",
+    "unpin": "Sblocca",
+    "pinnedOf": "Messaggio fissato %{index} di %{count}",
+    "versions": "Cronologia modifiche",
+    "versionsTitle": "Cronologia modifiche",
+    "currentVersion": "attuale",
+    "readers": "Visto da",
+    "readersTitle": "Visto da",
+    "noReaders": "Nessun altro l'ha ancora letto.",
+    "report": "Segnala",
+    "reportTitle": "Segnala questo messaggio",
+    "reportText": "Gli amministratori del tuo server ricevono il messaggio e il tuo motivo.",
+    "reportReason": "Motivo (facoltativo)",
+    "reported": "Messaggio segnalato"
   },
   "info": {
     "title": "Informazioni sulla stanza",
@@ -129,7 +174,11 @@
       "all": "Viene avvisato di ogni messaggio.",
       "mentions": "Solo i messaggi che nominano lei o tutti.",
       "none": "Niente, nemmeno le menzioni."
-    }
+    },
+    "pinned": "Messaggi fissati",
+    "jumpToDate": "Vai a una data",
+    "date": "Data",
+    "go": "Vai"
   },
   "security": {
     "banner": "Questo dispositivo non è verificato: alcuni messaggi non sono leggibili.",
@@ -153,7 +202,8 @@
     "symbols": "Simboli",
     "insert": "Inserisci un emoji",
     "insertOne": "Inserisci %{emoji}",
-    "picker": "Emoji"
+    "picker": "Emoji",
+    "recent": "Recenti"
   },
   "create": {
     "title": "Nuova conversazione",
@@ -199,6 +249,9 @@
     }
   },
   "settings": {
+    "appearance": "Aspetto",
+    "about": "Informazioni",
+    "back": "Torna alle impostazioni",
     "title": "Impostazioni",
     "avatar": "Cambia immagine",
     "leave": "Esci",
@@ -263,7 +316,11 @@
     "approve": "Accetta",
     "identityChanged": "L’identità di %{name} è cambiata. Accettala se te lo aspettavi, altrimenti verifica di nuovo questa persona.",
     "show": "Vedi",
-    "bot": "Bot"
+    "bot": "Bot",
+    "ignore": "Ignora",
+    "unignore": "Smetti di ignorare",
+    "ignoreTitle": "Ignorare %{name}?",
+    "ignoreText": "Non vedrai più i suoi messaggi, in nessuna conversazione. Puoi annullare dal suo profilo."
   },
   "devices": {
     "title": "Sicurezza e dispositivi",
@@ -297,7 +354,8 @@
     "permission": {
       "denied": "Il browser blocca le notifiche di questo sito: consentile nelle sue impostazioni.",
       "unsupported": "Questo browser non può mostrare notifiche."
-    }
+    },
+    "showText": "Mostra il testo del messaggio"
   },
   "activity": {
     "title": "Attività",
@@ -319,6 +377,29 @@
     "main": "Conversazione",
     "details": "Dettagli",
     "back": "Torna alle conversazioni"
+  },
+  "display": {
+    "density": "Layout",
+    "densityChoice": {
+      "compact": "Compatta",
+      "comfortable": "Comoda"
+    },
+    "title": "Visualizzazione",
+    "clock": "Ora",
+    "clockChoice": {
+      "auto": "Secondo la lingua",
+      "24h": "24 ore (14:30)",
+      "12h": "12 ore (2:30 PM)"
+    }
+  },
+  "frame": {
+    "rail": "Sezioni",
+    "contacts": "Contatti",
+    "discussions": "Discussioni",
+    "help": "Aiuto",
+    "apps": "App Twake",
+    "account": "Il mio account",
+    "myProfile": "Il mio profilo"
   },
   "analytics": {
     "title": "Aiutare a migliorare Twake Chat?",
@@ -348,18 +429,35 @@
     "incoming": "%{name} ti sta chiamando",
     "answer": "Rispondi",
     "ignore": "Ignora",
+    "record": "Registra la chiamata",
+    "recordStop": "Interrompi la registrazione",
+    "recording": "Registrazione in corso",
+    "subtitles": "Attiva i sottotitoli",
+    "subtitlesOn": "Sottotitoli attivi",
+    "captions": "Sottotitoli",
+    "transcription": "Avvia la trascrizione",
+    "transcriptionStop": "Interrompi la trascrizione",
+    "hand": "Alza la mano",
+    "handLower": "Abbassa la mano",
+    "handRaised": "mano alzata",
     "error": {
       "no_focus": "Questo server non offre chiamate.",
       "no_permission": "Non puoi partecipare a una chiamata in questa conversazione.",
       "room_not_found": "Questa conversazione non è ancora caricata.",
       "token_failed": "Il server delle chiamate ha rifiutato la chiamata. Riprova tra un momento.",
       "media_failed": "Impossibile aprire il microfono o la fotocamera. Controlla i permessi del browser.",
-      "connection_failed": "Il server delle chiamate non è raggiungibile."
+      "connection_failed": "Il server delle chiamate non è raggiungibile.",
+      "meet_failed": "Il servizio di chiamata non è riuscito a farlo. Riprova tra un istante.",
+      "meet_forbidden": "Il servizio di chiamata non lo ha consentito."
     }
   },
   "assistant": {
     "open": "Il mio assistente",
     "invite": "Invita il mio assistente",
     "verifiedByTwake": "Verificato da Twake"
+  },
+  "switcher": {
+    "title": "Vai a una conversazione",
+    "placeholder": "Digita un nome (Ctrl+K)"
   }
 }

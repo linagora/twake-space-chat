@@ -8,6 +8,7 @@ import { type ChatRepository } from '@/application/ports/ChatRepository'
 import { type ConsentStore } from '@/application/ports/ConsentStore'
 import { type Directory } from '@/application/ports/Directory'
 import { type Encryption } from '@/application/ports/Encryption'
+import { type MeetingActions } from '@/application/ports/MeetingActions'
 import { type Notifier } from '@/application/ports/Notifier'
 import { type RecoveryVault } from '@/application/ports/RecoveryVault'
 import { type RoomListCache } from '@/application/ports/RoomListCache'
@@ -119,6 +120,24 @@ import {
   type ToggleReaction
 } from '@/application/useCases/messageActions'
 import {
+  makeFetchIgnoredUsers,
+  makeFetchMessageReaders,
+  makeFetchMessageVersions,
+  makeFetchPins,
+  makeForwardMessage,
+  makeIgnorePerson,
+  makeReportMessage,
+  makeSetPinned,
+  type FetchIgnoredUsers,
+  type FetchMessageReaders,
+  type FetchMessageVersions,
+  type FetchPins,
+  type ForwardMessage,
+  type IgnorePerson,
+  type ReportMessage,
+  type SetPinned
+} from '@/application/useCases/messageExtras'
+import {
   makeFetchSyncState,
   makeLoadMoreRooms,
   makeOpenRoom,
@@ -151,7 +170,9 @@ import {
   makeFetchNotificationSettings,
   makeSaveNotificationSettings,
   makeSetNotificationLevel,
+  makeSetRoomTag,
   type SearchMessages,
+  type SetRoomTag,
   type FetchNotificationSettings,
   type SaveNotificationSettings,
   type SetNotificationLevel
@@ -216,6 +237,7 @@ import {
   makeVerification,
   type Verification
 } from '@/application/useCases/verification'
+import { type MeetFeatures } from '@/domain/twakeServices'
 
 /** What the screens receive from the composition root, through a context. */
 export interface ChatApp {
@@ -273,6 +295,15 @@ export interface ChatApp {
   loadOlderMessages: LoadOlderMessages
   sendAttachment: SendAttachment
   setNotificationLevel: SetNotificationLevel
+  setRoomTag: SetRoomTag
+  ignorePerson: IgnorePerson
+  fetchIgnoredUsers: FetchIgnoredUsers
+  reportMessage: ReportMessage
+  forwardMessage: ForwardMessage
+  fetchPins: FetchPins
+  setPinned: SetPinned
+  fetchMessageVersions: FetchMessageVersions
+  fetchMessageReaders: FetchMessageReaders
   watchNotifications: WatchNotifications
   fetchActivity: FetchActivity
   fetchNotificationDevice: FetchNotificationDevice
@@ -326,6 +357,9 @@ export function createChatApp(deps: {
   /** Absent in tests: no calls. */
   calls?: Calls
   callMedia?: CallMedia
+  /** Absent without Meet behind the calls (D30). */
+  meetingActions?: MeetingActions
+  meetFeatures?: MeetFeatures | null
 }): ChatApp {
   const {
     chatRepository,
@@ -339,6 +373,8 @@ export function createChatApp(deps: {
     consentStore,
     calls,
     callMedia,
+    meetingActions,
+    meetFeatures,
     notifier = new InMemoryNotifier()
   } = deps
   const markRoomAsRead = makeMarkRoomAsRead({ chatRepository, analytics })
@@ -351,7 +387,14 @@ export function createChatApp(deps: {
     trackUiAction: makeTrackUiAction({ analytics }),
     callControls:
       calls && callMedia
-        ? makeCallControls({ calls, callMedia, chatRepository, analytics })
+        ? makeCallControls({
+            calls,
+            callMedia,
+            chatRepository,
+            analytics,
+            meetingActions,
+            meetFeatures
+          })
         : null,
     createRoom: makeCreateRoom(manage),
     startDirectChat: makeStartDirectChat(manage),
@@ -431,6 +474,18 @@ export function createChatApp(deps: {
       chatRepository,
       analytics
     }),
+    setRoomTag: makeSetRoomTag({ chatRepository, analytics }),
+    ignorePerson: makeIgnorePerson({ chatRepository, analytics }),
+    fetchIgnoredUsers: makeFetchIgnoredUsers({ chatRepository }),
+    reportMessage: makeReportMessage({ chatRepository, analytics }),
+    forwardMessage: makeForwardMessage({ chatRepository, analytics }),
+    fetchPins: makeFetchPins({ chatRepository }),
+    setPinned: makeSetPinned({ chatRepository, analytics }),
+    fetchMessageVersions: makeFetchMessageVersions({
+      chatRepository,
+      analytics
+    }),
+    fetchMessageReaders: makeFetchMessageReaders({ chatRepository, analytics }),
     fetchNotificationSettings: makeFetchNotificationSettings({
       chatRepository
     }),

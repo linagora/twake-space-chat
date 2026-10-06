@@ -27,7 +27,7 @@ origin() {
 
 # connect-src: the homeserver (the default of src/app/config.ts when unset),
 # the analytics endpoint, and CSP_CONNECT_SRC: the origins the well-known of the homeserver
-# points to (ToM, LiveKit and its token service), space separated. Without
+# points to (ToM, which is the token service of the calls, LiveKit and Meet), space separated. Without
 # CSP_CONNECT_SRC any https/wss origin is allowed, since those come from the
 # well-known at run time: say so in the logs, it is the open setting.
 # 'wasm-unsafe-eval': the Rust crypto of matrix-js-sdk is WebAssembly.

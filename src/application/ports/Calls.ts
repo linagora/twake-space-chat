@@ -27,7 +27,8 @@ export interface Calls {
   fetchCallServer(roomId: string, focusUrl: string): Promise<CallServerResult>
   /**
    * Announces the user in the call of the room, until `saveLeave`.
-   * `isRinging`: tell the others with a ring (direct conversation).
+   * `isRinging`: whoever starts the call rings everyone of the room
+   * (MSC4075); nothing is sent when the call already goes on.
    */
   saveJoin(
     roomId: string,
@@ -39,6 +40,11 @@ export interface Calls {
   fetchCallMembers(roomId: string): Promise<readonly CallMember[]>
   /** The rooms where a call is going on. */
   fetchActiveCallRoomIds(): Promise<readonly string[]>
+  /**
+   * The rooms where someone else rang for a call (MSC4075) and the ring
+   * still lasts: the user is asked to join, direct conversation or group.
+   */
+  fetchRingingRoomIds(): Promise<readonly string[]>
   /**
    * The media keys of the call of the room (the user's own included), from
    * now on and those already known. Returns the unsubscribe.

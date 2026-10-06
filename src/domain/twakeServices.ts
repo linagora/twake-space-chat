@@ -15,6 +15,11 @@ export interface TwakeServices {
    * which gives the LiveKit URL and a token.
    */
   liveKitUrl: string | null
+  /**
+   * `app.twake.chat.meet`: Meet behind the calls (D30), for what it does in
+   * a call beyond the media; null without it.
+   */
+  meet: MeetService | null
   /** `app.twake.chat`. */
   invitationsEnabled: boolean
   /** The user may change their Matrix profile (name, avatar) from the app. */
@@ -22,8 +27,34 @@ export interface TwakeServices {
   supportContact: string | null
 }
 
+/** What Meet is switched on for, as the well-known says. */
+export interface MeetFeatures {
+  recording: boolean
+  subtitles: boolean
+  transcription: boolean
+}
+
+export interface MeetService {
+  baseUrl: string
+  features: MeetFeatures
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
+}
+
+function readMeet(value: unknown): MeetService | null {
+  const baseUrl = readBaseUrl(value)
+  if (!isRecord(value) || !baseUrl) return null
+  const features = isRecord(value.features) ? value.features : {}
+  return {
+    baseUrl,
+    features: {
+      recording: features.recording === true,
+      subtitles: features.subtitles === true,
+      transcription: features.transcription === true
+    }
+  }
 }
 
 function toUrl(value: unknown): string | null {
@@ -81,6 +112,7 @@ export function parseTwakeServices(wellKnown: unknown): TwakeServices {
       doc['m.federated_identity_services']
     ),
     liveKitUrl: readLiveKitUrl(doc['org.matrix.msc4143.rtc_foci']),
+    meet: readMeet(app.meet),
     invitationsEnabled: app.enable_invitations === true,
     // Allowed unless the homeserver says no
     profileUpdatesAllowed: app.matrix_profile_updates_allowed !== false,

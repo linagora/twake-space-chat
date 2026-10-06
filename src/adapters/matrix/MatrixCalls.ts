@@ -1,4 +1,11 @@
-import { EventTimeline, EventType, type MatrixClient } from 'matrix-js-sdk'
+import {
+  EventTimeline,
+  EventType,
+  RoomEvent,
+  type MatrixClient,
+  type MatrixEvent,
+  type Room
+} from 'matrix-js-sdk'
 import {
   MatrixRTCSessionEvent,
   MatrixRTCSessionManagerEvents
@@ -12,6 +19,33 @@ import {
 import { type CallError, type CallMember } from '@/domain/call'
 import { type Result } from '@/domain/result'
 
+/** A ring lasts at most this long, whatever the sender says (MSC4075). */
+const MAX_RING_MS = 120_000
+/** The ring of a call (MSC4075), and its earlier name. */
+const RING_EVENT_TYPES: ReadonlySet<string> = new Set([
+  EventType.RTCNotification,
+  EventType.CallNotify
+])
+
+/** The ring of a call (MSC4075), as the one who starts the call sends it. */
+function readRing(event: MatrixEvent): { until: number } | null {
+  if (!RING_EVENT_TYPES.has(event.getType())) return null
+  const content = event.getContent<{
+    sender_ts?: unknown
+    lifetime?: unknown
+    notification_type?: unknown
+    notify_type?: unknown
+  }>()
+  if ((content.notification_type ?? content.notify_type) !== 'ring') {
+    return null
+  }
+  const sentAt =
+    typeof content.sender_ts === 'number' ? content.sender_ts : event.getTs()
+  const lifetime =
+    typeof content.lifetime === 'number' ? content.lifetime : MAX_RING_MS
+  return { until: sentAt + Math.min(lifetime, MAX_RING_MS) }
+}
+
 /**
  * Calls through MatrixRTC (MSC4143) with a LiveKit focus: the token service
  * of the well-known hands out the LiveKit URL and a token (MSC4195, its
@@ -24,6 +58,8 @@ export class MatrixCalls implements Calls {
   readonly #listeners = new Set<() => void>()
   /** Listens to the members of the call of a room, once per room. */
   readonly #watch: (roomId: string) => void
+  /** The rooms someone else rang for, and until when the ring lasts. */
+  readonly #rings = new Map<string, number>()
 
   constructor(client: MatrixClient, focusUrl: () => Promise<string | null>) {
     this.#client = client
@@ -33,6 +69,14 @@ export class MatrixCalls implements Calls {
         listener()
       })
     }
+    // Whoever starts a call rings the room (MSC4075): the others are asked
+    client.on(RoomEvent.Timeline, (event: MatrixEvent, room?: Room) => {
+      if (!room || event.getSender() === client.getUserId()) return
+      const ring = readRing(event)
+      if (!ring || ring.until <= Date.now()) return
+      this.#rings.set(room.roomId, ring.until)
+      notify()
+    })
     const manager = client.matrixRTC
     manager.on(MatrixRTCSessionManagerEvents.SessionStarted, notify)
     manager.on(MatrixRTCSessionManagerEvents.SessionEnded, notify)
@@ -174,6 +218,14 @@ export class MatrixCalls implements Calls {
         )
         .map(room => room.roomId)
     )
+  }
+
+  fetchRingingRoomIds(): Promise<readonly string[]> {
+    const now = Date.now()
+    for (const [roomId, until] of this.#rings) {
+      if (until <= now) this.#rings.delete(roomId)
+    }
+    return Promise.resolve([...this.#rings.keys()])
   }
 
   subscribe(listener: () => void): () => void {
