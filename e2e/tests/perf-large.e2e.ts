@@ -1,0 +1,168 @@
+import { afterEach, test } from '@e2e-dev/web'
+import { expect } from 'e2e'
+
+import { expectNoAxeViolations } from './a11y'
+import { openRoom, signIn } from './flows'
+import { findRoomId } from './rooms'
+
+/**
+ * Budgets of a large account (docs/performance.md): the `perf` user with a
+ * space of 300 channels and a room of 5 000 messages, seeded by
+ * `scripts/seed-large.mjs`. Skipped when that account is not seeded; run with
+ * `npx e2e run perf-large` (tag `perf`). The ceilings are the measures of
+ * the reference machine times 1.5.
+ */
+const ROOM_COUNT = 300
+const ROOM_LIST_MS = 1000
+const ALL_ROOMS_MS = 5000
+const HEAP_AT_REST_MB = 190
+const LONG_TASKS_AT_REST_MS = 100
+const HISTORY_PAGES = 10
+const HISTORY_PAGE_MS = 2000
+const SEARCH_MS = 1000
+
+afterEach(async ({ browser }) => {
+  await expectNoAxeViolations(browser)
+})
+
+async function hasLargeAccount(): Promise<boolean> {
+  return (await findRoomId('Perf space', 'perf').catch(() => null)) !== null
+}
+
+/** Scrolls the room list to its end until every room of the account is in. */
+async function scrollToEveryRoom({
+  browser,
+  screen
+}: Parameters<Parameters<typeof test>[1]>[0]): Promise<void> {
+  const rows = screen.getByTestId('room-row')
+  for (let page = 0; page < 10; page += 1) {
+    if ((await rows.count()) >= ROOM_COUNT + 1) break
+    await browser.evaluate(() => {
+      const list = document.querySelector('[data-testid="room-list"]')
+      if (list) list.scrollTop = list.scrollHeight
+    })
+    await new Promise(resolve => setTimeout(resolve, 1000))
+  }
+  await expect(rows).toHaveCount(ROOM_COUNT + 1, { timeout: 60_000 })
+}
+
+test(
+  'the room list of a 300-room account shows within its budget',
+  { tags: ['perf'] },
+  async fixtures => {
+    test.skip(!(await hasLargeAccount()), 'run scripts/seed-large.mjs first')
+    const { browser, screen } = fixtures
+    await signIn(fixtures, 'perf')
+    await expect(screen.getByTestId('room-row').first()).toBeVisible({
+      timeout: 60_000
+    })
+    const shownAt = await browser.evaluate(
+      () =>
+        performance.getEntriesByName('twake-chat:room-list')[0]?.startTime ?? -1
+    )
+    // The list comes by pages of 100 as the reader scrolls: the whole account
+    const startedAt = Date.now()
+    await scrollToEveryRoom(fixtures)
+    const allRoomsMs = Date.now() - startedAt
+
+    console.log(
+      `time to the room list, 300 rooms: ${shownAt.toFixed(0)} ms; every room scrolled to in ${String(allRoomsMs)} ms more`
+    )
+    expect(shownAt).toBeGreaterThan(0)
+    expect(shownAt).toBeLessThan(ROOM_LIST_MS)
+    expect(allRoomsMs).toBeLessThan(ALL_ROOMS_MS)
+  }
+)
+
+test(
+  'a 300-room account at rest stays within its memory and CPU budgets',
+  { tags: ['perf'] },
+  async fixtures => {
+    test.skip(!(await hasLargeAccount()), 'run scripts/seed-large.mjs first')
+    const { browser, screen } = fixtures
+    await signIn(fixtures, 'perf')
+    await scrollToEveryRoom(fixtures)
+
+    // Ten seconds of rest, then the heap (Chrome only, enough for a budget)
+    // and the main thread over five seconds: long tasks (> 50 ms) and the
+    // lag of a 50 ms timer, which a busy page delays
+    const measured = await browser.evaluate(async () => {
+      await new Promise(resolve => setTimeout(resolve, 10_000))
+      const heap =
+        (performance as { memory?: { usedJSHeapSize: number } }).memory
+          ?.usedJSHeapSize ?? -1
+      let longTasksMs = 0
+      const observer = new PerformanceObserver(list => {
+        for (const entry of list.getEntries()) longTasksMs += entry.duration
+      })
+      observer.observe({ type: 'longtask' })
+      let lagMs = 0
+      let expected = performance.now() + 50
+      await new Promise<void>(resolve => {
+        const timer = setInterval(() => {
+          const now = performance.now()
+          lagMs += Math.max(0, now - expected)
+          expected = now + 50
+        }, 50)
+        setTimeout(() => {
+          clearInterval(timer)
+          resolve()
+        }, 5000)
+      })
+      observer.disconnect()
+      return { heapMb: heap / 1_048_576, longTasksMs, lagMs }
+    })
+
+    console.log(
+      `at rest, 300 rooms: heap ${measured.heapMb.toFixed(0)} MB, long tasks ${measured.longTasksMs.toFixed(0)} ms / 5 s, timer lag ${measured.lagMs.toFixed(0)} ms / 5 s`
+    )
+    expect(measured.heapMb).toBeGreaterThan(0)
+    expect(measured.heapMb).toBeLessThan(HEAP_AT_REST_MB)
+    expect(measured.longTasksMs).toBeLessThan(LONG_TASKS_AT_REST_MS)
+  }
+)
+
+test(
+  'a search in a 5 000-message room answers within its budget',
+  { tags: ['perf'], timeout: 300_000 },
+  async fixtures => {
+    test.skip(!(await hasLargeAccount()), 'run scripts/seed-large.mjs first')
+    const { screen } = fixtures
+    await signIn(fixtures, 'perf')
+    await openRoom(fixtures, 'Perf 5000')
+    const panel = screen.getByTestId('info-panel')
+    await expect(panel).toContainText('Perf 5000', { timeout: 60_000 })
+    // The search covers what the device has read (D21): ten pages back, as
+    // a reader looking for last week's message would. Each page is timed:
+    // the timeline is not virtualised, a page deep in the history costs
+    // more than the first (docs/performance.md)
+    const older = screen.getByRole('button', { name: 'Load earlier messages' })
+    const pagesMs: number[] = []
+    for (let page = 0; page < HISTORY_PAGES; page += 1) {
+      const before = await screen.getByTestId('message').count()
+      const pageStartedAt = Date.now()
+      await older.click()
+      await expect
+        .poll(() => screen.getByTestId('message').count(), { timeout: 30_000 })
+        .toBeGreaterThan(before)
+      pagesMs.push(Date.now() - pageStartedAt)
+    }
+    console.log(
+      `history pages: ${pagesMs.map(ms => String(ms)).join(' ')} ms (${String(await screen.getByTestId('message').count())} messages loaded)`
+    )
+    await panel.getByRole('button', { name: 'Search' }).first().click()
+    await panel.getByTestId('room-search').fill('quarterly budget')
+
+    const startedAt = Date.now()
+    await panel.getByTestId('search-submit').click()
+    await expect(panel.getByTestId('search-results')).toContainText(
+      'quarterly budget',
+      { timeout: 30_000 }
+    )
+    const elapsed = Date.now() - startedAt
+
+    console.log(`search in the 5 000-message room: ${String(elapsed)} ms`)
+    expect(Math.max(...pagesMs)).toBeLessThan(HISTORY_PAGE_MS)
+    expect(elapsed).toBeLessThan(SEARCH_MS)
+  }
+)

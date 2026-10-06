@@ -32,7 +32,7 @@ docker compose -f docker/docker-compose.yaml up -d --wait postgres mailpit dex l
 
 # The users exist in Synapse before their first SSO sign-in, with a password
 # for the checks that do not go through the browser
-for user in alice bob; do
+for user in alice bob perf; do
   docker compose -f docker/docker-compose.yaml exec -T synapse \
     register_new_matrix_user -u "$user" -p password --no-admin \
     -c /data/homeserver.yaml http://localhost:8008 >/dev/null 2>&1 || true
@@ -54,6 +54,9 @@ curl -fsS -X POST http://127.0.0.1:8008/_matrix/client/v3/login \
   -d '{"type":"m.login.password","identifier":{"type":"m.id.user","user":"alice"},"password":"password"}' \
   >/dev/null
 node scripts/seed.mjs
+# The large account of the perf tests (300 rooms, 5 000 messages) takes a
+# few minutes: only on demand
+if [ -n "${SEED_LARGE:-}" ]; then node scripts/seed-large.mjs; fi
 
 # A bot, when a model key is there (e2e/.env or the environment): a Hermes
 # profile on the account @hermes_demo:localhost (DECISION.md D27). Without a

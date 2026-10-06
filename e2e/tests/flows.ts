@@ -6,12 +6,15 @@ import { findRoomId } from './rooms'
 type Fixtures = Parameters<Parameters<typeof test>[1]>[0]
 
 // Needs the stack of docker/ (scripts/start.sh) and its demo data
-export async function signIn({ app, screen }: Fixtures): Promise<void> {
-  const alice = credentials.user('alice')
+export async function signIn(
+  { app, screen }: Fixtures,
+  user = 'alice'
+): Promise<void> {
+  const account = credentials.user(user)
   await app.open('/')
   await screen.getByTestId('sign-in').click()
-  await screen.getByLabel('Email Address').fill(alice.username)
-  await screen.getByLabel('Password').fill(alice.password)
+  await screen.getByLabel('Email Address').fill(account.username)
+  await screen.getByLabel('Password').fill(account.password)
   await screen.getByRole('button', { name: 'Login' }).click()
 }
 

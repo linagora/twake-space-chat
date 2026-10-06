@@ -18,7 +18,8 @@ staticClients:
     redirectURIs:
       - http://localhost:8008/_synapse/client/oidc/callback
 
-# Password of both users: `password`
+# Password of every user: `password`. `perf` owns the large account of the
+# perf tests (scripts/seed-large.mjs)
 staticPasswords:
   - email: alice@twake.test
     hash: '$2a$10$2b2cU8CPhOTaGrs1HRQuAueS7JTT5ZHsHSzYiFPm1leZck7Mc8T4W'
@@ -28,3 +29,7 @@ staticPasswords:
     hash: '$2a$10$2b2cU8CPhOTaGrs1HRQuAueS7JTT5ZHsHSzYiFPm1leZck7Mc8T4W'
     username: bob
     userID: 6d5c0b0e-0000-4000-8000-000000000002
+  - email: perf@twake.test
+    hash: '$2a$10$2b2cU8CPhOTaGrs1HRQuAueS7JTT5ZHsHSzYiFPm1leZck7Mc8T4W'
+    username: perf
+    userID: 6d5c0b0e-0000-4000-8000-000000000003

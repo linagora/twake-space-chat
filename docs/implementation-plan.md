@@ -234,7 +234,9 @@ Goal: one image runs everywhere, and usage is measured with consent.
 - Done: size budget of the first page (`npm run budget`, the WASM after
   sign-in), time to the room list on reload (perf e2e test), the version
   injected at build, `docs/release.md`. The CI runs them all.
-- Not done: memory at N rooms and idle CPU budgets.
+- Done: budgets of a 300-room account (time to the list, heap and main
+  thread at rest) and of a search in a 5 000-message room
+  (`e2e/tests/perf-large.e2e.ts`, `docs/performance.md`).
 
 ## 5. Order and dependencies
 

@@ -85,5 +85,12 @@ and the round trip proven in integration (invite, join, commands offered,
 - [ ] Accessibility audit by a person (screen reader, RGAA 4.1): axe covers
       about a third of the criteria (`docs/accessibility.md`).
 - [ ] Device verification by QR code.
-- [ ] Budgets of memory and idle CPU; a 300-room account; a 5 000-message
-      encrypted search.
+- [ ] Going back in a long history gets slower with each page (206 ms for
+      the first page of 30 messages, 971 ms for the tenth, measured in
+      `perf-large.e2e.ts`): the timeline renders every loaded message again.
+      Render a window of the history (virtualise the timeline) before
+      a 5 000-message room can be read to its start.
+- [ ] The cost of decrypting 5 000 messages on a first sync is not measured:
+      the big room of `seed-large.mjs` is in clear (a script cannot share its
+      keys with the browser device). Needs a seed that sets the account up
+      and backs its keys up, as the app does.

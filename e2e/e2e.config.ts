@@ -56,7 +56,9 @@ export default {
   assertionTimeout: 15_000,
   // The accounts of the local stack (e2e/docker/dex and ldap): test values
   credentials: {
-    alice: { username: 'alice@twake.test', password: 'password' }
+    alice: { username: 'alice@twake.test', password: 'password' },
+    // The large account of tests/perf-large.e2e.ts (scripts/seed-large.mjs)
+    perf: { username: 'perf@twake.test', password: 'password' }
   },
   agents: {
     default: {

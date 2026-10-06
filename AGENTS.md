@@ -92,7 +92,9 @@ the separate `e2e/` package. A Claude Code hook blocks a commit that changes
 once). Integration specs create their own users and rooms: never reuse the
 names of the demo data. A stack that has run many suites piles up devices
 of alice and slows down: judge a failing test on a fresh stack
-(`stop.sh`, then `start.sh`).
+(`stop.sh`, then `start.sh`). The perf budgets of a large account
+(`tests/perf-large.e2e.ts`, tag `perf`) need `scripts/seed-large.mjs` once
+and skip themselves without it; see `docs/performance.md`.
 
 With `OPENROUTER_API_KEY` in `e2e/.env`, the stack also runs a bot: a Hermes
 profile on `@hermes_demo:localhost` (`e2e/docker/docker-compose.yaml`,
