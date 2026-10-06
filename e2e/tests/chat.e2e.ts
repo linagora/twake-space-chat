@@ -35,6 +35,11 @@ test('a user signs in through the SSO and sees their conversations', async fixtu
     timeout: 30_000
   })
   await expect(fixtures.screen.getByTestId('room-row').first()).toBeVisible()
+  // On a fresh stack this is the first device of the account: closing it
+  // while it builds the encryption would leave the account half set up
+  await expect(fixtures.screen.getByTestId('device-unlocked')).toBeAttached({
+    timeout: 60_000
+  })
 })
 
 test('a new device unlocks itself with the key ToM keeps', async fixtures => {

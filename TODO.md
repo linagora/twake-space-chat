@@ -82,5 +82,12 @@ and the round trip proven in integration (invite, join, commands offered,
 
 ## Chat, still to build or measure
 
+- [ ] An account whose first device died between the upload of its identity
+      and the storing of its secrets (a window of ~100 ms, seen on the test
+      stack) cannot be finished by another device: replacing the identity
+      needs the SSO re-authentication (UIA) of Synapse, not written yet (see
+      `reauthenticate` in AGENTS.md). Until then the next device asks for a
+      key nobody has; the way out is a reset of the identity.
+
 - [ ] Accessibility audit by a person (screen reader, RGAA 4.1): axe covers
       about a third of the criteria (`docs/accessibility.md`).

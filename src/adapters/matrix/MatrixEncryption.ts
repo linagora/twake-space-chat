@@ -172,7 +172,8 @@ export class MatrixEncryption implements Encryption {
       } catch (error) {
         if (
           options?.createMissingBackup &&
-          !(error instanceof DecryptionKeyDoesNotMatchError)
+          !(error instanceof DecryptionKeyDoesNotMatchError) &&
+          (await this.#hasIdentitySecrets())
         ) {
           // The device that set the account up died before its backup key
           // reached the secret storage: this one, which opens the storage
@@ -215,6 +216,30 @@ export class MatrixEncryption implements Encryption {
       return { ok: false, error: 'request_failed' }
     } finally {
       this.#recoveryKey.forget()
+    }
+  }
+
+  /**
+   * Whether the secret storage holds the three cross-signing secrets. Without
+   * them `bootstrapCrossSigning` would make a new identity, which the server
+   * only accepts after a re-authentication: a setup cut before them cannot
+   * be finished here (needs the key for reading, held by the caller).
+   */
+  async #hasIdentitySecrets(): Promise<boolean> {
+    const names = [
+      'm.cross_signing.master',
+      'm.cross_signing.self_signing',
+      'm.cross_signing.user_signing'
+    ]
+    try {
+      const secrets = await Promise.all(
+        names.map(name => this.#client.secretStorage.get(name))
+      )
+      return secrets.every(
+        secret => typeof secret === 'string' && secret !== ''
+      )
+    } catch {
+      return false
     }
   }
 
