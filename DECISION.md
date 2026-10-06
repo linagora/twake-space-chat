@@ -935,3 +935,46 @@ only to Chat. The theme lives in the common settings
   stays.
 - The link is http(s) only, whatever the well-known says.
 - The link sends `common_settings_opened`.
+
+## D39. Chat inside Twake Space, in a frame (decided, 2026-10-06; ADR 010 of Twake Space)
+
+Asked by Clément: the Chat tab of Twake Space shows Chat in an iframe,
+under the contract of
+[ADR 010](https://github.com/linagora/twake-space-architecture/pull/10)
+(one frame per app, an embed route keyed by the resource id, the app signs
+in by itself, `frame-ancestors`). Replaces D15 (« no iframe ») for the tab;
+the full page of D15 and the frame of D29 stay for Chat on its own. This is
+the « mode inside Twake Space » D29 left for later: a route, not a
+condition on `TWAKE_SPACE_URL`.
+
+- The route is `/embed/rooms/:roomId`: the id of the Matrix space (or
+  subspace) of the Twake Space space, URL-encoded. Each space and subspace
+  has its own Chat. The entry of Twake Space's table:
+  `{ url: CHAT_URL, embedPath: id => '/embed/rooms/' + encodeURIComponent(id) }`.
+- It shows the room alone (Figma of the Chat tab): the messages, the
+  composer, and the info panel behind the button at the top right; threads
+  and profiles open in the same side pane (`?thread=`, `?user=`). No app
+  bar, rail or room list, no call button or call banner (the frame is not
+  granted the camera), no notifications (a frame of another origin may not
+  ask for them). The heading of the room stays, for screen readers only.
+- Sign-in never navigates the frame: the identity provider refuses to be
+  framed. The SSO of Synapse runs in a hidden frame
+  (`src/app/embedSignIn.ts`); it comes back on `/embed/callback`, which
+  hands the `loginToken` over a `BroadcastChannel` with a `state` of its
+  own. Synapse cannot be asked for `prompt=none`: after 10 s without an
+  answer the frame shows the sign-in button, which runs the same SSO in a
+  popup. The redirect URL must be in `sso.client_whitelist` of Synapse, or
+  its confirmation page (not framable) stops the silent sign-in; the page
+  where a new account picks its name or consents is not framable either:
+  the popup covers it.
+- The session is the one of the tab (D16): the frames of Twake Space share
+  it, so another space boots without signing in again. A new frame waits up
+  to 5 s for the lock of the old one (D19) before saying another tab holds
+  the session.
+- nginx serves `/embed/` with `frame-ancestors 'self'` and the origin of
+  `TWAKE_SPACE_URL`, a `frame-src` with the homeserver and `SSO_URL`, and
+  no `Cross-Origin-Opener-Policy`. Every other route keeps
+  `frame-ancestors 'none'`.
+- Out of scope, as in the ADR: no message with Twake Space (theme, locale,
+  address), the links to another room open the full Chat inside the frame,
+  and the sign-in of Twake Drive (D36) still navigates the page.

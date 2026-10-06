@@ -90,7 +90,19 @@ export function useDrivePicker(
           return
         }
         sessionStorage.setItem(REOPEN_KEY, roomId)
-        void picker.signIn()
+        // Back from the SSO, the room reopens the picker; signed in by a
+        // popup (inside Twake Space, D39), the page is still here
+        picker
+          .signIn()
+          .then(() => {
+            const isSignedIn = picker.isSignedIn()
+            if (isSignedIn) {
+              sessionStorage.removeItem(REOPEN_KEY)
+              setIsOpen(true)
+            }
+            return isSignedIn
+          })
+          .catch(() => undefined)
       }
     },
     dialog: (

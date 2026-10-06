@@ -14,10 +14,17 @@ const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 export async function expectNoAxeViolations(browser: Browser): Promise<void> {
   const violations = await browser.evaluate(async (tags: string[]) => {
     // A dialog that fades in is measured once shown, not halfway (a spinner
-    // turns for ever: only the animations that end)
+    // turns for ever: only the animations that end), in the page and in
+    // the frames of the same origin (Chat inside Twake Space, D39)
     await Promise.all(
-      document
-        .getAnimations()
+      [
+        document,
+        ...Array.from(
+          document.querySelectorAll('iframe'),
+          frame => frame.contentDocument
+        )
+      ]
+        .flatMap(doc => doc?.getAnimations() ?? [])
         .filter(
           animation =>
             animation.effect?.getComputedTiming().endTime !== Infinity

@@ -10,11 +10,18 @@ import { TwakeMuiThemeProvider } from '@linagora/twake-mui'
 import { App } from '@/ui/App'
 
 import { loadConfig } from './config'
+import { relayEmbedCallback } from './embedSignIn'
 import { I18nProvider } from './i18n'
 import { findPreferredLanguage } from './languages'
 import { SessionProvider } from './session'
 import { ACCESSIBLE_THEME } from './theme'
 
+// The popup or hidden frame of a sign-in in Twake Space hands its answer
+// over, and the app does not start in it.
+// ponytail: a popup that may not close itself (a Cross-Origin-Opener-Policy
+// of the identity provider cut it from its opener) stays blank; add a
+// « you can close this window » text if users report it
+if (relayEmbedCallback()) await new Promise(() => undefined)
 const config = await loadConfig()
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } }

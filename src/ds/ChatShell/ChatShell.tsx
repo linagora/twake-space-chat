@@ -158,27 +158,29 @@ export function ChatShell({
             {rail}
           </Box>
         ) : null}
-        <Box
-          // A box with the role of a landmark, which changes on a phone
-          // (`main` is not allowed on a `nav`)
-          role={mainRole('start') ?? 'navigation'}
-          aria-label={labels.start}
-          tabIndex={-1}
-          ref={(element: HTMLElement | null) => {
-            regions.current[2] = element
-          }}
-          sx={{
-            ...sidePane,
-            // White beside the grey rail, as the Flutter Twake Chat
-            backgroundColor: palette.background.paper,
-            width: 384,
-            ...card,
-            ...(isStartFolded && { [wide]: { display: 'none' } }),
-            ...shownWhenNarrow('start')
-          }}
-        >
-          {start}
-        </Box>
+        {start ? (
+          <Box
+            // A box with the role of a landmark, which changes on a phone
+            // (`main` is not allowed on a `nav`)
+            role={mainRole('start') ?? 'navigation'}
+            aria-label={labels.start}
+            tabIndex={-1}
+            ref={(element: HTMLElement | null) => {
+              regions.current[2] = element
+            }}
+            sx={{
+              ...sidePane,
+              // White beside the grey rail, as the Flutter Twake Chat
+              backgroundColor: palette.background.paper,
+              width: 384,
+              ...card,
+              ...(isStartFolded && { [wide]: { display: 'none' } }),
+              ...shownWhenNarrow('start')
+            }}
+          >
+            {start}
+          </Box>
+        ) : null}
         <Box
           component="main"
           aria-label={labels.main}

@@ -36,11 +36,12 @@ Content-Security-Policy. All are optional.
 | `HOMESERVER_URL` | `https://matrix.linagora.com` | Matrix homeserver. Its well-known gives ToM, the identity server and LiveKit |
 | `SSO_IDP_ID` | `oidc-twake` | Identity provider of the SSO of Synapse |
 | `ANALYTICS_URL` | ToM's `/_twake/v1/analytics` | Where the events go (`POST {url}/events`, `docs/analytics.md`); the server publishes them to PostHog (D26). Without it and without ToM, nothing is asked nor sent |
-| `TWAKE_SPACE_URL` | none | Twake Space: the header links back to it (D15); without it, Chat runs alone |
+| `TWAKE_SPACE_URL` | none | Twake Space: the header links back to it (D15), and its origin may frame `/embed/` (D39); without it, Chat runs alone |
 | `TWAKE_DRIVE_URL` | none | The Twake workplace of the user, whose stack serves the API of Drive (token exchange, intents; the picker comes from its Drive app, `<first label>-drive.<domain>`). A template as Twake Calendar's: `{workplaceFqdn}` (the `workplaceFqdn` claim of the SSO), `{workplaceFqdn.localpart}` its first label, `{workplaceFqdn.domain}` the rest, `{localpart}` the e-mail before « @ ». Dev: `https://{workplaceFqdn.localpart}.dev.twake.lin-saas.com`, so that the CSP allows `https://*.dev.twake.lin-saas.com` (the first label becomes `*`) for the stack and the Drive app. With `SSO_URL` and `SSO_CLIENT_ID`, the composer gets a Drive button (D36). The stack must allow the origin of Chat on its token exchange |
 | `SSO_URL` | none | Issuer of the Twake SSO (OIDC discovery), for Drive only (D36) |
 | `SSO_CLIENT_ID` | none | The OIDC client of Chat on that SSO, public with PKCE (dev: `twake-chat-react`); its redirect URI is `https://<chat>/oidc/callback` |
 | `PUSH_GATEWAY_URL` | `https://push.twake.app/_matrix/push/v1/notify` | Sygnal gateway the homeserver calls for notifications with the tab closed (D22); used only when `config.json` has `web_push_enabled` and `vapid_public_key` |
+| `CSP_FRAME_SRC` | none | Inside Twake Space (D39): the origins the hidden frame of the sign-in goes through besides the homeserver and `SSO_URL`, space separated: the identity provider Synapse sends the user to, and the `public_baseurl` of Synapse when it differs from `HOMESERVER_URL` |
 | `CSP_CONNECT_SRC` | none | Origins the browser may call besides the homeserver and the analytics endpoint, space separated: ToM (also the token service of the calls, D30), LiveKit and Meet (`app.twake.chat.meet` of the well-known), as the well-known of the homeserver gives them. Without it, any `https:`/`wss:` origin is allowed (logged at start) |
 
 ### `config.json`
@@ -56,7 +57,13 @@ environment, then `config.json`, then the defaults above.
 
 - **SSO redirect**: Synapse sends the user back to `https://<chat host>/callback`.
   Without that host in `sso.client_whitelist`, Synapse shows a « Continue to
-  your account » page first; it still works.
+  your account » page first; it still works, except inside Twake Space
+  (D39): that page cannot be framed, so the silent sign-in fails and the
+  user signs in through a popup every time.
+- **Inside Twake Space** (D39): Twake Space, Chat, Synapse and the identity
+  provider on one registrable domain (ADR 010), so that the cookie of the
+  identity provider reaches the hidden frame; `SSO_URL` set to that
+  provider, so that the CSP of `/embed/` lets the hidden frame reach it.
 - **CORS**: Synapse allows any origin by default.
 - **Content-Security-Policy**: `connect-src` allows the homeserver, the
   analytics endpoint and the origins of `CSP_CONNECT_SRC`. Set it in production, e.g. for

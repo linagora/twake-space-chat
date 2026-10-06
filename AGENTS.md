@@ -18,9 +18,14 @@ themes. Around them, Chat always draws its own frame, whatever
 `TWAKE_SPACE_URL` says (DECISION.md D29): the app bar (logo; help, Twake
 apps, account menu) and the rail (Contacts, Discussions, Settings, the
 account at the bottom), built in `src/ds/AppBar` and `src/ds/NavRail`, wired
-in `src/ui/AppFrame.tsx`. A button without an action is shown disabled. A
-mode inside Twake Space without this frame is a later request: do not add a
-condition on `TWAKE_SPACE_URL`.
+in `src/ui/AppFrame.tsx`. A button without an action is shown disabled.
+
+Inside Twake Space (DECISION.md D39, ADR 010 of Twake Space), the Chat tab
+frames `/embed/rooms/:roomId` (the Matrix space of the Twake Space space):
+the room alone, without that frame, the room list or calls. It is a route,
+never a condition on `TWAKE_SPACE_URL`. The frame never navigates for the
+SSO: `src/app/embedSignIn.ts` signs in in a hidden frame, then a popup.
+Only `/embed/` may be framed (`docker/nginx/embed-headers.conf`).
 
 ## Decisions
 
