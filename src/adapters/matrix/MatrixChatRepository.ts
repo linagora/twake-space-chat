@@ -142,6 +142,8 @@ export class MatrixChatRepository implements ChatRepository {
       this.#scheduleNotify()
     }
     client.on(RoomEvent.Timeline, notify)
+    // A message read late, once its key came from the backup or a device
+    client.on(MatrixEventEvent.Decrypted, notify)
     client.on(RoomEvent.Receipt, notify)
     client.on(RoomEvent.Redaction, notify)
     // Push rules (mute) and room account data (marked unread)
@@ -267,7 +269,22 @@ export class MatrixChatRepository implements ChatRepository {
   fetchRoomMessages(roomId: string): Promise<readonly Message[]> {
     const room = this.#client.getRoom(roomId)
     const userId = this.#client.getUserId()
-    return Promise.resolve(room && userId ? readMessages(room, userId) : [])
+    if (!room || !userId) return Promise.resolve([])
+    this.#decryptShown(room.getLiveTimeline().getEvents())
+    return Promise.resolve(readMessages(room, userId))
+  }
+
+  /**
+   * With sliding sync the SDK decrypts only the last event of a room and
+   * those past the read receipt: what the screen shows is asked for here,
+   * and `Decrypted` notifies the screen when a message can be read.
+   */
+  #decryptShown(events: readonly MatrixEvent[]): void {
+    for (const event of events) {
+      if (event.shouldAttemptDecryption()) {
+        void this.#client.decryptEventIfNeeded(event)
+      }
+    }
   }
 
   fetchHasOlderMessages(roomId: string): Promise<boolean> {
@@ -665,6 +682,7 @@ export class MatrixChatRepository implements ChatRepository {
         })
         .catch(() => undefined)
     }
+    if (thread) this.#decryptShown(thread.liveTimeline.getEvents())
     return readThreadMessages(room, threadId, userId)
   }
 

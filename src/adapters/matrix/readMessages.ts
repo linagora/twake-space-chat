@@ -104,7 +104,13 @@ function readReactions(
 export function readUndecryptableReason(
   event: MatrixEvent
 ): UndecryptableReason | null {
-  if (!event.isDecryptionFailure()) return null
+  if (!event.isDecryptionFailure()) {
+    // Still encrypted and not failed: not read yet (the keys are on their
+    // way); shown as unreadable rather than as an empty message
+    return event.isEncrypted() && event.getClearContent() === null
+      ? 'missing_keys'
+      : null
+  }
   switch (event.decryptionFailureReason) {
     case DecryptionFailureCode.MEGOLM_UNKNOWN_INBOUND_SESSION_ID:
     case DecryptionFailureCode.OLM_UNKNOWN_MESSAGE_INDEX:

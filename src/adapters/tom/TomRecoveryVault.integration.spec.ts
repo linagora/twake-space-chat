@@ -96,7 +96,11 @@ describe('the recovery key kept by a real ToM server', () => {
         }
       )
     })
-    await first.app.sendMessage(roomId, 'secret history', 'keyboard')
+    // Several messages: with sliding sync the SDK reads only the last one
+    // by itself, the screen must get the others read too
+    for (const text of ['secret history 1', 'secret history 2', 'secret 3']) {
+      await first.app.sendMessage(roomId, text, 'keyboard')
+    }
     await backedUp
     first.chat.stop()
 
@@ -105,14 +109,20 @@ describe('the recovery key kept by a real ToM server', () => {
     const secondOutcome = await second.app.unlockDevice?.()
     const view = await waitFor(async () => {
       const current = await second.app.fetchChatView(roomId)
-      return current?.messages[0]?.text === 'secret history' && current
+      return current?.messages.every(message => message.undecryptable === null)
+        ? current
+        : false
     })
     second.chat.stop()
 
     expect(firstOutcome).toEqual({ status: 'set_up' })
     expect(storedKey).not.toBe(null)
     expect(secondOutcome).toEqual({ status: 'verified_from_vault' })
-    expect(view.messages[0]?.undecryptable).toBe(null)
+    expect(view.messages.map(message => message.text)).toEqual([
+      'secret history 1',
+      'secret history 2',
+      'secret 3'
+    ])
   }, 120_000)
 
   it('lets two devices of a new account start at once: both end up verified, one key kept', async () => {
