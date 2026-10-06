@@ -1,6 +1,7 @@
 /**
  * The Markdown people type in chats, turned into the HTML of Matrix
  * (`org.matrix.custom.html`): **bold**, *italic* or _italic_, ~~struck~~,
+ * <u>underlined</u> (what the toolbar of the composer writes),
  * `code`, fenced code blocks, [links](https://…), > quotes and lists.
  * The text is escaped first: nothing typed becomes a tag of its own.
  *
@@ -38,6 +39,7 @@ function inline(escaped: string): string {
       )
       .replace(/\*\*(?=\S)(.+?)(?<=\S)\*\*/g, '<strong>$1</strong>')
       .replace(/~~(?=\S)(.+?)(?<=\S)~~/g, '<del>$1</del>')
+      .replace(/&lt;u&gt;(?=\S)(.+?)(?<=\S)&lt;\/u&gt;/g, '<u>$1</u>')
       .replace(/(^|[^*\w])\*(?=\S)(.+?)(?<=\S)\*(?![*\w])/g, '$1<em>$2</em>')
       // Not inside words: snake_case stays as typed
       .replace(/(^|[^\w])_(?=\S)(.+?)(?<=\S)_(?!\w)/g, '$1<em>$2</em>')

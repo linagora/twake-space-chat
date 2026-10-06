@@ -1,3 +1,5 @@
+import { type TextFormat } from '@/domain/textFormat'
+
 /** How the user triggered the action. */
 export type InputMethod = 'pointer' | 'keyboard' | 'touch'
 
@@ -35,6 +37,12 @@ export type UiActionEvent =
       input: InputMethod
     }
   | { name: 'room_list_filtered'; input: InputMethod }
+  | {
+      name: 'text_formatted'
+      roomId: string
+      format: TextFormat
+      input: InputMethod
+    }
   | { name: 'space_folded'; isFolded: boolean; input: InputMethod }
   | {
       name: 'room_list_view_chosen'

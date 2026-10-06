@@ -473,5 +473,18 @@
   "switcher": {
     "title": "Aller à une conversation",
     "placeholder": "Tapez un nom (Ctrl+K)"
+  },
+  "format": {
+    "toolbar": "Mise en forme",
+    "bold": "Gras",
+    "italic": "Italique",
+    "underline": "Souligné",
+    "strike": "Barré",
+    "link": "Lien",
+    "ordered_list": "Liste numérotée",
+    "bullet_list": "Liste à puces",
+    "quote": "Citation",
+    "code": "Code",
+    "code_block": "Bloc de code"
   }
 }

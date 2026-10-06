@@ -12,6 +12,18 @@ describe('markdownToHtml', () => {
     )
   })
 
+  it('underlines what the toolbar wraps in <u>, nothing else', () => {
+    expect(markdownToHtml('<u>under</u> <b>x</b>')).toBe(
+      '<u>under</u> &lt;b&gt;x&lt;/b&gt;'
+    )
+  })
+
+  it('keeps the indentation of a code block with a language', () => {
+    expect(markdownToHtml('```python\ndef f():\n    return 1\n```')).toBe(
+      '<pre><code>def f():\n    return 1</code></pre>'
+    )
+  })
+
   it('keeps code as typed, Markdown and tags included', () => {
     expect(markdownToHtml('```\n**not bold** <b>\n```')).toBe(
       '<pre><code>**not bold** &lt;b&gt;</code></pre>'

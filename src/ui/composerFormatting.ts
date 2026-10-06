@@ -1,0 +1,19 @@
+import { type ChatApp } from '@/app/createChatApp'
+import { type ComposerProps } from '@/ds/Composer/Composer'
+
+import { type Translate } from './useI18n'
+
+/** The formatting toolbar of a composer, in a room or a thread. */
+export function composerFormatting(
+  t: Translate,
+  app: Pick<ChatApp, 'trackUiAction'>,
+  roomId: string
+): NonNullable<ComposerProps['formatting']> {
+  return {
+    label: t('format.toolbar'),
+    labelFor: format => t(`format.${format}`),
+    onFormat: (format, input) => {
+      app.trackUiAction({ name: 'text_formatted', roomId, format, input })
+    }
+  }
+}

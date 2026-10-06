@@ -19,14 +19,24 @@ import {
   InputBase,
   Paper,
   Popover,
+  Tooltip,
   useTheme
 } from '@linagora/twake-mui'
 
 import { findCommandQuery } from '@/domain/botCommand'
 
+import {
+  applyFormat,
+  FORMATS,
+  formatOfKey,
+  type FormatShortcut,
+  type TextFormat
+} from './applyFormat'
 import { findMentionQuery } from './findMentionQuery'
+import { FORMAT_ICONS } from './formatIcons'
 import { isInCodeBlock } from './isInCodeBlock'
 import { EmojiPicker, type EmojiCategory } from '../EmojiPicker/EmojiPicker'
+import { KEY_STEPS } from '../MessageToolbar/MessageToolbar'
 import { AddCircle, Smiley } from '../icons'
 import { arriving } from '../motion'
 import { wallpaper } from '../wallpaper'
@@ -91,7 +101,43 @@ export interface ComposerProps {
     categories: readonly EmojiCategory[]
     labelFor: (emoji: string) => string
   }
+  /**
+   * The formatting toolbar over the text, as in Slack (bold, lists, code
+   * blocks…); absent: none. The Markdown it writes is sent as HTML.
+   */
+  formatting?: {
+    /** Names the toolbar: « Formatting ». */
+    label: string
+    labelFor: (format: TextFormat) => string
+    /** Each format applied, by a button or a shortcut. */
+    onFormat?: (format: TextFormat, input: 'pointer' | 'keyboard') => void
+  }
 }
+
+const IS_MAC =
+  typeof navigator !== 'undefined' &&
+  /Mac|iPhone|iPad/.test(navigator.userAgent)
+
+const keyName = (code: string): string => code.replace(/^(Key|Digit)/, '')
+
+/** « ⌘ ⌥ ⇧ C » on a Mac, « Ctrl Alt Shift C » elsewhere. */
+function shortcutKeys({ code, shift, alt }: FormatShortcut): string[] {
+  return [
+    IS_MAC ? '⌘' : 'Ctrl',
+    ...(alt ? [IS_MAC ? '⌥' : 'Alt'] : []),
+    ...(shift ? [IS_MAC ? '⇧' : 'Shift'] : []),
+    keyName(code)
+  ]
+}
+
+/** As `aria-keyshortcuts` wants it: « Meta+Alt+Shift+C ». */
+const ariaShortcut = ({ code, shift, alt }: FormatShortcut): string =>
+  [
+    IS_MAC ? 'Meta' : 'Control',
+    ...(alt ? ['Alt'] : []),
+    ...(shift ? ['Shift'] : []),
+    keyName(code)
+  ].join('+')
 
 export function Composer({
   placeholder,
@@ -109,7 +155,8 @@ export function Composer({
   onEditLast,
   insertion,
   onAttach,
-  emoji
+  emoji,
+  formatting
 }: ComposerProps): ReactElement {
   const theme = useTheme()
   // CSS variables: the colours follow the light or dark scheme
@@ -168,6 +215,29 @@ export function Composer({
     // Only a new insertion, not a new caret, inserts again
   }, [insertionId])
 
+  // The toolbar is one tab stop; the arrows move between its buttons
+  const [activeFormat, setActiveFormat] = useState(0)
+  const formatButtons = useRef<(HTMLButtonElement | null)[]>([])
+  const format = (chosen: TextFormat, method: 'pointer' | 'keyboard'): void => {
+    const element = input.current
+    if (!element) return
+    const change = applyFormat(
+      text,
+      element.selectionStart,
+      element.selectionEnd,
+      chosen
+    )
+    const next =
+      text.slice(0, change.from) + change.insert + text.slice(change.to)
+    const [from, to] = change.selection
+    changeText(next, to)
+    formatting?.onFormat?.(chosen, method)
+    requestAnimationFrame(() => {
+      element.focus()
+      element.setSelectionRange(from, to)
+    })
+  }
+
   const pick = (suggestion: ComposerSuggestion): void => {
     if (!query) return
     // A command keeps its « / »: the text shows what the bot gets
@@ -199,6 +269,12 @@ export function Composer({
     setCaret(0)
   }
   const handleKey = (event: KeyboardEvent): void => {
+    const shortcut = formatting ? formatOfKey(event, IS_MAC) : null
+    if (shortcut) {
+      event.preventDefault()
+      format(shortcut, 'keyboard')
+      return
+    }
     const chosen = suggestions[activeIndex]
     if (chosen && query) {
       const count = suggestions.length
@@ -310,12 +386,9 @@ export function Composer({
           sx={{
             position: 'relative',
             flex: 1,
+            minWidth: 0,
             display: 'flex',
-            alignItems: 'flex-end',
-            gap: 0.5,
-            // With the border, the 40 px buttons sit 4 px from every edge and
-            // the field is as tall as the send button
-            p: '3px',
+            flexDirection: 'column',
             border: 1,
             borderColor: 'divider',
             borderRadius: '12px',
@@ -392,99 +465,211 @@ export function Composer({
               ))}
             </Paper>
           ) : null}
-          {onAttach ? (
-            <IconButton
-              size="small"
-              aria-label={attachLabel}
-              title={attachLabel}
-              disabled={disabled}
-              onClick={() => fileInput.current?.click()}
+          {formatting ? (
+            <Box
+              role="toolbar"
+              aria-label={formatting.label}
+              data-testid="composer-formatting"
+              onKeyDown={event => {
+                const step = KEY_STEPS[event.key]
+                if (!step) return
+                event.preventDefault()
+                const next = step(activeFormat, FORMATS.length)
+                setActiveFormat(next)
+                formatButtons.current[next]?.focus()
+              }}
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 0.25,
+                px: 1,
+                py: '3px',
+                borderBottom: 1,
+                borderColor: 'divider'
+              }}
             >
-              <Icon icon={AddCircle} size={24} />
-            </IconButton>
-          ) : (
-            <Box sx={{ width: 8 }} />
-          )}
-          <InputBase
-            multiline
-            maxRows={8}
-            fullWidth
-            placeholder={placeholder}
-            value={text}
-            disabled={disabled}
-            inputProps={{
-              'aria-label': placeholder,
-              'data-testid': 'composer-input',
-              // A combobox while « @ » offers people or « / » commands
-              ...((suggest ?? suggestCommands) && {
-                role: 'combobox',
-                'aria-autocomplete': 'list',
-                'aria-expanded': suggestions.length > 0,
-                'aria-controls': listId,
-                'aria-activedescendant':
-                  suggestions.length > 0
-                    ? `${listId}-${String(activeIndex)}`
-                    : undefined
-              }),
-              onSelect: (
-                event: SyntheticEvent<HTMLInputElement | HTMLTextAreaElement>
-              ) => {
-                setCaret(event.currentTarget.selectionStart ?? 0)
-              }
+              {FORMATS.map(({ format: each, group, shortcut }, index) => {
+                const Glyph = FORMAT_ICONS[each]
+                const label = formatting.labelFor(each)
+                const startsGroup =
+                  index > 0 && FORMATS[index - 1]?.group !== group
+                return (
+                  <Box key={each} sx={{ display: 'contents' }}>
+                    {startsGroup ? (
+                      <Box
+                        aria-hidden
+                        sx={{
+                          width: '1px',
+                          height: 20,
+                          mx: 0.5,
+                          backgroundColor: palette.divider
+                        }}
+                      />
+                    ) : null}
+                    <Tooltip
+                      title={
+                        <Box
+                          sx={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 0.5
+                          }}
+                        >
+                          {label}
+                          {shortcutKeys(shortcut).map(part => (
+                            <Box
+                              key={part}
+                              component="kbd"
+                              sx={{
+                                px: 0.5,
+                                borderRadius: 0.5,
+                                fontFamily: 'inherit',
+                                backgroundColor: theme.alpha(
+                                  palette.common.white,
+                                  0.2
+                                )
+                              }}
+                            >
+                              {part}
+                            </Box>
+                          ))}
+                        </Box>
+                      }
+                    >
+                      <IconButton
+                        ref={(element: HTMLButtonElement | null) => {
+                          formatButtons.current[index] = element
+                        }}
+                        size="small"
+                        aria-label={label}
+                        aria-keyshortcuts={ariaShortcut(shortcut)}
+                        data-testid={`format-${each}`}
+                        tabIndex={index === activeFormat ? 0 : -1}
+                        disabled={disabled}
+                        // Keeps the selection of the text while clicking
+                        onMouseDown={event => {
+                          event.preventDefault()
+                        }}
+                        onFocus={() => {
+                          setActiveFormat(index)
+                        }}
+                        onClick={() => {
+                          format(each, 'pointer')
+                        }}
+                        sx={{ width: 32, height: 32, color: 'text.secondary' }}
+                      >
+                        <Glyph width={20} height={20} fill="currentColor" />
+                      </IconButton>
+                    </Tooltip>
+                  </Box>
+                )
+              })}
+            </Box>
+          ) : null}
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'flex-end',
+              gap: 0.5,
+              // The 40 px buttons sit 4 px from every edge, and one line is
+              // as tall as the send button
+              p: '4px'
             }}
-            onPaste={event => {
-              // A pasted file (a screenshot) is sent like an attached one
-              const files = [...event.clipboardData.files]
-              if (files.length === 0 || !onAttach) return
-              event.preventDefault()
-              files.forEach(onAttach)
-            }}
-            onChange={event => {
-              changeText(
-                event.target.value,
-                event.target.selectionStart ?? event.target.value.length
-              )
-            }}
-            inputRef={input}
-            onKeyDown={handleKey}
-            // One line is as tall as the buttons, which stay at the bottom
-            sx={{ typography: 'body1', fontSize: 15, py: 0.5, minHeight: 40 }}
-          />
-          {emoji ? (
-            <>
+          >
+            {onAttach ? (
               <IconButton
                 size="small"
-                aria-label={emoji.buttonLabel}
-                title={emoji.buttonLabel}
-                aria-haspopup="dialog"
-                data-testid="composer-emoji"
+                aria-label={attachLabel}
+                title={attachLabel}
                 disabled={disabled}
-                onClick={event => {
-                  setEmojiAnchor(event.currentTarget)
-                }}
+                onClick={() => fileInput.current?.click()}
               >
-                <Icon icon={Smiley} size={24} />
+                <Icon icon={AddCircle} size={24} />
               </IconButton>
-              <Popover
-                anchorEl={emojiAnchor}
-                open={emojiAnchor !== null}
-                anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
-                transformOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-                onClose={() => {
-                  setEmojiAnchor(null)
-                }}
-              >
-                <EmojiPicker
-                  label={emoji.pickerLabel}
-                  categories={emoji.categories}
-                  labelFor={emoji.labelFor}
-                  onPick={insertEmoji}
-                />
-              </Popover>
-            </>
-          ) : (
-            <Box sx={{ width: 8 }} />
-          )}
+            ) : (
+              <Box sx={{ width: 8 }} />
+            )}
+            <InputBase
+              multiline
+              maxRows={8}
+              fullWidth
+              placeholder={placeholder}
+              value={text}
+              disabled={disabled}
+              inputProps={{
+                'aria-label': placeholder,
+                'data-testid': 'composer-input',
+                // A combobox while « @ » offers people or « / » commands
+                ...((suggest ?? suggestCommands) && {
+                  role: 'combobox',
+                  'aria-autocomplete': 'list',
+                  'aria-expanded': suggestions.length > 0,
+                  'aria-controls': listId,
+                  'aria-activedescendant':
+                    suggestions.length > 0
+                      ? `${listId}-${String(activeIndex)}`
+                      : undefined
+                }),
+                onSelect: (
+                  event: SyntheticEvent<HTMLInputElement | HTMLTextAreaElement>
+                ) => {
+                  setCaret(event.currentTarget.selectionStart ?? 0)
+                }
+              }}
+              onPaste={event => {
+                // A pasted file (a screenshot) is sent like an attached one
+                const files = [...event.clipboardData.files]
+                if (files.length === 0 || !onAttach) return
+                event.preventDefault()
+                files.forEach(onAttach)
+              }}
+              onChange={event => {
+                changeText(
+                  event.target.value,
+                  event.target.selectionStart ?? event.target.value.length
+                )
+              }}
+              inputRef={input}
+              onKeyDown={handleKey}
+              // One line is as tall as the buttons, which stay at the bottom
+              sx={{ typography: 'body1', fontSize: 15, py: 0.5, minHeight: 40 }}
+            />
+            {emoji ? (
+              <>
+                <IconButton
+                  size="small"
+                  aria-label={emoji.buttonLabel}
+                  title={emoji.buttonLabel}
+                  aria-haspopup="dialog"
+                  data-testid="composer-emoji"
+                  disabled={disabled}
+                  onClick={event => {
+                    setEmojiAnchor(event.currentTarget)
+                  }}
+                >
+                  <Icon icon={Smiley} size={24} />
+                </IconButton>
+                <Popover
+                  anchorEl={emojiAnchor}
+                  open={emojiAnchor !== null}
+                  anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+                  transformOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                  onClose={() => {
+                    setEmojiAnchor(null)
+                  }}
+                >
+                  <EmojiPicker
+                    label={emoji.pickerLabel}
+                    categories={emoji.categories}
+                    labelFor={emoji.labelFor}
+                    onPick={insertEmoji}
+                  />
+                </Popover>
+              </>
+            ) : (
+              <Box sx={{ width: 8 }} />
+            )}
+          </Box>
         </Box>
         <IconButton
           aria-label={sendLabel}

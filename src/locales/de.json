@@ -473,5 +473,18 @@
   "switcher": {
     "title": "Zu einer Unterhaltung",
     "placeholder": "Namen eingeben (Strg+K)"
+  },
+  "format": {
+    "toolbar": "Formatierung",
+    "bold": "Fett",
+    "italic": "Kursiv",
+    "underline": "Unterstrichen",
+    "strike": "Durchgestrichen",
+    "link": "Link",
+    "ordered_list": "Nummerierte Liste",
+    "bullet_list": "Aufzählung",
+    "quote": "Zitat",
+    "code": "Code",
+    "code_block": "Codeblock"
   }
 }

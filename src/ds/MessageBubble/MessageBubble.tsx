@@ -310,14 +310,34 @@ export function MessageBubble({
                   borderColor: 'divider',
                   color: 'text.secondary'
                 },
+                // Code as in Slack: a bordered grey block that keeps every
+                // space and scrolls sideways, never wraps
                 '& pre, & code': {
-                  fontFamily: 'monospace',
+                  fontFamily:
+                    'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
                   fontSize: '0.875em',
                   backgroundColor: theme.alpha(palette.text.primary, 0.06),
+                  border: 1,
+                  borderColor: 'divider',
                   borderRadius: 1
                 },
-                '& pre': { p: 1, overflowX: 'auto', whiteSpace: 'pre' },
-                '& code': { px: 0.5 },
+                '& pre': {
+                  my: 0.5,
+                  px: 1.5,
+                  py: 1,
+                  lineHeight: 1.5,
+                  overflowX: 'auto',
+                  whiteSpace: 'pre',
+                  overflowWrap: 'normal',
+                  tabSize: 4
+                },
+                '& code': { px: 0.5, py: '1px' },
+                '& pre code': {
+                  p: 0,
+                  border: 0,
+                  fontSize: 'inherit',
+                  backgroundColor: 'transparent'
+                },
                 '& ul, & ol': { my: 0.5, pl: 3 },
                 // dark: links stay readable on the blue of own bubbles (AA)
                 '& a': { color: 'primary.dark' }

@@ -473,5 +473,18 @@
   "switcher": {
     "title": "Đến cuộc trò chuyện",
     "placeholder": "Nhập tên (Ctrl+K)"
+  },
+  "format": {
+    "toolbar": "Định dạng",
+    "bold": "In đậm",
+    "italic": "In nghiêng",
+    "underline": "Gạch chân",
+    "strike": "Gạch ngang",
+    "link": "Liên kết",
+    "ordered_list": "Danh sách đánh số",
+    "bullet_list": "Danh sách dấu đầu dòng",
+    "quote": "Trích dẫn",
+    "code": "Mã",
+    "code_block": "Khối mã"
   }
 }

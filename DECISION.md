@@ -842,3 +842,16 @@ animations »): a chat is used all day, so what is seen all day stays instant.
   held are hidden by the client and come back when they are no longer
   ignored.
 
+
+## D35. Formatting in the composer, as in Slack (decided, 2026-10-06)
+
+The composer has a formatting toolbar over the text, as Slack: bold,
+italic, underline, struck | link, numbered and bulleted lists | quote, code,
+code block, each with its shortcut (⌘ or Ctrl: B, I, U, ⇧X, ⇧U, ⇧7, ⇧8, ⇧9,
+⇧C, ⌥⇧C) shown in its tooltip. The text stays plain Markdown in the field
+(no rich editor): a button writes the syntax around the selection and takes
+it off on a second press; underline is `<u>…</u>`, the one tag the
+Markdown of the app reads. The message is sent as `org.matrix.custom.html`
+(`adapters/matrix/markdown.ts`). A code block is shown as in Slack: a
+bordered grey block in a monospace font that keeps every space and scrolls
+sideways instead of wrapping. Each use sends `text_formatted`.

@@ -473,5 +473,18 @@
   "switcher": {
     "title": "Go to a conversation",
     "placeholder": "Type a name (Ctrl+K)"
+  },
+  "format": {
+    "toolbar": "Formatting",
+    "bold": "Bold",
+    "italic": "Italic",
+    "underline": "Underline",
+    "strike": "Strikethrough",
+    "link": "Link",
+    "ordered_list": "Numbered list",
+    "bullet_list": "Bulleted list",
+    "quote": "Quote",
+    "code": "Code",
+    "code_block": "Code block"
   }
 }

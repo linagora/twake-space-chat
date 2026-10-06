@@ -18,6 +18,7 @@ import { Timeline } from '@/ds/Timeline/Timeline'
 
 import { MessageItem, startsDay, startsGroup } from './MessageItem'
 import { useChatApp } from './chatAppContext'
+import { composerFormatting } from './composerFormatting'
 import { draftKey } from './drafts'
 import { emojiCategories } from './emojis'
 import { formatDay } from './format'
@@ -155,6 +156,7 @@ export function ThreadPanel({
             botCommands.commands.length > 0 ? botCommands.suggest : undefined
           }
           commandsLabel={t('chat.commandSuggestions')}
+          formatting={composerFormatting(t, app, roomId)}
           emoji={{
             buttonLabel: t('emoji.insert'),
             pickerLabel: t('emoji.picker'),

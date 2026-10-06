@@ -52,4 +52,40 @@ describe('Composer', () => {
     fireEvent.keyDown(input, { key: 'Enter' })
     expect(onSend).toHaveBeenCalledWith('plain', [])
   })
+
+  it('formats the selection from the toolbar and from a shortcut', () => {
+    const onFormat = jest.fn()
+    renderComposer({
+      formatting: { label: 'Formatting', labelFor: f => f, onFormat }
+    })
+    const input = screen.getByRole<HTMLTextAreaElement>('textbox', {
+      name: 'Text message'
+    })
+    expect(screen.getByRole('toolbar', { name: 'Formatting' })).toBeTruthy()
+
+    fireEvent.change(input, { target: { value: 'hello' } })
+    input.setSelectionRange(0, 5)
+    fireEvent.click(screen.getByRole('button', { name: 'bold' }))
+    expect(input.value).toBe('**hello**')
+    expect(onFormat).toHaveBeenLastCalledWith('bold', 'pointer')
+
+    input.setSelectionRange(9, 9)
+    fireEvent.keyDown(input, {
+      key: 'c',
+      code: 'KeyC',
+      ctrlKey: true,
+      metaKey: true,
+      altKey: true,
+      shiftKey: true
+    })
+    fireEvent.keyDown(input, {
+      key: 'c',
+      code: 'KeyC',
+      ctrlKey: true,
+      altKey: true,
+      shiftKey: true
+    })
+    expect(input.value).toBe('**hello**\n```\n\n```')
+    expect(onFormat).toHaveBeenLastCalledWith('code_block', 'keyboard')
+  })
 })
