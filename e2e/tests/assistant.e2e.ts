@@ -1,12 +1,8 @@
-import { execFile } from 'node:child_process'
-import { fileURLToPath } from 'node:url'
-import { promisify } from 'node:util'
-
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { signIn } from './flows'
+import { showRoomInfo, signIn } from './flows'
 import {
   aliceDirectRoomWith,
   bobInvitesAlice,
@@ -17,15 +13,11 @@ import {
 // The assistant of the user (DECISION.md D27), provisioned by the real ToM
 // of the stack (`POST /_twake/v1/bots/me`, the module `bots` of ToM-Server):
 // the account @bot_alice, its Hermes profile under .data/hermes/profiles, its
-// keys published by Hermes once restarted on the new profile. Without the
-// assistants (no OPENROUTER_API_KEY: ToM answers 404) the tests skip.
+// keys published by Hermes once it serves the new profile (it reads the
+// profiles every 30 s, no restart). Without the assistants (no
+// OPENROUTER_API_KEY: ToM answers 404) the tests skip.
 const TOM = 'http://127.0.0.1:3001'
-const COMPOSE = fileURLToPath(
-  new URL('../docker/docker-compose.yaml', import.meta.url)
-)
 const READY_WAIT_MS = 240_000
-
-const run = promisify(execFile)
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
@@ -55,25 +47,13 @@ async function askTom(
 
 /**
  * The assistant of alice, from ToM. A first call provisions it and answers
- * 503 until Hermes publishes the keys of the bot: Hermes learns about a new
- * profile at its start (its container boot reconciles the profiles), so the
- * stack restarts it once. Null when ToM has no assistants (404).
+ * 503 until Hermes serves the new profile (within 30 s) and publishes the
+ * keys of the bot. Null when ToM has no assistants (404).
  */
 async function myBot(): Promise<MyBot | null> {
   const token = await login('alice')
   let answer = await askTom(token)
   if (answer.status === 404) return null
-  if (answer.status === 503) {
-    await run('docker', [
-      'compose',
-      '-f',
-      COMPOSE,
-      '--profile',
-      'bots',
-      'restart',
-      'hermes'
-    ])
-  }
   const deadline = Date.now() + READY_WAIT_MS
   while (!answer.bot) {
     if (Date.now() > deadline)
@@ -105,6 +85,7 @@ test('a user opens the encrypted conversation with their assistant, verified by 
   await screen.getByTestId('open-assistant').click({ timeout: 30_000 })
   await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
   // ToM names the bot after its owner
+  await showRoomInfo(fixtures)
   await expect(screen.getByTestId('info-panel')).toContainText(
     'alice — assistant',
     { timeout: 30_000 }
@@ -154,6 +135,7 @@ test('the owner of a room invites their assistant; a guest cannot', async fixtur
 
   await fixtures.app.open(`/rooms/${encodeURIComponent(ownRoom)}`)
   await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
+  await showRoomInfo(fixtures)
   await screen.getByTestId('invite-assistant').click({ timeout: 30_000 })
   await expect(
     screen.getByTestId('member').filter({ hasText: 'alice — assistant' })
@@ -162,6 +144,37 @@ test('the owner of a room invites their assistant; a guest cannot', async fixtur
 
   await fixtures.app.open(`/rooms/${encodeURIComponent(guestRoom)}`)
   await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
+  await showRoomInfo(fixtures)
   await expect(screen.getByTestId('info-panel')).toContainText('Guest room')
   await expect(screen.getByTestId('invite-assistant')).toHaveCount(0)
+})
+
+test('the assistant of a new user shows up once ToM has it ready, with no reload', async fixtures => {
+  const { screen, browser } = fixtures
+  // ToM, answered here: 503 while Hermes does not serve the new bot yet,
+  // then the bot. The app asks again by itself.
+  let asked = 0
+  await browser.route(`${TOM}/_twake/v1/bots/me`, route => {
+    const headers = {
+      'access-control-allow-origin': '*',
+      'access-control-allow-headers': 'authorization, content-type',
+      'access-control-allow-methods': 'POST'
+    }
+    if (route.request.method !== 'POST')
+      return route.fulfill({ status: 204, headers })
+    asked += 1
+    const ready = asked > 1
+    return route.fulfill({
+      status: ready ? 200 : 503,
+      headers,
+      json: ready
+        ? { userId: '@bob:localhost', deviceId: 'BOB', masterKey: 'none' }
+        : { errcode: 'M_SERVICE_UNAVAILABLE' }
+    })
+  })
+  await signIn(fixtures)
+  await expect(screen.getByTestId('open-assistant')).toBeVisible({
+    timeout: 30_000
+  })
+  expect(asked).toBeGreaterThan(1)
 })

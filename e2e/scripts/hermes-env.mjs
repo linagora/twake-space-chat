@@ -43,6 +43,9 @@ writeFileSync(
     'MATRIX_REQUIRE_MENTION=false',
     'MATRIX_AUTO_THREAD=false',
     'MATRIX_REACTIONS=false',
+    // Somewhere to deliver what it does on its own: without it Hermes asks
+    // every chat to type /sethome
+    'MATRIX_HOME_CHANNEL=@alice:localhost',
     `OPENROUTER_API_KEY=${key}`,
     ''
   ].join('\n'),
