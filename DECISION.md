@@ -1012,12 +1012,18 @@ analytics.
   the sign-in are never sent.
 - Feedback is the user's own act: sending the form is the consent for that
   feedback, so `beforeSend` never drops an event of type `feedback`.
-- The widget is `feedbackIntegration`, bundled: its lazy variant loads code
-  from Sentry's CDN, which `script-src 'self'` refuses. It does not inject
-  its button: the standalone shell (`FramedShell`) mounts it with
-  `createWidget()`, so an embed route (D39) never shows it. Every label comes
-  from the translations (`feedback.*`, seven languages). The button floats at
-  the bottom right, lifted above the composer.
+- The widget is the shared package `@linagora/twake-feedback` (the same
+  button in every Twake app): its `makeFeedbackIntegration` is Sentry's
+  `feedbackIntegration`, bundled (its lazy variant loads code from Sentry's
+  CDN, which `script-src 'self'` refuses), without Sentry's own button. The
+  button is the package's draggable one: the standalone shell (`FramedShell`)
+  renders it and plugs the form with `attachFeedback`, so an embed route (D39)
+  never shows it. Only `adapters/sentry` imports `@linagora/twake-feedback/sentry`;
+  the button and its labels are small and live in the main bundle, the SDK
+  stays in the lazy chunk. The labels come from the package (seven languages,
+  `getFeedbackLabels`), not from our translations. The button starts at the
+  bottom right above the composer; the user can move it (per browser, key
+  `twake-feedback:twake-chat`) and it follows the theme of the app.
 - No `setUser`: neither the e-mail nor the Matrix id (personal) is on the
   events. The form shows an optional e-mail field, empty, no name field.
 - The screenshot is on: the browser asks which tab to share
