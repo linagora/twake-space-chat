@@ -172,7 +172,7 @@ export function useIsInCall(roomId: string): boolean {
 
 /**
  * Inside Twake Space (D47), the call takes its whole page: Chat asks it to
- * grow the frame while the user is in the call (`twake-embed:fullscreen`).
+ * grow the frame while the user is in the call (`twake-embed:fill-page`).
  * Asked of the two pages that may frame `/embed/`: Twake Space and Chat.
  */
 export function useFullPageCall(roomId: string, isEmbedded: boolean): void {
@@ -182,10 +182,10 @@ export function useFullPageCall(roomId: string, isEmbedded: boolean): void {
     if (!isEmbedded || !isInCall || window.parent === window) return
     const hosts = new Set([window.location.origin])
     if (twakeSpaceUrl !== null) hosts.add(new URL(twakeSpaceUrl).origin)
-    const ask = (fullscreen: boolean): void => {
+    const ask = (fill: boolean): void => {
       for (const host of hosts) {
         window.parent.postMessage(
-          { type: 'twake-embed:fullscreen', fullscreen },
+          { type: 'twake-embed:fill-page', fill },
           host
         )
       }

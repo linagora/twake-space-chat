@@ -470,10 +470,10 @@ describe('calls', { serial: true }, () => {
   src="/embed/rooms/${encodeURIComponent(roomId)}"></iframe></main>
 <script>
 addEventListener('message', event => {
-  if (event.data?.type !== 'twake-embed:fullscreen') return
+  if (event.data?.type !== 'twake-embed:fill-page') return
   const frame = document.querySelector('iframe')
-  frame.dataset.fullscreen = String(event.data.fullscreen)
-  frame.style.cssText = event.data.fullscreen
+  frame.dataset.fullscreen = String(event.data.fill)
+  frame.style.cssText = event.data.fill
     ? 'border:0;position:fixed;inset:0;width:100vw;height:100vh'
     : 'border:0;width:50vw;height:50vh'
 })

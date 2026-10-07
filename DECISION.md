@@ -1086,7 +1086,7 @@ button or call banner ».
   call, as Chat on its own does. The rings of the other rooms stay out
   (`IncomingCallBanner`): the frame is one room.
 - While the user is in the call, Chat posts
-  `{ type: 'twake-embed:fullscreen', fullscreen: true }` to its parent, and
+  `{ type: 'twake-embed:fill-page', fill: true }` to its parent, and
   `false` when the call ends. Twake Space then sets its frame over the whole
   page and makes the rest inert. The same frame, not an overlay of Twake
   Space (its `overlay.html`, for docked windows and dialogs): the call keeps
