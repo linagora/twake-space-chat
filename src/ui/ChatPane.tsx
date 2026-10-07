@@ -29,7 +29,13 @@ import { Timeline } from '@/ds/Timeline/Timeline'
 import { TypingIndicator } from '@/ds/TypingIndicator/TypingIndicator'
 
 import { BackToList, ListFoldButton } from './BackToList'
-import { CallButton, CallView, OngoingCallBanner, useIsInCall } from './Calls'
+import {
+  CallButton,
+  CallView,
+  OngoingCallBanner,
+  useFullPageCall,
+  useIsInCall
+} from './Calls'
 import { MessageItem, startsDay, startsGroup } from './MessageItem'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
@@ -129,8 +135,9 @@ export function ChatPane({
   isListFolded: boolean
   onToggleList: () => void
   /**
-   * Inside Twake Space (D39): the messages, the composer and the info
-   * panel; Twake Space names the space and holds the calls.
+   * Inside Twake Space (D39): the messages, the composer, the info panel
+   * and the call, over the whole page of Twake Space (D47); Twake Space
+   * names the space.
    */
   isEmbedded?: boolean
   onToggleInfo: () => void
@@ -153,6 +160,7 @@ export function ChatPane({
   // In a call, on a large screen: the call first, the conversation in a
   // column on its right (D8)
   const isInCall = useIsInCall(roomId)
+  useFullPageCall(roomId, isEmbedded)
   const [isSettled, setIsSettled] = useState(false)
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -415,23 +423,21 @@ export function ChatPane({
         actions={
           <>
             {isEmbedded ? null : (
-              <>
-                <IconAction
-                  label={t('info.search')}
-                  data-testid="header-search"
-                  onClick={onSearch}
-                >
-                  <Icon icon={Magnifier} />
-                </IconAction>
-                <CallButton
-                  roomId={roomId}
-                  isDirect={
-                    rooms?.find(entry => entry.room.id === roomId)?.room
-                      .kind === 'direct'
-                  }
-                />
-              </>
+              <IconAction
+                label={t('info.search')}
+                data-testid="header-search"
+                onClick={onSearch}
+              >
+                <Icon icon={Magnifier} />
+              </IconAction>
             )}
+            <CallButton
+              roomId={roomId}
+              isDirect={
+                rooms?.find(entry => entry.room.id === roomId)?.room.kind ===
+                'direct'
+              }
+            />
             <IconAction
               label={isInfoOpen ? t('info.hide') : t('info.show')}
               aria-pressed={isInfoOpen}
@@ -461,15 +467,12 @@ export function ChatPane({
           }}
         />
       ) : null}
-      {isEmbedded ? null : (
-        <OngoingCallBanner
-          roomId={roomId}
-          isDirect={
-            rooms?.find(entry => entry.room.id === roomId)?.room.kind ===
-            'direct'
-          }
-        />
-      )}
+      <OngoingCallBanner
+        roomId={roomId}
+        isDirect={
+          rooms?.find(entry => entry.room.id === roomId)?.room.kind === 'direct'
+        }
+      />
       {searchMatches ? (
         <SearchMatchBar
           query={searchMatches.query}

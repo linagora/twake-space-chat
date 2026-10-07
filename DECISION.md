@@ -955,7 +955,7 @@ condition on `TWAKE_SPACE_URL`.
   composer, and the info panel behind the button at the top right; threads
   and profiles open in the same side pane (`?thread=`, `?user=`). No app
   bar, rail or room list, no call button or call banner (the frame is not
-  granted the camera), no notifications (a frame of another origin may not
+  granted the camera; replaced by D47), no notifications (a frame of another origin may not
   ask for them). The heading of the room stays, for screen readers only.
 - Sign-in never navigates the frame: the identity provider refuses to be
   framed. The SSO of Synapse runs in a hidden frame
@@ -1041,3 +1041,24 @@ Asked by Clément: the settings of Twake Chat Flutter
   chat backup switch (the backup is set up at sign-in, so it would always
   be on), and the visibility of the contacts (ToM `/user_info`: nothing in
   Chat calls it yet; to add with that endpoint).
+
+## D47. Calls inside Twake Space, over its whole page (decided, 2026-10-07)
+
+Asked by Clément: a call started in the Chat tab of Twake Space takes the
+whole page of Twake Space, not only the tab. Replaces, in D39, « no call
+button or call banner ».
+
+- The embed route shows the call button and the banner of the room's own
+  call, as Chat on its own does. The rings of the other rooms stay out
+  (`IncomingCallBanner`): the frame is one room.
+- While the user is in the call, Chat posts
+  `{ type: 'twake-embed:fullscreen', fullscreen: true }` to its parent, and
+  `false` when the call ends. Twake Space then sets its frame over the whole
+  page and makes the rest inert. The same frame, not an overlay of Twake
+  Space (its `overlay.html`, for docked windows and dialogs): the call keeps
+  its media in one document, and nothing of Chat's styles is copied.
+- The message goes to the two pages `/embed/` may be framed by: the origin
+  of `TWAKE_SPACE_URL` and Chat's own.
+- Twake Space gives the frame of Chat alone `camera; microphone;
+  display-capture` (each app asks for its own permissions); no `autoplay`:
+  the user joins with a click in the frame.

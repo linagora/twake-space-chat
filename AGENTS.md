@@ -22,7 +22,8 @@ in `src/ui/AppFrame.tsx`. A button without an action is shown disabled.
 
 Inside Twake Space (DECISION.md D39, ADR 010 of Twake Space), the Chat tab
 frames `/embed/rooms/:roomId` (the Matrix space of the Twake Space space):
-the room alone, without that frame, the room list or calls. It is a route,
+the room alone, without that frame or the room list. Its call covers the
+whole page of Twake Space (`twake-embed:fullscreen`, D47). It is a route,
 never a condition on `TWAKE_SPACE_URL`. The frame never navigates for the
 SSO: `src/app/embedSignIn.ts` signs in in a hidden frame, then a popup.
 Only `/embed/` may be framed (`docker/nginx/embed-headers.conf`).
