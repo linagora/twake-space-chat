@@ -482,7 +482,7 @@ export function RoomList(): ReactElement {
             setIsCreating(true)
           }}
         >
-          <Icon icon={Pen} size={20} />
+          <Icon icon={Pen} size={16} />
         </IconAction>
       </Stack>
       <Stack paddingX={2} paddingY={0.5}>
