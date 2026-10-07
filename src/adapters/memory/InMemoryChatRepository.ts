@@ -42,6 +42,11 @@ import {
 } from '@/domain/readState'
 import { type Result } from '@/domain/result'
 import { type Room } from '@/domain/room'
+import {
+  type SavedMessage,
+  type SavedRef,
+  withSaved
+} from '@/domain/savedMessages'
 import { type ThreadResolution, type ThreadSummary } from '@/domain/thread'
 
 export interface SavedReadReceipts {
@@ -193,6 +198,31 @@ export class InMemoryChatRepository implements ChatRepository {
         .filter(message => message !== undefined),
       canChange: this.canChangePins
     })
+  }
+
+  savedRefs: SavedRef[] = []
+
+  fetchSavedMessages(): Promise<readonly SavedMessage[]> {
+    return Promise.resolve(
+      this.savedRefs.map(ref => ({
+        ...ref,
+        roomName: this.#rooms.find(room => room.id === ref.roomId)?.name ?? '',
+        message:
+          (this.#messages[ref.roomId] ?? []).find(
+            message => message.id === ref.eventId
+          ) ?? null
+      }))
+    )
+  }
+
+  saveSavedMessage(
+    roomId: string,
+    messageId: string,
+    isSaved: boolean
+  ): Promise<Result<SaveRedactionError>> {
+    this.savedRefs = withSaved(this.savedRefs, roomId, messageId, isSaved, 0)
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
   }
 
   savePinned(

@@ -27,6 +27,7 @@ import {
 import { type Result } from '@/domain/result'
 import { type Room } from '@/domain/room'
 import { type RoomPreview } from '@/domain/roomPreview'
+import { type SavedMessage } from '@/domain/savedMessages'
 import { type ThreadResolution, type ThreadSummary } from '@/domain/thread'
 
 export type SaveReadReceiptsError = 'event_not_found' | 'request_failed'
@@ -226,6 +227,16 @@ export interface ChatRepository {
     toRoomId: string
   ): Promise<Result<SendMessageError>>
   fetchPins(roomId: string): Promise<RoomPins>
+  /**
+   * The messages the user saved (account data, ids only), newest first, each
+   * with the message when the history held here has it (D59).
+   */
+  fetchSavedMessages(): Promise<readonly SavedMessage[]>
+  saveSavedMessage(
+    roomId: string,
+    messageId: string,
+    isSaved: boolean
+  ): Promise<Result<SaveRedactionError>>
   savePinned(
     roomId: string,
     messageId: string,

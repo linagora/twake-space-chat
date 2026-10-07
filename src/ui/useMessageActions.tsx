@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useMemo, useState, type ReactElement } from 'react'
 
 import { Cross, Icon } from '@linagora/twake-icons'
@@ -44,6 +44,8 @@ export interface MessageActions {
   onShowReaders: () => void
   /** Absent when the user may not pin in this room. */
   pin?: { isPinned: boolean; onToggle: () => void }
+  /** Saved for the user alone (D59). */
+  save: { isSaved: boolean; onToggle: () => void }
 }
 
 /** A text of the user that can still be corrected. */
@@ -89,6 +91,16 @@ export function useMessageActions(
     queryFn: () => app.fetchPins(roomId)
   })
   const canPin = pins?.canChange ?? false
+  const queryClient = useQueryClient()
+  const { data: saved } = useQuery({
+    queryKey: ['saved', accountKey],
+    queryFn: () => app.fetchSavedMessages()
+  })
+  // A string: the memo below changes only when the saved messages do
+  const savedKey = (saved ?? [])
+    .filter(entry => entry.roomId === roomId)
+    .map(entry => entry.eventId)
+    .join(' ')
   // A string: the memo below changes only when the pins do
   const pinnedKey = (pins?.messages ?? []).map(pinned => pinned.id).join(' ')
   const [editing, setEditing] = useState<Message | null>(null)
@@ -187,6 +199,24 @@ export function useMessageActions(
         onShowReaders: () => {
           setMessageDialog({ kind: 'readers', message })
         },
+        save: {
+          isSaved: savedKey.split(' ').includes(message.id),
+          onToggle: () => {
+            void app
+              .setSaved(
+                roomId,
+                message.id,
+                !savedKey.split(' ').includes(message.id),
+                'pointer'
+              )
+              .then(result => {
+                reportFailure(result)
+                return queryClient.invalidateQueries({
+                  queryKey: ['saved', accountKey]
+                })
+              })
+          }
+        },
         pin: canPin
           ? {
               isPinned: pinnedKey.split(' ').includes(message.id),
@@ -206,7 +236,18 @@ export function useMessageActions(
       cache.set(message, actions)
       return actions
     }
-  }, [app, canReply, canPin, copyLink, pinnedKey, reportFailure, roomId])
+  }, [
+    app,
+    accountKey,
+    canReply,
+    canPin,
+    copyLink,
+    pinnedKey,
+    queryClient,
+    reportFailure,
+    roomId,
+    savedKey
+  ])
 
   const context: ComposerContext | null = editing
     ? {

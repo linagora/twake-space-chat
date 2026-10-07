@@ -1236,3 +1236,21 @@ client has the first two; Element reads all three.
   server, so a reaction on a message out of the loaded history is not shown.
 - Newest first, 50 at most. A reaction taken back is dropped.
 - Analytics: `activity_reaction_opened`.
+
+
+## D59. Saved messages (decided, 2026-10-07)
+
+- **Saved messages** (ORG-12): « Save » in the « More actions » menu of a
+  message keeps it for the user alone; the activity view lists them, newest
+  first, under « Saved messages ». A click opens the message (`?event=`); a
+  button on the row forgets it.
+- **Storage**: the account data `app.twake.chat.saved_messages`,
+  `{ messages: [{ roomId, eventId, savedAt }] }`, so that the list follows the
+  user from device to device. 200 at most: saving one more drops the oldest.
+- **Privacy**: the account data is not end-to-end encrypted, so only ids and
+  the time are stored, never text or sender. The excerpt is looked up in the
+  history the client holds (already decrypted, as the mentions of D58). A
+  message out of that history shows « Message not in the history loaded
+  here. », and the click still opens it. Whoever reads the account data
+  learns which messages the user saved, not what they say.
+- Analytics: `message_saved`, `message_save_failed`, `saved_message_opened`.

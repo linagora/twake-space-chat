@@ -138,6 +138,8 @@
     "forwarded": "Transféré à %{name}",
     "pin": "Épingler",
     "unpin": "Désépingler",
+    "save": "Enregistrer",
+    "unsave": "Retirer des enregistrés",
     "pinnedOf": "Message épinglé %{index} sur %{count}",
     "versions": "Historique des modifications",
     "versionsTitle": "Historique des modifications",
@@ -406,6 +408,9 @@
     "reactions": "Réactions à vos messages",
     "noReaction": "Aucune réaction dans l’historique chargé.",
     "noThread": "Aucun fil suivi pour l’instant.",
+    "saved": "Messages enregistrés",
+    "noSaved": "Aucun message enregistré.",
+    "savedNotLoaded": "Message absent de l’historique chargé ici.",
     "mentionCount": "%{smart_count} mention |||| %{smart_count} mentions"
   },
   "theme": {

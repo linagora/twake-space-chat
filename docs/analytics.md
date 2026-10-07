@@ -115,6 +115,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `common_settings_opened` | The link to the common settings, where the shared theme, the profile and the account are changed (D38) | `input` |
 | `app_frame_used` | A button of the app bar or the rail: Discussions, Contacts, or the account menu (Settings sends `settings_opened`) | `target`: `discussions`, `contacts`, `account`, `input` |
 | `attachment_viewed` | The image of a message is opened large | `roomId`, `input` |
+| `saved_message_opened` | A message opened from the saved messages of the activity view | `roomId`, `input` |
 | `pinned_message_opened` | A pinned message shown from the banner or the info panel | `roomId`, `input` |
 | `room_date_jumped` | « Go to a date » in a conversation | `roomId`, `input` |
 | `quick_switcher_opened` | Spotchat, the quick switcher (Ctrl/Cmd+K) | `input` |
@@ -149,6 +150,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `message_forward_failed` | | `roomId`, `errorCode` |
 | `message_pinned` | A message pinned or unpinned for every member | `roomId`, `isPinned`: boolean, `input` |
 | `message_pin_failed` | | `roomId`, `errorCode` |
+| `message_saved` | A message saved for the user alone, or forgotten | `roomId`, `isSaved`: boolean, `input` |
+| `message_save_failed` | | `roomId`, `errorCode` |
 | `message_history_opened` | The earlier versions of a corrected message | `roomId`, `versionCount`: number, `input` |
 | `message_readers_opened` | Who has read a message | `roomId`, `readerCount`: number, `input` |
 | `message_link_copied` | The link of a message is copied | `roomId`, `input` |

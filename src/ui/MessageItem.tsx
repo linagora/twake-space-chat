@@ -107,6 +107,11 @@ function MessageToolbarFor({
           }
         ]
       : []),
+    {
+      label: actions.save.isSaved ? t('chat.unsave') : t('chat.save'),
+      'data-testid': 'message-save',
+      onClick: actions.save.onToggle
+    },
     ...(actions.pin
       ? [
           {

@@ -6,10 +6,12 @@ import {
   makeFetchMessageReaders,
   makeFetchMessageVersions,
   makeFetchPins,
+  makeFetchSavedMessages,
   makeForwardMessage,
   makeIgnorePerson,
   makeReportMessage,
-  makeSetPinned
+  makeSetPinned,
+  makeSetSaved
 } from './messageExtras'
 
 const makeMessage = (id: string, senderId: string): Message => ({
@@ -103,6 +105,28 @@ describe('forwardMessage', () => {
     expect(deps.chatRepository.forwards).toEqual([
       { fromRoomId: '!a', messageId: '$1', toRoomId: '!b' }
     ])
+  })
+})
+
+describe('saved messages', () => {
+  it('saves, lists the newest first, forgets, and tracks it', async () => {
+    const deps = setup()
+    const setSaved = makeSetSaved(deps)
+    const fetchSaved = makeFetchSavedMessages(deps)
+
+    await setSaved('!a', '$1', true, 'pointer')
+    await setSaved('!a', '$2', true, 'pointer')
+    expect((await fetchSaved()).map(saved => saved.eventId)).toEqual([
+      '$2',
+      '$1'
+    ])
+
+    await setSaved('!a', '$2', false, 'pointer')
+    expect((await fetchSaved()).map(saved => saved.eventId)).toEqual(['$1'])
+    expect(deps.analytics.events[0]).toMatchObject({
+      name: 'message_saved',
+      isSaved: true
+    })
   })
 })
 

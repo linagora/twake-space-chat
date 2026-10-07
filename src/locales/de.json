@@ -138,6 +138,8 @@
     "forwarded": "An %{name} weitergeleitet",
     "pin": "Anheften",
     "unpin": "Loslösen",
+    "save": "Speichern",
+    "unsave": "Aus Gespeichertem entfernen",
     "pinnedOf": "Angehefteter Beitrag %{index} von %{count}",
     "versions": "Bearbeitungsverlauf",
     "versionsTitle": "Bearbeitungsverlauf",
@@ -406,6 +408,9 @@
     "reactions": "Reaktionen auf Ihre Nachrichten",
     "noReaction": "Keine Reaktion im geladenen Verlauf.",
     "noThread": "Noch kein verfolgter Thread.",
+    "saved": "Gespeicherte Nachrichten",
+    "noSaved": "Noch nichts gespeichert.",
+    "savedNotLoaded": "Nachricht nicht im hier geladenen Verlauf.",
     "mentionCount": "%{smart_count} Erwähnung |||| %{smart_count} Erwähnungen"
   },
   "theme": {

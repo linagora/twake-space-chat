@@ -138,6 +138,8 @@
     "forwarded": "Inoltrato a %{name}",
     "pin": "Fissa",
     "unpin": "Sblocca",
+    "save": "Salva",
+    "unsave": "Rimuovi dai salvati",
     "pinnedOf": "Messaggio fissato %{index} di %{count}",
     "versions": "Cronologia modifiche",
     "versionsTitle": "Cronologia modifiche",
@@ -406,6 +408,9 @@
     "reactions": "Reazioni ai suoi messaggi",
     "noReaction": "Nessuna reazione nella cronologia caricata.",
     "noThread": "Ancora nessun thread seguito.",
+    "saved": "Messaggi salvati",
+    "noSaved": "Ancora nulla di salvato.",
+    "savedNotLoaded": "Messaggio non nella cronologia caricata qui.",
     "mentionCount": "%{smart_count} menzione |||| %{smart_count} menzioni"
   },
   "theme": {

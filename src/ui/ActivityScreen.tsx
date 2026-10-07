@@ -1,8 +1,8 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
-import { CheckCircle, Icon } from '@linagora/twake-icons'
+import { CheckCircle, Icon, Star } from '@linagora/twake-icons'
 import {
   List,
   ListItem,
@@ -33,9 +33,14 @@ export function ActivityScreen(): ReactElement {
   const { t, lang } = useI18n()
   const { app, accountKey } = useChatApp()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const { data: activity } = useQuery({
     queryKey: ['activity', accountKey],
     queryFn: () => app.fetchActivity()
+  })
+  const { data: saved = [] } = useQuery({
+    queryKey: ['saved', accountKey],
+    queryFn: () => app.fetchSavedMessages()
   })
   const { data: rooms = [] } = useQuery(roomListQuery(app, accountKey))
   const inbox = rooms.filter(entry => isUnread(entry.unread))
@@ -87,6 +92,62 @@ export function ActivityScreen(): ReactElement {
                 <ListItemText
                   primary={room.name}
                   secondary={`${t('rooms.unread', { smart_count: unread.unreadCount })}${lastMessage ? ` · ${lastMessage.senderName}: ${lastMessage.text || t(`rooms.preview.${lastMessage.kind}`)}` : ''}`}
+                  slotProps={{ primary: { noWrap: true } }}
+                />
+              </ListItemButton>
+            </ListItem>
+          ))}
+        </List>
+        <SectionTitle>{t('activity.saved')}</SectionTitle>
+        <List dense data-testid="saved-messages">
+          {saved.length === 0 ? (
+            <Typography variant="body2" color="text.secondary" component="li">
+              {t('activity.noSaved')}
+            </Typography>
+          ) : null}
+          {saved.map(({ roomId, roomName, eventId, savedAt, message }) => (
+            <ListItem
+              key={`${roomId}${eventId}`}
+              disablePadding
+              data-testid="saved-message"
+              secondaryAction={
+                <IconAction
+                  label={t('chat.unsave')}
+                  data-testid="saved-unsave"
+                  onClick={() => {
+                    void app
+                      .setSaved(roomId, eventId, false, 'pointer')
+                      .then(() =>
+                        queryClient.invalidateQueries({
+                          queryKey: ['saved', accountKey]
+                        })
+                      )
+                  }}
+                >
+                  <Icon icon={Star} size={20} />
+                </IconAction>
+              }
+            >
+              <ListItemButton
+                onClick={() => {
+                  app.trackUiAction({
+                    name: 'saved_message_opened',
+                    roomId,
+                    input: 'pointer'
+                  })
+                  void navigate(
+                    roomPath(roomId, `event=${encodeURIComponent(eventId)}`)
+                  )
+                }}
+              >
+                <ListItemText
+                  primary={
+                    message
+                      ? message.text ||
+                        (message.attachment?.name ?? t('chat.undecryptable'))
+                      : t('activity.savedNotLoaded')
+                  }
+                  secondary={`${message ? `${message.senderName} · ` : ''}${roomName} · ${formatAge(savedAt, now, lang)}`}
                   slotProps={{ primary: { noWrap: true } }}
                 />
               </ListItemButton>
