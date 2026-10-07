@@ -278,11 +278,8 @@ test(
     await expect(screen.getByTestId('timeline')).toContainText(
       'Anyone has the budget file?'
     )
-
-    // The room list put away: with every room of the stack in it, the tree
-    // the agent reads came cut before the messages (the list has tests of
-    // its own; a screenshot is refused after the password of the sign-in)
-    await screen.getByTestId('fold-list').click()
+    // Out of a call, the room list stays: no button puts it away
+    await expect(screen.getByTestId('fold-list')).toHaveCount(0)
     await agent.assert(
       'The screen shows a chat conversation named "Child project 1": messages in bubbles with a thread preview card under one message that says how many messages the thread has, a text field to write a message at the bottom, and a header above the messages with the name of the room and its number of members.'
     )

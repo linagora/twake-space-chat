@@ -420,7 +420,13 @@ export function ChatPane({
           isEmbedded ? undefined : (
             <>
               <BackToList />
-              <ListFoldButton isFolded={isListFolded} onToggle={onToggleList} />
+              {/* Only a call folds the list; the button brings it back */}
+              {isInCall && (
+                <ListFoldButton
+                  isFolded={isListFolded}
+                  onToggle={onToggleList}
+                />
+              )}
             </>
           )
         }
