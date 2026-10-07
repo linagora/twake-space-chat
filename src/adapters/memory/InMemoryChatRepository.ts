@@ -11,7 +11,11 @@ import {
   type SaveRedactionError,
   type SendMessageError
 } from '@/application/ports/ChatRepository'
-import { type ActivityMention, type ActivityThread } from '@/domain/activity'
+import {
+  type ActivityMention,
+  type ActivityReaction,
+  type ActivityThread
+} from '@/domain/activity'
 import { type AttachmentUpload, type UploadProgress } from '@/domain/attachment'
 import { type BotCommand } from '@/domain/botCommand'
 import { type Mention, type RoomMember } from '@/domain/mention'
@@ -38,7 +42,17 @@ import {
 } from '@/domain/readState'
 import { type Result } from '@/domain/result'
 import { type Room } from '@/domain/room'
-import { type ThreadSummary } from '@/domain/thread'
+import {
+  type SavedMessage,
+  type SavedRef,
+  withSaved
+} from '@/domain/savedMessages'
+import { type ThreadResolution, type ThreadSummary } from '@/domain/thread'
+import {
+  resolveThreadFollow,
+  type ThreadFollow,
+  type ThreadPref
+} from '@/domain/threadFollow'
 
 export interface SavedReadReceipts {
   roomId: string
@@ -192,6 +206,31 @@ export class InMemoryChatRepository implements ChatRepository {
     })
   }
 
+  savedRefs: SavedRef[] = []
+
+  fetchSavedMessages(): Promise<readonly SavedMessage[]> {
+    return Promise.resolve(
+      this.savedRefs.map(ref => ({
+        ...ref,
+        roomName: this.#rooms.find(room => room.id === ref.roomId)?.name ?? '',
+        message:
+          (this.#messages[ref.roomId] ?? []).find(
+            message => message.id === ref.eventId
+          ) ?? null
+      }))
+    )
+  }
+
+  saveSavedMessage(
+    roomId: string,
+    messageId: string,
+    isSaved: boolean
+  ): Promise<Result<SaveRedactionError>> {
+    this.savedRefs = withSaved(this.savedRefs, roomId, messageId, isSaved, 0)
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
   savePinned(
     roomId: string,
     messageId: string,
@@ -311,6 +350,18 @@ export class InMemoryChatRepository implements ChatRepository {
     settings: NotificationSettings
   ): Promise<Result<SaveRoomMuteError>> {
     this.notificationSettings = settings
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
+  privateReceipts = false
+
+  fetchPrivateReceipts(): Promise<boolean> {
+    return Promise.resolve(this.privateReceipts)
+  }
+
+  savePrivateReceipts(isPrivate: boolean): Promise<Result<SaveRoomMuteError>> {
+    this.privateReceipts = isPrivate
     this.notifyChange()
     return Promise.resolve({ ok: true })
   }
@@ -568,19 +619,63 @@ export class InMemoryChatRepository implements ChatRepository {
     return Promise.resolve(this.#readStates.get(roomId) ?? null)
   }
 
+  readonly resolvedThreads = new Set<string>()
+
+  fetchThreadResolution(
+    _roomId: string,
+    threadId: string
+  ): Promise<ThreadResolution> {
+    return Promise.resolve({
+      isResolved: this.resolvedThreads.has(threadId),
+      canChange: true
+    })
+  }
+
+  saveThreadResolved(
+    _roomId: string,
+    threadId: string,
+    isResolved: boolean
+  ): Promise<Result<SaveRedactionError>> {
+    if (isResolved) this.resolvedThreads.add(threadId)
+    else this.resolvedThreads.delete(threadId)
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
+  readonly threadPrefs = new Map<string, ThreadPref>()
+
+  fetchThreadFollow(_roomId: string, threadId: string): Promise<ThreadFollow> {
+    return Promise.resolve(
+      resolveThreadFollow(false, this.threadPrefs.get(threadId))
+    )
+  }
+
+  saveThreadPref(
+    _roomId: string,
+    threadId: string,
+    pref: ThreadPref
+  ): Promise<Result<SaveRedactionError>> {
+    this.threadPrefs.set(threadId, pref)
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
   fetchRoomThreads(roomId: string): Promise<readonly ThreadSummary[]> {
     return Promise.resolve(this.#threads[roomId] ?? [])
   }
 
   /** Mentions of the user: set by the tests. */
   activityMentions: ActivityMention[] = []
+  activityReactions: ActivityReaction[] = []
 
   fetchActivity(): Promise<{
     mentions: readonly ActivityMention[]
     threads: readonly ActivityThread[]
+    reactions: readonly ActivityReaction[]
   }> {
     return Promise.resolve({
       mentions: this.activityMentions,
+      reactions: this.activityReactions,
       threads: this.#rooms.flatMap(room =>
         (this.#threads[room.id] ?? []).map(thread => ({
           roomId: room.id,

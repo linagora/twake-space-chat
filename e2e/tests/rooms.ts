@@ -75,7 +75,8 @@ export async function createRoom(
         events: {
           'org.matrix.msc3401.call.member': 0,
           'org.matrix.msc4332.commands': 0,
-          'm.bot.commands': 0
+          'm.bot.commands': 0,
+          'app.twake.chat.thread_resolved': 0
         }
       },
       // A direct conversation is encrypted (D17): so is its call (D25)
@@ -259,9 +260,140 @@ export async function bobJoinsInvitedRoom(name: string): Promise<string> {
   throw new Error(`No invitation to ${name} for bob`)
 }
 
+/** Alice invites bob to the room, which he joins: what his client would do. */
+export async function aliceInvitesBob(roomId: string): Promise<void> {
+  const alice = await login('alice')
+  const bob = await login('bob')
+  const id = encodeURIComponent(roomId)
+  await call('POST', `/_matrix/client/v3/rooms/${id}/invite`, alice, {
+    user_id: '@bob:localhost'
+  })
+  await call('POST', `/_matrix/client/v3/join/${id}`, bob, {})
+}
+
+/** The `type` of the `m.room.create` of the room, as bob reads it. */
+export async function bobReadsRoomType(roomId: string): Promise<string | null> {
+  const bob = await login('bob')
+  const create = await call(
+    'GET',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/state/m.room.create`,
+    bob
+  )
+  return typeof create.type === 'string' ? create.type : null
+}
+
+/** Bob sends an event of `type` in the room; its id. */
+async function bobSends(
+  roomId: string,
+  type: string,
+  content: Record<string, unknown>
+): Promise<string> {
+  sequence += 1
+  const json = await call(
+    'PUT',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/send/${type}/e2e${String(Date.now())}${String(sequence)}`,
+    await login('bob'),
+    content
+  )
+  return json.event_id as string
+}
+
+/** Bob sends a poll as Element does (MSC3381, unstable names); its id. */
+export async function bobStartsPoll(
+  roomId: string,
+  question: string,
+  answers: readonly string[]
+): Promise<string> {
+  return bobSends(roomId, 'org.matrix.msc3381.poll.start', {
+    'org.matrix.msc3381.poll.start': {
+      question: { 'org.matrix.msc1767.text': question },
+      kind: 'org.matrix.msc3381.poll.disclosed',
+      max_selections: 1,
+      answers: answers.map((text, index) => ({
+        id: `answer${String(index)}`,
+        'org.matrix.msc1767.text': text
+      }))
+    },
+    'org.matrix.msc1767.text': question
+  })
+}
+
+/** The last poll of the room, as bob reads it: its id and its answer ids. */
+export async function bobReadsLastPoll(
+  roomId: string
+): Promise<{ pollId: string; answerIds: string[] }> {
+  const page = await call(
+    'GET',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/messages?dir=b&limit=20`,
+    await login('bob')
+  )
+  const poll = (
+    page.chunk as {
+      event_id: string
+      type: string
+      content: Record<string, { answers?: { id: string }[] } | undefined>
+    }[]
+  ).find(event => event.type === 'org.matrix.msc3381.poll.start')
+  if (!poll) throw new Error(`No poll in ${roomId}`)
+  return {
+    pollId: poll.event_id,
+    answerIds: (
+      poll.content['org.matrix.msc3381.poll.start']?.answers ?? []
+    ).map(answer => answer.id)
+  }
+}
+
+/** Bob picks an answer of a poll. */
+export async function bobVotes(
+  roomId: string,
+  pollId: string,
+  answerId: string
+): Promise<void> {
+  await bobSends(roomId, 'org.matrix.msc3381.poll.response', {
+    'm.relates_to': { rel_type: 'm.reference', event_id: pollId },
+    'org.matrix.msc3381.poll.response': { answers: [answerId] }
+  })
+}
+
+/** Bob writes his status (D54), as his client would. */
+export async function bobSetsStatus(text: string): Promise<void> {
+  await call(
+    'PUT',
+    `/_matrix/client/v3/presence/${encodeURIComponent('@bob:localhost')}/status`,
+    await login('bob'),
+    { presence: 'online', status_msg: text }
+  )
+}
+
+/** The status of a person as bob reads it; empty when none. */
+export async function bobReadsStatusOf(userId: string): Promise<string> {
+  const json = await call(
+    'GET',
+    `/_matrix/client/v3/presence/${encodeURIComponent(userId)}/status`,
+    await login('bob')
+  )
+  return typeof json.status_msg === 'string' ? json.status_msg : ''
+}
+
 /** Bob writes in the room; the id of his message. */
 export async function bobSays(roomId: string, text: string): Promise<string> {
   return send(await login('bob'), roomId, text)
+}
+
+/** Alice writes in the room; the id of her message. */
+export async function aliceSays(roomId: string, text: string): Promise<string> {
+  return send(await login('alice'), roomId, text)
+}
+
+/** Bob reacts to a message with `key`. */
+export async function bobReacts(
+  roomId: string,
+  eventId: string,
+  key: string
+): Promise<void> {
+  await bobSends(roomId, 'm.reaction', {
+    'm.relates_to': { rel_type: 'm.annotation', event_id: eventId, key }
+  })
 }
 
 /** Bob names alice in the room, as a mention (m.mentions). */
@@ -509,6 +641,26 @@ export async function bobSpaceAliceJoined(name: string): Promise<string> {
     {}
   )
   return spaceId
+}
+
+/** A broadcast room of Alice, made before D54 (only moderators post), that Bob joined. */
+export async function aliceBroadcastBobJoined(name: string): Promise<string> {
+  const alice = await login('alice')
+  const bob = await login('bob')
+  const roomId = (
+    await call('POST', '/_matrix/client/v3/createRoom', alice, {
+      name,
+      preset: 'public_chat',
+      power_level_content_override: { events_default: 50 }
+    })
+  ).room_id as string
+  await call(
+    'POST',
+    `/_matrix/client/v3/join/${encodeURIComponent(roomId)}`,
+    bob,
+    {}
+  )
+  return roomId
 }
 
 /** A broadcast room of Bob (only moderators post) that Alice joined. */

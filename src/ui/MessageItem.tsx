@@ -14,7 +14,12 @@ import {
 } from '@linagora/twake-icons'
 import { Button, Chip, Popover, Tooltip, Typography } from '@linagora/twake-mui'
 
-import { fitPreview, formatDuration } from '@/domain/attachment'
+import {
+  computeWaveform,
+  fitPreview,
+  formatDuration,
+  MAX_WAVEFORM_VALUE
+} from '@/domain/attachment'
 import { type Message } from '@/domain/message'
 import { EmojiPicker } from '@/ds/EmojiPicker/EmojiPicker'
 import { ImagePreview } from '@/ds/ImagePreview/ImagePreview'
@@ -33,8 +38,10 @@ import { RichText } from '@/ds/RichText/RichText'
 import { Stack } from '@/ds/Stack/Stack'
 import { ThreadCard } from '@/ds/ThreadCard/ThreadCard'
 import { VideoPreview } from '@/ds/VideoPreview/VideoPreview'
+import { VoicePlayer } from '@/ds/VoicePlayer/VoicePlayer'
 
 import { PersonAvatar } from './PersonAvatar'
+import { PollMessage } from './PollMessage'
 import { useChatApp } from './chatAppContext'
 import { useDisplayPreferences } from './displayPreferences'
 import { emojiCategories } from './emojis'
@@ -52,6 +59,15 @@ const PREVIEW_SIDE = 320
 
 /** Offered on every message, in the toolbar, after the recent ones. */
 const QUICK_REACTIONS = ['👍', '❤️', '😂']
+
+/** The bars of a voice message: 40, flat when the sender gave none. */
+const VOICE_BARS = 40
+const voiceBars = (waveform: readonly number[]): number[] =>
+  waveform.length === 0
+    ? new Array<number>(VOICE_BARS).fill(0)
+    : computeWaveform(Float32Array.from(waveform), VOICE_BARS).map(
+        value => value / MAX_WAVEFORM_VALUE
+      )
 
 function MessageToolbarFor({
   actions,
@@ -91,6 +107,11 @@ function MessageToolbarFor({
           }
         ]
       : []),
+    {
+      label: actions.save.isSaved ? t('chat.unsave') : t('chat.save'),
+      'data-testid': 'message-save',
+      onClick: actions.save.onToggle
+    },
     ...(actions.pin
       ? [
           {
@@ -288,7 +309,8 @@ function MessageItemView({
         />
       }
       content={
-        message.undecryptable || message.notice ? null : (
+        // A poll draws its question in its card
+        message.undecryptable || message.notice || message.poll ? null : (
           <RichText
             html={message.html}
             text={message.text}
@@ -401,7 +423,32 @@ function MessageItemView({
           testId={`notice-${message.notice}`}
         />
       ) : null}
-      {attachment && preview !== null && attachment.kind === 'video' ? (
+      {message.poll ? (
+        <PollMessage
+          roomId={roomId}
+          messageId={message.id}
+          poll={message.poll}
+          isSent={message.sendStatus === 'sent'}
+        />
+      ) : null}
+      {attachment?.voice && preview !== null ? (
+        <VoicePlayer
+          src={preview ?? null}
+          duration={attachment.duration ?? 0}
+          bars={voiceBars(attachment.voice.waveform)}
+          playLabel={t('voice.play')}
+          pauseLabel={t('voice.pause')}
+          positionLabel={t('voice.position')}
+          formatTime={formatDuration}
+          onPlay={() => {
+            app.trackUiAction({
+              name: 'voice_message_played',
+              roomId,
+              input: 'pointer'
+            })
+          }}
+        />
+      ) : attachment && preview !== null && attachment.kind === 'video' ? (
         <VideoPreview
           src={preview ?? null}
           {...fitPreview(attachment.dimensions, PREVIEW_SIDE)}

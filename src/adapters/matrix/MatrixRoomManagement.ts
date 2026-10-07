@@ -16,6 +16,7 @@ import {
 } from '@/application/ports/RoomManagement'
 import { type AttachmentUpload } from '@/domain/attachment'
 import { type Result } from '@/domain/result'
+import { VOICE_ROOM_TYPE } from '@/domain/room'
 import {
   computeRole,
   MODERATOR_LEVEL,
@@ -63,6 +64,8 @@ async function attempt(
 }
 
 import { BOT_COMMANDS_TYPES } from './botCommands'
+import { POLL_RESPONSE } from './polls'
+import { THREAD_RESOLVED } from './threadResolved'
 
 /** The state event of a call membership (MatrixRTC, matrix-js-sdk default). */
 const CALL_MEMBER_TYPE = 'org.matrix.msc3401.call.member'
@@ -82,7 +85,9 @@ export function buildCreateRoomOptions(room: NewRoom): ICreateRoomOpts {
     ...(isPublic ? { visibility: Visibility.Public } : {}),
     ...(room.kind === 'space'
       ? { creation_content: { type: RoomType.Space } }
-      : {}),
+      : room.kind === 'voice'
+        ? { creation_content: { type: VOICE_ROOM_TYPE } }
+        : {}),
     power_level_content_override: {
       ...(room.kind === 'broadcast' ? { events_default: MODERATOR_LEVEL } : {}),
       // Everyone may join a call: the call membership is a state event,
@@ -90,7 +95,13 @@ export function buildCreateRoomOptions(room: NewRoom): ICreateRoomOpts {
       // invited to the room announces its commands the same way (MSC4332)
       events: {
         [CALL_MEMBER_TYPE]: 0,
-        ...Object.fromEntries(BOT_COMMANDS_TYPES.map(type => [type, 0]))
+        ...Object.fromEntries(BOT_COMMANDS_TYPES.map(type => [type, 0])),
+        // Every member votes, in a broadcast channel too (D54); the clear
+        // channel lets the server see the type
+        [POLL_RESPONSE]: 0,
+        'm.poll.response': 0,
+        // Any member marks a thread resolved (D56)
+        [THREAD_RESOLVED]: 0
       }
     },
     initial_state: [

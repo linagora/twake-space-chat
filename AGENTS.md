@@ -28,7 +28,8 @@ never a condition on `TWAKE_SPACE_URL`. The frame never navigates for the
 SSO: `src/app/embedSignIn.ts` signs in in a hidden frame, then a popup.
 Only `/embed/` may be framed (`docker/nginx/embed-headers.conf`). The
 history, the login request and the overlay page (`/embed/overlay.html`) come
-from `@linagora/twake-embed` through `src/app/twakeSpace.ts` (D43).
+from `@linagora/twake-embed` through `src/app/twakeSpace.ts` (D43). Voice
+messages need `allow="microphone"` on the frame of Twake Space (D54).
 
 ## Decisions
 
@@ -61,6 +62,9 @@ point) are in `DECISION.md`: read it first.
   transcription, raised hands), with the LiveKit token of the call. Whoever
   starts a call chooses whether it is encrypted (D-c); an encrypted call
   keeps only the raised hand of Meet.
+  A voice room (D61) is typed in its `m.room.create` (`app.twake.chat.voice_room`,
+  `Room.isVoice`): its row joins and leaves the call and shows who is in it;
+  joining it never rings.
 - **Bots** (DECISION.md D27): a bot is a Matrix account that announces its
   commands in the room (`org.matrix.msc4332.commands`, read by
   `adapters/matrix/botCommands.ts`) or whose id starts with `@bot_` /
@@ -74,6 +78,17 @@ point) are in `DECISION.md`: read it first.
   the encrypted direct room with it, its device marked verified on the word
   of ToM (`Encryption.saveTrustedDevice`); the owner of a room invites it;
   the commands of a bot are offered to its owner only.
+- **Voice, polls, status** (DECISION.md D54): a voice message is `m.audio`
+  with MSC3245 and its waveform (`adapters/matrix/matrixAttachments.ts`);
+  polls are MSC3381, read under both names, sent under the unstable ones
+  (`adapters/matrix/polls.ts`); the status is the `status_msg` of presence,
+  kept live by a second `/sync` limited to presence (`MatrixPresence`),
+  paused while the tab is hidden; votes are sent in the clear in an
+  encrypted room.
+- **GIFs** (DECISION.md D63): through ToM, which proxies Klipy
+  (`TomGifs`, `/_twake/v1/gifs/*`): the browser never calls Klipy; the GIF
+  picked is downloaded and re-uploaded as an `m.image`. No button without ToM
+  or when its `gifs/status` is off.
 - **Analytics**: every user action is an event of
   `src/application/analytics/events.ts`.
 

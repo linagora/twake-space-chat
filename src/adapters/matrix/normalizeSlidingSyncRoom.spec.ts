@@ -96,6 +96,25 @@ describe('normalizeSlidingSyncRoom', () => {
     expect(room.postPowerLevel).toBe(50)
   })
 
+  it('maps a room created as a voice room, and keeps it between responses (D61)', () => {
+    const first = normalizeSlidingSyncRoom(
+      ROOM_ID,
+      makeRoomData({
+        required_state: [
+          makeStateEvent('m.room.create', { type: 'app.twake.chat.voice_room' })
+        ]
+      })
+    )
+    const next = normalizeSlidingSyncRoom(ROOM_ID, { name: 'Lounge' }, first)
+
+    expect(first.room.isVoice).toBe(true)
+    expect(first.room.isSpace).toBe(false)
+    expect(next.room.isVoice).toBe(true)
+    expect(
+      normalizeSlidingSyncRoom(ROOM_ID, makeRoomData()).room.isVoice
+    ).toBeUndefined()
+  })
+
   it('maps a direct room and a space', () => {
     const direct = normalizeSlidingSyncRoom(
       ROOM_ID,

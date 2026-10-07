@@ -38,6 +38,8 @@
     "markRead": "Als gelesen markieren",
     "markUnread": "Als ungelesen markieren",
     "preview": {
+      "voice": "Sprachnachricht",
+      "poll": "Umfrage",
       "encrypted": "Verschlüsselte Nachricht",
       "deleted": "Nachricht gelöscht",
       "image": "Bild",
@@ -126,6 +128,15 @@
     "joinFailed": "Beitritt nicht möglich: Bitten Sie ein Mitglied um eine Einladung.",
     "timeline": "Nachrichten. Die Pfeiltasten wechseln von Nachricht zu Nachricht.",
     "threadTimeline": "Antworten des Threads. Die Pfeiltasten wechseln von Nachricht zu Nachricht.",
+    "threadResolved": "Gelöst",
+    "markThreadResolved": "Als gelöst markieren",
+    "reopenThread": "Thread wieder öffnen",
+    "threadResolveFailed": "Der Thread konnte nicht geändert werden.",
+    "followThread": "Thread folgen",
+    "unfollowThread": "Thread nicht mehr folgen",
+    "muteThread": "Thread stummschalten",
+    "unmuteThread": "Stummschaltung des Threads aufheben",
+    "threadFollowFailed": "Der Thread konnte nicht geändert werden.",
     "sent": "Gesendet",
     "read": "Gelesen",
     "commandSuggestions": "Bot-Befehle",
@@ -136,6 +147,8 @@
     "forwarded": "An %{name} weitergeleitet",
     "pin": "Anheften",
     "unpin": "Loslösen",
+    "save": "Speichern",
+    "unsave": "Aus Gespeichertem entfernen",
     "pinnedOf": "Angehefteter Beitrag %{index} von %{count}",
     "versions": "Bearbeitungsverlauf",
     "versionsTitle": "Bearbeitungsverlauf",
@@ -229,6 +242,7 @@
     "direct": "Direktnachricht",
     "channel": "Kanal",
     "space": "Bereich",
+    "voice": "Sprachraum",
     "person": "Person (Name oder @id:server)",
     "name": "Name",
     "topic": "Beschreibung",
@@ -278,7 +292,9 @@
     "leaveTitle": "%{name} verlassen?",
     "leaveText": "Zum Zurückkehren brauchst du eine Einladung oder den Bereich.",
     "failed": "Nicht gespeichert. %{reason}",
-    "help": "Hilfe und Support"
+    "help": "Hilfe und Support",
+    "privateReceipts": "Private Lesebestätigungen",
+    "privateReceiptsHelp": "Andere sehen nicht mehr, wann Sie ihre Nachrichten gelesen haben."
   },
   "space": {
     "channels": "Kanäle des Bereichs",
@@ -386,6 +402,7 @@
     },
     "showText": "Text der Nachricht anzeigen",
     "pushBody": "Neue Nachricht",
+    "pushInRoom": "in",
     "closedTab": {
       "on": "Benachrichtigungen kommen auch an, wenn Twake Chat geschlossen ist, ohne den Nachrichtentext.",
       "off": "Benachrichtigungen kommen nur an, solange Twake Chat geöffnet ist."
@@ -393,10 +410,18 @@
   },
   "activity": {
     "title": "Aktivität",
+    "inbox": "Posteingang",
+    "noUnread": "Nichts Ungelesenes.",
+    "markRoomRead": "%{name} als gelesen markieren",
     "mentions": "Erwähnungen",
     "threads": "Verfolgte Threads",
     "noMention": "Keine Erwähnung im geladenen Verlauf.",
+    "reactions": "Reaktionen auf Ihre Nachrichten",
+    "noReaction": "Keine Reaktion im geladenen Verlauf.",
     "noThread": "Noch kein verfolgter Thread.",
+    "saved": "Gespeicherte Nachrichten",
+    "noSaved": "Noch nichts gespeichert.",
+    "savedNotLoaded": "Nachricht nicht im hier geladenen Verlauf.",
     "mentionCount": "%{smart_count} Erwähnung |||| %{smart_count} Erwähnungen"
   },
   "theme": {
@@ -530,6 +555,50 @@
     "codeField": "Code",
     "removeCode": "Codeblock wieder in Text umwandeln"
   },
+  "voice": {
+    "record": "Sprachnachricht aufnehmen",
+    "notAllowed": "Das Mikrofon ist hier nicht erlaubt.",
+    "denied": "Das Mikrofon wurde verweigert: Erlauben Sie es in den Browsereinstellungen, um aufzunehmen.",
+    "recording": "Aufnahme %{time}",
+    "cancel": "Aufnahme abbrechen",
+    "send": "Sprachnachricht senden",
+    "fileName": "Sprachnachricht",
+    "play": "Sprachnachricht abspielen",
+    "pause": "Pause",
+    "position": "Position in der Sprachnachricht"
+  },
+  "voiceRoom": {
+    "empty": "Sprachraum, niemand drin",
+    "inside": "Im Raum: %{names}"
+  },
+  "poll": {
+    "create": "Umfrage erstellen",
+    "title": "Neue Umfrage",
+    "question": "Frage",
+    "answer": "Antwort %{index}",
+    "addAnswer": "Antwort hinzufügen",
+    "removeAnswer": "Antwort %{index} entfernen",
+    "submit": "Erstellen",
+    "tooFew": "Schreiben Sie eine Frage und mindestens zwei Antworten.",
+    "votes": "%{smart_count} Stimme |||| %{smart_count} Stimmen",
+    "end": "Umfrage beenden",
+    "endTitle": "Diese Umfrage beenden?",
+    "endText": "Niemand kann mehr abstimmen, und die Ergebnisse sind endgültig.",
+    "ended": "Umfrage beendet",
+    "cannotVote": "Nur wer hier schreiben darf, kann abstimmen.",
+    "hiddenResults": "Die Ergebnisse erscheinen, wenn die Umfrage endet.",
+    "failed": "Die Aktion an der Umfrage ist fehlgeschlagen (%{reason}).",
+    "label": "Umfrage: %{question}"
+  },
+  "status": {
+    "set": "Meinen Status festlegen",
+    "title": "Mein Status",
+    "field": "Status",
+    "placeholder": "In einer Besprechung, im Urlaub…",
+    "save": "Speichern",
+    "clear": "Löschen",
+    "failed": "Der Status wurde nicht gespeichert (%{reason})."
+  },
   "drive": {
     "title": "Twake Drive",
     "open": "Aus Twake Drive hinzufügen",
@@ -571,6 +640,16 @@
     "invited": "Einladung gesendet.",
     "inviteFailed": "Die Einladung konnte nicht gesendet werden.",
     "openFailed": "Die Unterhaltung konnte nicht geöffnet werden."
+  },
+  "gif": {
+    "open": "GIF senden",
+    "title": "GIFs",
+    "untitled": "GIF ohne Titel",
+    "none": "Kein GIF gefunden.",
+    "unavailable": "GIFs sind derzeit nicht verfügbar.",
+    "more": "Mehr laden",
+    "expired": "Dieses GIF ist abgelaufen: Wählen Sie es erneut aus.",
+    "failed": "Das GIF konnte nicht gesendet werden (%{reason})."
   },
   "feedback": {
     "trigger": "Feedback",

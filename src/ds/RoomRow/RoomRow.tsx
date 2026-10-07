@@ -83,6 +83,12 @@ export interface RoomRowProps {
    * field, which points at the selected row by this id.
    */
   optionId?: string
+  /**
+   * Who is in the call of a voice room: shown in place of the last message.
+   * The row then is a toggle, `isPressed` telling whether the user is in.
+   */
+  participants?: ReactNode
+  isPressed?: boolean
   'data-testid'?: string
 }
 
@@ -198,6 +204,8 @@ export function RoomRow({
   expander,
   detail,
   optionId,
+  participants,
+  isPressed,
   'data-testid': testId
 }: RoomRowProps): ReactElement {
   const theme = useTheme()
@@ -206,7 +214,8 @@ export function RoomRow({
   const palette = theme.vars.palette
   const isUnread = unreadCount > 0 || hasMention
   // Whether lines show under the name; the height does not depend on it
-  const hasDetails = !isDense && Boolean(detail ?? sender ?? preview)
+  const hasDetails =
+    !isDense && (Boolean(detail ?? sender ?? preview) || Boolean(participants))
 
   const badge = isUnread ? (
     <UnreadBadge
@@ -230,6 +239,7 @@ export function RoomRow({
             tabIndex: -1
           }
         : { 'aria-current': isSelected ? 'page' : undefined })}
+      aria-pressed={isPressed}
       sx={{
         gap: 1,
         mx: 1,
@@ -373,7 +383,8 @@ export function RoomRow({
                   {detail}
                 </Typography>
               ) : null}
-              {(sender ?? preview) && !detail ? (
+              {participants && !detail ? participants : null}
+              {(sender ?? preview) && !detail && !participants ? (
                 // One line under the name: who wrote, then the start of the
                 // first line of their message
                 <Typography variant="body2" color="text.secondary" noWrap>

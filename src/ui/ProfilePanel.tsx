@@ -25,6 +25,7 @@ import { describeError } from './describeError'
 import { useI18n } from './useI18n'
 import { useMyBot, useIsMyAssistant } from './useMyBot'
 import { useSidePaneLevel } from './useSidePaneLevel'
+import { useStatus } from './useStatus'
 
 const ROLES: readonly MemberRole[] = ['member', 'moderator', 'admin']
 
@@ -78,6 +79,8 @@ export function ProfilePanel({
     queryKey: ['identity', accountKey, userId],
     queryFn: () => app.fetchIdentityNeedsApproval(userId)
   })
+
+  const status = useStatus(userId)
 
   const member = members.find(candidate => candidate.userId === userId)
   const name = member?.name ?? person?.displayName ?? userId
@@ -168,6 +171,11 @@ export function ProfilePanel({
         <Typography variant="body2" color="text.secondary">
           {userId}
         </Typography>
+        {status ? (
+          <Typography variant="body2" data-testid="profile-status">
+            {status}
+          </Typography>
+        ) : null}
       </Stack>
       {needsApproval ? (
         <Stack paddingX={2} paddingY={1}>

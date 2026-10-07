@@ -1,19 +1,28 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Fragment, useEffect, useRef, useState, type ReactElement } from 'react'
 
-import { Cross, Icon } from '@linagora/twake-icons'
+import {
+  Bell,
+  CheckCircle,
+  Cross,
+  Eye,
+  EyeClosed,
+  Icon
+} from '@linagora/twake-icons'
 import {
   CircularProgress,
   LinearProgress,
   Typography
 } from '@linagora/twake-mui'
 
+import { type ThreadPref } from '@/domain/threadFollow'
 import { Composer } from '@/ds/Composer/Composer'
 import { DayDivider } from '@/ds/DayDivider/DayDivider'
 import { DropZone } from '@/ds/DropZone/DropZone'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
+import { ResolvedMark } from '@/ds/ResolvedMark/ResolvedMark'
 import { Stack } from '@/ds/Stack/Stack'
 import { Timeline } from '@/ds/Timeline/Timeline'
 
@@ -24,9 +33,11 @@ import { describeError } from './describeError'
 import { draftKey } from './drafts'
 import { emojiCategories, emojiSuggestions } from './emojis'
 import { formatDay } from './format'
+import { chatKeys } from './queries'
 import { useAttachmentSender } from './useAttachmentSender'
 import { useCommandSuggestions } from './useCommandSuggestions'
 import { useDrivePicker } from './useDrivePicker'
+import { useGifPicker } from './useGifPicker'
 import { useI18n } from './useI18n'
 import { useMemberSuggestions } from './useMemberSuggestions'
 import { useMessageActions } from './useMessageActions'
@@ -50,6 +61,37 @@ export function ThreadPanel({
   const { app, accountKey } = useChatApp()
   const scroller = useRef<HTMLDivElement>(null)
   const [problem, setProblem] = useState<string | null>(null)
+  const queryClient = useQueryClient()
+  const resolutionKey = ['thread-resolution', accountKey, roomId, threadId]
+  const { data: resolution } = useQuery({
+    queryKey: resolutionKey,
+    queryFn: () => app.fetchThreadResolution(roomId, threadId)
+  })
+  const isResolved = resolution?.isResolved ?? false
+  const followKey = ['thread-follow', accountKey, roomId, threadId]
+  const { data: follow } = useQuery({
+    queryKey: followKey,
+    queryFn: () => app.fetchThreadFollow(roomId, threadId)
+  })
+  const choose = (pref: ThreadPref): void => {
+    void (async () => {
+      const result = await app.saveThreadPref(roomId, threadId, pref, 'pointer')
+      if (!result.ok) {
+        setProblem(t('chat.threadFollowFailed'))
+        return
+      }
+      // The sync brings the state back; show it at once
+      queryClient.setQueryData(followKey, {
+        isFollowing: pref !== 'unfollow',
+        isMuted: pref === 'mute'
+      })
+      // The threads of the room and the activity view read the same choice
+      void queryClient.invalidateQueries({
+        queryKey: chatKeys.threads(accountKey, roomId)
+      })
+      void queryClient.invalidateQueries({ queryKey: ['activity', accountKey] })
+    })()
+  }
   const { data: messages } = useQuery({
     queryKey: ['thread', accountKey, roomId, threadId],
     queryFn: () => app.fetchThreadMessages(roomId, threadId)
@@ -95,6 +137,7 @@ export function ThreadPanel({
     messages !== undefined
   )
   const scribe = useScribe(roomId)
+  const gif = useGifPicker(roomId, threadId, setProblem)
   const suggestMembers = useMemberSuggestions(roomId)
 
   return (
@@ -104,11 +147,81 @@ export function ThreadPanel({
           level={level}
           focusKey={threadId}
           title={t('chat.thread')}
+          titleMark={
+            isResolved ? (
+              <ResolvedMark label={t('chat.threadResolved')} />
+            ) : undefined
+          }
           subtitle={messages?.[0]?.text}
           actions={
-            <IconAction label={t('common.close')} onClick={onClose}>
-              <Icon icon={Cross} />
-            </IconAction>
+            <>
+              {follow ? (
+                <>
+                  <IconAction
+                    label={
+                      follow.isFollowing
+                        ? t('chat.unfollowThread')
+                        : t('chat.followThread')
+                    }
+                    data-testid="thread-follow"
+                    onClick={() => {
+                      choose(follow.isFollowing ? 'unfollow' : 'follow')
+                    }}
+                  >
+                    <Icon icon={follow.isFollowing ? EyeClosed : Eye} />
+                  </IconAction>
+                  {follow.isFollowing ? (
+                    <IconAction
+                      label={
+                        follow.isMuted
+                          ? t('chat.unmuteThread')
+                          : t('chat.muteThread')
+                      }
+                      data-testid="thread-mute"
+                      onClick={() => {
+                        choose(follow.isMuted ? 'follow' : 'mute')
+                      }}
+                    >
+                      <Icon icon={Bell} />
+                    </IconAction>
+                  ) : null}
+                </>
+              ) : null}
+              {resolution?.canChange ? (
+                <IconAction
+                  label={
+                    isResolved
+                      ? t('chat.reopenThread')
+                      : t('chat.markThreadResolved')
+                  }
+                  data-testid="thread-resolve"
+                  onClick={() => {
+                    void (async () => {
+                      const result = await app.saveThreadResolved(
+                        roomId,
+                        threadId,
+                        !isResolved,
+                        'pointer'
+                      )
+                      if (!result.ok) {
+                        setProblem(t('chat.threadResolveFailed'))
+                        return
+                      }
+                      // The sync brings the state back; show it at once
+                      queryClient.setQueryData(resolutionKey, {
+                        ...resolution,
+                        isResolved: !isResolved
+                      })
+                    })()
+                  }}
+                >
+                  <Icon icon={CheckCircle} />
+                </IconAction>
+              ) : null}
+              <IconAction label={t('common.close')} onClick={onClose}>
+                <Icon icon={Cross} />
+              </IconAction>
+            </>
           }
         />
         <Timeline
@@ -187,11 +300,13 @@ export function ThreadPanel({
             attachments.send([file])
           }}
           drive={drive.button}
+          gif={gif.button}
         />
         {messageActions.dialog}
         {attachments.dialog}
         {drive.dialog}
         {scribe.dialog}
+        {gif.dialog}
       </Stack>
     </DropZone>
   )

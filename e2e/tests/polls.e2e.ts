@@ -1,0 +1,121 @@
+// Polls (DECISION.md D54, MSC3381): created in the composer, voted, ended;
+// in a room and in a space, which is also a channel.
+import { afterEach, test } from '@e2e-dev/web'
+import { expect } from 'e2e'
+
+import { expectNoAxeViolations } from './a11y'
+import { openRoom, signIn } from './flows'
+import {
+  aliceBroadcastBobJoined,
+  bobBroadcastAliceJoined,
+  bobReadsLastPoll,
+  bobStartsPoll,
+  bobVotes,
+  createRoom,
+  createSpaceWithChannel
+} from './rooms'
+
+afterEach(async ({ browser }) => {
+  await expectNoAxeViolations(browser)
+})
+
+type Screen = Parameters<Parameters<typeof test>[1]>[0]['screen']
+
+/** Alice writes a poll in the open room. */
+async function createPoll(
+  screen: Screen,
+  question: string,
+  answers: readonly string[]
+): Promise<void> {
+  await screen.getByTestId('composer-poll').click()
+  await screen.getByTestId('poll-question').fill(question)
+  for (const [index, answer] of answers.entries()) {
+    if (index >= 2) await screen.getByTestId('poll-add-answer').click()
+    await screen.getByTestId('poll-answer-field').nth(index).fill(answer)
+  }
+  await screen.getByTestId('poll-submit').click()
+}
+
+test('alice creates a poll, bob and alice vote, alice ends it', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Poll ${stamp}`
+  const question = `Lunch ${stamp}?`
+  const roomId = await createRoom(name, 'Who is hungry')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  await createPoll(screen, question, ['Pizza', 'Sushi', 'Salad'])
+  const poll = screen.getByTestId('poll').filter({ hasText: question })
+  await expect(poll.getByTestId('poll-answer')).toHaveCount(3)
+
+  // Bob votes from another client, under the names Element uses
+  const { pollId, answerIds } = await bobReadsLastPoll(roomId)
+  await bobVotes(roomId, pollId, answerIds[1] ?? '')
+  await expect(poll.getByTestId('poll-summary')).toHaveText('1 vote')
+
+  await poll.getByTestId('poll-answer').first().click()
+  await expect(poll.getByTestId('poll-answer').first()).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  )
+  await expect(poll.getByTestId('poll-summary')).toHaveText('2 votes')
+
+  await poll.getByTestId('poll-end').click()
+  await screen.getByTestId('confirm').click()
+  await expect(poll.getByTestId('poll-summary')).toHaveText(
+    'Poll ended · 2 votes'
+  )
+  await expect(poll.getByTestId('poll-end')).toHaveCount(0)
+
+  const row = screen.getByTestId('room-row').filter({ hasText: name })
+  await expect(row.getByTestId('room-preview')).toHaveText(question)
+})
+
+test('a space takes a poll too: it is also a channel', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const question = `Offsite ${stamp}?`
+  await createSpaceWithChannel(`Poll space ${stamp}`, `Poll channel ${stamp}`)
+  await signIn(fixtures)
+  await openRoom(fixtures, `Poll space ${stamp}`)
+
+  await createPoll(screen, question, ['June', 'July'])
+  const poll = screen.getByTestId('poll').filter({ hasText: question })
+  await poll.getByTestId('poll-answer').last().click()
+  await expect(poll.getByTestId('poll-summary')).toHaveText('1 vote')
+})
+
+test('in a broadcast channel made before D54, a poll of a moderator lets everyone vote', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Poll open ${stamp}`
+  const question = `Open ${stamp}?`
+  const roomId = await aliceBroadcastBobJoined(name)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  await createPoll(screen, question, ['Yes', 'No'])
+  const poll = screen.getByTestId('poll').filter({ hasText: question })
+  // The levels of the vote were lowered with the poll: bob, a member, votes
+  const { pollId, answerIds } = await bobReadsLastPoll(roomId)
+  await bobVotes(roomId, pollId, answerIds[0] ?? '')
+  await expect(poll.getByTestId('poll-summary')).toHaveText('1 vote')
+})
+
+test('in a broadcast channel made before D54, a member sees the poll of another but may not vote', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Poll broadcast ${stamp}`
+  const question = `Townhall ${stamp}?`
+  const roomId = await bobBroadcastAliceJoined(name)
+  await bobStartsPoll(roomId, question, ['Monday', 'Friday'])
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  const poll = screen.getByTestId('poll').filter({ hasText: question })
+  await expect(poll.getByTestId('poll-answer').first()).toBeDisabled()
+  await expect(poll).toContainText(
+    'Only the people who may post here can vote.'
+  )
+})

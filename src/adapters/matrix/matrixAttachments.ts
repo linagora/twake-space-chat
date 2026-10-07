@@ -6,6 +6,7 @@ import { type MatrixClient, type MatrixEvent } from 'matrix-js-sdk'
 
 import {
   computeAttachmentKind,
+  MAX_WAVEFORM_VALUE,
   type Attachment,
   type AttachmentUpload,
   type UploadProgress
@@ -13,6 +14,10 @@ import {
 
 const ATTACHMENT_TYPES = ['m.image', 'm.video', 'm.audio', 'm.file']
 const UNKNOWN_MIME_TYPE = 'application/octet-stream'
+// Voice messages (D54): the unstable names Element and the Flutter client
+// send and read
+const VOICE_KEY = 'org.matrix.msc3245.voice'
+const AUDIO_KEY = 'org.matrix.msc1767.audio'
 
 interface EncryptedFile extends Record<string, unknown> {
   url: string
@@ -63,8 +68,24 @@ export function readAttachment(event: MatrixEvent): Attachment | null {
         ? { width: info.w, height: info.h }
         : null,
     duration:
-      isRecord(info) && typeof info.duration === 'number' ? info.duration : null
+      isRecord(info) && typeof info.duration === 'number'
+        ? info.duration
+        : null,
+    ...(msgtype === 'm.audio' && isRecord(content[VOICE_KEY])
+      ? { voice: { waveform: readWaveform(content[AUDIO_KEY]) } }
+      : {})
   }
+}
+
+/** The waveform of MSC1767 audio: integers from 0 to 1024, else none. */
+function readWaveform(audio: unknown): number[] {
+  const waveform = isRecord(audio) ? audio.waveform : null
+  return Array.isArray(waveform)
+    ? waveform.filter(
+        (value): value is number =>
+          typeof value === 'number' && value >= 0 && value <= MAX_WAVEFORM_VALUE
+      )
+    : []
 }
 
 /** The caption of an attachment message: its body when it is not the name. */
@@ -103,9 +124,18 @@ export async function sendAttachment(
   }
   // With a caption the body is the caption and the name moves to `filename`
   // (Matrix 1.10); without one the body is the name, as before
-  const text = file.caption
-    ? { body: file.caption, filename: file.name }
-    : { body: file.name }
+  const text = {
+    ...(file.caption
+      ? { body: file.caption, filename: file.name }
+      : { body: file.name }),
+    ...(file.voice && {
+      [VOICE_KEY]: {},
+      [AUDIO_KEY]: {
+        duration: file.duration ?? 0,
+        waveform: file.voice.waveform
+      }
+    })
+  }
   // The server counts the bytes it receives: of the encrypted file in an
   // encrypted room, a few more than the file itself
   const progressHandler = (progress: UploadProgress): void => {

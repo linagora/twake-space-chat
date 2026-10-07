@@ -1,9 +1,9 @@
 /**
  * What the user creates from the room list: a channel where everyone posts,
- * a broadcast channel where only moderators post, or a space that holds
- * channels (and is a channel itself, DECISION.md D2).
+ * a broadcast channel where only moderators post, a voice room whose call is
+ * always open (D61), or a space that holds channels (and is a channel itself, DECISION.md D2).
  */
-export type NewRoomKind = 'discussion' | 'broadcast' | 'space'
+export type NewRoomKind = 'discussion' | 'broadcast' | 'space' | 'voice'
 
 export interface NewRoom {
   name: string

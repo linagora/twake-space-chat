@@ -1,0 +1,97 @@
+import { useState, type ReactElement } from 'react'
+
+import { type Poll } from '@/domain/poll'
+import { type Result } from '@/domain/result'
+import { PollCard } from '@/ds/PollCard/PollCard'
+
+import { ConfirmDialog } from './ConfirmDialog'
+import { useChatApp } from './chatAppContext'
+import { useI18n } from './useI18n'
+
+/**
+ * The poll of a message (D54): vote, results, end. The results show as
+ * votes come, or once ended for a poll that hides them.
+ */
+export function PollMessage({
+  roomId,
+  messageId,
+  poll,
+  isSent
+}: {
+  roomId: string
+  messageId: string
+  poll: Poll
+  /** A poll still on its way takes no vote yet. */
+  isSent: boolean
+}): ReactElement {
+  const { t } = useI18n()
+  const { app } = useChatApp()
+  const [isEnding, setIsEnding] = useState(false)
+  const [problem, setProblem] = useState<string | null>(null)
+  const isEnded = poll.endedAt !== null
+  const showsResults = poll.isDisclosed || isEnded
+  const report = (result: Result<string>): void => {
+    setProblem(result.ok ? null : t('poll.failed', { reason: result.error }))
+  }
+
+  return (
+    <>
+      <PollCard
+        question={poll.question}
+        answers={poll.answers.map(answer => {
+          const votes = poll.votes[answer.id] ?? 0
+          return {
+            id: answer.id,
+            text: answer.text,
+            isOwn: answer.id === poll.ownAnswerId,
+            votesLabel: showsResults
+              ? t('poll.votes', { smart_count: votes })
+              : null,
+            share:
+              showsResults && poll.totalVotes > 0 ? votes / poll.totalVotes : 0
+          }
+        })}
+        summary={
+          showsResults
+            ? t('poll.votes', { smart_count: poll.totalVotes })
+            : t('poll.hiddenResults')
+        }
+        endedLabel={isEnded ? t('poll.ended') : null}
+        isVotingClosed={
+          isEnded || !poll.canVote || !isSent || app.votePoll === null
+        }
+        note={!isEnded && !poll.canVote ? t('poll.cannotVote') : problem}
+        onVote={answerId => {
+          if (answerId === poll.ownAnswerId) return
+          void app
+            .votePoll?.(roomId, messageId, answerId, 'pointer')
+            .then(report)
+        }}
+        end={
+          poll.canEnd && isSent && app.endPoll
+            ? {
+                label: t('poll.end'),
+                onClick: () => {
+                  setIsEnding(true)
+                }
+              }
+            : null
+        }
+      />
+      {isEnding ? (
+        <ConfirmDialog
+          open
+          title={t('poll.endTitle')}
+          text={t('poll.endText')}
+          confirmLabel={t('poll.end')}
+          onConfirm={() => {
+            void app.endPoll?.(roomId, messageId, 'pointer').then(report)
+          }}
+          onClose={() => {
+            setIsEnding(false)
+          }}
+        />
+      ) : null}
+    </>
+  )
+}

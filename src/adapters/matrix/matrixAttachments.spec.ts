@@ -1,6 +1,6 @@
-import { createClient } from 'matrix-js-sdk'
+import { createClient, MatrixEvent } from 'matrix-js-sdk'
 
-import { sendAttachment } from './matrixAttachments'
+import { readAttachment, sendAttachment } from './matrixAttachments'
 
 const FILE = {
   name: 'photo.png',
@@ -41,5 +41,52 @@ describe('sendAttachment', () => {
       body: 'Our new office',
       filename: 'photo.png'
     })
+  })
+
+  it('sends a voice message as Element and the Flutter client read it', async () => {
+    const content = await sendInClear({
+      name: 'Voice message.ogg',
+      mimeType: 'audio/ogg',
+      data: new Uint8Array([1]),
+      duration: 4200,
+      voice: { waveform: [0, 512, 1024] }
+    })
+
+    expect(content).toMatchObject({
+      msgtype: 'm.audio',
+      info: { mimetype: 'audio/ogg', duration: 4200 },
+      'org.matrix.msc3245.voice': {},
+      'org.matrix.msc1767.audio': { duration: 4200, waveform: [0, 512, 1024] }
+    })
+  })
+})
+
+describe('readAttachment', () => {
+  const audio = (content: Record<string, unknown>): MatrixEvent =>
+    new MatrixEvent({
+      type: 'm.room.message',
+      event_id: '$a',
+      content: {
+        msgtype: 'm.audio',
+        body: 'a.ogg',
+        info: { mimetype: 'audio/ogg', duration: 3000 },
+        ...content
+      }
+    })
+
+  it('reads a voice message and the valid points of its waveform', () => {
+    const attachment = readAttachment(
+      audio({
+        'org.matrix.msc3245.voice': {},
+        'org.matrix.msc1767.audio': { waveform: [10, 'x', 2000, 1024] }
+      })
+    )
+
+    expect(attachment).toMatchObject({ kind: 'audio', duration: 3000 })
+    expect(attachment?.voice).toEqual({ waveform: [10, 1024] })
+  })
+
+  it('reads an audio file without the voice mark as a plain file', () => {
+    expect(readAttachment(audio({}))?.voice).toBeUndefined()
   })
 })

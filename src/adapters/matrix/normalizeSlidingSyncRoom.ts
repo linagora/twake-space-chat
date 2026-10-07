@@ -2,7 +2,7 @@ import { type MSC3575RoomData } from 'matrix-js-sdk/lib/sliding-sync'
 import { type IStateEvent } from 'matrix-js-sdk/lib/sync-accumulator'
 
 import { type RoomReadState } from '@/domain/readState'
-import { computeRoomKind, type Room } from '@/domain/room'
+import { computeRoomKind, VOICE_ROOM_TYPE, type Room } from '@/domain/room'
 
 /** What the adapter remembers of a room between two sliding sync responses. */
 export interface SlidingSyncRoomSnapshot {
@@ -60,6 +60,7 @@ export function normalizeSlidingSyncRoom(
   previous?: SlidingSyncRoomSnapshot
 ): SlidingSyncRoomSnapshot {
   let isSpace = previous?.room.isSpace === true
+  let isVoice = previous?.room.isVoice === true
   let postPowerLevel = previous?.room.postPowerLevel ?? 0
   let defaultUserPowerLevel = previous?.defaultUserPowerLevel ?? 0
   const childRoomIds = new Set(previous?.childRoomIds)
@@ -71,6 +72,7 @@ export function normalizeSlidingSyncRoom(
     const content: Record<string, unknown> = event.content
     if (event.type === 'm.room.create') {
       isSpace = content.type === 'm.space'
+      isVoice = content.type === VOICE_ROOM_TYPE
     } else if (event.type === 'm.room.power_levels') {
       postPowerLevel = getPostPowerLevel(content)
       defaultUserPowerLevel = getNumber(content, 'users_default')
@@ -120,6 +122,7 @@ export function normalizeSlidingSyncRoom(
         previous?.room.name ??
         '',
       isSpace,
+      ...(isVoice ? { isVoice } : {}),
       kind: computeRoomKind({
         isDirect: data.is_dm ?? previous?.room.kind === 'direct',
         postPowerLevel,

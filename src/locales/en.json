@@ -38,6 +38,8 @@
     "markRead": "Mark as read",
     "markUnread": "Mark as unread",
     "preview": {
+      "voice": "Voice message",
+      "poll": "Poll",
       "encrypted": "Encrypted message",
       "deleted": "Message deleted",
       "image": "Image",
@@ -126,6 +128,15 @@
     "joinFailed": "You cannot join it: ask someone in it to invite you.",
     "timeline": "Messages. Arrows move from message to message.",
     "threadTimeline": "Replies of the thread. Arrows move from message to message.",
+    "threadResolved": "Resolved",
+    "markThreadResolved": "Mark as resolved",
+    "reopenThread": "Reopen the thread",
+    "threadResolveFailed": "The thread could not be changed.",
+    "followThread": "Follow the thread",
+    "unfollowThread": "Unfollow the thread",
+    "muteThread": "Mute the thread",
+    "unmuteThread": "Unmute the thread",
+    "threadFollowFailed": "The thread could not be changed.",
     "sent": "Sent",
     "read": "Read",
     "commandSuggestions": "Bot commands",
@@ -136,6 +147,8 @@
     "forwarded": "Forwarded to %{name}",
     "pin": "Pin",
     "unpin": "Unpin",
+    "save": "Save",
+    "unsave": "Remove from saved",
     "pinnedOf": "Pinned message %{index} of %{count}",
     "versions": "Edit history",
     "versionsTitle": "Edit history",
@@ -229,6 +242,7 @@
     "direct": "Direct message",
     "channel": "Channel",
     "space": "Space",
+    "voice": "Voice room",
     "person": "Person (name or @id:server)",
     "name": "Name",
     "topic": "Description",
@@ -278,7 +292,9 @@
     "leaveTitle": "Leave %{name}?",
     "leaveText": "You will need an invitation, or the space, to come back.",
     "failed": "Not saved. %{reason}",
-    "help": "Help and support"
+    "help": "Help and support",
+    "privateReceipts": "Private read receipts",
+    "privateReceiptsHelp": "Others no longer see when you have read their messages."
   },
   "space": {
     "channels": "Channels of the space",
@@ -386,6 +402,7 @@
     },
     "showText": "Show the text of the message",
     "pushBody": "New message",
+    "pushInRoom": "in",
     "closedTab": {
       "on": "Notifications also arrive when Twake Chat is closed, without the message text.",
       "off": "Notifications arrive only while Twake Chat is open."
@@ -393,10 +410,18 @@
   },
   "activity": {
     "title": "Activity",
+    "inbox": "Inbox",
+    "noUnread": "Nothing unread.",
+    "markRoomRead": "Mark %{name} as read",
     "mentions": "Mentions",
     "threads": "Threads you follow",
     "noMention": "No mention in the history loaded.",
+    "reactions": "Reactions to your messages",
+    "noReaction": "No reaction in the history loaded.",
     "noThread": "No thread followed yet.",
+    "saved": "Saved messages",
+    "noSaved": "Nothing saved yet.",
+    "savedNotLoaded": "Message not in the history loaded here.",
     "mentionCount": "%{smart_count} mention |||| %{smart_count} mentions"
   },
   "theme": {
@@ -530,6 +555,50 @@
     "codeField": "Code",
     "removeCode": "Turn the code block back into text"
   },
+  "voice": {
+    "record": "Record a voice message",
+    "notAllowed": "The microphone is not allowed here.",
+    "denied": "The microphone was refused: allow it in the settings of the browser to record.",
+    "recording": "Recording %{time}",
+    "cancel": "Cancel the recording",
+    "send": "Send the voice message",
+    "fileName": "Voice message",
+    "play": "Play the voice message",
+    "pause": "Pause",
+    "position": "Position in the voice message"
+  },
+  "voiceRoom": {
+    "empty": "Voice room, nobody in it",
+    "inside": "In the room: %{names}"
+  },
+  "poll": {
+    "create": "Create a poll",
+    "title": "New poll",
+    "question": "Question",
+    "answer": "Answer %{index}",
+    "addAnswer": "Add an answer",
+    "removeAnswer": "Remove answer %{index}",
+    "submit": "Create",
+    "tooFew": "Write a question and at least two answers.",
+    "votes": "%{smart_count} vote |||| %{smart_count} votes",
+    "end": "End the poll",
+    "endTitle": "End this poll?",
+    "endText": "Nobody can vote any more, and the results become final.",
+    "ended": "Poll ended",
+    "cannotVote": "Only the people who may post here can vote.",
+    "hiddenResults": "The results show when the poll ends.",
+    "failed": "The poll action failed (%{reason}).",
+    "label": "Poll: %{question}"
+  },
+  "status": {
+    "set": "Set my status",
+    "title": "My status",
+    "field": "Status",
+    "placeholder": "In a meeting, on holiday…",
+    "save": "Save",
+    "clear": "Clear",
+    "failed": "The status was not saved (%{reason})."
+  },
   "drive": {
     "title": "Twake Drive",
     "open": "Add from Twake Drive",
@@ -571,6 +640,16 @@
     "invited": "Invitation sent.",
     "inviteFailed": "The invitation could not be sent.",
     "openFailed": "The conversation could not be opened."
+  },
+  "gif": {
+    "open": "Send a GIF",
+    "title": "GIFs",
+    "untitled": "Untitled GIF",
+    "none": "No GIF found.",
+    "unavailable": "GIFs are not available right now.",
+    "more": "Load more",
+    "expired": "This GIF expired: choose it again.",
+    "failed": "The GIF could not be sent (%{reason})."
   },
   "feedback": {
     "trigger": "Feedback",

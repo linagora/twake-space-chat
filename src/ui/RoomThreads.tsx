@@ -46,6 +46,9 @@ export function RoomThreads({
           lastAt={lastAt}
           isLast={index === joined.length - 1}
           isSelected={thread.threadId === openThreadId}
+          resolvedLabel={
+            thread.isResolved ? t('chat.threadResolved') : undefined
+          }
           unread={{
             count: thread.unread.unreadCount,
             hasMention: thread.unread.mentionCount > 0,

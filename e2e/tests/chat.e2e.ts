@@ -176,7 +176,8 @@ test('the buttons of the message field keep the same distance to its edges', asy
   await openRoom(fixtures, `Field ${stamp}`)
   await expect(screen.getByTestId('composer-emoji')).toBeVisible()
 
-  // Left, top and bottom of « attach », then top, bottom and right of « emoji »
+  // Left, top and bottom of « attach », then top, bottom and right of the
+  // last button of the field (the GIF and voice buttons follow the emoji)
   const measure = (): Promise<{ gaps: number[]; heights: number[] }> =>
     browser.evaluate(() => {
       const emoji = document.querySelector('[data-testid="composer-emoji"]')
@@ -184,8 +185,11 @@ test('the buttons of the message field keep the same distance to its edges', asy
       const field = emoji?.parentElement?.parentElement
       const attach = field?.querySelector(':scope > span > button')
       const send = document.querySelector('[data-testid="composer-send"]')
-      if (!emoji || !field || !attach || !send) throw new Error('no composer')
-      const [f, a, e] = [field, attach, emoji].map(element =>
+      const buttons = field?.querySelectorAll(':scope > span > button')
+      const last = buttons?.[buttons.length - 1]
+      if (!emoji || !field || !attach || !last || !send)
+        throw new Error('no composer')
+      const [f, a, e] = [field, attach, last].map(element =>
         element.getBoundingClientRect()
       )
       return {

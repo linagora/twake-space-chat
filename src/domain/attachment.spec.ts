@@ -1,6 +1,7 @@
 import {
   computeAttachmentKind,
   computeSharedContent,
+  computeWaveform,
   extractLinks,
   fitPreview,
   formatDuration,
@@ -98,6 +99,20 @@ describe('fitPreview', () => {
 
   it('uses a square without dimensions', () => {
     expect(fitPreview(null, 320)).toEqual({ width: 320, height: 320 })
+  })
+})
+
+describe('computeWaveform', () => {
+  it('keeps the loudest sample of each slice, the loudest at 1024', () => {
+    const samples = Float32Array.from([0.1, -0.5, 0.25, 0, -0.125, 0.0625])
+
+    expect(computeWaveform(samples, 3)).toEqual([1024, 512, 256])
+  })
+
+  it('gives fewer points than asked for a short sound, none for silence', () => {
+    expect(computeWaveform(Float32Array.from([0.5]), 100)).toEqual([1024])
+    expect(computeWaveform(Float32Array.from([0, 0]), 2)).toEqual([0, 0])
+    expect(computeWaveform(new Float32Array(0))).toEqual([])
   })
 })
 

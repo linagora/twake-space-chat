@@ -30,7 +30,7 @@ import { describeError } from './describeError'
 import { roomListQuery } from './queries'
 import { useI18n } from './useI18n'
 
-export type CreateMode = 'direct' | 'channel' | 'space'
+export type CreateMode = 'direct' | 'channel' | 'space' | 'voice'
 
 const NO_PARENT = ''
 
@@ -100,7 +100,13 @@ export function CreateRoomDialog({
       return
     }
     const kind: NewRoomKind =
-      mode === 'space' ? 'space' : isBroadcast ? 'broadcast' : 'discussion'
+      mode === 'space'
+        ? 'space'
+        : mode === 'voice'
+          ? 'voice'
+          : isBroadcast
+            ? 'broadcast'
+            : 'discussion'
     const result = await app.createRoom(
       {
         name,
@@ -141,6 +147,11 @@ export function CreateRoomDialog({
               <Tab value="direct" label={t('create.direct')} />
               <Tab value="channel" label={t('create.channel')} />
               <Tab value="space" label={t('create.space')} />
+              <Tab
+                value="voice"
+                label={t('create.voice')}
+                data-testid="create-voice"
+              />
             </Tabs>
             {mode === 'direct' ? (
               <PeoplePicker

@@ -38,6 +38,8 @@
     "markRead": "Marcar como leído",
     "markUnread": "Marcar como no leído",
     "preview": {
+      "voice": "Mensaje de voz",
+      "poll": "Encuesta",
       "encrypted": "Mensaje cifrado",
       "deleted": "Mensaje eliminado",
       "image": "Imagen",
@@ -126,6 +128,15 @@
     "joinFailed": "No puedes unirte: pide a un miembro que te invite.",
     "timeline": "Mensajes. Las flechas pasan de un mensaje a otro.",
     "threadTimeline": "Respuestas del hilo. Las flechas pasan de un mensaje a otro.",
+    "threadResolved": "Resuelto",
+    "markThreadResolved": "Marcar como resuelto",
+    "reopenThread": "Reabrir el hilo",
+    "threadResolveFailed": "No se pudo cambiar el hilo.",
+    "followThread": "Seguir el hilo",
+    "unfollowThread": "Dejar de seguir el hilo",
+    "muteThread": "Silenciar el hilo",
+    "unmuteThread": "Dejar de silenciar el hilo",
+    "threadFollowFailed": "No se pudo modificar el hilo.",
     "sent": "Enviado",
     "read": "Leído",
     "commandSuggestions": "Comandos del bot",
@@ -136,6 +147,8 @@
     "forwarded": "Reenviado a %{name}",
     "pin": "Fijar",
     "unpin": "Dejar de fijar",
+    "save": "Guardar",
+    "unsave": "Quitar de guardados",
     "pinnedOf": "Mensaje fijado %{index} de %{count}",
     "versions": "Historial de ediciones",
     "versionsTitle": "Historial de ediciones",
@@ -229,6 +242,7 @@
     "direct": "Mensaje directo",
     "channel": "Canal",
     "space": "Espacio",
+    "voice": "Sala de voz",
     "person": "Persona (nombre o @id:servidor)",
     "name": "Nombre",
     "topic": "Descripción",
@@ -278,7 +292,9 @@
     "leaveTitle": "¿Salir de %{name}?",
     "leaveText": "Necesitarás una invitación, o el espacio, para volver.",
     "failed": "No guardado. %{reason}",
-    "help": "Ayuda y soporte"
+    "help": "Ayuda y soporte",
+    "privateReceipts": "Confirmaciones de lectura privadas",
+    "privateReceiptsHelp": "Los demás ya no ven cuándo has leído sus mensajes."
   },
   "space": {
     "channels": "Canales del espacio",
@@ -386,6 +402,7 @@
     },
     "showText": "Mostrar el texto del mensaje",
     "pushBody": "Mensaje nuevo",
+    "pushInRoom": "en",
     "closedTab": {
       "on": "Las notificaciones también llegan con Twake Chat cerrado, sin el texto del mensaje.",
       "off": "Las notificaciones solo llegan mientras Twake Chat está abierto."
@@ -393,10 +410,18 @@
   },
   "activity": {
     "title": "Actividad",
+    "inbox": "Bandeja de entrada",
+    "noUnread": "Nada sin leer.",
+    "markRoomRead": "Marcar %{name} como leído",
     "mentions": "Menciones",
     "threads": "Hilos que sigue",
     "noMention": "Ninguna mención en el historial cargado.",
+    "reactions": "Reacciones a sus mensajes",
+    "noReaction": "Ninguna reacción en el historial cargado.",
     "noThread": "Todavía no sigue ningún hilo.",
+    "saved": "Mensajes guardados",
+    "noSaved": "Todavía no hay nada guardado.",
+    "savedNotLoaded": "Mensaje fuera del historial cargado aquí.",
     "mentionCount": "%{smart_count} mención |||| %{smart_count} menciones"
   },
   "theme": {
@@ -530,6 +555,50 @@
     "codeField": "Código",
     "removeCode": "Volver a convertir el bloque de código en texto"
   },
+  "voice": {
+    "record": "Grabar un mensaje de voz",
+    "notAllowed": "El micrófono no está permitido aquí.",
+    "denied": "Se rechazó el micrófono: permítalo en los ajustes del navegador para grabar.",
+    "recording": "Grabando %{time}",
+    "cancel": "Cancelar la grabación",
+    "send": "Enviar el mensaje de voz",
+    "fileName": "Mensaje de voz",
+    "play": "Reproducir el mensaje de voz",
+    "pause": "Pausa",
+    "position": "Posición en el mensaje de voz"
+  },
+  "voiceRoom": {
+    "empty": "Sala de voz, nadie dentro",
+    "inside": "En la sala: %{names}"
+  },
+  "poll": {
+    "create": "Crear una encuesta",
+    "title": "Nueva encuesta",
+    "question": "Pregunta",
+    "answer": "Respuesta %{index}",
+    "addAnswer": "Añadir una respuesta",
+    "removeAnswer": "Quitar la respuesta %{index}",
+    "submit": "Crear",
+    "tooFew": "Escriba una pregunta y al menos dos respuestas.",
+    "votes": "%{smart_count} voto |||| %{smart_count} votos",
+    "end": "Terminar la encuesta",
+    "endTitle": "¿Terminar esta encuesta?",
+    "endText": "Nadie podrá votar ya, y los resultados serán definitivos.",
+    "ended": "Encuesta terminada",
+    "cannotVote": "Solo pueden votar las personas que pueden escribir aquí.",
+    "hiddenResults": "Los resultados se muestran al terminar la encuesta.",
+    "failed": "La acción sobre la encuesta falló (%{reason}).",
+    "label": "Encuesta: %{question}"
+  },
+  "status": {
+    "set": "Definir mi estado",
+    "title": "Mi estado",
+    "field": "Estado",
+    "placeholder": "En una reunión, de vacaciones…",
+    "save": "Guardar",
+    "clear": "Borrar",
+    "failed": "El estado no se guardó (%{reason})."
+  },
   "drive": {
     "title": "Twake Drive",
     "open": "Añadir desde Twake Drive",
@@ -571,6 +640,16 @@
     "invited": "Invitación enviada.",
     "inviteFailed": "No se pudo enviar la invitación.",
     "openFailed": "No se pudo abrir la conversación."
+  },
+  "gif": {
+    "open": "Enviar un GIF",
+    "title": "GIF",
+    "untitled": "GIF sin título",
+    "none": "No se encontró ningún GIF.",
+    "unavailable": "Los GIF no están disponibles ahora.",
+    "more": "Cargar más",
+    "expired": "Este GIF ha caducado: elíjalo de nuevo.",
+    "failed": "No se pudo enviar el GIF (%{reason})."
   },
   "feedback": {
     "trigger": "Opinión",
