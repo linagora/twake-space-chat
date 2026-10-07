@@ -10,7 +10,8 @@ import {
 /**
  * The pusher of a browser, as the Flutter web client sets it: the push key is
  * the p256dh key, and the gateway (Sygnal) gets the endpoint and the auth
- * secret in `data`. `event_id_only`: the push carries no message text.
+ * secret in `data`. Format `full`, so that Sygnal passes the sender and the
+ * room name (an encrypted room carries no text: the server cannot read it).
  * Pushers of other browsers stay: each one has its own push key.
  */
 export class MatrixPushPusher implements PushPusher {
@@ -28,11 +29,15 @@ export class MatrixPushPusher implements PushPusher {
     // The SDK types `data` with the fields it knows only
     const data = {
       url: config.gatewayUrl,
-      format: 'event_id_only',
+      format: 'full',
       endpoint: subscription.endpoint,
       auth: subscription.auth,
       events_only: true,
-      default_payload: { title: 'Twake Chat', body: content.body }
+      default_payload: {
+        title: 'Twake Chat',
+        body: content.body,
+        in_room: content.inRoom
+      }
     }
     await this.#client.setPusher({
       kind: 'http',

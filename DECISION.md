@@ -516,13 +516,14 @@ the one the Flutter web client uses), read from `config.json`
 (`web_push_enabled`, `vapid_public_key`, optional `push_gateway_url` and
 `push_app_id`) and overridden at run time by `PUSH_GATEWAY_URL`. It follows
 the browser-notification switch of the device: `syncWebPush` subscribes
-(`public/push-sw.js`, scope `/`) and sets an `event_id_only` pusher when the
+(`public/push-sw.js`, scope `/`) and sets a `full` pusher (D62) when the
 switch is on and the permission granted, removes both otherwise; it runs at
 start and after each save, never throws, and sign-out unsubscribes the
 browser (Synapse drops the pusher with the device). Pushers of other browsers
 are left alone. **Limit:** the session is in the tab (D16), so the worker has
-no token and no keys: a closed-tab notification is generic (« New message »,
-from the `default_payload`), and a click opens the room. It is shown only
+no token and no keys: a closed-tab notification names the sender and the
+room (« Alice in Project X », D62) but never shows the message text (generic
+body, none for an encrypted event), and a click opens the room. It is shown only
 when no tab of the app is open (an open tab notifies by itself). A rotated
 endpoint is renewed at the next start of the app. The e2e stack points
 `PUSH_GATEWAY_URL` at an unreachable address and fakes the subscription: the
@@ -1310,3 +1311,23 @@ client has the first two; Element reads all three.
 - Analytics: `voice_room_toggled` (with `isJoining`); the call itself is
   `call_started`, `call_joined`, `call_left`; the creation is `room_created`
   with `kind: voice`.
+
+## D62. Closed-tab push names the sender and the room (decided, 2026-10-07; updates D22)
+
+- The pusher moves from `event_id_only` to `full`: Sygnal then passes
+  `sender_display_name` and `room_name`. `public/push-display.js` (loaded by
+  `push-sw.js`, spec `src/domain/pushDisplay.spec.ts`) shows « Alice » or
+  « Alice in Project X » (the word « in » comes from the `default_payload`, in
+  the language of the account). The worker still shows no message text; an
+  encrypted event (`m.room.encrypted`: Synapse sends no content, and the worker
+  has no keys, D16) has a title only.
+- Encrypted rooms and encrypted direct rooms notify: the default rules
+  `.m.rule.encrypted` and `.m.rule.encrypted_room_one_to_one` notify, and the
+  app only rewrites them with the account defaults (`DIRECT_RULES` and
+  `GROUP_RULES` hold the plain and the encrypted rule, set together). Limit: a
+  room at « mentions only » is silent when encrypted, as the server cannot
+  read mentions there.
+- Each start (`NotificationsWatcher`) and each save sets the pusher again, with
+  the same app id and push key: Synapse replaces it, so old `event_id_only`
+  pushers become `full` at the next start of the app.
+- Analytics: none (no new user action).

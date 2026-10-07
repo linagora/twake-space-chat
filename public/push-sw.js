@@ -1,9 +1,9 @@
 /* Twake Chat: service worker of the notifications with the tab closed (D22).
- * The pusher is event_id_only: a push carries an event id and a room id, never
- * message text, and this worker has no token and no keys (the session lives in
- * the tab). So the notification is generic: title and body come from the
- * default_payload the app set on the pusher, in the language of the account.
+ * The pusher is `full`: a push carries the sender and the room name, shown as
+ * the title (push-display.js). This worker has no token and no keys (the
+ * session lives in the tab), so it never shows message text.
  */
+self.importScripts('/push-display.js')
 
 // A new version replaces the old one at once, not when every tab is closed
 self.addEventListener('install', () => {
@@ -30,15 +30,13 @@ self.addEventListener('push', event => {
     listWindows().then(windows => {
       // An open tab already tells the user itself: no duplicate
       if (windows.length > 0) return undefined
-      return self.registration.showNotification(
-        notification.title || 'Twake Chat',
-        {
-          body: notification.body || 'New message',
-          // The same event, retried or sent twice: shown once
-          tag: eventId,
-          data: { roomId: notification.room_id || '' }
-        }
-      )
+      const { title, body } = self.pushDisplay(notification)
+      return self.registration.showNotification(title, {
+        body,
+        // The same event, retried or sent twice: shown once
+        tag: eventId,
+        data: { roomId: notification.room_id || '' }
+      })
     })
   )
 })

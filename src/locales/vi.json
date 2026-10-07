@@ -398,6 +398,7 @@
     },
     "showText": "Hiển thị nội dung tin nhắn",
     "pushBody": "Tin nhắn mới",
+    "pushInRoom": "trong",
     "closedTab": {
       "on": "Thông báo vẫn đến khi Twake Chat đã đóng, không kèm nội dung tin nhắn.",
       "off": "Thông báo chỉ đến khi Twake Chat đang mở."

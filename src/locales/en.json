@@ -398,6 +398,7 @@
     },
     "showText": "Show the text of the message",
     "pushBody": "New message",
+    "pushInRoom": "in",
     "closedTab": {
       "on": "Notifications also arrive when Twake Chat is closed, without the message text.",
       "off": "Notifications arrive only while Twake Chat is open."
