@@ -1,0 +1,162 @@
+import { type test } from '@e2e-dev/web'
+
+type Fixtures = Parameters<Parameters<typeof test>[1]>[0]
+
+const HOMESERVER = 'http://127.0.0.1:8008'
+// The Twake SSO and the Twake workplace are outside the stack: answered here, as
+// the real ones answer (twake-drive docs/file-picker-intent.md)
+const SSO = 'https://sso.twake.test'
+// The stack of the workplace serves the API; the Drive app, the picker
+const DRIVE = 'https://alice.twake.test'
+const DRIVE_APP = 'https://alice-drive.twake.test'
+export const INTENT = 'intent-e2e'
+const cors = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-headers': 'authorization, content-type',
+  'access-control-allow-methods': 'GET, POST'
+}
+
+/** A JWT the client reads but does not verify (it came over TLS). */
+const idToken = (): string => {
+  const part = (value: object): string =>
+    Buffer.from(JSON.stringify(value)).toString('base64url')
+  const now = Math.floor(Date.now() / 1000)
+  return [
+    part({ alg: 'RS256', typ: 'JWT', kid: 'e2e' }),
+    part({
+      iss: SSO,
+      aud: 'twake-chat',
+      sub: 'alice',
+      email: 'alice@twake.test',
+      iat: now,
+      exp: now + 3600
+    }),
+    'c2lnbmF0dXJl'
+  ].join('.')
+}
+
+// The picker of Drive: says it is ready, takes its options, gives a file
+export const PICKER = `<!doctype html><html lang="en"><title>Drive</title><body><script>
+window.addEventListener('message', event => {
+  const label = event.data && event.data.downloadLink && event.data.downloadLink.label
+  document.body.textContent = 'Picked with ' + label
+  parent.postMessage({ type: '${INTENT}:done', document: [{
+    id: 'f1', name: 'report.txt', size: 5, mimeType: 'text/plain',
+    downloadLink: '${DRIVE}/files/download/f1'
+  }] }, '*')
+})
+parent.postMessage({ type: '${INTENT}:ready' }, '*')
+</script></body></html>`
+
+/**
+ * The Twake SSO (signed in already: straight back with a code), the stack
+ * of the workplace and the page of the app that serves its intent (the
+ * picker of Drive, the scribe of the assistant), as the real ones answer.
+ */
+export async function routeTwakeServices(
+  browser: Fixtures['browser'],
+  servicePage: string
+): Promise<{ exchanged: string }> {
+  const services = { exchanged: '' }
+  await browser.route('**/.env.js', route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'text/javascript',
+      body: [
+        `window.HOMESERVER_URL = '${HOMESERVER}'`,
+        `window.TWAKE_DRIVE_URL = 'https://{workplaceFqdn.localpart}.twake.test'`,
+        `window.SSO_URL = '${SSO}'`,
+        `window.SSO_CLIENT_ID = 'twake-chat'`
+      ].join('\n')
+    })
+  )
+  await browser.route(`${SSO}/**`, async route => {
+    const url = new URL(route.request.url)
+    if (url.pathname === '/.well-known/openid-configuration') {
+      await route.fulfill({
+        status: 200,
+        headers: cors,
+        json: {
+          issuer: SSO,
+          authorization_endpoint: `${SSO}/auth`,
+          token_endpoint: `${SSO}/token`,
+          userinfo_endpoint: `${SSO}/userinfo`,
+          jwks_uri: `${SSO}/keys`,
+          response_types_supported: ['code'],
+          code_challenge_methods_supported: ['S256'],
+          id_token_signing_alg_values_supported: ['RS256']
+        }
+      })
+    } else if (url.pathname === '/auth') {
+      // Signed in at the SSO already: straight back with a code
+      const back = new URL(url.searchParams.get('redirect_uri') ?? '')
+      back.searchParams.set('code', 'e2e-code')
+      back.searchParams.set('state', url.searchParams.get('state') ?? '')
+      await route.fulfill({ status: 302, headers: { location: back.href } })
+    } else if (url.pathname === '/token') {
+      await route.fulfill({
+        status: 200,
+        headers: cors,
+        json: {
+          access_token: 'sso-access',
+          token_type: 'Bearer',
+          expires_in: 3600,
+          id_token: idToken()
+        }
+      })
+    } else {
+      await route.fulfill({
+        status: 200,
+        headers: cors,
+        json: {
+          sub: 'alice',
+          email: 'alice@twake.test',
+          workplaceFqdn: 'alice.twake.test'
+        }
+      })
+    }
+  })
+  await browser.route(`${DRIVE_APP}/**`, route =>
+    route.fulfill({ status: 200, contentType: 'text/html', body: servicePage })
+  )
+  await browser.route(`${DRIVE}/**`, async route => {
+    const url = new URL(route.request.url)
+    if (url.pathname === '/auth/token_exchange') {
+      services.exchanged = route.request.postData ?? ''
+      await route.fulfill({
+        status: 200,
+        headers: cors,
+        // What twake-sdk needs to refresh it later
+        json: {
+          access_token: 'drive-access',
+          token_type: 'bearer',
+          refresh_token: 'drive-refresh',
+          client_id: 'chat-client',
+          client_secret: 'chat-secret'
+        }
+      })
+    } else if (url.pathname === '/intents') {
+      await route.fulfill({
+        status: 200,
+        headers: cors,
+        json: {
+          data: {
+            id: INTENT.replace('intent-', ''),
+            attributes: {
+              services: [{ href: `${DRIVE_APP}/pick?intent=e2e` }]
+            }
+          }
+        }
+      })
+    } else {
+      await route.fulfill({
+        status: 200,
+        headers: cors,
+        contentType: 'text/plain',
+        body: 'hello'
+      })
+    }
+  })
+
+  return services
+}

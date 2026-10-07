@@ -531,6 +531,31 @@
     "attach": "Đính kèm",
     "failed": "Không thể mở Twake Drive hoặc không nhận được tệp. Hãy thử lại."
   },
+  "scribe": {
+    "label": "Scribe",
+    "options": "Tùy chọn Scribe",
+    "title": "Scribe",
+    "replace": "Thay thế tin nhắn",
+    "failed": "Không thể mở trợ lý viết của Twake Assistant. Hãy thử lại.",
+    "option": {
+      "correct-grammar": "Sửa lỗi",
+      "improve": "Cải thiện",
+      "make-shorter": "Rút gọn",
+      "expand-context": "Mở rộng",
+      "emojify": "Thêm biểu tượng cảm xúc",
+      "transform-to-bullets": "Dạng gạch đầu dòng",
+      "tone": "Giọng điệu",
+      "change-tone-professional": "Chuyên nghiệp hơn",
+      "change-tone-casual": "Thân mật hơn",
+      "change-tone-polite": "Lịch sự hơn",
+      "translate": "Dịch",
+      "translate-french": "Sang tiếng Pháp",
+      "translate-english": "Sang tiếng Anh",
+      "translate-russian": "Sang tiếng Nga",
+      "translate-vietnamese": "Sang tiếng Việt",
+      "summarize": "Tóm tắt"
+    }
+  },
   "contacts": {
     "count": "%{smart_count} liên hệ",
     "search": "Tìm liên hệ",

@@ -52,6 +52,7 @@ import { useI18n, type Translate } from './useI18n'
 import { useMemberSuggestions } from './useMemberSuggestions'
 import { useMessageActions } from './useMessageActions'
 import { useIsMyAssistant } from './useMyBot'
+import { useScribe } from './useScribe'
 
 /** The size of an image file, null for any other file or one the browser cannot read. */
 /** « Pierre is typing… », two names, then « Several people… ». */
@@ -386,6 +387,7 @@ export function ChatPane({
     attachments.send(files)
   }
   const drive = useDrivePicker(roomId, attach, !isPending && view !== undefined)
+  const scribe = useScribe(roomId)
 
   return (
     <DropZone label={t('chat.dropToSend')} onDrop={attach}>
@@ -637,6 +639,7 @@ export function ChatPane({
             suggestEmojis={emojiSuggestions}
             emojisLabel={t('chat.emojiSuggestions')}
             formatting={composerFormatting(t, app, roomId)}
+            scribe={scribe.composer}
             focusKey={roomId}
             emoji={{
               buttonLabel: t('emoji.insert'),
@@ -665,6 +668,7 @@ export function ChatPane({
       {messageActions.dialog}
       {attachments.dialog}
       {drive.dialog}
+      {scribe.dialog}
     </DropZone>
   )
 }

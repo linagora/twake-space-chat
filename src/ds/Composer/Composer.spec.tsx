@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 
 import { createTheme, ThemeProvider } from '@linagora/twake-mui'
 
@@ -193,5 +193,55 @@ describe('Composer', () => {
       typeIn('```\n:sm')
       expect(screen.queryByRole('listbox')).toBeNull()
     })
+  })
+
+  it('unfolds the Scribe in place of the formats, and replaces the text with its answer', () => {
+    const onPick = jest.fn<
+      undefined,
+      [string, string, (text: string) => void]
+    >()
+    renderComposer({
+      formatting: {
+        label: 'Formatting',
+        labelFor: f => f,
+        codeLabel: 'Code',
+        removeCodeLabel: 'Remove the code block'
+      },
+      scribe: {
+        label: 'Scribe',
+        optionsLabel: 'Scribe options',
+        labelFor: name => name,
+        onPick
+      }
+    })
+    const input = screen.getByRole<HTMLTextAreaElement>('textbox', {
+      name: 'Text message'
+    })
+    const toggle = screen.getByRole('button', { name: 'Scribe' })
+    fireEvent.click(toggle)
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.queryByRole('toolbar', { name: 'Formatting' })).toBeNull()
+    // Nothing to work on yet
+    const correct = screen.getByRole<HTMLButtonElement>('button', {
+      name: 'correct-grammar'
+    })
+    expect(correct.disabled).toBe(true)
+
+    fireEvent.change(input, { target: { value: 'helo world' } })
+    fireEvent.click(screen.getByRole('button', { name: 'translate' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'translate-french' }))
+    expect(onPick).toHaveBeenCalledWith(
+      'translate-french',
+      'helo world',
+      expect.any(Function)
+    )
+    const replace = onPick.mock.calls[0]?.[2]
+    act(() => {
+      replace?.('Bonjour le monde\n')
+    })
+    expect(input.value).toBe('Bonjour le monde')
+
+    fireEvent.click(toggle)
+    expect(screen.getByRole('toolbar', { name: 'Formatting' })).toBeTruthy()
   })
 })

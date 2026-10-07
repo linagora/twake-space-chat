@@ -531,6 +531,31 @@
     "attach": "Joindre",
     "failed": "Twake Drive n’a pas pu s’ouvrir ou n’a donné aucun fichier. Réessayez."
   },
+  "scribe": {
+    "label": "Scribe",
+    "options": "Options du Scribe",
+    "title": "Scribe",
+    "replace": "Remplacer le message",
+    "failed": "Le scribe de Twake Assistant n’a pas pu s’ouvrir. Réessayez.",
+    "option": {
+      "correct-grammar": "Corriger",
+      "improve": "Améliorer",
+      "make-shorter": "Raccourcir",
+      "expand-context": "Développer",
+      "emojify": "Ajouter des émojis",
+      "transform-to-bullets": "En liste à puces",
+      "tone": "Ton",
+      "change-tone-professional": "Plus professionnel",
+      "change-tone-casual": "Plus décontracté",
+      "change-tone-polite": "Plus poli",
+      "translate": "Traduire",
+      "translate-french": "En français",
+      "translate-english": "En anglais",
+      "translate-russian": "En russe",
+      "translate-vietnamese": "En vietnamien",
+      "summarize": "Résumer"
+    }
+  },
   "contacts": {
     "count": "%{smart_count} contact |||| %{smart_count} contacts",
     "search": "Rechercher un contact",

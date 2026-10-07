@@ -1,0 +1,160 @@
+// Local design system: the Scribe of Twake Assistant at the left of the
+// formatting toolbar (D53). A chip « Scribe »; a click folds the formats
+// away and unfolds its options in their place. Candidate for twake-ui.
+import { useId, useState, type ReactElement } from 'react'
+
+import { Assistant, Bottom, Icon } from '@linagora/twake-icons'
+import { Box, ButtonBase, Menu, MenuItem, useTheme } from '@linagora/twake-mui'
+
+import {
+  SCRIBE_OPTIONS,
+  type ScribeOption,
+  type ScribePrompt
+} from '@/domain/scribe'
+
+import { arriving } from '../motion'
+
+export interface ScribeBarProps {
+  /** « Scribe ». */
+  label: string
+  /** Names the options for screen readers: « Scribe options ». */
+  optionsLabel: string
+  labelFor: (name: ScribeOption['name']) => string
+  isOpen: boolean
+  onToggle: () => void
+  /** No text to work on, or the composer is disabled. */
+  disabled: boolean
+  onPick: (prompt: ScribePrompt) => void
+}
+
+// The chip and its options, as tall as the format buttons (32 px)
+const item = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 0.5,
+  height: 28,
+  px: 1,
+  borderRadius: '14px',
+  typography: 'body2',
+  fontWeight: 500,
+  whiteSpace: 'nowrap',
+  color: 'text.secondary',
+  '&:hover': { backgroundColor: 'action.hover' },
+  '&.Mui-disabled': { color: 'text.disabled' }
+} as const
+
+export function ScribeBar({
+  label,
+  optionsLabel,
+  labelFor,
+  isOpen,
+  onToggle,
+  disabled,
+  onPick
+}: ScribeBarProps): ReactElement {
+  const theme = useTheme()
+  const optionsId = useId()
+  const [menu, setMenu] = useState<{
+    anchor: HTMLElement
+    options: readonly ScribeOption[]
+  } | null>(null)
+  // Keeps the selection of the text while clicking
+  const keepFocus = (event: { preventDefault: () => void }): void => {
+    event.preventDefault()
+  }
+
+  return (
+    <Box
+      data-testid="scribe"
+      sx={{
+        display: 'flex',
+        alignItems: 'center',
+        flexWrap: 'wrap',
+        gap: 0.25,
+        borderRadius: '16px',
+        p: '2px',
+        backgroundColor: isOpen
+          ? theme.alpha(theme.vars.palette.primary.main, 0.08)
+          : undefined
+      }}
+    >
+      <ButtonBase
+        aria-expanded={isOpen}
+        aria-controls={isOpen ? optionsId : undefined}
+        data-testid="scribe-toggle"
+        onMouseDown={keepFocus}
+        onClick={onToggle}
+        sx={{
+          ...item,
+          border: 1,
+          borderColor: 'divider',
+          color: 'primary.main'
+        }}
+      >
+        <Icon icon={Assistant} size={18} />
+        {label}
+      </ButtonBase>
+      {isOpen ? (
+        <Box
+          id={optionsId}
+          role="group"
+          aria-label={optionsLabel}
+          // Unfolds from the chip
+          sx={{
+            ...arriving('translateX(-16px)', 200),
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            gap: 0.25
+          }}
+        >
+          {SCRIBE_OPTIONS.map(option => (
+            <ButtonBase
+              key={option.name}
+              disabled={disabled}
+              data-testid={`scribe-${option.name}`}
+              aria-haspopup={'options' in option ? 'menu' : undefined}
+              onMouseDown={keepFocus}
+              onClick={event => {
+                if ('options' in option) {
+                  setMenu({
+                    anchor: event.currentTarget,
+                    options: option.options
+                  })
+                } else {
+                  onPick(option.name)
+                }
+              }}
+              sx={item}
+            >
+              {labelFor(option.name)}
+              {'options' in option ? <Icon icon={Bottom} size={14} /> : null}
+            </ButtonBase>
+          ))}
+        </Box>
+      ) : null}
+      <Menu
+        anchorEl={menu?.anchor}
+        open={menu !== null}
+        anchorOrigin={{ vertical: 'top', horizontal: 'left' }}
+        transformOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+        onClose={() => {
+          setMenu(null)
+        }}
+      >
+        {menu?.options.map(option => (
+          <MenuItem
+            key={option.name}
+            data-testid={`scribe-${option.name}`}
+            onClick={() => {
+              setMenu(null)
+              if (!('options' in option)) onPick(option.name)
+            }}
+          >
+            {labelFor(option.name)}
+          </MenuItem>
+        ))}
+      </Menu>
+    </Box>
+  )
+}
