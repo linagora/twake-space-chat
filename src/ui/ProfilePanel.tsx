@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
-import { Chat, Cross, Icon, Trash } from '@linagora/twake-icons'
+import { Chat, Cross, Email, Icon, Trash } from '@linagora/twake-icons'
 import {
   Alert,
   Button,
@@ -48,7 +48,7 @@ export function ProfilePanel({
   const assistant = useIsMyAssistant()
   const level = useSidePaneLevel()
   const { t } = useI18n()
-  const { app, accountKey, userId: ownUserId } = useChatApp()
+  const { app, accountKey, userId: ownUserId, twakeMailUrl } = useChatApp()
   const myBot = useMyBot()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -81,6 +81,7 @@ export function ProfilePanel({
   })
 
   const status = useStatus(userId)
+  const email = person?.emails[0]
 
   const member = members.find(candidate => candidate.userId === userId)
   const name = member?.name ?? person?.displayName ?? userId
@@ -207,6 +208,31 @@ export function ProfilePanel({
               message.mutate()
             }}
           />
+          {email ? (
+            <PanelTile
+              data-testid="profile-email"
+              icon={<Icon icon={Email} />}
+              label={t('profile.sendEmail')}
+              onClick={() => {
+                app.trackUiAction({
+                  name: 'profile_email_opened',
+                  hasTwakeMail:
+                    twakeMailUrl !== null && twakeMailUrl !== undefined,
+                  input: 'pointer'
+                })
+                // A new message in Twake Mail, in a new tab (ADR 0036 of
+                // tmail-flutter); without it, the mail app of the device
+                const mailto = `mailto:${email}`
+                window.open(
+                  twakeMailUrl
+                    ? `${twakeMailUrl}/mailto/?uri=${encodeURIComponent(mailto)}`
+                    : mailto,
+                  '_blank',
+                  'noopener'
+                )
+              }}
+            />
+          ) : null}
           <PanelTile
             data-testid="profile-mention"
             icon={<Typography component="span">@</Typography>}
@@ -233,9 +259,7 @@ export function ProfilePanel({
       <Stack paddingY={2}>
         <PanelCard
           sections={[
-            ...(person?.emails[0]
-              ? [{ title: t('profile.email'), content: person.emails[0] }]
-              : []),
+            ...(email ? [{ title: t('profile.email'), content: email }] : []),
             ...(person?.phones[0]
               ? [{ title: t('profile.phone'), content: person.phones[0] }]
               : []),

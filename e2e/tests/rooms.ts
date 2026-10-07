@@ -355,6 +355,22 @@ export async function bobVotes(
   })
 }
 
+/** Bob lets anyone see his e-mail address in ToM, as his settings would. */
+export async function bobShowsHisEmail(): Promise<void> {
+  const response = await fetch(
+    `http://127.0.0.1:3001/_twake/v1/user_info/${encodeURIComponent('@bob:localhost')}/visibility`,
+    {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${await login('bob')}`
+      },
+      body: JSON.stringify({ visibility: 'public', visible_fields: ['email'] })
+    }
+  )
+  if (!response.ok) throw new Error(`visibility ${String(response.status)}`)
+}
+
 /** Bob writes his status (D54), as his client would. */
 export async function bobSetsStatus(text: string): Promise<void> {
   await call(

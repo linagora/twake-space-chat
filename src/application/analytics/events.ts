@@ -115,7 +115,14 @@ export type UiActionEvent =
   | { name: 'pinned_message_opened'; roomId: string; input: InputMethod }
   | { name: 'saved_message_opened'; roomId: string; input: InputMethod }
   | { name: 'room_date_jumped'; roomId: string; input: InputMethod }
+  | {
+      name: 'profile_email_opened'
+      /** In Twake Mail; otherwise the mail app of the device (`mailto:`). */
+      hasTwakeMail: boolean
+      input: InputMethod
+    }
   | { name: 'quick_switcher_opened'; input: InputMethod }
+  | { name: 'quick_switcher_create_chosen'; input: InputMethod }
   | {
       name: 'quick_switcher_room_opened'
       input: InputMethod
@@ -138,6 +145,12 @@ export type UiActionEvent =
       input: InputMethod
     }
   | { name: 'voice_message_played'; roomId: string; input: InputMethod }
+  | {
+      name: 'room_search_advanced_toggled'
+      roomId: string
+      isOpen: boolean
+      input: InputMethod
+    }
 
 export type AnalyticsEvent =
   | UiActionEvent

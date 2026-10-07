@@ -2,14 +2,16 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useRef, useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
-import { Alert, Box } from '@linagora/twake-mui'
+import { Alert, Box, Button } from '@linagora/twake-mui'
 
 import { type RoomListEntry } from '@/application/useCases/fetchRoomList'
 import { type PublicRoom } from '@/domain/roomManagement'
 import { type IndexedMessage } from '@/domain/search'
 import { RoomRow } from '@/ds/RoomRow/RoomRow'
 import { Spotlight, SpotlightSection } from '@/ds/Spotlight/Spotlight'
+import { Stack } from '@/ds/Stack/Stack'
 
+import { CreateRoomDialog } from './CreateRoomDialog'
 import { useChatApp } from './chatAppContext'
 import { roomListQuery } from './queries'
 import { rankRooms } from './rankRooms'
@@ -41,6 +43,8 @@ export function QuickSwitcher(): ReactElement | null {
   const [term, setTerm] = useState('')
   const [active, setActive] = useState(0)
   const [hasJoinFailed, setHasJoinFailed] = useState(false)
+  // The name typed when no room matched and the user chose to create one
+  const [creating, setCreating] = useState<string | null>(null)
   const listId = useId()
   const field = useRef<HTMLInputElement>(null)
   // The letters typed go to the field as soon as it shows
@@ -56,11 +60,13 @@ export function QuickSwitcher(): ReactElement | null {
     }
   }, [query])
   const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
-  const { data: publicRooms = [] } = useQuery({
-    queryKey: ['publicRooms', accountKey, term],
-    queryFn: () => app.fetchPublicRooms(term),
-    enabled: isOpen && term !== ''
-  })
+  const { data: publicRooms = [], isFetching: isSearchingDirectory } = useQuery(
+    {
+      queryKey: ['publicRooms', accountKey, term],
+      queryFn: () => app.fetchPublicRooms(term),
+      enabled: isOpen && term !== ''
+    }
+  )
   const { data: foundMessages = [] } = useQuery({
     queryKey: ['spotchatMessages', accountKey, term],
     queryFn: () =>
@@ -93,7 +99,17 @@ export function QuickSwitcher(): ReactElement | null {
     }
   }, [app, isOpen])
 
-  if (!isOpen) return null
+  if (!isOpen) {
+    return creating === null ? null : (
+      <CreateRoomDialog
+        open
+        initialName={creating}
+        onClose={() => {
+          setCreating(null)
+        }}
+      />
+    )
+  }
   const joined: Option[] = rankRooms(entries, query).map(entry => ({
     kind: 'joined',
     roomId: entry.room.id,
@@ -122,6 +138,14 @@ export function QuickSwitcher(): ReactElement | null {
     entries.map(entry => [entry.room.id, entry.room.name || entry.room.id])
   )
   const options = [...joined, ...directory, ...messages]
+  // Nothing to open by that name: offer to create it, once the directory
+  // answered (no flicker while the user types)
+  const canCreate =
+    query.trim() !== '' &&
+    term === query.trim() &&
+    !isSearchingDirectory &&
+    joined.length === 0 &&
+    directory.length === 0
   const current = Math.min(active, options.length - 1)
   const optionId = (index: number): string => `${listId}-${String(index)}`
 
@@ -169,6 +193,7 @@ export function QuickSwitcher(): ReactElement | null {
           key={message.messageId}
           {...shared}
           name={roomNames.get(message.roomId) ?? message.roomId}
+          previewQuery={query}
           time={new Date(message.sentAt).toLocaleDateString(lang)}
           preview={`${message.senderName}: ${message.text}`}
           isGroup
@@ -262,6 +287,23 @@ export function QuickSwitcher(): ReactElement | null {
           {t('switcher.joinFailed')}
         </Alert>
       )}
+      {canCreate ? (
+        <Stack direction="row" paddingX={1.5} paddingY={1}>
+          <Button
+            data-testid="switcher-create"
+            onClick={() => {
+              app.trackUiAction({
+                name: 'quick_switcher_create_chosen',
+                input: 'pointer'
+              })
+              setCreating(query.trim())
+              setIsOpen(false)
+            }}
+          >
+            {t('switcher.create', { name: query.trim() })}
+          </Button>
+        </Stack>
+      ) : null}
       <Box id={listId} role="listbox" aria-label={t('switcher.title')}>
         {joined.length > 0 && (
           <SpotlightSection

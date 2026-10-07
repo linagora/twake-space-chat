@@ -162,7 +162,7 @@ test(
     await panel.getByTestId('room-search').fill('quarterly budget')
 
     const startedAt = Date.now()
-    await panel.getByTestId('search-submit').click()
+    await panel.getByTestId('room-search').press('Enter')
     await expect(panel.getByTestId('search-results')).toContainText(
       'quarterly budget',
       { timeout: 30_000 }

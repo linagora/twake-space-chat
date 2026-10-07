@@ -46,13 +46,18 @@ test('a user corrects their message with the Scribe of Twake Assistant', async f
   await input.fill('helo every one')
   // The options of the Scribe take the place of the formats
   await screen.getByTestId('scribe-toggle').click()
+  // On one line while the formats fold: the composer keeps its height and
+  // the page does not jump
+  expect(
+    await browser.evaluate(
+      () =>
+        document
+          .querySelector('[data-testid="scribe"]')
+          ?.getBoundingClientRect().height
+    )
+  ).toBeLessThan(40)
   await expect(screen.getByTestId('composer-formatting')).toBeHidden()
-  await screen.getByTestId('scribe-correct-grammar').click()
-
-  // The first time, through the Twake SSO: back in the room, the draft is
-  // there and the Scribe asked again
-  await expect(input).toHaveValue('helo every one', { timeout: 30_000 })
-  await screen.getByTestId('scribe-toggle').click()
+  // Signed in to the Twake SSO with the page (D64): the scribe opens at once
   await screen.getByTestId('scribe-correct-grammar').click()
 
   const scribe = browser.frameLocator('[data-testid="scribe-picker"] iframe')

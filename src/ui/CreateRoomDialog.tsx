@@ -42,12 +42,15 @@ export function CreateRoomDialog({
   open,
   onClose,
   initialMode = 'channel',
-  parentSpaceId = null
+  parentSpaceId = null,
+  initialName = ''
 }: {
   open: boolean
   onClose: () => void
   initialMode?: CreateMode
   parentSpaceId?: string | null
+  /** What was typed in Spotchat, when no room matched it. */
+  initialName?: string
 }): ReactElement {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
@@ -65,7 +68,7 @@ export function CreateRoomDialog({
     (_, index) => permissions[index]?.data?.canAddChildren === true
   )
   const [mode, setMode] = useState<CreateMode>(initialMode)
-  const [name, setName] = useState('')
+  const [name, setName] = useState(initialName)
   const [topic, setTopic] = useState('')
   const [isBroadcast, setIsBroadcast] = useState(false)
   // Never public unless the user asks (D42)

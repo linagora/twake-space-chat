@@ -183,6 +183,7 @@
     "files": "Files",
     "nothing": "Nothing shared yet.",
     "searchPlaceholder": "Search in this room",
+    "searchAdvanced": "Advanced search",
     "searchResults": "%{count} result(s)",
     "searchIncomplete": "Only the recent history was searched.",
     "searchNone": "No message matches.",
@@ -346,6 +347,7 @@
   "profile": {
     "open": "View the profile of %{name}",
     "message": "Send a message",
+    "sendEmail": "Send an e-mail",
     "mention": "Mention",
     "email": "E-mail",
     "phone": "Phone",
@@ -540,7 +542,8 @@
     "joinFailed": "This channel could not be joined.",
     "move": "Move",
     "open": "Open",
-    "close": "Close"
+    "close": "Close",
+    "create": "Create the channel « %{name} »"
   },
   "format": {
     "toolbar": "Formatting",
