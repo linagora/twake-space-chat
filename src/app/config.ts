@@ -36,6 +36,8 @@ export interface AppConfig {
   sso: { url: string; clientId: string } | null
   /** Errors and user feedback in Sentry (D40); null without a DSN: no Sentry. */
   sentry: SentryConfig | null
+  /** Help, from `support_url` of `config.json` (as Flutter); null: none. */
+  supportUrl: string | null
 }
 
 export interface SentryConfig {
@@ -109,6 +111,7 @@ export function readConfig(
     analyticsUrl:
       readHttpsUrl(source.ANALYTICS_URL)?.replace(/\/+$/, '') ?? null,
     twakeSpaceUrl: readHttpsUrl(source.TWAKE_SPACE_URL),
+    supportUrl: readHttpsUrl(clientConfig.supportUrl ?? undefined),
     // A template: its braces are not a URL yet
     twakeDriveUrl: /^https?:\/\//.test(source.TWAKE_DRIVE_URL ?? '')
       ? (source.TWAKE_DRIVE_URL ?? '').replace(/\/+$/, '')

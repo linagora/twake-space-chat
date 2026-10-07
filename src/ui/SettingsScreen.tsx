@@ -2,6 +2,7 @@ import { type ReactElement, type ReactNode } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router'
 
 import {
+  Account,
   Bell,
   Icon,
   InfoOutlined,
@@ -13,15 +14,18 @@ import {
 import {
   FormControlLabel,
   Link,
+  MenuItem,
   Radio,
   RadioGroup,
   Switch,
+  TextField,
   Typography,
   useMediaQuery,
   useTheme
 } from '@linagora/twake-mui'
 
 import { APP_VERSION } from '@/app/config'
+import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '@/app/languages'
 import { useSession } from '@/app/session'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { SettingsList } from '@/ds/SettingsList/SettingsList'
@@ -33,6 +37,7 @@ import { BackToList } from './BackToList'
 import { DeviceVerificationDialog } from './DeviceVerificationDialog'
 import { NotificationSettings } from './NotificationSettings'
 import { PersonAvatar } from './PersonAvatar'
+import { ProfileSettings } from './ProfileSettings'
 import { SecurityBanner } from './SecurityBanner'
 import { SecuritySettings } from './SecuritySettings'
 import { useChatApp } from './chatAppContext'
@@ -45,11 +50,27 @@ import { useI18n } from './useI18n'
 import { useThemeMode, type ThemeMode } from './useThemeMode'
 
 type SectionId =
-  'notifications' | 'appearance' | 'analytics' | 'security' | 'about'
+  | 'account'
+  | 'notifications'
+  | 'appearance'
+  | 'analytics'
+  | 'security'
+  | 'about'
 
 const THEME_MODES: readonly ThemeMode[] = ['system', 'light', 'dark']
 
 const CLOCKS: readonly ClockFormat[] = ['auto', '24h', '12h']
+
+// Each language in its own name, as language pickers show them
+const LANGUAGE_NAMES: Record<SupportedLanguage, string> = {
+  en: 'English',
+  fr: 'Français',
+  de: 'Deutsch',
+  es: 'Español',
+  it: 'Italiano',
+  ru: 'Русский',
+  vi: 'Tiếng Việt'
+}
 
 function AppearanceSettings({ label }: { label: string }): ReactElement {
   const { t } = useI18n()
@@ -105,6 +126,31 @@ function AppearanceSettings({ label }: { label: string }): ReactElement {
           />
         ))}
       </RadioGroup>
+      <TextField
+        select
+        label={t('display.language')}
+        value={display.language}
+        slotProps={{ htmlInput: { 'data-testid': 'language' } }}
+        onChange={event => {
+          const value = event.target.value
+          const language =
+            SUPPORTED_LANGUAGES.find(lang => lang === value) ?? 'auto'
+          saveDisplayPreferences({ language })
+          app.trackUiAction({
+            name: 'display_setting_changed',
+            setting: 'language',
+            value: language,
+            input: 'pointer'
+          })
+        }}
+      >
+        <MenuItem value="auto">{t('display.languageAuto')}</MenuItem>
+        {SUPPORTED_LANGUAGES.map(lang => (
+          <MenuItem key={lang} value={lang} lang={lang}>
+            {LANGUAGE_NAMES[lang]}
+          </MenuItem>
+        ))}
+      </TextField>
       <Typography variant="subtitle2" component="h2">
         {t('display.density')}
       </Typography>
@@ -174,7 +220,7 @@ function AppearanceSettings({ label }: { label: string }): ReactElement {
  */
 export function SettingsScreen(): ReactElement {
   const { t } = useI18n()
-  const { app, userId } = useChatApp()
+  const { app, userId, supportUrl } = useChatApp()
   const { signOut } = useSession()
   const navigate = useNavigate()
   const { section: param } = useParams()
@@ -188,6 +234,12 @@ export function SettingsScreen(): ReactElement {
     icon: ReactNode
     content: ReactNode
   }[] = [
+    {
+      id: 'account',
+      label: t('profileSettings.title'),
+      icon: <Icon icon={Account} />,
+      content: <ProfileSettings />
+    },
     {
       id: 'notifications',
       label: t('notifications.title'),
@@ -236,11 +288,28 @@ export function SettingsScreen(): ReactElement {
       id: 'about',
       label: t('settings.about'),
       icon: <Icon icon={InfoOutlined} />,
-      // For support: which release is running
+      // For support: which release is running, and where to ask
       content: (
-        <Typography data-testid="app-version">
-          {t('rooms.version', { version: APP_VERSION })}
-        </Typography>
+        <>
+          <Typography data-testid="app-version">
+            {t('rooms.version', { version: APP_VERSION })}
+          </Typography>
+          {supportUrl ? (
+            <Typography>
+              <Link
+                href={supportUrl}
+                target="_blank"
+                rel="noreferrer noopener"
+                data-testid="help-link"
+                onClick={() => {
+                  app.trackUiAction({ name: 'help_opened', input: 'pointer' })
+                }}
+              >
+                {t('settings.help')}
+              </Link>
+            </Typography>
+          ) : null}
+        </>
       )
     }
   ]

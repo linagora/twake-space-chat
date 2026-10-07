@@ -17,23 +17,40 @@ export function makeFetchDevices(deps: {
 }
 
 export type RemoveDevice = (
-  deviceId: string,
+  deviceIds: readonly string[],
   input: InputMethod
 ) => Promise<Result<SetUpRecoveryError>>
 
-/** Signs another device of the user out. */
+/** Signs other devices of the user out: one, or all of them at once. */
 export function makeRemoveDevice(deps: {
   encryption: Encryption
   analytics: Analytics
 }): RemoveDevice {
   const { encryption, analytics } = deps
-  return async (deviceId, input) => {
-    analytics.track({ name: 'device_removed', input })
-    const result = await encryption.saveDeviceRemoval(deviceId)
+  return async (deviceIds, input) => {
+    analytics.track({ name: 'device_removed', count: deviceIds.length, input })
+    const result = await encryption.saveDeviceRemoval(deviceIds)
     if (!result.ok) {
       analytics.track({ name: 'device_remove_failed', errorCode: result.error })
     }
     return result
+  }
+}
+
+export type RenameDevice = (
+  deviceId: string,
+  name: string,
+  input: InputMethod
+) => Promise<Result<'request_failed'>>
+
+export function makeRenameDevice(deps: {
+  encryption: Encryption
+  analytics: Analytics
+}): RenameDevice {
+  const { encryption, analytics } = deps
+  return (deviceId, name, input) => {
+    analytics.track({ name: 'device_renamed', input })
+    return encryption.saveDeviceName(deviceId, name.trim())
   }
 }
 

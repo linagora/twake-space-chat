@@ -95,8 +95,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `info_panel_toggled` | The info panel is shown or hidden | `roomId`, `isOpen`: boolean, `input` |
 | `room_list_folded` | The room list is put away or brought back, on a large screen (it folds by itself during a call) | `roomId`, `isFolded`: boolean, `input` |
 | `shared_tab_opened` | A tab of the shared content is chosen | `roomId`, `tab`: `media`, `links`, `files`, `input` |
-| `settings_opened` | The settings screen (from the rail) or one of its sections | `what`: `screen`, `notifications`, `appearance`, `analytics`, `security`, `about`, `input` |
-| `display_setting_changed` | A display setting of this device: the clock, the reduced view | `setting`: `clock`, `density`, `room_order` (the order of the room list), `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`, `category`, `recent`), `input` |
+| `settings_opened` | The settings screen (from the rail) or one of its sections | `what`: `screen`, `account`, `notifications`, `appearance`, `analytics`, `security`, `about`, `input` |
+| `display_setting_changed` | A display setting of this device: the clock, the reduced view | `setting`: `clock`, `density`, `room_order` (the order of the room list), `language`, `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`, `category`, `recent`, a language code), `input` |
 | `drive_picker_opened` | The Twake Drive button of the composer (the first time in a page, it goes through the Twake SSO) | `roomId`, `input` |
 | `drive_files_picked` | Files picked in Twake Drive, sent as attachments | `roomId`, `count`: number, `input` |
 | `search_result_opened` | A message found by the search of a room, opened from the list of results | `roomId`, `input` |
@@ -104,14 +104,16 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `text_formatted` | A format of the composer toolbar, by its button or its shortcut | `roomId`, `format`: `bold`, `italic`, `underline`, `strike`, `link`, `ordered_list`, `bullet_list`, `quote`, `code`, `code_block`, `input` |
 | `room_list_view_chosen` | A quick filter of the room list: all, unread, favourites, direct messages | `view`: `all`, `unread`, `favourites`, `directs`, `input` |
 | `theme_changed` | A theme is chosen | `mode`: `light`, `dark`, `system`, `input` |
-| `common_settings_opened` | The link to the common settings, where the shared theme is changed (D38) | `input` |
+| `help_opened` | The help page of the deployment (`support_url`), from About | `input` |
+| `user_id_copied` | The Matrix id of the user is copied, from the profile of the settings | `input` |
+| `common_settings_opened` | The link to the common settings, where the shared theme, the profile and the account are changed (D38) | `input` |
 | `app_frame_used` | A button of the app bar or the rail: Discussions, Contacts, or the account menu (Settings sends `settings_opened`) | `target`: `discussions`, `contacts`, `account`, `input` |
 | `attachment_viewed` | The image of a message is opened large | `roomId`, `input` |
 | `pinned_message_opened` | A pinned message shown from the banner or the info panel | `roomId`, `input` |
 | `room_date_jumped` | « Go to a date » in a conversation | `roomId`, `input` |
 | `quick_switcher_opened` | The quick switcher (Ctrl/Cmd+K) | `input` |
 | `quick_switcher_room_opened` | A conversation opened from the quick switcher | `input` |
-| `display_setting_changed` | A display setting of this device: clock, compact layout | `setting`: `clock`, `density`, `room_order` (the order of the room list), `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`, `category`, `recent`), `input` |
+| `display_setting_changed` | A display setting of this device: clock, compact layout | `setting`: `clock`, `density`, `room_order` (the order of the room list), `language`, `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`, `category`, `recent`, a language code), `input` |
 | `attachment_discarded` | The files about to be sent are given up, in the dialog shown before sending | `roomId`, `input` |
 | `profile_opened` | The profile of a person is opened | `roomId`, `source`: `author`, `mention`, `warning`, `account_menu` (« My profile »), `input` |
 | `analytics_consent_given` | The user says yes to the measurement | `input` |
@@ -252,8 +254,10 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `identity_reset_requested` | The identity is reset | `input` |
 | `identity_reset_succeeded` | | `keySaved`: boolean |
 | `identity_reset_failed` | | `errorCode` |
-| `device_removed` | Another device is signed out | `input` |
+| `device_removed` | Other devices are signed out: one, or all of them | `count`, `input` |
+| `device_renamed` | A device of the user is renamed | `input` |
 | `device_remove_failed` | | `errorCode` |
+| `recovery_key_copied` | The recovery key ToM keeps is copied, after the warning | `input` |
 
 ## Not tracked, on purpose
 

@@ -73,6 +73,7 @@ export type UiActionEvent =
       name: 'settings_opened'
       what:
         | 'screen'
+        | 'account'
         | 'notifications'
         | 'appearance'
         | 'analytics'
@@ -82,11 +83,14 @@ export type UiActionEvent =
     }
   | {
       name: 'display_setting_changed'
-      setting: 'clock' | 'density' | 'room_order'
+      setting: 'clock' | 'density' | 'room_order' | 'language'
       value: string
       input: InputMethod
     }
   | { name: 'common_settings_opened'; input: InputMethod }
+  | { name: 'recovery_key_copied'; input: InputMethod }
+  | { name: 'user_id_copied'; input: InputMethod }
+  | { name: 'help_opened'; input: InputMethod }
   | {
       name: 'app_frame_used'
       target: 'discussions' | 'contacts' | 'account'
@@ -288,7 +292,8 @@ export type AnalyticsEvent =
   | { name: 'verification_cancelled'; input: InputMethod }
   | { name: 'verification_failed'; errorCode: string }
   | { name: 'identity_change_approved'; input: InputMethod }
-  | { name: 'device_removed'; input: InputMethod }
+  | { name: 'device_removed'; count: number; input: InputMethod }
+  | { name: 'device_renamed'; input: InputMethod }
   | { name: 'device_remove_failed'; errorCode: string }
   | { name: 'identity_reset_requested'; input: InputMethod }
   | { name: 'identity_reset_failed'; errorCode: string }

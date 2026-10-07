@@ -44,6 +44,7 @@ test('the text of a message can stay out of the notifications', async fixtures =
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-notifications').click()
 
   // Shown by default; it only applies once browser notifications are on
   await expect(screen.getByTestId('notification-text')).toBeChecked()

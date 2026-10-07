@@ -1015,3 +1015,29 @@ analytics.
   of it before sending. Session Replay stays off.
 - A screenshot can show messages and names: the feedback project holds
   personal data, with the retention of Sentry. Said in ADR 011.
+
+## D41. The settings of the Flutter client (decided, 2026-10-07)
+
+Asked by Clément: the settings of Twake Chat Flutter
+(`lib/pages/settings_dashboard`), what a browser can use. Completes D32.
+
+- **Profile** heads the list: picture, name, Matrix id with a copy button.
+  Chat never edits them (D18, confirmed): « Edit » and « Delete the
+  account » open the page of the common settings (D38) when the well-known
+  names one, as Flutter does; otherwise the section says the profile comes
+  from the Twake account. Unlike Flutter, which ignores it, Chat still
+  needs `enabled: true` in `common_settings` of the well-known (D38).
+- **Security**: the recovery key ToM keeps (D14), masked as 32 dots,
+  copied after the warning of Flutter; absent without ToM or without a
+  key. Only whether there is one stays in memory: the key is fetched again
+  for the copy. Then the public key of this device (groups of four), the
+  ignored people with « Stop ignoring », the rename of a device, and « Sign
+  out all other devices » (one re-authentication for all).
+- **Appearance**: the language, kept on the device with the display
+  choices; « As the browser » by default. It sets `<html lang>`.
+- **About**: the help page, `support_url` of `config.json`.
+- Left out: the « Chat » switches of Flutter (FluffyChat preferences with
+  no equivalent here), data and storage and the app lock (mobile), the
+  chat backup switch (the backup is set up at sign-in, so it would always
+  be on), and the visibility of the contacts (ToM `/user_info`: nothing in
+  Chat calls it yet; to add with that endpoint).

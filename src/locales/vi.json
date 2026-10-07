@@ -271,7 +271,8 @@
     "leave": "Rời khỏi",
     "leaveTitle": "Rời khỏi %{name}?",
     "leaveText": "Bạn sẽ cần lời mời, hoặc không gian, để quay lại.",
-    "failed": "Chưa lưu (%{reason})."
+    "failed": "Chưa lưu (%{reason}).",
+    "help": "Trợ giúp và hỗ trợ"
   },
   "space": {
     "channels": "Các kênh của không gian",
@@ -354,7 +355,15 @@
     "resetConfirmText": "Tin nhắn mã hóa chỉ đọc được bằng khóa cũ sẽ bị mất. Các thiết bị khác của bạn và những người đã xác minh bạn sẽ phải xác minh lại.",
     "resetDone": "Danh tính của bạn đã được đặt lại. Khóa khôi phục mới được tài khoản Twake lưu giữ.",
     "resetKeepKey": "Danh tính của bạn đã được đặt lại. Hãy cất giữ khóa khôi phục này ở nơi an toàn: %{key}",
-    "noEncryption": "Không mã hóa"
+    "noEncryption": "Không mã hóa",
+    "rename": "Đổi tên %{name}",
+    "renameTitle": "Đổi tên thiết bị này",
+    "name": "Tên",
+    "renameSave": "Lưu",
+    "signOutOthers": "Đăng xuất mọi thiết bị khác",
+    "signOutOthersTitle": "Đăng xuất %{smart_count} thiết bị khác?",
+    "publicKey": "Khóa công khai của thiết bị này",
+    "copyPublicKey": "Sao chép khóa công khai"
   },
   "notifications": {
     "title": "Thông báo",
@@ -413,7 +422,9 @@
       "auto": "Theo ngôn ngữ",
       "24h": "24 giờ (14:30)",
       "12h": "12 giờ (2:30 PM)"
-    }
+    },
+    "language": "Ngôn ngữ",
+    "languageAuto": "Theo trình duyệt"
   },
   "frame": {
     "rail": "Mục",
@@ -541,5 +552,25 @@
     "errorTimeout": "Việc gửi mất quá nhiều thời gian. Hãy thử lại.",
     "errorForbidden": "Không thể gửi phản hồi: địa chỉ này không được phép.",
     "errorGeneric": "Không thể gửi phản hồi. Hãy kiểm tra kết nối và thử lại."
+  },
+  "recoveryKey": {
+    "title": "Khóa khôi phục",
+    "explain": "Tài khoản Twake giữ khóa này cho bạn: nó mở khóa tin nhắn mã hóa trên thiết bị mới.",
+    "copy": "Sao chép",
+    "warning": "Bí mật này cho phép bất kỳ ai sử dụng nó truy cập mọi tin nhắn mã hóa của bạn. Hãy giữ an toàn và không chia sẻ.",
+    "copied": "Đã sao chép khóa khôi phục vào bộ nhớ tạm.",
+    "failed": "Không thể sao chép khóa khôi phục."
+  },
+  "profileSettings": {
+    "title": "Hồ sơ",
+    "copyId": "Sao chép Matrix ID",
+    "edit": "Chỉnh sửa trong cài đặt Twake",
+    "delete": "Xóa tài khoản",
+    "readOnly": "Tên và ảnh của bạn lấy từ tài khoản Twake.",
+    "copyRefused": "Trình duyệt đã từ chối sao chép: hãy chọn ID để sao chép."
+  },
+  "ignored": {
+    "title": "Người bị bỏ qua",
+    "none": "Bạn không bỏ qua ai. Hãy bỏ qua một người từ hồ sơ của họ."
   }
 }

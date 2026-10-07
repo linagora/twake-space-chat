@@ -71,9 +71,11 @@ import {
 import {
   makeFetchDevices,
   makeRemoveDevice,
+  makeRenameDevice,
   makeResetIdentity,
   type FetchDevices,
   type RemoveDevice,
+  type RenameDevice,
   type ResetIdentity
 } from '@/application/useCases/devices'
 import {
@@ -257,7 +259,15 @@ export interface ChatApp {
   verification: Verification
   fetchDevices: FetchDevices
   removeDevice: RemoveDevice
+  renameDevice: RenameDevice
+  /** The public key of this device, to compare it with what another client shows. */
+  fetchOwnDeviceKey: () => Promise<string | null>
   resetIdentity: ResetIdentity
+  /**
+   * The recovery key ToM keeps for the user (D14), to copy it; null without
+   * ToM. Never keep what it returns longer than the copy.
+   */
+  fetchRecoveryKey: (() => Promise<string | null>) | null
   createRoom: CreateRoom
   startDirectChat: StartDirectChat
   fetchInvites: FetchInvites
@@ -564,7 +574,12 @@ export function createChatApp(deps: {
     verification: makeVerification({ encryption, analytics }),
     fetchDevices: makeFetchDevices({ encryption }),
     removeDevice: makeRemoveDevice({ encryption, analytics }),
+    renameDevice: makeRenameDevice({ encryption, analytics }),
+    fetchOwnDeviceKey: () => encryption.fetchOwnDeviceKey(),
     resetIdentity: makeResetIdentity({ encryption, analytics, recoveryVault }),
+    fetchRecoveryKey: recoveryVault
+      ? () => recoveryVault.fetchRecoveryKey()
+      : null,
     verifyDevice: makeVerifyDevice({ encryption, analytics }),
     restoreHistory: makeRestoreHistory({ encryption, analytics }),
     setUpRecovery: makeSetUpRecovery({ encryption, analytics }),

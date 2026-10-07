@@ -271,7 +271,8 @@
     "leave": "Leave",
     "leaveTitle": "Leave %{name}?",
     "leaveText": "You will need an invitation, or the space, to come back.",
-    "failed": "Not saved (%{reason})."
+    "failed": "Not saved (%{reason}).",
+    "help": "Help and support"
   },
   "space": {
     "channels": "Channels of the space",
@@ -354,7 +355,15 @@
     "resetConfirmText": "Encrypted messages that only your old keys can read will be lost. Your other devices and the people who verified you will have to verify you again.",
     "resetDone": "Your identity was reset. The new recovery key is kept by your Twake account.",
     "resetKeepKey": "Your identity was reset. Keep this recovery key somewhere safe: %{key}",
-    "noEncryption": "No encryption"
+    "noEncryption": "No encryption",
+    "rename": "Rename %{name}",
+    "renameTitle": "Rename this device",
+    "name": "Name",
+    "renameSave": "Save",
+    "signOutOthers": "Sign out all other devices",
+    "signOutOthersTitle": "Sign the other device out? |||| Sign the %{smart_count} other devices out?",
+    "publicKey": "Public key of this device",
+    "copyPublicKey": "Copy the public key"
   },
   "notifications": {
     "title": "Notifications",
@@ -413,7 +422,9 @@
       "auto": "As the language writes it",
       "24h": "24-hour (14:30)",
       "12h": "12-hour (2:30 PM)"
-    }
+    },
+    "language": "Language",
+    "languageAuto": "As the browser"
   },
   "frame": {
     "rail": "Sections",
@@ -541,5 +552,25 @@
     "errorTimeout": "Sending took too long. Try again.",
     "errorForbidden": "Feedback could not be sent: this address is not allowed.",
     "errorGeneric": "Feedback could not be sent. Check your connection and try again."
+  },
+  "recoveryKey": {
+    "title": "Recovery key",
+    "explain": "Your Twake account keeps it for you: it unlocks your encrypted messages on a new device.",
+    "copy": "Copy",
+    "warning": "This secret grants access to all your encrypted messages to whoever uses it. Keep it safe and do not share it.",
+    "copied": "Recovery key copied to the clipboard.",
+    "failed": "The recovery key could not be copied."
+  },
+  "profileSettings": {
+    "title": "Profile",
+    "copyId": "Copy the Matrix id",
+    "edit": "Edit in the Twake settings",
+    "delete": "Delete the account",
+    "readOnly": "Your name and picture come from your Twake account.",
+    "copyRefused": "The browser refused the copy: select the id to copy it."
+  },
+  "ignored": {
+    "title": "Ignored people",
+    "none": "You ignore no one. Ignore a person from their profile."
   }
 }

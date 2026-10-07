@@ -271,7 +271,8 @@
     "leave": "Quitter",
     "leaveTitle": "Quitter %{name} ?",
     "leaveText": "Il faudra une invitation, ou l’espace, pour revenir.",
-    "failed": "Non enregistré (%{reason})."
+    "failed": "Non enregistré (%{reason}).",
+    "help": "Aide et assistance"
   },
   "space": {
     "channels": "Canaux de l’espace",
@@ -354,7 +355,15 @@
     "resetConfirmText": "Les messages chiffrés que seules vos anciennes clés peuvent lire seront perdus. Vos autres appareils et les personnes qui vous ont vérifié devront vous vérifier à nouveau.",
     "resetDone": "Votre identité a été réinitialisée. La nouvelle clé de récupération est conservée par votre compte Twake.",
     "resetKeepKey": "Votre identité a été réinitialisée. Conservez cette clé de récupération en lieu sûr : %{key}",
-    "noEncryption": "Sans chiffrement"
+    "noEncryption": "Sans chiffrement",
+    "rename": "Renommer %{name}",
+    "renameTitle": "Renommer cet appareil",
+    "name": "Nom",
+    "renameSave": "Enregistrer",
+    "signOutOthers": "Déconnecter tous les autres appareils",
+    "signOutOthersTitle": "Déconnecter l'autre appareil ? |||| Déconnecter les %{smart_count} autres appareils ?",
+    "publicKey": "Clé publique de cet appareil",
+    "copyPublicKey": "Copier la clé publique"
   },
   "notifications": {
     "title": "Notifications",
@@ -413,7 +422,9 @@
       "auto": "Selon la langue",
       "24h": "24 heures (14:30)",
       "12h": "12 heures (2:30 PM)"
-    }
+    },
+    "language": "Langue",
+    "languageAuto": "Comme le navigateur"
   },
   "frame": {
     "rail": "Rubriques",
@@ -541,5 +552,25 @@
     "errorTimeout": "L’envoi a pris trop de temps. Réessayez.",
     "errorForbidden": "L’avis n’a pas pu être envoyé : cette adresse n’est pas autorisée.",
     "errorGeneric": "L’avis n’a pas pu être envoyé. Vérifiez votre connexion et réessayez."
+  },
+  "recoveryKey": {
+    "title": "Clé de récupération",
+    "explain": "Votre compte Twake la garde pour vous : elle déverrouille vos messages chiffrés sur un nouvel appareil.",
+    "copy": "Copier",
+    "warning": "Ce secret donne accès à tous vos messages chiffrés à quiconque l'utilise. Gardez-le en lieu sûr et ne le partagez pas.",
+    "copied": "Clé de récupération copiée dans le presse-papiers.",
+    "failed": "La clé de récupération n'a pas pu être copiée."
+  },
+  "profileSettings": {
+    "title": "Profil",
+    "copyId": "Copier l'identifiant Matrix",
+    "edit": "Modifier dans les paramètres Twake",
+    "delete": "Supprimer le compte",
+    "readOnly": "Votre nom et votre photo viennent de votre compte Twake.",
+    "copyRefused": "Le navigateur a refusé la copie : sélectionnez l'identifiant pour le copier."
+  },
+  "ignored": {
+    "title": "Personnes ignorées",
+    "none": "Vous n'ignorez personne. Ignorez une personne depuis son profil."
   }
 }

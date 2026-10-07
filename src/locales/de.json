@@ -271,7 +271,8 @@
     "leave": "Verlassen",
     "leaveTitle": "%{name} verlassen?",
     "leaveText": "Zum Zurückkehren brauchst du eine Einladung oder den Bereich.",
-    "failed": "Nicht gespeichert (%{reason})."
+    "failed": "Nicht gespeichert (%{reason}).",
+    "help": "Hilfe und Support"
   },
   "space": {
     "channels": "Kanäle des Bereichs",
@@ -354,7 +355,15 @@
     "resetConfirmText": "Verschlüsselte Nachrichten, die nur Ihre alten Schlüssel lesen können, gehen verloren. Ihre anderen Geräte und die Personen, die Sie verifiziert haben, müssen Sie erneut verifizieren.",
     "resetDone": "Ihre Identität wurde zurückgesetzt. Der neue Wiederherstellungsschlüssel wird von Ihrem Twake-Konto aufbewahrt.",
     "resetKeepKey": "Ihre Identität wurde zurückgesetzt. Bewahren Sie diesen Wiederherstellungsschlüssel sicher auf: %{key}",
-    "noEncryption": "Ohne Verschlüsselung"
+    "noEncryption": "Ohne Verschlüsselung",
+    "rename": "%{name} umbenennen",
+    "renameTitle": "Dieses Gerät umbenennen",
+    "name": "Name",
+    "renameSave": "Speichern",
+    "signOutOthers": "Alle anderen Geräte abmelden",
+    "signOutOthersTitle": "Das andere Gerät abmelden? |||| Die %{smart_count} anderen Geräte abmelden?",
+    "publicKey": "Öffentlicher Schlüssel dieses Geräts",
+    "copyPublicKey": "Öffentlichen Schlüssel kopieren"
   },
   "notifications": {
     "title": "Benachrichtigungen",
@@ -413,7 +422,9 @@
       "auto": "Wie in der Sprache üblich",
       "24h": "24 Stunden (14:30)",
       "12h": "12 Stunden (2:30 PM)"
-    }
+    },
+    "language": "Sprache",
+    "languageAuto": "Wie der Browser"
   },
   "frame": {
     "rail": "Bereiche",
@@ -541,5 +552,25 @@
     "errorTimeout": "Das Senden hat zu lange gedauert. Versuchen Sie es erneut.",
     "errorForbidden": "Das Feedback konnte nicht gesendet werden: Diese Adresse ist nicht erlaubt.",
     "errorGeneric": "Das Feedback konnte nicht gesendet werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut."
+  },
+  "recoveryKey": {
+    "title": "Wiederherstellungsschlüssel",
+    "explain": "Ihr Twake-Konto bewahrt ihn für Sie auf: Er entsperrt Ihre verschlüsselten Nachrichten auf einem neuen Gerät.",
+    "copy": "Kopieren",
+    "warning": "Dieses Geheimnis gewährt jedem, der es verwendet, Zugriff auf alle Ihre verschlüsselten Nachrichten. Bewahren Sie es sicher auf und teilen Sie es nicht.",
+    "copied": "Wiederherstellungsschlüssel in die Zwischenablage kopiert.",
+    "failed": "Der Wiederherstellungsschlüssel konnte nicht kopiert werden."
+  },
+  "profileSettings": {
+    "title": "Profil",
+    "copyId": "Matrix-ID kopieren",
+    "edit": "In den Twake-Einstellungen bearbeiten",
+    "delete": "Konto löschen",
+    "readOnly": "Ihr Name und Ihr Bild stammen aus Ihrem Twake-Konto.",
+    "copyRefused": "Der Browser hat das Kopieren verweigert: Markieren Sie die ID, um sie zu kopieren."
+  },
+  "ignored": {
+    "title": "Ignorierte Personen",
+    "none": "Sie ignorieren niemanden. Ignorieren Sie eine Person über ihr Profil."
   }
 }

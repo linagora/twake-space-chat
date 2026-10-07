@@ -29,7 +29,7 @@ describe('devices and identity reset on a real Synapse', () => {
       isVerified: false
     })
 
-    const removed = await first.app.removeDevice(secondId, 'pointer')
+    const removed = await first.app.removeDevice([secondId], 'pointer')
 
     expect(removed).toEqual({ ok: true })
     expect(

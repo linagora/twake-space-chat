@@ -51,6 +51,10 @@ export class InMemoryEncryption implements Encryption {
     this.#restoreError = options.restoreError ?? null
   }
 
+  fetchOwnDeviceKey(): Promise<string | null> {
+    return Promise.resolve('ed25519devicekey')
+  }
+
   fetchDeviceSecurity(): Promise<DeviceSecurity> {
     return Promise.resolve(this.#security)
   }
@@ -194,9 +198,21 @@ export class InMemoryEncryption implements Encryption {
     return Promise.resolve(this.devices)
   }
 
-  saveDeviceRemoval(deviceId: string): Promise<Result<SetUpRecoveryError>> {
-    this.removedDevices.push(deviceId)
-    this.devices = this.devices.filter(device => device.id !== deviceId)
+  saveDeviceRemoval(
+    deviceIds: readonly string[]
+  ): Promise<Result<SetUpRecoveryError>> {
+    this.removedDevices.push(...deviceIds)
+    this.devices = this.devices.filter(device => !deviceIds.includes(device.id))
+    return Promise.resolve({ ok: true })
+  }
+
+  saveDeviceName(
+    deviceId: string,
+    name: string
+  ): Promise<Result<'request_failed'>> {
+    this.devices = this.devices.map(device =>
+      device.id === deviceId ? { ...device, name } : device
+    )
     return Promise.resolve({ ok: true })
   }
 

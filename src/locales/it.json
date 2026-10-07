@@ -271,7 +271,8 @@
     "leave": "Esci",
     "leaveTitle": "Uscire da %{name}?",
     "leaveText": "Per tornare servirà un invito o lo spazio.",
-    "failed": "Non salvato (%{reason})."
+    "failed": "Non salvato (%{reason}).",
+    "help": "Aiuto e supporto"
   },
   "space": {
     "channels": "Canali dello spazio",
@@ -354,7 +355,15 @@
     "resetConfirmText": "I messaggi cifrati leggibili solo con le vecchie chiavi andranno persi. Gli altri dispositivi e le persone che ti hanno verificato dovranno verificarti di nuovo.",
     "resetDone": "La tua identità è stata reimpostata. Il tuo account Twake conserva la nuova chiave di recupero.",
     "resetKeepKey": "La tua identità è stata reimpostata. Conserva questa chiave di recupero in un luogo sicuro: %{key}",
-    "noEncryption": "Senza cifratura"
+    "noEncryption": "Senza cifratura",
+    "rename": "Rinomina %{name}",
+    "renameTitle": "Rinomina questo dispositivo",
+    "name": "Nome",
+    "renameSave": "Salva",
+    "signOutOthers": "Disconnetti tutti gli altri dispositivi",
+    "signOutOthersTitle": "Disconnettere l'altro dispositivo? |||| Disconnettere gli altri %{smart_count} dispositivi?",
+    "publicKey": "Chiave pubblica di questo dispositivo",
+    "copyPublicKey": "Copia la chiave pubblica"
   },
   "notifications": {
     "title": "Notifiche",
@@ -413,7 +422,9 @@
       "auto": "Secondo la lingua",
       "24h": "24 ore (14:30)",
       "12h": "12 ore (2:30 PM)"
-    }
+    },
+    "language": "Lingua",
+    "languageAuto": "Come il browser"
   },
   "frame": {
     "rail": "Sezioni",
@@ -541,5 +552,25 @@
     "errorTimeout": "L’invio ha richiesto troppo tempo. Riprova.",
     "errorForbidden": "Impossibile inviare il feedback: questo indirizzo non è consentito.",
     "errorGeneric": "Impossibile inviare il feedback. Controlla la connessione e riprova."
+  },
+  "recoveryKey": {
+    "title": "Chiave di recupero",
+    "explain": "Il tuo account Twake la conserva per te: sblocca i tuoi messaggi cifrati su un nuovo dispositivo.",
+    "copy": "Copia",
+    "warning": "Questo segreto dà accesso a tutti i tuoi messaggi cifrati a chiunque lo usi. Conservalo al sicuro e non condividerlo.",
+    "copied": "Chiave di recupero copiata negli appunti.",
+    "failed": "Impossibile copiare la chiave di recupero."
+  },
+  "profileSettings": {
+    "title": "Profilo",
+    "copyId": "Copia l'ID Matrix",
+    "edit": "Modifica nelle impostazioni di Twake",
+    "delete": "Elimina l'account",
+    "readOnly": "Il tuo nome e la tua foto provengono dal tuo account Twake.",
+    "copyRefused": "Il browser ha rifiutato la copia: seleziona l'ID per copiarlo."
+  },
+  "ignored": {
+    "title": "Persone ignorate",
+    "none": "Non ignori nessuno. Ignora una persona dal suo profilo."
   }
 }
