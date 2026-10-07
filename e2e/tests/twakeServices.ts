@@ -9,6 +9,8 @@ const SSO = 'https://sso.twake.test'
 // The stack of the workplace serves the API; the Drive app, the picker
 const DRIVE = 'https://alice.twake.test'
 const DRIVE_APP = 'https://alice-drive.twake.test'
+// The Home of the workplace, where the bar of the platform (D64) leads
+export const HOME_APP = 'https://alice-home.twake.test/'
 export const INTENT = 'intent-e2e'
 const cors = {
   'access-control-allow-origin': '*',
@@ -133,6 +135,34 @@ export async function routeTwakeServices(
           refresh_token: 'drive-refresh',
           client_id: 'chat-client',
           client_secret: 'chat-secret'
+        }
+      })
+    } else if (url.pathname === '/apps/') {
+      // What the bar of the platform asks: the apps, with Home
+      await route.fulfill({
+        status: 200,
+        headers: cors,
+        json: {
+          data: [
+            {
+              id: 'io.cozy.apps/home',
+              type: 'io.cozy.apps',
+              attributes: { slug: 'home', name: 'Home', state: 'ready' },
+              links: { related: HOME_APP }
+            }
+          ]
+        }
+      })
+    } else if (url.pathname === '/settings/flags') {
+      await route.fulfill({
+        status: 200,
+        headers: cors,
+        json: {
+          data: {
+            id: 'io.cozy.settings.flags',
+            type: 'io.cozy.settings',
+            attributes: {}
+          }
         }
       })
     } else if (url.pathname === '/intents') {

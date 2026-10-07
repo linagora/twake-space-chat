@@ -1400,3 +1400,27 @@ client has the first two; Element reads all three.
 - Limits: no `/gif` command, no GIF in the reactions, no stickers, no video
   formats. In the e2e suite the proxy is answered by a route mock; the OpenID
   token comes from the Synapse of the stack.
+
+## D64. The app bar is the platform's (decided, 2026-10-07; completes D29)
+
+As Twake Space (its PR 250): `@linagora/twake-bar` on `@linagora/twake-sdk`.
+
+- With `TWAKE_DRIVE_URL`, `SSO_URL` and `SSO_CLIENT_ID`, the app bar of the
+  frame is the bar of the Twake platform: home, the icon and the « Chat »
+  text of the logo, help (the `help_link` of the stack), the applications
+  menu and the account menu of the platform, whose « Log out » signs out of
+  Chat. The rail keeps the account menu of Chat (« My profile », the status).
+- The platform is the stack of the workplace of the user, the one that
+  serves Drive and the Scribe (D36, D53): the SDK exchanges the id token of
+  the Twake SSO for a token of its own (`sdk.status`: `waiting`, `ready`,
+  else `public` after 30 s). The Twake SSO asks for the `workplaceFqdn`
+  scope.
+- The id token lives in memory (D36): standalone, the page goes to the Twake
+  SSO once per load, after the Matrix session, silently while the session
+  of the identity provider lasts; a sign-in that fails (the SSO out of reach,
+  an error on the way back) is not tried again in the tab. Inside Twake
+  Space the frame never leaves (D39) and draws no bar.
+- Without those settings, or when the sign-in fails, the local app bar of
+  D29 stays: the logo, help and the Twake apps disabled, the account.
+- `img-src` of the CSP allows the origin of the stack: the home icon and the
+  avatar of the bar come from it.

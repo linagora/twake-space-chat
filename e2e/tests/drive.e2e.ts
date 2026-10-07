@@ -20,7 +20,7 @@ test('a user adds a file from Twake Drive, signing in to the Twake SSO on the wa
   await signIn(fixtures)
   await openRoom(fixtures, name)
 
-  // The first time, through the Twake SSO; back in the room, Drive opens
+  // Signed in at the Twake SSO on the way in (D64): Drive opens at once
   await screen.getByTestId('composer-drive').click()
   const dialog = screen.getByTestId('attachment-dialog')
   await expect(dialog).toContainText('report.txt', { timeout: 30_000 })

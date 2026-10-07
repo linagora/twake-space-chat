@@ -18,7 +18,10 @@ themes. Around them, Chat always draws its own frame, whatever
 `TWAKE_SPACE_URL` says (DECISION.md D29): the app bar (logo; help, Twake
 apps, account menu) and the rail (Contacts, Discussions, Settings, the
 account at the bottom), built in `src/ds/AppBar` and `src/ds/NavRail`, wired
-in `src/ui/AppFrame.tsx`. A button without an action is shown disabled.
+in `src/ui/AppFrame.tsx`. A button without an action is shown disabled. With
+a Twake platform (`TWAKE_DRIVE_URL`, `SSO_URL`, `SSO_CLIENT_ID`), the app
+bar is the platform's, `@linagora/twake-bar` on `@linagora/twake-sdk` (D64):
+the session signs in at the Twake SSO once per page load, standalone only.
 
 Inside Twake Space (DECISION.md D39, ADR 010 of Twake Space), the Chat tab
 frames `/embed/rooms/:roomId` (the Matrix space of the Twake Space space):
