@@ -9,6 +9,7 @@ import { TwakeMuiThemeProvider } from '@linagora/twake-mui'
 
 import { App } from '@/ui/App'
 import { useDisplayPreferences } from '@/ui/displayPreferences'
+import { followSystemByDefault } from '@/ui/useThemeMode'
 
 import { loadConfig } from './config'
 import { relayEmbedCallback } from './embedSignIn'
@@ -24,6 +25,7 @@ import { ACCESSIBLE_THEME } from './theme'
 // of the identity provider cut it from its opener) stays blank; add a
 // « you can close this window » text if users report it
 if (relayEmbedCallback()) await new Promise(() => undefined)
+followSystemByDefault()
 const config = await loadConfig()
 const errorHandlers = await startErrorReporting(config.sentry)
 const queryClient = new QueryClient({
