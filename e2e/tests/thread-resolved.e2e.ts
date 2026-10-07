@@ -35,6 +35,9 @@ test('a user marks a thread resolved, sees the check, then reopens it', async fi
   await panel.getByTestId('thread-menu').click()
   await screen.getByRole('menuitem', { name: 'Mark as resolved' }).click()
   await expect(panel.getByTestId('thread-resolved')).toBeVisible()
+  // The window of the thread sits over the right of the cards: closed, as a
+  // user would, before opening the thread again from Activity
+  await panel.getByRole('button', { name: 'Close' }).click()
 
   await screen.getByTestId('open-activity').click()
   const card = screen.getByTestId('activity-thread').filter({ hasText: root })
