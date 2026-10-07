@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 
-import { afterEach, test } from '@e2e-dev/web'
+import { afterEach, test, type Browser } from '@e2e-dev/web'
 import { credentials, expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
@@ -1226,18 +1226,36 @@ test('a reload keeps the session of the tab, without signing in again', async fi
   await expect(screen.getByTestId('sign-in')).toBeHidden()
 })
 
+/** The device of this browser, as the app keeps its session (D16). */
+function browserDeviceId(browser: Browser): Promise<string> {
+  return browser.evaluate(
+    () =>
+      (
+        JSON.parse(
+          sessionStorage.getItem(
+            'twake-chat.matrix.session:http://127.0.0.1:8008'
+          ) ?? '{}'
+        ) as { deviceId?: string }
+      ).deviceId ?? ''
+  )
+}
+
 /**
  * The other device of alice (tests/alice-other-device.mjs), in a process of
- * its own: it asks to be verified, then scans the code the browser shows.
+ * its own: it asks the device of the browser, and no other, to verify it,
+ * then scans the code the browser shows.
  */
-function otherAliceDevice(): {
+function otherAliceDevice(deviceId: string): {
   printed: (line: string) => Promise<void>
   send: (line: string) => void
   stop: () => void
 } {
   const device = spawn(
     process.execPath,
-    [fileURLToPath(new URL('alice-other-device.mjs', import.meta.url))],
+    [
+      fileURLToPath(new URL('alice-other-device.mjs', import.meta.url)),
+      deviceId
+    ],
     {
       stdio: ['pipe', 'pipe', 'inherit'],
       env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '' }
@@ -1288,7 +1306,7 @@ test('a user verifies their other device by showing it a QR code', async fixture
     timeout: 60_000
   })
 
-  const other = otherAliceDevice()
+  const other = otherAliceDevice(await browserDeviceId(browser))
   try {
     await other.printed('REQUESTED')
     await screen.getByTestId('verification-accept').click({ timeout: 30_000 })
@@ -1330,7 +1348,7 @@ test('a user without a camera is told so when they try to scan the code of the o
   // The camera path itself (frames → bytes → SDK) is covered by the unit
   // round trip of readQrCode and the integration spec: the headless browser
   // of the suite renders no camera frame (2 × 2 px, whatever the stream)
-  const other = otherAliceDevice()
+  const other = otherAliceDevice(await browserDeviceId(browser))
   try {
     await other.printed('REQUESTED')
     await screen.getByTestId('verification-accept').click({ timeout: 30_000 })
