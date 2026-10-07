@@ -140,6 +140,36 @@ const soundFlows = (browser: Fixtures['browser']): Promise<boolean> =>
 
 describe('calls', { serial: true }, () => {
   test(
+    'in « Do not disturb », a call rings without a window: the room still says it',
+    { timeout: 300_000 },
+    async fixtures => {
+      const { app, screen } = fixtures
+      const stamp = String(Date.now())
+      const roomId = await createRoom(`Quiet call ${stamp}`, 'Busy now')
+      await aliceSignedIn(fixtures)
+      await screen.getByTestId('open-settings').click()
+      await screen.getByTestId('open-notifications').click()
+      await screen.getByTestId('do-not-disturb').click()
+      await expect(screen.getByTestId('do-not-disturb')).toBeChecked()
+      const bob = await bobJoinsTheCall(app.baseUrl ?? '', roomId)
+      try {
+        await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+        await expect(screen.getByTestId('ongoing-call')).toBeVisible({
+          timeout: 30_000
+        })
+        await expect(screen.getByTestId('incoming-call')).toHaveCount(0)
+      } finally {
+        bob.stop()
+      }
+      // Back to normal for the next tests of the group
+      await screen.getByTestId('open-settings').click()
+      await screen.getByTestId('open-notifications').click()
+      await screen.getByTestId('do-not-disturb').click()
+      await expect(screen.getByTestId('do-not-disturb')).not.toBeChecked()
+    }
+  )
+
+  test(
     'two people hold a call: each sees the other, and Bob is heard',
     { timeout: 300_000 },
     async fixtures => {

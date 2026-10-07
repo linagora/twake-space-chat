@@ -104,7 +104,8 @@ export type UiActionEvent =
     }
   | {
       name: 'display_setting_changed'
-      setting: 'clock' | 'density' | 'room_order' | 'language'
+      setting:
+        'clock' | 'density' | 'room_order' | 'language' | 'do_not_disturb'
       value: string
       input: InputMethod
     }

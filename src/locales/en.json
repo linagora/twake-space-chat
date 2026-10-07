@@ -399,6 +399,7 @@
     "thisDevice": "On this device",
     "browser": "Browser notifications",
     "sound": "Sound",
+    "doNotDisturb": "Do not disturb: no window for incoming calls",
     "permission": {
       "denied": "The browser blocks notifications for this site: allow them in its settings.",
       "unsupported": "This browser cannot show notifications."
