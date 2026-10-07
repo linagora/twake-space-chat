@@ -15,7 +15,8 @@ permissions:
 jobs:
   checks:
     name: Lint, format, types, unit tests
-    runs-on: ubuntu-latest
+    # The self-hosted runners of linagora, as twake-workplace-private
+    runs-on: self-hosted
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -35,7 +36,8 @@ jobs:
   stack:
     name: Integration and end-to-end tests on the Docker stack
     needs: checks
-    runs-on: ubuntu-latest
+    # Docker, docker compose and sudo (playwright --with-deps) are there
+    runs-on: self-hosted
     timeout-minutes: 60
     env:
       # Absent on forks: the one test that asks an agent is then skipped
