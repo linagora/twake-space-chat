@@ -25,9 +25,18 @@ export interface RoomPreview {
 /** Longer than two lines of the list: the rest is never shown. */
 const PREVIEW_MAX_LENGTH = 200
 
-/** The text on one line, cut short: a long message stays out of the list. */
+/**
+ * The text cut short, its lines kept (the list shows the first ones, as the
+ * conversation does), the spaces of each line and the blank lines folded: a
+ * long message stays out of the list.
+ */
 export function toPreviewText(text: string): string {
-  const line = text.replace(/\s+/g, ' ').trim().slice(0, PREVIEW_MAX_LENGTH)
+  const line = text
+    .split('\n')
+    .map(row => row.replace(/\s+/g, ' ').trim())
+    .filter(row => row !== '')
+    .join('\n')
+    .slice(0, PREVIEW_MAX_LENGTH)
   // Never half an emoji
   return line.replace(/[\uD800-\uDBFF]$/, '')
 }

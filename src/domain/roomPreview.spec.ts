@@ -1,9 +1,9 @@
 import { toPreviewText } from './roomPreview'
 
 describe('toPreviewText', () => {
-  it('puts the text on one line', () => {
+  it('keeps the lines, folds the spaces and the blank lines', () => {
     expect(toPreviewText('  hello\n\nhow   are\tyou ')).toBe(
-      'hello how are you'
+      'hello\nhow are you'
     )
   })
 

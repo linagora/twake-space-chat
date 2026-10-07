@@ -121,16 +121,20 @@ test('the preview of a row draws the Markdown of the last message, without its s
   const { browser, screen } = fixtures
   const stamp = String(Date.now())
   const name = `Marks ${stamp}`
-  await createRoom(name, `📖 **Hermes Commands** \`/start\` -- go ${stamp}`)
+  await createRoom(name, `📖 **Hermes Commands**\n\`/start\` -- go ${stamp}`)
   await signIn(fixtures)
 
   const preview = screen
     .getByTestId('room-row')
     .filter({ hasText: name })
     .getByTestId('room-preview')
-  await expect(preview).toHaveText(`📖 Hermes Commands /start -- go ${stamp}`, {
-    timeout: 30_000
-  })
+  // On two lines, as in the conversation
+  await expect(preview).toHaveText(
+    `📖 Hermes Commands\n/start -- go ${stamp}`,
+    {
+      timeout: 30_000
+    }
+  )
   // In bold and in the font of code, not between their signs
   expect(
     await browser.evaluate((room: string) => {
@@ -142,8 +146,10 @@ test('the preview of a row draws the Markdown of the last message, without its s
         bold: [...(shown?.querySelectorAll('span') ?? [])].some(
           span => getComputedStyle(span).fontWeight === '700'
         ),
-        code: shown?.querySelector('code')?.textContent ?? null
+        code: shown?.querySelector('code')?.textContent ?? null,
+        // What the eye reads: the break of the message is kept
+        lines: (shown as HTMLElement | null)?.innerText.split('\n').length ?? 0
       }
     }, name)
-  ).toEqual({ bold: true, code: '/start' })
+  ).toEqual({ bold: true, code: '/start', lines: 2 })
 })

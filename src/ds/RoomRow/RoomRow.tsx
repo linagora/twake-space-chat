@@ -348,7 +348,9 @@ export function RoomRow({
                     WebkitLineClamp: sender ? 1 : 2,
                     WebkitBoxOrient: 'vertical',
                     overflow: 'hidden',
-                    overflowWrap: 'anywhere'
+                    overflowWrap: 'anywhere',
+                    // The lines of the message, as in the conversation
+                    whiteSpace: 'pre-line'
                   }}
                 >
                   <InlineMarkdown text={preview} />
