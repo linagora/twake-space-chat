@@ -141,32 +141,35 @@ function AppearanceSettings({ label }: { label: string }): ReactElement {
           {t('display.languageShared')} <CommonSettingsLink />
         </Typography>
       )}
-      <TextField
-        select
-        label={t('display.language')}
-        value={display.language}
-        disabled={Boolean(sharedLanguage)}
-        slotProps={{ htmlInput: { 'data-testid': 'language' } }}
-        onChange={event => {
-          const value = event.target.value
-          const language =
-            SUPPORTED_LANGUAGES.find(lang => lang === value) ?? 'auto'
-          saveDisplayPreferences({ language })
-          app.trackUiAction({
-            name: 'display_setting_changed',
-            setting: 'language',
-            value: language,
-            input: 'pointer'
-          })
-        }}
-      >
-        <MenuItem value="auto">{t('display.languageAuto')}</MenuItem>
-        {SUPPORTED_LANGUAGES.map(lang => (
-          <MenuItem key={lang} value={lang} lang={lang}>
-            {LANGUAGE_NAMES[lang]}
-          </MenuItem>
-        ))}
-      </TextField>
+      {/* As wide as its choice, not the whole pane */}
+      <Stack align="start">
+        <TextField
+          select
+          label={t('display.language')}
+          value={display.language}
+          disabled={Boolean(sharedLanguage)}
+          slotProps={{ htmlInput: { 'data-testid': 'language' } }}
+          onChange={event => {
+            const value = event.target.value
+            const language =
+              SUPPORTED_LANGUAGES.find(lang => lang === value) ?? 'auto'
+            saveDisplayPreferences({ language })
+            app.trackUiAction({
+              name: 'display_setting_changed',
+              setting: 'language',
+              value: language,
+              input: 'pointer'
+            })
+          }}
+        >
+          <MenuItem value="auto">{t('display.languageAuto')}</MenuItem>
+          {SUPPORTED_LANGUAGES.map(lang => (
+            <MenuItem key={lang} value={lang} lang={lang}>
+              {LANGUAGE_NAMES[lang]}
+            </MenuItem>
+          ))}
+        </TextField>
+      </Stack>
       <Typography variant="subtitle2" component="h2">
         {t('display.density')}
       </Typography>
