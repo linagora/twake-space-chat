@@ -93,13 +93,16 @@ export function NavRail({
               </Box>
               <Typography
                 variant="caption"
-                // On two lines rather than cut, when the reader widens the
-                // spacing of the text (WCAG 1.4.12)
+                // On two lines between words rather than cut, when the
+                // reader widens the spacing of the text (WCAG 1.4.12); never
+                // inside a word (« Discussion » then « s »)
                 sx={{
                   maxWidth: '100%',
                   color: 'inherit',
                   textAlign: 'center',
-                  overflowWrap: 'anywhere'
+                  letterSpacing: 0,
+                  overflowWrap: 'normal',
+                  wordBreak: 'keep-all'
                 }}
               >
                 {item.label}

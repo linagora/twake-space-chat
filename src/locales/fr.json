@@ -76,7 +76,7 @@
     "composer": "Message",
     "attach": "Joindre un fichier",
     "older": "Charger les messages précédents",
-    "noMessages": "Aucun message. Dites bonjour !",
+    "noMessages": "Pas encore de message",
     "undecryptable": "Ce message n'est pas encore lisible sur cet appareil.",
     "undecryptableHelp": "Vérifiez cet appareil avec votre clé de récupération pour le lire.",
     "thread": "Fil de discussion",
@@ -149,7 +149,8 @@
     "searchNewer": "Résultat plus récent",
     "searchClose": "Fermer la recherche",
     "cannotPost": "Seuls les modérateurs peuvent écrire dans ce salon.",
-    "startThread": "Créer un thread"
+    "startThread": "Créer un thread",
+    "noMessagesHint": "Envoyez un message ou appuyez sur la salutation"
   },
   "info": {
     "title": "Infos de la conversation",

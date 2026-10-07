@@ -22,6 +22,8 @@ test('the channels of a space show under it, fold, and a subspace is added from 
   const spaceRow = screen.getByTestId('room-row').filter({ hasText: space })
   const channelRow = screen.getByTestId('room-row').filter({ hasText: channel })
   await expect(channelRow).toBeVisible({ timeout: 30_000 })
+  // A channel is a group: a people badge on its avatar
+  await expect(channelRow.getByTestId('room-group-badge')).toBeAttached()
 
   // Under its space, not among the channels without a space
   await expect
@@ -64,16 +66,16 @@ test('the channels of a space show under it, fold, and a subspace is added from 
   await screen.getByRole('button', { name: `Add subspace to ${space}` }).click()
   await screen.getByTestId('create-name').fill(subspace)
   // The list as it is the first time the new subspace shows in it
+  // The whole page is watched: the list may be mounted again meanwhile
   await fixtures.browser.evaluate((name: string) => {
-    const list = document.querySelector('[data-testid="room-list"]')
-    if (!list) return
     const observer = new MutationObserver(() => {
-      const text = list.textContent ?? ''
+      const text =
+        document.querySelector('[data-testid="room-list"]')?.textContent ?? ''
       if (!text.includes(name)) return
       document.body.dataset.firstList = text
       observer.disconnect()
     })
-    observer.observe(list, {
+    observer.observe(document.body, {
       childList: true,
       subtree: true,
       characterData: true
@@ -105,6 +107,10 @@ test('a new channel is offered only the spaces the user may add a room to', asyn
   await expect(
     screen.getByTestId('room-row').filter({ hasText: foreign })
   ).toBeVisible({ timeout: 30_000 })
+  // Nothing in it for Alice: nothing to fold
+  await expect(
+    screen.getByRole('button', { name: `Hide the rooms of ${foreign}` })
+  ).toHaveCount(0)
 
   await screen.getByTestId('create-room').click()
   await screen.getByRole('combobox', { name: 'In the space' }).click()

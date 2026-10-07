@@ -17,6 +17,7 @@ import { CallLayout } from '@/ds/CallLayout/CallLayout'
 import { Composer, type ComposerSuggestion } from '@/ds/Composer/Composer'
 import { DayDivider } from '@/ds/DayDivider/DayDivider'
 import { DropZone } from '@/ds/DropZone/DropZone'
+import { EmptyConversation } from '@/ds/EmptyConversation/EmptyConversation'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { NewMessagesDivider } from '@/ds/NewMessagesDivider/NewMessagesDivider'
@@ -534,11 +535,15 @@ export function ChatPane({
             </Stack>
           ) : null}
           {view && messages.length === 0 ? (
-            <Stack padding={3} textAlign="center">
-              <Typography variant="body2" color="text.secondary">
-                {t('chat.noMessages')}
-              </Typography>
-            </Stack>
+            <EmptyConversation
+              title={t('chat.noMessages')}
+              hint={t('chat.noMessagesHint')}
+              onClick={() => {
+                document
+                  .querySelector<HTMLElement>('[data-testid="composer-input"]')
+                  ?.focus()
+              }}
+            />
           ) : null}
           {messages.map((message, index) => (
             <Fragment key={message.id}>

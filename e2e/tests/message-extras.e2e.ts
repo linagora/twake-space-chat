@@ -234,3 +234,19 @@ test('a search of a conversation shows the messages found one by one, from a bar
   await screen.getByTestId('search-match-close').click()
   await expect(screen.getByTestId('search-match-bar')).toHaveCount(0)
 })
+
+test('a new channel greets with the mascot, and a press on it puts the caret in the message field', async fixtures => {
+  const { screen } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await screen.getByTestId('create-room').click()
+  await screen.getByRole('tab', { name: 'Channel' }).click()
+  await screen.getByTestId('create-name').fill(`Empty ${String(Date.now())}`)
+  await screen.getByTestId('create-submit').click()
+
+  const empty = screen.getByTestId('empty-conversation')
+  await expect(empty).toContainText('No message yet', { timeout: 30_000 })
+  await expect(empty).toContainText('Send a message or tap the greeting')
+  await empty.click()
+  await expect(screen.getByTestId('composer-input')).toBeFocused()
+})

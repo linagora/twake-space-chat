@@ -76,7 +76,7 @@
     "composer": "Text message",
     "attach": "Attach a file",
     "older": "Load earlier messages",
-    "noMessages": "No message yet. Say hello!",
+    "noMessages": "No message yet",
     "undecryptable": "This message cannot be read on this device yet.",
     "undecryptableHelp": "Verify this device with your recovery key to read it.",
     "thread": "Thread",
@@ -149,7 +149,8 @@
     "searchNewer": "Newer result",
     "searchClose": "Close the search",
     "cannotPost": "Only moderators can post in this room.",
-    "startThread": "Start a thread"
+    "startThread": "Start a thread",
+    "noMessagesHint": "Send a message or tap the greeting"
   },
   "info": {
     "title": "Room info",

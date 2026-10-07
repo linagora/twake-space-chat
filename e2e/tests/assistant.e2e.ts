@@ -90,6 +90,11 @@ test('a user opens the encrypted conversation with their assistant, verified by 
     'alice — assistant',
     { timeout: 30_000 }
   )
+  // Its conversation sits at the top of the list, above the sections
+  await expect(screen.getByTestId('assistant-room')).toContainText(
+    'alice — assistant',
+    { timeout: 30_000 }
+  )
 
   // The commands ToM announced for the bot are offered after « / », and the
   // bot answers

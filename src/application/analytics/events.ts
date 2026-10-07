@@ -86,7 +86,6 @@ export type UiActionEvent =
       value: string
       input: InputMethod
     }
-  | { name: 'twake_space_opened'; input: InputMethod }
   | { name: 'common_settings_opened'; input: InputMethod }
   | {
       name: 'app_frame_used'

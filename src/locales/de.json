@@ -76,7 +76,7 @@
     "composer": "Textnachricht",
     "attach": "Datei anhängen",
     "older": "Ältere Nachrichten laden",
-    "noMessages": "Noch keine Nachricht. Sagen Sie Hallo!",
+    "noMessages": "Noch keine Nachricht",
     "undecryptable": "Diese Nachricht kann auf diesem Gerät noch nicht gelesen werden.",
     "undecryptableHelp": "Verifizieren Sie dieses Gerät mit Ihrem Wiederherstellungsschlüssel, um sie zu lesen.",
     "thread": "Thread",
@@ -149,7 +149,8 @@
     "searchNewer": "Neuerer Treffer",
     "searchClose": "Suche schließen",
     "cannotPost": "Nur Moderatoren können in diesem Raum schreiben.",
-    "startThread": "Thread starten"
+    "startThread": "Thread starten",
+    "noMessagesHint": "Senden Sie eine Nachricht oder tippen Sie auf die Begrüßung"
   },
   "info": {
     "title": "Rauminfo",

@@ -76,7 +76,7 @@
     "composer": "Mensaje de texto",
     "attach": "Adjuntar un archivo",
     "older": "Cargar mensajes anteriores",
-    "noMessages": "Todavía no hay mensajes. ¡Saluda!",
+    "noMessages": "Aún no hay mensajes",
     "undecryptable": "Este mensaje aún no se puede leer en este dispositivo.",
     "undecryptableHelp": "Verifica este dispositivo con tu clave de recuperación para leerlo.",
     "thread": "Hilo",
@@ -149,7 +149,8 @@
     "searchNewer": "Resultado más reciente",
     "searchClose": "Cerrar la búsqueda",
     "cannotPost": "Solo los moderadores pueden escribir en esta sala.",
-    "startThread": "Iniciar un hilo"
+    "startThread": "Iniciar un hilo",
+    "noMessagesHint": "Envía un mensaje o toca el saludo"
   },
   "info": {
     "title": "Información de la sala",

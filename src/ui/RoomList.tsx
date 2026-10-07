@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Fragment,
   useEffect,
@@ -8,7 +8,7 @@ import {
 } from 'react'
 import { useMatch, useNavigate } from 'react-router'
 
-import { Ai, Bell, Icon, Pen, Plus, Previous } from '@linagora/twake-icons'
+import { Ai, Bell, Icon, Pen, Plus } from '@linagora/twake-icons'
 import { Collapse, List, ListSkeleton, Typography } from '@linagora/twake-mui'
 
 import { type RoomListEntry } from '@/application/useCases/fetchRoomList'
@@ -164,9 +164,17 @@ function useFolded(
 
 export function RoomList(): ReactElement {
   const { t, lang } = useI18n()
-  const { app, accountKey, twakeSpaceUrl } = useChatApp()
+  const { app, accountKey } = useChatApp()
   const navigate = useNavigate()
   const myBot = useMyBot()
+  const queryClient = useQueryClient()
+  // The direct room with the assistant: kept at the top of the list (D27)
+  const assistantRoomKey = ['assistantRoom', accountKey]
+  const { data: assistantRoomId = null } = useQuery({
+    queryKey: assistantRoomKey,
+    enabled: myBot !== null && app.fetchMyAssistantRoomId !== null,
+    queryFn: () => app.fetchMyAssistantRoomId?.() ?? Promise.resolve(null)
+  })
   // The direct room with the assistant of the user (D27): opened in place
   const openAssistant = useMutation({
     mutationFn: async () => {
@@ -175,6 +183,7 @@ export function RoomList(): ReactElement {
       return result.roomId
     },
     onSuccess: roomId => {
+      queryClient.setQueryData(assistantRoomKey, roomId)
       void navigate(`/rooms/${encodeURIComponent(roomId)}`)
     }
   })
@@ -215,9 +224,15 @@ export function RoomList(): ReactElement {
   const isSyncing = syncState === 'initial'
 
   const needle = filter.trim().toLowerCase()
+  const matches = (entry: RoomListEntry): boolean =>
+    (entry.room.name || entry.room.id).toLowerCase().includes(needle)
+  const assistantEntry = entries.find(
+    entry => entry.room.id === assistantRoomId && matches(entry)
+  )
   const visible = entries.filter(
     entry =>
-      (entry.room.name || entry.room.id).toLowerCase().includes(needle) &&
+      matches(entry) &&
+      entry.room.id !== assistantRoomId &&
       isInView(entry, view, selectedId)
   )
   // Favourites on top, low priority at the bottom; the rest by kind, each
@@ -257,6 +272,7 @@ export function RoomList(): ReactElement {
           smart_count: entry.unread.unreadCount
         })}
         isSelected={entry.room.id === selectedId}
+        isGroup={entry.room.kind !== 'direct' && !entry.room.isSpace}
         menu={<RoomRowMenu entry={entry} />}
         action={action}
         detail={draftOf(entry.room.id)}
@@ -281,8 +297,8 @@ export function RoomList(): ReactElement {
     const depth = lastAt.length
     const { id, name } = node.item.room
     const isOpen = needle !== '' || !folded.has(id)
-    // A sub-space shows its chevron only when it holds rooms (as the mockup)
-    const canFold = depth === 0 || node.children.length > 0
+    // A space shows its chevron only when it holds rooms: nothing to fold
+    const canFold = node.children.length > 0
     return [
       renderRow(
         node.item,
@@ -411,22 +427,6 @@ export function RoomList(): ReactElement {
     <>
       <Stack direction="row" align="center" gap={1} paddingX={2} paddingY={1.5}>
         {/* The account is in the menu of the app bar, not here */}
-        {twakeSpaceUrl ? (
-          // Twake Space links here (D15): the way back
-          <IconAction
-            href={twakeSpaceUrl}
-            label={t('rooms.backToSpace')}
-            data-testid="back-to-space"
-            onClick={() => {
-              app.trackUiAction({
-                name: 'twake_space_opened',
-                input: 'pointer'
-              })
-            }}
-          >
-            <Icon icon={Previous} />
-          </IconAction>
-        ) : null}
         <Stack grow>
           <Typography variant="h4" component="h1" noWrap>
             {t('frame.discussions')}
@@ -518,6 +518,11 @@ export function RoomList(): ReactElement {
               }}
             />
           </List>
+          {assistantEntry ? (
+            <List dense data-testid="assistant-room">
+              {renderRow(assistantEntry, [])}
+            </List>
+          ) : null}
           <InvitesSection expander={sectionExpander('invites')} />
           {isSyncing && entries.length === 0 ? (
             <ListSkeleton count={8} />

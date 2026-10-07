@@ -51,6 +51,12 @@ export class InMemoryRoomManagement implements RoomManagement {
     })
   }
 
+  fetchDirectRoomId(userId: string): Promise<string | null> {
+    return Promise.resolve(
+      this.directWith.includes(userId) ? `!dm-${userId}` : null
+    )
+  }
+
   saveDirectRoom(
     userId: string
   ): Promise<CreateRoomResult<RoomManagementError>> {

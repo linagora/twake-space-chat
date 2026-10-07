@@ -905,10 +905,8 @@ test('a link from Twake Space opens the message after the sign-in, far back in t
     .filter({ hasText: `the linked message ${stamp}` })
   await expect(linked).toBeVisible({ timeout: 30_000 })
   await expect(linked).toHaveAttribute('data-highlighted', 'true')
-  await expect(screen.getByTestId('back-to-space')).toHaveAttribute(
-    'href',
-    'https://space.twake.test/'
-  )
+  // No arrow back to Twake Space: its own frame is the way back
+  await expect(screen.getByTestId('back-to-space')).toHaveCount(0)
 })
 
 test('a link to a conversation the user is not in explains itself', async fixtures => {
