@@ -31,7 +31,9 @@ test('a user formats a message from the toolbar and sends a code block', async f
   await screen.getByTestId('format-bold').click()
   await input.pressSequentially('loud')
   await expect(input).toHaveValue('**loud**')
-  await input.press('End')
+  // Past the closing marks (End does nothing in the browser of the suite)
+  await input.press('ArrowRight')
+  await input.press('ArrowRight')
   // The code block is a card of its own, in the font of code, as in Slack
   await screen.getByTestId('format-code_block').click()
   const code = screen.getByTestId('composer-code')
