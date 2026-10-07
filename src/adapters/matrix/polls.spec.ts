@@ -1,0 +1,92 @@
+import {
+  buildPollEnd,
+  buildPollResponse,
+  buildPollStart,
+  readPollAnswers,
+  readPollStart
+} from './polls'
+
+describe('readPollStart', () => {
+  it('reads the unstable poll Element sends', () => {
+    expect(
+      readPollStart({
+        'org.matrix.msc3381.poll.start': {
+          question: { 'org.matrix.msc1767.text': 'Lunch?' },
+          kind: 'org.matrix.msc3381.poll.undisclosed',
+          max_selections: 1,
+          answers: [
+            { id: 'a', 'org.matrix.msc1767.text': 'Pizza' },
+            { id: 'b', 'org.matrix.msc1767.text': 'Sushi' }
+          ]
+        }
+      })
+    ).toEqual({
+      question: 'Lunch?',
+      answers: [
+        { id: 'a', text: 'Pizza' },
+        { id: 'b', text: 'Sushi' }
+      ],
+      maxSelections: 1,
+      isDisclosed: false
+    })
+  })
+
+  it('reads the stable names of the spec', () => {
+    expect(
+      readPollStart({
+        'm.poll': {
+          question: { 'm.text': [{ body: 'Lunch?' }] },
+          kind: 'm.disclosed',
+          max_selections: 1,
+          answers: [{ 'm.id': 'a', 'm.text': [{ body: 'Pizza' }] }]
+        }
+      })
+    ).toEqual({
+      question: 'Lunch?',
+      answers: [{ id: 'a', text: 'Pizza' }],
+      maxSelections: 1,
+      isDisclosed: true
+    })
+  })
+
+  it('is null for a content that is not a poll', () => {
+    expect(readPollStart({ body: 'hello' })).toBeNull()
+  })
+
+  it('reads back what the app sends', () => {
+    let next = 0
+    const content = buildPollStart('Lunch?', ['Pizza', 'Sushi'], () => {
+      next += 1
+      return `id${String(next)}`
+    })
+
+    expect(readPollStart(content)).toEqual({
+      question: 'Lunch?',
+      answers: [
+        { id: 'id1', text: 'Pizza' },
+        { id: 'id2', text: 'Sushi' }
+      ],
+      maxSelections: 1,
+      isDisclosed: true
+    })
+    expect(content['org.matrix.msc1767.text']).toBe(
+      'Lunch?\n1. Pizza\n2. Sushi'
+    )
+  })
+})
+
+describe('readPollAnswers', () => {
+  it('reads a response under either name', () => {
+    expect(readPollAnswers(buildPollResponse('$poll', 'a'))).toEqual(['a'])
+    expect(readPollAnswers({ 'm.selections': ['b', 3] })).toEqual(['b'])
+  })
+})
+
+describe('buildPollEnd', () => {
+  it('refers to the poll it ends', () => {
+    expect(buildPollEnd('$poll')).toMatchObject({
+      'm.relates_to': { rel_type: 'm.reference', event_id: '$poll' },
+      'org.matrix.msc3381.poll.end': {}
+    })
+  })
+})

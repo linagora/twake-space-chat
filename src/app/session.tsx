@@ -22,6 +22,7 @@ import { WorkerSearchIndex } from '@/adapters/indexeddb/searchIndexWorker'
 import { LiveKitCallMedia } from '@/adapters/livekit/LiveKitCallMedia'
 import { MatrixCalls } from '@/adapters/matrix/MatrixCalls'
 import { MatrixConsentStore } from '@/adapters/matrix/MatrixConsentStore'
+import { MatrixPolls } from '@/adapters/matrix/MatrixPolls'
 import { MatrixPushPusher } from '@/adapters/matrix/MatrixPushPusher'
 import {
   buildSsoLoginUrl,
@@ -268,6 +269,7 @@ async function startSession(
       ? new MeetActions(services.meet.baseUrl)
       : undefined,
     meetFeatures: services.meet?.features ?? null,
+    polls: new MatrixPolls(chat.client),
     drivePicker: (() => {
       const sso = twakeSsoOf(config)
       return config.twakeDriveUrl && sso

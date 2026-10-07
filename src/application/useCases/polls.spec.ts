@@ -1,0 +1,78 @@
+import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
+import { type Polls } from '@/application/ports/Polls'
+
+import { makeCreatePoll, makeEndPoll, makeVotePoll } from './polls'
+
+/** Polls that keep what they are asked to send. */
+const makePolls = (): Polls & { sent: unknown[][] } => {
+  const sent: unknown[][] = []
+  const keep = (...args: unknown[]): Promise<{ ok: true }> => {
+    sent.push(args)
+    return Promise.resolve({ ok: true })
+  }
+  return { sent, saveStart: keep, saveResponse: keep, saveEnd: keep }
+}
+
+describe('createPoll', () => {
+  it('sends the trimmed poll, and tracks only how many answers', async () => {
+    const polls = makePolls()
+    const analytics = new InMemoryAnalytics()
+
+    const result = await makeCreatePoll({ polls, analytics })(
+      '!room',
+      ' Lunch? ',
+      ['Pizza', ' ', 'Sushi '],
+      'keyboard'
+    )
+
+    expect(result).toEqual({ ok: true })
+    expect(polls.sent).toEqual([['!room', 'Lunch?', ['Pizza', 'Sushi']]])
+    expect(analytics.events).toEqual([
+      {
+        name: 'poll_created',
+        roomId: '!room',
+        answerCount: 2,
+        input: 'keyboard'
+      }
+    ])
+  })
+
+  it('refuses a poll with one answer, sending nothing', async () => {
+    const polls = makePolls()
+    const analytics = new InMemoryAnalytics()
+
+    const result = await makeCreatePoll({ polls, analytics })(
+      '!room',
+      'Lunch?',
+      ['Pizza'],
+      'pointer'
+    )
+
+    expect(result).toEqual({ ok: false, error: 'invalid_poll' })
+    expect(polls.sent).toEqual([])
+    expect(analytics.events).toContainEqual({
+      name: 'poll_create_failed',
+      roomId: '!room',
+      errorCode: 'invalid_poll'
+    })
+  })
+})
+
+describe('votePoll and endPoll', () => {
+  it('send the response and the end of the poll, tracked', async () => {
+    const polls = makePolls()
+    const analytics = new InMemoryAnalytics()
+
+    await makeVotePoll({ polls, analytics })('!room', '$poll', 'a', 'pointer')
+    await makeEndPoll({ polls, analytics })('!room', '$poll', 'pointer')
+
+    expect(polls.sent).toEqual([
+      ['!room', '$poll', 'a'],
+      ['!room', '$poll']
+    ])
+    expect(analytics.events.map(event => event.name)).toEqual([
+      'poll_voted',
+      'poll_ended'
+    ])
+  })
+})

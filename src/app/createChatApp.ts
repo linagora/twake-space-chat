@@ -11,6 +11,7 @@ import { type DrivePicker } from '@/application/ports/DrivePicker'
 import { type Encryption } from '@/application/ports/Encryption'
 import { type MeetingActions } from '@/application/ports/MeetingActions'
 import { type Notifier } from '@/application/ports/Notifier'
+import { type Polls } from '@/application/ports/Polls'
 import { type PushPusher } from '@/application/ports/PushPusher'
 import { type PushSubscriber } from '@/application/ports/PushSubscriber'
 import { type RecoveryVault } from '@/application/ports/RecoveryVault'
@@ -167,6 +168,14 @@ import {
   type SaveNotificationDevice,
   type WatchNotifications
 } from '@/application/useCases/notifications'
+import {
+  makeCreatePoll,
+  makeEndPoll,
+  makeVotePoll,
+  type CreatePoll,
+  type EndPoll,
+  type VotePoll
+} from '@/application/useCases/polls'
 import {
   makeApproveIdentity,
   makeFetchIdentityWarnings,
@@ -376,6 +385,10 @@ export interface ChatApp {
   drivePicker: DrivePicker | null
   /** Null without the stack of the workplace and the Twake SSO (D53). */
   scribe: Scribe | null
+  /** Polls (D54); null without them (tests). */
+  createPoll: CreatePoll | null
+  votePoll: VotePoll | null
+  endPoll: EndPoll | null
   /** Calls the listener after any change; returns the unsubscribe function. */
   subscribe: (listener: () => void) => () => void
 }
@@ -420,6 +433,8 @@ export function createChatApp(deps: {
   drivePicker?: DrivePicker
   /** Absent without the stack of the workplace and the Twake SSO (D53). */
   scribe?: Scribe
+  /** Absent in tests: no polls (D54). */
+  polls?: Polls
 }): ChatApp {
   const {
     chatRepository,
@@ -441,6 +456,7 @@ export function createChatApp(deps: {
     meetFeatures,
     drivePicker,
     scribe,
+    polls,
     notifier = new InMemoryNotifier()
   } = deps
   const markRoomAsRead = makeMarkRoomAsRead({ chatRepository, analytics })
@@ -602,6 +618,9 @@ export function createChatApp(deps: {
       ? makeUnlockDevice({ encryption, recoveryVault })
       : null,
     analytics,
+    createPoll: polls ? makeCreatePoll({ polls, analytics }) : null,
+    votePoll: polls ? makeVotePoll({ polls, analytics }) : null,
+    endPoll: polls ? makeEndPoll({ polls, analytics }) : null,
     subscribe: listener => chatRepository.subscribe(listener)
   }
 }
