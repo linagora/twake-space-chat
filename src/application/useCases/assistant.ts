@@ -120,6 +120,70 @@ export function makeOpenMyAssistant(deps: {
   }
 }
 
+export type WatchMyAssistantKeys = (
+  botUserId: string,
+  /** Called after each pass: what ToM gives may have changed. */
+  onChange: () => void
+) => () => void
+
+/**
+ * Trusts the assistant again when its keys change (a new device, a new
+ * identity): ToM is asked again, and only the device and the identity it
+ * attests are trusted (D27). One pass at a time; changes during a pass make
+ * one more. Returns the unsubscribe function.
+ */
+export function makeWatchMyAssistantKeys(deps: {
+  botProvisioning: BotProvisioning
+  encryption: Encryption
+}): WatchMyAssistantKeys {
+  const { botProvisioning, encryption } = deps
+
+  async function trustAgain(): Promise<void> {
+    botProvisioning.forgetMyBot()
+    const bot = botOf(await botProvisioning.fetchMyBot())
+    // ToM may still give the former device (or none): the next change of the
+    // keys tries again
+    if (!bot) return
+    const trusted = await encryption.saveTrustedDevice(
+      bot.userId,
+      bot.deviceId,
+      bot.masterKey
+    )
+    // The identity the bot publishes is the one ToM attests: its change is
+    // approved on the same word. Never on a mismatch, which stays shown
+    if (
+      trusted.ok &&
+      (await encryption.fetchIdentityNeedsApproval(bot.userId))
+    ) {
+      await encryption.saveIdentityApproval(bot.userId)
+    }
+  }
+
+  return (botUserId, onChange) => {
+    // ponytail: one watch per tab, so N tabs ask ToM N times at each change;
+    // move it to the shared worker if that ever shows
+    let isRunning = false
+    let isAgain = false
+    const run = async (): Promise<void> => {
+      isAgain = true
+      if (isRunning) return
+      isRunning = true
+      try {
+        while (isAgain) {
+          isAgain = false
+          await trustAgain().catch(() => undefined)
+          onChange()
+        }
+      } finally {
+        isRunning = false
+      }
+    }
+    return encryption.subscribeIdentityChange(botUserId, () => {
+      void run()
+    })
+  }
+}
+
 export type InviteMyAssistantError = 'no_assistant' | RoomManagementError
 
 export type InviteMyAssistant = (

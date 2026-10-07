@@ -237,6 +237,25 @@ export class InMemoryEncryption implements Encryption {
     return Promise.resolve({ ok: true })
   }
 
+  #identityListeners: { userId: string; listener: () => void }[] = []
+
+  subscribeIdentityChange(userId: string, listener: () => void): () => void {
+    const entry = { userId, listener }
+    this.#identityListeners.push(entry)
+    return () => {
+      this.#identityListeners = this.#identityListeners.filter(
+        other => other !== entry
+      )
+    }
+  }
+
+  /** For the tests: the identity or the devices of that user changed. */
+  changeIdentity(userId: string): void {
+    for (const entry of this.#identityListeners) {
+      if (entry.userId === userId) entry.listener()
+    }
+  }
+
   saveVerificationCancel(): Promise<void> {
     this.verification = null
     return Promise.resolve()
@@ -255,7 +274,10 @@ export class InMemoryEncryption implements Encryption {
     if (published !== undefined && published !== masterKey) {
       return Promise.resolve({ ok: false, error: 'identity_mismatch' })
     }
-    this.trustedDevices.push({ userId, deviceId })
+    const isTrusted = this.trustedDevices.some(
+      device => device.userId === userId && device.deviceId === deviceId
+    )
+    if (!isTrusted) this.trustedDevices.push({ userId, deviceId })
     return Promise.resolve({ ok: true })
   }
 }

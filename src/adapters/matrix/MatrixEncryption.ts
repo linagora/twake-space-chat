@@ -1,5 +1,6 @@
 import { Method, type MatrixClient } from 'matrix-js-sdk'
 import {
+  CryptoEvent,
   decodeRecoveryKey,
   DecryptionKeyDoesNotMatchError,
   type GeneratedSecretStorageKey
@@ -128,6 +129,21 @@ export class MatrixEncryption implements Encryption {
       return { ok: true }
     } catch {
       return { ok: false, error: 'request_failed' }
+    }
+  }
+
+  subscribeIdentityChange(userId: string, listener: () => void): () => void {
+    const onIdentity = (changed: string): void => {
+      if (changed === userId) listener()
+    }
+    const onDevices = (users: string[]): void => {
+      if (users.includes(userId)) listener()
+    }
+    this.#client.on(CryptoEvent.UserTrustStatusChanged, onIdentity)
+    this.#client.on(CryptoEvent.DevicesUpdated, onDevices)
+    return () => {
+      this.#client.off(CryptoEvent.UserTrustStatusChanged, onIdentity)
+      this.#client.off(CryptoEvent.DevicesUpdated, onDevices)
     }
   }
 
@@ -283,6 +299,10 @@ export class MatrixEncryption implements Encryption {
         }
         await new Promise(resolve => setTimeout(resolve, TRACKING_POLL_MS))
       }
+      // Trusted again at each change of the keys of the user: a device
+      // already verified is not written again, which would be a change too
+      const status = await crypto.getDeviceVerificationStatus(userId, deviceId)
+      if (status?.isVerified()) return { ok: true }
       await crypto.setDeviceVerified(userId, deviceId, true)
       return { ok: true }
     } catch {

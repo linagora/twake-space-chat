@@ -2,14 +2,47 @@ import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { InMemoryBotProvisioning } from '@/adapters/memory/InMemoryBotProvisioning'
 import { InMemoryEncryption } from '@/adapters/memory/InMemoryEncryption'
 import { InMemoryRoomManagement } from '@/adapters/memory/InMemoryRoomManagement'
+import { type BotProvisioning } from '@/application/ports/BotProvisioning'
 import { NO_PERMISSIONS } from '@/domain/roomManagement'
 
-import { makeInviteMyAssistant, makeOpenMyAssistant } from './assistant'
+import {
+  makeInviteMyAssistant,
+  makeOpenMyAssistant,
+  makeWatchMyAssistantKeys
+} from './assistant'
 
 const BOT = {
   userId: '@bot_alice:localhost',
   deviceId: 'BOTDEVICE',
   masterKey: 'master-key-of-the-bot'
+}
+/** The same bot after its agent made it a new device and identity. */
+const ROTATED = { ...BOT, deviceId: 'NEWDEVICE', masterKey: 'new-master-key' }
+
+/** ToM, giving `answer()` at each request; `calls` in order. */
+function tomGiving(
+  answer: () => Promise<typeof BOT>
+): BotProvisioning & { calls: string[] } {
+  const calls: string[] = []
+  return {
+    calls,
+    fetchMyBot: () => {
+      calls.push('fetch')
+      return answer()
+    },
+    forgetMyBot: () => {
+      calls.push('forget')
+    },
+    saveRecovery: () => Promise.resolve(true),
+    saveHomeRoom: () => Promise.resolve()
+  }
+}
+
+/** Lets the passes in progress end: they only wait on promises. */
+function settle(): Promise<void> {
+  return new Promise(resolve => {
+    setTimeout(resolve, 0)
+  })
 }
 
 function setup(bot: typeof BOT | null = BOT): {
@@ -70,6 +103,7 @@ describe('my assistant', () => {
       // ToM records the home once the bot has joined: here, never
       botProvisioning: {
         fetchMyBot: () => Promise.resolve(BOT),
+        forgetMyBot: () => undefined,
         saveRecovery: () => Promise.resolve(true),
         saveHomeRoom: () => new Promise<void>(() => undefined)
       },
@@ -138,5 +172,86 @@ describe('my assistant', () => {
       name: 'assistant_invite_failed',
       errorCode: 'forbidden'
     })
+  })
+})
+
+describe('the keys of my assistant', () => {
+  function watching(tom: BotProvisioning): {
+    encryption: InMemoryEncryption
+    onChange: jest.Mock
+    unsubscribe: () => void
+  } {
+    const encryption = new InMemoryEncryption({ validKey: 'key' })
+    const onChange = jest.fn()
+    const watch = makeWatchMyAssistantKeys({ botProvisioning: tom, encryption })
+    return { encryption, onChange, unsubscribe: watch(BOT.userId, onChange) }
+  }
+
+  it('asks ToM again and trusts the new device and identity it attests', async () => {
+    const tom = tomGiving(() => Promise.resolve(ROTATED))
+    const { encryption, onChange } = watching(tom)
+    encryption.masterKeys.set(BOT.userId, ROTATED.masterKey)
+    encryption.changedIdentities.add(BOT.userId)
+
+    encryption.changeIdentity(BOT.userId)
+    await settle()
+
+    // The answer ToM gave before is forgotten first
+    expect(tom.calls).toEqual(['forget', 'fetch'])
+    expect(encryption.trustedDevices).toEqual([
+      { userId: BOT.userId, deviceId: ROTATED.deviceId }
+    ])
+    expect(encryption.changedIdentities.has(BOT.userId)).toBe(false)
+    expect(onChange).toHaveBeenCalledTimes(1)
+  })
+
+  it('trusts nothing when the bot publishes another identity than ToM attests', async () => {
+    const { encryption } = watching(tomGiving(() => Promise.resolve(ROTATED)))
+    encryption.masterKeys.set(BOT.userId, 'master-key-of-someone-else')
+    encryption.changedIdentities.add(BOT.userId)
+
+    encryption.changeIdentity(BOT.userId)
+    await settle()
+
+    expect(encryption.trustedDevices).toEqual([])
+    // The change stays for the user to see
+    expect(encryption.changedIdentities.has(BOT.userId)).toBe(true)
+  })
+
+  it('ignores the other users, and stops once unsubscribed', async () => {
+    const tom = tomGiving(() => Promise.resolve(ROTATED))
+    const { encryption, unsubscribe } = watching(tom)
+
+    encryption.changeIdentity('@carol:localhost')
+    unsubscribe()
+    encryption.changeIdentity(BOT.userId)
+    await settle()
+
+    expect(tom.calls).toEqual([])
+  })
+
+  it('makes one more pass for the changes during a pass, never more', async () => {
+    let answerTom: () => void = () => undefined
+    const answered = new Promise<void>(resolve => {
+      answerTom = () => {
+        resolve()
+      }
+    })
+    const tom = tomGiving(() => answered.then(() => ROTATED))
+    const { encryption, onChange } = watching(tom)
+    encryption.masterKeys.set(BOT.userId, ROTATED.masterKey)
+
+    // A new device and a new identity: several events while ToM answers
+    encryption.changeIdentity(BOT.userId)
+    encryption.changeIdentity(BOT.userId)
+    encryption.changeIdentity(BOT.userId)
+    answerTom()
+    await settle()
+
+    expect(tom.calls).toEqual(['forget', 'fetch', 'forget', 'fetch'])
+    expect(encryption.trustedDevices).toEqual([
+      { userId: BOT.userId, deviceId: ROTATED.deviceId }
+    ])
+    expect(onChange).toHaveBeenCalledTimes(2)
   })
 })

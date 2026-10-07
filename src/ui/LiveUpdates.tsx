@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 
 import { useChatApp } from './chatAppContext'
 import { chatKeys } from './queries'
+import { myBotKey, useMyBot } from './useMyBot'
 
 const REFETCH_DELAY_MS = 150
 
@@ -24,6 +25,7 @@ const NOT_FROM_SYNC = [
 export function LiveUpdates(): null {
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
+  const botUserId = useMyBot()?.userId ?? null
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null
@@ -53,6 +55,20 @@ export function LiveUpdates(): null {
         queryClient.setQueryData(['status', accountKey, userId], status)
       }),
     [app, accountKey, queryClient]
+  )
+
+  // The assistant got a new device or identity: trusted again on the word
+  // of ToM (D27), whose new answer the screens read
+  useEffect(
+    () =>
+      botUserId === null
+        ? undefined
+        : app.watchMyAssistantKeys?.(botUserId, () => {
+            void queryClient.invalidateQueries({
+              queryKey: myBotKey(accountKey)
+            })
+          }),
+    [app, accountKey, botUserId, queryClient]
   )
 
   return null

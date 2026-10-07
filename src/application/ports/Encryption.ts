@@ -102,9 +102,15 @@ export interface Encryption {
   saveIdentityReset(): Promise<SetUpRecoveryResult>
   saveIdentityApproval(userId: string): Promise<Result<VerificationError>>
   /**
+   * Calls the listener when the identity or the devices of that user change
+   * (a new device, a new master key); returns the unsubscribe function.
+   */
+  subscribeIdentityChange(userId: string, listener: () => void): () => void
+  /**
    * Marks a device of another user verified without a verification flow,
    * on the word of a party trusted for it (ToM, for the assistant of the
    * user, D27): only if the master key the user publishes is `masterKey`.
+   * A device already verified is left as it is.
    */
   saveTrustedDevice(
     userId: string,
