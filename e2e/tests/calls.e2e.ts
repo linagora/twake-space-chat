@@ -450,4 +450,51 @@ describe('calls', { serial: true }, () => {
       }
     }
   )
+  test(
+    'inside Twake Space, the call covers its whole page while it lasts',
+    { timeout: 300_000 },
+    async fixtures => {
+      const { app, browser } = fixtures
+      const stamp = String(Date.now())
+      const roomId = await createRoom(`Framed call ${stamp}`, 'Call from space')
+      // A Twake Space that grows the frame of Chat as asked (D47)
+      await browser.route('**/twake-space-e2e/call', route =>
+        route.fulfill({
+          status: 200,
+          contentType: 'text/html',
+          body: `<!doctype html><html lang="en"><title>Twake Space</title>
+<body style="margin:0"><main><h1>Space</h1>
+<iframe title="Chat" style="border:0;width:50vw;height:50vh"
+  sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-downloads"
+  allow="clipboard-read; clipboard-write; camera; microphone; display-capture"
+  src="/embed/rooms/${encodeURIComponent(roomId)}"></iframe></main>
+<script>
+addEventListener('message', event => {
+  if (event.data?.type !== 'twake-embed:fill-page') return
+  const frame = document.querySelector('iframe')
+  frame.dataset.fullscreen = String(event.data.fill)
+  frame.style.cssText = event.data.fill
+    ? 'border:0;position:fixed;inset:0;width:100vw;height:100vh'
+    : 'border:0;width:50vw;height:50vh'
+})
+</script></body></html>`
+        })
+      )
+      await aliceSignedIn(fixtures)
+      await app.open('/twake-space-e2e/call')
+      const frame = browser.locator('iframe[title="Chat"]')
+      const chat = browser.frameLocator('iframe[title="Chat"]')
+      // The room alone, its call button included
+      await chat.getByTestId('start-call').click({ timeout: 30_000 })
+      await chat.getByTestId('join-call').click()
+      await expect(chat.getByTestId('call-stage')).toBeVisible({
+        timeout: 30_000
+      })
+      await expect(frame).toHaveAttribute('data-fullscreen', 'true')
+
+      await chat.getByTestId('leave-call').click()
+      await expect(chat.getByTestId('call-stage')).toHaveCount(0)
+      await expect(frame).toHaveAttribute('data-fullscreen', 'false')
+    }
+  )
 })

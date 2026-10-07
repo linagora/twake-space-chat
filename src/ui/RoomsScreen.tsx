@@ -213,8 +213,9 @@ function NoRoomScreen(): ReactElement {
 }
 
 export function RoomsScreen(): ReactElement {
-  // Inside Twake Space, which holds the calls; a frame of another origin
-  // may not ask for notifications
+  // Inside Twake Space, the room alone: its own call shows in its banner,
+  // the rings of the other rooms stay with Chat on its own; a frame of
+  // another origin may not ask for notifications
   const isEmbedded = useLocation().pathname.startsWith('/embed/')
   return (
     <>

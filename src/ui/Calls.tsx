@@ -19,6 +19,7 @@ import {
   Typography
 } from '@linagora/twake-mui'
 
+import { getTwakeSpace } from '@/app/twakeSpace'
 import { type CallControls, type MeetView } from '@/application/useCases/calls'
 import {
   DEFAULT_CALL_CHOICE,
@@ -168,6 +169,23 @@ export function useIsInCall(roomId: string): boolean {
   const controls = app.callControls
   useCallUpdates(controls)
   return controls !== null && controls.currentRoomId() === roomId
+}
+
+/**
+ * Inside Twake Space (D47), the call takes its whole page: Chat asks it to
+ * grow the frame while the user is in the call (`fillPage` of
+ * `@linagora/twake-embed`), and gives the page back after.
+ */
+export function useFullPageCall(roomId: string, isEmbedded: boolean): void {
+  const isInCall = useIsInCall(roomId)
+  useEffect(() => {
+    const space = getTwakeSpace()
+    if (!isEmbedded || !isInCall || space === null) return
+    space.fillPage(true)
+    return () => {
+      space.fillPage(false)
+    }
+  }, [isEmbedded, isInCall])
 }
 
 export function useCall(roomId: string): {
