@@ -14,6 +14,9 @@ import {
   useTheme
 } from '@linagora/twake-mui'
 
+/** A button of the toolbar whose menu is open. */
+const EXPANDED = '[data-message-toolbar] [aria-expanded="true"]'
+
 export interface MessageBubbleProps {
   isOwn: boolean
   author: string
@@ -192,11 +195,16 @@ export function MessageBubble({
         containIntrinsicSize: 'auto 64px',
         // Containment clips what overflows: the toolbar shows above the
         // message, so the message is fully visible while it has the toolbar
-        '&:hover, &:focus-within': { contentVisibility: 'visible' },
+        // A menu of the toolbar takes the focus out of the message: the
+        // toolbar stays while it is open (its button is expanded)
+        [`&:hover, &:focus-within, &:has(${EXPANDED})`]: {
+          contentVisibility: 'visible'
+        },
         // Not the whole row: the message itself
-        '&:hover [data-message-hover]': { backgroundColor: 'action.hover' },
+        [`&:hover [data-message-hover], &:has(${EXPANDED}) [data-message-hover]`]:
+          { backgroundColor: 'action.hover' },
         '& [data-message-toolbar]': { opacity: 0, pointerEvents: 'none' },
-        '&:hover [data-message-toolbar], &:focus-within [data-message-toolbar]':
+        [`&:hover [data-message-toolbar], &:focus-within [data-message-toolbar], &:has(${EXPANDED}) [data-message-toolbar]`]:
           { opacity: 1, pointerEvents: 'auto' }
       }}
     >

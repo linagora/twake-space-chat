@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 
 import { createTheme, ThemeProvider } from '@linagora/twake-mui'
 
-import { Composer } from './Composer'
+import { Composer, type ComposerSuggestion } from './Composer'
 
 const theme = createTheme({ cssVariables: true })
 
@@ -123,5 +123,75 @@ describe('Composer', () => {
     fireEvent.change(code, { target: { value: 'if x:\n    y()' } })
     fireEvent.keyDown(code, { key: 'Enter', ctrlKey: true })
     expect(onSend).toHaveBeenCalledWith('see\n```\nif x:\n    y()\n```', [])
+  })
+
+  describe('emojis after « : »', () => {
+    const suggestEmojis = (query: string): ComposerSuggestion[] =>
+      [
+        { id: 'smiley', label: ':smiley:', insert: '😃' },
+        { id: 'smile', label: ':smile:', insert: '😄' }
+      ].filter(each => each.id.startsWith(query))
+    const typeIn = (value: string): HTMLTextAreaElement => {
+      const input = screen.getByRole<HTMLTextAreaElement>('textbox', {
+        name: 'Text message'
+      })
+      fireEvent.change(input, { target: { value } })
+      return input
+    }
+
+    it('replaces the name with the emoji chosen by the arrows and Enter', () => {
+      const onSend = jest.fn()
+      renderComposer({ onSend, suggestEmojis, emojisLabel: 'Emojis' })
+      const input = typeIn('Hi :smi')
+
+      const list = screen.getByRole('listbox', { name: 'Emojis' })
+      const options = screen.getAllByRole('option')
+      expect(options).toHaveLength(2)
+      expect(input.getAttribute('aria-controls')).toBe(list.id)
+      expect(input.getAttribute('aria-activedescendant')).toBe(options[0]?.id)
+
+      fireEvent.keyDown(input, { key: 'ArrowDown' })
+      expect(input.getAttribute('aria-activedescendant')).toBe(options[1]?.id)
+      expect(options[1]?.getAttribute('aria-selected')).toBe('true')
+
+      fireEvent.keyDown(input, { key: 'Enter' })
+      expect(input.value).toBe('Hi 😄')
+      expect(onSend).not.toHaveBeenCalled()
+      expect(screen.queryByRole('listbox')).toBeNull()
+
+      // The list closed, Enter sends again; an emoji is no mention
+      fireEvent.keyDown(input, { key: 'Enter' })
+      expect(onSend).toHaveBeenCalledWith('Hi 😄', [])
+    })
+
+    it('inserts on Tab and on a click', () => {
+      renderComposer({ suggestEmojis })
+      const input = typeIn(':smiley')
+      fireEvent.keyDown(input, { key: 'Tab' })
+      expect(input.value).toBe('😃')
+
+      typeIn('😃 :smi')
+      // jsdom splits the name around the <mark> of the typed letters
+      const smile = screen
+        .getAllByRole('option')
+        .find(each => each.textContent === ':smile:')
+      if (!smile) throw new Error('no :smile: option')
+      fireEvent.click(smile)
+      expect(input.value).toBe('😃 😄')
+    })
+
+    it('closes on Escape and leaves the text as typed', () => {
+      renderComposer({ suggestEmojis })
+      const input = typeIn('Hi :sm')
+      fireEvent.keyDown(input, { key: 'Escape' })
+      expect(screen.queryByRole('listbox')).toBeNull()
+      expect(input.value).toBe('Hi :sm')
+    })
+
+    it('offers nothing inside a code block', () => {
+      renderComposer({ suggestEmojis })
+      typeIn('```\n:sm')
+      expect(screen.queryByRole('listbox')).toBeNull()
+    })
   })
 })

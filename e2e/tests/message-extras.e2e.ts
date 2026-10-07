@@ -17,7 +17,7 @@ afterEach(async ({ browser }) => {
 })
 
 test('a user pins a message, finds it from the banner and the info panel, then unpins it', async fixtures => {
-  const { screen } = fixtures
+  const { screen, browser } = fixtures
   const name = `Pins ${String(Date.now())}`
   await createRoom(name, 'remember this')
   await signIn(fixtures)
@@ -28,6 +28,27 @@ test('a user pins a message, finds it from the banner and the info panel, then u
 
   await message.hover()
   await message.getByTestId('message-more').click()
+  // The menu takes the focus and the pointer: the toolbar stays under it
+  await expect(message.getByTestId('message-more')).toHaveAttribute(
+    'aria-expanded',
+    'true'
+  )
+  const menu = await browser.evaluate(() => {
+    const more = document.querySelector(
+      '[data-testid="message-more"][aria-expanded="true"]'
+    )
+    const bar = more?.closest('[data-message-toolbar]')
+    if (!bar) throw new Error('no toolbar')
+    const icons = (testId: string): number =>
+      document.querySelectorAll(`[data-testid="${testId}"] svg`).length
+    return {
+      opacity: getComputedStyle(bar).opacity,
+      // An icon on the main actions only, as in the menus of macOS
+      pin: icons('message-pin'),
+      readers: icons('message-readers-open')
+    }
+  })
+  expect(menu).toEqual({ opacity: '1', pin: 1, readers: 0 })
   await screen.getByTestId('message-pin').click()
 
   const banner = screen.getByTestId('pinned-banner')

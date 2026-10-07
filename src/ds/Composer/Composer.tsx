@@ -24,6 +24,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { findCommandQuery } from '@/domain/botCommand'
+import { findEmojiQuery } from '@/domain/emojiShortcode'
 import { IconAction } from '@/ds/IconAction/IconAction'
 
 import {
@@ -67,6 +68,8 @@ export interface ComposerSuggestion {
   /** Shown under the label: the user id. */
   detail?: string
   avatar?: ReactNode
+  /** Inserted in place of the label, without a space after (an emoji). */
+  insert?: string
 }
 
 export interface ComposerProps {
@@ -89,6 +92,12 @@ export interface ComposerProps {
    */
   suggestCommands?: (query: string) => readonly ComposerSuggestion[]
   commandsLabel?: string
+  /**
+   * The emojis offered after « : » and a letter (« :sm »), outside code;
+   * `insert` is the emoji; absent: none.
+   */
+  suggestEmojis?: (query: string) => readonly ComposerSuggestion[]
+  emojisLabel?: string
   /**
    * A suggestion to insert from outside (« Mention » on a profile): each new
    * `id` inserts it at the caret, as if picked after « @ ».
@@ -172,6 +181,8 @@ export function Composer({
   suggestionsLabel,
   suggestCommands,
   commandsLabel,
+  suggestEmojis,
+  emojisLabel,
   onTextChange,
   onEditLast,
   insertion,
@@ -219,18 +230,31 @@ export function Composer({
   const [active, setActive] = useState(0)
   // Escape closes the list until another « @ » is typed
   const [dismissedAt, setDismissedAt] = useState<number | null>(null)
-  // What the caret is in: a « @person » anywhere, or a « /command » at the
-  // start; the list offers one or the other
+  // What the caret is in: a « /command » at the start, a « :emoji » outside
+  // code or a « @person » anywhere; the list offers one of them
   const command = suggestCommands ? findCommandQuery(text, caret) : null
-  const mention = !command && suggest ? findMentionQuery(text, caret) : null
-  const query = command ?? mention
+  const emojiQuery =
+    !command && suggestEmojis && !isInCodeBlock(text, caret)
+      ? findEmojiQuery(text, caret)
+      : null
+  const mention =
+    !command && !emojiQuery && suggest ? findMentionQuery(text, caret) : null
+  const query = command ?? emojiQuery ?? mention
+  const kind = command ? 'command' : emojiQuery ? 'emoji' : 'mention'
+  const suggestFor = command
+    ? suggestCommands
+    : emojiQuery
+      ? suggestEmojis
+      : suggest
   const suggestions =
     query && query.start !== dismissedAt
-      ? command
-        ? (suggestCommands?.(command.query) ?? [])
-        : (suggest?.(query.query) ?? [])
+      ? (suggestFor?.(query.query) ?? [])
       : []
-  const listLabel = command ? commandsLabel : suggestionsLabel
+  const listLabel = command
+    ? commandsLabel
+    : emojiQuery
+      ? emojisLabel
+      : suggestionsLabel
   const activeIndex = Math.min(active, suggestions.length - 1)
 
   const changeSegments = (next: Segment[]): void => {
@@ -321,11 +345,12 @@ export function Composer({
   const pick = (suggestion: ComposerSuggestion): void => {
     if (!query) return
     // A command keeps its « / »: the text shows what the bot gets
-    const inserted = `${command ? '/' : ''}${suggestion.label} `
+    const inserted =
+      suggestion.insert ?? `${command ? '/' : ''}${suggestion.label} `
     const next = text.slice(0, query.start) + inserted + text.slice(caret)
     const position = query.start + inserted.length
     changeText(next, position)
-    if (!command) setPicked(current => [...current, suggestion])
+    if (mention) setPicked(current => [...current, suggestion])
     requestAnimationFrame(() => {
       input.current?.focus()
       input.current?.setSelectionRange(position, position)
@@ -505,9 +530,7 @@ export function Composer({
               id={listId}
               role="listbox"
               aria-label={listLabel}
-              data-testid={
-                command ? 'command-suggestions' : 'mention-suggestions'
-              }
+              data-testid={`${kind}-suggestions`}
               elevation={3}
               sx={{
                 position: 'absolute',
@@ -526,9 +549,7 @@ export function Composer({
                   id={`${listId}-${String(index)}`}
                   role="option"
                   aria-selected={index === activeIndex}
-                  data-testid={
-                    command ? 'command-suggestion' : 'mention-suggestion'
-                  }
+                  data-testid={`${kind}-suggestion`}
                   // Keeps the focus in the text while clicking
                   onMouseDown={event => {
                     event.preventDefault()
@@ -773,11 +794,11 @@ export function Composer({
                       // The first field keeps its name: the one tests and drafts know
                       'data-testid':
                         index === 0 ? 'composer-input' : 'composer-text',
-                      // A text box that offers people after « @ » or
-                      // commands after « / »: no combobox role, which a
-                      // textarea may not take (ARIA in HTML); the list and
-                      // its active option are linked while it shows
-                      ...((suggest ?? suggestCommands) && {
+                      // A text box that offers people after « @ », commands
+                      // after « / » or emojis after « : »: no combobox role,
+                      // which a textarea may not take (ARIA in HTML); the
+                      // list and its active option are linked while it shows
+                      ...((suggest ?? suggestCommands ?? suggestEmojis) && {
                         'aria-autocomplete': 'list',
                         ...(suggestions.length > 0 && {
                           'aria-controls': listId,

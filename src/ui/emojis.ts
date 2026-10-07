@@ -1,3 +1,5 @@
+import { matchEmojis } from '@/domain/emojiShortcode'
+import { type ComposerSuggestion } from '@/ds/Composer/Composer'
 import { type EmojiCategory } from '@/ds/EmojiPicker/EmojiPicker'
 
 import { type Translate } from './useI18n'
@@ -30,6 +32,16 @@ const CATEGORIES: readonly { id: string; emojis: readonly string[] }[] = [
     ]
   }
 ]
+
+/** The emojis offered after « :sm » in the composer: 😄 :smile:… */
+export function emojiSuggestions(query: string): ComposerSuggestion[] {
+  return matchEmojis(query).map(({ shortcode, emoji }) => ({
+    id: shortcode,
+    label: `:${shortcode}:`,
+    avatar: emoji,
+    insert: emoji
+  }))
+}
 
 /** `recent`: the emojis used lately, shown first when there are some. */
 export function emojiCategories(
