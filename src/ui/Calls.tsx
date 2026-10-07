@@ -19,6 +19,7 @@ import {
   Typography
 } from '@linagora/twake-mui'
 
+import { getTwakeSpace } from '@/app/twakeSpace'
 import { type CallControls, type MeetView } from '@/application/useCases/calls'
 import {
   DEFAULT_CALL_CHOICE,
@@ -172,29 +173,19 @@ export function useIsInCall(roomId: string): boolean {
 
 /**
  * Inside Twake Space (D47), the call takes its whole page: Chat asks it to
- * grow the frame while the user is in the call (`twake-embed:fullscreen`).
- * Asked of the two pages that may frame `/embed/`: Twake Space and Chat.
+ * grow the frame while the user is in the call (`fillPage` of
+ * `@linagora/twake-embed`), and gives the page back after.
  */
 export function useFullPageCall(roomId: string, isEmbedded: boolean): void {
   const isInCall = useIsInCall(roomId)
-  const { twakeSpaceUrl } = useChatApp()
   useEffect(() => {
-    if (!isEmbedded || !isInCall || window.parent === window) return
-    const hosts = new Set([window.location.origin])
-    if (twakeSpaceUrl !== null) hosts.add(new URL(twakeSpaceUrl).origin)
-    const ask = (fullscreen: boolean): void => {
-      for (const host of hosts) {
-        window.parent.postMessage(
-          { type: 'twake-embed:fullscreen', fullscreen },
-          host
-        )
-      }
-    }
-    ask(true)
+    const space = getTwakeSpace()
+    if (!isEmbedded || !isInCall || space === null) return
+    space.fillPage(true)
     return () => {
-      ask(false)
+      space.fillPage(false)
     }
-  }, [isEmbedded, isInCall, twakeSpaceUrl])
+  }, [isEmbedded, isInCall])
 }
 
 export function useCall(roomId: string): {
