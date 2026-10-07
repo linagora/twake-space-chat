@@ -45,6 +45,7 @@ test('a user corrects their message with the Scribe of Twake Assistant', async f
   const input = screen.getByTestId('composer-input')
   await input.fill('helo every one')
   // The options of the Scribe take the place of the formats
+  await screen.getByTestId('composer-formatting-toggle').click()
   await screen.getByTestId('scribe-toggle').click()
   // On one line while the formats fold: the composer keeps its height and
   // the page does not jump

@@ -21,6 +21,8 @@ test('a user adds a file from Twake Drive, signing in to the Twake SSO on the wa
   await openRoom(fixtures, name)
 
   // Signed in at the Twake SSO on the way in (D64): Drive opens at once
+  // In the menu of the « + », beside the files of the computer
+  await screen.getByTestId('composer-attach').click()
   await screen.getByTestId('composer-drive').click()
   const dialog = screen.getByTestId('attachment-dialog')
   await expect(dialog).toContainText('report.txt', { timeout: 30_000 })
@@ -64,6 +66,7 @@ test('inside Twake Space, Drive signs in through a popup and the frame stays', a
   )
 
   // The SSO in a popup: the code comes back to the frame, which never moved
+  await chat.getByTestId('composer-attach').click()
   await chat.getByTestId('composer-drive').click()
   const dialog = chat.getByTestId('attachment-dialog')
   await expect(dialog).toContainText('report.txt', { timeout: 30_000 })

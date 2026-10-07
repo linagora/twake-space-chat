@@ -658,6 +658,7 @@ export function ChatPane({
             insertion={mentionInsertion}
             placeholder={t('chat.composer')}
             attachLabel={t('chat.attach')}
+            computerLabel={t('chat.attachComputer')}
             sendLabel={t('common.send')}
             context={messageActions.composer.context}
             initialText={messageActions.composer.initialText}

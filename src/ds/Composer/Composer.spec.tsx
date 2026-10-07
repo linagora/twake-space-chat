@@ -53,6 +53,46 @@ describe('Composer', () => {
     expect(onSend).toHaveBeenCalledWith('plain', [])
   })
 
+  it('picks a file at once from the « + » alone, and offers Drive and a poll in its menu', () => {
+    const onAttach = jest.fn()
+    const { unmount } = render(
+      <ThemeProvider theme={theme}>
+        <Composer
+          placeholder="Text message"
+          attachLabel="Attach"
+          sendLabel="Send"
+          onSend={() => undefined}
+          onAttach={onAttach}
+        />
+      </ThemeProvider>
+    )
+    const pickFile = jest.spyOn(HTMLInputElement.prototype, 'click')
+    fireEvent.click(screen.getByRole('button', { name: 'Attach' }))
+    expect(pickFile).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('menu')).toBeNull()
+    unmount()
+
+    const openDrive = jest.fn()
+    renderComposer({
+      onAttach,
+      computerLabel: 'From this computer',
+      drive: { label: 'From Twake Drive', onClick: openDrive },
+      poll: { label: 'Poll', onClick: () => undefined }
+    })
+    const plus = screen.getByRole('button', { name: 'Attach' })
+    expect(plus.getAttribute('aria-haspopup')).toBe('menu')
+    fireEvent.click(plus)
+    fireEvent.click(
+      screen.getByRole('menuitem', { name: 'From this computer' })
+    )
+    expect(pickFile).toHaveBeenCalledTimes(2)
+    fireEvent.click(plus)
+    expect(screen.getByRole('menuitem', { name: 'Poll' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('menuitem', { name: 'From Twake Drive' }))
+    expect(openDrive).toHaveBeenCalled()
+    pickFile.mockRestore()
+  })
+
   it('formats the selection from the toolbar and from a shortcut', () => {
     const onFormat = jest.fn()
     renderComposer({
@@ -67,6 +107,12 @@ describe('Composer', () => {
     const input = screen.getByRole<HTMLTextAreaElement>('textbox', {
       name: 'Text message'
     })
+    // Folded behind its tab until the user opens it
+    expect(screen.queryByRole('toolbar', { name: 'Formatting' })).toBeNull()
+    const tab = screen.getByRole('button', { name: 'Formatting' })
+    expect(tab.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(tab)
+    expect(tab.getAttribute('aria-expanded')).toBe('true')
     expect(screen.getByRole('toolbar', { name: 'Formatting' })).toBeTruthy()
 
     fireEvent.change(input, { target: { value: 'hello' } })
@@ -217,6 +263,7 @@ describe('Composer', () => {
     const input = screen.getByRole<HTMLTextAreaElement>('textbox', {
       name: 'Text message'
     })
+    fireEvent.click(screen.getByRole('button', { name: 'Formatting' }))
     const toggle = screen.getByRole('button', { name: 'Scribe' })
     fireEvent.click(toggle)
     expect(toggle.getAttribute('aria-expanded')).toBe('true')

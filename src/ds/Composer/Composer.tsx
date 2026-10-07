@@ -12,11 +12,14 @@ import {
   type SyntheticEvent
 } from 'react'
 
-import { Cross, Drive, Icon, Send } from '@linagora/twake-icons'
+import { Cross, Drive, Icon, Laptop, Send } from '@linagora/twake-icons'
 import {
   Box,
   IconButton,
   InputBase,
+  ListItemIcon,
+  Menu,
+  MenuItem,
   Paper,
   Popover,
   Tooltip,
@@ -49,7 +52,7 @@ import {
 import { EmojiPicker, type EmojiCategory } from '../EmojiPicker/EmojiPicker'
 import { Highlight } from '../Highlight/Highlight'
 import { KEY_STEPS } from '../MessageToolbar/MessageToolbar'
-import { AddCircle, Gif, Mic, Poll, Smiley } from '../icons'
+import { AddCircle, ExpandMore, Gif, Mic, Poll, Smiley } from '../icons'
 import { arriving, EASE_OUT } from '../motion'
 import { wallpaper } from '../wallpaper'
 
@@ -77,6 +80,8 @@ export interface ComposerSuggestion {
 export interface ComposerProps {
   placeholder: string
   attachLabel: string
+  /** The file of the computer, in the menu of the « + »: « Add from this computer ». */
+  computerLabel?: string
   sendLabel: string
   disabled?: boolean
   context?: ComposerContext | null
@@ -118,11 +123,14 @@ export interface ComposerProps {
    * user. Returns false when there is none (the key then does nothing).
    */
   onEditLast?: () => boolean
-  /** Absent: no file can be sent here, the « + » is hidden. */
+  /**
+   * A file of the computer. With Drive or a poll, the « + » opens a menu of
+   * them; alone, it picks the file at once. None of them: no « + ».
+   */
   onAttach?: (file: File) => void
-  /** Files of Twake Drive, beside the « + » (D36); absent: no button. */
+  /** Files of Twake Drive, in the menu of the « + » (D36); absent: none. */
   drive?: { label: string; onClick: () => void }
-  /** A poll, beside the « + » (D54); absent: no button. */
+  /** A poll, in the menu of the « + » (D54); absent: none. */
   poll?: { label: string; onClick: () => void }
   /** A GIF, beside the « + » (D63); absent: no button. */
   gif?: { label: string; onClick: () => void }
@@ -144,7 +152,8 @@ export interface ComposerProps {
   }
   /**
    * The formatting toolbar over the text, as in Slack (bold, lists, code
-   * blocks…); absent: none. The Markdown it writes is sent as HTML.
+   * blocks…), folded behind a tab at the top left of the field until the
+   * user opens it; absent: none. The Markdown it writes is sent as HTML.
    */
   formatting?: {
     /** Names the toolbar: « Formatting ». */
@@ -202,6 +211,7 @@ const ariaShortcut = ({ code, shift, alt }: FormatShortcut): string =>
 export function Composer({
   placeholder,
   attachLabel,
+  computerLabel,
   sendLabel,
   disabled = false,
   context,
@@ -257,6 +267,14 @@ export function Composer({
     })
   }
   const fileInput = useRef<HTMLInputElement>(null)
+  const [attachAnchor, setAttachAnchor] = useState<HTMLElement | null>(null)
+  const attachMenuId = useId()
+  // With another source, the « + » opens a menu; alone, it picks a file
+  const hasAttachMenu = Boolean(drive ?? poll)
+  // The edge of the field at 3:1 at least (WCAG 1.4.11), as the text fields
+  // of the theme; its tab takes the same
+  const edge =
+    'color-mix(in srgb, var(--twake-palette-text-secondary) 75%, transparent)'
   const canSend = !disabled && message.trim() !== ''
   const roundButton = {
     width: 48,
@@ -358,6 +376,9 @@ export function Composer({
     // Only a new insertion, not a new caret, inserts again
   }, [insertionId])
 
+  // Folded behind its tab until the user opens it
+  const [isFormattingOpen, setIsFormattingOpen] = useState(false)
+  const formattingId = useId()
   // Open, its options in place of the formats, folded away to the left
   const [isScribeOpen, setIsScribeOpen] = useState(false)
   // The answer of the scribe in place of the whole message
@@ -576,15 +597,61 @@ export function Composer({
             minWidth: 0,
             display: 'flex',
             flexDirection: 'column',
+            // Room for the tab of the formats over the edge
+            mt: formatting ? '23px' : 0,
             border: 1,
-            // The edge of the field at 3:1 at least (WCAG 1.4.11), as the
-            // text fields of the theme
-            borderColor:
-              'color-mix(in srgb, var(--twake-palette-text-secondary) 75%, transparent)',
+            borderColor: edge,
             borderRadius: '12px',
             backgroundColor: 'background.paper'
           }}
         >
+          {formatting ? (
+            // A tab that sticks out of the edge, as on a folder: its arrow
+            // unfolds the formats over the text
+            <Box
+              sx={{
+                position: 'absolute',
+                bottom: '100%',
+                left: 12,
+                zIndex: 1,
+                // No line box under the button: the tab sits on the edge
+                display: 'flex'
+              }}
+            >
+              <IconAction
+                size="small"
+                label={formatting.label}
+                aria-expanded={isFormattingOpen}
+                aria-controls={isFormattingOpen ? formattingId : undefined}
+                data-testid="composer-formatting-toggle"
+                onClick={() => {
+                  setIsFormattingOpen(!isFormattingOpen)
+                }}
+                sx={{
+                  width: 40,
+                  height: 24,
+                  border: 1,
+                  borderBottom: 0,
+                  borderColor: edge,
+                  // Over the rounded corners the theme gives every icon button
+                  '&&': { borderRadius: '8px 8px 0 0' },
+                  color: 'text.secondary',
+                  // Opaque: it hides the edge of the field under it
+                  backgroundColor: 'background.paper',
+                  '&:hover': {
+                    color: 'text.primary',
+                    backgroundColor: 'background.paper'
+                  },
+                  '& svg': {
+                    transform: isFormattingOpen ? 'none' : 'rotate(180deg)',
+                    transition: `transform 200ms ${EASE_OUT}`
+                  }
+                }}
+              >
+                <Icon icon={ExpandMore} size={20} />
+              </IconAction>
+            </Box>
+          ) : null}
           {suggestions.length > 0 ? (
             <Paper
               id={listId}
@@ -654,9 +721,11 @@ export function Composer({
               ))}
             </Paper>
           ) : null}
-          {formatting ? (
+          {formatting && isFormattingOpen ? (
             <Box
+              id={formattingId}
               sx={{
+                ...arriving('translateY(4px)', 125),
                 display: 'flex',
                 alignItems: 'center',
                 gap: 0.5,
@@ -678,30 +747,6 @@ export function Composer({
                     scribe.onPick(prompt, message, replaceText)
                   }}
                 />
-              ) : null}
-              {poll ? (
-                <>
-                  <IconAction
-                    size="small"
-                    label={poll.label}
-                    aria-haspopup="dialog"
-                    data-testid="composer-poll"
-                    disabled={disabled}
-                    onClick={poll.onClick}
-                    sx={{ width: 32, height: 32, color: 'text.secondary' }}
-                  >
-                    <Icon icon={Poll} size={20} />
-                  </IconAction>
-                  <Box
-                    aria-hidden
-                    sx={{
-                      width: '1px',
-                      height: 20,
-                      mx: 0.5,
-                      backgroundColor: palette.divider
-                    }}
-                  />
-                </>
               ) : null}
               <Box
                 // The formats fold to the left behind the Scribe: their
@@ -839,30 +884,83 @@ export function Composer({
               p: '4px'
             }}
           >
-            {onAttach ? (
+            {onAttach || hasAttachMenu ? (
               <IconAction
                 size="small"
                 label={attachLabel}
                 disabled={disabled}
-                onClick={() => fileInput.current?.click()}
+                data-testid="composer-attach"
+                {...(hasAttachMenu && {
+                  'aria-haspopup': 'menu',
+                  'aria-expanded': attachAnchor !== null,
+                  'aria-controls': attachAnchor ? attachMenuId : undefined
+                })}
+                onClick={event => {
+                  if (hasAttachMenu) setAttachAnchor(event.currentTarget)
+                  else fileInput.current?.click()
+                }}
               >
                 <Icon icon={AddCircle} size={24} />
               </IconAction>
             ) : (
               <Box sx={{ width: 8 }} />
             )}
-            {drive ? (
-              <IconAction
-                size="small"
-                label={drive.label}
-                aria-haspopup="dialog"
-                data-testid="composer-drive"
-                disabled={disabled}
-                onClick={drive.onClick}
-              >
-                <Icon icon={Drive} size={24} />
-              </IconAction>
-            ) : null}
+            <Menu
+              id={attachMenuId}
+              anchorEl={attachAnchor}
+              open={attachAnchor !== null}
+              anchorOrigin={{ vertical: 'top', horizontal: 'left' }}
+              transformOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+              onClose={() => {
+                setAttachAnchor(null)
+              }}
+            >
+              {onAttach ? (
+                <MenuItem
+                  data-testid="composer-computer"
+                  onClick={() => {
+                    setAttachAnchor(null)
+                    // In the same click: the browser opens its picker
+                    fileInput.current?.click()
+                  }}
+                >
+                  <ListItemIcon>
+                    <Icon icon={Laptop} size={20} />
+                  </ListItemIcon>
+                  {computerLabel ?? attachLabel}
+                </MenuItem>
+              ) : null}
+              {drive ? (
+                <MenuItem
+                  aria-haspopup="dialog"
+                  data-testid="composer-drive"
+                  onClick={() => {
+                    setAttachAnchor(null)
+                    drive.onClick()
+                  }}
+                >
+                  <ListItemIcon>
+                    <Icon icon={Drive} size={20} />
+                  </ListItemIcon>
+                  {drive.label}
+                </MenuItem>
+              ) : null}
+              {poll ? (
+                <MenuItem
+                  aria-haspopup="dialog"
+                  data-testid="composer-poll"
+                  onClick={() => {
+                    setAttachAnchor(null)
+                    poll.onClick()
+                  }}
+                >
+                  <ListItemIcon>
+                    <Icon icon={Poll} size={20} />
+                  </ListItemIcon>
+                  {poll.label}
+                </MenuItem>
+              ) : null}
+            </Menu>
             <Box
               sx={{
                 flex: 1,

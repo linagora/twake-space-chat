@@ -27,6 +27,8 @@ async function createPoll(
   question: string,
   answers: readonly string[]
 ): Promise<void> {
+  // In the menu of the « + »
+  await screen.getByTestId('composer-attach').click()
   await screen.getByTestId('composer-poll').click()
   await screen.getByTestId('poll-question').fill(question)
   for (const [index, answer] of answers.entries()) {
@@ -80,6 +82,8 @@ test('a space takes a poll too: it is also a channel', async fixtures => {
   await signIn(fixtures)
   await openRoom(fixtures, `Poll space ${stamp}`)
 
+  // In the menu of the « + »
+  await screen.getByTestId('composer-attach').click()
   await screen.getByTestId('composer-poll').click()
   // The fields of the room list: 12 px corners, not the 4 px of MUI
   const corner = await fixtures.browser.evaluate(
