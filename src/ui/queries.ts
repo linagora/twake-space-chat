@@ -41,7 +41,10 @@ export const spaceBadgesQuery = (app: ChatApp, accountKey: string) =>
     queryKey: chatKeys.spaceBadges(accountKey),
     queryFn: async () => {
       if ((await app.fetchSyncState()) !== 'ready') return null
+      // A space with no unread messages is left out: Twake Space shows
+      // nothing for it, and the room of a message goes to the unread ones
       return computeSpaceBadges(await app.fetchRoomList())
+        .filter(({ count }) => count > 0)
         .slice(0, MAX_BADGES)
         .map(({ spaceId, count }) => ({
           resourceId: spaceId,

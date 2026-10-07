@@ -131,10 +131,7 @@ describe('the badges of Chat in Twake Space', () => {
       expect(sent()).toEqual([
         {
           type: 'twake-embed:badges',
-          badges: [
-            { resourceId: '!design', count: 3 },
-            { resourceId: '!ops', count: 0 }
-          ]
+          badges: [{ resourceId: '!design', count: 3 }]
         }
       ])
     })
@@ -163,10 +160,7 @@ describe('the badges of Chat in Twake Space', () => {
     })
     expect(sent()[1]).toEqual({
       type: 'twake-embed:badges',
-      badges: [
-        { resourceId: '!design', count: 0 },
-        { resourceId: '!ops', count: 0 }
-      ]
+      badges: []
     })
 
     // Reading a direct room changes the list, not the counts: nothing sent
@@ -227,10 +221,7 @@ describe('the badges of Chat in Twake Space', () => {
     expect(sent()).toEqual([
       {
         type: 'twake-embed:badges',
-        badges: [
-          { resourceId: '!design', count: 0 },
-          { resourceId: '!ops', count: 0 }
-        ]
+        badges: []
       }
     ])
   })

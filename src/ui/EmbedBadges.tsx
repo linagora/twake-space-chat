@@ -7,10 +7,10 @@ import { useChatApp } from './chatAppContext'
 import { spaceBadgesQuery } from './queries'
 
 /**
- * Inside Twake Space, the unread messages of each space of the user, for
- * the Chat tab of that space (ADR 010): every space, not only the one shown,
- * since one frame of Chat serves them all. Sent again only when a count
- * changes, never from the list of the last session. Renders nothing.
+ * Inside Twake Space, the unread messages of every space with unread
+ * messages, for the Chat tab of that space (ADR 010), not only the one
+ * shown, since one frame of Chat serves them all. Sent again only when a
+ * count changes, never from the list of the last session. Renders nothing.
  */
 export function EmbedBadges(): null {
   const { app, accountKey } = useChatApp()

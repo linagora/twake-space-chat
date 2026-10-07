@@ -1530,8 +1530,10 @@ the unread messages of the space.
 
 - Sent with `reportBadges` of `@linagora/twake-embed@2.1.0`
   (`src/ui/EmbedBadges.tsx`), keyed by the id of the Matrix space, the id of
-  `/embed/rooms/:roomId`: one entry for every space of the user, not only the
-  one shown, since one frame of Chat serves every space of Twake Space.
+  `/embed/rooms/:roomId`: one entry for every space of the user with unread
+  messages, not only the one shown, since one frame of Chat serves every
+  space of Twake Space. A space left out shows nothing, which keeps the
+  1000 entries a message holds for the spaces that have something to tell.
 - A space counts its own timeline (a space is also a channel, D2) and every
   room and sub-space under it; a room in two spaces counts in both, a direct
   room in none.
