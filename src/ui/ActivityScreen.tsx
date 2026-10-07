@@ -124,6 +124,42 @@ export function ActivityScreen(): ReactElement {
             </ListItem>
           ))}
         </List>
+        <SectionTitle>{t('activity.reactions')}</SectionTitle>
+        <List dense>
+          {activity?.reactions.length === 0 ? (
+            <Typography variant="body2" color="text.secondary" component="li">
+              {t('activity.noReaction')}
+            </Typography>
+          ) : null}
+          {activity?.reactions.map(
+            ({ roomId, roomName, key, senderName, reactedAt, message }) => (
+              <ListItem key={`${message.id}${key}${senderName}`} disablePadding>
+                <ListItemButton
+                  data-testid="activity-reaction"
+                  onClick={() => {
+                    app.trackUiAction({
+                      name: 'activity_reaction_opened',
+                      roomId,
+                      input: 'pointer'
+                    })
+                    void navigate(
+                      roomPath(
+                        roomId,
+                        `event=${encodeURIComponent(message.id)}`
+                      )
+                    )
+                  }}
+                >
+                  <ListItemText
+                    primary={`${key} ${message.text || t('chat.undecryptable')}`}
+                    secondary={`${senderName} · ${roomName} · ${formatAge(reactedAt, now, lang)}`}
+                    slotProps={{ primary: { noWrap: true } }}
+                  />
+                </ListItemButton>
+              </ListItem>
+            )
+          )}
+        </List>
         <Stack gap={1}>
           <SectionTitle>{t('activity.threads')}</SectionTitle>
           {activity?.threads.length === 0 ? (

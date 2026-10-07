@@ -358,6 +358,22 @@ export async function bobSays(roomId: string, text: string): Promise<string> {
   return send(await login('bob'), roomId, text)
 }
 
+/** Alice writes in the room; the id of her message. */
+export async function aliceSays(roomId: string, text: string): Promise<string> {
+  return send(await login('alice'), roomId, text)
+}
+
+/** Bob reacts to a message with `key`. */
+export async function bobReacts(
+  roomId: string,
+  eventId: string,
+  key: string
+): Promise<void> {
+  await bobSends(roomId, 'm.reaction', {
+    'm.relates_to': { rel_type: 'm.annotation', event_id: eventId, key }
+  })
+}
+
 /** Bob names alice in the room, as a mention (m.mentions). */
 export async function bobMentionsAlice(
   roomId: string,

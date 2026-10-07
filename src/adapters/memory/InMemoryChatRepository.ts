@@ -11,7 +11,11 @@ import {
   type SaveRedactionError,
   type SendMessageError
 } from '@/application/ports/ChatRepository'
-import { type ActivityMention, type ActivityThread } from '@/domain/activity'
+import {
+  type ActivityMention,
+  type ActivityReaction,
+  type ActivityThread
+} from '@/domain/activity'
 import { type AttachmentUpload, type UploadProgress } from '@/domain/attachment'
 import { type BotCommand } from '@/domain/botCommand'
 import { type Mention, type RoomMember } from '@/domain/mention'
@@ -609,13 +613,16 @@ export class InMemoryChatRepository implements ChatRepository {
 
   /** Mentions of the user: set by the tests. */
   activityMentions: ActivityMention[] = []
+  activityReactions: ActivityReaction[] = []
 
   fetchActivity(): Promise<{
     mentions: readonly ActivityMention[]
     threads: readonly ActivityThread[]
+    reactions: readonly ActivityReaction[]
   }> {
     return Promise.resolve({
       mentions: this.activityMentions,
+      reactions: this.activityReactions,
       threads: this.#rooms.flatMap(room =>
         (this.#threads[room.id] ?? []).map(thread => ({
           roomId: room.id,

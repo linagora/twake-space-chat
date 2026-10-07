@@ -407,6 +407,8 @@
     "mentions": "Lượt nhắc đến",
     "threads": "Chủ đề bạn theo dõi",
     "noMention": "Không có lượt nhắc đến nào trong lịch sử đã tải.",
+    "reactions": "Biểu cảm với tin nhắn của bạn",
+    "noReaction": "Không có biểu cảm nào trong lịch sử đã tải.",
     "noThread": "Chưa theo dõi chủ đề nào.",
     "mentionCount": "%{smart_count} lượt nhắc đến"
   },

@@ -407,6 +407,8 @@
     "mentions": "Mentions",
     "threads": "Threads you follow",
     "noMention": "No mention in the history loaded.",
+    "reactions": "Reactions to your messages",
+    "noReaction": "No reaction in the history loaded.",
     "noThread": "No thread followed yet.",
     "mentionCount": "%{smart_count} mention |||| %{smart_count} mentions"
   },

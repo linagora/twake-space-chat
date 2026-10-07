@@ -1,4 +1,4 @@
-import { buildActivity } from './activity'
+import { buildActivity, type ActivityReaction } from './activity'
 import { type Message } from './message'
 import { type ThreadSummary } from './thread'
 
@@ -71,5 +71,20 @@ describe('buildActivity', () => {
       '$busy',
       '$quiet'
     ])
+  })
+
+  it('puts the newest reactions first', () => {
+    const reaction = (key: string, reactedAt: number): ActivityReaction => ({
+      roomId: '!a',
+      roomName: 'A',
+      key,
+      senderName: 'Bob',
+      reactedAt,
+      message: message('$m', 1)
+    })
+
+    const activity = buildActivity([], [], [reaction('a', 1), reaction('b', 2)])
+
+    expect(activity.reactions.map(entry => entry.key)).toEqual(['b', 'a'])
   })
 })

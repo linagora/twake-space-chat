@@ -407,6 +407,8 @@
     "mentions": "Menzioni",
     "threads": "Thread seguiti",
     "noMention": "Nessuna menzione nella cronologia caricata.",
+    "reactions": "Reazioni ai suoi messaggi",
+    "noReaction": "Nessuna reazione nella cronologia caricata.",
     "noThread": "Ancora nessun thread seguito.",
     "mentionCount": "%{smart_count} menzione |||| %{smart_count} menzioni"
   },
