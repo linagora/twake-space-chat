@@ -271,7 +271,8 @@
     "leave": "Quitter",
     "leaveTitle": "Quitter %{name} ?",
     "leaveText": "Il faudra une invitation, ou l’espace, pour revenir.",
-    "failed": "Non enregistré (%{reason})."
+    "failed": "Non enregistré (%{reason}).",
+    "help": "Aide et assistance"
   },
   "space": {
     "channels": "Canaux de l’espace",

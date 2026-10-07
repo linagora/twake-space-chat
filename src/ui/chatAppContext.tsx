@@ -14,6 +14,8 @@ interface ChatAppContextValue {
   userId: string
   /** Where « back to Twake Space » goes; null when Chat runs alone. */
   twakeSpaceUrl: string | null
+  /** The help page of the deployment; absent or null: no link. */
+  supportUrl?: string | null
 }
 
 const ChatAppContext = createContext<ChatAppContextValue | null>(null)

@@ -139,3 +139,17 @@ test('a user picks the language of the interface, kept on reload', async fixture
     screen.getByRole('heading', { name: 'Appearance', level: 1 })
   ).toBeVisible()
 })
+
+test('a user finds the help of the deployment in About', async fixtures => {
+  const { screen } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-about').click()
+
+  // `support_url` of the config.json served with the app
+  await expect(screen.getByTestId('help-link')).toHaveAttribute(
+    'href',
+    /^https:\/\//
+  )
+})

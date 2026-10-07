@@ -271,7 +271,8 @@
     "leave": "Verlassen",
     "leaveTitle": "%{name} verlassen?",
     "leaveText": "Zum Zurückkehren brauchst du eine Einladung oder den Bereich.",
-    "failed": "Nicht gespeichert (%{reason})."
+    "failed": "Nicht gespeichert (%{reason}).",
+    "help": "Hilfe und Support"
   },
   "space": {
     "channels": "Kanäle des Bereichs",

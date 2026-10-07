@@ -271,7 +271,8 @@
     "leave": "Esci",
     "leaveTitle": "Uscire da %{name}?",
     "leaveText": "Per tornare servirà un invito o lo spazio.",
-    "failed": "Non salvato (%{reason})."
+    "failed": "Non salvato (%{reason}).",
+    "help": "Aiuto e supporto"
   },
   "space": {
     "channels": "Canali dello spazio",

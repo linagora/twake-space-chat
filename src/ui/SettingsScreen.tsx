@@ -220,7 +220,7 @@ function AppearanceSettings({ label }: { label: string }): ReactElement {
  */
 export function SettingsScreen(): ReactElement {
   const { t } = useI18n()
-  const { app, userId } = useChatApp()
+  const { app, userId, supportUrl } = useChatApp()
   const { signOut } = useSession()
   const navigate = useNavigate()
   const { section: param } = useParams()
@@ -288,11 +288,28 @@ export function SettingsScreen(): ReactElement {
       id: 'about',
       label: t('settings.about'),
       icon: <Icon icon={InfoOutlined} />,
-      // For support: which release is running
+      // For support: which release is running, and where to ask
       content: (
-        <Typography data-testid="app-version">
-          {t('rooms.version', { version: APP_VERSION })}
-        </Typography>
+        <>
+          <Typography data-testid="app-version">
+            {t('rooms.version', { version: APP_VERSION })}
+          </Typography>
+          {supportUrl ? (
+            <Typography>
+              <Link
+                href={supportUrl}
+                target="_blank"
+                rel="noreferrer noopener"
+                data-testid="help-link"
+                onClick={() => {
+                  app.trackUiAction({ name: 'help_opened', input: 'pointer' })
+                }}
+              >
+                {t('settings.help')}
+              </Link>
+            </Typography>
+          ) : null}
+        </>
       )
     }
   ]

@@ -52,7 +52,8 @@ export function App({ config }: { config: AppConfig }): ReactElement {
         app: state.app,
         accountKey: state.accountKey,
         userId: state.userId,
-        twakeSpaceUrl: config.twakeSpaceUrl
+        twakeSpaceUrl: config.twakeSpaceUrl,
+        supportUrl: config.supportUrl
       }}
     >
       <LiveUpdates />

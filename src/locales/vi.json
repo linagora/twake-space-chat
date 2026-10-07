@@ -271,7 +271,8 @@
     "leave": "Rời khỏi",
     "leaveTitle": "Rời khỏi %{name}?",
     "leaveText": "Bạn sẽ cần lời mời, hoặc không gian, để quay lại.",
-    "failed": "Chưa lưu (%{reason})."
+    "failed": "Chưa lưu (%{reason}).",
+    "help": "Trợ giúp và hỗ trợ"
   },
   "space": {
     "channels": "Các kênh của không gian",
