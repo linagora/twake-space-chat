@@ -114,8 +114,7 @@ export function ChatShell({
       mt: 1,
       borderRadius: '12px',
       border: 1,
-      borderColor: palette.divider,
-      overflow: 'hidden'
+      borderColor: palette.divider
     }
   }
 
@@ -247,6 +246,9 @@ export function ChatShell({
             minWidth: 0,
             display: 'flex',
             flexDirection: 'column',
+            // The timeline scrolls inside; a side pane scrolls itself, so the
+            // card above sets no overflow (it would hide the side pane's)
+            overflow: 'hidden',
             backgroundColor: palette.background.paper,
             '&:focus-visible': { outline: 2, outlineOffset: -2 },
             ...card,

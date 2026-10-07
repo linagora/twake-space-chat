@@ -35,6 +35,9 @@ export const ACCESSIBLE_THEME: Partial<ThemeOptions> = {
           scrollbarWidth: 'thin',
           scrollbarColor: 'rgba(128, 128, 128, 0.45) transparent'
         },
+        // The panes scroll, never the page: a pane at its end does not hand
+        // the wheel to the page, which would bounce (macOS)
+        'html, body': { overscrollBehavior: 'none' },
         '::-webkit-scrollbar': { width: 8, height: 8 },
         '::-webkit-scrollbar-track': { background: 'transparent' },
         '::-webkit-scrollbar-thumb': {
