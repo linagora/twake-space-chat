@@ -56,14 +56,18 @@ export async function expectNoAxeViolations(browser: Browser): Promise<void> {
     })
     // The best practices, but on the page: a tooltip, a menu or a list of
     // choices floats outside the landmarks by nature (a portal at the end
-    // of the body); the WCAG rules above still check them
+    // of the body); the WCAG rules above still check them. The bar of the
+    // platform (@linagora/twake-bar 1.0.1) wraps each of its menus in an
+    // unnamed <nav>: its own to fix, not Chat's
+    // ponytail: drop the exclusion once twake-bar names its menus
     const practices = await axe.run(
       {
         include: [document],
         exclude: [
           ['[role="tooltip"]'],
           ['.MuiPopover-root'],
-          ['.MuiPopper-root']
+          ['.MuiPopper-root'],
+          ['[data-testid="twake-bar"]']
         ]
       },
       { runOnly: { type: 'tag', values: ['best-practice'] } }

@@ -121,8 +121,11 @@ test('the list shows every room most recent first, then by category again', asyn
   // By category: the channel under its space, before the rooms without one
   await expect.poll(() => isFirst(channel, room)).toBe(true)
 
-  await screen.getByRole('button', { name: 'Order of the list' }).click()
-  await screen.getByRole('menuitemradio', { name: 'Most recent first' }).click()
+  // The order is a setting of the appearance
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+  await screen.getByTestId('toggle-recent').click()
+  await screen.getByTestId('rail-discussions').click()
   await expect(screen.getByRole('heading', { name: 'Recent' })).toBeVisible()
   await expect(screen.getByRole('heading', { name: 'Spaces' })).toHaveCount(0)
   await expect.poll(() => isFirst(room, channel)).toBe(true)
@@ -132,11 +135,11 @@ test('the list shows every room most recent first, then by category again', asyn
   await expect(screen.getByRole('heading', { name: 'Recent' })).toBeVisible({
     timeout: 30_000
   })
-  await screen.getByRole('button', { name: 'Order of the list' }).click()
-  await expect(
-    screen.getByRole('menuitemradio', { name: 'Most recent first' })
-  ).toHaveAttribute('aria-checked', 'true')
-  await screen.getByRole('menuitemradio', { name: 'By category' }).click()
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+  await expect(screen.getByTestId('toggle-recent')).toBeChecked()
+  await screen.getByTestId('toggle-recent').click()
+  await screen.getByTestId('rail-discussions').click()
   await expect(screen.getByRole('heading', { name: 'Recent' })).toHaveCount(0)
   await expect.poll(() => isFirst(channel, room)).toBe(true)
 })
