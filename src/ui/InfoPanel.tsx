@@ -16,6 +16,7 @@ import {
   Button,
   Checkbox,
   CircularProgress,
+  Collapse,
   FormControlLabel,
   Link,
   Menu,
@@ -40,6 +41,7 @@ import { PanelCard } from '@/ds/PanelCard/PanelCard'
 import { PanelTile, PanelTiles } from '@/ds/PanelTile/PanelTile'
 import { SearchField } from '@/ds/SearchField/SearchField'
 import { Stack } from '@/ds/Stack/Stack'
+import { EASE_OUT } from '@/ds/motion'
 
 import { JumpToDate } from './JumpToDate'
 import { PersonAvatar } from './PersonAvatar'
@@ -215,7 +217,8 @@ function RoomSearch({ roomId }: { roomId: string }): ReactElement {
           {t('info.searchAdvanced')}
         </Button>
       </Stack>
-      {isAdvanced ? (
+      {/* Unfolds under its button (D34), as a space in the room list */}
+      <Collapse in={isAdvanced} timeout={200} easing={EASE_OUT} unmountOnExit>
         <form
           onSubmit={event => {
             event.preventDefault()
@@ -270,7 +273,7 @@ function RoomSearch({ roomId }: { roomId: string }): ReactElement {
             </Button>
           </Stack>
         </form>
-      ) : null}
+      </Collapse>
       {/* The count, said when a search ends (WCAG 4.1.3) */}
       <LiveStatus
         text={

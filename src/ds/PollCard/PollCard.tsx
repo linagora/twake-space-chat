@@ -5,6 +5,8 @@ import { type ReactElement } from 'react'
 
 import { Box, Button, Typography, useTheme } from '@linagora/twake-mui'
 
+import { EASE_OUT } from '../motion'
+
 export interface PollCardAnswer {
   id: string
   text: string
@@ -115,7 +117,11 @@ export function PollCard({
                   sx={{
                     height: '100%',
                     borderRadius: 2,
-                    width: `${String(Math.round(answer.share * 100))}%`,
+                    // Grows from its start to the new share after a vote
+                    // (D34); a poll drawn with the room does not move
+                    transform: `scaleX(${String(answer.share)})`,
+                    transformOrigin: 'left',
+                    transition: `transform 250ms ${EASE_OUT}`,
                     backgroundColor: palette.primary.main
                   }}
                 />

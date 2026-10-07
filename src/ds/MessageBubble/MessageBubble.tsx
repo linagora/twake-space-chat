@@ -9,11 +9,17 @@ import {
   ButtonBase,
   nameToColor,
   Tooltip,
+  keyframes,
   Typography,
   useTheme
 } from '@linagora/twake-mui'
 
 import { getInitials } from '@/ds/AvatarInitials/initials'
+
+import { EASE_OUT } from '../motion'
+
+/** A stronger tint that settles on the highlight: the eye finds the message after a jump. */
+const settling = keyframes({ from: { opacity: 1 }, to: { opacity: 0 } })
 
 /** A button of the toolbar whose menu is open. */
 const EXPANDED = '[data-message-toolbar] [aria-expanded="true"]'
@@ -181,7 +187,16 @@ export function MessageBubble({
           outlineOffset: -2
         },
         ...(isHighlighted && {
-          backgroundColor: theme.alpha(palette.warning.main, 0.12)
+          backgroundColor: theme.alpha(palette.warning.main, 0.12),
+          // Opacity only (D34), once, when the message is reached
+          '&::after': {
+            content: '""',
+            position: 'absolute',
+            inset: 0,
+            pointerEvents: 'none',
+            backgroundColor: theme.alpha(palette.warning.main, 0.12),
+            animation: `${settling} 300ms ${EASE_OUT} both`
+          }
         }),
         display: 'flex',
         gap: 1,

@@ -5,6 +5,8 @@ import { type ReactElement } from 'react'
 
 import { Box, ButtonBase, Typography } from '@linagora/twake-mui'
 
+import { Arriving } from '../Arriving/Arriving'
+
 export function EmptyConversation({
   title,
   hint,
@@ -35,12 +37,15 @@ export function EmptyConversation({
           '&.Mui-focusVisible': { outline: 2, outlineColor: 'primary.main' }
         }}
       >
-        <Box
-          component="img"
-          src="/images/mascot-new-chat.svg"
-          alt=""
-          sx={{ width: 160, height: 160 }}
-        />
+        {/* A greeting that rises once: a new conversation is rare (D34) */}
+        <Arriving isInline from="translateY(8px) scale(0.97)" ms={300}>
+          <Box
+            component="img"
+            src="/images/mascot-new-chat.svg"
+            alt=""
+            sx={{ width: 160, height: 160 }}
+          />
+        </Arriving>
         <Typography variant="body1" color="text.secondary">
           {hint}
         </Typography>
