@@ -881,8 +881,9 @@ Enter sends. The message underneath is still the same Markdown.
 
 ## D36. Files of Twake Drive in the composer (decided, 2026-10-06)
 
-A Drive button right of the « + » opens the file picker of Twake Drive in a
-dialog, as Twake Calendar does: a Cozy intent (`PICK io.cozy.files`) shown
+« Add from Twake Drive », in the menu of the « + » beside the files of the
+computer and the poll (Clément, 2026-10-07), opens the file picker of Twake
+Drive in a dialog, as Twake Calendar does: a Cozy intent (`PICK io.cozy.files`) shown
 by `cozy-interapp` (contract: twake-drive `docs/file-picker-intent.md`).
 Drive takes the ID token of the Twake SSO in exchange for its own token
 (`POST {drive}/auth/token_exchange`, through `@linagora/twake-sdk`, which

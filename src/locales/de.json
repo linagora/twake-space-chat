@@ -77,6 +77,7 @@
   "chat": {
     "composer": "Textnachricht",
     "attach": "Datei anhängen",
+    "attachComputer": "Von diesem Computer hinzufügen",
     "older": "Ältere Nachrichten laden",
     "noMessages": "Noch keine Nachricht",
     "undecryptable": "Diese Nachricht kann auf diesem Gerät noch nicht gelesen werden.",

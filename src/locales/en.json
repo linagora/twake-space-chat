@@ -77,6 +77,7 @@
   "chat": {
     "composer": "Text message",
     "attach": "Attach a file",
+    "attachComputer": "Add from this computer",
     "older": "Load earlier messages",
     "noMessages": "No message yet",
     "undecryptable": "This message cannot be read on this device yet.",

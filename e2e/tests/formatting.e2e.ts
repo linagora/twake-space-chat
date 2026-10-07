@@ -20,6 +20,9 @@ test('a user formats a message from the toolbar and sends a code block', async f
   // Opening a room puts the caret in its message field, as in Slack
   await expect(input).toBeFocused()
 
+  // The formats wait folded behind the tab over the field
+  await expect(screen.getByTestId('composer-formatting')).toBeHidden()
+  await screen.getByTestId('composer-formatting-toggle').click()
   // Nothing selected: the marks go around the caret
   await input.click()
   await screen.getByTestId('format-bold').click()

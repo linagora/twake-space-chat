@@ -274,6 +274,7 @@ export function ThreadPanel({
           key={messageActions.composer.key}
           placeholder={t('chat.replyInThread')}
           attachLabel={t('chat.attach')}
+          computerLabel={t('chat.attachComputer')}
           sendLabel={t('common.send')}
           context={messageActions.composer.context}
           initialText={messageActions.composer.initialText}
