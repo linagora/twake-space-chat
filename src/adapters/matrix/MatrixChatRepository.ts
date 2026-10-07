@@ -80,6 +80,14 @@ import {
 } from '@/domain/savedMessages'
 import { toIndexedMessage } from '@/domain/search'
 import { type ThreadResolution, type ThreadSummary } from '@/domain/thread'
+import {
+  readThreadPrefs,
+  resolveThreadFollow,
+  withThreadPref,
+  type ThreadFollow,
+  type ThreadPref,
+  type ThreadPrefEntry
+} from '@/domain/threadFollow'
 
 import {
   buildCommandContent,
@@ -125,6 +133,8 @@ import { readResolvedThreadIds, THREAD_RESOLVED } from './threadResolved'
 const PRIVATE_RECEIPTS_TYPE = 'app.twake.chat.private_receipts'
 /** The messages the user saved, ids only (`messages`, D59). */
 const SAVED_MESSAGES_TYPE = 'app.twake.chat.saved_messages'
+/** What the user chose for threads: follow, unfollow, mute (D60). */
+const THREAD_PREFS_TYPE = 'app.twake.chat.thread_prefs'
 const INCOMING_GRACE_MS = 10_000
 const HISTORY_PAGE_SIZE = 30
 // How long a message sent just after a reload waits for its room to sync
@@ -326,7 +336,7 @@ export class MatrixChatRepository implements ChatRepository {
     if (!room || !userId) return Promise.resolve([])
     this.#decryptShown(room.getLiveTimeline().getEvents())
     return Promise.resolve(
-      readMessages(room, userId).filter(
+      readMessages(room, userId, this.#threadPrefs(roomId)).filter(
         message => !this.#isIgnored(message.senderId)
       )
     )
@@ -1221,7 +1231,12 @@ export class MatrixChatRepository implements ChatRepository {
               userId,
               this.#readMarks.get(roomId)?.get(MAIN_TIMELINE) ?? null
             ),
-            threads: readThreadStates(room, userId, this.#readMarks.get(roomId))
+            threads: readThreadStates(
+              room,
+              userId,
+              this.#readMarks.get(roomId),
+              this.#threadPrefs(roomId)
+            )
           }
         : readState
     )
@@ -1241,6 +1256,103 @@ export class MatrixChatRepository implements ChatRepository {
       this.#savedHere = null
     }
     return this.#savedHere ?? synced
+  }
+
+  /** What was just chosen here, shown before the sync echoes it. */
+  #prefsHere: ThreadPrefEntry[] | null = null
+
+  #prefEntries(): ThreadPrefEntry[] {
+    const synced = readThreadPrefs(
+      this.#client.getAccountData(THREAD_PREFS_TYPE as never)?.getContent()
+    )
+    if (
+      this.#prefsHere &&
+      JSON.stringify(this.#prefsHere) === JSON.stringify(synced)
+    ) {
+      this.#prefsHere = null
+    }
+    return this.#prefsHere ?? synced
+  }
+
+  #threadPrefs(roomId: string): Map<string, ThreadPref> {
+    return new Map(
+      this.#prefEntries()
+        .filter(entry => entry.roomId === roomId)
+        .map(entry => [entry.threadId, entry.pref])
+    )
+  }
+
+  fetchThreadFollow(roomId: string, threadId: string): Promise<ThreadFollow> {
+    const room = this.#client.getRoom(roomId)
+    const userId = this.#client.getUserId()
+    const prefs = this.#threadPrefs(roomId)
+    const state =
+      room && userId
+        ? readThreadStates(room, userId, undefined, prefs).find(
+            thread => thread.threadId === threadId
+          )
+        : undefined
+    return Promise.resolve(
+      // A thread the SDK does not hold yet: the choice, or not followed
+      state
+        ? {
+            isFollowing: state.isParticipating,
+            isMuted: state.isMuted ?? false
+          }
+        : resolveThreadFollow(false, prefs.get(threadId))
+    )
+  }
+
+  async saveThreadPref(
+    roomId: string,
+    threadId: string,
+    pref: ThreadPref
+  ): Promise<Result<SaveRedactionError>> {
+    const entries = withThreadPref(this.#prefEntries(), roomId, threadId, pref)
+    // The mute is a push rule of its own, so that the server and the other
+    // clients stay silent too; the rule is the id of the thread root
+    const ruleId = `app.twake.chat.thread.${threadId}`
+    try {
+      await this.#client
+        .deletePushRule('global', PushRuleKind.Override, ruleId)
+        .catch(() => undefined)
+      if (pref === 'mute') {
+        await this.#client.addPushRule(
+          'global',
+          PushRuleKind.Override,
+          ruleId,
+          {
+            actions: [],
+            conditions: [
+              {
+                kind: ConditionKind.EventMatch,
+                key: 'room_id',
+                pattern: roomId
+              },
+              {
+                kind: ConditionKind.EventPropertyIs,
+                key: 'content.m\\.relates_to.rel_type',
+                value: 'm.thread'
+              },
+              {
+                kind: ConditionKind.EventPropertyIs,
+                key: 'content.m\\.relates_to.event_id',
+                value: threadId
+              }
+            ]
+          }
+        )
+      }
+      await this.#client.setAccountData(
+        THREAD_PREFS_TYPE as never,
+        { threads: entries } as never
+      )
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+    this.#prefsHere = entries
+    this.#scheduleNotify()
+    return { ok: true }
   }
 
   fetchSavedMessages(): Promise<readonly SavedMessage[]> {
@@ -1315,11 +1427,13 @@ export class MatrixChatRepository implements ChatRepository {
         }))
     )
     const threads = rooms.flatMap(room =>
-      readThreadSummaries(room, userId).map(thread => ({
-        roomId: room.roomId,
-        roomName: room.name,
-        thread
-      }))
+      readThreadSummaries(room, userId, this.#threadPrefs(room.roomId)).map(
+        thread => ({
+          roomId: room.roomId,
+          roomName: room.name,
+          thread
+        })
+      )
     )
     const reactions = rooms.flatMap(room =>
       [
@@ -1361,7 +1475,9 @@ export class MatrixChatRepository implements ChatRepository {
     const room = this.#client.getRoom(roomId)
     const userId = this.#client.getUserId()
     return Promise.resolve(
-      room && userId ? readThreadSummaries(room, userId) : []
+      room && userId
+        ? readThreadSummaries(room, userId, this.#threadPrefs(roomId))
+        : []
     )
   }
 

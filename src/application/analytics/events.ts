@@ -430,6 +430,13 @@ export type AnalyticsEvent =
       input: InputMethod
     }
   | { name: 'thread_resolved_failed'; roomId: string; errorCode: string }
+  | {
+      name: 'thread_follow_changed'
+      roomId: string
+      pref: 'follow' | 'unfollow' | 'mute'
+      input: InputMethod
+    }
+  | { name: 'thread_follow_failed'; roomId: string; errorCode: string }
   | { name: 'thread_reply_failed'; roomId: string; errorCode: string }
   | { name: 'status_set'; isCleared: boolean; input: InputMethod }
   | { name: 'status_set_failed'; errorCode: string }

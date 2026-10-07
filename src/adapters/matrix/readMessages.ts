@@ -13,6 +13,7 @@ import { type Message, type Reaction, type RoomInfo } from '@/domain/message'
 import { type NotificationLevel } from '@/domain/notifications'
 import { toPreviewText, type RoomPreview } from '@/domain/roomPreview'
 import { type ThreadSummary } from '@/domain/thread'
+import { type ThreadPref } from '@/domain/threadFollow'
 
 import { isBotMember } from './botCommands'
 import { isShownMessage } from './isShownMessage'
@@ -314,9 +315,16 @@ export function readRoomPreview(
 }
 
 /** The messages of the main timeline, oldest first. */
-export function readMessages(room: Room, userId: string): Message[] {
+export function readMessages(
+  room: Room,
+  userId: string,
+  prefs?: ReadonlyMap<string, ThreadPref>
+): Message[] {
   const threads = new Map(
-    readThreadSummaries(room, userId).map(thread => [thread.threadId, thread])
+    readThreadSummaries(room, userId, prefs).map(thread => [
+      thread.threadId,
+      thread
+    ])
   )
   return room
     .getLiveTimeline()

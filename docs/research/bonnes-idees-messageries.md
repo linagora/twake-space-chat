@@ -125,7 +125,7 @@ identifiant stable : pour trier, répondre « garder ORG-03, MSG-12 ; pas SEC-07
 |---|---|---|---|---|---|---|---|
 | THR-01 | Fils repliés en carte dans le canal, panneau à droite | Discord, Mattermost | Fonction la plus votée de Mattermost (2 500+ votes) | ✅ (D3) | spec | [58] | [ ] |
 | THR-02 | Vue « Fils suivis » | Mattermost, Slack | Reprendre ses fils | ✅ (Activité) | client | [58] | [ ] |
-| THR-03 | Suivre / ne plus suivre un fil explicitement ; couper un fil | Zulip, Slack | On ne suit que ce qui compte | ◐ suivi implicite | client (+ règles push) | [57] | [ ] |
+| THR-03 | Suivre / ne plus suivre un fil explicitement ; couper un fil | Zulip, Slack | On ne suit que ce qui compte | ✅ (D60, 2026-10-07) | client (+ règles push) | [57] | [x] |
 | THR-04 | Marquer un fil « résolu » (coche dans le titre) | Zulip | Statut lisible d'un coup d'œil | ✅ (D56, 2026-10-07) | client (convention à définir) | [57] | [x] |
 | THR-05 | Déplacer des messages vers un nouveau fil quand ça dérive | Zulip | Séparer sans recopier | ❌ | — (pas de déplacement dans Matrix ; copie + lien) | [55] | [ ] |
 | THR-06 | Canal « forum » : un post par sujet, avec étiquettes | Discord, Sable | FAQ, demandes, tout regroupé | ❌ | client (type de room à définir) | [62][35] | [ ] |

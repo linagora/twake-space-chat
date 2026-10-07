@@ -19,6 +19,8 @@ export interface ThreadSummary {
   unread: UnreadCount
   /** The user wrote in the thread or follows it. */
   isParticipating: boolean
+  /** Silenced by the user (DECISION.md D60). */
+  isMuted?: boolean
   /** Marked resolved by someone of the room (DECISION.md D56). */
   isResolved?: boolean
 }

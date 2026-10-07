@@ -1254,3 +1254,26 @@ client has the first two; Element reads all three.
   here. », and the click still opens it. Whoever reads the account data
   learns which messages the user saved, not what they say.
 - Analytics: `message_saved`, `message_save_failed`, `saved_message_opened`.
+
+
+## D60. Follow and mute a thread (decided, 2026-10-07)
+
+- **Follow** (THR-03): taking part in a thread (replying, or having started
+  it) still follows it. The thread panel adds two buttons: « Follow the
+  thread » / « Unfollow the thread », and, while following, « Mute the
+  thread » / « Unmute the thread ». A followed thread counts in the unread of
+  its room and is listed in the activity view and under its room, even when
+  the user never wrote in it; an unfollowed one is in none of them, even when
+  the user did write in it.
+- **Storage**: the account data `app.twake.chat.thread_prefs`,
+  `{ threads: [{ roomId, threadId, pref }] }`, `pref` being `follow`,
+  `unfollow` or `mute`; 500 at most, the oldest dropped. A choice beats the
+  implicit follow; without one, taking part decides. Ids only, no text.
+- **Mute**: a muted thread is still followed but counts nothing (no unread,
+  no mention) and, so that the server and the other devices stay silent too,
+  `saveThreadPref` writes an override push rule `app.twake.chat.thread.<root
+  id>` with no action, matching the room and the thread relation of the root
+  (`event_property_is` on `content.m\.relates_to.rel_type` and `.event_id`).
+  Any other choice removes the rule. A mention in a muted thread is silenced
+  too; mute the thread only when that is meant.
+- Analytics: `thread_follow_changed` (with the choice), `thread_follow_failed`.

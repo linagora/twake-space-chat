@@ -48,6 +48,11 @@ import {
   withSaved
 } from '@/domain/savedMessages'
 import { type ThreadResolution, type ThreadSummary } from '@/domain/thread'
+import {
+  resolveThreadFollow,
+  type ThreadFollow,
+  type ThreadPref
+} from '@/domain/threadFollow'
 
 export interface SavedReadReceipts {
   roomId: string
@@ -615,6 +620,24 @@ export class InMemoryChatRepository implements ChatRepository {
   ): Promise<Result<SaveRedactionError>> {
     if (isResolved) this.resolvedThreads.add(threadId)
     else this.resolvedThreads.delete(threadId)
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
+  readonly threadPrefs = new Map<string, ThreadPref>()
+
+  fetchThreadFollow(_roomId: string, threadId: string): Promise<ThreadFollow> {
+    return Promise.resolve(
+      resolveThreadFollow(false, this.threadPrefs.get(threadId))
+    )
+  }
+
+  saveThreadPref(
+    _roomId: string,
+    threadId: string,
+    pref: ThreadPref
+  ): Promise<Result<SaveRedactionError>> {
+    this.threadPrefs.set(threadId, pref)
     this.notifyChange()
     return Promise.resolve({ ok: true })
   }
