@@ -119,6 +119,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_date_jumped` | « Go to a date » in a conversation | `roomId`, `input` |
 | `quick_switcher_opened` | Spotchat, the quick switcher (Ctrl/Cmd+K) | `input` |
 | `quick_switcher_room_opened` | A conversation opened from Spotchat | `input`, `isFromDirectory`: a channel of the public directory, joined on the way (D42) |
+| `inbox_room_opened` | A conversation opened from the inbox of the activity view | `roomId`, `input` |
 | `display_setting_changed` | A display setting of this device: clock, compact layout | `setting`: `clock`, `density`, `room_order` (the order of the room list), `language`, `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`, `category`, `recent`, a language code), `input` |
 | `attachment_discarded` | The files about to be sent are given up, in the dialog shown before sending | `roomId`, `input` |
 | `profile_opened` | The profile of a person is opened | `roomId`, `source`: `author`, `mention`, `warning`, `account_menu` (« My profile »), `input` |

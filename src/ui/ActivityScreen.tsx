@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
+import { CheckCircle, Icon } from '@linagora/twake-icons'
 import {
   List,
   ListItem,
@@ -10,6 +11,8 @@ import {
   Typography
 } from '@linagora/twake-mui'
 
+import { isUnread } from '@/domain/readState'
+import { IconAction } from '@/ds/IconAction/IconAction'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { SectionTitle } from '@/ds/SectionTitle/SectionTitle'
 import { Stack } from '@/ds/Stack/Stack'
@@ -19,6 +22,7 @@ import { BackToList } from './BackToList'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { formatAge } from './format'
+import { roomListQuery } from './queries'
 import { useI18n } from './useI18n'
 
 const roomPath = (roomId: string, query: string): string =>
@@ -33,6 +37,8 @@ export function ActivityScreen(): ReactElement {
     queryKey: ['activity', accountKey],
     queryFn: () => app.fetchActivity()
   })
+  const { data: rooms = [] } = useQuery(roomListQuery(app, accountKey))
+  const inbox = rooms.filter(entry => isUnread(entry.unread))
   const now = Date.now()
 
   return (
@@ -44,6 +50,49 @@ export function ActivityScreen(): ReactElement {
         title={t('activity.title')}
       />
       <Stack grow scroll paddingX={2} paddingY={1} gap={2}>
+        <SectionTitle>{t('activity.inbox')}</SectionTitle>
+        <List dense data-testid="inbox">
+          {inbox.length === 0 ? (
+            <Typography variant="body2" color="text.secondary" component="li">
+              {t('activity.noUnread')}
+            </Typography>
+          ) : null}
+          {inbox.map(({ room, unread, lastMessage }) => (
+            <ListItem
+              key={room.id}
+              disablePadding
+              data-testid="inbox-room"
+              secondaryAction={
+                <IconAction
+                  label={t('activity.markRoomRead', { name: room.name })}
+                  data-testid="inbox-mark-read"
+                  onClick={() => {
+                    void app.markRoomAsRead(room.id, 'pointer')
+                  }}
+                >
+                  <Icon icon={CheckCircle} size={20} />
+                </IconAction>
+              }
+            >
+              <ListItemButton
+                onClick={() => {
+                  app.trackUiAction({
+                    name: 'inbox_room_opened',
+                    roomId: room.id,
+                    input: 'pointer'
+                  })
+                  void navigate(`/rooms/${encodeURIComponent(room.id)}`)
+                }}
+              >
+                <ListItemText
+                  primary={room.name}
+                  secondary={`${t('rooms.unread', { smart_count: unread.unreadCount })}${lastMessage ? ` · ${lastMessage.senderName}: ${lastMessage.text || t(`rooms.preview.${lastMessage.kind}`)}` : ''}`}
+                  slotProps={{ primary: { noWrap: true } }}
+                />
+              </ListItemButton>
+            </ListItem>
+          ))}
+        </List>
         <SectionTitle>{t('activity.mentions')}</SectionTitle>
         <List dense>
           {activity?.mentions.length === 0 ? (

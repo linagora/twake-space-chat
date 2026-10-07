@@ -43,7 +43,7 @@ identifiant stable : pour trier, répondre « garder ORG-03, MSG-12 ; pas SEC-07
 | ORG-07 | Tri « non lus d'abord », option qui ignore les salons en sourdine | SchildiChat Next | Triage par priorité | ❌ | client | [39] | [ ] |
 | ORG-08 | Brouillon visible dans la ligne de la conversation + filtre « Brouillons » | WhatsApp, Slack | On voit ce qui reste à finir | ✅ 2026-10-06 | client | [17][46] | [x] |
 | ORG-09 | Dossiers d'espaces / afficher les salons sans espace dans la barre | Commet, Cinny | Trier beaucoup de salons, look « catégories Discord » | ◐ espaces et canaux d'espace | spec (spaces) | [38][34] | [ ] |
-| ORG-10 | Vue « Boîte de réception » : tout le non-lu groupé par canal, repliable, « tout marquer lu » | Zulip, Slack | Rattraper en une passe au lieu d'ouvrir chaque salon | ◐ vue Activité (mentions + fils suivis) | client | [56][47] | [ ] |
+| ORG-10 | Vue « Boîte de réception » : tout le non-lu groupé par canal, repliable, « tout marquer lu » | Zulip, Slack | Rattraper en une passe au lieu d'ouvrir chaque salon | ✅ (D57, 2026-10-07) | client | [56][47] | [x] |
 | ORG-11 | Rappels / « Snooze » : la conversation revient plus tard avec une étiquette | Beeper, Slack (« Plus tard ») | Sert de to-do ; « indispensable » selon un testeur | ❌ | client + account data | [41][46] | [ ] |
 | ORG-12 | Messages enregistrés (marque-pages) consultables dans une vue | Slack, Telegram | Retrouver un message utile sans chercher | ❌ | client + account data | [46][1] | [ ] |
 | ORG-13 | Tags nommables sur les messages enregistrés, filtrables | Telegram | Classer coûte un geste, retrouver est rapide | ❌ | client + account data | [1] | [ ] |

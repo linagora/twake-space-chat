@@ -397,6 +397,9 @@
   },
   "activity": {
     "title": "Aktivität",
+    "inbox": "Posteingang",
+    "noUnread": "Nichts Ungelesenes.",
+    "markRoomRead": "%{name} als gelesen markieren",
     "mentions": "Erwähnungen",
     "threads": "Verfolgte Threads",
     "noMention": "Keine Erwähnung im geladenen Verlauf.",
