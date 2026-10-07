@@ -48,6 +48,7 @@ import {
 
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
+import { useDisplayPreferences } from './displayPreferences'
 import { syncStateQuery } from './queries'
 import { useI18n, type Translate } from './useI18n'
 
@@ -642,7 +643,8 @@ function saveDeclined(roomIds: readonly string[]): void {
 /**
  * « Pierre is calling you »: a call rings until joined or declined. A
  * declined call stays quiet, reload included, until it ends; one that rings
- * during another call is a banner, never a dialog over the call.
+ * during another call is a banner, never a dialog over the call. In « Do
+ * not disturb », nothing: the room still says a call goes on.
  */
 export function IncomingCallBanner(): ReactElement | null {
   const { t } = useI18n()
@@ -662,6 +664,7 @@ export function IncomingCallBanner(): ReactElement | null {
     enabled: controls !== null,
     queryFn: () => controls?.fetchIncomingCalls(userId) ?? []
   })
+  const { doNotDisturb } = useDisplayPreferences()
   const { data: rooms = [] } = useQuery({
     queryKey: ['call', accountKey, 'rooms'],
     queryFn: () => app.fetchRoomList()
@@ -678,7 +681,7 @@ export function IncomingCallBanner(): ReactElement | null {
     saveDeclined(stillRinging)
   }, [isStale, stillRinging])
   const roomId = ringing.find(id => !declined.includes(id))
-  if (!controls || !roomId) return null
+  if (!controls || !roomId || doNotDisturb) return null
   const name = rooms.find(entry => entry.room.id === roomId)?.room.name ?? ''
 
   const answer = (): void => {

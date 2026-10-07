@@ -14,6 +14,8 @@ export interface DisplayPreferences {
   roomOrder: RoomOrder
   /** `auto`: the language of the browser. */
   language: 'auto' | SupportedLanguage
+  /** Do not disturb: no dialog for an incoming call on this device. */
+  doNotDisturb: boolean
 }
 
 const KEY = 'twake-chat.display'
@@ -21,7 +23,8 @@ const DEFAULTS: DisplayPreferences = {
   clock: 'auto',
   density: 'comfortable',
   roomOrder: 'category',
-  language: 'auto'
+  language: 'auto',
+  doNotDisturb: false
 }
 
 const listeners = new Set<() => void>()
@@ -46,7 +49,8 @@ export function readDisplayPreferences(): DisplayPreferences {
     density: value.density === 'compact' ? 'compact' : 'comfortable',
     roomOrder: value.roomOrder === 'recent' ? 'recent' : 'category',
     language:
-      SUPPORTED_LANGUAGES.find(lang => lang === value.language) ?? 'auto'
+      SUPPORTED_LANGUAGES.find(lang => lang === value.language) ?? 'auto',
+    doNotDisturb: value.doNotDisturb === true
   }
   return cached
 }

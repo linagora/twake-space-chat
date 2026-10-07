@@ -399,6 +399,7 @@
     "thisDevice": "Sur cet appareil",
     "browser": "Notifications du navigateur",
     "sound": "Son",
+    "doNotDisturb": "Ne pas déranger : pas de fenêtre d'appel entrant",
     "permission": {
       "denied": "Le navigateur bloque les notifications de ce site : autorisez-les dans ses réglages.",
       "unsupported": "Ce navigateur ne peut pas afficher de notifications."
