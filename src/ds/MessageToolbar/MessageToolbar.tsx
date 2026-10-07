@@ -10,7 +10,13 @@ import {
   type ReactNode
 } from 'react'
 
-import { Paper } from '@linagora/twake-mui'
+import {
+  ListItemIcon,
+  ListItemText,
+  Menu,
+  MenuItem,
+  Paper
+} from '@linagora/twake-mui'
 
 import { IconAction } from '@/ds/IconAction/IconAction'
 
@@ -20,8 +26,13 @@ export interface MessageToolbarAction {
   icon: ReactNode
   /** `anchor`: the button, to open a menu beside it. */
   onClick: (anchor: HTMLElement) => void
+  /** Opens a menu: whether it is open, which keeps the toolbar shown. */
+  isExpanded?: boolean
   'data-testid'?: string
 }
+
+/** The look of the toolbar, shared by the menus it opens. */
+const SURFACE = { p: 0.25, borderRadius: 2 } as const
 
 export const KEY_STEPS: Record<
   string,
@@ -62,7 +73,7 @@ export function MessageToolbar({
       aria-label={label}
       elevation={2}
       onKeyDown={move}
-      sx={{ display: 'flex', gap: 0.25, p: 0.25, borderRadius: 2 }}
+      sx={{ display: 'flex', gap: 0.25, ...SURFACE }}
     >
       {actions.map((action, index) => (
         <IconAction
@@ -74,6 +85,12 @@ export function MessageToolbar({
           tabIndex={index === current ? 0 : -1}
           label={action.label}
           data-testid={action['data-testid']}
+          {...(action.isExpanded === undefined
+            ? {}
+            : {
+                'aria-haspopup': 'menu' as const,
+                'aria-expanded': action.isExpanded
+              })}
           onFocus={() => {
             setActive(index)
           }}
@@ -86,5 +103,66 @@ export function MessageToolbar({
         </IconAction>
       ))}
     </Paper>
+  )
+}
+
+export interface MessageToolbarMenuItem {
+  label: string
+  /** For the main actions only, as in the menus of macOS. */
+  icon?: ReactNode
+  onClick: () => void
+  'data-testid'?: string
+}
+
+/**
+ * The menu of the « … » of the toolbar, drawn like the toolbar: same
+ * surface, radius and shadow. Items without an icon keep its column, so
+ * that every label starts at the same place.
+ */
+export function MessageToolbarMenu({
+  anchor,
+  items,
+  onClose
+}: {
+  anchor: HTMLElement | null
+  items: readonly MessageToolbarMenuItem[]
+  onClose: () => void
+}): ReactElement {
+  return (
+    <Menu
+      anchorEl={anchor}
+      open={anchor !== null}
+      onClose={onClose}
+      anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+      transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+      slotProps={{
+        paper: { elevation: 2, sx: { ...SURFACE, mt: 0.5, minWidth: 200 } },
+        list: { dense: true, sx: { p: 0 } }
+      }}
+    >
+      {items.map(item => (
+        <MenuItem
+          key={item.label}
+          data-testid={item['data-testid']}
+          onClick={() => {
+            onClose()
+            item.onClick()
+          }}
+          sx={{
+            borderRadius: 1.5,
+            minHeight: 32,
+            typography: 'body2',
+            // twake-mui sizes the icon column to its icon: an empty one
+            // would collapse, and its label start further left
+            '& .MuiListItemIcon-root': { width: 16, flexShrink: 0 }
+          }}
+        >
+          <ListItemIcon aria-hidden sx={{ color: 'text.secondary' }}>
+            {item.icon}
+          </ListItemIcon>
+          <ListItemText disableTypography>{item.label}</ListItemText>
+        </MenuItem>
+      ))}
+    </Menu>
   )
 }

@@ -41,7 +41,7 @@ import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { composerFormatting } from './composerFormatting'
 import { draftKey } from './drafts'
-import { emojiCategories } from './emojis'
+import { emojiCategories, emojiSuggestions } from './emojis'
 import { formatDay } from './format'
 import { chatKeys, chatViewQuery, roomListQuery } from './queries'
 import { setRoomSearchMatches, useRoomSearchMatches } from './roomSearchMatches'
@@ -634,6 +634,8 @@ export function ChatPane({
               botCommands.commands.length > 0 ? botCommands.suggest : undefined
             }
             commandsLabel={t('chat.commandSuggestions')}
+            suggestEmojis={emojiSuggestions}
+            emojisLabel={t('chat.emojiSuggestions')}
             formatting={composerFormatting(t, app, roomId)}
             focusKey={roomId}
             emoji={{

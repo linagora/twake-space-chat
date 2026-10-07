@@ -137,6 +137,37 @@ test('a user sends a message', async fixtures => {
   await expect(row.getByTestId('room-time')).toHaveText(/\d{1,2}:\d{2}/)
 })
 
+test('a user writes an emoji by its name after « : »', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Emoji ${stamp}`, 'Hello')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Emoji ${stamp}`)
+  const input = screen.getByTestId('composer-input')
+
+  // Escape closes the list and keeps the text as typed
+  await input.fill('Salut :smi')
+  await expect(screen.getByTestId('emoji-suggestions')).toBeVisible()
+  await input.press('Escape')
+  await expect(screen.getByTestId('emoji-suggestions')).toHaveCount(0)
+  await expect(input).toHaveValue('Salut :smi')
+
+  // ↓ then Enter picks the second one, in place of the name
+  await input.fill(`Salut ${stamp} :smi`)
+  const options = screen.getByTestId('emoji-suggestion')
+  await expect(options.nth(1)).toContainText(':smile:')
+  await input.press('ArrowDown')
+  await expect(options.nth(1)).toHaveAttribute('aria-selected', 'true')
+  await input.press('Enter')
+  await expect(input).toHaveValue(`Salut ${stamp} 😄`)
+  await expect(screen.getByTestId('emoji-suggestions')).toHaveCount(0)
+
+  await input.press('Enter')
+  await expect(
+    screen.getByTestId('message').filter({ hasText: `Salut ${stamp} 😄` })
+  ).toBeVisible()
+})
+
 test('the buttons of the message field keep the same distance to its edges', async fixtures => {
   const { browser, screen } = fixtures
   const stamp = String(Date.now())

@@ -5,19 +5,14 @@ import {
   Comment,
   Dots,
   Download,
+  Flag,
   Icon,
+  Link,
+  Pin,
   Plus,
   Reply
 } from '@linagora/twake-icons'
-import {
-  Button,
-  Chip,
-  Menu,
-  MenuItem,
-  Popover,
-  Tooltip,
-  Typography
-} from '@linagora/twake-mui'
+import { Button, Chip, Popover, Tooltip, Typography } from '@linagora/twake-mui'
 
 import { fitPreview, formatDuration } from '@/domain/attachment'
 import { type Message } from '@/domain/message'
@@ -27,7 +22,9 @@ import { ImageViewer } from '@/ds/ImageViewer/ImageViewer'
 import { MessageBubble } from '@/ds/MessageBubble/MessageBubble'
 import {
   MessageToolbar,
-  type MessageToolbarAction
+  MessageToolbarMenu,
+  type MessageToolbarAction,
+  type MessageToolbarMenuItem
 } from '@/ds/MessageToolbar/MessageToolbar'
 import { Notice } from '@/ds/Notice/Notice'
 import { ReactionChips } from '@/ds/ReactionChips/ReactionChips'
@@ -67,22 +64,30 @@ function MessageToolbarFor({
   const { t } = useI18n()
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
   const [moreAnchor, setMoreAnchor] = useState<HTMLElement | null>(null)
-  // The rarer actions, in a menu: the toolbar keeps reactions and replies
-  const more: { label: string; testId: string; run: () => void }[] = [
+  // The rarer actions, in a menu: the toolbar keeps reactions and replies.
+  // An icon for the main ones only, as in the menus of macOS
+  const more: MessageToolbarMenuItem[] = [
     ...(actions.onEdit
-      ? [{ label: t('chat.edit'), testId: 'message-edit', run: actions.onEdit }]
+      ? [
+          {
+            label: t('chat.edit'),
+            'data-testid': 'message-edit',
+            onClick: actions.onEdit
+          }
+        ]
       : []),
     {
       label: t('chat.copyLink'),
-      testId: 'message-copy-link',
-      run: actions.onCopyLink
+      icon: <Icon icon={Link} size={16} />,
+      'data-testid': 'message-copy-link',
+      onClick: actions.onCopyLink
     },
     ...(actions.onForward
       ? [
           {
             label: t('chat.forward'),
-            testId: 'message-forward',
-            run: actions.onForward
+            'data-testid': 'message-forward',
+            onClick: actions.onForward
           }
         ]
       : []),
@@ -90,8 +95,9 @@ function MessageToolbarFor({
       ? [
           {
             label: actions.pin.isPinned ? t('chat.unpin') : t('chat.pin'),
-            testId: 'message-pin',
-            run: actions.pin.onToggle
+            icon: <Icon icon={Pin} size={16} />,
+            'data-testid': 'message-pin',
+            onClick: actions.pin.onToggle
           }
         ]
       : []),
@@ -99,22 +105,23 @@ function MessageToolbarFor({
       ? [
           {
             label: t('chat.versions'),
-            testId: 'message-versions-open',
-            run: actions.onShowVersions
+            'data-testid': 'message-versions-open',
+            onClick: actions.onShowVersions
           }
         ]
       : []),
     {
       label: t('chat.readers'),
-      testId: 'message-readers-open',
-      run: actions.onShowReaders
+      'data-testid': 'message-readers-open',
+      onClick: actions.onShowReaders
     },
     ...(actions.onReport
       ? [
           {
             label: t('chat.report'),
-            testId: 'message-report',
-            run: actions.onReport
+            icon: <Icon icon={Flag} size={16} />,
+            'data-testid': 'message-report',
+            onClick: actions.onReport
           }
         ]
       : []),
@@ -122,8 +129,8 @@ function MessageToolbarFor({
       ? [
           {
             label: t('chat.delete'),
-            testId: 'message-delete',
-            run: actions.onDelete
+            'data-testid': 'message-delete',
+            onClick: actions.onDelete
           }
         ]
       : [])
@@ -147,6 +154,7 @@ function MessageToolbarFor({
       label: t('chat.moreReactions'),
       icon: <Icon icon={Plus} size={16} />,
       'data-testid': 'more-reactions',
+      isExpanded: menuAnchor !== null,
       onClick: setMenuAnchor
     },
     ...(actions.onReply
@@ -173,6 +181,7 @@ function MessageToolbarFor({
       label: t('chat.moreActions'),
       icon: <Icon icon={Dots} size={16} />,
       'data-testid': 'message-more',
+      isExpanded: moreAnchor !== null,
       onClick: setMoreAnchor
     }
   ]
@@ -180,26 +189,13 @@ function MessageToolbarFor({
   return (
     <>
       <MessageToolbar label={t('chat.actions')} actions={toolbarActions} />
-      <Menu
-        anchorEl={moreAnchor}
-        open={moreAnchor !== null}
+      <MessageToolbarMenu
+        anchor={moreAnchor}
+        items={more}
         onClose={() => {
           setMoreAnchor(null)
         }}
-      >
-        {more.map(item => (
-          <MenuItem
-            key={item.testId}
-            data-testid={item.testId}
-            onClick={() => {
-              setMoreAnchor(null)
-              item.run()
-            }}
-          >
-            {item.label}
-          </MenuItem>
-        ))}
-      </Menu>
+      />
       <Popover
         anchorEl={menuAnchor}
         open={menuAnchor !== null}

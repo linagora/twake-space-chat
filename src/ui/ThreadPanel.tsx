@@ -21,7 +21,7 @@ import { MessageItem, startsDay, startsGroup } from './MessageItem'
 import { useChatApp } from './chatAppContext'
 import { composerFormatting } from './composerFormatting'
 import { draftKey } from './drafts'
-import { emojiCategories } from './emojis'
+import { emojiCategories, emojiSuggestions } from './emojis'
 import { formatDay } from './format'
 import { useAttachmentSender } from './useAttachmentSender'
 import { useCommandSuggestions } from './useCommandSuggestions'
@@ -166,6 +166,8 @@ export function ThreadPanel({
             botCommands.commands.length > 0 ? botCommands.suggest : undefined
           }
           commandsLabel={t('chat.commandSuggestions')}
+          suggestEmojis={emojiSuggestions}
+          emojisLabel={t('chat.emojiSuggestions')}
           formatting={composerFormatting(t, app, roomId)}
           emoji={{
             buttonLabel: t('emoji.insert'),
