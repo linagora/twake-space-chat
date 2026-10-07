@@ -34,8 +34,6 @@ export default {
     // Only an `import` condition: point Jest at its entry file
     '^@linagora/twake-oidc$':
       '<rootDir>/node_modules/@linagora/twake-oidc/dist/index.js',
-    '^@linagora/twake-embed$':
-      '<rootDir>/node_modules/@linagora/twake-embed/dist/index.js',
     '^@linagora/twake-mui$':
       '<rootDir>/node_modules/@linagora/twake-mui/dist/index.js',
     '^@/(.*)$': '<rootDir>/src/$1'

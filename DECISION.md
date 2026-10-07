@@ -1158,6 +1158,5 @@ frames (twake-space#227, #238); the contract comes from the published
   Space sees another resource and brings the frame back. D39 said such links
   open the full Chat inside the frame; in embed mode that is an open
   question, and the links stay as they are.
-- `twake-embed:fullscreen` for calls will come through
-  `connection.requestFullPage` with `@linagora/twake-embed@1.1.0`
-  (twake-libs#9).
+- `twake-embed:fullscreen` for calls goes through `connection.fillPage`,
+  from `@linagora/twake-embed@1.1.0` (twake-libs#9; D47).
