@@ -208,6 +208,7 @@ export function SecuritySettings(): ReactElement {
           </Button>
         </Stack>
       ) : null}
+      <IgnoredPeople onProblem={setProblem} />
       <RecoveryKeyRow onProblem={setProblem} />
       <Stack gap={1}>
         <Typography variant="h6" component="h2">
@@ -402,5 +403,65 @@ function RenameDialog({
         </DialogActions>
       </form>
     </Dialog>
+  )
+}
+
+/** The people whose messages the user hides, as Flutter lists them. */
+function IgnoredPeople({
+  onProblem
+}: {
+  onProblem: (problem: string) => void
+}): ReactElement {
+  const { t } = useI18n()
+  const { app, accountKey } = useChatApp()
+  const queryClient = useQueryClient()
+  const { data: ignored = [] } = useQuery({
+    queryKey: ['ignoredUsers', accountKey],
+    queryFn: () => app.fetchIgnoredUsers()
+  })
+  const unignore = useMutation({
+    mutationFn: (userId: string) => app.ignorePerson(userId, false, 'pointer'),
+    onSuccess: result => {
+      if (result.ok)
+        void queryClient.invalidateQueries({
+          queryKey: ['ignoredUsers', accountKey]
+        })
+      else onProblem(t('devices.failed', { reason: result.error }))
+    }
+  })
+  return (
+    <Stack gap={1}>
+      <Typography variant="h6" component="h2">
+        {t('ignored.title')}
+      </Typography>
+      {ignored.length === 0 ? (
+        <Typography variant="body2" color="text.secondary">
+          {t('ignored.none')}
+        </Typography>
+      ) : (
+        <List data-testid="ignored-list">
+          {ignored.map(userId => (
+            <ListItem
+              key={userId}
+              data-testid="ignored-person"
+              gutters="disabled"
+              secondaryAction={
+                <Button
+                  size="small"
+                  disabled={unignore.isPending}
+                  onClick={() => {
+                    unignore.mutate(userId)
+                  }}
+                >
+                  {t('profile.unignore')}
+                </Button>
+              }
+            >
+              <ListItemText primary={userId} />
+            </ListItem>
+          ))}
+        </List>
+      )}
+    </Stack>
   )
 }

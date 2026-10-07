@@ -331,6 +331,20 @@ export async function endAliceSessions(): Promise<void> {
   })
 }
 
+/**
+ * Alice ignores `userId` (a made-up one: ignoring bob would hide him from
+ * the other tests), on top of whom she ignores already.
+ */
+export async function aliceIgnores(userId: string): Promise<void> {
+  const token = await login('alice')
+  const path = `/_matrix/client/v3/user/${encodeURIComponent('@alice:localhost')}/account_data/m.ignored_user_list`
+  const current = await call('GET', path, token).catch(() => ({}))
+  const ignored = (current.ignored_users ?? {}) as Record<string, unknown>
+  await call('PUT', path, token, {
+    ignored_users: { ...ignored, [userId]: {} }
+  })
+}
+
 /** Signs alice in on one more device, as another client would; its id. */
 export async function newAliceDevice(): Promise<string> {
   const json = await call('POST', '/_matrix/client/v3/login', null, {

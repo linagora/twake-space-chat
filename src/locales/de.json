@@ -563,5 +563,9 @@
     "delete": "Konto löschen",
     "readOnly": "Ihr Name und Ihr Bild stammen aus Ihrem Twake-Konto.",
     "copyRefused": "Der Browser hat das Kopieren verweigert: Markieren Sie die ID, um sie zu kopieren."
+  },
+  "ignored": {
+    "title": "Ignorierte Personen",
+    "none": "Sie ignorieren niemanden. Ignorieren Sie eine Person über ihr Profil."
   }
 }

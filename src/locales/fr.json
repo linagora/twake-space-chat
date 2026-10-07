@@ -563,5 +563,9 @@
     "delete": "Supprimer le compte",
     "readOnly": "Votre nom et votre photo viennent de votre compte Twake.",
     "copyRefused": "Le navigateur a refusé la copie : sélectionnez l'identifiant pour le copier."
+  },
+  "ignored": {
+    "title": "Personnes ignorées",
+    "none": "Vous n'ignorez personne. Ignorez une personne depuis son profil."
   }
 }

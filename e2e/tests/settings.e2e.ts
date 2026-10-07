@@ -3,7 +3,7 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { signIn } from './flows'
-import { newAliceDevice } from './rooms'
+import { aliceIgnores, newAliceDevice } from './rooms'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
@@ -83,4 +83,20 @@ test('a user renames a device, and is offered to sign all the others out', async
   await expect(confirm).toContainText(/Sign the \d+ other devices out\?/)
   await confirm.getByRole('button', { name: 'Cancel' }).click()
   await expect(screen.getByRole('dialog')).toHaveCount(0)
+})
+
+test('a user stops ignoring a person from the settings', async fixtures => {
+  const { screen } = fixtures
+  const userId = `@ignored-${String(Date.now())}:localhost`
+  await aliceIgnores(userId)
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-security').click()
+
+  const person = screen
+    .getByTestId('ignored-person')
+    .filter({ hasText: userId })
+  await person.getByRole('button', { name: 'Stop ignoring' }).click()
+  await expect(person).toHaveCount(0)
 })

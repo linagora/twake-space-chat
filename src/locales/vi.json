@@ -563,5 +563,9 @@
     "delete": "Xóa tài khoản",
     "readOnly": "Tên và ảnh của bạn lấy từ tài khoản Twake.",
     "copyRefused": "Trình duyệt đã từ chối sao chép: hãy chọn ID để sao chép."
+  },
+  "ignored": {
+    "title": "Người bị bỏ qua",
+    "none": "Bạn không bỏ qua ai. Hãy bỏ qua một người từ hồ sơ của họ."
   }
 }
