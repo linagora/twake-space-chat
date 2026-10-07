@@ -1,3 +1,4 @@
+import { createSdk, type Sdk } from '@linagora/twake-sdk'
 import Intents, { type StartedCozyIntent } from 'cozy-interapp'
 
 import {
@@ -51,6 +52,7 @@ export class TwakeDrivePicker implements DrivePicker {
   readonly #sso: DriveSso
   readonly #fallbackLocalpart: string
   #started: StartedCozyIntent | null = null
+  #sdk: Sdk | null = null
 
   constructor(
     template: string,
@@ -85,32 +87,19 @@ export class TwakeDrivePicker implements DrivePicker {
       email: this.#sso.getEmail() ?? `${this.#fallbackLocalpart}@`,
       workplaceFqdn
     })
-    const exchange = await fetch(`${driveUrl}/auth/token_exchange`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id_token: idToken, exchange_type: 'app' })
-    })
-    if (!exchange.ok)
-      throw new Error(`token_exchange_${String(exchange.status)}`)
-    const { access_token: accessToken } = (await exchange.json()) as {
-      access_token: string
+    // The token of the stack, refreshed on a 401, kept for the page
+    if (this.#sdk?.platformURL !== driveUrl) {
+      this.#sdk = createSdk({ platformURL: driveUrl })
     }
+    const sdk = this.#sdk
+    if (sdk.status !== 'ready') await sdk.login(idToken)
     const intents = new Intents({
-      fetch: async (method, path, body) => {
-        const response = await fetch(
-          `${driveUrl}/${path.replace(/^\/+/, '')}`,
-          {
-            method,
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${accessToken}`
-            },
-            body: body === undefined ? undefined : JSON.stringify(body)
-          }
-        )
-        if (!response.ok) throw new Error(`intent_${String(response.status)}`)
-        return (await response.json()) as unknown
-      }
+      fetch: (method, path, body) =>
+        sdk.fetchJSON(`/${path.replace(/^\/+/, '')}`, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: body === undefined ? undefined : JSON.stringify(body)
+        })
     })
     const intent = intents.create(
       'PICK',

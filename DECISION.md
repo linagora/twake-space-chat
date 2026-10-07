@@ -873,8 +873,10 @@ Enter sends. The message underneath is still the same Markdown.
 
 A Drive button right of the « + » opens the file picker of Twake Drive in a
 dialog, as Twake Calendar does: a Cozy intent (`PICK io.cozy.files`) shown
-by `cozy-interapp`. Drive takes the ID token of the Twake SSO in exchange for
-its own token (`POST {drive}/auth/token_exchange`), so Chat signs in to the
+by `cozy-interapp` (contract: twake-drive `docs/file-picker-intent.md`).
+Drive takes the ID token of the Twake SSO in exchange for its own token
+(`POST {drive}/auth/token_exchange`, through `@linagora/twake-sdk`, which
+refreshes it on a 401), so Chat signs in to the
 Twake SSO too, apart from the Matrix one (D4): on the first click in a page,
 through `/oidc/callback`, then the picker opens again in the same room; the
 tokens stay in the memory of the page (a reload asks again, silently while

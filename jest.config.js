@@ -5,6 +5,7 @@ process.env.TZ = 'UTC'
 const ESM_PACKAGES = [
   '@linagora/twake-mui',
   '@linagora/twake-icons',
+  '@linagora/twake-sdk',
   'matrix-js-sdk',
   'p-retry',
   'is-network-error',
