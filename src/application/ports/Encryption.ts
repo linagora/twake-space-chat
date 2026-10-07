@@ -31,6 +31,8 @@ export type SetUpRecoveryResult =
 
 export interface Encryption {
   fetchDeviceSecurity(): Promise<DeviceSecurity>
+  /** The public ed25519 key of this device (unpadded base64); null without crypto. */
+  fetchOwnDeviceKey(): Promise<string | null>
   /**
    * Verifies this device with the recovery key of the account, and restores
    * the message history the key backup holds. `recoveryKey` is normalised.

@@ -360,7 +360,9 @@
     "name": "Tên",
     "renameSave": "Lưu",
     "signOutOthers": "Đăng xuất mọi thiết bị khác",
-    "signOutOthersTitle": "Đăng xuất %{smart_count} thiết bị khác?"
+    "signOutOthersTitle": "Đăng xuất %{smart_count} thiết bị khác?",
+    "publicKey": "Khóa công khai của thiết bị này",
+    "copyPublicKey": "Sao chép khóa công khai"
   },
   "notifications": {
     "title": "Thông báo",

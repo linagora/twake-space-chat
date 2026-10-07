@@ -260,6 +260,8 @@ export interface ChatApp {
   fetchDevices: FetchDevices
   removeDevice: RemoveDevice
   renameDevice: RenameDevice
+  /** The public key of this device, to compare it with what another client shows. */
+  fetchOwnDeviceKey: () => Promise<string | null>
   resetIdentity: ResetIdentity
   /**
    * The recovery key ToM keeps for the user (D14), to copy it; null without
@@ -573,6 +575,7 @@ export function createChatApp(deps: {
     fetchDevices: makeFetchDevices({ encryption }),
     removeDevice: makeRemoveDevice({ encryption, analytics }),
     renameDevice: makeRenameDevice({ encryption, analytics }),
+    fetchOwnDeviceKey: () => encryption.fetchOwnDeviceKey(),
     resetIdentity: makeResetIdentity({ encryption, analytics, recoveryVault }),
     fetchRecoveryKey: recoveryVault
       ? () => recoveryVault.fetchRecoveryKey()

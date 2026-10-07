@@ -360,7 +360,9 @@
     "name": "Nom",
     "renameSave": "Enregistrer",
     "signOutOthers": "Déconnecter tous les autres appareils",
-    "signOutOthersTitle": "Déconnecter l'autre appareil ? |||| Déconnecter les %{smart_count} autres appareils ?"
+    "signOutOthersTitle": "Déconnecter l'autre appareil ? |||| Déconnecter les %{smart_count} autres appareils ?",
+    "publicKey": "Clé publique de cet appareil",
+    "copyPublicKey": "Copier la clé publique"
   },
   "notifications": {
     "title": "Notifications",

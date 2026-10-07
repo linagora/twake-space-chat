@@ -360,7 +360,9 @@
     "name": "Nombre",
     "renameSave": "Guardar",
     "signOutOthers": "Cerrar sesión en todos los demás dispositivos",
-    "signOutOthersTitle": "¿Cerrar sesión en el otro dispositivo? |||| ¿Cerrar sesión en los %{smart_count} otros dispositivos?"
+    "signOutOthersTitle": "¿Cerrar sesión en el otro dispositivo? |||| ¿Cerrar sesión en los %{smart_count} otros dispositivos?",
+    "publicKey": "Clave pública de este dispositivo",
+    "copyPublicKey": "Copiar la clave pública"
   },
   "notifications": {
     "title": "Notificaciones",

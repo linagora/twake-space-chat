@@ -360,7 +360,9 @@
     "name": "Name",
     "renameSave": "Speichern",
     "signOutOthers": "Alle anderen Geräte abmelden",
-    "signOutOthersTitle": "Das andere Gerät abmelden? |||| Die %{smart_count} anderen Geräte abmelden?"
+    "signOutOthersTitle": "Das andere Gerät abmelden? |||| Die %{smart_count} anderen Geräte abmelden?",
+    "publicKey": "Öffentlicher Schlüssel dieses Geräts",
+    "copyPublicKey": "Öffentlichen Schlüssel kopieren"
   },
   "notifications": {
     "title": "Benachrichtigungen",

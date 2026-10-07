@@ -135,6 +135,11 @@ export class MatrixEncryption implements Encryption {
     return this.#verification.cancel()
   }
 
+  async fetchOwnDeviceKey(): Promise<string | null> {
+    const keys = await this.#client.getCrypto()?.getOwnDeviceKeys()
+    return keys?.ed25519 ?? null
+  }
+
   async fetchDeviceSecurity(): Promise<DeviceSecurity> {
     const crypto = this.#client.getCrypto()
     const userId = this.#client.getUserId()

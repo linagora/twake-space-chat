@@ -100,3 +100,16 @@ test('a user stops ignoring a person from the settings', async fixtures => {
   await person.getByRole('button', { name: 'Stop ignoring' }).click()
   await expect(person).toHaveCount(0)
 })
+
+test('a user reads the public key of this device, in groups of four', async fixtures => {
+  const { screen } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-security').click()
+
+  // An ed25519 key: 43 characters of unpadded base64
+  await expect(screen.getByTestId('own-device-key')).toHaveText(
+    /^([A-Za-z0-9+/]{4} ){10}[A-Za-z0-9+/]{3}$/
+  )
+})

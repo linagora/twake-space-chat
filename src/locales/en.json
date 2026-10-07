@@ -360,7 +360,9 @@
     "name": "Name",
     "renameSave": "Save",
     "signOutOthers": "Sign out all other devices",
-    "signOutOthersTitle": "Sign the other device out? |||| Sign the %{smart_count} other devices out?"
+    "signOutOthersTitle": "Sign the other device out? |||| Sign the %{smart_count} other devices out?",
+    "publicKey": "Public key of this device",
+    "copyPublicKey": "Copy the public key"
   },
   "notifications": {
     "title": "Notifications",

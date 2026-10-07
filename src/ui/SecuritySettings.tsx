@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useState, type ReactElement } from 'react'
 
-import { Icon, Pen } from '@linagora/twake-icons'
+import { Check, Copy, Icon, Pen } from '@linagora/twake-icons'
 import {
   Alert,
   Button,
@@ -19,6 +19,7 @@ import {
 
 import { type Device } from '@/domain/encryption'
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { ConfirmDialog } from './ConfirmDialog'
@@ -208,6 +209,7 @@ export function SecuritySettings(): ReactElement {
           </Button>
         </Stack>
       ) : null}
+      <OwnDeviceKey />
       <IgnoredPeople onProblem={setProblem} />
       <RecoveryKeyRow onProblem={setProblem} />
       <Stack gap={1}>
@@ -462,6 +464,55 @@ function IgnoredPeople({
           ))}
         </List>
       )}
+    </Stack>
+  )
+}
+
+/**
+ * The public key of this device, as Flutter shows it, in groups of four
+ * (as Element does) to compare it by eye with another client.
+ */
+function OwnDeviceKey(): ReactElement | null {
+  const { t } = useI18n()
+  const { app, accountKey } = useChatApp()
+  const [isCopied, setIsCopied] = useState(false)
+  const { data: key = null } = useQuery({
+    queryKey: ['own-device-key', accountKey],
+    queryFn: () => app.fetchOwnDeviceKey(),
+    staleTime: Infinity
+  })
+  if (!key) return null
+  return (
+    <Stack gap={1}>
+      <Typography variant="h6" component="h2">
+        {t('devices.publicKey')}
+      </Typography>
+      <Stack direction="row" gap={1} align="center">
+        <Typography
+          variant="body2"
+          component="code"
+          data-testid="own-device-key"
+        >
+          {key.match(/.{1,4}/g)?.join(' ')}
+        </Typography>
+        <IconAction
+          size="small"
+          label={isCopied ? t('info.copied') : t('devices.copyPublicKey')}
+          onClick={() => {
+            void (async () => {
+              try {
+                await navigator.clipboard.writeText(key)
+                setIsCopied(true)
+              } catch {
+                // Refused clipboard: the key is on the screen to copy by hand
+              }
+            })()
+          }}
+        >
+          <Icon icon={isCopied ? Check : Copy} />
+        </IconAction>
+      </Stack>
+      <LiveStatus text={isCopied ? t('info.copied') : ''} />
     </Stack>
   )
 }

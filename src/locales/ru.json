@@ -360,7 +360,9 @@
     "name": "Имя",
     "renameSave": "Сохранить",
     "signOutOthers": "Выйти на всех других устройствах",
-    "signOutOthersTitle": "Выйти на %{smart_count} другом устройстве? |||| Выйти на %{smart_count} других устройствах? |||| Выйти на %{smart_count} других устройствах?"
+    "signOutOthersTitle": "Выйти на %{smart_count} другом устройстве? |||| Выйти на %{smart_count} других устройствах? |||| Выйти на %{smart_count} других устройствах?",
+    "publicKey": "Открытый ключ этого устройства",
+    "copyPublicKey": "Скопировать открытый ключ"
   },
   "notifications": {
     "title": "Уведомления",

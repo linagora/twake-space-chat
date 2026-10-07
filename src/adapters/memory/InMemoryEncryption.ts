@@ -51,6 +51,10 @@ export class InMemoryEncryption implements Encryption {
     this.#restoreError = options.restoreError ?? null
   }
 
+  fetchOwnDeviceKey(): Promise<string | null> {
+    return Promise.resolve('ed25519devicekey')
+  }
+
   fetchDeviceSecurity(): Promise<DeviceSecurity> {
     return Promise.resolve(this.#security)
   }
