@@ -235,8 +235,8 @@ export function RoomRow({
             ? palette.action.selected
             : theme.alpha(palette.primary.main, 0.12)
         },
-        // A 2 px border of moving colours, on its own layer: the fill and the
-        // selection of the row stay as they are
+        // A light 2 px border with a white glint passing along it, on its own
+        // layer: the fill and the selection of the row stay as they are
         ...(isShimmering && {
           '&::before': {
             content: '""',
@@ -245,15 +245,16 @@ export function RoomRow({
             padding: '2px',
             borderRadius: 'inherit',
             pointerEvents: 'none',
-            background: `linear-gradient(90deg, ${palette.primary.main}, #a855f7, #ec4899, #f59e0b, ${palette.primary.main})`,
-            backgroundSize: '300% 100%',
-            animation: 'room-row-shimmer 4s linear infinite',
+            background: `linear-gradient(110deg, transparent 40%, rgba(255, 255, 255, 0.95) 50%, transparent 60%), ${palette.divider}`,
+            backgroundSize: '250% 100%, 100% 100%',
+            backgroundRepeat: 'no-repeat',
+            animation: 'room-row-shimmer 3s ease-in-out infinite',
             mask: 'linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)',
             maskComposite: 'exclude'
           },
           '@keyframes room-row-shimmer': {
-            from: { backgroundPosition: '0% 0' },
-            to: { backgroundPosition: '300% 0' }
+            from: { backgroundPosition: '150% 0, 0 0' },
+            to: { backgroundPosition: '-50% 0, 0 0' }
           }
         })
       }}
