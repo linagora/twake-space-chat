@@ -2,6 +2,7 @@ import { type ReactElement, type ReactNode } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router'
 
 import {
+  Account,
   Bell,
   Icon,
   InfoOutlined,
@@ -33,6 +34,7 @@ import { BackToList } from './BackToList'
 import { DeviceVerificationDialog } from './DeviceVerificationDialog'
 import { NotificationSettings } from './NotificationSettings'
 import { PersonAvatar } from './PersonAvatar'
+import { ProfileSettings } from './ProfileSettings'
 import { SecurityBanner } from './SecurityBanner'
 import { SecuritySettings } from './SecuritySettings'
 import { useChatApp } from './chatAppContext'
@@ -45,7 +47,12 @@ import { useI18n } from './useI18n'
 import { useThemeMode, type ThemeMode } from './useThemeMode'
 
 type SectionId =
-  'notifications' | 'appearance' | 'analytics' | 'security' | 'about'
+  | 'account'
+  | 'notifications'
+  | 'appearance'
+  | 'analytics'
+  | 'security'
+  | 'about'
 
 const THEME_MODES: readonly ThemeMode[] = ['system', 'light', 'dark']
 
@@ -188,6 +195,12 @@ export function SettingsScreen(): ReactElement {
     icon: ReactNode
     content: ReactNode
   }[] = [
+    {
+      id: 'account',
+      label: t('profileSettings.title'),
+      icon: <Icon icon={Account} />,
+      content: <ProfileSettings />
+    },
     {
       id: 'notifications',
       label: t('notifications.title'),

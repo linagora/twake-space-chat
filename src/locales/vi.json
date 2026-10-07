@@ -549,5 +549,13 @@
     "warning": "Bí mật này cho phép bất kỳ ai sử dụng nó truy cập mọi tin nhắn mã hóa của bạn. Hãy giữ an toàn và không chia sẻ.",
     "copied": "Đã sao chép khóa khôi phục vào bộ nhớ tạm.",
     "failed": "Không thể sao chép khóa khôi phục."
+  },
+  "profileSettings": {
+    "title": "Hồ sơ",
+    "copyId": "Sao chép Matrix ID",
+    "edit": "Chỉnh sửa trong cài đặt Twake",
+    "delete": "Xóa tài khoản",
+    "readOnly": "Tên và ảnh của bạn lấy từ tài khoản Twake.",
+    "copyRefused": "Trình duyệt đã từ chối sao chép: hãy chọn ID để sao chép."
   }
 }

@@ -63,9 +63,14 @@ for (const scheme of ['light', 'dark'] as const) {
     await expectNoAxeViolations(browser)
     await browser.keyboard.press('Escape')
     await screen.getByTestId('open-settings').click()
-    await expect(screen.getByTestId('notification-sound')).toBeVisible()
+    await expect(screen.getByTestId('profile-settings')).toBeVisible()
     await expectNoAxeViolations(browser)
-    for (const section of ['appearance', 'security', 'about']) {
+    for (const section of [
+      'notifications',
+      'appearance',
+      'security',
+      'about'
+    ]) {
       await screen.getByTestId(`open-${section}`).click()
       await expect(screen.getByTestId(`settings-${section}`)).toBeVisible()
       await expectNoAxeViolations(browser)

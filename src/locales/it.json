@@ -549,5 +549,13 @@
     "warning": "Questo segreto dà accesso a tutti i tuoi messaggi cifrati a chiunque lo usi. Conservalo al sicuro e non condividerlo.",
     "copied": "Chiave di recupero copiata negli appunti.",
     "failed": "Impossibile copiare la chiave di recupero."
+  },
+  "profileSettings": {
+    "title": "Profilo",
+    "copyId": "Copia l'ID Matrix",
+    "edit": "Modifica nelle impostazioni di Twake",
+    "delete": "Elimina l'account",
+    "readOnly": "Il tuo nome e la tua foto provengono dal tuo account Twake.",
+    "copyRefused": "Il browser ha rifiutato la copia: seleziona l'ID per copiarlo."
   }
 }

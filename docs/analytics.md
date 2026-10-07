@@ -95,7 +95,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `info_panel_toggled` | The info panel is shown or hidden | `roomId`, `isOpen`: boolean, `input` |
 | `room_list_folded` | The room list is put away or brought back, on a large screen (it folds by itself during a call) | `roomId`, `isFolded`: boolean, `input` |
 | `shared_tab_opened` | A tab of the shared content is chosen | `roomId`, `tab`: `media`, `links`, `files`, `input` |
-| `settings_opened` | The settings screen (from the rail) or one of its sections | `what`: `screen`, `notifications`, `appearance`, `analytics`, `security`, `about`, `input` |
+| `settings_opened` | The settings screen (from the rail) or one of its sections | `what`: `screen`, `account`, `notifications`, `appearance`, `analytics`, `security`, `about`, `input` |
 | `display_setting_changed` | A display setting of this device: the clock, the reduced view | `setting`: `clock`, `density`, `room_order` (the order of the room list), `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`, `category`, `recent`), `input` |
 | `drive_picker_opened` | The Twake Drive button of the composer (the first time in a page, it goes through the Twake SSO) | `roomId`, `input` |
 | `drive_files_picked` | Files picked in Twake Drive, sent as attachments | `roomId`, `count`: number, `input` |
@@ -104,7 +104,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `text_formatted` | A format of the composer toolbar, by its button or its shortcut | `roomId`, `format`: `bold`, `italic`, `underline`, `strike`, `link`, `ordered_list`, `bullet_list`, `quote`, `code`, `code_block`, `input` |
 | `room_list_view_chosen` | A quick filter of the room list: all, unread, favourites, direct messages | `view`: `all`, `unread`, `favourites`, `directs`, `input` |
 | `theme_changed` | A theme is chosen | `mode`: `light`, `dark`, `system`, `input` |
-| `common_settings_opened` | The link to the common settings, where the shared theme is changed (D38) | `input` |
+| `user_id_copied` | The Matrix id of the user is copied, from the profile of the settings | `input` |
+| `common_settings_opened` | The link to the common settings, where the shared theme, the profile and the account are changed (D38) | `input` |
 | `app_frame_used` | A button of the app bar or the rail: Discussions, Contacts, or the account menu (Settings sends `settings_opened`) | `target`: `discussions`, `contacts`, `account`, `input` |
 | `attachment_viewed` | The image of a message is opened large | `roomId`, `input` |
 | `pinned_message_opened` | A pinned message shown from the banner or the info panel | `roomId`, `input` |

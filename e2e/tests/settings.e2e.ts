@@ -31,3 +31,28 @@ test('a user copies the recovery key ToM keeps, after a warning', async fixtures
     /Recovery key copied|could not be copied/
   )
 })
+
+test('a user sees their profile first in the settings, and copies their id', async fixtures => {
+  const { screen } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  // As the Flutter client: the profile heads the settings
+  await screen.getByTestId('open-settings').click()
+  const profile = screen.getByTestId('profile-settings')
+  await expect(profile.getByTestId('profile-id')).toHaveText(/^@alice:/)
+
+  await profile.getByTestId('profile-id-copy').click()
+  // Copied, or told so where the browser refuses the clipboard
+  await expect(profile).toContainText(/Copied|The browser refused the copy/)
+
+  // Chat never edits the profile (D18): the common settings do, when the
+  // well-known names their page; otherwise it says where it comes from
+  const edit = profile.getByTestId('profile-edit')
+  if ((await edit.count()) > 0) {
+    await expect(edit).toHaveAttribute('href', /^https?:\/\//)
+    await expect(profile.getByTestId('account-delete')).toBeVisible()
+  } else {
+    await expect(profile).toContainText('come from your Twake account')
+  }
+})

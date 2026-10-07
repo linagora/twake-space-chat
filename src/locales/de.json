@@ -549,5 +549,13 @@
     "warning": "Dieses Geheimnis gewährt jedem, der es verwendet, Zugriff auf alle Ihre verschlüsselten Nachrichten. Bewahren Sie es sicher auf und teilen Sie es nicht.",
     "copied": "Wiederherstellungsschlüssel in die Zwischenablage kopiert.",
     "failed": "Der Wiederherstellungsschlüssel konnte nicht kopiert werden."
+  },
+  "profileSettings": {
+    "title": "Profil",
+    "copyId": "Matrix-ID kopieren",
+    "edit": "In den Twake-Einstellungen bearbeiten",
+    "delete": "Konto löschen",
+    "readOnly": "Ihr Name und Ihr Bild stammen aus Ihrem Twake-Konto.",
+    "copyRefused": "Der Browser hat das Kopieren verweigert: Markieren Sie die ID, um sie zu kopieren."
   }
 }
