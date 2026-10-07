@@ -2,12 +2,13 @@
 import '@linagora/twake-css/dist/utils.css'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { StrictMode, type ReactElement } from 'react'
+import { StrictMode, useEffect, type ReactElement } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import { TwakeMuiThemeProvider } from '@linagora/twake-mui'
 
 import { App } from '@/ui/App'
+import { useDisplayPreferences } from '@/ui/displayPreferences'
 
 import { loadConfig } from './config'
 import { relayEmbedCallback } from './embedSignIn'
@@ -30,9 +31,16 @@ const queryClient = new QueryClient({
 })
 
 function Root(): ReactElement {
+  // The language chosen in the settings, or the one of the browser
+  const { language } = useDisplayPreferences()
+  const lang =
+    language === 'auto' ? findPreferredLanguage(navigator.language) : language
+  useEffect(() => {
+    document.documentElement.lang = lang
+  }, [lang])
   return (
     <TwakeMuiThemeProvider themeOptions={ACCESSIBLE_THEME}>
-      <I18nProvider lang={findPreferredLanguage(navigator.language)}>
+      <I18nProvider lang={lang}>
         <QueryClientProvider client={queryClient}>
           <SessionProvider config={config}>
             <App config={config} />

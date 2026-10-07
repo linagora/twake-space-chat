@@ -14,15 +14,18 @@ import {
 import {
   FormControlLabel,
   Link,
+  MenuItem,
   Radio,
   RadioGroup,
   Switch,
+  TextField,
   Typography,
   useMediaQuery,
   useTheme
 } from '@linagora/twake-mui'
 
 import { APP_VERSION } from '@/app/config'
+import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '@/app/languages'
 import { useSession } from '@/app/session'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { SettingsList } from '@/ds/SettingsList/SettingsList'
@@ -57,6 +60,17 @@ type SectionId =
 const THEME_MODES: readonly ThemeMode[] = ['system', 'light', 'dark']
 
 const CLOCKS: readonly ClockFormat[] = ['auto', '24h', '12h']
+
+// Each language in its own name, as language pickers show them
+const LANGUAGE_NAMES: Record<SupportedLanguage, string> = {
+  en: 'English',
+  fr: 'Français',
+  de: 'Deutsch',
+  es: 'Español',
+  it: 'Italiano',
+  ru: 'Русский',
+  vi: 'Tiếng Việt'
+}
 
 function AppearanceSettings({ label }: { label: string }): ReactElement {
   const { t } = useI18n()
@@ -112,6 +126,31 @@ function AppearanceSettings({ label }: { label: string }): ReactElement {
           />
         ))}
       </RadioGroup>
+      <TextField
+        select
+        label={t('display.language')}
+        value={display.language}
+        slotProps={{ htmlInput: { 'data-testid': 'language' } }}
+        onChange={event => {
+          const value = event.target.value
+          const language =
+            SUPPORTED_LANGUAGES.find(lang => lang === value) ?? 'auto'
+          saveDisplayPreferences({ language })
+          app.trackUiAction({
+            name: 'display_setting_changed',
+            setting: 'language',
+            value: language,
+            input: 'pointer'
+          })
+        }}
+      >
+        <MenuItem value="auto">{t('display.languageAuto')}</MenuItem>
+        {SUPPORTED_LANGUAGES.map(lang => (
+          <MenuItem key={lang} value={lang} lang={lang}>
+            {LANGUAGE_NAMES[lang]}
+          </MenuItem>
+        ))}
+      </TextField>
       <Typography variant="subtitle2" component="h2">
         {t('display.density')}
       </Typography>

@@ -96,7 +96,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_list_folded` | The room list is put away or brought back, on a large screen (it folds by itself during a call) | `roomId`, `isFolded`: boolean, `input` |
 | `shared_tab_opened` | A tab of the shared content is chosen | `roomId`, `tab`: `media`, `links`, `files`, `input` |
 | `settings_opened` | The settings screen (from the rail) or one of its sections | `what`: `screen`, `account`, `notifications`, `appearance`, `analytics`, `security`, `about`, `input` |
-| `display_setting_changed` | A display setting of this device: the clock, the reduced view | `setting`: `clock`, `density`, `room_order` (the order of the room list), `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`, `category`, `recent`), `input` |
+| `display_setting_changed` | A display setting of this device: the clock, the reduced view | `setting`: `clock`, `density`, `room_order` (the order of the room list), `language`, `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`, `category`, `recent`, a language code), `input` |
 | `drive_picker_opened` | The Twake Drive button of the composer (the first time in a page, it goes through the Twake SSO) | `roomId`, `input` |
 | `drive_files_picked` | Files picked in Twake Drive, sent as attachments | `roomId`, `count`: number, `input` |
 | `search_result_opened` | A message found by the search of a room, opened from the list of results | `roomId`, `input` |
@@ -112,7 +112,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_date_jumped` | « Go to a date » in a conversation | `roomId`, `input` |
 | `quick_switcher_opened` | The quick switcher (Ctrl/Cmd+K) | `input` |
 | `quick_switcher_room_opened` | A conversation opened from the quick switcher | `input` |
-| `display_setting_changed` | A display setting of this device: clock, compact layout | `setting`: `clock`, `density`, `room_order` (the order of the room list), `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`, `category`, `recent`), `input` |
+| `display_setting_changed` | A display setting of this device: clock, compact layout | `setting`: `clock`, `density`, `room_order` (the order of the room list), `language`, `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`, `category`, `recent`, a language code), `input` |
 | `attachment_discarded` | The files about to be sent are given up, in the dialog shown before sending | `roomId`, `input` |
 | `profile_opened` | The profile of a person is opened | `roomId`, `source`: `author`, `mention`, `warning`, `account_menu` (« My profile »), `input` |
 | `analytics_consent_given` | The user says yes to the measurement | `input` |

@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
+import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '@/app/languages'
+
 /** `auto`: as the language of the interface writes the time. */
 export type ClockFormat = 'auto' | '12h' | '24h'
 export type Density = 'comfortable' | 'compact'
@@ -10,13 +12,16 @@ export interface DisplayPreferences {
   clock: ClockFormat
   density: Density
   roomOrder: RoomOrder
+  /** `auto`: the language of the browser. */
+  language: 'auto' | SupportedLanguage
 }
 
 const KEY = 'twake-chat.display'
 const DEFAULTS: DisplayPreferences = {
   clock: 'auto',
   density: 'comfortable',
-  roomOrder: 'category'
+  roomOrder: 'category',
+  language: 'auto'
 }
 
 const listeners = new Set<() => void>()
@@ -39,7 +44,9 @@ export function readDisplayPreferences(): DisplayPreferences {
     clock:
       value.clock === '12h' || value.clock === '24h' ? value.clock : 'auto',
     density: value.density === 'compact' ? 'compact' : 'comfortable',
-    roomOrder: value.roomOrder === 'recent' ? 'recent' : 'category'
+    roomOrder: value.roomOrder === 'recent' ? 'recent' : 'category',
+    language:
+      SUPPORTED_LANGUAGES.find(lang => lang === value.language) ?? 'auto'
   }
   return cached
 }

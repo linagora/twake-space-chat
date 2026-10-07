@@ -421,7 +421,9 @@
       "auto": "Theo ngôn ngữ",
       "24h": "24 giờ (14:30)",
       "12h": "12 giờ (2:30 PM)"
-    }
+    },
+    "language": "Ngôn ngữ",
+    "languageAuto": "Theo trình duyệt"
   },
   "frame": {
     "rail": "Mục",

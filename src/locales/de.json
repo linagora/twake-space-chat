@@ -421,7 +421,9 @@
       "auto": "Wie in der Sprache üblich",
       "24h": "24 Stunden (14:30)",
       "12h": "12 Stunden (2:30 PM)"
-    }
+    },
+    "language": "Sprache",
+    "languageAuto": "Wie der Browser"
   },
   "frame": {
     "rail": "Bereiche",

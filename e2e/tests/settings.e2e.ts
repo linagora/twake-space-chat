@@ -113,3 +113,29 @@ test('a user reads the public key of this device, in groups of four', async fixt
     /^([A-Za-z0-9+/]{4} ){10}[A-Za-z0-9+/]{3}$/
   )
 })
+
+test('a user picks the language of the interface, kept on reload', async fixtures => {
+  const { app, screen } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+
+  await screen.getByRole('combobox', { name: 'Language' }).click()
+  await screen.getByRole('option', { name: 'Français' }).click()
+  await expect(
+    screen.getByRole('heading', { name: 'Apparence', level: 1 })
+  ).toBeVisible()
+
+  await app.open('/settings/appearance')
+  await expect(
+    screen.getByRole('heading', { name: 'Apparence', level: 1 })
+  ).toBeVisible({ timeout: 30_000 })
+
+  // Back to the language of the browser for the tests that follow
+  await screen.getByRole('combobox', { name: 'Langue' }).click()
+  await screen.getByRole('option', { name: 'Comme le navigateur' }).click()
+  await expect(
+    screen.getByRole('heading', { name: 'Appearance', level: 1 })
+  ).toBeVisible()
+})
