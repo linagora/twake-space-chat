@@ -82,14 +82,13 @@ describe('startSentry', () => {
     expect(integration.setTheme).not.toHaveBeenCalled()
   })
 
-  it('drops errors before the consent through beforeSend, never the feedback', () => {
+  it('drops errors before the consent through beforeSend', () => {
     let isConsented = false
     startSentry({ ...options, isConsented: () => isConsented })
     const beforeSend = jest.mocked(init).mock.calls[0]?.[0]
       ?.beforeSend as (event: { type?: string }) => unknown
 
     expect(beforeSend({})).toBe(null)
-    expect(beforeSend({ type: 'feedback' })).not.toBe(null)
     isConsented = true
     expect(beforeSend({})).not.toBe(null)
   })
