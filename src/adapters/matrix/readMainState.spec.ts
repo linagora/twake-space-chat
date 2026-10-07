@@ -68,6 +68,22 @@ describe('readMainState', () => {
     expect(readMainState(room, ME).unreadCount).toBe(2)
   })
 
+  it('counts the private receipt of the user', async () => {
+    const room = await makeRoom([
+      makeMessage('$1', ALICE),
+      makeMessage('$2', ALICE)
+    ])
+    room.addReceipt(
+      new MatrixEvent({
+        type: EventType.Receipt,
+        room_id: ROOM_ID,
+        content: { $2: { [ReceiptType.ReadPrivate]: { [ME]: { ts: 3 } } } }
+      })
+    )
+
+    expect(readMainState(room, ME).unreadCount).toBe(0)
+  })
+
   it('counts nothing once the receipt reaches the last message', async () => {
     const room = await makeRoom([
       makeMessage('$1', ALICE),

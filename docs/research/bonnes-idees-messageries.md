@@ -190,7 +190,7 @@ identifiant stable : pour trier, répondre « garder ORG-03, MSG-12 ; pas SEC-07
 | SEC-04 | Sauvegarde des clés sans rien à retenir | Signal, WhatsApp | Restaurer sans perdre l'historique | ✅ clé chez ToM (D14) — ⚠ ToM peut lire | spec + ToM | [9] | [ ] |
 | SEC-05 | Liste des appareils : renommer, déconnecter, vérifier | Wire, Element, Flutter | Se dépanner, rester maître | ◐ renommer ❌ · F | spec | [15][70] | [ ] |
 | SEC-06 | Verrou de l'app (code, biométrie) | Wire, Flutter, WhatsApp (verrou de discussion) | Poste partagé, mobile | ❌ · F | client | [15][71] | [ ] |
-| SEC-07 | Accusés de lecture désactivables (privés) | Nheko, Signal, WhatsApp | Contrôle du « vu » | ❌ | spec (`m.read.private`) | [44] | [ ] |
+| SEC-07 | Accusés de lecture désactivables (privés) | Nheko, Signal, WhatsApp | Contrôle du « vu » | ✅ (D55, 2026-10-07) | spec (`m.read.private`) | [44] | [x] |
 | SEC-08 | Indicateur de frappe désactivable | Signal, Nheko | Idem | ❌ | client | [44] | [ ] |
 | SEC-09 | Masquer l'aperçu du message dans les notifications | WhatsApp, Signal | Écran partagé, réunion | ✅ 2026-10-06 | client | [Wa] | [x] |
 | SEC-10 | Visibilité de mes coordonnées (qui me trouve par e-mail/téléphone) | Signal, Flutter | Contrôle de ce qui est exposé | ❌ · F | ToM | [10][71] | [ ] |
@@ -275,7 +275,7 @@ attendu par les utilisateurs du client Flutter (**F**), et pas déjà fait.
 
 **Fortement recommandé (petit à moyen, natif)** : ORG-01, ORG-04, ORG-05,
 ORG-08, ORG-10, MSG-06, MSG-07, MSG-10, MSG-18, MSG-19, CMP-01, CMP-05,
-CMP-06, CMP-07, SRC-04, SRC-05, NOT-02, SEC-07, UX-01, UX-04.
+CMP-06, CMP-07, SRC-04, SRC-05, NOT-02, UX-01, UX-04.
 
 **Recommandé, plus gros ou à cadrer** : ORG-02 (listes), ORG-11 + ORG-12
 (« Plus tard » unique, façon Slack), CMP-03 (envoi programmé, MSC serveur),

@@ -280,7 +280,9 @@
     "leaveTitle": "Leave %{name}?",
     "leaveText": "You will need an invitation, or the space, to come back.",
     "failed": "Not saved. %{reason}",
-    "help": "Help and support"
+    "help": "Help and support",
+    "privateReceipts": "Private read receipts",
+    "privateReceiptsHelp": "Others no longer see when you have read their messages."
   },
   "space": {
     "channels": "Channels of the space",

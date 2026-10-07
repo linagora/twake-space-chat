@@ -315,6 +315,18 @@ export class InMemoryChatRepository implements ChatRepository {
     return Promise.resolve({ ok: true })
   }
 
+  privateReceipts = false
+
+  fetchPrivateReceipts(): Promise<boolean> {
+    return Promise.resolve(this.privateReceipts)
+  }
+
+  savePrivateReceipts(isPrivate: boolean): Promise<Result<SaveRoomMuteError>> {
+    this.privateReceipts = isPrivate
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
   fetchRoomInfo(roomId: string): Promise<RoomInfo | null> {
     return Promise.resolve(this.#infos.get(roomId) ?? null)
   }
