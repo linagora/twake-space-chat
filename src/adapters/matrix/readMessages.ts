@@ -32,13 +32,10 @@ export function isMessage(event: MatrixEvent): boolean {
 
 /**
  * Kinds of events the app does not draw, shown as a line so that the
- * conversation stays readable; not their answers (a vote), one per answer.
+ * conversation stays readable. A poll is drawn (D54); not its answers (a
+ * vote), one per answer.
  */
-const UNSUPPORTED_TYPES = new Set([
-  'm.sticker',
-  'm.poll.start',
-  'org.matrix.msc3381.poll.start'
-])
+const UNSUPPORTED_TYPES = new Set(['m.sticker'])
 
 function isUnsupportedMessage(event: MatrixEvent): boolean {
   return UNSUPPORTED_TYPES.has(event.getType()) && !event.isRedacted()
@@ -231,6 +228,9 @@ function readNotice(
 ): Message['notice'] {
   if (event.isRedacted()) return 'deleted'
   if (undecryptable) return null
+  // A poll is drawn, unless its content is not one (D54)
+  if (isPollStart(event))
+    return readPollStart(event.getContent()) ? null : 'unsupported'
   if (event.getType() !== 'm.room.message') return 'unsupported'
   const { body, msgtype } = event.getContent()
   return typeof body === 'string' && body !== '' && typeof msgtype === 'string'
