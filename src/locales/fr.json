@@ -76,7 +76,7 @@
   },
   "chat": {
     "composer": "Message",
-    "attach": "Joindre un fichier",
+    "attach": "Ajouter",
     "attachComputer": "Ajouter depuis cet ordinateur",
     "older": "Charger les messages précédents",
     "noMessages": "Pas encore de message",

@@ -76,7 +76,7 @@
   },
   "chat": {
     "composer": "Tin nhắn văn bản",
-    "attach": "Đính kèm tệp",
+    "attach": "Thêm",
     "attachComputer": "Thêm từ máy tính này",
     "older": "Tải tin nhắn cũ hơn",
     "noMessages": "Chưa có tin nhắn",
