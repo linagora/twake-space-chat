@@ -649,11 +649,12 @@ Decided with Clément (2026-10-06):
   opens the encrypted direct room with the bot. Without the endpoint the
   action is not shown (TODO.md, ToM team). Hermes (v0.21.5 on the stack) reads its
   profiles every 30 s and serves a new one without a restart; until the
-  keys of the bot are published ToM answers 503, and Chat tries again every
-  5 s for 90 s at most; « My assistant » shows up once ToM answers. Chat
-  asks once per page: the bot ToM gave is kept, and the sync never asks
-  again (2026-10-07: refetched at each sync, the page asked ToM about once
-  a second).
+  keys of the bot are published ToM answers 503 (without Retry-After), and
+  Chat tries again after the Retry-After of the answer, or 2.5 s, 8 times at
+  most; a 502 once more, any other answer never. « My assistant » shows up
+  once ToM answers. Chat asks once per page: the bot ToM gave is kept, and
+  the sync never asks again (2026-10-07: refetched at each sync, the page
+  asked ToM about once a second).
 - **Direct rooms with a bot are encrypted.** No human can compare emojis
   with a bot: ToM attests its identity (the master key above), and Chat
   marks the bot verified, « verified by Twake ». ToM already keeps the
