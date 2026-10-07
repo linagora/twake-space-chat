@@ -530,7 +530,9 @@
   "assistant": {
     "open": "Trợ lý của tôi",
     "invite": "Mời trợ lý của tôi",
-    "verifiedByTwake": "Được Twake xác minh"
+    "verifiedByTwake": "Được Twake xác minh",
+    "recover": "Khôi phục trợ lý của tôi",
+    "recoverFailed": "Không thể khôi phục trợ lý của tôi, hãy thử lại"
   },
   "switcher": {
     "title": "Spotchat",

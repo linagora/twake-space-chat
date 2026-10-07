@@ -222,6 +222,8 @@ export type AnalyticsEvent =
   | { name: 'assistant_open_failed'; errorCode: string }
   | { name: 'assistant_invited'; roomId: string; input: InputMethod }
   | { name: 'assistant_invite_failed'; roomId: string; errorCode: string }
+  | { name: 'assistant_recovery_asked' }
+  | { name: 'assistant_recovery_failed' }
   | { name: 'invite_answered'; accept: boolean; input: InputMethod }
   | { name: 'invite_answer_failed'; errorCode: string }
   | { name: 'room_joined'; input: InputMethod }

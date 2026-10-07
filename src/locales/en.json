@@ -530,7 +530,9 @@
   "assistant": {
     "open": "My assistant",
     "invite": "Invite my assistant",
-    "verifiedByTwake": "Verified by Twake"
+    "verifiedByTwake": "Verified by Twake",
+    "recover": "Recover my assistant",
+    "recoverFailed": "My assistant could not be recovered, try again"
   },
   "switcher": {
     "title": "Spotchat",
