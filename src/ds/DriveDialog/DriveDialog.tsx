@@ -1,7 +1,7 @@
 // Local design system: the dialog that holds the picker of Twake Drive, an
-// iframe another script puts in it (cozy-interapp, D36). The picker draws
-// its own title and close button: the dialog adds none. Candidate for
-// twake-ui.
+// iframe another script puts in it (cozy-interapp, D36), or another intent
+// (the composer of Twake Mail, D65). The service draws its own title and
+// close button: the dialog adds none. Candidate for twake-ui.
 import { useEffect, useRef, type ReactElement } from 'react'
 
 import { Alert, Box, Dialog } from '@linagora/twake-mui'
@@ -15,6 +15,13 @@ export interface DriveDialogProps {
   onClose: () => void
   /** Where the picker goes, once the dialog is shown. */
   onContainer: (element: HTMLDivElement | null) => void
+  /** Prefix of its test ids: another intent in the same dialog. */
+  name?: string
+  /**
+   * Only the service closes it (« Save & close » of Twake Mail): a click
+   * beside it or Escape would drop what is being written.
+   */
+  isClosedByService?: boolean
 }
 
 export function DriveDialog({
@@ -22,7 +29,9 @@ export function DriveDialog({
   title,
   error,
   onClose,
-  onContainer
+  onContainer,
+  name = 'drive',
+  isClosedByService = false
 }: DriveDialogProps): ReactElement {
   const container = useRef<HTMLDivElement | null>(null)
   // The iframe comes without a title: screen readers get the dialog's
@@ -42,13 +51,15 @@ export function DriveDialog({
   return (
     <Dialog
       open={open}
-      onClose={onClose}
+      onClose={() => {
+        if (!isClosedByService) onClose()
+      }}
       fullWidth
       maxWidth="md"
       aria-label={title}
       // The focus goes into the iframe of Drive: the trap would take it back
       disableEnforceFocus
-      data-testid="drive-dialog"
+      data-testid={`${name}-dialog`}
     >
       {error ? (
         <Alert severity="error" role="alert" sx={{ m: 2 }}>
@@ -60,7 +71,7 @@ export function DriveDialog({
           container.current = element
           onContainer(element)
         }}
-        data-testid="drive-picker"
+        data-testid={`${name}-picker`}
         sx={{
           height: '70vh',
           '& iframe': { width: '100%', height: '100%', border: 0 }

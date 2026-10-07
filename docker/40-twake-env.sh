@@ -58,6 +58,10 @@ if [ -n "${TWAKE_DRIVE_URL:-}" ]; then
 fi
 frame="'self'"
 [ -n "$drive_origin" ] && frame="$frame $drive_origin"
+# Twake Mail (D65): the stack sends the intent of its composer there. Not in
+# Twake Space (/embed/), where « Send an e-mail » opens a tab
+main_frame=$frame
+[ -n "${TWAKE_MAIL_URL:-}" ] && main_frame="$main_frame $(origin "$TWAKE_MAIL_URL")"
 # The bar of the platform (D64) shows its home icon and the avatar of the user
 img="'self' blob: data:"
 [ -n "$drive_origin" ] && img="$img $drive_origin"
@@ -66,7 +70,7 @@ proxy_origin=$(origin "${TWAKE_PROXY_URL:-}")
 img="$img $proxy_origin"
 mkdir -p /tmp/nginx
 cat >/tmp/nginx/csp.conf <<EOF
-add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src $img; media-src 'self' blob:; font-src 'self'; connect-src $connect; worker-src 'self' blob:; frame-src $frame; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src $img; media-src 'self' blob:; font-src 'self'; connect-src $connect; worker-src 'self' blob:; frame-src $main_frame; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
 EOF
 # The routes /embed/ (D39, ADR 010 of Twake Space): framed by Twake Space
 # (TWAKE_SPACE_URL) and by Chat itself, which signs in in a hidden frame

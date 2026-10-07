@@ -10,6 +10,7 @@ import { type Directory } from '@/application/ports/Directory'
 import { type DrivePicker } from '@/application/ports/DrivePicker'
 import { type Encryption } from '@/application/ports/Encryption'
 import { type Gifs } from '@/application/ports/Gifs'
+import { type MailComposer } from '@/application/ports/MailComposer'
 import { type MeetingActions } from '@/application/ports/MeetingActions'
 import { type Notifier } from '@/application/ports/Notifier'
 import { type Polls } from '@/application/ports/Polls'
@@ -436,6 +437,11 @@ export interface ChatApp {
   drivePicker: DrivePicker | null
   /** Null without the stack of the workplace and the Twake SSO (D53). */
   scribe: Scribe | null
+  /**
+   * Null without the stack of the workplace and the Twake SSO (D65): « Send
+   * an e-mail » opens Twake Mail in a tab.
+   */
+  mailComposer: MailComposer | null
   /** The status of a person (D54); null without presence (tests). */
   fetchStatus: FetchStatus | null
   setStatus: SetStatus | null
@@ -492,6 +498,8 @@ export function createChatApp(deps: {
   drivePicker?: DrivePicker
   /** Absent without the stack of the workplace and the Twake SSO (D53). */
   scribe?: Scribe
+  /** Absent without the stack of the workplace and the Twake SSO (D65). */
+  mailComposer?: MailComposer
   /** Absent in tests: no status, no polls (D54). */
   presence?: Presence
   polls?: Polls
@@ -518,6 +526,7 @@ export function createChatApp(deps: {
     meetFeatures,
     drivePicker,
     scribe,
+    mailComposer,
     presence,
     polls,
     gifs,
@@ -531,6 +540,7 @@ export function createChatApp(deps: {
   return {
     drivePicker: drivePicker ?? null,
     scribe: scribe ?? null,
+    mailComposer: mailComposer ?? null,
     analyticsConsent: consentStore
       ? makeAnalyticsConsent({ analytics, consentStore, scope: consentScope })
       : null,

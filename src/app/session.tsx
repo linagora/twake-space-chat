@@ -21,6 +21,7 @@ import {
 import { pausedWhileHidden } from '@/adapters/browser/pausedWhileHidden'
 import { driveUrlOf, TwakeDrivePicker } from '@/adapters/drive/TwakeDrivePicker'
 import { LiveKitCallMedia } from '@/adapters/livekit/LiveKitCallMedia'
+import { TwakeMailComposer } from '@/adapters/mail/TwakeMailComposer'
 import {
   buildSsoLoginUrl,
   deviceIdStorageKey,
@@ -386,6 +387,13 @@ function startSession(
       const sso = twakeSsoOf(config)
       return config.twakeDriveUrl && sso
         ? new TwakeScribe(config.twakeDriveUrl, sso, localpart)
+        : undefined
+    })(),
+    // and sends the intent of the composer to Twake Mail (D65)
+    mailComposer: (() => {
+      const sso = twakeSsoOf(config)
+      return config.twakeDriveUrl && sso
+        ? new TwakeMailComposer(config.twakeDriveUrl, sso, localpart)
         : undefined
     })()
   })

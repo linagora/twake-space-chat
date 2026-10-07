@@ -22,6 +22,7 @@ import { DeviceVerificationDialog } from './DeviceVerificationDialog'
 import { EmbedBadges } from './EmbedBadges'
 import { EmbedHistory } from './EmbedHistory'
 import { InfoPanel } from './InfoPanel'
+import { MailComposeHost } from './MailCompose'
 import { NotificationsWatcher } from './NotificationsWatcher'
 import { ProfilePanel } from './ProfilePanel'
 import { RoomList } from './RoomList'
@@ -240,6 +241,7 @@ export function RoomsScreen(): ReactElement {
         <>
           <NotificationsWatcher />
           <IncomingCallBanner />
+          <MailComposeHost />
         </>
       )}
       <PageViews />
