@@ -56,7 +56,7 @@ import {
 } from './queries'
 import { setRoomSearchMatches } from './roomSearchMatches'
 import { useI18n } from './useI18n'
-import { useMyBot } from './useMyBot'
+import { useMyBot, useIsMyAssistant } from './useMyBot'
 import { useSidePaneLevel } from './useSidePaneLevel'
 
 type SharedTab = 'media' | 'links' | 'files'
@@ -299,6 +299,7 @@ export function InfoPanel({
   startsSearching?: boolean
   onClose: () => void
 }): ReactElement | null {
+  const assistant = useIsMyAssistant()
   const level = useSidePaneLevel()
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
@@ -381,7 +382,12 @@ export function InfoPanel({
         paddingY={3}
         textAlign="center"
       >
-        <PersonAvatar name={info.name} mxcUrl={info.avatarUrl} size={112} />
+        <PersonAvatar
+          name={info.name}
+          mxcUrl={info.avatarUrl}
+          size={112}
+          isAssistant={assistant.isRoom(info.roomId)}
+        />
         <Stack>
           <Typography variant="h4" component={level === 1 ? 'h1' : 'h2'}>
             {info.name}

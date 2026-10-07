@@ -46,6 +46,7 @@ import { quickReactions, readRecentEmojis, rememberEmoji } from './recentEmojis'
 import { useAttachmentPreview } from './useAttachmentPreview'
 import { useI18n } from './useI18n'
 import { type MessageActions } from './useMessageActions'
+import { useIsMyAssistant } from './useMyBot'
 
 const AVATAR_SIZE = 40
 
@@ -242,6 +243,7 @@ function MessageItemView({
   /** Opens the profile of a person: the author, or someone mentioned. */
   onOpenProfile?: (userId: string, source: 'author' | 'mention') => void
 }): ReactElement {
+  const assistant = useIsMyAssistant()
   const { t, lang } = useI18n()
   const { app } = useChatApp()
   const navigate = useNavigate()
@@ -286,6 +288,7 @@ function MessageItemView({
           name={message.senderName}
           mxcUrl={message.senderAvatarUrl}
           size={AVATAR_SIZE}
+          isAssistant={assistant.isUser(message.senderId)}
         />
       }
       content={

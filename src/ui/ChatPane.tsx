@@ -45,6 +45,7 @@ import { useDrivePicker } from './useDrivePicker'
 import { useI18n, type Translate } from './useI18n'
 import { useMemberSuggestions } from './useMemberSuggestions'
 import { useMessageActions } from './useMessageActions'
+import { useIsMyAssistant } from './useMyBot'
 
 /** The size of an image file, null for any other file or one the browser cannot read. */
 /** « Pierre is typing… », two names, then « Several people… ». */
@@ -145,6 +146,7 @@ export function ChatPane({
   /** A person to mention, sent from their profile. */
   mentionInsertion: { id: number; suggestion: ComposerSuggestion } | null
 }): ReactElement {
+  const assistant = useIsMyAssistant()
   const { t, lang } = useI18n()
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
@@ -397,6 +399,7 @@ export function ChatPane({
               name={view.info.name}
               mxcUrl={view.info.avatarUrl}
               size={40}
+              isAssistant={assistant.isRoom(roomId)}
             />
           ) : null
         }

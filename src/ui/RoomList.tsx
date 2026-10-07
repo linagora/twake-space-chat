@@ -8,15 +8,8 @@ import {
 } from 'react'
 import { useMatch, useNavigate } from 'react-router'
 
-import { Ai, Assistant, Bell, Icon, Pen, Plus } from '@linagora/twake-icons'
-import {
-  Avatar,
-  Collapse,
-  List,
-  ListSkeleton,
-  nameToColor,
-  Typography
-} from '@linagora/twake-mui'
+import { Ai, Bell, Icon, Pen, Plus } from '@linagora/twake-icons'
+import { Collapse, List, ListSkeleton, Typography } from '@linagora/twake-mui'
 
 import { type RoomListEntry } from '@/application/useCases/fetchRoomList'
 import { type NotificationLevel } from '@/domain/notifications'
@@ -40,6 +33,7 @@ import { EASE_OUT } from '@/ds/motion'
 
 import { CreateRoomDialog } from './CreateRoomDialog'
 import { InvitesSection } from './InvitesSection'
+import { PersonAvatar } from './PersonAvatar'
 import { QuickSwitcher } from './QuickSwitcher'
 import { RoomOrderMenu } from './RoomOrderMenu'
 import { RoomRowMenu } from './RoomRowMenu'
@@ -50,7 +44,7 @@ import { draftKey, readDraft, useDraftsVersion } from './drafts'
 import { formatListTime } from './format'
 import { roomListQuery, syncStateQuery } from './queries'
 import { useI18n } from './useI18n'
-import { useMyBot } from './useMyBot'
+import { assistantRoomKey, useMyAssistantRoomId, useMyBot } from './useMyBot'
 
 type RoomListView = 'all' | 'unread' | 'favourites' | 'directs'
 
@@ -176,12 +170,7 @@ export function RoomList(): ReactElement {
   const myBot = useMyBot()
   const queryClient = useQueryClient()
   // The direct room with the assistant: kept at the top of the list (D27)
-  const assistantRoomKey = ['assistantRoom', accountKey]
-  const { data: assistantRoomId = null } = useQuery({
-    queryKey: assistantRoomKey,
-    enabled: myBot !== null && app.fetchMyAssistantRoomId !== null,
-    queryFn: () => app.fetchMyAssistantRoomId?.() ?? Promise.resolve(null)
-  })
+  const assistantRoomId = useMyAssistantRoomId()
   // The direct room with the assistant of the user (D27): opened in place
   const openAssistant = useMutation({
     mutationFn: async () => {
@@ -190,7 +179,7 @@ export function RoomList(): ReactElement {
       return result.roomId
     },
     onSuccess: roomId => {
-      queryClient.setQueryData(assistantRoomKey, roomId)
+      queryClient.setQueryData(assistantRoomKey(accountKey), roomId)
       void navigate(`/rooms/${encodeURIComponent(roomId)}`)
     }
   })
@@ -284,13 +273,12 @@ export function RoomList(): ReactElement {
         isShimmering={isAssistant}
         avatar={
           isAssistant ? (
-            // The assistant, white, right in a bubble of its colour
-            <Avatar
+            <PersonAvatar
+              name={entry.room.name || entry.room.id}
+              mxcUrl={null}
               size={32}
-              color={nameToColor(entry.room.name || entry.room.id)}
-            >
-              <Icon icon={Assistant} size={20} color="#fff" />
-            </Avatar>
+              isAssistant
+            />
           ) : undefined
         }
         menu={<RoomRowMenu entry={entry} />}

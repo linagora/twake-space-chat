@@ -21,6 +21,7 @@ import { PeoplePicker } from './PeoplePicker'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
+import { useIsMyAssistant } from './useMyBot'
 
 /** Shown at most: a large channel lists its first members. */
 // ponytail: a « show all » with paging when channels of thousands appear
@@ -59,6 +60,7 @@ function MemberName({ member }: { member: RoomMemberDetail }): ReactElement {
 
 /** The members of a room with their roles; invite and remove by rights. */
 export function RoomMembers({ roomId }: { roomId: string }): ReactElement {
+  const assistant = useIsMyAssistant()
   const { t } = useI18n()
   const { app, accountKey, userId } = useChatApp()
   const queryClient = useQueryClient()
@@ -136,6 +138,7 @@ export function RoomMembers({ roomId }: { roomId: string }): ReactElement {
                 name={member.name}
                 mxcUrl={member.avatarUrl}
                 size={28}
+                isAssistant={assistant.isUser(member.userId)}
               />
               <MemberName member={member} />
               {member.role === 'member' && !member.isInvited ? null : (

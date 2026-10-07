@@ -117,6 +117,14 @@ test('a user opens the encrypted conversation with their assistant, verified by 
     icon: 'rgb(255, 255, 255)',
     initials: ''
   })
+  // The same icon in the conversation: its header and its info panel
+  expect(
+    await fixtures.browser.evaluate(() =>
+      ['[data-testid="pane-header"]', '[data-testid="info-panel"]'].map(
+        area => document.querySelector(`${area} .MuiAvatar-root svg`) !== null
+      )
+    )
+  ).toEqual([true, true])
 
   // The commands ToM announced for the bot are offered after « / », and the
   // bot answers
