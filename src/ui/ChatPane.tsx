@@ -71,6 +71,8 @@ function describeTyping(names: readonly string[], t: Translate): string | null {
 
 /** Pages of history read back at most to reach a linked message. */
 const MAX_FOCUS_PAGES = 10
+// Share of the history scrolled up past which the next page loads
+const OLDER_AT_SCROLLED = 0.8
 /**
  * Pages read back to reach a date (`?date=`), 30 messages each.
  * ponytail: the live timeline paged back; a timeline around the event of
@@ -557,6 +559,18 @@ export function ChatPane({
           scroller={scroller}
           onScroll={isNearBottom => {
             wasNearBottom.current = isNearBottom
+            // Read 80 % of the way up: the next page comes before the top
+            const element = scroller.current
+            if (
+              element &&
+              view?.hasOlderMessages &&
+              !loadOlder.isPending &&
+              element.scrollTop <
+                (element.scrollHeight - element.clientHeight) *
+                  (1 - OLDER_AT_SCROLLED)
+            ) {
+              loadOlder.mutate()
+            }
           }}
         >
           {view?.hasOlderMessages ? (
