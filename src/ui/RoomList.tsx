@@ -41,7 +41,6 @@ import { CreateRoomDialog } from './CreateRoomDialog'
 import { InvitesSection } from './InvitesSection'
 import { PersonAvatar } from './PersonAvatar'
 import { QuickSwitcher } from './QuickSwitcher'
-import { RoomOrderMenu } from './RoomOrderMenu'
 import { RoomRowMenu } from './RoomRowMenu'
 import { RoomThreads } from './RoomThreads'
 import {
@@ -448,7 +447,6 @@ export function RoomList(): ReactElement {
             {t('frame.discussions')}
           </Typography>
         </Stack>
-        <RoomOrderMenu />
         {myBot && app.openMyAssistant ? (
           <IconAction
             size="xsmall"

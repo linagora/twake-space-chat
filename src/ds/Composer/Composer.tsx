@@ -911,6 +911,24 @@ export function Composer({
               open={attachAnchor !== null}
               anchorOrigin={{ vertical: 'top', horizontal: 'left' }}
               transformOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+              // As the rows of the room list: rounded, inset items
+              slotProps={{
+                paper: { sx: { borderRadius: '16px' } },
+                list: {
+                  sx: {
+                    p: 1,
+                    '& .MuiMenuItem-root': {
+                      borderRadius: '12px',
+                      minHeight: 44,
+                      gap: 1.5
+                    },
+                    '& .MuiListItemIcon-root': {
+                      minWidth: 0,
+                      color: 'text.secondary'
+                    }
+                  }
+                }
+              }}
               onClose={() => {
                 setAttachAnchor(null)
               }}

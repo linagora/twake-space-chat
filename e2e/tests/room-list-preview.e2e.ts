@@ -115,6 +115,11 @@ test('the reduced view of the settings shows names and unread counts only, the u
   await expect(screen.getByTestId('toggle-compact')).toBeChecked()
   await screen.getByTestId('toggle-compact').click()
   await expect(screen.getByTestId('toggle-compact')).not.toBeChecked()
+  // The order of the list is a setting too, not a button over the list
+  await screen.getByTestId('room-order-recent').click()
+  await expect(screen.getByTestId('room-order-recent')).toBeChecked()
+  await screen.getByTestId('room-order-category').click()
+  await expect(screen.getByTestId('room-order-category')).toBeChecked()
 })
 
 test('the preview of a row is one line: the author, then the start of the first line, its Markdown drawn', async fixtures => {
