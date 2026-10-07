@@ -2,7 +2,11 @@ import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { InMemoryEncryption } from '@/adapters/memory/InMemoryEncryption'
 import { InMemoryRecoveryVault } from '@/adapters/memory/InMemoryRecoveryVault'
 
-import { makeRemoveDevice, makeResetIdentity } from './devices'
+import {
+  makeRemoveDevice,
+  makeRenameDevice,
+  makeResetIdentity
+} from './devices'
 
 describe('devices', () => {
   it('signs another device out', async () => {
@@ -27,7 +31,7 @@ describe('devices', () => {
     ]
 
     await makeRemoveDevice({ encryption, analytics: new InMemoryAnalytics() })(
-      'OLD',
+      ['OLD'],
       'pointer'
     )
 
@@ -69,5 +73,29 @@ describe('resetIdentity', () => {
       keySaved: false,
       recoveryKey: 'new-key-1'
     })
+  })
+})
+
+describe('renameDevice', () => {
+  it('names a device, without the spaces around', async () => {
+    const encryption = new InMemoryEncryption({ validKey: 'k' })
+    encryption.devices = [
+      {
+        id: 'ME',
+        name: null,
+        lastSeenAt: 2,
+        isCurrent: true,
+        isVerified: true,
+        hasEncryption: true
+      }
+    ]
+
+    await makeRenameDevice({ encryption, analytics: new InMemoryAnalytics() })(
+      'ME',
+      '  Laptop ',
+      'keyboard'
+    )
+
+    expect((await encryption.fetchDevices())[0]?.name).toBe('Laptop')
   })
 })

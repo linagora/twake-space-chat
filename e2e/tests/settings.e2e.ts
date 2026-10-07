@@ -3,6 +3,7 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { signIn } from './flows'
+import { newAliceDevice } from './rooms'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
@@ -55,4 +56,31 @@ test('a user sees their profile first in the settings, and copies their id', asy
   } else {
     await expect(profile).toContainText('come from your Twake account')
   }
+})
+
+test('a user renames a device, and is offered to sign all the others out', async fixtures => {
+  const { screen } = fixtures
+  const deviceId = await newAliceDevice()
+  await newAliceDevice()
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-security').click()
+
+  const name = `Phone ${String(Date.now())}`
+  const device = screen.getByTestId('device').filter({ hasText: deviceId })
+  await device.getByTestId('device-rename').click()
+  await screen.getByTestId('device-name').fill(name)
+  await screen.getByTestId('device-name-save').click()
+  await expect(
+    screen.getByTestId('device').filter({ hasText: name })
+  ).toBeVisible()
+
+  // All at once, after a confirmation. Cancelled: alice is signed in
+  // elsewhere by the other tests of the suite
+  await screen.getByTestId('devices-sign-out-others').click()
+  const confirm = screen.getByRole('dialog')
+  await expect(confirm).toContainText(/Sign the \d+ other devices out\?/)
+  await confirm.getByRole('button', { name: 'Cancel' }).click()
+  await expect(screen.getByRole('dialog')).toHaveCount(0)
 })

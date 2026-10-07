@@ -324,15 +324,30 @@ export class MatrixEncryption implements Encryption {
   }
 
   async saveDeviceRemoval(
-    deviceId: string
+    deviceIds: readonly string[]
   ): Promise<Result<SetUpRecoveryError>> {
     try {
       await this.#authenticate(async auth => {
-        await this.#client.deleteMultipleDevices([deviceId], auth ?? undefined)
+        await this.#client.deleteMultipleDevices(
+          [...deviceIds],
+          auth ?? undefined
+        )
       })
       return { ok: true }
     } catch {
       return { ok: false, error: 'reauthentication_failed' }
+    }
+  }
+
+  async saveDeviceName(
+    deviceId: string,
+    name: string
+  ): Promise<Result<'request_failed'>> {
+    try {
+      await this.#client.setDeviceDetails(deviceId, { display_name: name })
+      return { ok: true }
+    } catch {
+      return { ok: false, error: 'request_failed' }
     }
   }
 

@@ -354,7 +354,13 @@
     "resetConfirmText": "I messaggi cifrati leggibili solo con le vecchie chiavi andranno persi. Gli altri dispositivi e le persone che ti hanno verificato dovranno verificarti di nuovo.",
     "resetDone": "La tua identità è stata reimpostata. Il tuo account Twake conserva la nuova chiave di recupero.",
     "resetKeepKey": "La tua identità è stata reimpostata. Conserva questa chiave di recupero in un luogo sicuro: %{key}",
-    "noEncryption": "Senza cifratura"
+    "noEncryption": "Senza cifratura",
+    "rename": "Rinomina %{name}",
+    "renameTitle": "Rinomina questo dispositivo",
+    "name": "Nome",
+    "renameSave": "Salva",
+    "signOutOthers": "Disconnetti tutti gli altri dispositivi",
+    "signOutOthersTitle": "Disconnettere l'altro dispositivo? |||| Disconnettere gli altri %{smart_count} dispositivi?"
   },
   "notifications": {
     "title": "Notifiche",

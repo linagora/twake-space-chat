@@ -1,17 +1,24 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState, type ReactElement } from 'react'
+import { useId, useState, type ReactElement } from 'react'
 
+import { Icon, Pen } from '@linagora/twake-icons'
 import {
   Alert,
   Button,
   Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   List,
   ListItem,
   ListItemText,
+  TextField,
   Typography
 } from '@linagora/twake-mui'
 
 import { type Device } from '@/domain/encryption'
+import { IconAction } from '@/ds/IconAction/IconAction'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { ConfirmDialog } from './ConfirmDialog'
@@ -24,7 +31,12 @@ export function SecuritySettings(): ReactElement {
   const { t, lang } = useI18n()
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
-  const [removing, setRemoving] = useState<Device | null>(null)
+  // One device, or all the others at once (as the Flutter client offers)
+  const [removing, setRemoving] = useState<{
+    ids: string[]
+    title: string
+  } | null>(null)
+  const [renaming, setRenaming] = useState<Device | null>(null)
   const [isResetting, setIsResetting] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const [newKey, setNewKey] = useState<string | null>(null)
@@ -39,12 +51,21 @@ export function SecuritySettings(): ReactElement {
       predicate: query => query.queryKey[1] === accountKey
     })
   const remove = useMutation({
-    mutationFn: (deviceId: string) => app.removeDevice(deviceId, 'pointer'),
+    mutationFn: (deviceIds: string[]) => app.removeDevice(deviceIds, 'pointer'),
     onSuccess: result => {
       if (result.ok) void refresh()
       else setProblem(t('devices.failed', { reason: result.error }))
     }
   })
+  const rename = useMutation({
+    mutationFn: ({ id, name }: { id: string; name: string }) =>
+      app.renameDevice(id, name, 'pointer'),
+    onSuccess: result => {
+      if (result.ok) void refresh()
+      else setProblem(t('devices.failed', { reason: result.error }))
+    }
+  })
+  const others = devices.filter(device => !device.isCurrent)
   const reset = useMutation({
     mutationFn: () => app.resetIdentity('pointer'),
     onSuccess: result => {
@@ -113,7 +134,12 @@ export function SecuritySettings(): ReactElement {
                     size="small"
                     color="error"
                     onClick={() => {
-                      setRemoving(device)
+                      setRemoving({
+                        ids: [device.id],
+                        title: t('devices.signOutTitle', {
+                          name: label(device)
+                        })
+                      })
                     }}
                   >
                     {t('devices.signOut')}
@@ -126,6 +152,16 @@ export function SecuritySettings(): ReactElement {
               primary={
                 <Stack direction="row" gap={1} align="center">
                   <span>{label(device)}</span>
+                  <IconAction
+                    size="small"
+                    label={t('devices.rename', { name: label(device) })}
+                    data-testid="device-rename"
+                    onClick={() => {
+                      setRenaming(device)
+                    }}
+                  >
+                    <Icon icon={Pen} />
+                  </IconAction>
                   {device.isCurrent ? (
                     <Chip size="small" label={t('devices.current')} />
                   ) : null}
@@ -154,6 +190,24 @@ export function SecuritySettings(): ReactElement {
           </ListItem>
         ))}
       </List>
+      {others.length > 1 ? (
+        <Stack direction="row">
+          <Button
+            color="error"
+            data-testid="devices-sign-out-others"
+            onClick={() => {
+              setRemoving({
+                ids: others.map(device => device.id),
+                title: t('devices.signOutOthersTitle', {
+                  smart_count: others.length
+                })
+              })
+            }}
+          >
+            {t('devices.signOutOthers')}
+          </Button>
+        </Stack>
+      ) : null}
       <RecoveryKeyRow onProblem={setProblem} />
       <Stack gap={1}>
         <Typography variant="h6" component="h2">
@@ -185,19 +239,29 @@ export function SecuritySettings(): ReactElement {
       </Stack>
       <ConfirmDialog
         open={removing !== null}
-        title={t('devices.signOutTitle', {
-          name: removing ? label(removing) : ''
-        })}
+        title={removing?.title ?? ''}
         text={t('devices.signOutText')}
         confirmLabel={t('devices.signOut')}
         onClose={() => {
           setRemoving(null)
         }}
         onConfirm={() => {
-          if (removing) remove.mutate(removing.id)
+          if (removing) remove.mutate(removing.ids)
           setRemoving(null)
         }}
       />
+      {renaming ? (
+        <RenameDialog
+          device={renaming}
+          onClose={() => {
+            setRenaming(null)
+          }}
+          onRename={name => {
+            rename.mutate({ id: renaming.id, name })
+            setRenaming(null)
+          }}
+        />
+      ) : null}
       <ConfirmDialog
         open={isResetting}
         title={t('devices.resetConfirmTitle')}
@@ -287,5 +351,56 @@ function RecoveryKeyRow({
         }}
       />
     </Stack>
+  )
+}
+
+/** The name of a device, seen by the user only, as Flutter lets them set. */
+function RenameDialog({
+  device,
+  onClose,
+  onRename
+}: {
+  device: Device
+  onClose: () => void
+  onRename: (name: string) => void
+}): ReactElement {
+  const { t } = useI18n()
+  const [name, setName] = useState(device.name ?? '')
+  const titleId = useId()
+  const isEmpty = name.trim() === ''
+  return (
+    <Dialog open onClose={onClose} size="small" aria-labelledby={titleId}>
+      <form
+        onSubmit={event => {
+          event.preventDefault()
+          if (!isEmpty) onRename(name)
+        }}
+      >
+        <DialogTitle id={titleId}>{t('devices.renameTitle')}</DialogTitle>
+        <DialogContent>
+          <TextField
+            fullWidth
+            label={t('devices.name')}
+            value={name}
+            slotProps={{
+              htmlInput: { maxLength: 100, 'data-testid': 'device-name' }
+            }}
+            onChange={event => {
+              setName(event.target.value)
+            }}
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={onClose}>{t('common.cancel')}</Button>
+          <Button
+            type="submit"
+            disabled={isEmpty}
+            data-testid="device-name-save"
+          >
+            {t('devices.renameSave')}
+          </Button>
+        </DialogActions>
+      </form>
+    </Dialog>
   )
 }

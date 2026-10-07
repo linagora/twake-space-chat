@@ -291,7 +291,8 @@ export type AnalyticsEvent =
   | { name: 'verification_cancelled'; input: InputMethod }
   | { name: 'verification_failed'; errorCode: string }
   | { name: 'identity_change_approved'; input: InputMethod }
-  | { name: 'device_removed'; input: InputMethod }
+  | { name: 'device_removed'; count: number; input: InputMethod }
+  | { name: 'device_renamed'; input: InputMethod }
   | { name: 'device_remove_failed'; errorCode: string }
   | { name: 'identity_reset_requested'; input: InputMethod }
   | { name: 'identity_reset_failed'; errorCode: string }

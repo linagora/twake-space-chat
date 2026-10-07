@@ -354,7 +354,13 @@
     "resetConfirmText": "Encrypted messages that only your old keys can read will be lost. Your other devices and the people who verified you will have to verify you again.",
     "resetDone": "Your identity was reset. The new recovery key is kept by your Twake account.",
     "resetKeepKey": "Your identity was reset. Keep this recovery key somewhere safe: %{key}",
-    "noEncryption": "No encryption"
+    "noEncryption": "No encryption",
+    "rename": "Rename %{name}",
+    "renameTitle": "Rename this device",
+    "name": "Name",
+    "renameSave": "Save",
+    "signOutOthers": "Sign out all other devices",
+    "signOutOthersTitle": "Sign the other device out? |||| Sign the %{smart_count} other devices out?"
   },
   "notifications": {
     "title": "Notifications",

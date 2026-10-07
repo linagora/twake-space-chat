@@ -71,9 +71,11 @@ import {
 import {
   makeFetchDevices,
   makeRemoveDevice,
+  makeRenameDevice,
   makeResetIdentity,
   type FetchDevices,
   type RemoveDevice,
+  type RenameDevice,
   type ResetIdentity
 } from '@/application/useCases/devices'
 import {
@@ -257,6 +259,7 @@ export interface ChatApp {
   verification: Verification
   fetchDevices: FetchDevices
   removeDevice: RemoveDevice
+  renameDevice: RenameDevice
   resetIdentity: ResetIdentity
   /**
    * The recovery key ToM keeps for the user (D14), to copy it; null without
@@ -569,6 +572,7 @@ export function createChatApp(deps: {
     verification: makeVerification({ encryption, analytics }),
     fetchDevices: makeFetchDevices({ encryption }),
     removeDevice: makeRemoveDevice({ encryption, analytics }),
+    renameDevice: makeRenameDevice({ encryption, analytics }),
     resetIdentity: makeResetIdentity({ encryption, analytics, recoveryVault }),
     fetchRecoveryKey: recoveryVault
       ? () => recoveryVault.fetchRecoveryKey()

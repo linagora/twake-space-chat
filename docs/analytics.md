@@ -253,7 +253,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `identity_reset_requested` | The identity is reset | `input` |
 | `identity_reset_succeeded` | | `keySaved`: boolean |
 | `identity_reset_failed` | | `errorCode` |
-| `device_removed` | Another device is signed out | `input` |
+| `device_removed` | Other devices are signed out: one, or all of them | `count`, `input` |
+| `device_renamed` | A device of the user is renamed | `input` |
 | `device_remove_failed` | | `errorCode` |
 | `recovery_key_copied` | The recovery key ToM keeps is copied, after the warning | `input` |
 

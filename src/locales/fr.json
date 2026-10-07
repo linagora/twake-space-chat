@@ -354,7 +354,13 @@
     "resetConfirmText": "Les messages chiffrés que seules vos anciennes clés peuvent lire seront perdus. Vos autres appareils et les personnes qui vous ont vérifié devront vous vérifier à nouveau.",
     "resetDone": "Votre identité a été réinitialisée. La nouvelle clé de récupération est conservée par votre compte Twake.",
     "resetKeepKey": "Votre identité a été réinitialisée. Conservez cette clé de récupération en lieu sûr : %{key}",
-    "noEncryption": "Sans chiffrement"
+    "noEncryption": "Sans chiffrement",
+    "rename": "Renommer %{name}",
+    "renameTitle": "Renommer cet appareil",
+    "name": "Nom",
+    "renameSave": "Enregistrer",
+    "signOutOthers": "Déconnecter tous les autres appareils",
+    "signOutOthersTitle": "Déconnecter l'autre appareil ? |||| Déconnecter les %{smart_count} autres appareils ?"
   },
   "notifications": {
     "title": "Notifications",

@@ -354,7 +354,13 @@
     "resetConfirmText": "Verschlüsselte Nachrichten, die nur Ihre alten Schlüssel lesen können, gehen verloren. Ihre anderen Geräte und die Personen, die Sie verifiziert haben, müssen Sie erneut verifizieren.",
     "resetDone": "Ihre Identität wurde zurückgesetzt. Der neue Wiederherstellungsschlüssel wird von Ihrem Twake-Konto aufbewahrt.",
     "resetKeepKey": "Ihre Identität wurde zurückgesetzt. Bewahren Sie diesen Wiederherstellungsschlüssel sicher auf: %{key}",
-    "noEncryption": "Ohne Verschlüsselung"
+    "noEncryption": "Ohne Verschlüsselung",
+    "rename": "%{name} umbenennen",
+    "renameTitle": "Dieses Gerät umbenennen",
+    "name": "Name",
+    "renameSave": "Speichern",
+    "signOutOthers": "Alle anderen Geräte abmelden",
+    "signOutOthersTitle": "Das andere Gerät abmelden? |||| Die %{smart_count} anderen Geräte abmelden?"
   },
   "notifications": {
     "title": "Benachrichtigungen",

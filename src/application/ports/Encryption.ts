@@ -80,8 +80,18 @@ export interface Encryption {
   fetchIdentityNeedsApproval(userId: string): Promise<boolean>
   /** The devices of the user, this one first. */
   fetchDevices(): Promise<readonly Device[]>
-  /** Signs another device out; the server may ask the user to prove who they are. */
-  saveDeviceRemoval(deviceId: string): Promise<Result<SetUpRecoveryError>>
+  /**
+   * Signs other devices out, all at once: the server may ask the user to
+   * prove who they are, once.
+   */
+  saveDeviceRemoval(
+    deviceIds: readonly string[]
+  ): Promise<Result<SetUpRecoveryError>>
+  /** The name of a device of the user, seen by them only. */
+  saveDeviceName(
+    deviceId: string,
+    name: string
+  ): Promise<Result<'request_failed'>>
   /**
    * Starts the encryption of the account again: new identity, new recovery
    * key, new backup. Messages only the old keys can read are lost, and every
