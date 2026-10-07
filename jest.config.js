@@ -13,7 +13,9 @@ const ESM_PACKAGES = [
   // openid-client (the popup sign-in of the Twake SSO, D39) and its deps
   'openid-client',
   'oauth4webapi',
-  'jose'
+  'jose',
+  // The contract with Twake Space (D43)
+  '@linagora/twake-embed'
 ]
 
 /** @type {import('jest').Config} */

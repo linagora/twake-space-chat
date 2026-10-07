@@ -18,6 +18,7 @@ import { I18nProvider } from './i18n'
 import { findPreferredLanguage } from './languages'
 import { SessionProvider } from './session'
 import { ACCESSIBLE_THEME } from './theme'
+import { connectTwakeSpace } from './twakeSpace'
 
 // The popup or hidden frame of a sign-in in Twake Space hands its answer
 // over, and the app does not start in it.
@@ -27,6 +28,8 @@ import { ACCESSIBLE_THEME } from './theme'
 if (relayEmbedCallback()) await new Promise(() => undefined)
 followSystemByDefault()
 const config = await loadConfig()
+// Framed by Twake Space: the contract of ADR 010 (history, sign-in, overlay)
+connectTwakeSpace(config.twakeSpaceUrl)
 const errorHandlers = await startErrorReporting(config.sentry)
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } }

@@ -1135,6 +1135,33 @@ by Clément, this exit motion is an exception to D34.
   no Scribe. The stack must allow the origin of Chat on its token exchange
   and its intents, and the CSP the assistant app (`*.` of the workplace).
 
+## D43. The embed contract of Twake Space, from a package (decided, 2026-10-07)
+
+Completes D39. Twake Space owns the browser history of the page and its
+frames (twake-space#227, #238); the contract comes from the published
+`@linagora/twake-embed` (`src/app/twakeSpace.ts`), not from code of Chat.
+
+- The connection is made once at boot, to the origin of `TWAKE_SPACE_URL`,
+  with the prefix `/embed/rooms/`. It is null when Chat is not framed or the
+  URL is unset.
+- The frame never adds a history entry: `pushState` becomes `replaceState`
+  and every change of the URL is reported to Twake Space
+  (`twake-embed:path`). `load` (another space) and `navigate` (Back, Forward,
+  a deep link) switch the room in place, with a replace: the route parameter
+  drives the screen and `ChatPane` is keyed by the room.
+- When the silent sign-in fails (the hidden frame gets no answer), the frame
+  tells Twake Space (`notifyLoginRequired`) and still shows its sign-in
+  button, which opens the popup of D39.
+- `/embed/overlay.html` is an empty page of Chat's origin, which Twake Space
+  frames next to the frame of the app (nginx serves the file, not the app).
+  The dialogs do not use it yet: portalling them into it is for later.
+- To decide: a link to another room leaves `/embed/rooms/<id>`, so Twake
+  Space sees another resource and brings the frame back. D39 said such links
+  open the full Chat inside the frame; in embed mode that is an open
+  question, and the links stay as they are.
+- `twake-embed:fullscreen` for calls goes through `connection.fillPage`,
+  from `@linagora/twake-embed@1.1.0` (twake-libs#9; D47).
+
 ## D54. Voice messages, polls and status (decided, 2026-10-07)
 
 Asked by Clément: three items of « Not in v1 » come into v1 (MSG-12, MSG-13
