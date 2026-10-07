@@ -12,6 +12,7 @@ import { LiveUpdates } from './LiveUpdates'
 import { LoginScreen } from './LoginScreen'
 import { RoomsScreen } from './RoomsScreen'
 import { ChatAppProvider } from './chatAppContext'
+import { SharedLanguage } from './sharedLanguage'
 import { useI18n } from './useI18n'
 import { SharedTheme } from './useThemeMode'
 
@@ -61,6 +62,7 @@ export function App({ config }: { config: AppConfig }): ReactElement {
       <LiveUpdates />
       <ErrorReportingConsent />
       <SharedTheme />
+      <SharedLanguage />
       <BrowserRouter>
         <RoomsScreen />
       </BrowserRouter>

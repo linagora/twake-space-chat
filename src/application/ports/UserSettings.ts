@@ -1,4 +1,4 @@
-import { type SharedTheme } from '@/domain/twakeServices'
+import { type SharedSettings } from '@/domain/twakeServices'
 
 /**
  * The settings the user shares across the Twake apps (the common settings),
@@ -6,8 +6,8 @@ import { type SharedTheme } from '@/domain/twakeServices'
  */
 export interface UserSettings {
   /**
-   * Null when the user has chosen no theme. Throws when ToM does not answer:
-   * then nothing is known, and the theme in place stays.
+   * Throws when ToM does not answer: then nothing is known, and the theme
+   * and language in place stay.
    */
-  fetchTheme(): Promise<SharedTheme | null>
+  fetchSettings(): Promise<SharedSettings>
 }

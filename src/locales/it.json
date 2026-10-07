@@ -465,7 +465,8 @@
       "12h": "12 ore (2:30 PM)"
     },
     "language": "Lingua",
-    "languageAuto": "Come il browser"
+    "languageAuto": "Come il browser",
+    "languageShared": "La tua lingua viene dalle impostazioni Twake, comuni a tutte le app Twake."
   },
   "frame": {
     "skip": "Vai alla conversazione",

@@ -3,6 +3,8 @@ import { useEffect } from 'react'
 
 import { useColorScheme } from '@linagora/twake-mui'
 
+import { type SharedSettings } from '@/domain/twakeServices'
+
 import { useChatApp } from './chatAppContext'
 
 export type ThemeMode = 'light' | 'dark' | 'system'
@@ -30,19 +32,31 @@ function toThemeMode(value: string | null): ThemeMode {
   return value === 'light' || value === 'dark' ? value : 'system'
 }
 
+const NO_SHARED_SETTINGS: SharedSettings = { theme: null, language: null }
+
 /**
- * The theme of the common settings (D38), the same for every Twake app;
- * null when the user chose none there, undefined while ToM has not told.
+ * The common settings of the user (D38, D67), the same for every Twake app;
+ * undefined while ToM has not told.
  */
-export function useSharedTheme(): ThemeMode | null | undefined {
+export function useSharedSettings(): SharedSettings | undefined {
   const { app, accountKey } = useChatApp()
   const { data } = useQuery({
-    queryKey: ['sharedTheme', accountKey],
-    queryFn: () => app.fetchSharedTheme?.() ?? Promise.resolve(null),
+    queryKey: ['sharedSettings', accountKey],
+    queryFn: () =>
+      app.fetchSharedSettings?.() ?? Promise.resolve(NO_SHARED_SETTINGS),
     staleTime: Number.POSITIVE_INFINITY
   })
+  return data
+}
+
+/**
+ * The theme of the common settings (D38); null when the user chose none
+ * there, undefined while ToM has not told.
+ */
+export function useSharedTheme(): ThemeMode | null | undefined {
+  const theme = useSharedSettings()?.theme
   // `auto` of the common settings is the theme of the system
-  return data === 'auto' ? 'system' : data
+  return theme === 'auto' ? 'system' : theme
 }
 
 /**

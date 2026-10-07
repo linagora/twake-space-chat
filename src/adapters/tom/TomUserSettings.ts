@@ -1,11 +1,12 @@
 import { type UserSettings } from '@/application/ports/UserSettings'
-import { parseSharedTheme, type SharedTheme } from '@/domain/twakeServices'
+import { parseSharedTheme, type SharedSettings } from '@/domain/twakeServices'
 
 const REQUEST_TIMEOUT_MS = 15_000
 
 /**
  * The common settings of the user, from the `user_info` of ToM: ToM gives
- * the theme only to the user themself (DECISION.md D38).
+ * the theme only to the user themself (DECISION.md D38), the language to
+ * anyone (D67).
  */
 export class TomUserSettings implements UserSettings {
   readonly #baseUrl: string
@@ -22,7 +23,7 @@ export class TomUserSettings implements UserSettings {
     this.#getAuthorizationHeader = getAuthorizationHeader
   }
 
-  async fetchTheme(): Promise<SharedTheme | null> {
+  async fetchSettings(): Promise<SharedSettings> {
     const response = await fetch(
       `${this.#baseUrl}/_twake/v1/user_info/${encodeURIComponent(this.#userId)}`,
       {
@@ -33,8 +34,16 @@ export class TomUserSettings implements UserSettings {
     // An outage is not « no theme »: the caller keeps the theme in place
     if (!response.ok) throw new Error(`user_info: ${String(response.status)}`)
     const body: unknown = await response.json()
-    return typeof body === 'object' && body !== null && 'theme' in body
-      ? parseSharedTheme(body.theme)
-      : null
+    const info =
+      typeof body === 'object' && body !== null
+        ? (body as Record<string, unknown>)
+        : {}
+    return {
+      theme: parseSharedTheme(info.theme),
+      language:
+        typeof info.language === 'string' && info.language !== ''
+          ? info.language
+          : null
+    }
   }
 }
