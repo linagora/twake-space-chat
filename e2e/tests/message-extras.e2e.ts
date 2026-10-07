@@ -41,6 +41,11 @@ test('a user pins a message, finds it from the banner and the info panel, then u
   await message.getByText('remember this').click()
   await screen.getByTestId('composer-input').hover()
   await expect.poll(opacity).toBe('0')
+  // The pointer coming from the side finds the « … » where it will show
+  await message.getByTestId('message-toolbar').hover()
+  await expect.poll(opacity).toBe('1')
+  await screen.getByTestId('composer-input').hover()
+  await expect.poll(opacity).toBe('0')
 
   await message.getByTestId('message-hover').hover()
   await expect.poll(opacity).toBe('1')
