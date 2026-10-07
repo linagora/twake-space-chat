@@ -193,6 +193,48 @@ describe('the badges of Chat in Twake Space', () => {
     expect(sent()).toEqual([])
   })
 
+  it('counts from the list read once the first sync is done', async () => {
+    const chatRepository = new InMemoryChatRepository({
+      rooms: ROOMS,
+      readStates: [unread('!logo', 3)]
+    })
+    chatRepository.syncState = 'initial'
+    connectTwakeSpace()
+    act(greet)
+    renderBadges(chatRepository)
+    await act(() => new Promise(resolve => setTimeout(resolve, 50)))
+
+    // The list answers after the state of the sync, as a slow read state does
+    const readState = chatRepository.fetchRoomReadState.bind(chatRepository)
+    jest
+      .spyOn(chatRepository, 'fetchRoomReadState')
+      .mockImplementation(async roomId => {
+        await new Promise(resolve => setTimeout(resolve, 100))
+        return readState(roomId)
+      })
+    // The first sync brings the room read elsewhere
+    await act(async () => {
+      chatRepository.syncState = 'ready'
+      await chatRepository.saveReadReceipts('!logo', [
+        { threadId: 'main', eventId: '$last' }
+      ])
+    })
+
+    await waitFor(() => {
+      expect(sent()).toHaveLength(1)
+    })
+    await act(() => new Promise(resolve => setTimeout(resolve, 300)))
+    expect(sent()).toEqual([
+      {
+        type: 'twake-embed:badges',
+        badges: [
+          { resourceId: '!design', count: 0 },
+          { resourceId: '!ops', count: 0 }
+        ]
+      }
+    ])
+  })
+
   it('sends nothing outside Twake Space', async () => {
     Object.defineProperty(window, 'parent', {
       value: window,
