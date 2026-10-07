@@ -9,6 +9,20 @@ export type ThemeMode = 'light' | 'dark' | 'system'
 
 /** Where MUI keeps the choice of the user on this device. */
 const MODE_STORAGE_KEY = 'mui-mode'
+
+/**
+ * Until the user chooses, the system decides (twake-mui starts in light).
+ * Runs before the first render, so that MUI reads it at once.
+ */
+export function followSystemByDefault(): void {
+  try {
+    if (localStorage.getItem(MODE_STORAGE_KEY) === null) {
+      localStorage.setItem(MODE_STORAGE_KEY, 'system')
+    }
+  } catch {
+    // Storage blocked: twake-mui keeps its light theme
+  }
+}
 /** The choice of this device, set aside while the shared theme wins. */
 const LOCAL_MODE_STORAGE_KEY = 'twake-chat.local-theme'
 
@@ -63,8 +77,7 @@ export function SharedTheme(): null {
 }
 
 /**
- * The theme of the user: light, dark, or the one of the system. Until the
- * user chooses, the system decides (twake-mui starts in light). `shared`
+ * The theme of the user: light, dark, or the one of the system. `shared`
  * when it comes from the common settings: then it is changed there only.
  */
 export function useThemeMode(): {
@@ -74,16 +87,6 @@ export function useThemeMode(): {
 } {
   const { mode, setMode } = useColorScheme()
   const sharedMode = useSharedTheme()
-
-  useEffect(() => {
-    let hasChoice = false
-    try {
-      hasChoice = localStorage.getItem(MODE_STORAGE_KEY) !== null
-    } catch {
-      // Storage blocked: follow the system each time
-    }
-    if (!hasChoice) setMode('system')
-  }, [setMode])
 
   return {
     mode: sharedMode ?? mode ?? 'system',
