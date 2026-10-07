@@ -91,7 +91,6 @@ export function useGifPicker(
   const [isOpen, setIsOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [search, setSearch] = useState('')
-  const [error, setError] = useState<string | null>(null)
   const gifs = app.gifs
 
   const { data: searchPlaceholder = null } = useQuery({
@@ -136,7 +135,6 @@ export function useGifPicker(
   const sendGif = app.sendGif
   const close = (): void => {
     setIsOpen(false)
-    setError(null)
   }
 
   return {
@@ -171,7 +169,6 @@ export function useGifPicker(
               ? t('gif.none')
               : null
         }
-        error={error}
         loadMoreLabel={t('gif.more')}
         onLoadMore={
           pages.hasNextPage
@@ -183,17 +180,16 @@ export function useGifPicker(
         onPick={id => {
           const gif = all.find(item => item.id === id)
           if (!gif) return
-          setError(null)
+          // Closes at once: the download and the upload go on behind
+          close()
           report(null)
           void sendGif(roomId, gif, 'pointer', threadId).then(result => {
-            if (result.ok) {
-              close()
-            } else if (result.error === 'expired') {
-              // The signature ran out: search again, then pick again
+            if (result.ok) return result
+            if (result.error === 'expired') {
+              // The signature ran out: the next opening searches again
               void pages.refetch()
-              setError(t('gif.expired'))
+              report(t('gif.expired'))
             } else {
-              close()
               report(t('gif.failed', { reason: result.error }))
             }
             return result

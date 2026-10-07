@@ -54,6 +54,7 @@ export function App({ config }: { config: AppConfig }): ReactElement {
         userId: state.userId,
         twakeSpaceUrl: config.twakeSpaceUrl,
         supportUrl: config.supportUrl,
+        twakeMailUrl: config.twakeMailUrl,
         platform: state.platform
       }}
     >

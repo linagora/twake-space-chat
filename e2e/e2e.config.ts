@@ -43,6 +43,8 @@ export default {
                 HOMESERVER_URL: 'http://127.0.0.1:8008',
                 // Twake Space frames /embed/ (D39): the fake page of the tests is this origin
                 TWAKE_SPACE_URL: 'http://127.0.0.1:3100/',
+                // « Send an e-mail » of a profile opens there (never loaded)
+                TWAKE_MAIL_URL: 'https://mail.twake.test',
                 // Never the production gateway: nothing listens on port 9
                 PUSH_GATEWAY_URL: 'http://127.0.0.1:9/_matrix/push/v1/notify'
               },

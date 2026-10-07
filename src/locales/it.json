@@ -183,6 +183,7 @@
     "files": "File",
     "nothing": "Ancora niente di condiviso.",
     "searchPlaceholder": "Cerca in questa stanza",
+    "searchAdvanced": "Ricerca avanzata",
     "searchResults": "%{count} risultato/i",
     "searchIncomplete": "È stata cercata solo la cronologia recente.",
     "searchNone": "Nessun messaggio corrisponde.",
@@ -346,6 +347,7 @@
   "profile": {
     "open": "Vedi il profilo di %{name}",
     "message": "Invia un messaggio",
+    "sendEmail": "Invia un'e-mail",
     "mention": "Menziona",
     "email": "E-mail",
     "phone": "Telefono",
@@ -528,7 +530,9 @@
   "assistant": {
     "open": "Il mio assistente",
     "invite": "Invita il mio assistente",
-    "verifiedByTwake": "Verificato da Twake"
+    "verifiedByTwake": "Verificato da Twake",
+    "recover": "Recupera il mio assistente",
+    "recoverFailed": "Impossibile recuperare il mio assistente, riprova"
   },
   "switcher": {
     "title": "Spotchat",
@@ -540,7 +544,8 @@
     "joinFailed": "Impossibile unirsi a questo canale.",
     "move": "Spostarsi",
     "open": "Apri",
-    "close": "Chiudi"
+    "close": "Chiudi",
+    "create": "Crea il canale « %{name} »"
   },
   "format": {
     "toolbar": "Formattazione",

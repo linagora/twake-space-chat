@@ -1,5 +1,5 @@
 import { type BotProvisioning } from '@/application/ports/BotProvisioning'
-import { type MyBot } from '@/domain/bot'
+import { botOf, type MyBot, type MyBotAnswer } from '@/domain/bot'
 
 const REQUEST_TIMEOUT_MS = 15_000
 // ToM's 503 has no Retry-After: ToM already waits up to 12 s for the bot
@@ -10,6 +10,9 @@ const RETRY_DELAY_MS = 2_500
 const MAX_ATTEMPTS = 8
 const MY_BOT_PATH = '/_twake/v1/bots/me'
 const MY_BOT_HOME_PATH = '/_twake/v1/bots/me/home'
+const MY_BOT_RECOVER_PATH = '/_twake/v1/bots/me/recover'
+/** The 422 of ToM while the identity of the bot waits for its owner. */
+const RECOVERY_NEEDED = 'M_BOT_RECOVERY_NEEDED'
 
 export interface RetryTiming {
   requestTimeoutMs: number
@@ -45,6 +48,9 @@ type Sent = Response | 'timed_out' | 'failed'
  * Retry-After of the answer, or 2.5 s, 8 times at most; a 502 once more.
  * Once ToM gave the bot, it is never asked again. A 404 (bots disabled), a
  * 422 (no assistant for this user) or any other answer gives null.
+ * A 422 `M_BOT_RECOVERY_NEEDED` says the agent lost the identity of the bot:
+ * `saveRecovery` asks for it back, and ToM answers the same 422 until the
+ * agent has it again, which counts as not ready then.
  * The body carries the timezone of the browser: ToM gives it to the agent,
  * whose clock and reminders follow it.
  */
@@ -53,9 +59,10 @@ export class TomBotProvisioning implements BotProvisioning {
   readonly #getAuthorizationHeader: () => string | null
   readonly #timing: RetryTiming
   /** The request in flight, then the bot ToM gave. */
-  #myBot: Promise<MyBot | null> | null = null
+  #myBot: Promise<MyBotAnswer> | null = null
   /** The home rooms sent, in flight or recorded by ToM. */
   readonly #homeRooms = new Map<string, Promise<void>>()
+  #recovering = false
 
   constructor(
     baseUrl: string,
@@ -71,10 +78,17 @@ export class TomBotProvisioning implements BotProvisioning {
     this.#timing = timing
   }
 
-  fetchMyBot(): Promise<MyBot | null> {
+  fetchMyBot(): Promise<MyBotAnswer> {
     // The screens that ask at the same time share one request
     this.#myBot ??= this.#askForMyBot()
     return this.#myBot
+  }
+
+  /** `POST /_twake/v1/bots/me/recover`: ToM queues it at the agent (202). */
+  async saveRecovery(): Promise<boolean> {
+    const sent = await this.#post(MY_BOT_RECOVER_PATH, undefined)
+    this.#recovering = typeof sent !== 'string' && sent.ok
+    return this.#recovering
   }
 
   /**
@@ -88,11 +102,11 @@ export class TomBotProvisioning implements BotProvisioning {
     return saving
   }
 
-  async #askForMyBot(): Promise<MyBot | null> {
-    const bot = await this.#retrying(() => this.#requestMyBot(), null)
-    // Without a bot (a refusal, an error), a later call asks again
-    if (!bot) this.#myBot = null
-    return bot
+  async #askForMyBot(): Promise<MyBotAnswer> {
+    const answer = await this.#retrying(() => this.#requestMyBot(), null)
+    // Without a bot (a refusal, an error, a recovery), a later call asks again
+    if (botOf(answer) === null) this.#myBot = null
+    return answer
   }
 
   async #sendHomeRoom(roomId: string): Promise<void> {
@@ -101,15 +115,20 @@ export class TomBotProvisioning implements BotProvisioning {
     if (!isSaved) this.#homeRooms.delete(roomId)
   }
 
-  async #requestMyBot(): Promise<Attempt<MyBot | null>> {
+  async #requestMyBot(): Promise<Attempt<MyBotAnswer>> {
     const sent = await this.#post(MY_BOT_PATH, {
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone
     })
     const retry = retryOf(sent)
     if (retry) return retry
-    if (typeof sent === 'string' || !sent.ok) {
-      return { kind: 'answer', value: null }
+    if (typeof sent === 'string') return { kind: 'answer', value: null }
+    if (sent.status === 422 && (await isRecoveryNeeded(sent))) {
+      return this.#recovering
+        ? { kind: 'not_ready', retryAfterMs: retryAfterMsOf(sent) }
+        : { kind: 'answer', value: 'recovery_needed' }
     }
+    if (!sent.ok) return { kind: 'answer', value: null }
+    this.#recovering = false
     const body: unknown = await sent.json().catch(() => null)
     return { kind: 'answer', value: parseMyBot(body) }
   }
@@ -193,4 +212,11 @@ export function parseMyBot(body: unknown): MyBot | null {
     masterKey !== ''
     ? { userId, deviceId, masterKey }
     : null
+}
+
+async function isRecoveryNeeded(response: Response): Promise<boolean> {
+  const body = (await response.json().catch(() => null)) as {
+    errcode?: unknown
+  } | null
+  return body?.errcode === RECOVERY_NEEDED
 }

@@ -1,18 +1,26 @@
 import { useQuery } from '@tanstack/react-query'
 
-import { type MyBot } from '@/domain/bot'
+import { botOf, type MyBot, type MyBotAnswer } from '@/domain/bot'
 
 import { useChatApp } from './chatAppContext'
 
-/** The assistant of the user, as ToM gives it (D27); null without one. */
-export function useMyBot(): MyBot | null {
+/** The query of the assistant, refetched once its recovery is asked. */
+export const myBotKey = (accountKey: string): string[] => ['myBot', accountKey]
+
+/** What ToM answers for the assistant of the user (D27). */
+export function useMyBotAnswer(): MyBotAnswer {
   const { app, accountKey } = useChatApp()
   const { data = null } = useQuery({
-    queryKey: ['myBot', accountKey],
+    queryKey: myBotKey(accountKey),
     queryFn: () => app.fetchMyBot?.() ?? Promise.resolve(null),
     staleTime: Number.POSITIVE_INFINITY
   })
   return data
+}
+
+/** The assistant of the user, as ToM gives it (D27); null without one. */
+export function useMyBot(): MyBot | null {
+  return botOf(useMyBotAnswer())
 }
 
 /** The query of the direct room with the assistant, shared by the screens. */

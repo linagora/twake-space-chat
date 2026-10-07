@@ -228,3 +228,48 @@ test('the assistant of a new user shows up once ToM has it ready, with no reload
   await new Promise(resolve => setTimeout(resolve, 2_000))
   expect(asked).toBe(2)
 })
+
+test('an assistant whose identity the agent lost is recovered from the room list', async fixtures => {
+  const { screen, browser } = fixtures
+  // ToM, answered here: 422 M_BOT_RECOVERY_NEEDED until the recovery is
+  // asked, then the bot once the agent has its identity back
+  let recovered = false
+  const headers = {
+    'access-control-allow-origin': '*',
+    'access-control-allow-headers': 'authorization, content-type',
+    'access-control-allow-methods': 'POST'
+  }
+  await browser.route(`${TOM}/_twake/v1/bots/me/recover`, route => {
+    if (route.request.method !== 'POST')
+      return route.fulfill({ status: 204, headers })
+    recovered = true
+    return route.fulfill({ status: 202, headers })
+  })
+  await browser.route(`${TOM}/_twake/v1/bots/me`, route => {
+    if (route.request.method !== 'POST')
+      return route.fulfill({ status: 204, headers })
+    return route.fulfill(
+      recovered
+        ? {
+            status: 200,
+            headers,
+            json: {
+              userId: '@bob:localhost',
+              deviceId: 'BOB',
+              masterKey: 'none'
+            }
+          }
+        : { status: 422, headers, json: { errcode: 'M_BOT_RECOVERY_NEEDED' } }
+    )
+  })
+  await signIn(fixtures)
+  const recover = screen.getByRole('button', { name: 'Recover my assistant' })
+  await expect(recover).toBeVisible({ timeout: 30_000 })
+  await expect(screen.getByTestId('open-assistant')).toHaveCount(0)
+
+  await recover.click()
+  await expect(screen.getByTestId('open-assistant')).toBeVisible({
+    timeout: 30_000
+  })
+  await expect(screen.getByTestId('recover-assistant')).toHaveCount(0)
+})

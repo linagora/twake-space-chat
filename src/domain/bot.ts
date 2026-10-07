@@ -10,6 +10,18 @@ export interface MyBot {
   masterKey: string
 }
 
+/**
+ * What ToM answers for the assistant: the bot, `recovery_needed` while its
+ * identity waits for its owner to ask for it back (the agent lost it), or
+ * null without one.
+ */
+export type MyBotAnswer = MyBot | 'recovery_needed' | null
+
+/** The bot of an answer of ToM, null while it waits for its recovery. */
+export function botOf(answer: MyBotAnswer): MyBot | null {
+  return answer === 'recovery_needed' ? null : answer
+}
+
 /** `@bot_<localpart>:<server>`: the id of the bot of a user (D27). */
 export function botIdOf(userId: string): string {
   const match = /^@([^:]+):(.+)$/.exec(userId)

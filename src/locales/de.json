@@ -183,6 +183,7 @@
     "files": "Dateien",
     "nothing": "Noch nichts geteilt.",
     "searchPlaceholder": "In diesem Raum suchen",
+    "searchAdvanced": "Erweiterte Suche",
     "searchResults": "%{count} Ergebnis(se)",
     "searchIncomplete": "Nur der neueste Verlauf wurde durchsucht.",
     "searchNone": "Keine Nachricht passt.",
@@ -346,6 +347,7 @@
   "profile": {
     "open": "Profil von %{name} anzeigen",
     "message": "Nachricht senden",
+    "sendEmail": "E-Mail senden",
     "mention": "Erwähnen",
     "email": "E-Mail",
     "phone": "Telefon",
@@ -528,7 +530,9 @@
   "assistant": {
     "open": "Mein Assistent",
     "invite": "Meinen Assistenten einladen",
-    "verifiedByTwake": "Von Twake verifiziert"
+    "verifiedByTwake": "Von Twake verifiziert",
+    "recover": "Meinen Assistenten wiederherstellen",
+    "recoverFailed": "Mein Assistent konnte nicht wiederhergestellt werden, erneut versuchen"
   },
   "switcher": {
     "title": "Spotchat",
@@ -540,7 +544,8 @@
     "joinFailed": "Diesem Kanal konnte nicht beigetreten werden.",
     "move": "Bewegen",
     "open": "Öffnen",
-    "close": "Schließen"
+    "close": "Schließen",
+    "create": "Kanal „%{name}“ erstellen"
   },
   "format": {
     "toolbar": "Formatierung",

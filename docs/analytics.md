@@ -119,7 +119,9 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `saved_message_opened` | A message opened from the saved messages of the activity view | `roomId`, `input` |
 | `pinned_message_opened` | A pinned message shown from the banner or the info panel | `roomId`, `input` |
 | `room_date_jumped` | « Go to a date » in a conversation | `roomId`, `input` |
+| `profile_email_opened` | « Send an e-mail » on a profile: a new message to that person | `hasTwakeMail`: in Twake Mail (`TWAKE_MAIL_URL`) rather than the mail app of the device, `input` |
 | `quick_switcher_opened` | Spotchat, the quick switcher (Ctrl/Cmd+K) | `input` |
+| `quick_switcher_create_chosen` | No conversation matched in Spotchat: the user chose to create a channel of that name | `input` |
 | `quick_switcher_room_opened` | A conversation opened from Spotchat | `input`, `isFromDirectory`: a channel of the public directory, joined on the way (D42), `isMessage`: a message of the local index (D21), opened at its place |
 | `inbox_room_opened` | A conversation opened from the inbox of the activity view | `roomId`, `input` |
 | `activity_reaction_opened` | A message opened from a reaction in the activity view | `roomId`, `input` |
@@ -191,6 +193,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_search_submitted` | A search in a conversation | `roomId`, `input`, `hasAuthorFilter`, `hasDateFilter`, `hasFileFilter`: booleans |
 | `room_search_completed` | | `roomId`, `resultCount`: number, `isComplete`: boolean |
 | `room_search_failed` | | `roomId`, `errorCode` |
+| `room_search_advanced_toggled` | The advanced search of a room (author, date, files) unfolded or folded | `roomId`, `isOpen`, `input` |
 
 ### Read state and notifications
 
@@ -227,6 +230,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `assistant_open_failed` | | `errorCode`: `no_assistant`, `bot_identity_mismatch`, … |
 | `assistant_invited` | The assistant is invited to a room the user owns | `roomId`, `input` |
 | `assistant_invite_failed` | | `roomId`, `errorCode` |
+| `assistant_recovery_asked` | The identity of the assistant is asked back, after the agent lost it | |
+| `assistant_recovery_failed` | | |
 | `invite_answered` | An invitation is accepted or declined | `accept`: boolean, `input` |
 | `invite_answer_failed` | | `errorCode` |
 | `room_joined` | A channel of a space is joined | `input` |

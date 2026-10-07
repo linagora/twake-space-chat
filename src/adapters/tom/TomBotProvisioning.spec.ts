@@ -197,4 +197,30 @@ describe('TomBotProvisioning', () => {
       expect(fetchMock).toHaveBeenCalledTimes(1)
     })
   })
+
+  it('says the bot waits for its recovery, and waits for it once asked', async () => {
+    const recovery = answer(422, { errcode: 'M_BOT_RECOVERY_NEEDED' })
+    const tom = provisioning()
+    fetchMock.mockResolvedValueOnce(recovery.clone())
+    await expect(tom.fetchMyBot()).resolves.toBe('recovery_needed')
+
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 202 }))
+    await expect(tom.saveRecovery()).resolves.toBe(true)
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      'https://tom/_twake/v1/bots/me/recover',
+      expect.anything()
+    )
+
+    fetchMock
+      .mockResolvedValueOnce(recovery.clone())
+      .mockResolvedValueOnce(answer(200, BOT))
+    await expect(tom.fetchMyBot()).resolves.toEqual(BOT)
+  })
+
+  it('gives null on another 422, and false when ToM refuses the recovery', async () => {
+    fetchMock.mockResolvedValueOnce(answer(422, { errcode: 'M_UNPROCESSABLE' }))
+    await expect(provisioning().fetchMyBot()).resolves.toBeNull()
+    fetchMock.mockResolvedValueOnce(answer(404))
+    await expect(provisioning().saveRecovery()).resolves.toBe(false)
+  })
 })

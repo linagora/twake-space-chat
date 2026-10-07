@@ -70,6 +70,7 @@ describe('my assistant', () => {
       // ToM records the home once the bot has joined: here, never
       botProvisioning: {
         fetchMyBot: () => Promise.resolve(BOT),
+        saveRecovery: () => Promise.resolve(true),
         saveHomeRoom: () => new Promise<void>(() => undefined)
       },
       roomManagement,

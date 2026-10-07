@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 
-import { Autocomplete, TextField } from '@linagora/twake-mui'
+import { Autocomplete, TextField, Typography } from '@linagora/twake-mui'
 
 import { parseMatrixUserId } from '@/domain/roomManagement'
 import { Highlight } from '@/ds/Highlight/Highlight'
+import { Stack } from '@/ds/Stack/Stack'
 
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
@@ -92,14 +93,23 @@ export function PeoplePicker({
             mxcUrl={option.avatarUrl}
             size={28}
           />
-          &nbsp;
-          <Highlight text={option.name} query={query} />
-          {option.name === option.userId ? null : (
-            <>
-              {' · '}
-              <Highlight text={option.userId} query={query} />
-            </>
-          )}
+          {/* One block of text: the option is a flex row, whose items would
+              each wrap on their own */}
+          <Stack grow paddingX={1}>
+            <Typography variant="body2" noWrap>
+              <Highlight text={option.name} query={query} />
+            </Typography>
+            {option.name === option.userId ? null : (
+              <Typography
+                variant="caption"
+                component="div"
+                color="text.secondary"
+                noWrap
+              >
+                <Highlight text={option.userId} query={query} />
+              </Typography>
+            )}
+          </Stack>
         </li>
       )}
       renderInput={params => (

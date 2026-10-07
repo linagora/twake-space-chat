@@ -1,4 +1,4 @@
-import { type MyBot } from '@/domain/bot'
+import { type MyBotAnswer } from '@/domain/bot'
 
 /**
  * The assistant of the user, provisioned by the ToM server (DECISION.md
@@ -7,11 +7,17 @@ import { type MyBot } from '@/domain/bot'
  */
 export interface BotProvisioning {
   /**
-   * Null when ToM has no assistant to give (no endpoint, or an error). Waits
+   * Null when ToM has no assistant to give (no endpoint, or an error);
+   * `recovery_needed` when its identity waits for `saveRecovery`. Waits
    * while a new assistant is not ready yet, so a call may take a while. Once
    * ToM gave the assistant, the calls get it without asking ToM again.
    */
-  fetchMyBot(): Promise<MyBot | null>
+  fetchMyBot(): Promise<MyBotAnswer>
+  /**
+   * Asks for the identity of the assistant back, after the agent lost it:
+   * the next `fetchMyBot` waits for it. False when ToM refused.
+   */
+  saveRecovery(): Promise<boolean>
   /**
    * The direct room with the assistant: where it delivers what it does on its
    * own (its home channel). Best effort: a failure only keeps the former one.

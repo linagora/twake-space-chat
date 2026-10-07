@@ -150,7 +150,10 @@ test('a user picks a GIF from the trending ones, searches, and sends it', async 
   await expectNoAxeViolations(fixtures.browser)
 
   await screen.getByRole('button', { name: 'Dancing cat' }).click()
-  await expect(screen.getByTestId('gif-dialog')).toHaveCount(0)
+  // Closed at once, before the upload ends
+  await expect(screen.getByTestId('gif-dialog')).toHaveCount(0, {
+    timeout: 1_000
+  })
   // Uploaded to the room as an image: bob reads it, no one calls the proxy again
   const image = screen.getByTestId('image-preview').getByRole('img')
   await expect(image).toBeVisible({ timeout: 30_000 })

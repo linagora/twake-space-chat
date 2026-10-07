@@ -9,13 +9,14 @@ import { expectNoAxeViolations } from './a11y'
 import { openChildProject, openRoom, showRoomInfo, signIn } from './flows'
 
 import {
-  bobInvitesAlice,
-  bobMentionsAlice,
-  bobJoinsInvitedRoom,
   bobAnnouncesCommands,
+  bobInvitesAlice,
+  bobJoinsInvitedRoom,
+  bobMentionsAlice,
   bobReads,
   bobReadsLastContent,
   bobSays,
+  bobShowsHisEmail,
   bobTypes,
   createRoom,
   endAliceSessions,
@@ -818,6 +819,7 @@ test('a user opens the profile of an author, mentions them and writes to them', 
   const { screen } = fixtures
   const stamp = String(Date.now())
   await createRoom(`Profile ${stamp}`, 'Who wants coffee?')
+  await bobShowsHisEmail()
   await signIn(fixtures)
   await openRoom(fixtures, `Profile ${stamp}`)
 
@@ -830,6 +832,19 @@ test('a user opens the profile of an author, mentions them and writes to them', 
 
   await panel.getByTestId('profile-mention').click()
   await expect(screen.getByTestId('composer-input')).toHaveValue('bob ')
+
+  // A new e-mail to bob, in Twake Mail (or the mail app of the device), in
+  // another tab: the address ToM knows
+  await fixtures.browser.evaluate(() => {
+    window.open = (url?: string | URL) => {
+      document.body.dataset.opened = String(url)
+      return null
+    }
+  })
+  await panel.getByTestId('profile-email').click()
+  expect(
+    await fixtures.browser.evaluate(() => document.body.dataset.opened)
+  ).toMatch(/mailto(:|%3A)bob(@|%40)twake\.test/)
 
   // Opens the direct conversation with bob (reused when there is one)
   await panel.getByTestId('profile-message').click()
@@ -868,13 +883,23 @@ test('a user searches a conversation with filters', async fixtures => {
   const panel = screen.getByTestId('info-panel')
   await expect(panel).toContainText(`Search ${stamp}`, { timeout: 30_000 })
 
+  // Only the field at first; Enter searches, without reloading the page
+  await expect(panel.getByTestId('search-author')).toHaveCount(0)
+  // A mark on the page: a reload would wipe it
+  await fixtures.browser.evaluate(() => {
+    document.body.dataset.stayed = 'yes'
+  })
   await panel.getByTestId('room-search').fill('COFFEE')
-  await panel.getByTestId('search-submit').click()
+  await panel.getByTestId('room-search').press('Enter')
   await expect(panel.getByTestId('search-results')).toContainText(
     'Who wants coffee?'
   )
+  expect(
+    await fixtures.browser.evaluate(() => document.body.dataset.stayed)
+  ).toBe('yes')
 
   // No file in this conversation: the same search with « With a file » finds nothing
+  await panel.getByTestId('search-advanced').click()
   await panel.getByRole('checkbox', { name: 'With a file' }).check()
   await panel.getByTestId('search-submit').click()
   await expect(panel.getByTestId('search-results')).not.toContainText(

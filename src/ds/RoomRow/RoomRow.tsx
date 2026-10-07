@@ -25,6 +25,8 @@ export interface RoomRowProps {
   name: string
   /** The text typed in a search: marked in the name. */
   query?: string
+  /** The text typed in a search of messages: marked in the preview. */
+  previewQuery?: string
   /** A picture of the room; initials when absent. */
   avatar?: ReactNode
   /**
@@ -187,6 +189,7 @@ export function UnreadBadge({
 export function RoomRow({
   name,
   query = '',
+  previewQuery,
   avatar,
   isCompact = false,
   isDense = false,
@@ -412,7 +415,14 @@ export function RoomRow({
                   ) : null}
                   {preview ? (
                     <span data-testid="room-preview">
-                      <InlineMarkdown text={preview.split('\n')[0] ?? ''} />
+                      {previewQuery ? (
+                        <Highlight
+                          text={preview.split('\n')[0] ?? ''}
+                          query={previewQuery}
+                        />
+                      ) : (
+                        <InlineMarkdown text={preview.split('\n')[0] ?? ''} />
+                      )}
                     </span>
                   ) : null}
                 </Typography>
