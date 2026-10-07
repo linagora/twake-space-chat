@@ -23,6 +23,7 @@ import { LiveKitCallMedia } from '@/adapters/livekit/LiveKitCallMedia'
 import { MatrixCalls } from '@/adapters/matrix/MatrixCalls'
 import { MatrixConsentStore } from '@/adapters/matrix/MatrixConsentStore'
 import { MatrixPolls } from '@/adapters/matrix/MatrixPolls'
+import { MatrixPresence } from '@/adapters/matrix/MatrixPresence'
 import { MatrixPushPusher } from '@/adapters/matrix/MatrixPushPusher'
 import {
   buildSsoLoginUrl,
@@ -269,6 +270,7 @@ async function startSession(
       ? new MeetActions(services.meet.baseUrl)
       : undefined,
     meetFeatures: services.meet?.features ?? null,
+    presence: new MatrixPresence(chat.client),
     polls: new MatrixPolls(chat.client),
     drivePicker: (() => {
       const sso = twakeSsoOf(config)
