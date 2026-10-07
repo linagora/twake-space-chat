@@ -1331,3 +1331,32 @@ client has the first two; Element reads all three.
   the same app id and push key: Synapse replaces it, so old `event_id_only`
   pushers become `full` at the next start of the app.
 - Analytics: none (no new user action).
+
+## D63. GIFs through ToM (decided, 2026-10-07)
+
+- CMP-10: a GIF button in the composer (room and thread) opens a picker:
+  trending first, then the search (placeholder « Search KLIPY », required by
+  Klipy, so neither translated nor changed), a grid of previews, « Show more »
+  by `next_page`. The button shows only when `GET /_twake/v1/gifs/status` of
+  ToM says `enabled` (404 or no ToM: no button).
+- **Privacy**: Klipy is behind ToM (`src/modules/gifs`, with its key and a hash
+  of the Matrix id as `customer_id`). The browser, and so the IP of the user,
+  never reaches Klipy: the previews and the files come from the media route of
+  ToM, with URLs signed for one hour (no header). The search query does reach
+  Klipy, through ToM: it is what the user typed, and the one thing the third
+  party learns. The app never tracks it.
+- **Send**: the picked GIF is downloaded through ToM and uploaded to the media
+  repository as an `m.image` (encrypted in an encrypted room, through the same
+  `saveAttachment` as any file, thread included), named by its title. The
+  receivers load it from the homeserver and never call anyone, and the message
+  does not depend on a link that expires. On a 403 (signature past) the picker
+  searches again.
+- CSP: no `img-src` widening. The previews are fetched (`connect-src` already
+  allows ToM) and shown as `blob:` URLs (`img-src` already allows `blob:`),
+  revoked when the picker closes or the results are replaced. A preview that
+  fails to load leaves its item without picture, still pickable by its title.
+- Analytics: `gif_picker_opened`, `gif_sent` (then `attachment_sent`); never
+  the query.
+- Limits: no `/gif` command, no GIF in the reactions, no stickers. In the e2e
+  suite ToM is answered by a route mock: the stack builds ToM from a branch
+  without the proxy (`KLIPY_API_KEY` in `e2e/.env` switches it on there).

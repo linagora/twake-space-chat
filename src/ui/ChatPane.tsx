@@ -50,6 +50,7 @@ import { setRoomSearchMatches, useRoomSearchMatches } from './roomSearchMatches'
 import { useAttachmentSender } from './useAttachmentSender'
 import { useCommandSuggestions } from './useCommandSuggestions'
 import { useDrivePicker } from './useDrivePicker'
+import { useGifPicker } from './useGifPicker'
 import { useI18n, type Translate } from './useI18n'
 import { useMemberSuggestions } from './useMemberSuggestions'
 import { useMessageActions } from './useMessageActions'
@@ -345,6 +346,7 @@ export function ChatPane({
   )
   const attachments = useAttachmentSender(roomId, null, setProblem)
   const voice = useVoiceMessage(roomId, setProblem)
+  const gif = useGifPicker(roomId, null, setProblem)
   const [isPollOpen, setIsPollOpen] = useState(false)
   const [searchParams, setSearchParams] = useSearchParams()
   // « Go to a date »: read the history back to that day, then show its
@@ -681,6 +683,7 @@ export function ChatPane({
             }}
             drive={drive.button}
             voice={voice.button}
+            gif={gif.button}
             poll={
               app.createPoll
                 ? {
@@ -704,6 +707,7 @@ export function ChatPane({
       {attachments.dialog}
       {drive.dialog}
       {scribe.dialog}
+      {gif.dialog}
       {isPollOpen ? (
         <PollDialog
           roomId={roomId}

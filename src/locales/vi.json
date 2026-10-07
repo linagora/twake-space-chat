@@ -641,6 +641,16 @@
     "inviteFailed": "Không thể gửi lời mời.",
     "openFailed": "Không thể mở cuộc trò chuyện."
   },
+  "gif": {
+    "open": "Gửi ảnh GIF",
+    "title": "GIF",
+    "untitled": "GIF không có tiêu đề",
+    "none": "Không tìm thấy GIF nào.",
+    "unavailable": "Hiện không có GIF.",
+    "more": "Tải thêm",
+    "expired": "GIF này đã hết hạn: hãy chọn lại.",
+    "failed": "Không gửi được GIF (%{reason})."
+  },
   "feedback": {
     "trigger": "Phản hồi",
     "triggerAria": "Gửi phản hồi về Twake Chat",

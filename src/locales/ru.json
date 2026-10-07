@@ -641,6 +641,16 @@
     "inviteFailed": "Не удалось отправить приглашение.",
     "openFailed": "Не удалось открыть беседу."
   },
+  "gif": {
+    "open": "Отправить GIF",
+    "title": "GIF",
+    "untitled": "GIF без названия",
+    "none": "GIF не найдены.",
+    "unavailable": "GIF сейчас недоступны.",
+    "more": "Показать ещё",
+    "expired": "Срок действия GIF истёк: выберите её снова.",
+    "failed": "Не удалось отправить GIF (%{reason})."
+  },
   "feedback": {
     "trigger": "Отзыв",
     "triggerAria": "Отправить отзыв о Twake Chat",

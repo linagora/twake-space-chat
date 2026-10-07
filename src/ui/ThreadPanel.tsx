@@ -37,6 +37,7 @@ import { chatKeys } from './queries'
 import { useAttachmentSender } from './useAttachmentSender'
 import { useCommandSuggestions } from './useCommandSuggestions'
 import { useDrivePicker } from './useDrivePicker'
+import { useGifPicker } from './useGifPicker'
 import { useI18n } from './useI18n'
 import { useMemberSuggestions } from './useMemberSuggestions'
 import { useMessageActions } from './useMessageActions'
@@ -136,6 +137,7 @@ export function ThreadPanel({
     messages !== undefined
   )
   const scribe = useScribe(roomId)
+  const gif = useGifPicker(roomId, threadId, setProblem)
   const suggestMembers = useMemberSuggestions(roomId)
 
   return (
@@ -298,11 +300,13 @@ export function ThreadPanel({
             attachments.send([file])
           }}
           drive={drive.button}
+          gif={gif.button}
         />
         {messageActions.dialog}
         {attachments.dialog}
         {drive.dialog}
         {scribe.dialog}
+        {gif.dialog}
       </Stack>
     </DropZone>
   )

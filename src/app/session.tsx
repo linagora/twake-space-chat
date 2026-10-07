@@ -52,6 +52,7 @@ import {
 } from '@/adapters/oidc/TwakeOidcSession'
 import { TomBotProvisioning } from '@/adapters/tom/TomBotProvisioning'
 import { TomDirectory } from '@/adapters/tom/TomDirectory'
+import { TomGifs } from '@/adapters/tom/TomGifs'
 import { TomRecoveryVault } from '@/adapters/tom/TomRecoveryVault'
 import { TomUserSettings } from '@/adapters/tom/TomUserSettings'
 import { discoverTwakeServices } from '@/adapters/tom/discoverTwakeServices'
@@ -226,6 +227,7 @@ async function startSession(
     botProvisioning: tomUrl
       ? new TomBotProvisioning(tomUrl, getAuthorizationHeader)
       : undefined,
+    gifs: tomUrl ? new TomGifs(tomUrl, getAuthorizationHeader) : undefined,
     recoveryVault: tomUrl
       ? new TomRecoveryVault(tomUrl, getAuthorizationHeader)
       : undefined,
