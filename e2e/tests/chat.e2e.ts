@@ -1016,11 +1016,11 @@ test('scrolling up the history loads the older messages without a click', async 
   const first = screen
     .getByTestId('message')
     .filter({ hasText: `the first words ${stamp}` })
-  // Each scroll to the top reads one page back, never the button
+  // Each scroll of the wheel to the top reads one page back, never the
+  // button: only the reader's own scrolling asks for older messages (D19)
+  await screen.getByTestId('timeline').hover()
   for (let page = 0; page < 5 && (await first.count()) === 0; page += 1) {
-    await browser.evaluate(() => {
-      document.querySelector('[data-testid="timeline"]')?.scrollTo({ top: 0 })
-    })
+    await browser.mouse.wheel(0, -100_000)
     await new Promise(resolve => setTimeout(resolve, 1_000))
   }
   await expect(first).toBeAttached()
