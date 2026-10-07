@@ -32,7 +32,9 @@ SSO: `src/app/embedSignIn.ts` signs in in a hidden frame, then a popup.
 Only `/embed/` may be framed (`docker/nginx/embed-headers.conf`). The
 history, the login request and the overlay page (`/embed/overlay.html`) come
 from `@linagora/twake-embed` through `src/app/twakeSpace.ts` (D43). Voice
-messages need `allow="microphone"` on the frame of Twake Space (D54).
+messages need `allow="microphone"` on the frame of Twake Space (D54). The
+unread messages of each space go to its tab in Twake Space (`reportBadges`,
+`src/ui/EmbedBadges.tsx`, D66).
 
 ## Decisions
 

@@ -19,6 +19,7 @@ import { IncomingCallBanner, useIsInCall } from './Calls'
 import { ChatPane } from './ChatPane'
 import { ContactsScreen } from './ContactsScreen'
 import { DeviceVerificationDialog } from './DeviceVerificationDialog'
+import { EmbedBadges } from './EmbedBadges'
 import { EmbedHistory } from './EmbedHistory'
 import { InfoPanel } from './InfoPanel'
 import { NotificationsWatcher } from './NotificationsWatcher'
@@ -253,6 +254,7 @@ export function RoomsScreen(): ReactElement {
           element={
             <>
               <EmbedHistory />
+              <EmbedBadges />
               <RoomScreen isEmbedded onThread={setThread} />
             </>
           }
