@@ -2,10 +2,11 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { showRoomInfo, signIn } from './flows'
+import { openRoom, showRoomInfo, signIn } from './flows'
 import {
   aliceDirectRoomWith,
   bobInvitesAlice,
+  bobSays,
   createRoom,
   login
 } from './rooms'
@@ -186,8 +187,11 @@ test('the owner of a room invites their assistant; a guest cannot', async fixtur
 
 test('the assistant of a new user shows up once ToM has it ready, with no reload', async fixtures => {
   const { screen, browser } = fixtures
-  // ToM, answered here: 503 while Hermes does not serve the new bot yet,
-  // then the bot. The app asks again by itself.
+  // ToM, answered here: 503 while Hermes does not serve the new bot yet
+  // (without Retry-After, as ToM), then the bot. The app asks again by
+  // itself, and never again once it has the bot, whatever the sync brings
+  const name = `Asked once ${String(Date.now())}`
+  const roomId = await createRoom(name, 'Before the assistant')
   let asked = 0
   await browser.route(`${TOM}/_twake/v1/bots/me`, route => {
     const headers = {
@@ -211,7 +215,18 @@ test('the assistant of a new user shows up once ToM has it ready, with no reload
   await expect(screen.getByTestId('open-assistant')).toBeVisible({
     timeout: 30_000
   })
-  expect(asked).toBeGreaterThan(1)
+  expect(asked).toBe(2)
+
+  // A room on screen, messages coming in: the sync refetches what it shows
+  await openRoom(fixtures, name)
+  await bobSays(roomId, 'First after the assistant')
+  await bobSays(roomId, 'Second after the assistant')
+  await expect(screen.getByTestId('timeline')).toContainText(
+    'Second after the assistant',
+    { timeout: 30_000 }
+  )
+  await new Promise(resolve => setTimeout(resolve, 2_000))
+  expect(asked).toBe(2)
 })
 
 test('an assistant whose identity the agent lost is recovered from the room list', async fixtures => {

@@ -107,8 +107,9 @@ export function makeOpenMyAssistant(deps: {
     )
     if (trusted.ok) {
       // Its home channel from the first opening: where it delivers what it
-      // does on its own, instead of asking the user to type /sethome
-      await botProvisioning.saveHomeRoom(room.roomId)
+      // does on its own, instead of asking the user to type /sethome. Not
+      // waited for: ToM records it only once the bot has joined the room
+      void botProvisioning.saveHomeRoom(room.roomId)
       return room
     }
     if (trusted.error === 'identity_mismatch') {

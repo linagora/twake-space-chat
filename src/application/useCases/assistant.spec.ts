@@ -63,6 +63,27 @@ describe('my assistant', () => {
     ])
   })
 
+  it('opens the room without waiting for ToM to record it as the home of the bot', async () => {
+    const { encryption, roomManagement, analytics } = setup()
+    encryption.masterKeys.set(BOT.userId, BOT.masterKey)
+    const open = makeOpenMyAssistant({
+      // ToM records the home once the bot has joined: here, never
+      botProvisioning: {
+        fetchMyBot: () => Promise.resolve(BOT),
+        saveRecovery: () => Promise.resolve(true),
+        saveHomeRoom: () => new Promise<void>(() => undefined)
+      },
+      roomManagement,
+      encryption,
+      analytics
+    })
+
+    expect(await open('pointer')).toEqual({
+      ok: true,
+      roomId: `!dm-${BOT.userId}`
+    })
+  })
+
   it('refuses a bot whose identity is not the one ToM attests', async () => {
     const { open, encryption, roomManagement, analytics, botProvisioning } =
       setup()
