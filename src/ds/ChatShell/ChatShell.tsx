@@ -110,6 +110,8 @@ export function ChatShell({
   // next one, so that a thread beside its room reads as another window
   const card = {
     [wide]: {
+      // Apart from the app bar too, as from the bottom of the page
+      mt: 1,
       borderRadius: '12px',
       border: 1,
       borderColor: palette.divider,
