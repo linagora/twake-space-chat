@@ -1,0 +1,213 @@
+/** @jest-environment jsdom */
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, render, waitFor } from '@testing-library/react'
+
+import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
+import { InMemoryChatRepository } from '@/adapters/memory/InMemoryChatRepository'
+import { InMemoryEncryption } from '@/adapters/memory/InMemoryEncryption'
+import { InMemoryRoomManagement } from '@/adapters/memory/InMemoryRoomManagement'
+import { createChatApp } from '@/app/createChatApp'
+import { connectTwakeSpace, getTwakeSpace } from '@/app/twakeSpace'
+import { type RoomReadState } from '@/domain/readState'
+import { type Room } from '@/domain/room'
+
+import { EmbedBadges } from './EmbedBadges'
+import { LiveUpdates } from './LiveUpdates'
+import { ChatAppProvider } from './chatAppContext'
+
+const SPACE = 'https://space.twake.test'
+
+const room = (id: string, options: Partial<Room> = {}): Room => ({
+  id,
+  name: id,
+  kind: 'discussion',
+  isSpace: false,
+  postPowerLevel: 0,
+  parentSpaceIds: [],
+  ...options
+})
+
+const unread = (roomId: string, count: number): RoomReadState => ({
+  roomId,
+  main: { unreadCount: count, mentionCount: 0, latestEventId: '$last' },
+  threads: []
+})
+
+const ROOMS = [
+  room('!design', { isSpace: true }),
+  room('!logo', { parentSpaceIds: ['!design'] }),
+  room('!ops', { isSpace: true }),
+  room('!dm', { kind: 'direct' })
+]
+
+function renderBadges(chatRepository: InMemoryChatRepository): void {
+  const app = createChatApp({
+    chatRepository,
+    roomManagement: new InMemoryRoomManagement(),
+    encryption: new InMemoryEncryption({ validKey: 'k' }),
+    analytics: new InMemoryAnalytics()
+  })
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } }
+  })
+  render(
+    <QueryClientProvider client={queryClient}>
+      <ChatAppProvider
+        value={{
+          app,
+          accountKey: '@alice:localhost',
+          userId: '@alice:localhost',
+          twakeSpaceUrl: null
+        }}
+      >
+        <LiveUpdates />
+        <EmbedBadges />
+      </ChatAppProvider>
+    </QueryClientProvider>
+  )
+}
+
+describe('the badges of Chat in Twake Space', () => {
+  const realParent = window.parent
+  let parent: Window
+  let post: jest.SpyInstance
+
+  /** What reached Twake Space, apart from asking for its greeting. */
+  const sent = (): unknown[] =>
+    (post.mock.calls as [{ type: string }, string][])
+      .filter(([message]) => message.type === 'twake-embed:badges')
+      .map(([message, target]) => {
+        expect(target).toBe(SPACE)
+        return message
+      })
+
+  const greet = (): void => {
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        origin: SPACE,
+        source: parent,
+        data: { type: 'twake-embed:hello' }
+      })
+    )
+  }
+
+  beforeEach(() => {
+    const frame = document.createElement('iframe')
+    document.body.append(frame)
+    if (!frame.contentWindow) throw new Error('no window')
+    parent = frame.contentWindow
+    post = jest.spyOn(parent, 'postMessage').mockImplementation(() => undefined)
+    Object.defineProperty(window, 'parent', {
+      value: parent,
+      configurable: true
+    })
+    window.history.replaceState(null, '', '/embed/rooms/!design')
+  })
+
+  afterEach(() => {
+    getTwakeSpace()?.disconnect()
+    Object.defineProperty(window, 'parent', {
+      value: realParent,
+      configurable: true
+    })
+    connectTwakeSpace()
+    document.body.innerHTML = ''
+  })
+
+  it('sends the unread messages of every space, once Twake Space greets the frame', async () => {
+    connectTwakeSpace()
+    renderBadges(
+      new InMemoryChatRepository({
+        rooms: ROOMS,
+        readStates: [unread('!logo', 3), unread('!dm', 7)]
+      })
+    )
+    await act(() => new Promise(resolve => setTimeout(resolve, 50)))
+    expect(sent()).toEqual([])
+
+    act(greet)
+
+    await waitFor(() => {
+      expect(sent()).toEqual([
+        {
+          type: 'twake-embed:badges',
+          badges: [
+            { resourceId: '!design', count: 3 },
+            { resourceId: '!ops', count: 0 }
+          ]
+        }
+      ])
+    })
+  })
+
+  it('sends again only when a count changes', async () => {
+    const chatRepository = new InMemoryChatRepository({
+      rooms: ROOMS,
+      readStates: [unread('!logo', 3), unread('!dm', 7)]
+    })
+    connectTwakeSpace()
+    act(greet)
+    renderBadges(chatRepository)
+    await waitFor(() => {
+      expect(sent()).toHaveLength(1)
+    })
+
+    await act(async () => {
+      await chatRepository.saveReadReceipts('!logo', [
+        { threadId: 'main', eventId: '$last' }
+      ])
+      await new Promise(resolve => setTimeout(resolve, 300))
+    })
+    await waitFor(() => {
+      expect(sent()).toHaveLength(2)
+    })
+    expect(sent()[1]).toEqual({
+      type: 'twake-embed:badges',
+      badges: [
+        { resourceId: '!design', count: 0 },
+        { resourceId: '!ops', count: 0 }
+      ]
+    })
+
+    // Reading a direct room changes the list, not the counts: nothing sent
+    await act(async () => {
+      await chatRepository.saveReadReceipts('!dm', [
+        { threadId: 'main', eventId: '$last' }
+      ])
+      await new Promise(resolve => setTimeout(resolve, 300))
+    })
+    expect(sent()).toHaveLength(2)
+  })
+
+  it('sends nothing from the list of the last session, before the first sync', async () => {
+    const chatRepository = new InMemoryChatRepository({
+      rooms: ROOMS,
+      readStates: [unread('!logo', 3)]
+    })
+    chatRepository.syncState = 'initial'
+    connectTwakeSpace()
+    act(greet)
+    renderBadges(chatRepository)
+
+    await act(() => new Promise(resolve => setTimeout(resolve, 50)))
+    expect(sent()).toEqual([])
+  })
+
+  it('sends nothing outside Twake Space', async () => {
+    Object.defineProperty(window, 'parent', {
+      value: window,
+      configurable: true
+    })
+    connectTwakeSpace()
+    expect(getTwakeSpace()).toBeNull()
+    renderBadges(
+      new InMemoryChatRepository({
+        rooms: ROOMS,
+        readStates: [unread('!logo', 3)]
+      })
+    )
+
+    await act(() => new Promise(resolve => setTimeout(resolve, 50)))
+    expect(sent()).toEqual([])
+  })
+})

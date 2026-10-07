@@ -1495,3 +1495,26 @@ Twake Mail serves it.
 - When Mail does not answer, the new tab stays the way.
 - Chat allows the origin of `TWAKE_MAIL_URL` in `frame-src`; Mail allows the
   origin of Chat in `frame-ancestors` and signs in inside the frame.
+
+## D66. The unread messages of each space, on its tab in Twake Space (decided, 2026-10-08)
+
+Twake Space shows a count on the tab of each embedded app, and the sum per
+space in its list of spaces (ADR 010 of Twake Space). For Chat, that count is
+the unread messages of the space.
+
+- Sent with `reportBadges` of `@linagora/twake-embed@2.1.0`
+  (`src/ui/EmbedBadges.tsx`), keyed by the id of the Matrix space, the id of
+  `/embed/rooms/:roomId`: one entry for every space of the user, not only the
+  one shown, since one frame of Chat serves every space of Twake Space.
+- A space counts its own timeline (a space is also a channel, D2) and every
+  room and sub-space under it; a room in two spaces counts in both, a direct
+  room in none.
+- The count of a room is the one of its row (`computeRoomUnread`), not the
+  `notification_count` of the homeserver, which Synapse does not send with
+  sliding sync: its unread messages and those of the threads the user takes
+  part in; in a muted room, its mentions only; in a room that says nothing,
+  nothing.
+- Only inside Twake Space, after the first sync (the list kept by the last
+  session is not sent), and again only when a count changes. Nothing is sent
+  before Twake Space greets the frame: the package keeps the last counts and
+  sends them on the greeting.
