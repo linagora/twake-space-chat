@@ -6,7 +6,6 @@ import {
   Alert,
   Button,
   Checkbox,
-  Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
@@ -22,6 +21,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { type NewRoomKind } from '@/domain/roomManagement'
+import { FlatDialog } from '@/ds/FlatDialog/FlatDialog'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { PeoplePicker, type PickedPerson } from './PeoplePicker'
@@ -116,7 +116,7 @@ export function CreateRoomDialog({
   }
 
   return (
-    <Dialog
+    <FlatDialog
       open={open}
       onClose={onClose}
       size="medium"
@@ -151,6 +151,7 @@ export function CreateRoomDialog({
             ) : (
               <>
                 <TextField
+                  size="small"
                   label={t('create.name')}
                   value={name}
                   required
@@ -160,6 +161,7 @@ export function CreateRoomDialog({
                   }}
                 />
                 <TextField
+                  size="small"
                   label={t('create.topic')}
                   value={topic}
                   multiline
@@ -204,6 +206,7 @@ export function CreateRoomDialog({
                   label={t('create.public')}
                 />
                 <TextField
+                  size="small"
                   select
                   label={t('create.inSpace')}
                   value={parent}
@@ -240,6 +243,6 @@ export function CreateRoomDialog({
           </Button>
         </DialogActions>
       </form>
-    </Dialog>
+    </FlatDialog>
   )
 }
