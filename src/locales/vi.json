@@ -67,9 +67,7 @@
     "viewDirects": "Trực tiếp",
     "emptyView": "Không có gì ở đây.",
     "draft": "Bản nháp: %{text}",
-    "order": "Thứ tự danh sách",
     "orderChoice": {
-      "category": "Theo danh mục",
       "recent": "Mới nhất trước"
     },
     "recent": "Gần đây"
@@ -137,6 +135,8 @@
     "unfollowThread": "Bỏ theo dõi chuỗi",
     "muteThread": "Tắt thông báo chuỗi",
     "unmuteThread": "Bật thông báo chuỗi",
+    "minimizeThread": "Thu nhỏ chuỗi",
+    "restoreThread": "Khôi phục chuỗi",
     "threadFollowFailed": "Không thể thay đổi chuỗi.",
     "sent": "Đã gửi",
     "read": "Đã xem",

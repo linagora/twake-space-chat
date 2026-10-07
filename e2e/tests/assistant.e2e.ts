@@ -18,6 +18,26 @@ import {
 // profiles every 30 s, no restart). Without the assistants (no
 // OPENROUTER_API_KEY: ToM answers 404) the tests skip.
 const TOM = 'http://127.0.0.1:3001'
+
+type Fixtures = Parameters<Parameters<typeof test>[1]>[0]
+
+// The way to the assistant, above the room list: its button until the
+// conversation exists, then the row of the conversation
+const ASSISTANT_ENTRY =
+  '[data-testid="open-assistant"], [data-testid="assistant-room"] [data-testid="room-row"]'
+
+async function expectAssistantEntry({ browser }: Fixtures): Promise<void> {
+  await expect
+    .poll(
+      () =>
+        browser.evaluate(
+          selector => document.querySelector(selector) !== null,
+          ASSISTANT_ENTRY
+        ),
+      { timeout: 30_000 }
+    )
+    .toBe(true)
+}
 const READY_WAIT_MS = 240_000
 
 afterEach(async ({ browser }) => {
@@ -83,8 +103,14 @@ test('a user opens the encrypted conversation with their assistant, verified by 
     timeout: 60_000
   })
 
-  await screen.getByTestId('open-assistant').click({ timeout: 30_000 })
+  await expectAssistantEntry(fixtures)
+  await fixtures.browser.evaluate(selector => {
+    document.querySelector<HTMLElement>(selector)?.click()
+    return null
+  }, ASSISTANT_ENTRY)
   await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
+  // No call with the assistant
+  await expect(screen.getByTestId('start-call')).toHaveCount(0)
   // ToM names the bot after its owner
   await showRoomInfo(fixtures)
   await expect(screen.getByTestId('info-panel')).toContainText(
@@ -212,9 +238,7 @@ test('the assistant of a new user shows up once ToM has it ready, with no reload
     })
   })
   await signIn(fixtures)
-  await expect(screen.getByTestId('open-assistant')).toBeVisible({
-    timeout: 30_000
-  })
+  await expectAssistantEntry(fixtures)
   expect(asked).toBe(2)
 
   // A room on screen, messages coming in: the sync refetches what it shows
@@ -268,8 +292,6 @@ test('an assistant whose identity the agent lost is recovered from the room list
   await expect(screen.getByTestId('open-assistant')).toHaveCount(0)
 
   await recover.click()
-  await expect(screen.getByTestId('open-assistant')).toBeVisible({
-    timeout: 30_000
-  })
+  await expectAssistantEntry(fixtures)
   await expect(screen.getByTestId('recover-assistant')).toHaveCount(0)
 })

@@ -1,17 +1,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Fragment, useEffect, useRef, useState, type ReactElement } from 'react'
 
-import {
-  Bell,
-  CheckCircle,
-  Cross,
-  Eye,
-  EyeClosed,
-  Icon
-} from '@linagora/twake-icons'
+import { CheckCircle, Cross, Dash, Dots, Icon, Up } from '@linagora/twake-icons'
 import {
   CircularProgress,
   LinearProgress,
+  Menu,
+  MenuItem,
   Typography
 } from '@linagora/twake-mui'
 
@@ -19,6 +14,7 @@ import { type ThreadPref } from '@/domain/threadFollow'
 import { Composer } from '@/ds/Composer/Composer'
 import { DayDivider } from '@/ds/DayDivider/DayDivider'
 import { DropZone } from '@/ds/DropZone/DropZone'
+import { FloatingWindow } from '@/ds/FloatingWindow/FloatingWindow'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
@@ -42,9 +38,11 @@ import { useI18n } from './useI18n'
 import { useMemberSuggestions } from './useMemberSuggestions'
 import { useMessageActions } from './useMessageActions'
 import { useScribe } from './useScribe'
-import { useSidePaneLevel } from './useSidePaneLevel'
 
-/** A thread in the side pane, in place of the room info (DECISION.md D3). */
+/**
+ * A thread in a window over the room (DECISION.md D3): it folds down to its
+ * header, or closes.
+ */
 export function ThreadPanel({
   roomId,
   threadId,
@@ -56,8 +54,9 @@ export function ThreadPanel({
   onClose: () => void
   onOpenProfile: (userId: string, source: 'author' | 'mention') => void
 }): ReactElement {
-  const level = useSidePaneLevel()
   const { t, lang } = useI18n()
+  const [isMinimized, setIsMinimized] = useState(false)
+  const [menu, setMenu] = useState<HTMLElement | null>(null)
   const { app, accountKey } = useChatApp()
   const scroller = useRef<HTMLDivElement>(null)
   const [problem, setProblem] = useState<string | null>(null)
@@ -74,6 +73,7 @@ export function ThreadPanel({
     queryFn: () => app.fetchThreadFollow(roomId, threadId)
   })
   const choose = (pref: ThreadPref): void => {
+    setMenu(null)
     void (async () => {
       const result = await app.saveThreadPref(roomId, threadId, pref, 'pointer')
       if (!result.ok) {
@@ -141,10 +141,12 @@ export function ThreadPanel({
   const suggestMembers = useMemberSuggestions(roomId)
 
   return (
-    <DropZone label={t('chat.dropToSend')} onDrop={attachments.send}>
-      <Stack grow data-testid="thread-panel">
+    <FloatingWindow
+      label={t('chat.thread')}
+      isMinimized={isMinimized}
+      data-testid="thread-panel"
+      header={
         <PaneHeader
-          level={level}
           focusKey={threadId}
           title={t('chat.thread')}
           titleMark={
@@ -155,39 +157,7 @@ export function ThreadPanel({
           subtitle={messages?.[0]?.text}
           actions={
             <>
-              {follow ? (
-                <>
-                  <IconAction
-                    label={
-                      follow.isFollowing
-                        ? t('chat.unfollowThread')
-                        : t('chat.followThread')
-                    }
-                    data-testid="thread-follow"
-                    onClick={() => {
-                      choose(follow.isFollowing ? 'unfollow' : 'follow')
-                    }}
-                  >
-                    <Icon icon={follow.isFollowing ? EyeClosed : Eye} />
-                  </IconAction>
-                  {follow.isFollowing ? (
-                    <IconAction
-                      label={
-                        follow.isMuted
-                          ? t('chat.unmuteThread')
-                          : t('chat.muteThread')
-                      }
-                      data-testid="thread-mute"
-                      onClick={() => {
-                        choose(follow.isMuted ? 'follow' : 'mute')
-                      }}
-                    >
-                      <Icon icon={Bell} />
-                    </IconAction>
-                  ) : null}
-                </>
-              ) : null}
-              {resolution?.canChange ? (
+              {resolution?.canChange && !isMinimized ? (
                 <IconAction
                   label={
                     isResolved
@@ -218,97 +188,169 @@ export function ThreadPanel({
                   <Icon icon={CheckCircle} />
                 </IconAction>
               ) : null}
+              {/* Follow and mute: rarer, in the menu */}
+              {follow && !isMinimized ? (
+                <IconAction
+                  label={t('chat.moreActions')}
+                  aria-haspopup="menu"
+                  aria-expanded={menu !== null}
+                  data-testid="thread-menu"
+                  onClick={event => {
+                    setMenu(event.currentTarget)
+                  }}
+                >
+                  <Icon icon={Dots} />
+                </IconAction>
+              ) : null}
+              <IconAction
+                label={
+                  isMinimized
+                    ? t('chat.restoreThread')
+                    : t('chat.minimizeThread')
+                }
+                data-testid="thread-minimize"
+                onClick={() => {
+                  app.trackUiAction({
+                    name: 'thread_window_minimized',
+                    roomId,
+                    isMinimized: !isMinimized,
+                    input: 'pointer'
+                  })
+                  setIsMinimized(!isMinimized)
+                }}
+              >
+                <Icon icon={isMinimized ? Up : Dash} />
+              </IconAction>
               <IconAction label={t('common.close')} onClick={onClose}>
                 <Icon icon={Cross} />
               </IconAction>
             </>
           }
         />
-        <Timeline
-          label={t('chat.threadTimeline')}
-          scroller={scroller}
-          onScroll={() => undefined}
+      }
+    >
+      {follow ? (
+        <Menu
+          anchorEl={menu}
+          open={menu !== null}
+          onClose={() => {
+            setMenu(null)
+          }}
         >
-          {messages === undefined ? (
-            <Stack align="center" padding={3}>
-              <CircularProgress aria-label={t('common.loading')} />
+          <MenuItem
+            data-testid="thread-follow"
+            onClick={() => {
+              choose(follow.isFollowing ? 'unfollow' : 'follow')
+            }}
+          >
+            {follow.isFollowing
+              ? t('chat.unfollowThread')
+              : t('chat.followThread')}
+          </MenuItem>
+          {follow.isFollowing ? (
+            <MenuItem
+              data-testid="thread-mute"
+              onClick={() => {
+                choose(follow.isMuted ? 'follow' : 'mute')
+              }}
+            >
+              {follow.isMuted ? t('chat.unmuteThread') : t('chat.muteThread')}
+            </MenuItem>
+          ) : null}
+        </Menu>
+      ) : null}
+      <DropZone label={t('chat.dropToSend')} onDrop={attachments.send}>
+        <Stack grow>
+          <Timeline
+            label={t('chat.threadTimeline')}
+            scroller={scroller}
+            onScroll={() => undefined}
+          >
+            {messages === undefined ? (
+              <Stack align="center" padding={3}>
+                <CircularProgress aria-label={t('common.loading')} />
+              </Stack>
+            ) : null}
+            {messages?.map((message, index) => (
+              <Fragment key={message.id}>
+                {startsDay(messages, index) ? (
+                  <DayDivider
+                    label={formatDay(message.sentAt, Date.now(), lang)}
+                  />
+                ) : null}
+                <MessageItem
+                  roomId={roomId}
+                  message={message}
+                  isFirstOfGroup={startsGroup(messages, index)}
+                  actions={messageActions.actionsFor(message)}
+                  onOpenProfile={onOpenProfile}
+                />
+              </Fragment>
+            ))}
+          </Timeline>
+          {/* Said when a file starts going out (WCAG 4.1.3) */}
+          <LiveStatus
+            text={attachments.isSending ? t('chat.sendingFile') : ''}
+          />
+          {attachments.isSending ? (
+            <LinearProgress
+              variant={
+                attachments.progress === null ? 'indeterminate' : 'determinate'
+              }
+              value={attachments.progress ?? undefined}
+              aria-label={t('chat.sendingFile')}
+              data-testid="upload-progress"
+            />
+          ) : null}
+          {problem ? (
+            <Stack paddingX={2}>
+              <Typography variant="body2" color="error" role="alert">
+                {problem}
+              </Typography>
             </Stack>
           ) : null}
-          {messages?.map((message, index) => (
-            <Fragment key={message.id}>
-              {startsDay(messages, index) ? (
-                <DayDivider
-                  label={formatDay(message.sentAt, Date.now(), lang)}
-                />
-              ) : null}
-              <MessageItem
-                roomId={roomId}
-                message={message}
-                isFirstOfGroup={startsGroup(messages, index)}
-                actions={messageActions.actionsFor(message)}
-                onOpenProfile={onOpenProfile}
-              />
-            </Fragment>
-          ))}
-        </Timeline>
-        {/* Said when a file starts going out (WCAG 4.1.3) */}
-        <LiveStatus text={attachments.isSending ? t('chat.sendingFile') : ''} />
-        {attachments.isSending ? (
-          <LinearProgress
-            variant={
-              attachments.progress === null ? 'indeterminate' : 'determinate'
+          <Composer
+            key={messageActions.composer.key}
+            placeholder={t('chat.replyInThread')}
+            attachLabel={t('chat.attach')}
+            computerLabel={t('chat.attachComputer')}
+            sendLabel={t('common.send')}
+            context={messageActions.composer.context}
+            initialText={messageActions.composer.initialText}
+            onSend={messageActions.composer.onSend}
+            suggest={suggestMembers}
+            suggestionsLabel={t('chat.mentionSuggestions')}
+            suggestCommands={
+              botCommands.commands.length > 0 ? botCommands.suggest : undefined
             }
-            value={attachments.progress ?? undefined}
-            aria-label={t('chat.sendingFile')}
-            data-testid="upload-progress"
+            commandsLabel={t('chat.commandSuggestions')}
+            suggestEmojis={emojiSuggestions}
+            emojisLabel={t('chat.emojiSuggestions')}
+            formatting={composerFormatting(t, app, roomId)}
+            scribe={scribe.composer}
+            emoji={{
+              buttonLabel: t('emoji.insert'),
+              pickerLabel: t('emoji.picker'),
+              categories: emojiCategories(t),
+              labelFor: emoji => t('emoji.insertOne', { emoji })
+            }}
+            onTextChange={messageActions.composer.onTextChange}
+            onEditLast={() =>
+              messageActions.composer.editLatest(messages ?? [])
+            }
+            onAttach={file => {
+              attachments.send([file])
+            }}
+            drive={drive.button}
+            gif={gif.button}
           />
-        ) : null}
-        {problem ? (
-          <Stack paddingX={2}>
-            <Typography variant="body2" color="error" role="alert">
-              {problem}
-            </Typography>
-          </Stack>
-        ) : null}
-        <Composer
-          key={messageActions.composer.key}
-          placeholder={t('chat.replyInThread')}
-          attachLabel={t('chat.attach')}
-          computerLabel={t('chat.attachComputer')}
-          sendLabel={t('common.send')}
-          context={messageActions.composer.context}
-          initialText={messageActions.composer.initialText}
-          onSend={messageActions.composer.onSend}
-          suggest={suggestMembers}
-          suggestionsLabel={t('chat.mentionSuggestions')}
-          suggestCommands={
-            botCommands.commands.length > 0 ? botCommands.suggest : undefined
-          }
-          commandsLabel={t('chat.commandSuggestions')}
-          suggestEmojis={emojiSuggestions}
-          emojisLabel={t('chat.emojiSuggestions')}
-          formatting={composerFormatting(t, app, roomId)}
-          scribe={scribe.composer}
-          emoji={{
-            buttonLabel: t('emoji.insert'),
-            pickerLabel: t('emoji.picker'),
-            categories: emojiCategories(t),
-            labelFor: emoji => t('emoji.insertOne', { emoji })
-          }}
-          onTextChange={messageActions.composer.onTextChange}
-          onEditLast={() => messageActions.composer.editLatest(messages ?? [])}
-          onAttach={file => {
-            attachments.send([file])
-          }}
-          drive={drive.button}
-          gif={gif.button}
-        />
-        {messageActions.dialog}
-        {attachments.dialog}
-        {drive.dialog}
-        {scribe.dialog}
-        {gif.dialog}
-      </Stack>
-    </DropZone>
+          {messageActions.dialog}
+          {attachments.dialog}
+          {drive.dialog}
+          {scribe.dialog}
+          {gif.dialog}
+        </Stack>
+      </DropZone>
+    </FloatingWindow>
   )
 }

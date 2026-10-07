@@ -67,9 +67,7 @@
     "viewDirects": "Личные",
     "emptyView": "Здесь ничего нет.",
     "draft": "Черновик: %{text}",
-    "order": "Порядок списка",
     "orderChoice": {
-      "category": "По категориям",
       "recent": "Сначала новые"
     },
     "recent": "Недавние"
@@ -137,6 +135,8 @@
     "unfollowThread": "Не следить за веткой",
     "muteThread": "Отключить уведомления ветки",
     "unmuteThread": "Включить уведомления ветки",
+    "minimizeThread": "Свернуть ветку",
+    "restoreThread": "Развернуть ветку",
     "threadFollowFailed": "Не удалось изменить ветку.",
     "sent": "Отправлено",
     "read": "Прочитано",

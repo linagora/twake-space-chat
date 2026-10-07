@@ -176,6 +176,28 @@ function AppearanceSettings({ label }: { label: string }): ReactElement {
         }
         label={t('display.densityChoice.compact')}
       />
+      {/* The room list: every room by its last activity, not by kind */}
+      <FormControlLabel
+        control={
+          <Switch
+            checked={display.roomOrder === 'recent'}
+            slotProps={{
+              input: { 'data-testid': 'toggle-recent' } as object
+            }}
+            onChange={(_event, checked) => {
+              const roomOrder = checked ? 'recent' : 'category'
+              saveDisplayPreferences({ roomOrder })
+              app.trackUiAction({
+                name: 'display_setting_changed',
+                setting: 'room_order',
+                value: roomOrder,
+                input: 'pointer'
+              })
+            }}
+          />
+        }
+        label={t('rooms.orderChoice.recent')}
+      />
       <Typography variant="subtitle2" component="h2">
         {t('display.clock')}
       </Typography>
