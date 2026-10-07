@@ -22,7 +22,7 @@ test('a user saves a message, finds it in the activity view, opens it, then unsa
     hasText: `Keep ${stamp}`
   })
 
-  await message.hover()
+  await message.locator('[data-message-hover]').hover()
   await message.getByTestId('message-more').click()
   await screen.getByTestId('message-save').click()
 

@@ -26,7 +26,20 @@ test('a user pins a message, finds it from the banner and the info panel, then u
     hasText: 'remember this'
   })
 
-  await message.hover()
+  // The toolbar follows the bubble, not the empty width of its row
+  const toolbar = message.locator('[data-message-toolbar]')
+  const row = await message.boundingBox()
+  if (!row) throw new Error('the message has no box')
+  // A click leaves the focus in the message: the toolbar still goes with
+  // the pointer, never two open at once
+  await message.getByText('remember this').click()
+  for (const x of [1, row.width - 1]) {
+    await message.hover({ position: { x, y: row.height / 2 } })
+    await expect(toolbar).toHaveCSS('opacity', '0')
+  }
+
+  await message.locator('[data-message-hover]').hover()
+  await expect(toolbar).toHaveCSS('opacity', '1')
   await message.getByTestId('message-more').click()
   // The menu takes the focus and the pointer: the toolbar stays under it
   await expect(message.getByTestId('message-more')).toHaveAttribute(
@@ -60,7 +73,7 @@ test('a user pins a message, finds it from the banner and the info panel, then u
     'remember this'
   )
 
-  await message.hover()
+  await message.locator('[data-message-hover]').hover()
   await message.getByTestId('message-more').click()
   await screen.getByTestId('message-pin').click()
   await expect(banner).toHaveCount(0)
@@ -79,7 +92,7 @@ test('a user forwards a message to another conversation', async fixtures => {
     hasText: `worth sharing ${stamp}`
   })
 
-  await message.hover()
+  await message.locator('[data-message-hover]').hover()
   await message.getByTestId('message-more').click()
   await screen.getByTestId('message-forward').click()
   await screen.getByTestId('forward-filter').fill(to)
@@ -103,7 +116,7 @@ test('a user reports a message of someone else', async fixtures => {
     hasText: 'something rude'
   })
 
-  await message.hover()
+  await message.locator('[data-message-hover]').hover()
   await message.getByTestId('message-more').click()
   await screen.getByTestId('message-report').click()
   await screen.getByTestId('report-reason').fill('Not nice')
@@ -139,7 +152,7 @@ test('↑ corrects the last message, its history shows both texts, and « Seen b
   })
   await expect(edited).toContainText('(edited)')
 
-  await edited.hover()
+  await edited.locator('[data-message-hover]').hover()
   await edited.getByTestId('message-more').click()
   await screen.getByTestId('message-versions-open').click()
   const versions = screen.getByTestId('message-versions')
@@ -151,7 +164,7 @@ test('↑ corrects the last message, its history shows both texts, and « Seen b
   await bobReadsAll(roomId)
   await expect
     .poll(async () => {
-      await edited.hover()
+      await edited.locator('[data-message-hover]').hover()
       await edited.getByTestId('message-more').click()
       await screen.getByTestId('message-readers-open').click()
       const text = (await screen.getByRole('dialog').textContent()) ?? ''
@@ -161,7 +174,7 @@ test('↑ corrects the last message, its history shows both texts, and « Seen b
     .toContain('@bob:localhost')
 
   // A reaction says who gave it
-  await edited.hover()
+  await edited.locator('[data-message-hover]').hover()
   await edited.getByRole('button', { name: /👍/ }).first().click()
   await expect(edited.getByTestId('reaction')).toHaveAttribute(
     'title',
@@ -178,7 +191,12 @@ test('the actions of a short message stay inside the conversation, from either s
   await openRoom(fixtures, name)
 
   for (const text of ['ok', 'k']) {
-    await screen.getByTestId('message').filter({ hasText: text }).last().hover()
+    await screen
+      .getByTestId('message')
+      .filter({ hasText: text })
+      .last()
+      .locator('[data-message-hover]')
+      .hover()
     const sticksOut = await browser.evaluate(() => {
       const pane = document
         .querySelector('[data-testid="timeline"]')
