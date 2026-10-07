@@ -4,6 +4,7 @@ import { expect } from 'e2e'
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, signIn } from './flows'
 import { createRoom } from './rooms'
+import { HOME_APP, routeTwakeServices } from './twakeServices'
 
 // The frame of Twake Chat (D29): the app bar and the rail, always drawn; a
 // button without an action of the app is shown disabled
@@ -85,4 +86,34 @@ test('on a phone, the rail shows with the room list only', async fixtures => {
   await expectNoAxeViolations(browser)
   await screen.getByTestId('back-to-list').click()
   await expect(screen.getByTestId('open-about')).toBeVisible()
+})
+
+// With a Twake platform (D64), the bar is the platform's: the sign-in at the
+// Twake SSO happens on the way, and its « Log out » signs out of Chat
+test('with a Twake platform, the bar of the platform frames the chat and logs out of it', async fixtures => {
+  const { browser, screen } = fixtures
+  const services = await routeTwakeServices(browser, '<!doctype html>')
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  // The platform took the id token in exchange for its own
+  const bar = screen.getByTestId('twake-bar')
+  await expect(bar).toHaveAttribute('data-status', 'ready', {
+    timeout: 30_000
+  })
+  expect(services.exchanged).toContain('"exchange_type":"app"')
+  await expect(screen.getByRole('banner')).toHaveCount(1)
+  await expect(screen.getByTestId('app-bar-help')).toHaveCount(0)
+  await expect(bar.getByRole('img', { name: 'Twake Chat' })).toBeVisible()
+  await expect(bar.getByRole('link', { name: 'Home' })).toHaveAttribute(
+    'href',
+    HOME_APP
+  )
+  // The rail keeps the account menu of Chat
+  await expect(screen.getByTestId('rail-account')).toBeVisible()
+  await expectNoAxeViolations(browser)
+
+  await screen.getByTestId('twake-bar-user-button').click()
+  await screen.getByTestId('twake-bar-logout').click()
+  await expect(screen.getByTestId('sign-in')).toBeVisible({ timeout: 30_000 })
 })

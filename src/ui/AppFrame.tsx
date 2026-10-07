@@ -2,8 +2,10 @@ import { useQuery } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 import { useMatch, useNavigate, useSearchParams } from 'react-router'
 
+import { SdkProvider, TwakeBar } from '@linagora/twake-bar'
 import { Discuss, Icon, People, Setting } from '@linagora/twake-icons'
 import { Divider, Menu, MenuItem, Typography } from '@linagora/twake-mui'
+import { type Sdk } from '@linagora/twake-sdk'
 
 import { useSession } from '@/app/session'
 import { AppBar } from '@/ds/AppBar/AppBar'
@@ -34,16 +36,40 @@ export function useOwnProfile(): { name: string; mxcUrl: string | null } {
   }
 }
 
+// The icon and the « Chat » text of the logo, as the other Twake apps give theirs
+const CHAT_APP = {
+  slug: 'chat',
+  name: 'Twake Chat',
+  icon: '/twake-chat-icon.svg',
+  textIcon: '/twake-chat-text.svg'
+}
+
+/** The bar of the Twake platform (D64): home, the other apps, the account. */
+function PlatformBar({
+  platform,
+  onLogOut
+}: {
+  platform: Sdk
+  onLogOut: () => void
+}): ReactElement {
+  return (
+    <SdkProvider client={platform}>
+      <TwakeBar app={CHAT_APP} onLogOut={onLogOut} />
+    </SdkProvider>
+  )
+}
+
 /**
  * The chat screen in the frame of Twake Chat: the app bar and the rail around
- * the panes, always (DECISION.md D29). A button without an action of the app
- * is shown disabled: help and the Twake apps.
+ * the panes, always (DECISION.md D29). The bar is the platform's when the
+ * Twake SSO named one (D64), the local one else, where a button without an
+ * action of the app is shown disabled: help and the Twake apps.
  */
 export function FramedShell(
   props: Omit<ChatShellProps, 'appBar' | 'rail'>
 ): ReactElement {
   const { t } = useI18n()
-  const { app, userId } = useChatApp()
+  const { app, userId, platform = null } = useChatApp()
   const { signOut } = useSession()
   const navigate = useNavigate()
   const [, setSearchParams] = useSearchParams()
@@ -80,18 +106,22 @@ export function FramedShell(
           skip: t('frame.skip')
         }}
         appBar={
-          <AppBar
-            labels={{
-              help: t('frame.help'),
-              apps: t('frame.apps'),
-              account: t('frame.account')
-            }}
-            avatar={avatar(32)}
-            isAccountOpen={accountMenu !== null}
-            onAccount={event => {
-              openAccount(event.currentTarget)
-            }}
-          />
+          platform ? (
+            <PlatformBar platform={platform} onLogOut={() => void signOut()} />
+          ) : (
+            <AppBar
+              labels={{
+                help: t('frame.help'),
+                apps: t('frame.apps'),
+                account: t('frame.account')
+              }}
+              avatar={avatar(32)}
+              isAccountOpen={accountMenu !== null}
+              onAccount={event => {
+                openAccount(event.currentTarget)
+              }}
+            />
+          )
         }
         rail={
           <NavRail

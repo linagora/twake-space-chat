@@ -21,7 +21,7 @@ import { visuallyHidden } from '../visuallyHidden'
 export type ShellPane = 'start' | 'main' | 'end'
 
 export interface ChatShellProps {
-  /** The app bar, full width at the top: the banner landmark of the page. */
+  /** The app bar, full width at the top: a `header`, the banner of the page. */
   appBar?: ReactNode
   /** Shown above the panes (a security notice). */
   banner?: ReactNode
@@ -168,7 +168,7 @@ export function ChatShell({
       ) : null}
       {appBar ? (
         <Box
-          component="header"
+          data-testid="app-bar-region"
           tabIndex={-1}
           ref={(element: HTMLElement | null) => {
             regions.current[0] = element

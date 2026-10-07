@@ -1,9 +1,10 @@
 // Local design system: the app bar of Twake Chat, full width above the panes:
 // the logo on the left; help, the Twake apps and the account on the right. A
-// button without an action is shown disabled, never hidden. ChatShell holds
-// the banner landmark around it: here a plain div. twake-mui has no app bar
-// of its own, nor an apps grid or a logo (docs/twake-mui-gaps.md): the logo
-// is `public/twake-chat-logo.svg`.
+// button without an action is shown disabled, never hidden. The banner
+// landmark of the page, as the bar of the platform (`@linagora/twake-bar`,
+// D64) is when it takes its place. twake-mui has no app bar of its own, nor
+// an apps grid or a logo (docs/twake-mui-gaps.md): the logo is
+// `public/twake-chat-logo.svg`.
 import { type MouseEvent, type ReactElement, type ReactNode } from 'react'
 
 import { Apps, HelpOutlined, Icon } from '@linagora/twake-icons'
@@ -40,7 +41,7 @@ export function AppBar({
   return (
     <MuiAppBar
       position="static"
-      component="div"
+      component="header"
       elevation={0}
       sx={{
         backgroundColor: palette.background.paper,

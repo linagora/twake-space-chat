@@ -5,6 +5,8 @@ import {
   type ReactNode
 } from 'react'
 
+import { type Sdk } from '@linagora/twake-sdk'
+
 import { type ChatApp } from '@/app/createChatApp'
 
 interface ChatAppContextValue {
@@ -16,6 +18,8 @@ interface ChatAppContextValue {
   twakeSpaceUrl: string | null
   /** The help page of the deployment; absent or null: no link. */
   supportUrl?: string | null
+  /** The Twake platform of the user, whose bar frames Chat (D64); none: the local bar. */
+  platform?: Sdk | null
 }
 
 const ChatAppContext = createContext<ChatAppContextValue | null>(null)

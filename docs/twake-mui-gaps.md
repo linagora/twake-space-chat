@@ -6,7 +6,7 @@ to twake-ui or disappear (twake-react-app section 5).
 | Component | Usage | Used meanwhile | What twake-ui would need |
 |---|---|---|---|
 | `ChatShell` | Frame of the chat screen: grey background, white rounded panes | Raw MUI `Box` | A layout with a navigation pane, a main area and an optional side pane |
-| `AppBar` | App bar of Twake Chat: logo, help, Twake apps, account | MUI `AppBar` + `Toolbar`, the logo of twake-on-matrix as an image | A Twake app bar with the product logo and an apps grid (none in twake-mui, no Twake Chat logo in twake-icons) |
+| `AppBar` | App bar of Twake Chat without a Twake platform: logo, help, Twake apps, account (with one, `@linagora/twake-bar` draws the bar, D64) | MUI `AppBar` + `Toolbar`, the logo of twake-on-matrix as an image | A Twake app bar that works without a platform (twake-bar needs the SDK; no Twake Chat logo in twake-icons) |
 | `NavRail` | Rail of the sections: icon above label, current item on a pill | `ButtonBase` + `Typography` | A navigation rail (twake-mui `Nav` is a sidebar of rows) |
 | `Stack` | Flex layout with theme spacing, so that screens need no `sx` | Raw MUI `Box` | A `Stack` that takes spacing props (MUI's needs `sx` for padding) |
 | `PaneHeader` | Avatar, title, subtitle and actions of a pane | `Box` + `Typography` | A pane header |

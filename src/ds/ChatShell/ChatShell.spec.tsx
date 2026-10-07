@@ -38,7 +38,7 @@ describe('ChatShell', () => {
       themed(
         <ChatShell
           labels={labels}
-          appBar={<span>bar</span>}
+          appBar={<header>bar</header>}
           rail={<span>rail</span>}
           start={<span>list</span>}
           main={<span>chat</span>}
@@ -58,7 +58,7 @@ describe('ChatShell', () => {
       themed(
         <ChatShell
           labels={labels}
-          appBar={<span>bar</span>}
+          appBar={<header>bar</header>}
           rail={<span>rail</span>}
           start={<span>list</span>}
           main={<span>chat</span>}
@@ -67,7 +67,7 @@ describe('ChatShell', () => {
       )
     )
     const order = [
-      screen.getByRole('banner'),
+      screen.getByTestId('app-bar-region'),
       screen.getByRole('navigation', { name: 'Sections' }),
       screen.getByRole('navigation', { name: 'Conversations' }),
       screen.getByRole('main'),
