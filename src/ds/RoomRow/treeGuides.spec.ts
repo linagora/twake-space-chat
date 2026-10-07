@@ -18,10 +18,4 @@ describe('treeGuides', () => {
       backgroundPosition: '26px 0'
     })
   })
-
-  it('draws the last level whole under a thread', () => {
-    expect(treeGuides([false], 'grey', false)).toMatchObject({
-      backgroundSize: '2px 100%'
-    })
-  })
 })

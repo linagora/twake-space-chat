@@ -38,7 +38,6 @@ import { InvitesSection } from './InvitesSection'
 import { PersonAvatar } from './PersonAvatar'
 import { QuickSwitcher } from './QuickSwitcher'
 import { RoomRowMenu } from './RoomRowMenu'
-import { RoomThreads } from './RoomThreads'
 import {
   useToggleVoiceRoom,
   useVoiceCalls,
@@ -244,60 +243,52 @@ export function RoomList(): ReactElement {
     const isVoice = entry.room.isVoice === true
     const voice = voiceCalls.get(entry.room.id)
     return (
-      // The room, then the threads the user takes part in, under it
-      <Fragment key={entry.room.id}>
-        <RoomRow
-          data-testid="room-row"
-          name={entry.room.name || entry.room.id}
-          query={filter}
-          time={describeTime(entry, lang)}
-          isDense={isDense}
-          {...describeLastMessage(entry, t)}
-          mutedLabel={describeMute(entry, t)}
-          unreadCount={entry.unread.unreadCount}
-          hasMention={entry.unread.mentionCount > 0}
-          unreadLabel={t('rooms.unread', {
-            smart_count: entry.unread.unreadCount
-          })}
-          isSelected={entry.room.id === selectedId}
-          isGroup={entry.room.kind !== 'direct' && !entry.room.isSpace}
-          isShimmering={isAssistant}
-          avatar={
-            isAssistant ? (
-              <PersonAvatar
-                name={entry.room.name || entry.room.id}
-                mxcUrl={null}
-                size={32}
-                isAssistant
-              />
-            ) : undefined
-          }
-          menu={<RoomRowMenu entry={entry} />}
-          action={action}
-          detail={draftOf(entry.room.id)}
-          lastAt={lastAt}
-          expander={expander}
-          participants={
-            isVoice ? (
-              <VoiceParticipants
-                roomId={entry.room.id}
-                userIds={voice?.members.map(member => member.userId) ?? []}
-              />
-            ) : undefined
-          }
-          isPressed={isVoice ? voice?.isJoined === true : undefined}
-          onOpen={() => {
-            if (isVoice)
-              voiceRoom.toggle(entry.room.id, voice?.isJoined === true)
-            else void navigate(`/rooms/${encodeURIComponent(entry.room.id)}`)
-          }}
-        />
-        <RoomThreads
-          roomId={entry.room.id}
-          lastAt={lastAt}
-          isRoomOpen={entry.room.id === selectedId}
-        />
-      </Fragment>
+      <RoomRow
+        key={entry.room.id}
+        data-testid="room-row"
+        name={entry.room.name || entry.room.id}
+        query={filter}
+        time={describeTime(entry, lang)}
+        isDense={isDense}
+        {...describeLastMessage(entry, t)}
+        mutedLabel={describeMute(entry, t)}
+        unreadCount={entry.unread.unreadCount}
+        hasMention={entry.unread.mentionCount > 0}
+        unreadLabel={t('rooms.unread', {
+          smart_count: entry.unread.unreadCount
+        })}
+        isSelected={entry.room.id === selectedId}
+        isGroup={entry.room.kind !== 'direct' && !entry.room.isSpace}
+        isShimmering={isAssistant}
+        avatar={
+          isAssistant ? (
+            <PersonAvatar
+              name={entry.room.name || entry.room.id}
+              mxcUrl={null}
+              size={32}
+              isAssistant
+            />
+          ) : undefined
+        }
+        menu={<RoomRowMenu entry={entry} />}
+        action={action}
+        detail={draftOf(entry.room.id)}
+        lastAt={lastAt}
+        expander={expander}
+        participants={
+          isVoice ? (
+            <VoiceParticipants
+              roomId={entry.room.id}
+              userIds={voice?.members.map(member => member.userId) ?? []}
+            />
+          ) : undefined
+        }
+        isPressed={isVoice ? voice?.isJoined === true : undefined}
+        onOpen={() => {
+          if (isVoice) voiceRoom.toggle(entry.room.id, voice?.isJoined === true)
+          else void navigate(`/rooms/${encodeURIComponent(entry.room.id)}`)
+        }}
+      />
     )
   }
   // A space, then what it holds when it is open; a search opens them all
