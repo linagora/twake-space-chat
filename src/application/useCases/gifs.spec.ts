@@ -30,12 +30,13 @@ describe('sendGif', () => {
     }
     const analytics = new InMemoryAnalytics()
     const data = new Uint8Array([1, 2, 3])
+    const onProgress = (): void => undefined
 
     const result = await makeSendGif({
       gifs: makeGifs({ ok: true, file: { data, mimeType: 'image/gif' } }),
       sendAttachment,
       analytics
-    })('!room', gif, 'pointer', '$thread')
+    })('!room', gif, 'pointer', '$thread', onProgress)
 
     expect(result).toEqual({ ok: true })
     expect(sent).toEqual([
@@ -48,7 +49,9 @@ describe('sendGif', () => {
           dimensions: { width: 200, height: 100 }
         },
         'pointer',
-        '$thread'
+        '$thread',
+        // The progress bar of the composer follows the upload
+        onProgress
       ]
     ])
     expect(analytics.events).toEqual([

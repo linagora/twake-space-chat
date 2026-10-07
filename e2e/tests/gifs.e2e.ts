@@ -71,10 +71,13 @@ async function answerAsProxy(
       ].join('\n')
     })
   )
-  await browser.route(`${PROXY}/**`, route => {
+  await browser.route(`${PROXY}/**`, async route => {
     if (route.request.method === 'OPTIONS')
       return route.fulfill({ status: 204, headers: cors })
     const url = new URL(route.request.url)
+    // The GIF picked arrives slowly: the composer shows it going out
+    if (url.pathname.endsWith('-full'))
+      await new Promise(resolve => setTimeout(resolve, 1_500))
     if (url.pathname.startsWith('/v1/media/'))
       return route.fulfill({
         status: 200,
@@ -136,6 +139,11 @@ test('a user picks a GIF from the trending ones, searches, and sends it', async 
   const search = screen.getByTestId('gif-search')
   await expect(search).toHaveAttribute('placeholder', 'Search KLIPY')
   await expect(screen.getByTestId('gif-item')).toHaveCount(2)
+  // The previews load straight from the proxy, not through script
+  await expect(screen.getByRole('img', { name: 'First' })).toHaveAttribute(
+    'src',
+    `${PROXY}/v1/media/9999999999/sig/one-preview`
+  )
   await screen.getByTestId('gif-more').click()
   await expect(screen.getByTestId('gif-item')).toHaveCount(3)
   await expect(screen.getByTestId('gif-more')).toHaveCount(0)
@@ -154,6 +162,7 @@ test('a user picks a GIF from the trending ones, searches, and sends it', async 
   await expect(screen.getByTestId('gif-dialog')).toHaveCount(0, {
     timeout: 1_000
   })
+  await expect(screen.getByTestId('upload-progress')).toBeVisible()
   // Uploaded to the room as an image: bob reads it, no one calls the proxy again
   const image = screen.getByTestId('image-preview').getByRole('img')
   await expect(image).toBeVisible({ timeout: 30_000 })
