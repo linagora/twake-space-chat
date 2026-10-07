@@ -38,6 +38,8 @@
     "markRead": "Đánh dấu đã đọc",
     "markUnread": "Đánh dấu chưa đọc",
     "preview": {
+      "voice": "Tin nhắn thoại",
+      "poll": "Bình chọn",
       "encrypted": "Tin nhắn được mã hóa",
       "deleted": "Tin nhắn đã bị xóa",
       "image": "Hình ảnh",
@@ -524,6 +526,46 @@
     "code_block": "Khối mã",
     "codeField": "Mã",
     "removeCode": "Chuyển khối mã về văn bản"
+  },
+  "voice": {
+    "record": "Ghi âm tin nhắn thoại",
+    "notAllowed": "Micrô không được phép ở đây.",
+    "denied": "Micrô đã bị từ chối: hãy cho phép trong cài đặt trình duyệt để ghi âm.",
+    "recording": "Đang ghi âm %{time}",
+    "cancel": "Hủy ghi âm",
+    "send": "Gửi tin nhắn thoại",
+    "fileName": "Tin nhắn thoại",
+    "play": "Phát tin nhắn thoại",
+    "pause": "Tạm dừng",
+    "position": "Vị trí trong tin nhắn thoại"
+  },
+  "poll": {
+    "create": "Tạo bình chọn",
+    "title": "Bình chọn mới",
+    "question": "Câu hỏi",
+    "answer": "Câu trả lời %{index}",
+    "addAnswer": "Thêm câu trả lời",
+    "removeAnswer": "Xóa câu trả lời %{index}",
+    "submit": "Tạo",
+    "tooFew": "Hãy viết một câu hỏi và ít nhất hai câu trả lời.",
+    "votes": "%{smart_count} phiếu",
+    "end": "Kết thúc bình chọn",
+    "endTitle": "Kết thúc bình chọn này?",
+    "endText": "Không ai có thể bình chọn nữa và kết quả sẽ là cuối cùng.",
+    "ended": "Bình chọn đã kết thúc",
+    "cannotVote": "Chỉ những người có thể viết ở đây mới được bình chọn.",
+    "hiddenResults": "Kết quả sẽ hiển thị khi bình chọn kết thúc.",
+    "failed": "Thao tác bình chọn thất bại (%{reason}).",
+    "label": "Bình chọn: %{question}"
+  },
+  "status": {
+    "set": "Đặt trạng thái của tôi",
+    "title": "Trạng thái của tôi",
+    "field": "Trạng thái",
+    "placeholder": "Đang họp, đang nghỉ phép…",
+    "save": "Lưu",
+    "clear": "Xóa",
+    "failed": "Trạng thái chưa được lưu (%{reason})."
   },
   "drive": {
     "title": "Twake Drive",

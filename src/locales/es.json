@@ -38,6 +38,8 @@
     "markRead": "Marcar como leído",
     "markUnread": "Marcar como no leído",
     "preview": {
+      "voice": "Mensaje de voz",
+      "poll": "Encuesta",
       "encrypted": "Mensaje cifrado",
       "deleted": "Mensaje eliminado",
       "image": "Imagen",
@@ -524,6 +526,46 @@
     "code_block": "Bloque de código",
     "codeField": "Código",
     "removeCode": "Volver a convertir el bloque de código en texto"
+  },
+  "voice": {
+    "record": "Grabar un mensaje de voz",
+    "notAllowed": "El micrófono no está permitido aquí.",
+    "denied": "Se rechazó el micrófono: permítalo en los ajustes del navegador para grabar.",
+    "recording": "Grabando %{time}",
+    "cancel": "Cancelar la grabación",
+    "send": "Enviar el mensaje de voz",
+    "fileName": "Mensaje de voz",
+    "play": "Reproducir el mensaje de voz",
+    "pause": "Pausa",
+    "position": "Posición en el mensaje de voz"
+  },
+  "poll": {
+    "create": "Crear una encuesta",
+    "title": "Nueva encuesta",
+    "question": "Pregunta",
+    "answer": "Respuesta %{index}",
+    "addAnswer": "Añadir una respuesta",
+    "removeAnswer": "Quitar la respuesta %{index}",
+    "submit": "Crear",
+    "tooFew": "Escriba una pregunta y al menos dos respuestas.",
+    "votes": "%{smart_count} voto |||| %{smart_count} votos",
+    "end": "Terminar la encuesta",
+    "endTitle": "¿Terminar esta encuesta?",
+    "endText": "Nadie podrá votar ya, y los resultados serán definitivos.",
+    "ended": "Encuesta terminada",
+    "cannotVote": "Solo pueden votar las personas que pueden escribir aquí.",
+    "hiddenResults": "Los resultados se muestran al terminar la encuesta.",
+    "failed": "La acción sobre la encuesta falló (%{reason}).",
+    "label": "Encuesta: %{question}"
+  },
+  "status": {
+    "set": "Definir mi estado",
+    "title": "Mi estado",
+    "field": "Estado",
+    "placeholder": "En una reunión, de vacaciones…",
+    "save": "Guardar",
+    "clear": "Borrar",
+    "failed": "El estado no se guardó (%{reason})."
   },
   "drive": {
     "title": "Twake Drive",

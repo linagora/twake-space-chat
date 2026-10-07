@@ -38,6 +38,8 @@
     "markRead": "Mark as read",
     "markUnread": "Mark as unread",
     "preview": {
+      "voice": "Voice message",
+      "poll": "Poll",
       "encrypted": "Encrypted message",
       "deleted": "Message deleted",
       "image": "Image",
@@ -524,6 +526,46 @@
     "code_block": "Code block",
     "codeField": "Code",
     "removeCode": "Turn the code block back into text"
+  },
+  "voice": {
+    "record": "Record a voice message",
+    "notAllowed": "The microphone is not allowed here.",
+    "denied": "The microphone was refused: allow it in the settings of the browser to record.",
+    "recording": "Recording %{time}",
+    "cancel": "Cancel the recording",
+    "send": "Send the voice message",
+    "fileName": "Voice message",
+    "play": "Play the voice message",
+    "pause": "Pause",
+    "position": "Position in the voice message"
+  },
+  "poll": {
+    "create": "Create a poll",
+    "title": "New poll",
+    "question": "Question",
+    "answer": "Answer %{index}",
+    "addAnswer": "Add an answer",
+    "removeAnswer": "Remove answer %{index}",
+    "submit": "Create",
+    "tooFew": "Write a question and at least two answers.",
+    "votes": "%{smart_count} vote |||| %{smart_count} votes",
+    "end": "End the poll",
+    "endTitle": "End this poll?",
+    "endText": "Nobody can vote any more, and the results become final.",
+    "ended": "Poll ended",
+    "cannotVote": "Only the people who may post here can vote.",
+    "hiddenResults": "The results show when the poll ends.",
+    "failed": "The poll action failed (%{reason}).",
+    "label": "Poll: %{question}"
+  },
+  "status": {
+    "set": "Set my status",
+    "title": "My status",
+    "field": "Status",
+    "placeholder": "In a meeting, on holiday…",
+    "save": "Save",
+    "clear": "Clear",
+    "failed": "The status was not saved (%{reason})."
   },
   "drive": {
     "title": "Twake Drive",

@@ -2,9 +2,11 @@ import { type AttachmentKind } from './attachment'
 
 /**
  * What the last message of a room is, for the line under its name: a text,
- * a file, a message this device cannot read (yet), or one deleted.
+ * a file, a voice message or a poll (D54), a message this device cannot
+ * read (yet), or one deleted.
  */
-export type RoomPreviewKind = 'text' | AttachmentKind | 'encrypted' | 'deleted'
+export type RoomPreviewKind =
+  'text' | AttachmentKind | 'voice' | 'poll' | 'encrypted' | 'deleted'
 
 /** The last message of a room, as the room list shows it. */
 export interface RoomPreview {

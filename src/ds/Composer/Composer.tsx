@@ -49,7 +49,7 @@ import {
 import { EmojiPicker, type EmojiCategory } from '../EmojiPicker/EmojiPicker'
 import { Highlight } from '../Highlight/Highlight'
 import { KEY_STEPS } from '../MessageToolbar/MessageToolbar'
-import { AddCircle, Smiley } from '../icons'
+import { AddCircle, Mic, Poll, Smiley } from '../icons'
 import { arriving, EASE_OUT } from '../motion'
 import { wallpaper } from '../wallpaper'
 
@@ -122,6 +122,17 @@ export interface ComposerProps {
   onAttach?: (file: File) => void
   /** Files of Twake Drive, beside the « + » (D36); absent: no button. */
   drive?: { label: string; onClick: () => void }
+  /** A poll, beside the « + » (D54); absent: no button. */
+  poll?: { label: string; onClick: () => void }
+  /**
+   * Records a voice message (D54): the microphone takes the place of Send
+   * while the text is empty. `disabledReason`: why it cannot record here.
+   */
+  voice?: {
+    label: string
+    disabledReason?: string | null
+    onClick: () => void
+  }
   /** An emoji button in the pill that inserts at the caret; absent: none. */
   emoji?: {
     buttonLabel: string
@@ -205,6 +216,8 @@ export function Composer({
   insertion,
   onAttach,
   drive,
+  poll,
+  voice,
   emoji,
   formatting,
   scribe,
@@ -242,6 +255,17 @@ export function Composer({
   }
   const fileInput = useRef<HTMLInputElement>(null)
   const canSend = !disabled && message.trim() !== ''
+  const roundButton = {
+    width: 48,
+    height: 48,
+    color: palette.common.white,
+    backgroundColor: palette.primary.main,
+    '&:hover': { backgroundColor: palette.primary.dark },
+    '&.Mui-disabled': {
+      color: palette.common.white,
+      backgroundColor: theme.alpha(palette.primary.main, 0.3)
+    }
+  }
   const listId = useId()
   const [caret, setCaret] = useState(initialText.length)
   const [picked, setPicked] = useState<ComposerSuggestion[]>([])
@@ -812,6 +836,18 @@ export function Composer({
                 <Icon icon={Drive} size={24} />
               </IconAction>
             ) : null}
+            {poll ? (
+              <IconAction
+                size="small"
+                label={poll.label}
+                aria-haspopup="dialog"
+                data-testid="composer-poll"
+                disabled={disabled}
+                onClick={poll.onClick}
+              >
+                <Icon icon={Poll} size={24} />
+              </IconAction>
+            ) : null}
             <Box
               sx={{
                 flex: 1,
@@ -964,25 +1000,28 @@ export function Composer({
             )}
           </Box>
         </Box>
-        <IconAction
-          label={sendLabel}
-          disabled={!canSend}
-          data-testid="composer-send"
-          onClick={send}
-          sx={{
-            width: 48,
-            height: 48,
-            color: palette.common.white,
-            backgroundColor: palette.primary.main,
-            '&:hover': { backgroundColor: palette.primary.dark },
-            '&.Mui-disabled': {
-              color: palette.common.white,
-              backgroundColor: theme.alpha(palette.primary.main, 0.3)
-            }
-          }}
-        >
-          <Icon icon={Send} />
-        </IconAction>
+        {voice && message.trim() === '' ? (
+          <IconAction
+            label={voice.label}
+            tooltip={voice.disabledReason ?? undefined}
+            disabled={disabled || Boolean(voice.disabledReason)}
+            data-testid="composer-voice"
+            onClick={voice.onClick}
+            sx={roundButton}
+          >
+            <Icon icon={Mic} />
+          </IconAction>
+        ) : (
+          <IconAction
+            label={sendLabel}
+            disabled={!canSend}
+            data-testid="composer-send"
+            onClick={send}
+            sx={roundButton}
+          >
+            <Icon icon={Send} />
+          </IconAction>
+        )}
       </Box>
     </Box>
   )

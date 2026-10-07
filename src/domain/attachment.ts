@@ -14,6 +14,44 @@ export interface Attachment {
   dimensions: { width: number; height: number } | null
   /** Of a video or an audio, in milliseconds, when the sender said. */
   duration: number | null
+  /** A voice message (MSC3245); absent for any other file. */
+  voice?: VoiceInfo
+}
+
+/** What a voice message carries besides its sound (D54). */
+export interface VoiceInfo {
+  /** Integers from 0 to `MAX_WAVEFORM_VALUE`; empty when the sender gave none. */
+  waveform: readonly number[]
+}
+
+/** A voice message stops by itself after 30 minutes (D54). */
+export const MAX_VOICE_MS = 30 * 60 * 1000
+export const WAVEFORM_POINTS = 100
+export const MAX_WAVEFORM_VALUE = 1024
+
+/**
+ * The loudest sample of each of `points` equal slices, scaled so that the
+ * loudest slice reaches `MAX_WAVEFORM_VALUE` (MSC1767 audio). Also fits the
+ * waveform of another client to fewer bars.
+ */
+export function computeWaveform(
+  samples: Float32Array,
+  points = WAVEFORM_POINTS
+): number[] {
+  if (samples.length === 0) return []
+  const size = Math.ceil(samples.length / points)
+  const peaks: number[] = []
+  for (let start = 0; start < samples.length; start += size) {
+    let peak = 0
+    for (const sample of samples.subarray(start, start + size)) {
+      peak = Math.max(peak, Math.abs(sample))
+    }
+    peaks.push(peak)
+  }
+  const loudest = Math.max(...peaks)
+  return peaks.map(peak =>
+    loudest > 0 ? Math.round((peak / loudest) * MAX_WAVEFORM_VALUE) : 0
+  )
 }
 
 /** Larger images and videos show as a file to download, not inline. */
@@ -67,10 +105,12 @@ export interface AttachmentUpload {
   data: Uint8Array
   /** Of an image or a video, so that every client reserves its place before loading it. */
   dimensions?: { width: number; height: number } | null
-  /** Of a video, in milliseconds. */
+  /** Of a video or a voice message, in milliseconds. */
   duration?: number | null
   /** What the user wrote under the file; empty or absent: none. */
   caption?: string
+  /** Sends the file as a voice message (D54). */
+  voice?: VoiceInfo
 }
 
 /** How far an upload is; `total` is the size of the file. */

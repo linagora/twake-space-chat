@@ -15,7 +15,10 @@ export function useAttachmentPreview(
   attachment: Attachment | null
 ): string | null | undefined {
   const { app, accountKey } = useChatApp()
-  const isImage = attachment !== null && isPreviewable(attachment)
+  // A voice message too: its <audio> plays the decrypted file (D54)
+  const isImage =
+    attachment !== null &&
+    (isPreviewable(attachment) || attachment.voice !== undefined)
   const { data, isError } = useQuery({
     // Under « media »: live updates do not refetch it (LiveUpdates)
     queryKey: ['media', accountKey, 'attachment', roomId, messageId],

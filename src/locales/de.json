@@ -38,6 +38,8 @@
     "markRead": "Als gelesen markieren",
     "markUnread": "Als ungelesen markieren",
     "preview": {
+      "voice": "Sprachnachricht",
+      "poll": "Umfrage",
       "encrypted": "Verschlüsselte Nachricht",
       "deleted": "Nachricht gelöscht",
       "image": "Bild",
@@ -524,6 +526,46 @@
     "code_block": "Codeblock",
     "codeField": "Code",
     "removeCode": "Codeblock wieder in Text umwandeln"
+  },
+  "voice": {
+    "record": "Sprachnachricht aufnehmen",
+    "notAllowed": "Das Mikrofon ist hier nicht erlaubt.",
+    "denied": "Das Mikrofon wurde verweigert: Erlauben Sie es in den Browsereinstellungen, um aufzunehmen.",
+    "recording": "Aufnahme %{time}",
+    "cancel": "Aufnahme abbrechen",
+    "send": "Sprachnachricht senden",
+    "fileName": "Sprachnachricht",
+    "play": "Sprachnachricht abspielen",
+    "pause": "Pause",
+    "position": "Position in der Sprachnachricht"
+  },
+  "poll": {
+    "create": "Umfrage erstellen",
+    "title": "Neue Umfrage",
+    "question": "Frage",
+    "answer": "Antwort %{index}",
+    "addAnswer": "Antwort hinzufügen",
+    "removeAnswer": "Antwort %{index} entfernen",
+    "submit": "Erstellen",
+    "tooFew": "Schreiben Sie eine Frage und mindestens zwei Antworten.",
+    "votes": "%{smart_count} Stimme |||| %{smart_count} Stimmen",
+    "end": "Umfrage beenden",
+    "endTitle": "Diese Umfrage beenden?",
+    "endText": "Niemand kann mehr abstimmen, und die Ergebnisse sind endgültig.",
+    "ended": "Umfrage beendet",
+    "cannotVote": "Nur wer hier schreiben darf, kann abstimmen.",
+    "hiddenResults": "Die Ergebnisse erscheinen, wenn die Umfrage endet.",
+    "failed": "Die Aktion an der Umfrage ist fehlgeschlagen (%{reason}).",
+    "label": "Umfrage: %{question}"
+  },
+  "status": {
+    "set": "Meinen Status festlegen",
+    "title": "Mein Status",
+    "field": "Status",
+    "placeholder": "In einer Besprechung, im Urlaub…",
+    "save": "Speichern",
+    "clear": "Löschen",
+    "failed": "Der Status wurde nicht gespeichert (%{reason})."
   },
   "drive": {
     "title": "Twake Drive",

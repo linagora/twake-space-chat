@@ -66,8 +66,8 @@ identifiant stable : pour trier, répondre « garder ORG-03, MSG-12 ; pas SEC-07
 | MSG-09 | Voir qui a réagi | Slack, Flutter | Sert de vote et d’accusé | ✅ 2026-10-06 | spec | [71] | [x] |
 | MSG-10 | « Vu par » : liste des lecteurs d'un message | Flutter, WhatsApp | Savoir si l'info est passée | ✅ 2026-10-06 | spec | [71] | [x] |
 | MSG-11 | Indicateur de frappe qui nomme les personnes | iMessage iOS 26 | On sait qui répond | ✅ à vérifier (« typing line ») | spec | [26] | [ ] |
-| MSG-12 | Sondages | WhatsApp, Threema, Telegram, Element | Décider en groupe sans outil externe | 🚫 | MSC (sondages, supporté par Element) | [24][13] | [ ] |
-| MSG-13 | Messages vocaux + transcription sur l'appareil | WhatsApp, Telegram, Flutter | Lire un vocal en réunion ; aide les malentendants | 🚫 · F | MSC (vocaux) ; transcription client | [18][71] | [ ] |
+| MSG-12 | Sondages | WhatsApp, Threema, Telegram, Element | Décider en groupe sans outil externe | ◐ en v1 (D54, 2026-10-07), livré | MSC (sondages, supporté par Element) | [24][13] | [x] |
+| MSG-13 | Messages vocaux + transcription sur l'appareil | WhatsApp, Telegram, Flutter | Lire un vocal en réunion ; aide les malentendants | ◐ vocaux en v1 (D54, 2026-10-07), livrés ; transcription ❌ · F | MSC (vocaux) ; transcription client | [18][71] | [x] |
 | MSG-14 | Lien vers un message (copier, ouvrir, surligné) | Slack, Discord | Référencer une décision | ✅ | spec (matrix.to) | — | [ ] |
 | MSG-15 | Traduction d'un message dans l'app | Telegram | Équipes multilingues *(inf.)* | ❌ | client — ⚠ ne pas envoyer de texte chiffré à un service tiers | [Tg] | [ ] |
 | MSG-16 | Étiquette de rôle à côté du nom (admin, « RH », « Support ») | Telegram, Discord | On voit qui est responsable de quoi | ❌ | spec (power levels) pour le rôle ; libellé libre : MSC | [6][2] | [ ] |
@@ -156,7 +156,7 @@ identifiant stable : pour trier, répondre « garder ORG-03, MSG-12 ; pas SEC-07
 | NOT-01 | Niveaux par salon (tout / mentions / rien) et réglage par défaut | tous | Base | ✅ (D22) | spec | — | [ ] |
 | NOT-02 | Vue « Mentions et réactions » | Slack | Ce qui m'est adressé après une absence | ◐ mentions ✅, réactions ❌ | client | [47] | [ ] |
 | NOT-03 | Ne pas déranger programmé (horaires de travail) | Slack, Teams | Respect des horaires *(inf.)* | ❌ | client + règles push | [Sl] | [ ] |
-| NOT-04 | Statut personnalisé + message d'absence | Slack, Tchap (demandé) | « le message d'absence » manque à Tchap | 🚫 (présence exclue v1) · F | spec (`status_msg` de présence) | [43][70] | [ ] |
+| NOT-04 | Statut personnalisé + message d'absence | Slack, Tchap (demandé) | « le message d'absence » manque à Tchap | ◐ statut en v1 (D54, 2026-10-07), livré ; message d'absence ❌ · F | spec (`status_msg` de présence) | [43][70] | [x] |
 | NOT-05 | Sons de notification et sonneries au choix | Element X 26.x | Les sons fixes étaient un reproche | ◐ son optionnel | client | [40] | [ ] |
 | NOT-06 | Notifications push onglet fermé | tous | Ne rien rater | ❌ (D22, passerelle push) | spec (pushers) + infra | — | [ ] |
 | NOT-07 | Demandes de messages d'inconnus dans un dossier à part, sans notification | iMessage iOS 26, Beeper | Moins de spam et d'hameçonnage | ◐ invitations en section | client | [26][33] | [ ] |
@@ -283,8 +283,8 @@ CAL-02 (salon vocal visible), CAL-04 (lien d'appel), ONB-04 (externes),
 THR-03 + THR-04 (suivre / résolu), NOT-06 (push : déjà bloqué par l'infra).
 
 **À reconfirmer (exclus de la v1 mais très attendus ailleurs et dans Flutter)** :
-MSG-12 sondages, MSG-13 vocaux + transcription, MSG-22 émojis perso,
-UX-12 multi-compte, NOT-04 statut et message d’absence (dépend de la présence).
+MSG-13 transcription, MSG-22 émojis perso, UX-12 multi-compte, NOT-04
+message d’absence. Sondages, vocaux et statut : repris en v1 (D54).
 
 **Déconseillé** : MSG-26 et MSG-27 (non garantissables dans Matrix, fausse
 promesse) ; MSG-15, CMP-10 et NOT-08 tant qu'ils envoient du texte chiffré à

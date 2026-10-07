@@ -21,7 +21,7 @@ No durations: order, dependencies and a size (S, M, L) only.
 
 | Area | Done | Partial | Missing |
 |---|---|---|---|
-| Domain, use cases | Rooms, channels, unread (threads and their mentions included, mute honoured, mark as unread), messages, attachments (inline images, threads, server size limit), history paging, search, mute, contacts, invitations, reply, edit, delete, reactions, typing, mentions in rooms and threads, message links, room management (create DM/channel/space/sub-space, invitations, join, leave, invite, remove, roles, settings, space hierarchy, read a whole space) | | |
+| Domain, use cases | Rooms, channels, unread (threads and their mentions included, mute honoured, mark as unread), messages, attachments (inline images, threads, server size limit), history paging, search, mute, contacts, invitations, reply, edit, delete, reactions, typing, mentions in rooms and threads, message links, room management (create DM/channel/space/sub-space, invitations, join, leave, invite, remove, roles, settings, space hierarchy, read a whole space) | Voice messages, polls, status (D54, phase 10) | |
 | Matrix adapter | Sliding sync (growing window, open-room subscription), SSO sign-in, session of the tab (one tab owns it), soft and hard logout, local echo with retry, send text and files, receipts, relations (edits, replies, reactions), redaction, typing, `m.push_rules` and `m.marked_unread` account data, `RoomManagement` (createRoom per D17, invitations, membership, power levels, hierarchy) | Memory store (full resync on reload) | Persistence |
 | Encryption | Rust crypto, recovery-key verification, recovery setup, undecryptable reasons, encrypted attachments, SSO re-authentication (fallback page), verification by another device (SAS emoji, both ways), identity reset (key to ToM, D14), device list (verify, sign out), identity-change warning (accept), local search index (IndexedDB, filters) | SSO re-authentication tested with unit tests only (the popup needs a real SSO); the index is plain text on the device (D21) | Crypto off the main thread |
 | Twake services | Well-known discovery (`app.twake.chat` included), ToM directory (contacts, person card, invitation), client config parser | `@linagora/twake-oidc` wrapped but not wired in the session | Address book (D18: ToM has no `twake_chat` to read) |
@@ -37,9 +37,10 @@ Rooms, direct messages, Spaces, Channels (discussion and broadcast), Threads,
 end-to-end encryption, calls, search, responsive layout, and the embedding in
 Twake Space (D1).
 
-**Not in v1**, so that nobody assumes it: multi-account, polls, voice
-messages, stickers and custom emoji packs, presence, location sharing, bridges
-UI, widgets, the recovery words on ToM (D11).
+**Not in v1**, so that nobody assumes it: multi-account, stickers and custom
+emoji packs, the online state of presence, location sharing, bridges UI,
+widgets, the recovery words on ToM (D11). Polls, voice messages and the
+status came into v1 on 2026-10-07 (D54, phase 10).
 
 ## 3. Definition of done, for every item
 
@@ -299,6 +300,25 @@ Goal: one image runs everywhere, and usage is measured with consent.
   thread at rest), of a search in a 5 000-message room and of a new device
   reading a 5 000-message encrypted room from the key backup
   (`e2e/tests/perf-large.e2e.ts`, `docs/performance.md`).
+
+### Phase 10. Voice messages, polls, status (M) — done (D54)
+
+Goal: what the Flutter client and Element users expect beyond text.
+
+- Voice messages: record in the composer (30 min at most), send `m.audio`
+  with MSC3245 and the waveform, play in the timeline; encrypted upload in
+  an encrypted room.
+- Polls (MSC3381) in rooms and spaces: create, vote, results, end; read the
+  stable and unstable names, send the unstable ones; every broadcast channel lets
+  every member vote (levels lowered at creation, or when a poll starts).
+- Status: set one's own `status_msg`; read another's, live, in the profile panel
+  and the header of a direct room (a second `/sync` limited to presence,
+  paused when the tab is hidden).
+- Left: the entry `allow="microphone"` on the frame of Twake Space (their
+  repository).
+
+Done when: `voice-message`, `polls` and `status` e2e pass on the stack, the
+voice upload and the presence round trip pass in integration.
 
 ## 5. Order and dependencies
 

@@ -38,6 +38,8 @@
     "markRead": "Marquer comme lu",
     "markUnread": "Marquer comme non lu",
     "preview": {
+      "voice": "Message vocal",
+      "poll": "Sondage",
       "encrypted": "Message chiffré",
       "deleted": "Message supprimé",
       "image": "Image",
@@ -524,6 +526,46 @@
     "code_block": "Bloc de code",
     "codeField": "Code",
     "removeCode": "Repasser le bloc de code en texte"
+  },
+  "voice": {
+    "record": "Enregistrer un message vocal",
+    "notAllowed": "Le micro n'est pas autorisé ici.",
+    "denied": "Le micro a été refusé : autorisez-le dans les réglages du navigateur pour enregistrer.",
+    "recording": "Enregistrement %{time}",
+    "cancel": "Annuler l'enregistrement",
+    "send": "Envoyer le message vocal",
+    "fileName": "Message vocal",
+    "play": "Écouter le message vocal",
+    "pause": "Pause",
+    "position": "Position dans le message vocal"
+  },
+  "poll": {
+    "create": "Créer un sondage",
+    "title": "Nouveau sondage",
+    "question": "Question",
+    "answer": "Réponse %{index}",
+    "addAnswer": "Ajouter une réponse",
+    "removeAnswer": "Retirer la réponse %{index}",
+    "submit": "Créer",
+    "tooFew": "Écrivez une question et au moins deux réponses.",
+    "votes": "%{smart_count} vote |||| %{smart_count} votes",
+    "end": "Terminer le sondage",
+    "endTitle": "Terminer ce sondage ?",
+    "endText": "Plus personne ne pourra voter, et les résultats deviennent définitifs.",
+    "ended": "Sondage terminé",
+    "cannotVote": "Seules les personnes qui peuvent écrire ici peuvent voter.",
+    "hiddenResults": "Les résultats s'affichent à la fin du sondage.",
+    "failed": "L'action sur le sondage a échoué (%{reason}).",
+    "label": "Sondage : %{question}"
+  },
+  "status": {
+    "set": "Définir mon statut",
+    "title": "Mon statut",
+    "field": "Statut",
+    "placeholder": "En réunion, en congé…",
+    "save": "Enregistrer",
+    "clear": "Effacer",
+    "failed": "Le statut n'a pas été enregistré (%{reason})."
   },
   "drive": {
     "title": "Twake Drive",

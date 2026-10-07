@@ -1133,3 +1133,52 @@ by Clément, this exit motion is an exception to D34.
   option again. Without `TWAKE_DRIVE_URL`, `SSO_URL` and `SSO_CLIENT_ID`,
   no Scribe. The stack must allow the origin of Chat on its token exchange
   and its intents, and the CSP the assistant app (`*.` of the workplace).
+
+## D54. Voice messages, polls and status (decided, 2026-10-07)
+
+Asked by Clément: three items of « Not in v1 » come into v1 (MSG-12, MSG-13
+and NOT-04 of `docs/research/bonnes-idees-messageries.md`). The Flutter
+client has the first two; Element reads all three.
+
+- **Voice messages** (MSC3245): recorded in the composer (`MediaRecorder`:
+  AAC in MP4 where the browser has it, which every phone plays, else
+  Ogg/Opus, else WebM/Opus), 30 minutes at most,
+  then sent as `m.audio` with `org.matrix.msc3245.voice: {}` and
+  `org.matrix.msc1767.audio: { duration, waveform }` (milliseconds; 100
+  integers from 0 to 1024, computed once the recording stops). An encrypted
+  room uploads the file encrypted, as any attachment. The timeline plays it
+  with a native `<audio>` and the waveform as the progress bar. Inside
+  Twake Space the frame needs `allow="microphone"` (nginx already allows it,
+  `docker/nginx/embed-headers.conf`); without it the button is disabled and
+  says why.
+- **Polls** (MSC3381), in rooms and in spaces (a space is also a channel,
+  D2): one answer, results shown as votes come, in the main timeline only.
+  The app reads the stable `m.poll.*` and unstable `org.matrix.msc3381.*`
+  names and sends the unstable ones, which Element reads. Polls with hidden
+  results sent by others are read, their results shown once ended. The last
+  answer of each person before the end counts. The author ends a poll, or
+  anyone who may delete the messages of others.
+- **Who votes in a broadcast channel**: everyone. A room the app creates
+  gives `org.matrix.msc3381.poll.response` and `m.poll.response` power
+  level 0, as it does for the call membership. When someone starts a poll in
+  a broadcast room created before this decision, and may change power levels,
+  the app lowers those two levels to 0 first (best effort). Otherwise the
+  vote is shown disabled with a reason. In an encrypted room the vote is sent
+  unencrypted (`PUT /rooms/{id}/send/...`), so that the server can check its
+  type against the power levels: only the id of the chosen answer and the id
+  of the poll leak; the question and the answers stay encrypted in the poll
+  start.
+- **Status** (NOT-04): one line of text a person writes about themself,
+  through the presence API (`PUT/GET /presence/{userId}/status`,
+  `status_msg`), with no end date. It is continuous: next to sliding sync
+  (which carries no presence) the app runs a second `/sync` limited to
+  presence (a filter with no room and no account data, `MatrixPresence`),
+  long-polled while someone is listening and **paused while the tab is
+  hidden**. Each presence event updates the status in the screens at once.
+  A first read (`GET /presence/{userId}/status`) fills what the sync has not
+  said yet. It shows in the profile panel and in the header of a direct
+  room. The online state is not shown. The account menu of the frame sets
+  it; `/embed/` has no frame, so no entry there.
+- Out of scope: polls with several answers, editing a poll, polls in
+  threads; transcription of voice messages, a live waveform while
+  recording; an away message, an end date on the status.

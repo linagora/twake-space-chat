@@ -162,6 +162,16 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `attachment_send_failed` | | `roomId`, `errorCode` (`empty_file`, `too_large`...) |
 | `attachment_opened` | A file is opened or downloaded | `roomId`, `input` |
 | `attachment_open_failed` | | `roomId`, `errorCode` |
+| `voice_recording_started` | The microphone of the composer starts a voice message (D54) | `roomId`, `input` |
+| `voice_recording_cancelled` | A voice message being recorded is given up | `roomId`, `input` |
+| `voice_message_sent` | A voice message is sent; then `attachment_sent` and its outcome, with `kind`: `audio` | `roomId`, `durationMs`: number, `isAtLimit`: boolean (stopped by the 30-minute limit), `input` |
+| `voice_message_played` | A voice message of the timeline is played | `roomId`, `input` |
+| `poll_created` | A poll is sent (D54); never the question nor the answers | `roomId`, `answerCount`: number, `input` |
+| `poll_create_failed` | | `roomId`, `errorCode` |
+| `poll_voted` | An answer of a poll is chosen | `roomId`, `input` |
+| `poll_vote_failed` | | `roomId`, `errorCode` |
+| `poll_ended` | A poll is ended, its results final | `roomId`, `input` |
+| `poll_end_failed` | | `roomId`, `errorCode` |
 | `thread_opened` | A thread is opened | `roomId`, `input` |
 | `thread_reply_sent` | A reply in a thread | `roomId`, `input`, `mentionCount`: number, `isBotCommand`: boolean |
 | `thread_reply_succeeded` | | `roomId` |
@@ -193,6 +203,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 
 | Event | When | Properties |
 |---|---|---|
+| `status_set` | The user sets or clears their status (D54); never its text | `isCleared`: boolean, `input` |
+| `status_set_failed` | | `errorCode` |
 | `room_created` | A conversation, channel or space is created | `kind`: `discussion`, `broadcast`, `space`, `isInSpace`: boolean, `isPublic`: boolean (in the public directory, D42), `input` |
 | `room_create_failed` | | `errorCode` |
 | `direct_room_created` | A direct conversation is started | `input` |
