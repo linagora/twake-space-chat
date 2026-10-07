@@ -56,7 +56,12 @@ export function InviteRow({
           {name}
         </Typography>
         {from ? (
-          <Typography variant="body2" color="text.secondary" noWrap>
+          <Typography
+            variant="caption"
+            component="div"
+            color="text.secondary"
+            noWrap
+          >
             {from}
           </Typography>
         ) : null}

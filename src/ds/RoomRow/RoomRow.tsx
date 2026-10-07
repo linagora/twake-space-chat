@@ -394,7 +394,8 @@ export function RoomRow({
             <Box sx={{ flex: 1, minWidth: 0 }}>
               {detail ? (
                 <Typography
-                  variant="body2"
+                  variant="caption"
+                  component="div"
                   color="text.secondary"
                   noWrap
                   data-testid="room-row-detail"
@@ -407,7 +408,12 @@ export function RoomRow({
               {(sender ?? preview) && !detail && !participants ? (
                 // One line under the name: who wrote, then the start of the
                 // first line of their message
-                <Typography variant="body2" color="text.secondary" noWrap>
+                <Typography
+                  variant="caption"
+                  component="div"
+                  color="text.secondary"
+                  noWrap
+                >
                   {sender ? (
                     <Box component="span" sx={{ color: 'text.primary' }}>
                       {preview ? `${sender}: ` : sender}

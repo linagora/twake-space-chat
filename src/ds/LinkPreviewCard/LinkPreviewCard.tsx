@@ -83,7 +83,8 @@ export function LinkPreviewCard({
             </Typography>
             {description ? (
               <Typography
-                variant="body2"
+                variant="caption"
+                component="div"
                 color="text.secondary"
                 data-testid="link-preview-description"
                 sx={{

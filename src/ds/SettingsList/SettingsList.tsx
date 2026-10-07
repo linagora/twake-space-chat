@@ -71,7 +71,7 @@ export function SettingsList({
             {profile.name}
           </Typography>
           <Typography
-            variant="body2"
+            variant="caption"
             component="p"
             noWrap
             sx={{ color: palette.text.secondary }}
