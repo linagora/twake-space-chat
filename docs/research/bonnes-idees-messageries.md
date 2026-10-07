@@ -94,7 +94,7 @@ identifiant stable : pour trier, répondre « garder ORG-03, MSG-12 ; pas SEC-07
 | CMP-02 | Vue « Brouillons et envoyés » | Slack | Retrouver un message commencé ailleurs | ❌ | client | [46] | [ ] |
 | CMP-03 | Envoi programmé (appui long sur Envoyer), message modifiable avant départ | iMessage, Telegram, Google Messages, Beeper | Respecter les horaires et fuseaux de l'autre | ❌ | MSC (événements différés, Synapse expérimental) | [27][2][28][42] | [ ] |
 | CMP-04 | Envoi silencieux (sans notification) | Telegram | Écrire tard sans réveiller | ❌ | spec (`m.mentions` vide + règle push) — à vérifier | [2] | [ ] |
-| CMP-05 | Barre de mise en forme discrète (gras, italique, code, liste, lien) | iMessage, Slack | Messages plus clairs | ❌ (rendu HTML ✅, saisie ❌) | spec (HTML formaté) | [27][70] | [ ] |
+| CMP-05 | Barre de mise en forme discrète (gras, italique, code, liste, lien) | iMessage, Slack | Messages plus clairs | ✅ (rendu HTML ✅, saisie ✅ : src/ds/Composer/applyFormat.ts) | spec (HTML formaté) | [27][70] | [ ] |
 | CMP-06 | Markdown au clavier (`**gras**`, ``` blocs ```) avec Entrée cohérente dans un bloc de code | Discord, Slack, Element | Rapide pour les développeurs | ✅ 2026-10-06 | client | [70] | [x] |
 | CMP-07 | Flèche ↑ dans un composer vide = modifier mon dernier message | Slack, Element | Corriger une faute en un geste | ✅ 2026-10-06 | client | [47] | [x] |
 | CMP-08 | Commandes « / » (bots, `/me`, `/gif`, `/shrug`…) | Slack, Discord, Sable, Flutter | Tout au clavier | ◐ commandes des bots (D27) · F | client + MSC4332 | [35][71] | [ ] |
