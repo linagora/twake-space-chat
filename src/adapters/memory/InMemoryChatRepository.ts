@@ -441,6 +441,7 @@ export class InMemoryChatRepository implements ChatRepository {
     text: string
     mentions: readonly Mention[]
     command: BotCommand | null
+    isEmote: boolean
   }[] = []
   readonly #threadMessages = new Map<string, Message[]>()
   readonly media = new Map<string, MediaContent>()
@@ -462,12 +463,20 @@ export class InMemoryChatRepository implements ChatRepository {
     threadId: string,
     text: string,
     mentions: readonly Mention[],
-    command: BotCommand | null = null
+    command: BotCommand | null = null,
+    isEmote = false
   ): Promise<Result<SendMessageError>> {
     if (this.#sendError) {
       return Promise.resolve({ ok: false, error: this.#sendError })
     }
-    this.threadReplies.push({ roomId, threadId, text, mentions, command })
+    this.threadReplies.push({
+      roomId,
+      threadId,
+      text,
+      mentions,
+      command,
+      isEmote
+    })
     this.notifyChange()
     return Promise.resolve({ ok: true })
   }
