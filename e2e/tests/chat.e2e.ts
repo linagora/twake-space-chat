@@ -995,6 +995,8 @@ test('a user switches the notification sound of this device', async fixtures => 
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-notifications').click()
   const sound = screen.getByTestId('notification-sound')
+  // isChecked does not wait for the settings page to draw the switch
+  await expect(sound).toBeVisible()
   const wasOn = await sound.isChecked()
   await sound.click()
 
