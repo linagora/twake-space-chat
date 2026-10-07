@@ -16,6 +16,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { InlineMarkdown } from '@/ds/InlineMarkdown/InlineMarkdown'
 import { ReadTicks } from '@/ds/ReadTicks/ReadTicks'
 import { ExpandMore, VolumeOff } from '@/ds/icons'
 
@@ -350,7 +351,7 @@ export function RoomRow({
                     overflowWrap: 'anywhere'
                   }}
                 >
-                  {preview}
+                  <InlineMarkdown text={preview} />
                 </Typography>
               ) : null}
             </Box>
