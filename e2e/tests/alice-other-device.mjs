@@ -4,7 +4,9 @@
 // Prints REQUESTED once the request is sent, READY when both agreed, then
 // waits for a line `QR <base64 of the code>` on stdin, scans it, and prints
 // DONE once verified, then stays up until killed.
-// Usage: node tests/alice-other-device.mjs
+// Usage: node tests/alice-other-device.mjs <device id of the browser>
+// (the request goes to that device only: another browser of alice, in a
+// test running alongside, never sees it)
 import { createInterface } from 'node:readline'
 
 import {
@@ -17,6 +19,11 @@ import {
 } from '../../node_modules/matrix-js-sdk/lib/index.js'
 
 const homeserverUrl = 'http://127.0.0.1:8008'
+const [browserDeviceId] = process.argv.slice(2)
+if (!browserDeviceId) {
+  console.log('FAILED no device id of the browser')
+  process.exit(1)
+}
 const login = await (
   await fetch(`${homeserverUrl}/_matrix/client/v3/login`, {
     method: 'POST',
@@ -43,7 +50,13 @@ try {
   })
   await client.startClient()
   await synced
-  const request = await client.getCrypto().requestOwnUserVerification()
+  const crypto = client.getCrypto()
+  // The keys of the browser's device, before asking it
+  await crypto.getUserDeviceInfo([login.user_id], true)
+  const request = await crypto.requestDeviceVerification(
+    login.user_id,
+    browserDeviceId
+  )
   console.log('REQUESTED')
   request.on(VerificationRequestEvent.Change, () => {
     console.log(`PHASE ${String(request.phase)}`)
