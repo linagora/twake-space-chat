@@ -44,6 +44,7 @@ describe('createRoom', () => {
         name: 'room_created',
         kind: 'broadcast',
         isInSpace: true,
+        isPublic: false,
         input: 'pointer'
       }
     ])

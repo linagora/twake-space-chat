@@ -111,8 +111,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `attachment_viewed` | The image of a message is opened large | `roomId`, `input` |
 | `pinned_message_opened` | A pinned message shown from the banner or the info panel | `roomId`, `input` |
 | `room_date_jumped` | « Go to a date » in a conversation | `roomId`, `input` |
-| `quick_switcher_opened` | The quick switcher (Ctrl/Cmd+K) | `input` |
-| `quick_switcher_room_opened` | A conversation opened from the quick switcher | `input` |
+| `quick_switcher_opened` | Spotchat, the quick switcher (Ctrl/Cmd+K) | `input` |
+| `quick_switcher_room_opened` | A conversation opened from Spotchat | `input`, `isFromDirectory`: a channel of the public directory, joined on the way (D42) |
 | `display_setting_changed` | A display setting of this device: clock, compact layout | `setting`: `clock`, `density`, `room_order` (the order of the room list), `language`, `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`, `category`, `recent`, a language code), `input` |
 | `attachment_discarded` | The files about to be sent are given up, in the dialog shown before sending | `roomId`, `input` |
 | `profile_opened` | The profile of a person is opened | `roomId`, `source`: `author`, `mention`, `warning`, `account_menu` (« My profile »), `input` |
@@ -187,7 +187,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 
 | Event | When | Properties |
 |---|---|---|
-| `room_created` | A conversation, channel or space is created | `kind`: `discussion`, `broadcast`, `space`, `isInSpace`: boolean, `input` |
+| `room_created` | A conversation, channel or space is created | `kind`: `discussion`, `broadcast`, `space`, `isInSpace`: boolean, `isPublic`: boolean (in the public directory, D42), `input` |
 | `room_create_failed` | | `errorCode` |
 | `direct_room_created` | A direct conversation is started | `input` |
 | `direct_room_create_failed` | | `errorCode` |
@@ -209,6 +209,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `member_role_change_failed` | | `roomId`, `errorCode` |
 | `room_settings_saved` | The name, topic or picture of a room | `roomId`, `field`: `name`, `topic`, `avatar`, `input` |
 | `room_settings_save_failed` | | `roomId`, `errorCode` |
+| `public_rooms_searched` | The public directory of the homeserver is searched from Spotchat (D42), never the text | `resultCount`: number |
 | `contacts_searched` | A search of contacts through ToM | `input`, `resultCount`: number |
 | `invitation_sent` | An invitation by e-mail or phone through ToM | `medium`: `email`, `msisdn`, `unknown` (neither), `input` |
 | `invitation_succeeded` | | `medium` |

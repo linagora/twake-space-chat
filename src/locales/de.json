@@ -230,6 +230,7 @@
     "whoPosts": "Wer schreiben darf",
     "discussion": "Alle (Diskussion)",
     "broadcast": "Nur Moderatoren (Ankündigung)",
+    "public": "Öffentlich: Alle auf dem Server finden ihn in Spotchat und können beitreten",
     "inSpace": "Im Bereich",
     "noSpace": "Keiner",
     "submit": "Erstellen",
@@ -494,8 +495,15 @@
     "verifiedByTwake": "Von Twake verifiziert"
   },
   "switcher": {
-    "title": "Zu einer Unterhaltung",
-    "placeholder": "Namen eingeben (Strg+K)"
+    "title": "Spotchat",
+    "placeholder": "Unterhaltung oder Kanal suchen",
+    "joined": "Ihre Unterhaltungen",
+    "directory": "Kanäle zum Beitreten",
+    "join": "Beitreten · %{smart_count} Mitglied |||| Beitreten · %{smart_count} Mitglieder",
+    "joinFailed": "Diesem Kanal konnte nicht beigetreten werden.",
+    "move": "Bewegen",
+    "open": "Öffnen",
+    "close": "Schließen"
   },
   "format": {
     "toolbar": "Formatierung",

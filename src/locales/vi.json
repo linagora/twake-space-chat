@@ -230,6 +230,7 @@
     "whoPosts": "Ai có thể đăng",
     "discussion": "Mọi người (thảo luận)",
     "broadcast": "Chỉ người kiểm duyệt (thông báo)",
+    "public": "Công khai: mọi người trên máy chủ tìm thấy trong Spotchat và có thể tham gia",
     "inSpace": "Trong không gian",
     "noSpace": "Không",
     "submit": "Tạo",
@@ -494,8 +495,15 @@
     "verifiedByTwake": "Được Twake xác minh"
   },
   "switcher": {
-    "title": "Đến cuộc trò chuyện",
-    "placeholder": "Nhập tên (Ctrl+K)"
+    "title": "Spotchat",
+    "placeholder": "Tìm cuộc trò chuyện hoặc kênh",
+    "joined": "Cuộc trò chuyện của bạn",
+    "directory": "Kênh có thể tham gia",
+    "join": "Tham gia · %{smart_count} thành viên",
+    "joinFailed": "Không thể tham gia kênh này.",
+    "move": "Di chuyển",
+    "open": "Mở",
+    "close": "Đóng"
   },
   "format": {
     "toolbar": "Định dạng",

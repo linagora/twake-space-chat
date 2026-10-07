@@ -8,6 +8,7 @@ import {
   NO_PERMISSIONS,
   type CreateRoomResult,
   type NewRoom,
+  type PublicRoom,
   type RoomInvite,
   type RoomMemberDetail,
   type RoomPermissions,
@@ -29,6 +30,7 @@ export class InMemoryRoomManagement implements RoomManagement {
   members = new Map<string, RoomMemberDetail[]>()
   permissions = new Map<string, RoomPermissions>()
   spaceChildren = new Map<string, SpaceChild[]>()
+  publicRooms: PublicRoom[] = []
   #error: RoomManagementError | null = null
 
   /** Makes every following write fail with this error. */
@@ -135,5 +137,12 @@ export class InMemoryRoomManagement implements RoomManagement {
 
   fetchSpaceChildren(spaceId: string): Promise<readonly SpaceChild[]> {
     return Promise.resolve(this.spaceChildren.get(spaceId) ?? [])
+  }
+
+  fetchPublicRooms(term: string): Promise<readonly PublicRoom[]> {
+    const needle = term.toLowerCase()
+    return Promise.resolve(
+      this.publicRooms.filter(room => room.name.toLowerCase().includes(needle))
+    )
   }
 }

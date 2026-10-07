@@ -78,6 +78,11 @@ export interface RoomRowProps {
    * place of the last message.
    */
   detail?: string
+  /**
+   * The row is an option of a listbox (Spotchat): the focus stays in the
+   * field, which points at the selected row by this id.
+   */
+  optionId?: string
   'data-testid'?: string
 }
 
@@ -192,6 +197,7 @@ export function RoomRow({
   lastAt = [],
   expander,
   detail,
+  optionId,
   'data-testid': testId
 }: RoomRowProps): ReactElement {
   const theme = useTheme()
@@ -216,7 +222,14 @@ export function RoomRow({
       selected={isSelected}
       onClick={onOpen}
       data-testid={testId}
-      aria-current={isSelected ? 'page' : undefined}
+      {...(optionId
+        ? {
+            id: optionId,
+            role: 'option',
+            'aria-selected': isSelected,
+            tabIndex: -1
+          }
+        : { 'aria-current': isSelected ? 'page' : undefined })}
       sx={{
         gap: 1,
         mx: 1,
@@ -392,6 +405,7 @@ export function RoomRow({
   return (
     <Box
       component="li"
+      role={optionId ? 'presentation' : undefined}
       sx={{
         listStyle: 'none',
         position: 'relative',

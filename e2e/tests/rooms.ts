@@ -103,6 +103,30 @@ export async function createRoom(
 }
 
 /**
+ * A channel of bob in the public directory of the homeserver, that alice
+ * has not joined: Spotchat offers it (D42).
+ */
+export async function createPublicRoom(name: string): Promise<string> {
+  const bob = await login('bob')
+  return (
+    await call('POST', '/_matrix/client/v3/createRoom', bob, {
+      name,
+      preset: 'public_chat',
+      visibility: 'public'
+    })
+  ).room_id as string
+}
+
+/** The names of the rooms of the public directory matching `term`. */
+export async function publicRoomNames(term: string): Promise<string[]> {
+  const bob = await login('bob')
+  const { chunk } = (await call('POST', '/_matrix/client/v3/publicRooms', bob, {
+    filter: { generic_search_term: term }
+  })) as { chunk: { name?: string }[] }
+  return chunk.map(room => room.name ?? '')
+}
+
+/**
  * Bob announces commands in the room, as a bot does (MSC4332, unstable
  * prefix): the composer offers them after « / ».
  */

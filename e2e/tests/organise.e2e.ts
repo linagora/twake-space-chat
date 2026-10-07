@@ -3,7 +3,7 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, signIn } from './flows'
-import { createRoom } from './rooms'
+import { createPublicRoom, createRoom, publicRoomNames } from './rooms'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
@@ -106,4 +106,59 @@ test('Ctrl+K opens a conversation from the keyboard', async fixtures => {
     'found by its name',
     { timeout: 30_000 }
   )
+})
+
+test('Spotchat joins a channel of the public directory', async fixtures => {
+  const { browser, screen } = fixtures
+  const name = `Lobby ${String(Date.now())}`
+  await createPublicRoom(name)
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-row').first()).toBeVisible({
+    timeout: 30_000
+  })
+
+  // A second Ctrl+K closes it, as Spotlight
+  await browser.keyboard.press('Control+k')
+  await expect(screen.getByTestId('switcher-input')).toBeVisible()
+  await browser.keyboard.press('Control+k')
+  await expect(screen.getByTestId('switcher-input')).toHaveCount(0)
+
+  await browser.keyboard.press('Control+k')
+  // Empty, it lists the conversations of the user
+  await expect(screen.getByTestId('switcher-rooms')).toBeVisible()
+  await expectNoAxeViolations(browser)
+  await screen.getByTestId('switcher-input').fill(name)
+  const directory = screen.getByTestId('switcher-directory')
+  await expect(directory).toContainText(name, { timeout: 10_000 })
+  await expectNoAxeViolations(browser)
+  await browser.keyboard.press('Enter')
+
+  await expect(screen.getByTestId('switcher-input')).toHaveCount(0)
+  await expect(
+    screen.getByTestId('room-row').filter({ hasText: name })
+  ).toBeVisible({ timeout: 30_000 })
+})
+
+test('a channel is public only when its creator asks', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await signIn(fixtures)
+  const create = async (name: string, isPublic: boolean): Promise<void> => {
+    await screen.getByTestId('create-room').click()
+    await screen.getByTestId('create-name').fill(name)
+    const box = screen.getByRole('checkbox', { name: /Public/ })
+    await expect(box).not.toBeChecked()
+    if (isPublic) await box.check()
+    await screen.getByTestId('create-submit').click()
+    await expect(
+      screen.getByTestId('room-row').filter({ hasText: name })
+    ).toBeVisible({ timeout: 30_000 })
+  }
+
+  await create(`Open ${stamp}`, true)
+  await create(`Closed ${stamp}`, false)
+
+  await expect
+    .poll(() => publicRoomNames(stamp), { timeout: 10_000 })
+    .toEqual([`Open ${stamp}`])
 })

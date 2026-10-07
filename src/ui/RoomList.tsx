@@ -41,8 +41,8 @@ import { RoomThreads } from './RoomThreads'
 import { useChatApp } from './chatAppContext'
 import { useDisplayPreferences } from './displayPreferences'
 import { draftKey, readDraft, useDraftsVersion } from './drafts'
-import { formatListTime } from './format'
 import { roomListQuery, syncStateQuery } from './queries'
+import { describeLastMessage, describeTime } from './roomRowText'
 import { useI18n } from './useI18n'
 import { assistantRoomKey, useMyAssistantRoomId, useMyBot } from './useMyBot'
 
@@ -75,46 +75,6 @@ function isInView(
 
 /** Set once the room list first shows rooms (time to the room list). */
 const ROOM_LIST_MARK = 'twake-chat:room-list'
-
-/**
- * Who wrote last in a room and what, the lines under its name, and its ticks
- * when it is the user's. Never the body of a message not decrypted.
- */
-function describeLastMessage(
-  entry: RoomListEntry,
-  t: ReturnType<typeof useI18n>['t']
-): Pick<RoomRowProps, 'sender' | 'preview' | 'tick'> {
-  // Absent from a list kept by the last session, which holds no message
-  const last = entry.lastMessage as RoomListEntry['lastMessage'] | undefined
-  if (!last) return {}
-  return {
-    // Between two people, the name of the room says who
-    sender:
-      entry.room.kind === 'direct'
-        ? undefined
-        : last.isOwn
-          ? t('common.you')
-          : last.senderName,
-    preview:
-      last.kind === 'text'
-        ? last.text
-        : last.text || t(`rooms.preview.${last.kind}`),
-    tick: last.tick
-      ? { isRead: last.tick === 'read', label: t(`chat.${last.tick}`) }
-      : undefined
-  }
-}
-
-/**
- * When the last message was sent; when the room last moved for a list kept
- * by the last session, which holds no message. The order stays the one of
- * the last activity.
- */
-function describeTime(entry: RoomListEntry, lang: string): string | undefined {
-  const last = entry.lastMessage as RoomListEntry['lastMessage'] | undefined
-  const at = last?.sentAt ?? entry.lastActivityAt
-  return at > 0 ? formatListTime(at, Date.now(), lang) : undefined
-}
 
 /** The name of the icon of a muted room; none when it is not. */
 function describeMute(

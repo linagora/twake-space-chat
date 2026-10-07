@@ -3,6 +3,7 @@ import { type Result } from '@/domain/result'
 import {
   type CreateRoomResult,
   type NewRoom,
+  type PublicRoom,
   type RoomInvite,
   type RoomMemberDetail,
   type RoomPermissions,
@@ -56,4 +57,6 @@ export interface RoomManagement {
   ): Promise<Result<RoomManagementError>>
   /** The rooms of a space, joined or not. */
   fetchSpaceChildren(spaceId: string): Promise<readonly SpaceChild[]>
+  /** The rooms of the public directory of the homeserver matching `term`. */
+  fetchPublicRooms(term: string): Promise<readonly PublicRoom[]>
 }
