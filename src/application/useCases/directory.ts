@@ -12,6 +12,15 @@ export type SearchContacts = (
   input: InputMethod
 ) => Promise<readonly Contact[]>
 
+export type FetchAddressBook = () => Promise<readonly Contact[]>
+
+/** The contacts screen: the address book of the user, by name. */
+export function makeFetchAddressBook(deps: {
+  directory: Directory
+}): FetchAddressBook {
+  return () => deps.directory.fetchAddressBook()
+}
+
 /** The search of people. The query is not tracked: only that a search ran. */
 export function makeSearchContacts(deps: {
   directory: Directory

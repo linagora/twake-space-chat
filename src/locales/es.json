@@ -506,5 +506,16 @@
     "open": "Añadir desde Twake Drive",
     "attach": "Adjuntar",
     "failed": "No se pudo abrir Twake Drive o no devolvió ningún archivo. Inténtalo de nuevo."
+  },
+  "contacts": {
+    "count": "%{smart_count} contacto |||| %{smart_count} contactos",
+    "search": "Buscar un contacto",
+    "none": "Aún no hay contactos.",
+    "noMatch": "Ningún contacto coincide.",
+    "pick": "Elige un contacto para escribirle.",
+    "invite": "Invitar a %{contact}",
+    "invited": "Invitación enviada.",
+    "inviteFailed": "No se pudo enviar la invitación.",
+    "openFailed": "No se pudo abrir la conversación."
   }
 }

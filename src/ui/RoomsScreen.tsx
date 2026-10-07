@@ -16,6 +16,7 @@ import { AnalyticsConsentBar, PageViews } from './AnalyticsConsentBar'
 import { FramedShell } from './AppFrame'
 import { IncomingCallBanner, useIsInCall } from './Calls'
 import { ChatPane } from './ChatPane'
+import { ContactsScreen } from './ContactsScreen'
 import { DeviceVerificationDialog } from './DeviceVerificationDialog'
 import { InfoPanel } from './InfoPanel'
 import { NotificationsWatcher } from './NotificationsWatcher'
@@ -231,6 +232,7 @@ export function RoomsScreen(): ReactElement {
           element={<RoomScreen isEmbedded />}
         />
         <Route path="/activity" element={<ActivityRoute />} />
+        <Route path="/contacts" element={<ContactsScreen />} />
         <Route path="/settings" element={<SettingsScreen />} />
         <Route path="/settings/:section" element={<SettingsScreen />} />
         <Route path="*" element={<NoRoomScreen />} />

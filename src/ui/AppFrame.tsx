@@ -35,7 +35,7 @@ export function useOwnProfile(): { name: string; mxcUrl: string | null } {
 /**
  * The chat screen in the frame of Twake Chat: the app bar and the rail around
  * the panes, always (DECISION.md D29). A button without an action of the app
- * is shown disabled: Contacts, help and the Twake apps.
+ * is shown disabled: help and the Twake apps.
  */
 export function FramedShell(
   props: Omit<ChatShellProps, 'appBar' | 'rail'>
@@ -51,6 +51,7 @@ export function FramedShell(
     : null
   // The settings are a screen of their own, beside the discussions
   const isSettings = useMatch('/settings/*') !== null
+  const isContacts = useMatch('/contacts') !== null
   const [accountMenu, setAccountMenu] = useState<HTMLElement | null>(null)
   const { name, mxcUrl } = useOwnProfile()
   const avatar = (size: number): ReactElement => (
@@ -90,13 +91,23 @@ export function FramedShell(
               {
                 key: 'contacts',
                 icon: <Icon icon={People} />,
-                label: t('frame.contacts')
+                label: t('frame.contacts'),
+                isSelected: isContacts,
+                'data-testid': 'rail-contacts',
+                onClick: () => {
+                  app.trackUiAction({
+                    name: 'app_frame_used',
+                    target: 'contacts',
+                    input: 'pointer'
+                  })
+                  void navigate('/contacts')
+                }
               },
               {
                 key: 'discussions',
                 icon: <Icon icon={Discuss} />,
                 label: t('frame.discussions'),
-                isSelected: !isSettings,
+                isSelected: !isSettings && !isContacts,
                 'data-testid': 'rail-discussions',
                 onClick: () => {
                   app.trackUiAction({

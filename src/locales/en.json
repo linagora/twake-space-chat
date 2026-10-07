@@ -506,5 +506,16 @@
     "open": "Add from Twake Drive",
     "attach": "Attach",
     "failed": "Twake Drive could not be opened, or gave no file. Try again."
+  },
+  "contacts": {
+    "count": "%{smart_count} contact |||| %{smart_count} contacts",
+    "search": "Search a contact",
+    "none": "No contacts yet.",
+    "noMatch": "No contact matches.",
+    "pick": "Pick a contact to write to them.",
+    "invite": "Invite %{contact}",
+    "invited": "Invitation sent.",
+    "inviteFailed": "The invitation could not be sent.",
+    "openFailed": "The conversation could not be opened."
   }
 }

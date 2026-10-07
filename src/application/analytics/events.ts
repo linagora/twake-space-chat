@@ -89,7 +89,7 @@ export type UiActionEvent =
   | { name: 'common_settings_opened'; input: InputMethod }
   | {
       name: 'app_frame_used'
-      target: 'discussions' | 'account'
+      target: 'discussions' | 'contacts' | 'account'
       input: InputMethod
     }
   | { name: 'attachment_viewed'; roomId: string; input: InputMethod }

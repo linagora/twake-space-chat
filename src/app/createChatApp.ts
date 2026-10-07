@@ -82,7 +82,9 @@ import {
   makeSearchContacts,
   type FetchPerson,
   type InviteContact,
-  type SearchContacts
+  type SearchContacts,
+  makeFetchAddressBook,
+  type FetchAddressBook
 } from '@/application/useCases/directory'
 import {
   makeFetchChannelThreads,
@@ -334,6 +336,8 @@ export interface ChatApp {
   saveNotificationSettings: SaveNotificationSettings
   /** Null when the homeserver has no ToM server: the screens hide contacts. */
   searchContacts: SearchContacts | null
+  /** Null without ToM: no contacts screen to fill. */
+  fetchAddressBook: FetchAddressBook | null
   inviteContact: InviteContact | null
   fetchPerson: FetchPerson | null
   searchMessages: SearchMessages
@@ -542,6 +546,7 @@ export function createChatApp(deps: {
     searchContacts: directory
       ? makeSearchContacts({ directory, analytics })
       : null,
+    fetchAddressBook: directory ? makeFetchAddressBook({ directory }) : null,
     fetchPerson: directory ? makeFetchPerson({ directory }) : null,
     inviteContact: directory
       ? makeInviteContact({ directory, analytics })

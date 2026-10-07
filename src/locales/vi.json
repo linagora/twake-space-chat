@@ -506,5 +506,16 @@
     "open": "Thêm từ Twake Drive",
     "attach": "Đính kèm",
     "failed": "Không thể mở Twake Drive hoặc không nhận được tệp. Hãy thử lại."
+  },
+  "contacts": {
+    "count": "%{smart_count} liên hệ",
+    "search": "Tìm liên hệ",
+    "none": "Chưa có liên hệ.",
+    "noMatch": "Không có liên hệ phù hợp.",
+    "pick": "Chọn một liên hệ để nhắn tin.",
+    "invite": "Mời %{contact}",
+    "invited": "Đã gửi lời mời.",
+    "inviteFailed": "Không thể gửi lời mời.",
+    "openFailed": "Không thể mở cuộc trò chuyện."
   }
 }

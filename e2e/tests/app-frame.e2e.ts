@@ -30,7 +30,7 @@ test('the app bar and the rail frame the chat, their buttons wired or disabled',
   )
 
   // Nothing behind them yet: shown, disabled
-  await expect(rail.getByRole('button', { name: 'Contacts' })).toBeDisabled()
+  await expect(rail.getByRole('button', { name: 'Contacts' })).toBeEnabled()
   await expect(screen.getByTestId('app-bar-help')).toBeDisabled()
   await expect(screen.getByTestId('app-bar-apps')).toBeDisabled()
 

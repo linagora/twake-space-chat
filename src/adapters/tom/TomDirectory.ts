@@ -3,6 +3,7 @@ import {
   type SaveInvitationError
 } from '@/application/ports/Directory'
 import {
+  parseAddressBook,
   parseContact,
   parseContactMatches,
   type Contact,
@@ -55,6 +56,15 @@ export class TomDirectory implements Directory {
         }
       })
       return response.ok ? parseContactMatches(await response.json()) : []
+    } catch {
+      return []
+    }
+  }
+
+  async fetchAddressBook(): Promise<readonly Contact[]> {
+    try {
+      const response = await this.#request('/_twake/addressbook')
+      return response.ok ? parseAddressBook(await response.json()) : []
     } catch {
       return []
     }

@@ -29,6 +29,10 @@ export class InMemoryDirectory implements Directory {
     )
   }
 
+  fetchAddressBook(): Promise<readonly Contact[]> {
+    return Promise.resolve(this.#contacts)
+  }
+
   fetchContact(userId: string): Promise<Contact | null> {
     return Promise.resolve(
       this.#contacts.find(contact => contact.userId === userId) ?? null

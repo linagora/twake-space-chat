@@ -1,7 +1,8 @@
 import {
   parseContact,
   parseContactMatches,
-  parseInvitationTarget
+  parseInvitationTarget,
+  parseAddressBook
 } from './contact'
 
 // What a real ToM answers for `bob`, shortened
@@ -83,5 +84,27 @@ describe('parseInvitationTarget', () => {
     expect(parseInvitationTarget('not a contact')).toBe(null)
     expect(parseInvitationTarget('a@b')).toBe(null)
     expect(parseInvitationTarget('')).toBe(null)
+  })
+})
+
+describe('parseAddressBook', () => {
+  it('reads the contacts of ToM by name, once each, with their mail and phone', () => {
+    expect(
+      parseAddressBook({
+        contacts: [
+          { mxid: '@zoe:t', display_name: 'Zoé', mail: 'zoe@t', active: true },
+          { mxid: '@bob:t', display_name: 'Bob', mobile: '+33600' },
+          { mxid: '@bob:t', display_name: 'Bob again' },
+          { display_name: 'No id' }
+        ]
+      }).map(contact => [contact.displayName, contact.emails, contact.phones])
+    ).toEqual([
+      ['Bob', [], ['+33600']],
+      ['Zoé', ['zoe@t'], []]
+    ])
+  })
+
+  it('reads nothing from an answer without contacts', () => {
+    expect(parseAddressBook(null)).toEqual([])
   })
 })
