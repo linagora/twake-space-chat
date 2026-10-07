@@ -79,24 +79,34 @@ export function CallStage({
       }}
     >
       {banner}
+      {/* One row, whatever the number of people: it scrolls sideways
+          rather than growing into a grid of small tiles. Reached by the
+          keyboard, to scroll it (WCAG 2.1.1) */}
       <Box
         component="ul"
+        tabIndex={0}
+        aria-label={label}
         sx={{
           listStyle: 'none',
           m: 0,
           p: 0,
-          display: 'grid',
+          display: 'flex',
           gap: 1,
-          gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
-          maxHeight: '40vh',
-          overflowY: 'auto',
+          overflowX: 'auto',
+          overflowY: 'hidden',
+          '& > li': { flex: '1 0 160px', maxWidth: 480 },
+          '&:focus-visible': { outline: 2, outlineOffset: 2 },
           ...(fills && {
             [wide]: {
               flex: 1,
               minHeight: 0,
-              maxHeight: 'none',
-              alignContent: 'center',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))'
+              alignItems: 'center',
+              // As large as the height lets it: the video is cropped, never the row
+              '& > li': {
+                flex: '1 0 280px',
+                maxWidth: 'none',
+                maxHeight: '100%'
+              }
             }
           })
         }}

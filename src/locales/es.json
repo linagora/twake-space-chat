@@ -67,9 +67,7 @@
     "viewDirects": "Directos",
     "emptyView": "No hay nada aquí.",
     "draft": "Borrador: %{text}",
-    "order": "Orden de la lista",
     "orderChoice": {
-      "category": "Por categoría",
       "recent": "Más recientes primero"
     },
     "recent": "Recientes"
@@ -137,6 +135,8 @@
     "unfollowThread": "Dejar de seguir el hilo",
     "muteThread": "Silenciar el hilo",
     "unmuteThread": "Dejar de silenciar el hilo",
+    "minimizeThread": "Minimizar el hilo",
+    "restoreThread": "Restaurar el hilo",
     "threadFollowFailed": "No se pudo modificar el hilo.",
     "sent": "Enviado",
     "read": "Leído",

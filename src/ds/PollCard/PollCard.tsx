@@ -47,8 +47,10 @@ export function PollCard({
       data-testid="poll"
       sx={{
         mt: 0.5,
-        minWidth: 240,
-        maxWidth: 400,
+        // As wide as the bubble lets it, never wider: narrow in a thread or
+        // beside a call
+        width: 400,
+        maxWidth: '100%',
         display: 'flex',
         flexDirection: 'column',
         gap: 1
@@ -76,11 +78,27 @@ export function PollCard({
               onClick={() => {
                 onVote(answer.id)
               }}
-              sx={{ justifyContent: 'space-between', textTransform: 'none' }}
+              sx={{
+                justifyContent: 'space-between',
+                gap: 1,
+                textTransform: 'none',
+                textAlign: 'start'
+              }}
             >
-              <span>{answer.text}</span>
+              <Box
+                component="span"
+                sx={{ minWidth: 0, overflowWrap: 'anywhere' }}
+              >
+                {answer.text}
+              </Box>
               {answer.votesLabel ? (
-                <span data-testid="poll-votes">{answer.votesLabel}</span>
+                <Box
+                  component="span"
+                  data-testid="poll-votes"
+                  sx={{ flexShrink: 0 }}
+                >
+                  {answer.votesLabel}
+                </Box>
               ) : null}
             </Button>
             {answer.votesLabel ? (

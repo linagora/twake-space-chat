@@ -67,9 +67,7 @@
     "viewDirects": "Diretti",
     "emptyView": "Qui non c'è niente.",
     "draft": "Bozza: %{text}",
-    "order": "Ordine dell'elenco",
     "orderChoice": {
-      "category": "Per categoria",
       "recent": "Più recenti prima"
     },
     "recent": "Recenti"
@@ -137,6 +135,8 @@
     "unfollowThread": "Smetti di seguire il thread",
     "muteThread": "Silenzia il thread",
     "unmuteThread": "Riattiva il thread",
+    "minimizeThread": "Riduci il thread",
+    "restoreThread": "Ripristina il thread",
     "threadFollowFailed": "Non è stato possibile modificare il thread.",
     "sent": "Inviato",
     "read": "Letto",

@@ -70,8 +70,10 @@ reply makes the thread.
 A Matrix thread has no name. The title is the beginning of the root message,
 as the Discord screenshot does (proposed).
 
-When the user opens a thread, it takes the right panel in place of the room
-info (proposed).
+When the user opens a thread, it opens in a window over the room, bottom
+right, apart from the side pane (Clément, 2026-10-07; it took the right
+panel before): « – » folds it down to its header, « × » closes it; on a
+phone it takes the screen. Follow and mute sit in its « … » menu.
 
 ## D4. Stack (decided, 2026-10-05)
 
@@ -965,8 +967,9 @@ condition on `TWAKE_SPACE_URL`.
   has its own Chat. The entry of Twake Space's table:
   `{ url: CHAT_URL, embedPath: id => '/embed/rooms/' + encodeURIComponent(id) }`.
 - It shows the room alone (Figma of the Chat tab): the messages, the
-  composer, and the info panel behind the button at the top right; threads
-  and profiles open in the same side pane (`?thread=`, `?user=`). No app
+  composer, and the info panel behind the button at the top right; profiles
+  open in the same side pane (`?user=`), threads in their window
+  (`?thread=`, D3). No app
   bar, rail or room list, no call button or call banner (the frame is not
   granted the camera; replaced by D47), no notifications (a frame of another origin may not
   ask for them). The heading of the room stays, for screen readers only.

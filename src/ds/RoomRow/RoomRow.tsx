@@ -99,6 +99,8 @@ export interface RoomRowProps {
 
 /** The indent of one level of spaces, in theme units (24 px). */
 const LEVEL_INDENT = 3
+/** The room a small button of the row takes, with a few pixels to spare. */
+const MENU_BUTTON_WIDTH = 32
 
 /** The line under the avatar of a space at `level`, in px from the list. */
 const guideLeft = (level: number): number => 26 + level * LEVEL_INDENT * 8
@@ -320,7 +322,7 @@ export function RoomRow({
           ) : null}
         </Box>
       )}
-      <Box sx={{ flex: 1, minWidth: 0 }}>
+      <Box data-row-text sx={{ flex: 1, minWidth: 0 }}>
         <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1 }}>
           <Typography
             variant="subtitle2"
@@ -485,7 +487,12 @@ export function RoomRow({
         // The menu takes the place of the time, the count and the ticks,
         // which give way; nothing else moves
         '&:hover:has([data-row-menu]) [data-gives-way], &:has([data-row-menu] :focus-visible) [data-gives-way], &:has([data-row-menu] [data-open="true"]) [data-gives-way]':
-          { visibility: 'hidden' }
+          { visibility: 'hidden' },
+        // The name and the last message end before the menu, never under it
+        '&:hover:has([data-row-menu]) [data-row-text], &:has([data-row-menu] :focus-visible) [data-row-text], &:has([data-row-menu] [data-open="true"]) [data-row-text]':
+          {
+            pr: `${String(MENU_BUTTON_WIDTH * ((menu ? 1 : 0) + (action ? 1 : 0)))}px`
+          }
       }}
     >
       {row}

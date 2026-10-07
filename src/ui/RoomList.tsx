@@ -22,10 +22,6 @@ import { type NotificationLevel } from '@/domain/notifications'
 import { computeTotalUnread, isUnread } from '@/domain/readState'
 import { arrangeRooms, type SpaceNode } from '@/domain/spaceTree'
 import { FilterChips } from '@/ds/FilterChips/FilterChips'
-import {
-  FloatingAction,
-  FloatingActionSpacer
-} from '@/ds/FloatingAction/FloatingAction'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { RoomRow, type RoomRowProps } from '@/ds/RoomRow/RoomRow'
@@ -447,7 +443,8 @@ export function RoomList(): ReactElement {
             {t('frame.discussions')}
           </Typography>
         </Stack>
-        {myBot && app.openMyAssistant ? (
+        {/* Until its conversation exists: then its row opens it */}
+        {myBot && app.openMyAssistant && assistantRoomId === null ? (
           <IconAction
             size="xsmall"
             label={t('assistant.open')}
@@ -477,6 +474,16 @@ export function RoomList(): ReactElement {
             <Icon icon={Ai} size={32} />
           </IconAction>
         ) : null}
+        <IconAction
+          size="small"
+          label={t('create.title')}
+          data-testid="create-room"
+          onClick={() => {
+            setIsCreating(true)
+          }}
+        >
+          <Icon icon={Pen} size={20} />
+        </IconAction>
       </Stack>
       <Stack paddingX={2} paddingY={0.5}>
         <SearchField
@@ -517,114 +524,100 @@ export function RoomList(): ReactElement {
           {t(`call.error.${voiceRoom.error}`)}
         </Alert>
       ) : null}
-      {/* The button to start a conversation floats over the end of the list */}
-      <FloatingAction
-        label={t('create.title')}
-        icon={<Icon icon={Pen} size={18} />}
-        data-testid="create-room"
-        onClick={() => {
-          setIsCreating(true)
+      <Stack
+        grow
+        scroll
+        data-testid="room-list"
+        onNearEnd={() => {
+          // ponytail: the other views filter the rooms synced so far; a
+          // favourite past the window shows once All has scrolled to it
+          // (a sliding sync list filtered by tag if users miss some)
+          if (needle === '' && view === 'all') void app.loadMoreRooms()
         }}
       >
-        <Stack
-          grow
-          scroll
-          data-testid="room-list"
-          onNearEnd={() => {
-            // ponytail: the other views filter the rooms synced so far; a
-            // favourite past the window shows once All has scrolled to it
-            // (a sliding sync list filtered by tag if users miss some)
-            if (needle === '' && view === 'all') void app.loadMoreRooms()
-          }}
-        >
-          <List dense>
-            <RoomRow
-              data-testid="open-activity"
-              name={t('activity.title')}
-              avatar={<Icon icon={Bell} size={20} />}
-              isCompact
-              unreadCount={0}
-              hasMention={mentionCount > 0}
-              unreadLabel={t('activity.mentionCount', {
-                smart_count: mentionCount
-              })}
-              isSelected={isActivity}
-              onOpen={() => {
-                void navigate('/activity')
-              }}
-            />
+        <List dense>
+          <RoomRow
+            data-testid="open-activity"
+            name={t('activity.title')}
+            avatar={<Icon icon={Bell} size={20} />}
+            isCompact
+            unreadCount={0}
+            hasMention={mentionCount > 0}
+            unreadLabel={t('activity.mentionCount', {
+              smart_count: mentionCount
+            })}
+            isSelected={isActivity}
+            onOpen={() => {
+              void navigate('/activity')
+            }}
+          />
+        </List>
+        {assistantEntry ? (
+          <List dense data-testid="assistant-room">
+            {renderRow(assistantEntry, [], undefined, undefined, true)}
           </List>
-          {assistantEntry ? (
-            <List dense data-testid="assistant-room">
-              {renderRow(assistantEntry, [], undefined, undefined, true)}
-            </List>
-          ) : null}
-          <InvitesSection expander={sectionExpander('invites')} />
-          {isSyncing && entries.length === 0 ? (
-            <ListSkeleton count={8} />
-          ) : null}
-          {sections.map(({ title, rows, fold }) => {
-            if (rows.length === 0) return null
-            if (!fold) {
-              return (
-                <Fragment key={title}>
-                  <SectionTitle>{title}</SectionTitle>
-                  <List dense>{rows}</List>
-                </Fragment>
-              )
-            }
-            const expander = sectionExpander(fold.section)
-            const total = computeTotalUnread(
-              fold.entries.map(entry => entry.unread)
-            )
+        ) : null}
+        <InvitesSection expander={sectionExpander('invites')} />
+        {isSyncing && entries.length === 0 ? <ListSkeleton count={8} /> : null}
+        {sections.map(({ title, rows, fold }) => {
+          if (rows.length === 0) return null
+          if (!fold) {
             return (
               <Fragment key={title}>
-                <SectionTitle
-                  expander={expander}
-                  unread={{
-                    count: total.unreadCount,
-                    hasMention: total.mentionCount > 0,
-                    label: t('rooms.unread', { smart_count: total.unreadCount })
-                  }}
-                >
-                  {title}
-                </SectionTitle>
-                {/* A block of its own: in the scrolling column the Collapse
-                    (overflow hidden) would shrink and its rooms spill over the next title */}
-                <div>
-                  <Collapse
-                    in={expander.isOpen}
-                    timeout={200}
-                    easing={EASE_OUT}
-                    unmountOnExit
-                  >
-                    <List dense>{rows}</List>
-                  </Collapse>
-                </div>
+                <SectionTitle>{title}</SectionTitle>
+                <List dense>{rows}</List>
               </Fragment>
             )
-          })}
-          {/* Said when a filter or a search leaves nothing (WCAG 4.1.3) */}
-          <LiveStatus
-            text={
-              !isSyncing && visible.length === 0
-                ? view === 'all'
-                  ? t('rooms.empty')
-                  : t('rooms.emptyView')
-                : ''
-            }
-          />
-          {!isSyncing && visible.length === 0 ? (
-            <Stack padding={2}>
-              <Typography variant="body2" color="text.secondary">
-                {view === 'all' ? t('rooms.empty') : t('rooms.emptyView')}
-              </Typography>
-            </Stack>
-          ) : null}
-          {/* The last conversation scrolls clear of the floating button */}
-          <FloatingActionSpacer />
-        </Stack>
-      </FloatingAction>
+          }
+          const expander = sectionExpander(fold.section)
+          const total = computeTotalUnread(
+            fold.entries.map(entry => entry.unread)
+          )
+          return (
+            <Fragment key={title}>
+              <SectionTitle
+                expander={expander}
+                unread={{
+                  count: total.unreadCount,
+                  hasMention: total.mentionCount > 0,
+                  label: t('rooms.unread', { smart_count: total.unreadCount })
+                }}
+              >
+                {title}
+              </SectionTitle>
+              {/* A block of its own: in the scrolling column the Collapse
+                    (overflow hidden) would shrink and its rooms spill over the next title */}
+              <div>
+                <Collapse
+                  in={expander.isOpen}
+                  timeout={200}
+                  easing={EASE_OUT}
+                  unmountOnExit
+                >
+                  <List dense>{rows}</List>
+                </Collapse>
+              </div>
+            </Fragment>
+          )
+        })}
+        {/* Said when a filter or a search leaves nothing (WCAG 4.1.3) */}
+        <LiveStatus
+          text={
+            !isSyncing && visible.length === 0
+              ? view === 'all'
+                ? t('rooms.empty')
+                : t('rooms.emptyView')
+              : ''
+          }
+        />
+        {!isSyncing && visible.length === 0 ? (
+          <Stack padding={2}>
+            <Typography variant="body2" color="text.secondary">
+              {view === 'all' ? t('rooms.empty') : t('rooms.emptyView')}
+            </Typography>
+          </Stack>
+        ) : null}
+      </Stack>
       <QuickSwitcher />
       {isCreating ? (
         <CreateRoomDialog

@@ -135,3 +135,44 @@ test('in a broadcast channel made before D54, a member sees the poll of another 
     'Only the people who may post here can vote.'
   )
 })
+
+test('a poll stays inside its bubble on a narrow screen', async fixtures => {
+  const { screen, browser } = fixtures
+  const stamp = String(Date.now())
+  const name = `Narrow poll ${stamp}`
+  const question = `Where do we eat ${stamp}?`
+  const roomId = await createRoom(name, 'Lunch soon')
+  await bobStartsPoll(roomId, question, [
+    'The pizzeria at the corner of the street in front of the station',
+    'Sushi'
+  ])
+  await browser.setViewport({ width: 360, height: 700 })
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const poll = screen.getByTestId('poll').filter({ hasText: question })
+  await expect(poll.getByTestId('poll-answer')).toHaveCount(2)
+
+  // Its right edge, and its widest answer, against the bubble around it
+  const overflow = await browser.evaluate(text => {
+    const card = [...document.querySelectorAll('[data-testid="poll"]')].find(
+      element => element.textContent?.includes(text)
+    )
+    let bubble = card?.parentElement ?? null
+    while (
+      bubble &&
+      getComputedStyle(bubble).backgroundColor === 'rgba(0, 0, 0, 0)'
+    )
+      bubble = bubble.parentElement
+    // Not found: fails below
+    if (!card || !bubble) return 9999
+    const right = Math.max(
+      card.getBoundingClientRect().right,
+      ...[...card.querySelectorAll('button')].map(
+        button => button.getBoundingClientRect().right
+      )
+    )
+    return Math.round(right - bubble.getBoundingClientRect().right)
+  }, question)
+  expect(overflow).toBeLessThanOrEqual(0)
+  await browser.setViewport({ width: 1280, height: 720 })
+})
