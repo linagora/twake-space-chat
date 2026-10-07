@@ -1544,3 +1544,20 @@ the unread messages of the space.
   session is not sent), and again only when a count changes. Nothing is sent
   before Twake Space greets the frame: the package keeps the last counts and
   sends them on the greeting.
+
+## D67. The language of the common settings wins (decided, 2026-10-08; completes D38)
+
+Asked by Clément: the language of Chat is the one of the common settings,
+like the theme (D38).
+
+- ToM already returns `language` in `user_info` when the common settings
+  are on; Chat reads it in the same request as the theme
+  (`TomUserSettings.fetchSettings`). `fr-FR` is French; a language Chat
+  lacks counts as none.
+- It wins over the choice made on the device: the language picker of
+  Appearance is then disabled, with a link to the page of the common
+  settings. Chat cannot write the common settings: ToM has no route for it.
+- Without a language there, nothing changes. While the shared language
+  wins, the choice of the device is set aside (`twake-chat.local-language`)
+  and comes back once the language is removed. ToM down keeps the language
+  in place.

@@ -17,7 +17,7 @@ const NOT_FROM_SYNC = [
   'media',
   'contacts',
   'person',
-  'sharedTheme',
+  'sharedSettings',
   'status',
   'myBot'
 ]

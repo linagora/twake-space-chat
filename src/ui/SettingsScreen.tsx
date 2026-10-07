@@ -46,6 +46,7 @@ import {
   useDisplayPreferences,
   type ClockFormat
 } from './displayPreferences'
+import { useSharedLanguage } from './sharedLanguage'
 import { useI18n } from './useI18n'
 import { useThemeMode, type ThemeMode } from './useThemeMode'
 
@@ -72,32 +73,40 @@ const LANGUAGE_NAMES: Record<SupportedLanguage, string> = {
   vi: 'Tiếng Việt'
 }
 
+/** The link to the page of the common settings, where shared choices change. */
+function CommonSettingsLink(): ReactElement | null {
+  const { t } = useI18n()
+  const { app } = useChatApp()
+  if (!app.commonSettingsUrl) return null
+  return (
+    <Link
+      href={app.commonSettingsUrl}
+      target="_blank"
+      rel="noreferrer noopener"
+      onClick={() => {
+        app.trackUiAction({
+          name: 'common_settings_opened',
+          input: 'pointer'
+        })
+      }}
+    >
+      {t('theme.openSharedSettings')}
+    </Link>
+  )
+}
+
 function AppearanceSettings({ label }: { label: string }): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()
   const themeMode = useThemeMode()
+  const sharedLanguage = useSharedLanguage()
   const display = useDisplayPreferences()
   return (
     <>
       {/* The theme of the common settings wins (D38): changed there only */}
       {themeMode.shared && (
         <Typography variant="body2" data-testid="theme-shared">
-          {t('theme.shared')}{' '}
-          {app.commonSettingsUrl && (
-            <Link
-              href={app.commonSettingsUrl}
-              target="_blank"
-              rel="noreferrer noopener"
-              onClick={() => {
-                app.trackUiAction({
-                  name: 'common_settings_opened',
-                  input: 'pointer'
-                })
-              }}
-            >
-              {t('theme.openSharedSettings')}
-            </Link>
-          )}
+          {t('theme.shared')} <CommonSettingsLink />
         </Typography>
       )}
       <RadioGroup
@@ -126,10 +135,17 @@ function AppearanceSettings({ label }: { label: string }): ReactElement {
           />
         ))}
       </RadioGroup>
+      {/* The language of the common settings wins (D67): changed there only */}
+      {sharedLanguage && (
+        <Typography variant="body2" data-testid="language-shared">
+          {t('display.languageShared')} <CommonSettingsLink />
+        </Typography>
+      )}
       <TextField
         select
         label={t('display.language')}
         value={display.language}
+        disabled={Boolean(sharedLanguage)}
         slotProps={{ htmlInput: { 'data-testid': 'language' } }}
         onChange={event => {
           const value = event.target.value

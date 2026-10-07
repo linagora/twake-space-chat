@@ -1208,6 +1208,69 @@ test('the theme of the common settings applies, and is changed there only', asyn
   })
 })
 
+test('the language of the common settings applies, and is changed there only', async fixtures => {
+  const { screen, browser } = fixtures
+  const cors = {
+    'access-control-allow-origin': '*',
+    'access-control-allow-headers': 'authorization, content-type'
+  }
+  // The common settings switched on in the well-known (D67); ToM gives the
+  // language alice chose there
+  const wellKnown = (await (
+    await fetch('http://127.0.0.1:8008/.well-known/matrix/client')
+  ).json()) as Record<string, Record<string, unknown>>
+  await browser.route(
+    'http://127.0.0.1:8008/.well-known/matrix/client',
+    route =>
+      route.fulfill({
+        status: 200,
+        headers: cors,
+        json: {
+          ...wellKnown,
+          'app.twake.chat': {
+            ...wellKnown['app.twake.chat'],
+            common_settings: {
+              enabled: true,
+              application_url: 'http://127.0.0.1:3000/settings/{username}'
+            }
+          }
+        }
+      })
+  )
+  await browser.route(
+    'http://127.0.0.1:3001/_twake/v1/user_info/%40alice%3Alocalhost',
+    route =>
+      route.fulfill({
+        status: 200,
+        headers: cors,
+        json: { uid: '@alice:localhost', language: 'fr-FR' }
+      })
+  )
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await expect
+    .poll(() => browser.evaluate(() => document.documentElement.lang))
+    .toBe('fr')
+
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+  await expect(screen.getByTestId('language-shared')).toBeVisible()
+  await expect(screen.getByTestId('language')).toBeDisabled()
+  await expect(
+    screen.getByRole('link', { name: 'Le modifier dans les paramètres Twake' })
+  ).toHaveAttribute('href', 'http://127.0.0.1:3000/settings/alice')
+
+  // The next test starts in the language of the browser again
+  await browser.unroute('http://127.0.0.1:8008/.well-known/matrix/client')
+  await browser.unroute(
+    'http://127.0.0.1:3001/_twake/v1/user_info/%40alice%3Alocalhost'
+  )
+  await browser.evaluate(() => {
+    localStorage.removeItem('twake-chat.display')
+    localStorage.removeItem('twake-chat.local-language')
+  })
+})
+
 test('a reload keeps the session of the tab, without signing in again', async fixtures => {
   const { app, screen } = fixtures
   await signIn(fixtures)

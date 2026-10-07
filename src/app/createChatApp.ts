@@ -301,7 +301,7 @@ import {
   makeSyncWebPush,
   type SyncWebPush
 } from '@/application/useCases/webPush'
-import { type MeetFeatures, type SharedTheme } from '@/domain/twakeServices'
+import { type MeetFeatures, type SharedSettings } from '@/domain/twakeServices'
 import { type WebPushConfig } from '@/domain/webPush'
 
 /** What the screens receive from the composition root, through a context. */
@@ -369,10 +369,10 @@ export interface ChatApp {
   /** Asks for the identity of the assistant back (D27); null without ToM. */
   recoverMyAssistant: RecoverMyAssistant | null
   /**
-   * The theme of the common settings (D38): it wins over the choice made on
-   * this device. Null without ToM or without common settings.
+   * The theme and language of the common settings (D38, D67): they win over
+   * the choices made on this device. Null without ToM or common settings.
    */
-  fetchSharedTheme: (() => Promise<SharedTheme | null>) | null
+  fetchSharedSettings: (() => Promise<SharedSettings>) | null
   /** Where the user changes the common settings; null without the page. */
   commonSettingsUrl: string | null
   openMyAssistant: OpenMyAssistant | null
@@ -620,7 +620,9 @@ export function createChatApp(deps: {
     fetchMyAssistantRoomId: botProvisioning
       ? makeFetchMyAssistantRoomId({ botProvisioning, roomManagement })
       : null,
-    fetchSharedTheme: userSettings ? () => userSettings.fetchTheme() : null,
+    fetchSharedSettings: userSettings
+      ? () => userSettings.fetchSettings()
+      : null,
     commonSettingsUrl,
     openMyAssistant: botProvisioning
       ? makeOpenMyAssistant({

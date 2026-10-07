@@ -40,6 +40,15 @@ export interface CommonSettings {
 /** The theme chosen in the common settings, the same for every Twake app. */
 export type SharedTheme = 'light' | 'dark' | 'auto'
 
+/**
+ * What Chat reads of the common settings: null where the user chose
+ * nothing. The language as ToM keeps it (`fr`, `en-US`…).
+ */
+export interface SharedSettings {
+  theme: SharedTheme | null
+  language: string | null
+}
+
 export function parseSharedTheme(value: unknown): SharedTheme | null {
   return value === 'light' || value === 'dark' || value === 'auto'
     ? value

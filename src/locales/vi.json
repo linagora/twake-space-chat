@@ -465,7 +465,8 @@
       "12h": "12 giờ (2:30 PM)"
     },
     "language": "Ngôn ngữ",
-    "languageAuto": "Theo trình duyệt"
+    "languageAuto": "Theo trình duyệt",
+    "languageShared": "Ngôn ngữ của bạn lấy từ cài đặt Twake, dùng chung cho mọi ứng dụng Twake."
   },
   "frame": {
     "skip": "Chuyển đến cuộc trò chuyện",

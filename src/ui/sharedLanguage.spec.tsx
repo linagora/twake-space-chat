@@ -1,0 +1,68 @@
+/** @jest-environment jsdom */
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, waitFor } from '@testing-library/react'
+
+import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
+import { InMemoryChatRepository } from '@/adapters/memory/InMemoryChatRepository'
+import { InMemoryEncryption } from '@/adapters/memory/InMemoryEncryption'
+import { InMemoryRoomManagement } from '@/adapters/memory/InMemoryRoomManagement'
+import { createChatApp } from '@/app/createChatApp'
+
+import { ChatAppProvider } from './chatAppContext'
+import {
+  readDisplayPreferences,
+  saveDisplayPreferences
+} from './displayPreferences'
+import { SharedLanguage } from './sharedLanguage'
+
+/** Shows `SharedLanguage` for a user whose common settings hold `language`. */
+function renderWith(language: string | null): void {
+  const app = createChatApp({
+    chatRepository: new InMemoryChatRepository({}),
+    roomManagement: new InMemoryRoomManagement(),
+    encryption: new InMemoryEncryption({ validKey: 'k' }),
+    analytics: new InMemoryAnalytics(),
+    userSettings: {
+      fetchSettings: () => Promise.resolve({ theme: null, language })
+    }
+  })
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ChatAppProvider
+        value={{
+          app,
+          accountKey: '@alice:localhost',
+          userId: '@alice:localhost',
+          twakeSpaceUrl: null
+        }}
+      >
+        <SharedLanguage />
+      </ChatAppProvider>
+    </QueryClientProvider>
+  )
+}
+
+describe('SharedLanguage', () => {
+  it('puts the shared language over the one of the device, which comes back once it is removed', async () => {
+    saveDisplayPreferences({ language: 'de' })
+
+    renderWith('fr-FR')
+    await waitFor(() => {
+      expect(readDisplayPreferences().language).toBe('fr')
+    })
+
+    renderWith(null)
+    await waitFor(() => {
+      expect(readDisplayPreferences().language).toBe('de')
+    })
+  })
+
+  it('keeps the language of the device when Chat lacks the shared one', async () => {
+    saveDisplayPreferences({ language: 'it' })
+
+    renderWith('ja')
+    await new Promise(resolve => setTimeout(resolve, 50))
+
+    expect(readDisplayPreferences().language).toBe('it')
+  })
+})
