@@ -19,13 +19,15 @@ export class InMemorySearchIndex implements SearchIndex {
   }
 
   fetchMatches(
-    roomId: string,
+    roomId: string | null,
     filter: SearchFilter
   ): Promise<readonly IndexedMessage[]> {
     return Promise.resolve(
       [...this.entries.values()]
         .filter(
-          entry => entry.roomId === roomId && matchesFilter(entry, filter)
+          entry =>
+            (roomId === null || entry.roomId === roomId) &&
+            matchesFilter(entry, filter)
         )
         .sort((a, b) => b.sentAt - a.sentAt)
     )

@@ -197,6 +197,7 @@ import {
   type TrackProfileOpened
 } from '@/application/useCases/profile'
 import {
+  makeSearchAllMessages,
   makeSearchMessages,
   makeFetchNotificationSettings,
   makeSaveNotificationSettings,
@@ -204,6 +205,7 @@ import {
   makeSavePrivateReceipts,
   makeSetNotificationLevel,
   makeSetRoomTag,
+  type SearchAllMessages,
   type SearchMessages,
   type SetRoomTag,
   type FetchNotificationSettings,
@@ -404,6 +406,8 @@ export interface ChatApp {
   inviteContact: InviteContact | null
   fetchPerson: FetchPerson | null
   searchMessages: SearchMessages
+  /** Spotchat: the messages of every room this device has read. */
+  searchAllMessages: SearchAllMessages
   openAttachment: OpenAttachment
   fetchAttachmentPreview: FetchAttachmentPreview
   fetchSharedContent: FetchSharedContent
@@ -514,6 +518,8 @@ export function createChatApp(deps: {
   const markRoomAsRead = makeMarkRoomAsRead({ chatRepository, analytics })
   const manage = { roomManagement, analytics }
   const sendAttachment = makeSendAttachment({ chatRepository, analytics })
+  // Without an index of the device, what this page has read
+  const searchIndex = deps.searchIndex ?? new InMemorySearchIndex()
   return {
     drivePicker: drivePicker ?? null,
     scribe: scribe ?? null,
@@ -660,8 +666,11 @@ export function createChatApp(deps: {
     searchMessages: makeSearchMessages({
       chatRepository,
       analytics,
-      // Without an index of the device, what this page has read
-      searchIndex: deps.searchIndex ?? new InMemorySearchIndex()
+      searchIndex
+    }),
+    searchAllMessages: makeSearchAllMessages({
+      chatRepository,
+      searchIndex
     }),
     openAttachment: makeOpenAttachment({ chatRepository, analytics }),
     fetchAttachmentPreview: makeFetchAttachmentPreview({ chatRepository }),

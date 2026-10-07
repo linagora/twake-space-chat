@@ -6,6 +6,7 @@ import { Alert, Box } from '@linagora/twake-mui'
 
 import { type RoomListEntry } from '@/application/useCases/fetchRoomList'
 import { type PublicRoom } from '@/domain/roomManagement'
+import { type IndexedMessage } from '@/domain/search'
 import { RoomRow } from '@/ds/RoomRow/RoomRow'
 import { Spotlight, SpotlightSection } from '@/ds/Spotlight/Spotlight'
 
@@ -19,14 +20,16 @@ import { useI18n } from './useI18n'
 const SEARCH_DELAY_MS = 250
 
 type Option =
-  | { roomId: string; isFromDirectory: false; entry: RoomListEntry }
-  | { roomId: string; isFromDirectory: true; room: PublicRoom }
+  | { kind: 'joined'; roomId: string; entry: RoomListEntry }
+  | { kind: 'directory'; roomId: string; room: PublicRoom }
+  | { kind: 'message'; roomId: string; message: IndexedMessage }
 
 /**
  * Spotchat, Ctrl+K (⌘K on a Mac) anywhere, again to close it: the
  * conversations of the user first, then, as soon as something is typed, the
- * channels of the homeserver anyone may join (D42). Enter opens the room,
- * joining it on the way.
+ * channels of the homeserver anyone may join (D42) and the messages this
+ * device has read (the local index, D21). Enter opens the room, joining it
+ * on the way, or the message at its place.
  */
 export function QuickSwitcher(): ReactElement | null {
   const { t, lang } = useI18n()
@@ -58,6 +61,15 @@ export function QuickSwitcher(): ReactElement | null {
     queryFn: () => app.fetchPublicRooms(term),
     enabled: isOpen && term !== ''
   })
+  const { data: foundMessages = [] } = useQuery({
+    queryKey: ['spotchatMessages', accountKey, term],
+    queryFn: () =>
+      app.searchAllMessages(
+        term,
+        entries.map(entry => entry.room.id)
+      ),
+    enabled: isOpen && term !== ''
+  })
 
   useEffect(() => {
     const toggle = (event: KeyboardEvent): void => {
@@ -83,8 +95,8 @@ export function QuickSwitcher(): ReactElement | null {
 
   if (!isOpen) return null
   const joined: Option[] = rankRooms(entries, query).map(entry => ({
+    kind: 'joined',
     roomId: entry.room.id,
-    isFromDirectory: false,
     entry
   }))
   const joinedIds = new Set(entries.map(entry => entry.room.id))
@@ -94,8 +106,22 @@ export function QuickSwitcher(): ReactElement | null {
       ? []
       : publicRooms
           .filter(room => !joinedIds.has(room.roomId))
-          .map(room => ({ roomId: room.roomId, isFromDirectory: true, room }))
-  const options = [...joined, ...directory]
+          .map(room => ({ kind: 'directory', roomId: room.roomId, room }))
+  // Only in the rooms still joined: a room left keeps its messages in the index
+  const messages: Option[] =
+    query.trim() === ''
+      ? []
+      : foundMessages
+          .filter(message => joinedIds.has(message.roomId))
+          .map(message => ({
+            kind: 'message',
+            roomId: message.roomId,
+            message
+          }))
+  const roomNames = new Map(
+    entries.map(entry => [entry.room.id, entry.room.name || entry.room.id])
+  )
+  const options = [...joined, ...directory, ...messages]
   const current = Math.min(active, options.length - 1)
   const optionId = (index: number): string => `${listId}-${String(index)}`
 
@@ -103,7 +129,7 @@ export function QuickSwitcher(): ReactElement | null {
     option: Option,
     input: 'keyboard' | 'pointer'
   ): Promise<void> => {
-    if (option.isFromDirectory) {
+    if (option.kind === 'directory') {
       const result = await app.joinRoom(option.roomId, input)
       if (!result.ok) {
         setHasJoinFailed(true)
@@ -117,9 +143,14 @@ export function QuickSwitcher(): ReactElement | null {
     app.trackUiAction({
       name: 'quick_switcher_room_opened',
       input,
-      isFromDirectory: option.isFromDirectory
+      isFromDirectory: option.kind === 'directory',
+      isMessage: option.kind === 'message'
     })
-    void navigate(`/rooms/${encodeURIComponent(option.roomId)}`)
+    const at =
+      option.kind === 'message'
+        ? `?event=${encodeURIComponent(option.message.messageId)}`
+        : ''
+    void navigate(`/rooms/${encodeURIComponent(option.roomId)}${at}`)
   }
 
   const row = (option: Option, index: number): ReactElement => {
@@ -131,7 +162,23 @@ export function QuickSwitcher(): ReactElement | null {
         void openRoom(option, 'pointer')
       }
     }
-    if (option.isFromDirectory) {
+    if (option.kind === 'message') {
+      const { message } = option
+      return (
+        <RoomRow
+          key={message.messageId}
+          {...shared}
+          name={roomNames.get(message.roomId) ?? message.roomId}
+          time={new Date(message.sentAt).toLocaleDateString(lang)}
+          preview={`${message.senderName}: ${message.text}`}
+          isGroup
+          unreadCount={0}
+          hasMention={false}
+          unreadLabel=""
+        />
+      )
+    }
+    if (option.kind === 'directory') {
       const { room } = option
       const members = t('switcher.join', { smart_count: room.memberCount })
       return (
@@ -231,6 +278,16 @@ export function QuickSwitcher(): ReactElement | null {
           >
             {directory.map((option, index) =>
               row(option, joined.length + index)
+            )}
+          </SpotlightSection>
+        )}
+        {messages.length > 0 && (
+          <SpotlightSection
+            title={t('switcher.messages')}
+            data-testid="switcher-messages"
+          >
+            {messages.map((option, index) =>
+              row(option, joined.length + directory.length + index)
             )}
           </SpotlightSection>
         )}

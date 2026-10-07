@@ -113,6 +113,29 @@ test('Ctrl+K opens a conversation from the keyboard', async fixtures => {
   )
 })
 
+test('Spotchat finds a message this device has read and opens it at its place', async fixtures => {
+  const { browser, screen } = fixtures
+  const name = `Spot messages ${String(Date.now())}`
+  const word = `zebracode${String(Date.now())}`
+  await createRoom(name, `the ${word} lives here`)
+  await signIn(fixtures)
+  // Read once, so that the local index holds it (D21)
+  await openRoom(fixtures, name)
+  await expect(screen.getByTestId('timeline')).toContainText(word, {
+    timeout: 30_000
+  })
+
+  await browser.keyboard.press('Control+k')
+  await screen.getByTestId('switcher-input').fill(word)
+  const messages = screen.getByTestId('switcher-messages')
+  await expect(messages).toContainText(name, { timeout: 10_000 })
+  await expectNoAxeViolations(browser)
+  await messages.getByTestId('switcher-option').first().click()
+
+  await expect(screen.getByTestId('switcher-input')).toHaveCount(0)
+  await expect(browser).toHaveURL(/\?event=/)
+})
+
 test('Spotchat joins a channel of the public directory', async fixtures => {
   const { browser, screen } = fixtures
   const name = `Lobby ${String(Date.now())}`

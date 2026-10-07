@@ -8,7 +8,12 @@ import { type IndexedMessage, type SearchFilter } from '@/domain/search'
 export type SearchIndexRequest =
   | { id: number; method: 'saveEntries'; entries: readonly IndexedMessage[] }
   | { id: number; method: 'deleteEntry'; messageId: string }
-  | { id: number; method: 'fetchMatches'; roomId: string; filter: SearchFilter }
+  | {
+      id: number
+      method: 'fetchMatches'
+      roomId: string | null
+      filter: SearchFilter
+    }
   | { id: number; method: 'close' }
 
 /** A request before it gets its id. */
@@ -109,7 +114,7 @@ export class WorkerSearchIndex implements SearchIndex {
   }
 
   async fetchMatches(
-    roomId: string,
+    roomId: string | null,
     filter: SearchFilter
   ): Promise<readonly IndexedMessage[]> {
     return (await this.#send({

@@ -532,9 +532,10 @@
   },
   "switcher": {
     "title": "Spotchat",
-    "placeholder": "Unterhaltung oder Kanal suchen",
+    "placeholder": "Unterhaltung, Kanal oder Nachricht suchen",
     "joined": "Ihre Unterhaltungen",
     "directory": "Kanäle zum Beitreten",
+    "messages": "Nachrichten",
     "join": "Beitreten · %{smart_count} Mitglied |||| Beitreten · %{smart_count} Mitglieder",
     "joinFailed": "Diesem Kanal konnte nicht beigetreten werden.",
     "move": "Bewegen",

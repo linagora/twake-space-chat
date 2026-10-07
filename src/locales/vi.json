@@ -532,9 +532,10 @@
   },
   "switcher": {
     "title": "Spotchat",
-    "placeholder": "Tìm cuộc trò chuyện hoặc kênh",
+    "placeholder": "Tìm cuộc trò chuyện, kênh hoặc tin nhắn",
     "joined": "Cuộc trò chuyện của bạn",
     "directory": "Kênh có thể tham gia",
+    "messages": "Tin nhắn",
     "join": "Tham gia · %{smart_count} thành viên",
     "joinFailed": "Không thể tham gia kênh này.",
     "move": "Di chuyển",

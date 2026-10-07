@@ -212,3 +212,39 @@ export function makeSearchMessages(deps: {
     return { ok: true, messages, isComplete }
   }
 }
+
+/** At most this many messages in Spotchat: past it, search the room. */
+const SPOTCHAT_MESSAGE_LIMIT = 20
+
+export type SearchAllMessages = (
+  query: string,
+  roomIds: readonly string[]
+) => Promise<readonly IndexedMessage[]>
+
+/**
+ * The messages of every room that match the words typed in Spotchat, newest
+ * first: only what this device has read (the local index, D21), after adding
+ * what the rooms given hold now (the first sync does not feed the index).
+ */
+export function makeSearchAllMessages(deps: {
+  chatRepository: ChatRepository
+  searchIndex: SearchIndex
+}): SearchAllMessages {
+  const { chatRepository, searchIndex } = deps
+  return async (query, roomIds) => {
+    const filter = { query, senderId: null, since: null, hasFile: false }
+    if (isEmptyFilter(filter)) return []
+    // ponytail: reads every held timeline at each search; a "seen" set per
+    // room if accounts of thousands of rooms make it slow
+    const held = await Promise.all(
+      roomIds.map(async roomId =>
+        (await chatRepository.fetchRoomMessages(roomId))
+          .map(message => toIndexedMessage(roomId, message))
+          .filter(entry => entry !== null)
+      )
+    )
+    await searchIndex.saveEntries(held.flat())
+    const found = await searchIndex.fetchMatches(null, filter)
+    return found.slice(0, SPOTCHAT_MESSAGE_LIMIT)
+  }
+}

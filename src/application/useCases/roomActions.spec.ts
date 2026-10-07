@@ -2,11 +2,12 @@ import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { InMemoryChatRepository } from '@/adapters/memory/InMemoryChatRepository'
 import { InMemorySearchIndex } from '@/adapters/memory/InMemorySearchIndex'
 import { type Message } from '@/domain/message'
-import { type SearchFilter } from '@/domain/search'
+import { type IndexedMessage, type SearchFilter } from '@/domain/search'
 
 import {
   makeSaveNotificationSettings,
   makeSavePrivateReceipts,
+  makeSearchAllMessages,
   makeSearchMessages,
   makeSetNotificationLevel,
   makeSetRoomTag
@@ -208,5 +209,38 @@ describe('searchMessages', () => {
       ok: false,
       error: 'empty_query'
     })
+  })
+})
+
+describe('searchAllMessages', () => {
+  it('finds the messages of every room, newest first, and nothing for no words', async () => {
+    const searchIndex = new InMemorySearchIndex()
+    const entry = (
+      roomId: string,
+      messageId: string,
+      text: string
+    ): IndexedMessage => ({
+      roomId,
+      messageId,
+      senderId: '@a:t',
+      senderName: 'A',
+      text,
+      sentAt: Number(messageId.slice(1)),
+      hasFile: false
+    })
+    await searchIndex.saveEntries([
+      entry('!a', '$1', 'quantum report'),
+      entry('!b', '$2', 'the Quantum plan'),
+      entry('!b', '$3', 'lunch')
+    ])
+    // Held now, never indexed: the first sync does not feed the index
+    const chatRepository = new InMemoryChatRepository({
+      messages: { '!c': [makeMessage('$9', 'quantum leap')] }
+    })
+    const search = makeSearchAllMessages({ chatRepository, searchIndex })
+
+    const found = await search('quantum', ['!c'])
+    expect(found.map(message => message.messageId)).toEqual(['$9', '$2', '$1'])
+    expect(await search('  ', ['!c'])).toEqual([])
   })
 })

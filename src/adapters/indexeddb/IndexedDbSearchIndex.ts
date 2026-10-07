@@ -138,15 +138,16 @@ export class IndexedDbSearchIndex implements SearchIndex {
   }
 
   async fetchMatches(
-    roomId: string,
+    roomId: string | null,
     filter: SearchFilter
   ): Promise<readonly IndexedMessage[]> {
     const transaction = (await this.#database).transaction(STORE, 'readonly')
-    // ponytail: reads the whole room then filters; a word index if rooms of
-    // hundreds of thousands of messages make it slow (it would have to be
+    // ponytail: reads the whole room (the whole index for Spotchat) then
+    // filters; a word index if hundreds of thousands of messages make it slow (it would have to be
     // sealed too: the words of a message tell as much as the message)
+    const store = transaction.objectStore(STORE)
     const sealed = (await request(
-      transaction.objectStore(STORE).index(BY_ROOM).getAll(roomId)
+      roomId === null ? store.getAll() : store.index(BY_ROOM).getAll(roomId)
     )) as SealedEntry[]
     const entries = await Promise.all(sealed.map(entry => this.#open(entry)))
     return entries

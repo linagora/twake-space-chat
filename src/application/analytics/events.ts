@@ -121,6 +121,8 @@ export type UiActionEvent =
       input: InputMethod
       /** A channel of the public directory, joined on the way. */
       isFromDirectory: boolean
+      /** A message found in the local index, opened at its place. */
+      isMessage: boolean
     }
   | { name: 'inbox_room_opened'; roomId: string; input: InputMethod }
   | { name: 'activity_reaction_opened'; roomId: string; input: InputMethod }

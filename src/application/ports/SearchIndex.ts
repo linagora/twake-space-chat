@@ -9,9 +9,9 @@ export interface SearchIndex {
   saveEntries(entries: readonly IndexedMessage[]): Promise<void>
   /** Takes a deleted message out. */
   deleteEntry(messageId: string): Promise<void>
-  /** Matches of the room, newest first. */
+  /** Matches of the room, or of every room when null, newest first. */
   fetchMatches(
-    roomId: string,
+    roomId: string | null,
     filter: SearchFilter
   ): Promise<readonly IndexedMessage[]>
 }
