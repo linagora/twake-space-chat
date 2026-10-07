@@ -332,28 +332,20 @@ export function RoomRow({
                   {detail}
                 </Typography>
               ) : null}
-              {sender && !detail ? (
-                <Typography variant="body2" noWrap>
-                  {sender}
-                </Typography>
-              ) : null}
-              {preview && !detail ? (
-                <Typography
-                  variant="body2"
-                  color="text.secondary"
-                  data-testid="room-preview"
-                  sx={{
-                    // Two lines between two people, one under a sender
-                    display: '-webkit-box',
-                    WebkitLineClamp: sender ? 1 : 2,
-                    WebkitBoxOrient: 'vertical',
-                    overflow: 'hidden',
-                    overflowWrap: 'anywhere',
-                    // The lines of the message, as in the conversation
-                    whiteSpace: 'pre-line'
-                  }}
-                >
-                  <InlineMarkdown text={preview} />
+              {(sender ?? preview) && !detail ? (
+                // One line under the name: who wrote, then the start of the
+                // first line of their message
+                <Typography variant="body2" color="text.secondary" noWrap>
+                  {sender ? (
+                    <Box component="span" sx={{ color: 'text.primary' }}>
+                      {preview ? `${sender}: ` : sender}
+                    </Box>
+                  ) : null}
+                  {preview ? (
+                    <span data-testid="room-preview">
+                      <InlineMarkdown text={preview.split('\n')[0] ?? ''} />
+                    </span>
+                  ) : null}
                 </Typography>
               ) : null}
             </Box>

@@ -117,39 +117,39 @@ test('the reduced view of the settings shows names and unread counts only, the u
   await expect(screen.getByTestId('toggle-compact')).not.toBeChecked()
 })
 
-test('the preview of a row draws the Markdown of the last message, without its signs', async fixtures => {
+test('the preview of a row is one line: the author, then the start of the first line, its Markdown drawn', async fixtures => {
   const { browser, screen } = fixtures
   const stamp = String(Date.now())
   const name = `Marks ${stamp}`
-  await createRoom(name, `📖 **Hermes Commands**\n\`/start\` -- go ${stamp}`)
+  await createRoom(
+    name,
+    `📖 **Hermes Commands** \`/start\` ${stamp}\nnot this line`
+  )
   await signIn(fixtures)
 
-  const preview = screen
-    .getByTestId('room-row')
-    .filter({ hasText: name })
-    .getByTestId('room-preview')
-  // On two lines, as in the conversation
-  await expect(preview).toHaveText(
-    `📖 Hermes Commands\n/start -- go ${stamp}`,
-    {
-      timeout: 30_000
-    }
+  const row = screen.getByTestId('room-row').filter({ hasText: name })
+  // The first line only, its signs taken off
+  await expect(row.getByTestId('room-preview')).toHaveText(
+    `📖 Hermes Commands /start ${stamp}`,
+    { timeout: 30_000 }
   )
-  // In bold and in the font of code, not between their signs
+  await expect(row).not.toContainText('not this line')
+  // After its author, on the same line, in bold and in the font of code
   expect(
     await browser.evaluate((room: string) => {
-      const row = [
+      const found = [
         ...document.querySelectorAll('[data-testid="room-row"]')
       ].find(element => element.textContent?.includes(room))
-      const shown = row?.querySelector('[data-testid="room-preview"]')
+      const shown = found?.querySelector('[data-testid="room-preview"]')
+      const line = shown?.parentElement as HTMLElement | null | undefined
       return {
+        author: line?.textContent?.startsWith('bob: ') ?? false,
+        lines: line?.innerText.split('\n').length ?? 0,
         bold: [...(shown?.querySelectorAll('span') ?? [])].some(
           span => getComputedStyle(span).fontWeight === '700'
         ),
-        code: shown?.querySelector('code')?.textContent ?? null,
-        // What the eye reads: the break of the message is kept
-        lines: (shown as HTMLElement | null)?.innerText.split('\n').length ?? 0
+        code: shown?.querySelector('code')?.textContent ?? null
       }
     }, name)
-  ).toEqual({ bold: true, code: '/start', lines: 2 })
+  ).toEqual({ author: true, lines: 1, bold: true, code: '/start' })
 })
