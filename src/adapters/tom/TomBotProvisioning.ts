@@ -21,7 +21,8 @@ export interface RetryTiming {
  * needed and answers `{ userId, deviceId, masterKey }`. ToM answers 503
  * until Hermes serves the new bot and its keys are published (Hermes picks
  * a new profile up within 30 s): the request is tried again every 5 s, for
- * 90 s at most. A 404 (bots disabled) or any other answer gives null.
+ * 90 s at most. Once ToM gave the bot, it is never asked again. A 404 (bots
+ * disabled) or any other answer gives null.
  * The body carries the timezone of the browser: ToM gives it to the agent,
  * whose clock and reminders follow it.
  */
@@ -29,6 +30,8 @@ export class TomBotProvisioning implements BotProvisioning {
   readonly #baseUrl: string
   readonly #getAuthorizationHeader: () => string | null
   readonly #timing: RetryTiming
+  /** The request in flight, then the bot ToM gave. */
+  #myBot: Promise<MyBot | null> | null = null
 
   constructor(
     baseUrl: string,
@@ -44,16 +47,10 @@ export class TomBotProvisioning implements BotProvisioning {
     this.#timing = timing
   }
 
-  async fetchMyBot(): Promise<MyBot | null> {
-    const deadline = Date.now() + this.#timing.retryBudgetMs
-    for (;;) {
-      const answer = await this.#request()
-      if (answer !== 'not_ready') return answer
-      if (Date.now() + this.#timing.retryDelayMs > deadline) return null
-      await new Promise(resolve =>
-        setTimeout(resolve, this.#timing.retryDelayMs)
-      )
-    }
+  fetchMyBot(): Promise<MyBot | null> {
+    // The screens that ask at the same time share one request
+    this.#myBot ??= this.#askForMyBot()
+    return this.#myBot
   }
 
   /** `POST /_twake/v1/bots/me/home`: ToM writes it in the profile of the bot. */
@@ -70,6 +67,25 @@ export class TomBotProvisioning implements BotProvisioning {
       })
     } catch {
       // The home channel stays the former one: Hermes still answers
+    }
+  }
+
+  async #askForMyBot(): Promise<MyBot | null> {
+    const bot = await this.#waitForMyBot()
+    // Without a bot (a refusal, an error), a later call asks again
+    if (!bot) this.#myBot = null
+    return bot
+  }
+
+  async #waitForMyBot(): Promise<MyBot | null> {
+    const deadline = Date.now() + this.#timing.retryBudgetMs
+    for (;;) {
+      const answer = await this.#request()
+      if (answer !== 'not_ready') return answer
+      if (Date.now() + this.#timing.retryDelayMs > deadline) return null
+      await new Promise(resolve =>
+        setTimeout(resolve, this.#timing.retryDelayMs)
+      )
     }
   }
 

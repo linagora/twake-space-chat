@@ -8,7 +8,8 @@ import { type MyBot } from '@/domain/bot'
 export interface BotProvisioning {
   /**
    * Null when ToM has no assistant to give (no endpoint, or an error). Waits
-   * while a new assistant is not ready yet, so a call may take a while.
+   * while a new assistant is not ready yet, so a call may take a while. Once
+   * ToM gave the assistant, the calls get it without asking ToM again.
    */
   fetchMyBot(): Promise<MyBot | null>
   /**
