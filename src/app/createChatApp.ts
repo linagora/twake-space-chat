@@ -16,6 +16,7 @@ import { type PushSubscriber } from '@/application/ports/PushSubscriber'
 import { type RecoveryVault } from '@/application/ports/RecoveryVault'
 import { type RoomListCache } from '@/application/ports/RoomListCache'
 import { type RoomManagement } from '@/application/ports/RoomManagement'
+import { type Scribe } from '@/application/ports/Scribe'
 import { type SearchIndex } from '@/application/ports/SearchIndex'
 import { type UserSettings } from '@/application/ports/UserSettings'
 import {
@@ -373,6 +374,8 @@ export interface ChatApp {
   callControls: CallControls | null
   /** Null without Twake Drive and the Twake SSO (D36): no Drive button. */
   drivePicker: DrivePicker | null
+  /** Null without the stack of the workplace and the Twake SSO (D53). */
+  scribe: Scribe | null
   /** Calls the listener after any change; returns the unsubscribe function. */
   subscribe: (listener: () => void) => () => void
 }
@@ -415,6 +418,8 @@ export function createChatApp(deps: {
   meetFeatures?: MeetFeatures | null
   /** Absent without Twake Drive and the Twake SSO (D36). */
   drivePicker?: DrivePicker
+  /** Absent without the stack of the workplace and the Twake SSO (D53). */
+  scribe?: Scribe
 }): ChatApp {
   const {
     chatRepository,
@@ -435,12 +440,14 @@ export function createChatApp(deps: {
     meetingActions,
     meetFeatures,
     drivePicker,
+    scribe,
     notifier = new InMemoryNotifier()
   } = deps
   const markRoomAsRead = makeMarkRoomAsRead({ chatRepository, analytics })
   const manage = { roomManagement, analytics }
   return {
     drivePicker: drivePicker ?? null,
+    scribe: scribe ?? null,
     analyticsConsent: consentStore
       ? makeAnalyticsConsent({ analytics, consentStore, scope: consentScope })
       : null,

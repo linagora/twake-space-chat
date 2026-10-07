@@ -1,3 +1,4 @@
+import { type ScribePrompt } from '@/domain/scribe'
 import { type TextFormat } from '@/domain/textFormat'
 
 /** How the user triggered the action. */
@@ -45,6 +46,13 @@ export type UiActionEvent =
       count: number
       input: InputMethod
     }
+  | {
+      name: 'scribe_opened'
+      roomId: string
+      prompt: ScribePrompt
+      input: InputMethod
+    }
+  | { name: 'scribe_answer_used'; roomId: string; input: InputMethod }
   | {
       name: 'search_match_moved'
       roomId: string

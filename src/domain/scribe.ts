@@ -1,0 +1,56 @@
+/**
+ * The prompts of the scribe of Twake Assistant about a text (DECISION.md
+ * D53): the catalogue of linagora/ai-prompts, by its names, as the
+ * assistant arranges them in its own menu (twake-assistant
+ * docs/assistant-intent.md).
+ */
+export type ScribePrompt =
+  | 'correct-grammar'
+  | 'make-shorter'
+  | 'expand-context'
+  | 'emojify'
+  | 'transform-to-bullets'
+  | 'change-tone-professional'
+  | 'change-tone-casual'
+  | 'change-tone-polite'
+  | 'translate-french'
+  | 'translate-english'
+  | 'translate-russian'
+  | 'translate-vietnamese'
+  | 'summarize'
+
+/** An option of the scribe: a prompt, or a menu of prompts. */
+export type ScribeOption =
+  | { name: ScribePrompt }
+  | { name: 'improve' | 'tone' | 'translate'; options: readonly ScribeOption[] }
+
+export const SCRIBE_OPTIONS: readonly ScribeOption[] = [
+  { name: 'correct-grammar' },
+  {
+    name: 'improve',
+    options: [
+      { name: 'make-shorter' },
+      { name: 'expand-context' },
+      { name: 'emojify' },
+      { name: 'transform-to-bullets' }
+    ]
+  },
+  {
+    name: 'tone',
+    options: [
+      { name: 'change-tone-professional' },
+      { name: 'change-tone-casual' },
+      { name: 'change-tone-polite' }
+    ]
+  },
+  {
+    name: 'translate',
+    options: [
+      { name: 'translate-french' },
+      { name: 'translate-english' },
+      { name: 'translate-russian' },
+      { name: 'translate-vietnamese' }
+    ]
+  },
+  { name: 'summarize' }
+]

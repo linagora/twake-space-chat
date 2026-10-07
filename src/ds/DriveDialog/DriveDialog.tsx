@@ -17,6 +17,8 @@ export interface DriveDialogProps {
   onClose: () => void
   /** Where the picker goes, once the dialog is shown. */
   onContainer: (element: HTMLDivElement | null) => void
+  /** Prefix of its ids: another intent (the scribe, D53) in the same dialog. */
+  name?: string
 }
 
 export function DriveDialog({
@@ -25,7 +27,8 @@ export function DriveDialog({
   closeLabel,
   error,
   onClose,
-  onContainer
+  onContainer,
+  name = 'drive'
 }: DriveDialogProps): ReactElement {
   const container = useRef<HTMLDivElement | null>(null)
   // The iframe comes without a title: screen readers get the dialog's
@@ -48,18 +51,18 @@ export function DriveDialog({
       onClose={onClose}
       fullWidth
       maxWidth="md"
-      aria-labelledby="drive-title"
+      aria-labelledby={`${name}-title`}
       // The focus goes into the iframe of Drive: the trap would take it back
       disableEnforceFocus
-      data-testid="drive-dialog"
+      data-testid={`${name}-dialog`}
     >
       <Box sx={{ display: 'flex', alignItems: 'center', pr: 1.5 }}>
-        <DialogTitle id="drive-title" sx={{ flex: 1 }}>
+        <DialogTitle id={`${name}-title`} sx={{ flex: 1 }}>
           {title}
         </DialogTitle>
         <IconAction
           label={closeLabel}
-          data-testid="drive-close"
+          data-testid={`${name}-close`}
           onClick={onClose}
         >
           <Icon icon={Cross} />
@@ -75,7 +78,7 @@ export function DriveDialog({
           container.current = element
           onContainer(element)
         }}
-        data-testid="drive-picker"
+        data-testid={`${name}-picker`}
         sx={{
           height: '70vh',
           '& iframe': { width: '100%', height: '100%', border: 0 }

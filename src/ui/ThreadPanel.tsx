@@ -29,6 +29,7 @@ import { useDrivePicker } from './useDrivePicker'
 import { useI18n } from './useI18n'
 import { useMemberSuggestions } from './useMemberSuggestions'
 import { useMessageActions } from './useMessageActions'
+import { useScribe } from './useScribe'
 import { useSidePaneLevel } from './useSidePaneLevel'
 
 /** A thread in the side pane, in place of the room info (DECISION.md D3). */
@@ -90,6 +91,7 @@ export function ThreadPanel({
     },
     messages !== undefined
   )
+  const scribe = useScribe(roomId)
   const suggestMembers = useMemberSuggestions(roomId)
 
   return (
@@ -169,6 +171,7 @@ export function ThreadPanel({
           suggestEmojis={emojiSuggestions}
           emojisLabel={t('chat.emojiSuggestions')}
           formatting={composerFormatting(t, app, roomId)}
+          scribe={scribe.composer}
           emoji={{
             buttonLabel: t('emoji.insert'),
             pickerLabel: t('emoji.picker'),
@@ -185,6 +188,7 @@ export function ThreadPanel({
         {messageActions.dialog}
         {attachments.dialog}
         {drive.dialog}
+        {scribe.dialog}
       </Stack>
     </DropZone>
   )

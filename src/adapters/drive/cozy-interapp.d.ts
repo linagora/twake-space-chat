@@ -1,10 +1,16 @@
-// The part of cozy-interapp (no types of its own) the Drive picker uses
+// The part of cozy-interapp (no types of its own) the Drive picker and the
+// scribe use
 declare module 'cozy-interapp' {
   /** The intent being created; `start` shows its service in an iframe. */
   export type CozyIntent = Promise<unknown> & {
     start: (
       element: HTMLElement,
-      options?: { onReady?: () => void; onReadyToUse?: () => void }
+      options?: {
+        onReady?: () => void
+        onReadyToUse?: () => void
+        /** Each result of a service that goes on (the scribe). */
+        onResult?: (result: unknown) => void
+      }
     ) => StartedCozyIntent
   }
   /** Resolves with the document of the service, null when cancelled. */

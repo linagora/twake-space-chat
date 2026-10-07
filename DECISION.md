@@ -1096,3 +1096,40 @@ button or call banner ».
 - Twake Space gives the frame of Chat alone `camera; microphone;
   display-capture` (each app asks for its own permissions); no `autoplay`:
   the user joins with a click in the frame.
+
+## D53. The Scribe of Twake Assistant in the composer (decided, 2026-10-07)
+
+Asked by Clément: a « Scribe » chip (icon and name) at the left of the
+formatting toolbar. A click folds the formats to the left behind it (they
+slide, fade and their column shrinks, 200 ms) and unfolds the options of
+the scribe in their place; a second click brings the formats back. Asked
+by Clément, this exit motion is an exception to D34.
+
+- The options are the catalogue of the scribe (linagora/ai-prompts), as the
+  assistant arranges its own menu: Correct, Improve (shorter, expand,
+  emojis, bullet points), Tone (professional, casual, polite), Translate
+  (French, English, Russian, Vietnamese), Summarize
+  (`src/domain/scribe.ts`). They work on the text of the composer: without
+  text they are disabled.
+- An option opens the Assistant intent of Twake Assistant (`OPEN
+  io.cozy.ai.chat.conversations`, contract: twake-assistant
+  `docs/assistant-intent.md`) in a dialog, through `cozy-interapp`, on the
+  stack of the workplace that serves the intents of Drive (D36,
+  `TWAKE_DRIVE_URL`, token through `@linagora/twake-sdk`). Its data: the
+  text as `content`, one answer action `replace`, the chosen prompt alone in
+  `suggestions` (not the menu of the scribe), the theme.
+- The intent has no way to send a prompt by itself: the scribe opens with
+  the chosen prompt as its only chip, and the user starts it there (a
+  second click, accepted by Clément). `suggestions` comes with
+  linagora/twake-assistant PR #7; an assistant without it shows its own
+  menu.
+- « Replace the message » on an answer puts it, in Markdown, in place of the
+  whole message, and closes the dialog. No « insert »: the composer holds
+  one message.
+- A dialog, not the side pane the scribe is also made for: the side pane
+  already holds the room info, a thread or a profile.
+- The first use of a page signs in to the Twake SSO, as Drive does; back
+  from a sign-in by redirection the draft is there, the user picks the
+  option again. Without `TWAKE_DRIVE_URL`, `SSO_URL` and `SSO_CLIENT_ID`,
+  no Scribe. The stack must allow the origin of Chat on its token exchange
+  and its intents, and the CSP the assistant app (`*.` of the workplace).

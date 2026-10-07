@@ -531,6 +531,31 @@
     "attach": "Anhängen",
     "failed": "Twake Drive konnte nicht geöffnet werden oder hat keine Datei geliefert. Versuchen Sie es erneut."
   },
+  "scribe": {
+    "label": "Scribe",
+    "options": "Scribe-Optionen",
+    "title": "Scribe",
+    "replace": "Nachricht ersetzen",
+    "failed": "Der Scribe von Twake Assistant konnte nicht geöffnet werden. Versuchen Sie es erneut.",
+    "option": {
+      "correct-grammar": "Korrigieren",
+      "improve": "Verbessern",
+      "make-shorter": "Kürzen",
+      "expand-context": "Erweitern",
+      "emojify": "Emojis hinzufügen",
+      "transform-to-bullets": "Als Aufzählung",
+      "tone": "Ton",
+      "change-tone-professional": "Professioneller",
+      "change-tone-casual": "Lockerer",
+      "change-tone-polite": "Höflicher",
+      "translate": "Übersetzen",
+      "translate-french": "Ins Französische",
+      "translate-english": "Ins Englische",
+      "translate-russian": "Ins Russische",
+      "translate-vietnamese": "Ins Vietnamesische",
+      "summarize": "Zusammenfassen"
+    }
+  },
   "contacts": {
     "count": "%{smart_count} Kontakt |||| %{smart_count} Kontakte",
     "search": "Kontakt suchen",

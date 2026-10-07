@@ -10,6 +10,7 @@ import {
 } from 'react'
 
 import { HttpAnalytics } from '@/adapters/analytics/HttpAnalytics'
+import { TwakeScribe } from '@/adapters/assistant/TwakeScribe'
 import { BrowserNotifier } from '@/adapters/browser/BrowserNotifier'
 import { BrowserPushSubscriber } from '@/adapters/browser/BrowserPushSubscriber'
 import {
@@ -271,6 +272,17 @@ async function startSession(
       const sso = twakeSsoOf(config)
       return config.twakeDriveUrl && sso
         ? new TwakeDrivePicker(
+            config.twakeDriveUrl,
+            sso,
+            credentials.userId.replace(/^@/, '').split(':')[0] ?? ''
+          )
+        : undefined
+    })(),
+    // The stack of the workplace that serves Drive serves the assistant too
+    scribe: (() => {
+      const sso = twakeSsoOf(config)
+      return config.twakeDriveUrl && sso
+        ? new TwakeScribe(
             config.twakeDriveUrl,
             sso,
             credentials.userId.replace(/^@/, '').split(':')[0] ?? ''
