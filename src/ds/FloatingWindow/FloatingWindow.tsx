@@ -46,7 +46,8 @@ export function FloatingWindow({
           : {
               bottom: 16,
               width: 420,
-              height: 'min(640px, calc(100dvh - 32px))',
+              // Under the header of the room: its buttons stay in reach
+              height: 'min(640px, calc(100dvh - 180px))',
               borderRadius: 3
             }),
         // Over the panes, under the menus and dialogs it opens
