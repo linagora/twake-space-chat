@@ -44,7 +44,9 @@ import {
   type InviteMyAssistant,
   type OpenMyAssistant,
   makeFetchMyAssistantRoomId,
-  type FetchMyAssistantRoomId
+  type FetchMyAssistantRoomId,
+  makeWatchMyAssistantKeys,
+  type WatchMyAssistantKeys
 } from '@/application/useCases/assistant'
 import {
   makeFetchAttachmentPreview,
@@ -373,6 +375,8 @@ export interface ChatApp {
   /** Where the user changes the common settings; null without the page. */
   commonSettingsUrl: string | null
   openMyAssistant: OpenMyAssistant | null
+  /** Trusts the assistant again on new keys (D27); null without ToM. */
+  watchMyAssistantKeys: WatchMyAssistantKeys | null
   /** Null without ToM: no assistant to keep at the top of the list. */
   fetchMyAssistantRoomId: FetchMyAssistantRoomId | null
   inviteMyAssistant: InviteMyAssistant | null
@@ -615,6 +619,9 @@ export function createChatApp(deps: {
           encryption,
           analytics
         })
+      : null,
+    watchMyAssistantKeys: botProvisioning
+      ? makeWatchMyAssistantKeys({ botProvisioning, encryption })
       : null,
     inviteMyAssistant: botProvisioning
       ? makeInviteMyAssistant({ botProvisioning, roomManagement, analytics })

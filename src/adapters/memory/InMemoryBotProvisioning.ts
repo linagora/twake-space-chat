@@ -14,6 +14,10 @@ export class InMemoryBotProvisioning implements BotProvisioning {
     return Promise.resolve(this.#bot)
   }
 
+  forgetMyBot(): void {
+    // ponytail: nothing kept here, each fetch gives the bot of the tests
+  }
+
   saveRecovery(): Promise<boolean> {
     if (this.#bot !== 'recovery_needed') return Promise.resolve(false)
     this.#bot = this.#recovered

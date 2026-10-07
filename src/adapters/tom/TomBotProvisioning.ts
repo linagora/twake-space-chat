@@ -46,7 +46,8 @@ type Sent = Response | 'timed_out' | 'failed'
  * needed and answers `{ userId, deviceId, masterKey }`. ToM answers 503
  * while a new bot is not ready: the request is tried again after the
  * Retry-After of the answer, or 2.5 s, 8 times at most; a 502 once more.
- * Once ToM gave the bot, it is never asked again. A 404 (bots disabled), a
+ * Once ToM gave the bot, it is not asked again until `forgetMyBot` (the keys
+ * of the bot changed). A 404 (bots disabled), a
  * 422 (no assistant for this user) or any other answer gives null.
  * A 422 `M_BOT_RECOVERY_NEEDED` says the agent lost the identity of the bot:
  * `saveRecovery` asks for it back, and ToM answers the same 422 until the
@@ -82,6 +83,10 @@ export class TomBotProvisioning implements BotProvisioning {
     // The screens that ask at the same time share one request
     this.#myBot ??= this.#askForMyBot()
     return this.#myBot
+  }
+
+  forgetMyBot(): void {
+    this.#myBot = null
   }
 
   /** `POST /_twake/v1/bots/me/recover`: ToM queues it at the agent (202). */

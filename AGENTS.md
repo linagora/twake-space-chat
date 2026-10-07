@@ -79,8 +79,10 @@ point) are in `DECISION.md`: read it first.
   (`TomBotProvisioning`, `POST /_twake/v1/bots/me`, with the timezone of the
   browser, which ToM writes in the profile of the bot): « My assistant » opens
   the encrypted direct room with it, its device marked verified on the word
-  of ToM (`Encryption.saveTrustedDevice`); the owner of a room invites it;
-  the commands of a bot are offered to its owner only.
+  of ToM (`Encryption.saveTrustedDevice`). When its devices or identity
+  change, `watchMyAssistantKeys` (in `LiveUpdates`) asks ToM again and
+  trusts, and approves, only what ToM attests. The owner of a room invites
+  it; the commands of a bot are offered to its owner only.
 - **Voice, polls, status** (DECISION.md D54): a voice message is `m.audio`
   with MSC3245 and its waveform (`adapters/matrix/matrixAttachments.ts`);
   polls are MSC3381, read under both names, sent under the unstable ones

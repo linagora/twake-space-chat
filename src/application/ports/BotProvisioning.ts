@@ -14,6 +14,11 @@ export interface BotProvisioning {
    */
   fetchMyBot(): Promise<MyBotAnswer>
   /**
+   * Forgets what ToM gave: the next `fetchMyBot` asks it again, after the
+   * keys of the assistant changed (a new device, a new identity).
+   */
+  forgetMyBot(): void
+  /**
    * Asks for the identity of the assistant back, after the agent lost it:
    * the next `fetchMyBot` waits for it. False when ToM refused.
    */

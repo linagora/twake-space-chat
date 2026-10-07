@@ -84,6 +84,20 @@ describe('TomBotProvisioning', () => {
       expect(fetchMock).toHaveBeenCalledTimes(1)
     })
 
+    it('asks ToM again once the bot it gave is forgotten', async () => {
+      const rotated = { ...BOT, deviceId: 'HERMES2', masterKey: 'key2' }
+      fetchMock
+        .mockResolvedValueOnce(answer(200, BOT))
+        .mockResolvedValueOnce(answer(200, rotated))
+      const tom = provisioning()
+
+      await expect(tom.fetchMyBot()).resolves.toEqual(BOT)
+      tom.forgetMyBot()
+
+      await expect(tom.fetchMyBot()).resolves.toEqual(rotated)
+      expect(fetchMock).toHaveBeenCalledTimes(2)
+    })
+
     it('asks again later when ToM gave no bot', async () => {
       fetchMock
         .mockResolvedValueOnce(answer(422))
