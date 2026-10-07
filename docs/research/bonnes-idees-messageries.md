@@ -168,7 +168,7 @@ identifiant stable : pour trier, répondre « garder ORG-03, MSG-12 ; pas SEC-07
 | ID | Idée | Vu chez | Pourquoi les gens l'aiment | Twake Chat | Matrix | Src | Garder |
 |---|---|---|---|---|---|---|---|
 | CAL-01 | Huddle : audio d'abord, un clic depuis le salon, sans lien ni planning | Slack | « Passer au bureau de quelqu'un » ; ~10 min, pas de fatigue vidéo | ✅ (micro seul par défaut, D25) | spec (MatrixRTC) | [48] | [ ] |
-| CAL-02 | Salon vocal permanent : on voit qui est dedans, on entre et sort | Discord, Commet | Signature de Discord ; zéro sonnerie | ◐ appel de salon ; présence visible à vérifier | spec (MatrixRTC) | [60][34] | [ ] |
+| CAL-02 | Salon vocal permanent : on voit qui est dedans, on entre et sort | Discord, Commet | Signature de Discord ; zéro sonnerie | ✅ (D61, 2026-10-07) | spec (MatrixRTC) | [60][34] | [x] |
 | CAL-03 | Partage d'écran avec le son, sans quitter le salon | Slack, Discord | Montrer et parler sans changer d'outil | ✅ | spec | [48] | [ ] |
 | CAL-04 | Lien d'appel réutilisable, rejoignable sans être membre | Signal | Rejoindre en un clic, comparé à Zoom | ❌ | MSC / Meet (voir `meet-dans-chat.md`) | [8] | [ ] |
 | CAL-05 | Lever la main, réactions pendant l'appel | Signal, Teams | Interrompre moins | ❌ | MSC à vérifier | [8] | [ ] |

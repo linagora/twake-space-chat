@@ -260,6 +260,28 @@ export async function bobJoinsInvitedRoom(name: string): Promise<string> {
   throw new Error(`No invitation to ${name} for bob`)
 }
 
+/** Alice invites bob to the room, which he joins: what his client would do. */
+export async function aliceInvitesBob(roomId: string): Promise<void> {
+  const alice = await login('alice')
+  const bob = await login('bob')
+  const id = encodeURIComponent(roomId)
+  await call('POST', `/_matrix/client/v3/rooms/${id}/invite`, alice, {
+    user_id: '@bob:localhost'
+  })
+  await call('POST', `/_matrix/client/v3/join/${id}`, bob, {})
+}
+
+/** The `type` of the `m.room.create` of the room, as bob reads it. */
+export async function bobReadsRoomType(roomId: string): Promise<string | null> {
+  const bob = await login('bob')
+  const create = await call(
+    'GET',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/state/m.room.create`,
+    bob
+  )
+  return typeof create.type === 'string' ? create.type : null
+}
+
 /** Bob sends an event of `type` in the room; its id. */
 async function bobSends(
   roomId: string,

@@ -238,6 +238,7 @@
     "direct": "Tin nhắn trực tiếp",
     "channel": "Kênh",
     "space": "Không gian",
+    "voice": "Phòng thoại",
     "person": "Người (tên hoặc @id:máy chủ)",
     "name": "Tên",
     "topic": "Mô tả",
@@ -559,6 +560,10 @@
     "play": "Phát tin nhắn thoại",
     "pause": "Tạm dừng",
     "position": "Vị trí trong tin nhắn thoại"
+  },
+  "voiceRoom": {
+    "empty": "Phòng thoại, chưa có ai",
+    "inside": "Trong phòng: %{names}"
   },
   "poll": {
     "create": "Tạo bình chọn",

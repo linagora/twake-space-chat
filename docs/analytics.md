@@ -93,6 +93,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `page_viewed` | A screen is shown (wire name of `page()`) | `view`: `/`, `/rooms/:roomId`, `/activity`, `*` |
 | `room_opened` | A conversation is opened | `roomId`, `input` |
 | `more_rooms_requested` | The room list asks for its next rooms | — |
+| `voice_room_toggled` | The row of a voice room is pressed to join or leave its call (D61) | `roomId`, `isJoining`: boolean, `input` |
 | `room_list_filtered` | The first character typed in the room list filter (once per search) | `input` |
 | `space_folded` | The rooms under a space folded or shown again, in the room list | `isFolded`: boolean, `input` |
 | `room_section_folded` | A section of the room list folded or shown again by its title | `section`: `invites`, `spaces`, `directs`, `low_priority`, `isFolded`: boolean, `input` |
@@ -216,7 +217,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 |---|---|---|
 | `status_set` | The user sets or clears their status (D54); never its text | `isCleared`: boolean, `input` |
 | `status_set_failed` | | `errorCode` |
-| `room_created` | A conversation, channel or space is created | `kind`: `discussion`, `broadcast`, `space`, `isInSpace`: boolean, `isPublic`: boolean (in the public directory, D42), `input` |
+| `room_created` | A conversation, channel or space is created | `kind`: `discussion`, `broadcast`, `space`, `voice`, `isInSpace`: boolean, `isPublic`: boolean (in the public directory, D56), `input` |
 | `room_create_failed` | | `errorCode` |
 | `direct_room_created` | A direct conversation is started | `input` |
 | `direct_room_create_failed` | | `errorCode` |

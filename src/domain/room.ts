@@ -15,10 +15,18 @@ export interface Room {
    * timeline carries the messages of its Chat tab (DECISION.md, D2).
    */
   isSpace: boolean
+  /**
+   * A voice room (DECISION.md D61): its call is always open, joined and left
+   * from its row of the list. Absent from a list kept by an older session.
+   */
+  isVoice?: boolean
   /** Power level a member needs to post a message. */
   postPowerLevel: number
   parentSpaceIds: readonly string[]
 }
+
+/** The `type` of the `m.room.create` of a voice room (D61). */
+export const VOICE_ROOM_TYPE = 'app.twake.chat.voice_room'
 
 export interface RoomKindInputs {
   isDirect: boolean

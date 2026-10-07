@@ -84,6 +84,20 @@ describe('buildCreateRoomOptions (DECISION.md D17)', () => {
       'm.space.parent'
     ])
   })
+
+  it('types a voice room in its creation, a channel where everyone posts (D61)', () => {
+    const options = buildCreateRoomOptions({
+      name: 'Lounge',
+      topic: '',
+      kind: 'voice',
+      parentSpaceId: null
+    })
+
+    expect(options.creation_content).toEqual({
+      type: 'app.twake.chat.voice_room'
+    })
+    expect(options.power_level_content_override?.events_default).toBeUndefined()
+  })
 })
 
 describe('MatrixRoomManagement.saveRoom in a space', () => {

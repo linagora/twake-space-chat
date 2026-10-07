@@ -60,6 +60,9 @@ point) are in `DECISION.md`: read it first.
   transcription, raised hands), with the LiveKit token of the call. Whoever
   starts a call chooses whether it is encrypted (D-c); an encrypted call
   keeps only the raised hand of Meet.
+  A voice room (D61) is typed in its `m.room.create` (`app.twake.chat.voice_room`,
+  `Room.isVoice`): its row joins and leaves the call and shows who is in it;
+  joining it never rings.
 - **Bots** (DECISION.md D27): a bot is a Matrix account that announces its
   commands in the room (`org.matrix.msc4332.commands`, read by
   `adapters/matrix/botCommands.ts`) or whose id starts with `@bot_` /

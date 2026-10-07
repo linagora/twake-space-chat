@@ -238,6 +238,7 @@
     "direct": "Direktnachricht",
     "channel": "Kanal",
     "space": "Bereich",
+    "voice": "Sprachraum",
     "person": "Person (Name oder @id:server)",
     "name": "Name",
     "topic": "Beschreibung",
@@ -559,6 +560,10 @@
     "play": "Sprachnachricht abspielen",
     "pause": "Pause",
     "position": "Position in der Sprachnachricht"
+  },
+  "voiceRoom": {
+    "empty": "Sprachraum, niemand drin",
+    "inside": "Im Raum: %{names}"
   },
   "poll": {
     "create": "Umfrage erstellen",

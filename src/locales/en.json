@@ -238,6 +238,7 @@
     "direct": "Direct message",
     "channel": "Channel",
     "space": "Space",
+    "voice": "Voice room",
     "person": "Person (name or @id:server)",
     "name": "Name",
     "topic": "Description",
@@ -559,6 +560,10 @@
     "play": "Play the voice message",
     "pause": "Pause",
     "position": "Position in the voice message"
+  },
+  "voiceRoom": {
+    "empty": "Voice room, nobody in it",
+    "inside": "In the room: %{names}"
   },
   "poll": {
     "create": "Create a poll",
