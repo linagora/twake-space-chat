@@ -8,7 +8,7 @@ import {
 } from 'react'
 import { useMatch, useNavigate } from 'react-router'
 
-import { Ai, Bell, Icon, Pen, Plus } from '@linagora/twake-icons'
+import { Ai, Assistant, Bell, Icon, Pen, Plus } from '@linagora/twake-icons'
 import {
   Avatar,
   Collapse,
@@ -284,12 +284,12 @@ export function RoomList(): ReactElement {
         isShimmering={isAssistant}
         avatar={
           isAssistant ? (
-            // The assistant as in the header, in a bubble of its colour
+            // The assistant, white, right in a bubble of its colour
             <Avatar
               size={32}
               color={nameToColor(entry.room.name || entry.room.id)}
             >
-              <Icon icon={Ai} size={20} />
+              <Icon icon={Assistant} size={20} color="#fff" />
             </Avatar>
           ) : undefined
         }

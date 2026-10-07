@@ -104,11 +104,19 @@ test('a user opens the encrypted conversation with their assistant, verified by 
       if (!row) return null
       return {
         shimmer: getComputedStyle(row, '::before').animationName,
-        icon: row.querySelector('.MuiAvatar-root svg') !== null,
+        // White, right in the bubble
+        icon: (() => {
+          const svg = row.querySelector('.MuiAvatar-root svg')
+          return svg ? getComputedStyle(svg).color : null
+        })(),
         initials: row.querySelector('.MuiAvatar-root')?.textContent ?? ''
       }
     })
-  ).toEqual({ shimmer: 'room-row-shimmer', icon: true, initials: '' })
+  ).toEqual({
+    shimmer: 'room-row-shimmer',
+    icon: 'rgb(255, 255, 255)',
+    initials: ''
+  })
 
   // The commands ToM announced for the bot are offered after « / », and the
   // bot answers
