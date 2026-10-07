@@ -54,6 +54,7 @@ import { useMemberSuggestions } from './useMemberSuggestions'
 import { useMessageActions } from './useMessageActions'
 import { useIsMyAssistant } from './useMyBot'
 import { useScribe } from './useScribe'
+import { useVoiceMessage } from './useVoiceMessage'
 
 /** The size of an image file, null for any other file or one the browser cannot read. */
 /** « Pierre is typing… », two names, then « Several people… ». */
@@ -328,6 +329,7 @@ export function ChatPane({
     draftKey(roomId)
   )
   const attachments = useAttachmentSender(roomId, null, setProblem)
+  const voice = useVoiceMessage(roomId, setProblem)
   const [searchParams, setSearchParams] = useSearchParams()
   // « Go to a date »: read the history back to that day, then show its
   // first message as a linked one (`?event=`)
@@ -623,7 +625,9 @@ export function ChatPane({
             {problem}
           </Alert>
         ) : null}
-        {mayPost ? (
+        {mayPost && voice.recorder ? (
+          voice.recorder
+        ) : mayPost ? (
           <Composer
             key={messageActions.composer.key}
             insertion={mentionInsertion}
@@ -659,6 +663,7 @@ export function ChatPane({
               attach([file])
             }}
             drive={drive.button}
+            voice={voice.button}
           />
         ) : (
           <Stack paddingX={3} paddingY={2} data-testid="cannot-post">

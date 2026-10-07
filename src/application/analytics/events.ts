@@ -115,6 +115,17 @@ export type UiActionEvent =
       isFromDirectory: boolean
     }
   | { name: 'attachment_discarded'; roomId: string; input: InputMethod }
+  | { name: 'voice_recording_started'; roomId: string; input: InputMethod }
+  | { name: 'voice_recording_cancelled'; roomId: string; input: InputMethod }
+  | {
+      name: 'voice_message_sent'
+      roomId: string
+      durationMs: number
+      /** Sent by itself at the 30-minute limit. */
+      isAtLimit: boolean
+      input: InputMethod
+    }
+  | { name: 'voice_message_played'; roomId: string; input: InputMethod }
 
 export type AnalyticsEvent =
   | UiActionEvent
@@ -401,3 +412,16 @@ export type AnalyticsEvent =
     }
   | { name: 'thread_reply_succeeded'; roomId: string }
   | { name: 'thread_reply_failed'; roomId: string; errorCode: string }
+  | { name: 'status_set'; isCleared: boolean; input: InputMethod }
+  | { name: 'status_set_failed'; errorCode: string }
+  | {
+      name: 'poll_created'
+      roomId: string
+      answerCount: number
+      input: InputMethod
+    }
+  | { name: 'poll_create_failed'; roomId: string; errorCode: string }
+  | { name: 'poll_voted'; roomId: string; input: InputMethod }
+  | { name: 'poll_vote_failed'; roomId: string; errorCode: string }
+  | { name: 'poll_ended'; roomId: string; input: InputMethod }
+  | { name: 'poll_end_failed'; roomId: string; errorCode: string }

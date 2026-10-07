@@ -26,7 +26,8 @@ the room alone, without that frame or the room list. Its call covers the
 whole page of Twake Space (`twake-embed:fullscreen`, D47). It is a route,
 never a condition on `TWAKE_SPACE_URL`. The frame never navigates for the
 SSO: `src/app/embedSignIn.ts` signs in in a hidden frame, then a popup.
-Only `/embed/` may be framed (`docker/nginx/embed-headers.conf`).
+Only `/embed/` may be framed (`docker/nginx/embed-headers.conf`). Voice
+messages need `allow="microphone"` on the frame of Twake Space (D54).
 
 ## Decisions
 
@@ -72,6 +73,13 @@ point) are in `DECISION.md`: read it first.
   the encrypted direct room with it, its device marked verified on the word
   of ToM (`Encryption.saveTrustedDevice`); the owner of a room invites it;
   the commands of a bot are offered to its owner only.
+- **Voice, polls, status** (DECISION.md D54): a voice message is `m.audio`
+  with MSC3245 and its waveform (`adapters/matrix/matrixAttachments.ts`);
+  polls are MSC3381, read under both names, sent under the unstable ones
+  (`adapters/matrix/polls.ts`); the status is the `status_msg` of presence,
+  kept live by a second `/sync` limited to presence (`MatrixPresence`),
+  paused while the tab is hidden; votes are sent in the clear in an
+  encrypted room.
 - **Analytics**: every user action is an event of
   `src/application/analytics/events.ts`.
 

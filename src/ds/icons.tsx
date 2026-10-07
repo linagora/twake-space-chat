@@ -109,6 +109,20 @@ export const MenuOpen = icon(
 /** Three lines: show the room list again. */
 export const Menu = icon('M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z')
 
+/** A triangle to the right: play. */
+export const PlayArrow = icon('M8 5v14l11-7z')
+
+/** Two bars: pause. */
+export const Pause = icon('M6 19h4V5H6v14zm8-14v14h4V5h-4z')
+
+/** A square: stop and send the recording. */
+export const Stop = icon('M6 6h12v12H6z')
+
+/** Three bars in a box: a poll. */
+export const Poll = icon(
+  'M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z'
+)
+
 /** Three lines, shorter and shorter: the order of a list. */
 export const Sort = icon('M3 18h6v-2H3v2zM3 6v2h18V6H3zm0 7h12v-2H3v2z')
 

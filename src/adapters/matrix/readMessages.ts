@@ -310,7 +310,9 @@ export function readRoomPreview(
       ? 'deleted'
       : isUnreadable
         ? 'encrypted'
-        : (attachment?.kind ?? 'text'),
+        : attachment?.voice
+          ? 'voice'
+          : (attachment?.kind ?? 'text'),
     text:
       event.isRedacted() || isUnreadable
         ? ''

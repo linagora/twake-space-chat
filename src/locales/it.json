@@ -38,6 +38,8 @@
     "markRead": "Segna come letto",
     "markUnread": "Segna come non letto",
     "preview": {
+      "voice": "Messaggio vocale",
+      "poll": "Sondaggio",
       "encrypted": "Messaggio cifrato",
       "deleted": "Messaggio eliminato",
       "image": "Immagine",
@@ -529,6 +531,46 @@
     "code_block": "Blocco di codice",
     "codeField": "Codice",
     "removeCode": "Riconvertire il blocco di codice in testo"
+  },
+  "voice": {
+    "record": "Registra un messaggio vocale",
+    "notAllowed": "Il microfono non è consentito qui.",
+    "denied": "Il microfono è stato rifiutato: consentilo nelle impostazioni del browser per registrare.",
+    "recording": "Registrazione %{time}",
+    "cancel": "Annulla la registrazione",
+    "send": "Invia il messaggio vocale",
+    "fileName": "Messaggio vocale",
+    "play": "Ascolta il messaggio vocale",
+    "pause": "Pausa",
+    "position": "Posizione nel messaggio vocale"
+  },
+  "poll": {
+    "create": "Crea un sondaggio",
+    "title": "Nuovo sondaggio",
+    "question": "Domanda",
+    "answer": "Risposta %{index}",
+    "addAnswer": "Aggiungi una risposta",
+    "removeAnswer": "Rimuovi la risposta %{index}",
+    "submit": "Crea",
+    "tooFew": "Scrivi una domanda e almeno due risposte.",
+    "votes": "%{smart_count} voto |||| %{smart_count} voti",
+    "end": "Termina il sondaggio",
+    "endTitle": "Terminare questo sondaggio?",
+    "endText": "Nessuno potrà più votare, e i risultati diventano definitivi.",
+    "ended": "Sondaggio terminato",
+    "cannotVote": "Possono votare solo le persone che possono scrivere qui.",
+    "hiddenResults": "I risultati appaiono quando il sondaggio termina.",
+    "failed": "L'azione sul sondaggio non è riuscita (%{reason}).",
+    "label": "Sondaggio: %{question}"
+  },
+  "status": {
+    "set": "Imposta il mio stato",
+    "title": "Il mio stato",
+    "field": "Stato",
+    "placeholder": "In riunione, in ferie…",
+    "save": "Salva",
+    "clear": "Cancella",
+    "failed": "Lo stato non è stato salvato (%{reason})."
   },
   "drive": {
     "title": "Twake Drive",
