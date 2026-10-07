@@ -621,8 +621,17 @@ export function Composer({
             backgroundColor: 'background.paper'
           }}
         >
-          {/* On the edge of the field, behind the tab and after it */}
-          <Box sx={{ position: 'absolute', bottom: '100%', left: 0, right: 0 }}>
+          {/* On the edge of the field, behind the tab and after it; over the
+              end of the timeline, it lets the clicks through */}
+          <Box
+            sx={{
+              position: 'absolute',
+              bottom: '100%',
+              left: 0,
+              right: 0,
+              pointerEvents: 'none'
+            }}
+          >
             <TypingIndicator
               label={typing}
               sx={{
