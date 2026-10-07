@@ -98,13 +98,13 @@ export const ACCESSIBLE_THEME: Partial<ThemeOptions> = {
       styleOverrides: { root: { backgroundColor: '#424242' } }
     },
     // Tooltips smaller than the 16 px of twake-mui, always over what they
-    // name, and 1.5 s before they show (Clément, 2026-10-07). Set on the popper: the `tooltip` slot
+    // name, and 1 s before they show (Clément, 2026-10-07). Set on the popper: the `tooltip` slot
     // of twake-mui is a function, which deepmerge would replace whole
     MuiTooltip: {
       defaultProps: {
         placement: 'top',
-        enterDelay: 1500,
-        enterNextDelay: 1500
+        enterDelay: 1000,
+        enterNextDelay: 1000
       },
       styleOverrides: {
         popper: {

@@ -5,8 +5,6 @@ import { CheckCircle, Cross, Dash, Dots, Icon, Up } from '@linagora/twake-icons'
 import {
   CircularProgress,
   LinearProgress,
-  Menu,
-  MenuItem,
   Typography
 } from '@linagora/twake-mui'
 
@@ -17,6 +15,10 @@ import { DropZone } from '@/ds/DropZone/DropZone'
 import { FloatingWindow } from '@/ds/FloatingWindow/FloatingWindow'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
+import {
+  MessageToolbarMenu,
+  type MessageToolbarMenuItem
+} from '@/ds/MessageToolbar/MessageToolbar'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { ResolvedMark } from '@/ds/ResolvedMark/ResolvedMark'
 import { Stack } from '@/ds/Stack/Stack'
@@ -92,6 +94,66 @@ export function ThreadPanel({
       void queryClient.invalidateQueries({ queryKey: ['activity', accountKey] })
     })()
   }
+  const toggleResolved = (): void => {
+    void (async () => {
+      const result = await app.saveThreadResolved(
+        roomId,
+        threadId,
+        !isResolved,
+        'pointer'
+      )
+      if (!result.ok) {
+        setProblem(t('chat.threadResolveFailed'))
+        return
+      }
+      // The sync brings the state back; show it at once
+      queryClient.setQueryData(resolutionKey, {
+        ...resolution,
+        isResolved: !isResolved
+      })
+    })()
+  }
+  // As the menu of a message: an icon on the main action only
+  const menuItems: MessageToolbarMenuItem[] = [
+    ...(resolution?.canChange
+      ? [
+          {
+            label: isResolved
+              ? t('chat.reopenThread')
+              : t('chat.markThreadResolved'),
+            icon: <Icon icon={CheckCircle} size={16} />,
+            onClick: toggleResolved,
+            'data-testid': 'thread-resolve'
+          }
+        ]
+      : []),
+    ...(follow
+      ? [
+          {
+            label: follow.isFollowing
+              ? t('chat.unfollowThread')
+              : t('chat.followThread'),
+            onClick: () => {
+              choose(follow.isFollowing ? 'unfollow' : 'follow')
+            },
+            'data-testid': 'thread-follow'
+          }
+        ]
+      : []),
+    ...(follow?.isFollowing
+      ? [
+          {
+            label: follow.isMuted
+              ? t('chat.unmuteThread')
+              : t('chat.muteThread'),
+            onClick: () => {
+              choose(follow.isMuted ? 'follow' : 'mute')
+            },
+            'data-testid': 'thread-mute'
+          }
+        ]
+      : [])
+  ]
   const { data: messages } = useQuery({
     queryKey: ['thread', accountKey, roomId, threadId],
     queryFn: () => app.fetchThreadMessages(roomId, threadId)
@@ -163,39 +225,8 @@ export function ThreadPanel({
           subtitle={messages?.[0]?.text}
           actions={
             <>
-              {resolution?.canChange && !isMinimized ? (
-                <IconAction
-                  label={
-                    isResolved
-                      ? t('chat.reopenThread')
-                      : t('chat.markThreadResolved')
-                  }
-                  data-testid="thread-resolve"
-                  onClick={() => {
-                    void (async () => {
-                      const result = await app.saveThreadResolved(
-                        roomId,
-                        threadId,
-                        !isResolved,
-                        'pointer'
-                      )
-                      if (!result.ok) {
-                        setProblem(t('chat.threadResolveFailed'))
-                        return
-                      }
-                      // The sync brings the state back; show it at once
-                      queryClient.setQueryData(resolutionKey, {
-                        ...resolution,
-                        isResolved: !isResolved
-                      })
-                    })()
-                  }}
-                >
-                  <Icon icon={CheckCircle} />
-                </IconAction>
-              ) : null}
-              {/* Follow and mute: rarer, in the menu */}
-              {follow && !isMinimized ? (
+              {/* Resolve, follow and mute: rarer, in the menu */}
+              {menuItems.length > 0 && !isMinimized ? (
                 <IconAction
                   label={t('chat.moreActions')}
                   aria-haspopup="menu"
@@ -235,36 +266,13 @@ export function ThreadPanel({
         />
       }
     >
-      {follow ? (
-        <Menu
-          anchorEl={menu}
-          open={menu !== null}
-          onClose={() => {
-            setMenu(null)
-          }}
-        >
-          <MenuItem
-            data-testid="thread-follow"
-            onClick={() => {
-              choose(follow.isFollowing ? 'unfollow' : 'follow')
-            }}
-          >
-            {follow.isFollowing
-              ? t('chat.unfollowThread')
-              : t('chat.followThread')}
-          </MenuItem>
-          {follow.isFollowing ? (
-            <MenuItem
-              data-testid="thread-mute"
-              onClick={() => {
-                choose(follow.isMuted ? 'follow' : 'mute')
-              }}
-            >
-              {follow.isMuted ? t('chat.unmuteThread') : t('chat.muteThread')}
-            </MenuItem>
-          ) : null}
-        </Menu>
-      ) : null}
+      <MessageToolbarMenu
+        anchor={menu}
+        items={menuItems}
+        onClose={() => {
+          setMenu(null)
+        }}
+      />
       <DropZone label={t('chat.dropToSend')} onDrop={attachments.send}>
         <Stack grow>
           <Timeline

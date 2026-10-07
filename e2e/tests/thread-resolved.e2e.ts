@@ -31,7 +31,9 @@ test('a user marks a thread resolved, sees the check, then reopens it', async fi
   await expect(panel).toContainText(`Done ${stamp}`)
   await expect(panel.getByTestId('thread-resolved')).toHaveCount(0)
 
-  await panel.getByRole('button', { name: 'Mark as resolved' }).click()
+  // Resolving lives in the « … » menu of the thread window
+  await panel.getByTestId('thread-menu').click()
+  await screen.getByRole('menuitem', { name: 'Mark as resolved' }).click()
   await expect(panel.getByTestId('thread-resolved')).toBeVisible()
 
   await screen.getByTestId('open-activity').click()
@@ -39,6 +41,7 @@ test('a user marks a thread resolved, sees the check, then reopens it', async fi
   await expect(card.getByTestId('thread-resolved')).toBeVisible()
 
   await card.click()
-  await panel.getByRole('button', { name: 'Reopen the thread' }).click()
+  await panel.getByTestId('thread-menu').click()
+  await screen.getByRole('menuitem', { name: 'Reopen the thread' }).click()
   await expect(panel.getByTestId('thread-resolved')).toHaveCount(0)
 })
