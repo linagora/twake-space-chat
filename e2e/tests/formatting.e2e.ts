@@ -23,15 +23,15 @@ test('a user formats a message from the toolbar and sends a code block', async f
   // The formats wait folded behind the tab over the field
   await expect(screen.getByTestId('composer-formatting')).toBeHidden()
   await screen.getByTestId('composer-formatting-toggle').click()
+  // The main formats on one line; the arrow unfolds the others
+  await expect(screen.getByTestId('format-code_block')).toBeHidden()
+  await screen.getByTestId('composer-formatting-more').click()
   // Nothing selected: the marks go around the caret
   await input.click()
   await screen.getByTestId('format-bold').click()
   await input.pressSequentially('loud')
   await expect(input).toHaveValue('**loud**')
   await input.press('End')
-  // The main formats on one line; the arrow unfolds the others
-  await expect(screen.getByTestId('format-code_block')).toBeHidden()
-  await screen.getByTestId('composer-formatting-more').click()
   // The code block is a card of its own, in the font of code, as in Slack
   await screen.getByTestId('format-code_block').click()
   const code = screen.getByTestId('composer-code')
