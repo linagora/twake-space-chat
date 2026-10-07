@@ -1,5 +1,5 @@
-// The part of cozy-interapp (no types of its own) the Drive picker and the
-// scribe use
+// The part of cozy-interapp (no types of its own) the Drive picker, the
+// scribe and the composer of Twake Mail use
 declare module 'cozy-interapp' {
   /** The intent being created; `start` shows its service in an iframe. */
   export type CozyIntent = Promise<unknown> & {
@@ -10,6 +10,9 @@ declare module 'cozy-interapp' {
         onReadyToUse?: () => void
         /** Each result of a service that goes on (the scribe). */
         onResult?: (result: unknown) => void
+        /** The service shows its own close button (Twake Mail). */
+        onHideCross?: () => void
+        onShowCross?: () => void
       }
     ) => StartedCozyIntent
   }

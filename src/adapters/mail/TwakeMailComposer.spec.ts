@@ -1,0 +1,395 @@
+/** @jest-environment jsdom */
+import {
+  READY_TIMEOUT_MS,
+  TwakeMailComposer,
+  outcomeOf
+} from './TwakeMailComposer'
+
+const sso = {
+  getIdToken: (): string | null => 'id',
+  getEmail: (): string | null => 'alice@twake.app',
+  getWorkplaceFqdn: (): string | null => 'alice.twake.app',
+  startLogin: (): Promise<void> => Promise.resolve()
+}
+
+describe('outcomeOf', () => {
+  it('reads how the composer of Twake Mail closed', () => {
+    expect(outcomeOf({ status: 'sent' })).toBe('sent')
+    expect(outcomeOf({ status: 'draft', draftId: 'd1' })).toBe('draft')
+    expect(outcomeOf(null)).toBe('cancelled')
+    expect(outcomeOf({ status: 'other' })).toBe('cancelled')
+  })
+})
+
+describe('TwakeMailComposer', () => {
+  it('is signed in only with an ID token of the SSO', () => {
+    expect(
+      new TwakeMailComposer(
+        'https://{workplaceFqdn}',
+        sso,
+        'alice'
+      ).isSignedIn()
+    ).toBe(true)
+    expect(
+      new TwakeMailComposer(
+        'https://{workplaceFqdn}',
+        { ...sso, getIdToken: () => null },
+        'alice'
+      ).isSignedIn()
+    ).toBe(false)
+  })
+
+  it('refuses to compose before the sign-in', async () => {
+    const composer = new TwakeMailComposer(
+      'https://{workplaceFqdn}',
+      { ...sso, getIdToken: () => null },
+      'alice'
+    )
+    await expect(
+      composer.compose(
+        document.createElement('div'),
+        { to: ['bob@twake.app'] },
+        { onHideCross: () => undefined }
+      )
+    ).rejects.toThrow('not_signed_in')
+  })
+
+  it('exchanges the ID token on the stack, creates CREATE io.cozy.mails and reads the outcome', async () => {
+    const calls: string[] = []
+    const realFetch = global.fetch
+    // Only what the SDK reads of a response
+    global.fetch = jest.fn((input: string | URL) => {
+      calls.push(input.toString())
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () =>
+          Promise.resolve({
+            access_token: 'stack',
+            refresh_token: 'r',
+            client_id: 'c',
+            client_secret: 's'
+          })
+      })
+    }) as never
+    const intents = await import('cozy-interapp')
+    let started: unknown = null
+    const create = jest
+      .spyOn(intents.default.prototype, 'create')
+      .mockImplementation(() =>
+        Object.assign(Promise.resolve(), {
+          start: (_element: HTMLElement, options?: unknown) => {
+            started = options
+            return Object.assign(Promise.resolve({ status: 'sent' }), {
+              stop: () => undefined
+            })
+          }
+        })
+      )
+    const onHideCross = jest.fn()
+    try {
+      const composer = new TwakeMailComposer(
+        'https://{workplaceFqdn}',
+        sso,
+        'alice'
+      )
+      await expect(
+        composer.compose(
+          document.createElement('div'),
+          { to: ['bob@twake.app'] },
+          { onHideCross }
+        )
+      ).resolves.toBe('sent')
+      expect(calls[0]).toBe('https://alice.twake.app/auth/token_exchange')
+      expect(create).toHaveBeenCalledWith('CREATE', 'io.cozy.mails', {
+        to: ['bob@twake.app']
+      })
+      expect(started).toEqual(expect.objectContaining({ onHideCross }))
+    } finally {
+      global.fetch = realFetch
+      create.mockRestore()
+    }
+  })
+
+  describe('when Twake Mail does not show', () => {
+    const realFetch = global.fetch
+    let release: () => void = () => undefined
+
+    beforeEach(() => {
+      // The token exchange answers when the test lets it
+      global.fetch = jest.fn(
+        () =>
+          new Promise(resolve => {
+            release = () => {
+              resolve({
+                ok: true,
+                status: 200,
+                json: () =>
+                  Promise.resolve({
+                    access_token: 'stack',
+                    refresh_token: 'r',
+                    client_id: 'c',
+                    client_secret: 's'
+                  })
+              })
+            }
+          })
+      ) as never
+    })
+
+    afterEach(() => {
+      global.fetch = realFetch
+      jest.restoreAllMocks()
+      jest.useRealTimers()
+    })
+
+    async function spyOnStart(): Promise<{ stop: jest.Mock }> {
+      const intents = await import('cozy-interapp')
+      const stop = jest.fn()
+      jest.spyOn(intents.default.prototype, 'create').mockImplementation(() =>
+        Object.assign(Promise.resolve(), {
+          // Twake Mail never says it is ready nor answers
+          start: () =>
+            Object.assign(new Promise<never>(() => undefined), { stop })
+        })
+      )
+      return { stop }
+    }
+
+    it('gives up and removes the frame once the delay is over', async () => {
+      jest.useFakeTimers()
+      const { stop } = await spyOnStart()
+      const composer = new TwakeMailComposer(
+        'https://{workplaceFqdn}',
+        sso,
+        'alice'
+      )
+
+      const composing = composer.compose(
+        document.createElement('div'),
+        { to: ['bob@twake.app'] },
+        { onHideCross: () => undefined }
+      )
+      // Caught at once: the rejection comes while the timers run
+      const failure = composing.then(
+        () => null,
+        (error: unknown) => error
+      )
+      release()
+      await jest.advanceTimersByTimeAsync(READY_TIMEOUT_MS)
+
+      expect(await failure).toEqual(new Error('not_ready'))
+      expect(stop).toHaveBeenCalled()
+    })
+
+    it('shows no frame when stopped during the sign-in to the stack', async () => {
+      const intents = await import('cozy-interapp')
+      const create = jest.spyOn(intents.default.prototype, 'create')
+      const composer = new TwakeMailComposer(
+        'https://{workplaceFqdn}',
+        sso,
+        'alice'
+      )
+
+      const composing = composer.compose(
+        document.createElement('div'),
+        { to: ['bob@twake.app'] },
+        { onHideCross: () => undefined }
+      )
+      composer.stop()
+      release()
+
+      await expect(composing).resolves.toBe('cancelled')
+      expect(create).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('with cozy-interapp, when the stack answers late', () => {
+    const realFetch = global.fetch
+    let answerIntent: (() => void) | null = null
+
+    beforeEach(() => {
+      answerIntent = null
+      const json = (body: unknown): Promise<Partial<Response>> =>
+        Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () => Promise.resolve(body)
+        })
+      global.fetch = jest.fn((input: string | URL) => {
+        if (input.toString().endsWith('/auth/token_exchange')) {
+          return json({
+            access_token: 'stack',
+            refresh_token: 'r',
+            client_id: 'c',
+            client_secret: 's'
+          })
+        }
+        // POST /intents: answered when the test lets it
+        return new Promise(resolve => {
+          answerIntent = () => {
+            resolve(
+              json({
+                data: {
+                  id: 'i',
+                  type: 'io.cozy.intents',
+                  attributes: {
+                    client: 'https://chat.twake.app',
+                    services: [
+                      {
+                        slug: 'mail',
+                        href: 'https://mail.twake.app/intents?intent=i'
+                      }
+                    ]
+                  }
+                }
+              })
+            )
+          }
+        })
+      }) as never
+    })
+
+    afterEach(() => {
+      global.fetch = realFetch
+      jest.restoreAllMocks()
+      jest.useRealTimers()
+    })
+
+    async function untilTheIntentIsAsked(): Promise<void> {
+      for (let tries = 0; answerIntent === null && tries < 50; tries += 1) {
+        await Promise.resolve()
+        await new Promise(resolve => {
+          setTimeout(resolve, 0)
+        })
+      }
+      expect(answerIntent).not.toBe(null)
+    }
+
+    async function settle(): Promise<void> {
+      for (let tries = 0; tries < 10; tries += 1) {
+        await new Promise(resolve => {
+          setTimeout(resolve, 0)
+        })
+      }
+    }
+
+    function messageListeners(): () => number {
+      const added = jest.spyOn(window, 'addEventListener')
+      const removed = jest.spyOn(window, 'removeEventListener')
+      return () =>
+        added.mock.calls.filter(([type]) => type === 'message').length -
+        removed.mock.calls.filter(([type]) => type === 'message').length
+    }
+
+    it('leaves no frame nor listener when stopped before the stack answers', async () => {
+      const listeners = messageListeners()
+      const container = document.createElement('div')
+      const composer = new TwakeMailComposer(
+        'https://{workplaceFqdn}',
+        sso,
+        'alice'
+      )
+
+      const composing = composer.compose(
+        container,
+        { to: ['bob@twake.app'] },
+        { onHideCross: () => undefined }
+      )
+      await untilTheIntentIsAsked()
+      composer.stop()
+      await expect(composing).resolves.toBe('cancelled')
+      answerIntent?.()
+      await settle()
+
+      expect(container.querySelector('iframe')).toBe(null)
+      expect(listeners()).toBe(0)
+    })
+
+    it('leaves no frame when the delay is over before the stack answers', async () => {
+      jest.useFakeTimers()
+      const container = document.createElement('div')
+      const composer = new TwakeMailComposer(
+        'https://{workplaceFqdn}',
+        sso,
+        'alice'
+      )
+
+      const composing = composer.compose(
+        container,
+        { to: ['bob@twake.app'] },
+        { onHideCross: () => undefined }
+      )
+      const failure = composing.then(
+        () => null,
+        (error: unknown) => error
+      )
+      for (let tries = 0; answerIntent === null && tries < 50; tries += 1) {
+        await jest.advanceTimersByTimeAsync(1)
+      }
+      await jest.advanceTimersByTimeAsync(READY_TIMEOUT_MS)
+      expect(await failure).toEqual(new Error('not_ready'))
+      answerIntent?.()
+      await jest.advanceTimersByTimeAsync(10)
+
+      expect(container.querySelector('iframe')).toBe(null)
+    })
+  })
+
+  it('keeps waiting for Twake Mail once its composer shows', async () => {
+    jest.useFakeTimers()
+    const realFetch = global.fetch
+    global.fetch = jest.fn(() =>
+      Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () =>
+          Promise.resolve({
+            access_token: 'stack',
+            refresh_token: 'r',
+            client_id: 'c',
+            client_secret: 's'
+          })
+      })
+    ) as never
+    const intents = await import('cozy-interapp')
+    let answer: (result: unknown) => void = () => undefined
+    jest.spyOn(intents.default.prototype, 'create').mockImplementation(() =>
+      Object.assign(Promise.resolve(), {
+        start: (
+          _element: HTMLElement,
+          options?: { onReadyToUse?: () => void }
+        ) => {
+          options?.onReadyToUse?.()
+          return Object.assign(
+            new Promise(resolve => {
+              answer = resolve
+            }),
+            { stop: () => undefined }
+          )
+        }
+      })
+    )
+    try {
+      const composer = new TwakeMailComposer(
+        'https://{workplaceFqdn}',
+        sso,
+        'alice'
+      )
+      const composing = composer.compose(
+        document.createElement('div'),
+        { to: ['bob@twake.app'] },
+        { onHideCross: () => undefined }
+      )
+
+      await jest.advanceTimersByTimeAsync(READY_TIMEOUT_MS * 2)
+      answer({ status: 'draft', draftId: 'd1' })
+
+      await expect(composing).resolves.toBe('draft')
+    } finally {
+      global.fetch = realFetch
+      jest.restoreAllMocks()
+      jest.useRealTimers()
+    }
+  })
+})
