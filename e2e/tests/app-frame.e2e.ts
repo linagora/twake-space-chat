@@ -49,6 +49,12 @@ test('the app bar and the rail frame the chat, their buttons wired or disabled',
   await openRoom(fixtures, name)
   // The room screen is another frame: wait for it before opening a menu
   await expect(screen.getByTestId('timeline')).toContainText(`framed ${stamp}`)
+  // The frame fills the window: the panes scroll, never the page (a hidden
+  // status once stood a window high and pushed it down)
+  const overflow = await fixtures.browser.evaluate(
+    () => document.documentElement.scrollHeight - window.innerHeight
+  )
+  expect(overflow).toBe(0)
   await screen.getByTestId('app-bar-account').click()
   await expect(screen.getByTestId('account-sign-out')).toBeVisible()
   await screen.getByTestId('open-my-profile').click()
