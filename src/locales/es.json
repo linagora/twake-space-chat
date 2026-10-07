@@ -413,6 +413,7 @@
     "inbox": "Bandeja de entrada",
     "noUnread": "Nada sin leer.",
     "markRoomRead": "Marcar %{name} como leído",
+    "markAllRead": "Marcar todo como leído",
     "mentions": "Menciones",
     "threads": "Hilos que sigue",
     "noMention": "Ninguna mención en el historial cargado.",

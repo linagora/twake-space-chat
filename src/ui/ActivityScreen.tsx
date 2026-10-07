@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router'
 
 import { CheckCircle, Icon, Star } from '@linagora/twake-icons'
 import {
+  Button,
   List,
   ListItem,
   ListItemButton,
@@ -53,6 +54,20 @@ export function ActivityScreen(): ReactElement {
         focusKey="activity"
         navigation={<BackToList />}
         title={t('activity.title')}
+        actions={
+          <Button
+            size="small"
+            data-testid="inbox-mark-all-read"
+            disabled={inbox.length === 0}
+            onClick={() => {
+              inbox.forEach(({ room }) => {
+                void app.markRoomAsRead(room.id, 'pointer')
+              })
+            }}
+          >
+            {t('activity.markAllRead')}
+          </Button>
+        }
       />
       <Stack grow scroll paddingX={2} paddingY={1} gap={2}>
         <SectionTitle>{t('activity.inbox')}</SectionTitle>

@@ -413,6 +413,7 @@
     "inbox": "Posteingang",
     "noUnread": "Nichts Ungelesenes.",
     "markRoomRead": "%{name} als gelesen markieren",
+    "markAllRead": "Alle als gelesen markieren",
     "mentions": "Erwähnungen",
     "threads": "Verfolgte Threads",
     "noMention": "Keine Erwähnung im geladenen Verlauf.",

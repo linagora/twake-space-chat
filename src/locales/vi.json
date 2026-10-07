@@ -413,6 +413,7 @@
     "inbox": "Hộp thư đến",
     "noUnread": "Không có tin chưa đọc.",
     "markRoomRead": "Đánh dấu %{name} đã đọc",
+    "markAllRead": "Đánh dấu tất cả là đã đọc",
     "mentions": "Lượt nhắc đến",
     "threads": "Chủ đề bạn theo dõi",
     "noMention": "Không có lượt nhắc đến nào trong lịch sử đã tải.",

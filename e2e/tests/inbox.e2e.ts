@@ -1,5 +1,6 @@
 // The inbox of the activity view (DECISION.md D57): the unread rooms with
-// their count and last message; marking one read removes it.
+// their count and last message; marking one read removes it, « Mark all
+// as read » all of them.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -30,4 +31,13 @@ test('the inbox groups unread rooms; marking one read removes it', async fixture
   await rowA.getByTestId('inbox-mark-read').click()
   await expect(rowA).toHaveCount(0)
   await expect(rowB).toBeVisible()
+
+  // « Mark all as read » empties it, then has nothing left to do
+  const markAll = screen.getByTestId('inbox-mark-all-read')
+  await markAll.click()
+  // Every unread room of the shared stack, not only these two
+  await expect(screen.getByTestId('inbox-room')).toHaveCount(0, {
+    timeout: 30_000
+  })
+  await expect(markAll).toBeDisabled()
 })

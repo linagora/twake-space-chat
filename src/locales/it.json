@@ -413,6 +413,7 @@
     "inbox": "Posta in arrivo",
     "noUnread": "Niente da leggere.",
     "markRoomRead": "Segna %{name} come letto",
+    "markAllRead": "Segna tutto come letto",
     "mentions": "Menzioni",
     "threads": "Thread seguiti",
     "noMention": "Nessuna menzione nella cronologia caricata.",

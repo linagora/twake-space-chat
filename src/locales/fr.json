@@ -413,6 +413,7 @@
     "inbox": "Boîte de réception",
     "noUnread": "Rien de non lu.",
     "markRoomRead": "Marquer %{name} comme lu",
+    "markAllRead": "Tout marquer lu",
     "mentions": "Mentions",
     "threads": "Fils suivis",
     "noMention": "Aucune mention dans l’historique chargé.",
