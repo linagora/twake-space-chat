@@ -116,6 +116,37 @@ export function makeSaveNotificationSettings(deps: {
   }
 }
 
+export type FetchPrivateReceipts = () => Promise<boolean>
+
+export function makeFetchPrivateReceipts(deps: {
+  chatRepository: ChatRepository
+}): FetchPrivateReceipts {
+  return () => deps.chatRepository.fetchPrivateReceipts()
+}
+
+export type SavePrivateReceipts = (
+  isPrivate: boolean,
+  input: InputMethod
+) => Promise<Result<SaveRoomMuteError>>
+
+export function makeSavePrivateReceipts(deps: {
+  chatRepository: ChatRepository
+  analytics: Analytics
+}): SavePrivateReceipts {
+  const { chatRepository, analytics } = deps
+  return async (isPrivate, input) => {
+    analytics.track({ name: 'private_receipts_changed', isPrivate, input })
+    const result = await chatRepository.savePrivateReceipts(isPrivate)
+    if (!result.ok) {
+      analytics.track({
+        name: 'private_receipts_failed',
+        errorCode: result.error
+      })
+    }
+    return result
+  }
+}
+
 export type SearchMessagesResult =
   | {
       ok: true

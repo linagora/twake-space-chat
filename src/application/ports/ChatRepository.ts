@@ -131,6 +131,9 @@ export interface ChatRepository {
   saveNotificationSettings(
     settings: NotificationSettings
   ): Promise<Result<SaveRoomMuteError>>
+  /** Read receipts sent as private (`m.read.private`): nobody sees them. */
+  fetchPrivateReceipts(): Promise<boolean>
+  savePrivateReceipts(isPrivate: boolean): Promise<Result<SaveRoomMuteError>>
   fetchRoomInfo(roomId: string): Promise<RoomInfo | null>
   /**
    * `replyToId`: the message this one answers, quoted by the clients.

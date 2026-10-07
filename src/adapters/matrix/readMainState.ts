@@ -2,6 +2,7 @@ import { type MatrixEvent, type Room } from 'matrix-js-sdk'
 
 import { type TimelineReadState } from '@/domain/readState'
 
+import { ownReadEventId } from './ownReadReceipt'
 import { isMessage } from './readMessages'
 
 /** The user is named in the message, or the whole room is (`@room`). */
@@ -31,7 +32,7 @@ export function readMainState(
   markedEventId: string | null = null
 ): TimelineReadState {
   const messages = room.getLiveTimeline().getEvents().filter(isMessage)
-  const lastReadEventId = room.getReadReceiptForUserId(userId)?.eventId
+  const lastReadEventId = ownReadEventId(room, userId)
   const lastOwnIndex = messages.findLastIndex(
     event => event.getSender() === userId
   )

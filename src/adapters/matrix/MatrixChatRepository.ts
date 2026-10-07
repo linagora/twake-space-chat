@@ -12,6 +12,7 @@ import {
   TweakName,
   type PushRuleAction,
   RelationType,
+  ReceiptType,
   Direction,
   EventTimeline,
   type MatrixClient,
@@ -108,6 +109,8 @@ import {
 } from './roomFlags'
 
 /** How old a live message may be and still be news (clock skew). */
+/** Whether the receipts of the user are private (`enabled`, D55). */
+const PRIVATE_RECEIPTS_TYPE = 'app.twake.chat.private_receipts'
 const INCOMING_GRACE_MS = 10_000
 const HISTORY_PAGE_SIZE = 30
 // How long a message sent just after a reload waits for its room to sync
@@ -1229,6 +1232,32 @@ export class MatrixChatRepository implements ChatRepository {
     }
   }
 
+  /** In the account data, so that it follows the user from device to device. */
+  fetchPrivateReceipts(): Promise<boolean> {
+    return Promise.resolve(this.#isPrivateReceipts())
+  }
+
+  #isPrivateReceipts(): boolean {
+    return (
+      this.#client.getAccountData(PRIVATE_RECEIPTS_TYPE as never)?.getContent()
+        .enabled === true
+    )
+  }
+
+  async savePrivateReceipts(
+    isPrivate: boolean
+  ): Promise<Result<SaveRoomMuteError>> {
+    try {
+      await this.#client.setAccountData(
+        PRIVATE_RECEIPTS_TYPE as never,
+        { enabled: isPrivate } as never
+      )
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+    return { ok: true }
+  }
+
   async saveReadReceipts(
     roomId: string,
     targets: readonly ReceiptTarget[]
@@ -1243,7 +1272,10 @@ export class MatrixChatRepository implements ChatRepository {
           room?.findEventById(target.eventId) ??
           (await this.#fetchEvent(roomId, target.eventId))
         if (!event) return { ok: false, error: 'event_not_found' }
-        await this.#client.sendReadReceipt(event)
+        await this.#client.sendReadReceipt(
+          event,
+          this.#isPrivateReceipts() ? ReceiptType.ReadPrivate : ReceiptType.Read
+        )
         // Remembered here: the SDK may drop its local echo, and the server
         // may be slow to echo it (readMainState)
         const marks = this.#readMarks.get(roomId) ?? new Map<string, string>()

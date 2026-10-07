@@ -194,12 +194,16 @@ import {
   makeSearchMessages,
   makeFetchNotificationSettings,
   makeSaveNotificationSettings,
+  makeFetchPrivateReceipts,
+  makeSavePrivateReceipts,
   makeSetNotificationLevel,
   makeSetRoomTag,
   type SearchMessages,
   type SetRoomTag,
   type FetchNotificationSettings,
   type SaveNotificationSettings,
+  type FetchPrivateReceipts,
+  type SavePrivateReceipts,
   type SetNotificationLevel
 } from '@/application/useCases/roomActions'
 import {
@@ -368,6 +372,8 @@ export interface ChatApp {
   syncWebPush: SyncWebPush | null
   fetchNotificationSettings: FetchNotificationSettings
   saveNotificationSettings: SaveNotificationSettings
+  fetchPrivateReceipts: FetchPrivateReceipts
+  savePrivateReceipts: SavePrivateReceipts
   /** Null when the homeserver has no ToM server: the screens hide contacts. */
   searchContacts: SearchContacts | null
   /** Null without ToM: no contacts screen to fill. */
@@ -598,6 +604,11 @@ export function createChatApp(deps: {
       chatRepository
     }),
     saveNotificationSettings: makeSaveNotificationSettings({
+      chatRepository,
+      analytics
+    }),
+    fetchPrivateReceipts: makeFetchPrivateReceipts({ chatRepository }),
+    savePrivateReceipts: makeSavePrivateReceipts({
       chatRepository,
       analytics
     }),

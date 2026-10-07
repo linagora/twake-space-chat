@@ -1182,3 +1182,15 @@ client has the first two; Element reads all three.
 - Out of scope: polls with several answers, editing a poll, polls in
   threads; transcription of voice messages, a live waveform while
   recording; an away message, an end date on the status.
+
+## D55. Private read receipts (decided, 2026-10-07)
+
+- **Setting** (SEC-07): a switch in Settings, Security. On, the app sends
+  `m.read.private` in place of `m.read` for the main timeline and for the
+  threads (`saveReadReceipts`): others no longer see when the user read. Off
+  by default. The choice is in the account data
+  (`app.twake.chat.private_receipts`, `{ enabled }`), so it follows the user
+  from device to device.
+- **Unread state is unchanged**: the own receipt is the newer of the public
+  and the private one (`ownReadEventId`), so a room read with a private
+  receipt is not unread. Receipts already sent stay public.

@@ -6,6 +6,7 @@ import { type SearchFilter } from '@/domain/search'
 
 import {
   makeSaveNotificationSettings,
+  makeSavePrivateReceipts,
   makeSearchMessages,
   makeSetNotificationLevel,
   makeSetRoomTag
@@ -116,6 +117,24 @@ describe('saveNotificationSettings', () => {
     expect(analytics.events[0]).toMatchObject({
       name: 'notification_settings_changed',
       groups: 'mentions'
+    })
+  })
+})
+
+describe('savePrivateReceipts', () => {
+  it('saves the choice and tracks it', async () => {
+    const chatRepository = new InMemoryChatRepository({})
+    const analytics = new InMemoryAnalytics()
+
+    await makeSavePrivateReceipts({ chatRepository, analytics })(
+      true,
+      'pointer'
+    )
+
+    expect(await chatRepository.fetchPrivateReceipts()).toBe(true)
+    expect(analytics.events[0]).toMatchObject({
+      name: 'private_receipts_changed',
+      isPrivate: true
     })
   })
 })

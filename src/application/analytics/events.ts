@@ -367,6 +367,8 @@ export type AnalyticsEvent =
       input: InputMethod
     }
   | { name: 'notification_settings_failed'; errorCode: string }
+  | { name: 'private_receipts_changed'; isPrivate: boolean; input: InputMethod }
+  | { name: 'private_receipts_failed'; errorCode: string }
   | {
       name: 'notification_device_changed'
       browser: boolean

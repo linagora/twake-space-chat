@@ -3,6 +3,7 @@ import { type Room, type Thread, THREAD_RELATION_TYPE } from 'matrix-js-sdk'
 import { type ThreadReadState } from '@/domain/readState'
 
 import { isShownMessage } from './isShownMessage'
+import { ownReadEventId } from './ownReadReceipt'
 import { isMention } from './readMainState'
 
 function readThread(
@@ -17,7 +18,7 @@ function readThread(
       event.getSender() !== userId &&
       isShownMessage(event)
   )
-  const lastReadEventId = thread.getReadReceiptForUserId(userId)?.eventId
+  const lastReadEventId = ownReadEventId(thread, userId)
   // As readMainState: what this device read counts, whatever the SDK kept
   const readIndex = Math.max(
     thread.events.findIndex(event => event.getId() === lastReadEventId),

@@ -276,7 +276,9 @@
     "leaveTitle": "Uscire da %{name}?",
     "leaveText": "Per tornare servirà un invito o lo spazio.",
     "failed": "Non salvato (%{reason}).",
-    "help": "Aiuto e supporto"
+    "help": "Aiuto e supporto",
+    "privateReceipts": "Conferme di lettura private",
+    "privateReceiptsHelp": "Gli altri non vedono più quando hai letto i loro messaggi."
   },
   "space": {
     "channels": "Canali dello spazio",

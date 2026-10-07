@@ -197,6 +197,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_notifications_failed` | | `roomId`, `errorCode` |
 | `notification_settings_changed` | The account-wide levels | `directMessages`: `all`, `mentions`, `groups`: `all`, `mentions`, `input` |
 | `notification_settings_failed` | | `errorCode` |
+| `private_receipts_changed` | The switch of private read receipts in the security settings | `isPrivate`, `input` |
+| `private_receipts_failed` | | `errorCode` |
 | `notification_device_changed` | Browser notifications, sound and the text of the message in them, on this device | `browser`: boolean, `sound`: boolean, `showText`: boolean, `permission`: `default`, `granted`, `denied`, `unsupported`, `input` |
 
 ### Rooms and people

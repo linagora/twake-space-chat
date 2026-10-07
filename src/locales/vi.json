@@ -276,7 +276,9 @@
     "leaveTitle": "Rời khỏi %{name}?",
     "leaveText": "Bạn sẽ cần lời mời, hoặc không gian, để quay lại.",
     "failed": "Chưa lưu (%{reason}).",
-    "help": "Trợ giúp và hỗ trợ"
+    "help": "Trợ giúp và hỗ trợ",
+    "privateReceipts": "Xác nhận đã đọc riêng tư",
+    "privateReceiptsHelp": "Người khác không còn thấy khi bạn đã đọc tin nhắn của họ."
   },
   "space": {
     "channels": "Các kênh của không gian",

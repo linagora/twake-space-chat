@@ -276,7 +276,9 @@
     "leaveTitle": "Quitter %{name} ?",
     "leaveText": "Il faudra une invitation, ou l’espace, pour revenir.",
     "failed": "Non enregistré (%{reason}).",
-    "help": "Aide et assistance"
+    "help": "Aide et assistance",
+    "privateReceipts": "Accusés de lecture privés",
+    "privateReceiptsHelp": "Les autres ne voient plus quand vous avez lu leurs messages."
   },
   "space": {
     "channels": "Canaux de l’espace",

@@ -10,9 +10,11 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  FormControlLabel,
   List,
   ListItem,
   ListItemText,
+  Switch,
   TextField,
   Typography
 } from '@linagora/twake-mui'
@@ -46,6 +48,19 @@ export function SecuritySettings(): ReactElement {
   const { data: devices = [] } = useQuery({
     queryKey: ['devices', accountKey],
     queryFn: () => app.fetchDevices()
+  })
+  const receiptsKey = ['privateReceipts', accountKey]
+  const { data: isPrivate = false } = useQuery({
+    queryKey: receiptsKey,
+    queryFn: () => app.fetchPrivateReceipts()
+  })
+  const saveReceipts = useMutation({
+    mutationFn: (value: boolean) => app.savePrivateReceipts(value, 'pointer'),
+    onSuccess: result => {
+      if (result.ok)
+        void queryClient.invalidateQueries({ queryKey: receiptsKey })
+      else setProblem(t('settings.failed', { reason: result.error }))
+    }
   })
   const refresh = (): Promise<void> =>
     queryClient.invalidateQueries({
@@ -100,6 +115,24 @@ export function SecuritySettings(): ReactElement {
           {problem}
         </Alert>
       ) : null}
+      <FormControlLabel
+        control={
+          <Switch
+            checked={isPrivate}
+            disabled={saveReceipts.isPending}
+            slotProps={{
+              input: { 'data-testid': 'toggle-private-receipts' } as object
+            }}
+            onChange={(_event, checked) => {
+              saveReceipts.mutate(checked)
+            }}
+          />
+        }
+        label={t('settings.privateReceipts')}
+      />
+      <Typography variant="body2" color="text.secondary">
+        {t('settings.privateReceiptsHelp')}
+      </Typography>
       <List data-testid="device-list">
         {devices.map(device => (
           <ListItem
