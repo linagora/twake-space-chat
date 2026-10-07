@@ -55,7 +55,11 @@ to the Twake PostHog instance, self-hosted in the EU.
 
 - Asked once, by a bar at the bottom of the screen, after the first sync
   (when the account settings are known). Refusing is one click, as accepting.
-- Changed at any time in the settings (« Usage measurement »).
+- Also shown when only Sentry is configured (`SENTRY_DSN`, no analytics
+  endpoint): the same choice then covers the error reports, and the text says
+  so. With both, one choice covers both (D40).
+- Changed at any time in the settings (« Usage measurement », « Error
+  reports », or both, as configured).
 - Stored in the account data `app.twake.chat.analytics_consent`: it follows
   the user from device to device, and ToM reads it.
 - Before a yes, nothing is sent nor kept: a later yes sends nothing older.
