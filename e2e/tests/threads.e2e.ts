@@ -28,7 +28,7 @@ test('a user starts a thread on a message, and finds it under its room', async f
     .getByTestId('message')
     .filter({ hasText: root })
   await expect(message.getByTestId('thread-card')).toHaveCount(0)
-  await message.hover()
+  await message.locator('[data-message-hover]').hover()
   await message.getByRole('button', { name: 'Start a thread' }).click()
   const panel = screen.getByTestId('thread-panel')
   await expect(panel).toContainText(root)
@@ -39,7 +39,7 @@ test('a user starts a thread on a message, and finds it under its room', async f
   await expect(
     screen.getByTestId('thread-row').filter({ hasText: root })
   ).toHaveCount(0)
-  await message.hover()
+  await message.locator('[data-message-hover]').hover()
   await message.getByRole('button', { name: 'Start a thread' }).click()
   await expect(panel).toContainText(root)
 
@@ -50,7 +50,7 @@ test('a user starts a thread on a message, and finds it under its room', async f
   await expect(message.getByTestId('thread-card')).toBeVisible({
     timeout: 30_000
   })
-  await message.hover()
+  await message.locator('[data-message-hover]').hover()
   await expect(
     message.getByRole('button', { name: 'Start a thread' })
   ).toHaveCount(0)

@@ -100,7 +100,7 @@ test('what shows up now and then arrives with a short motion', async fixtures =>
   const message = screen
     .getByTestId('message')
     .filter({ hasText: 'Reply to me' })
-  await message.hover()
+  await message.locator('[data-message-hover]').hover()
   await message.getByTestId('message-reply').click()
   await expect(screen.getByTestId('composer-context')).toBeVisible()
   expect(await arrival('[data-testid="composer-context"]')).toBe('0.125s')
@@ -307,10 +307,10 @@ test('a user opens a thread from its card and replies in it', async fixtures => 
 
   // React to the reply and correct it, inside the panel
   const mine = panel.getByTestId('message').filter({ hasText: reply })
-  await mine.hover()
+  await mine.locator('[data-message-hover]').hover()
   await mine.getByRole('button', { name: /👍/ }).click()
   await expect(mine.getByTestId('reaction')).toContainText('👍 1')
-  await mine.hover()
+  await mine.locator('[data-message-hover]').hover()
   await mine.getByTestId('message-more').click()
   await screen.getByTestId('message-edit').click()
   await panel.getByTestId('composer-input').fill(`${reply} (fixed)`)
@@ -342,14 +342,14 @@ test('a user replies to, reacts to, edits and deletes their message', async fixt
   await expect(mine).toContainText(original)
 
   // React, then take the reaction back
-  await mine.hover()
+  await mine.locator('[data-message-hover]').hover()
   await mine.getByRole('button', { name: /👍/ }).click()
   await expect(mine.getByTestId('reaction')).toContainText('👍 1')
   await mine.getByTestId('reaction').click()
   await expect(mine.getByTestId('reaction')).toBeHidden()
 
   // Edit: the text is replaced, marked as edited, not sent twice
-  await mine.hover()
+  await mine.locator('[data-message-hover]').hover()
   await mine.getByTestId('message-more').click()
   await screen.getByTestId('message-edit').click()
   await expect(screen.getByTestId('composer-context')).toBeVisible()
@@ -360,7 +360,7 @@ test('a user replies to, reacts to, edits and deletes their message', async fixt
   await expect(screen.getByTestId('timeline')).not.toContainText(original)
 
   // Reply: the answer quotes the message
-  await mine.hover()
+  await mine.locator('[data-message-hover]').hover()
   await mine.getByTestId('message-reply').click()
   await screen.getByTestId('composer-input').fill(answer)
   await screen.getByTestId('composer-send').click()
@@ -368,7 +368,7 @@ test('a user replies to, reacts to, edits and deletes their message', async fixt
   await expect(reply.getByTestId('message-quote')).toContainText(fixed)
 
   // Delete, after a confirmation
-  await mine.hover()
+  await mine.locator('[data-message-hover]').hover()
   await mine.getByTestId('message-more').click()
   await screen.getByTestId('message-delete').click()
   await screen.getByTestId('confirm-delete').click()
@@ -569,7 +569,7 @@ test('a user copies the link of a message', async fixtures => {
     .getByTestId('message')
     .filter({ hasText: 'Keep this one' })
 
-  await message.hover()
+  await message.locator('[data-message-hover]').hover()
   await message.getByTestId('message-more').click()
   await screen.getByTestId('message-copy-link').click()
 
@@ -616,7 +616,7 @@ test('a user picks emojis to react and to write', async fixtures => {
     .getByTestId('message')
     .filter({ hasText: 'Party tonight' })
 
-  await message.hover()
+  await message.locator('[data-message-hover]').hover()
   await message.getByTestId('more-reactions').click()
   await screen.getByRole('button', { name: 'React with 🎉' }).click()
   await expect(message.getByTestId('reaction')).toContainText('🎉 1')

@@ -17,6 +17,8 @@ import { getInitials } from '@/ds/AvatarInitials/initials'
 
 /** A button of the toolbar whose menu is open. */
 const EXPANDED = '[data-message-toolbar] [aria-expanded="true"]'
+/** The message under the pointer: its bubble, avatar and reactions, and the toolbar inside it. */
+const HOVER = '[data-message-hover]:hover'
 
 export interface MessageBubbleProps {
   isOwn: boolean
@@ -198,14 +200,17 @@ export function MessageBubble({
         // message, so the message is fully visible while it has the toolbar
         // A menu of the toolbar takes the focus out of the message: the
         // toolbar stays while it is open (its button is expanded)
-        [`&:hover, &:focus-within, &:has(${EXPANDED})`]: {
-          contentVisibility: 'visible'
+        [`&:has(${HOVER}), &:focus-visible, &:has(:focus-visible), &:has(${EXPANDED})`]:
+          {
+            contentVisibility: 'visible'
+          },
+        // The message itself, not the empty width of its row: the pointer
+        // leaving the bubble on either side takes the highlight away
+        [`& ${HOVER}, &:has(${EXPANDED}) [data-message-hover]`]: {
+          backgroundColor: 'action.hover'
         },
-        // Not the whole row: the message itself
-        [`&:hover [data-message-hover], &:has(${EXPANDED}) [data-message-hover]`]:
-          { backgroundColor: 'action.hover' },
         '& [data-message-toolbar]': { opacity: 0, pointerEvents: 'none' },
-        [`&:hover [data-message-toolbar], &:focus-within [data-message-toolbar], &:has(${EXPANDED}) [data-message-toolbar]`]:
+        [`&:has(${HOVER}) [data-message-toolbar], &:focus-visible [data-message-toolbar], &:has(:focus-visible) [data-message-toolbar], &:has(${EXPANDED}) [data-message-toolbar]`]:
           { opacity: 1, pointerEvents: 'auto' }
       }}
     >
