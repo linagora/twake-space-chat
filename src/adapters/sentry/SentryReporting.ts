@@ -1,9 +1,9 @@
+import { init, reactErrorHandler } from '@sentry/react'
+
 import {
-  feedbackIntegration,
-  getFeedback,
-  init,
-  reactErrorHandler
-} from '@sentry/react'
+  attachFeedback,
+  makeFeedbackIntegration
+} from '@linagora/twake-feedback/sentry'
 
 import { createConsentFilter } from './consentFilter'
 
@@ -11,36 +11,21 @@ export interface SentryOptions {
   dsn: string
   environment: string
   release: string
-  /** Adds the feedback integration, without its button. */
+  /** Adds the feedback integration, without Sentry's own button. */
   isFeedbackEnabled: boolean
   /** Errors leave only when this says so; feedback always does. */
   isConsented: () => boolean
 }
 
-/** Every text of the feedback form, in the language of the user. */
-export interface FeedbackLabels {
-  triggerLabel: string
-  triggerAriaLabel: string
-  formTitle: string
-  messageLabel: string
-  messagePlaceholder: string
-  emailLabel: string
-  emailPlaceholder: string
-  submitButtonLabel: string
-  cancelButtonLabel: string
-  confirmButtonLabel: string
-  successMessageText: string
-  isRequiredLabel: string
-  addScreenshotButtonLabel: string
-  removeScreenshotButtonLabel: string
-  highlightToolText: string
-  hideToolText: string
-  removeHighlightText: string
-  errorEmptyMessageText: string
-  errorNoClientText: string
-  errorTimeoutText: string
-  errorForbiddenText: string
-  errorGenericText: string
+/** Texts of the feedback form, by the name of Sentry's label. */
+export type FeedbackLabels = Readonly<Record<string, string>>
+
+export interface StartedSentry {
+  handlers: ReactErrorHandlers
+  /** Opens the feedback form when `el` is clicked; the result detaches it. */
+  attach: (el: HTMLElement, labels: FeedbackLabels) => () => void
+  /** Follows the theme of the app in the feedback form. */
+  setColorScheme: (scheme: 'light' | 'dark' | 'system') => void
 }
 
 export interface ReactErrorHandlers {
@@ -50,56 +35,31 @@ export interface ReactErrorHandlers {
 }
 
 /**
- * The button floats at the bottom right (ADR 011); lifted above the composer,
- * whose send button sits there.
- */
-const WIDGET_INSET = 'auto 16px 96px auto'
-const WIDGET_HOST_ID = 'sentry-feedback'
-
-/**
  * Starts Sentry: errors of the page, tagged with the app and its version, and
  * the user feedback form. No user is set: the Matrix id is personal (D40).
  */
-export function startSentry(options: SentryOptions): ReactErrorHandlers {
+export function startSentry(options: SentryOptions): StartedSentry {
+  const feedback = options.isFeedbackEnabled ? makeFeedbackIntegration() : null
   init({
     dsn: options.dsn,
     environment: options.environment,
     release: options.release,
     initialScope: { tags: { app: 'twake-chat' } },
     beforeSend: createConsentFilter(options.isConsented),
-    integrations: options.isFeedbackEnabled
-      ? [
-          // Never the async variant: it loads its code from Sentry's CDN,
-          // which `script-src 'self'` refuses
-          feedbackIntegration({
-            autoInject: false,
-            enableScreenshot: true,
-            showBranding: false,
-            showName: false,
-            showEmail: true,
-            isEmailRequired: false
-          })
-        ]
-      : []
+    // The sync integration, bundled: the async one loads its code from
+    // Sentry's CDN, which `script-src 'self'` refuses
+    integrations: feedback ? [feedback] : []
   })
   return {
-    onUncaughtError: reactErrorHandler(),
-    onCaughtError: reactErrorHandler(),
-    onRecoverableError: reactErrorHandler()
-  }
-}
-
-/** Shows the floating feedback button; the result takes it away. Null: not enabled. */
-export function mountFeedbackWidget(
-  labels: FeedbackLabels
-): (() => void) | null {
-  const feedback = getFeedback()
-  if (!feedback) return null
-  const widget = feedback.createWidget(labels)
-  document
-    .getElementById(WIDGET_HOST_ID)
-    ?.style.setProperty('--inset', WIDGET_INSET)
-  return () => {
-    widget.removeFromDom()
+    handlers: {
+      onUncaughtError: reactErrorHandler(),
+      onCaughtError: reactErrorHandler(),
+      onRecoverableError: reactErrorHandler()
+    },
+    attach: (el, labels) =>
+      feedback ? attachFeedback(feedback, el, labels) : () => undefined,
+    setColorScheme: scheme => {
+      feedback?.setTheme(scheme)
+    }
   }
 }

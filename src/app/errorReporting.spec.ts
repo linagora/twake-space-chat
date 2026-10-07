@@ -1,7 +1,7 @@
 import {
   resetErrorReporting,
   setErrorReportingConsent,
-  showFeedbackButton,
+  getFeedbackService,
   startErrorReporting
 } from './errorReporting'
 
@@ -13,12 +13,12 @@ const config = {
 
 const fakeSentry = (): {
   startSentry: jest.Mock<unknown, [Record<string, unknown>]>
-  mountFeedbackWidget: jest.Mock
 } => ({
   startSentry: jest.fn((_options: Record<string, unknown>) => ({
-    onUncaughtError: jest.fn()
-  })),
-  mountFeedbackWidget: jest.fn(() => jest.fn())
+    handlers: { onUncaughtError: jest.fn() },
+    attach: jest.fn(() => jest.fn()),
+    setColorScheme: jest.fn()
+  }))
 })
 
 describe('error reporting', () => {
@@ -55,16 +55,24 @@ describe('error reporting', () => {
     ).toBe(null)
   })
 
-  it('shows the feedback button only when the feedback is enabled', async () => {
+  it('gives the handlers of React', async () => {
+    const sentry = fakeSentry()
+
+    const handlers = await startErrorReporting(config, () =>
+      Promise.resolve(sentry as never)
+    )
+    expect(handlers).toHaveProperty('onUncaughtError')
+  })
+
+  it('gives the feedback form only when the feedback is enabled', async () => {
     const sentry = fakeSentry()
     await startErrorReporting({ ...config, isFeedbackEnabled: false }, () =>
       Promise.resolve(sentry as never)
     )
-    ;(await showFeedbackButton({} as never))()
-    expect(sentry.mountFeedbackWidget).not.toHaveBeenCalled()
+    expect(getFeedbackService()).toBe(null)
 
     await startErrorReporting(config, () => Promise.resolve(sentry as never))
-    await showFeedbackButton({} as never)
-    expect(sentry.mountFeedbackWidget).toHaveBeenCalledTimes(1)
+    expect(getFeedbackService()).toHaveProperty('attach')
+    expect(getFeedbackService()).toHaveProperty('setColorScheme')
   })
 })

@@ -1,40 +1,66 @@
 /** @jest-environment jsdom */
-import { render } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 
-import { showFeedbackButton } from '@/app/errorReporting'
+import { getFeedbackService } from '@/app/errorReporting'
 
 import { FeedbackButton } from './FeedbackButton'
 
-jest.mock('@/app/errorReporting', () => ({ showFeedbackButton: jest.fn() }))
+jest.mock('@/app/errorReporting', () => ({ getFeedbackService: jest.fn() }))
 jest.mock('./useI18n', () => ({
-  useI18n: () => ({ t: (key: string) => `t:${key}`, lang: 'en' })
+  useI18n: () => ({ t: (key: string) => key, lang: 'fr' })
+}))
+jest.mock('@linagora/twake-mui', () => ({
+  useColorScheme: () => ({ colorScheme: 'dark' })
+}))
+jest.mock('@linagora/twake-feedback', () => ({
+  getFeedbackLabels: (lang: string) => ({ formTitle: `title-${lang}` }),
+  FeedbackButton: ({
+    attach,
+    storageKey,
+    bottomOffset
+  }: {
+    attach: (el: HTMLElement) => () => void
+    storageKey: string
+    bottomOffset: number
+  }) => (
+    <button
+      data-testid="shared-button"
+      data-key={storageKey}
+      data-offset={bottomOffset}
+      ref={el => {
+        if (el) return attach(el)
+        return undefined
+      }}
+    />
+  )
 }))
 
 describe('FeedbackButton', () => {
-  it('shows the button with the translated labels, and removes it when unmounted', async () => {
-    const remove = jest.fn()
-    jest.mocked(showFeedbackButton).mockResolvedValue(remove)
+  it('shows nothing when the feedback is not enabled', () => {
+    jest.mocked(getFeedbackService).mockReturnValue(null)
 
-    const { unmount } = render(<FeedbackButton />)
-    expect(showFeedbackButton).toHaveBeenCalledWith(
-      expect.objectContaining({
-        triggerLabel: 't:feedback.trigger',
-        formTitle: 't:feedback.formTitle',
-        errorGenericText: 't:feedback.errorGeneric'
-      })
-    )
-    await Promise.resolve()
-    unmount()
-    expect(remove).toHaveBeenCalledTimes(1)
+    render(<FeedbackButton />)
+    expect(screen.queryByTestId('shared-button')).toBe(null)
   })
 
-  it('removes a button that was shown after the unmount', async () => {
-    const remove = jest.fn()
-    jest.mocked(showFeedbackButton).mockResolvedValue(remove)
+  it('plugs the form with the labels of the language and the theme of the app, and detaches it', () => {
+    const detach = jest.fn()
+    const feedback = {
+      attach: jest.fn(() => detach),
+      setColorScheme: jest.fn()
+    }
+    jest.mocked(getFeedbackService).mockReturnValue(feedback)
 
-    render(<FeedbackButton />).unmount()
-    await Promise.resolve()
-    await Promise.resolve()
-    expect(remove).toHaveBeenCalledTimes(1)
+    const { unmount } = render(<FeedbackButton />)
+
+    const button = screen.getByTestId('shared-button')
+    expect(button.dataset.key).toBe('twake-chat')
+    expect(Number(button.dataset.offset)).toBeGreaterThan(0)
+    expect(feedback.attach).toHaveBeenCalledWith(button, {
+      formTitle: 'title-fr'
+    })
+    expect(feedback.setColorScheme).toHaveBeenCalledWith('dark')
+    unmount()
+    expect(detach).toHaveBeenCalledTimes(1)
   })
 })

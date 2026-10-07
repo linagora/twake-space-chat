@@ -1,12 +1,16 @@
 import type * as SentryReporting from '@/adapters/sentry/SentryReporting'
 import type {
   FeedbackLabels,
-  ReactErrorHandlers
+  ReactErrorHandlers,
+  StartedSentry
 } from '@/adapters/sentry/SentryReporting'
 
 import { APP_VERSION, type SentryConfig } from './config'
 
 export type { FeedbackLabels }
+
+/** What the UI needs of the feedback form: the button plugs it, the theme styles it. */
+export type FeedbackService = Pick<StartedSentry, 'attach' | 'setColorScheme'>
 
 /**
  * Passive error reporting follows the analytics consent (D40): the ui says
@@ -22,8 +26,7 @@ type SentryModule = typeof SentryReporting
 
 // Loaded after the configuration, and only with a DSN: the Sentry SDK stays
 // out of the initial JavaScript of the app (npm run budget)
-let loaded: Promise<SentryModule> | null = null
-let isFeedbackEnabled = false
+let feedback: FeedbackService | null = null
 
 /**
  * Starts Sentry when there is a DSN. The handlers go to `createRoot`; null
@@ -36,37 +39,31 @@ export async function startErrorReporting(
 ): Promise<ReactErrorHandlers | null> {
   if (!config) return null
   try {
-    loaded = load()
-    const sentry = await loaded
-    isFeedbackEnabled = config.isFeedbackEnabled
-    return sentry.startSentry({
+    const sentry = (await load()).startSentry({
       dsn: config.dsn,
       environment: config.environment,
       release: APP_VERSION,
       isFeedbackEnabled: config.isFeedbackEnabled,
       isConsented: () => isConsented
     })
+    feedback = config.isFeedbackEnabled ? sentry : null
+    return sentry.handlers
   } catch {
-    loaded = null
     return null
   }
 }
 
 /**
- * The feedback button, for the shell of the standalone app only. The result
- * takes it away; a no-op when the feedback is off.
+ * The feedback form, for the shell of the standalone app only: null when the
+ * feedback is not enabled (or Sentry did not start), so no button is shown.
+ * Known before the first render: the app starts Sentry first.
  */
-export async function showFeedbackButton(
-  labels: FeedbackLabels
-): Promise<() => void> {
-  if (!isFeedbackEnabled || !loaded) return () => undefined
-  const sentry = await loaded
-  return sentry.mountFeedbackWidget(labels) ?? (() => undefined)
+export function getFeedbackService(): FeedbackService | null {
+  return feedback
 }
 
 /** For tests: the state of a run of the app. */
 export function resetErrorReporting(): void {
   isConsented = false
-  isFeedbackEnabled = false
-  loaded = null
+  feedback = null
 }
