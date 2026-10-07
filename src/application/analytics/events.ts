@@ -115,6 +115,7 @@ export type UiActionEvent =
       isFromDirectory: boolean
     }
   | { name: 'inbox_room_opened'; roomId: string; input: InputMethod }
+  | { name: 'activity_reaction_opened'; roomId: string; input: InputMethod }
   | { name: 'attachment_discarded'; roomId: string; input: InputMethod }
   | { name: 'voice_recording_started'; roomId: string; input: InputMethod }
   | { name: 'voice_recording_cancelled'; roomId: string; input: InputMethod }

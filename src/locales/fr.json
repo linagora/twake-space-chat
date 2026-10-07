@@ -403,6 +403,8 @@
     "mentions": "Mentions",
     "threads": "Fils suivis",
     "noMention": "Aucune mention dans l’historique chargé.",
+    "reactions": "Réactions à vos messages",
+    "noReaction": "Aucune réaction dans l’historique chargé.",
     "noThread": "Aucun fil suivi pour l’instant.",
     "mentionCount": "%{smart_count} mention |||| %{smart_count} mentions"
   },

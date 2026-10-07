@@ -403,6 +403,8 @@
     "mentions": "Menciones",
     "threads": "Hilos que sigue",
     "noMention": "Ninguna mención en el historial cargado.",
+    "reactions": "Reacciones a sus mensajes",
+    "noReaction": "Ninguna reacción en el historial cargado.",
     "noThread": "Todavía no sigue ningún hilo.",
     "mentionCount": "%{smart_count} mención |||| %{smart_count} menciones"
   },

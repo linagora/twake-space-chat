@@ -403,6 +403,8 @@
     "mentions": "Erwähnungen",
     "threads": "Verfolgte Threads",
     "noMention": "Keine Erwähnung im geladenen Verlauf.",
+    "reactions": "Reaktionen auf Ihre Nachrichten",
+    "noReaction": "Keine Reaktion im geladenen Verlauf.",
     "noThread": "Noch kein verfolgter Thread.",
     "mentionCount": "%{smart_count} Erwähnung |||| %{smart_count} Erwähnungen"
   },

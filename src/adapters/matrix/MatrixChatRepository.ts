@@ -43,7 +43,11 @@ import {
   type SendMessageError
 } from '@/application/ports/ChatRepository'
 import { type SearchIndex } from '@/application/ports/SearchIndex'
-import { type ActivityMention, type ActivityThread } from '@/domain/activity'
+import {
+  type ActivityMention,
+  type ActivityReaction,
+  type ActivityThread
+} from '@/domain/activity'
 import { type AttachmentUpload, type UploadProgress } from '@/domain/attachment'
 import { type BotCommand } from '@/domain/botCommand'
 import { type Mention, type RoomMember } from '@/domain/mention'
@@ -1218,6 +1222,7 @@ export class MatrixChatRepository implements ChatRepository {
   fetchActivity(): Promise<{
     mentions: readonly ActivityMention[]
     threads: readonly ActivityThread[]
+    reactions: readonly ActivityReaction[]
   }> {
     const userId = this.#client.getUserId() ?? ''
     const rooms = this.#client
@@ -1249,7 +1254,40 @@ export class MatrixChatRepository implements ChatRepository {
         thread
       }))
     )
-    return Promise.resolve({ mentions, threads })
+    const reactions = rooms.flatMap(room =>
+      [
+        ...room.getLiveTimeline().getEvents(),
+        ...room.getThreads().flatMap(thread => thread.events)
+      ]
+        .filter(event => isShownMessage(event) && event.getSender() === userId)
+        .flatMap(event =>
+          [
+            ...(room.relations
+              .getChildEventsForEvent(
+                event.getId() ?? '',
+                RelationType.Annotation,
+                EventType.Reaction
+              )
+              ?.getRelations() ?? [])
+          ]
+            .filter(
+              reaction =>
+                reaction.getSender() !== userId && !reaction.isRedacted()
+            )
+            .map(reaction => {
+              const sender = reaction.getSender() ?? ''
+              return {
+                roomId: room.roomId,
+                roomName: room.name,
+                key: reaction.getRelation()?.key ?? '',
+                senderName: room.getMember(sender)?.name ?? sender,
+                reactedAt: reaction.getTs(),
+                message: toMessage(event, room, userId, null)
+              }
+            })
+        )
+    )
+    return Promise.resolve({ mentions, threads, reactions })
   }
 
   fetchRoomThreads(roomId: string): Promise<readonly ThreadSummary[]> {

@@ -154,7 +154,7 @@ identifiant stable : pour trier, répondre « garder ORG-03, MSG-12 ; pas SEC-07
 | ID | Idée | Vu chez | Pourquoi les gens l'aiment | Twake Chat | Matrix | Src | Garder |
 |---|---|---|---|---|---|---|---|
 | NOT-01 | Niveaux par salon (tout / mentions / rien) et réglage par défaut | tous | Base | ✅ (D22) | spec | — | [ ] |
-| NOT-02 | Vue « Mentions et réactions » | Slack | Ce qui m'est adressé après une absence | ◐ mentions ✅, réactions ❌ | client | [47] | [ ] |
+| NOT-02 | Vue « Mentions et réactions » | Slack | Ce qui m'est adressé après une absence | ✅ (D58, 2026-10-07) | client | [47] | [x] |
 | NOT-03 | Ne pas déranger programmé (horaires de travail) | Slack, Teams | Respect des horaires *(inf.)* | ❌ | client + règles push | [Sl] | [ ] |
 | NOT-04 | Statut personnalisé + message d'absence | Slack, Tchap (demandé) | « le message d'absence » manque à Tchap | ◐ statut en v1 (D54, 2026-10-07), livré ; message d'absence ❌ · F | spec (`status_msg` de présence) | [43][70] | [x] |
 | NOT-05 | Sons de notification et sonneries au choix | Element X 26.x | Les sons fixes étaient un reproche | ◐ son optionnel | client | [40] | [ ] |

@@ -1224,3 +1224,15 @@ client has the first two; Element reads all three.
   timeline and unread threads); the room leaves the inbox. Clicking the row
   opens the room. No « mark all read », no folding yet.
 - Analytics: `inbox_room_opened`; the marking is `room_marked_read`.
+
+
+## D58. Reactions in the activity view (decided, 2026-10-07)
+
+- **Reactions** (NOT-02): after the mentions, the activity view lists the
+  reactions of other people on the messages of the user: the emoji, who, an
+  excerpt of the message, the room and the age of the reaction. A click opens
+  the message (`?event=`). Same source as the mentions: the history the client
+  holds (main timeline and threads), already decrypted. Nothing is asked of the
+  server, so a reaction on a message out of the loaded history is not shown.
+- Newest first, 50 at most. A reaction taken back is dropped.
+- Analytics: `activity_reaction_opened`.
