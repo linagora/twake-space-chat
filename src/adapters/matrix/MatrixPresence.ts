@@ -1,4 +1,4 @@
-import { Method, type MatrixClient } from 'matrix-js-sdk'
+import { MatrixError, Method, type MatrixClient } from 'matrix-js-sdk'
 
 import {
   type Presence,
@@ -16,6 +16,7 @@ const PRESENCE_FILTER = JSON.stringify({
 })
 const LONG_POLL_MS = 30_000
 const RETRY_MS = 5_000
+const MAX_RETRY_WAIT_MS = 10_000
 
 interface PresenceSyncResponse {
   next_batch: string
@@ -112,12 +113,28 @@ export class MatrixPresence implements Presence {
   }
 
   async saveStatus(text: string | null): Promise<Result<SaveStatusError>> {
-    try {
+    const send = (): Promise<unknown> =>
       // The user is here as they write it; an empty status_msg clears it
-      await this.#client.setPresence({
-        presence: 'online',
-        status_msg: text ?? ''
-      })
+      this.#client.setPresence({ presence: 'online', status_msg: text ?? '' })
+    try {
+      try {
+        await send()
+      } catch (error) {
+        // rc_presence of Synapse: wait what it asks, then try once more
+        if (
+          !(error instanceof MatrixError) ||
+          error.errcode !== 'M_LIMIT_EXCEEDED'
+        )
+          throw error
+        const wait = Number(error.data.retry_after_ms)
+        await new Promise(resolve =>
+          setTimeout(
+            resolve,
+            Math.min(Number.isFinite(wait) ? wait : 1000, MAX_RETRY_WAIT_MS)
+          )
+        )
+        await send()
+      }
       return { ok: true }
     } catch {
       return { ok: false, error: 'request_failed' }
