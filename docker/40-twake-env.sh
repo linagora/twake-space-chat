@@ -35,7 +35,6 @@ dsn_origin() {
 # points to (ToM, which is the token service of the calls, LiveKit and Meet), space separated. Without
 # CSP_CONNECT_SRC any https/wss origin is allowed, since those come from the
 # well-known at run time: say so in the logs, it is the open setting.
-# img-src takes the same origins: the previews of the GIFs come from ToM (D63).
 # 'wasm-unsafe-eval': the Rust crypto of matrix-js-sdk is WebAssembly.
 # 'unsafe-inline' styles: MUI (emotion) injects its styles at run time.
 # Without HOMESERVER_URL the app reads the homeserver of config.json (the
@@ -61,7 +60,7 @@ frame="'self'"
 [ -n "$drive_origin" ] && frame="$frame $drive_origin"
 mkdir -p /tmp/nginx
 cat >/tmp/nginx/csp.conf <<EOF
-add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: $connect; media-src 'self' blob:; font-src 'self'; connect-src $connect; worker-src 'self' blob:; frame-src $frame; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; connect-src $connect; worker-src 'self' blob:; frame-src $frame; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
 EOF
 # The routes /embed/ (D39, ADR 010 of Twake Space): framed by Twake Space
 # (TWAKE_SPACE_URL) and by Chat itself, which signs in in a hidden frame
@@ -75,7 +74,7 @@ for url in ${CSP_FRAME_SRC:-}; do
   embed_frame="$embed_frame $(origin "$url")"
 done
 cat >/tmp/nginx/csp-embed.conf <<EOF
-add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: $connect; media-src 'self' blob:; font-src 'self'; connect-src $connect; worker-src 'self' blob:; frame-src $embed_frame; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' $space_origin" always;
+add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; connect-src $connect; worker-src 'self' blob:; frame-src $embed_frame; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' $space_origin" always;
 EOF
 if [ -z "$space_origin" ]; then
   echo "twake-chat: TWAKE_SPACE_URL unset, Twake Space cannot frame /embed/"

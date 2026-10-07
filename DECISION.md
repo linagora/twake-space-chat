@@ -1351,8 +1351,10 @@ client has the first two; Element reads all three.
   receivers load it from the homeserver and never call anyone, and the message
   does not depend on a link that expires. On a 403 (signature past) the picker
   searches again.
-- CSP: `img-src` takes the origins of `connect-src` (`docker/40-twake-env.sh`),
-  since the previews load from ToM; the files are fetched, so `connect-src`.
+- CSP: no `img-src` widening. The previews are fetched (`connect-src` already
+  allows ToM) and shown as `blob:` URLs (`img-src` already allows `blob:`),
+  revoked when the picker closes or the results are replaced. A preview that
+  fails to load leaves its item without picture, still pickable by its title.
 - Analytics: `gif_picker_opened`, `gif_sent` (then `attachment_sent`); never
   the query.
 - Limits: no `/gif` command, no GIF in the reactions, no stickers. In the e2e

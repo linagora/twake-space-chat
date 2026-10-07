@@ -1,12 +1,76 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { useEffect, useState, type ReactElement } from 'react'
+import { useEffect, useRef, useState, type ReactElement } from 'react'
 
+import { type Gifs } from '@/application/ports/Gifs'
 import { GifPicker } from '@/ds/GifPicker/GifPicker'
 
 import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
 
 const SEARCH_DELAY_MS = 300
+
+/**
+ * The previews as blob: URLs (D63): fetched with `fetchFile` (connect-src
+ * allows ToM, img-src does not), revoked when the picker closes, when a
+ * result leaves the list and when the hook unmounts. A preview that fails has
+ * no URL: its item shows without picture.
+ */
+function usePreviewUrls(
+  gifs: Gifs | null,
+  items: readonly { id: string; previewUrl: string }[],
+  isOpen: boolean
+): Readonly<Record<string, string>> {
+  const [urls, setUrls] = useState<Readonly<Record<string, string>>>({})
+  const live = useRef(new Map<string, string>())
+  const pending = useRef(new Set<string>())
+  const wanted = useRef(new Set<string>())
+  const key = isOpen ? items.map(item => item.id).join(' ') : ''
+
+  useEffect(() => {
+    wanted.current = new Set(isOpen ? items.map(item => item.id) : [])
+    let changed = false
+    for (const [id, url] of live.current) {
+      if (wanted.current.has(id)) continue
+      URL.revokeObjectURL(url)
+      live.current.delete(id)
+      changed = true
+    }
+    if (changed) setUrls(Object.fromEntries(live.current))
+    if (!gifs) return
+    for (const item of items) {
+      if (!wanted.current.has(item.id)) continue
+      if (live.current.has(item.id) || pending.current.has(item.id)) continue
+      pending.current.add(item.id)
+      void gifs.fetchFile(item.previewUrl).then(result => {
+        pending.current.delete(item.id)
+        if (!result.ok || !wanted.current.has(item.id)) return result
+        live.current.set(
+          item.id,
+          URL.createObjectURL(
+            new Blob([new Uint8Array(result.file.data)], {
+              type: result.file.mimeType
+            })
+          )
+        )
+        setUrls(Object.fromEntries(live.current))
+        return result
+      })
+    }
+    // `key` stands for the list of items
+  }, [gifs, key])
+
+  useEffect(() => {
+    const urlsOfHook = live.current
+    const wantedRef = wanted
+    return () => {
+      wantedRef.current = new Set()
+      for (const url of urlsOfHook.values()) URL.revokeObjectURL(url)
+      urlsOfHook.clear()
+    }
+  }, [])
+
+  return urls
+}
 
 /**
  * The « GIF » button of the composer (D63): a picker of trending GIFs, then
@@ -62,11 +126,13 @@ export function useGifPicker(
     getNextPageParam: last => last.nextPage ?? undefined
   })
 
+  const all = pages.data?.pages.flatMap(page => page.results) ?? []
+  const previews = usePreviewUrls(gifs, all, isOpen)
+
   if (!gifs || !app.sendGif || !isEnabled) {
     return { button: undefined, dialog: null }
   }
   const sendGif = app.sendGif
-  const all = pages.data?.pages.flatMap(page => page.results) ?? []
   const close = (): void => {
     setIsOpen(false)
     setError(null)
@@ -92,7 +158,7 @@ export function useGifPicker(
         onQueryChange={setQuery}
         gifs={all.map(gif => ({
           id: gif.id,
-          previewUrl: gif.previewUrl,
+          previewUrl: previews[gif.id] ?? null,
           label: gif.title || t('gif.untitled')
         }))}
         isLoading={pages.isFetching}

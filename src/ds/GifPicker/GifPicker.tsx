@@ -18,7 +18,8 @@ import { IconAction } from '@/ds/IconAction/IconAction'
 
 export interface GifPickerItem {
   id: string
-  previewUrl: string
+  /** A URL an <img> may load (blob:), null while loading or if it failed. */
+  previewUrl: string | null
   /** Its title, the text of the image. */
   label: string
 }
@@ -139,12 +140,13 @@ export function GifPicker({
                 }
               }}
             >
-              <img
-                src={gif.previewUrl}
-                alt=""
-                loading="lazy"
-                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-              />
+              {gif.previewUrl ? (
+                <img
+                  src={gif.previewUrl}
+                  alt={gif.label}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                />
+              ) : null}
             </ButtonBase>
           ))}
         </Box>
