@@ -32,6 +32,12 @@ export type UiActionEvent =
       input: InputMethod
     }
   | {
+      name: 'thread_window_minimized'
+      roomId: string
+      isMinimized: boolean
+      input: InputMethod
+    }
+  | {
       name: 'shared_tab_opened'
       roomId: string
       tab: 'media' | 'links' | 'files'

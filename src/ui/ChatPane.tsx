@@ -463,13 +463,16 @@ export function ChatPane({
                 <Icon icon={Magnifier} />
               </IconAction>
             )}
-            <CallButton
-              roomId={roomId}
-              isDirect={
-                rooms?.find(entry => entry.room.id === roomId)?.room.kind ===
-                'direct'
-              }
-            />
+            {/* The assistant takes no call */}
+            {assistant.isRoom(roomId) ? null : (
+              <CallButton
+                roomId={roomId}
+                isDirect={
+                  rooms?.find(entry => entry.room.id === roomId)?.room.kind ===
+                  'direct'
+                }
+              />
+            )}
             <IconAction
               label={isInfoOpen ? t('info.hide') : t('info.show')}
               aria-pressed={isInfoOpen}

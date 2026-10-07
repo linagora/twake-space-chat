@@ -67,9 +67,7 @@
     "viewDirects": "Direkt",
     "emptyView": "Hier ist nichts.",
     "draft": "Entwurf: %{text}",
-    "order": "Reihenfolge der Liste",
     "orderChoice": {
-      "category": "Nach Kategorie",
       "recent": "Neueste zuerst"
     },
     "recent": "Neueste"
@@ -137,6 +135,8 @@
     "unfollowThread": "Thread nicht mehr folgen",
     "muteThread": "Thread stummschalten",
     "unmuteThread": "Stummschaltung des Threads aufheben",
+    "minimizeThread": "Thread minimieren",
+    "restoreThread": "Thread wiederherstellen",
     "threadFollowFailed": "Der Thread konnte nicht geändert werden.",
     "sent": "Gesendet",
     "read": "Gelesen",

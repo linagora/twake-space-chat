@@ -80,102 +80,113 @@ function RoomScreen({
     source: 'author' | 'mention' | 'warning'
   ): void => {
     app.trackProfileOpened(id, source, 'pointer')
-    setSearchParams({ user: userId })
+    // The thread window stays open beside the profile
+    setSearchParams(
+      threadId ? { thread: threadId, user: userId } : { user: userId }
+    )
   }
-  const closeThread = (): void => {
-    setSearchParams({})
+  const close = (param: 'thread' | 'user') => (): void => {
+    setSearchParams(params => {
+      params.delete(param)
+      params.delete('event')
+      return params
+    })
   }
 
   const Shell = isEmbedded ? ChatShell : FramedShell
 
   return (
-    <Shell
-      labels={labels}
-      narrowPane={profileId || threadId || isInfoOpen ? 'end' : 'main'}
-      isStartFolded={isListFolded}
-      banner={
-        <>
-          <SecurityBanner />
-          {/* Mounted even on a verified device: others may ask it to verify them */}
-          <DeviceVerificationDialog />
-        </>
-      }
-      start={isEmbedded ? undefined : <RoomList />}
-      main={
-        <ChatPane
-          key={id}
-          roomId={id}
-          isEmbedded={isEmbedded}
-          isInfoOpen={isInfoOpen}
-          onToggleInfo={() => {
-            app.trackUiAction({
-              name: 'info_panel_toggled',
-              roomId: id,
-              isOpen: !isInfoOpen,
-              input: 'pointer'
-            })
-            setInfoPanel(isInfoOpen ? 'closed' : 'info')
-          }}
-          onSearch={() => {
-            setInfoPanel('search')
-          }}
-          onOpenThread={nextThreadId => {
-            app.trackThreadOpened(id, 'pointer')
-            setSearchParams({ thread: nextThreadId })
-          }}
-          onOpenProfile={openProfile}
-          mentionInsertion={mention}
-          focusEventId={focusEventId}
-          isListFolded={isListFolded}
-          onToggleList={() => {
-            app.trackUiAction({
-              name: 'room_list_folded',
-              roomId: id,
-              isFolded: !isListFolded,
-              input: 'pointer'
-            })
-            setFoldChoice({ isInCall, isFolded: !isListFolded })
-          }}
-        />
-      }
-      end={
-        profileId ? (
-          <ProfilePanel
-            key={profileId}
+    <>
+      <Shell
+        labels={labels}
+        narrowPane={profileId || isInfoOpen ? 'end' : 'main'}
+        isStartFolded={isListFolded}
+        banner={
+          <>
+            <SecurityBanner />
+            {/* Mounted even on a verified device: others may ask it to verify them */}
+            <DeviceVerificationDialog />
+          </>
+        }
+        start={isEmbedded ? undefined : <RoomList />}
+        main={
+          <ChatPane
+            key={id}
             roomId={id}
-            userId={profileId}
-            onClose={closeThread}
-            onMention={person => {
-              setMention({
-                id: Date.now(),
-                suggestion: {
-                  id: person.userId,
-                  label: person.name,
-                  detail: person.userId
-                }
+            isEmbedded={isEmbedded}
+            isInfoOpen={isInfoOpen}
+            onToggleInfo={() => {
+              app.trackUiAction({
+                name: 'info_panel_toggled',
+                roomId: id,
+                isOpen: !isInfoOpen,
+                input: 'pointer'
               })
+              setInfoPanel(isInfoOpen ? 'closed' : 'info')
             }}
-          />
-        ) : threadId ? (
-          <ThreadPanel
-            key={threadId}
-            roomId={id}
-            threadId={threadId}
-            onClose={closeThread}
+            onSearch={() => {
+              setInfoPanel('search')
+            }}
+            onOpenThread={nextThreadId => {
+              app.trackThreadOpened(id, 'pointer')
+              setSearchParams({ thread: nextThreadId })
+            }}
             onOpenProfile={openProfile}
-          />
-        ) : isInfoOpen ? (
-          <InfoPanel
-            key={`${id}:${infoPanel}`}
-            roomId={id}
-            startsSearching={infoPanel === 'search'}
-            onClose={() => {
-              setInfoPanel('closed')
+            mentionInsertion={mention}
+            focusEventId={focusEventId}
+            isListFolded={isListFolded}
+            onToggleList={() => {
+              app.trackUiAction({
+                name: 'room_list_folded',
+                roomId: id,
+                isFolded: !isListFolded,
+                input: 'pointer'
+              })
+              setFoldChoice({ isInCall, isFolded: !isListFolded })
             }}
           />
-        ) : undefined
-      }
-    />
+        }
+        end={
+          profileId ? (
+            <ProfilePanel
+              key={profileId}
+              roomId={id}
+              userId={profileId}
+              onClose={close('user')}
+              onMention={person => {
+                setMention({
+                  id: Date.now(),
+                  suggestion: {
+                    id: person.userId,
+                    label: person.name,
+                    detail: person.userId
+                  }
+                })
+              }}
+            />
+          ) : isInfoOpen ? (
+            <InfoPanel
+              key={`${id}:${infoPanel}`}
+              roomId={id}
+              startsSearching={infoPanel === 'search'}
+              onClose={() => {
+                setInfoPanel('closed')
+              }}
+            />
+          ) : undefined
+        }
+      />
+      {/* A thread opens in a window over the room (D3) */}
+      {threadId ? (
+        <ThreadPanel
+          key={threadId}
+          roomId={id}
+          threadId={threadId}
+          onClose={close('thread')}
+          onOpenProfile={openProfile}
+        />
+      ) : null}
+    </>
   )
 }
 

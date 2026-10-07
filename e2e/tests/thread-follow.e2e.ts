@@ -27,6 +27,10 @@ test('a user follows a thread of others, mutes it, then unfollows it', async fix
     .getByTestId('thread-card')
     .click({ timeout: 30_000 })
   const panel = screen.getByTestId('thread-panel')
+  // Follow and mute live in the « … » menu of the thread window
+  const menu = async (): Promise<void> => {
+    await panel.getByTestId('thread-menu').click()
+  }
   await screen.getByTestId('open-activity').click()
   const card = screen.getByTestId('activity-thread').filter({ hasText: root })
   await expect(card).toHaveCount(0)
@@ -38,18 +42,24 @@ test('a user follows a thread of others, mutes it, then unfollows it', async fix
     .first()
     .getByTestId('thread-card')
     .click()
-  await panel.getByRole('button', { name: 'Follow the thread' }).click()
+  await menu()
+  await screen.getByRole('menuitem', { name: 'Follow the thread' }).click()
+  await menu()
   await expect(
-    panel.getByRole('button', { name: 'Unfollow the thread' })
+    screen.getByRole('menuitem', { name: 'Unfollow the thread' })
   ).toBeVisible()
+  await fixtures.browser.keyboard.press('Escape')
   await screen.getByTestId('open-activity').click()
   await expect(card).toBeVisible({ timeout: 30_000 })
 
   await card.click()
-  await panel.getByRole('button', { name: 'Mute the thread' }).click()
+  await menu()
+  await screen.getByRole('menuitem', { name: 'Mute the thread' }).click()
+  await menu()
   await expect(
-    panel.getByRole('button', { name: 'Unmute the thread' })
+    screen.getByRole('menuitem', { name: 'Unmute the thread' })
   ).toBeVisible()
+  await fixtures.browser.keyboard.press('Escape')
   const token = await login('alice')
   await expect
     .poll(async () => {
@@ -63,7 +73,8 @@ test('a user follows a thread of others, mutes it, then unfollows it', async fix
     })
     .toBe(true)
 
-  await panel.getByRole('button', { name: 'Unfollow the thread' }).click()
+  await menu()
+  await screen.getByRole('menuitem', { name: 'Unfollow the thread' }).click()
   await screen.getByTestId('open-activity').click()
   await expect(card).toHaveCount(0)
 })

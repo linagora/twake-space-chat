@@ -67,9 +67,7 @@
     "viewDirects": "Directs",
     "emptyView": "Rien ici.",
     "draft": "Brouillon : %{text}",
-    "order": "Ordre de la liste",
     "orderChoice": {
-      "category": "Par catégorie",
       "recent": "Les plus récentes d'abord"
     },
     "recent": "Récentes"
@@ -137,6 +135,8 @@
     "unfollowThread": "Ne plus suivre le fil",
     "muteThread": "Mettre le fil en sourdine",
     "unmuteThread": "Réactiver le fil",
+    "minimizeThread": "Réduire le fil",
+    "restoreThread": "Rouvrir le fil",
     "threadFollowFailed": "Le fil n’a pas pu être modifié.",
     "sent": "Envoyé",
     "read": "Lu",
