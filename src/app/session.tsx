@@ -20,7 +20,6 @@ import {
 } from '@/adapters/browser/StorageRoomListCache'
 import { pausedWhileHidden } from '@/adapters/browser/pausedWhileHidden'
 import { driveUrlOf, TwakeDrivePicker } from '@/adapters/drive/TwakeDrivePicker'
-import { WorkerSearchIndex } from '@/adapters/indexeddb/searchIndexWorker'
 import { LiveKitCallMedia } from '@/adapters/livekit/LiveKitCallMedia'
 import {
   buildSsoLoginUrl,
@@ -248,25 +247,10 @@ async function startOwnedSession(
   const isOwner = await holdTabLock(`twake-chat:${config.homeserverUrl}`, steal)
   if (!isOwner) return { status: 'other-tab' }
   // The client of the page, loaded only where no shared worker runs it
-  const { searchIndexName, startMatrixServices } =
+  const { openDeviceSearchIndex, startMatrixServices } =
     await import('./matrixSession')
-  const indexName = searchIndexName(credentials)
-  // Indexing and search run off the main thread (D21)
-  const searchWorker = new Worker(
-    new URL('../adapters/indexeddb/searchIndex.worker.ts', import.meta.url),
-    { type: 'module' }
-  )
-  const searchIndex = new WorkerSearchIndex(searchWorker, indexName)
   const matrix = await startMatrixServices(credentials, {
-    searchIndex: {
-      index: searchIndex,
-      // The worker lets go of the database, then it can be deleted with its key
-      delete: async () => {
-        await searchIndex.close().catch(() => undefined)
-        searchWorker.terminate()
-        indexedDB.deleteDatabase(indexName)
-      }
-    },
+    searchIndex: openDeviceSearchIndex(credentials),
     openSsoFallback: openSsoFallbackWindow,
     liveKitUrl: services.liveKitUrl
   })

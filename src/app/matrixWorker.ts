@@ -2,12 +2,11 @@
 // the browser, its keys store and its search index. Every tab of the app is
 // a view on it, through `rpc.ts`; the first tab that signs in starts it, the
 // next ones find it running.
-import { IndexedDbSearchIndex } from '@/adapters/indexeddb/IndexedDbSearchIndex'
 import { type MatrixCredentials } from '@/adapters/matrix/matrixLogin'
 import { type Calls } from '@/application/ports/Calls'
 
 import {
-  searchIndexName,
+  openDeviceSearchIndex,
   startMatrixServices,
   type MatrixServices,
   type SessionEnd
@@ -109,17 +108,9 @@ async function startRunning(
     }
   )
   if (!lock) return null
-  const name = searchIndexName(credentials)
-  const index = new IndexedDbSearchIndex(name)
   try {
     services = await startMatrixServices(credentials, {
-      searchIndex: {
-        index,
-        delete: async () => {
-          await index.close().catch(() => undefined)
-          indexedDB.deleteDatabase(name)
-        }
-      },
+      searchIndex: openDeviceSearchIndex(credentials),
       openSsoFallback: url =>
         lastTab
           ? lastTab.openSsoFallback(url)

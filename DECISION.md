@@ -473,6 +473,12 @@ running and open signed in, without the SSO (`SharedSessionControl.current`).
   so that it closed, drops its subscriptions and leaves the calls it joined.
   The media of a call stay in the tab (no WebRTC in a worker): one tab per
   call, joining from a second one replaces the first on LiveKit.
+- The search index keeps a worker of its own, started by the shared worker:
+  on the thread of the sync and the keys, a search took ten times its
+  budget (`openDeviceSearchIndex`).
+- Only the reader's own scrolling (wheel, touch, keys, scroll bar) asks for
+  older messages: the reader put back after a page moved the timeline
+  again once the news of the page crossed the port, and chained pages.
 - The presence sync runs while one tab is visible (`pausedWhileHidden`).
   Each open tab notifies; the tag of a notice makes the system show it once.
 - Where the browser has no shared worker (Chrome on Android) and in the

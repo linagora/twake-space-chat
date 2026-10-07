@@ -12,8 +12,10 @@ afterEach(async ({ browser }) => {
 })
 
 const APP = process.env.E2E_APP_URL ?? 'http://127.0.0.1:3100'
+// With or without the provider in the path: the app lets Synapse pick it
+// unless SSO_IDP_ID names one
 const SSO_REDIRECT =
-  'http://127.0.0.1:8008/_matrix/client/v3/login/sso/redirect/**'
+  /^http:\/\/127\.0\.0\.1:8008\/_matrix\/client\/v3\/login\/sso\/redirect[/?]/
 
 type Fixtures = Parameters<Parameters<typeof test>[1]>[0]
 
