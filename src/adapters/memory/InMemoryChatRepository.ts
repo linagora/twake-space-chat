@@ -66,6 +66,7 @@ export class InMemoryChatRepository implements ChatRepository {
     replyToId: string | null
     mentions: readonly Mention[]
     command: BotCommand | null
+    isEmote: boolean
   }[] = []
   readonly #listeners = new Set<() => void>()
   #sendError: SendMessageError | null = null
@@ -323,10 +324,18 @@ export class InMemoryChatRepository implements ChatRepository {
     text: string,
     replyToId: string | null,
     mentions: readonly Mention[],
-    command: BotCommand | null = null
+    command: BotCommand | null = null,
+    isEmote = false
   ): Promise<Result<SendMessageError>> {
     return this.#send(() => {
-      this.sentMessages.push({ roomId, text, replyToId, mentions, command })
+      this.sentMessages.push({
+        roomId,
+        text,
+        replyToId,
+        mentions,
+        command,
+        isEmote
+      })
     })
   }
 

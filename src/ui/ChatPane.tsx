@@ -40,6 +40,7 @@ import { MessageItem, startsDay, startsGroup } from './MessageItem'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { composerFormatting } from './composerFormatting'
+import { describeError } from './describeError'
 import { draftKey } from './drafts'
 import { emojiCategories, emojiSuggestions } from './emojis'
 import { formatDay } from './format'
@@ -284,7 +285,7 @@ export function ChatPane({
   const describe = (error: string): string =>
     error === 'room_not_ready'
       ? t('chat.notReady')
-      : t('chat.sendFailed', { reason: error })
+      : t('chat.sendFailed', { reason: describeError(t, error) })
 
   const suggestMembers = useMemberSuggestions(roomId)
   const botCommands = useCommandSuggestions(roomId)
@@ -420,7 +421,9 @@ export function ChatPane({
           t('common.loading')
         }
         subtitle={
-          view ? t('info.members', { count: view.info.memberCount }) : undefined
+          view
+            ? t('info.members', { smart_count: view.info.memberCount })
+            : undefined
         }
         actions={
           <>

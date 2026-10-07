@@ -2,7 +2,8 @@
 // rail on the left, then the list, the conversation and the side pane, each
 // a card of its own on the grey of the frame, as Discord sets its windows
 // apart. On a phone the panes stack: one shows at
-// a time. F6 moves between them.
+// a time. F6 moves between them; a skip link, first on the page, leads to
+// the conversation past the list.
 // Candidate for twake-ui.
 import {
   useRef,
@@ -14,6 +15,7 @@ import {
 import { Box, useMediaQuery, useTheme } from '@linagora/twake-mui'
 
 import { arriving, EASE_DRAWER } from '../motion'
+import { visuallyHidden } from '../visuallyHidden'
 
 /** The pane a phone shows; the others wait behind it. */
 export type ShellPane = 'start' | 'main' | 'end'
@@ -34,8 +36,17 @@ export interface ChatShellProps {
   narrowPane?: ShellPane
   /** On a large screen, the room list is put away (a call takes its place). */
   isStartFolded?: boolean
-  /** Names of the regions for screen readers. */
-  labels: { start: string; main: string; end: string; rail?: string }
+  /**
+   * Names of the regions for screen readers. `skip`: the link, first on the
+   * page and shown on focus, to the messages past the room list.
+   */
+  labels: {
+    start: string
+    main: string
+    end: string
+    rail?: string
+    skip?: string
+  }
 }
 
 /** Focus the next region (or the previous one), as F6 does in browsers. */
@@ -115,6 +126,46 @@ export function ChatShell({
         cycleRegions(regions.current, event.shiftKey)
       }}
     >
+      {labels.skip ? (
+        <Box
+          component="a"
+          // A link to an anchor: axe takes it for a skip link, outside the
+          // landmarks
+          href="#conversation"
+          data-testid="skip-to-conversation"
+          onClick={event => {
+            event.preventDefault()
+            // The messages when a room is open, the conversation pane else
+            const conversation = regions.current[3]
+            const target =
+              conversation?.querySelector<HTMLElement>('[role="log"]') ??
+              conversation
+            target?.focus()
+          }}
+          sx={{
+            ...visuallyHidden,
+            '&:focus': {
+              position: 'fixed',
+              top: 8,
+              left: 8,
+              zIndex: 'tooltip',
+              width: 'auto',
+              height: 'auto',
+              margin: 0,
+              clip: 'auto',
+              px: 2,
+              py: 1,
+              borderRadius: '12px',
+              backgroundColor: palette.background.paper,
+              color: palette.primary.main,
+              outline: 2,
+              boxShadow: 4
+            }
+          }}
+        >
+          {labels.skip}
+        </Box>
+      ) : null}
       {appBar ? (
         <Box
           component="header"
@@ -183,6 +234,7 @@ export function ChatShell({
         ) : null}
         <Box
           component="main"
+          id="conversation"
           aria-label={labels.main}
           tabIndex={-1}
           ref={(element: HTMLElement | null) => {

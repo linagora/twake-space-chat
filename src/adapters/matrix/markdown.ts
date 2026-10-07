@@ -41,8 +41,9 @@ function inline(escaped: string): string {
       .replace(/~~(?=\S)(.+?)(?<=\S)~~/g, '<del>$1</del>')
       .replace(/&lt;u&gt;(?=\S)(.+?)(?<=\S)&lt;\/u&gt;/g, '<u>$1</u>')
       .replace(/(^|[^*\w])\*(?=\S)(.+?)(?<=\S)\*(?![*\w])/g, '$1<em>$2</em>')
-      // Not inside words: snake_case stays as typed
-      .replace(/(^|[^\w])_(?=\S)(.+?)(?<=\S)_(?!\w)/g, '$1<em>$2</em>')
+      // Not inside words: snake_case stays as typed, nor after a backslash:
+      // the arm of ¯\_(ツ)_/¯
+      .replace(/(^|[^\w\\])_(?=\S)(.+?)(?<=\S)_(?!\w)/g, '$1<em>$2</em>')
       .replace(/\uE000(\d+)\uE000/g, (_match, index: string) => {
         return codes[Number(index)] ?? ''
       })

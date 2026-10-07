@@ -14,10 +14,12 @@ function escapeRegExp(text: string): string {
  */
 export function buildTextContent(
   text: string,
-  mentions: readonly Mention[]
+  mentions: readonly Mention[],
+  /** An action of the sender (`/me`). */
+  isEmote = false
 ): Record<string, unknown> {
   const content: Record<string, unknown> = {
-    msgtype: 'm.text',
+    msgtype: isEmote ? 'm.emote' : 'm.text',
     body: text,
     'm.mentions':
       mentions.length > 0

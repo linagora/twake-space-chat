@@ -23,6 +23,7 @@ import { IconAction } from '@/ds/IconAction/IconAction'
 
 import { MessageDialogs, type MessageDialog } from './MessageDialogs'
 import { useChatApp } from './chatAppContext'
+import { describeError } from './describeError'
 import { readDraft, saveDraft } from './drafts'
 import { useI18n } from './useI18n'
 
@@ -48,7 +49,12 @@ export interface MessageActions {
 
 /** A text of the user that can still be corrected. */
 function isEditable(message: Message): boolean {
-  return message.isOwn && !message.attachment && !message.undecryptable
+  return (
+    message.isOwn &&
+    !message.attachment &&
+    !message.undecryptable &&
+    !message.notice
+  )
 }
 
 /**
@@ -97,7 +103,10 @@ export function useMessageActions(
 
   const reportFailure = useCallback(
     (result: Result<string>): void => {
-      if (!result.ok) report(t('chat.actionFailed', { reason: result.error }))
+      if (!result.ok)
+        report(
+          t('chat.actionFailed', { reason: describeError(t, result.error) })
+        )
     },
     [report, t]
   )
@@ -169,11 +178,12 @@ export function useMessageActions(
         onCopyLink: () => {
           void copyLink(message.id)
         },
-        onForward: message.undecryptable
-          ? undefined
-          : () => {
-              setMessageDialog({ kind: 'forward', message })
-            },
+        onForward:
+          message.undecryptable || message.notice
+            ? undefined
+            : () => {
+                setMessageDialog({ kind: 'forward', message })
+              },
         onReport: message.isOwn
           ? undefined
           : () => {

@@ -24,6 +24,7 @@ import { Stack } from '@/ds/Stack/Stack'
 
 import { ConfirmDialog } from './ConfirmDialog'
 import { useChatApp } from './chatAppContext'
+import { describeError } from './describeError'
 import { formatAge } from './format'
 import { useI18n } from './useI18n'
 
@@ -55,7 +56,10 @@ export function SecuritySettings(): ReactElement {
     mutationFn: (deviceIds: string[]) => app.removeDevice(deviceIds, 'pointer'),
     onSuccess: result => {
       if (result.ok) void refresh()
-      else setProblem(t('devices.failed', { reason: result.error }))
+      else
+        setProblem(
+          t('devices.failed', { reason: describeError(t, result.error) })
+        )
     }
   })
   const rename = useMutation({
@@ -63,7 +67,10 @@ export function SecuritySettings(): ReactElement {
       app.renameDevice(id, name, 'pointer'),
     onSuccess: result => {
       if (result.ok) void refresh()
-      else setProblem(t('devices.failed', { reason: result.error }))
+      else
+        setProblem(
+          t('devices.failed', { reason: describeError(t, result.error) })
+        )
     }
   })
   const others = devices.filter(device => !device.isCurrent)
@@ -71,7 +78,9 @@ export function SecuritySettings(): ReactElement {
     mutationFn: () => app.resetIdentity('pointer'),
     onSuccess: result => {
       if (!result.ok) {
-        setProblem(t('devices.failed', { reason: result.error }))
+        setProblem(
+          t('devices.failed', { reason: describeError(t, result.error) })
+        )
         return
       }
       setIsReset(true)
@@ -84,7 +93,10 @@ export function SecuritySettings(): ReactElement {
   // The dialog of the verification takes over once the request is sent
   const askVerification = async (deviceId: string | null): Promise<void> => {
     const result = await app.verification.request(deviceId, 'pointer')
-    if (!result.ok) setProblem(t('devices.failed', { reason: result.error }))
+    if (!result.ok)
+      setProblem(
+        t('devices.failed', { reason: describeError(t, result.error) })
+      )
   }
 
   return (
@@ -428,7 +440,10 @@ function IgnoredPeople({
         void queryClient.invalidateQueries({
           queryKey: ['ignoredUsers', accountKey]
         })
-      else onProblem(t('devices.failed', { reason: result.error }))
+      else
+        onProblem(
+          t('devices.failed', { reason: describeError(t, result.error) })
+        )
     }
   })
   return (

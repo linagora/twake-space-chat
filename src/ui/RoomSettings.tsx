@@ -10,6 +10,7 @@ import { Stack } from '@/ds/Stack/Stack'
 
 import { ConfirmDialog } from './ConfirmDialog'
 import { useChatApp } from './chatAppContext'
+import { describeError } from './describeError'
 import { useI18n } from './useI18n'
 
 /** Name, topic and avatar for who may change them; leaving for everyone. */
@@ -28,7 +29,9 @@ export function RoomSettings({ info }: { info: RoomInfo }): ReactElement {
   })
   const report = (result: { ok: boolean; error?: string }): void => {
     setProblem(
-      result.ok ? null : t('settings.failed', { reason: result.error ?? '' })
+      result.ok
+        ? null
+        : t('settings.failed', { reason: describeError(t, result.error) })
     )
   }
 

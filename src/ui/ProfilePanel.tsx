@@ -21,6 +21,7 @@ import { Stack } from '@/ds/Stack/Stack'
 import { ConfirmDialog } from './ConfirmDialog'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
+import { describeError } from './describeError'
 import { useI18n } from './useI18n'
 import { useMyBot, useIsMyAssistant } from './useMyBot'
 import { useSidePaneLevel } from './useSidePaneLevel'
@@ -98,7 +99,7 @@ export function ProfilePanel({
       predicate: query => query.queryKey[1] === accountKey
     })
   const report = (error: string | undefined): void => {
-    setProblem(t('chat.actionFailed', { reason: error ?? '' }))
+    setProblem(t('chat.actionFailed', { reason: describeError(t, error) }))
   }
 
   const message = useMutation({

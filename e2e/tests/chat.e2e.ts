@@ -372,6 +372,10 @@ test('a user replies to, reacts to, edits and deletes their message', async fixt
   await screen.getByTestId('message-delete').click()
   await screen.getByTestId('confirm-delete').click()
   await expect(mine).toHaveCount(0)
+  // A line keeps its place in the conversation
+  await expect(screen.getByTestId('notice-deleted')).toContainText(
+    'Message deleted'
+  )
 })
 
 test('a user sends an image with a caption, sees it in the timeline and opens it large', async fixtures => {

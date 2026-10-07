@@ -79,6 +79,10 @@
     "noMessages": "Chưa có tin nhắn",
     "undecryptable": "Chưa thể đọc tin nhắn này trên thiết bị này.",
     "undecryptableHelp": "Hãy xác minh thiết bị này bằng khóa khôi phục để đọc.",
+    "notice": {
+      "deleted": "Tin nhắn đã bị xóa",
+      "unsupported": "Không thể hiển thị loại tin nhắn này ở đây."
+    },
     "thread": "Chuỗi",
     "messageCount": "%{smart_count} tin nhắn",
     "download": "Tải xuống %{name}",
@@ -86,7 +90,7 @@
     "sendFileTitle": "Gửi %{name}",
     "caption": "Chú thích (không bắt buộc)",
     "video": "Video %{name}",
-    "sendFailed": "Tin nhắn chưa được gửi (%{reason}).",
+    "sendFailed": "Tin nhắn chưa được gửi. %{reason}",
     "notReady": "Phòng vẫn đang tải, hãy thử lại sau giây lát.",
     "replyInThread": "Trả lời trong chuỗi",
     "actions": "Thao tác với tin nhắn",
@@ -102,7 +106,7 @@
     "quoteUnavailable": "Tin nhắn chưa được tải",
     "deleteTitle": "Xóa tin nhắn này?",
     "deleteText": "Tin nhắn sẽ bị xóa đối với mọi người trong cuộc trò chuyện.",
-    "actionFailed": "Thao tác không thành công (%{reason}).",
+    "actionFailed": "Thao tác không thành công. %{reason}",
     "typingOne": "%{name} đang nhập…",
     "typingTwo": "%{first} và %{second} đang nhập…",
     "typingMany": "Nhiều người đang nhập…",
@@ -155,7 +159,7 @@
   },
   "info": {
     "title": "Thông tin phòng",
-    "members": "%{count} thành viên",
+    "members": "%{smart_count} thành viên",
     "search": "Tìm kiếm",
     "description": "Mô tả",
     "shareLink": "Chia sẻ liên kết",
@@ -237,7 +241,7 @@
     "submit": "Tạo",
     "nameRequired": "Hãy đặt tên.",
     "forbidden": "Bạn không có quyền làm việc này ở đây.",
-    "failed": "Tạo không thành công (%{reason})."
+    "failed": "Tạo không thành công. %{reason}"
   },
   "people": {
     "typeMore": "Nhập ít nhất hai chữ cái",
@@ -257,7 +261,7 @@
     "removeTitle": "Xóa %{name}?",
     "removeText": "Người này sẽ rời cuộc trò chuyện và chỉ quay lại được khi được mời lại.",
     "removeConfirm": "Xóa",
-    "failed": "Thao tác không thành công (%{reason}).",
+    "failed": "Thao tác không thành công. %{reason}",
     "role": {
       "admin": "Quản trị",
       "moderator": "Kiểm duyệt",
@@ -273,7 +277,7 @@
     "leave": "Rời khỏi",
     "leaveTitle": "Rời khỏi %{name}?",
     "leaveText": "Bạn sẽ cần lời mời, hoặc không gian, để quay lại.",
-    "failed": "Chưa lưu (%{reason}).",
+    "failed": "Chưa lưu. %{reason}",
     "help": "Trợ giúp và hỗ trợ"
   },
   "space": {
@@ -347,7 +351,7 @@
     "verify": "Xác minh",
     "signOut": "Đăng xuất",
     "lastSeen": "Hoạt động %{when}",
-    "failed": "Thao tác không thành công (%{reason}).",
+    "failed": "Thao tác không thành công. %{reason}",
     "signOutTitle": "Đăng xuất %{name}?",
     "signOutText": "Thiết bị này sẽ phải đăng nhập lại và được xác minh để đọc tin nhắn mã hóa.",
     "resetTitle": "Đặt lại danh tính",
@@ -429,6 +433,7 @@
     "languageAuto": "Theo trình duyệt"
   },
   "frame": {
+    "skip": "Chuyển đến cuộc trò chuyện",
     "rail": "Mục",
     "contacts": "Danh bạ",
     "discussions": "Thảo luận",
@@ -610,5 +615,25 @@
   "ignored": {
     "title": "Người bị bỏ qua",
     "none": "Bạn không bỏ qua ai. Hãy bỏ qua một người từ hồ sơ của họ."
+  },
+  "errors": {
+    "unknown": "Đã xảy ra lỗi.",
+    "request_failed": "Máy chủ không chấp nhận yêu cầu.",
+    "too_large": "Nội dung quá lớn đối với máy chủ.",
+    "empty_file": "Tệp trống.",
+    "empty_message": "Tin nhắn trống.",
+    "empty_name": "Cần có tên.",
+    "room_not_found": "Cuộc trò chuyện này không còn nữa.",
+    "room_not_ready": "Cuộc trò chuyện vẫn đang tải, hãy thử lại sau giây lát.",
+    "forbidden": "Bạn không được phép làm việc này ở đây.",
+    "no_permission": "Bạn không được phép làm việc này ở đây.",
+    "not_found": "Mục này không còn tồn tại.",
+    "event_not_found": "Tin nhắn này không còn tồn tại.",
+    "invalid_user": "Người dùng này không tồn tại.",
+    "invalid_contact": "Địa chỉ hoặc số này không hợp lệ.",
+    "invitations_disabled": "Lời mời đã bị tắt trên máy chủ này.",
+    "connection_failed": "Không thể kết nối máy chủ, hãy kiểm tra kết nối.",
+    "not_an_image": "Tệp này không phải là hình ảnh.",
+    "unknown_command": "Lệnh này không tồn tại. Bắt đầu bằng « // » để gửi văn bản bắt đầu bằng « / »."
   }
 }

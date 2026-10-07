@@ -40,7 +40,9 @@ export function formatDuration(milliseconds: number): string {
 
 /**
  * The size an image takes in the timeline: its own, shrunk to fit the box,
- * never enlarged. A square box when the sender gave no dimensions.
+ * never enlarged. A square box when the sender gave no dimensions. A very
+ * thin image keeps a quarter of the box on its short side, cropped to fill
+ * it, rather than a sliver of a few pixels.
  */
 export function fitPreview(
   dimensions: Attachment['dimensions'],
@@ -54,10 +56,10 @@ export function fitPreview(
     maxSide / dimensions.width,
     maxSide / dimensions.height
   )
-  return {
-    width: Math.round(dimensions.width * scale),
-    height: Math.round(dimensions.height * scale)
-  }
+  const minSide = Math.round(maxSide / 4)
+  const fit = (side: number): number =>
+    Math.max(Math.round(side * scale), Math.min(side, minSide))
+  return { width: fit(dimensions.width), height: fit(dimensions.height) }
 }
 
 /** What the user picks to send. */

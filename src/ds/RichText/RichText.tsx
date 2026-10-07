@@ -31,6 +31,12 @@ export function RichText({
 }: RichTextProps): ReactElement {
   // A link to a person, a room or a message opens here, not matrix.to
   const onClick = (event: MouseEvent): void => {
+    const spoiler = (event.target as Element).closest('[data-mx-spoiler]')
+    if (spoiler && !spoiler.hasAttribute('data-revealed')) {
+      event.preventDefault()
+      spoiler.setAttribute('data-revealed', '')
+      return
+    }
     const href =
       (event.target as Element).closest('a')?.getAttribute('href') ?? ''
     const userId = USER_LINK.exec(href)?.[1]
@@ -78,6 +84,17 @@ export function RichText({
     <Box
       dangerouslySetInnerHTML={{ __html: sanitizeMessageHtml(html) }}
       onClick={onClick}
+      sx={{
+        // A spoiler is a block of the colour of the text until revealed
+        '& [data-mx-spoiler]:not([data-revealed]):not(:focus)': {
+          color: 'transparent',
+          backgroundColor: 'text.primary',
+          borderRadius: 0.5,
+          cursor: 'pointer',
+          userSelect: 'none',
+          '& *': { color: 'transparent', visibility: 'hidden' }
+        }
+      }}
     />
   )
 }

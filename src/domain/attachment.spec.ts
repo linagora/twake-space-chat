@@ -22,6 +22,7 @@ const makeMessage = (
   text: '',
   html: null,
   undecryptable: null,
+  notice: null,
   attachment: null,
   sentAt: Number(id.slice(1)),
   isOwn: false,
@@ -81,6 +82,17 @@ describe('fitPreview', () => {
     expect(fitPreview({ width: 100, height: 50 }, 320)).toEqual({
       width: 100,
       height: 50
+    })
+  })
+
+  it('keeps a very thin image wide enough to see, cropped', () => {
+    expect(fitPreview({ width: 40, height: 2000 }, 320)).toEqual({
+      width: 40,
+      height: 320
+    })
+    expect(fitPreview({ width: 200, height: 4000 }, 320)).toEqual({
+      width: 80,
+      height: 320
     })
   })
 

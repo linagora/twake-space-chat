@@ -393,7 +393,7 @@ export function InfoPanel({
             {info.name}
           </Typography>
           <Typography variant="body1" color="text.secondary">
-            {t('info.members', { count: info.memberCount })}
+            {t('info.members', { smart_count: info.memberCount })}
           </Typography>
         </Stack>
       </Stack>

@@ -20,6 +20,7 @@ import { ConfirmDialog } from './ConfirmDialog'
 import { PeoplePicker } from './PeoplePicker'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
+import { describeError } from './describeError'
 import { useI18n } from './useI18n'
 import { useIsMyAssistant } from './useMyBot'
 
@@ -81,7 +82,10 @@ export function RoomMembers({ roomId }: { roomId: string }): ReactElement {
   }
   const report = (result: { ok: boolean; error?: string }): void => {
     if (result.ok) refresh()
-    else setProblem(t('members.failed', { reason: result.error ?? '' }))
+    else
+      setProblem(
+        t('members.failed', { reason: describeError(t, result.error) })
+      )
   }
 
   return (

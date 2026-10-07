@@ -15,6 +15,7 @@ import {
   Direction,
   EventTimeline,
   type MatrixClient,
+  MatrixError,
   MatrixEvent,
   type Room as ClientRoom,
   RoomEvent,
@@ -543,8 +544,15 @@ export class MatrixChatRepository implements ChatRepository {
     }
     try {
       await send()
-    } catch {
-      return { ok: false, error: 'request_failed' }
+    } catch (error) {
+      // Sending it again would fail the same way
+      return {
+        ok: false,
+        error:
+          error instanceof MatrixError && error.errcode === 'M_TOO_LARGE'
+            ? 'too_large'
+            : 'request_failed'
+      }
     }
     return { ok: true }
   }
@@ -554,11 +562,12 @@ export class MatrixChatRepository implements ChatRepository {
     text: string,
     replyToId: string | null,
     mentions: readonly Mention[],
-    command: BotCommand | null = null
+    command: BotCommand | null = null,
+    isEmote = false
   ): Promise<Result<SendMessageError>> {
     return this.#send(roomId, () =>
       this.#client.sendMessage(roomId, {
-        ...buildTextContent(text, mentions),
+        ...buildTextContent(text, mentions, isEmote),
         ...(command ? buildCommandContent(text, command) : {}),
         // No fallback quote in the body: removed from the spec in v1.13
         ...(replyToId
@@ -972,12 +981,13 @@ export class MatrixChatRepository implements ChatRepository {
     threadId: string,
     text: string,
     mentions: readonly Mention[],
-    command: BotCommand | null = null
+    command: BotCommand | null = null,
+    isEmote = false
   ): Promise<Result<SendMessageError>> {
     // The SDK adds the m.thread relation (with its reply fallback)
     return this.#send(roomId, () =>
       this.#client.sendMessage(roomId, threadId, {
-        ...buildTextContent(text, mentions),
+        ...buildTextContent(text, mentions, isEmote),
         ...(command ? buildCommandContent(text, command) : {})
       } as never)
     )

@@ -60,6 +60,14 @@ test('a keyboard user reads, reacts and writes without the pointer', async fixtu
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
+  // From the top of the page, the first stop is the link past the list
+  await tabTo(
+    'the skip link',
+    browser,
+    element => element.testId === 'skip-to-conversation',
+    2
+  )
+
   // The room, found through the search of the list
   await tabTo('the search', browser, element => element.tag === 'INPUT')
   await browser.keyboard.type(name)
@@ -80,7 +88,14 @@ test('a keyboard user reads, reacts and writes without the pointer', async fixtu
     `first message ${stamp}`,
     { timeout: 30_000 }
   )
-  await tabTo('the timeline', browser, element => element.role === 'log')
+  // The skip link leads straight to the messages, past the room list
+  await browser.evaluate(() => {
+    document
+      .querySelector<HTMLElement>('[data-testid="skip-to-conversation"]')
+      ?.focus()
+  })
+  await browser.keyboard.press('Enter')
+  await expect.poll(async () => (await focused(browser)).role).toBe('log')
   await browser.keyboard.press('ArrowUp')
   await expect.poll(async () => (await focused(browser)).role).toBe('article')
   expect((await focused(browser)).label).toContain('bob')

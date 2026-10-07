@@ -288,7 +288,7 @@ function MessageItemView({
         />
       }
       content={
-        message.undecryptable ? null : (
+        message.undecryptable || message.notice ? null : (
           <RichText
             html={message.html}
             text={message.text}
@@ -319,7 +319,10 @@ function MessageItemView({
       editedLabel={message.isEdited ? t('chat.edited') : null}
       // A message not on the server yet takes no action but its own
       toolbar={
-        actions && message.sendStatus === 'sent' ? (
+        // A deleted message takes no action
+        actions &&
+        message.sendStatus === 'sent' &&
+        message.notice !== 'deleted' ? (
           <MessageToolbarFor
             actions={actions}
             onStartThread={
@@ -390,6 +393,12 @@ function MessageItemView({
         <Notice
           title={t('chat.undecryptable')}
           help={t('chat.undecryptableHelp')}
+        />
+      ) : null}
+      {message.notice ? (
+        <Notice
+          title={t(`chat.notice.${message.notice}`)}
+          testId={`notice-${message.notice}`}
         />
       ) : null}
       {attachment && preview !== null && attachment.kind === 'video' ? (

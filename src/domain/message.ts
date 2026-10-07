@@ -20,6 +20,11 @@ export interface Message {
   html: string | null
   /** Why the message cannot be read, null when it can. */
   undecryptable: UndecryptableReason | null
+  /**
+   * Shown as a line in place of the message: deleted for everyone, or of a
+   * kind the app does not draw (a poll, a sticker). Null for a message.
+   */
+  notice: MessageNotice | null
   /** The file the message carries, null for a text. */
   attachment: Attachment | null
   /** Epoch milliseconds. */
@@ -39,6 +44,8 @@ export interface Message {
   /** A message of the user on its way: shown at once, then sent or failed. */
   sendStatus: SendStatus
 }
+
+export type MessageNotice = 'deleted' | 'unsupported'
 
 export type SendStatus = 'sending' | 'sent' | 'failed'
 

@@ -97,7 +97,7 @@ export function SpaceChannels({ spaceId }: { spaceId: string }): ReactElement {
           >
             <ListItemText
               primary={child.name}
-              secondary={t('info.members', { count: child.memberCount })}
+              secondary={t('info.members', { smart_count: child.memberCount })}
               slotProps={{ primary: { variant: 'body2', noWrap: true } }}
             />
           </ListItem>

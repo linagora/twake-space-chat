@@ -153,6 +153,7 @@ describe('fetchSharedContent', () => {
             text: 'see https://twake.app',
             html: null,
             undecryptable: null,
+            notice: null,
             attachment: null,
             sentAt: 1,
             isOwn: false,
