@@ -158,6 +158,42 @@ describe('parseGifPage', () => {
     })
   })
 
+  it('takes the lightest animated preview wide enough for a tile', () => {
+    const media = (
+      size: string,
+      format: string,
+      width: number,
+      bytes: number
+    ): Record<string, unknown> => ({
+      size,
+      format,
+      url: `/v1/media/1/sig/${size}.${format}`,
+      width,
+      height: width,
+      bytes
+    })
+    const previewOf = (list: Record<string, unknown>[]): string | undefined =>
+      parseGifPage({ results: [{ id: 'a', title: '', media: list }] }, PROXY)
+        ?.results[0]?.previewUrl
+    expect(
+      previewOf([
+        media('xs', 'webp', 120, 20_000),
+        media('sm', 'webp', 320, 900_000),
+        media('md', 'webp', 480, 400_000),
+        media('md', 'gif', 480, 3_000_000),
+        media('sm', 'jpg', 320, 10_000)
+      ])
+    ).toBe(`${PROXY}/v1/media/1/sig/md.webp`)
+    // None wide enough: the former order
+    expect(
+      previewOf([
+        media('xs', 'gif', 120, 20_000),
+        media('sm', 'webp', 220, 90_000),
+        media('md', 'gif', 220, 1_000)
+      ])
+    ).toBe(`${PROXY}/v1/media/1/sig/sm.webp`)
+  })
+
   it('answers null for anything else, and no cursor on the last page', () => {
     expect(parseGifPage({}, PROXY)).toBeNull()
     expect(parseGifPage({ results: [], next: null }, PROXY)).toEqual({

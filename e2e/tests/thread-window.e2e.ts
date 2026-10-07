@@ -43,3 +43,36 @@ test('a thread opens in a window that folds down and closes', async fixtures => 
   await threadWindow.getByRole('button', { name: 'Close' }).click()
   await expect(screen.getByTestId('thread-panel')).toHaveCount(0)
 })
+
+test('the thread window stays open while the user moves to another room', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const room = `Window stays ${stamp}`
+  const other = `Window elsewhere ${stamp}`
+  const answer = `Answer from elsewhere ${stamp}`
+  await createRoom(room, `Window stays root ${stamp}`, [`First ${stamp}`])
+  await createRoom(other, `Elsewhere root ${stamp}`)
+  await signIn(fixtures)
+  await openRoom(fixtures, room)
+
+  await screen
+    .getByTestId('timeline')
+    .first()
+    .getByTestId('thread-card')
+    .click({ timeout: 30_000 })
+  const threadWindow = screen.getByTestId('thread-panel')
+  await expect(threadWindow).toContainText(`First ${stamp}`, {
+    timeout: 30_000
+  })
+
+  // Another room on screen: the window stays, and answers in its own thread
+  await openRoom(fixtures, other)
+  await expect(threadWindow).toContainText(`First ${stamp}`)
+  await threadWindow.getByTestId('composer-input').fill(answer)
+  await threadWindow.getByTestId('composer-send').click()
+  await expect(threadWindow).toContainText(answer, { timeout: 30_000 })
+  await expect(screen.getByTestId('timeline').first()).not.toContainText(answer)
+
+  await threadWindow.getByRole('button', { name: 'Close' }).click()
+  await expect(threadWindow).toHaveCount(0)
+})

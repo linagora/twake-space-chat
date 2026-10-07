@@ -33,7 +33,7 @@ test('a user starts a thread on a message, and finds it under its room', async f
   await screen.getByRole('button', { name: 'Start a thread' }).click()
   const panel = screen.getByTestId('thread-panel')
   await expect(panel).toContainText(root)
-  // Closed without a reply: no thread, no card, no row under the room
+  // Closed without a reply: no thread, no card
   await panel.getByRole('button', { name: 'Close' }).click()
   await expect(panel).toHaveCount(0)
   await expect(message.getByTestId('thread-card')).toHaveCount(0)
@@ -53,12 +53,8 @@ test('a user starts a thread on a message, and finds it under its room', async f
     timeout: 30_000
   })
 
-  // Under its room in the list, as Discord shows it; it opens from there
-  const threadRow = screen
-    .getByTestId('thread-row')
-    .filter({ hasText: `Plan of the week ${stamp}` })
-  await expect(threadRow).toBeVisible({ timeout: 30_000 })
-  await expect(threadRow).toHaveAttribute('aria-current', 'page')
+  // Not in the room list; its card opens it again
+  await expect(screen.getByTestId('thread-row')).toHaveCount(0)
   await panel.getByRole('button', { name: 'Close' }).click()
   await expect(panel).toHaveCount(0)
   // No more action to start one
@@ -69,6 +65,6 @@ test('a user starts a thread on a message, and finds it under its room', async f
     screen.getByRole('button', { name: 'Start a thread' })
   ).toHaveCount(0)
   await browser.keyboard.press('Escape')
-  await threadRow.click()
+  await message.getByTestId('thread-card').click()
   await expect(screen.getByTestId('thread-panel')).toContainText(reply)
 })

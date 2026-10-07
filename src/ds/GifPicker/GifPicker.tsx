@@ -146,6 +146,8 @@ export function GifPicker({
                 <img
                   src={gif.previewUrl}
                   alt={gif.label}
+                  loading="lazy"
+                  decoding="async"
                   style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                 />
               ) : null}

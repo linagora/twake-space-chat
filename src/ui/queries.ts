@@ -23,17 +23,6 @@ export const roomListQuery = (app: ChatApp, accountKey: string) =>
     queryFn: () => app.fetchRoomList()
   })
 
-/** The threads of a room, most recently active first. */
-export const roomThreadsQuery = (
-  app: ChatApp,
-  accountKey: string,
-  roomId: string
-) =>
-  queryOptions({
-    queryKey: chatKeys.threads(accountKey, roomId),
-    queryFn: () => app.fetchChannelThreads(roomId)
-  })
-
 export const chatViewQuery = (
   app: ChatApp,
   accountKey: string,

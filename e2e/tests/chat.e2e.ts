@@ -931,6 +931,9 @@ test('a user searches a conversation with filters', async fixtures => {
   await expect(panel.getByTestId('search-results')).not.toContainText(
     'Who wants coffee?'
   )
+  // The advanced search folds away under its button
+  await panel.getByTestId('search-advanced').click()
+  await expect(panel.getByTestId('search-submit')).toHaveCount(0)
 
   // The index that found it holds the message sealed (D21): the text of no
   // message rests in clear on the device
@@ -1281,6 +1284,8 @@ test('a user verifies their other device by showing it a QR code', async fixture
       'Device verified',
       { timeout: 30_000 }
     )
+    // A check marks the success, once the encryption confirmed it
+    await expect(screen.getByTestId('verification-done')).toBeVisible()
     await other.printed('DONE')
   } finally {
     other.stop()

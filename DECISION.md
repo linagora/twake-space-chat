@@ -58,10 +58,9 @@ Threads live in chats and channels. They appear:
 - **In the list of the channel** (Discord nests them under the channel): that
   list belongs to Twake Space, so Twake Chat exposes the threads of a channel
   with their unread state and Twake Space draws them.
-- **Under their room in the room list of Chat** (2026-10-06, asked by the
-  user): the threads the user takes part in, on a line bent from the avatar
-  of the room, with their unread count; a click opens the thread. Only the
-  threads this device has synced: a room never opened may show none.
+- **Not in the room list of Chat** (2026-10-07, asked by the user, replaces
+  the rows under their room of 2026-10-06): the card, the activity view and
+  the thread window are enough.
 
 Any message of the main timeline without a thread offers « Start a thread »
 where the user may post: the panel opens on the message alone and the first
@@ -73,7 +72,11 @@ as the Discord screenshot does (proposed).
 When the user opens a thread, it opens in a window over the room, bottom
 right, apart from the side pane (Clément, 2026-10-07; it took the right
 panel before): « – » folds it down to its header, « × » closes it; on a
-phone it takes the screen. Follow and mute sit in its « … » menu.
+phone it takes the screen. Follow and mute sit in its « … » menu. The
+window stays open while the user moves to another room, a DM or another
+tab of Chat, to answer in the thread on the way (Clément, 2026-10-07): only
+« × » closes it. One window at a time: another thread replaces it.
+`?thread=` only opens it; the window lives in memory, not in the URL.
 
 ## D4. Stack (decided, 2026-10-05)
 
@@ -861,10 +864,18 @@ animations »): a chat is used all day, so what is seen all day stays instant.
 - Arrive instead of popping in (`src/ds/motion.ts`, `Arriving`): the side
   pane (200 ms), the incoming call (a centred dialog that fades in, its ring pulsing), the consent bar (300 ms), the
   « drop to send » frame (150 ms), the reply / edit banner of the composer
-  (125 ms), the tick after « copy the link » (150 ms).
-- What a space holds in the room list folds and unfolds under it: its
-  height, 200 ms (the one motion that is not `transform` or `opacity`: a
-  list that opens has to push what follows).
+  (125 ms), the tick after « copy the link » (150 ms), the thread window
+  (200 ms, from its bottom edge).
+- After a jump to a message (a link, a pin, a search), its highlight starts
+  twice as strong and settles in 300 ms: the eye finds it.
+- The bars of a poll grow to their new share after a vote (250 ms,
+  `scaleX`); a poll drawn with the room does not move.
+- Rare moments get a beat (300 ms): the check of a verified device, the
+  mascot of an empty conversation (second pass, 2026-10-07).
+- What a space holds in the room list, and the advanced search of a room,
+  fold and unfold under their button: their height, 200 ms (the one motion
+  that is not `transform` or `opacity`: a list that opens has to push what
+  follows).
 - `transform` and `opacity` only, under 300 ms; nothing waits for an exit.
 - Never animated: the messages, the rows and the badges of the room list,
   the « @ » and « / » suggestions, the toolbar of a message, the sections
@@ -1286,8 +1297,8 @@ client has the first two; Element reads all three.
   to the people who may send that state event only (`maySendStateEvent`).
 - **Encrypted rooms**: state events are never encrypted. Only the id of the
   root and the flag leak; the text of the thread stays encrypted.
-- Shown as a check in the title of the thread panel, before the thread in the
-  list under its room and on its card in the activity view. Analytics:
+- Shown as a check in the title of the thread panel and on its card in the
+  activity view. Analytics:
   `thread_resolved_changed`.
 
 
@@ -1338,7 +1349,7 @@ client has the first two; Element reads all three.
   it) still follows it. The thread panel adds two buttons: « Follow the
   thread » / « Unfollow the thread », and, while following, « Mute the
   thread » / « Unmute the thread ». A followed thread counts in the unread of
-  its room and is listed in the activity view and under its room, even when
+  its room and is listed in the activity view, even when
   the user never wrote in it; an unfollowed one is in none of them, even when
   the user did write in it.
 - **Storage**: the account data `app.twake.chat.thread_prefs`,

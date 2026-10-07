@@ -1,76 +1,16 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { useEffect, useRef, useState, type ReactElement } from 'react'
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useQuery
+} from '@tanstack/react-query'
+import { useEffect, useState, type ReactElement } from 'react'
 
-import { type Gifs } from '@/application/ports/Gifs'
 import { GifPicker } from '@/ds/GifPicker/GifPicker'
 
 import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
 
 const SEARCH_DELAY_MS = 300
-
-/**
- * The previews as blob: URLs (D63): fetched with `fetchFile` (connect-src
- * allows the proxy, img-src does not), revoked when the picker closes, when a
- * result leaves the list and when the hook unmounts. A preview that fails has
- * no URL: its item shows without picture.
- */
-function usePreviewUrls(
-  gifs: Gifs | null,
-  items: readonly { id: string; previewUrl: string }[],
-  isOpen: boolean
-): Readonly<Record<string, string>> {
-  const [urls, setUrls] = useState<Readonly<Record<string, string>>>({})
-  const live = useRef(new Map<string, string>())
-  const pending = useRef(new Set<string>())
-  const wanted = useRef(new Set<string>())
-  const key = isOpen ? items.map(item => item.id).join(' ') : ''
-
-  useEffect(() => {
-    wanted.current = new Set(isOpen ? items.map(item => item.id) : [])
-    let changed = false
-    for (const [id, url] of live.current) {
-      if (wanted.current.has(id)) continue
-      URL.revokeObjectURL(url)
-      live.current.delete(id)
-      changed = true
-    }
-    if (changed) setUrls(Object.fromEntries(live.current))
-    if (!gifs) return
-    for (const item of items) {
-      if (!wanted.current.has(item.id)) continue
-      if (live.current.has(item.id) || pending.current.has(item.id)) continue
-      pending.current.add(item.id)
-      void gifs.fetchFile(item.previewUrl).then(result => {
-        pending.current.delete(item.id)
-        if (!result.ok || !wanted.current.has(item.id)) return result
-        live.current.set(
-          item.id,
-          URL.createObjectURL(
-            new Blob([new Uint8Array(result.file.data)], {
-              type: result.file.mimeType
-            })
-          )
-        )
-        setUrls(Object.fromEntries(live.current))
-        return result
-      })
-    }
-    // `key` stands for the list of items
-  }, [gifs, key])
-
-  useEffect(() => {
-    const urlsOfHook = live.current
-    const wantedRef = wanted
-    return () => {
-      wantedRef.current = new Set()
-      for (const url of urlsOfHook.values()) URL.revokeObjectURL(url)
-      urlsOfHook.clear()
-    }
-  }, [])
-
-  return urls
-}
 
 /**
  * The « GIF » button of the composer (D63): a picker of trending GIFs, then
@@ -85,12 +25,17 @@ export function useGifPicker(
 ): {
   button: { label: string; onClick: () => void } | undefined
   dialog: ReactElement | null
+  /** A GIF on its way: downloaded, then uploaded (0 to 100, null before). */
+  isSending: boolean
+  progress: number | null
 } {
   const { t, lang } = useI18n()
   const { app, accountKey } = useChatApp()
   const [isOpen, setIsOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [search, setSearch] = useState('')
+  const [sending, setSending] = useState(0)
+  const [progress, setProgress] = useState<number | null>(null)
   const gifs = app.gifs
 
   const { data: searchPlaceholder = null } = useQuery({
@@ -112,7 +57,10 @@ export function useGifPicker(
 
   const pages = useInfiniteQuery({
     queryKey: ['gifs', accountKey, search],
-    enabled: isOpen && isEnabled,
+    // The trending page is asked before the first opening: the picker opens on it
+    enabled: isEnabled && (isOpen || search === ''),
+    // The grid keeps the last results while the next search loads
+    placeholderData: keepPreviousData,
     initialPageParam: null as string | null,
     // The URLs expire within one or two hours
     staleTime: 10 * 60 * 1000,
@@ -127,10 +75,9 @@ export function useGifPicker(
   })
 
   const all = pages.data?.pages.flatMap(page => page.results) ?? []
-  const previews = usePreviewUrls(gifs, all, isOpen)
 
   if (!gifs || !app.sendGif || searchPlaceholder === null) {
-    return { button: undefined, dialog: null }
+    return { button: undefined, dialog: null, isSending: false, progress: null }
   }
   const sendGif = app.sendGif
   const close = (): void => {
@@ -158,7 +105,7 @@ export function useGifPicker(
         onQueryChange={setQuery}
         gifs={all.map(gif => ({
           id: gif.id,
-          previewUrl: previews[gif.id] ?? null,
+          previewUrl: gif.previewUrl,
           label: gif.title || t('gif.untitled')
         }))}
         isLoading={pages.isFetching}
@@ -183,7 +130,18 @@ export function useGifPicker(
           // Closes at once: the download and the upload go on behind
           close()
           report(null)
-          void sendGif(roomId, gif, 'pointer', threadId).then(result => {
+          setSending(count => count + 1)
+          setProgress(null)
+          void sendGif(
+            roomId,
+            gif,
+            'pointer',
+            threadId,
+            ({ loaded, total }) => {
+              setProgress(total > 0 ? Math.round((loaded / total) * 100) : null)
+            }
+          ).then(result => {
+            setSending(count => count - 1)
             if (result.ok) return result
             if (result.error === 'expired') {
               // The signature ran out: the next opening searches again
@@ -197,6 +155,8 @@ export function useGifPicker(
         }}
         onClose={close}
       />
-    ) : null
+    ) : null,
+    isSending: sending > 0,
+    progress
   }
 }

@@ -113,6 +113,10 @@ test('in a broadcast channel made before D54, a poll of a moderator lets everyon
 
   await createPoll(screen, question, ['Yes', 'No'])
   const poll = screen.getByTestId('poll').filter({ hasText: question })
+  // Sent: the levels go down first, then the poll goes out
+  await expect(poll.getByTestId('poll-answer').first()).toBeEnabled({
+    timeout: 15_000
+  })
   // The levels of the vote were lowered with the poll: bob, a member, votes
   const { pollId, answerIds } = await bobReadsLastPoll(roomId)
   await bobVotes(roomId, pollId, answerIds[0] ?? '')

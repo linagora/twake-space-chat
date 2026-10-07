@@ -166,7 +166,11 @@ interface Media {
   url: string
   width?: unknown
   height?: unknown
+  bytes?: unknown
 }
+
+// A tile of the picker is 140 px wide at least: twice that for sharp screens
+const PREVIEW_MIN_WIDTH = 280
 
 const isMedia = (value: unknown): value is Media =>
   isRecord(value) &&
@@ -186,6 +190,32 @@ function pick(
       if (found) return found
     }
   return undefined
+}
+
+/**
+ * The lightest animated image wide enough for a tile, by the bytes the proxy
+ * gives: Klipy sizes vary a lot from one GIF to another, and a small webp can
+ * weigh more than a medium one. A still image only when nothing moves.
+ */
+function pickPreview(all: readonly Media[]): Media | undefined {
+  // Ties go to the former order: sm, xs, md, hd, webp before gif
+  const media = ['sm', 'xs', 'md', 'hd'].flatMap(size =>
+    ['webp', 'gif', 'jpg'].flatMap(format =>
+      all.filter(m => m.size === size && m.format === format)
+    )
+  )
+  const animated = media.filter(m => m.format === 'webp' || m.format === 'gif')
+  const candidates =
+    animated.length > 0 ? animated : media.filter(m => m.format === 'jpg')
+  const width = (m: Media): number =>
+    typeof m.width === 'number' ? m.width : 0
+  const bytes = (m: Media): number =>
+    typeof m.bytes === 'number' ? m.bytes : Number.POSITIVE_INFINITY
+  const wide = candidates.filter(m => width(m) >= PREVIEW_MIN_WIDTH)
+  // Without one wide enough, or without sizes, the first of that order
+  if (wide.length === 0 || !wide.every(m => typeof m.bytes === 'number'))
+    return candidates[0]
+  return wide.reduce((best, m) => (bytes(m) < bytes(best) ? m : best))
 }
 
 /**
@@ -209,11 +239,7 @@ export function parseGifPage(body: unknown, baseUrl: string): GifPage | null {
       .filter(isMedia)
       .map(m => ({ ...m, url: new URL(m.url, baseUrl).href }))
       .filter(m => new URL(m.url).origin === origin)
-    const preview = pick(
-      media,
-      ['sm', 'xs', 'md', 'hd'],
-      ['webp', 'gif', 'jpg']
-    )
+    const preview = pickPreview(media)
     const file = pick(media, ['md', 'sm', 'hd', 'xs'], ['gif', 'webp'])
     if (!preview || !file) continue
     results.push({
