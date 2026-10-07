@@ -21,8 +21,11 @@ declare global {
 
 export interface AppConfig {
   homeserverUrl: string
-  /** The identity provider of the SSO of the homeserver (D12: `oidc-twake`). */
-  ssoIdpId: string
+  /**
+   * The identity provider of the SSO of the homeserver; unset, Synapse goes
+   * to its only one (`oidc-twake` here, `oidc-twakechat` on the dev cluster).
+   */
+  ssoIdpId: string | undefined
   /** Overrides where the events go (default: ToM, D26). */
   analyticsUrl: string | null
   /** Twake Space, which links to Chat (D15): the way back; null alone. */
@@ -113,7 +116,7 @@ export function readConfig(
       clientConfig.homeserverUrl ??
       DEFAULT_HOMESERVER_URL
     ).replace(/\/+$/, ''),
-    ssoIdpId: source.SSO_IDP_ID ?? 'oidc-twake',
+    ssoIdpId: source.SSO_IDP_ID,
     analyticsUrl:
       readHttpsUrl(source.ANALYTICS_URL)?.replace(/\/+$/, '') ?? null,
     twakeSpaceUrl: readHttpsUrl(source.TWAKE_SPACE_URL),
