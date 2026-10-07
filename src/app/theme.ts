@@ -93,6 +93,10 @@ export const ACCESSIBLE_THEME: Partial<ThemeOptions> = {
     MuiSnackbar: {
       defaultProps: { slotProps: { transition: { timeout: 0 } } }
     },
+    // White on the #909294 of twake-mui was 3.1:1; on this grey, 10:1
+    MuiSnackbarContent: {
+      styleOverrides: { root: { backgroundColor: '#424242' } }
+    },
     // Tooltips smaller than the 16 px of twake-mui, always over what they
     // name, and 1.5 s before they show (Clément, 2026-10-07). Set on the popper: the `tooltip` slot
     // of twake-mui is a function, which deepmerge would replace whole
