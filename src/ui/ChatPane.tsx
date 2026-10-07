@@ -38,6 +38,7 @@ import {
 } from './Calls'
 import { MessageItem, startsDay, startsGroup } from './MessageItem'
 import { PersonAvatar } from './PersonAvatar'
+import { PollDialog } from './PollDialog'
 import { useChatApp } from './chatAppContext'
 import { composerFormatting } from './composerFormatting'
 import { describeError } from './describeError'
@@ -330,6 +331,7 @@ export function ChatPane({
   )
   const attachments = useAttachmentSender(roomId, null, setProblem)
   const voice = useVoiceMessage(roomId, setProblem)
+  const [isPollOpen, setIsPollOpen] = useState(false)
   const [searchParams, setSearchParams] = useSearchParams()
   // « Go to a date »: read the history back to that day, then show its
   // first message as a linked one (`?event=`)
@@ -664,6 +666,16 @@ export function ChatPane({
             }}
             drive={drive.button}
             voice={voice.button}
+            poll={
+              app.createPoll
+                ? {
+                    label: t('poll.create'),
+                    onClick: () => {
+                      setIsPollOpen(true)
+                    }
+                  }
+                : undefined
+            }
           />
         ) : (
           <Stack paddingX={3} paddingY={2} data-testid="cannot-post">
@@ -677,6 +689,15 @@ export function ChatPane({
       {attachments.dialog}
       {drive.dialog}
       {scribe.dialog}
+      {isPollOpen ? (
+        <PollDialog
+          roomId={roomId}
+          onClose={() => {
+            setIsPollOpen(false)
+          }}
+          onFailed={setProblem}
+        />
+      ) : null}
     </DropZone>
   )
 }

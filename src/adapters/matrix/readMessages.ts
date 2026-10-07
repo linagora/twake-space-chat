@@ -17,6 +17,7 @@ import { type ThreadSummary } from '@/domain/thread'
 import { isBotMember } from './botCommands'
 import { isShownMessage } from './isShownMessage'
 import { readAttachment, readCaption } from './matrixAttachments'
+import { isPollStart, readPoll, readPollStart } from './polls'
 import { readThreadSummaries } from './readThreadSummaries'
 
 // A thread reply belongs to its thread, not to the main timeline; the root of
@@ -247,6 +248,7 @@ export function toMessage(
   const undecryptable = readUndecryptableReason(event)
   const notice = readNotice(event, undecryptable)
   const attachment = undecryptable || notice ? null : readAttachment(event)
+  const poll = undecryptable || notice ? null : readPoll(event, room, userId)
   return {
     id: event.getId() ?? '',
     senderId,
@@ -257,9 +259,12 @@ export function toMessage(
     text:
       undecryptable || notice
         ? ''
-        : attachment
-          ? readCaption(event, attachment)
-          : readText(event),
+        : poll
+          ? poll.question
+          : attachment
+            ? readCaption(event, attachment)
+            : readText(event),
+    ...(poll ? { poll } : {}),
     html: undecryptable || notice || attachment ? null : readHtml(event),
     undecryptable,
     notice,
@@ -304,20 +309,31 @@ export function readRoomPreview(
   const isUnreadable = readUndecryptableReason(event) !== null
   const attachment =
     event.isRedacted() || isUnreadable ? null : readAttachment(event)
+  // A poll says its question (D54)
+  const poll =
+    event.isRedacted() || isUnreadable || !isPollStart(event)
+      ? null
+      : readPollStart(event.getContent())
   const isSentByMe = isOwn && readSendStatus(event) === 'sent'
   return {
     kind: event.isRedacted()
       ? 'deleted'
       : isUnreadable
         ? 'encrypted'
-        : attachment?.voice
-          ? 'voice'
-          : (attachment?.kind ?? 'text'),
+        : poll
+          ? 'poll'
+          : attachment?.voice
+            ? 'voice'
+            : (attachment?.kind ?? 'text'),
     text:
       event.isRedacted() || isUnreadable
         ? ''
         : toPreviewText(
-            attachment ? readCaption(event, attachment) : readText(event)
+            poll
+              ? poll.question
+              : attachment
+                ? readCaption(event, attachment)
+                : readText(event)
           ),
     senderName: event.sender?.name ?? senderId,
     isOwn,

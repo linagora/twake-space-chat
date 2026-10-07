@@ -51,6 +51,9 @@ describe('buildCreateRoomOptions (DECISION.md D17)', () => {
     expect(levels.events_default).toBe(50)
     // A bot invited later may announce its commands (MSC4332)
     expect(levels.events?.['org.matrix.msc4332.commands']).toBe(0)
+    // Every member votes in its polls (D54)
+    expect(levels.events?.['org.matrix.msc3381.poll.response']).toBe(0)
+    expect(levels.events?.['m.poll.response']).toBe(0)
   })
 
   it('does not encrypt a space: it holds channels, not a conversation', () => {

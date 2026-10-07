@@ -63,6 +63,7 @@ async function attempt(
 }
 
 import { BOT_COMMANDS_TYPES } from './botCommands'
+import { POLL_RESPONSE } from './polls'
 
 /** The state event of a call membership (MatrixRTC, matrix-js-sdk default). */
 const CALL_MEMBER_TYPE = 'org.matrix.msc3401.call.member'
@@ -90,7 +91,11 @@ export function buildCreateRoomOptions(room: NewRoom): ICreateRoomOpts {
       // invited to the room announces its commands the same way (MSC4332)
       events: {
         [CALL_MEMBER_TYPE]: 0,
-        ...Object.fromEntries(BOT_COMMANDS_TYPES.map(type => [type, 0]))
+        ...Object.fromEntries(BOT_COMMANDS_TYPES.map(type => [type, 0])),
+        // Every member votes, in a broadcast channel too (D54); the clear
+        // channel lets the server see the type
+        [POLL_RESPONSE]: 0,
+        'm.poll.response': 0
       }
     },
     initial_state: [

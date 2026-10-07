@@ -41,6 +41,7 @@ import { VideoPreview } from '@/ds/VideoPreview/VideoPreview'
 import { VoicePlayer } from '@/ds/VoicePlayer/VoicePlayer'
 
 import { PersonAvatar } from './PersonAvatar'
+import { PollMessage } from './PollMessage'
 import { useChatApp } from './chatAppContext'
 import { useDisplayPreferences } from './displayPreferences'
 import { emojiCategories } from './emojis'
@@ -303,7 +304,8 @@ function MessageItemView({
         />
       }
       content={
-        message.undecryptable || message.notice ? null : (
+        // A poll draws its question in its card
+        message.undecryptable || message.notice || message.poll ? null : (
           <RichText
             html={message.html}
             text={message.text}
@@ -414,6 +416,14 @@ function MessageItemView({
         <Notice
           title={t(`chat.notice.${message.notice}`)}
           testId={`notice-${message.notice}`}
+        />
+      ) : null}
+      {message.poll ? (
+        <PollMessage
+          roomId={roomId}
+          messageId={message.id}
+          poll={message.poll}
+          isSent={message.sendStatus === 'sent'}
         />
       ) : null}
       {attachment?.voice && preview !== null ? (
