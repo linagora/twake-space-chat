@@ -1,8 +1,9 @@
-import { useState, type ReactElement } from 'react'
+import { useEffect, useState, type ReactElement } from 'react'
 import {
   Route,
   Routes,
   useLocation,
+  useNavigate,
   useParams,
   useSearchParams
 } from 'react-router'
@@ -39,14 +40,22 @@ function useShellLabels(): { start: string; main: string; end: string } {
   }
 }
 
+/** The thread shown in its window, whatever room is on screen. */
+interface OpenThread {
+  roomId: string
+  threadId: string
+}
+
 /**
  * One room. Inside Twake Space (D39, `/embed/rooms/:roomId`): the room alone,
  * with its side pane, without the frame and the room list of Chat.
  */
 function RoomScreen({
-  isEmbedded = false
+  isEmbedded = false,
+  onThread
 }: {
   isEmbedded?: boolean
+  onThread: (thread: OpenThread) => void
 }): ReactElement {
   const { roomId = '' } = useParams()
   const id = decodeURIComponent(roomId)
@@ -80,113 +89,103 @@ function RoomScreen({
     source: 'author' | 'mention' | 'warning'
   ): void => {
     app.trackProfileOpened(id, source, 'pointer')
-    // The thread window stays open beside the profile
-    setSearchParams(
-      threadId ? { thread: threadId, user: userId } : { user: userId }
-    )
+    setSearchParams({ user: userId })
   }
-  const close = (param: 'thread' | 'user') => (): void => {
+  const closeProfile = (): void => {
     setSearchParams(params => {
-      params.delete(param)
+      params.delete('user')
       params.delete('event')
       return params
     })
   }
+  // `?thread=` only opens the window: it stays open when the user moves to
+  // another room (D3)
+  useEffect(() => {
+    if (threadId) onThread({ roomId: id, threadId })
+  }, [id, threadId, onThread])
 
   const Shell = isEmbedded ? ChatShell : FramedShell
 
   return (
-    <>
-      <Shell
-        labels={labels}
-        narrowPane={profileId || isInfoOpen ? 'end' : 'main'}
-        isStartFolded={isListFolded}
-        banner={
-          <>
-            <SecurityBanner />
-            {/* Mounted even on a verified device: others may ask it to verify them */}
-            <DeviceVerificationDialog />
-          </>
-        }
-        start={isEmbedded ? undefined : <RoomList />}
-        main={
-          <ChatPane
-            key={id}
+    <Shell
+      labels={labels}
+      narrowPane={profileId || isInfoOpen ? 'end' : 'main'}
+      isStartFolded={isListFolded}
+      banner={
+        <>
+          <SecurityBanner />
+          {/* Mounted even on a verified device: others may ask it to verify them */}
+          <DeviceVerificationDialog />
+        </>
+      }
+      start={isEmbedded ? undefined : <RoomList />}
+      main={
+        <ChatPane
+          key={id}
+          roomId={id}
+          isEmbedded={isEmbedded}
+          isInfoOpen={isInfoOpen}
+          onToggleInfo={() => {
+            app.trackUiAction({
+              name: 'info_panel_toggled',
+              roomId: id,
+              isOpen: !isInfoOpen,
+              input: 'pointer'
+            })
+            setInfoPanel(isInfoOpen ? 'closed' : 'info')
+          }}
+          onSearch={() => {
+            setInfoPanel('search')
+          }}
+          onOpenThread={nextThreadId => {
+            app.trackThreadOpened(id, 'pointer')
+            setSearchParams({ thread: nextThreadId })
+          }}
+          onOpenProfile={openProfile}
+          mentionInsertion={mention}
+          focusEventId={focusEventId}
+          isListFolded={isListFolded}
+          onToggleList={() => {
+            app.trackUiAction({
+              name: 'room_list_folded',
+              roomId: id,
+              isFolded: !isListFolded,
+              input: 'pointer'
+            })
+            setFoldChoice({ isInCall, isFolded: !isListFolded })
+          }}
+        />
+      }
+      end={
+        profileId ? (
+          <ProfilePanel
+            key={profileId}
             roomId={id}
-            isEmbedded={isEmbedded}
-            isInfoOpen={isInfoOpen}
-            onToggleInfo={() => {
-              app.trackUiAction({
-                name: 'info_panel_toggled',
-                roomId: id,
-                isOpen: !isInfoOpen,
-                input: 'pointer'
+            userId={profileId}
+            onClose={closeProfile}
+            onMention={person => {
+              setMention({
+                id: Date.now(),
+                suggestion: {
+                  id: person.userId,
+                  label: person.name,
+                  detail: person.userId
+                }
               })
-              setInfoPanel(isInfoOpen ? 'closed' : 'info')
-            }}
-            onSearch={() => {
-              setInfoPanel('search')
-            }}
-            onOpenThread={nextThreadId => {
-              app.trackThreadOpened(id, 'pointer')
-              setSearchParams({ thread: nextThreadId })
-            }}
-            onOpenProfile={openProfile}
-            mentionInsertion={mention}
-            focusEventId={focusEventId}
-            isListFolded={isListFolded}
-            onToggleList={() => {
-              app.trackUiAction({
-                name: 'room_list_folded',
-                roomId: id,
-                isFolded: !isListFolded,
-                input: 'pointer'
-              })
-              setFoldChoice({ isInCall, isFolded: !isListFolded })
             }}
           />
-        }
-        end={
-          profileId ? (
-            <ProfilePanel
-              key={profileId}
-              roomId={id}
-              userId={profileId}
-              onClose={close('user')}
-              onMention={person => {
-                setMention({
-                  id: Date.now(),
-                  suggestion: {
-                    id: person.userId,
-                    label: person.name,
-                    detail: person.userId
-                  }
-                })
-              }}
-            />
-          ) : isInfoOpen ? (
-            <InfoPanel
-              key={`${id}:${infoPanel}`}
-              roomId={id}
-              startsSearching={infoPanel === 'search'}
-              onClose={() => {
-                setInfoPanel('closed')
-              }}
-            />
-          ) : undefined
-        }
-      />
-      {/* A thread opens in a window over the room (D3) */}
-      {threadId ? (
-        <ThreadPanel
-          key={threadId}
-          roomId={id}
-          threadId={threadId}
-          onClose={close('thread')}
-          onOpenProfile={openProfile}
-        />
-      ) : null}
-    </>
+        ) : isInfoOpen ? (
+          <InfoPanel
+            key={`${id}:${infoPanel}`}
+            roomId={id}
+            startsSearching={infoPanel === 'search'}
+            onClose={() => {
+              setInfoPanel('closed')
+            }}
+          />
+        ) : undefined
+      }
+    />
   )
 }
 
@@ -228,6 +227,12 @@ export function RoomsScreen(): ReactElement {
   // the rings of the other rooms stay with Chat on its own; a frame of
   // another origin may not ask for notifications
   const isEmbedded = useLocation().pathname.startsWith('/embed/')
+  const { app } = useChatApp()
+  const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
+  // Above the routes: the window stays open while the user moves around the
+  // app, to answer in the thread (D3). One window: another thread replaces it.
+  const [thread, setThread] = useState<OpenThread | null>(null)
   return (
     <>
       {isEmbedded ? null : (
@@ -239,13 +244,16 @@ export function RoomsScreen(): ReactElement {
       <PageViews />
       <AnalyticsConsentBar />
       <Routes>
-        <Route path="/rooms/:roomId" element={<RoomScreen />} />
+        <Route
+          path="/rooms/:roomId"
+          element={<RoomScreen onThread={setThread} />}
+        />
         <Route
           path="/embed/rooms/:roomId"
           element={
             <>
               <EmbedHistory />
-              <RoomScreen isEmbedded />
+              <RoomScreen isEmbedded onThread={setThread} />
             </>
           }
         />
@@ -255,6 +263,32 @@ export function RoomsScreen(): ReactElement {
         <Route path="/settings/:section" element={<SettingsScreen />} />
         <Route path="*" element={<NoRoomScreen />} />
       </Routes>
+      {thread ? (
+        <ThreadPanel
+          key={`${thread.roomId}:${thread.threadId}`}
+          roomId={thread.roomId}
+          threadId={thread.threadId}
+          onClose={() => {
+            setThread(null)
+            if (searchParams.has('thread')) {
+              setSearchParams(params => {
+                params.delete('thread')
+                params.delete('event')
+                return params
+              })
+            }
+          }}
+          onOpenProfile={(userId, source) => {
+            app.trackProfileOpened(thread.roomId, source, 'pointer')
+            // The profile shows beside the room of the thread
+            const room = encodeURIComponent(thread.roomId)
+            const query = new URLSearchParams({ user: userId }).toString()
+            void navigate(
+              `${isEmbedded ? '/embed' : ''}/rooms/${room}?${query}`
+            )
+          }}
+        />
+      ) : null}
     </>
   )
 }

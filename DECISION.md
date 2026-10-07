@@ -72,7 +72,11 @@ as the Discord screenshot does (proposed).
 When the user opens a thread, it opens in a window over the room, bottom
 right, apart from the side pane (Clément, 2026-10-07; it took the right
 panel before): « – » folds it down to its header, « × » closes it; on a
-phone it takes the screen. Follow and mute sit in its « … » menu.
+phone it takes the screen. Follow and mute sit in its « … » menu. The
+window stays open while the user moves to another room, a DM or another
+tab of Chat, to answer in the thread on the way (Clément, 2026-10-07): only
+« × » closes it. One window at a time: another thread replaces it.
+`?thread=` only opens it; the window lives in memory, not in the URL.
 
 ## D4. Stack (decided, 2026-10-05)
 
