@@ -116,3 +116,34 @@ test('the reduced view of the settings shows names and unread counts only, the u
   await screen.getByTestId('toggle-compact').click()
   await expect(screen.getByTestId('toggle-compact')).not.toBeChecked()
 })
+
+test('the preview of a row draws the Markdown of the last message, without its signs', async fixtures => {
+  const { browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Marks ${stamp}`
+  await createRoom(name, `📖 **Hermes Commands** \`/start\` -- go ${stamp}`)
+  await signIn(fixtures)
+
+  const preview = screen
+    .getByTestId('room-row')
+    .filter({ hasText: name })
+    .getByTestId('room-preview')
+  await expect(preview).toHaveText(`📖 Hermes Commands /start -- go ${stamp}`, {
+    timeout: 30_000
+  })
+  // In bold and in the font of code, not between their signs
+  expect(
+    await browser.evaluate((room: string) => {
+      const row = [
+        ...document.querySelectorAll('[data-testid="room-row"]')
+      ].find(element => element.textContent?.includes(room))
+      const shown = row?.querySelector('[data-testid="room-preview"]')
+      return {
+        bold: [...(shown?.querySelectorAll('span') ?? [])].some(
+          span => getComputedStyle(span).fontWeight === '700'
+        ),
+        code: shown?.querySelector('code')?.textContent ?? null
+      }
+    }, name)
+  ).toEqual({ bold: true, code: '/start' })
+})
