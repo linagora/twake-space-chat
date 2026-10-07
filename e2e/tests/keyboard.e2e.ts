@@ -100,12 +100,20 @@ test('a keyboard user reads, reacts and writes without the pointer', async fixtu
   await expect.poll(async () => (await focused(browser)).role).toBe('article')
   expect((await focused(browser)).label).toContain('bob')
 
-  // Its actions are one stop too: react, then leave the toolbar in one Tab
+  // Its actions are in the menu of its « … »: react from the toolbar at its
+  // head, then leave the « … » in one Tab
+  await tabTo(
+    'the actions of the message',
+    browser,
+    element => element.label === 'Message actions',
+    6
+  )
+  await browser.keyboard.press('Enter')
   await tabTo(
     'the toolbar',
     browser,
     element => element.label === 'React with 👍',
-    6
+    3
   )
   await browser.keyboard.press('ArrowRight')
   expect((await focused(browser)).label).toBe('React with ❤️')
@@ -113,7 +121,9 @@ test('a keyboard user reads, reacts and writes without the pointer', async fixtu
   await browser.keyboard.press('Enter')
   await expect(screen.getByTestId('reaction')).toContainText('👍 1')
   await tabTo('after the toolbar', browser, element => element.label !== null)
-  expect((await focused(browser)).label).not.toMatch(/^React with|^More|^Reply/)
+  expect((await focused(browser)).label).not.toMatch(
+    /^React with|^More|^Reply|^Message actions/
+  )
 
   // F6 moves between the regions of the screen
   await browser.keyboard.press('F6')
@@ -122,7 +132,10 @@ test('a keyboard user reads, reacts and writes without the pointer', async fixtu
   expect(['HEADER', 'NAV', 'MAIN', 'ASIDE']).toContain(
     ['navigation', 'main', 'complementary'].includes(region.role ?? '')
       ? 'NAV'
-      : region.tag
+      : // The region around the banner of the app bar
+        region.testId === 'app-bar-region'
+        ? 'HEADER'
+        : region.tag
   )
 
   // F6 again until the conversation (app bar, rail, list, main, details),
