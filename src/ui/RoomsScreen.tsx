@@ -283,7 +283,9 @@ export function RoomsScreen(): ReactElement {
             // The profile shows beside the room of the thread
             const room = encodeURIComponent(thread.roomId)
             const query = new URLSearchParams({ user: userId }).toString()
-            void navigate(`${isEmbedded ? '/embed' : ''}/rooms/${room}?${query}`)
+            void navigate(
+              `${isEmbedded ? '/embed' : ''}/rooms/${room}?${query}`
+            )
           }}
         />
       ) : null}

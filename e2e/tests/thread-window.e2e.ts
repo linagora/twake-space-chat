@@ -71,9 +71,7 @@ test('the thread window stays open while the user moves to another room', async 
   await threadWindow.getByTestId('composer-input').fill(answer)
   await threadWindow.getByTestId('composer-send').click()
   await expect(threadWindow).toContainText(answer, { timeout: 30_000 })
-  await expect(screen.getByTestId('timeline').first()).not.toContainText(
-    answer
-  )
+  await expect(screen.getByTestId('timeline').first()).not.toContainText(answer)
 
   await threadWindow.getByRole('button', { name: 'Close' }).click()
   await expect(threadWindow).toHaveCount(0)
