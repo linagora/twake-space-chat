@@ -73,6 +73,18 @@ function describeTyping(names: readonly string[], t: Translate): string | null {
 const MAX_FOCUS_PAGES = 10
 // Share of the history scrolled up past which the next page loads
 const OLDER_AT_SCROLLED = 0.8
+// A scroll this soon after the wheel, a touch, a key or the scroll bar is
+// the reader's own
+const READER_SCROLL_MS = 1000
+const SCROLL_KEYS = new Set([
+  'ArrowUp',
+  'ArrowDown',
+  'PageUp',
+  'PageDown',
+  'Home',
+  'End',
+  ' '
+])
 /**
  * Pages read back to reach a date (`?date=`), 30 messages each.
  * ponytail: the live timeline paged back; a timeline around the event of
@@ -212,6 +224,37 @@ export function ChatPane({
   const scroller = useRef<HTMLDivElement>(null)
   const wasNearBottom = useRef(true)
   const lastMarked = useRef<string>('')
+  // When the reader last moved the page themself: only their own scrolling
+  // asks for older messages, never the reader put back where they were
+  // after a page (which moved the timeline again, D19)
+  const movedByReaderAt = useRef(0)
+  useEffect(() => {
+    const mark = (event: Event): void => {
+      if (event instanceof KeyboardEvent && !SCROLL_KEYS.has(event.key)) return
+      // The scroll bar is the timeline itself; a button in it is not
+      if (
+        event instanceof PointerEvent &&
+        (event.buttons === 0 || event.target !== scroller.current)
+      )
+        return
+      movedByReaderAt.current = Date.now()
+    }
+    const types = [
+      'wheel',
+      'touchmove',
+      'keydown',
+      'pointermove',
+      'pointerdown'
+    ]
+    for (const type of types) {
+      window.addEventListener(type, mark, { capture: true, passive: true })
+    }
+    return () => {
+      for (const type of types) {
+        window.removeEventListener(type, mark, { capture: true })
+      }
+    }
+  }, [])
 
   const messages = view?.messages ?? []
   const lastId = messages.at(-1)?.id ?? ''
@@ -563,6 +606,7 @@ export function ChatPane({
             const element = scroller.current
             if (
               element &&
+              Date.now() - movedByReaderAt.current < READER_SCROLL_MS &&
               view?.hasOlderMessages &&
               !loadOlder.isPending &&
               element.scrollTop <

@@ -23,6 +23,9 @@ test('a user hovers a link and reads what the page is without opening it', async
   const name = `Link preview ${String(Date.now())}`
   const page = 'https://example.org/twake'
   await createRoom(name, `Read ${page}`)
+  // The client in the page, as where there is no shared worker (D19): the
+  // routes of the page do not see the requests of a shared worker
+  await browser.addInitScript('delete window.SharedWorker')
   const asked: string[] = []
   await browser.route('**/preview_url?**', route => {
     if (route.request.method === 'OPTIONS')

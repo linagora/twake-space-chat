@@ -1,5 +1,7 @@
 import { HttpApiEvent } from 'matrix-js-sdk'
 
+import { IndexedDbSearchIndex } from '@/adapters/indexeddb/IndexedDbSearchIndex'
+import { WorkerSearchIndex } from '@/adapters/indexeddb/searchIndexWorker'
 import { MatrixCalls } from '@/adapters/matrix/MatrixCalls'
 import { MatrixConsentStore } from '@/adapters/matrix/MatrixConsentStore'
 import { MatrixPolls } from '@/adapters/matrix/MatrixPolls'
@@ -63,9 +65,40 @@ export interface DeviceSearchIndex {
   delete(): Promise<void>
 }
 
-/** The IndexedDB name of the search index of a device (D21). */
-export function searchIndexName(credentials: MatrixCredentials): string {
-  return `twake-chat-search:${cryptoDatabasePrefix(credentials)}`
+/**
+ * The search index of a device (D21), in a worker of its own: indexing and
+ * search stay off the thread of the client, page or shared worker alike.
+ */
+export function openDeviceSearchIndex(
+  credentials: MatrixCredentials
+): DeviceSearchIndex {
+  const name = `twake-chat-search:${cryptoDatabasePrefix(credentials)}`
+  // ponytail: a shared worker that may not start a worker (Safari before
+  // 15.5) keeps the index on its own thread
+  if (typeof Worker === 'undefined') {
+    const index = new IndexedDbSearchIndex(name)
+    return {
+      index,
+      delete: async () => {
+        await index.close().catch(() => undefined)
+        indexedDB.deleteDatabase(name)
+      }
+    }
+  }
+  const worker = new Worker(
+    new URL('../adapters/indexeddb/searchIndex.worker.ts', import.meta.url),
+    { type: 'module' }
+  )
+  const index = new WorkerSearchIndex(worker, name)
+  return {
+    index,
+    // The worker lets go of the database, then it can be deleted with its key
+    delete: async () => {
+      await index.close().catch(() => undefined)
+      worker.terminate()
+      indexedDB.deleteDatabase(name)
+    }
+  }
 }
 
 /**

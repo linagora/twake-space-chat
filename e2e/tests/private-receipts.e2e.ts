@@ -5,43 +5,22 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, signIn } from './flows'
-import { createRoom } from './rooms'
+import { aliceReceiptTypes, createRoom } from './rooms'
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
 test('a user sends private read receipts, then public ones again', async fixtures => {
-  const { screen, browser } = fixtures
+  const { screen } = fixtures
   const stamp = String(Date.now())
   const privateRoom = `Private ${stamp}`
   const publicRoom = `Public ${stamp}`
-  await createRoom(privateRoom, 'for your eyes only')
-  await createRoom(publicRoom, 'for everyone')
+  const privateId = await createRoom(privateRoom, 'for your eyes only')
+  const publicId = await createRoom(publicRoom, 'for everyone')
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
-  // The paths of the receipts the page sends
-  await browser.evaluate(() => {
-    const sent: string[] = []
-    ;(window as unknown as { receipts: string[] }).receipts = sent
-    const original = window.fetch.bind(window)
-    window.fetch = (input, init) => {
-      const url =
-        typeof input === 'string'
-          ? input
-          : input instanceof Request
-            ? input.url
-            : input.href
-      const found = /\/receipt\/([^/]+)\//.exec(url)
-      if (found?.[1]) sent.push(found[1])
-      return original(input, init)
-    }
-  })
-  const receiptTypes = (): Promise<string[]> =>
-    browser.evaluate(
-      () => (window as unknown as { receipts: string[] }).receipts
-    )
   const toggle = async (): Promise<void> => {
     await screen.getByTestId('open-settings').click()
     await screen.getByTestId('open-security').click()
@@ -52,8 +31,12 @@ test('a user sends private read receipts, then public ones again', async fixture
   await expect(screen.getByTestId('toggle-private-receipts')).toBeChecked()
   await screen.getByTestId('rail-discussions').click()
   await openRoom(fixtures, privateRoom)
-  await expect.poll(receiptTypes).toContain('m.read.private')
-  expect(await receiptTypes()).not.toContain('m.read')
+  // What the server keeps: the receipts may leave the page or its shared
+  // worker (D19)
+  await expect
+    .poll(() => aliceReceiptTypes(privateId), { timeout: 15_000 })
+    .toContain('m.read.private')
+  expect(await aliceReceiptTypes(privateId)).not.toContain('m.read')
   // Own private receipts count: the room is not unread any more
   await expect(
     screen
@@ -67,5 +50,7 @@ test('a user sends private read receipts, then public ones again', async fixture
   await expect(screen.getByTestId('toggle-private-receipts')).not.toBeChecked()
   await screen.getByTestId('rail-discussions').click()
   await openRoom(fixtures, publicRoom)
-  await expect.poll(receiptTypes).toContain('m.read')
+  await expect
+    .poll(() => aliceReceiptTypes(publicId), { timeout: 15_000 })
+    .toContain('m.read')
 })

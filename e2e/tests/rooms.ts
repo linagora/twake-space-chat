@@ -699,3 +699,53 @@ export async function bobBroadcastAliceJoined(name: string): Promise<string> {
   await bobSays(roomId, 'Announcements only')
   return roomId
 }
+
+/**
+ * The read receipts alice has in the room, by type, as the server keeps
+ * them: her own sync carries her private ones too.
+ */
+export async function aliceReceiptTypes(roomId: string): Promise<string[]> {
+  const alice = await login('alice')
+  const filter = JSON.stringify({
+    room: {
+      rooms: [roomId],
+      timeline: { limit: 1 },
+      state: { types: [] },
+      ephemeral: { types: ['m.receipt'] }
+    },
+    presence: { types: [] },
+    account_data: { types: [] }
+  })
+  const json = await call(
+    'GET',
+    `/_matrix/client/v3/sync?filter=${encodeURIComponent(filter)}`,
+    alice
+  )
+  const room = (
+    json.rooms as {
+      join?: Record<
+        string,
+        {
+          ephemeral?: {
+            events?: { content?: Record<string, Record<string, unknown>> }[]
+          }
+        }
+      >
+    }
+  ).join?.[roomId]
+  const types = new Set<string>()
+  for (const event of room?.ephemeral?.events ?? []) {
+    for (const byType of Object.values(event.content ?? {})) {
+      for (const [type, users] of Object.entries(byType)) {
+        if (
+          typeof users === 'object' &&
+          users !== null &&
+          '@alice:localhost' in users
+        ) {
+          types.add(type)
+        }
+      }
+    }
+  }
+  return [...types]
+}
