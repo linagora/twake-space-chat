@@ -59,6 +59,46 @@ export function parseContactMatches(raw: unknown): Contact[] {
     .filter((contact): contact is Contact => contact !== null)
 }
 
+/**
+ * The address book of the user (`GET /_twake/addressbook`): their own
+ * contacts and the people of the organisation, by name; one entry a person.
+ */
+export function parseAddressBook(raw: unknown): Contact[] {
+  if (!isRecord(raw) || !Array.isArray(raw.contacts)) return []
+  const byId = new Map<string, Contact>()
+  for (const item of raw.contacts as unknown[]) {
+    if (!isRecord(item)) continue
+    const userId = readText(item, 'mxid')
+    if (userId === null || byId.has(userId)) continue
+    const mail = readText(item, 'mail')
+    const mobile = readText(item, 'mobile')
+    byId.set(userId, {
+      userId,
+      displayName:
+        readText(item, 'display_name') ??
+        readText(item, 'displayName') ??
+        readText(item, 'cn') ??
+        userId,
+      firstName: readText(item, 'first_name') ?? readText(item, 'givenName'),
+      lastName: readText(item, 'last_name') ?? readText(item, 'sn'),
+      emails: readTexts(item, 'emails').length
+        ? readTexts(item, 'emails')
+        : mail
+          ? [mail]
+          : [],
+      phones: readTexts(item, 'phones').length
+        ? readTexts(item, 'phones')
+        : mobile
+          ? [mobile]
+          : [],
+      avatarUrl: readText(item, 'avatar_url')
+    })
+  }
+  return [...byId.values()].sort((a, b) =>
+    a.displayName.localeCompare(b.displayName)
+  )
+}
+
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const PHONE_PATTERN = /^\+?[0-9 ().-]{6,}$/
 

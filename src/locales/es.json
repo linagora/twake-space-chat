@@ -76,7 +76,7 @@
     "composer": "Mensaje de texto",
     "attach": "Adjuntar un archivo",
     "older": "Cargar mensajes anteriores",
-    "noMessages": "Todavía no hay mensajes. ¡Saluda!",
+    "noMessages": "Aún no hay mensajes",
     "undecryptable": "Este mensaje aún no se puede leer en este dispositivo.",
     "undecryptableHelp": "Verifica este dispositivo con tu clave de recuperación para leerlo.",
     "thread": "Hilo",
@@ -149,7 +149,8 @@
     "searchNewer": "Resultado más reciente",
     "searchClose": "Cerrar la búsqueda",
     "cannotPost": "Solo los moderadores pueden escribir en esta sala.",
-    "startThread": "Iniciar un hilo"
+    "startThread": "Iniciar un hilo",
+    "noMessagesHint": "Envía un mensaje o toca el saludo"
   },
   "info": {
     "title": "Información de la sala",
@@ -505,5 +506,16 @@
     "open": "Añadir desde Twake Drive",
     "attach": "Adjuntar",
     "failed": "No se pudo abrir Twake Drive o no devolvió ningún archivo. Inténtalo de nuevo."
+  },
+  "contacts": {
+    "count": "%{smart_count} contacto |||| %{smart_count} contactos",
+    "search": "Buscar un contacto",
+    "none": "Aún no hay contactos.",
+    "noMatch": "Ningún contacto coincide.",
+    "pick": "Elige un contacto para escribirle.",
+    "invite": "Invitar a %{contact}",
+    "invited": "Invitación enviada.",
+    "inviteFailed": "No se pudo enviar la invitación.",
+    "openFailed": "No se pudo abrir la conversación."
   }
 }

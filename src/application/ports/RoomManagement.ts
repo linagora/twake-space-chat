@@ -20,6 +20,8 @@ export interface RoomManagement {
   saveRoom(room: NewRoom): Promise<CreateRoomResult<RoomManagementError>>
   /** The direct conversation with this user: the existing one, or a new one. */
   saveDirectRoom(userId: string): Promise<CreateRoomResult<RoomManagementError>>
+  /** The direct conversation with this user if there is one, never a new one. */
+  fetchDirectRoomId(userId: string): Promise<string | null>
   fetchInvites(): Promise<readonly RoomInvite[]>
   saveInviteAnswer(
     roomId: string,

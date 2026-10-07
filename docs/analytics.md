@@ -104,9 +104,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `text_formatted` | A format of the composer toolbar, by its button or its shortcut | `roomId`, `format`: `bold`, `italic`, `underline`, `strike`, `link`, `ordered_list`, `bullet_list`, `quote`, `code`, `code_block`, `input` |
 | `room_list_view_chosen` | A quick filter of the room list: all, unread, favourites, direct messages | `view`: `all`, `unread`, `favourites`, `directs`, `input` |
 | `theme_changed` | A theme is chosen | `mode`: `light`, `dark`, `system`, `input` |
-| `twake_space_opened` | The link back to Twake Space | `input` |
 | `common_settings_opened` | The link to the common settings, where the shared theme is changed (D38) | `input` |
-| `app_frame_used` | A button of the app bar or the rail: Discussions, or the account menu (Settings sends `settings_opened`) | `target`: `discussions`, `account`, `input` |
+| `app_frame_used` | A button of the app bar or the rail: Discussions, Contacts, or the account menu (Settings sends `settings_opened`) | `target`: `discussions`, `contacts`, `account`, `input` |
 | `attachment_viewed` | The image of a message is opened large | `roomId`, `input` |
 | `pinned_message_opened` | A pinned message shown from the banner or the info panel | `roomId`, `input` |
 | `room_date_jumped` | « Go to a date » in a conversation | `roomId`, `input` |

@@ -30,6 +30,8 @@ test('a user formats a message from the toolbar and sends a code block', async f
   await screen.getByTestId('format-code_block').click()
   const code = screen.getByTestId('composer-code')
   await expect(code).toBeFocused()
+  // No blank line under the card while it is written in
+  await expect(screen.getByTestId('composer-text')).toBeHidden()
   await code.pressSequentially('def f():')
   await code.press('Enter')
   await code.pressSequentially('    return 1')

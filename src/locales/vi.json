@@ -76,7 +76,7 @@
     "composer": "Tin nhắn văn bản",
     "attach": "Đính kèm tệp",
     "older": "Tải tin nhắn cũ hơn",
-    "noMessages": "Chưa có tin nhắn nào. Hãy chào một câu!",
+    "noMessages": "Chưa có tin nhắn",
     "undecryptable": "Chưa thể đọc tin nhắn này trên thiết bị này.",
     "undecryptableHelp": "Hãy xác minh thiết bị này bằng khóa khôi phục để đọc.",
     "thread": "Chuỗi",
@@ -149,7 +149,8 @@
     "searchNewer": "Kết quả mới hơn",
     "searchClose": "Đóng tìm kiếm",
     "cannotPost": "Chỉ người điều hành mới có thể viết trong phòng này.",
-    "startThread": "Bắt đầu chuỗi"
+    "startThread": "Bắt đầu chuỗi",
+    "noMessagesHint": "Gửi tin nhắn hoặc nhấn vào lời chào"
   },
   "info": {
     "title": "Thông tin phòng",
@@ -505,5 +506,16 @@
     "open": "Thêm từ Twake Drive",
     "attach": "Đính kèm",
     "failed": "Không thể mở Twake Drive hoặc không nhận được tệp. Hãy thử lại."
+  },
+  "contacts": {
+    "count": "%{smart_count} liên hệ",
+    "search": "Tìm liên hệ",
+    "none": "Chưa có liên hệ.",
+    "noMatch": "Không có liên hệ phù hợp.",
+    "pick": "Chọn một liên hệ để nhắn tin.",
+    "invite": "Mời %{contact}",
+    "invited": "Đã gửi lời mời.",
+    "inviteFailed": "Không thể gửi lời mời.",
+    "openFailed": "Không thể mở cuộc trò chuyện."
   }
 }

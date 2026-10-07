@@ -192,6 +192,9 @@ export function Composer({
       : [{ kind: 'text', value: initialText }]
   )
   const [editing, setEditing] = useState(0)
+  // The field that has the focus: around a card, an empty text shows only
+  // while it is being written in (no blank lines above and below the card)
+  const [focused, setFocused] = useState<number | null>(null)
   const text = segments[editing]?.value ?? ''
   const message = serializeSegments(segments)
   const fieldRefs = useRef<(HTMLTextAreaElement | null)[]>([])
@@ -740,9 +743,13 @@ export function Composer({
                       closeCard(index)
                     }}
                     onSend={send}
+                    onFocus={() => {
+                      setFocused(index)
+                    }}
                     onLeave={direction => {
                       const next = index + (direction === 'up' ? -1 : 1)
                       setEditing(next)
+                      setFocused(next)
                       focusField(
                         next,
                         direction === 'up'
@@ -804,6 +811,7 @@ export function Composer({
                     }}
                     onFocus={() => {
                       setEditing(index)
+                      setFocused(index)
                     }}
                     onKeyDown={handleKey}
                     // One line is as tall as the buttons, which stay at the bottom
@@ -811,7 +819,10 @@ export function Composer({
                       typography: 'body1',
                       fontSize: 15,
                       py: 0.5,
-                      minHeight: 40
+                      minHeight: 40,
+                      ...(segments.length > 1 &&
+                        segment.value === '' &&
+                        focused !== index && { display: 'none' })
                     }}
                   />
                 )
@@ -894,7 +905,8 @@ function CodeCard({
   onChange,
   onRemove,
   onSend,
-  onLeave
+  onLeave,
+  onFocus
 }: {
   value: string
   label: string
@@ -905,6 +917,7 @@ function CodeCard({
   onRemove: () => void
   onSend: () => void
   onLeave: (direction: 'up' | 'down') => void
+  onFocus: () => void
 }): ReactElement {
   const theme = useTheme()
   return (
@@ -927,6 +940,7 @@ function CodeCard({
         disabled={disabled}
         inputRef={inputRef}
         inputProps={{ 'aria-label': label, 'data-testid': 'composer-code' }}
+        onFocus={onFocus}
         onChange={event => {
           onChange(event.target.value)
         }}

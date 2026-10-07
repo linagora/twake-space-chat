@@ -76,7 +76,7 @@
     "composer": "Messaggio di testo",
     "attach": "Allega un file",
     "older": "Carica i messaggi precedenti",
-    "noMessages": "Ancora nessun messaggio. Saluta!",
+    "noMessages": "Ancora nessun messaggio",
     "undecryptable": "Questo messaggio non può ancora essere letto su questo dispositivo.",
     "undecryptableHelp": "Verifica questo dispositivo con la tua chiave di recupero per leggerlo.",
     "thread": "Thread",
@@ -149,7 +149,8 @@
     "searchNewer": "Risultato più recente",
     "searchClose": "Chiudi la ricerca",
     "cannotPost": "Solo i moderatori possono scrivere in questa stanza.",
-    "startThread": "Avvia un thread"
+    "startThread": "Avvia un thread",
+    "noMessagesHint": "Invia un messaggio o tocca il saluto"
   },
   "info": {
     "title": "Informazioni sulla stanza",
@@ -505,5 +506,16 @@
     "open": "Aggiungi da Twake Drive",
     "attach": "Allega",
     "failed": "Impossibile aprire Twake Drive o nessun file restituito. Riprova."
+  },
+  "contacts": {
+    "count": "%{smart_count} contatto |||| %{smart_count} contatti",
+    "search": "Cerca un contatto",
+    "none": "Ancora nessun contatto.",
+    "noMatch": "Nessun contatto corrisponde.",
+    "pick": "Scegli un contatto per scrivergli.",
+    "invite": "Invita %{contact}",
+    "invited": "Invito inviato.",
+    "inviteFailed": "Impossibile inviare l’invito.",
+    "openFailed": "Impossibile aprire la conversazione."
   }
 }

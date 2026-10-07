@@ -22,6 +22,22 @@ export function makeFetchMyBot(deps: {
   return () => deps.botProvisioning.fetchMyBot()
 }
 
+export type FetchMyAssistantRoomId = () => Promise<string | null>
+
+/**
+ * The direct room with the assistant of the user, once it exists: the room
+ * list keeps it at the top. Null without an assistant or before its room.
+ */
+export function makeFetchMyAssistantRoomId(deps: {
+  botProvisioning: BotProvisioning
+  roomManagement: RoomManagement
+}): FetchMyAssistantRoomId {
+  return async () => {
+    const bot = await deps.botProvisioning.fetchMyBot()
+    return bot ? deps.roomManagement.fetchDirectRoomId(bot.userId) : null
+  }
+}
+
 /**
  * - `no_assistant`: ToM gave none.
  * - `bot_identity_mismatch`: the bot publishes another identity than the

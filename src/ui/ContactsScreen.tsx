@@ -1,0 +1,200 @@
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { useState, type ReactElement } from 'react'
+import { useNavigate } from 'react-router'
+
+import {
+  Alert,
+  List,
+  ListItem,
+  ListItemAvatar,
+  ListItemButton,
+  ListItemText,
+  Typography
+} from '@linagora/twake-mui'
+
+import { parseInvitationTarget, type Contact } from '@/domain/contact'
+import { CenteredState } from '@/ds/CenteredState/CenteredState'
+import { Highlight } from '@/ds/Highlight/Highlight'
+import { SearchField } from '@/ds/SearchField/SearchField'
+import { Stack } from '@/ds/Stack/Stack'
+
+import { FramedShell } from './AppFrame'
+import { PersonAvatar } from './PersonAvatar'
+import { useChatApp } from './chatAppContext'
+import { useI18n } from './useI18n'
+
+const matches = (contact: Contact, needle: string): boolean =>
+  [contact.displayName, contact.userId, ...contact.emails]
+    .join(' ')
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .includes(needle)
+
+/**
+ * The contacts of the user, as in the Flutter Twake Chat: the address book
+ * of ToM (their contacts and their organisation), searched as typed; a
+ * contact opens the direct conversation with them, an e-mail or a phone
+ * number nobody has is invited.
+ */
+export function ContactsScreen(): ReactElement {
+  const { t } = useI18n()
+  const { app, accountKey } = useChatApp()
+  const navigate = useNavigate()
+  const [query, setQuery] = useState('')
+  const [notice, setNotice] = useState<{
+    severity: 'success' | 'error'
+    text: string
+  } | null>(null)
+  const { data: contacts = [], isPending } = useQuery({
+    queryKey: ['addressBook', accountKey],
+    enabled: app.fetchAddressBook !== null,
+    queryFn: () => app.fetchAddressBook?.() ?? Promise.resolve([])
+  })
+  const open = useMutation({
+    mutationFn: async (userId: string) => {
+      const result = await app.startDirectChat(userId, 'pointer')
+      if (!result.ok) throw new Error(result.error)
+      return result.roomId
+    },
+    onSuccess: roomId => {
+      void navigate(`/rooms/${encodeURIComponent(roomId)}`)
+    },
+    onError: () => {
+      setNotice({ severity: 'error', text: t('contacts.openFailed') })
+    }
+  })
+  const invitation = parseInvitationTarget(query)
+  const invite = useMutation({
+    mutationFn: async () => {
+      if (!invitation || !app.inviteContact) return
+      const result = await app.inviteContact(invitation.contact, 'pointer')
+      if (!result.ok) throw new Error(result.error)
+    },
+    onSuccess: () => {
+      setNotice({ severity: 'success', text: t('contacts.invited') })
+      setQuery('')
+    },
+    onError: () => {
+      setNotice({ severity: 'error', text: t('contacts.inviteFailed') })
+    }
+  })
+
+  const needle = query
+    .trim()
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+  const shown = contacts.filter(contact => matches(contact, needle))
+  const canInvite =
+    invitation !== null && app.inviteContact !== null && shown.length === 0
+
+  return (
+    <FramedShell
+      labels={{
+        start: t('frame.contacts'),
+        main: t('frame.contacts'),
+        end: t('regions.details')
+      }}
+      narrowPane="start"
+      start={
+        <Stack grow data-testid="contacts">
+          <Stack paddingX={2} paddingY={1.5} gap={0.5}>
+            <Typography variant="h4" component="h1">
+              {t('frame.contacts')}
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              {t('contacts.count', { smart_count: contacts.length })}
+            </Typography>
+          </Stack>
+          <Stack paddingX={2} paddingY={0.5}>
+            <SearchField
+              placeholder={t('contacts.search')}
+              value={query}
+              onChange={event => {
+                setQuery(event.target.value)
+                setNotice(null)
+              }}
+              onClear={() => {
+                setQuery('')
+              }}
+              componentsProps={{
+                inputBase: { inputProps: { 'data-testid': 'contacts-search' } }
+              }}
+            />
+          </Stack>
+          {notice ? (
+            <Stack paddingX={2} paddingY={1}>
+              <Alert severity={notice.severity} role="status">
+                {notice.text}
+              </Alert>
+            </Stack>
+          ) : null}
+          <Stack grow scroll>
+            {canInvite ? (
+              <List dense>
+                <ListItem disablePadding>
+                  <ListItemButton
+                    data-testid="contacts-invite"
+                    disabled={invite.isPending}
+                    onClick={() => {
+                      invite.mutate()
+                    }}
+                  >
+                    <ListItemText
+                      primary={t('contacts.invite', { contact: query.trim() })}
+                    />
+                  </ListItemButton>
+                </ListItem>
+              </List>
+            ) : null}
+            {isPending && app.fetchAddressBook ? null : shown.length === 0 &&
+              !canInvite ? (
+              <Stack padding={3} textAlign="center">
+                <Typography variant="body2" color="text.secondary">
+                  {contacts.length === 0
+                    ? t('contacts.none')
+                    : t('contacts.noMatch')}
+                </Typography>
+              </Stack>
+            ) : (
+              <List dense>
+                {shown.map(contact => (
+                  <ListItem key={contact.userId} disablePadding>
+                    <ListItemButton
+                      data-testid="contact"
+                      disabled={open.isPending}
+                      onClick={() => {
+                        open.mutate(contact.userId)
+                      }}
+                    >
+                      <ListItemAvatar>
+                        <PersonAvatar
+                          name={contact.displayName}
+                          mxcUrl={contact.avatarUrl}
+                          size={32}
+                        />
+                      </ListItemAvatar>
+                      <ListItemText
+                        primary={
+                          <Highlight text={contact.displayName} query={query} />
+                        }
+                        secondary={
+                          <Highlight
+                            text={contact.emails[0] ?? contact.userId}
+                            query={query}
+                          />
+                        }
+                      />
+                    </ListItemButton>
+                  </ListItem>
+                ))}
+              </List>
+            )}
+          </Stack>
+        </Stack>
+      }
+      main={<CenteredState text={t('contacts.pick')} />}
+    />
+  )
+}

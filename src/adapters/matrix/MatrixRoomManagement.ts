@@ -174,6 +174,10 @@ export class MatrixRoomManagement implements RoomManagement {
     return usable.at(-1) ?? null
   }
 
+  fetchDirectRoomId(userId: string): Promise<string | null> {
+    return Promise.resolve(this.#existingDirectRoom(userId))
+  }
+
   async saveDirectRoom(
     userId: string
   ): Promise<CreateRoomResult<RoomManagementError>> {

@@ -32,7 +32,9 @@ import {
   makeOpenMyAssistant,
   type FetchMyBot,
   type InviteMyAssistant,
-  type OpenMyAssistant
+  type OpenMyAssistant,
+  makeFetchMyAssistantRoomId,
+  type FetchMyAssistantRoomId
 } from '@/application/useCases/assistant'
 import {
   makeFetchAttachmentPreview,
@@ -80,7 +82,9 @@ import {
   makeSearchContacts,
   type FetchPerson,
   type InviteContact,
-  type SearchContacts
+  type SearchContacts,
+  makeFetchAddressBook,
+  type FetchAddressBook
 } from '@/application/useCases/directory'
 import {
   makeFetchChannelThreads,
@@ -304,6 +308,8 @@ export interface ChatApp {
   /** Where the user changes the common settings; null without the page. */
   commonSettingsUrl: string | null
   openMyAssistant: OpenMyAssistant | null
+  /** Null without ToM: no assistant to keep at the top of the list. */
+  fetchMyAssistantRoomId: FetchMyAssistantRoomId | null
   inviteMyAssistant: InviteMyAssistant | null
   notifyTyping: NotifyTyping
   markRoomAsRead: MarkRoomAsRead
@@ -330,6 +336,8 @@ export interface ChatApp {
   saveNotificationSettings: SaveNotificationSettings
   /** Null when the homeserver has no ToM server: the screens hide contacts. */
   searchContacts: SearchContacts | null
+  /** Null without ToM: no contacts screen to fill. */
+  fetchAddressBook: FetchAddressBook | null
   inviteContact: InviteContact | null
   fetchPerson: FetchPerson | null
   searchMessages: SearchMessages
@@ -483,6 +491,9 @@ export function createChatApp(deps: {
     fetchRoomMembers: makeFetchRoomMembers({ chatRepository }),
     fetchBotCommands: makeFetchBotCommands({ chatRepository }),
     fetchMyBot: botProvisioning ? makeFetchMyBot({ botProvisioning }) : null,
+    fetchMyAssistantRoomId: botProvisioning
+      ? makeFetchMyAssistantRoomId({ botProvisioning, roomManagement })
+      : null,
     fetchSharedTheme: userSettings ? () => userSettings.fetchTheme() : null,
     commonSettingsUrl,
     openMyAssistant: botProvisioning
@@ -535,6 +546,7 @@ export function createChatApp(deps: {
     searchContacts: directory
       ? makeSearchContacts({ directory, analytics })
       : null,
+    fetchAddressBook: directory ? makeFetchAddressBook({ directory }) : null,
     fetchPerson: directory ? makeFetchPerson({ directory }) : null,
     inviteContact: directory
       ? makeInviteContact({ directory, analytics })

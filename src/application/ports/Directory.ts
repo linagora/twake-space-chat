@@ -9,6 +9,8 @@ export type SaveInvitationError = 'invitations_disabled' | 'request_failed'
  */
 export interface Directory {
   fetchContacts(query: string): Promise<readonly Contact[]>
+  /** The address book of the user: their contacts and their organisation. */
+  fetchAddressBook(): Promise<readonly Contact[]>
   fetchContact(userId: string): Promise<Contact | null>
   saveInvitation(
     contact: string,
