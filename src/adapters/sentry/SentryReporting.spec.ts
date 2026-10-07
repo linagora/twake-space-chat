@@ -1,23 +1,30 @@
 /** @jest-environment jsdom */
-import {
-  feedbackIntegration,
-  getFeedback,
-  init,
-  reactErrorHandler
-} from '@sentry/react'
+import { init, reactErrorHandler } from '@sentry/react'
 
 import {
-  type FeedbackLabels,
-  mountFeedbackWidget,
-  startSentry
-} from './SentryReporting'
+  attachFeedback,
+  makeFeedbackIntegration
+} from '@linagora/twake-feedback/sentry'
+
+import { startSentry } from './SentryReporting'
 
 jest.mock('@sentry/react', () => ({
   init: jest.fn(),
-  feedbackIntegration: jest.fn(),
-  getFeedback: jest.fn(),
   reactErrorHandler: jest.fn()
 }))
+
+const integration = { name: 'Feedback', setTheme: jest.fn() }
+const detach = jest.fn()
+
+jest.mock('@linagora/twake-feedback/sentry', () => ({
+  makeFeedbackIntegration: jest.fn(),
+  attachFeedback: jest.fn()
+}))
+
+beforeEach(() => {
+  jest.mocked(makeFeedbackIntegration).mockReturnValue(integration as never)
+  jest.mocked(attachFeedback).mockReturnValue(detach)
+})
 
 const options = {
   dsn: 'https://key@sentry.test/7',
@@ -43,26 +50,36 @@ describe('startSentry', () => {
     expect(reactErrorHandler).toHaveBeenCalled()
   })
 
-  it('adds the feedback integration, without its button, only when enabled', () => {
-    jest
-      .mocked(feedbackIntegration)
-      .mockReturnValue({ name: 'Feedback' } as never)
-
+  it('adds the shared feedback integration only when enabled', () => {
     startSentry(options)
-    expect(feedbackIntegration).not.toHaveBeenCalled()
+    expect(makeFeedbackIntegration).not.toHaveBeenCalled()
     expect(jest.mocked(init).mock.calls[0]?.[0]?.integrations).toEqual([])
 
     startSentry({ ...options, isFeedbackEnabled: true })
-    expect(feedbackIntegration).toHaveBeenCalledWith(
-      expect.objectContaining({
-        autoInject: false,
-        enableScreenshot: true,
-        showBranding: false,
-        showName: false,
-        showEmail: true,
-        isEmailRequired: false
-      })
-    )
+    expect(makeFeedbackIntegration).toHaveBeenCalledTimes(1)
+    expect(jest.mocked(init).mock.calls[1]?.[0]?.integrations).toEqual([
+      integration
+    ])
+  })
+
+  it('attaches the form to a button, and passes the theme to it', () => {
+    const sentry = startSentry({ ...options, isFeedbackEnabled: true })
+    const el = document.createElement('button')
+    const labels = { formTitle: 'Avis' }
+
+    expect(sentry.attach(el, labels)).toBe(detach)
+    expect(attachFeedback).toHaveBeenCalledWith(integration, el, labels)
+    sentry.setColorScheme('dark')
+    expect(integration.setTheme).toHaveBeenCalledWith('dark')
+  })
+
+  it('does nothing for the form when the feedback is off', () => {
+    const sentry = startSentry(options)
+
+    sentry.attach(document.createElement('button'), {})()
+    sentry.setColorScheme('dark')
+    expect(attachFeedback).not.toHaveBeenCalled()
+    expect(integration.setTheme).not.toHaveBeenCalled()
   })
 
   it('drops errors before the consent through beforeSend, never the feedback', () => {
@@ -75,33 +92,5 @@ describe('startSentry', () => {
     expect(beforeSend({ type: 'feedback' })).not.toBe(null)
     isConsented = true
     expect(beforeSend({})).not.toBe(null)
-  })
-})
-
-describe('mountFeedbackWidget', () => {
-  it('creates the widget with the labels, and removes it on cleanup', () => {
-    const removeFromDom = jest.fn()
-    const createWidget = jest.fn(() => ({ removeFromDom }))
-    jest.mocked(getFeedback).mockReturnValue({ createWidget } as never)
-    const labels = { triggerLabel: 'Avis' } as FeedbackLabels
-
-    const host = document.createElement('div')
-    host.id = 'sentry-feedback'
-    document.body.appendChild(host)
-
-    const remove = mountFeedbackWidget(labels)
-    // Above the composer, whose send button sits at the bottom right
-    expect(host.style.getPropertyValue('--inset')).toBe('auto 16px 96px auto')
-    expect(createWidget).toHaveBeenCalledWith(labels)
-    expect(removeFromDom).not.toHaveBeenCalled()
-    remove?.()
-    expect(removeFromDom).toHaveBeenCalledTimes(1)
-    host.remove()
-  })
-
-  it('does nothing without the integration', () => {
-    jest.mocked(getFeedback).mockReturnValue(undefined)
-
-    expect(mountFeedbackWidget({} as FeedbackLabels)).toBe(null)
   })
 })
