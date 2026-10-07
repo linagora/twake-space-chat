@@ -209,12 +209,30 @@ for (let i = 0; i < MESSAGE_COUNT; i += 1) {
   }
 }
 
+/** The sessions of the encrypted room in the current backup, on the server. */
+async function backedUpSessions() {
+  const { version } = await call(
+    'GET',
+    '/_matrix/client/v3/room_keys/version',
+    token
+  )
+  const keys = await call(
+    'GET',
+    `/_matrix/client/v3/room_keys/keys/${encodeURIComponent(encryptedRoomId)}?version=${encodeURIComponent(version)}`,
+    token
+  )
+  return Object.keys(keys.sessions ?? {}).length
+}
+
 // A loop may have run and ended during the sends: only a zero after this
 // request counts
 remaining = -1
 await crypto.checkKeyBackupAndEnable(true)
 for (let waited = 0; remaining !== 0; waited += 500) {
   if (waited > BACKUP_WAIT_MS) {
+    // No event at all: the loop had nothing left to send. The server says
+    // whether the sessions of the room are there
+    if (remaining === -1 && (await backedUpSessions()) > 0) break
     console.error(`Encrypted room: ${String(remaining)} sessions not backed up`)
     process.exit(1)
   }
