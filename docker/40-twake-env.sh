@@ -61,6 +61,9 @@ frame="'self'"
 # The bar of the platform (D64) shows its home icon and the avatar of the user
 img="'self' blob: data:"
 [ -n "$drive_origin" ] && img="$img $drive_origin"
+# The previews of the GIF picker (D63) load from twake-common-proxy
+proxy_origin=$(origin "${TWAKE_PROXY_URL:-}")
+img="$img $proxy_origin"
 mkdir -p /tmp/nginx
 cat >/tmp/nginx/csp.conf <<EOF
 add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src $img; media-src 'self' blob:; font-src 'self'; connect-src $connect; worker-src 'self' blob:; frame-src $frame; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
@@ -77,7 +80,7 @@ for url in ${CSP_FRAME_SRC:-}; do
   embed_frame="$embed_frame $(origin "$url")"
 done
 cat >/tmp/nginx/csp-embed.conf <<EOF
-add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; connect-src $connect; worker-src 'self' blob:; frame-src $embed_frame; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' $space_origin" always;
+add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: $proxy_origin; media-src 'self' blob:; font-src 'self'; connect-src $connect; worker-src 'self' blob:; frame-src $embed_frame; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' $space_origin" always;
 EOF
 if [ -z "$space_origin" ]; then
   echo "twake-chat: TWAKE_SPACE_URL unset, Twake Space cannot frame /embed/"

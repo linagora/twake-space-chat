@@ -138,6 +138,12 @@ export function ThreadPanel({
   )
   const scribe = useScribe(roomId)
   const gif = useGifPicker(roomId, threadId, setProblem)
+  // A file or a GIF going out: they share the progress bar
+  const upload = attachments.isSending
+    ? attachments
+    : gif.isSending
+      ? gif
+      : null
   const suggestMembers = useMemberSuggestions(roomId)
 
   return (
@@ -289,15 +295,13 @@ export function ThreadPanel({
             ))}
           </Timeline>
           {/* Said when a file starts going out (WCAG 4.1.3) */}
-          <LiveStatus
-            text={attachments.isSending ? t('chat.sendingFile') : ''}
-          />
-          {attachments.isSending ? (
+          <LiveStatus text={upload ? t('chat.sendingFile') : ''} />
+          {upload ? (
             <LinearProgress
               variant={
-                attachments.progress === null ? 'indeterminate' : 'determinate'
+                upload.progress === null ? 'indeterminate' : 'determinate'
               }
-              value={attachments.progress ?? undefined}
+              value={upload.progress ?? undefined}
               aria-label={t('chat.sendingFile')}
               data-testid="upload-progress"
             />
