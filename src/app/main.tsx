@@ -29,7 +29,7 @@ if (relayEmbedCallback()) await new Promise(() => undefined)
 followSystemByDefault()
 const config = await loadConfig()
 // Framed by Twake Space: the contract of ADR 010 (history, sign-in, overlay)
-connectTwakeSpace(config.twakeSpaceUrl)
+connectTwakeSpace()
 const errorHandlers = await startErrorReporting(config.sentry)
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } }

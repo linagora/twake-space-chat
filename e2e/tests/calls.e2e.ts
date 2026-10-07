@@ -457,7 +457,7 @@ describe('calls', { serial: true }, () => {
       const { app, browser } = fixtures
       const stamp = String(Date.now())
       const roomId = await createRoom(`Framed call ${stamp}`, 'Call from space')
-      // A Twake Space that grows the frame of Chat as asked (D47)
+      // A Twake Space that greets the frame on its load, and grows it as asked (D47)
       await browser.route('**/twake-space-e2e/call', route =>
         route.fulfill({
           status: 200,
@@ -467,6 +467,7 @@ describe('calls', { serial: true }, () => {
 <iframe title="Chat" style="border:0;width:50vw;height:50vh"
   sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-downloads"
   allow="clipboard-read; clipboard-write; camera; microphone; display-capture"
+  onload="this.contentWindow.postMessage({ type: 'twake-embed:hello' }, location.origin)"
   src="/embed/rooms/${encodeURIComponent(roomId)}"></iframe></main>
 <script>
 addEventListener('message', event => {

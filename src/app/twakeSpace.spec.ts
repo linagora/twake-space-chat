@@ -7,6 +7,17 @@ import {
 
 const SPACE = 'https://space.twake.test'
 
+/** Twake Space greets the frame on each of its loads */
+function greet(parent: Window, origin: string = SPACE): void {
+  window.dispatchEvent(
+    new MessageEvent('message', {
+      origin,
+      source: parent,
+      data: { type: 'twake-embed:hello' }
+    })
+  )
+}
+
 function connected(
   space: ReturnType<typeof connectTwakeSpace>
 ): NonNullable<ReturnType<typeof connectTwakeSpace>> {
@@ -33,18 +44,11 @@ describe('the contract with Twake Space', () => {
   })
   afterEach(() => {
     getTwakeSpace()?.disconnect()
-    connectTwakeSpace(null)
+    connectTwakeSpace()
     Object.defineProperty(window, 'parent', {
       value: realParent,
       configurable: true
     })
-  })
-
-  it('connects only when TWAKE_SPACE_URL is set', () => {
-    expect(connectTwakeSpace(null)).toBeNull()
-    expect(getTwakeSpace()).toBeNull()
-    expect(connectTwakeSpace(`${SPACE}/chat`)).not.toBeNull()
-    expect(getTwakeSpace()).not.toBeNull()
   })
 
   it('stays off when the app is not framed', () => {
@@ -52,15 +56,18 @@ describe('the contract with Twake Space', () => {
       value: window,
       configurable: true
     })
-    expect(connectTwakeSpace(SPACE)).toBeNull()
+    expect(connectTwakeSpace()).toBeNull()
   })
 
   it('reports the path, and shows the room Twake Space asks for with a replace', () => {
-    const space = connectTwakeSpace(SPACE)
+    const space = connectTwakeSpace()
     const navigate = jest.fn((to: string, _options: { replace: true }) => {
       window.history.replaceState(null, '', to)
     })
     const stop = syncEmbedHistory(connected(space), navigate)
+    expect(post).not.toHaveBeenCalled()
+    greet(parent)
+    expect(connected(space).hostOrigin()).toBe(SPACE)
     expect(post).toHaveBeenCalledWith(
       expect.objectContaining({
         type: 'twake-embed:path',
@@ -88,9 +95,10 @@ describe('the contract with Twake Space', () => {
   })
 
   it('shows a path of the same room on navigate, with a replace', () => {
-    const space = connectTwakeSpace(SPACE)
+    const space = connectTwakeSpace()
     const navigate = jest.fn()
     const stop = syncEmbedHistory(connected(space), navigate)
+    greet(parent)
     window.dispatchEvent(
       new MessageEvent('message', {
         origin: SPACE,
@@ -109,14 +117,15 @@ describe('the contract with Twake Space', () => {
     stop()
   })
 
-  it('ignores a message from another origin', () => {
-    const space = connectTwakeSpace(SPACE)
+  it('ignores a message that does not come from the parent', () => {
+    const space = connectTwakeSpace()
     const navigate = jest.fn()
     const stop = syncEmbedHistory(connected(space), navigate)
+    greet(parent)
     window.dispatchEvent(
       new MessageEvent('message', {
         origin: 'https://evil.test',
-        source: parent,
+        source: window,
         data: { type: 'twake-embed:load', resourceId: '!b:t', path: '' }
       })
     )
@@ -125,7 +134,7 @@ describe('the contract with Twake Space', () => {
   })
 
   it('turns pushState into replaceState', () => {
-    const space = connectTwakeSpace(SPACE)
+    const space = connectTwakeSpace()
     const stop = syncEmbedHistory(connected(space), jest.fn())
     const length = window.history.length
     window.history.pushState(null, '', '/embed/rooms/!a%3At?thread=1')
@@ -134,7 +143,10 @@ describe('the contract with Twake Space', () => {
   })
 
   it('asks Twake Space to sign the user in again', () => {
-    connectTwakeSpace(SPACE)
+    connectTwakeSpace()
+    getTwakeSpace()?.notifyLoginRequired()
+    expect(post).not.toHaveBeenCalled()
+    greet(parent)
     getTwakeSpace()?.notifyLoginRequired()
     expect(post).toHaveBeenCalledWith(
       { type: 'twake-embed:login-required' },
