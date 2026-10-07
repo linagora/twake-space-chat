@@ -12,7 +12,9 @@ const ESM_PACKAGES = [
   // openid-client (the popup sign-in of the Twake SSO, D39) and its deps
   'openid-client',
   'oauth4webapi',
-  'jose'
+  'jose',
+  // The contract with Twake Space (D42)
+  '@linagora/twake-embed'
 ]
 
 /** @type {import('jest').Config} */
@@ -31,6 +33,8 @@ export default {
     // Only an `import` condition: point Jest at its entry file
     '^@linagora/twake-oidc$':
       '<rootDir>/node_modules/@linagora/twake-oidc/dist/index.js',
+    '^@linagora/twake-embed$':
+      '<rootDir>/node_modules/@linagora/twake-embed/dist/index.js',
     '^@linagora/twake-mui$':
       '<rootDir>/node_modules/@linagora/twake-mui/dist/index.js',
     '^@/(.*)$': '<rootDir>/src/$1'

@@ -1041,3 +1041,32 @@ Asked by Clément: the settings of Twake Chat Flutter
   chat backup switch (the backup is set up at sign-in, so it would always
   be on), and the visibility of the contacts (ToM `/user_info`: nothing in
   Chat calls it yet; to add with that endpoint).
+
+## D42. The embed contract of Twake Space, from a package (decided, 2026-10-07)
+
+Completes D39. Twake Space owns the browser history of the page and its
+frames (twake-space#227, #238); the contract comes from the published
+`@linagora/twake-embed` (`src/app/twakeSpace.ts`), not from code of Chat. D41
+is on main, hence D42.
+
+- The connection is made once at boot, to the origin of `TWAKE_SPACE_URL`,
+  with the prefix `/embed/rooms/`. It is null when Chat is not framed or the
+  URL is unset.
+- The frame never adds a history entry: `pushState` becomes `replaceState`
+  and every change of the URL is reported to Twake Space
+  (`twake-embed:path`). `load` (another space) and `navigate` (Back, Forward,
+  a deep link) switch the room in place, with a replace: the route parameter
+  drives the screen and `ChatPane` is keyed by the room.
+- When the silent sign-in fails (the hidden frame gets no answer), the frame
+  tells Twake Space (`notifyLoginRequired`) and still shows its sign-in
+  button, which opens the popup of D39.
+- `/embed/overlay.html` is an empty page of Chat's origin, which Twake Space
+  frames next to the frame of the app (nginx serves the file, not the app).
+  The dialogs do not use it yet: portalling them into it is for later.
+- To decide: a link to another room leaves `/embed/rooms/<id>`, so Twake
+  Space sees another resource and brings the frame back. D39 said such links
+  open the full Chat inside the frame; in embed mode that is an open
+  question, and the links stay as they are.
+- `twake-embed:fullscreen` for calls will come through
+  `connection.requestFullPage` with `@linagora/twake-embed@1.1.0`
+  (twake-libs#9).

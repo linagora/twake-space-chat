@@ -65,6 +65,7 @@ import {
 } from './embedSignIn'
 import { toLocalPath } from './returnTo'
 import { openSsoFallbackWindow } from './ssoFallbackWindow'
+import { getTwakeSpace } from './twakeSpace'
 
 const RETURN_TO_KEY = 'twake-chat.return-to'
 // Set at sign-out: the page must not sign back in by itself
@@ -406,10 +407,11 @@ function bootstrap(config: AppConfig): Promise<SessionState> {
       const callback = await signInSilently(redirect =>
         buildSsoLoginUrl(config.homeserverUrl, redirect, config.ssoIdpId)
       ).catch(() => null)
-      // Not signed in at the SSO: the sign-in button opens a popup
-      return callback
-        ? signInWith(config, callback)
-        : { status: 'signed-out', error: null }
+      if (callback) return signInWith(config, callback)
+      // Not signed in at the SSO: Twake Space signs the user in again, and
+      // the sign-in button opens a popup meanwhile
+      getTwakeSpace()?.notifyLoginRequired()
+      return { status: 'signed-out', error: null }
     }
     // A device from a previous sign-in: the SSO signs back in silently
     if (

@@ -25,7 +25,9 @@ frames `/embed/rooms/:roomId` (the Matrix space of the Twake Space space):
 the room alone, without that frame, the room list or calls. It is a route,
 never a condition on `TWAKE_SPACE_URL`. The frame never navigates for the
 SSO: `src/app/embedSignIn.ts` signs in in a hidden frame, then a popup.
-Only `/embed/` may be framed (`docker/nginx/embed-headers.conf`).
+Only `/embed/` may be framed (`docker/nginx/embed-headers.conf`). The
+history, the login request and the overlay page (`/embed/overlay.html`) come
+from `@linagora/twake-embed` through `src/app/twakeSpace.ts` (D42).
 
 ## Decisions
 
