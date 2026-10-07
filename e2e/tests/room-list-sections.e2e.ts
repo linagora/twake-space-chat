@@ -53,6 +53,10 @@ test('a section folds by its title, shows what is unread in it, stays folded, an
   await search.fill(room)
   await expect(row).toBeVisible()
   await expect(title).toHaveAttribute('aria-expanded', 'true')
+  // The letters typed are marked in the name, even inside a word
+  await search.fill(room.slice(0, 4))
+  await expect(row.getByTestId('highlight')).toHaveText(['Fold'])
+  await search.fill(room)
   await search.fill('')
   await expect(row).toHaveCount(0)
 

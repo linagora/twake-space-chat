@@ -239,6 +239,7 @@ export function RoomList(): ReactElement {
         <RoomRow
           data-testid="room-row"
           name={entry.room.name || entry.room.id}
+          query={filter}
           time={describeTime(entry, lang)}
           isDense={isDense}
           {...describeLastMessage(entry, t)}

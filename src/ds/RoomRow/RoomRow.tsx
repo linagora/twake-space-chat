@@ -15,6 +15,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { getInitials } from '@/ds/AvatarInitials/initials'
+import { Highlight } from '@/ds/Highlight/Highlight'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { InlineMarkdown } from '@/ds/InlineMarkdown/InlineMarkdown'
 import { ReadTicks } from '@/ds/ReadTicks/ReadTicks'
@@ -22,6 +23,8 @@ import { ExpandMore, VolumeOff } from '@/ds/icons'
 
 export interface RoomRowProps {
   name: string
+  /** The text typed in a search: marked in the name. */
+  query?: string
   /** A picture of the room; initials when absent. */
   avatar?: ReactNode
   /**
@@ -183,6 +186,7 @@ export function UnreadBadge({
 
 export function RoomRow({
   name,
+  query = '',
   avatar,
   isCompact = false,
   isDense = false,
@@ -332,7 +336,7 @@ export function RoomRow({
               })
             }}
           >
-            {name}
+            <Highlight text={name} query={query} />
           </Typography>
           {mutedLabel ? (
             <Box

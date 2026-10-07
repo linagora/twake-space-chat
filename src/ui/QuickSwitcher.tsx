@@ -139,6 +139,7 @@ export function QuickSwitcher(): ReactElement | null {
           key={option.roomId}
           {...shared}
           name={room.name}
+          query={query}
           preview={room.topic ? `${members} · ${room.topic}` : members}
           isGroup
           unreadCount={0}
@@ -153,6 +154,7 @@ export function QuickSwitcher(): ReactElement | null {
         key={option.roomId}
         {...shared}
         name={entry.room.name || entry.room.id}
+        query={query}
         time={describeTime(entry, lang)}
         {...describeLastMessage(entry, t)}
         isGroup={entry.room.kind !== 'direct' && !entry.room.isSpace}
