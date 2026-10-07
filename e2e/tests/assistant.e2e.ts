@@ -95,6 +95,20 @@ test('a user opens the encrypted conversation with their assistant, verified by 
     'alice — assistant',
     { timeout: 30_000 }
   )
+  // A shimmering border, and the icon of the assistant in its bubble
+  expect(
+    await fixtures.browser.evaluate(() => {
+      const row = document.querySelector(
+        '[data-testid="assistant-room"] [data-testid="room-row"]'
+      )
+      if (!row) return null
+      return {
+        shimmer: getComputedStyle(row, '::before').animationName,
+        icon: row.querySelector('.MuiAvatar-root svg') !== null,
+        initials: row.querySelector('.MuiAvatar-root')?.textContent ?? ''
+      }
+    })
+  ).toEqual({ shimmer: 'room-row-shimmer', icon: true, initials: '' })
 
   // The commands ToM announced for the bot are offered after « / », and the
   // bot answers

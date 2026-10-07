@@ -9,7 +9,14 @@ import {
 import { useMatch, useNavigate } from 'react-router'
 
 import { Ai, Bell, Icon, Pen, Plus } from '@linagora/twake-icons'
-import { Collapse, List, ListSkeleton, Typography } from '@linagora/twake-mui'
+import {
+  Avatar,
+  Collapse,
+  List,
+  ListSkeleton,
+  nameToColor,
+  Typography
+} from '@linagora/twake-mui'
 
 import { type RoomListEntry } from '@/application/useCases/fetchRoomList'
 import { type NotificationLevel } from '@/domain/notifications'
@@ -255,7 +262,8 @@ export function RoomList(): ReactElement {
     entry: RoomListEntry,
     lastAt: readonly boolean[],
     expander?: RoomRowProps['expander'],
-    action?: ReactNode
+    action?: ReactNode,
+    isAssistant = false
   ): ReactElement => (
     // The room, then the threads the user takes part in, under it
     <Fragment key={entry.room.id}>
@@ -273,6 +281,18 @@ export function RoomList(): ReactElement {
         })}
         isSelected={entry.room.id === selectedId}
         isGroup={entry.room.kind !== 'direct' && !entry.room.isSpace}
+        isShimmering={isAssistant}
+        avatar={
+          isAssistant ? (
+            // The assistant as in the header, in a bubble of its colour
+            <Avatar
+              size={32}
+              color={nameToColor(entry.room.name || entry.room.id)}
+            >
+              <Icon icon={Ai} size={20} />
+            </Avatar>
+          ) : undefined
+        }
         menu={<RoomRowMenu entry={entry} />}
         action={action}
         detail={draftOf(entry.room.id)}
@@ -520,7 +540,7 @@ export function RoomList(): ReactElement {
           </List>
           {assistantEntry ? (
             <List dense data-testid="assistant-room">
-              {renderRow(assistantEntry, [])}
+              {renderRow(assistantEntry, [], undefined, undefined, true)}
             </List>
           ) : null}
           <InvitesSection expander={sectionExpander('invites')} />
