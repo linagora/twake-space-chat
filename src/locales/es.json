@@ -360,7 +360,10 @@
     "ignore": "Ignorar",
     "unignore": "Dejar de ignorar",
     "ignoreTitle": "¿Ignorar a %{name}?",
-    "ignoreText": "Dejará de ver sus mensajes en todas las conversaciones. Puede deshacerlo desde su perfil."
+    "ignoreText": "Dejará de ver sus mensajes en todas las conversaciones. Puede deshacerlo desde su perfil.",
+    "mailWindow": "Twake Mail, nuevo mensaje",
+    "mailUnavailable": "Twake Mail no pudo abrirse aquí.",
+    "openMail": "Abrir Twake Mail"
   },
   "devices": {
     "title": "Seguridad y dispositivos",

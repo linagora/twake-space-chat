@@ -58,6 +58,8 @@ if [ -n "${TWAKE_DRIVE_URL:-}" ]; then
 fi
 frame="'self'"
 [ -n "$drive_origin" ] && frame="$frame $drive_origin"
+# Twake Mail (D65): its composer and the overlay it draws on are frames
+[ -n "${TWAKE_MAIL_URL:-}" ] && frame="$frame $(origin "$TWAKE_MAIL_URL")"
 # The bar of the platform (D64) shows its home icon and the avatar of the user
 img="'self' blob: data:"
 [ -n "$drive_origin" ] && img="$img $drive_origin"

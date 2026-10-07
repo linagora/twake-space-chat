@@ -120,7 +120,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `saved_message_opened` | A message opened from the saved messages of the activity view | `roomId`, `input` |
 | `pinned_message_opened` | A pinned message shown from the banner or the info panel | `roomId`, `input` |
 | `room_date_jumped` | « Go to a date » in a conversation | `roomId`, `input` |
-| `profile_email_opened` | « Send an e-mail » on a profile: a new message to that person | `hasTwakeMail`: in Twake Mail (`TWAKE_MAIL_URL`) rather than the mail app of the device, `input` |
+| `profile_email_opened` | « Send an e-mail » on a profile: a new message to that person | `hasTwakeMail`: in Twake Mail (`TWAKE_MAIL_URL`) rather than the mail app of the device, `isInWindow`: in the composer window over Chat (D65) rather than a tab, `input` |
 | `quick_switcher_opened` | Spotchat, the quick switcher (Ctrl/Cmd+K) | `input` |
 | `quick_switcher_create_chosen` | No conversation matched in Spotchat: the user chose to create a channel of that name | `input` |
 | `quick_switcher_room_opened` | A conversation opened from Spotchat | `input`, `isFromDirectory`: a channel of the public directory, joined on the way (D42), `isMessage`: a message of the local index (D21), opened at its place |

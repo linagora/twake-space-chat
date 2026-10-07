@@ -20,6 +20,7 @@ import { ContactsScreen } from './ContactsScreen'
 import { DeviceVerificationDialog } from './DeviceVerificationDialog'
 import { EmbedHistory } from './EmbedHistory'
 import { InfoPanel } from './InfoPanel'
+import { MailComposeHost } from './MailCompose'
 import { NotificationsWatcher } from './NotificationsWatcher'
 import { ProfilePanel } from './ProfilePanel'
 import { RoomList } from './RoomList'
@@ -234,6 +235,7 @@ export function RoomsScreen(): ReactElement {
         <>
           <NotificationsWatcher />
           <IncomingCallBanner />
+          <MailComposeHost />
         </>
       )}
       <PageViews />

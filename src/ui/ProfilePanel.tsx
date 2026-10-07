@@ -11,6 +11,7 @@ import {
   Typography
 } from '@linagora/twake-mui'
 
+import { isEmbedded } from '@/app/embedSignIn'
 import { type MemberRole } from '@/domain/roomManagement'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { BotBadge } from '@/ds/MessageBubble/MessageBubble'
@@ -19,6 +20,7 @@ import { PanelTile } from '@/ds/PanelTile/PanelTile'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { ConfirmDialog } from './ConfirmDialog'
+import { composeMail } from './MailCompose'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
@@ -214,22 +216,18 @@ export function ProfilePanel({
               icon={<Icon icon={Email} />}
               label={t('profile.sendEmail')}
               onClick={() => {
+                const isInWindow = composeMail(
+                  twakeMailUrl ?? null,
+                  email,
+                  isEmbedded()
+                )
                 app.trackUiAction({
                   name: 'profile_email_opened',
                   hasTwakeMail:
                     twakeMailUrl !== null && twakeMailUrl !== undefined,
+                  isInWindow,
                   input: 'pointer'
                 })
-                // A new message in Twake Mail, in a new tab (ADR 0036 of
-                // tmail-flutter); without it, the mail app of the device
-                const mailto = `mailto:${email}`
-                window.open(
-                  twakeMailUrl
-                    ? `${twakeMailUrl}/mailto/?uri=${encodeURIComponent(mailto)}`
-                    : mailto,
-                  '_blank',
-                  'noopener'
-                )
               }}
             />
           ) : null}

@@ -125,6 +125,8 @@ export type UiActionEvent =
       name: 'profile_email_opened'
       /** In Twake Mail; otherwise the mail app of the device (`mailto:`). */
       hasTwakeMail: boolean
+      /** In the composer window over Chat (D65), not in a tab. */
+      isInWindow: boolean
       input: InputMethod
     }
   | { name: 'quick_switcher_opened'; input: InputMethod }

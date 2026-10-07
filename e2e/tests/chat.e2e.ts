@@ -833,18 +833,29 @@ test('a user opens the profile of an author, mentions them and writes to them', 
   await panel.getByTestId('profile-mention').click()
   await expect(screen.getByTestId('composer-input')).toHaveValue('bob ')
 
-  // A new e-mail to bob, in Twake Mail (or the mail app of the device), in
-  // another tab: the address ToM knows
-  await fixtures.browser.evaluate(() => {
-    window.open = (url?: string | URL) => {
-      document.body.dataset.opened = String(url)
-      return null
-    }
+  // A new e-mail to bob in the composer of Twake Mail, over Chat (D65):
+  // Mail is answered here, its facade drawing a window and closing it
+  await fixtures.browser.route('https://mail.twake.test/**', route => {
+    const overlay = new URL(route.request.url).pathname.endsWith('overlay.html')
+    return route.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      body: overlay
+        ? `<!doctype html><html lang="en"><title>Mail</title><body><main><p>Fake composer</p><button onclick="parent.postMessage({type:'twake-embed:overlay-region',region:[]},'*')">Close</button></main></body></html>`
+        : `<!doctype html><html lang="en"><title>Mail</title><body><script>parent.postMessage({type:'twake-embed:overlay-region',region:[{x:0,y:0,width:2000,height:2000}]},'*')</script></body></html>`
+    })
   })
   await panel.getByTestId('profile-email').click()
-  expect(
-    await fixtures.browser.evaluate(() => document.body.dataset.opened)
-  ).toMatch(/mailto(:|%3A)bob(@|%40)twake\.test/)
+  await expect(screen.getByTestId('mail-compose-facade')).toHaveAttribute(
+    'src',
+    /mailto%3Abob%40twake\.test/
+  )
+  const composer = fixtures.browser.frameLocator(
+    '[data-testid="mail-compose-overlay"]'
+  )
+  await expect(composer.getByText('Fake composer')).toBeVisible()
+  await composer.getByRole('button', { name: 'Close' }).click()
+  await expect(screen.getByTestId('mail-compose-overlay')).toHaveCount(0)
 
   // Opens the direct conversation with bob (reused when there is one)
   await panel.getByTestId('profile-message').click()

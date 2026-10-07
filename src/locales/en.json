@@ -360,7 +360,10 @@
     "ignore": "Ignore",
     "unignore": "Stop ignoring",
     "ignoreTitle": "Ignore %{name}?",
-    "ignoreText": "You will no longer see their messages, in any conversation. You can undo it from their profile."
+    "ignoreText": "You will no longer see their messages, in any conversation. You can undo it from their profile.",
+    "mailWindow": "Twake Mail, new message",
+    "mailUnavailable": "Twake Mail could not open here.",
+    "openMail": "Open Twake Mail"
   },
   "devices": {
     "title": "Security and devices",

@@ -360,7 +360,10 @@
     "ignore": "Ignorieren",
     "unignore": "Nicht mehr ignorieren",
     "ignoreTitle": "%{name} ignorieren?",
-    "ignoreText": "Sie sehen deren Beiträge in keiner Unterhaltung mehr. Sie können das im Profil rückgängig machen."
+    "ignoreText": "Sie sehen deren Beiträge in keiner Unterhaltung mehr. Sie können das im Profil rückgängig machen.",
+    "mailWindow": "Twake Mail, neue Nachricht",
+    "mailUnavailable": "Twake Mail konnte hier nicht geöffnet werden.",
+    "openMail": "Twake Mail öffnen"
   },
   "devices": {
     "title": "Sicherheit und Geräte",
