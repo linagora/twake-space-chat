@@ -41,7 +41,11 @@ function isUnsupportedMessage(event: MatrixEvent): boolean {
   return UNSUPPORTED_TYPES.has(event.getType()) && !event.isRedacted()
 }
 
-/** A message deleted for everyone: the list says so rather than hide it. */
+/**
+ * A message deleted for everyone: the list says so rather than hide it. An
+ * encrypted one may have been a reaction: once deleted, nothing tells, since
+ * Synapse strips its content and the SDK drops what it had decrypted.
+ */
 function isDeletedMessage(event: MatrixEvent): boolean {
   const type = event.getType()
   return (
@@ -173,10 +177,12 @@ function readReactions(
     }))
 }
 
-/** Why the event cannot be read, null when it can. */
+/** Why the event cannot be read, null when it can or was deleted. */
 export function readUndecryptableReason(
   event: MatrixEvent
 ): UndecryptableReason | null {
+  // Nothing is left to decrypt: no key would bring a deleted message back
+  if (event.isRedacted()) return null
   if (!event.isDecryptionFailure()) {
     // Still encrypted and not failed: not read yet (the keys are on their
     // way); shown as unreadable rather than as an empty message

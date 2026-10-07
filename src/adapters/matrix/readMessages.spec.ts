@@ -262,6 +262,105 @@ describe('readMessages', () => {
       ['$text', null, 'Lebanese it is!']
     ])
   })
+
+  it('says an encrypted message not read yet is missing its keys', async () => {
+    const room = makeRoom()
+    await room.addLiveEvents(
+      [
+        new MatrixEvent({
+          event_id: '$enc',
+          room_id: ROOM_ID,
+          sender: PIERRE,
+          type: EventType.RoomMessageEncrypted,
+          origin_server_ts: 1,
+          content: { algorithm: 'm.megolm.v1.aes-sha2', ciphertext: 'secret' }
+        })
+      ],
+      { addToState: false }
+    )
+
+    expect(
+      readMessages(room, ME).map(message => [
+        message.id,
+        message.undecryptable,
+        message.notice
+      ])
+    ).toEqual([['$enc', 'missing_keys', null]])
+  })
+
+  it('shows a deleted encrypted event as deleted, never as unreadable', async () => {
+    const room = makeRoom()
+    // Read here, then deleted by its sender, as an assistant does with its 👀
+    // once it has answered
+    const relation = { rel_type: 'm.annotation', event_id: '$q', key: '👀' }
+    const eyes = new MatrixEvent({
+      event_id: '$eyes',
+      room_id: ROOM_ID,
+      sender: PIERRE,
+      type: EventType.Reaction,
+      origin_server_ts: 2,
+      content: { 'm.relates_to': relation }
+    })
+    eyes.makeEncrypted(
+      EventType.RoomMessageEncrypted,
+      {
+        algorithm: 'm.megolm.v1.aes-sha2',
+        ciphertext: 'secret',
+        'm.relates_to': relation
+      },
+      'sender-curve25519-key',
+      'sender-ed25519-key'
+    )
+    await room.addLiveEvents(
+      [
+        makeEvent('$q', ME, 'weather tomorrow?', undefined, 1),
+        eyes,
+        // Deleted before this device saw it: Synapse strips all its content
+        new MatrixEvent({
+          event_id: '$gone',
+          room_id: ROOM_ID,
+          sender: PIERRE,
+          type: EventType.RoomMessageEncrypted,
+          origin_server_ts: 3,
+          content: {},
+          unsigned: {
+            redacted_because: {
+              event_id: '$redaction',
+              type: EventType.RoomRedaction,
+              sender: PIERRE,
+              origin_server_ts: 4,
+              content: {},
+              unsigned: {}
+            }
+          }
+        }),
+        new MatrixEvent({
+          event_id: '$undo',
+          room_id: ROOM_ID,
+          sender: PIERRE,
+          type: EventType.RoomRedaction,
+          origin_server_ts: 5,
+          redacts: '$eyes',
+          content: {}
+        })
+      ],
+      { addToState: false }
+    )
+
+    expect(
+      readMessages(room, ME).map(message => [
+        message.id,
+        message.undecryptable,
+        message.notice,
+        message.text
+      ])
+    ).toEqual([
+      ['$q', null, null, 'weather tomorrow?'],
+      // The SDK drops what it decrypted: nothing says it was a reaction
+      ['$eyes', null, 'deleted', ''],
+      ['$gone', null, 'deleted', '']
+    ])
+  })
 })
 
 describe('readRoomPreview', () => {
