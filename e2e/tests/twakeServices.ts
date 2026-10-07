@@ -57,9 +57,9 @@ parent.postMessage({ type: '${INTENT}:ready' }, '*')
  */
 export async function routeTwakeServices(
   browser: Fixtures['browser'],
-  servicePage: string
-): Promise<{ exchanged: string }> {
-  const services = { exchanged: '' }
+  servicePage = PICKER
+): Promise<{ exchanged: string; asked: string }> {
+  const services = { exchanged: '', asked: '' }
   await browser.route('**/.env.js', route =>
     route.fulfill({
       status: 200,
@@ -164,6 +164,14 @@ export async function routeTwakeServices(
             attributes: {}
           }
         }
+      })
+    } else if (url.pathname === '/ai/v1/chat/completions') {
+      // The AI of the stack, for the Scribe (D53)
+      services.asked = route.request.postData ?? ''
+      await route.fulfill({
+        status: 200,
+        headers: cors,
+        json: { choices: [{ message: { content: 'Hello everyone.' } }] }
       })
     } else if (url.pathname === '/intents') {
       await route.fulfill({

@@ -2,6 +2,7 @@ import { useRef, useState, type ReactElement } from 'react'
 
 import { type AttachmentUpload } from '@/domain/attachment'
 import { AttachmentDialog } from '@/ds/AttachmentDialog/AttachmentDialog'
+import { OutgoingImage } from '@/ds/OutgoingImage/OutgoingImage'
 
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
@@ -71,8 +72,9 @@ function release(staged: StagedFile): void {
  * Sends files picked, dropped or pasted, in the room or in a thread. Nothing
  * leaves before the user confirms it in `dialog`, one file after the other,
  * each with the caption they write. `isSending` and `progress` (0 to 100 of
- * the file going up, null before the first byte) drive a progress bar; a
- * failure goes to `report` in words.
+ * the file going up, null before the first byte) drive a progress bar; an
+ * image shows at once in `outgoing`, under its progress, until it is sent.
+ * A failure goes to `report` in words.
  */
 export function useAttachmentSender(
   roomId: string,
@@ -83,12 +85,15 @@ export function useAttachmentSender(
   isSending: boolean
   progress: number | null
   dialog: ReactElement | null
+  outgoing: ReactElement | null
 } {
   const { t } = useI18n()
   const { app } = useChatApp()
   const [staged, setStaged] = useState<readonly StagedFile[]>([])
   const [pending, setPending] = useState(0)
   const [progress, setProgress] = useState<number | null>(null)
+  // The image going up now, from the file itself
+  const [outgoingUrl, setOutgoingUrl] = useState<string | null>(null)
   // Uploads go one at a time: they share the progress bar
   const lastUpload = useRef<Promise<void>>(Promise.resolve())
 
@@ -135,13 +140,18 @@ export function useAttachmentSender(
 
   const confirm = (caption: string): void => {
     if (!current) return
-    release(current)
     setStaged(next)
     setPending(count => count + 1)
     lastUpload.current = lastUpload.current
-      .then(() => sendOne(current.file, caption))
+      .then(() => {
+        setOutgoingUrl(current.previewUrl)
+        return sendOne(current.file, caption)
+      })
       .catch(() => undefined)
       .finally(() => {
+        // The message has its local echo by now
+        setOutgoingUrl(null)
+        release(current)
         setPending(count => count - 1)
       })
   }
@@ -172,6 +182,13 @@ export function useAttachmentSender(
         sendLabel={t('common.send')}
         onSend={confirm}
         onCancel={cancel}
+      />
+    ) : null,
+    outgoing: outgoingUrl ? (
+      <OutgoingImage
+        src={outgoingUrl}
+        label={t('chat.sendingFile')}
+        progress={progress}
       />
     ) : null
   }

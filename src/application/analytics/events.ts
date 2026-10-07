@@ -60,12 +60,11 @@ export type UiActionEvent =
       input: InputMethod
     }
   | {
-      name: 'scribe_opened'
+      name: 'scribe_used'
       roomId: string
       prompt: ScribePrompt
       input: InputMethod
     }
-  | { name: 'scribe_answer_used'; roomId: string; input: InputMethod }
   | {
       name: 'search_match_moved'
       roomId: string

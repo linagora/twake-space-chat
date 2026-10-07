@@ -99,6 +99,7 @@ describe('Composer', () => {
       formatting: {
         label: 'Formatting',
         labelFor: f => f,
+        moreLabel: 'More formats',
         onFormat,
         codeLabel: 'Code',
         removeCodeLabel: 'Remove the code block'
@@ -114,6 +115,12 @@ describe('Composer', () => {
     fireEvent.click(tab)
     expect(tab.getAttribute('aria-expanded')).toBe('true')
     expect(screen.getByRole('toolbar', { name: 'Formatting' })).toBeTruthy()
+    // The main formats on one line; the arrow unfolds the others
+    expect(screen.queryByRole('button', { name: 'quote' })).toBeNull()
+    const more = screen.getByRole('button', { name: 'More formats' })
+    fireEvent.click(more)
+    expect(more.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByRole('button', { name: 'quote' })).toBeTruthy()
 
     fireEvent.change(input, { target: { value: 'hello' } })
     input.setSelectionRange(0, 5)
@@ -150,6 +157,7 @@ describe('Composer', () => {
       formatting: {
         label: 'Formatting',
         labelFor: f => f,
+        moreLabel: 'More formats',
         codeLabel: 'Code',
         removeCodeLabel: 'Remove the code block'
       }
@@ -241,15 +249,15 @@ describe('Composer', () => {
     })
   })
 
-  it('unfolds the Scribe in place of the formats, and replaces the text with its answer', () => {
-    const onPick = jest.fn<
-      undefined,
-      [string, string, (text: string) => void]
-    >()
+  it('unfolds the Scribe in place of the formats, and replaces the text with its answer', async () => {
+    const onPick = jest.fn<Promise<string | null>, [string, string]>(() =>
+      Promise.resolve('Bonjour le monde\n')
+    )
     renderComposer({
       formatting: {
         label: 'Formatting',
         labelFor: f => f,
+        moreLabel: 'More formats',
         codeLabel: 'Code',
         removeCodeLabel: 'Remove the code block'
       },
@@ -277,15 +285,9 @@ describe('Composer', () => {
     fireEvent.change(input, { target: { value: 'helo world' } })
     fireEvent.click(screen.getByRole('button', { name: 'translate' }))
     fireEvent.click(screen.getByRole('menuitem', { name: 'translate-french' }))
-    expect(onPick).toHaveBeenCalledWith(
-      'translate-french',
-      'helo world',
-      expect.any(Function)
-    )
-    const replace = onPick.mock.calls[0]?.[2]
-    act(() => {
-      replace?.('Bonjour le monde\n')
-    })
+    expect(onPick).toHaveBeenCalledWith('translate-french', 'helo world')
+    // At once, without a dialog
+    await act(() => Promise.resolve())
     expect(input.value).toBe('Bonjour le monde')
 
     fireEvent.click(toggle)

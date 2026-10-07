@@ -417,7 +417,7 @@ export function ChatPane({
     attachments.send(files)
   }
   const drive = useDrivePicker(roomId, attach, !isPending && view !== undefined)
-  const scribe = useScribe(roomId)
+  const scribe = useScribe(roomId, setProblem)
 
   return (
     <DropZone label={t('chat.dropToSend')} onDrop={attach}>
@@ -630,10 +630,12 @@ export function ChatPane({
               />
             </Fragment>
           ))}
+          {attachments.outgoing}
         </Timeline>
         {/* Said when a file starts going out (WCAG 4.1.3) */}
         <LiveStatus text={upload ? t('chat.sendingFile') : ''} />
-        {upload ? (
+        {/* An image shows its own progress, on itself */}
+        {upload && !attachments.outgoing ? (
           <LinearProgress
             variant={upload.progress === null ? 'indeterminate' : 'determinate'}
             value={upload.progress ?? undefined}
@@ -698,7 +700,7 @@ export function ChatPane({
             emojisLabel={t('chat.emojiSuggestions')}
             formatting={composerFormatting(t, app, roomId)}
             typing={typingLabel}
-            scribe={scribe.composer}
+            scribe={scribe}
             focusKey={roomId}
             emoji={{
               buttonLabel: t('emoji.insert'),
@@ -739,7 +741,6 @@ export function ChatPane({
       {messageActions.dialog}
       {attachments.dialog}
       {drive.dialog}
-      {scribe.dialog}
       {gif.dialog}
       {isPollOpen ? (
         <PollDialog

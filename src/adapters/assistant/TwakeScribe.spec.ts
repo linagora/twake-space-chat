@@ -7,84 +7,67 @@ const sso = {
   getWorkplaceFqdn: () => 'alice.twake.app',
   startLogin: () => Promise.resolve()
 }
-const options = {
-  text: 'helo',
-  prompt: 'correct-grammar' as const,
-  replaceLabel: 'Replace',
-  theme: 'dark' as const
-}
 
 describe('TwakeScribe', () => {
-  it('refuses to open before the sign-in', async () => {
+  it('refuses to rewrite before the sign-in', async () => {
     const scribe = new TwakeScribe(
       'https://{workplaceFqdn}',
       { ...sso, getIdToken: () => null },
       'alice'
     )
     expect(scribe.isSignedIn()).toBe(false)
-    await expect(
-      scribe.open(document.createElement('div'), options, () => undefined)
-    ).rejects.toThrow('not_signed_in')
+    await expect(scribe.rewrite('correct-grammar', 'helo')).rejects.toThrow(
+      'not_signed_in'
+    )
   })
 
-  it('opens the scribe on the text, on the stack of the workplace, and hands back the answers that replace it', async () => {
-    const urls: string[] = []
+  it('sends the prompt and the text to the AI of the stack of the workplace, and gives its answer', async () => {
+    const calls: { url: string; body: unknown }[] = []
     const realFetch = global.fetch
     // Only what the SDK reads of a response
-    global.fetch = jest.fn((input: string | URL) => {
-      urls.push(input.toString())
-      return Promise.resolve({
-        ok: true,
-        status: 200,
-        json: () =>
-          Promise.resolve({
+    global.fetch = jest.fn((input: string | URL, init?: RequestInit) => {
+      const url = input.toString()
+      calls.push({
+        url,
+        body: typeof init?.body === 'string' ? JSON.parse(init.body) : null
+      })
+      const json = url.endsWith('/auth/token_exchange')
+        ? {
             access_token: 'stack',
             refresh_token: 'r',
             client_id: 'c',
             client_secret: 's'
-          })
+          }
+        : { choices: [{ message: { content: ' Hello.\n' } }] }
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        headers: new Headers({ 'Content-Type': 'application/json' }),
+        json: () => Promise.resolve(json)
       })
     }) as never
-    const intents = await import('cozy-interapp')
-    let onResult: ((result: unknown) => void) | undefined
-    const create = jest
-      .spyOn(intents.default.prototype, 'create')
-      .mockImplementation(() =>
-        Object.assign(Promise.resolve(), {
-          start: (
-            _element: HTMLElement,
-            opts?: { onResult?: (result: unknown) => void }
-          ) => {
-            onResult = opts?.onResult
-            return Object.assign(Promise.resolve(null), {
-              stop: () => undefined
-            })
-          }
-        })
-      )
-    const answers: string[] = []
     try {
-      await new TwakeScribe('https://{workplaceFqdn}', sso, 'alice').open(
-        document.createElement('div'),
-        options,
-        text => answers.push(text)
+      const answer = await new TwakeScribe(
+        'https://{workplaceFqdn}',
+        sso,
+        'alice'
+      ).rewrite('correct-grammar', 'helo')
+      expect(answer).toBe('Hello.')
+      expect(calls[0]?.url).toBe('https://alice.twake.app/auth/token_exchange')
+      const ai = calls.find(call =>
+        call.url.endsWith('/ai/v1/chat/completions')
       )
-      expect(urls[0]).toBe('https://alice.twake.app/auth/token_exchange')
-      expect(create).toHaveBeenCalledWith(
-        'OPEN',
-        'io.cozy.ai.chat.conversations',
-        expect.objectContaining({
-          content: 'helo',
-          answerActions: [{ name: 'replace', label: 'Replace' }],
-          theme: { type: 'dark' }
-        })
+      expect(ai?.url).toBe('https://alice.twake.app/ai/v1/chat/completions')
+      const { messages } = ai?.body as {
+        messages: { role: string; content: string }[]
+      }
+      expect(messages.map(m => m.role)).toEqual(['system', 'user'])
+      expect(messages[0]?.content).toContain('NOT a chatbot')
+      expect(messages[1]?.content).toMatch(
+        /^INSTRUCTION:\nCorrect the grammar[\s\S]*\n\nTEXT:\nhelo\n$/
       )
-      onResult?.({ answerAction: 'replace', text: 'Hello', format: 'markdown' })
-      onResult?.({ capability: 'other', params: {} })
-      expect(answers).toEqual(['Hello'])
     } finally {
       global.fetch = realFetch
-      create.mockRestore()
     }
   })
 })

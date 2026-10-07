@@ -109,7 +109,6 @@ export function useDrivePicker(
       <DriveDialog
         open={isOpen}
         title={t('drive.title')}
-        closeLabel={t('common.close')}
         error={error}
         onClose={() => {
           setIsOpen(false)
