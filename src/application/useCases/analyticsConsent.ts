@@ -6,11 +6,18 @@ import { type Analytics } from '@/application/ports/Analytics'
 import { type ConsentStore } from '@/application/ports/ConsentStore'
 
 /**
+ * What the choice covers, as configured: the usage measurement, the error
+ * reports, or both (D40).
+ */
+export type ConsentScope = 'analytics' | 'errors' | 'both'
+
+/**
  * The analytics choice of the user (twake-react-app §12, D26): nothing leaves
  * the browser before a yes, the choice can change at any time, and it lives
  * in the account settings, where the server reads it before publishing.
  */
 export interface AnalyticsConsent {
+  scope: ConsentScope
   /**
    * The stored choice, applied to the analytics as it is read (the settings
    * arrive with the sync). Null when the user was never asked.
@@ -24,10 +31,13 @@ export interface AnalyticsConsent {
 export function makeAnalyticsConsent(deps: {
   analytics: Analytics
   consentStore: ConsentStore
+  /** Default: the analytics alone, as before the error reports. */
+  scope?: ConsentScope
 }): AnalyticsConsent {
-  const { analytics, consentStore } = deps
+  const { analytics, consentStore, scope = 'analytics' } = deps
 
   return {
+    scope,
     read: async () => {
       const choice = await consentStore.read()
       if (choice !== null) analytics.setConsent(choice)
@@ -36,7 +46,9 @@ export function makeAnalyticsConsent(deps: {
     choose: async (isGranted, input) => {
       analytics.setConsent(isGranted)
       // Only a yes can be told: after a no, nothing leaves the browser
-      if (isGranted) analytics.track({ name: 'analytics_consent_given', input })
+      if (isGranted && scope !== 'errors') {
+        analytics.track({ name: 'analytics_consent_given', input })
+      }
       await consentStore.write(isGranted)
     },
     end: () => {

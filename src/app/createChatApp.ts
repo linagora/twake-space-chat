@@ -23,6 +23,7 @@ import {
   makeTrackPage,
   makeTrackUiAction,
   type AnalyticsConsent,
+  type ConsentScope,
   type TrackPage,
   type TrackUiAction
 } from '@/application/useCases/analyticsConsent'
@@ -361,7 +362,7 @@ export interface ChatApp {
   /** Null without a vault (no ToM server): the user enters their key. */
   unlockDevice: UnlockDevice | null
   analytics: Analytics
-  /** Null without an analytics endpoint: nothing to consent to, nothing asked. */
+  /** Null without an analytics endpoint nor Sentry: nothing to consent to. */
   analyticsConsent: AnalyticsConsent | null
   trackPage: TrackPage
   trackUiAction: TrackUiAction
@@ -393,8 +394,10 @@ export function createChatApp(deps: {
   searchIndex?: SearchIndex
   /** Absent in tests: nothing is shown nor played. */
   notifier?: Notifier
-  /** Absent without an analytics endpoint: nothing is asked nor sent. */
+  /** Absent without an analytics endpoint nor Sentry: nothing is asked. */
   consentStore?: ConsentStore
+  /** What the choice covers; default the analytics alone. */
+  consentScope?: ConsentScope
   /** Absent without a push gateway (D22): no notification with the tab closed. */
   webPush?: {
     config: WebPushConfig
@@ -422,6 +425,7 @@ export function createChatApp(deps: {
     commonSettingsUrl = null,
     roomListCache,
     consentStore,
+    consentScope,
     webPush,
     calls,
     callMedia,
@@ -435,7 +439,7 @@ export function createChatApp(deps: {
   return {
     drivePicker: drivePicker ?? null,
     analyticsConsent: consentStore
-      ? makeAnalyticsConsent({ analytics, consentStore })
+      ? makeAnalyticsConsent({ analytics, consentStore, scope: consentScope })
       : null,
     trackPage: makeTrackPage({ analytics }),
     trackUiAction: makeTrackUiAction({ analytics }),

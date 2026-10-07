@@ -49,6 +49,20 @@ describe('analyticsConsent', () => {
     ])
   })
 
+  it('keeps the choice for the error reports alone, without an analytics event', async () => {
+    const analytics = new InMemoryAnalytics()
+    const store = makeStore(null)
+
+    await makeAnalyticsConsent({
+      analytics,
+      consentStore: store,
+      scope: 'errors'
+    }).choose(true, 'pointer')
+
+    expect(store.value).toBe(true)
+    expect(analytics.events).toEqual([])
+  })
+
   it('applies a stored yes once read, and stops at once on a no', async () => {
     const analytics = new InMemoryAnalytics()
     const consent = makeAnalyticsConsent({
