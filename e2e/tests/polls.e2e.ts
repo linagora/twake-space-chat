@@ -91,7 +91,7 @@ test('a space takes a poll too: it is also a channel', async fixtures => {
       ).borderTopLeftRadius
   )
   expect(corner).toBe('12px')
-  await screen.getByRole('button', { name: 'Annuler' }).click()
+  await screen.getByRole('button', { name: 'Cancel' }).click()
   await createPoll(screen, question, ['June', 'July'])
   const poll = screen.getByTestId('poll').filter({ hasText: question })
   await poll.getByTestId('poll-answer').last().click()

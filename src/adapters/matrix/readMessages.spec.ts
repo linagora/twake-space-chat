@@ -201,7 +201,7 @@ describe('readMessages', () => {
     expect(readMessages(room, ME)[0]?.thread).toBe(null)
   })
 
-  it('keeps a line for a deleted message, a poll, a sticker and an empty one', async () => {
+  it('keeps a line for a deleted message, a broken poll, a sticker and an empty one, and draws a poll', async () => {
     const room = makeRoom()
     const event = (
       eventId: string,
@@ -229,6 +229,16 @@ describe('readMessages', () => {
           }
         ),
         event('$poll', 'org.matrix.msc3381.poll.start', { body: 'Lunch?' }),
+        event('$lunch', 'org.matrix.msc3381.poll.start', {
+          'org.matrix.msc3381.poll.start': {
+            question: { 'org.matrix.msc1767.text': 'Lunch?' },
+            kind: 'org.matrix.msc3381.poll.disclosed',
+            answers: [
+              { id: 'a', 'org.matrix.msc1767.text': 'Pizza' },
+              { id: 'b', 'org.matrix.msc1767.text': 'Sushi' }
+            ]
+          }
+        }),
         event('$sticker', 'm.sticker', { body: 'cat', url: 'mxc://x/y' }),
         event('$empty', EventType.RoomMessage, { msgtype: 'm.text' }),
         event('$vote', 'org.matrix.msc3381.poll.response', {}),
@@ -246,6 +256,7 @@ describe('readMessages', () => {
     ).toEqual([
       ['$del', 'deleted', ''],
       ['$poll', 'unsupported', ''],
+      ['$lunch', null, 'Lunch?'],
       ['$sticker', 'unsupported', ''],
       ['$empty', 'unsupported', ''],
       ['$text', null, 'Lebanese it is!']

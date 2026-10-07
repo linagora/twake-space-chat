@@ -31,6 +31,8 @@ test('a user follows a thread of others, mutes it, then unfollows it', async fix
   const card = screen.getByTestId('activity-thread').filter({ hasText: root })
   await expect(card).toHaveCount(0)
 
+  // The activity view takes the place of the room: back to it
+  await openRoom(fixtures, room)
   await screen
     .getByTestId('timeline')
     .first()

@@ -40,8 +40,13 @@ test('the feedback button floats in the app, opens the form in the language of t
   })
   await expect(button).toBeVisible({ timeout: 30_000 })
   await button.click()
-  await expect(screen.getByText('Your feedback')).toBeVisible()
-  await expect(screen.getByText('Email (optional)')).toBeVisible()
+  // Sentry marks the message field required in its label
+  await expect(
+    screen.getByRole('textbox', { name: 'Your feedback (required)' })
+  ).toBeVisible()
+  await expect(
+    screen.getByRole('textbox', { name: 'Email (optional)' })
+  ).toBeVisible()
 })
 
 test('without the flag, or without a DSN, there is no feedback button', async fixtures => {
