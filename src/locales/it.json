@@ -641,6 +641,16 @@
     "inviteFailed": "Impossibile inviare l’invito.",
     "openFailed": "Impossibile aprire la conversazione."
   },
+  "gif": {
+    "open": "Invia una GIF",
+    "title": "GIF",
+    "untitled": "GIF senza titolo",
+    "none": "Nessuna GIF trovata.",
+    "unavailable": "Le GIF non sono disponibili al momento.",
+    "more": "Carica altro",
+    "expired": "Questa GIF è scaduta: sceglietela di nuovo.",
+    "failed": "Impossibile inviare la GIF (%{reason})."
+  },
   "feedback": {
     "trigger": "Feedback",
     "triggerAria": "Invia un feedback su Twake Chat",

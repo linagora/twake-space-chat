@@ -178,6 +178,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `poll_vote_failed` | | `roomId`, `errorCode` |
 | `poll_ended` | A poll is ended, its results final | `roomId`, `input` |
 | `poll_end_failed` | | `roomId`, `errorCode` |
+| `gif_picker_opened` | The GIF button of the composer opens the picker (D63) | `roomId`, `input` |
+| `gif_sent` | A GIF is picked; then `attachment_sent` and its outcome, with `kind`: `image`; never what was searched | `roomId`, `input` |
 | `thread_opened` | A thread is opened | `roomId`, `input` |
 | `thread_reply_sent` | A reply in a thread | `roomId`, `input`, `mentionCount`: number, `isBotCommand`: boolean |
 | `thread_reply_succeeded` | | `roomId` |

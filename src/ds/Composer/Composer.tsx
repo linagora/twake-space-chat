@@ -49,7 +49,7 @@ import {
 import { EmojiPicker, type EmojiCategory } from '../EmojiPicker/EmojiPicker'
 import { Highlight } from '../Highlight/Highlight'
 import { KEY_STEPS } from '../MessageToolbar/MessageToolbar'
-import { AddCircle, Mic, Poll, Smiley } from '../icons'
+import { AddCircle, Gif, Mic, Poll, Smiley } from '../icons'
 import { arriving, EASE_OUT } from '../motion'
 import { wallpaper } from '../wallpaper'
 
@@ -124,6 +124,8 @@ export interface ComposerProps {
   drive?: { label: string; onClick: () => void }
   /** A poll, beside the « + » (D54); absent: no button. */
   poll?: { label: string; onClick: () => void }
+  /** A GIF, beside the « + » (D63); absent: no button. */
+  gif?: { label: string; onClick: () => void }
   /**
    * Records a voice message (D54): the microphone takes the place of Send
    * while the text is empty. `disabledReason`: why it cannot record here.
@@ -217,6 +219,7 @@ export function Composer({
   onAttach,
   drive,
   poll,
+  gif,
   voice,
   emoji,
   formatting,
@@ -834,6 +837,18 @@ export function Composer({
                 onClick={drive.onClick}
               >
                 <Icon icon={Drive} size={24} />
+              </IconAction>
+            ) : null}
+            {gif ? (
+              <IconAction
+                size="small"
+                label={gif.label}
+                aria-haspopup="dialog"
+                data-testid="composer-gif"
+                disabled={disabled}
+                onClick={gif.onClick}
+              >
+                <Icon icon={Gif} size={24} />
               </IconAction>
             ) : null}
             {poll ? (

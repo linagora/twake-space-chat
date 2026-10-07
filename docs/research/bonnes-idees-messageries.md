@@ -99,7 +99,7 @@ identifiant stable : pour trier, répondre « garder ORG-03, MSG-12 ; pas SEC-07
 | CMP-07 | Flèche ↑ dans un composer vide = modifier mon dernier message | Slack, Element | Corriger une faute en un geste | ✅ 2026-10-06 | client | [47] | [x] |
 | CMP-08 | Commandes « / » (bots, `/me`, `/gif`, `/shrug`…) | Slack, Discord, Sable, Flutter | Tout au clavier | ◐ commandes des bots (D27) · F | client + MSC4332 | [35][71] | [ ] |
 | CMP-09 | Aperçu de lien (titre, image), retirable par l'auteur avant envoi | Telegram, Slack, Messenger | L'auteur garde la main sur ce qui s'affiche | ❌ | spec (`/preview_url`) — ⚠ le serveur voit l'URL en salon chiffré | [3] | [ ] |
-| CMP-10 | Bouton GIF (recherche) | Discord, Slack, Sable | Culture d'équipe | ❌ | client + service tiers (vie privée) | [35][70] | [ ] |
+| CMP-10 | Bouton GIF (recherche) | Discord, Slack, Sable | Culture d'équipe | ✅ 2026-10-07 via ToM (D63) | client + service tiers (vie privée) | [35][70] | [x] |
 | CMP-11 | Réponses suggérées / réponses rapides enregistrées | Google Chat, WhatsApp Business | Gain de temps sur les réponses répétitives | ❌ | client | [65] | [ ] |
 | CMP-12 | Boutons du composer réglables (lesquels, dans quel ordre) | Sable | Le composer s'adapte à l'usage | ❌ | client | [35] | [ ] |
 | CMP-13 | Proposer la dernière capture/photo au-dessus du composer | Google Messages | Envoi en un geste | ❌ | client | [28] | [ ] |
@@ -287,7 +287,7 @@ MSG-13 transcription, MSG-22 émojis perso, UX-12 multi-compte, NOT-04
 message d’absence. Sondages, vocaux et statut : repris en v1 (D54).
 
 **Déconseillé** : MSG-26 et MSG-27 (non garantissables dans Matrix, fausse
-promesse) ; MSG-15, CMP-10 et NOT-08 tant qu'ils envoient du texte chiffré à
+promesse) ; MSG-15 et NOT-08 tant qu'ils envoient du texte chiffré à
 un service tiers ; MSG-30 stories (hors usage pro) ; THR-05 (Matrix ne déplace
 pas un message).
 

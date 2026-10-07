@@ -1,0 +1,71 @@
+import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
+import { type Gifs } from '@/application/ports/Gifs'
+import { type Gif } from '@/domain/gif'
+
+import { type SendAttachment } from './attachments'
+import { makeSendGif } from './gifs'
+
+const gif: Gif = {
+  id: 'a',
+  title: 'Happy cat',
+  previewUrl: 'https://tom/p',
+  url: 'https://tom/full',
+  width: 200,
+  height: 100
+}
+
+const makeGifs = (file: Awaited<ReturnType<Gifs['fetchFile']>>): Gifs => ({
+  isEnabled: () => Promise.resolve(true),
+  trending: () => Promise.resolve(null),
+  search: () => Promise.resolve(null),
+  fetchFile: () => Promise.resolve(file)
+})
+
+describe('sendGif', () => {
+  it('sends the downloaded bytes as an image named by the title', async () => {
+    const sent: unknown[][] = []
+    const sendAttachment: SendAttachment = (...args) => {
+      sent.push(args)
+      return Promise.resolve({ ok: true })
+    }
+    const analytics = new InMemoryAnalytics()
+    const data = new Uint8Array([1, 2, 3])
+
+    const result = await makeSendGif({
+      gifs: makeGifs({ ok: true, file: { data, mimeType: 'image/gif' } }),
+      sendAttachment,
+      analytics
+    })('!room', gif, 'pointer', '$thread')
+
+    expect(result).toEqual({ ok: true })
+    expect(sent).toEqual([
+      [
+        '!room',
+        {
+          name: 'Happy cat.gif',
+          mimeType: 'image/gif',
+          data,
+          dimensions: { width: 200, height: 100 }
+        },
+        'pointer',
+        '$thread'
+      ]
+    ])
+    expect(analytics.events).toEqual([
+      { name: 'gif_sent', roomId: '!room', input: 'pointer' }
+    ])
+  })
+
+  it('sends nothing when the signature expired', async () => {
+    const sendAttachment: SendAttachment = () => {
+      throw new Error('must not send')
+    }
+    const result = await makeSendGif({
+      gifs: makeGifs({ ok: false, error: 'expired' }),
+      sendAttachment,
+      analytics: new InMemoryAnalytics()
+    })('!room', gif, 'pointer')
+
+    expect(result).toEqual({ ok: false, error: 'expired' })
+  })
+})

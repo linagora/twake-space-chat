@@ -641,6 +641,16 @@
     "inviteFailed": "The invitation could not be sent.",
     "openFailed": "The conversation could not be opened."
   },
+  "gif": {
+    "open": "Send a GIF",
+    "title": "GIFs",
+    "untitled": "Untitled GIF",
+    "none": "No GIF found.",
+    "unavailable": "GIFs are not available right now.",
+    "more": "Load more",
+    "expired": "This GIF expired: choose it again.",
+    "failed": "The GIF could not be sent (%{reason})."
+  },
   "feedback": {
     "trigger": "Feedback",
     "triggerAria": "Send feedback about Twake Chat",

@@ -46,6 +46,7 @@ export type UiActionEvent =
     }
   | { name: 'search_result_opened'; roomId: string; input: InputMethod }
   | { name: 'drive_picker_opened'; roomId: string; input: InputMethod }
+  | { name: 'gif_picker_opened'; roomId: string; input: InputMethod }
   | {
       name: 'drive_files_picked'
       roomId: string
@@ -457,3 +458,5 @@ export type AnalyticsEvent =
   | { name: 'poll_vote_failed'; roomId: string; errorCode: string }
   | { name: 'poll_ended'; roomId: string; input: InputMethod }
   | { name: 'poll_end_failed'; roomId: string; errorCode: string }
+  // Never what was searched: it reaches Klipy through ToM, not us (D63)
+  | { name: 'gif_sent'; roomId: string; input: InputMethod }

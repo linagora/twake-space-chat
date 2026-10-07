@@ -9,6 +9,7 @@ import { type ConsentStore } from '@/application/ports/ConsentStore'
 import { type Directory } from '@/application/ports/Directory'
 import { type DrivePicker } from '@/application/ports/DrivePicker'
 import { type Encryption } from '@/application/ports/Encryption'
+import { type Gifs } from '@/application/ports/Gifs'
 import { type MeetingActions } from '@/application/ports/MeetingActions'
 import { type Notifier } from '@/application/ports/Notifier'
 import { type Polls } from '@/application/ports/Polls'
@@ -111,6 +112,7 @@ import {
   makeFetchSpaceRoomSummaries,
   type FetchSpaceRoomSummaries
 } from '@/application/useCases/fetchSpaceRoomSummaries'
+import { makeSendGif, type SendGif } from '@/application/useCases/gifs'
 import {
   makeLoadOlderMessages,
   type LoadOlderMessages
@@ -428,6 +430,9 @@ export interface ChatApp {
   createPoll: CreatePoll | null
   votePoll: VotePoll | null
   endPoll: EndPoll | null
+  /** GIFs through ToM (D63); null without ToM. */
+  gifs: Gifs | null
+  sendGif: SendGif | null
   /** Calls the listener after any change; returns the unsubscribe function. */
   subscribe: (listener: () => void) => () => void
 }
@@ -475,6 +480,8 @@ export function createChatApp(deps: {
   /** Absent in tests: no status, no polls (D54). */
   presence?: Presence
   polls?: Polls
+  /** Absent without a ToM server (D63). */
+  gifs?: Gifs
 }): ChatApp {
   const {
     chatRepository,
@@ -498,10 +505,12 @@ export function createChatApp(deps: {
     scribe,
     presence,
     polls,
+    gifs,
     notifier = new InMemoryNotifier()
   } = deps
   const markRoomAsRead = makeMarkRoomAsRead({ chatRepository, analytics })
   const manage = { roomManagement, analytics }
+  const sendAttachment = makeSendAttachment({ chatRepository, analytics })
   return {
     drivePicker: drivePicker ?? null,
     scribe: scribe ?? null,
@@ -597,7 +606,7 @@ export function createChatApp(deps: {
     markRoomAsRead,
     markRoomAsUnread: makeMarkRoomAsUnread({ chatRepository, analytics }),
     loadOlderMessages: makeLoadOlderMessages({ chatRepository, analytics }),
-    sendAttachment: makeSendAttachment({ chatRepository, analytics }),
+    sendAttachment,
     watchNotifications: makeWatchNotifications({ chatRepository, notifier }),
     fetchActivity: makeFetchActivity({ chatRepository }),
     fetchNotificationDevice: makeFetchNotificationDevice({ notifier }),
@@ -676,6 +685,8 @@ export function createChatApp(deps: {
     createPoll: polls ? makeCreatePoll({ polls, analytics }) : null,
     votePoll: polls ? makeVotePoll({ polls, analytics }) : null,
     endPoll: polls ? makeEndPoll({ polls, analytics }) : null,
+    gifs: gifs ?? null,
+    sendGif: gifs ? makeSendGif({ gifs, sendAttachment, analytics }) : null,
     subscribe: listener => chatRepository.subscribe(listener)
   }
 }

@@ -83,6 +83,10 @@ point) are in `DECISION.md`: read it first.
   kept live by a second `/sync` limited to presence (`MatrixPresence`),
   paused while the tab is hidden; votes are sent in the clear in an
   encrypted room.
+- **GIFs** (DECISION.md D63): through ToM, which proxies Klipy
+  (`TomGifs`, `/_twake/v1/gifs/*`): the browser never calls Klipy; the GIF
+  picked is downloaded and re-uploaded as an `m.image`. No button without ToM
+  or when its `gifs/status` is off.
 - **Analytics**: every user action is an event of
   `src/application/analytics/events.ts`.
 
