@@ -44,7 +44,8 @@ import { useChatApp } from './chatAppContext'
 import {
   saveDisplayPreferences,
   useDisplayPreferences,
-  type ClockFormat
+  type ClockFormat,
+  type RoomOrder
 } from './displayPreferences'
 import { useI18n } from './useI18n'
 import { useThemeMode, type ThemeMode } from './useThemeMode'
@@ -60,6 +61,8 @@ type SectionId =
 const THEME_MODES: readonly ThemeMode[] = ['system', 'light', 'dark']
 
 const CLOCKS: readonly ClockFormat[] = ['auto', '24h', '12h']
+
+const ORDERS: readonly RoomOrder[] = ['category', 'recent']
 
 // Each language in its own name, as language pickers show them
 const LANGUAGE_NAMES: Record<SupportedLanguage, string> = {
@@ -198,6 +201,39 @@ function AppearanceSettings({ label }: { label: string }): ReactElement {
         }
         label={t('rooms.orderChoice.recent')}
       />
+      <Typography variant="subtitle2" component="h2">
+        {t('rooms.order')}
+      </Typography>
+      <RadioGroup
+        aria-label={t('rooms.order')}
+        value={display.roomOrder}
+        onChange={(_event, value) => {
+          const roomOrder = ORDERS.find(choice => choice === value)
+          if (!roomOrder) return
+          saveDisplayPreferences({ roomOrder })
+          app.trackUiAction({
+            name: 'display_setting_changed',
+            setting: 'room_order',
+            value: roomOrder,
+            input: 'pointer'
+          })
+        }}
+      >
+        {ORDERS.map(order => (
+          <FormControlLabel
+            key={order}
+            value={order}
+            control={
+              <Radio
+                slotProps={{
+                  input: { 'data-testid': `room-order-${order}` } as object
+                }}
+              />
+            }
+            label={t(`rooms.orderChoice.${order}`)}
+          />
+        ))}
+      </RadioGroup>
       <Typography variant="subtitle2" component="h2">
         {t('display.clock')}
       </Typography>

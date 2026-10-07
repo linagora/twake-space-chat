@@ -90,11 +90,15 @@ export const ACCESSIBLE_THEME: Partial<ThemeOptions> = {
     MuiSnackbar: {
       defaultProps: { slotProps: { transition: { timeout: 0 } } }
     },
-    // Tooltips smaller than the 16 px of twake-mui, and twice the delay of
-    // MUI (100 ms) before they show. Set on the popper: the `tooltip` slot
+    // Tooltips smaller than the 16 px of twake-mui, always over what they
+    // name, and 1.5 s before they show (Clément, 2026-10-07). Set on the popper: the `tooltip` slot
     // of twake-mui is a function, which deepmerge would replace whole
     MuiTooltip: {
-      defaultProps: { enterDelay: 200, enterNextDelay: 200 },
+      defaultProps: {
+        placement: 'top',
+        enterDelay: 1500,
+        enterNextDelay: 1500
+      },
       styleOverrides: {
         popper: {
           '& .MuiTooltip-tooltip:not(.MuiTooltip-touch)': {

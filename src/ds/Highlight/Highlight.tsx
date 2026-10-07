@@ -32,7 +32,7 @@ export function Highlight({
           color: 'inherit',
           fontWeight: 700,
           borderRadius: 0.5,
-          backgroundColor: theme.alpha(theme.vars.palette.primary.main, 0.14)
+          backgroundColor: theme.alpha(theme.vars.palette.warning.main, 0.3)
         }}
       >
         {text.slice(from, to)}

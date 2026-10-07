@@ -2,7 +2,7 @@
 // label, as in the mockups (Mute, Search). Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
-import { ButtonBase, Typography, useTheme } from '@linagora/twake-mui'
+import { Box, ButtonBase, Typography, useTheme } from '@linagora/twake-mui'
 
 export interface PanelTileProps {
   icon: ReactNode
@@ -57,5 +57,25 @@ export function PanelTile({
         {label}
       </Typography>
     </ButtonBase>
+  )
+}
+
+/** The tiles of the panel, two a row: a long label wraps, never squeezes. */
+export function PanelTiles({
+  children
+}: {
+  children: ReactNode
+}): ReactElement {
+  return (
+    <Box
+      sx={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+        gap: 1,
+        px: 2
+      }}
+    >
+      {children}
+    </Box>
   )
 }
