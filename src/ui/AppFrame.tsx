@@ -13,6 +13,7 @@ import { NavRail } from '@/ds/NavRail/NavRail'
 
 import { FeedbackButton } from './FeedbackButton'
 import { PersonAvatar } from './PersonAvatar'
+import { StatusDialog } from './StatusDialog'
 import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
 
@@ -54,6 +55,7 @@ export function FramedShell(
   const isSettings = useMatch('/settings/*') !== null
   const isContacts = useMatch('/contacts') !== null
   const [accountMenu, setAccountMenu] = useState<HTMLElement | null>(null)
+  const [isStatusOpen, setIsStatusOpen] = useState(false)
   const { name, mxcUrl } = useOwnProfile()
   const avatar = (size: number): ReactElement => (
     <PersonAvatar name={name} mxcUrl={mxcUrl} size={size} inButton />
@@ -180,6 +182,17 @@ export function FramedShell(
         >
           {t('frame.myProfile')}
         </MenuItem>
+        {app.setStatus ? (
+          <MenuItem
+            data-testid="set-my-status"
+            onClick={() => {
+              setAccountMenu(null)
+              setIsStatusOpen(true)
+            }}
+          >
+            {t('status.set')}
+          </MenuItem>
+        ) : null}
         <MenuItem
           data-testid="account-sign-out"
           onClick={() => {
@@ -190,6 +203,13 @@ export function FramedShell(
           {t('rooms.signOut')}
         </MenuItem>
       </Menu>
+      {isStatusOpen ? (
+        <StatusDialog
+          onClose={() => {
+            setIsStatusOpen(false)
+          }}
+        />
+      ) : null}
     </>
   )
 }

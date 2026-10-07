@@ -54,6 +54,7 @@ import { useMemberSuggestions } from './useMemberSuggestions'
 import { useMessageActions } from './useMessageActions'
 import { useIsMyAssistant } from './useMyBot'
 import { useScribe } from './useScribe'
+import { useStatus } from './useStatus'
 import { useVoiceMessage } from './useVoiceMessage'
 
 /** The size of an image file, null for any other file or one the browser cannot read. */
@@ -158,7 +159,7 @@ export function ChatPane({
 }): ReactElement {
   const assistant = useIsMyAssistant()
   const { t, lang } = useI18n()
-  const { app, accountKey } = useChatApp()
+  const { app, accountKey, userId: ownUserId } = useChatApp()
   const queryClient = useQueryClient()
   // In a call, on a large screen: the call first, the conversation in a
   // column on its right (D8)
@@ -190,6 +191,19 @@ export function ChatPane({
     !listedRoom ||
     !permissions ||
     canPost(listedRoom, permissions.ownPowerLevel)
+  // Between two people, the header says the status of the other (D54)
+  const isDirect = listedRoom?.kind === 'direct'
+  const { data: roomMembers = [] } = useQuery({
+    queryKey: ['members', accountKey, roomId],
+    enabled: isDirect,
+    queryFn: () => app.fetchRoomMembers(roomId)
+  })
+  const peerStatus = useStatus(
+    isDirect
+      ? (roomMembers.find(member => member.userId !== ownUserId)?.userId ??
+          null)
+      : null
+  )
   const [problem, setProblem] = useState<string | null>(null)
   const scroller = useRef<HTMLDivElement>(null)
   const wasNearBottom = useRef(true)
@@ -424,7 +438,10 @@ export function ChatPane({
           t('common.loading')
         }
         subtitle={
-          view ? t('info.members', { count: view.info.memberCount }) : undefined
+          view
+            ? (peerStatus ??
+              t('info.members', { count: view.info.memberCount }))
+            : undefined
         }
         actions={
           <>

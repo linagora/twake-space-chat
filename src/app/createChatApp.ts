@@ -12,6 +12,10 @@ import { type Encryption } from '@/application/ports/Encryption'
 import { type MeetingActions } from '@/application/ports/MeetingActions'
 import { type Notifier } from '@/application/ports/Notifier'
 import { type Polls } from '@/application/ports/Polls'
+import {
+  type Presence,
+  type StatusListener
+} from '@/application/ports/Presence'
 import { type PushPusher } from '@/application/ports/PushPusher'
 import { type PushSubscriber } from '@/application/ports/PushSubscriber'
 import { type RecoveryVault } from '@/application/ports/RecoveryVault'
@@ -237,6 +241,12 @@ import {
   type SendMessage
 } from '@/application/useCases/sendMessage'
 import {
+  makeFetchStatus,
+  makeSetStatus,
+  type FetchStatus,
+  type SetStatus
+} from '@/application/useCases/status'
+import {
   makeFetchMedia,
   makeFetchThreadMessages,
   makeReplyInThread,
@@ -385,6 +395,11 @@ export interface ChatApp {
   drivePicker: DrivePicker | null
   /** Null without the stack of the workplace and the Twake SSO (D53). */
   scribe: Scribe | null
+  /** The status of a person (D54); null without presence (tests). */
+  fetchStatus: FetchStatus | null
+  setStatus: SetStatus | null
+  /** Live statuses; the unsubscribe function. */
+  subscribeStatuses: ((listener: StatusListener) => () => void) | null
   /** Polls (D54); null without them (tests). */
   createPoll: CreatePoll | null
   votePoll: VotePoll | null
@@ -433,7 +448,8 @@ export function createChatApp(deps: {
   drivePicker?: DrivePicker
   /** Absent without the stack of the workplace and the Twake SSO (D53). */
   scribe?: Scribe
-  /** Absent in tests: no polls (D54). */
+  /** Absent in tests: no status, no polls (D54). */
+  presence?: Presence
   polls?: Polls
 }): ChatApp {
   const {
@@ -456,6 +472,7 @@ export function createChatApp(deps: {
     meetFeatures,
     drivePicker,
     scribe,
+    presence,
     polls,
     notifier = new InMemoryNotifier()
   } = deps
@@ -618,6 +635,9 @@ export function createChatApp(deps: {
       ? makeUnlockDevice({ encryption, recoveryVault })
       : null,
     analytics,
+    fetchStatus: presence ? makeFetchStatus({ presence }) : null,
+    subscribeStatuses: presence ? l => presence.subscribe(l) : null,
+    setStatus: presence ? makeSetStatus({ presence, analytics }) : null,
     createPoll: polls ? makeCreatePoll({ polls, analytics }) : null,
     votePoll: polls ? makeVotePoll({ polls, analytics }) : null,
     endPoll: polls ? makeEndPoll({ polls, analytics }) : null,

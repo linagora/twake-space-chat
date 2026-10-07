@@ -10,7 +10,8 @@ const REFETCH_DELAY_MS = 150
  * Refetches what the screens show when the client says something changed
  * (new message, read state...). Bursts are merged into one refetch.
  */
-const NOT_FROM_SYNC = ['media', 'contacts', 'person', 'sharedTheme']
+// The status (D54) is fetched each time a person is shown, not at each sync
+const NOT_FROM_SYNC = ['media', 'contacts', 'person', 'sharedTheme', 'status']
 
 export function LiveUpdates(): null {
   const { app, accountKey } = useChatApp()
@@ -35,6 +36,15 @@ export function LiveUpdates(): null {
       if (timer) clearTimeout(timer)
     }
   }, [app, accountKey, queryClient])
+
+  // The live statuses (D54) replace what the screens fetched
+  useEffect(
+    () =>
+      app.subscribeStatuses?.((userId, status) => {
+        queryClient.setQueryData(['status', accountKey, userId], status)
+      }),
+    [app, accountKey, queryClient]
+  )
 
   return null
 }
