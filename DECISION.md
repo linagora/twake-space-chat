@@ -58,10 +58,9 @@ Threads live in chats and channels. They appear:
 - **In the list of the channel** (Discord nests them under the channel): that
   list belongs to Twake Space, so Twake Chat exposes the threads of a channel
   with their unread state and Twake Space draws them.
-- **Under their room in the room list of Chat** (2026-10-06, asked by the
-  user): the threads the user takes part in, on a line bent from the avatar
-  of the room, with their unread count; a click opens the thread. Only the
-  threads this device has synced: a room never opened may show none.
+- **Not in the room list of Chat** (2026-10-07, asked by the user, replaces
+  the rows under their room of 2026-10-06): the card, the activity view and
+  the thread window are enough.
 
 Any message of the main timeline without a thread offers « Start a thread »
 where the user may post: the panel opens on the message alone and the first
@@ -1286,8 +1285,8 @@ client has the first two; Element reads all three.
   to the people who may send that state event only (`maySendStateEvent`).
 - **Encrypted rooms**: state events are never encrypted. Only the id of the
   root and the flag leak; the text of the thread stays encrypted.
-- Shown as a check in the title of the thread panel, before the thread in the
-  list under its room and on its card in the activity view. Analytics:
+- Shown as a check in the title of the thread panel and on its card in the
+  activity view. Analytics:
   `thread_resolved_changed`.
 
 
@@ -1338,7 +1337,7 @@ client has the first two; Element reads all three.
   it) still follows it. The thread panel adds two buttons: « Follow the
   thread » / « Unfollow the thread », and, while following, « Mute the
   thread » / « Unmute the thread ». A followed thread counts in the unread of
-  its room and is listed in the activity view and under its room, even when
+  its room and is listed in the activity view, even when
   the user never wrote in it; an unfollowed one is in none of them, even when
   the user did write in it.
 - **Storage**: the account data `app.twake.chat.thread_prefs`,

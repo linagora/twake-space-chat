@@ -25,7 +25,7 @@ Each line names the RGAA 4.1 criterion and where to look.
 ## Keyboard and focus
 
 - [ ] 7.3 / 12.8 — Every action reachable without a mouse, in a sensible
-      order: room list, sections that fold, thread rows, message toolbar,
+      order: room list, sections that fold, message toolbar,
       « Start a thread », composer, emoji picker, call controls.
 - [ ] 10.7 — The focus ring is visible on every control, in both themes.
 - [ ] 12.11 — No keyboard trap (dialogs give the focus back on closing).

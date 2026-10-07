@@ -109,12 +109,10 @@ const guideLeft = (level: number): number => 26 + level * LEVEL_INDENT * 8
  * The straight lines of a row in the tree of spaces: under each space above
  * that still has a sibling below. At the last level, the row's own: only
  * its lower half, under the elbow, and only when a sibling follows.
- * `hasElbow: false` (a thread under its room) draws the last level whole.
  */
 export function treeGuides(
   lastAt: readonly boolean[],
-  color: string,
-  hasElbow = true
+  color: string
 ): Record<string, string> {
   const lines = lastAt.flatMap((isLast, level) =>
     isLast
@@ -122,7 +120,7 @@ export function treeGuides(
       : [
           {
             x: guideLeft(level),
-            isHalf: hasElbow && level === lastAt.length - 1
+            isHalf: level === lastAt.length - 1
           }
         ]
   )
