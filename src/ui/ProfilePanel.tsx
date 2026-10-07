@@ -22,7 +22,7 @@ import { ConfirmDialog } from './ConfirmDialog'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
-import { useMyBot } from './useMyBot'
+import { useMyBot, useIsMyAssistant } from './useMyBot'
 import { useSidePaneLevel } from './useSidePaneLevel'
 
 const ROLES: readonly MemberRole[] = ['member', 'moderator', 'admin']
@@ -43,6 +43,7 @@ export function ProfilePanel({
   /** Puts the name of the person in the composer, as a mention. */
   onMention: (person: { userId: string; name: string }) => void
 }): ReactElement {
+  const assistant = useIsMyAssistant()
   const level = useSidePaneLevel()
   const { t } = useI18n()
   const { app, accountKey, userId: ownUserId } = useChatApp()
@@ -152,6 +153,7 @@ export function ProfilePanel({
           name={name}
           mxcUrl={member?.avatarUrl ?? person?.avatarUrl ?? null}
           size={112}
+          isAssistant={assistant.isUser(userId)}
         />
         <Typography variant="h4" component={level === 1 ? 'h1' : 'h2'}>
           {name}

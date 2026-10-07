@@ -53,6 +53,7 @@ export function PaneHeader({
 
   return (
     <Box
+      data-testid="pane-header"
       sx={{
         display: 'flex',
         alignItems: 'center',
