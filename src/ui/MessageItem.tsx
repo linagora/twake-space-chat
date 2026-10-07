@@ -40,6 +40,7 @@ import { ThreadCard } from '@/ds/ThreadCard/ThreadCard'
 import { VideoPreview } from '@/ds/VideoPreview/VideoPreview'
 import { VoicePlayer } from '@/ds/VoicePlayer/VoicePlayer'
 
+import { LinkPreview } from './LinkPreview'
 import { PersonAvatar } from './PersonAvatar'
 import { PollMessage } from './PollMessage'
 import { useChatApp } from './chatAppContext'
@@ -314,6 +315,7 @@ function MessageItemView({
           <RichText
             html={message.html}
             text={message.text}
+            renderLinkPreview={href => <LinkPreview href={href} />}
             onUserLinkClick={
               onOpenProfile
                 ? userId => {

@@ -11,6 +11,11 @@ describe('getInitials', () => {
     expect(getInitials('👩‍👩‍👧')).toBe('👩‍👩‍👧')
   })
 
+  it('reads a Matrix id without its « @ » and server', () => {
+    expect(getInitials('@john.doe:localhost')).toBe('JD')
+    expect(getInitials('@alice:localhost')).toBe('AL')
+  })
+
   it('gives two letters of a single word', () => {
     expect(getInitials('general')).toBe('GE')
     expect(getInitials('')).toBe('')

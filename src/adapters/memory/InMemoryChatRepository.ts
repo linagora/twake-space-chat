@@ -2,6 +2,7 @@ import {
   type ChatRepository,
   type AttachmentContentResult,
   type FetchOlderMessagesError,
+  type LinkPreview,
   type MediaContent,
   type RoomListItem,
   type SyncState,
@@ -534,6 +535,13 @@ export class InMemoryChatRepository implements ChatRepository {
 
   fetchMedia(mxcUrl: string): Promise<MediaContent | null> {
     return Promise.resolve(this.media.get(mxcUrl) ?? null)
+  }
+
+  /** Set by the tests: the preview of a URL. */
+  readonly linkPreviews = new Map<string, LinkPreview>()
+
+  fetchLinkPreview(url: string): Promise<LinkPreview | null> {
+    return Promise.resolve(this.linkPreviews.get(url) ?? null)
   }
 
   /** Set by the tests: 'initial' until the first sync. */

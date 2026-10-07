@@ -359,7 +359,6 @@ export function RoomRow({
               />
             </Box>
           ) : null}
-          {isDense ? badge : null}
           {time && !isDense ? (
             <Typography
               variant="caption"
@@ -372,8 +371,22 @@ export function RoomRow({
               {time}
             </Typography>
           ) : null}
+          {/* Nothing under the name (« Activity »): the badge beside it,
+              not alone on an empty second line */}
+          {badge && !hasDetails ? (
+            <Box
+              component="span"
+              sx={{
+                display: 'flex',
+                alignSelf: 'center',
+                ml: time && !isDense ? 0 : 'auto'
+              }}
+            >
+              {badge}
+            </Box>
+          ) : null}
         </Box>
-        {!isDense && (hasDetails || isUnread) ? (
+        {hasDetails ? (
           <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
             <Box sx={{ flex: 1, minWidth: 0 }}>
               {detail ? (

@@ -257,6 +257,7 @@ import {
   type SetStatus
 } from '@/application/useCases/status'
 import {
+  makeFetchLinkPreview,
   makeFetchMedia,
   makeFetchThreadMessages,
   makeFetchThreadFollow,
@@ -265,6 +266,7 @@ import {
   makeSaveThreadPref,
   makeSaveThreadResolved,
   makeTrackThreadOpened,
+  type FetchLinkPreview,
   type FetchMedia,
   type FetchThreadMessages,
   type FetchThreadFollow,
@@ -342,6 +344,7 @@ export interface ChatApp {
   fetchThreadFollow: FetchThreadFollow
   saveThreadPref: SaveThreadPref
   fetchMedia: FetchMedia
+  fetchLinkPreview: FetchLinkPreview
   fetchChannelThreads: FetchChannelThreads
   fetchSpaceRoomSummaries: FetchSpaceRoomSummaries
   sendMessage: SendMessage
@@ -570,6 +573,7 @@ export function createChatApp(deps: {
     fetchThreadFollow: makeFetchThreadFollow({ chatRepository }),
     saveThreadPref: makeSaveThreadPref({ chatRepository, analytics }),
     fetchMedia: makeFetchMedia({ chatRepository }),
+    fetchLinkPreview: makeFetchLinkPreview({ chatRepository }),
     fetchChannelThreads: makeFetchChannelThreads({ chatRepository }),
     fetchSpaceRoomSummaries: makeFetchSpaceRoomSummaries({ chatRepository }),
     sendMessage: makeSendMessage({ chatRepository, analytics }),
