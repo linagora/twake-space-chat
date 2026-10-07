@@ -122,7 +122,7 @@ test('a user opens the encrypted conversation with their assistant, verified by 
     'alice — assistant',
     { timeout: 30_000 }
   )
-  // A shimmering border, and the icon of the assistant in its bubble
+  // A shimmering border, and the icon of the assistant in its blue bubble
   expect(
     await fixtures.browser.evaluate(() => {
       const row = document.querySelector(
@@ -136,13 +136,18 @@ test('a user opens the encrypted conversation with their assistant, verified by 
           const svg = row.querySelector('.MuiAvatar-root svg')
           return svg ? getComputedStyle(svg).color : null
         })(),
-        initials: row.querySelector('.MuiAvatar-root')?.textContent ?? ''
+        initials: row.querySelector('.MuiAvatar-root')?.textContent ?? '',
+        // On the blue of the AI button
+        blue: getComputedStyle(
+          row.querySelector('.MuiAvatar-root') ?? row
+        ).backgroundImage.includes('rgb(87, 171, 255)')
       }
     })
   ).toEqual({
     shimmer: 'room-row-shimmer',
     icon: 'rgb(255, 255, 255)',
-    initials: ''
+    initials: '',
+    blue: true
   })
   // The same icon in the conversation: its header and its info panel
   expect(
