@@ -38,8 +38,15 @@ export type UiActionEvent =
       input: InputMethod
     }
   | { name: 'room_list_filtered'; input: InputMethod }
+  | {
+      name: 'voice_room_toggled'
+      roomId: string
+      isJoining: boolean
+      input: InputMethod
+    }
   | { name: 'search_result_opened'; roomId: string; input: InputMethod }
   | { name: 'drive_picker_opened'; roomId: string; input: InputMethod }
+  | { name: 'gif_picker_opened'; roomId: string; input: InputMethod }
   | {
       name: 'drive_files_picked'
       roomId: string
@@ -106,6 +113,7 @@ export type UiActionEvent =
     }
   | { name: 'attachment_viewed'; roomId: string; input: InputMethod }
   | { name: 'pinned_message_opened'; roomId: string; input: InputMethod }
+  | { name: 'saved_message_opened'; roomId: string; input: InputMethod }
   | { name: 'room_date_jumped'; roomId: string; input: InputMethod }
   | { name: 'quick_switcher_opened'; input: InputMethod }
   | {
@@ -114,7 +122,20 @@ export type UiActionEvent =
       /** A channel of the public directory, joined on the way. */
       isFromDirectory: boolean
     }
+  | { name: 'inbox_room_opened'; roomId: string; input: InputMethod }
+  | { name: 'activity_reaction_opened'; roomId: string; input: InputMethod }
   | { name: 'attachment_discarded'; roomId: string; input: InputMethod }
+  | { name: 'voice_recording_started'; roomId: string; input: InputMethod }
+  | { name: 'voice_recording_cancelled'; roomId: string; input: InputMethod }
+  | {
+      name: 'voice_message_sent'
+      roomId: string
+      durationMs: number
+      /** Sent by itself at the 30-minute limit. */
+      isAtLimit: boolean
+      input: InputMethod
+    }
+  | { name: 'voice_message_played'; roomId: string; input: InputMethod }
 
 export type AnalyticsEvent =
   | UiActionEvent
@@ -173,7 +194,7 @@ export type AnalyticsEvent =
   | { name: 'room_tag_failed'; roomId: string; errorCode: string }
   | {
       name: 'room_created'
-      kind: 'discussion' | 'broadcast' | 'space'
+      kind: 'discussion' | 'broadcast' | 'space' | 'voice'
       isInSpace: boolean
       /** Listed in the public directory (D42). */
       isPublic: boolean
@@ -252,6 +273,13 @@ export type AnalyticsEvent =
       input: InputMethod
     }
   | { name: 'message_pin_failed'; roomId: string; errorCode: string }
+  | {
+      name: 'message_saved'
+      roomId: string
+      isSaved: boolean
+      input: InputMethod
+    }
+  | { name: 'message_save_failed'; roomId: string; errorCode: string }
   | {
       name: 'message_history_opened'
       roomId: string
@@ -356,6 +384,8 @@ export type AnalyticsEvent =
       input: InputMethod
     }
   | { name: 'notification_settings_failed'; errorCode: string }
+  | { name: 'private_receipts_changed'; isPrivate: boolean; input: InputMethod }
+  | { name: 'private_receipts_failed'; errorCode: string }
   | {
       name: 'notification_device_changed'
       browser: boolean
@@ -400,4 +430,33 @@ export type AnalyticsEvent =
       isBotCommand: boolean
     }
   | { name: 'thread_reply_succeeded'; roomId: string }
+  | {
+      name: 'thread_resolved_changed'
+      roomId: string
+      isResolved: boolean
+      input: InputMethod
+    }
+  | { name: 'thread_resolved_failed'; roomId: string; errorCode: string }
+  | {
+      name: 'thread_follow_changed'
+      roomId: string
+      pref: 'follow' | 'unfollow' | 'mute'
+      input: InputMethod
+    }
+  | { name: 'thread_follow_failed'; roomId: string; errorCode: string }
   | { name: 'thread_reply_failed'; roomId: string; errorCode: string }
+  | { name: 'status_set'; isCleared: boolean; input: InputMethod }
+  | { name: 'status_set_failed'; errorCode: string }
+  | {
+      name: 'poll_created'
+      roomId: string
+      answerCount: number
+      input: InputMethod
+    }
+  | { name: 'poll_create_failed'; roomId: string; errorCode: string }
+  | { name: 'poll_voted'; roomId: string; input: InputMethod }
+  | { name: 'poll_vote_failed'; roomId: string; errorCode: string }
+  | { name: 'poll_ended'; roomId: string; input: InputMethod }
+  | { name: 'poll_end_failed'; roomId: string; errorCode: string }
+  // Never what was searched: it reaches Klipy through ToM, not us (D63)
+  | { name: 'gif_sent'; roomId: string; input: InputMethod }

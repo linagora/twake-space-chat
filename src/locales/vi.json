@@ -38,6 +38,8 @@
     "markRead": "Đánh dấu đã đọc",
     "markUnread": "Đánh dấu chưa đọc",
     "preview": {
+      "voice": "Tin nhắn thoại",
+      "poll": "Bình chọn",
       "encrypted": "Tin nhắn được mã hóa",
       "deleted": "Tin nhắn đã bị xóa",
       "image": "Hình ảnh",
@@ -126,6 +128,15 @@
     "joinFailed": "Không thể tham gia: hãy nhờ một thành viên mời bạn.",
     "timeline": "Tin nhắn. Phím mũi tên chuyển giữa các tin nhắn.",
     "threadTimeline": "Trả lời trong chủ đề. Phím mũi tên chuyển giữa các tin nhắn.",
+    "threadResolved": "Đã giải quyết",
+    "markThreadResolved": "Đánh dấu đã giải quyết",
+    "reopenThread": "Mở lại chủ đề",
+    "threadResolveFailed": "Không thể thay đổi chủ đề.",
+    "followThread": "Theo dõi chuỗi",
+    "unfollowThread": "Bỏ theo dõi chuỗi",
+    "muteThread": "Tắt thông báo chuỗi",
+    "unmuteThread": "Bật thông báo chuỗi",
+    "threadFollowFailed": "Không thể thay đổi chuỗi.",
     "sent": "Đã gửi",
     "read": "Đã xem",
     "commandSuggestions": "Lệnh của bot",
@@ -136,6 +147,8 @@
     "forwarded": "Đã chuyển tiếp tới %{name}",
     "pin": "Ghim",
     "unpin": "Bỏ ghim",
+    "save": "Lưu",
+    "unsave": "Bỏ khỏi mục đã lưu",
     "pinnedOf": "Tin nhắn đã ghim %{index}/%{count}",
     "versions": "Lịch sử chỉnh sửa",
     "versionsTitle": "Lịch sử chỉnh sửa",
@@ -229,6 +242,7 @@
     "direct": "Tin nhắn trực tiếp",
     "channel": "Kênh",
     "space": "Không gian",
+    "voice": "Phòng thoại",
     "person": "Người (tên hoặc @id:máy chủ)",
     "name": "Tên",
     "topic": "Mô tả",
@@ -278,7 +292,9 @@
     "leaveTitle": "Rời khỏi %{name}?",
     "leaveText": "Bạn sẽ cần lời mời, hoặc không gian, để quay lại.",
     "failed": "Chưa lưu. %{reason}",
-    "help": "Trợ giúp và hỗ trợ"
+    "help": "Trợ giúp và hỗ trợ",
+    "privateReceipts": "Xác nhận đã đọc riêng tư",
+    "privateReceiptsHelp": "Người khác không còn thấy khi bạn đã đọc tin nhắn của họ."
   },
   "space": {
     "channels": "Các kênh của không gian",
@@ -386,6 +402,7 @@
     },
     "showText": "Hiển thị nội dung tin nhắn",
     "pushBody": "Tin nhắn mới",
+    "pushInRoom": "trong",
     "closedTab": {
       "on": "Thông báo vẫn đến khi Twake Chat đã đóng, không kèm nội dung tin nhắn.",
       "off": "Thông báo chỉ đến khi Twake Chat đang mở."
@@ -393,10 +410,18 @@
   },
   "activity": {
     "title": "Hoạt động",
+    "inbox": "Hộp thư đến",
+    "noUnread": "Không có tin chưa đọc.",
+    "markRoomRead": "Đánh dấu %{name} đã đọc",
     "mentions": "Lượt nhắc đến",
     "threads": "Chủ đề bạn theo dõi",
     "noMention": "Không có lượt nhắc đến nào trong lịch sử đã tải.",
+    "reactions": "Biểu cảm với tin nhắn của bạn",
+    "noReaction": "Không có biểu cảm nào trong lịch sử đã tải.",
     "noThread": "Chưa theo dõi chủ đề nào.",
+    "saved": "Tin nhắn đã lưu",
+    "noSaved": "Chưa lưu tin nhắn nào.",
+    "savedNotLoaded": "Tin nhắn không có trong lịch sử đã tải ở đây.",
     "mentionCount": "%{smart_count} lượt nhắc đến"
   },
   "theme": {
@@ -530,6 +555,50 @@
     "codeField": "Mã",
     "removeCode": "Chuyển khối mã về văn bản"
   },
+  "voice": {
+    "record": "Ghi âm tin nhắn thoại",
+    "notAllowed": "Micrô không được phép ở đây.",
+    "denied": "Micrô đã bị từ chối: hãy cho phép trong cài đặt trình duyệt để ghi âm.",
+    "recording": "Đang ghi âm %{time}",
+    "cancel": "Hủy ghi âm",
+    "send": "Gửi tin nhắn thoại",
+    "fileName": "Tin nhắn thoại",
+    "play": "Phát tin nhắn thoại",
+    "pause": "Tạm dừng",
+    "position": "Vị trí trong tin nhắn thoại"
+  },
+  "voiceRoom": {
+    "empty": "Phòng thoại, chưa có ai",
+    "inside": "Trong phòng: %{names}"
+  },
+  "poll": {
+    "create": "Tạo bình chọn",
+    "title": "Bình chọn mới",
+    "question": "Câu hỏi",
+    "answer": "Câu trả lời %{index}",
+    "addAnswer": "Thêm câu trả lời",
+    "removeAnswer": "Xóa câu trả lời %{index}",
+    "submit": "Tạo",
+    "tooFew": "Hãy viết một câu hỏi và ít nhất hai câu trả lời.",
+    "votes": "%{smart_count} phiếu",
+    "end": "Kết thúc bình chọn",
+    "endTitle": "Kết thúc bình chọn này?",
+    "endText": "Không ai có thể bình chọn nữa và kết quả sẽ là cuối cùng.",
+    "ended": "Bình chọn đã kết thúc",
+    "cannotVote": "Chỉ những người có thể viết ở đây mới được bình chọn.",
+    "hiddenResults": "Kết quả sẽ hiển thị khi bình chọn kết thúc.",
+    "failed": "Thao tác bình chọn thất bại (%{reason}).",
+    "label": "Bình chọn: %{question}"
+  },
+  "status": {
+    "set": "Đặt trạng thái của tôi",
+    "title": "Trạng thái của tôi",
+    "field": "Trạng thái",
+    "placeholder": "Đang họp, đang nghỉ phép…",
+    "save": "Lưu",
+    "clear": "Xóa",
+    "failed": "Trạng thái chưa được lưu (%{reason})."
+  },
   "drive": {
     "title": "Twake Drive",
     "open": "Thêm từ Twake Drive",
@@ -571,6 +640,16 @@
     "invited": "Đã gửi lời mời.",
     "inviteFailed": "Không thể gửi lời mời.",
     "openFailed": "Không thể mở cuộc trò chuyện."
+  },
+  "gif": {
+    "open": "Gửi ảnh GIF",
+    "title": "GIF",
+    "untitled": "GIF không có tiêu đề",
+    "none": "Không tìm thấy GIF nào.",
+    "unavailable": "Hiện không có GIF.",
+    "more": "Tải thêm",
+    "expired": "GIF này đã hết hạn: hãy chọn lại.",
+    "failed": "Không gửi được GIF (%{reason})."
   },
   "feedback": {
     "trigger": "Phản hồi",

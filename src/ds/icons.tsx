@@ -25,6 +25,11 @@ export const Smiley = icon(
   'M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 8 15.5 8 14 8.67 14 9.5s.67 1.5 1.5 1.5zm-7 0c.83 0 1.5-.67 1.5-1.5S9.33 8 8.5 8 7 8.67 7 9.5 7.67 11 8.5 11zm3.5 6.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5z'
 )
 
+/** The letters « GIF » in a box: pick a GIF. */
+export const Gif = icon(
+  'M11.5 9H13v6h-1.5zM9 9H6c-.6 0-1 .4-1 1v4c0 .6.4 1 1 1h3c.6 0 1-.4 1-1v-2H8.5v1.5h-2v-3H10V10c0-.6-.4-1-1-1zm10 1.5V9h-4.5v6H16v-2h2v-1.5h-2v-1z'
+)
+
 /** A filled speech bubble: the conversations. */
 export const ChatBubble = icon(
   'M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z'
@@ -108,6 +113,20 @@ export const MenuOpen = icon(
 
 /** Three lines: show the room list again. */
 export const Menu = icon('M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z')
+
+/** A triangle to the right: play. */
+export const PlayArrow = icon('M8 5v14l11-7z')
+
+/** Two bars: pause. */
+export const Pause = icon('M6 19h4V5H6v14zm8-14v14h4V5h-4z')
+
+/** A square: stop and send the recording. */
+export const Stop = icon('M6 6h12v12H6z')
+
+/** Three bars in a box: a poll. */
+export const Poll = icon(
+  'M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z'
+)
 
 /** Three lines, shorter and shorter: the order of a list. */
 export const Sort = icon('M3 18h6v-2H3v2zM3 6v2h18V6H3zm0 7h12v-2H3v2z')

@@ -1,9 +1,11 @@
 import { type MatrixEvent, type Room } from 'matrix-js-sdk'
 
 import { computeThreadTitle, type ThreadSummary } from '@/domain/thread'
+import { type ThreadPref } from '@/domain/threadFollow'
 
 import { isShownMessage } from './isShownMessage'
 import { readThreadStates } from './readThreadStates'
+import { readResolvedThreadIds } from './threadResolved'
 
 function readText(event: MatrixEvent | undefined): string {
   const body: unknown = event?.getContent().body
@@ -13,11 +15,16 @@ function readText(event: MatrixEvent | undefined): string {
 /** The card of every thread of the room (DECISION.md, D3). */
 export function readThreadSummaries(
   room: Room,
-  userId: string
+  userId: string,
+  prefs?: ReadonlyMap<string, ThreadPref>
 ): ThreadSummary[] {
   const states = new Map(
-    readThreadStates(room, userId).map(state => [state.threadId, state])
+    readThreadStates(room, userId, undefined, prefs).map(state => [
+      state.threadId,
+      state
+    ])
   )
+  const resolved = readResolvedThreadIds(room)
   return (
     room
       .getThreads()
@@ -50,7 +57,9 @@ export function readThreadSummaries(
             unreadCount: state?.unreadCount ?? 0,
             mentionCount: state?.mentionCount ?? 0
           },
-          isParticipating: state?.isParticipating ?? false
+          isParticipating: state?.isParticipating ?? false,
+          isMuted: state?.isMuted ?? false,
+          isResolved: resolved.has(thread.id)
         }
       })
   )

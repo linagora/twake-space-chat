@@ -9,8 +9,14 @@ import { type ConsentStore } from '@/application/ports/ConsentStore'
 import { type Directory } from '@/application/ports/Directory'
 import { type DrivePicker } from '@/application/ports/DrivePicker'
 import { type Encryption } from '@/application/ports/Encryption'
+import { type Gifs } from '@/application/ports/Gifs'
 import { type MeetingActions } from '@/application/ports/MeetingActions'
 import { type Notifier } from '@/application/ports/Notifier'
+import { type Polls } from '@/application/ports/Polls'
+import {
+  type Presence,
+  type StatusListener
+} from '@/application/ports/Presence'
 import { type PushPusher } from '@/application/ports/PushPusher'
 import { type PushSubscriber } from '@/application/ports/PushSubscriber'
 import { type RecoveryVault } from '@/application/ports/RecoveryVault'
@@ -106,6 +112,7 @@ import {
   makeFetchSpaceRoomSummaries,
   type FetchSpaceRoomSummaries
 } from '@/application/useCases/fetchSpaceRoomSummaries'
+import { makeSendGif, type SendGif } from '@/application/useCases/gifs'
 import {
   makeLoadOlderMessages,
   type LoadOlderMessages
@@ -139,7 +146,9 @@ import {
   makeForwardMessage,
   makeIgnorePerson,
   makeReportMessage,
+  makeFetchSavedMessages,
   makeSetPinned,
+  makeSetSaved,
   type FetchIgnoredUsers,
   type FetchMessageReaders,
   type FetchMessageVersions,
@@ -147,7 +156,9 @@ import {
   type ForwardMessage,
   type IgnorePerson,
   type ReportMessage,
-  type SetPinned
+  type FetchSavedMessages,
+  type SetPinned,
+  type SetSaved
 } from '@/application/useCases/messageExtras'
 import {
   makeFetchSyncState,
@@ -168,6 +179,14 @@ import {
   type WatchNotifications
 } from '@/application/useCases/notifications'
 import {
+  makeCreatePoll,
+  makeEndPoll,
+  makeVotePoll,
+  type CreatePoll,
+  type EndPoll,
+  type VotePoll
+} from '@/application/useCases/polls'
+import {
   makeApproveIdentity,
   makeFetchIdentityWarnings,
   makeFetchIdentityNeedsApproval,
@@ -181,12 +200,16 @@ import {
   makeSearchMessages,
   makeFetchNotificationSettings,
   makeSaveNotificationSettings,
+  makeFetchPrivateReceipts,
+  makeSavePrivateReceipts,
   makeSetNotificationLevel,
   makeSetRoomTag,
   type SearchMessages,
   type SetRoomTag,
   type FetchNotificationSettings,
   type SaveNotificationSettings,
+  type FetchPrivateReceipts,
+  type SavePrivateReceipts,
   type SetNotificationLevel
 } from '@/application/useCases/roomActions'
 import {
@@ -228,13 +251,27 @@ import {
   type SendMessage
 } from '@/application/useCases/sendMessage'
 import {
+  makeFetchStatus,
+  makeSetStatus,
+  type FetchStatus,
+  type SetStatus
+} from '@/application/useCases/status'
+import {
   makeFetchMedia,
   makeFetchThreadMessages,
+  makeFetchThreadFollow,
+  makeFetchThreadResolution,
   makeReplyInThread,
+  makeSaveThreadPref,
+  makeSaveThreadResolved,
   makeTrackThreadOpened,
   type FetchMedia,
   type FetchThreadMessages,
+  type FetchThreadFollow,
+  type FetchThreadResolution,
   type ReplyInThread,
+  type SaveThreadPref,
+  type SaveThreadResolved,
   type TrackThreadOpened
 } from '@/application/useCases/threads'
 import {
@@ -300,6 +337,10 @@ export interface ChatApp {
   fetchThreadMessages: FetchThreadMessages
   trackThreadOpened: TrackThreadOpened
   replyInThread: ReplyInThread
+  fetchThreadResolution: FetchThreadResolution
+  saveThreadResolved: SaveThreadResolved
+  fetchThreadFollow: FetchThreadFollow
+  saveThreadPref: SaveThreadPref
   fetchMedia: FetchMedia
   fetchChannelThreads: FetchChannelThreads
   fetchSpaceRoomSummaries: FetchSpaceRoomSummaries
@@ -339,6 +380,8 @@ export interface ChatApp {
   forwardMessage: ForwardMessage
   fetchPins: FetchPins
   setPinned: SetPinned
+  fetchSavedMessages: FetchSavedMessages
+  setSaved: SetSaved
   fetchMessageVersions: FetchMessageVersions
   fetchMessageReaders: FetchMessageReaders
   watchNotifications: WatchNotifications
@@ -349,6 +392,8 @@ export interface ChatApp {
   syncWebPush: SyncWebPush | null
   fetchNotificationSettings: FetchNotificationSettings
   saveNotificationSettings: SaveNotificationSettings
+  fetchPrivateReceipts: FetchPrivateReceipts
+  savePrivateReceipts: SavePrivateReceipts
   /** Null when the homeserver has no ToM server: the screens hide contacts. */
   searchContacts: SearchContacts | null
   /** Null without ToM: no contacts screen to fill. */
@@ -376,6 +421,18 @@ export interface ChatApp {
   drivePicker: DrivePicker | null
   /** Null without the stack of the workplace and the Twake SSO (D53). */
   scribe: Scribe | null
+  /** The status of a person (D54); null without presence (tests). */
+  fetchStatus: FetchStatus | null
+  setStatus: SetStatus | null
+  /** Live statuses; the unsubscribe function. */
+  subscribeStatuses: ((listener: StatusListener) => () => void) | null
+  /** Polls (D54); null without them (tests). */
+  createPoll: CreatePoll | null
+  votePoll: VotePoll | null
+  endPoll: EndPoll | null
+  /** GIFs through ToM (D63); null without ToM. */
+  gifs: Gifs | null
+  sendGif: SendGif | null
   /** Calls the listener after any change; returns the unsubscribe function. */
   subscribe: (listener: () => void) => () => void
 }
@@ -420,6 +477,11 @@ export function createChatApp(deps: {
   drivePicker?: DrivePicker
   /** Absent without the stack of the workplace and the Twake SSO (D53). */
   scribe?: Scribe
+  /** Absent in tests: no status, no polls (D54). */
+  presence?: Presence
+  polls?: Polls
+  /** Absent without a ToM server (D63). */
+  gifs?: Gifs
 }): ChatApp {
   const {
     chatRepository,
@@ -441,10 +503,14 @@ export function createChatApp(deps: {
     meetFeatures,
     drivePicker,
     scribe,
+    presence,
+    polls,
+    gifs,
     notifier = new InMemoryNotifier()
   } = deps
   const markRoomAsRead = makeMarkRoomAsRead({ chatRepository, analytics })
   const manage = { roomManagement, analytics }
+  const sendAttachment = makeSendAttachment({ chatRepository, analytics })
   return {
     drivePicker: drivePicker ?? null,
     scribe: scribe ?? null,
@@ -499,6 +565,10 @@ export function createChatApp(deps: {
     fetchThreadMessages: makeFetchThreadMessages({ chatRepository }),
     trackThreadOpened: makeTrackThreadOpened({ analytics }),
     replyInThread: makeReplyInThread({ chatRepository, analytics }),
+    fetchThreadResolution: makeFetchThreadResolution({ chatRepository }),
+    saveThreadResolved: makeSaveThreadResolved({ chatRepository, analytics }),
+    fetchThreadFollow: makeFetchThreadFollow({ chatRepository }),
+    saveThreadPref: makeSaveThreadPref({ chatRepository, analytics }),
     fetchMedia: makeFetchMedia({ chatRepository }),
     fetchChannelThreads: makeFetchChannelThreads({ chatRepository }),
     fetchSpaceRoomSummaries: makeFetchSpaceRoomSummaries({ chatRepository }),
@@ -536,7 +606,7 @@ export function createChatApp(deps: {
     markRoomAsRead,
     markRoomAsUnread: makeMarkRoomAsUnread({ chatRepository, analytics }),
     loadOlderMessages: makeLoadOlderMessages({ chatRepository, analytics }),
-    sendAttachment: makeSendAttachment({ chatRepository, analytics }),
+    sendAttachment,
     watchNotifications: makeWatchNotifications({ chatRepository, notifier }),
     fetchActivity: makeFetchActivity({ chatRepository }),
     fetchNotificationDevice: makeFetchNotificationDevice({ notifier }),
@@ -556,6 +626,8 @@ export function createChatApp(deps: {
     forwardMessage: makeForwardMessage({ chatRepository, analytics }),
     fetchPins: makeFetchPins({ chatRepository }),
     setPinned: makeSetPinned({ chatRepository, analytics }),
+    fetchSavedMessages: makeFetchSavedMessages({ chatRepository }),
+    setSaved: makeSetSaved({ chatRepository, analytics }),
     fetchMessageVersions: makeFetchMessageVersions({
       chatRepository,
       analytics
@@ -565,6 +637,11 @@ export function createChatApp(deps: {
       chatRepository
     }),
     saveNotificationSettings: makeSaveNotificationSettings({
+      chatRepository,
+      analytics
+    }),
+    fetchPrivateReceipts: makeFetchPrivateReceipts({ chatRepository }),
+    savePrivateReceipts: makeSavePrivateReceipts({
       chatRepository,
       analytics
     }),
@@ -602,6 +679,14 @@ export function createChatApp(deps: {
       ? makeUnlockDevice({ encryption, recoveryVault })
       : null,
     analytics,
+    fetchStatus: presence ? makeFetchStatus({ presence }) : null,
+    subscribeStatuses: presence ? l => presence.subscribe(l) : null,
+    setStatus: presence ? makeSetStatus({ presence, analytics }) : null,
+    createPoll: polls ? makeCreatePoll({ polls, analytics }) : null,
+    votePoll: polls ? makeVotePoll({ polls, analytics }) : null,
+    endPoll: polls ? makeEndPoll({ polls, analytics }) : null,
+    gifs: gifs ?? null,
+    sendGif: gifs ? makeSendGif({ gifs, sendAttachment, analytics }) : null,
     subscribe: listener => chatRepository.subscribe(listener)
   }
 }

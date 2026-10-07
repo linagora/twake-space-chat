@@ -1,6 +1,7 @@
 import { type Attachment } from './attachment'
 import { type UndecryptableReason } from './encryption'
 import { type NotificationLevel } from './notifications'
+import { type Poll } from './poll'
 import { type ThreadSummary } from './thread'
 
 export interface Message {
@@ -27,6 +28,8 @@ export interface Message {
   notice: MessageNotice | null
   /** The file the message carries, null for a text. */
   attachment: Attachment | null
+  /** A poll (D54): `text` is then its question. Absent for any other message. */
+  poll?: Poll
   /** Epoch milliseconds. */
   sentAt: number
   /** Written by the signed-in user: shown on the right. */

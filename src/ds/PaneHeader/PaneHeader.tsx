@@ -7,6 +7,8 @@ import { Box, Typography } from '@linagora/twake-mui'
 export interface PaneHeaderProps {
   title: string
   subtitle?: string
+  /** A mark before the title (a resolved thread). */
+  titleMark?: ReactNode
   /** A picture before the title. */
   avatar?: ReactNode
   actions?: ReactNode
@@ -39,6 +41,7 @@ const VISUALLY_HIDDEN = {
 export function PaneHeader({
   title,
   subtitle,
+  titleMark,
   avatar,
   actions,
   level = 2,
@@ -73,16 +76,19 @@ export function PaneHeader({
       {navigation}
       {avatar}
       <Box sx={isTitleHidden ? VISUALLY_HIDDEN : { flex: 1, minWidth: 0 }}>
-        <Typography
-          variant="h5"
-          component={level === 1 ? 'h1' : 'h2'}
-          noWrap
-          ref={heading}
-          tabIndex={focusKey === undefined ? undefined : -1}
-          sx={{ '&:focus': { outline: 'none' } }}
-        >
-          {title}
-        </Typography>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+          {titleMark}
+          <Typography
+            variant="h5"
+            component={level === 1 ? 'h1' : 'h2'}
+            noWrap
+            ref={heading}
+            tabIndex={focusKey === undefined ? undefined : -1}
+            sx={{ '&:focus': { outline: 'none' }, minWidth: 0 }}
+          >
+            {title}
+          </Typography>
+        </Box>
         {subtitle ? (
           <Typography
             variant="caption"

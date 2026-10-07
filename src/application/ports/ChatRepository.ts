@@ -1,4 +1,8 @@
-import { type ActivityMention, type ActivityThread } from '@/domain/activity'
+import {
+  type ActivityMention,
+  type ActivityReaction,
+  type ActivityThread
+} from '@/domain/activity'
 import { type AttachmentUpload, type UploadProgress } from '@/domain/attachment'
 import { type BotCommand } from '@/domain/botCommand'
 import { type Mention, type RoomMember } from '@/domain/mention'
@@ -23,7 +27,9 @@ import {
 import { type Result } from '@/domain/result'
 import { type Room } from '@/domain/room'
 import { type RoomPreview } from '@/domain/roomPreview'
-import { type ThreadSummary } from '@/domain/thread'
+import { type SavedMessage } from '@/domain/savedMessages'
+import { type ThreadResolution, type ThreadSummary } from '@/domain/thread'
+import { type ThreadFollow, type ThreadPref } from '@/domain/threadFollow'
 
 export type SaveReadReceiptsError = 'event_not_found' | 'request_failed'
 
@@ -137,6 +143,9 @@ export interface ChatRepository {
   saveNotificationSettings(
     settings: NotificationSettings
   ): Promise<Result<SaveRoomMuteError>>
+  /** Read receipts sent as private (`m.read.private`): nobody sees them. */
+  fetchPrivateReceipts(): Promise<boolean>
+  savePrivateReceipts(isPrivate: boolean): Promise<Result<SaveRoomMuteError>>
   fetchRoomInfo(roomId: string): Promise<RoomInfo | null>
   /**
    * `replyToId`: the message this one answers, quoted by the clients.
@@ -227,10 +236,37 @@ export interface ChatRepository {
     toRoomId: string
   ): Promise<Result<SendMessageError>>
   fetchPins(roomId: string): Promise<RoomPins>
+  /**
+   * The messages the user saved (account data, ids only), newest first, each
+   * with the message when the history held here has it (D59).
+   */
+  fetchSavedMessages(): Promise<readonly SavedMessage[]>
+  saveSavedMessage(
+    roomId: string,
+    messageId: string,
+    isSaved: boolean
+  ): Promise<Result<SaveRedactionError>>
   savePinned(
     roomId: string,
     messageId: string,
     isPinned: boolean
+  ): Promise<Result<SaveRedactionError>>
+  /** Whether a thread is marked resolved, and whether the user may change it. */
+  fetchThreadResolution(
+    roomId: string,
+    threadId: string
+  ): Promise<ThreadResolution>
+  saveThreadResolved(
+    roomId: string,
+    threadId: string,
+    isResolved: boolean
+  ): Promise<Result<SaveRedactionError>>
+  /** Whether the user follows a thread, and whether it is muted (D60). */
+  fetchThreadFollow(roomId: string, threadId: string): Promise<ThreadFollow>
+  saveThreadPref(
+    roomId: string,
+    threadId: string,
+    pref: ThreadPref
   ): Promise<Result<SaveRedactionError>>
   /** The first text of a message then each correction, oldest first. */
   fetchMessageVersions(
@@ -251,6 +287,7 @@ export interface ChatRepository {
   fetchActivity(): Promise<{
     mentions: readonly ActivityMention[]
     threads: readonly ActivityThread[]
+    reactions: readonly ActivityReaction[]
   }>
   saveReadReceipts(
     roomId: string,

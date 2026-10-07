@@ -1,0 +1,40 @@
+// Saved messages (DECISION.md D59): a message saved from its menu shows in the
+// activity view, a click opens it, and it can be removed.
+import { afterEach, test } from '@e2e-dev/web'
+import { expect } from 'e2e'
+
+import { expectNoAxeViolations } from './a11y'
+import { openRoom, signIn } from './flows'
+import { createRoom } from './rooms'
+
+afterEach(async ({ browser }) => {
+  await expectNoAxeViolations(browser)
+})
+
+test('a user saves a message, finds it in the activity view, opens it, then unsaves it', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Saved ${stamp}`
+  await createRoom(name, `Keep ${stamp}`)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const message = screen.getByTestId('message').filter({
+    hasText: `Keep ${stamp}`
+  })
+
+  await message.hover()
+  await message.getByTestId('message-more').click()
+  await screen.getByTestId('message-save').click()
+
+  await screen.getByTestId('open-activity').click()
+  const row = screen.getByTestId('saved-message').filter({ hasText: name })
+  await expect(row).toBeVisible({ timeout: 30_000 })
+  await expect(row).toContainText(`Keep ${stamp}`)
+
+  await row.getByRole('button').first().click()
+  await expect(screen.getByTestId('timeline')).toContainText(`Keep ${stamp}`)
+
+  await screen.getByTestId('open-activity').click()
+  await row.getByTestId('saved-unsave').click()
+  await expect(row).toHaveCount(0)
+})

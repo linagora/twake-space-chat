@@ -49,7 +49,7 @@ import {
 import { EmojiPicker, type EmojiCategory } from '../EmojiPicker/EmojiPicker'
 import { Highlight } from '../Highlight/Highlight'
 import { KEY_STEPS } from '../MessageToolbar/MessageToolbar'
-import { AddCircle, Smiley } from '../icons'
+import { AddCircle, Gif, Mic, Poll, Smiley } from '../icons'
 import { arriving, EASE_OUT } from '../motion'
 import { wallpaper } from '../wallpaper'
 
@@ -122,6 +122,19 @@ export interface ComposerProps {
   onAttach?: (file: File) => void
   /** Files of Twake Drive, beside the « + » (D36); absent: no button. */
   drive?: { label: string; onClick: () => void }
+  /** A poll, beside the « + » (D54); absent: no button. */
+  poll?: { label: string; onClick: () => void }
+  /** A GIF, beside the « + » (D63); absent: no button. */
+  gif?: { label: string; onClick: () => void }
+  /**
+   * Records a voice message (D54): the microphone takes the place of Send
+   * while the text is empty. `disabledReason`: why it cannot record here.
+   */
+  voice?: {
+    label: string
+    disabledReason?: string | null
+    onClick: () => void
+  }
   /** An emoji button in the pill that inserts at the caret; absent: none. */
   emoji?: {
     buttonLabel: string
@@ -205,6 +218,9 @@ export function Composer({
   insertion,
   onAttach,
   drive,
+  poll,
+  gif,
+  voice,
   emoji,
   formatting,
   scribe,
@@ -242,6 +258,17 @@ export function Composer({
   }
   const fileInput = useRef<HTMLInputElement>(null)
   const canSend = !disabled && message.trim() !== ''
+  const roundButton = {
+    width: 48,
+    height: 48,
+    color: palette.common.white,
+    backgroundColor: palette.primary.main,
+    '&:hover': { backgroundColor: palette.primary.dark },
+    '&.Mui-disabled': {
+      color: palette.common.white,
+      backgroundColor: theme.alpha(palette.primary.main, 0.3)
+    }
+  }
   const listId = useId()
   const [caret, setCaret] = useState(initialText.length)
   const [picked, setPicked] = useState<ComposerSuggestion[]>([])
@@ -652,6 +679,30 @@ export function Composer({
                   }}
                 />
               ) : null}
+              {poll ? (
+                <>
+                  <IconAction
+                    size="small"
+                    label={poll.label}
+                    aria-haspopup="dialog"
+                    data-testid="composer-poll"
+                    disabled={disabled}
+                    onClick={poll.onClick}
+                    sx={{ width: 32, height: 32, color: 'text.secondary' }}
+                  >
+                    <Icon icon={Poll} size={20} />
+                  </IconAction>
+                  <Box
+                    aria-hidden
+                    sx={{
+                      width: '1px',
+                      height: 20,
+                      mx: 0.5,
+                      backgroundColor: palette.divider
+                    }}
+                  />
+                </>
+              ) : null}
               <Box
                 // The formats fold to the left behind the Scribe: their
                 // column shrinks to nothing while they slide and fade out,
@@ -959,9 +1010,32 @@ export function Composer({
                   />
                 </Popover>
               </>
-            ) : (
-              <Box sx={{ width: 8 }} />
-            )}
+            ) : null}
+            {gif ? (
+              <IconAction
+                size="small"
+                label={gif.label}
+                aria-haspopup="dialog"
+                data-testid="composer-gif"
+                disabled={disabled}
+                onClick={gif.onClick}
+              >
+                <Icon icon={Gif} size={24} />
+              </IconAction>
+            ) : null}
+            {voice ? (
+              <IconAction
+                size="small"
+                label={voice.label}
+                tooltip={voice.disabledReason ?? undefined}
+                disabled={disabled || Boolean(voice.disabledReason)}
+                data-testid="composer-voice"
+                onClick={voice.onClick}
+              >
+                <Icon icon={Mic} size={24} />
+              </IconAction>
+            ) : null}
+            {emoji || gif || voice ? null : <Box sx={{ width: 8 }} />}
           </Box>
         </Box>
         <IconAction
@@ -969,17 +1043,7 @@ export function Composer({
           disabled={!canSend}
           data-testid="composer-send"
           onClick={send}
-          sx={{
-            width: 48,
-            height: 48,
-            color: palette.common.white,
-            backgroundColor: palette.primary.main,
-            '&:hover': { backgroundColor: palette.primary.dark },
-            '&.Mui-disabled': {
-              color: palette.common.white,
-              backgroundColor: theme.alpha(palette.primary.main, 0.3)
-            }
-          }}
+          sx={roundButton}
         >
           <Icon icon={Send} />
         </IconAction>

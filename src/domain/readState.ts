@@ -17,6 +17,8 @@ export interface ThreadReadState extends TimelineReadState {
   threadId: string
   /** The user wrote in the thread or follows it. */
   isParticipating: boolean
+  /** Silenced by the user: nothing counts (D60). */
+  isMuted?: boolean
 }
 
 /** Read state of a room: one main timeline plus its threads. */

@@ -516,13 +516,14 @@ the one the Flutter web client uses), read from `config.json`
 (`web_push_enabled`, `vapid_public_key`, optional `push_gateway_url` and
 `push_app_id`) and overridden at run time by `PUSH_GATEWAY_URL`. It follows
 the browser-notification switch of the device: `syncWebPush` subscribes
-(`public/push-sw.js`, scope `/`) and sets an `event_id_only` pusher when the
+(`public/push-sw.js`, scope `/`) and sets a `full` pusher (D62) when the
 switch is on and the permission granted, removes both otherwise; it runs at
 start and after each save, never throws, and sign-out unsubscribes the
 browser (Synapse drops the pusher with the device). Pushers of other browsers
 are left alone. **Limit:** the session is in the tab (D16), so the worker has
-no token and no keys: a closed-tab notification is generic (« New message »,
-from the `default_payload`), and a click opens the room. It is shown only
+no token and no keys: a closed-tab notification names the sender and the
+room (« Alice in Project X », D62) but never shows the message text (generic
+body, none for an encrypted event), and a click opens the room. It is shown only
 when no tab of the app is open (an open tab notifies by itself). A rotated
 endpoint is renewed at the next start of the app. The e2e stack points
 `PUSH_GATEWAY_URL` at an unreachable address and fakes the subscription: the
@@ -1133,3 +1134,229 @@ by Clément, this exit motion is an exception to D34.
   option again. Without `TWAKE_DRIVE_URL`, `SSO_URL` and `SSO_CLIENT_ID`,
   no Scribe. The stack must allow the origin of Chat on its token exchange
   and its intents, and the CSP the assistant app (`*.` of the workplace).
+
+## D54. Voice messages, polls and status (decided, 2026-10-07)
+
+Asked by Clément: three items of « Not in v1 » come into v1 (MSG-12, MSG-13
+and NOT-04 of `docs/research/bonnes-idees-messageries.md`). The Flutter
+client has the first two; Element reads all three.
+
+- **Voice messages** (MSC3245): recorded in the composer (`MediaRecorder`:
+  AAC in MP4 where the browser has it, which every phone plays, else
+  Ogg/Opus, else WebM/Opus), 30 minutes at most,
+  then sent as `m.audio` with `org.matrix.msc3245.voice: {}` and
+  `org.matrix.msc1767.audio: { duration, waveform }` (milliseconds; 100
+  integers from 0 to 1024, computed once the recording stops). An encrypted
+  room uploads the file encrypted, as any attachment. The timeline plays it
+  with a native `<audio>` and the waveform as the progress bar. Inside
+  Twake Space the frame needs `allow="microphone"` (nginx already allows it,
+  `docker/nginx/embed-headers.conf`); without it the button is disabled and
+  says why.
+- **Polls** (MSC3381), in rooms and in spaces (a space is also a channel,
+  D2): one answer, results shown as votes come, in the main timeline only.
+  The app reads the stable `m.poll.*` and unstable `org.matrix.msc3381.*`
+  names and sends the unstable ones, which Element reads. Polls with hidden
+  results sent by others are read, their results shown once ended. The last
+  answer of each person before the end counts. The author ends a poll, or
+  anyone who may delete the messages of others.
+- **Who votes in a broadcast channel**: everyone. A room the app creates
+  gives `org.matrix.msc3381.poll.response` and `m.poll.response` power
+  level 0, as it does for the call membership. When someone starts a poll in
+  a broadcast room created before this decision, and may change power levels,
+  the app lowers those two levels to 0 first (best effort). Otherwise the
+  vote is shown disabled with a reason. In an encrypted room the vote is sent
+  unencrypted (`PUT /rooms/{id}/send/...`), so that the server can check its
+  type against the power levels: only the id of the chosen answer and the id
+  of the poll leak; the question and the answers stay encrypted in the poll
+  start.
+- **Status** (NOT-04): one line of text a person writes about themself,
+  through the presence API (`PUT/GET /presence/{userId}/status`,
+  `status_msg`), with no end date. It is continuous: next to sliding sync
+  (which carries no presence) the app runs a second `/sync` limited to
+  presence (a filter with no room and no account data, `MatrixPresence`),
+  long-polled while someone is listening and **paused while the tab is
+  hidden**. Each presence event updates the status in the screens at once.
+  A first read (`GET /presence/{userId}/status`) fills what the sync has not
+  said yet. It shows in the profile panel and in the header of a direct
+  room. The online state is not shown. The account menu of the frame sets
+  it; `/embed/` has no frame, so no entry there.
+- Out of scope: polls with several answers, editing a poll, polls in
+  threads; transcription of voice messages, a live waveform while
+  recording; an away message, an end date on the status.
+
+## D55. Private read receipts (decided, 2026-10-07)
+
+- **Setting** (SEC-07): a switch in Settings, Security. On, the app sends
+  `m.read.private` in place of `m.read` for the main timeline and for the
+  threads (`saveReadReceipts`): others no longer see when the user read. Off
+  by default. The choice is in the account data
+  (`app.twake.chat.private_receipts`, `{ enabled }`), so it follows the user
+  from device to device.
+- **Unread state is unchanged**: the own receipt is the newer of the public
+  and the private one (`ownReadEventId`), so a room read with a private
+  receipt is not unread. Receipts already sent stay public.
+
+## D56. Resolved threads (decided, 2026-10-07)
+
+- **Convention** (THR-04): a state event `app.twake.chat.thread_resolved`
+  whose state key is the id of the thread root, content `{ resolved: true }`
+  (`false` reopens). Chosen over the room account data (per user, so not
+  shared) and over an annotation or a relation on the root (a reaction shows
+  in Element, a message event outside the loaded window is not found). A state
+  event is always in the room state, whatever the history loaded, and Element
+  ignores a type it does not know. It is in `REQUIRED_STATE`.
+- **Who may**: the default power levels keep state events to moderators. A
+  room the app creates gives this type level 0 (as the call membership), so
+  any member marks a thread resolved. In a room made before, the button shows
+  to the people who may send that state event only (`maySendStateEvent`).
+- **Encrypted rooms**: state events are never encrypted. Only the id of the
+  root and the flag leak; the text of the thread stays encrypted.
+- Shown as a check in the title of the thread panel, before the thread in the
+  list under its room and on its card in the activity view. Analytics:
+  `thread_resolved_changed`.
+
+
+## D57. Inbox in the activity view (decided, 2026-10-07)
+
+- **Inbox** (ORG-10): the first section of the activity view lists every room
+  with something unread, from the room list already held: the room, its unread
+  count and its last message. Nothing new is asked of the server.
+- **Mark read per room**: a button on each row runs `markRoomAsRead` (main
+  timeline and unread threads); the room leaves the inbox. Clicking the row
+  opens the room. No « mark all read », no folding yet.
+- Analytics: `inbox_room_opened`; the marking is `room_marked_read`.
+
+
+## D58. Reactions in the activity view (decided, 2026-10-07)
+
+- **Reactions** (NOT-02): after the mentions, the activity view lists the
+  reactions of other people on the messages of the user: the emoji, who, an
+  excerpt of the message, the room and the age of the reaction. A click opens
+  the message (`?event=`). Same source as the mentions: the history the client
+  holds (main timeline and threads), already decrypted. Nothing is asked of the
+  server, so a reaction on a message out of the loaded history is not shown.
+- Newest first, 50 at most. A reaction taken back is dropped.
+- Analytics: `activity_reaction_opened`.
+
+
+## D59. Saved messages (decided, 2026-10-07)
+
+- **Saved messages** (ORG-12): « Save » in the « More actions » menu of a
+  message keeps it for the user alone; the activity view lists them, newest
+  first, under « Saved messages ». A click opens the message (`?event=`); a
+  button on the row forgets it.
+- **Storage**: the account data `app.twake.chat.saved_messages`,
+  `{ messages: [{ roomId, eventId, savedAt }] }`, so that the list follows the
+  user from device to device. 200 at most: saving one more drops the oldest.
+- **Privacy**: the account data is not end-to-end encrypted, so only ids and
+  the time are stored, never text or sender. The excerpt is looked up in the
+  history the client holds (already decrypted, as the mentions of D58). A
+  message out of that history shows « Message not in the history loaded
+  here. », and the click still opens it. Whoever reads the account data
+  learns which messages the user saved, not what they say.
+- Analytics: `message_saved`, `message_save_failed`, `saved_message_opened`.
+
+
+## D60. Follow and mute a thread (decided, 2026-10-07)
+
+- **Follow** (THR-03): taking part in a thread (replying, or having started
+  it) still follows it. The thread panel adds two buttons: « Follow the
+  thread » / « Unfollow the thread », and, while following, « Mute the
+  thread » / « Unmute the thread ». A followed thread counts in the unread of
+  its room and is listed in the activity view and under its room, even when
+  the user never wrote in it; an unfollowed one is in none of them, even when
+  the user did write in it.
+- **Storage**: the account data `app.twake.chat.thread_prefs`,
+  `{ threads: [{ roomId, threadId, pref }] }`, `pref` being `follow`,
+  `unfollow` or `mute`; 500 at most, the oldest dropped. A choice beats the
+  implicit follow; without one, taking part decides. Ids only, no text.
+- **Mute**: a muted thread is still followed but counts nothing (no unread,
+  no mention) and, so that the server and the other devices stay silent too,
+  `saveThreadPref` writes an override push rule `app.twake.chat.thread.<root
+  id>` with no action, matching the room and the thread relation of the root
+  (`event_property_is` on `content.m\.relates_to.rel_type` and `.event_id`).
+  Any other choice removes the rule. A mention in a muted thread is silenced
+  too; mute the thread only when that is meant.
+- Analytics: `thread_follow_changed` (with the choice), `thread_follow_failed`.
+
+
+## D61. Voice room (decided, 2026-10-07)
+
+- **Voice room** (CAL-02): a room whose call is always open, Discord-like. It
+  is made from « New conversation > Voice room », and typed in its
+  `m.room.create` (`type: app.twake.chat.voice_room`, like `m.space`): the type
+  cannot change, and every client reads it from the first sync
+  (`Room.isVoice`). Otherwise it is a channel where everyone posts, in a space
+  or not.
+- **The row** of the list shows who is in the call (avatars and names, or
+  « Voice room, nobody in it »), from MatrixRTC through the same `Calls`
+  port as any call. One press on the row joins the call and opens the room;
+  another press leaves. The row is a toggle (`aria-pressed`).
+- **Audio first**: joined with the camera off; the microphone is asked for
+  once the call shows (as for any call). The call is in the clear, not
+  encrypted, so that Meet's recording and captions work; a channel is in the
+  clear too (D17). A call already going on keeps the choice of whoever
+  started it.
+- **No ring**: joining a voice room never rings the others (`callControls.join`
+  asks the room list whether the room is a voice room, and then sends no
+  MSC4075 notification), from the row or from the call button of the room.
+- **Limits**: who is in the row is what the sliding sync holds of the call
+  member events of the rooms it syncs (as the green « call goes on » banner);
+  a voice room out of the synced window shows nobody. A device that leaves
+  without a word (crash, closed tab) stays listed until its membership
+  expires, as in any call. No mute or speaking indicator in the row, no
+  « move me » between voice rooms: joining another call leaves the first.
+  The e2e test runs against the LiveKit of the stack with the fake media of
+  Chromium: it checks the signalling and the list, not the sound.
+- Analytics: `voice_room_toggled` (with `isJoining`); the call itself is
+  `call_started`, `call_joined`, `call_left`; the creation is `room_created`
+  with `kind: voice`.
+
+## D62. Closed-tab push names the sender and the room (decided, 2026-10-07; updates D22)
+
+- The pusher moves from `event_id_only` to `full`: Sygnal then passes
+  `sender_display_name` and `room_name`. `public/push-display.js` (loaded by
+  `push-sw.js`, spec `src/domain/pushDisplay.spec.ts`) shows « Alice » or
+  « Alice in Project X » (the word « in » comes from the `default_payload`, in
+  the language of the account). The worker still shows no message text; an
+  encrypted event (`m.room.encrypted`: Synapse sends no content, and the worker
+  has no keys, D16) has a title only.
+- Encrypted rooms and encrypted direct rooms notify: the default rules
+  `.m.rule.encrypted` and `.m.rule.encrypted_room_one_to_one` notify, and the
+  app only rewrites them with the account defaults (`DIRECT_RULES` and
+  `GROUP_RULES` hold the plain and the encrypted rule, set together). Limit: a
+  room at « mentions only » is silent when encrypted, as the server cannot
+  read mentions there.
+- Each start (`NotificationsWatcher`) and each save sets the pusher again, with
+  the same app id and push key: Synapse replaces it, so old `event_id_only`
+  pushers become `full` at the next start of the app.
+- Analytics: none (no new user action).
+
+## D63. GIFs through ToM (decided, 2026-10-07)
+
+- CMP-10: a GIF button in the composer (room and thread) opens a picker:
+  trending first, then the search (placeholder « Search KLIPY », required by
+  Klipy, so neither translated nor changed), a grid of previews, « Show more »
+  by `next_page`. The button shows only when `GET /_twake/v1/gifs/status` of
+  ToM says `enabled` (404 or no ToM: no button).
+- **Privacy**: Klipy is behind ToM (`src/modules/gifs`, with its key and a hash
+  of the Matrix id as `customer_id`). The browser, and so the IP of the user,
+  never reaches Klipy: the previews and the files come from the media route of
+  ToM, with URLs signed for one hour (no header). The search query does reach
+  Klipy, through ToM: it is what the user typed, and the one thing the third
+  party learns. The app never tracks it.
+- **Send**: the picked GIF is downloaded through ToM and uploaded to the media
+  repository as an `m.image` (encrypted in an encrypted room, through the same
+  `saveAttachment` as any file, thread included), named by its title. The
+  receivers load it from the homeserver and never call anyone, and the message
+  does not depend on a link that expires. On a 403 (signature past) the picker
+  searches again.
+- CSP: no `img-src` widening. The previews are fetched (`connect-src` already
+  allows ToM) and shown as `blob:` URLs (`img-src` already allows `blob:`),
+  revoked when the picker closes or the results are replaced. A preview that
+  fails to load leaves its item without picture, still pickable by its title.
+- Analytics: `gif_picker_opened`, `gif_sent` (then `attachment_sent`); never
+  the query.
+- Limits: no `/gif` command, no GIF in the reactions, no stickers. In the e2e
+  suite ToM is answered by a route mock: the stack builds ToM from a branch
+  without the proxy (`KLIPY_API_KEY` in `e2e/.env` switches it on there).

@@ -120,7 +120,8 @@ export function makeFetchActivity(deps: {
   chatRepository: ChatRepository
 }): FetchActivity {
   return async () => {
-    const { mentions, threads } = await deps.chatRepository.fetchActivity()
-    return buildActivity(mentions, threads)
+    const { mentions, threads, reactions } =
+      await deps.chatRepository.fetchActivity()
+    return buildActivity(mentions, threads, reactions)
   }
 }

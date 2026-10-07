@@ -38,6 +38,7 @@ import {
 } from './Calls'
 import { MessageItem, startsDay, startsGroup } from './MessageItem'
 import { PersonAvatar } from './PersonAvatar'
+import { PollDialog } from './PollDialog'
 import { useChatApp } from './chatAppContext'
 import { composerFormatting } from './composerFormatting'
 import { describeError } from './describeError'
@@ -49,11 +50,14 @@ import { setRoomSearchMatches, useRoomSearchMatches } from './roomSearchMatches'
 import { useAttachmentSender } from './useAttachmentSender'
 import { useCommandSuggestions } from './useCommandSuggestions'
 import { useDrivePicker } from './useDrivePicker'
+import { useGifPicker } from './useGifPicker'
 import { useI18n, type Translate } from './useI18n'
 import { useMemberSuggestions } from './useMemberSuggestions'
 import { useMessageActions } from './useMessageActions'
 import { useIsMyAssistant } from './useMyBot'
 import { useScribe } from './useScribe'
+import { useStatus } from './useStatus'
+import { useVoiceMessage } from './useVoiceMessage'
 
 /** The size of an image file, null for any other file or one the browser cannot read. */
 /** « Pierre is typing… », two names, then « Several people… ». */
@@ -157,7 +161,7 @@ export function ChatPane({
 }): ReactElement {
   const assistant = useIsMyAssistant()
   const { t, lang } = useI18n()
-  const { app, accountKey } = useChatApp()
+  const { app, accountKey, userId: ownUserId } = useChatApp()
   const queryClient = useQueryClient()
   // In a call, on a large screen: the call first, the conversation in a
   // column on its right (D8)
@@ -189,6 +193,19 @@ export function ChatPane({
     !listedRoom ||
     !permissions ||
     canPost(listedRoom, permissions.ownPowerLevel)
+  // Between two people, the header says the status of the other (D54)
+  const isDirect = listedRoom?.kind === 'direct'
+  const { data: roomMembers = [] } = useQuery({
+    queryKey: ['members', accountKey, roomId],
+    enabled: isDirect,
+    queryFn: () => app.fetchRoomMembers(roomId)
+  })
+  const peerStatus = useStatus(
+    isDirect
+      ? (roomMembers.find(member => member.userId !== ownUserId)?.userId ??
+          null)
+      : null
+  )
   const [problem, setProblem] = useState<string | null>(null)
   const scroller = useRef<HTMLDivElement>(null)
   const wasNearBottom = useRef(true)
@@ -328,6 +345,9 @@ export function ChatPane({
     draftKey(roomId)
   )
   const attachments = useAttachmentSender(roomId, null, setProblem)
+  const voice = useVoiceMessage(roomId, setProblem)
+  const gif = useGifPicker(roomId, null, setProblem)
+  const [isPollOpen, setIsPollOpen] = useState(false)
   const [searchParams, setSearchParams] = useSearchParams()
   // « Go to a date »: read the history back to that day, then show its
   // first message as a linked one (`?event=`)
@@ -422,7 +442,8 @@ export function ChatPane({
         }
         subtitle={
           view
-            ? t('info.members', { smart_count: view.info.memberCount })
+            ? (peerStatus ??
+              t('info.members', { smart_count: view.info.memberCount }))
             : undefined
         }
         actions={
@@ -623,7 +644,9 @@ export function ChatPane({
             {problem}
           </Alert>
         ) : null}
-        {mayPost ? (
+        {mayPost && voice.recorder ? (
+          voice.recorder
+        ) : mayPost ? (
           <Composer
             key={messageActions.composer.key}
             insertion={mentionInsertion}
@@ -659,6 +682,18 @@ export function ChatPane({
               attach([file])
             }}
             drive={drive.button}
+            voice={voice.button}
+            gif={gif.button}
+            poll={
+              app.createPoll
+                ? {
+                    label: t('poll.create'),
+                    onClick: () => {
+                      setIsPollOpen(true)
+                    }
+                  }
+                : undefined
+            }
           />
         ) : (
           <Stack paddingX={3} paddingY={2} data-testid="cannot-post">
@@ -672,6 +707,16 @@ export function ChatPane({
       {attachments.dialog}
       {drive.dialog}
       {scribe.dialog}
+      {gif.dialog}
+      {isPollOpen ? (
+        <PollDialog
+          roomId={roomId}
+          onClose={() => {
+            setIsPollOpen(false)
+          }}
+          onFailed={setProblem}
+        />
+      ) : null}
     </DropZone>
   )
 }

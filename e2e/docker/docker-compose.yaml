@@ -106,7 +106,7 @@ services:
         condition: service_healthy
     volumes:
       # Written by scripts/start.sh from docker/tom/config.yaml (the key of
-      # the model of the assistants comes from the environment)
+      # the model of the assistants and the key of Klipy come from the environment)
       - ../.data/tom/config.yaml:/data/config.yaml:ro
       # The profiles of the assistants, read by the Hermes agent (D27)
       - ../.data/hermes:/data/hermes

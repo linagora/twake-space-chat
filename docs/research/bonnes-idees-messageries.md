@@ -43,9 +43,9 @@ identifiant stable : pour trier, répondre « garder ORG-03, MSG-12 ; pas SEC-07
 | ORG-07 | Tri « non lus d'abord », option qui ignore les salons en sourdine | SchildiChat Next | Triage par priorité | ❌ | client | [39] | [ ] |
 | ORG-08 | Brouillon visible dans la ligne de la conversation + filtre « Brouillons » | WhatsApp, Slack | On voit ce qui reste à finir | ✅ 2026-10-06 | client | [17][46] | [x] |
 | ORG-09 | Dossiers d'espaces / afficher les salons sans espace dans la barre | Commet, Cinny | Trier beaucoup de salons, look « catégories Discord » | ◐ espaces et canaux d'espace | spec (spaces) | [38][34] | [ ] |
-| ORG-10 | Vue « Boîte de réception » : tout le non-lu groupé par canal, repliable, « tout marquer lu » | Zulip, Slack | Rattraper en une passe au lieu d'ouvrir chaque salon | ◐ vue Activité (mentions + fils suivis) | client | [56][47] | [ ] |
+| ORG-10 | Vue « Boîte de réception » : tout le non-lu groupé par canal, repliable, « tout marquer lu » | Zulip, Slack | Rattraper en une passe au lieu d'ouvrir chaque salon | ✅ (D57, 2026-10-07) | client | [56][47] | [x] |
 | ORG-11 | Rappels / « Snooze » : la conversation revient plus tard avec une étiquette | Beeper, Slack (« Plus tard ») | Sert de to-do ; « indispensable » selon un testeur | ❌ | client + account data | [41][46] | [ ] |
-| ORG-12 | Messages enregistrés (marque-pages) consultables dans une vue | Slack, Telegram | Retrouver un message utile sans chercher | ❌ | client + account data | [46][1] | [ ] |
+| ORG-12 | Messages enregistrés (marque-pages) consultables dans une vue | Slack, Telegram | Retrouver un message utile sans chercher | ✅ (D59, 2026-10-07) | client + account data | [46][1] | [x] |
 | ORG-13 | Tags nommables sur les messages enregistrés, filtrables | Telegram | Classer coûte un geste, retrouver est rapide | ❌ | client + account data | [1] | [ ] |
 | ORG-14 | Note à soi-même (conversation avec soi) | Signal, Telegram | Bloc-notes et transfert entre appareils | ❌ | spec (room à un membre) | [75] | [ ] |
 | ORG-15 | Sélection multiple dans la liste : lu, sourdine, épingler, quitter | Flutter | Ménage rapide | ❌ · F | client | [71] | [ ] |
@@ -66,8 +66,8 @@ identifiant stable : pour trier, répondre « garder ORG-03, MSG-12 ; pas SEC-07
 | MSG-09 | Voir qui a réagi | Slack, Flutter | Sert de vote et d’accusé | ✅ 2026-10-06 | spec | [71] | [x] |
 | MSG-10 | « Vu par » : liste des lecteurs d'un message | Flutter, WhatsApp | Savoir si l'info est passée | ✅ 2026-10-06 | spec | [71] | [x] |
 | MSG-11 | Indicateur de frappe qui nomme les personnes | iMessage iOS 26 | On sait qui répond | ✅ à vérifier (« typing line ») | spec | [26] | [ ] |
-| MSG-12 | Sondages | WhatsApp, Threema, Telegram, Element | Décider en groupe sans outil externe | 🚫 | MSC (sondages, supporté par Element) | [24][13] | [ ] |
-| MSG-13 | Messages vocaux + transcription sur l'appareil | WhatsApp, Telegram, Flutter | Lire un vocal en réunion ; aide les malentendants | 🚫 · F | MSC (vocaux) ; transcription client | [18][71] | [ ] |
+| MSG-12 | Sondages | WhatsApp, Threema, Telegram, Element | Décider en groupe sans outil externe | ◐ en v1 (D54, 2026-10-07), livré | MSC (sondages, supporté par Element) | [24][13] | [x] |
+| MSG-13 | Messages vocaux + transcription sur l'appareil | WhatsApp, Telegram, Flutter | Lire un vocal en réunion ; aide les malentendants | ◐ vocaux en v1 (D54, 2026-10-07), livrés ; transcription ❌ · F | MSC (vocaux) ; transcription client | [18][71] | [x] |
 | MSG-14 | Lien vers un message (copier, ouvrir, surligné) | Slack, Discord | Référencer une décision | ✅ | spec (matrix.to) | — | [ ] |
 | MSG-15 | Traduction d'un message dans l'app | Telegram | Équipes multilingues *(inf.)* | ❌ | client — ⚠ ne pas envoyer de texte chiffré à un service tiers | [Tg] | [ ] |
 | MSG-16 | Étiquette de rôle à côté du nom (admin, « RH », « Support ») | Telegram, Discord | On voit qui est responsable de quoi | ❌ | spec (power levels) pour le rôle ; libellé libre : MSC | [6][2] | [ ] |
@@ -94,12 +94,12 @@ identifiant stable : pour trier, répondre « garder ORG-03, MSG-12 ; pas SEC-07
 | CMP-02 | Vue « Brouillons et envoyés » | Slack | Retrouver un message commencé ailleurs | ❌ | client | [46] | [ ] |
 | CMP-03 | Envoi programmé (appui long sur Envoyer), message modifiable avant départ | iMessage, Telegram, Google Messages, Beeper | Respecter les horaires et fuseaux de l'autre | ❌ | MSC (événements différés, Synapse expérimental) | [27][2][28][42] | [ ] |
 | CMP-04 | Envoi silencieux (sans notification) | Telegram | Écrire tard sans réveiller | ❌ | spec (`m.mentions` vide + règle push) — à vérifier | [2] | [ ] |
-| CMP-05 | Barre de mise en forme discrète (gras, italique, code, liste, lien) | iMessage, Slack | Messages plus clairs | ❌ (rendu HTML ✅, saisie ❌) | spec (HTML formaté) | [27][70] | [ ] |
+| CMP-05 | Barre de mise en forme discrète (gras, italique, code, liste, lien) | iMessage, Slack | Messages plus clairs | ✅ (rendu HTML ✅, saisie ✅ : src/ds/Composer/applyFormat.ts) | spec (HTML formaté) | [27][70] | [ ] |
 | CMP-06 | Markdown au clavier (`**gras**`, ``` blocs ```) avec Entrée cohérente dans un bloc de code | Discord, Slack, Element | Rapide pour les développeurs | ✅ 2026-10-06 | client | [70] | [x] |
 | CMP-07 | Flèche ↑ dans un composer vide = modifier mon dernier message | Slack, Element | Corriger une faute en un geste | ✅ 2026-10-06 | client | [47] | [x] |
 | CMP-08 | Commandes « / » (bots, `/me`, `/gif`, `/shrug`…) | Slack, Discord, Sable, Flutter | Tout au clavier | ◐ commandes des bots (D27) · F | client + MSC4332 | [35][71] | [ ] |
 | CMP-09 | Aperçu de lien (titre, image), retirable par l'auteur avant envoi | Telegram, Slack, Messenger | L'auteur garde la main sur ce qui s'affiche | ❌ | spec (`/preview_url`) — ⚠ le serveur voit l'URL en salon chiffré | [3] | [ ] |
-| CMP-10 | Bouton GIF (recherche) | Discord, Slack, Sable | Culture d'équipe | ❌ | client + service tiers (vie privée) | [35][70] | [ ] |
+| CMP-10 | Bouton GIF (recherche) | Discord, Slack, Sable | Culture d'équipe | ✅ 2026-10-07 via ToM (D63) | client + service tiers (vie privée) | [35][70] | [x] |
 | CMP-11 | Réponses suggérées / réponses rapides enregistrées | Google Chat, WhatsApp Business | Gain de temps sur les réponses répétitives | ❌ | client | [65] | [ ] |
 | CMP-12 | Boutons du composer réglables (lesquels, dans quel ordre) | Sable | Le composer s'adapte à l'usage | ❌ | client | [35] | [ ] |
 | CMP-13 | Proposer la dernière capture/photo au-dessus du composer | Google Messages | Envoi en un geste | ❌ | client | [28] | [ ] |
@@ -125,8 +125,8 @@ identifiant stable : pour trier, répondre « garder ORG-03, MSG-12 ; pas SEC-07
 |---|---|---|---|---|---|---|---|
 | THR-01 | Fils repliés en carte dans le canal, panneau à droite | Discord, Mattermost | Fonction la plus votée de Mattermost (2 500+ votes) | ✅ (D3) | spec | [58] | [ ] |
 | THR-02 | Vue « Fils suivis » | Mattermost, Slack | Reprendre ses fils | ✅ (Activité) | client | [58] | [ ] |
-| THR-03 | Suivre / ne plus suivre un fil explicitement ; couper un fil | Zulip, Slack | On ne suit que ce qui compte | ◐ suivi implicite | client (+ règles push) | [57] | [ ] |
-| THR-04 | Marquer un fil « résolu » (coche dans le titre) | Zulip | Statut lisible d'un coup d'œil | ❌ | client (convention à définir) | [57] | [ ] |
+| THR-03 | Suivre / ne plus suivre un fil explicitement ; couper un fil | Zulip, Slack | On ne suit que ce qui compte | ✅ (D60, 2026-10-07) | client (+ règles push) | [57] | [x] |
+| THR-04 | Marquer un fil « résolu » (coche dans le titre) | Zulip | Statut lisible d'un coup d'œil | ✅ (D56, 2026-10-07) | client (convention à définir) | [57] | [x] |
 | THR-05 | Déplacer des messages vers un nouveau fil quand ça dérive | Zulip | Séparer sans recopier | ❌ | — (pas de déplacement dans Matrix ; copie + lien) | [55] | [ ] |
 | THR-06 | Canal « forum » : un post par sujet, avec étiquettes | Discord, Sable | FAQ, demandes, tout regroupé | ❌ | client (type de room à définir) | [62][35] | [ ] |
 | THR-07 | Onglets de sujets dans un groupe | Telegram | Changer de sujet en un tap | ◐ canaux d'un espace | spec (spaces) | [5] | [ ] |
@@ -154,9 +154,9 @@ identifiant stable : pour trier, répondre « garder ORG-03, MSG-12 ; pas SEC-07
 | ID | Idée | Vu chez | Pourquoi les gens l'aiment | Twake Chat | Matrix | Src | Garder |
 |---|---|---|---|---|---|---|---|
 | NOT-01 | Niveaux par salon (tout / mentions / rien) et réglage par défaut | tous | Base | ✅ (D22) | spec | — | [ ] |
-| NOT-02 | Vue « Mentions et réactions » | Slack | Ce qui m'est adressé après une absence | ◐ mentions ✅, réactions ❌ | client | [47] | [ ] |
+| NOT-02 | Vue « Mentions et réactions » | Slack | Ce qui m'est adressé après une absence | ✅ (D58, 2026-10-07) | client | [47] | [x] |
 | NOT-03 | Ne pas déranger programmé (horaires de travail) | Slack, Teams | Respect des horaires *(inf.)* | ❌ | client + règles push | [Sl] | [ ] |
-| NOT-04 | Statut personnalisé + message d'absence | Slack, Tchap (demandé) | « le message d'absence » manque à Tchap | 🚫 (présence exclue v1) · F | spec (`status_msg` de présence) | [43][70] | [ ] |
+| NOT-04 | Statut personnalisé + message d'absence | Slack, Tchap (demandé) | « le message d'absence » manque à Tchap | ◐ statut en v1 (D54, 2026-10-07), livré ; message d'absence ❌ · F | spec (`status_msg` de présence) | [43][70] | [x] |
 | NOT-05 | Sons de notification et sonneries au choix | Element X 26.x | Les sons fixes étaient un reproche | ◐ son optionnel | client | [40] | [ ] |
 | NOT-06 | Notifications push onglet fermé | tous | Ne rien rater | ❌ (D22, passerelle push) | spec (pushers) + infra | — | [ ] |
 | NOT-07 | Demandes de messages d'inconnus dans un dossier à part, sans notification | iMessage iOS 26, Beeper | Moins de spam et d'hameçonnage | ◐ invitations en section | client | [26][33] | [ ] |
@@ -168,7 +168,7 @@ identifiant stable : pour trier, répondre « garder ORG-03, MSG-12 ; pas SEC-07
 | ID | Idée | Vu chez | Pourquoi les gens l'aiment | Twake Chat | Matrix | Src | Garder |
 |---|---|---|---|---|---|---|---|
 | CAL-01 | Huddle : audio d'abord, un clic depuis le salon, sans lien ni planning | Slack | « Passer au bureau de quelqu'un » ; ~10 min, pas de fatigue vidéo | ✅ (micro seul par défaut, D25) | spec (MatrixRTC) | [48] | [ ] |
-| CAL-02 | Salon vocal permanent : on voit qui est dedans, on entre et sort | Discord, Commet | Signature de Discord ; zéro sonnerie | ◐ appel de salon ; présence visible à vérifier | spec (MatrixRTC) | [60][34] | [ ] |
+| CAL-02 | Salon vocal permanent : on voit qui est dedans, on entre et sort | Discord, Commet | Signature de Discord ; zéro sonnerie | ✅ (D61, 2026-10-07) | spec (MatrixRTC) | [60][34] | [x] |
 | CAL-03 | Partage d'écran avec le son, sans quitter le salon | Slack, Discord | Montrer et parler sans changer d'outil | ✅ | spec | [48] | [ ] |
 | CAL-04 | Lien d'appel réutilisable, rejoignable sans être membre | Signal | Rejoindre en un clic, comparé à Zoom | ❌ | MSC / Meet (voir `meet-dans-chat.md`) | [8] | [ ] |
 | CAL-05 | Lever la main, réactions pendant l'appel | Signal, Teams | Interrompre moins | ❌ | MSC à vérifier | [8] | [ ] |
@@ -190,7 +190,7 @@ identifiant stable : pour trier, répondre « garder ORG-03, MSG-12 ; pas SEC-07
 | SEC-04 | Sauvegarde des clés sans rien à retenir | Signal, WhatsApp | Restaurer sans perdre l'historique | ✅ clé chez ToM (D14) — ⚠ ToM peut lire | spec + ToM | [9] | [ ] |
 | SEC-05 | Liste des appareils : renommer, déconnecter, vérifier | Wire, Element, Flutter | Se dépanner, rester maître | ◐ renommer ❌ · F | spec | [15][70] | [ ] |
 | SEC-06 | Verrou de l'app (code, biométrie) | Wire, Flutter, WhatsApp (verrou de discussion) | Poste partagé, mobile | ❌ · F | client | [15][71] | [ ] |
-| SEC-07 | Accusés de lecture désactivables (privés) | Nheko, Signal, WhatsApp | Contrôle du « vu » | ❌ | spec (`m.read.private`) | [44] | [ ] |
+| SEC-07 | Accusés de lecture désactivables (privés) | Nheko, Signal, WhatsApp | Contrôle du « vu » | ✅ (D55, 2026-10-07) | spec (`m.read.private`) | [44] | [x] |
 | SEC-08 | Indicateur de frappe désactivable | Signal, Nheko | Idem | ❌ | client | [44] | [ ] |
 | SEC-09 | Masquer l'aperçu du message dans les notifications | WhatsApp, Signal | Écran partagé, réunion | ✅ 2026-10-06 | client | [Wa] | [x] |
 | SEC-10 | Visibilité de mes coordonnées (qui me trouve par e-mail/téléphone) | Signal, Flutter | Contrôle de ce qui est exposé | ❌ · F | ToM | [10][71] | [ ] |
@@ -275,19 +275,19 @@ attendu par les utilisateurs du client Flutter (**F**), et pas déjà fait.
 
 **Fortement recommandé (petit à moyen, natif)** : ORG-01, ORG-04, ORG-05,
 ORG-08, ORG-10, MSG-06, MSG-07, MSG-10, MSG-18, MSG-19, CMP-01, CMP-05,
-CMP-06, CMP-07, SRC-04, SRC-05, NOT-02, SEC-07, UX-01, UX-04.
+CMP-06, CMP-07, SRC-04, SRC-05, NOT-02, UX-01, UX-04.
 
 **Recommandé, plus gros ou à cadrer** : ORG-02 (listes), ORG-11 + ORG-12
 (« Plus tard » unique, façon Slack), CMP-03 (envoi programmé, MSC serveur),
 CAL-02 (salon vocal visible), CAL-04 (lien d'appel), ONB-04 (externes),
-THR-03 + THR-04 (suivre / résolu), NOT-06 (push : déjà bloqué par l'infra).
+THR-03 (suivre), NOT-06 (push : déjà bloqué par l'infra).
 
 **À reconfirmer (exclus de la v1 mais très attendus ailleurs et dans Flutter)** :
-MSG-12 sondages, MSG-13 vocaux + transcription, MSG-22 émojis perso,
-UX-12 multi-compte, NOT-04 statut et message d’absence (dépend de la présence).
+MSG-13 transcription, MSG-22 émojis perso, UX-12 multi-compte, NOT-04
+message d’absence. Sondages, vocaux et statut : repris en v1 (D54).
 
 **Déconseillé** : MSG-26 et MSG-27 (non garantissables dans Matrix, fausse
-promesse) ; MSG-15, CMP-10 et NOT-08 tant qu'ils envoient du texte chiffré à
+promesse) ; MSG-15 et NOT-08 tant qu'ils envoient du texte chiffré à
 un service tiers ; MSG-30 stories (hors usage pro) ; THR-05 (Matrix ne déplace
 pas un message).
 

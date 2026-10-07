@@ -11,6 +11,7 @@ import {
   type RoomPins
 } from '@/domain/message'
 import { type Result } from '@/domain/result'
+import { type SavedMessage } from '@/domain/savedMessages'
 
 interface Deps {
   chatRepository: ChatRepository
@@ -132,6 +133,41 @@ export function makeSetPinned({ chatRepository, analytics }: Deps): SetPinned {
     if (!result.ok) {
       analytics.track({
         name: 'message_pin_failed',
+        roomId,
+        errorCode: result.error
+      })
+    }
+    return result
+  }
+}
+
+export type FetchSavedMessages = () => Promise<readonly SavedMessage[]>
+
+export function makeFetchSavedMessages({
+  chatRepository
+}: Pick<Deps, 'chatRepository'>): FetchSavedMessages {
+  return () => chatRepository.fetchSavedMessages()
+}
+
+export type SetSaved = (
+  roomId: string,
+  messageId: string,
+  isSaved: boolean,
+  input: InputMethod
+) => Promise<Result<SaveRedactionError>>
+
+/** Saves a message for the user alone (account data), or forgets it. */
+export function makeSetSaved({ chatRepository, analytics }: Deps): SetSaved {
+  return async (roomId, messageId, isSaved, input) => {
+    analytics.track({ name: 'message_saved', roomId, isSaved, input })
+    const result = await chatRepository.saveSavedMessage(
+      roomId,
+      messageId,
+      isSaved
+    )
+    if (!result.ok) {
+      analytics.track({
+        name: 'message_save_failed',
         roomId,
         errorCode: result.error
       })

@@ -93,6 +93,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `page_viewed` | A screen is shown (wire name of `page()`) | `view`: `/`, `/rooms/:roomId`, `/activity`, `*` |
 | `room_opened` | A conversation is opened | `roomId`, `input` |
 | `more_rooms_requested` | The room list asks for its next rooms | — |
+| `voice_room_toggled` | The row of a voice room is pressed to join or leave its call (D61) | `roomId`, `isJoining`: boolean, `input` |
 | `room_list_filtered` | The first character typed in the room list filter (once per search) | `input` |
 | `space_folded` | The rooms under a space folded or shown again, in the room list | `isFolded`: boolean, `input` |
 | `room_section_folded` | A section of the room list folded or shown again by its title | `section`: `invites`, `spaces`, `directs`, `low_priority`, `isFolded`: boolean, `input` |
@@ -115,10 +116,13 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `common_settings_opened` | The link to the common settings, where the shared theme, the profile and the account are changed (D38) | `input` |
 | `app_frame_used` | A button of the app bar or the rail: Discussions, Contacts, or the account menu (Settings sends `settings_opened`) | `target`: `discussions`, `contacts`, `account`, `input` |
 | `attachment_viewed` | The image of a message is opened large | `roomId`, `input` |
+| `saved_message_opened` | A message opened from the saved messages of the activity view | `roomId`, `input` |
 | `pinned_message_opened` | A pinned message shown from the banner or the info panel | `roomId`, `input` |
 | `room_date_jumped` | « Go to a date » in a conversation | `roomId`, `input` |
 | `quick_switcher_opened` | Spotchat, the quick switcher (Ctrl/Cmd+K) | `input` |
 | `quick_switcher_room_opened` | A conversation opened from Spotchat | `input`, `isFromDirectory`: a channel of the public directory, joined on the way (D42) |
+| `inbox_room_opened` | A conversation opened from the inbox of the activity view | `roomId`, `input` |
+| `activity_reaction_opened` | A message opened from a reaction in the activity view | `roomId`, `input` |
 | `display_setting_changed` | A display setting of this device: clock, compact layout | `setting`: `clock`, `density`, `room_order` (the order of the room list), `language`, `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`, `category`, `recent`, a language code), `input` |
 | `attachment_discarded` | The files about to be sent are given up, in the dialog shown before sending | `roomId`, `input` |
 | `profile_opened` | The profile of a person is opened | `roomId`, `source`: `author`, `mention`, `warning`, `account_menu` (« My profile »), `input` |
@@ -147,6 +151,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `message_forward_failed` | | `roomId`, `errorCode` |
 | `message_pinned` | A message pinned or unpinned for every member | `roomId`, `isPinned`: boolean, `input` |
 | `message_pin_failed` | | `roomId`, `errorCode` |
+| `message_saved` | A message saved for the user alone, or forgotten | `roomId`, `isSaved`: boolean, `input` |
+| `message_save_failed` | | `roomId`, `errorCode` |
 | `message_history_opened` | The earlier versions of a corrected message | `roomId`, `versionCount`: number, `input` |
 | `message_readers_opened` | Who has read a message | `roomId`, `readerCount`: number, `input` |
 | `message_link_copied` | The link of a message is copied | `roomId`, `input` |
@@ -162,10 +168,26 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `attachment_send_failed` | | `roomId`, `errorCode` (`empty_file`, `too_large`...) |
 | `attachment_opened` | A file is opened or downloaded | `roomId`, `input` |
 | `attachment_open_failed` | | `roomId`, `errorCode` |
+| `voice_recording_started` | The microphone of the composer starts a voice message (D54) | `roomId`, `input` |
+| `voice_recording_cancelled` | A voice message being recorded is given up | `roomId`, `input` |
+| `voice_message_sent` | A voice message is sent; then `attachment_sent` and its outcome, with `kind`: `audio` | `roomId`, `durationMs`: number, `isAtLimit`: boolean (stopped by the 30-minute limit), `input` |
+| `voice_message_played` | A voice message of the timeline is played | `roomId`, `input` |
+| `poll_created` | A poll is sent (D54); never the question nor the answers | `roomId`, `answerCount`: number, `input` |
+| `poll_create_failed` | | `roomId`, `errorCode` |
+| `poll_voted` | An answer of a poll is chosen | `roomId`, `input` |
+| `poll_vote_failed` | | `roomId`, `errorCode` |
+| `poll_ended` | A poll is ended, its results final | `roomId`, `input` |
+| `poll_end_failed` | | `roomId`, `errorCode` |
+| `gif_picker_opened` | The GIF button of the composer opens the picker (D63) | `roomId`, `input` |
+| `gif_sent` | A GIF is picked; then `attachment_sent` and its outcome, with `kind`: `image`; never what was searched | `roomId`, `input` |
 | `thread_opened` | A thread is opened | `roomId`, `input` |
 | `thread_reply_sent` | A reply in a thread | `roomId`, `input`, `mentionCount`: number, `isBotCommand`: boolean |
 | `thread_reply_succeeded` | | `roomId` |
 | `thread_reply_failed` | | `roomId`, `errorCode` |
+| `thread_resolved_changed` | A thread is marked resolved or open again | `roomId`, `isResolved`, `input` |
+| `thread_resolved_failed` | | `roomId`, `errorCode` |
+| `thread_follow_changed` | A thread followed, unfollowed or muted | `roomId`, `pref`: `follow` / `unfollow` / `mute`, `input` |
+| `thread_follow_failed` | | `roomId`, `errorCode` |
 | `room_search_submitted` | A search in a conversation | `roomId`, `input`, `hasAuthorFilter`, `hasDateFilter`, `hasFileFilter`: booleans |
 | `room_search_completed` | | `roomId`, `resultCount`: number, `isComplete`: boolean |
 | `room_search_failed` | | `roomId`, `errorCode` |
@@ -187,13 +209,17 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_notifications_failed` | | `roomId`, `errorCode` |
 | `notification_settings_changed` | The account-wide levels | `directMessages`: `all`, `mentions`, `groups`: `all`, `mentions`, `input` |
 | `notification_settings_failed` | | `errorCode` |
+| `private_receipts_changed` | The switch of private read receipts in the security settings | `isPrivate`, `input` |
+| `private_receipts_failed` | | `errorCode` |
 | `notification_device_changed` | Browser notifications, sound and the text of the message in them, on this device | `browser`: boolean, `sound`: boolean, `showText`: boolean, `permission`: `default`, `granted`, `denied`, `unsupported`, `input` |
 
 ### Rooms and people
 
 | Event | When | Properties |
 |---|---|---|
-| `room_created` | A conversation, channel or space is created | `kind`: `discussion`, `broadcast`, `space`, `isInSpace`: boolean, `isPublic`: boolean (in the public directory, D42), `input` |
+| `status_set` | The user sets or clears their status (D54); never its text | `isCleared`: boolean, `input` |
+| `status_set_failed` | | `errorCode` |
+| `room_created` | A conversation, channel or space is created | `kind`: `discussion`, `broadcast`, `space`, `voice`, `isInSpace`: boolean, `isPublic`: boolean (in the public directory, D56), `input` |
 | `room_create_failed` | | `errorCode` |
 | `direct_room_created` | A direct conversation is started | `input` |
 | `direct_room_create_failed` | | `errorCode` |

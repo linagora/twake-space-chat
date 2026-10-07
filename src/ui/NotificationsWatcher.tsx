@@ -75,7 +75,11 @@ export function NotificationsWatcher(): null {
 
   // Notifications with the tab closed follow this device; kept in line at start
   useEffect(() => {
-    void app.syncWebPush?.({ lang, body: t('notifications.pushBody') })
+    void app.syncWebPush?.({
+      lang,
+      body: t('notifications.pushBody'),
+      inRoom: t('notifications.pushInRoom')
+    })
   }, [app, lang, t])
 
   const unreadRooms = (rooms ?? []).filter(entry =>

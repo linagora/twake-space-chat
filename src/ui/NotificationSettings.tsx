@@ -45,7 +45,8 @@ export function NotificationSettings(): ReactElement {
       const saved = await app.saveNotificationDevice(preferences, 'pointer')
       const isOn = await app.syncWebPush?.({
         lang,
-        body: t('notifications.pushBody')
+        body: t('notifications.pushBody'),
+        inRoom: t('notifications.pushInRoom')
       })
       queryClient.setQueryData(webPushKey, isOn ?? false)
       return saved
@@ -58,7 +59,8 @@ export function NotificationSettings(): ReactElement {
     queryFn: async () =>
       (await app.syncWebPush?.({
         lang,
-        body: t('notifications.pushBody')
+        body: t('notifications.pushBody'),
+        inRoom: t('notifications.pushInRoom')
       })) ?? false,
     enabled: app.syncWebPush !== null
   })

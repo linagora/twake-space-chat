@@ -37,7 +37,9 @@ const REQUIRED_STATE = [
   ['org.matrix.msc4332.commands', '*'],
   ['m.bot.commands', '*'],
   // Who is in the call of the room (MatrixRTC, phase 7)
-  ['org.matrix.msc3401.call.member', '*']
+  ['org.matrix.msc3401.call.member', '*'],
+  // The threads marked resolved (D56)
+  ['app.twake.chat.thread_resolved', '*']
 ]
 const TIMELINE_LIMIT = 20
 const SYNC_TIMEOUT_MS = 30_000

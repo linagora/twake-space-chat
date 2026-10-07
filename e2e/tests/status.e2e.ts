@@ -1,0 +1,55 @@
+// The status of a person (DECISION.md D54): the `status_msg` of presence,
+// read where the person is shown, set from the account menu.
+import { afterEach, test } from '@e2e-dev/web'
+import { expect } from 'e2e'
+
+import { expectNoAxeViolations } from './a11y'
+import { openRoom, signIn } from './flows'
+import { bobReadsStatusOf, bobSetsStatus, createRoom } from './rooms'
+
+afterEach(async ({ browser }) => {
+  await expectNoAxeViolations(browser)
+})
+
+test('the status of bob shows in his profile and in the direct room', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const status = `On holiday ${stamp}`
+  const name = `Status ${stamp}`
+  await createRoom(name, 'Back on Monday')
+  await bobSetsStatus(status)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  await screen
+    .getByRole('button', { name: /^View the profile of / })
+    .first()
+    .click()
+  await expect(screen.getByTestId('profile-status')).toHaveText(status)
+
+  // Between the two of them, the header says it under his name
+  await screen.getByTestId('profile-message').click()
+  await expect(screen.getByText(status, { exact: true }).first()).toBeVisible({
+    timeout: 30_000
+  })
+})
+
+test('a user sets their status, then clears it', async fixtures => {
+  const { screen } = fixtures
+  const status = `In a meeting ${String(Date.now())}`
+  await signIn(fixtures)
+
+  await screen.getByTestId('app-bar-account').click({ timeout: 30_000 })
+  await screen.getByTestId('set-my-status').click()
+  await screen.getByTestId('status-field').fill(status)
+  await screen.getByTestId('status-save').click()
+  await expect(screen.getByTestId('status-field')).toHaveCount(0)
+  expect(await bobReadsStatusOf('@alice:localhost')).toBe(status)
+
+  await screen.getByTestId('app-bar-account').click()
+  await screen.getByTestId('set-my-status').click()
+  await expect(screen.getByTestId('status-field')).toHaveValue(status)
+  await screen.getByTestId('status-clear').click()
+  await expect(screen.getByTestId('status-field')).toHaveCount(0)
+  expect(await bobReadsStatusOf('@alice:localhost')).toBe('')
+})
