@@ -1,8 +1,8 @@
 import { type ReactElement } from 'react'
 
-import { Assistant, Icon } from '@linagora/twake-icons'
 import { Avatar, nameToColor } from '@linagora/twake-mui'
 
+import { AssistantAvatar } from '@/ds/AssistantAvatar/AssistantAvatar'
 import { AvatarInitials } from '@/ds/AvatarInitials/AvatarInitials'
 import { getInitials } from '@/ds/AvatarInitials/initials'
 
@@ -23,18 +23,14 @@ export function PersonAvatar({
   inButton?: boolean
   /**
    * The assistant of the user, or the conversation with it: its icon, white
-   * in the bubble, wherever it shows (the list, the conversation, profiles).
+   * on the blue of the AI button, wherever it shows (the list, the conversation, profiles).
    */
   isAssistant?: boolean
 }): ReactElement {
   const initials = getInitials(name)
   const src = useMediaUrl(isAssistant ? null : mxcUrl, size * 2)
   if (isAssistant) {
-    return (
-      <Avatar size={size} color={nameToColor(name)} alt="">
-        <Icon icon={Assistant} size={Math.round(size * 0.6)} color="#fff" />
-      </Avatar>
-    )
+    return <AssistantAvatar size={size} />
   }
   return (
     <Avatar size={size} color={nameToColor(name)} src={src ?? undefined} alt="">
