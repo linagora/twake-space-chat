@@ -1065,7 +1065,8 @@ analytics.
   holds. Without either, no consent to read: no error leaves. Errors before
   the sign-in are never sent.
 - Feedback is the user's own act: sending the form is the consent for that
-  feedback, so `beforeSend` never drops an event of type `feedback`.
+  feedback. It never goes through `beforeSend`, which the SDK only calls for
+  events with no `type`, so the consent filter does not see it.
 - The widget is the shared package `@linagora/twake-feedback` (the same
   button in every Twake app): its `makeFeedbackIntegration` is Sentry's
   `feedbackIntegration`, bundled (its lazy variant loads code from Sentry's

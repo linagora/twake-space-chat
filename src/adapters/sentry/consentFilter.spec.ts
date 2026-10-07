@@ -10,11 +10,4 @@ describe('createConsentFilter', () => {
     isConsented = true
     expect(filter(error)).toBe(error)
   })
-
-  it('never drops feedback: sending the form is the consent', () => {
-    const filter = createConsentFilter(() => false)
-    const feedback = { type: 'feedback' }
-
-    expect(filter(feedback)).toBe(feedback)
-  })
 })
