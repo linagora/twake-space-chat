@@ -1025,7 +1025,8 @@ Asked by Clément: the settings of Twake Chat Flutter
   Chat never edits them (D18, confirmed): « Edit » and « Delete the
   account » open the page of the common settings (D38) when the well-known
   names one, as Flutter does; otherwise the section says the profile comes
-  from the Twake account.
+  from the Twake account. Unlike Flutter, which ignores it, Chat still
+  needs `enabled: true` in `common_settings` of the well-known (D38).
 - **Security**: the recovery key ToM keeps (D14), masked as 32 dots,
   copied after the warning of Flutter; absent without ToM or without a
   key. Only whether there is one stays in memory: the key is fetched again

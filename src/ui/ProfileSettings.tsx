@@ -26,7 +26,6 @@ export function ProfileSettings(): ReactElement {
   const url = app.commonSettingsUrl
 
   const copyId = async (): Promise<void> => {
-    app.trackUiAction({ name: 'user_id_copied', input: 'pointer' })
     try {
       await navigator.clipboard.writeText(userId)
     } catch {
@@ -34,6 +33,7 @@ export function ProfileSettings(): ReactElement {
       setIsRefused(true)
       return
     }
+    app.trackUiAction({ name: 'user_id_copied', input: 'pointer' })
     setIsCopied(true)
     setTimeout(() => {
       setIsCopied(false)

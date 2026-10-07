@@ -306,11 +306,11 @@ function RecoveryKeyRow({
   if (!fetchRecoveryKey || !hasKey) return null
 
   const copy = async (): Promise<void> => {
-    app.trackUiAction({ name: 'recovery_key_copied', input: 'pointer' })
     try {
       const key = await fetchRecoveryKey()
       if (key === null) throw new Error('no key')
       await navigator.clipboard.writeText(key)
+      app.trackUiAction({ name: 'recovery_key_copied', input: 'pointer' })
       setIsCopied(true)
     } catch {
       onProblem(t('recoveryKey.failed'))
