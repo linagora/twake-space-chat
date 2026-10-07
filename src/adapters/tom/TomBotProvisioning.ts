@@ -54,6 +54,8 @@ export class TomBotProvisioning implements BotProvisioning {
   readonly #timing: RetryTiming
   /** The request in flight, then the bot ToM gave. */
   #myBot: Promise<MyBot | null> | null = null
+  /** The home rooms sent, in flight or recorded by ToM. */
+  readonly #homeRooms = new Map<string, Promise<void>>()
 
   constructor(
     baseUrl: string,
@@ -75,21 +77,15 @@ export class TomBotProvisioning implements BotProvisioning {
     return this.#myBot
   }
 
-  /** `POST /_twake/v1/bots/me/home`: ToM writes it in the profile of the bot. */
-  async saveHomeRoom(roomId: string): Promise<void> {
-    try {
-      await fetch(`${this.#baseUrl}${MY_BOT_HOME_PATH}`, {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          authorization: this.#getAuthorizationHeader() ?? ''
-        },
-        body: JSON.stringify({ room_id: roomId }),
-        signal: AbortSignal.timeout(this.#timing.requestTimeoutMs)
-      })
-    } catch {
-      // The home channel stays the former one: Hermes still answers
-    }
+  /**
+   * `POST /_twake/v1/bots/me/home`: ToM writes it in the profile of the bot,
+   * once the bot has joined the room (503 until then). A room ToM recorded
+   * is not sent again.
+   */
+  saveHomeRoom(roomId: string): Promise<void> {
+    const saving = this.#homeRooms.get(roomId) ?? this.#sendHomeRoom(roomId)
+    this.#homeRooms.set(roomId, saving)
+    return saving
   }
 
   async #askForMyBot(): Promise<MyBot | null> {
@@ -97,6 +93,12 @@ export class TomBotProvisioning implements BotProvisioning {
     // Without a bot (a refusal, an error), a later call asks again
     if (!bot) this.#myBot = null
     return bot
+  }
+
+  async #sendHomeRoom(roomId: string): Promise<void> {
+    const isSaved = await this.#retrying(() => this.#requestHome(roomId), false)
+    // The home channel stays the former one: Hermes still answers
+    if (!isSaved) this.#homeRooms.delete(roomId)
   }
 
   async #requestMyBot(): Promise<Attempt<MyBot | null>> {
@@ -110,6 +112,16 @@ export class TomBotProvisioning implements BotProvisioning {
     }
     const body: unknown = await sent.json().catch(() => null)
     return { kind: 'answer', value: parseMyBot(body) }
+  }
+
+  async #requestHome(roomId: string): Promise<Attempt<boolean>> {
+    const sent = await this.#post(MY_BOT_HOME_PATH, { room_id: roomId })
+    return (
+      retryOf(sent) ?? {
+        kind: 'answer',
+        value: typeof sent !== 'string' && sent.ok
+      }
+    )
   }
 
   /** The value of the request, tried again as ToM asks; `fallback` past it. */

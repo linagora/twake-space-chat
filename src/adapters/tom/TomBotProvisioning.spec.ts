@@ -5,6 +5,8 @@ const BOT = {
   deviceId: 'HERMES',
   masterKey: 'key'
 }
+const HOME_URL = 'https://tom/_twake/v1/bots/me/home'
+const ROOM_ID = '!dm:localhost'
 const TIMING = { requestTimeoutMs: 50, retryDelayMs: 10, maxAttempts: 4 }
 
 function answer(
@@ -12,7 +14,11 @@ function answer(
   body: unknown = {},
   headers: Record<string, string> = {}
 ): Response {
-  return new Response(JSON.stringify(body), { status, headers })
+  // A 204 has no body
+  return new Response(status === 204 ? null : JSON.stringify(body), {
+    status,
+    headers
+  })
 }
 
 /** A request that only ends when its signal aborts it, as `fetch` does. */
@@ -154,6 +160,40 @@ describe('TomBotProvisioning', () => {
     it('gives null at once on a network error', async () => {
       fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))
       await expect(provisioning().fetchMyBot()).resolves.toBeNull()
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  describe('the home room of the assistant', () => {
+    it('gives ToM a room once: never again after its 204', async () => {
+      fetchMock.mockImplementation(() => Promise.resolve(answer(204)))
+      const tom = provisioning()
+
+      await tom.saveHomeRoom(ROOM_ID)
+      await tom.saveHomeRoom(ROOM_ID)
+
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+      const [[url, init]] = fetchMock.mock.calls as [[string, { body: string }]]
+      expect(url).toBe(HOME_URL)
+      expect(JSON.parse(init.body)).toEqual({ room_id: ROOM_ID })
+    })
+
+    it('tries again while ToM answers 503 for the room, then never again', async () => {
+      fetchMock
+        .mockResolvedValueOnce(answer(503))
+        .mockResolvedValueOnce(answer(204))
+      const tom = provisioning()
+
+      await tom.saveHomeRoom(ROOM_ID)
+      expect(fetchMock).toHaveBeenCalledTimes(2)
+      await tom.saveHomeRoom(ROOM_ID)
+
+      expect(fetchMock).toHaveBeenCalledTimes(2)
+    })
+
+    it('does not try again when ToM refuses the room (422)', async () => {
+      fetchMock.mockImplementation(() => Promise.resolve(answer(422)))
+      await provisioning().saveHomeRoom(ROOM_ID)
       expect(fetchMock).toHaveBeenCalledTimes(1)
     })
   })

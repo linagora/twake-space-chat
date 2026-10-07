@@ -664,11 +664,14 @@ Decided with Clément (2026-10-06):
   the commands of a bot are offered to its owner only; the bot ignores the
   commands of others.
 
-- Home channel (2026-10-06): each time the user opens their assistant, the
+- Home channel (2026-10-06): when the user opens their assistant, the
   client gives ToM the direct room (`POST /_twake/v1/bots/me/home`), which
   ToM writes as `MATRIX_HOME_CHANNEL` in the profile, as Hermes' `/sethome`
   does: where the bot delivers what it does on its own. Until then the
   profile holds the owner's id, so Hermes never asks to type `/sethome`.
+  Once per room and per page (2026-10-07): after the 204 of ToM the room is
+  not sent again; its 503 (the bot has not joined yet) is tried again as for
+  `bots/me`. The room opens without waiting for it.
 
 ## D28. Verification by QR code: this device shows its code, or scans the other's (decided, 2026-10-06)
 

@@ -15,6 +15,7 @@ export interface BotProvisioning {
   /**
    * The direct room with the assistant: where it delivers what it does on its
    * own (its home channel). Best effort: a failure only keeps the former one.
+   * A room ToM recorded is not sent again.
    */
   saveHomeRoom(roomId: string): Promise<void>
 }
