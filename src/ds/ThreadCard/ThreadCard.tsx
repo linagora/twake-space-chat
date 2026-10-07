@@ -48,11 +48,23 @@ export function ThreadCard({
         width: '100%',
         textAlign: 'left',
         mt: 1,
-        p: 1,
+        mb: 0.5,
+        px: 1.5,
+        py: 1,
         borderRadius: 2,
+        border: 1,
         borderLeft: 3,
-        borderColor: isUnread ? palette.primary.main : palette.divider,
-        backgroundColor: palette.background.paper
+        borderColor: palette.divider,
+        borderLeftColor: isUnread
+          ? palette.primary.main
+          : palette.text.disabled,
+        backgroundColor: palette.background.paper,
+        transition: theme.transitions.create('background-color'),
+        '&:hover': { backgroundColor: palette.action.hover },
+        '&.Mui-focusVisible': {
+          outline: `2px solid ${palette.primary.main}`,
+          outlineOffset: 2
+        }
       }}
     >
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
@@ -85,7 +97,12 @@ export function ThreadCard({
           {unreadLabel}
         </Box>
       ) : null}
-      <Typography variant="caption" color="primary" component="div">
+      <Typography
+        variant="caption"
+        color="primary"
+        component="div"
+        sx={{ fontWeight: 600, mt: 0.25 }}
+      >
         {countLabel} ›
       </Typography>
       {lastAuthor && lastText ? (
@@ -95,8 +112,12 @@ export function ThreadCard({
             color="text.secondary"
             component="div"
             noWrap
+            sx={{ mt: 0.25 }}
           >
-            {lastAuthor}: {lastText}
+            <Box component="span" sx={{ fontWeight: 600 }}>
+              {lastAuthor}
+            </Box>
+            : {lastText}
             {lastWhen ? ` · ${lastWhen}` : ''}
           </Typography>
         </Box>
