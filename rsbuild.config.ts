@@ -40,7 +40,10 @@ export default defineConfig({
                 'PUSH_GATEWAY_URL',
                 'TWAKE_DRIVE_URL',
                 'SSO_URL',
-                'SSO_CLIENT_ID'
+                'SSO_CLIENT_ID',
+                'SENTRY_DSN',
+                'SENTRY_ENVIRONMENT',
+                'SENTRY_FEEDBACK_ENABLED'
               ]
                 .filter(name => process.env[name])
                 .map(

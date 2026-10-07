@@ -41,6 +41,9 @@ Content-Security-Policy. All are optional.
 | `SSO_URL` | none | Issuer of the Twake SSO (OIDC discovery), for Drive only (D36) |
 | `SSO_CLIENT_ID` | none | The OIDC client of Chat on that SSO, public with PKCE (dev: `twake-chat-react`); its redirect URI is `https://<chat>/oidc/callback` |
 | `PUSH_GATEWAY_URL` | `https://push.twake.app/_matrix/push/v1/notify` | Sygnal gateway the homeserver calls for notifications with the tab closed (D22); used only when `config.json` has `web_push_enabled` and `vapid_public_key` |
+| `SENTRY_DSN` | none | DSN of the Sentry project of Chat (`twake-chat`, ADR 011 of Twake Space, D40). Without it, no Sentry. Errors are reported only once the user has accepted the analytics choice. Its origin (without the public key) is added to `connect-src` |
+| `SENTRY_ENVIRONMENT` | `production` | Environment tag of the Sentry events |
+| `SENTRY_FEEDBACK_ENABLED` | off | `true` shows the « Feedback » button (form with screenshot) in the standalone shell, never on `/embed/`. Needs `SENTRY_DSN` and a Sentry 24.4.2 or later |
 | `CSP_FRAME_SRC` | none | Inside Twake Space (D39): the origins the hidden frame of the sign-in goes through besides the homeserver and `SSO_URL`, space separated: the identity provider Synapse sends the user to, and the `public_baseurl` of Synapse when it differs from `HOMESERVER_URL` |
 | `CSP_CONNECT_SRC` | none | Origins the browser may call besides the homeserver and the analytics endpoint, space separated: ToM (also the token service of the calls, D30), LiveKit and Meet (`app.twake.chat.meet` of the well-known), as the well-known of the homeserver gives them. Without it, any `https:`/`wss:` origin is allowed (logged at start) |
 

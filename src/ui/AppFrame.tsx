@@ -11,6 +11,7 @@ import { ChatShell, type ChatShellProps } from '@/ds/ChatShell/ChatShell'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { NavRail } from '@/ds/NavRail/NavRail'
 
+import { FeedbackButton } from './FeedbackButton'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
@@ -68,6 +69,7 @@ export function FramedShell(
 
   return (
     <>
+      <FeedbackButton />
       <ChatShell
         {...props}
         labels={{ ...props.labels, rail: t('frame.rail') }}

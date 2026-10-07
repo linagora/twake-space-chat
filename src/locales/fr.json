@@ -517,5 +517,29 @@
     "invited": "Invitation envoyée.",
     "inviteFailed": "L’invitation n’a pas pu être envoyée.",
     "openFailed": "La conversation n’a pas pu s’ouvrir."
+  },
+  "feedback": {
+    "trigger": "Avis",
+    "triggerAria": "Envoyer un avis sur Twake Chat",
+    "formTitle": "Envoyer un avis",
+    "messageLabel": "Votre avis",
+    "messagePlaceholder": "Que s’est-il passé ? Qu’attendiez-vous ?",
+    "emailLabel": "E-mail (facultatif)",
+    "emailPlaceholder": "vous@exemple.fr",
+    "submit": "Envoyer",
+    "cancel": "Annuler",
+    "confirm": "Terminé",
+    "success": "Merci pour votre avis !",
+    "required": "(obligatoire)",
+    "addScreenshot": "Ajouter une capture d’écran",
+    "removeScreenshot": "Retirer la capture d’écran",
+    "highlight": "Surligner",
+    "hide": "Masquer",
+    "removeHighlight": "Retirer le surlignage ou le masque",
+    "errorEmptyMessage": "Écrivez un message avant d’envoyer.",
+    "errorNoClient": "L’avis n’a pas pu être envoyé : le service n’est pas disponible.",
+    "errorTimeout": "L’envoi a pris trop de temps. Réessayez.",
+    "errorForbidden": "L’avis n’a pas pu être envoyé : cette adresse n’est pas autorisée.",
+    "errorGeneric": "L’avis n’a pas pu être envoyé. Vérifiez votre connexion et réessayez."
   }
 }

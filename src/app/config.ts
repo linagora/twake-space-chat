@@ -11,6 +11,9 @@ declare global {
     TWAKE_DRIVE_URL?: string
     SSO_URL?: string
     SSO_CLIENT_ID?: string
+    SENTRY_DSN?: string
+    SENTRY_ENVIRONMENT?: string
+    SENTRY_FEEDBACK_ENABLED?: string
   }
 }
 
@@ -31,6 +34,30 @@ export interface AppConfig {
   twakeDriveUrl: string | null
   /** The Twake SSO, for the services that want its token (Drive); null: none. */
   sso: { url: string; clientId: string } | null
+  /** Errors and user feedback in Sentry (D40); null without a DSN: no Sentry. */
+  sentry: SentryConfig | null
+}
+
+export interface SentryConfig {
+  dsn: string
+  environment: string
+  /** The floating « Feedback » button of the standalone shell. Off by default. */
+  isFeedbackEnabled: boolean
+}
+
+/** The DSN (https://key@host/project), or null: Sentry stays off. */
+function readSentryDsn(value: string | undefined): string | null {
+  if (!value) return null
+  try {
+    const url = new URL(value.trim())
+    return (url.protocol === 'https:' || url.protocol === 'http:') &&
+      url.username &&
+      url.pathname.length > 1
+      ? url.toString()
+      : null
+  } catch {
+    return null
+  }
 }
 
 /** An http(s) URL, or null: a link of the page never runs a script. */
@@ -50,6 +77,17 @@ const DEFAULT_HOMESERVER_URL = 'https://matrix.linagora.com'
 // The Sygnal gateway of Twake, and the app it serves (as the Flutter web client)
 const DEFAULT_PUSH_GATEWAY_URL = 'https://push.twake.app/_matrix/push/v1/notify'
 const DEFAULT_PUSH_APP_ID = 'app.twake.web.chat'
+
+function readSentry(source: Window): SentryConfig | null {
+  const dsn = readSentryDsn(source.SENTRY_DSN)
+  if (!dsn) return null
+  const environment = source.SENTRY_ENVIRONMENT?.trim() ?? ''
+  return {
+    dsn,
+    environment: environment === '' ? 'production' : environment,
+    isFeedbackEnabled: source.SENTRY_FEEDBACK_ENABLED?.trim() === 'true'
+  }
+}
 
 /**
  * Read at runtime, so one build runs everywhere: the environment of the
@@ -82,6 +120,7 @@ export function readConfig(
             clientId: source.SSO_CLIENT_ID
           }
         : null,
+    sentry: readSentry(source),
     webPush:
       clientConfig.webPushEnabled && clientConfig.vapidPublicKey
         ? {

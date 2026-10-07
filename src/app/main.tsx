@@ -11,6 +11,7 @@ import { App } from '@/ui/App'
 
 import { loadConfig } from './config'
 import { relayEmbedCallback } from './embedSignIn'
+import { startErrorReporting } from './errorReporting'
 import { I18nProvider } from './i18n'
 import { findPreferredLanguage } from './languages'
 import { SessionProvider } from './session'
@@ -23,6 +24,7 @@ import { ACCESSIBLE_THEME } from './theme'
 // « you can close this window » text if users report it
 if (relayEmbedCallback()) await new Promise(() => undefined)
 const config = await loadConfig()
+const errorHandlers = await startErrorReporting(config.sentry)
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } }
 })
@@ -43,7 +45,7 @@ function Root(): ReactElement {
 
 const container = document.getElementById('root')
 if (!container) throw new Error('Root element #root not found')
-createRoot(container).render(
+createRoot(container, errorHandlers ?? {}).render(
   <StrictMode>
     <Root />
   </StrictMode>

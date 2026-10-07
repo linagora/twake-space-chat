@@ -7,6 +7,7 @@ import { type AppConfig } from '@/app/config'
 import { useSession } from '@/app/session'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
 
+import { ErrorReportingConsent } from './ErrorReportingConsent'
 import { LiveUpdates } from './LiveUpdates'
 import { LoginScreen } from './LoginScreen'
 import { RoomsScreen } from './RoomsScreen'
@@ -55,6 +56,7 @@ export function App({ config }: { config: AppConfig }): ReactElement {
       }}
     >
       <LiveUpdates />
+      <ErrorReportingConsent />
       <SharedTheme />
       <BrowserRouter>
         <RoomsScreen />

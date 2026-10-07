@@ -517,5 +517,29 @@
     "invited": "Invitation sent.",
     "inviteFailed": "The invitation could not be sent.",
     "openFailed": "The conversation could not be opened."
+  },
+  "feedback": {
+    "trigger": "Feedback",
+    "triggerAria": "Send feedback about Twake Chat",
+    "formTitle": "Send feedback",
+    "messageLabel": "Your feedback",
+    "messagePlaceholder": "What happened? What did you expect?",
+    "emailLabel": "Email (optional)",
+    "emailPlaceholder": "you@example.com",
+    "submit": "Send",
+    "cancel": "Cancel",
+    "confirm": "Done",
+    "success": "Thank you for your feedback!",
+    "required": "(required)",
+    "addScreenshot": "Add a screenshot",
+    "removeScreenshot": "Remove the screenshot",
+    "highlight": "Highlight",
+    "hide": "Hide",
+    "removeHighlight": "Remove the highlight or mask",
+    "errorEmptyMessage": "Write a message before sending.",
+    "errorNoClient": "Feedback could not be sent: the service is not available.",
+    "errorTimeout": "Sending took too long. Try again.",
+    "errorForbidden": "Feedback could not be sent: this address is not allowed.",
+    "errorGeneric": "Feedback could not be sent. Check your connection and try again."
   }
 }
