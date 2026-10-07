@@ -142,6 +142,8 @@
     "forwarded": "Forwarded to %{name}",
     "pin": "Pin",
     "unpin": "Unpin",
+    "save": "Save",
+    "unsave": "Remove from saved",
     "pinnedOf": "Pinned message %{index} of %{count}",
     "versions": "Edit history",
     "versionsTitle": "Edit history",
@@ -410,6 +412,9 @@
     "reactions": "Reactions to your messages",
     "noReaction": "No reaction in the history loaded.",
     "noThread": "No thread followed yet.",
+    "saved": "Saved messages",
+    "noSaved": "Nothing saved yet.",
+    "savedNotLoaded": "Message not in the history loaded here.",
     "mentionCount": "%{smart_count} mention |||| %{smart_count} mentions"
   },
   "theme": {

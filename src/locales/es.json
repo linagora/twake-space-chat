@@ -142,6 +142,8 @@
     "forwarded": "Reenviado a %{name}",
     "pin": "Fijar",
     "unpin": "Dejar de fijar",
+    "save": "Guardar",
+    "unsave": "Quitar de guardados",
     "pinnedOf": "Mensaje fijado %{index} de %{count}",
     "versions": "Historial de ediciones",
     "versionsTitle": "Historial de ediciones",
@@ -410,6 +412,9 @@
     "reactions": "Reacciones a sus mensajes",
     "noReaction": "Ninguna reacción en el historial cargado.",
     "noThread": "Todavía no sigue ningún hilo.",
+    "saved": "Mensajes guardados",
+    "noSaved": "Todavía no hay nada guardado.",
+    "savedNotLoaded": "Mensaje fuera del historial cargado aquí.",
     "mentionCount": "%{smart_count} mención |||| %{smart_count} menciones"
   },
   "theme": {

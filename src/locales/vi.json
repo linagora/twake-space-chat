@@ -142,6 +142,8 @@
     "forwarded": "Đã chuyển tiếp tới %{name}",
     "pin": "Ghim",
     "unpin": "Bỏ ghim",
+    "save": "Lưu",
+    "unsave": "Bỏ khỏi mục đã lưu",
     "pinnedOf": "Tin nhắn đã ghim %{index}/%{count}",
     "versions": "Lịch sử chỉnh sửa",
     "versionsTitle": "Lịch sử chỉnh sửa",
@@ -410,6 +412,9 @@
     "reactions": "Biểu cảm với tin nhắn của bạn",
     "noReaction": "Không có biểu cảm nào trong lịch sử đã tải.",
     "noThread": "Chưa theo dõi chủ đề nào.",
+    "saved": "Tin nhắn đã lưu",
+    "noSaved": "Chưa lưu tin nhắn nào.",
+    "savedNotLoaded": "Tin nhắn không có trong lịch sử đã tải ở đây.",
     "mentionCount": "%{smart_count} lượt nhắc đến"
   },
   "theme": {

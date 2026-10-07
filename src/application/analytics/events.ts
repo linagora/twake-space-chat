@@ -106,6 +106,7 @@ export type UiActionEvent =
     }
   | { name: 'attachment_viewed'; roomId: string; input: InputMethod }
   | { name: 'pinned_message_opened'; roomId: string; input: InputMethod }
+  | { name: 'saved_message_opened'; roomId: string; input: InputMethod }
   | { name: 'room_date_jumped'; roomId: string; input: InputMethod }
   | { name: 'quick_switcher_opened'; input: InputMethod }
   | {
@@ -265,6 +266,13 @@ export type AnalyticsEvent =
       input: InputMethod
     }
   | { name: 'message_pin_failed'; roomId: string; errorCode: string }
+  | {
+      name: 'message_saved'
+      roomId: string
+      isSaved: boolean
+      input: InputMethod
+    }
+  | { name: 'message_save_failed'; roomId: string; errorCode: string }
   | {
       name: 'message_history_opened'
       roomId: string

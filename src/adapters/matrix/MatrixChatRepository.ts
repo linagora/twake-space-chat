@@ -73,6 +73,12 @@ import {
 } from '@/domain/readState'
 import { type Result } from '@/domain/result'
 import { type Room } from '@/domain/room'
+import {
+  readSavedRefs,
+  type SavedMessage,
+  type SavedRef,
+  withSaved
+} from '@/domain/savedMessages'
 import { toIndexedMessage } from '@/domain/search'
 import { type ThreadResolution, type ThreadSummary } from '@/domain/thread'
 
@@ -118,6 +124,8 @@ import { readResolvedThreadIds, THREAD_RESOLVED } from './threadResolved'
 /** How old a live message may be and still be news (clock skew). */
 /** Whether the receipts of the user are private (`enabled`, D55). */
 const PRIVATE_RECEIPTS_TYPE = 'app.twake.chat.private_receipts'
+/** The messages the user saved, ids only (`messages`, D59). */
+const SAVED_MESSAGES_TYPE = 'app.twake.chat.saved_messages'
 const INCOMING_GRACE_MS = 10_000
 const HISTORY_PAGE_SIZE = 30
 // How long a message sent just after a reload waits for its room to sync
@@ -1227,6 +1235,65 @@ export class MatrixChatRepository implements ChatRepository {
           }
         : readState
     )
+  }
+
+  /** What was just saved here, shown before the sync echoes it. */
+  #savedHere: SavedRef[] | null = null
+
+  #savedRefs(): SavedRef[] {
+    const synced = readSavedRefs(
+      this.#client.getAccountData(SAVED_MESSAGES_TYPE as never)?.getContent()
+    )
+    if (
+      this.#savedHere &&
+      JSON.stringify(this.#savedHere) === JSON.stringify(synced)
+    ) {
+      this.#savedHere = null
+    }
+    return this.#savedHere ?? synced
+  }
+
+  fetchSavedMessages(): Promise<readonly SavedMessage[]> {
+    const userId = this.#client.getUserId() ?? ''
+    return Promise.resolve(
+      this.#savedRefs().map(ref => {
+        const room = this.#client.getRoom(ref.roomId)
+        const event = room?.findEventById(ref.eventId)
+        return {
+          ...ref,
+          roomName: room?.name ?? '',
+          message:
+            room && event && isShownMessage(event)
+              ? toMessage(event, room, userId, null)
+              : null
+        }
+      })
+    )
+  }
+
+  async saveSavedMessage(
+    roomId: string,
+    messageId: string,
+    isSaved: boolean
+  ): Promise<Result<SaveRedactionError>> {
+    const refs = withSaved(
+      this.#savedRefs(),
+      roomId,
+      messageId,
+      isSaved,
+      Date.now()
+    )
+    try {
+      await this.#client.setAccountData(
+        SAVED_MESSAGES_TYPE as never,
+        { messages: refs } as never
+      )
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+    this.#savedHere = refs
+    this.#scheduleNotify()
+    return { ok: true }
   }
 
   fetchActivity(): Promise<{

@@ -144,7 +144,9 @@ import {
   makeForwardMessage,
   makeIgnorePerson,
   makeReportMessage,
+  makeFetchSavedMessages,
   makeSetPinned,
+  makeSetSaved,
   type FetchIgnoredUsers,
   type FetchMessageReaders,
   type FetchMessageVersions,
@@ -152,7 +154,9 @@ import {
   type ForwardMessage,
   type IgnorePerson,
   type ReportMessage,
-  type SetPinned
+  type FetchSavedMessages,
+  type SetPinned,
+  type SetSaved
 } from '@/application/useCases/messageExtras'
 import {
   makeFetchSyncState,
@@ -368,6 +372,8 @@ export interface ChatApp {
   forwardMessage: ForwardMessage
   fetchPins: FetchPins
   setPinned: SetPinned
+  fetchSavedMessages: FetchSavedMessages
+  setSaved: SetSaved
   fetchMessageVersions: FetchMessageVersions
   fetchMessageReaders: FetchMessageReaders
   watchNotifications: WatchNotifications
@@ -603,6 +609,8 @@ export function createChatApp(deps: {
     forwardMessage: makeForwardMessage({ chatRepository, analytics }),
     fetchPins: makeFetchPins({ chatRepository }),
     setPinned: makeSetPinned({ chatRepository, analytics }),
+    fetchSavedMessages: makeFetchSavedMessages({ chatRepository }),
+    setSaved: makeSetSaved({ chatRepository, analytics }),
     fetchMessageVersions: makeFetchMessageVersions({
       chatRepository,
       analytics
