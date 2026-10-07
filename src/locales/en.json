@@ -401,6 +401,9 @@
   },
   "activity": {
     "title": "Activity",
+    "inbox": "Inbox",
+    "noUnread": "Nothing unread.",
+    "markRoomRead": "Mark %{name} as read",
     "mentions": "Mentions",
     "threads": "Threads you follow",
     "noMention": "No mention in the history loaded.",

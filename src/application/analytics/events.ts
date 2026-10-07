@@ -114,6 +114,7 @@ export type UiActionEvent =
       /** A channel of the public directory, joined on the way. */
       isFromDirectory: boolean
     }
+  | { name: 'inbox_room_opened'; roomId: string; input: InputMethod }
   | { name: 'attachment_discarded'; roomId: string; input: InputMethod }
   | { name: 'voice_recording_started'; roomId: string; input: InputMethod }
   | { name: 'voice_recording_cancelled'; roomId: string; input: InputMethod }

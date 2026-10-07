@@ -1214,3 +1214,13 @@ client has the first two; Element reads all three.
   list under its room and on its card in the activity view. Analytics:
   `thread_resolved_changed`.
 
+
+## D57. Inbox in the activity view (decided, 2026-10-07)
+
+- **Inbox** (ORG-10): the first section of the activity view lists every room
+  with something unread, from the room list already held: the room, its unread
+  count and its last message. Nothing new is asked of the server.
+- **Mark read per room**: a button on each row runs `markRoomAsRead` (main
+  timeline and unread threads); the room leaves the inbox. Clicking the row
+  opens the room. No « mark all read », no folding yet.
+- Analytics: `inbox_room_opened`; the marking is `room_marked_read`.

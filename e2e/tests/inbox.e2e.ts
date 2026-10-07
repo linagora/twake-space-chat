@@ -1,0 +1,33 @@
+// The inbox of the activity view (DECISION.md D57): the unread rooms with
+// their count and last message; marking one read removes it.
+import { afterEach, test } from '@e2e-dev/web'
+import { expect } from 'e2e'
+
+import { expectNoAxeViolations } from './a11y'
+import { signIn } from './flows'
+import { createRoom } from './rooms'
+
+afterEach(async ({ browser }) => {
+  await expectNoAxeViolations(browser)
+})
+
+test('the inbox groups unread rooms; marking one read removes it', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const first = `Inbox A ${stamp}`
+  const second = `Inbox B ${stamp}`
+  await createRoom(first, `First ${stamp}`, [`First again ${stamp}`])
+  await createRoom(second, `Second ${stamp}`)
+  await signIn(fixtures)
+
+  await screen.getByTestId('open-activity').click()
+  const rowA = screen.getByTestId('inbox-room').filter({ hasText: first })
+  const rowB = screen.getByTestId('inbox-room').filter({ hasText: second })
+  await expect(rowA).toBeVisible({ timeout: 30_000 })
+  await expect(rowB).toBeVisible()
+  await expect(rowB).toContainText(`Second ${stamp}`)
+
+  await rowA.getByTestId('inbox-mark-read').click()
+  await expect(rowA).toHaveCount(0)
+  await expect(rowB).toBeVisible()
+})
