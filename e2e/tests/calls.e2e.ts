@@ -457,17 +457,23 @@ describe('calls', { serial: true }, () => {
       const { app, browser } = fixtures
       const stamp = String(Date.now())
       const roomId = await createRoom(`Framed call ${stamp}`, 'Call from space')
-      // A Twake Space that greets the frame on its load, and grows it as asked (D47)
+      // A Twake Space that greets the frame on its load and when it says ready, and grows it as asked (D47)
       await browser.route('**/twake-space-e2e/call', route =>
         route.fulfill({
           status: 200,
           contentType: 'text/html',
           body: `<!doctype html><html lang="en"><title>Twake Space</title>
+<script>
+const hello = target => target.postMessage({ type: 'twake-embed:hello' }, location.origin)
+addEventListener('message', event => {
+  if (event.origin === location.origin && event.data?.type === 'twake-embed:ready' && event.source) hello(event.source)
+})
+</script>
 <body style="margin:0"><main><h1>Space</h1>
 <iframe title="Chat" style="border:0;width:50vw;height:50vh"
   sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-downloads"
   allow="clipboard-read; clipboard-write; camera; microphone; display-capture"
-  onload="this.contentWindow.postMessage({ type: 'twake-embed:hello' }, location.origin)"
+  onload="hello(this.contentWindow)"
   src="/embed/rooms/${encodeURIComponent(roomId)}"></iframe></main>
 <script>
 addEventListener('message', event => {

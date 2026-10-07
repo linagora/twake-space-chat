@@ -1146,8 +1146,9 @@ frames (twake-space#227, #238); the contract comes from the published
 
 - The connection is made once at boot, with the prefix `/embed/rooms/`; it
   is null when Chat is not framed. The app learns the origin of Twake Space
-  from its greeting (`twake-embed:hello`, sent on each load of the frame) and
-  posts nothing before; `TWAKE_SPACE_URL` only serves `frame-ancestors`.
+  from its greeting (`twake-embed:hello`, sent on each load of the frame, and
+  in answer to the `twake-embed:ready` the app posts until greeted, since the
+  load may come before the app listens) and posts nothing else before; `TWAKE_SPACE_URL` only serves `frame-ancestors`.
 - The frame never adds a history entry: `pushState` becomes `replaceState`
   and every change of the URL is reported to Twake Space
   (`twake-embed:path`). `load` (another space) and `navigate` (Back, Forward,

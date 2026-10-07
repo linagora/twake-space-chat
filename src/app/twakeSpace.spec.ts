@@ -18,6 +18,15 @@ function greet(parent: Window, origin: string = SPACE): void {
   )
 }
 
+/** Before the greeting the app only says it is ready, to any origin */
+function expectOnlyReady(post: jest.SpyInstance): void {
+  expect(post).toHaveBeenCalledWith({ type: 'twake-embed:ready' }, '*')
+  const others = (post.mock.calls as [{ type: string }, string][]).filter(
+    ([message]) => message.type !== 'twake-embed:ready'
+  )
+  expect(others).toEqual([])
+}
+
 function connected(
   space: ReturnType<typeof connectTwakeSpace>
 ): NonNullable<ReturnType<typeof connectTwakeSpace>> {
@@ -65,7 +74,7 @@ describe('the contract with Twake Space', () => {
       window.history.replaceState(null, '', to)
     })
     const stop = syncEmbedHistory(connected(space), navigate)
-    expect(post).not.toHaveBeenCalled()
+    expectOnlyReady(post)
     greet(parent)
     expect(connected(space).hostOrigin()).toBe(SPACE)
     expect(post).toHaveBeenCalledWith(
@@ -145,7 +154,7 @@ describe('the contract with Twake Space', () => {
   it('asks Twake Space to sign the user in again', () => {
     connectTwakeSpace()
     getTwakeSpace()?.notifyLoginRequired()
-    expect(post).not.toHaveBeenCalled()
+    expectOnlyReady(post)
     greet(parent)
     getTwakeSpace()?.notifyLoginRequired()
     expect(post).toHaveBeenCalledWith(
