@@ -34,7 +34,7 @@ Content-Security-Policy. All are optional.
 | Variable | Default | What |
 |---|---|---|
 | `HOMESERVER_URL` | `https://matrix.linagora.com` | Matrix homeserver. Its well-known gives ToM, the identity server and LiveKit |
-| `SSO_IDP_ID` | `oidc-twake` | Identity provider of the SSO of Synapse |
+| `SSO_IDP_ID` | none | Identity provider of the SSO of Synapse; unset, its only one |
 | `ANALYTICS_URL` | ToM's `/_twake/v1/analytics` | Where the events go (`POST {url}/events`, `docs/analytics.md`); the server publishes them to PostHog (D26). Without it and without ToM, no analytics is sent (the bar is still shown with `SENTRY_DSN`, for the error reports) |
 | `TWAKE_SPACE_URL` | none | Twake Space: the header links back to it (D15), and its origin may frame `/embed/` (D39); without it, Chat runs alone |
 | `TWAKE_DRIVE_URL` | none | The Twake workplace of the user, whose stack serves the API of Drive (token exchange, intents; the picker comes from its Drive app, `<first label>-drive.<domain>`). A template as Twake Calendar's: `{workplaceFqdn}` (the `workplaceFqdn` claim of the SSO), `{workplaceFqdn.localpart}` its first label, `{workplaceFqdn.domain}` the rest, `{localpart}` the e-mail before « @ ». Dev: `https://{workplaceFqdn.localpart}.dev.twake.lin-saas.com`, so that the CSP allows `https://*.dev.twake.lin-saas.com` (the first label becomes `*`) for the stack and the Drive app. With `SSO_URL` and `SSO_CLIENT_ID`, the composer gets a Drive button (D36) and the Scribe of Twake Assistant (D53), whose intent the same stack serves, and the app bar is the bar of the platform (D64), served by the same stack. The stack must allow the origin of Chat on its token exchange |
