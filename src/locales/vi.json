@@ -551,6 +551,7 @@
   },
   "format": {
     "toolbar": "Định dạng",
+    "more": "Thêm định dạng",
     "bold": "In đậm",
     "italic": "In nghiêng",
     "underline": "Gạch chân",
@@ -617,9 +618,7 @@
   "scribe": {
     "label": "Scribe",
     "options": "Tùy chọn Scribe",
-    "title": "Scribe",
-    "replace": "Thay thế tin nhắn",
-    "failed": "Không thể mở trợ lý viết của Twake Assistant. Hãy thử lại.",
+    "failed": "Twake Assistant không thể viết lại tin nhắn. Hãy thử lại.",
     "option": {
       "correct-grammar": "Sửa lỗi",
       "improve": "Cải thiện",

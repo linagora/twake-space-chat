@@ -198,7 +198,7 @@ export function ThreadPanel({
     },
     messages !== undefined
   )
-  const scribe = useScribe(roomId)
+  const scribe = useScribe(roomId, setProblem)
   const gif = useGifPicker(roomId, threadId, setProblem)
   // A file or a GIF going out: they share the progress bar
   const upload = attachments.isSending
@@ -301,10 +301,12 @@ export function ThreadPanel({
                 />
               </Fragment>
             ))}
+            {attachments.outgoing}
           </Timeline>
           {/* Said when a file starts going out (WCAG 4.1.3) */}
           <LiveStatus text={upload ? t('chat.sendingFile') : ''} />
-          {upload ? (
+          {/* An image shows its own progress, on itself */}
+          {upload && !attachments.outgoing ? (
             <LinearProgress
               variant={
                 upload.progress === null ? 'indeterminate' : 'determinate'
@@ -339,7 +341,7 @@ export function ThreadPanel({
             suggestEmojis={emojiSuggestions}
             emojisLabel={t('chat.emojiSuggestions')}
             formatting={composerFormatting(t, app, roomId)}
-            scribe={scribe.composer}
+            scribe={scribe}
             emoji={{
               buttonLabel: t('emoji.insert'),
               pickerLabel: t('emoji.picker'),
@@ -359,7 +361,6 @@ export function ThreadPanel({
           {messageActions.dialog}
           {attachments.dialog}
           {drive.dialog}
-          {scribe.dialog}
           {gif.dialog}
         </Stack>
       </DropZone>

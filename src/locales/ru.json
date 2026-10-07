@@ -551,6 +551,7 @@
   },
   "format": {
     "toolbar": "Форматирование",
+    "more": "Другие форматы",
     "bold": "Жирный",
     "italic": "Курсив",
     "underline": "Подчёркнутый",
@@ -617,9 +618,7 @@
   "scribe": {
     "label": "Scribe",
     "options": "Параметры Scribe",
-    "title": "Scribe",
-    "replace": "Заменить сообщение",
-    "failed": "Не удалось открыть помощника Twake Assistant. Попробуйте ещё раз.",
+    "failed": "Twake Assistant не удалось переписать сообщение. Попробуйте ещё раз.",
     "option": {
       "correct-grammar": "Исправить",
       "improve": "Улучшить",

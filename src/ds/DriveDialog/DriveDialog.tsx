@@ -1,34 +1,28 @@
 // Local design system: the dialog that holds the picker of Twake Drive, an
-// iframe another script puts in it (cozy-interapp, D36). Candidate for
+// iframe another script puts in it (cozy-interapp, D36). The picker draws
+// its own title and close button: the dialog adds none. Candidate for
 // twake-ui.
 import { useEffect, useRef, type ReactElement } from 'react'
 
-import { Cross, Icon } from '@linagora/twake-icons'
-import { Alert, Box, Dialog, DialogTitle } from '@linagora/twake-mui'
-
-import { IconAction } from '@/ds/IconAction/IconAction'
+import { Alert, Box, Dialog } from '@linagora/twake-mui'
 
 export interface DriveDialogProps {
   open: boolean
+  /** Names the dialog and its iframe for screen readers. */
   title: string
-  closeLabel: string
   /** Shown over the picker when it cannot be opened or gives no file. */
   error: string | null
   onClose: () => void
   /** Where the picker goes, once the dialog is shown. */
   onContainer: (element: HTMLDivElement | null) => void
-  /** Prefix of its ids: another intent (the scribe, D53) in the same dialog. */
-  name?: string
 }
 
 export function DriveDialog({
   open,
   title,
-  closeLabel,
   error,
   onClose,
-  onContainer,
-  name = 'drive'
+  onContainer
 }: DriveDialogProps): ReactElement {
   const container = useRef<HTMLDivElement | null>(null)
   // The iframe comes without a title: screen readers get the dialog's
@@ -51,25 +45,13 @@ export function DriveDialog({
       onClose={onClose}
       fullWidth
       maxWidth="md"
-      aria-labelledby={`${name}-title`}
+      aria-label={title}
       // The focus goes into the iframe of Drive: the trap would take it back
       disableEnforceFocus
-      data-testid={`${name}-dialog`}
+      data-testid="drive-dialog"
     >
-      <Box sx={{ display: 'flex', alignItems: 'center', pr: 1.5 }}>
-        <DialogTitle id={`${name}-title`} sx={{ flex: 1 }}>
-          {title}
-        </DialogTitle>
-        <IconAction
-          label={closeLabel}
-          data-testid={`${name}-close`}
-          onClick={onClose}
-        >
-          <Icon icon={Cross} />
-        </IconAction>
-      </Box>
       {error ? (
-        <Alert severity="error" role="alert" sx={{ mx: 3, mb: 2 }}>
+        <Alert severity="error" role="alert" sx={{ m: 2 }}>
           {error}
         </Alert>
       ) : null}
@@ -78,7 +60,7 @@ export function DriveDialog({
           container.current = element
           onContainer(element)
         }}
-        data-testid={`${name}-picker`}
+        data-testid="drive-picker"
         sx={{
           height: '70vh',
           '& iframe': { width: '100%', height: '100%', border: 0 }

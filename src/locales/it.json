@@ -551,6 +551,7 @@
   },
   "format": {
     "toolbar": "Formattazione",
+    "more": "Altri formati",
     "bold": "Grassetto",
     "italic": "Corsivo",
     "underline": "Sottolineato",
@@ -617,9 +618,7 @@
   "scribe": {
     "label": "Scribe",
     "options": "Opzioni di Scribe",
-    "title": "Scribe",
-    "replace": "Sostituisci il messaggio",
-    "failed": "Impossibile aprire lo scriba di Twake Assistant. Riprova.",
+    "failed": "Twake Assistant non è riuscito a riscrivere il messaggio. Riprova.",
     "option": {
       "correct-grammar": "Correggi",
       "improve": "Migliora",

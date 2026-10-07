@@ -162,6 +162,8 @@ export interface ComposerProps {
     /** Names the toolbar: « Formatting ». */
     label: string
     labelFor: (format: TextFormat) => string
+    /** The arrow that unfolds the formats beyond the main ones. */
+    moreLabel: string
     /** Each format applied, by a button or a shortcut. */
     onFormat?: (format: TextFormat, input: 'pointer' | 'keyboard') => void
     /** Names the field of a code block: « Code ». */
@@ -171,20 +173,26 @@ export interface ComposerProps {
   }
   /**
    * The Scribe of Twake Assistant at the left of the formatting toolbar
-   * (D53): its options take the place of the formats; `replace` puts the
-   * answer the user picks in place of the text. Absent: none.
+   * (D53): its options take the place of the formats; the answer of
+   * `onPick`, if any, takes the place of the text. Absent: none.
    */
   scribe?: Omit<
     ScribeBarProps,
-    'isOpen' | 'onToggle' | 'disabled' | 'onPick'
+    'isOpen' | 'onToggle' | 'disabled' | 'isBusy' | 'onPick'
   > & {
-    onPick: (
-      prompt: ScribePrompt,
-      text: string,
-      replace: (text: string) => void
-    ) => void
+    onPick: (prompt: ScribePrompt, text: string) => Promise<string | null>
   }
 }
+
+// On one line with the Scribe, the arrow unfolds the others
+const MAIN_FORMATS: ReadonlySet<TextFormat> = new Set([
+  'bold',
+  'italic',
+  'strike',
+  'link',
+  'bullet_list',
+  'code'
+])
 
 const IS_MAC =
   typeof navigator !== 'undefined' &&
@@ -385,6 +393,7 @@ export function Composer({
   const formattingId = useId()
   // Open, its options in place of the formats, folded away to the left
   const [isScribeOpen, setIsScribeOpen] = useState(false)
+  const [isScribeBusy, setIsScribeBusy] = useState(false)
   // The answer of the scribe in place of the whole message
   const replaceText = (next: string): void => {
     const replaced: Segment[] = formatting
@@ -398,6 +407,11 @@ export function Composer({
     focusField(last, end)
   }
 
+  // The main formats only, until the arrow unfolds them all
+  const [hasAllFormats, setHasAllFormats] = useState(false)
+  const shownFormats = hasAllFormats
+    ? FORMATS
+    : FORMATS.filter(({ format: each }) => MAIN_FORMATS.has(each))
   // The toolbar is one tab stop; the arrows move between its buttons
   const [activeFormat, setActiveFormat] = useState(0)
   const formatButtons = useRef<(HTMLButtonElement | null)[]>([])
@@ -601,8 +615,6 @@ export function Composer({
             minWidth: 0,
             display: 'flex',
             flexDirection: 'column',
-            // Room for the tab of the formats over the edge
-            mt: formatting ? '23px' : 0,
             border: 1,
             borderColor: edge,
             borderRadius: '12px',
@@ -763,8 +775,21 @@ export function Composer({
                     setIsScribeOpen(!isScribeOpen)
                   }}
                   disabled={disabled || message.trim() === ''}
+                  isBusy={isScribeBusy}
                   onPick={prompt => {
-                    scribe.onPick(prompt, message, replaceText)
+                    setIsScribeBusy(true)
+                    // ponytail: what the user types while the AI works is
+                    // replaced too; compare the text if they complain
+                    void scribe
+                      .onPick(prompt, message)
+                      .then(answer => {
+                        if (answer !== null) replaceText(answer)
+                        return answer
+                      })
+                      .catch(() => null)
+                      .finally(() => {
+                        setIsScribeBusy(false)
+                      })
                   }}
                 />
               ) : null}
@@ -792,15 +817,16 @@ export function Composer({
                     const step = KEY_STEPS[event.key]
                     if (!step) return
                     event.preventDefault()
-                    const next = step(activeFormat, FORMATS.length)
+                    const next = step(activeFormat, shownFormats.length)
                     setActiveFormat(next)
                     formatButtons.current[next]?.focus()
                   }}
                   sx={{
                     display: 'flex',
-                    // A narrow column (beside a call) wraps it, never widens;
-                    // one line while it folds
-                    flexWrap: isScribeOpen ? 'nowrap' : 'wrap',
+                    // One line with the main formats; all of them wrap in a
+                    // narrow column (beside a call), never widen it
+                    flexWrap:
+                      hasAllFormats && !isScribeOpen ? 'wrap' : 'nowrap',
                     alignItems: 'center',
                     gap: 0.25,
                     minWidth: 0,
@@ -808,90 +834,124 @@ export function Composer({
                     overflow: isScribeOpen ? 'hidden' : 'visible'
                   }}
                 >
-                  {FORMATS.map(({ format: each, group, shortcut }, index) => {
-                    const Glyph = FORMAT_ICONS[each]
-                    const label = formatting.labelFor(each)
-                    const startsGroup =
-                      index > 0 && FORMATS[index - 1]?.group !== group
-                    return (
-                      <Box key={each} sx={{ display: 'contents' }}>
-                        {startsGroup ? (
-                          <Box
-                            aria-hidden
-                            sx={{
-                              width: '1px',
-                              height: 20,
-                              mx: 0.5,
-                              backgroundColor: palette.divider
-                            }}
-                          />
-                        ) : null}
-                        <Tooltip
-                          // No fade: half-faded, it fails the contrast (AA)
-                          slotProps={{ transition: { timeout: 0 } }}
-                          title={
+                  {shownFormats.map(
+                    ({ format: each, group, shortcut }, index) => {
+                      const Glyph = FORMAT_ICONS[each]
+                      const label = formatting.labelFor(each)
+                      const startsGroup =
+                        index > 0 && shownFormats[index - 1]?.group !== group
+                      return (
+                        <Box key={each} sx={{ display: 'contents' }}>
+                          {startsGroup ? (
                             <Box
+                              aria-hidden
                               sx={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: 0.5
+                                width: '1px',
+                                height: 20,
+                                mx: 0.5,
+                                backgroundColor: palette.divider
+                              }}
+                            />
+                          ) : null}
+                          <Tooltip
+                            // No fade: half-faded, it fails the contrast (AA)
+                            slotProps={{ transition: { timeout: 0 } }}
+                            title={
+                              <Box
+                                sx={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: 0.5
+                                }}
+                              >
+                                {label}
+                                {shortcutKeys(shortcut).map(part => (
+                                  <Box
+                                    key={part}
+                                    component="kbd"
+                                    sx={{
+                                      px: 0.5,
+                                      borderRadius: 0.5,
+                                      fontFamily: 'inherit',
+                                      backgroundColor: theme.alpha(
+                                        palette.common.white,
+                                        0.2
+                                      )
+                                    }}
+                                  >
+                                    {part}
+                                  </Box>
+                                ))}
+                              </Box>
+                            }
+                          >
+                            <IconButton
+                              ref={(element: HTMLButtonElement | null) => {
+                                formatButtons.current[index] = element
+                              }}
+                              size="small"
+                              aria-label={label}
+                              aria-keyshortcuts={ariaShortcut(shortcut)}
+                              data-testid={`format-${each}`}
+                              tabIndex={index === activeFormat ? 0 : -1}
+                              disabled={disabled}
+                              // Keeps the selection of the text while clicking
+                              onMouseDown={event => {
+                                event.preventDefault()
+                              }}
+                              onFocus={() => {
+                                setActiveFormat(index)
+                              }}
+                              onClick={() => {
+                                format(each, 'pointer')
+                              }}
+                              sx={{
+                                width: 32,
+                                height: 32,
+                                color: 'text.secondary'
                               }}
                             >
-                              {label}
-                              {shortcutKeys(shortcut).map(part => (
-                                <Box
-                                  key={part}
-                                  component="kbd"
-                                  sx={{
-                                    px: 0.5,
-                                    borderRadius: 0.5,
-                                    fontFamily: 'inherit',
-                                    backgroundColor: theme.alpha(
-                                      palette.common.white,
-                                      0.2
-                                    )
-                                  }}
-                                >
-                                  {part}
-                                </Box>
-                              ))}
-                            </Box>
-                          }
-                        >
-                          <IconButton
-                            ref={(element: HTMLButtonElement | null) => {
-                              formatButtons.current[index] = element
-                            }}
-                            size="small"
-                            aria-label={label}
-                            aria-keyshortcuts={ariaShortcut(shortcut)}
-                            data-testid={`format-${each}`}
-                            tabIndex={index === activeFormat ? 0 : -1}
-                            disabled={disabled}
-                            // Keeps the selection of the text while clicking
-                            onMouseDown={event => {
-                              event.preventDefault()
-                            }}
-                            onFocus={() => {
-                              setActiveFormat(index)
-                            }}
-                            onClick={() => {
-                              format(each, 'pointer')
-                            }}
-                            sx={{
-                              width: 32,
-                              height: 32,
-                              color: 'text.secondary'
-                            }}
-                          >
-                            <Glyph width={20} height={20} fill="currentColor" />
-                          </IconButton>
-                        </Tooltip>
-                      </Box>
-                    )
-                  })}
+                              <Glyph
+                                width={20}
+                                height={20}
+                                fill="currentColor"
+                              />
+                            </IconButton>
+                          </Tooltip>
+                        </Box>
+                      )
+                    }
+                  )}
                 </Box>
               </Box>
+              {isScribeOpen ? null : (
+                <IconAction
+                  size="small"
+                  label={formatting.moreLabel}
+                  aria-expanded={hasAllFormats}
+                  data-testid="composer-formatting-more"
+                  onMouseDown={event => {
+                    event.preventDefault()
+                  }}
+                  onClick={() => {
+                    setHasAllFormats(!hasAllFormats)
+                    setActiveFormat(0)
+                  }}
+                  sx={{
+                    ml: 'auto',
+                    alignSelf: 'flex-start',
+                    width: 32,
+                    height: 32,
+                    color: 'text.secondary',
+                    '& svg': {
+                      transform: hasAllFormats ? 'rotate(180deg)' : 'none',
+                      transition: `transform 200ms ${EASE_OUT}`
+                    }
+                  }}
+                >
+                  <Icon icon={ExpandMore} size={20} />
+                </IconAction>
+              )}
             </Box>
           ) : null}
           <Box

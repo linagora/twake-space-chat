@@ -1,10 +1,18 @@
 // Local design system: the Scribe of Twake Assistant at the left of the
 // formatting toolbar (D53). A chip « Scribe »; a click folds the formats
-// away and unfolds its options in their place. Candidate for twake-ui.
+// away and unfolds its options in their place; an option rewrites the text
+// at once, the chip turning while the AI works. Candidate for twake-ui.
 import { useId, useState, type ReactElement } from 'react'
 
 import { Assistant, Bottom, Icon } from '@linagora/twake-icons'
-import { Box, ButtonBase, Menu, MenuItem, useTheme } from '@linagora/twake-mui'
+import {
+  Box,
+  ButtonBase,
+  CircularProgress,
+  Menu,
+  MenuItem,
+  useTheme
+} from '@linagora/twake-mui'
 
 import {
   SCRIBE_OPTIONS,
@@ -24,6 +32,8 @@ export interface ScribeBarProps {
   onToggle: () => void
   /** No text to work on, or the composer is disabled. */
   disabled: boolean
+  /** The AI works on the text: the options wait. */
+  isBusy: boolean
   onPick: (prompt: ScribePrompt) => void
 }
 
@@ -50,6 +60,7 @@ export function ScribeBar({
   isOpen,
   onToggle,
   disabled,
+  isBusy,
   onPick
 }: ScribeBarProps): ReactElement {
   const theme = useTheme()
@@ -66,6 +77,7 @@ export function ScribeBar({
   return (
     <Box
       data-testid="scribe"
+      aria-busy={isBusy}
       sx={{
         display: 'flex',
         alignItems: 'center',
@@ -94,7 +106,15 @@ export function ScribeBar({
           color: 'primary.main'
         }}
       >
-        <Icon icon={Assistant} size={18} />
+        {isBusy ? (
+          <CircularProgress
+            size={16}
+            sx={{ m: '1px' }}
+            data-testid="scribe-busy"
+          />
+        ) : (
+          <Icon icon={Assistant} size={18} />
+        )}
         {label}
       </ButtonBase>
       {isOpen ? (
@@ -119,7 +139,7 @@ export function ScribeBar({
           {SCRIBE_OPTIONS.map(option => (
             <ButtonBase
               key={option.name}
-              disabled={disabled}
+              disabled={disabled || isBusy}
               data-testid={`scribe-${option.name}`}
               aria-haspopup={'options' in option ? 'menu' : undefined}
               onMouseDown={keepFocus}

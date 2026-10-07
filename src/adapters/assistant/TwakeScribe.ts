@@ -1,28 +1,24 @@
 import { createSdk, type Sdk } from '@linagora/twake-sdk'
-import Intents, { type StartedCozyIntent } from 'cozy-interapp'
 
 import { driveUrlOf, type DriveSso } from '@/adapters/drive/TwakeDrivePicker'
-import { type Scribe, type ScribeOptions } from '@/application/ports/Scribe'
+import { type Scribe } from '@/application/ports/Scribe'
+import { scribeMessages, type ScribePrompt } from '@/domain/scribe'
 
-/** What the scribe hands back (twake-assistant docs/assistant-intent.md). */
-interface ScribeResult {
-  answerAction?: string
-  text?: string
+/** What the stack answers, in the format of OpenAI (cozy-stack docs/ai.md). */
+interface Completion {
+  choices?: { message?: { content?: string | null } }[]
 }
 
-const REPLACE = 'replace'
-
 /**
- * The scribe of Twake Assistant, a Cozy intent (OPEN
- * io.cozy.ai.chat.conversations) shown with cozy-interapp (D53), on the
- * stack of the workplace that serves the intents of Drive (D36). The stack
- * takes the ID token of the Twake SSO in exchange for its own token.
+ * The scribe of Twake Assistant: the prompts of linagora/ai-prompts sent to
+ * `POST /ai/v1/chat/completions` of the stack of the workplace that serves
+ * the intents of Drive (D36, D53). The stack takes the ID token of the
+ * Twake SSO in exchange for its own token.
  */
 export class TwakeScribe implements Scribe {
   readonly #template: string
   readonly #sso: DriveSso
   readonly #fallbackLocalpart: string
-  #started: StartedCozyIntent | null = null
   // ponytail: a token of its own, apart from the one of the Drive picker;
   // one shared sdk if the second exchange of a page shows up
   #sdk: Sdk | null = null
@@ -41,11 +37,7 @@ export class TwakeScribe implements Scribe {
     return this.#sso.startLogin()
   }
 
-  async open(
-    container: HTMLElement,
-    options: ScribeOptions,
-    onAnswer: (text: string) => void
-  ): Promise<void> {
+  async rewrite(prompt: ScribePrompt, text: string): Promise<string> {
     const idToken = this.#sso.getIdToken()
     if (!idToken) throw new Error('not_signed_in')
     const workplaceFqdn = this.#sso.getWorkplaceFqdn()
@@ -61,40 +53,16 @@ export class TwakeScribe implements Scribe {
     }
     const sdk = this.#sdk
     if (sdk.status !== 'ready') await sdk.login(idToken)
-    const intents = new Intents({
-      fetch: (method, path, body) =>
-        sdk.fetchJSON(`/${path.replace(/^\/+/, '')}`, {
-          method,
-          headers: { 'Content-Type': 'application/json' },
-          body: body === undefined ? undefined : JSON.stringify(body)
-        })
-    })
-    const started = intents
-      .create('OPEN', 'io.cozy.ai.chat.conversations', {
-        content: options.text,
-        answerActions: [{ name: REPLACE, label: options.replaceLabel }],
-        // The prompt chosen here only, not the whole menu of the scribe
-        suggestions: [{ name: options.prompt, prompt: options.prompt }],
-        theme: { type: options.theme }
-      })
-      .start(container, {
-        onResult: result => {
-          const { answerAction, text } = (result ?? {}) as ScribeResult
-          if (answerAction === REPLACE && typeof text === 'string') {
-            onAnswer(text)
-          }
-        }
-      })
-    this.#started = started
-    try {
-      await started
-    } finally {
-      if (this.#started === started) this.#started = null
-    }
-  }
-
-  stop(): void {
-    this.#started?.stop()
-    this.#started = null
+    const completion = await sdk.fetchJSON<Completion>(
+      '/ai/v1/chat/completions',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: scribeMessages(prompt, text) })
+      }
+    )
+    const answer = completion.choices?.[0]?.message?.content?.trim()
+    if (!answer) throw new Error('no_answer')
+    return answer
   }
 }

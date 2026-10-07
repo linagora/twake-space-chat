@@ -12,6 +12,7 @@ export function composerFormatting(
   return {
     label: t('format.toolbar'),
     labelFor: format => t(`format.${format}`),
+    moreLabel: t('format.more'),
     codeLabel: t('format.codeField'),
     removeCodeLabel: t('format.removeCode'),
     onFormat: (format, input) => {
