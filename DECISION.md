@@ -1432,3 +1432,21 @@ As Twake Space (its PR 250): `@linagora/twake-bar` on `@linagora/twake-sdk`.
   D29 stays: the logo, help and the Twake apps disabled, the account.
 - `img-src` of the CSP allows the origin of the stack: the home icon and the
   avatar of the bar come from it.
+
+## D65. An e-mail from a profile, in a compose window of Chat (decided, 2026-10-07; plan)
+
+« Send an e-mail » on a profile opens Twake Mail with a new message to that
+person. Today in a new tab (`TWAKE_MAIL_URL` + `/mailto/?uri=`); next, in a
+compose window at the bottom right, as Gmail does, once the React rework of
+Twake Mail serves it.
+
+- A feature of Twake Chat only. Twake Space does not take part: no intent of
+  Space, no message of `@linagora/twake-embed` towards the Space page.
+- Inside Twake Space (`/embed/`), the button keeps opening a new tab.
+- Standalone, Chat draws the window: Twake Mail in a frame on a compose
+  route without its chrome, given the address (to, subject, body) once
+  ready; the draft is saved in Drafts by Mail, so closing the window loses
+  nothing. One window at a time; full screen on a phone.
+- When Mail does not answer, the new tab stays the way.
+- Chat allows the origin of `TWAKE_MAIL_URL` in `frame-src`; Mail allows the
+  origin of Chat in `frame-ancestors` and signs in inside the frame.
