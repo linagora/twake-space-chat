@@ -30,7 +30,8 @@ describe('sendMessage', () => {
         text: 'hello',
         replyToId: null,
         mentions: [],
-        command: null
+        command: null,
+        isEmote: false
       }
     ])
     expect(analytics.events).toEqual([
@@ -57,7 +58,8 @@ describe('sendMessage', () => {
         text: 'yes',
         replyToId: '$question',
         mentions: [],
-        command: null
+        command: null,
+        isEmote: false
       }
     ])
     expect(analytics.events[0]).toMatchObject({ isReply: true })
@@ -72,6 +74,18 @@ describe('sendMessage', () => {
 
     expect(chatRepository.sentMessages[0]?.mentions).toEqual([pierre])
     expect(analytics.events[0]).toMatchObject({ mentionCount: 1 })
+  })
+
+  it('sends /me as an action, and refuses an unknown command', async () => {
+    const { chatRepository, sendMessage } = setup()
+
+    await sendMessage('!a', '/me waves', 'keyboard')
+    const unknown = await sendMessage('!a', '/foo', 'keyboard')
+
+    expect(chatRepository.sentMessages).toMatchObject([
+      { text: 'waves', isEmote: true }
+    ])
+    expect(unknown).toEqual({ ok: false, error: 'unknown_command' })
   })
 
   it('refuses a blank message without calling the server', async () => {

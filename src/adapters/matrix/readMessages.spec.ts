@@ -200,6 +200,57 @@ describe('readMessages', () => {
 
     expect(readMessages(room, ME)[0]?.thread).toBe(null)
   })
+
+  it('keeps a line for a deleted message, a poll, a sticker and an empty one', async () => {
+    const room = makeRoom()
+    const event = (
+      eventId: string,
+      type: string,
+      content: Record<string, unknown>,
+      unsigned = {}
+    ): MatrixEvent =>
+      new MatrixEvent({
+        event_id: eventId,
+        room_id: ROOM_ID,
+        sender: PIERRE,
+        type,
+        origin_server_ts: 1,
+        content,
+        unsigned
+      })
+    await room.addLiveEvents(
+      [
+        event(
+          '$del',
+          EventType.RoomMessage,
+          {},
+          {
+            redacted_because: { type: 'm.room.redaction', sender: PIERRE }
+          }
+        ),
+        event('$poll', 'org.matrix.msc3381.poll.start', { body: 'Lunch?' }),
+        event('$sticker', 'm.sticker', { body: 'cat', url: 'mxc://x/y' }),
+        event('$empty', EventType.RoomMessage, { msgtype: 'm.text' }),
+        event('$vote', 'org.matrix.msc3381.poll.response', {}),
+        makeEvent('$text', PIERRE, 'Lebanese it is!')
+      ],
+      { addToState: false }
+    )
+
+    expect(
+      readMessages(room, ME).map(message => [
+        message.id,
+        message.notice,
+        message.text
+      ])
+    ).toEqual([
+      ['$del', 'deleted', ''],
+      ['$poll', 'unsupported', ''],
+      ['$sticker', 'unsupported', ''],
+      ['$empty', 'unsupported', ''],
+      ['$text', null, 'Lebanese it is!']
+    ])
+  })
 })
 
 describe('readRoomPreview', () => {

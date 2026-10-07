@@ -1,18 +1,20 @@
 // Local design system: a secondary text in italics (a message that cannot
-// be read). Candidate for twake-ui.
+// be read, deleted, or of a kind not drawn). Candidate for twake-ui.
 import { type ReactElement } from 'react'
 
 import { Typography } from '@linagora/twake-mui'
 
 export function Notice({
   title,
-  help
+  help,
+  testId = 'undecryptable'
 }: {
   title: string
-  help: string
+  help?: string
+  testId?: string
 }): ReactElement {
   return (
-    <div data-testid="undecryptable">
+    <div data-testid={testId}>
       <Typography
         variant="body2"
         color="text.secondary"
@@ -20,9 +22,11 @@ export function Notice({
       >
         {title}
       </Typography>
-      <Typography variant="caption" color="text.secondary">
-        {help}
-      </Typography>
+      {help ? (
+        <Typography variant="caption" color="text.secondary">
+          {help}
+        </Typography>
+      ) : null}
     </div>
   )
 }

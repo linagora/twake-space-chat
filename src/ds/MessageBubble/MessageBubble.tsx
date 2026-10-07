@@ -7,12 +7,13 @@ import {
   Avatar,
   Box,
   ButtonBase,
-  getInitials,
   nameToColor,
   Tooltip,
   Typography,
   useTheme
 } from '@linagora/twake-mui'
+
+import { getInitials } from '@/ds/AvatarInitials/initials'
 
 /** A button of the toolbar whose menu is open. */
 const EXPANDED = '[data-message-toolbar] [aria-expanded="true"]'
@@ -237,7 +238,7 @@ export function MessageBubble({
           >
             {avatar ?? (
               <Avatar size={AVATAR_SIZE} color={nameToColor(author)}>
-                {getInitials(author, '')}
+                {getInitials(author)}
               </Avatar>
             )}
           </AuthorButton>
@@ -353,6 +354,12 @@ export function MessageBubble({
                     borderLeft: 3,
                     borderColor: 'divider',
                     color: 'text.secondary'
+                  },
+                  // Past three levels a quote no longer moves right: 120
+                  // nested ones would push the text out of the bubble
+                  '& blockquote blockquote blockquote blockquote': {
+                    pl: 0,
+                    borderLeft: 0
                   },
                   // Code as in Slack: a bordered grey block that keeps every
                   // space and scrolls sideways, never wraps

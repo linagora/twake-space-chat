@@ -22,6 +22,7 @@ const makeMessage = (sentAt: number): Message => ({
   text: 'hi',
   html: null,
   undecryptable: null,
+  notice: null,
   attachment: null,
   sentAt,
   isOwn: false,

@@ -25,7 +25,8 @@ describe('createChatApp', () => {
         text: 'hello',
         replyToId: null,
         mentions: [],
-        command: null
+        command: null,
+        isEmote: false
       }
     ])
     expect(analytics.events.map(event => event.name)).toEqual([

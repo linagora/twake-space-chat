@@ -11,6 +11,7 @@ const message = (id: string, sentAt: number): Message => ({
   text: 'hello',
   html: null,
   undecryptable: null,
+  notice: null,
   attachment: null,
   sentAt,
   isOwn: false,

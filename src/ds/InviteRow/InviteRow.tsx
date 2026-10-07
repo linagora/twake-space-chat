@@ -7,10 +7,11 @@ import {
   Avatar,
   Box,
   Button,
-  getInitials,
   nameToColor,
   Typography
 } from '@linagora/twake-mui'
+
+import { getInitials } from '@/ds/AvatarInitials/initials'
 
 export interface InviteRowProps {
   name: string
@@ -48,7 +49,7 @@ export function InviteRow({
       }}
     >
       <Avatar size={32} color={nameToColor(name)}>
-        {getInitials(name, '')}
+        {getInitials(name)}
       </Avatar>
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography variant="subtitle2" component="div" noWrap>

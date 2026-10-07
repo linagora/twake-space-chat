@@ -9,7 +9,8 @@ import { keepPresentMentions, type Mention } from '@/domain/mention'
 import { normalizeMessageText } from '@/domain/message'
 import { type Result } from '@/domain/result'
 
-export type SendMessageUseCaseError = 'empty_message' | SendMessageError
+export type SendMessageUseCaseError =
+  'empty_message' | 'unknown_command' | SendMessageError
 
 /**
  * `replyToId`: the message this one answers. `mentions`: the people picked
@@ -55,13 +56,16 @@ export function makeSendMessage(deps: {
     const result: Result<SendMessageUseCaseError> =
       trimmed === null
         ? { ok: false, error: 'empty_message' }
-        : await chatRepository.saveMessage(
-            roomId,
-            prepared.text,
-            replyToId,
-            named,
-            prepared.command
-          )
+        : prepared.unknownCommand !== null
+          ? { ok: false, error: 'unknown_command' }
+          : await chatRepository.saveMessage(
+              roomId,
+              prepared.text,
+              replyToId,
+              named,
+              prepared.command,
+              prepared.isEmote
+            )
 
     analytics.track(
       result.ok

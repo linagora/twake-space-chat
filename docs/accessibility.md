@@ -33,6 +33,8 @@ audit by an independent auditor gives the compliance rate the law asks for.
   hidden ones (on a phone, the rail shows with the list only). A button of
   the frame without an action is disabled, not hidden
   (`e2e/tests/app-frame.e2e.ts`).
+- The first tab stop of the framed screen is a link, shown on focus, that
+  skips the room list to the messages (WCAG 2.4.1).
 - The conversation is one tab stop; the arrows, Home and End move from
   message to message; the actions of a message are one stop, arrows inside.
 - Opening a view moves the focus to its title; the tab title names the view.

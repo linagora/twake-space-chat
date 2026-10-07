@@ -72,7 +72,11 @@ export function FramedShell(
       <FeedbackButton />
       <ChatShell
         {...props}
-        labels={{ ...props.labels, rail: t('frame.rail') }}
+        labels={{
+          ...props.labels,
+          rail: t('frame.rail'),
+          skip: t('frame.skip')
+        }}
         appBar={
           <AppBar
             labels={{

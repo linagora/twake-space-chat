@@ -79,6 +79,10 @@
     "noMessages": "No message yet",
     "undecryptable": "This message cannot be read on this device yet.",
     "undecryptableHelp": "Verify this device with your recovery key to read it.",
+    "notice": {
+      "deleted": "Message deleted",
+      "unsupported": "This kind of message cannot be shown here."
+    },
     "thread": "Thread",
     "messageCount": "%{smart_count} message |||| %{smart_count} messages",
     "download": "Download %{name}",
@@ -86,7 +90,7 @@
     "sendFileTitle": "Send %{name}",
     "caption": "Caption (optional)",
     "video": "Video %{name}",
-    "sendFailed": "The message was not sent (%{reason}).",
+    "sendFailed": "The message was not sent. %{reason}",
     "notReady": "The room is still loading, try again in a moment.",
     "replyInThread": "Reply in thread",
     "actions": "Message actions",
@@ -102,7 +106,7 @@
     "quoteUnavailable": "Message not loaded",
     "deleteTitle": "Delete this message?",
     "deleteText": "It will be removed for everyone in the conversation.",
-    "actionFailed": "The action failed (%{reason}).",
+    "actionFailed": "The action failed. %{reason}",
     "typingOne": "%{name} is typing…",
     "typingTwo": "%{first} and %{second} are typing…",
     "typingMany": "Several people are typing…",
@@ -155,7 +159,7 @@
   },
   "info": {
     "title": "Room info",
-    "members": "%{count} members",
+    "members": "%{smart_count} member |||| %{smart_count} members",
     "search": "Search",
     "description": "Description",
     "shareLink": "Share link",
@@ -237,7 +241,7 @@
     "submit": "Create",
     "nameRequired": "Give it a name.",
     "forbidden": "You are not allowed to do this here.",
-    "failed": "Creation failed (%{reason})."
+    "failed": "Creation failed. %{reason}"
   },
   "people": {
     "typeMore": "Type at least two letters",
@@ -257,7 +261,7 @@
     "removeTitle": "Remove %{name}?",
     "removeText": "They leave the conversation and can come back only if invited again.",
     "removeConfirm": "Remove",
-    "failed": "The action failed (%{reason}).",
+    "failed": "The action failed. %{reason}",
     "role": {
       "admin": "Admin",
       "moderator": "Moderator",
@@ -273,7 +277,7 @@
     "leave": "Leave",
     "leaveTitle": "Leave %{name}?",
     "leaveText": "You will need an invitation, or the space, to come back.",
-    "failed": "Not saved (%{reason}).",
+    "failed": "Not saved. %{reason}",
     "help": "Help and support"
   },
   "space": {
@@ -347,7 +351,7 @@
     "verify": "Verify",
     "signOut": "Sign out",
     "lastSeen": "Last seen %{when}",
-    "failed": "The action failed (%{reason}).",
+    "failed": "The action failed. %{reason}",
     "signOutTitle": "Sign %{name} out?",
     "signOutText": "This device will have to sign in again, and verify itself to read the encrypted messages.",
     "resetTitle": "Reset your identity",
@@ -429,6 +433,7 @@
     "languageAuto": "As the browser"
   },
   "frame": {
+    "skip": "Skip to the conversation",
     "rail": "Sections",
     "contacts": "Contacts",
     "discussions": "Discussions",
@@ -610,5 +615,25 @@
   "ignored": {
     "title": "Ignored people",
     "none": "You ignore no one. Ignore a person from their profile."
+  },
+  "errors": {
+    "unknown": "Something went wrong.",
+    "request_failed": "The server did not accept the request.",
+    "too_large": "It is too large for the server.",
+    "empty_file": "The file is empty.",
+    "empty_message": "The message is empty.",
+    "empty_name": "A name is needed.",
+    "room_not_found": "This conversation is no longer available.",
+    "room_not_ready": "The conversation is still loading, try again in a moment.",
+    "forbidden": "You are not allowed to do this here.",
+    "no_permission": "You are not allowed to do this here.",
+    "not_found": "It no longer exists.",
+    "event_not_found": "This message no longer exists.",
+    "invalid_user": "This user does not exist.",
+    "invalid_contact": "This address or number is not valid.",
+    "invitations_disabled": "Invitations are turned off on this server.",
+    "connection_failed": "The server cannot be reached, check your connection.",
+    "not_an_image": "This file is not an image.",
+    "unknown_command": "This command does not exist. Start with « // » to send a text that starts with « / »."
   }
 }

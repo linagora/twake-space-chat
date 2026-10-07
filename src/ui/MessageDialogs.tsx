@@ -19,6 +19,7 @@ import {
 import { normalizeForSearch, type Message } from '@/domain/message'
 
 import { useChatApp } from './chatAppContext'
+import { describeError } from './describeError'
 import { readDisplayPreferences } from './displayPreferences'
 import { formatDay, formatTime } from './format'
 import { roomListQuery } from './queries'
@@ -89,7 +90,7 @@ function ReportDialog({
     onDone(
       result.ok
         ? t('chat.reported')
-        : t('chat.actionFailed', { reason: result.error })
+        : t('chat.actionFailed', { reason: describeError(t, result.error) })
     )
   }
   return (
@@ -158,7 +159,7 @@ function ForwardDialog({
     onDone(
       result.ok
         ? t('chat.forwarded', { name })
-        : t('chat.actionFailed', { reason: result.error })
+        : t('chat.actionFailed', { reason: describeError(t, result.error) })
     )
   }
   return (

@@ -20,6 +20,7 @@ import { Timeline } from '@/ds/Timeline/Timeline'
 import { MessageItem, startsDay, startsGroup } from './MessageItem'
 import { useChatApp } from './chatAppContext'
 import { composerFormatting } from './composerFormatting'
+import { describeError } from './describeError'
 import { draftKey } from './drafts'
 import { emojiCategories, emojiSuggestions } from './emojis'
 import { formatDay } from './format'
@@ -76,7 +77,9 @@ export function ThreadPanel({
         botCommands.commands
       )
       if (!result.ok) {
-        setProblem(t('chat.sendFailed', { reason: result.error }))
+        setProblem(
+          t('chat.sendFailed', { reason: describeError(t, result.error) })
+        )
       }
     },
     false,

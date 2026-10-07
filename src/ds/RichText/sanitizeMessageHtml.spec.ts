@@ -27,4 +27,10 @@ describe('sanitizeMessageHtml', () => {
       )
     ).toBe('new')
   })
+
+  it('keeps a spoiler, reachable by the keyboard', () => {
+    expect(
+      sanitizeMessageHtml('<span data-mx-spoiler="">Bruce dies</span>')
+    ).toBe('<span data-mx-spoiler="" tabindex="0">Bruce dies</span>')
+  })
 })

@@ -32,11 +32,15 @@ const ALLOWED_TAGS = [
 ]
 const ALLOWED_ATTR = ['href']
 
-// Links open outside the app, without handing it to the target
+// Links open outside the app, without handing it to the target. A spoiler
+// (`data-mx-spoiler`) is hidden until clicked or reached by the keyboard
 DOMPurify.addHook('afterSanitizeAttributes', node => {
   if (node.tagName === 'A') {
     node.setAttribute('target', '_blank')
     node.setAttribute('rel', 'noreferrer noopener')
+  }
+  if (node.hasAttribute('data-mx-spoiler')) {
+    node.setAttribute('tabindex', '0')
   }
 })
 

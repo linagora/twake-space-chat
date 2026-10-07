@@ -8,13 +8,13 @@ import { Icon, People } from '@linagora/twake-icons'
 import {
   Avatar,
   Box,
-  getInitials,
   ListItemButton,
   nameToColor,
   Typography,
   useTheme
 } from '@linagora/twake-mui'
 
+import { getInitials } from '@/ds/AvatarInitials/initials'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { InlineMarkdown } from '@/ds/InlineMarkdown/InlineMarkdown'
 import { ReadTicks } from '@/ds/ReadTicks/ReadTicks'
@@ -275,7 +275,7 @@ export function RoomRow({
       {avatar ?? (
         <Box sx={{ position: 'relative', flexShrink: 0, display: 'flex' }}>
           <Avatar size={isDense ? 28 : 32} color={nameToColor(name)}>
-            {getInitials(name, '')}
+            {getInitials(name)}
           </Avatar>
           {isGroup ? (
             // A group, at a glance: people in the bottom-right corner

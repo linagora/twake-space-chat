@@ -79,6 +79,10 @@
     "noMessages": "Pas encore de message",
     "undecryptable": "Ce message n'est pas encore lisible sur cet appareil.",
     "undecryptableHelp": "Vérifiez cet appareil avec votre clé de récupération pour le lire.",
+    "notice": {
+      "deleted": "Message supprimé",
+      "unsupported": "Ce type de message ne peut pas être affiché ici."
+    },
     "thread": "Fil de discussion",
     "messageCount": "%{smart_count} message |||| %{smart_count} messages",
     "download": "Télécharger %{name}",
@@ -86,7 +90,7 @@
     "sendFileTitle": "Envoyer %{name}",
     "caption": "Légende (facultative)",
     "video": "Vidéo %{name}",
-    "sendFailed": "Le message n'a pas été envoyé (%{reason}).",
+    "sendFailed": "Le message n'a pas été envoyé. %{reason}",
     "notReady": "La conversation se charge encore, réessayez dans un instant.",
     "replyInThread": "Répondre dans le fil",
     "actions": "Actions du message",
@@ -102,7 +106,7 @@
     "quoteUnavailable": "Message non chargé",
     "deleteTitle": "Supprimer ce message ?",
     "deleteText": "Il sera supprimé pour tous les membres de la conversation.",
-    "actionFailed": "L'action a échoué (%{reason}).",
+    "actionFailed": "L'action a échoué. %{reason}",
     "typingOne": "%{name} écrit…",
     "typingTwo": "%{first} et %{second} écrivent…",
     "typingMany": "Plusieurs personnes écrivent…",
@@ -155,7 +159,7 @@
   },
   "info": {
     "title": "Infos de la conversation",
-    "members": "%{count} membres",
+    "members": "%{smart_count} membre |||| %{smart_count} membres",
     "search": "Rechercher",
     "description": "Description",
     "shareLink": "Lien de partage",
@@ -237,7 +241,7 @@
     "submit": "Créer",
     "nameRequired": "Donnez-lui un nom.",
     "forbidden": "Vous n’avez pas le droit de faire cela ici.",
-    "failed": "La création a échoué (%{reason})."
+    "failed": "La création a échoué. %{reason}"
   },
   "people": {
     "typeMore": "Tapez au moins deux lettres",
@@ -257,7 +261,7 @@
     "removeTitle": "Retirer %{name} ?",
     "removeText": "Cette personne quitte la conversation et ne pourra revenir que si on l’invite à nouveau.",
     "removeConfirm": "Retirer",
-    "failed": "L’action a échoué (%{reason}).",
+    "failed": "L’action a échoué. %{reason}",
     "role": {
       "admin": "Admin",
       "moderator": "Modérateur",
@@ -273,7 +277,7 @@
     "leave": "Quitter",
     "leaveTitle": "Quitter %{name} ?",
     "leaveText": "Il faudra une invitation, ou l’espace, pour revenir.",
-    "failed": "Non enregistré (%{reason}).",
+    "failed": "Non enregistré. %{reason}",
     "help": "Aide et assistance"
   },
   "space": {
@@ -347,7 +351,7 @@
     "verify": "Vérifier",
     "signOut": "Déconnecter",
     "lastSeen": "Vu %{when}",
-    "failed": "L’action a échoué (%{reason}).",
+    "failed": "L’action a échoué. %{reason}",
     "signOutTitle": "Déconnecter %{name} ?",
     "signOutText": "Cet appareil devra se reconnecter, puis être vérifié pour lire les messages chiffrés.",
     "resetTitle": "Réinitialiser votre identité",
@@ -429,6 +433,7 @@
     "languageAuto": "Comme le navigateur"
   },
   "frame": {
+    "skip": "Aller à la conversation",
     "rail": "Rubriques",
     "contacts": "Contacts",
     "discussions": "Discussions",
@@ -610,5 +615,25 @@
   "ignored": {
     "title": "Personnes ignorées",
     "none": "Vous n'ignorez personne. Ignorez une personne depuis son profil."
+  },
+  "errors": {
+    "unknown": "Une erreur est survenue.",
+    "request_failed": "Le serveur n’a pas accepté la demande.",
+    "too_large": "C’est trop volumineux pour le serveur.",
+    "empty_file": "Le fichier est vide.",
+    "empty_message": "Le message est vide.",
+    "empty_name": "Un nom est nécessaire.",
+    "room_not_found": "Cette conversation n’est plus disponible.",
+    "room_not_ready": "La conversation se charge encore, réessayez dans un instant.",
+    "forbidden": "Vous n’avez pas le droit de faire cela ici.",
+    "no_permission": "Vous n’avez pas le droit de faire cela ici.",
+    "not_found": "Cela n’existe plus.",
+    "event_not_found": "Ce message n’existe plus.",
+    "invalid_user": "Cet utilisateur n’existe pas.",
+    "invalid_contact": "Cette adresse ou ce numéro n’est pas valide.",
+    "invitations_disabled": "Les invitations sont désactivées sur ce serveur.",
+    "connection_failed": "Le serveur est injoignable, vérifiez votre connexion.",
+    "not_an_image": "Ce fichier n’est pas une image.",
+    "unknown_command": "Cette commande n’existe pas. Commencez par « // » pour envoyer un texte qui commence par « / »."
   }
 }

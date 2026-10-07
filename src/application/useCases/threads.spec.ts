@@ -17,6 +17,7 @@ const makeMessage = (id: string, text: string): Message => ({
   text,
   html: null,
   undecryptable: null,
+  notice: null,
   attachment: null,
   sentAt: 1,
   isOwn: false,
@@ -65,7 +66,8 @@ describe('threads', () => {
         threadId: '$root',
         text: 'shipping Friday',
         mentions: [],
-        command: null
+        command: null,
+        isEmote: false
       }
     ])
     expect(analytics.events.map(event => event.name)).toEqual([

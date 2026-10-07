@@ -44,16 +44,40 @@ describe('prepareCommandText', () => {
   it('sends a known command with the « ! » bots listen to', () => {
     expect(prepareCommandText('/gif cats', COMMANDS)).toEqual({
       text: '!gif cats',
-      command: COMMANDS[1]
+      command: COMMANDS[1],
+      isEmote: false,
+      unknownCommand: null
     })
   })
 
   it('leaves any other text as written', () => {
-    expect(prepareCommandText('/unknown x', COMMANDS)).toEqual({
-      text: '/unknown x',
-      command: null
+    expect(prepareCommandText('a /gif', COMMANDS)).toMatchObject({
+      text: 'a /gif',
+      command: null,
+      unknownCommand: null
     })
-    expect(prepareCommandText('a /gif', COMMANDS).command).toBe(null)
-    expect(prepareCommandText('/gifs', COMMANDS).command).toBe(null)
+    expect(prepareCommandText('/usr/bin is full', COMMANDS)).toMatchObject({
+      text: '/usr/bin is full',
+      unknownCommand: null
+    })
+  })
+
+  it('sends /me as an action and /shrug with its shrug', () => {
+    expect(prepareCommandText('/me waves', COMMANDS)).toMatchObject({
+      text: 'waves',
+      isEmote: true
+    })
+    expect(prepareCommandText('/shrug ok', COMMANDS).text).toBe(
+      'ok ¯\\_(ツ)_/¯'
+    )
+  })
+
+  it('refuses an unknown command, sent as text after « // »', () => {
+    expect(prepareCommandText('/gifs', COMMANDS).unknownCommand).toBe('gifs')
+    expect(prepareCommandText('/me', COMMANDS).unknownCommand).toBe('me')
+    expect(prepareCommandText('//foo bar', COMMANDS)).toMatchObject({
+      text: '/foo bar',
+      unknownCommand: null
+    })
   })
 })

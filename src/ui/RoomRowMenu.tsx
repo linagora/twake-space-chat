@@ -9,6 +9,7 @@ import { type Result } from '@/domain/result'
 import { IconAction } from '@/ds/IconAction/IconAction'
 
 import { useChatApp } from './chatAppContext'
+import { describeError } from './describeError'
 import { useI18n } from './useI18n'
 
 /** Read or unread, favourite, low priority: from the room list. */
@@ -102,7 +103,7 @@ export function RoomRowMenu({ entry }: { entry: RoomListEntry }): ReactElement {
             setFailure(null)
           }}
         >
-          {t('chat.actionFailed', { reason: failure ?? '' })}
+          {t('chat.actionFailed', { reason: describeError(t, failure) })}
         </Alert>
       </Snackbar>
     </>

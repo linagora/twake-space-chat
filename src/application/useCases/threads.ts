@@ -33,7 +33,8 @@ export function makeTrackThreadOpened(deps: {
   }
 }
 
-export type ReplyInThreadError = 'empty_message' | SendMessageError
+export type ReplyInThreadError =
+  'empty_message' | 'unknown_command' | SendMessageError
 
 export type ReplyInThread = (
   roomId: string,
@@ -71,13 +72,16 @@ export function makeReplyInThread(deps: {
     const result: Result<ReplyInThreadError> =
       trimmed === null
         ? { ok: false, error: 'empty_message' }
-        : await chatRepository.saveThreadReply(
-            roomId,
-            threadId,
-            prepared.text,
-            named,
-            prepared.command
-          )
+        : prepared.unknownCommand !== null
+          ? { ok: false, error: 'unknown_command' }
+          : await chatRepository.saveThreadReply(
+              roomId,
+              threadId,
+              prepared.text,
+              named,
+              prepared.command,
+              prepared.isEmote
+            )
     analytics.track(
       result.ok
         ? { name: 'thread_reply_succeeded', roomId }

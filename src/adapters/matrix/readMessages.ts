@@ -28,6 +28,20 @@ export function isMessage(event: MatrixEvent): boolean {
   return isShownMessage(event) && isInMainTimeline(event)
 }
 
+/**
+ * Kinds of events the app does not draw, shown as a line so that the
+ * conversation stays readable; not their answers (a vote), one per answer.
+ */
+const UNSUPPORTED_TYPES = new Set([
+  'm.sticker',
+  'm.poll.start',
+  'org.matrix.msc3381.poll.start'
+])
+
+function isUnsupportedMessage(event: MatrixEvent): boolean {
+  return UNSUPPORTED_TYPES.has(event.getType()) && !event.isRedacted()
+}
+
 /** A message deleted for everyone: the list says so rather than hide it. */
 function isDeletedMessage(event: MatrixEvent): boolean {
   const type = event.getType()
@@ -205,6 +219,23 @@ function readSendStatus(event: MatrixEvent): Message['sendStatus'] {
   return event.status === EventStatus.NOT_SENT ? 'failed' : 'sending'
 }
 
+/**
+ * A line in place of the message: deleted, of a kind not drawn here, or a
+ * message without anything to show (a type of message from another client)
+ */
+function readNotice(
+  event: MatrixEvent,
+  undecryptable: UndecryptableReason | null
+): Message['notice'] {
+  if (event.isRedacted()) return 'deleted'
+  if (undecryptable) return null
+  if (event.getType() !== 'm.room.message') return 'unsupported'
+  const { body, msgtype } = event.getContent()
+  return typeof body === 'string' && body !== '' && typeof msgtype === 'string'
+    ? null
+    : 'unsupported'
+}
+
 /** One message as the screens show it. */
 export function toMessage(
   event: MatrixEvent,
@@ -214,7 +245,8 @@ export function toMessage(
 ): Message {
   const senderId = event.getSender() ?? ''
   const undecryptable = readUndecryptableReason(event)
-  const attachment = undecryptable ? null : readAttachment(event)
+  const notice = readNotice(event, undecryptable)
+  const attachment = undecryptable || notice ? null : readAttachment(event)
   return {
     id: event.getId() ?? '',
     senderId,
@@ -222,13 +254,15 @@ export function toMessage(
     senderAvatarUrl: event.sender?.getMxcAvatarUrl() ?? null,
     isFromBot: isBotMember(room, senderId),
     // The SDK puts its own error message in the body of such an event
-    text: undecryptable
-      ? ''
-      : attachment
-        ? readCaption(event, attachment)
-        : readText(event),
-    html: undecryptable || attachment ? null : readHtml(event),
+    text:
+      undecryptable || notice
+        ? ''
+        : attachment
+          ? readCaption(event, attachment)
+          : readText(event),
+    html: undecryptable || notice || attachment ? null : readHtml(event),
     undecryptable,
+    notice,
     attachment,
     sentAt: event.getTs(),
     isOwn: senderId === userId,
@@ -303,7 +337,12 @@ export function readMessages(room: Room, userId: string): Message[] {
   return room
     .getLiveTimeline()
     .getEvents()
-    .filter(isMessage)
+    .filter(
+      event =>
+        isMessage(event) ||
+        ((isDeletedMessage(event) || isUnsupportedMessage(event)) &&
+          isInMainTimeline(event))
+    )
     .map(event =>
       toMessage(event, room, userId, threads.get(event.getId() ?? '') ?? null)
     )
@@ -323,7 +362,11 @@ export function readThreadMessages(
   }
   const root = thread.rootEvent ?? room.findEventById(threadId)
   const replies = thread.events.filter(
-    event => event.getId() !== threadId && isShownMessage(event)
+    event =>
+      event.getId() !== threadId &&
+      (isShownMessage(event) ||
+        isDeletedMessage(event) ||
+        isUnsupportedMessage(event))
   )
   return [...(root ? [root] : []), ...replies].map(event =>
     toMessage(event, room, userId, null)

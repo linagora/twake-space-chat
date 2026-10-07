@@ -42,7 +42,11 @@ export type SaveRoomMuteError = 'room_not_found' | 'request_failed'
 export type SaveRedactionError = 'room_not_found' | 'request_failed'
 
 export type SendMessageError =
-  'room_not_found' | 'room_not_ready' | 'request_failed'
+  | 'room_not_found'
+  | 'room_not_ready'
+  | 'request_failed'
+  /** Over the size of an event the server takes (65 KB in Synapse). */
+  | 'too_large'
 
 export interface RoomListItem {
   room: Room
@@ -72,7 +76,9 @@ export interface ChatRepository {
     threadId: string,
     text: string,
     mentions: readonly Mention[],
-    command?: BotCommand | null
+    command?: BotCommand | null,
+    /** `/me`: an action of the sender (`m.emote`). */
+    isEmote?: boolean
   ): Promise<Result<SendMessageError>>
   /** A picture (`mxc://`) at about this size, null when unavailable. */
   fetchMedia(mxcUrl: string, size: number): Promise<MediaContent | null>
@@ -142,7 +148,9 @@ export interface ChatRepository {
     text: string,
     replyToId: string | null,
     mentions: readonly Mention[],
-    command?: BotCommand | null
+    command?: BotCommand | null,
+    /** `/me`: an action of the sender (`m.emote`). */
+    isEmote?: boolean
   ): Promise<Result<SendMessageError>>
   /** The commands the bots of the room announce (MSC4332). */
   fetchBotCommands(roomId: string): Promise<readonly BotCommand[]>

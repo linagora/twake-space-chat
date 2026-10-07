@@ -4,6 +4,7 @@ import { type AttachmentUpload } from '@/domain/attachment'
 import { AttachmentDialog } from '@/ds/AttachmentDialog/AttachmentDialog'
 
 import { useChatApp } from './chatAppContext'
+import { describeError } from './describeError'
 import { useI18n } from './useI18n'
 
 type MediaInfo = Pick<AttachmentUpload, 'dimensions' | 'duration'>
@@ -114,7 +115,7 @@ export function useAttachmentSender(
         ? t('chat.tooLarge', { name: file.name })
         : result.error === 'room_not_ready'
           ? t('chat.notReady')
-          : t('chat.sendFailed', { reason: result.error })
+          : t('chat.sendFailed', { reason: describeError(t, result.error) })
     )
   }
 

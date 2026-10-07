@@ -26,6 +26,7 @@ import { Stack } from '@/ds/Stack/Stack'
 
 import { PeoplePicker, type PickedPerson } from './PeoplePicker'
 import { useChatApp } from './chatAppContext'
+import { describeError } from './describeError'
 import { roomListQuery } from './queries'
 import { useI18n } from './useI18n'
 
@@ -83,7 +84,7 @@ export function CreateRoomDialog({
       ? t('create.nameRequired')
       : error === 'forbidden'
         ? t('create.forbidden')
-        : t('create.failed', { reason: error })
+        : t('create.failed', { reason: describeError(t, error) })
 
   const create = async (event: SubmitEvent): Promise<void> => {
     event.preventDefault()

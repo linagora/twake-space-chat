@@ -22,6 +22,7 @@ const MESSAGE: Message = {
   text: 'how about we organize a quick chat meeting',
   html: null,
   undecryptable: null,
+  notice: null,
   attachment: null,
   sentAt: 1,
   isOwn: false,

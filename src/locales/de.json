@@ -79,6 +79,10 @@
     "noMessages": "Noch keine Nachricht",
     "undecryptable": "Diese Nachricht kann auf diesem Gerät noch nicht gelesen werden.",
     "undecryptableHelp": "Verifizieren Sie dieses Gerät mit Ihrem Wiederherstellungsschlüssel, um sie zu lesen.",
+    "notice": {
+      "deleted": "Nachricht gelöscht",
+      "unsupported": "Diese Art von Nachricht kann hier nicht angezeigt werden."
+    },
     "thread": "Thread",
     "messageCount": "%{smart_count} Nachricht |||| %{smart_count} Nachrichten",
     "download": "%{name} herunterladen",
@@ -86,7 +90,7 @@
     "sendFileTitle": "%{name} senden",
     "caption": "Bildunterschrift (optional)",
     "video": "Video %{name}",
-    "sendFailed": "Die Nachricht wurde nicht gesendet (%{reason}).",
+    "sendFailed": "Die Nachricht wurde nicht gesendet. %{reason}",
     "notReady": "Der Raum wird noch geladen, versuchen Sie es gleich noch einmal.",
     "replyInThread": "Im Thread antworten",
     "actions": "Nachrichtenaktionen",
@@ -102,7 +106,7 @@
     "quoteUnavailable": "Nachricht nicht geladen",
     "deleteTitle": "Diese Nachricht löschen?",
     "deleteText": "Sie wird für alle in der Unterhaltung entfernt.",
-    "actionFailed": "Die Aktion ist fehlgeschlagen (%{reason}).",
+    "actionFailed": "Die Aktion ist fehlgeschlagen. %{reason}",
     "typingOne": "%{name} schreibt…",
     "typingTwo": "%{first} und %{second} schreiben…",
     "typingMany": "Mehrere Personen schreiben…",
@@ -155,7 +159,7 @@
   },
   "info": {
     "title": "Rauminfo",
-    "members": "%{count} Mitglieder",
+    "members": "%{smart_count} Mitglied |||| %{smart_count} Mitglieder",
     "search": "Suchen",
     "description": "Beschreibung",
     "shareLink": "Link teilen",
@@ -237,7 +241,7 @@
     "submit": "Erstellen",
     "nameRequired": "Gib einen Namen an.",
     "forbidden": "Das darfst du hier nicht.",
-    "failed": "Erstellen fehlgeschlagen (%{reason})."
+    "failed": "Erstellen fehlgeschlagen. %{reason}"
   },
   "people": {
     "typeMore": "Mindestens zwei Buchstaben eingeben",
@@ -257,7 +261,7 @@
     "removeTitle": "%{name} entfernen?",
     "removeText": "Die Person verlässt die Unterhaltung und kann nur nach einer neuen Einladung zurückkommen.",
     "removeConfirm": "Entfernen",
-    "failed": "Die Aktion ist fehlgeschlagen (%{reason}).",
+    "failed": "Die Aktion ist fehlgeschlagen. %{reason}",
     "role": {
       "admin": "Admin",
       "moderator": "Moderator",
@@ -273,7 +277,7 @@
     "leave": "Verlassen",
     "leaveTitle": "%{name} verlassen?",
     "leaveText": "Zum Zurückkehren brauchst du eine Einladung oder den Bereich.",
-    "failed": "Nicht gespeichert (%{reason}).",
+    "failed": "Nicht gespeichert. %{reason}",
     "help": "Hilfe und Support"
   },
   "space": {
@@ -347,7 +351,7 @@
     "verify": "Verifizieren",
     "signOut": "Abmelden",
     "lastSeen": "Zuletzt gesehen %{when}",
-    "failed": "Die Aktion ist fehlgeschlagen (%{reason}).",
+    "failed": "Die Aktion ist fehlgeschlagen. %{reason}",
     "signOutTitle": "%{name} abmelden?",
     "signOutText": "Dieses Gerät muss sich erneut anmelden und verifizieren, um verschlüsselte Nachrichten zu lesen.",
     "resetTitle": "Identität zurücksetzen",
@@ -429,6 +433,7 @@
     "languageAuto": "Wie der Browser"
   },
   "frame": {
+    "skip": "Zur Unterhaltung springen",
     "rail": "Bereiche",
     "contacts": "Kontakte",
     "discussions": "Diskussionen",
@@ -610,5 +615,25 @@
   "ignored": {
     "title": "Ignorierte Personen",
     "none": "Sie ignorieren niemanden. Ignorieren Sie eine Person über ihr Profil."
+  },
+  "errors": {
+    "unknown": "Etwas ist schiefgelaufen.",
+    "request_failed": "Der Server hat die Anfrage nicht angenommen.",
+    "too_large": "Es ist zu groß für den Server.",
+    "empty_file": "Die Datei ist leer.",
+    "empty_message": "Die Nachricht ist leer.",
+    "empty_name": "Ein Name ist erforderlich.",
+    "room_not_found": "Diese Unterhaltung ist nicht mehr verfügbar.",
+    "room_not_ready": "Die Unterhaltung wird noch geladen, versuchen Sie es gleich noch einmal.",
+    "forbidden": "Sie dürfen das hier nicht tun.",
+    "no_permission": "Sie dürfen das hier nicht tun.",
+    "not_found": "Das existiert nicht mehr.",
+    "event_not_found": "Diese Nachricht existiert nicht mehr.",
+    "invalid_user": "Diese Person existiert nicht.",
+    "invalid_contact": "Diese Adresse oder Nummer ist ungültig.",
+    "invitations_disabled": "Einladungen sind auf diesem Server deaktiviert.",
+    "connection_failed": "Der Server ist nicht erreichbar, prüfen Sie Ihre Verbindung.",
+    "not_an_image": "Diese Datei ist kein Bild.",
+    "unknown_command": "Diesen Befehl gibt es nicht. Beginnen Sie mit « // », um einen Text zu senden, der mit « / » beginnt."
   }
 }

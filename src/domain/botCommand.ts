@@ -41,21 +41,47 @@ export function matchCommands(
   )
 }
 
+export interface PreparedText {
+  text: string
+  /** The bot command the text is, null for a message. */
+  command: BotCommand | null
+  /** `/me`: an action of the sender (`m.emote`), shown as « * name text ». */
+  isEmote: boolean
+  /** A « / » command nobody knows: not sent, the user is told. */
+  unknownCommand: string | null
+}
+
+const SHRUG = '¯\\_(ツ)_/¯'
+
 /**
- * The text as a bot of the room reads it. Matrix clients keep « / » for their
- * own commands, so bots listen to « ! » (Hermes does): a text that starts with
- * a known command goes out with « ! », and names the command (MSC4332) so the
- * bot needs no parsing. Any other text is sent as written.
+ * The text as it goes out. Matrix clients keep « / » for their own commands,
+ * so bots listen to « ! » (Hermes does): a text that starts with a known
+ * command of a bot goes out with « ! », and names the command (MSC4332) so the
+ * bot needs no parsing. `/me` and `/shrug` are those of the client; any other
+ * « /word » is a mistake, not sent. « // » sends the text with one « / ».
  */
 export function prepareCommandText(
   text: string,
   commands: readonly BotCommand[]
-): { text: string; command: BotCommand | null } {
-  const match = /^\/([^\s/]+)(?:\s|$)/.exec(text)
-  const command = match
-    ? (commands.find(
-        candidate => candidate.name.toLowerCase() === match[1]?.toLowerCase()
-      ) ?? null)
-    : null
-  return command ? { text: `!${text.slice(1)}`, command } : { text, command }
+): PreparedText {
+  const message = (body: string): PreparedText => ({
+    text: body,
+    command: null,
+    isEmote: false,
+    unknownCommand: null
+  })
+  if (text.startsWith('//')) return message(text.slice(1))
+  const match = /^\/([^\s/]+)(?:\s+|$)/.exec(text)
+  if (!match) return message(text)
+  const name = (match[1] ?? '').toLowerCase()
+  const rest = text.slice(match[0].length)
+  const command = commands.find(
+    candidate => candidate.name.toLowerCase() === name
+  )
+  if (command) {
+    return { ...message(`!${text.slice(1)}`), command }
+  }
+  if (name === 'me' && rest !== '') return { ...message(rest), isEmote: true }
+  if (name === 'shrug') return message(rest === '' ? SHRUG : `${rest} ${SHRUG}`)
+  return { ...message(text), unknownCommand: name }
 }

@@ -66,6 +66,7 @@ export class InMemoryChatRepository implements ChatRepository {
     replyToId: string | null
     mentions: readonly Mention[]
     command: BotCommand | null
+    isEmote: boolean
   }[] = []
   readonly #listeners = new Set<() => void>()
   #sendError: SendMessageError | null = null
@@ -323,10 +324,18 @@ export class InMemoryChatRepository implements ChatRepository {
     text: string,
     replyToId: string | null,
     mentions: readonly Mention[],
-    command: BotCommand | null = null
+    command: BotCommand | null = null,
+    isEmote = false
   ): Promise<Result<SendMessageError>> {
     return this.#send(() => {
-      this.sentMessages.push({ roomId, text, replyToId, mentions, command })
+      this.sentMessages.push({
+        roomId,
+        text,
+        replyToId,
+        mentions,
+        command,
+        isEmote
+      })
     })
   }
 
@@ -432,6 +441,7 @@ export class InMemoryChatRepository implements ChatRepository {
     text: string
     mentions: readonly Mention[]
     command: BotCommand | null
+    isEmote: boolean
   }[] = []
   readonly #threadMessages = new Map<string, Message[]>()
   readonly media = new Map<string, MediaContent>()
@@ -453,12 +463,20 @@ export class InMemoryChatRepository implements ChatRepository {
     threadId: string,
     text: string,
     mentions: readonly Mention[],
-    command: BotCommand | null = null
+    command: BotCommand | null = null,
+    isEmote = false
   ): Promise<Result<SendMessageError>> {
     if (this.#sendError) {
       return Promise.resolve({ ok: false, error: this.#sendError })
     }
-    this.threadReplies.push({ roomId, threadId, text, mentions, command })
+    this.threadReplies.push({
+      roomId,
+      threadId,
+      text,
+      mentions,
+      command,
+      isEmote
+    })
     this.notifyChange()
     return Promise.resolve({ ok: true })
   }
