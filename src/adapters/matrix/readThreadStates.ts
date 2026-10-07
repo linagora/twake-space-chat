@@ -1,6 +1,7 @@
 import { type Room, type Thread, THREAD_RELATION_TYPE } from 'matrix-js-sdk'
 
 import { type ThreadReadState } from '@/domain/readState'
+import { resolveThreadFollow, type ThreadPref } from '@/domain/threadFollow'
 
 import { isShownMessage } from './isShownMessage'
 import { ownReadEventId } from './ownReadReceipt'
@@ -10,7 +11,8 @@ function readThread(
   room: Room,
   thread: Thread,
   userId: string,
-  markedEventId: string | null
+  markedEventId: string | null,
+  pref: ThreadPref | undefined
 ): ThreadReadState {
   const replies = thread.events.filter(
     event =>
@@ -31,25 +33,32 @@ function readThread(
       ? replies
       : replies.filter(event => thread.events.indexOf(event) > readIndex)
 
-  return {
-    threadId: thread.id,
-    unreadCount: unreadReplies.length,
-    // Sliding sync sends no count per thread: mentions are read from the
-    // m.mentions of the unread replies, as in the main timeline
-    mentionCount: unreadReplies.filter(event => isMention(event, userId))
-      .length,
-    latestEventId: thread.events.at(-1)?.getId() ?? null,
+  const { isFollowing, isMuted } = resolveThreadFollow(
     // The author of the root follows the thread without having replied. A
     // reply of the user counts at once: the SDK forgets it when it loads a
     // new thread, until the server sends the root again
-    isParticipating:
-      thread.hasCurrentUserParticipated ||
+    thread.hasCurrentUserParticipated ||
       thread.rootEvent?.getSender() === userId ||
       thread.events.some(
         event =>
           event.getSender() === userId &&
           event.isRelation(THREAD_RELATION_TYPE.name)
-      )
+      ),
+    pref
+  )
+
+  return {
+    threadId: thread.id,
+    // A muted thread counts nothing (D60)
+    unreadCount: isMuted ? 0 : unreadReplies.length,
+    // Sliding sync sends no count per thread: mentions are read from the
+    // m.mentions of the unread replies, as in the main timeline
+    mentionCount: isMuted
+      ? 0
+      : unreadReplies.filter(event => isMention(event, userId)).length,
+    latestEventId: thread.events.at(-1)?.getId() ?? null,
+    isParticipating: isFollowing,
+    isMuted
   }
 }
 
@@ -62,11 +71,19 @@ export function readThreadStates(
   room: Room,
   userId: string,
   /** By thread id: what this device read a moment ago. */
-  marked: ReadonlyMap<string, string> = new Map()
+  marked: ReadonlyMap<string, string> = new Map(),
+  /** By thread id: what the user chose for the thread (D60). */
+  prefs: ReadonlyMap<string, ThreadPref> = new Map()
 ): ThreadReadState[] {
   return room
     .getThreads()
     .map(thread =>
-      readThread(room, thread, userId, marked.get(thread.id) ?? null)
+      readThread(
+        room,
+        thread,
+        userId,
+        marked.get(thread.id) ?? null,
+        prefs.get(thread.id)
+      )
     )
 }

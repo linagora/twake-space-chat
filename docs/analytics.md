@@ -183,6 +183,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `thread_reply_failed` | | `roomId`, `errorCode` |
 | `thread_resolved_changed` | A thread is marked resolved or open again | `roomId`, `isResolved`, `input` |
 | `thread_resolved_failed` | | `roomId`, `errorCode` |
+| `thread_follow_changed` | A thread followed, unfollowed or muted | `roomId`, `pref`: `follow` / `unfollow` / `mute`, `input` |
+| `thread_follow_failed` | | `roomId`, `errorCode` |
 | `room_search_submitted` | A search in a conversation | `roomId`, `input`, `hasAuthorFilter`, `hasDateFilter`, `hasFileFilter`: booleans |
 | `room_search_completed` | | `roomId`, `resultCount`: number, `isComplete`: boolean |
 | `room_search_failed` | | `roomId`, `errorCode` |

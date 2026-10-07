@@ -159,4 +159,28 @@ describe('readThreadStates', () => {
 
     expect(readThreadStates(room, ME)[0]?.isParticipating).toBe(true)
   })
+
+  it('lets a choice beat taking part, and a muted thread counts nothing', () => {
+    const other = setup(ALICE)
+    addReplies(other, [ALICE])
+    const mine = setup(ALICE)
+    addReplies(mine, [ME, ALICE])
+
+    const follow = new Map([['$root', 'follow' as const]])
+    expect(readThreadStates(other, ME, undefined, follow)[0]).toMatchObject({
+      isParticipating: true,
+      unreadCount: 1
+    })
+    const unfollow = new Map([['$root', 'unfollow' as const]])
+    expect(
+      readThreadStates(mine, ME, undefined, unfollow)[0]?.isParticipating
+    ).toBe(false)
+    const mute = new Map([['$root', 'mute' as const]])
+    expect(readThreadStates(mine, ME, undefined, mute)[0]).toMatchObject({
+      isParticipating: true,
+      isMuted: true,
+      unreadCount: 0,
+      mentionCount: 0
+    })
+  })
 })

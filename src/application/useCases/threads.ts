@@ -11,6 +11,7 @@ import { keepPresentMentions, type Mention } from '@/domain/mention'
 import { normalizeMessageText, type Message } from '@/domain/message'
 import { type Result } from '@/domain/result'
 import { type ThreadResolution } from '@/domain/thread'
+import { type ThreadFollow, type ThreadPref } from '@/domain/threadFollow'
 
 export type FetchThreadMessages = (
   roomId: string,
@@ -75,6 +76,45 @@ export function makeSaveThreadResolved(deps: {
     if (!result.ok) {
       analytics.track({
         name: 'thread_resolved_failed',
+        roomId,
+        errorCode: result.error
+      })
+    }
+    return result
+  }
+}
+
+export type FetchThreadFollow = (
+  roomId: string,
+  threadId: string
+) => Promise<ThreadFollow>
+
+export function makeFetchThreadFollow(deps: {
+  chatRepository: ChatRepository
+}): FetchThreadFollow {
+  return (roomId, threadId) =>
+    deps.chatRepository.fetchThreadFollow(roomId, threadId)
+}
+
+export type SaveThreadPref = (
+  roomId: string,
+  threadId: string,
+  pref: ThreadPref,
+  input: InputMethod
+) => Promise<Result<SaveRedactionError>>
+
+/** Follows, unfollows or mutes a thread (DECISION.md D60). */
+export function makeSaveThreadPref(deps: {
+  chatRepository: ChatRepository
+  analytics: Analytics
+}): SaveThreadPref {
+  const { chatRepository, analytics } = deps
+  return async (roomId, threadId, pref, input) => {
+    analytics.track({ name: 'thread_follow_changed', roomId, pref, input })
+    const result = await chatRepository.saveThreadPref(roomId, threadId, pref)
+    if (!result.ok) {
+      analytics.track({
+        name: 'thread_follow_failed',
         roomId,
         errorCode: result.error
       })

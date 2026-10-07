@@ -29,6 +29,7 @@ import { type Room } from '@/domain/room'
 import { type RoomPreview } from '@/domain/roomPreview'
 import { type SavedMessage } from '@/domain/savedMessages'
 import { type ThreadResolution, type ThreadSummary } from '@/domain/thread'
+import { type ThreadFollow, type ThreadPref } from '@/domain/threadFollow'
 
 export type SaveReadReceiptsError = 'event_not_found' | 'request_failed'
 
@@ -259,6 +260,13 @@ export interface ChatRepository {
     roomId: string,
     threadId: string,
     isResolved: boolean
+  ): Promise<Result<SaveRedactionError>>
+  /** Whether the user follows a thread, and whether it is muted (D60). */
+  fetchThreadFollow(roomId: string, threadId: string): Promise<ThreadFollow>
+  saveThreadPref(
+    roomId: string,
+    threadId: string,
+    pref: ThreadPref
   ): Promise<Result<SaveRedactionError>>
   /** The first text of a message then each correction, oldest first. */
   fetchMessageVersions(

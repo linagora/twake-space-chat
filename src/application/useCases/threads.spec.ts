@@ -4,8 +4,10 @@ import { type Message } from '@/domain/message'
 
 import {
   makeFetchThreadMessages,
+  makeFetchThreadFollow,
   makeFetchThreadResolution,
   makeReplyInThread,
+  makeSaveThreadPref,
   makeSaveThreadResolved,
   makeTrackThreadOpened
 } from './threads'
@@ -114,6 +116,29 @@ describe('threads', () => {
     expect(analytics.events.map(event => event.name)).toEqual([
       'thread_resolved_changed',
       'thread_resolved_changed'
+    ])
+  })
+
+  it('follows then mutes a thread, and tracks it', async () => {
+    const chatRepository = new InMemoryChatRepository({})
+    const analytics = new InMemoryAnalytics()
+    const save = makeSaveThreadPref({ chatRepository, analytics })
+    const fetch = makeFetchThreadFollow({ chatRepository })
+
+    expect(await fetch('!a', '$root')).toEqual({
+      isFollowing: false,
+      isMuted: false
+    })
+    await save('!a', '$root', 'follow', 'pointer')
+    expect((await fetch('!a', '$root')).isFollowing).toBe(true)
+    await save('!a', '$root', 'mute', 'pointer')
+    expect(await fetch('!a', '$root')).toEqual({
+      isFollowing: true,
+      isMuted: true
+    })
+    expect(analytics.events.map(event => event.name)).toEqual([
+      'thread_follow_changed',
+      'thread_follow_changed'
     ])
   })
 })
