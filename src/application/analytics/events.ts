@@ -125,7 +125,15 @@ export type UiActionEvent =
       name: 'profile_email_opened'
       /** In Twake Mail; otherwise the mail app of the device (`mailto:`). */
       hasTwakeMail: boolean
+      /** In the composer of Twake Mail in a dialog of Chat (D65), not a tab. */
+      isInWindow: boolean
       input: InputMethod
+    }
+  | {
+      // Closed in Twake Mail: no input of Chat
+      name: 'profile_email_closed'
+      /** Sent, kept in the drafts of Twake Mail, or left without a draft. */
+      outcome: 'sent' | 'draft' | 'cancelled'
     }
   | { name: 'quick_switcher_opened'; input: InputMethod }
   | { name: 'quick_switcher_create_chosen'; input: InputMethod }

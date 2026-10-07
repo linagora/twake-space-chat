@@ -57,9 +57,11 @@ parent.postMessage({ type: '${INTENT}:ready' }, '*')
  */
 export async function routeTwakeServices(
   browser: Fixtures['browser'],
-  servicePage = PICKER
-): Promise<{ exchanged: string; asked: string }> {
-  const services = { exchanged: '', asked: '' }
+  servicePage = PICKER,
+  /** More lines of `.env.js` (`window.TWAKE_MAIL_URL = …`). */
+  env: readonly string[] = []
+): Promise<{ exchanged: string; asked: string; intent: string }> {
+  const services = { exchanged: '', asked: '', intent: '' }
   await browser.route('**/.env.js', route =>
     route.fulfill({
       status: 200,
@@ -68,7 +70,8 @@ export async function routeTwakeServices(
         `window.HOMESERVER_URL = '${HOMESERVER}'`,
         `window.TWAKE_DRIVE_URL = 'https://{workplaceFqdn.localpart}.twake.test'`,
         `window.SSO_URL = '${SSO}'`,
-        `window.SSO_CLIENT_ID = 'twake-chat'`
+        `window.SSO_CLIENT_ID = 'twake-chat'`,
+        ...env
       ].join('\n')
     })
   )
@@ -174,6 +177,7 @@ export async function routeTwakeServices(
         json: { choices: [{ message: { content: 'Hello everyone.' } }] }
       })
     } else if (url.pathname === '/intents') {
+      services.intent = route.request.postData ?? ''
       await route.fulfill({
         status: 200,
         headers: cors,

@@ -360,7 +360,12 @@
     "ignore": "Bỏ qua",
     "unignore": "Ngừng bỏ qua",
     "ignoreTitle": "Bỏ qua %{name}?",
-    "ignoreText": "Bạn sẽ không còn thấy tin nhắn của họ trong mọi cuộc trò chuyện. Có thể hoàn tác từ hồ sơ của họ."
+    "ignoreText": "Bạn sẽ không còn thấy tin nhắn của họ trong mọi cuộc trò chuyện. Có thể hoàn tác từ hồ sơ của họ.",
+    "mailWindow": "Twake Mail, thư mới",
+    "mailUnavailable": "Không thể mở Twake Mail tại đây.",
+    "openMail": "Mở Twake Mail",
+    "mailSent": "Đã gửi email",
+    "mailDraft": "Đã lưu email vào thư nháp Twake Mail"
   },
   "devices": {
     "title": "Bảo mật và thiết bị",

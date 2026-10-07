@@ -1497,6 +1497,31 @@ Twake Mail serves it.
 - Chat allows the origin of `TWAKE_MAIL_URL` in `frame-src`; Mail allows the
   origin of Chat in `frame-ancestors` and signs in inside the frame.
 
+Update (2026-10-07, Quentin): no compose route framed by Chat, no window
+drawn by Chat. Twake Mail serves a Cozy intent, `CREATE io.cozy.mails`
+(twake-mail-frontend `docs/cozy-intents.md`), as Drive serves its picker
+(D36); the embed of Mail stays for Twake Space.
+
+- The stack of the workplace (`TWAKE_DRIVE_URL`, the token of the Twake SSO
+  exchanged as for Drive) creates the intent and sends it to Twake Mail,
+  shown with cozy-interapp in a dialog of Chat (the one of the Drive
+  picker), kept over every screen.
+- Data `{ to }`; Mail answers sent, kept as a draft, or cancelled, said in a
+  snackbar. Mail draws its own title and close button, as Drive does: the
+  dialog draws none.
+- A tab as before inside Twake Space, without the Twake SSO in the page,
+  without the stack or without `TWAKE_MAIL_URL`; when the intent fails, a
+  snackbar with a link to Twake Mail.
+- Chat allows the origin of `TWAKE_MAIL_URL` in `frame-src`, the origin of
+  the `mail.service-url` flag of the stack. Mail lets any page frame
+  `/intents` and checks the client itself: the handshake with the origin the
+  stack gives and, once linagora/cozy-stack#4978 (open) is merged, the
+  `frameAncestors` of the intent; the `frame-ancestors 'none'` of Chat keeps
+  another page from framing it around the composer.
+- A click beside the dialog or Escape close it until Mail shows, and do
+  nothing once it does (`hideCross`); when Mail does not show within 30 s (no flag, page in
+  error), the dialog closes on the snackbar with a link to Twake Mail.
+
 ## D66. The unread messages of each space, on its tab in Twake Space (decided, 2026-10-08)
 
 Twake Space shows a count on the tab of each embedded app, and the sum per
