@@ -5,6 +5,7 @@ import { type ReactElement } from 'react'
 
 import { Box, ListItemButton, Typography, useTheme } from '@linagora/twake-mui'
 
+import { ResolvedMark } from '@/ds/ResolvedMark/ResolvedMark'
 import { UnreadBadge, treeGuides } from '@/ds/RoomRow/RoomRow'
 
 /** The indent of one level of spaces in a room row, in px. */
@@ -18,6 +19,7 @@ export function ThreadRow({
   isSelected,
   isLast = true,
   unread,
+  resolvedLabel,
   onOpen,
   'data-testid': testId
 }: {
@@ -30,6 +32,8 @@ export function ThreadRow({
   isLast?: boolean
   /** What the user has not read in it; nothing shows without. */
   unread?: { count: number; hasMention: boolean; label: string }
+  /** Said and drawn as a check when the thread is resolved. */
+  resolvedLabel?: string
   onOpen: () => void
   'data-testid'?: string
 }): ReactElement {
@@ -93,6 +97,7 @@ export function ThreadRow({
           }
         }}
       >
+        {resolvedLabel ? <ResolvedMark label={resolvedLabel} /> : null}
         <Typography
           variant="body2"
           component="div"

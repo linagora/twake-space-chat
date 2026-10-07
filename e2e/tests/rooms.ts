@@ -75,7 +75,8 @@ export async function createRoom(
         events: {
           'org.matrix.msc3401.call.member': 0,
           'org.matrix.msc4332.commands': 0,
-          'm.bot.commands': 0
+          'm.bot.commands': 0,
+          'app.twake.chat.thread_resolved': 0
         }
       },
       // A direct conversation is encrypted (D17): so is its call (D25)

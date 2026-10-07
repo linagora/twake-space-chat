@@ -4,6 +4,7 @@ import { type ReactElement } from 'react'
 
 import { Box, ButtonBase, Typography, useTheme } from '@linagora/twake-mui'
 
+import { ResolvedMark } from '../ResolvedMark/ResolvedMark'
 import { visuallyHidden } from '../visuallyHidden'
 
 export interface ThreadCardProps {
@@ -17,6 +18,8 @@ export interface ThreadCardProps {
   isUnread: boolean
   /** « 2 unread messages »: said, and drawn as a dot (not by colour alone). */
   unreadLabel?: string
+  /** Said and drawn as a check when the thread is resolved. */
+  resolvedLabel?: string
   onClick: () => void
   'data-testid'?: string
 }
@@ -29,6 +32,7 @@ export function ThreadCard({
   lastWhen,
   isUnread,
   unreadLabel,
+  resolvedLabel,
   onClick,
   'data-testid': testId
 }: ThreadCardProps): ReactElement {
@@ -66,6 +70,7 @@ export function ThreadCard({
             }}
           />
         ) : null}
+        {resolvedLabel ? <ResolvedMark label={resolvedLabel} /> : null}
         <Typography
           variant="body2"
           component="div"

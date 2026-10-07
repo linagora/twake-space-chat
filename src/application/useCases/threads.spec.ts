@@ -4,7 +4,9 @@ import { type Message } from '@/domain/message'
 
 import {
   makeFetchThreadMessages,
+  makeFetchThreadResolution,
   makeReplyInThread,
+  makeSaveThreadResolved,
   makeTrackThreadOpened
 } from './threads'
 
@@ -95,6 +97,23 @@ describe('threads', () => {
 
     expect(analytics.events).toEqual([
       { name: 'thread_opened', roomId: '!a', input: 'pointer' }
+    ])
+  })
+
+  it('marks a thread resolved, then open again, and tracks it', async () => {
+    const chatRepository = new InMemoryChatRepository({})
+    const analytics = new InMemoryAnalytics()
+    const save = makeSaveThreadResolved({ chatRepository, analytics })
+    const fetch = makeFetchThreadResolution({ chatRepository })
+
+    await save('!a', '$root', true, 'pointer')
+    expect((await fetch('!a', '$root')).isResolved).toBe(true)
+    await save('!a', '$root', false, 'pointer')
+    expect((await fetch('!a', '$root')).isResolved).toBe(false)
+
+    expect(analytics.events.map(event => event.name)).toEqual([
+      'thread_resolved_changed',
+      'thread_resolved_changed'
     ])
   })
 })

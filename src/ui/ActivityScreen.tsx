@@ -97,6 +97,9 @@ export function ActivityScreen(): ReactElement {
                   ? formatAge(thread.lastReply.sentAt, now, lang)
                   : null
               }
+              resolvedLabel={
+                thread.isResolved ? t('chat.threadResolved') : undefined
+              }
               isUnread={thread.unread.unreadCount > 0}
               unreadLabel={t('rooms.unread', {
                 smart_count: thread.unread.unreadCount

@@ -413,6 +413,13 @@ export type AnalyticsEvent =
       isBotCommand: boolean
     }
   | { name: 'thread_reply_succeeded'; roomId: string }
+  | {
+      name: 'thread_resolved_changed'
+      roomId: string
+      isResolved: boolean
+      input: InputMethod
+    }
+  | { name: 'thread_resolved_failed'; roomId: string; errorCode: string }
   | { name: 'thread_reply_failed'; roomId: string; errorCode: string }
   | { name: 'status_set'; isCleared: boolean; input: InputMethod }
   | { name: 'status_set_failed'; errorCode: string }

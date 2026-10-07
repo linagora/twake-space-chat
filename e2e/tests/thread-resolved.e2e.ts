@@ -1,0 +1,47 @@
+// A resolved thread (DECISION.md D56): a check in its title, in the list of
+// threads under its room and in the activity view; resolved and reopened.
+import { afterEach, test } from '@e2e-dev/web'
+import { expect } from 'e2e'
+
+import { expectNoAxeViolations } from './a11y'
+import { openRoom, signIn } from './flows'
+import { createRoom } from './rooms'
+
+afterEach(async ({ browser }) => {
+  await expectNoAxeViolations(browser)
+})
+
+test('a user marks a thread resolved, sees the check, then reopens it', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const room = `Resolve ${stamp}`
+  const root = `Fix the build ${stamp}`
+  await createRoom(room, root, [`Looking ${stamp}`])
+  await signIn(fixtures)
+  await openRoom(fixtures, room)
+
+  await screen
+    .getByTestId('timeline')
+    .first()
+    .getByTestId('thread-card')
+    .click({ timeout: 30_000 })
+  const panel = screen.getByTestId('thread-panel')
+  await panel.getByTestId('composer-input').fill(`Done ${stamp}`)
+  await panel.getByTestId('composer-send').click()
+  const row = screen.getByTestId('thread-row').filter({ hasText: root })
+  await expect(row).toBeVisible({ timeout: 30_000 })
+  await expect(row.getByTestId('thread-resolved')).toHaveCount(0)
+
+  await panel.getByRole('button', { name: 'Mark as resolved' }).click()
+  await expect(panel.getByTestId('thread-resolved')).toBeVisible()
+  await expect(row.getByTestId('thread-resolved')).toBeVisible()
+
+  await screen.getByTestId('open-activity').click()
+  const card = screen.getByTestId('activity-thread').filter({ hasText: root })
+  await expect(card.getByTestId('thread-resolved')).toBeVisible()
+
+  await card.click()
+  await panel.getByRole('button', { name: 'Reopen the thread' }).click()
+  await expect(panel.getByTestId('thread-resolved')).toHaveCount(0)
+  await expect(row.getByTestId('thread-resolved')).toHaveCount(0)
+})
