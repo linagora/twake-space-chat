@@ -17,6 +17,8 @@ export interface WebPushSubscription {
 /** What the pusher tells the gateway, in the language of the account. */
 export interface WebPushContent {
   lang: string
-  /** The generic body of a notification: the push carries no message text. */
+  /** The generic body of a notification, when there is no text to show. */
   body: string
+  /** « in », as in « Alice in Project X »: the worker has no i18n. */
+  inRoom: string
 }

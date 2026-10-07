@@ -402,6 +402,7 @@
     },
     "showText": "Mostrar el texto del mensaje",
     "pushBody": "Mensaje nuevo",
+    "pushInRoom": "en",
     "closedTab": {
       "on": "Las notificaciones también llegan con Twake Chat cerrado, sin el texto del mensaje.",
       "off": "Las notificaciones solo llegan mientras Twake Chat está abierto."

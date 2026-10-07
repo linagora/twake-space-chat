@@ -93,7 +93,7 @@ test('a user switches browser notifications on and the device is set up for push
       .poll(async () => (await webPushers(token)).length, { timeout: 30_000 })
       .toBeGreaterThan(0)
     const [pusher] = await webPushers(token)
-    expect(pusher?.data.format).toBe('event_id_only')
+    expect(pusher?.data.format).toBe('full')
     expect(pusher?.data.endpoint).toBe(
       'https://push.example.test/e2e-subscription'
     )

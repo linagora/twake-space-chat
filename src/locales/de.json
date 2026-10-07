@@ -402,6 +402,7 @@
     },
     "showText": "Text der Nachricht anzeigen",
     "pushBody": "Neue Nachricht",
+    "pushInRoom": "in",
     "closedTab": {
       "on": "Benachrichtigungen kommen auch an, wenn Twake Chat geschlossen ist, ohne den Nachrichtentext.",
       "off": "Benachrichtigungen kommen nur an, solange Twake Chat geöffnet ist."

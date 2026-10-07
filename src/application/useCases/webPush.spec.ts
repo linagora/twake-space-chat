@@ -11,7 +11,7 @@ const CONFIG = {
   gatewayUrl: 'https://push.test/notify',
   appId: 'app.test'
 }
-const CONTENT = { lang: 'en', body: 'New message' }
+const CONTENT = { lang: 'en', body: 'New message', inRoom: 'in' }
 
 const setup = (): {
   notifier: InMemoryNotifier
