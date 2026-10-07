@@ -224,9 +224,14 @@ export function MessageBubble({
         [`& ${HOVER}, &:has(${EXPANDED}) [data-message-hover]`]: {
           backgroundColor: 'action.hover'
         },
-        '& [data-message-toolbar]': { opacity: 0, pointerEvents: 'none' },
+        // Hidden, the place of the toolbar still catches the pointer and
+        // shows it; its buttons wait until it is visible
+        '& [data-message-toolbar]': { opacity: 0 },
+        '& [data-message-toolbar] > *': { pointerEvents: 'none' },
         [`&:has(${HOVER}) [data-message-toolbar], &:focus-visible [data-message-toolbar], &:has(:focus-visible) [data-message-toolbar], &:has(${EXPANDED}) [data-message-toolbar]`]:
-          { opacity: 1, pointerEvents: 'auto' }
+          { opacity: 1 },
+        [`&:has(${HOVER}) [data-message-toolbar] > *, &:focus-visible [data-message-toolbar] > *, &:has(:focus-visible) [data-message-toolbar] > *, &:has(${EXPANDED}) [data-message-toolbar] > *`]:
+          { pointerEvents: 'auto' }
       }}
     >
       <Box
@@ -304,9 +309,12 @@ export function MessageBubble({
                   top: '50%',
                   transform: 'translateY(-50%)',
                   zIndex: 1,
+                  // Padding, not margin: the gap to the bubble and a margin
+                  // around the buttons belong to the target of the pointer
+                  py: 0.5,
                   ...(isOwn
-                    ? { right: '100%', mr: 0.5 }
-                    : { left: '100%', ml: 0.5 })
+                    ? { right: '100%', pl: 2, pr: 0.5 }
+                    : { left: '100%', pl: 0.5, pr: 2 })
                 }}
               >
                 {toolbar}
