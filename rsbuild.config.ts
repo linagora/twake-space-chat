@@ -39,6 +39,7 @@ export default defineConfig({
                 'TWAKE_SPACE_URL',
                 'PUSH_GATEWAY_URL',
                 'TWAKE_DRIVE_URL',
+                'TWAKE_MAIL_URL',
                 'SSO_URL',
                 'SSO_CLIENT_ID',
                 'SENTRY_DSN',

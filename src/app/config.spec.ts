@@ -92,6 +92,18 @@ describe('readConfig', () => {
     ).toBe(null)
   })
 
+  it('reads Twake Mail as an http(s) URL only', () => {
+    expect(
+      readConfig({ TWAKE_MAIL_URL: 'https://mail.twake.app/' } as Window)
+        .twakeMailUrl
+    ).toBe('https://mail.twake.app')
+    expect(readConfig({} as Window).twakeMailUrl).toBe(null)
+    expect(
+      readConfig({ TWAKE_MAIL_URL: 'javascript:alert(1)' } as Window)
+        .twakeMailUrl
+    ).toBe(null)
+  })
+
   it('turns Sentry on with a DSN, and the feedback only with the flag', () => {
     const dsn = 'https://abc123@sentry.test/7'
     expect(readConfig({} as Window).sentry).toBe(null)

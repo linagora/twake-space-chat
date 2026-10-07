@@ -18,6 +18,8 @@ interface ChatAppContextValue {
   twakeSpaceUrl: string | null
   /** The help page of the deployment; absent or null: no link. */
   supportUrl?: string | null
+  /** Twake Mail, for « Send an e-mail » of a profile; absent or null: none. */
+  twakeMailUrl?: string | null
   /** The Twake platform of the user, whose bar frames Chat (D64); none: the local bar. */
   platform?: Sdk | null
 }

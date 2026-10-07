@@ -1,19 +1,20 @@
 // Local design system: the dialog of the GIF picker (D63): a search field and
-// a grid of previews, each one a button. Candidate for twake-ui.
+// a grid of previews, each one a button, in the look of the room list
+// (FlatDialog: rounded corners, a flat grey search). Candidate for twake-ui.
 import { type ReactElement } from 'react'
 
-import { Cross, Icon } from '@linagora/twake-icons'
+import { Cross, Icon, Magnifier } from '@linagora/twake-icons'
 import {
-  Alert,
   Box,
   Button,
   ButtonBase,
-  Dialog,
   DialogTitle,
+  InputAdornment,
   TextField,
   Typography
 } from '@linagora/twake-mui'
 
+import { FlatDialog } from '@/ds/FlatDialog/FlatDialog'
 import { IconAction } from '@/ds/IconAction/IconAction'
 
 export interface GifPickerItem {
@@ -35,7 +36,6 @@ export interface GifPickerProps {
   isLoading: boolean
   /** Said under the field when there is nothing to show, or it failed. */
   message: string | null
-  error: string | null
   loadMoreLabel: string
   onLoadMore: (() => void) | null
   onPick: (id: string) => void
@@ -51,14 +51,13 @@ export function GifPicker({
   gifs,
   isLoading,
   message,
-  error,
   loadMoreLabel,
   onLoadMore,
   onPick,
   onClose
 }: GifPickerProps): ReactElement {
   return (
-    <Dialog
+    <FlatDialog
       open
       onClose={onClose}
       fullWidth
@@ -89,6 +88,13 @@ export function GifPicker({
             onQueryChange(event.target.value)
           }}
           slotProps={{
+            input: {
+              startAdornment: (
+                <InputAdornment position="start">
+                  <Icon icon={Magnifier} size={18} aria-hidden />
+                </InputAdornment>
+              )
+            },
             htmlInput: {
               'aria-label': searchPlaceholder,
               'data-testid': 'gif-search',
@@ -97,11 +103,6 @@ export function GifPicker({
           }}
           sx={{ mb: 2 }}
         />
-        {error ? (
-          <Alert severity="error" role="alert" sx={{ mb: 2 }}>
-            {error}
-          </Alert>
-        ) : null}
         {message && !isLoading ? (
           <Typography
             variant="body2"
@@ -129,7 +130,8 @@ export function GifPicker({
                 onPick(gif.id)
               }}
               sx={{
-                borderRadius: 2,
+                // As a row of the room list
+                borderRadius: '12px',
                 overflow: 'hidden',
                 backgroundColor: 'action.hover',
                 aspectRatio: '4 / 3',
@@ -161,6 +163,6 @@ export function GifPicker({
           </Button>
         ) : null}
       </Box>
-    </Dialog>
+    </FlatDialog>
   )
 }

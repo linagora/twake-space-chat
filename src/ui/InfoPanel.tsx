@@ -132,6 +132,7 @@ function RoomSearch({ roomId }: { roomId: string }): ReactElement {
   const [senderId, setSenderId] = useState('')
   const [since, setSince] = useState('')
   const [hasFile, setHasFile] = useState(false)
+  const [isAdvanced, setIsAdvanced] = useState(false)
   const [result, setResult] = useState<SearchMessagesResult | null>(null)
   const { data: members = [] } = useQuery({
     queryKey: ['roomMembers', accountKey, roomId],
@@ -143,9 +144,10 @@ function RoomSearch({ roomId }: { roomId: string }): ReactElement {
         roomId,
         {
           query,
-          senderId: senderId === '' ? null : senderId,
-          since: since === '' ? null : new Date(since).getTime(),
-          hasFile
+          // Folded, the advanced search filters nothing
+          senderId: !isAdvanced || senderId === '' ? null : senderId,
+          since: !isAdvanced || since === '' ? null : new Date(since).getTime(),
+          hasFile: isAdvanced && hasFile
         },
         'keyboard'
       ),
@@ -170,72 +172,105 @@ function RoomSearch({ roomId }: { roomId: string }): ReactElement {
 
   return (
     <Stack paddingX={2} paddingY={1} gap={1}>
-      <form
+      {/* The field is a form of its own (SearchBar of twake-mui): never
+          inside another one, whose submit would reload the page */}
+      <SearchField
+        size="small"
+        placeholder={t('info.searchPlaceholder')}
+        value={query}
+        onChange={event => {
+          setQuery(event.target.value)
+        }}
+        // Replaces the handler of SearchBar, which spreads its props after
+        // it: the page must not be submitted
         onSubmit={event => {
           event.preventDefault()
           search.mutate()
         }}
-      >
-        <Stack gap={1}>
-          <SearchField
-            size="small"
-            placeholder={t('info.searchPlaceholder')}
-            value={query}
-            onChange={event => {
-              setQuery(event.target.value)
-            }}
-            onClear={() => {
-              setQuery('')
-              setResult(null)
-              setRoomSearchMatches(accountKey, roomId, null)
-            }}
-            componentsProps={{
-              inputBase: { inputProps: { 'data-testid': 'room-search' } }
-            }}
-          />
-          <TextField
-            select
-            size="small"
-            label={t('info.searchAuthor')}
-            value={senderId}
-            slotProps={{ htmlInput: { 'data-testid': 'search-author' } }}
-            onChange={event => {
-              setSenderId(event.target.value)
-            }}
-          >
-            <MenuItem value="">{t('info.searchAnyone')}</MenuItem>
-            {members.map(member => (
-              <MenuItem key={member.userId} value={member.userId}>
-                {member.name}
-              </MenuItem>
-            ))}
-          </TextField>
-          <TextField
-            type="date"
-            size="small"
-            label={t('info.searchSince')}
-            value={since}
-            slotProps={{ inputLabel: { shrink: true } }}
-            onChange={event => {
-              setSince(event.target.value)
-            }}
-          />
-          <FormControlLabel
-            control={
-              <Checkbox
-                checked={hasFile}
-                onChange={event => {
-                  setHasFile(event.target.checked)
-                }}
-              />
-            }
-            label={t('info.searchHasFile')}
-          />
-          <Button type="submit" variant="contained" data-testid="search-submit">
-            {t('info.search')}
-          </Button>
-        </Stack>
-      </form>
+        onClear={() => {
+          setQuery('')
+          setResult(null)
+          setRoomSearchMatches(accountKey, roomId, null)
+        }}
+        componentsProps={{
+          inputBase: { inputProps: { 'data-testid': 'room-search' } }
+        }}
+      />
+      {/* The author, the date and the files: an advanced search, folded */}
+      <Stack direction="row">
+        <Button
+          size="small"
+          aria-expanded={isAdvanced}
+          data-testid="search-advanced"
+          onClick={() => {
+            setIsAdvanced(!isAdvanced)
+            app.trackUiAction({
+              name: 'room_search_advanced_toggled',
+              roomId,
+              isOpen: !isAdvanced,
+              input: 'pointer'
+            })
+          }}
+        >
+          {t('info.searchAdvanced')}
+        </Button>
+      </Stack>
+      {isAdvanced ? (
+        <form
+          onSubmit={event => {
+            event.preventDefault()
+            search.mutate()
+          }}
+        >
+          <Stack gap={1}>
+            <TextField
+              select
+              size="small"
+              label={t('info.searchAuthor')}
+              value={senderId}
+              slotProps={{ htmlInput: { 'data-testid': 'search-author' } }}
+              onChange={event => {
+                setSenderId(event.target.value)
+              }}
+            >
+              <MenuItem value="">{t('info.searchAnyone')}</MenuItem>
+              {members.map(member => (
+                <MenuItem key={member.userId} value={member.userId}>
+                  {member.name}
+                </MenuItem>
+              ))}
+            </TextField>
+            <TextField
+              type="date"
+              size="small"
+              label={t('info.searchSince')}
+              value={since}
+              slotProps={{ inputLabel: { shrink: true } }}
+              onChange={event => {
+                setSince(event.target.value)
+              }}
+            />
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={hasFile}
+                  onChange={event => {
+                    setHasFile(event.target.checked)
+                  }}
+                />
+              }
+              label={t('info.searchHasFile')}
+            />
+            <Button
+              type="submit"
+              variant="contained"
+              data-testid="search-submit"
+            >
+              {t('info.search')}
+            </Button>
+          </Stack>
+        </form>
+      ) : null}
       {/* The count, said when a search ends (WCAG 4.1.3) */}
       <LiveStatus
         text={

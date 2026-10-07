@@ -183,6 +183,7 @@
     "files": "Fichiers",
     "nothing": "Rien de partagé pour l'instant.",
     "searchPlaceholder": "Rechercher dans la conversation",
+    "searchAdvanced": "Recherche avancée",
     "searchResults": "%{count} résultat(s)",
     "searchIncomplete": "Seul l'historique récent a été parcouru.",
     "searchNone": "Aucun message ne correspond.",
@@ -346,6 +347,7 @@
   "profile": {
     "open": "Voir le profil de %{name}",
     "message": "Envoyer un message",
+    "sendEmail": "Envoyer un e-mail",
     "mention": "Mentionner",
     "email": "E-mail",
     "phone": "Téléphone",
@@ -540,7 +542,8 @@
     "joinFailed": "Impossible de rejoindre ce channel.",
     "move": "Naviguer",
     "open": "Ouvrir",
-    "close": "Fermer"
+    "close": "Fermer",
+    "create": "Créer le canal « %{name} »"
   },
   "format": {
     "toolbar": "Mise en forme",

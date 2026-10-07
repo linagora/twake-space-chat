@@ -129,11 +129,35 @@ test('Spotchat finds a message this device has read and opens it at its place', 
   await screen.getByTestId('switcher-input').fill(word)
   const messages = screen.getByTestId('switcher-messages')
   await expect(messages).toContainText(name, { timeout: 10_000 })
+  // The word typed is marked in the message
+  await expect(messages.getByTestId('highlight').first()).toHaveText(word)
   await expectNoAxeViolations(browser)
   await messages.getByTestId('switcher-option').first().click()
 
   await expect(screen.getByTestId('switcher-input')).toHaveCount(0)
   await expect(browser).toHaveURL(/\?event=/)
+})
+
+test('Spotchat offers to create the channel nothing matched', async fixtures => {
+  const { browser, screen } = fixtures
+  const name = `Nowhere ${String(Date.now())}`
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-row').first()).toBeVisible({
+    timeout: 30_000
+  })
+
+  await browser.keyboard.press('Control+k')
+  await screen.getByTestId('switcher-input').fill(name)
+  await expectNoAxeViolations(browser)
+  await screen.getByTestId('switcher-create').click({ timeout: 10_000 })
+
+  // The dialog of a new channel, named as typed
+  await expect(screen.getByTestId('switcher-input')).toHaveCount(0)
+  await expect(screen.getByTestId('create-name')).toHaveValue(name)
+  await screen.getByTestId('create-submit').click()
+  await expect(screen.getByRole('heading', { level: 1, name })).toBeVisible({
+    timeout: 30_000
+  })
 })
 
 test('Spotchat joins a channel of the public directory', async fixtures => {

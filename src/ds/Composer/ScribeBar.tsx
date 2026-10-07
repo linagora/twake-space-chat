@@ -69,7 +69,10 @@ export function ScribeBar({
       sx={{
         display: 'flex',
         alignItems: 'center',
-        flexWrap: 'wrap',
+        // One line, always: wrapped while the formats fold, the options made
+        // the composer taller for a moment and the whole page jumped
+        flexWrap: 'nowrap',
+        minWidth: 0,
         gap: 0.25,
         borderRadius: '16px',
         p: '2px',
@@ -103,9 +106,14 @@ export function ScribeBar({
           sx={{
             ...arriving('translateX(-16px)', 200),
             display: 'flex',
-            flexWrap: 'wrap',
+            flexWrap: 'nowrap',
             alignItems: 'center',
-            gap: 0.25
+            gap: 0.25,
+            // A narrow composer scrolls them sideways (the focus brings each
+            // into view) rather than growing taller
+            minWidth: 0,
+            overflowX: 'auto',
+            scrollbarWidth: 'none'
           }}
         >
           {SCRIBE_OPTIONS.map(option => (

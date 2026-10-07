@@ -240,7 +240,7 @@ test('a search of a conversation shows the messages found one by one, from a bar
   await screen.getByTestId('header-search').click({ timeout: 30_000 })
   const panel = screen.getByTestId('info-panel')
   await panel.getByTestId('room-search').fill('coffee')
-  await panel.getByTestId('search-submit').click()
+  await panel.getByTestId('room-search').press('Enter')
 
   // The letters searched are in bold in the results
   await expect(

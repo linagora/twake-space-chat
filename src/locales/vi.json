@@ -183,6 +183,7 @@
     "files": "Tệp",
     "nothing": "Chưa có gì được chia sẻ.",
     "searchPlaceholder": "Tìm trong phòng này",
+    "searchAdvanced": "Tìm kiếm nâng cao",
     "searchResults": "%{count} kết quả",
     "searchIncomplete": "Chỉ tìm trong lịch sử gần đây.",
     "searchNone": "Không có tin nhắn nào khớp.",
@@ -346,6 +347,7 @@
   "profile": {
     "open": "Xem hồ sơ của %{name}",
     "message": "Gửi tin nhắn",
+    "sendEmail": "Gửi email",
     "mention": "Nhắc đến",
     "email": "Email",
     "phone": "Điện thoại",
@@ -540,7 +542,8 @@
     "joinFailed": "Không thể tham gia kênh này.",
     "move": "Di chuyển",
     "open": "Mở",
-    "close": "Đóng"
+    "close": "Đóng",
+    "create": "Tạo kênh « %{name} »"
   },
   "format": {
     "toolbar": "Định dạng",
