@@ -25,13 +25,13 @@ describe('parseInlineMarkdown', () => {
     ])
   })
 
-  it('puts a block on one line, without fences, quotes or bullets', () => {
+  it('keeps the lines, without fences, quotes, bullets or blank lines', () => {
     expect(
       parseInlineMarkdown(
-        '> quoted\n- item\n```\ncode()\n```\n~~old~~ <u>u</u>'
+        '> quoted\n\n- item\n```\ncode()\n```\n~~old~~ <u>u</u>'
       )
     ).toEqual([
-      { text: 'quoted item code() ' },
+      { text: 'quoted\nitem\ncode()\n' },
       { text: 'old', strike: true },
       { text: ' ' },
       { text: 'u', underline: true }

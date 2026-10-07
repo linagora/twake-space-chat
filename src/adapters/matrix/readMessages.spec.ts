@@ -218,7 +218,7 @@ describe('readRoomPreview', () => {
 
     expect(previewOf(room)).toEqual({
       kind: 'text',
-      text: 'lunch at noon?',
+      text: 'lunch\nat noon?',
       senderName: PIERRE,
       isOwn: false,
       sentAt: 1,

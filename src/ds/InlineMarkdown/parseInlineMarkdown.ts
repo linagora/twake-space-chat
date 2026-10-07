@@ -40,16 +40,20 @@ function parse(text: string, marks: Marks): InlineRun[] {
 }
 
 /**
- * The Markdown of a message on one line (the preview of a room): its marks
- * as runs, the fences, quote signs and list bullets taken off.
+ * The Markdown of a message for its preview: its marks as runs, its lines
+ * kept (the preview shows its first ones, as the conversation does), the
+ * fences, quote signs and list bullets taken off, blank lines dropped.
  */
 export function parseInlineMarkdown(text: string): InlineRun[] {
-  const line = text
+  const lines = text
     .split('\n')
     .filter(row => !row.startsWith('```'))
-    .map(row => row.replace(/^(> ?|[-*] +|\d+[.)] +|#{1,6} +)/, ''))
-    .join(' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-  return parse(line, {})
+    .map(row =>
+      row
+        .replace(/^(> ?|[-*] +|\d+[.)] +|#{1,6} +)/, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+    )
+    .filter(row => row !== '')
+  return parse(lines.join('\n'), {})
 }
