@@ -541,5 +541,13 @@
     "errorTimeout": "L’invio ha richiesto troppo tempo. Riprova.",
     "errorForbidden": "Impossibile inviare il feedback: questo indirizzo non è consentito.",
     "errorGeneric": "Impossibile inviare il feedback. Controlla la connessione e riprova."
+  },
+  "recoveryKey": {
+    "title": "Chiave di recupero",
+    "explain": "Il tuo account Twake la conserva per te: sblocca i tuoi messaggi cifrati su un nuovo dispositivo.",
+    "copy": "Copia",
+    "warning": "Questo segreto dà accesso a tutti i tuoi messaggi cifrati a chiunque lo usi. Conservalo al sicuro e non condividerlo.",
+    "copied": "Chiave di recupero copiata negli appunti.",
+    "failed": "Impossibile copiare la chiave di recupero."
   }
 }

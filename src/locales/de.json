@@ -541,5 +541,13 @@
     "errorTimeout": "Das Senden hat zu lange gedauert. Versuchen Sie es erneut.",
     "errorForbidden": "Das Feedback konnte nicht gesendet werden: Diese Adresse ist nicht erlaubt.",
     "errorGeneric": "Das Feedback konnte nicht gesendet werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut."
+  },
+  "recoveryKey": {
+    "title": "Wiederherstellungsschlüssel",
+    "explain": "Ihr Twake-Konto bewahrt ihn für Sie auf: Er entsperrt Ihre verschlüsselten Nachrichten auf einem neuen Gerät.",
+    "copy": "Kopieren",
+    "warning": "Dieses Geheimnis gewährt jedem, der es verwendet, Zugriff auf alle Ihre verschlüsselten Nachrichten. Bewahren Sie es sicher auf und teilen Sie es nicht.",
+    "copied": "Wiederherstellungsschlüssel in die Zwischenablage kopiert.",
+    "failed": "Der Wiederherstellungsschlüssel konnte nicht kopiert werden."
   }
 }

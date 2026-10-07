@@ -254,6 +254,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `identity_reset_failed` | | `errorCode` |
 | `device_removed` | Another device is signed out | `input` |
 | `device_remove_failed` | | `errorCode` |
+| `recovery_key_copied` | The recovery key ToM keeps is copied, after the warning | `input` |
 
 ## Not tracked, on purpose
 

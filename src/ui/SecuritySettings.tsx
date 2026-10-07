@@ -154,6 +154,7 @@ export function SecuritySettings(): ReactElement {
           </ListItem>
         ))}
       </List>
+      <RecoveryKeyRow onProblem={setProblem} />
       <Stack gap={1}>
         <Typography variant="h6" component="h2">
           {t('devices.resetTitle')}
@@ -208,6 +209,81 @@ export function SecuritySettings(): ReactElement {
         onConfirm={() => {
           setIsResetting(false)
           reset.mutate()
+        }}
+      />
+    </Stack>
+  )
+}
+
+/**
+ * The recovery key ToM keeps (D14), as in the Flutter client: masked, copied
+ * after a warning. Only whether there is one is kept in memory; the key
+ * itself is fetched again for the copy and dropped at once.
+ */
+function RecoveryKeyRow({
+  onProblem
+}: {
+  onProblem: (problem: string) => void
+}): ReactElement | null {
+  const { t } = useI18n()
+  const { app, accountKey } = useChatApp()
+  const fetchRecoveryKey = app.fetchRecoveryKey
+  const [isWarning, setIsWarning] = useState(false)
+  const [isCopied, setIsCopied] = useState(false)
+  const { data: hasKey = false } = useQuery({
+    queryKey: ['recovery-key-kept', accountKey],
+    queryFn: async () =>
+      fetchRecoveryKey ? (await fetchRecoveryKey()) !== null : false,
+    enabled: fetchRecoveryKey !== null
+  })
+  if (!fetchRecoveryKey || !hasKey) return null
+
+  const copy = async (): Promise<void> => {
+    app.trackUiAction({ name: 'recovery_key_copied', input: 'pointer' })
+    try {
+      const key = await fetchRecoveryKey()
+      if (key === null) throw new Error('no key')
+      await navigator.clipboard.writeText(key)
+      setIsCopied(true)
+    } catch {
+      onProblem(t('recoveryKey.failed'))
+    }
+  }
+
+  return (
+    <Stack gap={1} data-testid="recovery-key">
+      <Typography variant="h6" component="h2">
+        {t('recoveryKey.title')}
+      </Typography>
+      <Typography variant="body2" color="text.secondary">
+        {t('recoveryKey.explain')}
+      </Typography>
+      <Stack direction="row" gap={2} align="center">
+        <Typography aria-hidden="true">{'\u2022'.repeat(32)}</Typography>
+        <Button
+          size="small"
+          data-testid="recovery-key-copy"
+          onClick={() => {
+            setIsWarning(true)
+          }}
+        >
+          {t('recoveryKey.copy')}
+        </Button>
+      </Stack>
+      <Typography role="status" variant="body2">
+        {isCopied ? t('recoveryKey.copied') : null}
+      </Typography>
+      <ConfirmDialog
+        open={isWarning}
+        title={t('recoveryKey.title')}
+        text={t('recoveryKey.warning')}
+        confirmLabel={t('recoveryKey.copy')}
+        onClose={() => {
+          setIsWarning(false)
+        }}
+        onConfirm={() => {
+          setIsWarning(false)
+          void copy()
         }}
       />
     </Stack>

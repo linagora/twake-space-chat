@@ -541,5 +541,13 @@
     "errorTimeout": "L’envoi a pris trop de temps. Réessayez.",
     "errorForbidden": "L’avis n’a pas pu être envoyé : cette adresse n’est pas autorisée.",
     "errorGeneric": "L’avis n’a pas pu être envoyé. Vérifiez votre connexion et réessayez."
+  },
+  "recoveryKey": {
+    "title": "Clé de récupération",
+    "explain": "Votre compte Twake la garde pour vous : elle déverrouille vos messages chiffrés sur un nouvel appareil.",
+    "copy": "Copier",
+    "warning": "Ce secret donne accès à tous vos messages chiffrés à quiconque l'utilise. Gardez-le en lieu sûr et ne le partagez pas.",
+    "copied": "Clé de récupération copiée dans le presse-papiers.",
+    "failed": "La clé de récupération n'a pas pu être copiée."
   }
 }

@@ -541,5 +541,13 @@
     "errorTimeout": "Sending took too long. Try again.",
     "errorForbidden": "Feedback could not be sent: this address is not allowed.",
     "errorGeneric": "Feedback could not be sent. Check your connection and try again."
+  },
+  "recoveryKey": {
+    "title": "Recovery key",
+    "explain": "Your Twake account keeps it for you: it unlocks your encrypted messages on a new device.",
+    "copy": "Copy",
+    "warning": "This secret grants access to all your encrypted messages to whoever uses it. Keep it safe and do not share it.",
+    "copied": "Recovery key copied to the clipboard.",
+    "failed": "The recovery key could not be copied."
   }
 }

@@ -258,6 +258,11 @@ export interface ChatApp {
   fetchDevices: FetchDevices
   removeDevice: RemoveDevice
   resetIdentity: ResetIdentity
+  /**
+   * The recovery key ToM keeps for the user (D14), to copy it; null without
+   * ToM. Never keep what it returns longer than the copy.
+   */
+  fetchRecoveryKey: (() => Promise<string | null>) | null
   createRoom: CreateRoom
   startDirectChat: StartDirectChat
   fetchInvites: FetchInvites
@@ -565,6 +570,9 @@ export function createChatApp(deps: {
     fetchDevices: makeFetchDevices({ encryption }),
     removeDevice: makeRemoveDevice({ encryption, analytics }),
     resetIdentity: makeResetIdentity({ encryption, analytics, recoveryVault }),
+    fetchRecoveryKey: recoveryVault
+      ? () => recoveryVault.fetchRecoveryKey()
+      : null,
     verifyDevice: makeVerifyDevice({ encryption, analytics }),
     restoreHistory: makeRestoreHistory({ encryption, analytics }),
     setUpRecovery: makeSetUpRecovery({ encryption, analytics }),

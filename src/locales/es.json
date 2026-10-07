@@ -541,5 +541,13 @@
     "errorTimeout": "El envío ha tardado demasiado. Inténtelo de nuevo.",
     "errorForbidden": "No se pudo enviar la opinión: esta dirección no está permitida.",
     "errorGeneric": "No se pudo enviar la opinión. Compruebe su conexión e inténtelo de nuevo."
+  },
+  "recoveryKey": {
+    "title": "Clave de recuperación",
+    "explain": "Tu cuenta Twake la guarda por ti: desbloquea tus mensajes cifrados en un dispositivo nuevo.",
+    "copy": "Copiar",
+    "warning": "Este secreto da acceso a todos tus mensajes cifrados a quien lo use. Guárdalo en un lugar seguro y no lo compartas.",
+    "copied": "Clave de recuperación copiada al portapapeles.",
+    "failed": "No se pudo copiar la clave de recuperación."
   }
 }

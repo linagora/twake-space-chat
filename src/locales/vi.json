@@ -541,5 +541,13 @@
     "errorTimeout": "Việc gửi mất quá nhiều thời gian. Hãy thử lại.",
     "errorForbidden": "Không thể gửi phản hồi: địa chỉ này không được phép.",
     "errorGeneric": "Không thể gửi phản hồi. Hãy kiểm tra kết nối và thử lại."
+  },
+  "recoveryKey": {
+    "title": "Khóa khôi phục",
+    "explain": "Tài khoản Twake giữ khóa này cho bạn: nó mở khóa tin nhắn mã hóa trên thiết bị mới.",
+    "copy": "Sao chép",
+    "warning": "Bí mật này cho phép bất kỳ ai sử dụng nó truy cập mọi tin nhắn mã hóa của bạn. Hãy giữ an toàn và không chia sẻ.",
+    "copied": "Đã sao chép khóa khôi phục vào bộ nhớ tạm.",
+    "failed": "Không thể sao chép khóa khôi phục."
   }
 }

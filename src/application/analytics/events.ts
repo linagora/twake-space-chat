@@ -87,6 +87,7 @@ export type UiActionEvent =
       input: InputMethod
     }
   | { name: 'common_settings_opened'; input: InputMethod }
+  | { name: 'recovery_key_copied'; input: InputMethod }
   | {
       name: 'app_frame_used'
       target: 'discussions' | 'contacts' | 'account'
