@@ -54,10 +54,22 @@ const signedInAtSso =
     back.searchParams.set('loginToken', token)
     return route.fulfill({ status: 302, headers: { location: back.href } })
   }
+/** The name Twake Space gives the frame (`<name>:overlay` is its overlay) */
+const FRAME = 'twake-embed-chat'
+/**
+ * Twake Space records what the frame reports (`twake-embed:path`); the frame
+ * owns no history entry, so the page must not grow one.
+ */
 const spacePage = (roomId: string): string =>
   `<!doctype html><html lang="en"><title>Twake Space</title>
+<script>
+  window.paths = []
+  addEventListener('message', event => {
+    if (event.origin === location.origin && event.data?.type === 'twake-embed:path') window.paths.push(event.data)
+  })
+</script>
 <body style="margin:0"><main><h1>Space</h1>
-<iframe title="Chat" style="border:0;width:100vw;height:90vh"
+<iframe name="${FRAME}" title="Chat" style="border:0;width:100vw;height:90vh"
   sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms allow-modals allow-downloads"
   allow="clipboard-read; clipboard-write; fullscreen"
   src="/embed/rooms/${encodeURIComponent(roomId)}"></iframe></main></body></html>`
@@ -104,6 +116,66 @@ test('Twake Space frames the chat of a space: messages, composer, info panel', a
   await expect(chat.getByRole('complementary')).toContainText(name)
   // The page of Twake Space never moved: the frame did it all
   expect(await browser.url()).toContain(SPACE_PAGE)
+})
+
+test('the frame reports its path and never adds a history entry', async fixtures => {
+  const { app, browser } = fixtures
+  const stamp = String(Date.now())
+  const roomId = await createRoom(`Embedded path ${stamp}`, `path ${stamp}`)
+  await browser.route(`**${SPACE_PAGE}`, route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      body: spacePage(roomId)
+    })
+  )
+  await signIn(fixtures)
+  await app.open(SPACE_PAGE)
+  const chat = browser.frameLocator(`iframe[name="${FRAME}"]`)
+  await expect(chat.getByTestId('timeline')).toContainText(`path ${stamp}`, {
+    timeout: 30_000
+  })
+
+  // The first URL of the frame, reported as a replace
+  const reported = (): Promise<{ resourceId: string; path: string }[]> =>
+    browser.evaluate(
+      () =>
+        (window as unknown as { paths: { resourceId: string; path: string }[] })
+          .paths
+    )
+  await expect
+    .poll(async () => (await reported()).at(0)?.resourceId)
+    .toBe(roomId)
+  const historyLength = await browser.evaluate(() => window.history.length)
+
+  // Twake Space asks for a person in the room: the frame follows in place,
+  // reports it, and the page keeps the same history
+  await browser.evaluate((id: string) => {
+    const frame = document.querySelector('iframe')
+    frame?.contentWindow?.postMessage(
+      {
+        type: 'twake-embed:navigate',
+        resourceId: id,
+        path: '?user=%40bob%3Alocalhost'
+      },
+      location.origin
+    )
+  }, roomId)
+  await expect(chat.getByTestId('profile-panel')).toBeVisible({
+    timeout: 30_000
+  })
+  // A router that pushes (a thread, a profile) is turned into a replace
+  await browser.evaluate(() => {
+    document
+      .querySelector('iframe')
+      ?.contentWindow?.history.pushState(null, '', '?thread=%24none')
+  })
+  await expect
+    .poll(async () => (await reported()).at(-1)?.path)
+    .toBe('?thread=%24none')
+  expect(await browser.evaluate(() => window.history.length)).toBe(
+    historyLength
+  )
 })
 
 test('without a session, the frame offers to sign in and stays on its page', async fixtures => {

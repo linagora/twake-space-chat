@@ -18,6 +18,7 @@ import { IncomingCallBanner, useIsInCall } from './Calls'
 import { ChatPane } from './ChatPane'
 import { ContactsScreen } from './ContactsScreen'
 import { DeviceVerificationDialog } from './DeviceVerificationDialog'
+import { EmbedHistory } from './EmbedHistory'
 import { InfoPanel } from './InfoPanel'
 import { NotificationsWatcher } from './NotificationsWatcher'
 import { ProfilePanel } from './ProfilePanel'
@@ -230,7 +231,12 @@ export function RoomsScreen(): ReactElement {
         <Route path="/rooms/:roomId" element={<RoomScreen />} />
         <Route
           path="/embed/rooms/:roomId"
-          element={<RoomScreen isEmbedded />}
+          element={
+            <>
+              <EmbedHistory />
+              <RoomScreen isEmbedded />
+            </>
+          }
         />
         <Route path="/activity" element={<ActivityRoute />} />
         <Route path="/contacts" element={<ContactsScreen />} />
