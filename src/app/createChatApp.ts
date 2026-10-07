@@ -193,6 +193,7 @@ import {
   makeFetchInvites,
   makeFetchMembers,
   makeFetchPermissions,
+  makeFetchPublicRooms,
   makeFetchSpaceChildren,
   makeInviteMember,
   makeJoinRoom,
@@ -208,6 +209,7 @@ import {
   type FetchInvites,
   type FetchMembers,
   type FetchPermissions,
+  type FetchPublicRooms,
   type FetchSpaceChildren,
   type InviteMember,
   type JoinRoom,
@@ -286,6 +288,7 @@ export interface ChatApp {
   saveRoomSettings: SaveRoomSettings
   saveRoomAvatar: SaveRoomAvatar
   fetchSpaceChildren: FetchSpaceChildren
+  fetchPublicRooms: FetchPublicRooms
   markSpaceAsRead: MarkSpaceAsRead
   fetchRoomList: FetchRoomList
   fetchSyncState: FetchSyncState
@@ -471,6 +474,7 @@ export function createChatApp(deps: {
     saveRoomSettings: makeSaveRoomSettings(manage),
     saveRoomAvatar: makeSaveRoomAvatar(manage),
     fetchSpaceChildren: makeFetchSpaceChildren(manage),
+    fetchPublicRooms: makeFetchPublicRooms(manage),
     markSpaceAsRead: makeMarkSpaceAsRead({
       chatRepository,
       analytics,

@@ -100,7 +100,12 @@ export type UiActionEvent =
   | { name: 'pinned_message_opened'; roomId: string; input: InputMethod }
   | { name: 'room_date_jumped'; roomId: string; input: InputMethod }
   | { name: 'quick_switcher_opened'; input: InputMethod }
-  | { name: 'quick_switcher_room_opened'; input: InputMethod }
+  | {
+      name: 'quick_switcher_room_opened'
+      input: InputMethod
+      /** A channel of the public directory, joined on the way. */
+      isFromDirectory: boolean
+    }
   | { name: 'attachment_discarded'; roomId: string; input: InputMethod }
 
 export type AnalyticsEvent =
@@ -162,6 +167,8 @@ export type AnalyticsEvent =
       name: 'room_created'
       kind: 'discussion' | 'broadcast' | 'space'
       isInSpace: boolean
+      /** Listed in the public directory (D42). */
+      isPublic: boolean
       input: InputMethod
     }
   | { name: 'room_create_failed'; errorCode: string }
@@ -365,6 +372,7 @@ export type AnalyticsEvent =
     }
   | { name: 'room_search_failed'; roomId: string; errorCode: string }
   | { name: 'contacts_searched'; input: InputMethod; resultCount: number }
+  | { name: 'public_rooms_searched'; resultCount: number }
   | {
       name: 'invitation_sent'
       /** `unknown`: what was typed is neither an address nor a number */

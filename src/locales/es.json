@@ -230,6 +230,7 @@
     "whoPosts": "Quién puede publicar",
     "discussion": "Todos (debate)",
     "broadcast": "Solo moderadores (difusión)",
+    "public": "Público: cualquiera en el servidor lo encuentra en Spotchat y puede unirse",
     "inSpace": "En el espacio",
     "noSpace": "Ninguno",
     "submit": "Crear",
@@ -494,8 +495,15 @@
     "verifiedByTwake": "Verificado por Twake"
   },
   "switcher": {
-    "title": "Ir a una conversación",
-    "placeholder": "Escriba un nombre (Ctrl+K)"
+    "title": "Spotchat",
+    "placeholder": "Buscar una conversación o un canal",
+    "joined": "Tus conversaciones",
+    "directory": "Canales a los que unirse",
+    "join": "Unirse · %{smart_count} miembro |||| Unirse · %{smart_count} miembros",
+    "joinFailed": "No se pudo unir a este canal.",
+    "move": "Moverse",
+    "open": "Abrir",
+    "close": "Cerrar"
   },
   "format": {
     "toolbar": "Formato",

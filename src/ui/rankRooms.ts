@@ -2,7 +2,7 @@ import { type RoomListEntry } from '@/application/useCases/fetchRoomList'
 import { normalizeForSearch } from '@/domain/message'
 import { isUnread } from '@/domain/readState'
 
-const SHOWN = 8
+const SHOWN = 12
 
 /** The unread rooms first, then the most recent: what Slack offers. */
 export function rankRooms(

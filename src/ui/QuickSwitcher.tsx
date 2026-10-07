@@ -1,146 +1,238 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useRef, useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
-import {
-  Dialog,
-  DialogContent,
-  List,
-  ListItemButton,
-  ListItemText,
-  TextField
-} from '@linagora/twake-mui'
+import { Alert, Box } from '@linagora/twake-mui'
 
 import { type RoomListEntry } from '@/application/useCases/fetchRoomList'
-import { isUnread } from '@/domain/readState'
+import { type PublicRoom } from '@/domain/roomManagement'
+import { RoomRow } from '@/ds/RoomRow/RoomRow'
+import { Spotlight, SpotlightSection } from '@/ds/Spotlight/Spotlight'
 
 import { useChatApp } from './chatAppContext'
 import { roomListQuery } from './queries'
 import { rankRooms } from './rankRooms'
+import { describeLastMessage, describeTime } from './roomRowText'
 import { useI18n } from './useI18n'
 
-/** Ctrl+K (⌘K on a Mac) anywhere: type a few letters, Enter opens the room. */
+/** The directory is asked once the user stops typing for this long. */
+const SEARCH_DELAY_MS = 250
+
+type Option =
+  | { roomId: string; isFromDirectory: false; entry: RoomListEntry }
+  | { roomId: string; isFromDirectory: true; room: PublicRoom }
+
+/**
+ * Spotchat, Ctrl+K (⌘K on a Mac) anywhere, again to close it: the
+ * conversations of the user first, then, as soon as something is typed, the
+ * channels of the homeserver anyone may join (D42). Enter opens the room,
+ * joining it on the way.
+ */
 export function QuickSwitcher(): ReactElement | null {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const { app, accountKey } = useChatApp()
+  const queryClient = useQueryClient()
   const navigate = useNavigate()
   const [isOpen, setIsOpen] = useState(false)
   const [query, setQuery] = useState('')
+  const [term, setTerm] = useState('')
   const [active, setActive] = useState(0)
+  const [hasJoinFailed, setHasJoinFailed] = useState(false)
   const listId = useId()
   const field = useRef<HTMLInputElement>(null)
   // The letters typed go to the field as soon as it shows
   useEffect(() => {
     if (isOpen) requestAnimationFrame(() => field.current?.focus())
   }, [isOpen])
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setTerm(query.trim())
+    }, SEARCH_DELAY_MS)
+    return () => {
+      clearTimeout(timer)
+    }
+  }, [query])
   const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
+  const { data: publicRooms = [] } = useQuery({
+    queryKey: ['publicRooms', accountKey, term],
+    queryFn: () => app.fetchPublicRooms(term),
+    enabled: isOpen && term !== ''
+  })
 
   useEffect(() => {
-    const open = (event: KeyboardEvent): void => {
+    const toggle = (event: KeyboardEvent): void => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
+        if (isOpen) {
+          setIsOpen(false)
+          return
+        }
         setQuery('')
+        setTerm('')
         setActive(0)
+        setHasJoinFailed(false)
         setIsOpen(true)
         app.trackUiAction({ name: 'quick_switcher_opened', input: 'keyboard' })
       }
     }
-    document.addEventListener('keydown', open)
+    document.addEventListener('keydown', toggle)
     return () => {
-      document.removeEventListener('keydown', open)
+      document.removeEventListener('keydown', toggle)
     }
-  }, [app])
+  }, [app, isOpen])
 
   if (!isOpen) return null
-  const rooms = rankRooms(entries, query)
-  const current = Math.min(active, rooms.length - 1)
-  const openRoom = (
-    entry: RoomListEntry,
+  const joined: Option[] = rankRooms(entries, query).map(entry => ({
+    roomId: entry.room.id,
+    isFromDirectory: false,
+    entry
+  }))
+  const joinedIds = new Set(entries.map(entry => entry.room.id))
+  // A stale answer of the directory never shows once the field is cleared
+  const directory: Option[] =
+    query.trim() === ''
+      ? []
+      : publicRooms
+          .filter(room => !joinedIds.has(room.roomId))
+          .map(room => ({ roomId: room.roomId, isFromDirectory: true, room }))
+  const options = [...joined, ...directory]
+  const current = Math.min(active, options.length - 1)
+  const optionId = (index: number): string => `${listId}-${String(index)}`
+
+  const openRoom = async (
+    option: Option,
     input: 'keyboard' | 'pointer'
-  ): void => {
+  ): Promise<void> => {
+    if (option.isFromDirectory) {
+      const result = await app.joinRoom(option.roomId, input)
+      if (!result.ok) {
+        setHasJoinFailed(true)
+        return
+      }
+      void queryClient.invalidateQueries({
+        queryKey: roomListQuery(app, accountKey).queryKey
+      })
+    }
     setIsOpen(false)
-    app.trackUiAction({ name: 'quick_switcher_room_opened', input })
-    void navigate(`/rooms/${encodeURIComponent(entry.room.id)}`)
+    app.trackUiAction({
+      name: 'quick_switcher_room_opened',
+      input,
+      isFromDirectory: option.isFromDirectory
+    })
+    void navigate(`/rooms/${encodeURIComponent(option.roomId)}`)
+  }
+
+  const row = (option: Option, index: number): ReactElement => {
+    const shared = {
+      optionId: optionId(index),
+      isSelected: index === current,
+      'data-testid': 'switcher-option',
+      onOpen: () => {
+        void openRoom(option, 'pointer')
+      }
+    }
+    if (option.isFromDirectory) {
+      const { room } = option
+      const members = t('switcher.join', { smart_count: room.memberCount })
+      return (
+        <RoomRow
+          key={option.roomId}
+          {...shared}
+          name={room.name}
+          preview={room.topic ? `${members} · ${room.topic}` : members}
+          isGroup
+          unreadCount={0}
+          hasMention={false}
+          unreadLabel=""
+        />
+      )
+    }
+    const { entry } = option
+    return (
+      <RoomRow
+        key={option.roomId}
+        {...shared}
+        name={entry.room.name || entry.room.id}
+        time={describeTime(entry, lang)}
+        {...describeLastMessage(entry, t)}
+        isGroup={entry.room.kind !== 'direct' && !entry.room.isSpace}
+        unreadCount={entry.unread.unreadCount}
+        hasMention={entry.unread.mentionCount > 0}
+        unreadLabel={t('rooms.unread', {
+          smart_count: entry.unread.unreadCount
+        })}
+      />
+    )
   }
 
   return (
-    <Dialog
-      open
-      size="small"
-      aria-label={t('switcher.title')}
+    <Spotlight
+      label={t('switcher.title')}
+      placeholder={t('switcher.placeholder')}
+      value={query}
+      inputRef={field}
+      inputProps={{
+        'data-testid': 'switcher-input',
+        role: 'combobox',
+        'aria-expanded': options.length > 0,
+        'aria-controls': listId,
+        'aria-activedescendant':
+          options.length > 0 ? optionId(current) : undefined
+      }}
+      hints={[
+        { keys: '↑↓', label: t('switcher.move') },
+        { keys: '↵', label: t('switcher.open') },
+        { keys: 'Esc', label: t('switcher.close') }
+      ]}
       onClose={() => {
         setIsOpen(false)
       }}
+      onChange={value => {
+        setQuery(value)
+        setActive(0)
+        setHasJoinFailed(false)
+      }}
+      onKeyDown={event => {
+        if (
+          (event.key === 'ArrowDown' || event.key === 'ArrowUp') &&
+          options.length > 0
+        ) {
+          event.preventDefault()
+          const step = event.key === 'ArrowDown' ? 1 : -1
+          setActive((current + step + options.length) % options.length)
+        }
+        const chosen = options[current]
+        if (event.key === 'Enter' && chosen) {
+          event.preventDefault()
+          void openRoom(chosen, 'keyboard')
+        }
+      }}
     >
-      <DialogContent>
-        <TextField
-          inputRef={field}
-          fullWidth
-          size="small"
-          placeholder={t('switcher.placeholder')}
-          value={query}
-          slotProps={{
-            htmlInput: {
-              'aria-label': t('switcher.title'),
-              'data-testid': 'switcher-input',
-              role: 'combobox',
-              'aria-expanded': rooms.length > 0,
-              'aria-controls': listId,
-              'aria-activedescendant':
-                rooms.length > 0 ? `${listId}-${String(current)}` : undefined
-            }
-          }}
-          onChange={event => {
-            setQuery(event.target.value)
-            setActive(0)
-          }}
-          onKeyDown={event => {
-            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-              event.preventDefault()
-              const step = event.key === 'ArrowDown' ? 1 : -1
-              setActive((current + step + rooms.length) % rooms.length)
-            }
-            const chosen = rooms[current]
-            if (event.key === 'Enter' && chosen) {
-              event.preventDefault()
-              openRoom(chosen, 'keyboard')
-            }
-          }}
-        />
-        <List
-          dense
-          id={listId}
-          role="listbox"
-          aria-label={t('switcher.title')}
-          data-testid="switcher-rooms"
-        >
-          {rooms.map((entry, index) => (
-            <ListItemButton
-              key={entry.room.id}
-              component="li"
-              id={`${listId}-${String(index)}`}
-              role="option"
-              aria-selected={index === current}
-              tabIndex={-1}
-              selected={index === current}
-              onClick={() => {
-                openRoom(entry, 'pointer')
-              }}
-            >
-              <ListItemText
-                primary={entry.room.name || entry.room.id}
-                secondary={
-                  isUnread(entry.unread)
-                    ? t('rooms.unread', {
-                        smart_count: entry.unread.unreadCount
-                      })
-                    : null
-                }
-              />
-            </ListItemButton>
-          ))}
-        </List>
-      </DialogContent>
-    </Dialog>
+      {hasJoinFailed && (
+        <Alert severity="error" role="alert" data-testid="switcher-error">
+          {t('switcher.joinFailed')}
+        </Alert>
+      )}
+      <Box id={listId} role="listbox" aria-label={t('switcher.title')}>
+        {joined.length > 0 && (
+          <SpotlightSection
+            title={t('switcher.joined')}
+            data-testid="switcher-rooms"
+          >
+            {joined.map(row)}
+          </SpotlightSection>
+        )}
+        {directory.length > 0 && (
+          <SpotlightSection
+            title={t('switcher.directory')}
+            data-testid="switcher-directory"
+          >
+            {directory.map((option, index) =>
+              row(option, joined.length + index)
+            )}
+          </SpotlightSection>
+        )}
+      </Box>
+    </Spotlight>
   )
 }

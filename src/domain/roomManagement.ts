@@ -11,6 +11,11 @@ export interface NewRoom {
   kind: NewRoomKind
   /** Created inside this space (a channel or a sub-space, D2b). */
   parentSpaceId: string | null
+  /**
+   * Anyone of the homeserver finds it in the public directory (Spotchat)
+   * and may join it. Off unless the user asks (D42).
+   */
+  isPublic?: boolean
 }
 
 /** Power level of a moderator, the level to post in a broadcast channel. */
@@ -85,6 +90,14 @@ export interface SpaceChild {
   memberCount: number
   isSpace: boolean
   isJoined: boolean
+}
+
+/** A room of the public directory of the homeserver: anyone may join it. */
+export interface PublicRoom {
+  roomId: string
+  name: string
+  topic: string | null
+  memberCount: number
 }
 
 /** `@name:server`, the id of a Matrix user typed by hand; null otherwise. */

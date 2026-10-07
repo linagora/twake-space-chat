@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router'
 import {
   Alert,
   Button,
+  Checkbox,
   Dialog,
   DialogActions,
   DialogContent,
@@ -66,6 +67,8 @@ export function CreateRoomDialog({
   const [name, setName] = useState('')
   const [topic, setTopic] = useState('')
   const [isBroadcast, setIsBroadcast] = useState(false)
+  // Never public unless the user asks (D42)
+  const [isPublic, setIsPublic] = useState(false)
   const [parent, setParent] = useState(parentSpaceId ?? NO_PARENT)
   const [person, setPerson] = useState<PickedPerson | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
@@ -102,7 +105,8 @@ export function CreateRoomDialog({
         name,
         topic,
         kind,
-        parentSpaceId: parent === NO_PARENT ? null : parent
+        parentSpaceId: parent === NO_PARENT ? null : parent,
+        isPublic
       },
       'pointer'
     )
@@ -188,6 +192,17 @@ export function CreateRoomDialog({
                     </RadioGroup>
                   </FormControl>
                 ) : null}
+                <FormControlLabel
+                  control={
+                    <Checkbox
+                      checked={isPublic}
+                      onChange={event => {
+                        setIsPublic(event.target.checked)
+                      }}
+                    />
+                  }
+                  label={t('create.public')}
+                />
                 <TextField
                   select
                   label={t('create.inSpace')}

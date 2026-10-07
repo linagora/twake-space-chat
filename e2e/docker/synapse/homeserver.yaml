@@ -42,6 +42,10 @@ media_store_path: /data/media_store
 signing_key_path: /data/localhost.signing.key
 registration_shared_secret: e2e-registration-secret
 enable_registration: false
+# Anyone may publish a room in the directory, as Spotchat lists it (D42):
+# Synapse lets no one by default
+room_list_publication_rules:
+  - action: allow
 
 # No rate limit: the tests sign in many times
 rc_login:

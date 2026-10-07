@@ -1044,6 +1044,31 @@ Asked by Clément: the settings of Twake Chat Flutter
   be on), and the visibility of the contacts (ToM `/user_info`: nothing in
   Chat calls it yet; to add with that endpoint).
 
+## D42. Spotchat and the public directory (decided, 2026-10-07)
+
+Ctrl+K (⌘K on a Mac) opens Spotchat anywhere in the app, and closes it
+again: a large dialog high on the screen, a big search field on top, the
+rows of the room list below (avatar, last message, time, unread count) and
+the keys at the bottom, as Spotlight on a Mac.
+
+- Empty, it lists the conversations of the user, the unread first, then the
+  most recent. Typed letters filter them, and the public directory of the
+  homeserver (`publicRooms`) adds the channels anyone may join, minus the
+  ones already joined, in a section of their own.
+- Only the directory of the homeserver: never the one of another server,
+  so a search never leaves the server of the user.
+- Enter or a click opens the room; a channel of the directory is joined
+  first. A failed join keeps the dialog open with an error.
+- Analytics carry the number of results, never the text searched.
+- A channel, a space or a subspace is public only when its creator ticks
+  « Public » in the creation dialog; it is off by default. A public room is
+  open to anyone (`public_chat`, even inside a space) and published in the
+  directory. Any user may create one.
+- Every Synapse of Twake Chat (dev, production) lets users publish a room
+  in the directory: Synapse refuses it by default, even to an admin, and
+  the section stays empty. In `homeserver.yaml`:
+  `room_list_publication_rules: [{action: allow}]`, as in the e2e stack.
+
 ## D47. Calls inside Twake Space, over its whole page (decided, 2026-10-07)
 
 Asked by Clément: a call started in the Chat tab of Twake Space takes the

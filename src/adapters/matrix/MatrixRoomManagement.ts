@@ -5,6 +5,7 @@ import {
   MatrixError,
   Preset,
   RoomType,
+  Visibility,
   type ICreateRoomOpts,
   type MatrixClient
 } from 'matrix-js-sdk'
@@ -21,6 +22,7 @@ import {
   NO_PERMISSIONS,
   type CreateRoomResult,
   type NewRoom,
+  type PublicRoom,
   type RoomInvite,
   type RoomMemberDetail,
   type RoomPermissions,
@@ -32,6 +34,9 @@ const ENCRYPTION_STATE = {
   state_key: '',
   content: { algorithm: 'm.megolm.v1.aes-sha2' }
 }
+
+/** Rooms of the public directory shown for one search. */
+const PUBLIC_ROOMS_LIMIT = 20
 
 /** The server part of a room id, for `via` when joining through a space. */
 function serverOf(id: string): string {
@@ -68,10 +73,13 @@ const CALL_MEMBER_TYPE = 'org.matrix.msc3401.call.member'
  */
 export function buildCreateRoomOptions(room: NewRoom): ICreateRoomOpts {
   const parent = room.parentSpaceId
+  const isPublic = room.isPublic === true
   return {
     name: room.name,
     ...(room.topic === '' ? {} : { topic: room.topic }),
-    preset: Preset.PrivateChat,
+    // Public: anyone may join, and the directory lists it (D42)
+    preset: isPublic ? Preset.PublicChat : Preset.PrivateChat,
+    ...(isPublic ? { visibility: Visibility.Public } : {}),
     ...(room.kind === 'space'
       ? { creation_content: { type: RoomType.Space } }
       : {}),
@@ -92,8 +100,12 @@ export function buildCreateRoomOptions(room: NewRoom): ICreateRoomOpts {
               type: EventType.SpaceParent,
               state_key: parent,
               content: { via: [serverOf(parent)], canonical: true }
-            },
-            // Any member of the space may join, without an invitation
+            }
+          ]
+        : []),
+      // Any member of the space may join, without an invitation
+      ...(parent && !isPublic
+        ? [
             {
               type: EventType.RoomJoinRules,
               state_key: '',
@@ -354,6 +366,24 @@ export class MatrixRoomManagement implements RoomManagement {
           isJoined:
             this.#client.getRoom(room.room_id)?.getMyMembership() === 'join'
         }))
+    } catch {
+      return []
+    }
+  }
+
+  async fetchPublicRooms(term: string): Promise<readonly PublicRoom[]> {
+    try {
+      // The directory of the homeserver alone, never of other servers (D42)
+      const { chunk } = await this.#client.publicRooms({
+        limit: PUBLIC_ROOMS_LIMIT,
+        filter: { generic_search_term: term }
+      })
+      return chunk.map(room => ({
+        roomId: room.room_id,
+        name: room.name ?? room.canonical_alias ?? room.room_id,
+        topic: room.topic ?? null,
+        memberCount: room.num_joined_members
+      }))
     } catch {
       return []
     }

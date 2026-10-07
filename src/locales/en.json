@@ -230,6 +230,7 @@
     "whoPosts": "Who can post",
     "discussion": "Everyone (discussion)",
     "broadcast": "Moderators only (broadcast)",
+    "public": "Public: anyone on the server finds it in Spotchat and may join",
     "inSpace": "In the space",
     "noSpace": "None",
     "submit": "Create",
@@ -494,8 +495,15 @@
     "verifiedByTwake": "Verified by Twake"
   },
   "switcher": {
-    "title": "Go to a conversation",
-    "placeholder": "Type a name (Ctrl+K)"
+    "title": "Spotchat",
+    "placeholder": "Search a conversation or a channel",
+    "joined": "Your conversations",
+    "directory": "Channels you can join",
+    "join": "Join · %{smart_count} member |||| Join · %{smart_count} members",
+    "joinFailed": "This channel could not be joined.",
+    "move": "Move",
+    "open": "Open",
+    "close": "Close"
   },
   "format": {
     "toolbar": "Formatting",

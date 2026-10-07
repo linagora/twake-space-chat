@@ -31,6 +31,7 @@ describe('buildCreateRoomOptions (DECISION.md D17)', () => {
       join_rule: 'restricted'
     })
     expect(String(options.preset)).toBe('private_chat')
+    expect(options.visibility).toBeUndefined()
   })
 
   it('makes a channel outside a space in the clear, by invitation only', () => {
@@ -62,6 +63,23 @@ describe('buildCreateRoomOptions (DECISION.md D17)', () => {
 
     expect(options.creation_content).toEqual({ type: 'm.space' })
     expect(stateOf(options)).toEqual([])
+  })
+
+  it('makes a public channel joinable by anyone and lists it in the directory (D42)', () => {
+    const options = buildCreateRoomOptions({
+      name: 'Lobby',
+      topic: '',
+      kind: 'discussion',
+      parentSpaceId: '!space:twake.app',
+      isPublic: true
+    })
+
+    expect(String(options.preset)).toBe('public_chat')
+    expect(String(options.visibility)).toBe('public')
+    // Public wins over the restriction to the members of the space
+    expect(stateOf(options).map(event => event.type)).toEqual([
+      'm.space.parent'
+    ])
   })
 })
 

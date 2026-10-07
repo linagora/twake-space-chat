@@ -17,6 +17,7 @@ import {
   type MemberRole,
   type CreateRoomResult,
   type NewRoom,
+  type PublicRoom,
   type RoomInvite,
   type RoomMemberDetail,
   type RoomPermissions,
@@ -65,6 +66,7 @@ export function makeCreateRoom({
         name: 'room_created',
         kind: room.kind,
         isInSpace: room.parentSpaceId !== null,
+        isPublic: room.isPublic === true,
         input
       },
       async (): Promise<CreateRoomResult<CreateRoomError>> => {
@@ -311,6 +313,23 @@ export function makeFetchSpaceChildren({
   roomManagement
 }: Pick<Deps, 'roomManagement'>): FetchSpaceChildren {
   return spaceId => roomManagement.fetchSpaceChildren(spaceId)
+}
+
+/** The channels of the homeserver anyone may join, never the text searched. */
+export type FetchPublicRooms = (term: string) => Promise<readonly PublicRoom[]>
+
+export function makeFetchPublicRooms({
+  roomManagement,
+  analytics
+}: Deps): FetchPublicRooms {
+  return async term => {
+    const rooms = await roomManagement.fetchPublicRooms(term.trim())
+    analytics.track({
+      name: 'public_rooms_searched',
+      resultCount: rooms.length
+    })
+    return rooms
+  }
 }
 
 export type MarkSpaceAsRead = (
