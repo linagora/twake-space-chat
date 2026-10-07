@@ -24,12 +24,11 @@ export interface GifPickerItem {
   label: string
 }
 
-// Required by Klipy: neither translated nor changed
-const SEARCH_PLACEHOLDER = 'Search KLIPY'
-
 export interface GifPickerProps {
   title: string
   closeLabel: string
+  /** Given by the provider, which requires it: neither translated nor changed. */
+  searchPlaceholder: string
   query: string
   onQueryChange: (query: string) => void
   gifs: readonly GifPickerItem[]
@@ -46,6 +45,7 @@ export interface GifPickerProps {
 export function GifPicker({
   title,
   closeLabel,
+  searchPlaceholder,
   query,
   onQueryChange,
   gifs,
@@ -83,14 +83,14 @@ export function GifPicker({
           autoFocus
           size="small"
           type="search"
-          placeholder={SEARCH_PLACEHOLDER}
+          placeholder={searchPlaceholder}
           value={query}
           onChange={event => {
             onQueryChange(event.target.value)
           }}
           slotProps={{
             htmlInput: {
-              'aria-label': SEARCH_PLACEHOLDER,
+              'aria-label': searchPlaceholder,
               'data-testid': 'gif-search',
               maxLength: 100
             }

@@ -13,7 +13,7 @@ js_string() {
   printf '"%s"' "$(printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/</\\u003c/g')"
 }
 
-for name in HOMESERVER_URL SSO_IDP_ID ANALYTICS_URL TWAKE_SPACE_URL PUSH_GATEWAY_URL TWAKE_DRIVE_URL SSO_URL SSO_CLIENT_ID SENTRY_DSN SENTRY_ENVIRONMENT SENTRY_FEEDBACK_ENABLED; do
+for name in HOMESERVER_URL SSO_IDP_ID ANALYTICS_URL TWAKE_SPACE_URL PUSH_GATEWAY_URL TWAKE_DRIVE_URL TWAKE_PROXY_URL SSO_URL SSO_CLIENT_ID SENTRY_DSN SENTRY_ENVIRONMENT SENTRY_FEEDBACK_ENABLED; do
   eval "value=\${$name:-}"
   if [ -n "$value" ]; then
     printf 'window.%s = %s\n' "$name" "$(js_string "$value")" >>"$out"
@@ -31,7 +31,7 @@ dsn_origin() {
 }
 
 # connect-src: the homeserver (the default of src/app/config.ts when unset),
-# the analytics endpoint, and CSP_CONNECT_SRC: the origins the well-known of the homeserver
+# the analytics endpoint, twake-common-proxy (the GIFs, D63), and CSP_CONNECT_SRC: the origins the well-known of the homeserver
 # points to (ToM, which is the token service of the calls, LiveKit and Meet), space separated. Without
 # CSP_CONNECT_SRC any https/wss origin is allowed, since those come from the
 # well-known at run time: say so in the logs, it is the open setting.
@@ -40,7 +40,7 @@ dsn_origin() {
 # Without HOMESERVER_URL the app reads the homeserver of config.json (the
 # file of the image, or the one the infrastructure mounts over it)
 file_homeserver=$(sed -n 's/.*"homeserver" *: *"\([^"]*\)".*/\1/p' /usr/share/nginx/html/config.json 2>/dev/null | head -n 1)
-connect="'self' $(origin "${HOMESERVER_URL:-${file_homeserver:-https://matrix.linagora.com}}") $(origin "${ANALYTICS_URL:-}") $(dsn_origin "${SENTRY_DSN:-}")"
+connect="'self' $(origin "${HOMESERVER_URL:-${file_homeserver:-https://matrix.linagora.com}}") $(origin "${ANALYTICS_URL:-}") $(origin "${TWAKE_PROXY_URL:-}") $(dsn_origin "${SENTRY_DSN:-}")"
 if [ -n "${CSP_CONNECT_SRC:-}" ]; then
   for url in $CSP_CONNECT_SRC; do
     connect="$connect $(origin "$url")"

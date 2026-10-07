@@ -83,16 +83,6 @@ bots:
   publish_interval_ms: 5000
 TOM_BOTS
 fi
-# GIFs through ToM, when a Klipy key is there (e2e/.env or the environment)
-KLIPY_API_KEY="${KLIPY_API_KEY:-$(grep -s '^KLIPY_API_KEY=' .env | cut -d= -f2-)}"
-if [ -n "$KLIPY_API_KEY" ]; then
-  cat >>.data/tom/config.yaml <<TOM_GIFS
-
-gifs:
-  enabled: true
-  klipy_api_key: $KLIPY_API_KEY
-TOM_GIFS
-fi
 # ToM, and the calls (D30): LiveKit, Meet behind ToM, Egress and MinIO for
 # the recordings
 docker compose -f docker/docker-compose.yaml up -d --build tom livekit meet egress

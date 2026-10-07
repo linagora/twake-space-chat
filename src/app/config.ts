@@ -9,6 +9,7 @@ declare global {
     TWAKE_SPACE_URL?: string
     PUSH_GATEWAY_URL?: string
     TWAKE_DRIVE_URL?: string
+    TWAKE_PROXY_URL?: string
     SSO_URL?: string
     SSO_CLIENT_ID?: string
     SENTRY_DSN?: string
@@ -32,6 +33,8 @@ export interface AppConfig {
    * of their e-mail before « @ ». Null: no Drive button.
    */
   twakeDriveUrl: string | null
+  /** twake-common-proxy, which serves the GIFs (D63); null: no GIF button. */
+  twakeProxyUrl: string | null
   /** The Twake SSO, for the services that want its token (Drive); null: none. */
   sso: { url: string; clientId: string } | null
   /** Errors and user feedback in Sentry (D40); null without a DSN: no Sentry. */
@@ -116,6 +119,8 @@ export function readConfig(
     twakeDriveUrl: /^https?:\/\//.test(source.TWAKE_DRIVE_URL ?? '')
       ? (source.TWAKE_DRIVE_URL ?? '').replace(/\/+$/, '')
       : null,
+    twakeProxyUrl:
+      readHttpsUrl(source.TWAKE_PROXY_URL)?.replace(/\/+$/, '') ?? null,
     sso:
       readHttpsUrl(source.SSO_URL) && source.SSO_CLIENT_ID
         ? {

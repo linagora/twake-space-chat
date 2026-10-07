@@ -11,7 +11,7 @@ const SEARCH_DELAY_MS = 300
 
 /**
  * The previews as blob: URLs (D63): fetched with `fetchFile` (connect-src
- * allows ToM, img-src does not), revoked when the picker closes, when a
+ * allows the proxy, img-src does not), revoked when the picker closes, when a
  * result leaves the list and when the hook unmounts. A preview that fails has
  * no URL: its item shows without picture.
  */
@@ -74,9 +74,9 @@ function usePreviewUrls(
 
 /**
  * The « GIF » button of the composer (D63): a picker of trending GIFs, then
- * the results of the search, all through ToM. The GIF picked is sent as an
- * image in the room, or in the thread. The button is absent without ToM, or
- * when ToM has GIFs off.
+ * the results of the search, all through twake-common-proxy. The GIF picked is sent as an
+ * image in the room, or in the thread. The button is absent without the proxy, or
+ * when it has GIFs off.
  */
 export function useGifPicker(
   roomId: string,
@@ -94,12 +94,13 @@ export function useGifPicker(
   const [error, setError] = useState<string | null>(null)
   const gifs = app.gifs
 
-  const { data: isEnabled = false } = useQuery({
-    queryKey: ['gifsEnabled', accountKey],
+  const { data: searchPlaceholder = null } = useQuery({
+    queryKey: ['gifsPlaceholder', accountKey],
     enabled: gifs !== null,
-    queryFn: () => gifs?.isEnabled() ?? false,
+    queryFn: async () => (await gifs?.searchPlaceholder()) ?? null,
     staleTime: Number.POSITIVE_INFINITY
   })
+  const isEnabled = searchPlaceholder !== null
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -113,8 +114,8 @@ export function useGifPicker(
   const pages = useInfiniteQuery({
     queryKey: ['gifs', accountKey, search],
     enabled: isOpen && isEnabled,
-    initialPageParam: 1,
-    // The URLs are signed for an hour
+    initialPageParam: null as string | null,
+    // The URLs expire within one or two hours
     staleTime: 10 * 60 * 1000,
     queryFn: async ({ pageParam }) => {
       const page = await (search === ''
@@ -123,13 +124,13 @@ export function useGifPicker(
       if (!page) throw new Error('gifs')
       return page
     },
-    getNextPageParam: last => last.nextPage ?? undefined
+    getNextPageParam: last => last.next ?? undefined
   })
 
   const all = pages.data?.pages.flatMap(page => page.results) ?? []
   const previews = usePreviewUrls(gifs, all, isOpen)
 
-  if (!gifs || !app.sendGif || !isEnabled) {
+  if (!gifs || !app.sendGif || searchPlaceholder === null) {
     return { button: undefined, dialog: null }
   }
   const sendGif = app.sendGif
@@ -154,6 +155,7 @@ export function useGifPicker(
       <GifPicker
         title={t('gif.title')}
         closeLabel={t('common.close')}
+        searchPlaceholder={searchPlaceholder}
         query={query}
         onQueryChange={setQuery}
         gifs={all.map(gif => ({

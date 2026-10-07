@@ -8,14 +8,14 @@ import { makeSendGif } from './gifs'
 const gif: Gif = {
   id: 'a',
   title: 'Happy cat',
-  previewUrl: 'https://tom/p',
-  url: 'https://tom/full',
+  previewUrl: 'https://proxy/p',
+  url: 'https://proxy/full',
   width: 200,
   height: 100
 }
 
 const makeGifs = (file: Awaited<ReturnType<Gifs['fetchFile']>>): Gifs => ({
-  isEnabled: () => Promise.resolve(true),
+  searchPlaceholder: () => Promise.resolve('Search KLIPY'),
   trending: () => Promise.resolve(null),
   search: () => Promise.resolve(null),
   fetchFile: () => Promise.resolve(file)
