@@ -34,6 +34,7 @@ import {
   type ChatRepository,
   type AttachmentContentResult,
   type FetchOlderMessagesError,
+  type LinkPreview,
   type MediaContent,
   type RoomListItem,
   type SyncState,
@@ -96,6 +97,7 @@ import {
   readRoomBotCommands
 } from './botCommands'
 import { isShownMessage } from './isShownMessage'
+import { readLinkPreview } from './linkPreview'
 import { downloadAttachment, sendAttachment } from './matrixAttachments'
 import { buildTextContent } from './mentionContent'
 import {
@@ -1088,6 +1090,20 @@ export class MatrixChatRepository implements ChatRepository {
         mimeType: response.headers.get('content-type') ?? 'image/png'
       }
     } catch {
+      return null
+    }
+  }
+
+  async fetchLinkPreview(url: string): Promise<LinkPreview | null> {
+    try {
+      // The minute as timestamp: the homeserver and the SDK cache by it
+      const response = await this.#client.getUrlPreview(
+        url,
+        Math.floor(Date.now() / 60_000) * 60_000
+      )
+      return readLinkPreview(response)
+    } catch {
+      // Previews switched off, site unreachable or refused by the server
       return null
     }
   }

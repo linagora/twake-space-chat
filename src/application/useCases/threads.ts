@@ -2,6 +2,7 @@ import { type InputMethod } from '@/application/analytics/events'
 import { type Analytics } from '@/application/ports/Analytics'
 import {
   type ChatRepository,
+  type LinkPreview,
   type MediaContent,
   type SaveRedactionError,
   type SendMessageError
@@ -191,4 +192,13 @@ export function makeFetchMedia(deps: {
   chatRepository: ChatRepository
 }): FetchMedia {
   return (mxcUrl, size) => deps.chatRepository.fetchMedia(mxcUrl, size)
+}
+
+export type FetchLinkPreview = (url: string) => Promise<LinkPreview | null>
+
+/** The preview of a link under the pointer; not a user action. */
+export function makeFetchLinkPreview(deps: {
+  chatRepository: ChatRepository
+}): FetchLinkPreview {
+  return url => deps.chatRepository.fetchLinkPreview(url)
 }

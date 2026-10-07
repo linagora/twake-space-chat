@@ -70,6 +70,15 @@ export interface MediaContent {
   mimeType: string
 }
 
+/** What the homeserver read of a web page (its Open Graph tags). */
+export interface LinkPreview {
+  title: string | null
+  description: string | null
+  siteName: string | null
+  /** The picture of the page, kept by the homeserver (`mxc://`). */
+  imageMxc: string | null
+}
+
 export interface ChatRepository {
   /** The root of a thread then its replies, oldest first; null if unknown. */
   fetchThreadMessages(
@@ -88,6 +97,11 @@ export interface ChatRepository {
   ): Promise<Result<SendMessageError>>
   /** A picture (`mxc://`) at about this size, null when unavailable. */
   fetchMedia(mxcUrl: string, size: number): Promise<MediaContent | null>
+  /**
+   * A web page as the homeserver previews it: the browser never calls the
+   * site. Null when the server has no preview (off, unreachable, empty).
+   */
+  fetchLinkPreview(url: string): Promise<LinkPreview | null>
   fetchSyncState(): Promise<SyncState>
   /**
    * The room the user looks at: synced in full even when it is outside the
