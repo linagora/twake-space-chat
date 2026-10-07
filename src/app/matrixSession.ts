@@ -1,0 +1,155 @@
+import { HttpApiEvent } from 'matrix-js-sdk'
+
+import { MatrixCalls } from '@/adapters/matrix/MatrixCalls'
+import { MatrixConsentStore } from '@/adapters/matrix/MatrixConsentStore'
+import { MatrixPolls } from '@/adapters/matrix/MatrixPolls'
+import { MatrixPresence } from '@/adapters/matrix/MatrixPresence'
+import { MatrixPushPusher } from '@/adapters/matrix/MatrixPushPusher'
+import { type MatrixCredentials } from '@/adapters/matrix/matrixLogin'
+import {
+  makeSsoReauthenticate,
+  type OpenSsoFallback
+} from '@/adapters/matrix/ssoReauthenticate'
+import {
+  cryptoDatabasePrefix,
+  startMatrixChat
+} from '@/adapters/matrix/startMatrixChat'
+import { type OpenIdToken } from '@/adapters/proxy/TwakeProxyGifs'
+import { type Calls } from '@/application/ports/Calls'
+import { type ChatRepository } from '@/application/ports/ChatRepository'
+import { type ConsentStore } from '@/application/ports/ConsentStore'
+import { type Encryption } from '@/application/ports/Encryption'
+import { type Polls } from '@/application/ports/Polls'
+import { type Presence } from '@/application/ports/Presence'
+import { type PushPusher } from '@/application/ports/PushPusher'
+import { type RoomManagement } from '@/application/ports/RoomManagement'
+import { type SearchIndex } from '@/application/ports/SearchIndex'
+
+/**
+ * Why the Matrix session ended: the user signed out (here or in another
+ * tab), or the server ended it, softly (the device and its keys stay) or not.
+ */
+export type SessionEnd = 'signed-out' | 'soft' | 'hard'
+
+/** The Matrix session itself, beside the ports it serves. */
+export interface MatrixSessionControl {
+  /** For the services that take an OpenID token, never the access token. */
+  getOpenIdToken(): Promise<OpenIdToken>
+  /** Signs out on the server, then forgets the keys and the search index. */
+  signOut(): Promise<void>
+  /** Stops the client and its keys store: another owner took them (D19). */
+  stop(): void
+  /** Called once when the session ends. */
+  subscribeEnd(listener: (end: SessionEnd) => void): () => void
+}
+
+/** What the Matrix client serves to the app, wherever it runs. */
+export interface MatrixServices {
+  chatRepository: ChatRepository
+  roomManagement: RoomManagement
+  encryption: Encryption
+  searchIndex: SearchIndex
+  calls: Calls
+  presence: Presence
+  polls: Polls
+  consentStore: ConsentStore
+  pushPusher: PushPusher
+  session: MatrixSessionControl
+}
+
+/** The search index of a device, and how to delete it with its key. */
+export interface DeviceSearchIndex {
+  index: SearchIndex
+  delete(): Promise<void>
+}
+
+/** The IndexedDB name of the search index of a device (D21). */
+export function searchIndexName(credentials: MatrixCredentials): string {
+  return `twake-chat-search:${cryptoDatabasePrefix(credentials)}`
+}
+
+/**
+ * Starts the Matrix client of a session and the ports it serves. Runs in the
+ * shared worker of the tabs, or in the page where there is none (D19).
+ */
+export async function startMatrixServices(
+  credentials: MatrixCredentials,
+  options: {
+    searchIndex: DeviceSearchIndex
+    /** Shows the SSO fallback page of Synapse to the user (D20). */
+    openSsoFallback: OpenSsoFallback
+    /** The LiveKit server of the calls, from the well-known. */
+    liveKitUrl: string | null
+  }
+): Promise<MatrixServices> {
+  const chat = await startMatrixChat(credentials, {
+    searchIndex: options.searchIndex.index,
+    reauthenticate: makeSsoReauthenticate(
+      credentials.homeserverUrl,
+      options.openSsoFallback
+    )
+  })
+  const endListeners = new Set<(end: SessionEnd) => void>()
+  let hasEnded = false
+  const end = (reason: SessionEnd): void => {
+    if (hasEnded) return
+    hasEnded = true
+    for (const listener of endListeners) listener(reason)
+  }
+  const forgetDevice = async (): Promise<void> => {
+    await chat.client.clearStores()
+    await options.searchIndex.delete()
+  }
+  // The keys of a device the server removed are useless anyway
+  const endHard = async (): Promise<void> => {
+    await forgetDevice().catch(() => undefined)
+    end('hard')
+  }
+  let isSigningOut = false
+  chat.client.once(HttpApiEvent.SessionLoggedOut, error => {
+    // The sync still running when the user signs out meets the dead token
+    if (isSigningOut) return
+    chat.stop()
+    // Soft logout: the device and its keys stay; signing in again resumes
+    if (error.data.soft_logout === true) {
+      end('soft')
+      return
+    }
+    void endHard()
+  })
+  return {
+    chatRepository: chat.repository,
+    roomManagement: chat.roomManagement,
+    encryption: chat.encryption,
+    searchIndex: options.searchIndex.index,
+    calls: new MatrixCalls(chat.client, () =>
+      Promise.resolve(options.liveKitUrl)
+    ),
+    presence: new MatrixPresence(chat.client),
+    polls: new MatrixPolls(chat.client),
+    consentStore: new MatrixConsentStore(chat.client),
+    pushPusher: new MatrixPushPusher(chat.client),
+    session: {
+      getOpenIdToken: () => chat.client.getOpenIdToken(),
+      signOut: async () => {
+        isSigningOut = true
+        try {
+          // Server side too: the token and the device go, as in any sign-out
+          await chat.client.logout(true)
+          chat.stop()
+          // Then the keys and the cache of this device, which no longer exists
+          await forgetDevice()
+        } finally {
+          end('signed-out')
+        }
+      },
+      stop: () => {
+        chat.stop()
+      },
+      subscribeEnd: listener => {
+        endListeners.add(listener)
+        return () => endListeners.delete(listener)
+      }
+    }
+  }
+}

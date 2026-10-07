@@ -438,7 +438,7 @@ encrypted or not by the choice of whoever starts it (D-c), whatever the room.
   yet, so `matrix_profile_updates_allowed` has nothing to hide; an edit of
   the profile must check it first.
 
-## D19. One tab owns the session; the room list is kept for reloads (decided, 2026-10-05)
+## D19. The tabs share one session; the room list is kept for reloads (decided, 2026-10-05; shared worker 2026-10-07)
 
 - Sliding sync keeps nothing on the device (matrix-js-sdk restores a saved
   sync only for `/sync`), so a reload showed an empty list until the server
@@ -450,6 +450,32 @@ encrypted or not by the choice of whoever starts it (D-c), whatever the room.
   gives the session to one tab. Another tab says so and offers « Use it
   here », which steals the lock; the tab that lost it reloads and says the
   same, as Element does with its « open in another window » screen.
+
+### Every tab shares one client (decided by Clément, 2026-10-07)
+
+One tab only was a reproach: a second tab asked to « Use it here ». The
+Matrix client, its keys store and its search index now run in a shared
+worker (`src/app/matrixWorker.ts`); every tab is a view on it, through
+`src/app/rpc.ts`. The first tab signs in and starts it; the next ones find it
+running and open signed in, without the SSO (`SharedSessionControl.current`).
+
+- The worker holds the Web Lock of the keys store, not the tab. A tab of an
+  older build has another worker: it still says « another tab » and « Use it
+  here » takes the store over, the old tabs reload.
+- The ports cross as they are: every method answers a promise, the
+  `subscribe…` ones their unsubscribe at once. An error keeps its name,
+  message and cloneable fields, not its class: the `instanceof` stay in the
+  adapters, in the worker.
+- Each tab holds a Web Lock of its own as long as it lives: the worker learns
+  so that it closed, drops its subscriptions and leaves the calls it joined.
+  The media of a call stay in the tab (no WebRTC in a worker): one tab per
+  call, joining from a second one replaces the first on LiveKit.
+- The presence sync runs while one tab is visible (`pausedWhileHidden`).
+  Each open tab notifies; the tag of a notice makes the system show it once.
+- Where the browser has no shared worker (Chrome on Android) and in the
+  frame of Twake Space (its storage is apart from the tabs anyway), the page
+  runs its own client, one tab at a time as before.
+- A soft logout sends every tab back through the SSO at once.
 
 
 ## D20. Proving identity again goes through the SSO fallback page (decided, 2026-10-05)

@@ -1,4 +1,3 @@
-import { HttpApiEvent } from 'matrix-js-sdk'
 import {
   createContext,
   useContext,
@@ -19,14 +18,10 @@ import {
   clearRoomListCaches,
   StorageRoomListCache
 } from '@/adapters/browser/StorageRoomListCache'
+import { pausedWhileHidden } from '@/adapters/browser/pausedWhileHidden'
 import { driveUrlOf, TwakeDrivePicker } from '@/adapters/drive/TwakeDrivePicker'
 import { WorkerSearchIndex } from '@/adapters/indexeddb/searchIndexWorker'
 import { LiveKitCallMedia } from '@/adapters/livekit/LiveKitCallMedia'
-import { MatrixCalls } from '@/adapters/matrix/MatrixCalls'
-import { MatrixConsentStore } from '@/adapters/matrix/MatrixConsentStore'
-import { MatrixPolls } from '@/adapters/matrix/MatrixPolls'
-import { MatrixPresence } from '@/adapters/matrix/MatrixPresence'
-import { MatrixPushPusher } from '@/adapters/matrix/MatrixPushPusher'
 import {
   buildSsoLoginUrl,
   deviceIdStorageKey,
@@ -41,11 +36,6 @@ import {
   readStoredSession,
   storeSession
 } from '@/adapters/matrix/sessionStore'
-import { makeSsoReauthenticate } from '@/adapters/matrix/ssoReauthenticate'
-import {
-  cryptoDatabasePrefix,
-  startMatrixChat
-} from '@/adapters/matrix/startMatrixChat'
 import { MeetActions } from '@/adapters/meet/MeetActions'
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import {
@@ -58,7 +48,10 @@ import { TomDirectory } from '@/adapters/tom/TomDirectory'
 import { TomRecoveryVault } from '@/adapters/tom/TomRecoveryVault'
 import { TomUserSettings } from '@/adapters/tom/TomUserSettings'
 import { discoverTwakeServices } from '@/adapters/tom/discoverTwakeServices'
-import { commonSettingsUrlFor } from '@/domain/twakeServices'
+import {
+  commonSettingsUrlFor,
+  type TwakeServices
+} from '@/domain/twakeServices'
 import { clearDrafts } from '@/ui/drafts'
 
 import { APP_VERSION, type AppConfig } from './config'
@@ -69,7 +62,9 @@ import {
   signInSilently,
   signInWithPopup
 } from './embedSignIn'
+import { type MatrixServices } from './matrixSession'
 import { toLocalPath } from './returnTo'
+import { connectSharedSession, type SessionEvent } from './sharedSession'
 import { openSsoFallbackWindow } from './ssoFallbackWindow'
 import { getTwakeSpace } from './twakeSpace'
 
@@ -218,6 +213,14 @@ function restart(): void {
   else window.location.assign('/')
 }
 
+/**
+ * The Matrix client shared by the tabs (D19), outside Twake Space: the frame
+ * keeps its own, its storage is apart from the tabs anyway.
+ */
+function sharedSessionOfPage(): ReturnType<typeof connectSharedSession> {
+  return isEmbedded() ? null : connectSharedSession()
+}
+
 async function startOwnedSession(
   config: AppConfig,
   credentials: MatrixCredentials
@@ -227,35 +230,92 @@ async function startOwnedSession(
   }
   const steal = sessionStorage.getItem(TAKE_OVER_KEY) !== null
   sessionStorage.removeItem(TAKE_OVER_KEY)
+  const services = await discoverTwakeServices(config.homeserverUrl)
+  const shared = sharedSessionOfPage()
+  if (shared) {
+    const started = await shared.control.start(credentials, {
+      liveKitUrl: services.liveKitUrl,
+      steal
+    })
+    if (!started.ok) return { status: 'other-tab' }
+    // The session another tab started, when one runs
+    storeSession(sessionStorage, started.credentials)
+    shared.control.subscribeEvents(event => {
+      onSessionEvent(config, event)
+    })
+    return startSession(config, started.credentials, shared.services, services)
+  }
   const isOwner = await holdTabLock(`twake-chat:${config.homeserverUrl}`, steal)
-  return isOwner ? startSession(config, credentials) : { status: 'other-tab' }
-}
-
-async function startSession(
-  config: AppConfig,
-  credentials: MatrixCredentials
-): Promise<SessionState> {
-  const searchIndexName = `twake-chat-search:${cryptoDatabasePrefix(credentials)}`
+  if (!isOwner) return { status: 'other-tab' }
+  // The client of the page, loaded only where no shared worker runs it
+  const { searchIndexName, startMatrixServices } =
+    await import('./matrixSession')
+  const indexName = searchIndexName(credentials)
   // Indexing and search run off the main thread (D21)
   const searchWorker = new Worker(
     new URL('../adapters/indexeddb/searchIndex.worker.ts', import.meta.url),
     { type: 'module' }
   )
-  const searchIndex = new WorkerSearchIndex(searchWorker, searchIndexName)
-  // The worker lets go of the database, then it can be deleted with its key
-  const deleteSearchIndex = async (): Promise<void> => {
-    await searchIndex.close().catch(() => undefined)
-    searchWorker.terminate()
-    indexedDB.deleteDatabase(searchIndexName)
-  }
-  const chat = await startMatrixChat(credentials, {
-    searchIndex,
-    reauthenticate: makeSsoReauthenticate(
-      config.homeserverUrl,
-      openSsoFallbackWindow
-    )
+  const searchIndex = new WorkerSearchIndex(searchWorker, indexName)
+  const matrix = await startMatrixServices(credentials, {
+    searchIndex: {
+      index: searchIndex,
+      // The worker lets go of the database, then it can be deleted with its key
+      delete: async () => {
+        await searchIndex.close().catch(() => undefined)
+        searchWorker.terminate()
+        indexedDB.deleteDatabase(indexName)
+      }
+    },
+    openSsoFallback: openSsoFallbackWindow,
+    liveKitUrl: services.liveKitUrl
   })
-  const services = await discoverTwakeServices(config.homeserverUrl)
+  matrix.session.subscribeEnd(event => {
+    onSessionEvent(config, event)
+  })
+  return startSession(config, credentials, matrix, services)
+}
+
+/** Forgets the session of this tab, at sign-out or when the server ended it. */
+function forgetTabSession(config: AppConfig): void {
+  forgetSession(sessionStorage, config.homeserverUrl)
+  localStorage.removeItem(deviceIdStorageKey(config.homeserverUrl))
+  clearRoomListCaches(localStorage)
+  clearDrafts(sessionStorage)
+  sessionStorage.setItem(NO_AUTO_SIGN_IN_KEY, '1')
+}
+
+/** The session ended, here or in another tab, or another owner took it. */
+function onSessionEvent(config: AppConfig, event: SessionEvent): void {
+  switch (event) {
+    case 'taken-over':
+      // The keys store is another tab's now: this one says so
+      window.location.reload()
+      return
+    case 'soft':
+      // Soft logout: the device and its keys stay; signing in again resumes
+      // (in Twake Space, silently on the reload)
+      forgetSession(sessionStorage, config.homeserverUrl)
+      if (isEmbedded()) window.location.reload()
+      else redirectToSso(config)
+      return
+    case 'hard':
+      forgetTabSession(config)
+      sessionStorage.setItem(SESSION_ENDED_KEY, '1')
+      restart()
+      return
+    case 'signed-out':
+      forgetTabSession(config)
+      restart()
+  }
+}
+
+function startSession(
+  config: AppConfig,
+  credentials: MatrixCredentials,
+  matrix: MatrixServices,
+  services: TwakeServices
+): SessionState {
   const getAuthorizationHeader = (): string =>
     `Bearer ${credentials.accessToken}`
   const tomUrl = services.tomServerUrl
@@ -265,9 +325,9 @@ async function startSession(
   const pushSubscriber = new BrowserPushSubscriber()
   const localpart = credentials.userId.replace(/^@/, '').split(':')[0] ?? ''
   const app = createChatApp({
-    chatRepository: chat.repository,
-    roomManagement: chat.roomManagement,
-    encryption: chat.encryption,
+    chatRepository: matrix.chatRepository,
+    roomManagement: matrix.roomManagement,
+    encryption: matrix.encryption,
     // Nothing leaves the browser without an analytics endpoint (§12)
     analytics: analyticsUrl
       ? new HttpAnalytics({
@@ -286,7 +346,7 @@ async function startSession(
     // An OpenID token, never the access token: the proxy is another service
     gifs: config.twakeProxyUrl
       ? new TwakeProxyGifs(config.twakeProxyUrl, () =>
-          chat.client.getOpenIdToken()
+          matrix.session.getOpenIdToken()
         )
       : undefined,
     recoveryVault: tomUrl
@@ -306,12 +366,10 @@ async function startSession(
       : null,
     roomListCache: new StorageRoomListCache(localStorage, credentials.userId),
     notifier: new BrowserNotifier(localStorage),
-    searchIndex,
+    searchIndex: matrix.searchIndex,
     // The one choice covers the analytics and the error reports (D40)
     consentStore:
-      analyticsUrl || config.sentry
-        ? new MatrixConsentStore(chat.client)
-        : undefined,
+      analyticsUrl || config.sentry ? matrix.consentStore : undefined,
     consentScope: analyticsUrl
       ? config.sentry
         ? 'both'
@@ -321,20 +379,18 @@ async function startSession(
       ? {
           config: config.webPush,
           subscriber: pushSubscriber,
-          pusher: new MatrixPushPusher(chat.client)
+          pusher: matrix.pushPusher
         }
       : undefined,
-    calls: new MatrixCalls(chat.client, () =>
-      Promise.resolve(services.liveKitUrl)
-    ),
+    calls: matrix.calls,
     callMedia: new LiveKitCallMedia(),
     // What Meet does in a call beyond the media (D30), when it is there
     meetingActions: services.meet
       ? new MeetActions(services.meet.baseUrl)
       : undefined,
     meetFeatures: services.meet?.features ?? null,
-    presence: new MatrixPresence(chat.client),
-    polls: new MatrixPolls(chat.client),
+    presence: pausedWhileHidden(matrix.presence),
+    polls: matrix.polls,
     drivePicker: (() => {
       const sso = twakeSsoOf(config)
       return config.twakeDriveUrl && sso
@@ -354,39 +410,8 @@ async function startSession(
     await app.callControls?.leave('pointer')
     // This browser stops receiving: Synapse drops the pusher with the device
     await pushSubscriber.unsubscribe().catch(() => undefined)
-    // Server side too: the token and the device go, as in any sign-out
-    await chat.client.logout(true)
-    // Then the keys and the cache of this device, which no longer exists
-    await chat.client.clearStores()
-    await deleteSearchIndex()
+    await matrix.session.signOut()
   }
-  // The server ended the session (token expired or revoked, device removed)
-  const endSession = async (isSoft: boolean): Promise<void> => {
-    chat.stop()
-    forgetSession(sessionStorage, config.homeserverUrl)
-    if (isSoft) {
-      // Soft logout: the device and its keys stay; signing in again resumes
-      // (in Twake Space, silently on the reload)
-      if (isEmbedded()) window.location.reload()
-      else redirectToSso(config)
-      return
-    }
-    localStorage.removeItem(deviceIdStorageKey(config.homeserverUrl))
-    clearRoomListCaches(localStorage)
-    clearDrafts(sessionStorage)
-    sessionStorage.setItem(NO_AUTO_SIGN_IN_KEY, '1')
-    sessionStorage.setItem(SESSION_ENDED_KEY, '1')
-    try {
-      await chat.client.clearStores()
-      await deleteSearchIndex()
-    } catch {
-      // The keys of a device the server removed are useless anyway
-    }
-    restart()
-  }
-  chat.client.once(HttpApiEvent.SessionLoggedOut, error => {
-    void endSession(error.data.soft_logout === true)
-  })
   return {
     status: 'ready',
     app,
@@ -465,6 +490,11 @@ function bootstrap(config: AppConfig): Promise<SessionState> {
       const returnTo = toLocalPath(sessionStorage.getItem(RETURN_TO_KEY))
       window.history.replaceState(null, '', returnTo)
       return signInWith(config, url)
+    }
+    // Another tab signed in: this one joins its session (D19)
+    const running = await sharedSessionOfPage()?.control.current()
+    if (running?.homeserverUrl === config.homeserverUrl) {
+      return startOwnedSession(config, running)
     }
     // A reload: the session of this tab, without signing in again
     const stored = readStoredSession(sessionStorage, config.homeserverUrl)
@@ -568,11 +598,7 @@ export function SessionProvider({
         } catch {
           // The session ends here whatever the server says
         }
-        localStorage.removeItem(deviceIdStorageKey(config.homeserverUrl))
-        forgetSession(sessionStorage, config.homeserverUrl)
-        clearRoomListCaches(localStorage)
-        clearDrafts(sessionStorage)
-        sessionStorage.setItem(NO_AUTO_SIGN_IN_KEY, '1')
+        forgetTabSession(config)
         restart()
       }
     }),

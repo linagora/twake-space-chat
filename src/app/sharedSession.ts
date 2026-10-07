@@ -1,0 +1,64 @@
+import { type MatrixServices } from './matrixSession'
+import {
+  type SharedSessionControl,
+  type SharedSessionEvent,
+  type SharedSessionTab
+} from './matrixWorker'
+import { connectRpc } from './rpc'
+import { openSsoFallbackWindow } from './ssoFallbackWindow'
+
+export type SessionEvent = SharedSessionEvent
+
+export interface SharedSession {
+  control: SharedSessionControl
+  /** The ports of the client of the worker; served once a session runs. */
+  services: MatrixServices
+}
+
+let shared: SharedSession | null | undefined
+
+/**
+ * The Matrix client shared by the tabs of this browser (DECISION.md D19).
+ * Null where the browser has no shared worker (Chrome on Android): the page
+ * runs its own client then, and one tab owns the session.
+ */
+export function connectSharedSession(): SharedSession | null {
+  if (shared !== undefined) return shared
+  if (typeof SharedWorker === 'undefined' || !('locks' in navigator)) {
+    shared = null
+    return shared
+  }
+  const worker = new SharedWorker(
+    new URL('./matrixWorker.ts', import.meta.url),
+    { type: 'module', name: 'twake-chat' }
+  )
+  worker.port.start()
+  const tab: SharedSessionTab = { openSsoFallback: openSsoFallbackWindow }
+  const rpc = connectRpc<MatrixServices & { control: SharedSessionControl }>(
+    worker.port,
+    target => (target === 'tab' ? tab : undefined)
+  )
+  const control = rpc.remote('control')
+  // Held as long as the page lives: the worker learns so that it closed
+  const tabLock = `twake-chat-tab:${crypto.randomUUID()}`
+  void navigator.locks.request(tabLock, () => {
+    void control.attach(tabLock)
+    return new Promise<void>(() => undefined)
+  })
+  shared = {
+    control,
+    services: {
+      chatRepository: rpc.remote('chatRepository'),
+      roomManagement: rpc.remote('roomManagement'),
+      encryption: rpc.remote('encryption'),
+      searchIndex: rpc.remote('searchIndex'),
+      calls: rpc.remote('calls'),
+      presence: rpc.remote('presence'),
+      polls: rpc.remote('polls'),
+      consentStore: rpc.remote('consentStore'),
+      pushPusher: rpc.remote('pushPusher'),
+      session: rpc.remote('session')
+    }
+  }
+  return shared
+}

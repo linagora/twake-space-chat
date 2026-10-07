@@ -39,31 +39,20 @@ export class MatrixPresence implements Presence {
   readonly #listeners = new Set<StatusListener>()
   #abort: AbortController | null = null
 
+  // The page pauses it while hidden (`pausedWhileHidden`): it may run in the
+  // shared worker of the tabs, which sees no page
   subscribe(listener: StatusListener): () => void {
     this.#listeners.add(listener)
     if (this.#listeners.size === 1) {
-      document.addEventListener('visibilitychange', this.#onVisibility)
-      this.#onVisibility()
+      this.#abort = new AbortController()
+      void this.#run(this.#abort.signal)
     }
     return () => {
       this.#listeners.delete(listener)
       if (this.#listeners.size === 0) {
-        document.removeEventListener('visibilitychange', this.#onVisibility)
         this.#abort?.abort()
         this.#abort = null
       }
-    }
-  }
-
-  // Paused while the tab is hidden: no request, and the user stops being
-  // kept online by it
-  readonly #onVisibility = (): void => {
-    if (document.hidden) {
-      this.#abort?.abort()
-      this.#abort = null
-    } else if (!this.#abort) {
-      this.#abort = new AbortController()
-      void this.#run(this.#abort.signal)
     }
   }
 

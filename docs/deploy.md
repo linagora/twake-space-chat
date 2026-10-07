@@ -89,8 +89,10 @@ request blocked by the CSP fails the test that made it.
 
 ## Known limits of this image
 
-- One tab owns the session: the Matrix session lives in the tab
-  (DECISION.md D16), a new tab signs in again through the SSO.
+- The tabs share one Matrix client, in a shared worker (DECISION.md D19): a
+  new tab opens signed in while another one is open. Where the browser has
+  no shared worker (Chrome on Android), one tab owns the session and a new
+  tab signs in again through the SSO.
 - No recovery words flow beyond ToM (D14).
 - Bots (D27): the image offers the commands bots announce in a room; the
   bots themselves (Hermes profiles) run elsewhere, with a Matrix account on
