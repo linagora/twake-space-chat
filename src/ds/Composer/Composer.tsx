@@ -679,6 +679,30 @@ export function Composer({
                   }}
                 />
               ) : null}
+              {poll ? (
+                <>
+                  <IconAction
+                    size="small"
+                    label={poll.label}
+                    aria-haspopup="dialog"
+                    data-testid="composer-poll"
+                    disabled={disabled}
+                    onClick={poll.onClick}
+                    sx={{ width: 32, height: 32, color: 'text.secondary' }}
+                  >
+                    <Icon icon={Poll} size={20} />
+                  </IconAction>
+                  <Box
+                    aria-hidden
+                    sx={{
+                      width: '1px',
+                      height: 20,
+                      mx: 0.5,
+                      backgroundColor: palette.divider
+                    }}
+                  />
+                </>
+              ) : null}
               <Box
                 // The formats fold to the left behind the Scribe: their
                 // column shrinks to nothing while they slide and fade out,
@@ -839,30 +863,6 @@ export function Composer({
                 <Icon icon={Drive} size={24} />
               </IconAction>
             ) : null}
-            {gif ? (
-              <IconAction
-                size="small"
-                label={gif.label}
-                aria-haspopup="dialog"
-                data-testid="composer-gif"
-                disabled={disabled}
-                onClick={gif.onClick}
-              >
-                <Icon icon={Gif} size={24} />
-              </IconAction>
-            ) : null}
-            {poll ? (
-              <IconAction
-                size="small"
-                label={poll.label}
-                aria-haspopup="dialog"
-                data-testid="composer-poll"
-                disabled={disabled}
-                onClick={poll.onClick}
-              >
-                <Icon icon={Poll} size={24} />
-              </IconAction>
-            ) : null}
             <Box
               sx={{
                 flex: 1,
@@ -1010,33 +1010,43 @@ export function Composer({
                   />
                 </Popover>
               </>
-            ) : (
-              <Box sx={{ width: 8 }} />
-            )}
+            ) : null}
+            {gif ? (
+              <IconAction
+                size="small"
+                label={gif.label}
+                aria-haspopup="dialog"
+                data-testid="composer-gif"
+                disabled={disabled}
+                onClick={gif.onClick}
+              >
+                <Icon icon={Gif} size={24} />
+              </IconAction>
+            ) : null}
+            {voice ? (
+              <IconAction
+                size="small"
+                label={voice.label}
+                tooltip={voice.disabledReason ?? undefined}
+                disabled={disabled || Boolean(voice.disabledReason)}
+                data-testid="composer-voice"
+                onClick={voice.onClick}
+              >
+                <Icon icon={Mic} size={24} />
+              </IconAction>
+            ) : null}
+            {emoji || gif || voice ? null : <Box sx={{ width: 8 }} />}
           </Box>
         </Box>
-        {voice && message.trim() === '' ? (
-          <IconAction
-            label={voice.label}
-            tooltip={voice.disabledReason ?? undefined}
-            disabled={disabled || Boolean(voice.disabledReason)}
-            data-testid="composer-voice"
-            onClick={voice.onClick}
-            sx={roundButton}
-          >
-            <Icon icon={Mic} />
-          </IconAction>
-        ) : (
-          <IconAction
-            label={sendLabel}
-            disabled={!canSend}
-            data-testid="composer-send"
-            onClick={send}
-            sx={roundButton}
-          >
-            <Icon icon={Send} />
-          </IconAction>
-        )}
+        <IconAction
+          label={sendLabel}
+          disabled={!canSend}
+          data-testid="composer-send"
+          onClick={send}
+          sx={roundButton}
+        >
+          <Icon icon={Send} />
+        </IconAction>
       </Box>
     </Box>
   )
