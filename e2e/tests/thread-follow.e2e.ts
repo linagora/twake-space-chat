@@ -49,6 +49,9 @@ test('a user follows a thread of others, mutes it, then unfollows it', async fix
     screen.getByRole('menuitem', { name: 'Unfollow the thread' })
   ).toBeVisible()
   await fixtures.browser.keyboard.press('Escape')
+  // The window of the thread sits over the right of the cards: closed, as a
+  // user would, before opening the thread again from Activity
+  await panel.getByRole('button', { name: 'Close' }).click()
   await screen.getByTestId('open-activity').click()
   await expect(card).toBeVisible({ timeout: 30_000 })
 
