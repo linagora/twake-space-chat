@@ -37,7 +37,7 @@ import { Highlight } from '@/ds/Highlight/Highlight'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { PanelCard } from '@/ds/PanelCard/PanelCard'
-import { PanelTile } from '@/ds/PanelTile/PanelTile'
+import { PanelTile, PanelTiles } from '@/ds/PanelTile/PanelTile'
 import { SearchField } from '@/ds/SearchField/SearchField'
 import { Stack } from '@/ds/Stack/Stack'
 
@@ -432,7 +432,7 @@ export function InfoPanel({
           </Typography>
         </Stack>
       </Stack>
-      <Stack direction="row" gap={1} paddingX={2}>
+      <PanelTiles>
         <PanelTile
           data-testid="notifications"
           icon={<Icon icon={Bell} />}
@@ -489,7 +489,7 @@ export function InfoPanel({
             }}
           />
         ) : null}
-      </Stack>
+      </PanelTiles>
       {isSearching ? <RoomSearch roomId={roomId} /> : null}
       <Stack paddingY={2}>
         <PanelCard

@@ -990,6 +990,17 @@ test('a user chooses what a room and the account tell them', async fixtures => {
   await openRoom(fixtures, `Quiet ${stamp}`)
   await showRoomInfo(fixtures)
 
+  // Two tiles a row: Search beside Notifications, the date under them
+  const tops = await fixtures.browser.evaluate(() =>
+    ['notifications', 'jump-to-date'].map(id =>
+      Math.round(
+        document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect()
+          .top ?? -1
+      )
+    )
+  )
+  expect(tops[1]).toBeGreaterThan(tops[0] ?? 0)
+
   await screen.getByTestId('notifications').click()
   await screen.getByTestId('level-mentions').click()
   await expect(screen.getByTestId('notifications')).toContainText(
