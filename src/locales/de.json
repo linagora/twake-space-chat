@@ -440,9 +440,13 @@
   "analytics": {
     "title": "Twake Chat verbessern helfen?",
     "text": "Die Nutzung der App messen, ohne den Inhalt Ihrer Nachrichten und ohne Ihren Namen. Sie können Ihre Wahl in den Einstellungen ändern.",
+    "textErrors": "Einen anonymen Bericht senden, wenn die App einen Fehler hat, ohne den Inhalt Ihrer Nachrichten. Sie können Ihre Meinung in den Einstellungen ändern.",
+    "textBoth": "Die Nutzung der App messen und Fehlerberichte senden, ohne den Inhalt Ihrer Nachrichten und Ihren Namen. Sie können Ihre Meinung in den Einstellungen ändern.",
     "accept": "Annehmen",
     "refuse": "Ablehnen",
-    "setting": "Nutzungsmessung"
+    "setting": "Nutzungsmessung",
+    "settingErrors": "Fehlerberichte",
+    "settingBoth": "Nutzungsmessung und Fehlerberichte"
   },
   "call": {
     "title": "Anruf",

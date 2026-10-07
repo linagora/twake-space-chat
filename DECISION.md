@@ -594,6 +594,8 @@ Twake app passes.
 - **That endpoint does not exist in ToM yet**: the ToM team builds it from
   `docs/analytics.md`. Until then the requests fail and are dropped; the app
   works the same.
+- The choice also covers the error reports of Sentry when it is configured
+  (D40): the bar is shown for an endpoint or a DSN.
 - No `identify()`: ToM derives a pseudonym of the user from the session. The
   SHA-256 id of D24 is gone, and so is posthog-js (ESLint bans it).
 - The consent lives in the account data `app.twake.chat.analytics_consent`
@@ -996,12 +998,17 @@ analytics.
   chunk fetched only with a DSN. The image adds the origin of the DSN to the
   `connect-src` of the CSP. Every event has the tag `app: twake-chat` and
   the version of the app as release.
-- Errors follow the analytics consent (D26): the account data
+- Errors follow the consent of D26: the account data
   `app.twake.chat.analytics_consent` is read after the first sync, so Sentry
   starts at once but `beforeSend` drops every error event until the user has
-  said yes (and again after a no or a sign-out). Without an analytics
-  endpoint there is no consent to read: no error leaves. Errors before the
-  sign-in are never sent.
+  said yes (and again after a no or a sign-out). The consent bar and the
+  setting appear when an analytics endpoint or a DSN is configured, with a
+  text for what is configured (analytics, error reports, or both): one choice
+  covers both, and only a configured target is concerned. A deployment with a
+  DSN and no analytics endpoint is asked too, and the choice means the error
+  reports alone. The stored key is unchanged, so a yes given before still
+  holds. Without either, no consent to read: no error leaves. Errors before
+  the sign-in are never sent.
 - Feedback is the user's own act: sending the form is the consent for that
   feedback, so `beforeSend` never drops an event of type `feedback`.
 - The widget is `feedbackIntegration`, bundled: its lazy variant loads code

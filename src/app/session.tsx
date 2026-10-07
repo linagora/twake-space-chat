@@ -241,9 +241,16 @@ async function startSession(
     roomListCache: new StorageRoomListCache(localStorage, credentials.userId),
     notifier: new BrowserNotifier(localStorage),
     searchIndex,
-    consentStore: analyticsUrl
-      ? new MatrixConsentStore(chat.client)
-      : undefined,
+    // The one choice covers the analytics and the error reports (D40)
+    consentStore:
+      analyticsUrl || config.sentry
+        ? new MatrixConsentStore(chat.client)
+        : undefined,
+    consentScope: analyticsUrl
+      ? config.sentry
+        ? 'both'
+        : 'analytics'
+      : 'errors',
     webPush: config.webPush
       ? {
           config: config.webPush,
