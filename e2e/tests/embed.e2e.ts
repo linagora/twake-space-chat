@@ -129,7 +129,11 @@ test('the frame reports its path and never adds a history entry', async fixtures
       body: spacePage(roomId)
     })
   )
+  // Signed in in this tab first, as above: the frame takes this session (D16)
   await signIn(fixtures)
+  await expect(fixtures.screen.getByTestId('room-list')).toBeVisible({
+    timeout: 30_000
+  })
   await app.open(SPACE_PAGE)
   const chat = browser.frameLocator(`iframe[name="${FRAME}"]`)
   await expect(chat.getByTestId('timeline')).toContainText(`path ${stamp}`, {
