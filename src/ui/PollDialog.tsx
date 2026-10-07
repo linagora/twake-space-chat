@@ -1,9 +1,8 @@
 import { useRef, useState, type ReactElement } from 'react'
 
-import { Cross, Icon } from '@linagora/twake-icons'
+import { Cross, Icon, Plus } from '@linagora/twake-icons'
 import {
   Button,
-  Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
@@ -12,6 +11,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { MAX_POLL_ANSWERS, MIN_POLL_ANSWERS, readNewPoll } from '@/domain/poll'
+import { FlatDialog } from '@/ds/FlatDialog/FlatDialog'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { Stack } from '@/ds/Stack/Stack'
 
@@ -55,12 +55,18 @@ export function PollDialog({
   }
 
   return (
-    <Dialog open size="small" aria-labelledby="poll-title" onClose={onClose}>
+    <FlatDialog
+      open
+      size="small"
+      aria-labelledby="poll-title"
+      onClose={onClose}
+    >
       <DialogTitle id="poll-title">{t('poll.title')}</DialogTitle>
       <DialogContent>
         <TextField
           fullWidth
-          margin="normal"
+          size="small"
+          margin="dense"
           label={t('poll.question')}
           value={question}
           slotProps={{ htmlInput: { 'data-testid': 'poll-question' } }}
@@ -72,6 +78,7 @@ export function PollDialog({
           <Stack key={answer.key} direction="row" align="center" gap={1}>
             <TextField
               fullWidth
+              size="small"
               margin="dense"
               label={t('poll.answer', { index: index + 1 })}
               value={answer.text}
@@ -102,6 +109,8 @@ export function PollDialog({
         {answers.length < MAX_POLL_ANSWERS ? (
           <Button
             data-testid="poll-add-answer"
+            size="small"
+            startIcon={<Icon icon={Plus} />}
             onClick={() => {
               const key = nextKey.current
               nextKey.current += 1
@@ -130,6 +139,6 @@ export function PollDialog({
           {t('poll.submit')}
         </Button>
       </DialogActions>
-    </Dialog>
+    </FlatDialog>
   )
 }
