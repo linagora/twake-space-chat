@@ -20,6 +20,7 @@ import {
   type Room as ClientRoom,
   RoomEvent,
   RoomMemberEvent,
+  RoomStateEvent,
   SlidingSyncEvent
 } from 'matrix-js-sdk'
 import { CryptoEvent } from 'matrix-js-sdk/lib/crypto-api'
@@ -68,7 +69,7 @@ import {
 import { type Result } from '@/domain/result'
 import { type Room } from '@/domain/room'
 import { toIndexedMessage } from '@/domain/search'
-import { type ThreadSummary } from '@/domain/thread'
+import { type ThreadResolution, type ThreadSummary } from '@/domain/thread'
 
 import {
   buildCommandContent,
@@ -107,6 +108,7 @@ import {
   readNotificationSettings,
   readRoomTag
 } from './roomFlags'
+import { readResolvedThreadIds, THREAD_RESOLVED } from './threadResolved'
 
 /** How old a live message may be and still be news (clock skew). */
 /** Whether the receipts of the user are private (`enabled`, D55). */
@@ -169,6 +171,8 @@ export class MatrixChatRepository implements ChatRepository {
     client.on(MatrixEventEvent.Decrypted, notify)
     client.on(RoomEvent.Receipt, notify)
     client.on(RoomEvent.Redaction, notify)
+    // A thread marked resolved by someone else (D56)
+    client.on(RoomStateEvent.Events, notify)
     // Push rules (mute) and room account data (marked unread)
     client.on(ClientEvent.AccountData, notify)
     client.on(RoomEvent.AccountData, notify)
@@ -878,6 +882,42 @@ export class MatrixChatRepository implements ChatRepository {
         ''
       )
       this.#pins.set(roomId, pinned)
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+    this.#scheduleNotify()
+    return { ok: true }
+  }
+
+  fetchThreadResolution(
+    roomId: string,
+    threadId: string
+  ): Promise<ThreadResolution> {
+    const room = this.#client.getRoom(roomId)
+    const userId = this.#client.getUserId()
+    if (!room || !userId) {
+      return Promise.resolve({ isResolved: false, canChange: false })
+    }
+    const state = room.getLiveTimeline().getState(EventTimeline.FORWARDS)
+    return Promise.resolve({
+      isResolved: readResolvedThreadIds(room).has(threadId),
+      canChange: state?.maySendStateEvent(THREAD_RESOLVED, userId) ?? false
+    })
+  }
+
+  async saveThreadResolved(
+    roomId: string,
+    threadId: string,
+    isResolved: boolean
+  ): Promise<Result<SaveRedactionError>> {
+    try {
+      // A state event is never encrypted: only the id of the root leaks
+      await this.#client.sendStateEvent(
+        roomId,
+        THREAD_RESOLVED as never,
+        { resolved: isResolved } as never,
+        threadId
+      )
     } catch {
       return { ok: false, error: 'request_failed' }
     }

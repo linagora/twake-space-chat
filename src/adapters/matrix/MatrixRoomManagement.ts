@@ -64,6 +64,7 @@ async function attempt(
 
 import { BOT_COMMANDS_TYPES } from './botCommands'
 import { POLL_RESPONSE } from './polls'
+import { THREAD_RESOLVED } from './threadResolved'
 
 /** The state event of a call membership (MatrixRTC, matrix-js-sdk default). */
 const CALL_MEMBER_TYPE = 'org.matrix.msc3401.call.member'
@@ -95,7 +96,9 @@ export function buildCreateRoomOptions(room: NewRoom): ICreateRoomOpts {
         // Every member votes, in a broadcast channel too (D54); the clear
         // channel lets the server see the type
         [POLL_RESPONSE]: 0,
-        'm.poll.response': 0
+        'm.poll.response': 0,
+        // Any member marks a thread resolved (D56)
+        [THREAD_RESOLVED]: 0
       }
     },
     initial_state: [

@@ -3,12 +3,14 @@ import { type Analytics } from '@/application/ports/Analytics'
 import {
   type ChatRepository,
   type MediaContent,
+  type SaveRedactionError,
   type SendMessageError
 } from '@/application/ports/ChatRepository'
 import { prepareCommandText, type BotCommand } from '@/domain/botCommand'
 import { keepPresentMentions, type Mention } from '@/domain/mention'
 import { normalizeMessageText, type Message } from '@/domain/message'
 import { type Result } from '@/domain/result'
+import { type ThreadResolution } from '@/domain/thread'
 
 export type FetchThreadMessages = (
   roomId: string,
@@ -30,6 +32,54 @@ export function makeTrackThreadOpened(deps: {
 }): TrackThreadOpened {
   return (roomId, input) => {
     deps.analytics.track({ name: 'thread_opened', roomId, input })
+  }
+}
+
+export type FetchThreadResolution = (
+  roomId: string,
+  threadId: string
+) => Promise<ThreadResolution>
+
+export function makeFetchThreadResolution(deps: {
+  chatRepository: ChatRepository
+}): FetchThreadResolution {
+  return (roomId, threadId) =>
+    deps.chatRepository.fetchThreadResolution(roomId, threadId)
+}
+
+export type SaveThreadResolved = (
+  roomId: string,
+  threadId: string,
+  isResolved: boolean,
+  input: InputMethod
+) => Promise<Result<SaveRedactionError>>
+
+/** Marks a thread resolved, or open again (DECISION.md D56). */
+export function makeSaveThreadResolved(deps: {
+  chatRepository: ChatRepository
+  analytics: Analytics
+}): SaveThreadResolved {
+  const { chatRepository, analytics } = deps
+  return async (roomId, threadId, isResolved, input) => {
+    analytics.track({
+      name: 'thread_resolved_changed',
+      roomId,
+      isResolved,
+      input
+    })
+    const result = await chatRepository.saveThreadResolved(
+      roomId,
+      threadId,
+      isResolved
+    )
+    if (!result.ok) {
+      analytics.track({
+        name: 'thread_resolved_failed',
+        roomId,
+        errorCode: result.error
+      })
+    }
+    return result
   }
 }
 

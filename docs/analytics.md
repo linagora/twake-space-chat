@@ -176,6 +176,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `thread_reply_sent` | A reply in a thread | `roomId`, `input`, `mentionCount`: number, `isBotCommand`: boolean |
 | `thread_reply_succeeded` | | `roomId` |
 | `thread_reply_failed` | | `roomId`, `errorCode` |
+| `thread_resolved_changed` | A thread is marked resolved or open again | `roomId`, `isResolved`, `input` |
+| `thread_resolved_failed` | | `roomId`, `errorCode` |
 | `room_search_submitted` | A search in a conversation | `roomId`, `input`, `hasAuthorFilter`, `hasDateFilter`, `hasFileFilter`: booleans |
 | `room_search_completed` | | `roomId`, `resultCount`: number, `isComplete`: boolean |
 | `room_search_failed` | | `roomId`, `errorCode` |

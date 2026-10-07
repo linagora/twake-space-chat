@@ -4,6 +4,7 @@ import { computeThreadTitle, type ThreadSummary } from '@/domain/thread'
 
 import { isShownMessage } from './isShownMessage'
 import { readThreadStates } from './readThreadStates'
+import { readResolvedThreadIds } from './threadResolved'
 
 function readText(event: MatrixEvent | undefined): string {
   const body: unknown = event?.getContent().body
@@ -18,6 +19,7 @@ export function readThreadSummaries(
   const states = new Map(
     readThreadStates(room, userId).map(state => [state.threadId, state])
   )
+  const resolved = readResolvedThreadIds(room)
   return (
     room
       .getThreads()
@@ -50,7 +52,8 @@ export function readThreadSummaries(
             unreadCount: state?.unreadCount ?? 0,
             mentionCount: state?.mentionCount ?? 0
           },
-          isParticipating: state?.isParticipating ?? false
+          isParticipating: state?.isParticipating ?? false,
+          isResolved: resolved.has(thread.id)
         }
       })
   )

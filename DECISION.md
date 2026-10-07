@@ -1194,3 +1194,23 @@ client has the first two; Element reads all three.
 - **Unread state is unchanged**: the own receipt is the newer of the public
   and the private one (`ownReadEventId`), so a room read with a private
   receipt is not unread. Receipts already sent stay public.
+
+## D56. Resolved threads (decided, 2026-10-07)
+
+- **Convention** (THR-04): a state event `app.twake.chat.thread_resolved`
+  whose state key is the id of the thread root, content `{ resolved: true }`
+  (`false` reopens). Chosen over the room account data (per user, so not
+  shared) and over an annotation or a relation on the root (a reaction shows
+  in Element, a message event outside the loaded window is not found). A state
+  event is always in the room state, whatever the history loaded, and Element
+  ignores a type it does not know. It is in `REQUIRED_STATE`.
+- **Who may**: the default power levels keep state events to moderators. A
+  room the app creates gives this type level 0 (as the call membership), so
+  any member marks a thread resolved. In a room made before, the button shows
+  to the people who may send that state event only (`maySendStateEvent`).
+- **Encrypted rooms**: state events are never encrypted. Only the id of the
+  root and the flag leak; the text of the thread stays encrypted.
+- Shown as a check in the title of the thread panel, before the thread in the
+  list under its room and on its card in the activity view. Analytics:
+  `thread_resolved_changed`.
+

@@ -38,7 +38,7 @@ import {
 } from '@/domain/readState'
 import { type Result } from '@/domain/result'
 import { type Room } from '@/domain/room'
-import { type ThreadSummary } from '@/domain/thread'
+import { type ThreadResolution, type ThreadSummary } from '@/domain/thread'
 
 export interface SavedReadReceipts {
   roomId: string
@@ -560,6 +560,29 @@ export class InMemoryChatRepository implements ChatRepository {
 
   fetchRoomReadState(roomId: string): Promise<RoomReadState | null> {
     return Promise.resolve(this.#readStates.get(roomId) ?? null)
+  }
+
+  readonly resolvedThreads = new Set<string>()
+
+  fetchThreadResolution(
+    _roomId: string,
+    threadId: string
+  ): Promise<ThreadResolution> {
+    return Promise.resolve({
+      isResolved: this.resolvedThreads.has(threadId),
+      canChange: true
+    })
+  }
+
+  saveThreadResolved(
+    _roomId: string,
+    threadId: string,
+    isResolved: boolean
+  ): Promise<Result<SaveRedactionError>> {
+    if (isResolved) this.resolvedThreads.add(threadId)
+    else this.resolvedThreads.delete(threadId)
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
   }
 
   fetchRoomThreads(roomId: string): Promise<readonly ThreadSummary[]> {

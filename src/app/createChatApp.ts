@@ -253,11 +253,15 @@ import {
 import {
   makeFetchMedia,
   makeFetchThreadMessages,
+  makeFetchThreadResolution,
   makeReplyInThread,
+  makeSaveThreadResolved,
   makeTrackThreadOpened,
   type FetchMedia,
   type FetchThreadMessages,
+  type FetchThreadResolution,
   type ReplyInThread,
+  type SaveThreadResolved,
   type TrackThreadOpened
 } from '@/application/useCases/threads'
 import {
@@ -323,6 +327,8 @@ export interface ChatApp {
   fetchThreadMessages: FetchThreadMessages
   trackThreadOpened: TrackThreadOpened
   replyInThread: ReplyInThread
+  fetchThreadResolution: FetchThreadResolution
+  saveThreadResolved: SaveThreadResolved
   fetchMedia: FetchMedia
   fetchChannelThreads: FetchChannelThreads
   fetchSpaceRoomSummaries: FetchSpaceRoomSummaries
@@ -538,6 +544,8 @@ export function createChatApp(deps: {
     fetchThreadMessages: makeFetchThreadMessages({ chatRepository }),
     trackThreadOpened: makeTrackThreadOpened({ analytics }),
     replyInThread: makeReplyInThread({ chatRepository, analytics }),
+    fetchThreadResolution: makeFetchThreadResolution({ chatRepository }),
+    saveThreadResolved: makeSaveThreadResolved({ chatRepository, analytics }),
     fetchMedia: makeFetchMedia({ chatRepository }),
     fetchChannelThreads: makeFetchChannelThreads({ chatRepository }),
     fetchSpaceRoomSummaries: makeFetchSpaceRoomSummaries({ chatRepository }),

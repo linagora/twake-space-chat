@@ -1,6 +1,13 @@
-import { createClient, EventType, MatrixEvent, Room } from 'matrix-js-sdk'
+import {
+  createClient,
+  EventTimeline,
+  EventType,
+  MatrixEvent,
+  Room
+} from 'matrix-js-sdk'
 
 import { readThreadSummaries } from './readThreadSummaries'
+import { THREAD_RESOLVED } from './threadResolved'
 
 const ME = '@me:twake.app'
 const CLEMENT = '@clement:twake.app'
@@ -110,6 +117,39 @@ describe('readThreadSummaries', () => {
 
     expect(summary?.lastReply?.text).not.toBe('* hello')
     expect(summary?.unread.unreadCount).toBe(1)
+  })
+
+  it('marks a thread resolved while its state event says so', () => {
+    const room = makeRoom()
+    const thread = room.createThread(
+      '$root',
+      makeEvent('$root', CLEMENT, 'question'),
+      [],
+      false
+    )
+    thread.addEvents([makeEvent('$r1', ME, 'answer', '$root', 10)], false)
+    const resolve = (resolved: boolean): MatrixEvent =>
+      new MatrixEvent({
+        event_id: `$state${String(resolved)}`,
+        room_id: ROOM_ID,
+        sender: ME,
+        type: THREAD_RESOLVED,
+        state_key: '$root',
+        origin_server_ts: 30,
+        content: { resolved }
+      })
+
+    expect(readThreadSummaries(room, ME)[0]?.isResolved).toBe(false)
+    room
+      .getLiveTimeline()
+      .getState(EventTimeline.FORWARDS)
+      ?.setStateEvents([resolve(true)])
+    expect(readThreadSummaries(room, ME)[0]?.isResolved).toBe(true)
+    room
+      .getLiveTimeline()
+      .getState(EventTimeline.FORWARDS)
+      ?.setStateEvents([resolve(false)])
+    expect(readThreadSummaries(room, ME)[0]?.isResolved).toBe(false)
   })
 
   it('lists nothing for a room without thread', () => {

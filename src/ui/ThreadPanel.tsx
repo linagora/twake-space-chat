@@ -1,7 +1,7 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Fragment, useEffect, useRef, useState, type ReactElement } from 'react'
 
-import { Cross, Icon } from '@linagora/twake-icons'
+import { CheckCircle, Cross, Icon } from '@linagora/twake-icons'
 import {
   CircularProgress,
   LinearProgress,
@@ -14,6 +14,7 @@ import { DropZone } from '@/ds/DropZone/DropZone'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
+import { ResolvedMark } from '@/ds/ResolvedMark/ResolvedMark'
 import { Stack } from '@/ds/Stack/Stack'
 import { Timeline } from '@/ds/Timeline/Timeline'
 
@@ -49,6 +50,13 @@ export function ThreadPanel({
   const { app, accountKey } = useChatApp()
   const scroller = useRef<HTMLDivElement>(null)
   const [problem, setProblem] = useState<string | null>(null)
+  const queryClient = useQueryClient()
+  const resolutionKey = ['thread-resolution', accountKey, roomId, threadId]
+  const { data: resolution } = useQuery({
+    queryKey: resolutionKey,
+    queryFn: () => app.fetchThreadResolution(roomId, threadId)
+  })
+  const isResolved = resolution?.isResolved ?? false
   const { data: messages } = useQuery({
     queryKey: ['thread', accountKey, roomId, threadId],
     queryFn: () => app.fetchThreadMessages(roomId, threadId)
@@ -101,11 +109,49 @@ export function ThreadPanel({
           level={level}
           focusKey={threadId}
           title={t('chat.thread')}
+          titleMark={
+            isResolved ? (
+              <ResolvedMark label={t('chat.threadResolved')} />
+            ) : undefined
+          }
           subtitle={messages?.[0]?.text}
           actions={
-            <IconAction label={t('common.close')} onClick={onClose}>
-              <Icon icon={Cross} />
-            </IconAction>
+            <>
+              {resolution?.canChange ? (
+                <IconAction
+                  label={
+                    isResolved
+                      ? t('chat.reopenThread')
+                      : t('chat.markThreadResolved')
+                  }
+                  data-testid="thread-resolve"
+                  onClick={() => {
+                    void (async () => {
+                      const result = await app.saveThreadResolved(
+                        roomId,
+                        threadId,
+                        !isResolved,
+                        'pointer'
+                      )
+                      if (!result.ok) {
+                        setProblem(t('chat.threadResolveFailed'))
+                        return
+                      }
+                      // The sync brings the state back; show it at once
+                      queryClient.setQueryData(resolutionKey, {
+                        ...resolution,
+                        isResolved: !isResolved
+                      })
+                    })()
+                  }}
+                >
+                  <Icon icon={CheckCircle} />
+                </IconAction>
+              ) : null}
+              <IconAction label={t('common.close')} onClick={onClose}>
+                <Icon icon={Cross} />
+              </IconAction>
+            </>
           }
         />
         <Timeline

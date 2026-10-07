@@ -23,7 +23,7 @@ import {
 import { type Result } from '@/domain/result'
 import { type Room } from '@/domain/room'
 import { type RoomPreview } from '@/domain/roomPreview'
-import { type ThreadSummary } from '@/domain/thread'
+import { type ThreadResolution, type ThreadSummary } from '@/domain/thread'
 
 export type SaveReadReceiptsError = 'event_not_found' | 'request_failed'
 
@@ -226,6 +226,16 @@ export interface ChatRepository {
     roomId: string,
     messageId: string,
     isPinned: boolean
+  ): Promise<Result<SaveRedactionError>>
+  /** Whether a thread is marked resolved, and whether the user may change it. */
+  fetchThreadResolution(
+    roomId: string,
+    threadId: string
+  ): Promise<ThreadResolution>
+  saveThreadResolved(
+    roomId: string,
+    threadId: string,
+    isResolved: boolean
   ): Promise<Result<SaveRedactionError>>
   /** The first text of a message then each correction, oldest first. */
   fetchMessageVersions(
