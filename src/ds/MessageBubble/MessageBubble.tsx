@@ -196,8 +196,8 @@ export function MessageBubble({
         // timeline stays fluid without windowing (native, no dependency)
         contentVisibility: 'auto',
         containIntrinsicSize: 'auto 64px',
-        // Containment clips what overflows: the toolbar shows above the
-        // message, so the message is fully visible while it has the toolbar
+        // Containment clips what overflows: the « … » shows beside the
+        // bubble, so the message is fully visible while it has it
         // A menu of the toolbar takes the focus out of the message: the
         // toolbar stays while it is open (its button is expanded)
         [`&:has(${HOVER}), &:focus-visible, &:has(:focus-visible), &:has(${EXPANDED})`]:
@@ -216,6 +216,7 @@ export function MessageBubble({
     >
       <Box
         data-message-hover
+        data-testid="message-hover"
         sx={{
           display: 'flex',
           gap: 1,
@@ -278,16 +279,19 @@ export function MessageBubble({
             }}
           >
             {toolbar ? (
-              // Above the bubble, from a little inside its outer edge toward
-              // the middle of the pane: wider than a short bubble, it never
-              // leaves the pane
+              // Beside the bubble, on the side of the middle of the pane:
+              // never over the message, never out of the pane
               <Box
                 data-message-toolbar
+                data-testid="message-toolbar"
                 sx={{
                   position: 'absolute',
-                  top: -28,
+                  top: '50%',
+                  transform: 'translateY(-50%)',
                   zIndex: 1,
-                  ...(isOwn ? { right: 32 } : { left: 32 })
+                  ...(isOwn
+                    ? { right: '100%', mr: 0.5 }
+                    : { left: '100%', ml: 0.5 })
                 }}
               >
                 {toolbar}

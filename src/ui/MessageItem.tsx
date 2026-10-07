@@ -22,6 +22,7 @@ import {
 } from '@/domain/attachment'
 import { type Message } from '@/domain/message'
 import { EmojiPicker } from '@/ds/EmojiPicker/EmojiPicker'
+import { IconAction } from '@/ds/IconAction/IconAction'
 import { ImagePreview } from '@/ds/ImagePreview/ImagePreview'
 import { ImageViewer } from '@/ds/ImageViewer/ImageViewer'
 import { MessageBubble } from '@/ds/MessageBubble/MessageBubble'
@@ -162,22 +163,32 @@ function MessageToolbarFor({
     rememberEmoji(emoji)
     actions.onReact(emoji)
   }
+  // An action of the menu closes it first
+  const closing =
+    (run: () => void): (() => void) =>
+    () => {
+      setMoreAnchor(null)
+      run()
+    }
   const toolbarActions: MessageToolbarAction[] = [
     ...quickReactions(recent, QUICK_REACTIONS, QUICK_REACTIONS.length).map(
       emoji => ({
         label: t('chat.react', { emoji }),
         icon: emoji,
-        onClick: () => {
+        onClick: closing(() => {
           react(emoji)
-        }
+        })
       })
     ),
     {
       label: t('chat.moreReactions'),
       icon: <Icon icon={Plus} size={16} />,
       'data-testid': 'more-reactions',
-      isExpanded: menuAnchor !== null,
-      onClick: setMenuAnchor
+      // The picker takes the place of the menu, under the same « … »
+      onClick: () => {
+        setMenuAnchor(moreAnchor)
+        setMoreAnchor(null)
+      }
     },
     ...(actions.onReply
       ? [
@@ -185,7 +196,7 @@ function MessageToolbarFor({
             label: t('chat.reply'),
             icon: <Icon icon={Reply} size={16} />,
             'data-testid': 'message-reply',
-            onClick: actions.onReply
+            onClick: closing(actions.onReply)
           }
         ]
       : []),
@@ -195,24 +206,32 @@ function MessageToolbarFor({
             label: t('chat.startThread'),
             icon: <Icon icon={Comment} size={16} />,
             'data-testid': 'message-start-thread',
-            onClick: onStartThread
+            onClick: closing(onStartThread)
           }
         ]
-      : []),
-    {
-      label: t('chat.moreActions'),
-      icon: <Icon icon={Dots} size={16} />,
-      'data-testid': 'message-more',
-      isExpanded: moreAnchor !== null,
-      onClick: setMoreAnchor
-    }
+      : [])
   ]
 
   return (
     <>
-      <MessageToolbar label={t('chat.actions')} actions={toolbarActions} />
+      {/* Beside the bubble, its only button: the menu holds every action */}
+      <IconAction
+        size="small"
+        label={t('chat.actions')}
+        data-testid="message-more"
+        aria-haspopup="menu"
+        aria-expanded={moreAnchor !== null || menuAnchor !== null}
+        onClick={event => {
+          setMoreAnchor(event.currentTarget)
+        }}
+      >
+        <Icon icon={Dots} size={16} />
+      </IconAction>
       <MessageToolbarMenu
         anchor={moreAnchor}
+        header={
+          <MessageToolbar label={t('chat.actions')} actions={toolbarActions} />
+        }
         items={more}
         onClose={() => {
           setMoreAnchor(null)

@@ -52,6 +52,7 @@ import {
 import { EmojiPicker, type EmojiCategory } from '../EmojiPicker/EmojiPicker'
 import { Highlight } from '../Highlight/Highlight'
 import { KEY_STEPS } from '../MessageToolbar/MessageToolbar'
+import { TypingIndicator } from '../TypingIndicator/TypingIndicator'
 import { AddCircle, ExpandMore, Gif, Mic, Poll, Smiley } from '../icons'
 import { arriving, EASE_OUT } from '../motion'
 import { wallpaper } from '../wallpaper'
@@ -150,6 +151,8 @@ export interface ComposerProps {
     categories: readonly EmojiCategory[]
     labelFor: (emoji: string) => string
   }
+  /** « Pierre is typing… » on the top edge of the field; null: nobody. */
+  typing?: string | null
   /**
    * The formatting toolbar over the text, as in Slack (bold, lists, code
    * blocks…), folded behind a tab at the top left of the field until the
@@ -233,6 +236,7 @@ export function Composer({
   voice,
   emoji,
   formatting,
+  typing = null,
   scribe,
   focusKey
 }: ComposerProps): ReactElement {
@@ -605,6 +609,22 @@ export function Composer({
             backgroundColor: 'background.paper'
           }}
         >
+          {/* On the edge of the field, behind the tab and after it */}
+          <Box sx={{ position: 'absolute', bottom: '100%', left: 0, right: 0 }}>
+            <TypingIndicator
+              label={typing}
+              sx={{
+                left: 12,
+                right: 12,
+                height: 24,
+                py: 0,
+                pl: formatting ? '48px' : 1.5,
+                pr: 1.5,
+                lineHeight: '24px',
+                borderRadius: '8px 8px 0 0'
+              }}
+            />
+          </Box>
           {formatting ? (
             // A tab that sticks out of the edge, as on a folder: its arrow
             // unfolds the formats over the text

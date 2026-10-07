@@ -7,10 +7,13 @@ import { type ReactElement } from 'react'
 import { Box, Typography } from '@linagora/twake-mui'
 
 export function TypingIndicator({
-  label
+  label,
+  sx
 }: {
   /** Null when nobody types. */
   label: string | null
+  /** Its place and shape: the composer puts it on its edge. */
+  sx?: Record<string, unknown>
 }): ReactElement {
   return (
     <Box sx={{ position: 'relative', height: 0 }}>
@@ -30,7 +33,8 @@ export function TypingIndicator({
           py: 0.25,
           fontStyle: 'italic',
           backgroundColor: label ? 'background.paper' : 'transparent',
-          pointerEvents: 'none'
+          pointerEvents: 'none',
+          ...sx
         }}
       >
         {label}

@@ -1,7 +1,7 @@
-// Local design system: the actions of a message, floating over its top
-// corner (quick reactions, reply, edit, delete), as in Slack. One tab stop:
-// the arrows move between its buttons (WAI-ARIA toolbar pattern). Candidate
-// for twake-ui.
+// Local design system: the actions of a message (quick reactions, reply,
+// edit, delete), in the menu of its « … ». The quick ones are a toolbar at
+// the head of the menu: one tab stop, the arrows move between its buttons
+// (WAI-ARIA toolbar pattern). Candidate for twake-ui.
 import {
   useRef,
   useState,
@@ -13,9 +13,10 @@ import {
 import {
   ListItemIcon,
   ListItemText,
-  Menu,
   MenuItem,
-  Paper
+  MenuList,
+  Paper,
+  Popover
 } from '@linagora/twake-mui'
 
 import { IconAction } from '@/ds/IconAction/IconAction'
@@ -31,7 +32,7 @@ export interface MessageToolbarAction {
   'data-testid'?: string
 }
 
-/** The look of the toolbar, shared by the menus it opens. */
+/** The look of the toolbar, shared by the menu that holds it. */
 const SURFACE = { p: 0.25, borderRadius: 2 } as const
 
 export const KEY_STEPS: Record<
@@ -71,7 +72,7 @@ export function MessageToolbar({
     <Paper
       role="toolbar"
       aria-label={label}
-      elevation={2}
+      elevation={0}
       onKeyDown={move}
       sx={{ display: 'flex', gap: 0.25, ...SURFACE }}
     >
@@ -115,54 +116,59 @@ export interface MessageToolbarMenuItem {
 }
 
 /**
- * The menu of the « … » of the toolbar, drawn like the toolbar: same
- * surface, radius and shadow. Items without an icon keep its column, so
- * that every label starts at the same place.
+ * The menu of the « … » of a message, with the toolbar at its head. Items
+ * without an icon keep its column, so that every label starts at the same
+ * place.
  */
 export function MessageToolbarMenu({
   anchor,
+  header,
   items,
   onClose
 }: {
   anchor: HTMLElement | null
+  /** The toolbar of the quick actions, above the items. */
+  header?: ReactNode
   items: readonly MessageToolbarMenuItem[]
   onClose: () => void
 }): ReactElement {
   return (
-    <Menu
+    <Popover
       anchorEl={anchor}
       open={anchor !== null}
       onClose={onClose}
       anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
       transformOrigin={{ vertical: 'top', horizontal: 'right' }}
       slotProps={{
-        paper: { elevation: 2, sx: { ...SURFACE, mt: 0.5, minWidth: 200 } },
-        list: { dense: true, sx: { p: 0 } }
+        paper: { elevation: 2, sx: { ...SURFACE, mt: 0.5, minWidth: 200 } }
       }}
     >
-      {items.map(item => (
-        <MenuItem
-          key={item.label}
-          data-testid={item['data-testid']}
-          onClick={() => {
-            onClose()
-            item.onClick()
-          }}
-          sx={{
-            borderRadius: 1.5,
-            minHeight: 32,
-            typography: 'body2',
-            // twake-mui sizes the icon column to its icon: an empty one
-            // would collapse, and its label start further left
-            '& .MuiListItemIcon-root': { width: 16, flexShrink: 0 }
-          }}
-        >
-          <ListItemIcon aria-hidden sx={{ color: 'text.secondary' }}>
-            {item.icon}
-          </ListItemIcon>
-          <ListItemText disableTypography>{item.label}</ListItemText>
-        </MenuItem>
-      ))}
-    </Menu>
+      {header}
+      <MenuList dense sx={{ p: 0 }}>
+        {items.map(item => (
+          <MenuItem
+            key={item.label}
+            data-testid={item['data-testid']}
+            onClick={() => {
+              onClose()
+              item.onClick()
+            }}
+            sx={{
+              borderRadius: 1.5,
+              minHeight: 32,
+              typography: 'body2',
+              // twake-mui sizes the icon column to its icon: an empty one
+              // would collapse, and its label start further left
+              '& .MuiListItemIcon-root': { width: 16, flexShrink: 0 }
+            }}
+          >
+            <ListItemIcon aria-hidden sx={{ color: 'text.secondary' }}>
+              {item.icon}
+            </ListItemIcon>
+            <ListItemText disableTypography>{item.label}</ListItemText>
+          </MenuItem>
+        ))}
+      </MenuList>
+    </Popover>
   )
 }

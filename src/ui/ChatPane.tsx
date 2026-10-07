@@ -315,6 +315,7 @@ export function ChatPane({
     queryKey: ['typing', accountKey, roomId],
     queryFn: () => app.fetchTypingNames(roomId)
   })
+  const typingLabel = describeTyping(typingNames, t)
   // Leaving the room stops « is typing » there
   useEffect(
     () => () => {
@@ -622,7 +623,10 @@ export function ChatPane({
             data-testid="upload-progress"
           />
         ) : null}
-        <TypingIndicator label={describeTyping(typingNames, t)} />
+        {/* The composer shows it on its edge */}
+        {mayPost && !voice.recorder ? null : (
+          <TypingIndicator label={typingLabel} />
+        )}
         {identityWarnings.slice(0, 1).map(person => (
           <Alert
             key={person.userId}
@@ -675,6 +679,7 @@ export function ChatPane({
             suggestEmojis={emojiSuggestions}
             emojisLabel={t('chat.emojiSuggestions')}
             formatting={composerFormatting(t, app, roomId)}
+            typing={typingLabel}
             scribe={scribe.composer}
             focusKey={roomId}
             emoji={{
