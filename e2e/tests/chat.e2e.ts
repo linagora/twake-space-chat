@@ -999,6 +999,33 @@ test('a link from Twake Space opens the message after the sign-in, far back in t
   await expect(screen.getByTestId('back-to-space')).toHaveCount(0)
 })
 
+test('scrolling up the history loads the older messages without a click', async fixtures => {
+  const { browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const roomId = await createRoom(`Scroll ${stamp}`, `the first words ${stamp}`)
+  // More than the first page the sync brings
+  for (let index = 0; index < 40; index += 1) {
+    await bobSays(roomId, `scrolled ${String(index)}`)
+  }
+  await signIn(fixtures)
+  await openRoom(fixtures, `Scroll ${stamp}`)
+  await expect(
+    screen.getByTestId('message').filter({ hasText: 'scrolled 39' })
+  ).toBeVisible({ timeout: 30_000 })
+
+  const first = screen
+    .getByTestId('message')
+    .filter({ hasText: `the first words ${stamp}` })
+  // Each scroll to the top reads one page back, never the button
+  for (let page = 0; page < 5 && (await first.count()) === 0; page += 1) {
+    await browser.evaluate(() => {
+      document.querySelector('[data-testid="timeline"]')?.scrollTo({ top: 0 })
+    })
+    await new Promise(resolve => setTimeout(resolve, 1_000))
+  }
+  await expect(first).toBeAttached()
+})
+
 test('a link to a conversation the user is not in explains itself', async fixtures => {
   const { app, screen } = fixtures
   await signIn(fixtures)
