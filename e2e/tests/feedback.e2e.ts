@@ -2,6 +2,8 @@ import { test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { signIn } from './flows'
+import { createRoom } from './rooms'
+import { SPACE_PAGE, spacePage } from './space'
 
 // The feedback button of @linagora/twake-feedback (D40, ADR 011 of Twake
 // Space): a draggable button of the standalone shell, off unless
@@ -55,4 +57,36 @@ test('without the flag, or without a DSN, there is no feedback button', async fi
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   await expect(screen.getByTestId('twake-feedback-button')).toHaveCount(0)
+})
+
+test('the room framed by Twake Space has no feedback button, which has its own', async fixtures => {
+  const { app, browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const roomId = await createRoom(`Feedback embed ${stamp}`, `framed ${stamp}`)
+  await configure(fixtures, [
+    `window.SENTRY_DSN = '${SENTRY_DSN}'`,
+    `window.SENTRY_FEEDBACK_ENABLED = 'true'`
+  ])
+  // Signed in in this tab: the frames of Twake Space share its session (D16)
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  // The feedback is on: the standalone shell shows its button...
+  await expect(screen.getByTestId('twake-feedback-button')).toBeVisible({
+    timeout: 30_000
+  })
+
+  // ...and the embed route, framed as Twake Space frames it, never does
+  await browser.route(`**${SPACE_PAGE}`, route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      body: spacePage(roomId)
+    })
+  )
+  await app.open(SPACE_PAGE)
+  const chat = browser.frameLocator('iframe[title="Chat"]')
+  await expect(chat.getByTestId('timeline')).toContainText(`framed ${stamp}`, {
+    timeout: 30_000
+  })
+  await expect(chat.getByTestId('twake-feedback-button')).toHaveCount(0)
 })
