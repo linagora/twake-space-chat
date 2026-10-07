@@ -1362,31 +1362,41 @@ client has the first two; Element reads all three.
   pushers become `full` at the next start of the app.
 - Analytics: none (no new user action).
 
-## D63. GIFs through ToM (decided, 2026-10-07)
+## D63. GIFs through twake-common-proxy (decided, 2026-10-07)
 
 - CMP-10: a GIF button in the composer (room and thread) opens a picker:
-  trending first, then the search (placeholder « Search KLIPY », required by
-  Klipy, so neither translated nor changed), a grid of previews, « Show more »
-  by `next_page`. The button shows only when `GET /_twake/v1/gifs/status` of
-  ToM says `enabled` (404 or no ToM: no button).
-- **Privacy**: Klipy is behind ToM (`src/modules/gifs`, with its key and a hash
-  of the Matrix id as `customer_id`). The browser, and so the IP of the user,
-  never reaches Klipy: the previews and the files come from the media route of
-  ToM, with URLs signed for one hour (no header). The search query does reach
-  Klipy, through ToM: it is what the user typed, and the one thing the third
-  party learns. The app never tracks it.
-- **Send**: the picked GIF is downloaded through ToM and uploaded to the media
-  repository as an `m.image` (encrypted in an encrypted room, through the same
-  `saveAttachment` as any file, thread included), named by its title. The
-  receivers load it from the homeserver and never call anyone, and the message
-  does not depend on a link that expires. On a 403 (signature past) the picker
-  searches again.
-- CSP: no `img-src` widening. The previews are fetched (`connect-src` already
-  allows ToM) and shown as `blob:` URLs (`img-src` already allows `blob:`),
+  trending first, then the search, a grid of previews, « Show more » by the
+  `next` cursor of the page. The search field shows the `searchPlaceholder`
+  of the attribution of `GET /v1/modules` (« Search KLIPY », required by
+  Klipy, so neither translated nor changed). The button shows only with
+  `TWAKE_PROXY_URL` (run time) and when `/v1/modules` lists `gif`.
+- **Proxy**: twake-common-proxy (github.com/linagora/twake-common-proxy, one
+  for every Twake app; replaces the GIF module of ToM, 2026-10-07). The
+  client sends a Matrix OpenID token
+  (`/_matrix/client/v3/user/{userId}/openid/request_token`), never its access
+  token, kept until its `expires_in`, with `X-Matrix-Server-Name` (the proxy
+  serves several homeservers). A 401 asks a new token and tries once more; a
+  429 waits (the proxy does not expose `Retry-After` to the browser: 2 s) and
+  tries once more; any other failure says « not available right now », never
+  signs out.
+- **Privacy**: the browser, and so the IP of the user, never reaches Klipy:
+  the previews and the files come from the media route of the proxy, with
+  URLs signed for one to two hours (no header). A media URL of another
+  origin than the proxy is dropped.
+  The search query does reach Klipy, through the proxy: it is what the user
+  typed, and the one thing the third party learns. The app never tracks it.
+- **Send**: the picked GIF (medium size, GIF format) is downloaded through the
+  proxy and uploaded to the media repository as an `m.image` (encrypted in an
+  encrypted room, through the same `saveAttachment` as any file, thread
+  included), named by its title. The receivers load it from the homeserver
+  and never call anyone, and the message does not depend on a link that
+  expires. On a 403 (link past) the picker searches again.
+- CSP: no `img-src` widening. `connect-src` names the proxy. The previews are
+  fetched and shown as `blob:` URLs (`img-src` already allows `blob:`),
   revoked when the picker closes or the results are replaced. A preview that
   fails to load leaves its item without picture, still pickable by its title.
 - Analytics: `gif_picker_opened`, `gif_sent` (then `attachment_sent`); never
   the query.
-- Limits: no `/gif` command, no GIF in the reactions, no stickers. In the e2e
-  suite ToM is answered by a route mock: the stack builds ToM from a branch
-  without the proxy (`KLIPY_API_KEY` in `e2e/.env` switches it on there).
+- Limits: no `/gif` command, no GIF in the reactions, no stickers, no video
+  formats. In the e2e suite the proxy is answered by a route mock; the OpenID
+  token comes from the Synapse of the stack.

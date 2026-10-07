@@ -50,9 +50,9 @@ import {
   createTwakeOidcSession,
   type TwakeOidcSession
 } from '@/adapters/oidc/TwakeOidcSession'
+import { TwakeProxyGifs } from '@/adapters/proxy/TwakeProxyGifs'
 import { TomBotProvisioning } from '@/adapters/tom/TomBotProvisioning'
 import { TomDirectory } from '@/adapters/tom/TomDirectory'
-import { TomGifs } from '@/adapters/tom/TomGifs'
 import { TomRecoveryVault } from '@/adapters/tom/TomRecoveryVault'
 import { TomUserSettings } from '@/adapters/tom/TomUserSettings'
 import { discoverTwakeServices } from '@/adapters/tom/discoverTwakeServices'
@@ -228,7 +228,12 @@ async function startSession(
     botProvisioning: tomUrl
       ? new TomBotProvisioning(tomUrl, getAuthorizationHeader)
       : undefined,
-    gifs: tomUrl ? new TomGifs(tomUrl, getAuthorizationHeader) : undefined,
+    // An OpenID token, never the access token: the proxy is another service
+    gifs: config.twakeProxyUrl
+      ? new TwakeProxyGifs(config.twakeProxyUrl, () =>
+          chat.client.getOpenIdToken()
+        )
+      : undefined,
     recoveryVault: tomUrl
       ? new TomRecoveryVault(tomUrl, getAuthorizationHeader)
       : undefined,

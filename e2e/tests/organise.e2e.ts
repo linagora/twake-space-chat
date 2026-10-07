@@ -100,6 +100,11 @@ test('Ctrl+K opens a conversation from the keyboard', async fixtures => {
 
   await browser.keyboard.press('Control+k')
   await screen.getByTestId('switcher-input').fill(name)
+  // The list may still be syncing a large account: Enter once it shows
+  await expect(screen.getByTestId('switcher-option').first()).toContainText(
+    name,
+    { timeout: 30_000 }
+  )
   await browser.keyboard.press('Enter')
 
   await expect(screen.getByTestId('timeline')).toContainText(

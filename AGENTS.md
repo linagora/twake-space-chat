@@ -85,10 +85,11 @@ point) are in `DECISION.md`: read it first.
   kept live by a second `/sync` limited to presence (`MatrixPresence`),
   paused while the tab is hidden; votes are sent in the clear in an
   encrypted room.
-- **GIFs** (DECISION.md D63): through ToM, which proxies Klipy
-  (`TomGifs`, `/_twake/v1/gifs/*`): the browser never calls Klipy; the GIF
-  picked is downloaded and re-uploaded as an `m.image`. No button without ToM
-  or when its `gifs/status` is off.
+- **GIFs** (DECISION.md D63): through twake-common-proxy (`TWAKE_PROXY_URL`,
+  `TwakeProxyGifs`), which calls Klipy: the browser never calls Klipy. The
+  proxy takes a Matrix OpenID token, never the access token. The GIF picked
+  is downloaded and re-uploaded as an `m.image`. No button without the proxy
+  or when its `/v1/modules` has no GIFs; media of another origin are dropped.
 - **Analytics**: every user action is an event of
   `src/application/analytics/events.ts`.
 

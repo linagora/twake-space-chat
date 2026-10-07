@@ -430,7 +430,7 @@ export interface ChatApp {
   createPoll: CreatePoll | null
   votePoll: VotePoll | null
   endPoll: EndPoll | null
-  /** GIFs through ToM (D63); null without ToM. */
+  /** GIFs through twake-common-proxy (D63); null without it. */
   gifs: Gifs | null
   sendGif: SendGif | null
   /** Calls the listener after any change; returns the unsubscribe function. */
