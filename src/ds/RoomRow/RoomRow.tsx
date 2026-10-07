@@ -58,6 +58,11 @@ export interface RoomRowProps {
   /** A group (not a direct conversation): a people badge on the avatar. */
   isGroup?: boolean
   /**
+   * The conversation with the assistant: a shimmering border around the row
+   * (still when the reader asks for less motion).
+   */
+  isShimmering?: boolean
+  /**
    * Where the room sits in its spaces, one entry a level down from the top:
    * is the space (then the room) the last under its parent? Empty at the
    * top. A line goes on down a level only while something follows there.
@@ -183,6 +188,7 @@ export function RoomRow({
   menu,
   action,
   isGroup = false,
+  isShimmering = false,
   lastAt = [],
   expander,
   detail,
@@ -228,7 +234,28 @@ export function RoomRow({
           backgroundColor: isDense
             ? palette.action.selected
             : theme.alpha(palette.primary.main, 0.12)
-        }
+        },
+        // A 2 px border of moving colours, on its own layer: the fill and the
+        // selection of the row stay as they are
+        ...(isShimmering && {
+          '&::before': {
+            content: '""',
+            position: 'absolute',
+            inset: 0,
+            padding: '2px',
+            borderRadius: 'inherit',
+            pointerEvents: 'none',
+            background: `linear-gradient(90deg, ${palette.primary.main}, #a855f7, #ec4899, #f59e0b, ${palette.primary.main})`,
+            backgroundSize: '300% 100%',
+            animation: 'room-row-shimmer 4s linear infinite',
+            mask: 'linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)',
+            maskComposite: 'exclude'
+          },
+          '@keyframes room-row-shimmer': {
+            from: { backgroundPosition: '0% 0' },
+            to: { backgroundPosition: '300% 0' }
+          }
+        })
       }}
     >
       {avatar ?? (
