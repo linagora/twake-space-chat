@@ -47,6 +47,52 @@ async function storedConsent(): Promise<unknown> {
     : null
 }
 
+/** Alice is never asked yet (the demo data answered no for the other tests). */
+async function forgetConsent(): Promise<void> {
+  const { token, url } = await aliceAccountData()
+  await fetch(url, {
+    method: 'PUT',
+    headers: { authorization: `Bearer ${token}` },
+    body: '{}'
+  })
+}
+
+test('with a Sentry DSN and no analytics endpoint, the bar asks about error reports', async fixtures => {
+  const { browser, screen } = fixtures
+  await browser.route('**/.env.js', route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'text/javascript',
+      body: [
+        `window.HOMESERVER_URL = '${HOMESERVER}'`,
+        // Nothing listens on port 9: no event leaves the test
+        `window.SENTRY_DSN = 'http://key@127.0.0.1:9/1'`
+      ].join('\n')
+    })
+  )
+  await forgetConsent()
+
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({
+    timeout: 30_000
+  })
+  await expect(screen.getByTestId('consent-bar')).toBeVisible({
+    timeout: 30_000
+  })
+  await expect(screen.getByTestId('consent-bar')).toContainText('error')
+  await screen.getByTestId('analytics-accept').click()
+  await expect(screen.getByTestId('consent-bar')).toHaveCount(0)
+  // The same account data as the analytics choice, where the server reads it
+  await expect.poll(storedConsent, { timeout: 15_000 }).toBe(true)
+
+  // The settings take it back, under the name of what is configured
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-analytics').click()
+  await expect(screen.getByTestId('toggle-analytics')).toBeChecked()
+  await screen.getByTestId('toggle-analytics').click()
+  await expect.poll(storedConsent, { timeout: 15_000 }).toBe(false)
+})
+
 test('nothing is sent before the user says yes; then batches of the catalogue only', async fixtures => {
   const { browser, screen } = fixtures
   const batches: Batch[] = []
@@ -73,13 +119,7 @@ test('nothing is sent before the user says yes; then batches of the catalogue on
     await route.fulfill({ status: 202, headers: cors, json: {} })
   })
 
-  // Never asked yet (the demo data answered no for the other tests)
-  const { token, url } = await aliceAccountData()
-  await fetch(url, {
-    method: 'PUT',
-    headers: { authorization: `Bearer ${token}` },
-    body: '{}'
-  })
+  await forgetConsent()
 
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({

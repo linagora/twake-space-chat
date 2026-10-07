@@ -31,7 +31,7 @@ import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { SettingsList } from '@/ds/SettingsList/SettingsList'
 import { Stack } from '@/ds/Stack/Stack'
 
-import { useAnalyticsConsent } from './AnalyticsConsentBar'
+import { consentTexts, useAnalyticsConsent } from './AnalyticsConsentBar'
 import { FramedShell, useOwnProfile } from './AppFrame'
 import { BackToList } from './BackToList'
 import { DeviceVerificationDialog } from './DeviceVerificationDialog'
@@ -252,12 +252,12 @@ export function SettingsScreen(): ReactElement {
       icon: <Icon icon={Palette} />,
       content: <AppearanceSettings label={t('settings.appearance')} />
     },
-    // Without an analytics endpoint, nothing to consent to
+    // Without an analytics endpoint nor Sentry, nothing to consent to
     ...(analyticsConsent
       ? [
           {
             id: 'analytics' as const,
-            label: t('analytics.setting'),
+            label: t(consentTexts(analyticsConsent.scope).setting),
             icon: <Icon icon={Stats} />,
             content: (
               <FormControlLabel
@@ -272,7 +272,7 @@ export function SettingsScreen(): ReactElement {
                     }}
                   />
                 }
-                label={t('analytics.setting')}
+                label={t(consentTexts(analyticsConsent.scope).setting)}
               />
             )
           }

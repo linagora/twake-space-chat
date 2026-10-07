@@ -438,9 +438,13 @@
   "analytics": {
     "title": "Help improve Twake Chat?",
     "text": "Measure how the app is used, without the content of your messages nor your name. You can change your mind in the settings.",
+    "textErrors": "Send an anonymous report when the app has an error, without the content of your messages. You can change your mind in the settings.",
+    "textBoth": "Measure how the app is used and send error reports, without the content of your messages nor your name. You can change your mind in the settings.",
     "accept": "Accept",
     "refuse": "Refuse",
-    "setting": "Usage measurement"
+    "setting": "Usage measurement",
+    "settingErrors": "Error reports",
+    "settingBoth": "Usage measurement and error reports"
   },
   "call": {
     "title": "Call",
