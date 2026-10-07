@@ -1085,14 +1085,17 @@ button or call banner ».
 - The embed route shows the call button and the banner of the room's own
   call, as Chat on its own does. The rings of the other rooms stay out
   (`IncomingCallBanner`): the frame is one room.
-- While the user is in the call, Chat posts
-  `{ type: 'twake-embed:fullscreen', fullscreen: true }` to its parent, and
-  `false` when the call ends. Twake Space then sets its frame over the whole
-  page and makes the rest inert. The same frame, not an overlay of Twake
-  Space (its `overlay.html`, for docked windows and dialogs): the call keeps
-  its media in one document, and nothing of Chat's styles is copied.
-- The message goes to the two pages `/embed/` may be framed by: the origin
-  of `TWAKE_SPACE_URL` and Chat's own.
+- While the user is in the call, Chat asks Twake Space for its whole page
+  (`connection.fillPage(true)` of `@linagora/twake-embed`, the message
+  `twake-embed:fill-page { fill: true }`), and gives it back when the call
+  ends. Twake Space then sets its frame over the whole page and makes the
+  rest inert. The same frame, not an overlay of Twake Space (its
+  `overlay.html`, for docked windows and dialogs): the call keeps its media
+  in one document, and nothing of Chat's styles is copied. It is the page of
+  Twake Space, not the browser's full screen, which the package asks the
+  browser for separately (`requestFullscreen`).
+- The message goes to the origin of `TWAKE_SPACE_URL`, the one page that
+  may frame `/embed/` (the e2e serves its stand-in there).
 - Twake Space gives the frame of Chat alone `camera; microphone;
   display-capture` (each app asks for its own permissions); no `autoplay`:
   the user joins with a click in the frame.
