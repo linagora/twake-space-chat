@@ -6,6 +6,8 @@ import { type ReactElement, type ReactNode } from 'react'
 
 import { Box, useTheme } from '@linagora/twake-mui'
 
+import { arriving, EASE_DRAWER } from '../motion'
+
 export function FloatingWindow({
   label,
   header,
@@ -61,6 +63,9 @@ export function FloatingWindow({
         borderColor: 'divider',
         ...(isMinimized && { borderBottom: 0 }),
         backgroundColor: theme.vars.palette.background.paper,
+        // Rises from the bottom edge it sits on, as the side pane slides in
+        // (D34); folding and closing stay instant
+        ...arriving('translateY(16px)', 200, EASE_DRAWER),
         [narrow]: isMinimized
           ? { left: 0, right: 0, width: 'auto', maxWidth: 'none' }
           : {

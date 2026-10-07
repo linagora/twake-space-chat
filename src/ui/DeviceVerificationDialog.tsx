@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState, type ReactElement } from 'react'
 
+import { Check, Icon } from '@linagora/twake-icons'
 import {
   Button,
   CircularProgress,
@@ -8,10 +9,12 @@ import {
   DialogActions,
   DialogContent,
   DialogContentText,
-  DialogTitle
+  DialogTitle,
+  Typography
 } from '@linagora/twake-mui'
 
 import { type DeviceVerification } from '@/domain/encryption'
+import { Arriving } from '@/ds/Arriving/Arriving'
 import { CameraScanner } from '@/ds/CameraScanner/CameraScanner'
 import { EmojiComparison } from '@/ds/EmojiComparison/EmojiComparison'
 import { QrCode } from '@/ds/QrCode/QrCode'
@@ -88,6 +91,23 @@ export function DeviceVerificationDialog(): ReactElement | null {
       </DialogTitle>
       <DialogContent>
         <Stack gap={2}>
+          {phase === 'done' ? (
+            // A verified device is rare: it earns a moment of its own (D34)
+            <Arriving
+              from="scale(0.8)"
+              ms={300}
+              data-testid="verification-done"
+            >
+              <Typography
+                component="div"
+                align="center"
+                color="success.main"
+                aria-hidden
+              >
+                <Icon icon={Check} size={48} />
+              </Typography>
+            </Arriving>
+          ) : null}
           <DialogContentText>
             {t(`verification.text.${phase}`)}
           </DialogContentText>

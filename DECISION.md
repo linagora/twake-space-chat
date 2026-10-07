@@ -864,10 +864,18 @@ animations »): a chat is used all day, so what is seen all day stays instant.
 - Arrive instead of popping in (`src/ds/motion.ts`, `Arriving`): the side
   pane (200 ms), the incoming call (a centred dialog that fades in, its ring pulsing), the consent bar (300 ms), the
   « drop to send » frame (150 ms), the reply / edit banner of the composer
-  (125 ms), the tick after « copy the link » (150 ms).
-- What a space holds in the room list folds and unfolds under it: its
-  height, 200 ms (the one motion that is not `transform` or `opacity`: a
-  list that opens has to push what follows).
+  (125 ms), the tick after « copy the link » (150 ms), the thread window
+  (200 ms, from its bottom edge).
+- After a jump to a message (a link, a pin, a search), its highlight starts
+  twice as strong and settles in 300 ms: the eye finds it.
+- The bars of a poll grow to their new share after a vote (250 ms,
+  `scaleX`); a poll drawn with the room does not move.
+- Rare moments get a beat (300 ms): the check of a verified device, the
+  mascot of an empty conversation (second pass, 2026-10-07).
+- What a space holds in the room list, and the advanced search of a room,
+  fold and unfold under their button: their height, 200 ms (the one motion
+  that is not `transform` or `opacity`: a list that opens has to push what
+  follows).
 - `transform` and `opacity` only, under 300 ms; nothing waits for an exit.
 - Never animated: the messages, the rows and the badges of the room list,
   the « @ » and « / » suggestions, the toolbar of a message, the sections
