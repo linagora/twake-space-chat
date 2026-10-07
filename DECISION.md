@@ -1095,8 +1095,8 @@ button or call banner ».
   in one document, and nothing of Chat's styles is copied. It is the page of
   Twake Space, not the browser's full screen, which the package asks the
   browser for separately (`requestFullscreen`).
-- The message goes to the origin of `TWAKE_SPACE_URL`, the one page that
-  may frame `/embed/` (the e2e serves its stand-in there).
+- The message goes to the origin that greeted the frame (D43), the one page
+  that may frame `/embed/` (the e2e serves its stand-in there).
 - Twake Space gives the frame of Chat alone `camera; microphone;
   display-capture` (each app asks for its own permissions); no `autoplay`:
   the user joins with a click in the frame.
@@ -1144,9 +1144,11 @@ Completes D39. Twake Space owns the browser history of the page and its
 frames (twake-space#227, #238); the contract comes from the published
 `@linagora/twake-embed` (`src/app/twakeSpace.ts`), not from code of Chat.
 
-- The connection is made once at boot, to the origin of `TWAKE_SPACE_URL`,
-  with the prefix `/embed/rooms/`. It is null when Chat is not framed or the
-  URL is unset.
+- The connection is made once at boot, with the prefix `/embed/rooms/`; it
+  is null when Chat is not framed. The app learns the origin of Twake Space
+  from its greeting (`twake-embed:hello`, sent on each load of the frame, and
+  in answer to the `twake-embed:ready` the app posts until greeted, since the
+  load may come before the app listens) and posts nothing else before; `TWAKE_SPACE_URL` only serves `frame-ancestors`.
 - The frame never adds a history entry: `pushState` becomes `replaceState`
   and every change of the URL is reported to Twake Space
   (`twake-embed:path`). `load` (another space) and `navigate` (Back, Forward,
