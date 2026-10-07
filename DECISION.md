@@ -1277,3 +1277,36 @@ client has the first two; Element reads all three.
   Any other choice removes the rule. A mention in a muted thread is silenced
   too; mute the thread only when that is meant.
 - Analytics: `thread_follow_changed` (with the choice), `thread_follow_failed`.
+
+
+## D61. Voice room (decided, 2026-10-07)
+
+- **Voice room** (CAL-02): a room whose call is always open, Discord-like. It
+  is made from « New conversation > Voice room », and typed in its
+  `m.room.create` (`type: app.twake.chat.voice_room`, like `m.space`): the type
+  cannot change, and every client reads it from the first sync
+  (`Room.isVoice`). Otherwise it is a channel where everyone posts, in a space
+  or not.
+- **The row** of the list shows who is in the call (avatars and names, or
+  « Voice room, nobody in it »), from MatrixRTC through the same `Calls`
+  port as any call. One press on the row joins the call and opens the room;
+  another press leaves. The row is a toggle (`aria-pressed`).
+- **Audio first**: joined with the camera off; the microphone is asked for
+  once the call shows (as for any call). The call is in the clear, not
+  encrypted, so that Meet's recording and captions work; a channel is in the
+  clear too (D17). A call already going on keeps the choice of whoever
+  started it.
+- **No ring**: joining a voice room never rings the others (`callControls.join`
+  asks the room list whether the room is a voice room, and then sends no
+  MSC4075 notification), from the row or from the call button of the room.
+- **Limits**: who is in the row is what the sliding sync holds of the call
+  member events of the rooms it syncs (as the green « call goes on » banner);
+  a voice room out of the synced window shows nobody. A device that leaves
+  without a word (crash, closed tab) stays listed until its membership
+  expires, as in any call. No mute or speaking indicator in the row, no
+  « move me » between voice rooms: joining another call leaves the first.
+  The e2e test runs against the LiveKit of the stack with the fake media of
+  Chromium: it checks the signalling and the list, not the sound.
+- Analytics: `voice_room_toggled` (with `isJoining`); the call itself is
+  `call_started`, `call_joined`, `call_left`; the creation is `room_created`
+  with `kind: voice`.

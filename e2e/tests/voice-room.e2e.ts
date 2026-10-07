@@ -1,0 +1,94 @@
+// A voice room (DECISION.md D61, CAL-02): a room whose call is always open.
+// Its row of the list shows who is in it and joins or leaves with one press;
+// nobody is rung. The media is the fake one of the browsers of the suite
+// (tests/fake-media.js, Bob's flags): what is checked is the signalling and
+// the list, not the quality of the sound.
+import { afterEach, test } from '@e2e-dev/web'
+import { expect } from 'e2e'
+
+import { expectNoAxeViolations } from './a11y'
+import { bobJoinsTheCall } from './callBob'
+import { signIn } from './flows'
+import { aliceInvitesBob, bobReadsRoomType, findRoomId } from './rooms'
+
+afterEach(async ({ browser }) => {
+  await expectNoAxeViolations(browser)
+})
+
+test(
+  'alice creates a voice room, sees bob in its row, joins and leaves from it',
+  { timeout: 300_000 },
+  async fixtures => {
+    const { app, screen } = fixtures
+    const name = `Lounge ${String(Date.now())}`
+    await signIn(fixtures)
+
+    // Created from the list, as a type of its own
+    await screen.getByTestId('create-room').click()
+    await screen.getByTestId('create-voice').click()
+    await screen.getByTestId('create-name').fill(name)
+    await screen.getByTestId('create-submit').click()
+    // The room exists once the dialog has closed on it
+    await expect(screen.getByTestId('create-submit')).toHaveCount(0)
+    const roomId = await findRoomId(name)
+    await aliceInvitesBob(roomId)
+    expect(await bobReadsRoomType(roomId)).toBe('app.twake.chat.voice_room')
+
+    const row = screen
+      .getByTestId('room-row')
+      .filter({ has: screen.getByText(name, { exact: true }) })
+    await expect(row.getByTestId('voice-participants')).toContainText(
+      'nobody in it',
+      { timeout: 30_000 }
+    )
+    await expect(row).toHaveAttribute('aria-pressed', 'false')
+
+    // Bob goes in from his own client: no ring, whatever the way he joins
+    const bob = await bobJoinsTheCall(app.baseUrl ?? '', roomId)
+    try {
+      await expect(row.getByTestId('voice-participants')).toContainText(
+        'In the room: bob',
+        { timeout: 30_000 }
+      )
+      await expect(screen.getByTestId('incoming-call')).toHaveCount(0)
+
+      // One press on the row: Alice is in, audio first (the camera is off)
+      await row.click()
+      await expect(screen.getByTestId('call-tile')).toHaveCount(2, {
+        timeout: 30_000
+      })
+      await expect(screen.getByTestId('call-camera')).toHaveAttribute(
+        'aria-pressed',
+        'false'
+      )
+      await expect.poll(() => bob.tiles(), { timeout: 30_000 }).toBe(2)
+
+      // The call folds the list; it comes back on demand, the row says she is in
+      await screen.getByTestId('fold-list').click()
+      await expect(row).toHaveAttribute('aria-pressed', 'true', {
+        timeout: 30_000
+      })
+      await expect(row.getByTestId('voice-participants')).toContainText('bob', {
+        timeout: 30_000
+      })
+      await expect(row.getByTestId('voice-participants')).toContainText('alice')
+
+      // Another press leaves
+      await row.click()
+      await expect(screen.getByTestId('call-stage')).toHaveCount(0, {
+        timeout: 30_000
+      })
+      await expect(row).toHaveAttribute('aria-pressed', 'false', {
+        timeout: 30_000
+      })
+      await expect(row.getByTestId('voice-participants')).toContainText(
+        'In the room: bob'
+      )
+      await expect(row.getByTestId('voice-participants')).not.toContainText(
+        'alice'
+      )
+    } finally {
+      bob.stop()
+    }
+  }
+)

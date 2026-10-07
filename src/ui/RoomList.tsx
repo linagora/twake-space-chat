@@ -9,7 +9,13 @@ import {
 import { useMatch, useNavigate } from 'react-router'
 
 import { Ai, Bell, Icon, Pen, Plus } from '@linagora/twake-icons'
-import { Collapse, List, ListSkeleton, Typography } from '@linagora/twake-mui'
+import {
+  Alert,
+  Collapse,
+  List,
+  ListSkeleton,
+  Typography
+} from '@linagora/twake-mui'
 
 import { type RoomListEntry } from '@/application/useCases/fetchRoomList'
 import { type NotificationLevel } from '@/domain/notifications'
@@ -38,6 +44,11 @@ import { QuickSwitcher } from './QuickSwitcher'
 import { RoomOrderMenu } from './RoomOrderMenu'
 import { RoomRowMenu } from './RoomRowMenu'
 import { RoomThreads } from './RoomThreads'
+import {
+  useToggleVoiceRoom,
+  useVoiceCalls,
+  VoiceParticipants
+} from './VoiceRooms'
 import { useChatApp } from './chatAppContext'
 import { useDisplayPreferences } from './displayPreferences'
 import { draftKey, readDraft, useDraftsVersion } from './drafts'
@@ -163,6 +174,11 @@ export function RoomList(): ReactElement {
     'twake-chat.folded-sections'
   )
   const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
+  // The people in each voice room, and the press on its row (D61)
+  const voiceCalls = useVoiceCalls(
+    entries.filter(entry => entry.room.isVoice).map(entry => entry.room.id)
+  )
+  const voiceRoom = useToggleVoiceRoom()
   // The time to the room list, read by the perf e2e test: the first time
   // rooms are on screen in this page
   const hasRooms = entries.length > 0
@@ -213,50 +229,66 @@ export function RoomList(): ReactElement {
     expander?: RoomRowProps['expander'],
     action?: ReactNode,
     isAssistant = false
-  ): ReactElement => (
-    // The room, then the threads the user takes part in, under it
-    <Fragment key={entry.room.id}>
-      <RoomRow
-        data-testid="room-row"
-        name={entry.room.name || entry.room.id}
-        time={describeTime(entry, lang)}
-        isDense={isDense}
-        {...describeLastMessage(entry, t)}
-        mutedLabel={describeMute(entry, t)}
-        unreadCount={entry.unread.unreadCount}
-        hasMention={entry.unread.mentionCount > 0}
-        unreadLabel={t('rooms.unread', {
-          smart_count: entry.unread.unreadCount
-        })}
-        isSelected={entry.room.id === selectedId}
-        isGroup={entry.room.kind !== 'direct' && !entry.room.isSpace}
-        isShimmering={isAssistant}
-        avatar={
-          isAssistant ? (
-            <PersonAvatar
-              name={entry.room.name || entry.room.id}
-              mxcUrl={null}
-              size={32}
-              isAssistant
-            />
-          ) : undefined
-        }
-        menu={<RoomRowMenu entry={entry} />}
-        action={action}
-        detail={draftOf(entry.room.id)}
-        lastAt={lastAt}
-        expander={expander}
-        onOpen={() => {
-          void navigate(`/rooms/${encodeURIComponent(entry.room.id)}`)
-        }}
-      />
-      <RoomThreads
-        roomId={entry.room.id}
-        lastAt={lastAt}
-        isRoomOpen={entry.room.id === selectedId}
-      />
-    </Fragment>
-  )
+  ): ReactElement => {
+    // A voice room: its row joins and leaves the call, and shows who is in it
+    const isVoice = entry.room.isVoice === true
+    const voice = voiceCalls.get(entry.room.id)
+    return (
+      // The room, then the threads the user takes part in, under it
+      <Fragment key={entry.room.id}>
+        <RoomRow
+          data-testid="room-row"
+          name={entry.room.name || entry.room.id}
+          time={describeTime(entry, lang)}
+          isDense={isDense}
+          {...describeLastMessage(entry, t)}
+          mutedLabel={describeMute(entry, t)}
+          unreadCount={entry.unread.unreadCount}
+          hasMention={entry.unread.mentionCount > 0}
+          unreadLabel={t('rooms.unread', {
+            smart_count: entry.unread.unreadCount
+          })}
+          isSelected={entry.room.id === selectedId}
+          isGroup={entry.room.kind !== 'direct' && !entry.room.isSpace}
+          isShimmering={isAssistant}
+          avatar={
+            isAssistant ? (
+              <PersonAvatar
+                name={entry.room.name || entry.room.id}
+                mxcUrl={null}
+                size={32}
+                isAssistant
+              />
+            ) : undefined
+          }
+          menu={<RoomRowMenu entry={entry} />}
+          action={action}
+          detail={draftOf(entry.room.id)}
+          lastAt={lastAt}
+          expander={expander}
+          participants={
+            isVoice ? (
+              <VoiceParticipants
+                roomId={entry.room.id}
+                userIds={voice?.members.map(member => member.userId) ?? []}
+              />
+            ) : undefined
+          }
+          isPressed={isVoice ? voice?.isJoined === true : undefined}
+          onOpen={() => {
+            if (isVoice)
+              voiceRoom.toggle(entry.room.id, voice?.isJoined === true)
+            else void navigate(`/rooms/${encodeURIComponent(entry.room.id)}`)
+          }}
+        />
+        <RoomThreads
+          roomId={entry.room.id}
+          lastAt={lastAt}
+          isRoomOpen={entry.room.id === selectedId}
+        />
+      </Fragment>
+    )
+  }
   // A space, then what it holds when it is open; a search opens them all
   const renderSpace = (
     node: SpaceNode<RoomListEntry>,
@@ -449,6 +481,11 @@ export function RoomList(): ReactElement {
           })
         }}
       />
+      {voiceRoom.error ? (
+        <Alert severity="error" role="alert" data-testid="voice-room-error">
+          {t(`call.error.${voiceRoom.error}`)}
+        </Alert>
+      ) : null}
       {/* The button to start a conversation floats over the end of the list */}
       <FloatingAction
         label={t('create.title')}

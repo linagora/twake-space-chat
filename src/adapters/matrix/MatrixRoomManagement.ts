@@ -16,6 +16,7 @@ import {
 } from '@/application/ports/RoomManagement'
 import { type AttachmentUpload } from '@/domain/attachment'
 import { type Result } from '@/domain/result'
+import { VOICE_ROOM_TYPE } from '@/domain/room'
 import {
   computeRole,
   MODERATOR_LEVEL,
@@ -84,7 +85,9 @@ export function buildCreateRoomOptions(room: NewRoom): ICreateRoomOpts {
     ...(isPublic ? { visibility: Visibility.Public } : {}),
     ...(room.kind === 'space'
       ? { creation_content: { type: RoomType.Space } }
-      : {}),
+      : room.kind === 'voice'
+        ? { creation_content: { type: VOICE_ROOM_TYPE } }
+        : {}),
     power_level_content_override: {
       ...(room.kind === 'broadcast' ? { events_default: MODERATOR_LEVEL } : {}),
       // Everyone may join a call: the call membership is a state event,

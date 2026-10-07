@@ -54,7 +54,7 @@ import { useI18n, type Translate } from './useI18n'
  * How a call is joined: without microphone nor camera, asked for once the
  * call shows (CallView); encrypted or not, unless the call going on decided.
  */
-function joinChoice(isEncrypted: boolean): CallChoice {
+export function joinChoice(isEncrypted: boolean): CallChoice {
   return {
     ...DEFAULT_CALL_CHOICE,
     withMicrophone: false,
@@ -148,7 +148,7 @@ function meetControls(
  * queries of the calls are fetched again only when someone joins or leaves,
  * not each time someone starts talking.
  */
-function useCallUpdates(controls: CallControls | null): void {
+export function useCallUpdates(controls: CallControls | null): void {
   const { accountKey } = useChatApp()
   const queryClient = useQueryClient()
   const [, refresh] = useReducer((count: number) => count + 1, 0)

@@ -35,7 +35,8 @@ const room = (id: string, kind: Room['kind']): Room => ({
 })
 
 const setup = (
-  meet: 'none' | 'all' | 'recording' = 'none'
+  meet: 'none' | 'all' | 'recording' = 'none',
+  extraRoom?: Room
 ): {
   calls: InMemoryCalls
   callMedia: InMemoryCallMedia
@@ -48,7 +49,11 @@ const setup = (
   const analytics = new InMemoryAnalytics()
   const meetingActions = new InMemoryMeetingActions()
   const chatRepository = new InMemoryChatRepository({
-    rooms: [room('!dm', 'direct'), room('!team', 'discussion')]
+    rooms: [
+      room('!dm', 'direct'),
+      room('!team', 'discussion'),
+      ...(extraRoom ? [extraRoom] : [])
+    ]
   })
   return {
     calls,
@@ -382,6 +387,24 @@ describe('callControls.leave and incoming calls', () => {
 
     expect(calls.joined).toEqual([
       { roomId: '!team', isVideo: false, isRinging: true, isEncrypted: false }
+    ])
+  })
+
+  it('rings nobody when joining a voice room, whose call is always open (D61)', async () => {
+    const { calls, controls } = setup('none', {
+      ...room('!lounge', 'discussion'),
+      isVoice: true
+    })
+
+    await controls.join('!lounge', CLEAR, false, 'pointer')
+
+    expect(calls.joined).toEqual([
+      {
+        roomId: '!lounge',
+        isVideo: false,
+        isRinging: false,
+        isEncrypted: false
+      }
     ])
   })
 

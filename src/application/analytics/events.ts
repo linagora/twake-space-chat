@@ -38,6 +38,12 @@ export type UiActionEvent =
       input: InputMethod
     }
   | { name: 'room_list_filtered'; input: InputMethod }
+  | {
+      name: 'voice_room_toggled'
+      roomId: string
+      isJoining: boolean
+      input: InputMethod
+    }
   | { name: 'search_result_opened'; roomId: string; input: InputMethod }
   | { name: 'drive_picker_opened'; roomId: string; input: InputMethod }
   | {
@@ -187,7 +193,7 @@ export type AnalyticsEvent =
   | { name: 'room_tag_failed'; roomId: string; errorCode: string }
   | {
       name: 'room_created'
-      kind: 'discussion' | 'broadcast' | 'space'
+      kind: 'discussion' | 'broadcast' | 'space' | 'voice'
       isInSpace: boolean
       /** Listed in the public directory (D42). */
       isPublic: boolean

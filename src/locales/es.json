@@ -242,6 +242,7 @@
     "direct": "Mensaje directo",
     "channel": "Canal",
     "space": "Espacio",
+    "voice": "Sala de voz",
     "person": "Persona (nombre o @id:servidor)",
     "name": "Nombre",
     "topic": "Descripción",
@@ -564,6 +565,10 @@
     "play": "Reproducir el mensaje de voz",
     "pause": "Pausa",
     "position": "Posición en el mensaje de voz"
+  },
+  "voiceRoom": {
+    "empty": "Sala de voz, nadie dentro",
+    "inside": "En la sala: %{names}"
   },
   "poll": {
     "create": "Crear una encuesta",

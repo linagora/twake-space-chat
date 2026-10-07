@@ -191,10 +191,14 @@ export function makeCallControls(deps: {
       )
       if (!connected.ok) return fail(roomId, connected.error)
       // Whoever starts the call rings everyone of the room (MSC4075): a
-      // direct conversation as a group. The call server tells the others
+      // direct conversation as a group. The call server tells the others.
+      // A voice room never rings: its call is always open (D61)
+      const isVoice = (await chatRepository.fetchRoomList()).some(
+        item => item.room.id === roomId && item.room.isVoice === true
+      )
       const joined = await calls.saveJoin(roomId, focusUrl, {
         isVideo: choice.withCamera,
-        isRinging: true,
+        isRinging: !isVoice,
         isEncrypted: encrypted
       })
       if (!joined.ok) {
