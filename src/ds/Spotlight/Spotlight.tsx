@@ -19,7 +19,6 @@ import {
 } from '@linagora/twake-mui'
 
 import { SearchIcon } from '../icons'
-import { visuallyHidden } from '../visuallyHidden'
 
 export function Spotlight({
   label,
@@ -73,7 +72,14 @@ export function Spotlight({
         }
       }}
     >
-      <Typography id={titleId} component="h2" sx={visuallyHidden}>
+      <Typography
+        id={titleId}
+        component="h2"
+        variant="h6"
+        sx={{ px: 2.5, pt: 2, display: 'flex', alignItems: 'center', gap: 1 }}
+      >
+        {/* The ginger cat of Apple: the mascot of Spotchat */}
+        <span aria-hidden>🐈</span>
         {label}
       </Typography>
       <Box
