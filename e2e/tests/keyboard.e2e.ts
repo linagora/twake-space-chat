@@ -161,26 +161,26 @@ test('a keyboard user reads, reacts and writes without the pointer', async fixtu
 test('an icon button shows its name in a tooltip, on the keyboard as on hover, and Escape hides it', async fixtures => {
   const { browser, screen } = fixtures
   await signIn(fixtures)
-  const orderButton = screen.getByRole('button', { name: 'Order of the list' })
-  await expect(orderButton).toBeVisible({ timeout: 30_000 })
+  const newButton = screen.getByRole('button', { name: 'New conversation' })
+  await expect(newButton).toBeVisible({ timeout: 30_000 })
   const tooltip = screen.getByRole('tooltip')
 
   // Reached by Tab: the tip shows without a pointer (WCAG 1.4.13)
   await tabTo(
-    'the order of the list',
+    'the new conversation button',
     browser,
-    element => element.label === 'Order of the list'
+    element => element.label === 'New conversation'
   )
-  await expect(tooltip).toHaveText('Order of the list')
+  await expect(tooltip).toHaveText('New conversation')
   // Its colours hold AA while it shows
   await expectNoAxeViolations(browser)
   // Dismissed without moving the focus
   await browser.keyboard.press('Escape')
   await expect(tooltip).toHaveCount(0)
-  expect((await focused(browser)).label).toBe('Order of the list')
+  expect((await focused(browser)).label).toBe('New conversation')
 
   // On hover too, in place of the title of the browser
-  await expect(orderButton).not.toHaveAttribute('title')
-  await orderButton.hover()
-  await expect(tooltip).toHaveText('Order of the list')
+  await expect(newButton).not.toHaveAttribute('title')
+  await newButton.hover()
+  await expect(tooltip).toHaveText('New conversation')
 })
