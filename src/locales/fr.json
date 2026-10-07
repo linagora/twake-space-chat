@@ -528,7 +528,9 @@
   "assistant": {
     "open": "Mon assistant",
     "invite": "Inviter mon assistant",
-    "verifiedByTwake": "Vérifié par Twake"
+    "verifiedByTwake": "Vérifié par Twake",
+    "recover": "Récupérer mon assistant",
+    "recoverFailed": "Mon assistant n'a pas pu être récupéré, réessayez"
   },
   "switcher": {
     "title": "Spotchat",

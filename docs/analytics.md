@@ -227,6 +227,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `assistant_open_failed` | | `errorCode`: `no_assistant`, `bot_identity_mismatch`, … |
 | `assistant_invited` | The assistant is invited to a room the user owns | `roomId`, `input` |
 | `assistant_invite_failed` | | `roomId`, `errorCode` |
+| `assistant_recovery_asked` | The identity of the assistant is asked back, after the agent lost it | |
+| `assistant_recovery_failed` | | |
 | `invite_answered` | An invitation is accepted or declined | `accept`: boolean, `input` |
 | `invite_answer_failed` | | `errorCode` |
 | `room_joined` | A channel of a space is joined | `input` |

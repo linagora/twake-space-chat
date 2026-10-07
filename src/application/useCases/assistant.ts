@@ -6,20 +6,39 @@ import {
   type RoomManagement,
   type RoomManagementError
 } from '@/application/ports/RoomManagement'
-import { type MyBot } from '@/domain/bot'
+import { botOf, type MyBotAnswer } from '@/domain/bot'
 import { type Result } from '@/domain/result'
 import { type CreateRoomResult } from '@/domain/roomManagement'
 
 /** The power level of the creator of a room: its owner. */
 const OWNER_LEVEL = 100
 
-export type FetchMyBot = () => Promise<MyBot | null>
+export type FetchMyBot = () => Promise<MyBotAnswer>
 
 /** The assistant of the user, as ToM provisioned it (D27); null without. */
 export function makeFetchMyBot(deps: {
   botProvisioning: BotProvisioning
 }): FetchMyBot {
   return () => deps.botProvisioning.fetchMyBot()
+}
+
+export type RecoverMyAssistant = () => Promise<boolean>
+
+/**
+ * Asks ToM for the identity of the assistant back, after the agent lost it
+ * (`recovery_needed`): the assistant comes back on a new device, with the
+ * identity the user already trusts.
+ */
+export function makeRecoverMyAssistant(deps: {
+  botProvisioning: BotProvisioning
+  analytics: Analytics
+}): RecoverMyAssistant {
+  return async () => {
+    deps.analytics.track({ name: 'assistant_recovery_asked' })
+    const asked = await deps.botProvisioning.saveRecovery()
+    if (!asked) deps.analytics.track({ name: 'assistant_recovery_failed' })
+    return asked
+  }
 }
 
 export type FetchMyAssistantRoomId = () => Promise<string | null>
@@ -33,7 +52,7 @@ export function makeFetchMyAssistantRoomId(deps: {
   roomManagement: RoomManagement
 }): FetchMyAssistantRoomId {
   return async () => {
-    const bot = await deps.botProvisioning.fetchMyBot()
+    const bot = botOf(await deps.botProvisioning.fetchMyBot())
     return bot ? deps.roomManagement.fetchDirectRoomId(bot.userId) : null
   }
 }
@@ -75,7 +94,7 @@ export function makeOpenMyAssistant(deps: {
   }
 
   async function open(): Promise<CreateRoomResult<OpenMyAssistantError>> {
-    const bot = await botProvisioning.fetchMyBot()
+    const bot = botOf(await botProvisioning.fetchMyBot())
     if (!bot) return { ok: false, error: 'no_assistant' }
     // The room first: the keys of the bot are only tracked once it is a
     // member. A bot that is not who ToM says is left at once
@@ -133,7 +152,7 @@ export function makeInviteMyAssistant(deps: {
   async function invite(
     roomId: string
   ): Promise<Result<InviteMyAssistantError>> {
-    const bot = await botProvisioning.fetchMyBot()
+    const bot = botOf(await botProvisioning.fetchMyBot())
     if (!bot) return { ok: false, error: 'no_assistant' }
     if (!(await canInviteAssistant(roomManagement, roomId))) {
       return { ok: false, error: 'forbidden' }

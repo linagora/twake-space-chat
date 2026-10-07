@@ -55,7 +55,12 @@ import { draftKey, readDraft, useDraftsVersion } from './drafts'
 import { roomListQuery, syncStateQuery } from './queries'
 import { describeLastMessage, describeTime } from './roomRowText'
 import { useI18n } from './useI18n'
-import { assistantRoomKey, useMyAssistantRoomId, useMyBot } from './useMyBot'
+import {
+  assistantRoomKey,
+  myBotKey,
+  useMyAssistantRoomId,
+  useMyBotAnswer
+} from './useMyBot'
 
 type RoomListView = 'all' | 'unread' | 'favourites' | 'directs'
 
@@ -138,7 +143,8 @@ export function RoomList(): ReactElement {
   const { t, lang } = useI18n()
   const { app, accountKey } = useChatApp()
   const navigate = useNavigate()
-  const myBot = useMyBot()
+  const myBotAnswer = useMyBotAnswer()
+  const myBot = myBotAnswer === 'recovery_needed' ? null : myBotAnswer
   const queryClient = useQueryClient()
   // The direct room with the assistant: kept at the top of the list (D27)
   const assistantRoomId = useMyAssistantRoomId()
@@ -152,6 +158,15 @@ export function RoomList(): ReactElement {
     onSuccess: roomId => {
       queryClient.setQueryData(assistantRoomKey(accountKey), roomId)
       void navigate(`/rooms/${encodeURIComponent(roomId)}`)
+    }
+  })
+  // The agent lost the identity of the assistant: only its owner asks it back
+  const recoverAssistant = useMutation({
+    mutationFn: async () => {
+      if (!(await app.recoverMyAssistant?.())) throw new Error('refused')
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: myBotKey(accountKey) })
     }
   })
   const match = useMatch('/rooms/:roomId')
@@ -442,6 +457,23 @@ export function RoomList(): ReactElement {
             disabled={openAssistant.isPending}
             onClick={() => {
               openAssistant.mutate()
+            }}
+          >
+            <Icon icon={Ai} size={32} />
+          </IconAction>
+        ) : null}
+        {myBotAnswer === 'recovery_needed' && app.recoverMyAssistant ? (
+          <IconAction
+            size="xsmall"
+            label={t(
+              recoverAssistant.isError
+                ? 'assistant.recoverFailed'
+                : 'assistant.recover'
+            )}
+            data-testid="recover-assistant"
+            disabled={recoverAssistant.isPending}
+            onClick={() => {
+              recoverAssistant.mutate()
             }}
           >
             <Icon icon={Ai} size={32} />

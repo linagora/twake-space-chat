@@ -36,9 +36,11 @@ import {
 } from '@/application/useCases/analyticsConsent'
 import {
   makeFetchMyBot,
+  makeRecoverMyAssistant,
   makeInviteMyAssistant,
   makeOpenMyAssistant,
   type FetchMyBot,
+  type RecoverMyAssistant,
   type InviteMyAssistant,
   type OpenMyAssistant,
   makeFetchMyAssistantRoomId,
@@ -361,6 +363,8 @@ export interface ChatApp {
   fetchBotCommands: FetchBotCommands
   /** The assistant of the user (D27); null without ToM. */
   fetchMyBot: FetchMyBot | null
+  /** Asks for the identity of the assistant back (D27); null without ToM. */
+  recoverMyAssistant: RecoverMyAssistant | null
   /**
    * The theme of the common settings (D38): it wins over the choice made on
    * this device. Null without ToM or without common settings.
@@ -596,6 +600,9 @@ export function createChatApp(deps: {
     fetchRoomMembers: makeFetchRoomMembers({ chatRepository }),
     fetchBotCommands: makeFetchBotCommands({ chatRepository }),
     fetchMyBot: botProvisioning ? makeFetchMyBot({ botProvisioning }) : null,
+    recoverMyAssistant: botProvisioning
+      ? makeRecoverMyAssistant({ botProvisioning, analytics })
+      : null,
     fetchMyAssistantRoomId: botProvisioning
       ? makeFetchMyAssistantRoomId({ botProvisioning, roomManagement })
       : null,
