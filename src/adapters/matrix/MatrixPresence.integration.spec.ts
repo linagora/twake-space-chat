@@ -3,15 +3,6 @@ import { createClient } from 'matrix-js-sdk'
 
 import { MatrixPresence } from './MatrixPresence'
 
-// Node has no tab: one that is always visible
-Object.assign(globalThis, {
-  document: {
-    hidden: false,
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined
-  }
-})
-
 const HOMESERVER = 'http://127.0.0.1:8008'
 
 async function signIn(

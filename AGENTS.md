@@ -164,6 +164,12 @@ the key the bot tests skip.
 
 ## Encryption
 
+The Matrix client runs in a shared worker, one for every tab
+(`src/app/matrixWorker.ts`, DECISION.md D19): the tabs call its ports through
+`src/app/rpc.ts`. A port method answers a promise, or is a `subscribe…`
+answering its unsubscribe; nothing in `adapters/matrix/` may touch
+`window` or `document`. Without a shared worker the page runs the client.
+
 `startMatrixChat` starts the Rust crypto: the keys live in IndexedDB
 (`useIndexedDB: false` only in tests). The recovery key is held in memory for
 the time of one verification (`RecoveryKeyHolder`), never stored. Never ask

@@ -651,8 +651,14 @@ export function IncomingCallBanner(): ReactElement | null {
   const navigate = useNavigate()
   useCallUpdates(controls)
   const [declined, setDeclined] = useState<readonly string[]>(readDeclined)
+  // Before the first sync no call is known yet: nothing is forgotten then
+  const { data: syncState = 'initial' } = useQuery(
+    syncStateQuery(app, accountKey)
+  )
+  // Read again once synced: the calls read before say nothing (the news of
+  // the sync and of the calls may come in any order, D19)
   const { data: ringing = [], isSuccess } = useQuery({
-    queryKey: ['call', accountKey, 'incoming'],
+    queryKey: ['call', accountKey, 'incoming', syncState === 'ready'],
     enabled: controls !== null,
     queryFn: () => controls?.fetchIncomingCalls(userId) ?? []
   })
@@ -660,10 +666,6 @@ export function IncomingCallBanner(): ReactElement | null {
     queryKey: ['call', accountKey, 'rooms'],
     queryFn: () => app.fetchRoomList()
   })
-  // Before the first sync no call is known yet: nothing is forgotten then
-  const { data: syncState = 'initial' } = useQuery(
-    syncStateQuery(app, accountKey)
-  )
   // A call that stopped ringing is forgotten: the next one rings again
   const stillRinging = declined.filter(id => ringing.includes(id))
   const isStale =
