@@ -1169,13 +1169,14 @@ test('the theme of the common settings applies, and is changed there only', asyn
         }
       })
   )
+  let sharedTheme = 'dark'
   await browser.route(
     'http://127.0.0.1:3001/_twake/v1/user_info/%40alice%3Alocalhost',
     route =>
       route.fulfill({
         status: 200,
         headers: cors,
-        json: { uid: '@alice:localhost', theme: 'dark' }
+        json: { uid: '@alice:localhost', theme: sharedTheme }
       })
   )
   await signIn(fixtures)
@@ -1196,6 +1197,21 @@ test('the theme of the common settings applies, and is changed there only', asyn
   await expect(
     screen.getByRole('link', { name: 'Change it in the Twake settings' })
   ).toHaveAttribute('href', 'http://127.0.0.1:3000/settings/alice')
+
+  // Changed in the common settings while Chat stays open (D68): applied
+  // once the tab is shown again, without a reload
+  sharedTheme = 'light'
+  await browser.evaluate(() =>
+    document.dispatchEvent(new Event('visibilitychange', { bubbles: true }))
+  )
+  await expect(screen.getByTestId('theme-light')).toBeChecked()
+  await expect
+    .poll(() =>
+      browser.evaluate(() =>
+        document.documentElement.getAttribute('data-theme')
+      )
+    )
+    .toBe('light')
 
   // The next test starts with the theme of the system again
   await browser.unroute('http://127.0.0.1:8008/.well-known/matrix/client')
