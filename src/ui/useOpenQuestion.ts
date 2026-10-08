@@ -16,22 +16,23 @@ export function useOpenQuestion(
 ): OpenQuestion | null {
   const { assistantCreatorId = null } = useChatApp()
   const assistantId = useMyBot()?.userId ?? null
-  // When the last open question closed: never looked at as earlier
-  const [closedAt, setClosedAt] = useState(0)
+  // The lowest the clock may read: when the last open question closed, so a
+  // timer that fires a little early still closes it
+  const [clockFloor, setClockFloor] = useState(0)
   const question = useMemo(
     () =>
       findOpenQuestion(
         messages,
         [assistantId, assistantCreatorId].filter(id => id !== null),
-        Math.max(Date.now(), closedAt)
+        Math.max(Date.now(), clockFloor)
       ),
-    [messages, assistantId, assistantCreatorId, closedAt]
+    [messages, assistantId, assistantCreatorId, clockFloor]
   )
   const closesAt = question?.closesAt ?? null
   useEffect(() => {
     if (closesAt === null) return
     const timer = setTimeout(() => {
-      setClosedAt(closesAt)
+      setClockFloor(closesAt)
     }, closesAt - Date.now())
     return () => {
       clearTimeout(timer)

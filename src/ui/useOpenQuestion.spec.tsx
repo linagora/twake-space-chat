@@ -28,7 +28,7 @@ const asked = aMessage({
 })
 
 /** Says which message the buttons go under, or « none ». */
-function OpenQuestion({
+function QuestionProbe({
   messages
 }: {
   messages: readonly Message[]
@@ -58,7 +58,7 @@ function renderRoom(messages: readonly Message[]): {
           assistantCreatorId: CREATOR
         }}
       >
-        <OpenQuestion messages={shown} />
+        <QuestionProbe messages={shown} />
       </ChatAppProvider>
     </QueryClientProvider>
   )

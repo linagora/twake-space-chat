@@ -3,7 +3,7 @@ import { useState, type ReactElement } from 'react'
 import {
   answerText,
   type OpenQuestion,
-  type QuestionAnswer
+  type YesOrNo
 } from '@/domain/assistantQuestion'
 import { QuestionButtons } from '@/ds/QuestionButtons/QuestionButtons'
 
@@ -26,9 +26,9 @@ export function QuestionAnswers({
   const { app } = useChatApp()
   const [isSending, setIsSending] = useState(false)
   // An answer that failed before reaching the timeline: sent anew
-  const [unsent, setUnsent] = useState<QuestionAnswer | null>(null)
+  const [unsent, setUnsent] = useState<YesOrNo | null>(null)
 
-  const send = async (answer: QuestionAnswer): Promise<void> => {
+  const send = async (answer: YesOrNo): Promise<void> => {
     setIsSending(true)
     setUnsent(null)
     const result = await app.sendMessage(roomId, answerText(answer, lang), {
@@ -55,7 +55,7 @@ export function QuestionAnswers({
   const hasFailed = question.failedAnswerId !== null || unsent !== null
   return (
     <QuestionButtons
-      label={t('assistant.answers')}
+      label={t('assistant.answersLabel')}
       yesLabel={t('assistant.answerYes')}
       noLabel={t('assistant.answerNo')}
       isDisabled={isDisabled}

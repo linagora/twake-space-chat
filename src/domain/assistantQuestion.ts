@@ -27,13 +27,14 @@ export interface OpenQuestion {
 /** Buttons answer a question for 24 h at most, whatever it says. */
 const QUESTION_MAX_AGE_MS = 24 * 60 * 60 * 1000
 
-export type QuestionAnswer = 'yes' | 'no'
+/** What a button answers. */
+export type YesOrNo = 'yes' | 'no'
 
 /**
  * What the user types to answer, in the language of the app: « oui » and
  * « non » in French, « yes » and « no » in any other.
  */
-export function answerText(answer: QuestionAnswer, language: string): string {
+export function answerText(answer: YesOrNo, language: string): string {
   if (language === 'fr') return answer === 'yes' ? 'oui' : 'non'
   return answer
 }

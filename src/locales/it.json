@@ -610,7 +610,7 @@
     "verifiedByTwake": "Verificato da Twake",
     "recover": "Recupera il mio assistente",
     "recoverFailed": "Impossibile recuperare il mio assistente, riprova",
-    "answers": "Rispondi alla domanda",
+    "answersLabel": "Rispondi alla domanda",
     "answerYes": "Sì",
     "answerNo": "No",
     "answerNotSent": "La risposta non è stata inviata."
