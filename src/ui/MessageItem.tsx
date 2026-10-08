@@ -258,8 +258,8 @@ function MessageToolbarFor({
       <Popover
         anchorEl={menuAnchor}
         open={menuAnchor !== null}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+        anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'bottom', horizontal: 'right' }}
         onClose={() => {
           setMenuAnchor(null)
         }}

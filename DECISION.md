@@ -1842,3 +1842,12 @@ never brought back down by a message of someone else: a button at the
 bottom right of the messages shows how many came below (a badge, « 1 »,
 « 2 »…) and goes down to them. Sending a message goes down to it. The
 window of a thread follows the same rule, without the button.
+
+## D84. The « … » of a message stands at the foot of its bubble (decided by Clément, 2026-10-08)
+
+The avatar and the « … » of a message line up with the bottom of its
+bubble, never with its reactions under it. The « … » sits beside the
+bubble, on the side of the middle of the pane, inside the grey highlight
+of the message under the pointer; its place is kept while it is hidden, so
+the bubble never moves when it comes. Its menu, and the emoji picker that
+takes its place, open above it.
