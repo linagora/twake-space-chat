@@ -1,0 +1,77 @@
+// The pen of the info of a room (D104): its picture, name and description,
+// changed in one dialog by who may, absent for the others.
+import { afterEach, test } from '@e2e-dev/web'
+import { expect } from 'e2e'
+
+import { expectNoAxeViolations } from './a11y'
+import { openRoom, showRoomInfo, signIn } from './flows'
+import { bobRoomAliceJoined, createRoomAlone } from './rooms'
+
+afterEach(async ({ browser }) => {
+  await expectNoAxeViolations(browser)
+})
+
+const PHOTO = new URL('../fixtures/photo.png', import.meta.url).pathname
+
+type Browser = Parameters<Parameters<typeof test>[1]>[0]['browser']
+
+/** Whether the avatar inside the element of `testId` draws a picture, within 30 s. */
+async function showsPicture(
+  browser: Browser,
+  testId: string
+): Promise<boolean> {
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    const found = await browser.evaluate(
+      id =>
+        document.querySelector(`[data-testid="${id}"] .MuiAvatar-root img`) !==
+        null,
+      testId
+    )
+    if (found) return true
+    await new Promise(resolve => setTimeout(resolve, 1000))
+  }
+  return false
+}
+
+test('the owner of a room changes its picture, name and description from its info', async fixtures => {
+  const { screen, browser } = fixtures
+  const stamp = String(Date.now())
+  const name = `Edit room ${stamp}`
+  const renamed = `Renamed room ${stamp}`
+  await createRoomAlone(name, 'Before the change')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await showRoomInfo(fixtures)
+
+  await screen.getByTestId('info-edit').click()
+  const dialog = screen.getByTestId('edit-room')
+  await expect(screen.getByTestId('edit-room-name')).toHaveValue(name)
+  await screen.getByTestId('edit-room-name').fill(renamed)
+  await screen.getByTestId('edit-room-topic').fill('Where we plan')
+  await screen.getByTestId('edit-room-avatar-input').setInputFiles(PHOTO)
+  // The picture chosen shows before it is saved
+  expect(await showsPicture(browser, 'edit-room')).toBe(true)
+  await expectNoAxeViolations(browser)
+  await screen.getByTestId('edit-room-save').click()
+  await expect(dialog).toHaveCount(0, { timeout: 30_000 })
+
+  const panel = screen.getByTestId('info-panel')
+  await expect(panel).toContainText(renamed, { timeout: 30_000 })
+  await expect(panel).toContainText('Where we plan')
+  expect(await showsPicture(browser, 'info-panel')).toBe(true)
+  await expect(
+    screen.getByTestId('room-row').filter({ hasText: renamed })
+  ).toBeVisible()
+})
+
+test('a member without the right to change a room sees no pen in its info', async fixtures => {
+  const { screen } = fixtures
+  const name = `Read only room ${String(Date.now())}`
+  await bobRoomAliceJoined(name)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await showRoomInfo(fixtures)
+
+  await expect(screen.getByTestId('info-more')).toBeVisible()
+  await expect(screen.getByTestId('info-edit')).toHaveCount(0)
+})

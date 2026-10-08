@@ -263,7 +263,9 @@
     "report": "Báo cáo phòng",
     "reportTitle": "Báo cáo phòng này",
     "reportText": "Quản trị viên máy chủ của bạn nhận được phòng và lý do của bạn.",
-    "reported": "Đã báo cáo phòng"
+    "reported": "Đã báo cáo phòng",
+    "edit": "Chỉnh sửa",
+    "save": "Lưu"
   },
   "security": {
     "banner": "Thiết bị này chưa được xác minh: một số tin nhắn không đọc được.",

@@ -2191,3 +2191,13 @@ the top right closes it; no « Room info » title (read by screen readers
 only) and no Message tile, the composer being already there. Below 769 px
 the info shows alone, as a profile does. Chat on its own keeps D75: the
 info in place of the conversation.
+
+## D104. A pen in the info of a room changes its picture, name and description (decided by Clément, 2026-10-08; completes D75)
+
+Who may change a room (the right to send `m.room.name`) finds a pen in the
+header of its info, beside ⋮. It opens one dialog with the picture (shown as
+soon as it is chosen), the name and the description, saved together by
+« Save », or left by « Cancel ». The same for a room, a channel or a space.
+The fields no longer sit under the tabs of the info, where no one found them;
+« Leave » stays there. A space of Twake Space keeps the name Space gives it:
+its bridge may write it again.

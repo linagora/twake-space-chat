@@ -263,7 +263,9 @@
     "report": "Segnala la stanza",
     "reportTitle": "Segnala questa stanza",
     "reportText": "Gli amministratori del tuo server ricevono la stanza e il tuo motivo.",
-    "reported": "Stanza segnalata"
+    "reported": "Stanza segnalata",
+    "edit": "Modifica",
+    "save": "Salva"
   },
   "security": {
     "banner": "Questo dispositivo non è verificato: alcuni messaggi non sono leggibili.",

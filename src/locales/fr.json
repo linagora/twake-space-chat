@@ -263,7 +263,9 @@
     "report": "Signaler le salon",
     "reportTitle": "Signaler ce salon",
     "reportText": "Les administrateurs de votre serveur reçoivent le salon et votre motif.",
-    "reported": "Salon signalé"
+    "reported": "Salon signalé",
+    "edit": "Modifier",
+    "save": "Enregistrer"
   },
   "security": {
     "banner": "Cet appareil n'est pas vérifié : certains messages sont illisibles.",
