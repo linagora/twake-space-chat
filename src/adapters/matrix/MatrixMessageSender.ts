@@ -71,6 +71,7 @@ export class MatrixMessageSender implements MessageSender {
     roomId: string,
     file: AttachmentUpload,
     threadId: string | null,
+    replyToId: string | null,
     onProgress?: (progress: UploadProgress) => void
   ): Promise<Result<SendAttachmentError>> {
     const room = await this.#roomWhenSynced(roomId)
@@ -85,6 +86,8 @@ export class MatrixMessageSender implements MessageSender {
         file,
         room.hasEncryptionStateEvent(),
         threadId,
+        // A quoted message still on its way has a local id
+        replyToId ? await this.sentEventId(roomId, replyToId) : null,
         onProgress
       )
     } catch {

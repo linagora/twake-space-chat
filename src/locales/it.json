@@ -281,12 +281,21 @@
   },
   "emoji": {
     "smileys": "Faccine",
-    "gestures": "Gesti",
     "symbols": "Simboli",
     "insert": "Inserisci un emoji",
     "insertOne": "Inserisci %{emoji}",
     "picker": "Emoji",
-    "recent": "Recenti"
+    "recent": "Recenti",
+    "people": "Persone",
+    "animals": "Animali e natura",
+    "food": "Cibo e bevande",
+    "travel": "Viaggi e luoghi",
+    "activities": "Attività",
+    "objects": "Oggetti",
+    "flags": "Bandiere",
+    "search": "Cerca emoji",
+    "results": "Risultati",
+    "none": "Nessuna emoji trovata"
   },
   "create": {
     "title": "Nuova conversazione",
@@ -305,7 +314,19 @@
       "group": "Nuova chat di gruppo",
       "feed": "Nuovo feed",
       "space": "Nuovo spazio",
-      "voice": "Nuova stanza vocale"
+      "voice": "Nuova stanza vocale",
+      "page": "Nuova diffusione"
+    },
+    "page": {
+      "access": "Chi può seguire",
+      "open": "Chiunque, con una pagina web pubblica",
+      "invite": "Solo le persone che invito",
+      "approval": "Chiunque, dopo l’approvazione di un amministratore",
+      "address": "Indirizzo della pagina pubblica",
+      "addressHelp": "Lettere minuscole, cifre e trattini",
+      "reactions": "I follower possono reagire ai post",
+      "invalidAddress": "L'indirizzo accetta solo lettere minuscole, cifre e trattini.",
+      "addressTaken": "Questo indirizzo è già in uso: scegline un altro."
     }
   },
   "people": {
@@ -572,7 +593,8 @@
     "help": "Aiuto",
     "apps": "App Twake",
     "account": "Il mio account",
-    "myProfile": "Il mio profilo"
+    "myProfile": "Il mio profilo",
+    "broadcasts": "Diffusioni"
   },
   "analytics": {
     "title": "Aiutare a migliorare Twake Chat?",
@@ -816,7 +838,9 @@
     "connection_failed": "Il server non è raggiungibile, controlla la connessione.",
     "not_an_image": "Questo file non è un’immagine.",
     "not_encrypted": "Questa conversazione non è cifrata.",
-    "unknown_command": "Questo comando non esiste. Inizia con « // » per inviare un testo che inizia con « / »."
+    "unknown_command": "Questo comando non esiste. Inizia con « // » per inviare un testo che inizia con « / ».",
+    "address_taken": "questo indirizzo è già in uso",
+    "invalid_color": "questo colore non è valido"
   },
   "archive": {
     "title": "Archivio",
@@ -825,5 +849,27 @@
     "rejoin": "Rientra",
     "forget": "Dimentica",
     "needInvitation": "Ti serve un nuovo invito per tornare in questa stanza."
+  },
+  "broadcasts": {
+    "search": "Cerca diffusioni",
+    "following": "Seguiti",
+    "noneFollowed": "Non segui ancora nessuna diffusione.",
+    "discover": "Scopri",
+    "followers": "%{smart_count} follower |||| %{smart_count} follower",
+    "follow": "Segui",
+    "ask": "Chiedi di seguire",
+    "asked": "Richiesto",
+    "followFailed": "Impossibile seguire: %{reason}",
+    "none": "Scegli una diffusione o creane una tua."
+  },
+  "page": {
+    "title": "Pagina pubblica",
+    "copyLink": "Copia il link",
+    "noPublicPage": "Solo una diffusione aperta a tutti ha una pagina web pubblica.",
+    "cover": "Cambia l'immagine di copertina",
+    "color": "Colore della pagina",
+    "requests": "Richieste di seguire",
+    "approve": "Approva",
+    "refuse": "Rifiuta"
   }
 }

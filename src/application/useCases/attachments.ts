@@ -29,6 +29,8 @@ export interface SendAttachmentOptions {
   input: InputMethod
   /** Sent in that thread; null in the main timeline. */
   threadId?: string | null
+  /** Answers that message (quoted); null for none. */
+  replyToId?: string | null
   onProgress?: (progress: UploadProgress) => void
 }
 
@@ -45,7 +47,11 @@ export function makeSendAttachment(deps: {
 }): SendAttachment {
   const { chatRepository, messageSender, analytics } = deps
 
-  return (roomId, file, { input, threadId = null, onProgress }) => {
+  return (
+    roomId,
+    file,
+    { input, threadId = null, replyToId = null, onProgress }
+  ) => {
     // Kind only: a file name is personal data
     const kind = computeAttachmentKind(file.mimeType)
     return tracked(
@@ -75,6 +81,7 @@ export function makeSendAttachment(deps: {
                     }
                   : file,
                 threadId,
+                replyToId,
                 onProgress
               )
       },

@@ -1,0 +1,13 @@
+{
+  "name": "broadcast-pages",
+  "private": true,
+  "description": "The public web pages of the Broadcasts of Twake Chat (DECISION.md D90)",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test"
+  }
+}

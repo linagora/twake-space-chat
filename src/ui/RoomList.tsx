@@ -120,7 +120,8 @@ const CREATE_ICONS = {
   group: Peoples,
   feed: Campaign,
   space: Folder,
-  voice: Mic
+  voice: Mic,
+  page: Campaign
 } as const
 
 /** The name of the icon of a muted room; none when it is not. */
@@ -178,7 +179,7 @@ export function RoomList(): ReactElement {
       void navigate(`/rooms/${encodeURIComponent(roomId)}`)
     }
   })
-  // The user has no assistant yet: created on their request only (D88)
+  // The user has no assistant yet: created on their request only (D91)
   const activateAssistant = useActivateMyAssistant(roomId => {
     void navigate(`/rooms/${encodeURIComponent(roomId)}`)
   })
@@ -248,6 +249,8 @@ export function RoomList(): ReactElement {
     entry =>
       matches(entry) &&
       entry.room.id !== assistantRoomId &&
+      // The Broadcasts have their own list, apart from the discussions (D90)
+      entry.room.isPage !== true &&
       isInView(entry, view, selectedId)
   )
   // Favourites on top, low priority at the bottom; the rest by kind, each
@@ -575,7 +578,8 @@ export function RoomList(): ReactElement {
             setCreateMenu(null)
           }}
         >
-          {CREATE_KINDS.map(kind => (
+          {/* A Broadcast is made from the Broadcasts of the rail (D90) */}
+          {CREATE_KINDS.filter(kind => kind !== 'page').map(kind => (
             <MenuItem
               key={kind}
               data-testid={`create-${kind}`}

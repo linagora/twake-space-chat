@@ -281,12 +281,21 @@
   },
   "emoji": {
     "smileys": "Smileys",
-    "gestures": "Gestures",
     "symbols": "Symbols",
     "insert": "Insert an emoji",
     "insertOne": "Insert %{emoji}",
     "picker": "Emojis",
-    "recent": "Recent"
+    "recent": "Recent",
+    "people": "People",
+    "animals": "Animals & nature",
+    "food": "Food & drink",
+    "travel": "Travel & places",
+    "activities": "Activities",
+    "objects": "Objects",
+    "flags": "Flags",
+    "search": "Search emojis",
+    "results": "Results",
+    "none": "No emoji found"
   },
   "create": {
     "title": "New conversation",
@@ -305,7 +314,19 @@
       "group": "New group chat",
       "feed": "New feed",
       "space": "New Space",
-      "voice": "New voice room"
+      "voice": "New voice room",
+      "page": "New broadcast"
+    },
+    "page": {
+      "access": "Who can follow",
+      "open": "Anyone, with a public web page",
+      "invite": "Only people I invite",
+      "approval": "Anyone, after an administrator approves",
+      "address": "Address of the public page",
+      "addressHelp": "Lowercase letters, digits and dashes",
+      "reactions": "Followers can react to posts",
+      "invalidAddress": "The address takes lowercase letters, digits and dashes only.",
+      "addressTaken": "This address is taken: choose another one."
     }
   },
   "people": {
@@ -572,7 +593,8 @@
     "help": "Help",
     "apps": "Twake apps",
     "account": "My account",
-    "myProfile": "My profile"
+    "myProfile": "My profile",
+    "broadcasts": "Broadcasts"
   },
   "analytics": {
     "title": "Help improve Twake Chat?",
@@ -816,7 +838,9 @@
     "connection_failed": "The server cannot be reached, check your connection.",
     "not_an_image": "This file is not an image.",
     "not_encrypted": "This conversation is not encrypted.",
-    "unknown_command": "This command does not exist. Start with « // » to send a text that starts with « / »."
+    "unknown_command": "This command does not exist. Start with « // » to send a text that starts with « / ».",
+    "address_taken": "this address is taken",
+    "invalid_color": "this colour is not valid"
   },
   "archive": {
     "title": "Archive",
@@ -825,5 +849,27 @@
     "rejoin": "Rejoin",
     "forget": "Forget",
     "needInvitation": "You need a new invitation to come back to this room."
+  },
+  "broadcasts": {
+    "search": "Search broadcasts",
+    "following": "Following",
+    "noneFollowed": "You follow no broadcast yet.",
+    "discover": "Discover",
+    "followers": "%{smart_count} follower |||| %{smart_count} followers",
+    "follow": "Follow",
+    "ask": "Ask to follow",
+    "asked": "Requested",
+    "followFailed": "Could not follow: %{reason}",
+    "none": "Pick a broadcast, or create your own."
+  },
+  "page": {
+    "title": "Public page",
+    "copyLink": "Copy the link",
+    "noPublicPage": "Only a broadcast open to anyone has a public web page.",
+    "cover": "Change the cover image",
+    "color": "Colour of the page",
+    "requests": "Requests to follow",
+    "approve": "Approve",
+    "refuse": "Refuse"
   }
 }

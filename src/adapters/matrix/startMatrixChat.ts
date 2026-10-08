@@ -40,6 +40,8 @@ const REQUIRED_STATE = [
   // The space a room names as its parent: a new channel shows under it at
   // once, before the space lists it
   ['m.space.parent', '*'],
+  // How the page of a Broadcast looks (D90): its settings read it
+  ['app.twake.chat.page_style', ''],
   // The commands the bots of the room announce (MSC4332, phase bots)
   ['org.matrix.msc4332.commands', '*'],
   ['m.bot.commands', '*'],

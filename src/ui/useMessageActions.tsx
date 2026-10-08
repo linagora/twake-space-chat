@@ -85,6 +85,8 @@ export function useMessageActions(
     onTextChange: (text: string) => void
     /** Forgets the draft and empties the field: its text went into a caption. */
     clearDraft: () => void
+    /** The message being answered, whose quote a file sent now takes along. */
+    reply: { id: string | null; clear: () => void }
     /** ↑ in an empty composer: corrects the last text of the user, if any. */
     editLatest: (messages: readonly Message[]) => boolean
   }
@@ -398,6 +400,12 @@ export function useMessageActions(
       clearDraft: () => {
         saveDraft(draft, '')
         setDraftEpoch(epoch => epoch + 1)
+      },
+      reply: {
+        id: replyTo?.id ?? null,
+        clear: () => {
+          setReplyTo(null)
+        }
       },
       // A correction is not a draft: the draft comes back after it
       onTextChange: text => {

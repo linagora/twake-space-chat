@@ -642,7 +642,7 @@ Twake app passes.
   threw « Illegal invocation » in a timer: nothing was ever sent, silently.
   A unit test now calls it as the browser does.
 
-## D27. Bots: Matrix accounts, commands announced in the room (decided, 2026-10-06; updated by D88)
+## D27. Bots: Matrix accounts, commands announced in the room (decided, 2026-10-06; updated by D91)
 
 Asked by Clément: bots managed « like Telegram », via `/` in the composer,
 with Hermes as the agent behind them (`docs/research/bots-matrix.md`).
@@ -683,7 +683,7 @@ Decided with Clément (2026-10-06):
   Matrix token of the user, creates the account of the bot if needed, gives
   it a profile on the shared Hermes, and answers `{ userId, deviceId,
   masterKey }`; idempotent. The « My assistant » action of Chat calls it and
-  opens the encrypted direct room with the bot (since D88, Chat reads the bot
+  opens the encrypted direct room with the bot (since D91, Chat reads the bot
   with `GET` and calls the `POST` when the user activates their assistant).
   Without the endpoint the
   action is not shown (TODO.md, ToM team). Hermes (v0.21.5 on the stack) reads its
@@ -1897,7 +1897,98 @@ state: blocking replaces a local verification and `setDeviceVerified`
 replaces a block.
 Events: `device_block_changed`, `device_block_failed`.
 
-## D88. The assistant is created on the user's request (decided, 2026-10-08; updates D27)
+## D88. An attachment sent during a reply answers the quoted message (decided by Clément, 2026-10-08)
+
+Asked by Clément: with a message quoted in the composer, a photo or a file
+went out alone and the quote was lost.
+
+- The file sent while a reply is in progress carries the same relation as a
+  text reply (`m.in_reply_to` in its content, `replyToId` of `saveAttachment`).
+  The id is taken when the user confirms the file, and the reply ends then,
+  as after a text.
+- A quoted message still on its way has a local id: it waits for its server
+  id (`sentEventId`), as the other relations do.
+- In a thread nothing changes: replies there have no quote, the file goes
+  into the thread.
+
+## D89. Images sent together show as one album (decided by Clément, 2026-10-08)
+
+Asked by Clément, as Telegram draws it: several images in one bubble, as a
+grid. Matrix has no album (each image stays its own `m.image`), so the client
+groups them when it draws the timeline (`groupAlbums`); other clients show
+the images one by one.
+
+- Joined: images of one person, one after the other, without caption, reply
+  or thread, at most a minute apart and the same day. Ten at most; the
+  first unread starts a new album.
+- Two columns of square tiles, the last of an odd count across both
+  (`ds/AlbumGrid`). The bubble has the author of the first and the time and
+  ticks of the last.
+- Each tile stays a message: its « … » menu (on hover and keyboard focus),
+  its reactions, its anchor for a link, its viewer. Starting a thread from
+  a tile is not offered: a thread starts from an image alone.
+- While messages are being ticked, the images show one by one.
+- The « … » of a tile stands over its top right corner: D84 places that of
+  a bubble, and a tile has no bubble of its own.
+- Ceilings: a tile with reactions makes its row taller than its neighbour;
+  the rows are a little further apart than the columns (the margin of
+  `ImagePreview`).
+- The file picker of the composer takes several files at once; each is
+  confirmed in its dialog, as before.
+- No new event: opening a tile sends `attachment_viewed`.
+
+## D90. Broadcasts: pages people follow, with a public web page (decided by Clément, 2026-10-08)
+
+Asked by Clément, from the review of the product team: Discussions keep the
+channels, the direct messages and the spaces; a separate entity of the rail,
+« Broadcasts » (the name may change), is for publishing to followers, as a
+personal or branded page, with a real public web page that search engines
+index. No load test (Clément).
+
+- **What it is**: a room whose `m.room.create` has the type
+  `app.twake.chat.page` (`Room.isPage`), as a voice room (D61). In the code a
+  *page*, in the screens a Broadcast. Never in a space. A feed (D75) stays a
+  channel of the discussions.
+- **Rail**: « Broadcasts » between Discussions and Settings (`/broadcasts`):
+  the ones the user follows, then « Discover », the Broadcasts of the public
+  directory of the homeserver (`room_types` filter, D42). A Broadcast opens
+  beside that list, never in the room list of the discussions.
+- **Who follows**, chosen at creation, not changed afterwards (v1):
+  - open: `public_chat`, in the directory, history `world_readable`, an
+    address `#slug` (lowercase letters, digits, dashes), and so a public page;
+  - on invitation: private, out of the directory;
+  - on approval: join rule `knock`, in the directory; « Ask to follow »
+    knocks, and the administrators approve (an invitation) or refuse (a kick)
+    from the info of the Broadcast.
+- **Roles**: the ones of the app (administrator 100, moderator 50, member 0;
+  the creator above every level in a room v12). Only moderators and
+  administrators post (`events_default` 50). Owner, editor and the rest wait
+  for the role model the product team is still discussing.
+- **Interactions**: reactions on or off at creation (`m.reaction` at 0 or
+  left to `events_default`), enforced by the homeserver. No comments in v1:
+  an answer in a thread is an `m.room.message`, which power levels cannot
+  tell from a post, so letting followers comment lets them post; a switch per
+  post would bind this client only.
+- **Look**: name, description (topic) and picture (avatar) of the room;
+  cover and colour in its state `app.twake.chat.page_style` (`cover_url`,
+  `accent_color`), changed from its info. The info shows and copies the link
+  of the public page (`PUBLIC_PAGES_URL`).
+- **Public page**: `broadcast-pages/`, a Node service without dependency, in
+  its own container. `/b/<slug>` only for a room of that type, join rule
+  `public` and history `world_readable`, else 404. It reads the homeserver
+  as a service account (it joins a room only if the homeserver refuses to
+  let it read), at most once a minute per page. Rendered on the server for
+  search engines: canonical link, Open Graph, JSON-LD (`ProfilePage`),
+  `/sitemap.xml` (the open Broadcasts of the directory) and `/robots.txt`.
+  The text of a post is escaped, its HTML never used; no script; a CSP. Its
+  media go through the service, only the ones the page shows (images,
+  sound, video, never SVG). Read only: following and reacting happen in
+  the app.
+- Not done: changing the access of a Broadcast, comments, more roles,
+  reporting a post from the public page, polls and voice messages on it, a
+  domain of its own.
+
+## D91. The assistant is created on the user's request (decided, 2026-10-08; updates D27)
 
 Opening Chat created the assistant of every user (the `POST` of D27): an
 account, a profile on the agent and its model, for people who never use

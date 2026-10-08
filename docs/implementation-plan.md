@@ -83,8 +83,9 @@ Goal: the app holds on a real account, and a reload is instant. Addresses C5.
 Goal: nothing a Slack user expects is missing in a conversation. Addresses C7, C10.
 
 Done: everything below except what « Left » lists, each with its e2e test.
-Left, small and not blocking: a searchable full emoji set (the picker has
-64 common ones), a formatting toolbar in the composer. Video preview and
+Left, small and not blocking: a formatting toolbar in the composer. The
+picker has the full emoji set (emojibase-data, names and tags in the language
+of the user, search field, lazy-loaded). Video preview and
 real upload progress: done, 2026-10-06.
 
 - Thread panel: opens from the card in place of the info panel (D3), reply in

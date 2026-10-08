@@ -281,12 +281,21 @@
   },
   "emoji": {
     "smileys": "Visages",
-    "gestures": "Gestes",
     "symbols": "Symboles",
     "insert": "Insérer un emoji",
     "insertOne": "Insérer %{emoji}",
     "picker": "Emojis",
-    "recent": "Récents"
+    "recent": "Récents",
+    "people": "Personnes",
+    "animals": "Animaux et nature",
+    "food": "Nourriture et boissons",
+    "travel": "Voyages et lieux",
+    "activities": "Activités",
+    "objects": "Objets",
+    "flags": "Drapeaux",
+    "search": "Rechercher un emoji",
+    "results": "Résultats",
+    "none": "Aucun emoji trouvé"
   },
   "create": {
     "title": "Nouvelle conversation",
@@ -305,7 +314,19 @@
       "group": "Nouveau groupe",
       "feed": "Nouveau fil",
       "space": "Nouvel espace",
-      "voice": "Nouveau salon vocal"
+      "voice": "Nouveau salon vocal",
+      "page": "Nouvelle diffusion"
+    },
+    "page": {
+      "access": "Qui peut s'abonner",
+      "open": "Tout le monde, avec une page web publique",
+      "invite": "Seulement les personnes que j'invite",
+      "approval": "Tout le monde, après accord d’un administrateur",
+      "address": "Adresse de la page publique",
+      "addressHelp": "Lettres minuscules, chiffres et tirets",
+      "reactions": "Les abonnés peuvent réagir aux publications",
+      "invalidAddress": "L'adresse ne prend que des lettres minuscules, des chiffres et des tirets.",
+      "addressTaken": "Cette adresse est déjà prise : choisissez-en une autre."
     }
   },
   "people": {
@@ -572,7 +593,8 @@
     "help": "Aide",
     "apps": "Applications Twake",
     "account": "Mon compte",
-    "myProfile": "Mon profil"
+    "myProfile": "Mon profil",
+    "broadcasts": "Diffusions"
   },
   "analytics": {
     "title": "Aider à améliorer Twake Chat ?",
@@ -816,7 +838,9 @@
     "connection_failed": "Le serveur est injoignable, vérifiez votre connexion.",
     "not_an_image": "Ce fichier n’est pas une image.",
     "not_encrypted": "Cette conversation n’est pas chiffrée.",
-    "unknown_command": "Cette commande n’existe pas. Commencez par « // » pour envoyer un texte qui commence par « / »."
+    "unknown_command": "Cette commande n’existe pas. Commencez par « // » pour envoyer un texte qui commence par « / ».",
+    "address_taken": "cette adresse est déjà prise",
+    "invalid_color": "cette couleur n'est pas valide"
   },
   "archive": {
     "title": "Archives",
@@ -825,5 +849,27 @@
     "rejoin": "Rejoindre",
     "forget": "Oublier",
     "needInvitation": "Il vous faut une nouvelle invitation pour revenir dans ce salon."
+  },
+  "broadcasts": {
+    "search": "Rechercher une diffusion",
+    "following": "Abonnements",
+    "noneFollowed": "Vous ne suivez encore aucune diffusion.",
+    "discover": "Découvrir",
+    "followers": "%{smart_count} abonné |||| %{smart_count} abonnés",
+    "follow": "S'abonner",
+    "ask": "Demander à s'abonner",
+    "asked": "Demande envoyée",
+    "followFailed": "Abonnement impossible : %{reason}",
+    "none": "Choisissez une diffusion, ou créez la vôtre."
+  },
+  "page": {
+    "title": "Page publique",
+    "copyLink": "Copier le lien",
+    "noPublicPage": "Seule une diffusion ouverte à tous a une page web publique.",
+    "cover": "Changer l'image de couverture",
+    "color": "Couleur de la page",
+    "requests": "Demandes d'abonnement",
+    "approve": "Accepter",
+    "refuse": "Refuser"
   }
 }

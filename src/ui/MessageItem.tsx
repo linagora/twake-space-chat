@@ -20,7 +20,6 @@ import { fitPreview, formatDuration } from '@/domain/format'
 import { openStreetMapUrl } from '@/domain/location'
 import { type Message } from '@/domain/message'
 import { parsePermalink, type ParsedPermalink } from '@/domain/permalink'
-import { EmojiPicker } from '@/ds/EmojiPicker/EmojiPicker'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { ImagePreview } from '@/ds/ImagePreview/ImagePreview'
 import { MessageBubble } from '@/ds/MessageBubble/MessageBubble'
@@ -39,6 +38,7 @@ import { ThreadCard } from '@/ds/ThreadCard/ThreadCard'
 import { VideoPreview } from '@/ds/VideoPreview/VideoPreview'
 import { VoicePlayer } from '@/ds/VoicePlayer/VoicePlayer'
 
+import { EmojiPickerPanel } from './EmojiPickerPanel'
 import { LinkPreview } from './LinkPreview'
 import { PersonAvatar } from './PersonAvatar'
 import { PollMessage } from './PollMessage'
@@ -46,7 +46,6 @@ import { RoomImageViewer } from './RoomImageViewer'
 import { useChatApp } from './chatAppContext'
 import { useDisplayPreferences } from './displayPreferences'
 import { downloadAttachment } from './downloadAttachment'
-import { emojiCategories } from './emojis'
 import { formatAge, formatTime } from './format'
 import { roomListQuery } from './queries'
 import { quickReactions, readRecentEmojis, rememberEmoji } from './recentEmojis'
@@ -55,7 +54,7 @@ import { useI18n } from './useI18n'
 import { type MessageActions } from './useMessageActions'
 import { useIsMyAssistant } from './useMyBot'
 
-const AVATAR_SIZE = 40
+export const AVATAR_SIZE = 40
 
 /** The largest side of an image in the timeline, in pixels. */
 const PREVIEW_SIDE = 320
@@ -72,7 +71,7 @@ const voiceBars = (waveform: readonly number[]): number[] =>
         value => value / MAX_WAVEFORM_VALUE
       )
 
-function MessageToolbarFor({
+export function MessageToolbarFor({
   actions,
   onStartThread
 }: {
@@ -265,9 +264,9 @@ function MessageToolbarFor({
           setMenuAnchor(null)
         }}
       >
-        <EmojiPicker
+        <EmojiPickerPanel
           label={t('chat.moreReactions')}
-          categories={emojiCategories(t, recent)}
+          recent={recent}
           labelFor={emoji => t('chat.react', { emoji })}
           onPick={emoji => {
             setMenuAnchor(null)

@@ -130,7 +130,7 @@ export type ActivateMyAssistant = (
 ) => Promise<CreateRoomResult<ActivateMyAssistantError>>
 
 /**
- * Has ToM create the assistant of the user, on their request only (D88),
+ * Has ToM create the assistant of the user, on their request only (D91),
  * then opens its room as `openMyAssistant` does.
  */
 export function makeActivateMyAssistant(deps: {

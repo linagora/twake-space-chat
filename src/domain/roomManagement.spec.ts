@@ -3,7 +3,9 @@ import {
   canSetReadOnly,
   computeRole,
   isRoomOwner,
+  isValidSlug,
   NO_PERMISSIONS,
+  suggestSlug,
   parseMatrixUserId,
   type RoomMemberDetail
 } from './roomManagement'
@@ -99,5 +101,22 @@ describe('canSetReadOnly', () => {
     expect(canSetReadOnly(member, { ...admin, readOnlyLevel: 49 }, false)).toBe(
       false
     )
+  })
+})
+
+describe('the address of a Broadcast (D90)', () => {
+  it('is made of its name, without accents nor signs', () => {
+    expect(suggestSlug('Le Figaro !')).toBe('le-figaro')
+    expect(suggestSlug('  Été à Paris  ')).toBe('ete-a-paris')
+    expect(suggestSlug('!!!')).toBe('')
+  })
+
+  it('takes lowercase letters, digits and inner dashes only', () => {
+    expect(isValidSlug('le-figaro-2')).toBe(true)
+    expect(isValidSlug('')).toBe(false)
+    expect(isValidSlug('-figaro')).toBe(false)
+    expect(isValidSlug('Figaro')).toBe(false)
+    expect(isValidSlug('a/b')).toBe(false)
+    expect(isValidSlug('a'.repeat(65))).toBe(false)
   })
 })

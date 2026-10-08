@@ -250,6 +250,7 @@ export function ChatPane({
       key: draftKey(roomId),
       clear: messageActions.composer.clearDraft
     },
+    reply: messageActions.composer.reply,
     onSending: history.stickToBottom
   })
   const { attachments } = uploads

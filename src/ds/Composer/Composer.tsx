@@ -35,7 +35,6 @@ import {
 import { type ComposerSuggestion, type ComposerTrigger } from './types'
 import { useFormatting } from './useFormatting'
 import { useSuggestions } from './useSuggestions'
-import { EmojiPicker, type EmojiCategory } from '../EmojiPicker/EmojiPicker'
 import { Gif, Mic, Smiley } from '../icons'
 import { arriving } from '../motion'
 import { wallpaper } from '../wallpaper'
@@ -110,9 +109,8 @@ export interface ComposerProps {
   /** An emoji button in the pill that inserts at the caret; absent: none. */
   emoji?: {
     buttonLabel: string
-    pickerLabel: string
-    categories: readonly EmojiCategory[]
-    labelFor: (emoji: string) => string
+    /** The picker, to drop in the popover; `onPick` inserts the emoji. */
+    picker: (onPick: (emoji: string) => void) => ReactElement
   }
   /**
    * The formatting toolbar over the text, as in Slack (bold, lists, code
@@ -638,12 +636,7 @@ export function Composer({
                     setEmojiAnchor(null)
                   }}
                 >
-                  <EmojiPicker
-                    label={emoji.pickerLabel}
-                    categories={emoji.categories}
-                    labelFor={emoji.labelFor}
-                    onPick={insertEmoji}
-                  />
+                  {emoji.picker(insertEmoji)}
                 </Popover>
               </>
             ) : null}

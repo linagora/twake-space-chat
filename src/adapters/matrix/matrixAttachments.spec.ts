@@ -10,7 +10,8 @@ const FILE = {
 
 /** What the room receives for a file sent without encryption. */
 const sendInClear = async (
-  file: Parameters<typeof sendAttachment>[2]
+  file: Parameters<typeof sendAttachment>[2],
+  replyToId: string | null = null
 ): Promise<unknown> => {
   const client = createClient({ baseUrl: 'http://localhost' })
   jest
@@ -20,12 +21,24 @@ const sendInClear = async (
     .spyOn(client, 'sendMessage')
     .mockResolvedValue({ event_id: '$sent' })
 
-  await sendAttachment(client, '!a', file, false)
+  await sendAttachment(client, '!a', file, false, null, replyToId)
 
   return sendMessage.mock.calls[0]?.[2]
 }
 
 describe('sendAttachment', () => {
+  it('answers the quoted message', async () => {
+    const content = await sendInClear(FILE, '$quoted')
+
+    expect(content).toMatchObject({
+      'm.relates_to': { 'm.in_reply_to': { event_id: '$quoted' } }
+    })
+  })
+
+  it('has no relation without a quoted message', async () => {
+    expect(await sendInClear(FILE)).not.toHaveProperty('m.relates_to')
+  })
+
   it('sends the name of the file as the body when there is no caption', async () => {
     const content = await sendInClear(FILE)
 

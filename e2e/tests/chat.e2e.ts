@@ -738,8 +738,34 @@ test('a user picks emojis to react and to write', async fixtures => {
   await input.fill('Yes ')
   await screen.getByTestId('composer-emoji').click()
   await screen.getByRole('button', { name: 'Insert 😀' }).press('ArrowRight')
-  await screen.getByRole('button', { name: 'Insert 😁' }).press('Enter')
-  await expect(input).toHaveValue('Yes 😁')
+  await screen.getByRole('button', { name: 'Insert 😃' }).press('Enter')
+  await expect(input).toHaveValue('Yes 😃')
+})
+
+test('a user finds an emoji by its name in the full picker', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Emoji search ${stamp}`, 'Search tonight')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Emoji search ${stamp}`)
+
+  const input = screen.getByTestId('composer-input')
+  await screen.getByTestId('composer-emoji').click()
+  // The full set, not 64 emojis
+  await expect(screen.getByTestId('emoji').nth(500)).toBeAttached({
+    timeout: 15_000
+  })
+  const search = screen.getByTestId('emoji-search').getByRole('textbox')
+  await search.fill('croissant')
+  await expect(screen.getByRole('button', { name: 'Insert 🥐' })).toBeVisible()
+  // Down from the field enters the results; Enter inserts the first
+  await search.press('ArrowDown')
+  await screen.getByRole('button', { name: 'Insert 🥐' }).press('Enter')
+  await expect(input).toHaveValue('🥐')
+
+  await screen.getByTestId('composer-emoji').click()
+  await screen.getByTestId('emoji-search').getByRole('textbox').fill('qqqzzz')
+  await expect(screen.getByTestId('emoji-empty')).toBeVisible()
 })
 
 test('a user picks a bot command from the « / » menu, as in Telegram', async fixtures => {
@@ -1106,6 +1132,47 @@ test('a link from Twake Space opens the message after the sign-in, far back in t
   await expect(linked).toHaveAttribute('data-highlighted', 'true')
   // No arrow back to Twake Space: its own frame is the way back
   await expect(screen.getByTestId('back-to-space')).toHaveCount(0)
+})
+
+test('after a jump to a linked message, a new message is followed, not the link again', async fixtures => {
+  const { app, browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const roomId = await createRoom(`Jump ${stamp}`, 'Start of the story')
+  const eventId = await bobSays(roomId, `the jumped-to message ${stamp}`)
+  for (let index = 0; index < 25; index += 1) {
+    await bobSays(roomId, `after ${String(index)}`)
+  }
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  // Whether the message holding this text is on the screen
+  const onScreen = (text: string) => () =>
+    browser.evaluate((wanted: string) => {
+      const message = [
+        ...document.querySelectorAll('[data-testid="message"]')
+      ].find(element => element.textContent?.includes(wanted))
+      if (!message) return false
+      const box = message.getBoundingClientRect()
+      return box.bottom > 0 && box.top < window.innerHeight
+    }, text)
+
+  await app.open(
+    `/rooms/${encodeURIComponent(roomId)}?event=${encodeURIComponent(eventId)}`
+  )
+  await expect
+    .poll(onScreen(`the jumped-to message ${stamp}`), { timeout: 30_000 })
+    .toBe(true)
+
+  // The reader goes back down, then bob writes: the view stays at the bottom
+  await browser.evaluate(() => {
+    const messages = document.querySelectorAll('[data-testid="message"]')
+    messages[messages.length - 1]?.scrollIntoView({ block: 'end' })
+  })
+  await bobSays(roomId, `news ${stamp}`)
+  await bobSays(roomId, `more news ${stamp}`)
+  await expect
+    .poll(onScreen(`more news ${stamp}`), { timeout: 30_000 })
+    .toBe(true)
+  expect(await onScreen(`the jumped-to message ${stamp}`)()).toBe(false)
 })
 
 test('scrolling up the history loads the older messages without a click', async fixtures => {

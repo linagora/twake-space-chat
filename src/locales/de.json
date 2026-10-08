@@ -281,12 +281,21 @@
   },
   "emoji": {
     "smileys": "Smileys",
-    "gestures": "Gesten",
     "symbols": "Symbole",
     "insert": "Emoji einfügen",
     "insertOne": "%{emoji} einfügen",
     "picker": "Emojis",
-    "recent": "Zuletzt verwendet"
+    "recent": "Zuletzt verwendet",
+    "people": "Menschen",
+    "animals": "Tiere & Natur",
+    "food": "Essen & Trinken",
+    "travel": "Reisen & Orte",
+    "activities": "Aktivitäten",
+    "objects": "Objekte",
+    "flags": "Flaggen",
+    "search": "Emojis suchen",
+    "results": "Ergebnisse",
+    "none": "Kein Emoji gefunden"
   },
   "create": {
     "title": "Neue Unterhaltung",
@@ -305,7 +314,19 @@
       "group": "Neuer Gruppenchat",
       "feed": "Neuer Feed",
       "space": "Neuer Space",
-      "voice": "Neuer Sprachraum"
+      "voice": "Neuer Sprachraum",
+      "page": "Neuer Broadcast"
+    },
+    "page": {
+      "access": "Wer folgen kann",
+      "open": "Alle, mit einer öffentlichen Webseite",
+      "invite": "Nur eingeladene Personen",
+      "approval": "Alle, nach Freigabe durch einen Administrator",
+      "address": "Adresse der öffentlichen Seite",
+      "addressHelp": "Kleinbuchstaben, Ziffern und Bindestriche",
+      "reactions": "Follower können auf Beiträge reagieren",
+      "invalidAddress": "Die Adresse darf nur Kleinbuchstaben, Ziffern und Bindestriche enthalten.",
+      "addressTaken": "Diese Adresse ist vergeben: Wählen Sie eine andere."
     }
   },
   "people": {
@@ -572,7 +593,8 @@
     "help": "Hilfe",
     "apps": "Twake-Apps",
     "account": "Mein Konto",
-    "myProfile": "Mein Profil"
+    "myProfile": "Mein Profil",
+    "broadcasts": "Broadcasts"
   },
   "analytics": {
     "title": "Twake Chat verbessern helfen?",
@@ -816,7 +838,9 @@
     "connection_failed": "Der Server ist nicht erreichbar, prüfen Sie Ihre Verbindung.",
     "not_an_image": "Diese Datei ist kein Bild.",
     "not_encrypted": "Diese Unterhaltung ist nicht verschlüsselt.",
-    "unknown_command": "Diesen Befehl gibt es nicht. Beginnen Sie mit « // », um einen Text zu senden, der mit « / » beginnt."
+    "unknown_command": "Diesen Befehl gibt es nicht. Beginnen Sie mit « // », um einen Text zu senden, der mit « / » beginnt.",
+    "address_taken": "diese Adresse ist vergeben",
+    "invalid_color": "diese Farbe ist ungültig"
   },
   "archive": {
     "title": "Archiv",
@@ -825,5 +849,27 @@
     "rejoin": "Wieder beitreten",
     "forget": "Vergessen",
     "needInvitation": "Sie brauchen eine neue Einladung, um in diesen Raum zurückzukehren."
+  },
+  "broadcasts": {
+    "search": "Broadcasts suchen",
+    "following": "Abonniert",
+    "noneFollowed": "Sie folgen noch keinem Broadcast.",
+    "discover": "Entdecken",
+    "followers": "%{smart_count} Follower |||| %{smart_count} Follower",
+    "follow": "Folgen",
+    "ask": "Folgen anfragen",
+    "asked": "Angefragt",
+    "followFailed": "Folgen nicht möglich: %{reason}",
+    "none": "Wählen Sie einen Broadcast oder erstellen Sie Ihren eigenen."
+  },
+  "page": {
+    "title": "Öffentliche Seite",
+    "copyLink": "Link kopieren",
+    "noPublicPage": "Nur ein für alle offener Broadcast hat eine öffentliche Webseite.",
+    "cover": "Titelbild ändern",
+    "color": "Farbe der Seite",
+    "requests": "Anfragen zum Folgen",
+    "approve": "Annehmen",
+    "refuse": "Ablehnen"
   }
 }
