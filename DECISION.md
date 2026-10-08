@@ -2402,3 +2402,38 @@ account, and ToM serves it.
   text, only the media the page shows, sitemap and robots.
 - Analytics: `page_link_copied` counts the three buttons (empty channel,
   info, settings of a Broadcast).
+
+## D113. Synapse invites the listener of the suggestions to every room in the clear (decided by Clément, 2026-10-08; completes D102)
+
+Only Chat invited the listener (D102), when it created a room: the rooms of
+Twake Space (made by ToM-Bridge), of the Flutter client, of Element, and
+every room older than D102 went without suggestions unless someone turned
+them on. A module of Synapse (`synapse-module/twake_channel_listener.py`)
+now adds the listener to the `invite` list of every room creation, so its
+creator invites it, whatever the client.
+
+- **Synapse, not ToM**: only a member who may invite can invite, and at the
+  creation that is the creator, whose request Synapse alone sees
+  (`on_create_room`). ToM sees no creation: it would have to read the state
+  of every room, direct and encrypted ones too, and act for a member.
+- **Never encrypted, never direct**, decided from the request before the
+  room exists: no `is_direct`, no `trusted_private_chat` (its invitees become
+  creators), no `m.room.encryption` in `initial_state`, and a preset the
+  homeserver does not encrypt by default. When Synapse no longer exposes that
+  setting, the module invites no one. The listener keeps its own refusals
+  (D102) behind it. A listener that does not exist or is deactivated is not invited.
+- **Rooms that existed** (`synapse-module/invite-listener.mjs`, dry run
+  unless `--apply`): a channel only, never an encrypted room, a direct one
+  (`is_direct`, additional creators, or the `m.direct` of a local member)
+  nor a room of two people outside a space; a room where the listener has
+  any membership, removed included, is left as its members chose. The
+  invitation comes from a local member who may invite, through a token of
+  the admin API valid 10 minutes, without a device, logged out at the end;
+  its reason names this decision. It runs nowhere before the DPO approves
+  it (D74): it enrolls rooms nobody asked for.
+- Chat still invites the listener itself, for a homeserver without the
+  module. In a room of Twake Space only the bridge may remove it: its switch
+  is the bridge's.
+- `synapse-module/check.sh` runs both on a throwaway Synapse; the stack of
+  `e2e/` does not load the module, which would invite the listener to every
+  room of every test.

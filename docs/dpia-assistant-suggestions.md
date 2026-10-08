@@ -11,7 +11,9 @@ It describes the processing as built; the DPO completes the legal parts.
 - **Controller**: the organisation that runs Twake Workplace. Linagora acts as
   processor when it hosts the service.
 - **Data subjects**: the members of the channels the « Twake Assistant »
-  member was invited to; the users who receive suggestions.
+  member was invited to; the users who receive suggestions. A module of
+  Synapse invites it to every room created in the clear, by any client
+  (D113); a one-off migration invites it to the channels that existed before.
 - **Data**: the text of a channel message and of the message before it, their
   authors and the room; the free/busy of the user and of the people of the
   meeting (never the details of their events); the suggestion (day, time,
@@ -74,6 +76,7 @@ It describes the processing as built; the DPO completes the legal parts.
 | Prompt injection by another member (« cancel all meetings ») | Quoted as data; tools limited to slots and meeting creation; every write waits for a click |
 | Leak of the user's calendar to the channel                | The suggestion shows to its user only; nothing is posted in the channel                |
 | Content in logs                                           | Content only at `debug`, off in production                                             |
+| Rooms enrolled by the migration, nobody asked             | Channels only (3 members or in a space, no `m.direct`); the invitation shows in the room, from a member who may invite, with its reason; a room that removed the listener is skipped |
 | Compromise of the harness                                 | It reads only channels where its member was invited; no key of any encrypted room      |
 | Notification fatigue, false positives                     | Filter, 3 suggestions per user per day, 1 per channel per 12 h, « Not useful » mutes 7 days |
 
@@ -81,5 +84,9 @@ It describes the processing as built; the DPO completes the legal parts.
 
 - Confirm the legal basis and the balancing test for channels on by default.
 - Check the wording shown in the room info as the art. 13 information.
+- Approve the migration before it runs anywhere: it invites the listener
+  to existing channels in the name of one of their members (an admin
+  token of that member, valid 10 minutes, no device), and their members
+  learn it from the invitation shown in the room.
 - Decide whether the works council must be consulted before the pilot.
 - Confirm the model location for each hosting offer.

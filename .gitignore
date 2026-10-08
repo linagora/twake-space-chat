@@ -12,3 +12,4 @@ dist
 
 # Cache of the test runner
 .vitest/
+__pycache__/
