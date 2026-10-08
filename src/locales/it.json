@@ -88,6 +88,7 @@
     "noMessages": "Ancora nessun messaggio",
     "channelCreated": "Il canale «%{name}» è stato creato",
     "inviteFollowers": "Invita follower",
+    "broadcastExplainer": "Un canale di diffusione condivide notizie con i suoi follower. Solo il proprietario e i moderatori vi scrivono; i follower leggono i messaggi.",
     "undecryptable": "Questo messaggio non può ancora essere letto su questo dispositivo.",
     "undecryptableHelp": "Verifica questo dispositivo con la tua chiave di recupero per leggerlo.",
     "notice": {
