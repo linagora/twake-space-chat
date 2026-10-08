@@ -20,8 +20,9 @@ jobs:
     runs-on: linagora
     timeout-minutes: 20
     env:
-      # The type-aware rules of ESLint outgrow the default heap of the runners
-      NODE_OPTIONS: --max-old-space-size=6144
+      # The type-aware rules of ESLint need more than the default heap, but a
+      # heap let grow past the memory of a runner gets it killed (OOM)
+      NODE_OPTIONS: --max-old-space-size=2048
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
