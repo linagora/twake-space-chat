@@ -16,6 +16,8 @@ export type VerificationError = 'no_verification' | 'request_failed'
 export type RestoreHistoryError = 'no_key_backup' | 'request_failed'
 /** `identity_mismatch`: the user publishes another master key than told. */
 export type TrustDeviceError = 'identity_mismatch' | 'request_failed'
+/** `not_encrypted`: the room has no encryption, so no session to discard. */
+export type DiscardSessionError = 'not_encrypted' | 'request_failed'
 
 /**
  * - `already_set_up`: the account has a recovery key; replacing it would make
@@ -117,4 +119,10 @@ export interface Encryption {
     deviceId: string,
     masterKey: string
   ): Promise<Result<TrustDeviceError>>
+  /**
+   * Drops the session this device encrypts its messages to the room with:
+   * the next message goes out with a new one, its key shared again with the
+   * devices of the room. Nothing is sent to the room.
+   */
+  saveSessionDiscard(roomId: string): Promise<Result<DiscardSessionError>>
 }

@@ -102,6 +102,10 @@ import {
   type FetchAddressBook
 } from '@/application/useCases/directory'
 import {
+  makeDiscardRoomSession,
+  type DiscardRoomSession
+} from '@/application/useCases/discardRoomSession'
+import {
   makeFetchChannelThreads,
   type FetchChannelThreads
 } from '@/application/useCases/fetchChannelThreads'
@@ -361,6 +365,7 @@ export interface ChatApp {
   discardMessage: RetryMessage
   toggleReaction: ToggleReaction
   copyMessageLink: CopyMessageLink
+  discardRoomSession: DiscardRoomSession
   fetchTypingNames: FetchTypingNames
   fetchRoomMembers: FetchRoomMembers
   fetchBotCommands: FetchBotCommands
@@ -610,6 +615,7 @@ export function createChatApp(deps: {
       analytics,
       writeText: text => navigator.clipboard.writeText(text)
     }),
+    discardRoomSession: makeDiscardRoomSession({ encryption, analytics }),
     fetchTypingNames: makeFetchTypingNames({ chatRepository }),
     fetchRoomMembers: makeFetchRoomMembers({ chatRepository }),
     fetchBotCommands: makeFetchBotCommands({ chatRepository }),

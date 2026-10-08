@@ -118,6 +118,7 @@
     "newMessages": "Mensajes nuevos",
     "copyLink": "Copiar enlace",
     "linkCopied": "Enlace copiado",
+    "sessionDiscarded": "Tu próximo mensaje en esta conversación usará claves nuevas.",
     "linkToCopy": "Copia este enlace: %{link}",
     "sending": "Enviando…",
     "notSent": "No enviado.",
@@ -703,6 +704,7 @@
     "invitations_disabled": "Las invitaciones están desactivadas en este servidor.",
     "connection_failed": "No se puede contactar con el servidor, comprueba tu conexión.",
     "not_an_image": "Este archivo no es una imagen.",
+    "not_encrypted": "Esta conversación no está cifrada.",
     "unknown_command": "Este comando no existe. Empieza con « // » para enviar un texto que empiece por « / »."
   }
 }
