@@ -482,7 +482,18 @@ export class MatrixRoomManagement implements RoomManagement {
     roomId: string,
     userId: string
   ): Promise<Result<RoomManagementError>> {
-    return attempt(() => this.#client.invite(roomId, userId))
+    return attempt(() => this.#client.invite(roomId, userId)).then(result => {
+      if (result.ok || result.error !== 'forbidden') return result
+      // Synapse refuses both with 403: say which, as the user can act on it
+      const membership = this.#client
+        .getRoom(roomId)
+        ?.getMember(userId)?.membership
+      if (membership === KnownMembership.Ban)
+        return { ok: false, error: 'banned' }
+      if (membership === KnownMembership.Join)
+        return { ok: false, error: 'already_member' }
+      return result
+    })
   }
 
   saveMemberRemoval(
