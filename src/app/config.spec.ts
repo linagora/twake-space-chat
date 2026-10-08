@@ -123,16 +123,27 @@ describe('readConfig', () => {
     ).toBe(null)
   })
 
-  it('reads the creator of the platform as a Matrix user id only', () => {
+  it('reads the creator of the platform as a Matrix user id', () => {
     expect(readConfig({} as Window).assistantCreatorId).toBe(null)
     expect(
       readConfig({
         ASSISTANT_CREATOR_USER_ID: ' @creator:twake.app '
       } as Window).assistantCreatorId
     ).toBe('@creator:twake.app')
-    expect(
-      readConfig({ ASSISTANT_CREATOR_USER_ID: 'creator' } as Window)
-        .assistantCreatorId
-    ).toBe(null)
+  })
+
+  it('says a creator of the platform that is no Matrix user id, and leaves it out', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+
+    const config = readConfig({
+      ASSISTANT_CREATOR_USER_ID: 'creator'
+    } as Window)
+
+    expect(config.assistantCreatorId).toBe(null)
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(warn.mock.calls[0]?.[0]).toContain('ASSISTANT_CREATOR_USER_ID')
+    readConfig({ ASSISTANT_CREATOR_USER_ID: ' ' } as Window)
+    readConfig({ ASSISTANT_CREATOR_USER_ID: '@creator:twake.app' } as Window)
+    expect(warn).toHaveBeenCalledTimes(1)
   })
 })

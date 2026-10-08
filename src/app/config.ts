@@ -86,6 +86,22 @@ function readBaseUrl(value: string | undefined): string | null {
   return readHttpsUrl(value)?.replace(/\/+$/, '') ?? null
 }
 
+/**
+ * The creator of the platform (`@name:server`), or null. A value that is no
+ * Matrix id is said in the console and left out: only the assistant asks.
+ */
+function readAssistantCreatorId(value: string | undefined): string | null {
+  if (!value?.trim()) return null
+  const userId = parseMatrixUserId(value)
+  if (userId === null) {
+    console.warn(
+      '[config] ASSISTANT_CREATOR_USER_ID is not a Matrix user id (@name:server), left out:',
+      value
+    )
+  }
+  return userId
+}
+
 const DEFAULT_HOMESERVER_URL = 'https://matrix.linagora.com'
 // The Sygnal gateway of Twake, and the app it serves (as the Flutter web client)
 const DEFAULT_PUSH_GATEWAY_URL = 'https://push.twake.app/_matrix/push/v1/notify'
@@ -133,8 +149,8 @@ export function readConfig(
         ? { url: ssoUrl, clientId: source.SSO_CLIENT_ID }
         : null,
     sentry: readSentry(source),
-    assistantCreatorId: parseMatrixUserId(
-      source.ASSISTANT_CREATOR_USER_ID ?? ''
+    assistantCreatorId: readAssistantCreatorId(
+      source.ASSISTANT_CREATOR_USER_ID
     ),
     webPush:
       clientConfig.webPushEnabled && clientConfig.vapidPublicKey
