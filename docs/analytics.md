@@ -251,6 +251,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `member_invite_failed` | | `roomId`, `errorCode` |
 | `member_removed` | Someone is removed | `roomId`, `input` |
 | `member_remove_failed` | | `roomId`, `errorCode` |
+| `room_reported` | A room reported to the administrators of the homeserver; never the reason | `roomId`, `hasReason`: boolean, `input` |
+| `room_report_failed` | | `roomId`, `errorCode` |
 | `member_banned` | Someone is banned (the reason is never sent) | `roomId`, `input` |
 | `member_ban_failed` | | `roomId`, `errorCode` |
 | `member_unbanned` | A ban is lifted | `roomId`, `input` |

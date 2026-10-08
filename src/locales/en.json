@@ -232,7 +232,11 @@
     "more": "More options",
     "message": "Message",
     "noDescription": "No description",
-    "membersTab": "Members"
+    "membersTab": "Members",
+    "report": "Report room",
+    "reportTitle": "Report this room",
+    "reportText": "The administrators of your server receive the room and your reason.",
+    "reported": "Room reported"
   },
   "security": {
     "banner": "This device is not verified: some messages cannot be read.",
