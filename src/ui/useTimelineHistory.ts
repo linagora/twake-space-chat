@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, type RefObject } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { type ChatView } from '@/application/useCases/fetchChatView'
@@ -32,7 +32,7 @@ const MAX_DATE_PAGES = 20
 
 /**
  * The scroll of the message list: stays at the bottom while messages
- * arrive, reads older pages back (by the button, by the reader scrolling up,
+ * arrive, counts those that come below a reader who went up, reads older pages back (by the button, by the reader scrolling up,
  * to reach a linked message or a date) and keeps the reader where they were.
  */
 export function useTimelineHistory({
@@ -48,14 +48,18 @@ export function useTimelineHistory({
   scroller: RefObject<HTMLDivElement | null>
 }): {
   loadOlder: { isPending: boolean; mutate: () => void }
-  /** The next message to arrive is shown, whatever the reader scrolled. */
+  /** Down to the last message, and the next ones to arrive are shown. */
   stickToBottom: () => void
-  onScroll: (isNearBottom: boolean) => void
+  /** For the Timeline: whether the reader is at the bottom. */
+  atBottom: RefObject<boolean>
+  /** Messages of others that came since the reader left the bottom. */
+  newBelow: number
+  onScroll: (isAtBottom: boolean) => void
 } {
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
   const [, setSearchParams] = useSearchParams()
-  const wasNearBottom = useRef(true)
+  const atBottom = useRef(true)
   // When the reader last moved the page themself: only their own scrolling
   // asks for older messages, never the reader put back where they were
   // after a page (which moved the timeline again, D19)
@@ -90,18 +94,30 @@ export function useTimelineHistory({
 
   const messages = view?.messages ?? []
   const lastId = messages.at(-1)?.id ?? ''
+  const stickToBottom = (): void => {
+    atBottom.current = true
+    const element = scroller.current
+    if (element) element.scrollTop = element.scrollHeight
+  }
   // Stay at the bottom while new messages arrive, unless the user scrolled up
   useEffect(() => {
-    const element = scroller.current
-    if (element && wasNearBottom.current)
-      element.scrollTop = element.scrollHeight
+    if (atBottom.current) stickToBottom()
   }, [messages.length, lastId])
+
+  // The last message the reader saw at the bottom, once they left it
+  const [leftAtId, setLeftAtId] = useState<string | null>(null)
+  const leftAt =
+    leftAtId === null ? -1 : messages.findIndex(m => m.id === leftAtId)
+  const newBelow =
+    leftAt < 0
+      ? 0
+      : messages.slice(leftAt + 1).filter(message => !message.isOwn).length
 
   const loadOlder = useMutation({
     mutationFn: async () => {
       const element = scroller.current
       const before = element?.scrollHeight ?? 0
-      wasNearBottom.current = false
+      atBottom.current = false
       await app.loadOlderMessages(roomId, 'pointer')
       await queryClient.invalidateQueries({
         queryKey: chatKeys.chatView(accountKey, roomId)
@@ -121,7 +137,7 @@ export function useTimelineHistory({
   useEffect(() => {
     if (!focusEventId) return
     if (isFocusLoaded) {
-      wasNearBottom.current = false
+      atBottom.current = false
       document
         .getElementById(`message-${focusEventId}`)
         ?.scrollIntoView({ block: 'center' })
@@ -173,11 +189,14 @@ export function useTimelineHistory({
 
   return {
     loadOlder,
-    stickToBottom: () => {
-      wasNearBottom.current = true
-    },
-    onScroll: isNearBottom => {
-      wasNearBottom.current = isNearBottom
+    stickToBottom,
+    atBottom,
+    newBelow,
+    onScroll: isAtBottom => {
+      // Only a change re-renders: the scroll fires on every frame
+      setLeftAtId(current =>
+        isAtBottom ? null : (current ?? (lastId || null))
+      )
       // Read 80 % of the way up: the next page comes before the top
       const element = scroller.current
       if (

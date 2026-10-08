@@ -401,7 +401,23 @@ export function ChatPane({
           label={t('chat.timeline')}
           announcement={announcement}
           scroller={scroller}
+          atBottom={history.atBottom}
           onScroll={history.onScroll}
+          newBelow={{
+            count: history.newBelow,
+            label: t('chat.newBelow', { smart_count: history.newBelow }),
+            onClick: () => {
+              app.trackUiAction({
+                name: 'latest_messages_shown',
+                roomId,
+                count: history.newBelow,
+                input: 'pointer'
+              })
+              history.stickToBottom()
+              // The button goes away: the focus stays in the conversation
+              scroller.current?.focus()
+            }
+          }}
         >
           {view?.hasOlderMessages ? (
             <Stack align="center" paddingY={1}>

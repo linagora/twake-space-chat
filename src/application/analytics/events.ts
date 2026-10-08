@@ -55,6 +55,12 @@ export type UiActionEvent =
       tab: 'members' | 'media' | 'links' | 'files'
       input: InputMethod
     }
+  | {
+      name: 'latest_messages_shown'
+      roomId: string
+      count: number
+      input: InputMethod
+    }
   | { name: 'room_list_filtered'; input: InputMethod }
   | {
       name: 'voice_room_toggled'

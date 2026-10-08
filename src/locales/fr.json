@@ -83,6 +83,7 @@
     "composer": "Message",
     "attach": "Ajouter",
     "attachComputer": "Ajouter depuis cet ordinateur",
+    "newBelow": "%{smart_count} nouveau message, descendre le lire |||| %{smart_count} nouveaux messages, descendre les lire",
     "older": "Charger les messages précédents",
     "noMessages": "Pas encore de message",
     "channelCreated": "Le canal « %{name} » est créé",

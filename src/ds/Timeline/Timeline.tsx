@@ -1,6 +1,6 @@
 // Local design system: the scrolling list of messages, which tells whether
-// the reader is near its bottom (to follow new messages) and keeps a reader
-// who is at the bottom there. Candidate for twake-ui.
+// the reader is at its bottom, keeps a reader who is there and, for one who
+// went up, shows how many messages came below. Candidate for twake-ui.
 import {
   type KeyboardEvent,
   type ReactElement,
@@ -10,20 +10,30 @@ import {
   useRef
 } from 'react'
 
-import { Box } from '@linagora/twake-mui'
+import { Badge, Box } from '@linagora/twake-mui'
 
+import { IconAction } from '../IconAction/IconAction'
 import { LiveStatus } from '../LiveStatus/LiveStatus'
+import { ExpandMore } from '../icons'
 import { wallpaper } from '../wallpaper'
 
-const NEAR_BOTTOM_PX = 120
-// A zoomed screen scrolls by fractions of a pixel
-const AT_BOTTOM_PX = 2
+// A zoomed screen scrolls by fractions of a pixel; a reader a few pixels
+// above the last message still reads it
+const AT_BOTTOM_PX = 16
 
 export interface TimelineProps {
   /** « Messages », with how to move: for screen readers. */
   label: string
   scroller: RefObject<HTMLDivElement | null>
-  onScroll?: (isNearBottom: boolean) => void
+  /**
+   * Whether the reader is at the bottom: the list follows what grows under
+   * them only then. Set it before a scroll to the bottom: the scroll event
+   * comes a frame after the messages that take their height.
+   */
+  atBottom: RefObject<boolean>
+  onScroll?: (isAtBottom: boolean) => void
+  /** Messages that came below a reader who went up: a button goes down. */
+  newBelow?: { count: number; label: string; onClick: () => void }
   /**
    * The last message received, said by screen readers (« bob: hello »):
    * only it, not the page of older ones a scroll back loads.
@@ -65,12 +75,13 @@ function moveBetweenMessages(event: KeyboardEvent<HTMLDivElement>): void {
 export function Timeline({
   label,
   scroller,
+  atBottom,
   onScroll,
+  newBelow,
   announcement,
   children
 }: TimelineProps): ReactElement {
   const content = useRef<HTMLDivElement>(null)
-  const isAtBottom = useRef(true)
   // A message takes its height once on screen (off screen it is a box of
   // 64 px, see MessageBubble) and the list shrinks when the composer grows:
   // neither moves a reader away from the bottom
@@ -78,56 +89,91 @@ export function Timeline({
     const element = scroller.current
     if (!element || !content.current) return
     const observer = new ResizeObserver(() => {
-      if (isAtBottom.current) element.scrollTop = element.scrollHeight
+      if (atBottom.current) element.scrollTop = element.scrollHeight
     })
     observer.observe(element)
     observer.observe(content.current)
     return () => {
       observer.disconnect()
     }
-  }, [scroller])
+  }, [scroller, atBottom])
 
   return (
+    // The button stays over the list, out of what scrolls
     <Box
-      ref={scroller}
-      data-testid="timeline"
-      role="log"
-      // Silent: a page of older messages would be read whole; the hidden
-      // status below says the new one
-      aria-live="off"
-      // One tab stop for the whole conversation; the arrows go through it
-      tabIndex={0}
-      aria-label={label}
-      aria-keyshortcuts="ArrowUp ArrowDown Home End"
-      onKeyDown={moveBetweenMessages}
-      onScroll={event => {
-        const element = event.currentTarget
-        const fromBottom =
-          element.scrollHeight - element.scrollTop - element.clientHeight
-        isAtBottom.current = fromBottom < AT_BOTTOM_PX
-        onScroll?.(fromBottom < NEAR_BOTTOM_PX)
-      }}
-      sx={theme => ({
+      sx={{
         flex: 1,
         minHeight: 0,
-        overflowY: 'auto',
-        py: 2,
-        // The white bubbles of others stand out on it
-        ...wallpaper(theme),
+        position: 'relative',
         display: 'flex',
         flexDirection: 'column'
-      })}
+      }}
     >
-      {/* Few messages sit at the bottom, near the composer */}
-      <Box sx={{ flex: 1 }} />
-      {/* Never squeezed: a message off screen would shrink to nothing */}
-      {/* The bottom margin on the content: a scrolling flex box may drop
+      <Box
+        ref={scroller}
+        data-testid="timeline"
+        role="log"
+        // Silent: a page of older messages would be read whole; the hidden
+        // status below says the new one
+        aria-live="off"
+        // One tab stop for the whole conversation; the arrows go through it
+        tabIndex={0}
+        aria-label={label}
+        aria-keyshortcuts="ArrowUp ArrowDown Home End"
+        onKeyDown={moveBetweenMessages}
+        onScroll={event => {
+          const element = event.currentTarget
+          const fromBottom =
+            element.scrollHeight - element.scrollTop - element.clientHeight
+          atBottom.current = fromBottom < AT_BOTTOM_PX
+          onScroll?.(atBottom.current)
+        }}
+        sx={theme => ({
+          flex: 1,
+          minHeight: 0,
+          overflowY: 'auto',
+          py: 2,
+          // The white bubbles of others stand out on it
+          ...wallpaper(theme),
+          display: 'flex',
+          flexDirection: 'column'
+        })}
+      >
+        {/* Few messages sit at the bottom, near the composer */}
+        <Box sx={{ flex: 1 }} />
+        {/* Never squeezed: a message off screen would shrink to nothing */}
+        {/* The bottom margin on the content: a scrolling flex box may drop
           its own padding at the end, and the last bubble would touch the
           composer */}
-      <Box ref={content} sx={{ flexShrink: 0, pb: 1 }}>
-        {children}
+        <Box ref={content} sx={{ flexShrink: 0, pb: 1 }}>
+          {children}
+        </Box>
+        <LiveStatus text={announcement ?? ''} />
       </Box>
-      <LiveStatus text={announcement ?? ''} />
+      {newBelow && newBelow.count > 0 ? (
+        <Box sx={{ position: 'absolute', right: 16, bottom: 16 }}>
+          <Badge
+            badgeContent={newBelow.count}
+            max={99}
+            color="primary"
+            // The name of the button says it
+            slotProps={{ badge: { 'aria-hidden': true } }}
+          >
+            <IconAction
+              label={newBelow.label}
+              data-testid="jump-to-latest"
+              onClick={newBelow.onClick}
+              sx={theme => ({
+                bgcolor: theme.vars.palette.background.paper,
+                boxShadow: theme.vars.shadows[2],
+                '&:hover': { bgcolor: theme.vars.palette.background.paper }
+              })}
+            >
+              <ExpandMore width={24} height={24} fill="currentColor" />
+            </IconAction>
+          </Badge>
+        </Box>
+      ) : null}
     </Box>
   )
 }

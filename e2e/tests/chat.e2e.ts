@@ -305,6 +305,69 @@ test('a long conversation opens at its last message, and a reader at the bottom 
   expect(await fromBottom()).toBe(0)
 })
 
+test('a new message shows to a reader at the bottom; one who went up is told how many came', async fixtures => {
+  const { browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const roomId = await createRoom(`Follow ${stamp}`, 'first')
+  for (let index = 0; index < 20; index += 1)
+    await bobSays(roomId, `line ${String(index)}\ntwo\nthree\nfour`)
+  await signIn(fixtures)
+  await openRoom(fixtures, `Follow ${stamp}`)
+  const timeline = screen.getByTestId('timeline')
+  await expect(timeline).toContainText('line 19')
+
+  const fromBottom = async (): Promise<number> => {
+    await new Promise(resolve => setTimeout(resolve, 500))
+    return browser.evaluate(() => {
+      const element = document.querySelector('[data-testid="timeline"]')
+      if (!element) throw new Error('no timeline')
+      return Math.round(
+        element.scrollHeight - element.scrollTop - element.clientHeight
+      )
+    })
+  }
+  const scrollTo = (fromEnd: number): Promise<void> =>
+    browser.evaluate(px => {
+      const element = document.querySelector('[data-testid="timeline"]')
+      if (element)
+        element.scrollTop = element.scrollHeight - element.clientHeight - px
+    }, fromEnd)
+  const jump = screen.getByTestId('jump-to-latest')
+
+  // At the bottom: the message of someone else and one of the user show whole
+  await bobSays(roomId, `arrived\ntwo\nthree\nfour`)
+  await expect(timeline).toContainText('arrived')
+  expect(await fromBottom()).toBe(0)
+  const input = screen.getByTestId('composer-input')
+  await input.fill(`sent ${stamp}`)
+  await input.press('Enter')
+  await expect(timeline).toContainText(`sent ${stamp}`)
+  expect(await fromBottom()).toBe(0)
+  await expect(jump).toHaveCount(0)
+
+  // A little way up, reading: a new message leaves the reader there
+  await scrollTo(60)
+  expect(await fromBottom()).toBe(60)
+  await bobSays(roomId, 'while reading')
+  await expect(timeline).toContainText('while reading')
+  const stayed = await fromBottom()
+  expect(stayed).toBeGreaterThan(60)
+  await expect(jump).toBeVisible()
+  await expect(jump).toHaveAccessibleName('1 new message, go down to it')
+
+  // Further up: the count grows, the reader stays
+  await scrollTo(1500)
+  await bobSays(roomId, 'while away')
+  await expect(timeline).toContainText('while away')
+  expect(await fromBottom()).toBeGreaterThan(1500)
+  await expect(jump).toHaveAccessibleName('2 new messages, go down to them')
+
+  // The button goes down to them, and goes away
+  await jump.click()
+  expect(await fromBottom()).toBe(0)
+  await expect(jump).toHaveCount(0)
+})
+
 test(
   'the conversation reads like a chat, judged by an agent',
   // The agent needs an OpenRouter key (e2e/.env, or a CI secret)
