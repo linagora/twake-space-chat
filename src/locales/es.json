@@ -215,11 +215,22 @@
     "imagePosition": "%{index} de %{count}",
     "inviteAssistant": "Invitar al asistente",
     "assistantPrivacy": {
-      "title": "¿Invitar a tu asistente a esta conversación?",
-      "reads": "Esta conversación está cifrada de extremo a extremo. Tu asistente pasaría a ser miembro: leería los mensajes enviados a partir de ahora para proponerte solo a ti acciones, como una reunión. Nunca escribe aquí.",
+      "title": "¿Añadir a tu asistente a esta conversación?",
+      "reads": "Esta conversación está cifrada de extremo a extremo. Tu asistente pasaría a ser miembro: leería los mensajes enviados tras su llegada para proponerte solo a ti acciones, como una reunión. Nunca escribe aquí.",
       "visible": "La otra persona lo ve entre los miembros, y cualquiera de los dos puede quitarlo en todo momento.",
+      "consent": "La otra persona decide primero: el asistente solo entra tras su acuerdo, y nunca si se niega.",
       "alternative": "Sin él, « %{action} » en el menú de un mensaje envía solo ese mensaje a tu asistente.",
-      "invite": "Invitar"
+      "invite": "Pedir su acuerdo"
+    },
+    "assistantConsent": {
+      "pending": "Esperando su acuerdo",
+      "asked": "%{name} quiere añadir a su asistente a esta conversación. Leería los mensajes enviados tras su llegada para proponer acciones solo a %{name}. Nunca escribe aquí.",
+      "accept": "Aceptar",
+      "refuse": "Rechazar",
+      "refused": "%{name} rechazó añadir a tu asistente a esta conversación.",
+      "present": "El asistente de %{name} lee esta conversación para proponerle acciones. Cualquiera de los dos puede quitarlo.",
+      "presentOwn": "Tu asistente lee esta conversación para proponerte acciones. Cualquiera de los dos puede quitarlo.",
+      "remove": "Quitar"
     }
   },
   "info": {

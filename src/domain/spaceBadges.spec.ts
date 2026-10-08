@@ -44,7 +44,7 @@ describe('computeSpaceBadges', () => {
     unread: { unreadCount: 0, mentionCount: 0, ...unread }
   })
 
-  it('counts the General room of a space, its Chat tab, alone (D129)', () => {
+  it('counts the General room of a space, its Chat tab, alone (D132)', () => {
     expect(
       computeSpaceBadges([
         space('!design', { unreadCount: 1 }),

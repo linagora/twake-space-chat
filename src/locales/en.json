@@ -215,11 +215,22 @@
     "imagePosition": "%{index} of %{count}",
     "inviteAssistant": "Invite the assistant",
     "assistantPrivacy": {
-      "title": "Invite your assistant into this conversation?",
-      "reads": "This conversation is encrypted end to end. Your assistant would become one of its members: it would read the messages sent from now on, to propose actions to you alone, such as a meeting. It never writes here.",
+      "title": "Bring your assistant into this conversation?",
+      "reads": "This conversation is encrypted end to end. Your assistant would become one of its members: it would read the messages sent once it is in, to propose actions to you alone, such as a meeting. It never writes here.",
       "visible": "The other person sees it among the members, and either of you can remove it at any time.",
+      "consent": "The other person decides first: the assistant comes in only once they accept, and never if they refuse.",
       "alternative": "Without it, « %{action} » in the menu of a message sends only that message to your assistant.",
-      "invite": "Invite"
+      "invite": "Ask for their agreement"
+    },
+    "assistantConsent": {
+      "pending": "Waiting for their agreement",
+      "asked": "%{name} would like to bring their assistant into this conversation. It would read the messages sent once it is in, to propose actions to %{name} alone. It never writes here.",
+      "accept": "Accept",
+      "refuse": "Refuse",
+      "refused": "%{name} refused to let your assistant into this conversation.",
+      "present": "The assistant of %{name} reads this conversation to propose actions to them. Either of you can remove it.",
+      "presentOwn": "Your assistant reads this conversation to propose actions to you. Either of you can remove it.",
+      "remove": "Remove"
     }
   },
   "info": {

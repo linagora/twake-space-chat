@@ -58,7 +58,7 @@ interface OpenThread {
 
 /**
  * The room a route shows. Twake Space frames its spaces by the id of their
- * Matrix space; their Chat tab is their General room (D129), the space
+ * Matrix space; their Chat tab is their General room (D132), the space
  * itself while the bridge has not made one.
  */
 function useShownRoomId(routeId: string, isEmbedded: boolean): string {

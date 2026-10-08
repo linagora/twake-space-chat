@@ -1008,3 +1008,93 @@ export async function aliceUpgradesRoom(roomId: string): Promise<string> {
   )
   return json.replacement_room as string
 }
+
+/**
+ * A member writes a state event of the room, as their client would: the
+ * request for an assistant and the answer to it (D132).
+ */
+export async function putRoomState(
+  token: string,
+  roomId: string,
+  type: string,
+  stateKey: string,
+  content: Record<string, unknown>
+): Promise<void> {
+  await call(
+    'PUT',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/state/${type}/${encodeURIComponent(stateKey)}`,
+    token,
+    content
+  )
+}
+
+/** The membership of a user in a room, as alice reads it; null for none. */
+export async function membershipOf(
+  roomId: string,
+  userId: string
+): Promise<string | null> {
+  const alice = await login('alice')
+  const json = await call(
+    'GET',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/state/m.room.member/${encodeURIComponent(userId)}`,
+    alice
+  ).catch(() => null)
+  return typeof json?.membership === 'string' ? json.membership : null
+}
+
+/** A user joins a room they were invited to. */
+export async function joinAs(token: string, roomId: string): Promise<void> {
+  await call(
+    'POST',
+    `/_matrix/client/v3/join/${encodeURIComponent(roomId)}`,
+    token,
+    {}
+  )
+}
+
+/** Bob counts the room as a direct one with alice, after the ones he had. */
+export async function bobMarksDirectWithAlice(roomId: string): Promise<void> {
+  const bob = await login('bob')
+  const path =
+    '/_matrix/client/v3/user/%40bob%3Alocalhost/account_data/m.direct'
+  const direct = (await call('GET', path, bob).catch(() => ({}))) as Record<
+    string,
+    string[]
+  >
+  direct['@alice:localhost'] = [...(direct['@alice:localhost'] ?? []), roomId]
+  await call('PUT', path, bob, direct)
+}
+
+/**
+ * An encrypted direct conversation of alice and bob as Twake Chat opens
+ * one (trusted_private_chat: both at level 100), in the m.direct of both,
+ * where bob said `text`.
+ */
+export async function createDirectRoom(text: string): Promise<string> {
+  const alice = await login('alice')
+  const bob = await login('bob')
+  const roomId = (
+    await call('POST', '/_matrix/client/v3/createRoom', alice, {
+      is_direct: true,
+      invite: ['@bob:localhost'],
+      preset: 'trusted_private_chat',
+      initial_state: [
+        {
+          type: 'm.room.encryption',
+          state_key: '',
+          content: { algorithm: 'm.megolm.v1.aes-sha2' }
+        }
+      ]
+    })
+  ).room_id as string
+  await call(
+    'POST',
+    `/_matrix/client/v3/join/${encodeURIComponent(roomId)}`,
+    bob,
+    {}
+  )
+  await send(bob, roomId, text)
+  await aliceMarksDirectWithBob(roomId)
+  await bobMarksDirectWithAlice(roomId)
+  return roomId
+}

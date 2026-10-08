@@ -75,7 +75,7 @@ export function canPost(room: Room, userPowerLevel: number): boolean {
 }
 
 /**
- * The General room of a Twake Space space (D129): ToM-Bridge creates it in
+ * The General room of a Twake Space space (D132): ToM-Bridge creates it in
  * the Matrix space as `#twake-space-<space id>-general`. It is the one room
  * Twake Space talks in, its Chat tab; the other rooms of the space are
  * reached from Chat only. Undefined until the bridge made it.

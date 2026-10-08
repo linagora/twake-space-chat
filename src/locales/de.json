@@ -215,11 +215,22 @@
     "imagePosition": "%{index} von %{count}",
     "inviteAssistant": "Assistenten einladen",
     "assistantPrivacy": {
-      "title": "Ihren Assistenten in diese Unterhaltung einladen?",
-      "reads": "Diese Unterhaltung ist Ende-zu-Ende-verschlüsselt. Ihr Assistent würde Mitglied: Er läse die ab jetzt gesendeten Nachrichten, um nur Ihnen Aktionen vorzuschlagen, etwa ein Meeting. Er schreibt hier nie.",
+      "title": "Ihren Assistenten zu dieser Unterhaltung hinzufügen?",
+      "reads": "Diese Unterhaltung ist Ende-zu-Ende-verschlüsselt. Ihr Assistent würde Mitglied: Er läse die Nachrichten, die nach seinem Beitritt gesendet werden, um nur Ihnen Aktionen vorzuschlagen, etwa ein Meeting. Er schreibt hier nie.",
       "visible": "Die andere Person sieht ihn unter den Mitgliedern, und jeder von Ihnen kann ihn jederzeit entfernen.",
+      "consent": "Die andere Person entscheidet zuerst: Der Assistent tritt erst nach ihrer Zustimmung bei, und nie, wenn sie ablehnt.",
       "alternative": "Ohne ihn sendet « %{action} » im Menü einer Nachricht nur diese Nachricht an Ihren Assistenten.",
-      "invite": "Einladen"
+      "invite": "Um Zustimmung bitten"
+    },
+    "assistantConsent": {
+      "pending": "Wartet auf Zustimmung",
+      "asked": "%{name} möchte seinen Assistenten zu dieser Unterhaltung hinzufügen. Er läse die Nachrichten nach seinem Beitritt, um nur %{name} Aktionen vorzuschlagen. Er schreibt hier nie.",
+      "accept": "Annehmen",
+      "refuse": "Ablehnen",
+      "refused": "%{name} hat abgelehnt, Ihren Assistenten hinzuzufügen.",
+      "present": "Der Assistent von %{name} liest diese Unterhaltung, um ihm Aktionen vorzuschlagen. Jeder von Ihnen kann ihn entfernen.",
+      "presentOwn": "Ihr Assistent liest diese Unterhaltung, um Ihnen Aktionen vorzuschlagen. Jeder von Ihnen kann ihn entfernen.",
+      "remove": "Entfernen"
     }
   },
   "info": {

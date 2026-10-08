@@ -2,18 +2,29 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { showRoomInfo, signIn } from './flows'
-import { aliceMarksDirectWithBob, createRoom, registerStranger } from './rooms'
+import { signIn } from './flows'
+import {
+  createDirectRoom,
+  createRoom,
+  joinAs,
+  login,
+  membershipOf,
+  putRoomState,
+  registerStranger
+} from './rooms'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('the owner of an encrypted direct conversation invites their assistant, warned first', async fixtures => {
+const CONSENT = 'app.twake.chat.assistant_consent'
+const REQUEST = 'app.twake.chat.assistant_request'
+
+test('the assistant of alice comes into her encrypted conversation with bob only once he accepts', async fixtures => {
   const { screen, browser } = fixtures
   // A new user plays the assistant of alice: ToM, answered here, says so
-  const { strangerId } = await registerStranger()
+  const { strangerId, stranger } = await registerStranger()
   await browser.route('http://127.0.0.1:3001/_twake/v1/bots/me', route =>
     route.fulfill({
       status: 200,
@@ -26,11 +37,9 @@ test('the owner of an encrypted direct conversation invites their assistant, war
     })
   )
   const stamp = String(Date.now())
-  const secret = await createRoom(`Secret ${stamp}`, 'hi', [], {
-    encrypted: true
-  })
-  await aliceMarksDirectWithBob(secret)
+  const secret = await createDirectRoom('hi')
   const channel = await createRoom(`Channel ${stamp}`, 'hi')
+  const bob = await login('bob')
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
@@ -43,25 +52,74 @@ test('the owner of an encrypted direct conversation invites their assistant, war
   await fixtures.app.open(`/rooms/${encodeURIComponent(secret)}`)
   const invite = screen.getByTestId('header-invite-assistant')
   await expect(invite).toHaveText('Invite the assistant', { timeout: 30_000 })
-  // Cancelled: no one is invited
   await invite.click()
   const dialog = screen.getByRole('dialog', {
-    name: 'Invite your assistant into this conversation?'
+    name: 'Bring your assistant into this conversation?'
   })
-  await expect(dialog).toContainText('read the messages sent from now on')
-  await expect(dialog).toContainText('either of you can remove it')
-  await expect(dialog).toContainText('« Ask my assistant »')
-  await dialog.getByRole('button', { name: 'Cancel' }).click()
-  await expect(dialog).toHaveCount(0)
-  await expect(invite).toBeVisible()
-
-  // Confirmed: the assistant is invited, and the button goes
-  await invite.click()
+  await expect(dialog).toContainText('comes in only once they accept')
   await screen.getByTestId('assistant-privacy-invite').click()
   await expect(dialog).toHaveCount(0)
-  await expect(invite).toHaveCount(0, { timeout: 30_000 })
-  await showRoomInfo(fixtures)
-  await expect(screen.getByTestId('info-panel')).toContainText(
-    strangerId.slice(1).split(':')[0] ?? ''
+  await expect(screen.getByTestId('header-assistant-pending')).toBeVisible()
+  expect(await membershipOf(secret, strangerId)).toBe(null)
+
+  // Bob refuses: no invitation, and alice may ask again
+  await putRoomState(bob, secret, CONSENT, '@bob:localhost', {
+    assistant_id: strangerId,
+    ts: Date.now(),
+    accepted: false
+  })
+  await expect(screen.getByTestId('assistant-refused')).toBeVisible()
+  await expect(invite).toBeVisible()
+  expect(await membershipOf(secret, strangerId)).toBe(null)
+
+  // Asked again, then accepted: the client of alice invites it
+  await invite.click()
+  await screen.getByTestId('assistant-privacy-invite').click()
+  await expect(screen.getByTestId('header-assistant-pending')).toBeVisible()
+  await putRoomState(bob, secret, CONSENT, '@bob:localhost', {
+    assistant_id: strangerId,
+    ts: Date.now(),
+    accepted: true
+  })
+  await expect
+    .poll(() => membershipOf(secret, strangerId), { timeout: 30_000 })
+    .toBe('invite')
+
+  // Once in, it shows, and alice takes it out: her request is withdrawn
+  await joinAs(stranger, secret)
+  const present = screen.getByTestId('assistant-present')
+  await expect(present).toContainText('Your assistant reads this conversation')
+  await screen.getByTestId('assistant-remove').click()
+  await expect
+    .poll(() => membershipOf(secret, strangerId), { timeout: 30_000 })
+    .toBe('leave')
+  await expect(present).toHaveCount(0)
+  await expect(invite).toBeVisible()
+})
+
+test('bob is asked before the assistant of alice comes in, and refuses', async fixtures => {
+  const { screen } = fixtures
+  const { strangerId } = await registerStranger()
+  const secret = await createDirectRoom('hi')
+  // Alice asks, as her client does
+  await putRoomState(
+    await login('alice'),
+    secret,
+    REQUEST,
+    '@alice:localhost',
+    {
+      assistant_id: strangerId,
+      requested: true
+    }
   )
+  await signIn(fixtures, 'bob')
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await fixtures.app.open(`/rooms/${encodeURIComponent(secret)}`)
+  const asked = screen.getByTestId('assistant-request')
+  await expect(asked).toContainText('would like to bring their assistant', {
+    timeout: 30_000
+  })
+  await screen.getByTestId('assistant-request-refuse').click()
+  await expect(asked).toHaveCount(0)
+  expect(await membershipOf(secret, strangerId)).toBe(null)
 })

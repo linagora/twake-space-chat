@@ -144,6 +144,10 @@ async function attempt(
   }
 }
 
+import {
+  ASSISTANT_CONSENT_TYPE,
+  ASSISTANT_REQUEST_TYPE
+} from './assistantConsent'
 import { BOT_COMMANDS_TYPES, isBotMember } from './botCommands'
 import { liveState } from './liveState'
 import { displayNameOf, roomLabel, toPerson } from './members'
@@ -704,6 +708,40 @@ export class MatrixRoomManagement implements RoomManagement {
         typeof content.cover_url === 'string' ? content.cover_url : null,
       accentColor:
         typeof content.accent_color === 'string' ? content.accent_color : null
+    })
+  }
+
+  saveAssistantRequest(
+    roomId: string,
+    assistantId: string,
+    requested: boolean
+  ): Promise<Result<RoomManagementError>> {
+    return attempt(async () => {
+      await this.#client.sendStateEvent(
+        roomId,
+        ASSISTANT_REQUEST_TYPE as never,
+        // The time makes each one a new event: the homeserver keeps the former
+        // one when the content is the same
+        { assistant_id: assistantId, requested, ts: Date.now() } as never,
+        // Keyed by its sender, which the homeserver enforces for a key that
+        // is a user id: no one asks nor answers in the name of another
+        this.#client.getSafeUserId()
+      )
+    })
+  }
+
+  saveAssistantAnswer(
+    roomId: string,
+    assistantId: string,
+    accepted: boolean
+  ): Promise<Result<RoomManagementError>> {
+    return attempt(async () => {
+      await this.#client.sendStateEvent(
+        roomId,
+        ASSISTANT_CONSENT_TYPE as never,
+        { assistant_id: assistantId, accepted, ts: Date.now() } as never,
+        this.#client.getSafeUserId()
+      )
     })
   }
 
