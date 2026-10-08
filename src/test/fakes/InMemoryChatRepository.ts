@@ -1,3 +1,4 @@
+import { type AccountPrefs } from '@/application/ports/AccountPrefs'
 import {
   type ChatRepository,
   type AttachmentContentResult,
@@ -12,6 +13,10 @@ import {
   type OutgoingMessageOptions,
   type SendMessageError
 } from '@/application/ports/ChatRepository'
+import { type MessageSender } from '@/application/ports/MessageSender'
+import { type NotificationRules } from '@/application/ports/NotificationRules'
+import { type RoomList } from '@/application/ports/RoomList'
+import { type Timelines } from '@/application/ports/Timelines'
 import {
   type ActivityMention,
   type ActivityReaction,
@@ -60,7 +65,15 @@ interface SavedReadReceipts {
   targets: readonly ReceiptTarget[]
 }
 
-export class InMemoryChatRepository implements ChatRepository {
+export class InMemoryChatRepository
+  implements
+    ChatRepository,
+    Timelines,
+    MessageSender,
+    NotificationRules,
+    AccountPrefs,
+    RoomList
+{
   readonly savedReadReceipts: SavedReadReceipts[] = []
   readonly #rooms: readonly Room[]
   readonly #readStates = new Map<string, RoomReadState>()

@@ -1,4 +1,4 @@
-import { type ChatRepository } from '@/application/ports/ChatRepository'
+import { type RoomList } from '@/application/ports/RoomList'
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { computeTotalUnread, type UnreadCount } from '@/domain/readState'
 
@@ -17,18 +17,18 @@ export type FetchSpaceRoomSummaries = (
 ) => Promise<SpaceRoomSummaries>
 
 export function makeFetchSpaceRoomSummaries(deps: {
-  chatRepository: Pick<
-    ChatRepository,
+  roomList: Pick<
+    RoomList,
     'fetchRoomFlags' | 'fetchRoomReadState' | 'fetchSpaceRooms'
   >
 }): FetchSpaceRoomSummaries {
-  const { chatRepository } = deps
+  const { roomList } = deps
 
   return async spaceId => {
-    const spaceRooms = await chatRepository.fetchSpaceRooms(spaceId)
+    const spaceRooms = await roomList.fetchSpaceRooms(spaceId)
     const rooms = await Promise.all(
       spaceRooms.map(async (room): Promise<RoomSummary> => {
-        const { unread } = await readRoomUnread(chatRepository, room.id)
+        const { unread } = await readRoomUnread(roomList, room.id)
         return { room, unread }
       })
     )

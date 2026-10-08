@@ -130,8 +130,8 @@ describe('MatrixChatRepository', () => {
       notification_count: 2
     })
 
-    const rooms = await repository.fetchSpaceRooms(SPACE_ID)
-    const readState = await repository.fetchRoomReadState(ROOM_ID)
+    const rooms = await repository.roomList.fetchSpaceRooms(SPACE_ID)
+    const readState = await repository.roomList.fetchRoomReadState(ROOM_ID)
 
     expect(rooms).toEqual([
       aRoom({ id: ROOM_ID, createdAt: 0, parentSpaceIds: [SPACE_ID] })
@@ -149,7 +149,7 @@ describe('MatrixChatRepository', () => {
     })
     addThreadReply(ROOM_ID)
 
-    const readState = await repository.fetchRoomReadState(ROOM_ID)
+    const readState = await repository.roomList.fetchRoomReadState(ROOM_ID)
 
     expect(readState?.main.unreadCount).toBe(0)
     expect(readState && isUnread(computeRoomUnread(readState))).toBe(true)
@@ -158,8 +158,8 @@ describe('MatrixChatRepository', () => {
   it('knows nothing of a room the sync did not send', async () => {
     const { repository } = setup()
 
-    expect(await repository.fetchRoomReadState(ROOM_ID)).toBeNull()
-    expect(await repository.fetchSpaceRooms(SPACE_ID)).toEqual([])
+    expect(await repository.roomList.fetchRoomReadState(ROOM_ID)).toBeNull()
+    expect(await repository.roomList.fetchSpaceRooms(SPACE_ID)).toEqual([])
   })
 
   it('cannot send a receipt for an event the client does not have', async () => {

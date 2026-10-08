@@ -1,5 +1,6 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import { chatPorts } from '@/test/fakes/chatPorts'
 
 import { makeSendMessage } from './sendMessage'
 
@@ -11,9 +12,9 @@ const setup = (): {
   const chatRepository = new InMemoryChatRepository({})
   const analytics = new InMemoryAnalytics()
   return {
-    chatRepository,
+    ...chatPorts(chatRepository),
     analytics,
-    sendMessage: makeSendMessage({ chatRepository, analytics })
+    sendMessage: makeSendMessage({ ...chatPorts(chatRepository), analytics })
   }
 }
 

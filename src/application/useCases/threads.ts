@@ -1,9 +1,9 @@
 import { type InputMethod } from '@/application/analytics/events'
+import { type AccountPrefs } from '@/application/ports/AccountPrefs'
 import { type Analytics } from '@/application/ports/Analytics'
-import {
-  type ChatRepository,
-  type RoomRequestError
-} from '@/application/ports/ChatRepository'
+import { type RoomRequestError } from '@/application/ports/ChatRepository'
+import { type MessageSender } from '@/application/ports/MessageSender'
+import { type Timelines } from '@/application/ports/Timelines'
 import { prepareOutgoing } from '@/domain/botCommand'
 import { isRoomMention } from '@/domain/mention'
 import { type Message } from '@/domain/message'
@@ -23,10 +23,10 @@ export type FetchThreadMessages = (
 ) => Promise<readonly Message[] | null>
 
 export function makeFetchThreadMessages(deps: {
-  chatRepository: Pick<ChatRepository, 'fetchThreadMessages'>
+  timelines: Pick<Timelines, 'fetchThreadMessages'>
 }): FetchThreadMessages {
   return (roomId, threadId) =>
-    deps.chatRepository.fetchThreadMessages(roomId, threadId)
+    deps.timelines.fetchThreadMessages(roomId, threadId)
 }
 
 export type TrackThreadOpened = (roomId: string, input: InputMethod) => void
@@ -46,10 +46,10 @@ export type FetchThreadResolution = (
 ) => Promise<ThreadResolution>
 
 export function makeFetchThreadResolution(deps: {
-  chatRepository: Pick<ChatRepository, 'fetchThreadResolution'>
+  timelines: Pick<Timelines, 'fetchThreadResolution'>
 }): FetchThreadResolution {
   return (roomId, threadId) =>
-    deps.chatRepository.fetchThreadResolution(roomId, threadId)
+    deps.timelines.fetchThreadResolution(roomId, threadId)
 }
 
 export type SaveThreadResolved = (
@@ -61,10 +61,10 @@ export type SaveThreadResolved = (
 
 /** Marks a thread resolved, or open again (DECISION.md D56). */
 export function makeSaveThreadResolved(deps: {
-  chatRepository: Pick<ChatRepository, 'saveThreadResolved'>
+  timelines: Pick<Timelines, 'saveThreadResolved'>
   analytics: Analytics
 }): SaveThreadResolved {
-  const { chatRepository, analytics } = deps
+  const { timelines, analytics } = deps
   return (roomId, threadId, isResolved, input) =>
     tracked(
       analytics,
@@ -74,7 +74,7 @@ export function makeSaveThreadResolved(deps: {
         isResolved,
         input
       },
-      () => chatRepository.saveThreadResolved(roomId, threadId, isResolved),
+      () => timelines.saveThreadResolved(roomId, threadId, isResolved),
       errorCode => ({ name: 'thread_resolved_failed', roomId, errorCode })
     )
 }
@@ -85,10 +85,10 @@ export type FetchThreadFollow = (
 ) => Promise<ThreadFollow>
 
 export function makeFetchThreadFollow(deps: {
-  chatRepository: Pick<ChatRepository, 'fetchThreadFollow'>
+  accountPrefs: Pick<AccountPrefs, 'fetchThreadFollow'>
 }): FetchThreadFollow {
   return (roomId, threadId) =>
-    deps.chatRepository.fetchThreadFollow(roomId, threadId)
+    deps.accountPrefs.fetchThreadFollow(roomId, threadId)
 }
 
 export type SaveThreadPref = (
@@ -100,15 +100,15 @@ export type SaveThreadPref = (
 
 /** Follows, unfollows or mutes a thread (DECISION.md D60). */
 export function makeSaveThreadPref(deps: {
-  chatRepository: Pick<ChatRepository, 'saveThreadPref'>
+  accountPrefs: Pick<AccountPrefs, 'saveThreadPref'>
   analytics: Analytics
 }): SaveThreadPref {
-  const { chatRepository, analytics } = deps
+  const { accountPrefs, analytics } = deps
   return (roomId, threadId, pref, input) =>
     tracked(
       analytics,
       { name: 'thread_follow_changed', roomId, pref, input },
-      () => chatRepository.saveThreadPref(roomId, threadId, pref),
+      () => accountPrefs.saveThreadPref(roomId, threadId, pref),
       errorCode => ({ name: 'thread_follow_failed', roomId, errorCode })
     )
 }
@@ -122,10 +122,10 @@ export type ReplyInThread = (
 ) => Promise<Result<SendMessageUseCaseError>>
 
 export function makeReplyInThread(deps: {
-  chatRepository: Pick<ChatRepository, 'saveThreadReply'>
+  messageSender: Pick<MessageSender, 'saveThreadReply'>
   analytics: Analytics
 }): ReplyInThread {
-  const { chatRepository, analytics } = deps
+  const { messageSender, analytics } = deps
 
   return async (
     roomId,
@@ -143,7 +143,7 @@ export function makeReplyInThread(deps: {
     })
     const result: Result<SendMessageUseCaseError> = outgoing.error
       ? { ok: false, error: outgoing.error }
-      : await chatRepository.saveThreadReply(roomId, threadId, outgoing.text, {
+      : await messageSender.saveThreadReply(roomId, threadId, outgoing.text, {
           mentions: outgoing.mentions,
           command: outgoing.command,
           isEmote: outgoing.isEmote

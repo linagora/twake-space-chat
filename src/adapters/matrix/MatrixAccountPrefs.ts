@@ -5,6 +5,7 @@ import {
   type MatrixClient
 } from 'matrix-js-sdk'
 
+import { type AccountPrefs } from '@/application/ports/AccountPrefs'
 import { type RoomRequestError } from '@/application/ports/ChatRepository'
 import { type Result } from '@/domain/result'
 import {
@@ -39,7 +40,7 @@ const THREAD_PREFS_TYPE = 'app.twake.chat.thread_prefs'
  * thread choices, private receipts. Each is shown as chosen here until the
  * sync echoes it.
  */
-export class MatrixAccountPrefs {
+export class MatrixAccountPrefs implements AccountPrefs {
   readonly #client: MatrixClient
   readonly #notify: () => void
 

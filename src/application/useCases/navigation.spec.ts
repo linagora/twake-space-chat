@@ -1,5 +1,6 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import { chatPorts } from '@/test/fakes/chatPorts'
 
 import { makeLoadMoreRooms, makeOpenRoom } from './navigation'
 
@@ -8,7 +9,10 @@ describe('openRoom', () => {
     const chatRepository = new InMemoryChatRepository({})
     const analytics = new InMemoryAnalytics()
 
-    await makeOpenRoom({ chatRepository, analytics })('!a', 'pointer')
+    await makeOpenRoom({ ...chatPorts(chatRepository), analytics })(
+      '!a',
+      'pointer'
+    )
 
     expect(chatRepository.openedRooms).toEqual(['!a'])
     expect(analytics.events).toEqual([
@@ -22,7 +26,7 @@ describe('loadMoreRooms', () => {
     const analytics = new InMemoryAnalytics()
 
     const more = await makeLoadMoreRooms({
-      chatRepository: new InMemoryChatRepository({}),
+      ...chatPorts(new InMemoryChatRepository({})),
       analytics
     })()
 

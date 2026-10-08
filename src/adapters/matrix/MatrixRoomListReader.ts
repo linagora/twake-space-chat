@@ -5,6 +5,7 @@ import {
   type RoomListItem,
   type RoomRequestError
 } from '@/application/ports/ChatRepository'
+import { type RoomList } from '@/application/ports/RoomList'
 import {
   type RoomFlags,
   type RoomReadState,
@@ -43,7 +44,7 @@ export const ROOM_LIST = 'all'
 const ROOM_LIST_STEP = 100
 
 /** The rooms the sync brought: list, spaces, flags and read state. */
-export class MatrixRoomListReader {
+export class MatrixRoomListReader implements RoomList {
   readonly #client: MatrixClient
   readonly #slidingSync: SlidingSync
   readonly #snapshots: ReadonlyMap<string, SlidingSyncRoomSnapshot>

@@ -2,8 +2,8 @@ import { type InputMethod } from '@/application/analytics/events'
 import { type Analytics } from '@/application/ports/Analytics'
 import { type CallMedia } from '@/application/ports/CallMedia'
 import { type Calls } from '@/application/ports/Calls'
-import { type ChatRepository } from '@/application/ports/ChatRepository'
 import { type MeetingActions } from '@/application/ports/MeetingActions'
+import { type RoomList } from '@/application/ports/RoomList'
 import {
   countCallPeople,
   isRinging,
@@ -88,13 +88,13 @@ export interface CallControls {
 export function makeCallControls(deps: {
   calls: Calls
   callMedia: CallMedia
-  chatRepository: Pick<ChatRepository, 'fetchRoomList'>
+  roomList: Pick<RoomList, 'fetchRoomList'>
   analytics: Analytics
   /** Absent without Meet behind the calls. */
   meetingActions?: MeetingActions
   meetFeatures?: MeetFeatures | null
 }): CallControls {
-  const { calls, callMedia, chatRepository, analytics, meetingActions } = deps
+  const { calls, callMedia, roomList, analytics, meetingActions } = deps
   const features = deps.meetFeatures ?? null
   /** The call the user is in, from this device; null when in none. */
   let session: {
@@ -214,7 +214,7 @@ export function makeCallControls(deps: {
       // Whoever starts the call rings everyone of the room (MSC4075): a
       // direct conversation as a group. The call server tells the others.
       // A voice room never rings: its call is always open (D61)
-      const isVoice = (await chatRepository.fetchRoomList()).some(
+      const isVoice = (await roomList.fetchRoomList()).some(
         item => item.room.id === roomId && item.room.isVoice === true
       )
       const joined = await calls.saveJoin(roomId, focusUrl, {
@@ -281,7 +281,7 @@ export function makeCallControls(deps: {
       // A direct conversation rings as long as the other is in the call; a
       // group rings while the ring of whoever started the call lasts
       const directIds = new Set(
-        (await chatRepository.fetchRoomList())
+        (await roomList.fetchRoomList())
           .filter(item => item.room.kind === 'direct')
           .map(item => item.room.id)
       )

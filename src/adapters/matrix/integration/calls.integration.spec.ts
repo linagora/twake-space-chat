@@ -11,6 +11,7 @@ import {
 import { DEFAULT_CALL_CHOICE } from '@/domain/call'
 import { InMemoryCallMedia } from '@/test/fakes/InMemoryCalls'
 
+import { chatPorts } from './chatPorts'
 import { makeSharedRoom, startUser, waitFor, type ChatUser } from './chatUsers'
 import { MatrixCalls } from '../MatrixCalls'
 
@@ -27,7 +28,7 @@ const callsOf = (
     controls: makeCallControls({
       calls: new MatrixCalls(user.chat.client, () => Promise.resolve(focusUrl)),
       callMedia: media,
-      chatRepository: user.chat.repository,
+      ...chatPorts(user.chat.repository),
       analytics: new InMemoryAnalytics()
     })
   }

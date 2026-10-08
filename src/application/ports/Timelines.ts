@@ -1,0 +1,70 @@
+import { type BotCommand } from '@/domain/botCommand'
+import {
+  type Message,
+  type MessageReader,
+  type MessageVersion,
+  type RoomInfo
+} from '@/domain/message'
+import { type Result } from '@/domain/result'
+import { type ThreadResolution } from '@/domain/thread'
+
+import {
+  type FetchOlderMessagesError,
+  type RoomRequestError
+} from './ChatRepository'
+
+/** The messages of rooms and threads, and what hangs on them: who typed, who read, which version, which bot commands. */
+export interface Timelines {
+  /** The messages of the main timeline, oldest first. */
+  fetchRoomMessages(roomId: string): Promise<readonly Message[]>
+  /** The server still holds messages older than the oldest one served. */
+  fetchHasOlderMessages(roomId: string): Promise<boolean>
+  /** Loads older messages into the main timeline; they come with `subscribe`. */
+  saveOlderMessages(roomId: string): Promise<Result<FetchOlderMessagesError>>
+  fetchRoomInfo(roomId: string): Promise<RoomInfo | null>
+  /** The names of the others typing in the room now. */
+  fetchTypingNames(roomId: string): Promise<readonly string[]>
+  /**
+   * Tells the others the user is typing, for `timeoutMs`, or stopped. Best
+   * effort: a failure only loses the notice.
+   */
+  saveTyping(
+    roomId: string,
+    isTyping: boolean,
+    timeoutMs: number
+  ): Promise<void>
+  /** The people whose messages the user hides (`m.ignored_user_list`). */
+  fetchIgnoredUsers(): Promise<readonly string[]>
+  /** Their messages are hidden, held ones included, until taken back. */
+  saveIgnoredUser(
+    userId: string,
+    isIgnored: boolean
+  ): Promise<Result<'request_failed'>>
+  /** Whether a thread is marked resolved, and whether the user may change it. */
+  fetchThreadResolution(
+    roomId: string,
+    threadId: string
+  ): Promise<ThreadResolution>
+  saveThreadResolved(
+    roomId: string,
+    threadId: string,
+    isResolved: boolean
+  ): Promise<Result<RoomRequestError>>
+  /** The first text of a message then each correction, oldest first. */
+  fetchMessageVersions(
+    roomId: string,
+    messageId: string
+  ): Promise<readonly MessageVersion[]>
+  /** The others who have read the message, its author left out. */
+  fetchMessageReaders(
+    roomId: string,
+    messageId: string
+  ): Promise<readonly MessageReader[]>
+  /** The root of a thread then its replies, oldest first; null if unknown. */
+  fetchThreadMessages(
+    roomId: string,
+    threadId: string
+  ): Promise<readonly Message[] | null>
+  /** The commands the bots of the room announce (MSC4332). */
+  fetchBotCommands(roomId: string): Promise<readonly BotCommand[]>
+}

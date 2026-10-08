@@ -1,4 +1,4 @@
-import { type ChatRepository } from '@/application/ports/ChatRepository'
+import { type Timelines } from '@/application/ports/Timelines'
 import { type Message, type RoomInfo } from '@/domain/message'
 
 export interface ChatView {
@@ -12,18 +12,18 @@ export interface ChatView {
 export type FetchChatView = (roomId: string) => Promise<ChatView | null>
 
 export function makeFetchChatView(deps: {
-  chatRepository: Pick<
-    ChatRepository,
+  timelines: Pick<
+    Timelines,
     'fetchHasOlderMessages' | 'fetchRoomInfo' | 'fetchRoomMessages'
   >
 }): FetchChatView {
-  const { chatRepository } = deps
+  const { timelines } = deps
 
   return async roomId => {
     const [info, messages, hasOlderMessages] = await Promise.all([
-      chatRepository.fetchRoomInfo(roomId),
-      chatRepository.fetchRoomMessages(roomId),
-      chatRepository.fetchHasOlderMessages(roomId)
+      timelines.fetchRoomInfo(roomId),
+      timelines.fetchRoomMessages(roomId),
+      timelines.fetchHasOlderMessages(roomId)
     ])
     return info ? { info, messages, hasOlderMessages } : null
   }

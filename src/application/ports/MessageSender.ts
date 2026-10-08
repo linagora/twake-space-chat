@@ -1,0 +1,77 @@
+import { type AttachmentUpload, type UploadProgress } from '@/domain/attachment'
+import { type Result } from '@/domain/result'
+
+import {
+  type OutgoingMessageOptions,
+  type RoomRequestError,
+  type SendAttachmentError,
+  type SendMessageError
+} from './ChatRepository'
+
+/** Everything the user sends or does to a message: text, files, edits, reactions, forwards. */
+export interface MessageSender {
+  /**
+   * Uploads the file, encrypted in an encrypted room, and sends it.
+   * `threadId`: sent as a reply of that thread; null in the main timeline.
+   * `onProgress`: called as the bytes go up.
+   */
+  saveAttachment(
+    roomId: string,
+    file: AttachmentUpload,
+    threadId: string | null,
+    onProgress?: (progress: UploadProgress) => void
+  ): Promise<Result<SendAttachmentError>>
+  saveMessage(
+    roomId: string,
+    text: string,
+    options?: OutgoingMessageOptions
+  ): Promise<Result<SendMessageError>>
+  saveThreadReply(
+    roomId: string,
+    threadId: string,
+    text: string,
+    options?: Omit<OutgoingMessageOptions, 'replyToId'>
+  ): Promise<Result<SendMessageError>>
+  /** Sends again a message of the user that failed. */
+  saveResend(
+    roomId: string,
+    messageId: string
+  ): Promise<Result<SendMessageError>>
+  /** Drops a message of the user that failed: it was never sent. */
+  saveDiscard(
+    roomId: string,
+    messageId: string
+  ): Promise<Result<SendMessageError>>
+  /** Replaces the text of a message of the user. */
+  saveEdit(
+    roomId: string,
+    messageId: string,
+    text: string
+  ): Promise<Result<SendMessageError>>
+  saveReaction(
+    roomId: string,
+    messageId: string,
+    key: string
+  ): Promise<Result<SendMessageError>>
+  /**
+   * Deletes the content of a message or a reaction, for everyone: the one of
+   * someone else when the power levels allow it, with an optional reason.
+   */
+  saveRedaction(
+    roomId: string,
+    eventId: string,
+    reason?: string
+  ): Promise<Result<RoomRequestError>>
+  /** Reports a message to the administrators of the homeserver. */
+  saveReport(
+    roomId: string,
+    messageId: string,
+    reason: string
+  ): Promise<Result<RoomRequestError>>
+  /** Sends the text or file of a message, as it is, to another room. */
+  saveForward(
+    fromRoomId: string,
+    messageId: string,
+    toRoomId: string
+  ): Promise<Result<SendMessageError>>
+}

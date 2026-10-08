@@ -5,6 +5,7 @@ import {
   type SaveReadReceiptsError,
   type RoomRequestError
 } from '@/application/ports/ChatRepository'
+import { type RoomList } from '@/application/ports/RoomList'
 import { computeReceiptTargets } from '@/domain/readState'
 import { type Result } from '@/domain/result'
 
@@ -17,16 +18,16 @@ export type MarkRoomAsUnread = (
 
 /** « Mark as unread »: the room shows unread until it is opened again. */
 export function makeMarkRoomAsUnread(deps: {
-  chatRepository: Pick<ChatRepository, 'saveMarkedUnread'>
+  roomList: Pick<RoomList, 'saveMarkedUnread'>
   analytics: Analytics
 }): MarkRoomAsUnread {
-  const { chatRepository, analytics } = deps
+  const { roomList, analytics } = deps
 
   return (roomId, input) =>
     tracked(
       analytics,
       { name: 'room_marked_unread', roomId, input },
-      () => chatRepository.saveMarkedUnread(roomId, true),
+      () => roomList.saveMarkedUnread(roomId, true),
       errorCode => ({ name: 'room_marked_unread_failed', roomId, errorCode })
     )
 }
@@ -43,21 +44,19 @@ export type MarkRoomAsRead = (
  * that no unread counter stays behind.
  */
 export function makeMarkRoomAsRead(deps: {
-  chatRepository: Pick<
-    ChatRepository,
-    | 'fetchRoomFlags'
-    | 'fetchRoomReadState'
-    | 'saveMarkedUnread'
-    | 'saveReadReceipts'
+  chatRepository: Pick<ChatRepository, 'saveReadReceipts'>
+  roomList: Pick<
+    RoomList,
+    'fetchRoomFlags' | 'fetchRoomReadState' | 'saveMarkedUnread'
   >
   analytics: Analytics
 }): MarkRoomAsRead {
-  const { chatRepository, analytics } = deps
+  const { chatRepository, roomList, analytics } = deps
 
   return async (roomId, input) => {
     analytics.track({ name: 'room_marked_read', roomId, input })
 
-    const readState = await chatRepository.fetchRoomReadState(roomId)
+    const readState = await roomList.fetchRoomReadState(roomId)
     if (!readState) {
       analytics.track({
         name: 'room_marked_read_failed',
@@ -68,9 +67,9 @@ export function makeMarkRoomAsRead(deps: {
     }
 
     // Opening a room marked unread is reading it
-    const flags = await chatRepository.fetchRoomFlags(roomId)
+    const flags = await roomList.fetchRoomFlags(roomId)
     if (flags.isMarkedUnread) {
-      await chatRepository.saveMarkedUnread(roomId, false)
+      await roomList.saveMarkedUnread(roomId, false)
     }
 
     const targets = computeReceiptTargets(readState)
@@ -99,13 +98,13 @@ export type MarkSpaceAsRead = (
 
 /** The space and every room of it the user is in, read at once. */
 export function makeMarkSpaceAsRead(deps: {
-  chatRepository: Pick<ChatRepository, 'fetchSpaceRooms'>
+  roomList: Pick<RoomList, 'fetchSpaceRooms'>
   analytics: Analytics
   markRoomAsRead: MarkRoomAsRead
 }): MarkSpaceAsRead {
-  const { chatRepository, analytics, markRoomAsRead } = deps
+  const { roomList, analytics, markRoomAsRead } = deps
   return async (spaceId, input) => {
-    const rooms = await chatRepository.fetchSpaceRooms(spaceId)
+    const rooms = await roomList.fetchSpaceRooms(spaceId)
     analytics.track({
       name: 'space_marked_read',
       roomId: spaceId,

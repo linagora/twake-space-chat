@@ -3,6 +3,7 @@ import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { InMemoryNotifier } from '@/adapters/memory/InMemoryNotifier'
 import { createChatApp } from '@/app/createChatApp'
 
+import { chatPorts } from './chatPorts'
 import { makeSharedRoom, startUser, waitFor, type ChatUser } from './chatUsers'
 
 const RUN = String(Date.now())
@@ -47,7 +48,7 @@ describe('notifications on a real Synapse', () => {
   it('tells a mention in a muted room, and nothing else there', async () => {
     const notifier = new InMemoryNotifier()
     const watching = createChatApp({
-      chatRepository: laptop.chat.repository,
+      ...chatPorts(laptop.chat.repository),
       roomManagement: laptop.chat.roomManagement,
       encryption: laptop.chat.encryption,
       verification: laptop.chat.verification,
@@ -56,7 +57,7 @@ describe('notifications on a real Synapse', () => {
     })
     await laptop.app.setNotificationLevel(roomId, 'mentions', 'pointer')
     await waitFor(async () =>
-      (await laptop.chat.repository.fetchRoomFlags(roomId))
+      (await laptop.chat.repository.roomList.fetchRoomFlags(roomId))
         .notificationLevel === 'mentions'
         ? true
         : null

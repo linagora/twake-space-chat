@@ -7,6 +7,7 @@ import { createChatApp } from '@/app/createChatApp'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
+import { chatPorts } from '@/test/fakes/chatPorts'
 
 import { ChatAppProvider } from './chatAppContext'
 import {
@@ -18,7 +19,7 @@ import { SharedLanguage } from './sharedLanguage'
 /** Shows `SharedLanguage` for a user whose common settings hold `language`. */
 function renderWith(language: string | null | (() => string | null)): void {
   const app = createChatApp({
-    chatRepository: new InMemoryChatRepository({}),
+    ...chatPorts(new InMemoryChatRepository({})),
     roomManagement: new InMemoryRoomManagement(),
     encryption: new InMemoryEncryption({ validKey: 'k' }),
     verification: new InMemoryEncryption({ validKey: 'k' }),

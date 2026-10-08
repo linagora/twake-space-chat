@@ -1,10 +1,13 @@
 import { type InputMethod } from '@/application/analytics/events'
+import { type AccountPrefs } from '@/application/ports/AccountPrefs'
 import { type Analytics } from '@/application/ports/Analytics'
 import {
   type ChatRepository,
   type RoomRequestError,
   type SendMessageError
 } from '@/application/ports/ChatRepository'
+import { type MessageSender } from '@/application/ports/MessageSender'
+import { type Timelines } from '@/application/ports/Timelines'
 import {
   type MessageReader,
   type MessageVersion,
@@ -15,11 +18,6 @@ import { type SavedMessage } from '@/domain/savedMessages'
 
 import { tracked } from './tracked'
 
-interface Deps {
-  chatRepository: ChatRepository
-  analytics: Analytics
-}
-
 export type IgnorePerson = (
   userId: string,
   isIgnored: boolean,
@@ -28,15 +26,18 @@ export type IgnorePerson = (
 
 /** Hides the messages of a person, or shows them again. */
 export function makeIgnorePerson({
-  chatRepository,
+  timelines,
   analytics
-}: Deps): IgnorePerson {
+}: {
+  timelines: Pick<Timelines, 'saveIgnoredUser'>
+  analytics: Analytics
+}): IgnorePerson {
   // Who is ignored is personal: never tracked
   return (userId, isIgnored, input) =>
     tracked(
       analytics,
       { name: 'person_ignored', isIgnored, input },
-      () => chatRepository.saveIgnoredUser(userId, isIgnored),
+      () => timelines.saveIgnoredUser(userId, isIgnored),
       errorCode => ({ name: 'person_ignore_failed', errorCode })
     )
 }
@@ -44,9 +45,11 @@ export function makeIgnorePerson({
 export type FetchIgnoredUsers = () => Promise<readonly string[]>
 
 export function makeFetchIgnoredUsers({
-  chatRepository
-}: Pick<Deps, 'chatRepository'>): FetchIgnoredUsers {
-  return () => chatRepository.fetchIgnoredUsers()
+  timelines
+}: {
+  timelines: Pick<Timelines, 'fetchIgnoredUsers'>
+}): FetchIgnoredUsers {
+  return () => timelines.fetchIgnoredUsers()
 }
 
 export type ReportMessage = (
@@ -58,9 +61,12 @@ export type ReportMessage = (
 
 /** Sends a message to the administrators of the homeserver, with a reason. */
 export function makeReportMessage({
-  chatRepository,
+  messageSender,
   analytics
-}: Deps): ReportMessage {
+}: {
+  messageSender: Pick<MessageSender, 'saveReport'>
+  analytics: Analytics
+}): ReportMessage {
   // The reason is content: only whether there is one
   return (roomId, messageId, reason, input) =>
     tracked(
@@ -71,7 +77,7 @@ export function makeReportMessage({
         hasReason: reason.trim() !== '',
         input
       },
-      () => chatRepository.saveReport(roomId, messageId, reason.trim()),
+      () => messageSender.saveReport(roomId, messageId, reason.trim()),
       errorCode => ({ name: 'message_report_failed', roomId, errorCode })
     )
 }
@@ -85,14 +91,17 @@ export type ForwardMessage = (
 
 /** Sends a message, text or file, to another conversation. */
 export function makeForwardMessage({
-  chatRepository,
+  messageSender,
   analytics
-}: Deps): ForwardMessage {
+}: {
+  messageSender: Pick<MessageSender, 'saveForward'>
+  analytics: Analytics
+}): ForwardMessage {
   return (roomId, messageId, toRoomId, input) =>
     tracked(
       analytics,
       { name: 'message_forwarded', roomId, toRoomId, input },
-      () => chatRepository.saveForward(roomId, messageId, toRoomId),
+      () => messageSender.saveForward(roomId, messageId, toRoomId),
       errorCode => ({ name: 'message_forward_failed', roomId, errorCode })
     )
 }
@@ -101,7 +110,9 @@ export type FetchPins = (roomId: string) => Promise<RoomPins>
 
 export function makeFetchPins({
   chatRepository
-}: Pick<Deps, 'chatRepository'>): FetchPins {
+}: {
+  chatRepository: Pick<ChatRepository, 'fetchPins'>
+}): FetchPins {
   return roomId => chatRepository.fetchPins(roomId)
 }
 
@@ -113,7 +124,13 @@ export type SetPinned = (
 ) => Promise<Result<RoomRequestError>>
 
 /** Pins a message for every member of the room, or unpins it. */
-export function makeSetPinned({ chatRepository, analytics }: Deps): SetPinned {
+export function makeSetPinned({
+  chatRepository,
+  analytics
+}: {
+  chatRepository: Pick<ChatRepository, 'savePinned'>
+  analytics: Analytics
+}): SetPinned {
   return (roomId, messageId, isPinned, input) =>
     tracked(
       analytics,
@@ -126,9 +143,11 @@ export function makeSetPinned({ chatRepository, analytics }: Deps): SetPinned {
 export type FetchSavedMessages = () => Promise<readonly SavedMessage[]>
 
 export function makeFetchSavedMessages({
-  chatRepository
-}: Pick<Deps, 'chatRepository'>): FetchSavedMessages {
-  return () => chatRepository.fetchSavedMessages()
+  accountPrefs
+}: {
+  accountPrefs: Pick<AccountPrefs, 'fetchSavedMessages'>
+}): FetchSavedMessages {
+  return () => accountPrefs.fetchSavedMessages()
 }
 
 export type SetSaved = (
@@ -139,12 +158,18 @@ export type SetSaved = (
 ) => Promise<Result<RoomRequestError>>
 
 /** Saves a message for the user alone (account data), or forgets it. */
-export function makeSetSaved({ chatRepository, analytics }: Deps): SetSaved {
+export function makeSetSaved({
+  accountPrefs,
+  analytics
+}: {
+  accountPrefs: Pick<AccountPrefs, 'saveSavedMessage'>
+  analytics: Analytics
+}): SetSaved {
   return (roomId, messageId, isSaved, input) =>
     tracked(
       analytics,
       { name: 'message_saved', roomId, isSaved, input },
-      () => chatRepository.saveSavedMessage(roomId, messageId, isSaved),
+      () => accountPrefs.saveSavedMessage(roomId, messageId, isSaved),
       errorCode => ({ name: 'message_save_failed', roomId, errorCode })
     )
 }
@@ -157,14 +182,14 @@ export type FetchMessageVersions = (
 
 /** What a corrected message said before, as « Edited » promises. */
 export function makeFetchMessageVersions({
-  chatRepository,
+  timelines,
   analytics
-}: Deps): FetchMessageVersions {
+}: {
+  timelines: Pick<Timelines, 'fetchMessageVersions'>
+  analytics: Analytics
+}): FetchMessageVersions {
   return async (roomId, messageId, input) => {
-    const versions = await chatRepository.fetchMessageVersions(
-      roomId,
-      messageId
-    )
+    const versions = await timelines.fetchMessageVersions(roomId, messageId)
     analytics.track({
       name: 'message_history_opened',
       roomId,
@@ -183,11 +208,14 @@ export type FetchMessageReaders = (
 
 /** Who has read a message, beyond the double tick. */
 export function makeFetchMessageReaders({
-  chatRepository,
+  timelines,
   analytics
-}: Deps): FetchMessageReaders {
+}: {
+  timelines: Pick<Timelines, 'fetchMessageReaders'>
+  analytics: Analytics
+}): FetchMessageReaders {
   return async (roomId, messageId, input) => {
-    const readers = await chatRepository.fetchMessageReaders(roomId, messageId)
+    const readers = await timelines.fetchMessageReaders(roomId, messageId)
     analytics.track({
       name: 'message_readers_opened',
       roomId,

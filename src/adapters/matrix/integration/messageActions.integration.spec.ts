@@ -180,7 +180,7 @@ describe('message actions in an encrypted room of a real Synapse', () => {
 
     await reader.app.setNotificationLevel(roomId, 'mentions', 'pointer')
     await waitFor(async () =>
-      (await reader.chat.repository.fetchRoomFlags(roomId))
+      (await reader.chat.repository.roomList.fetchRoomFlags(roomId))
         .notificationLevel === 'mentions'
         ? true
         : null
