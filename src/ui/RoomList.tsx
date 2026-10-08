@@ -34,7 +34,12 @@ import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { type NotificationLevel } from '@/domain/notifications'
 import { computeTotalUnread, isUnread } from '@/domain/readState'
 import { normalizeForSearch } from '@/domain/search'
-import { arrangeRooms, type SpaceNode } from '@/domain/spaceTree'
+import {
+  arrangeRooms,
+  parentSpaceOf,
+  staysInTree,
+  type SpaceNode
+} from '@/domain/spaceTree'
 import { FilterChips } from '@/ds/FilterChips/FilterChips'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
@@ -239,11 +244,7 @@ export function RoomList(): ReactElement {
   // Favourites on top, low priority at the bottom; the rest by kind, each
   // channel and sub-space under its space (D2b). A favourite that lives in
   // a space stays in its space too: the space keeps all its channels
-  const filed = visible.filter(
-    entry =>
-      !entry.tag ||
-      (entry.tag === 'favourite' && entry.room.parentSpaceIds.length > 0)
-  )
+  const filed = visible.filter(staysInTree)
   const arranged = arrangeRooms(filed)
 
   const select = (roomId: string, isRange: boolean): void => {
@@ -278,7 +279,8 @@ export function RoomList(): ReactElement {
     lastAt: readonly boolean[],
     expander?: RoomRowProps['expander'],
     action?: ReactNode,
-    isAssistant = false
+    isAssistant = false,
+    parent?: RoomListEntry
   ): ReactElement => {
     // A voice room: its row joins and leaves the call, and shows who is in it
     const isVoice = entry.room.isVoice === true
@@ -329,7 +331,9 @@ export function RoomList(): ReactElement {
           select(entry.room.id, isRange)
         }}
         action={action}
-        detail={draftOf(entry.room.id)}
+        detail={
+          draftOf(entry.room.id) ?? (parent ? roomLabel(parent) : undefined)
+        }
         lastAt={lastAt}
         expander={expander}
         participants={
@@ -456,7 +460,16 @@ export function RoomList(): ReactElement {
             title: t('rooms.favourites'),
             rows: visible
               .filter(entry => entry.tag === 'favourite')
-              .map(entry => renderRow(entry, []))
+              .map(entry =>
+                renderRow(
+                  entry,
+                  [],
+                  undefined,
+                  undefined,
+                  false,
+                  parentSpaceOf(entry, entries)
+                )
+              )
           },
           {
             title: t('rooms.spaces'),
