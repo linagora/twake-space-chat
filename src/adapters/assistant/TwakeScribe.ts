@@ -1,6 +1,4 @@
-import { createSdk, type Sdk } from '@linagora/twake-sdk'
-
-import { driveUrlOf, type DriveSso } from '@/adapters/drive/TwakeDrivePicker'
+import { type WorkplaceStack } from '@/adapters/drive/WorkplaceStack'
 import { type Scribe } from '@/application/ports/Scribe'
 import { type ScribePrompt } from '@/domain/scribe'
 
@@ -18,43 +16,22 @@ interface Completion {
  * Twake SSO in exchange for its own token.
  */
 export class TwakeScribe implements Scribe {
-  readonly #template: string
-  readonly #sso: DriveSso
-  readonly #fallbackLocalpart: string
-  // ponytail: a token of its own, apart from the one of the Drive picker;
-  // one shared sdk if the second exchange of a page shows up
-  #sdk: Sdk | null = null
+  readonly #stack: WorkplaceStack
 
-  constructor(template: string, sso: DriveSso, fallbackLocalpart: string) {
-    this.#template = template
-    this.#sso = sso
-    this.#fallbackLocalpart = fallbackLocalpart
+  constructor(stack: WorkplaceStack) {
+    this.#stack = stack
   }
 
   isSignedIn(): boolean {
-    return this.#sso.getIdToken() !== null
+    return this.#stack.isSignedIn()
   }
 
   signIn(): Promise<void> {
-    return this.#sso.startLogin()
+    return this.#stack.signIn()
   }
 
   async rewrite(prompt: ScribePrompt, text: string): Promise<string> {
-    const idToken = this.#sso.getIdToken()
-    if (!idToken) throw new Error('not_signed_in')
-    const workplaceFqdn = this.#sso.getWorkplaceFqdn()
-    if (this.#template.includes('{workplaceFqdn') && !workplaceFqdn) {
-      throw new Error('no_workplace')
-    }
-    const stackUrl = driveUrlOf(this.#template, {
-      email: this.#sso.getEmail() ?? `${this.#fallbackLocalpart}@`,
-      workplaceFqdn
-    })
-    if (this.#sdk?.platformURL !== stackUrl) {
-      this.#sdk = createSdk({ platformURL: stackUrl })
-    }
-    const sdk = this.#sdk
-    if (sdk.status !== 'ready') await sdk.login(idToken)
+    const sdk = await this.#stack.sdk()
     const completion = await sdk.fetchJSON<Completion>(
       '/ai/v1/chat/completions',
       {

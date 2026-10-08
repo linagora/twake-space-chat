@@ -1,0 +1,105 @@
+import { createSdk, type Sdk } from '@linagora/twake-sdk'
+import Intents from 'cozy-interapp'
+
+/** What the stack of the workplace needs of the Twake SSO session. */
+export interface DriveSso {
+  getIdToken: () => string | null
+  getEmail: () => string | null
+  getWorkplaceFqdn: () => string | null
+  startLogin: () => Promise<void>
+}
+
+/**
+ * The Twake workplace of the user, whose stack serves the API of Drive (the
+ * token exchange, the intents; the picker itself comes from the Drive app,
+ * `<first label>-drive.<domain>`, which the intent names). A template as
+ * Twake Calendar's (RFC 6570 style): `{workplaceFqdn}` is the host of the
+ * `workplaceFqdn` claim, `{workplaceFqdn.localpart}` its first label,
+ * `{workplaceFqdn.domain}` the rest, `{localpart}` the e-mail before « @ ».
+ */
+export function driveUrlOf(
+  template: string,
+  user: { email: string; workplaceFqdn: string | null }
+): string {
+  const [first = '', ...rest] = (user.workplaceFqdn ?? '').split('.')
+  return template
+    .replace(/\{workplaceFqdn\}/g, user.workplaceFqdn ?? '')
+    .replace(/\{workplaceFqdn\.localpart\}/g, first)
+    .replace(/\{workplaceFqdn\.domain\}/g, rest.join('.'))
+    .replace(/\{localpart\}/g, user.email.split('@')[0] ?? '')
+}
+
+/**
+ * The stack of the workplace, shared by Drive (D36), the scribe (D53) and
+ * Twake Mail (D65): it takes the ID token of the Twake SSO in exchange for
+ * its own token, once per page, refreshed on a 401.
+ */
+export class WorkplaceStack {
+  readonly #template: string
+  readonly #sso: DriveSso
+  readonly #fallbackLocalpart: string
+  #sdk: Sdk | null = null
+  #login: Promise<void> | null = null
+
+  constructor(
+    /** A template as `TWAKE_DRIVE_URL`. */
+    template: string,
+    sso: DriveSso,
+    /** The Matrix localpart, when the SSO gives no e-mail. */
+    fallbackLocalpart: string
+  ) {
+    this.#template = template
+    this.#sso = sso
+    this.#fallbackLocalpart = fallbackLocalpart
+  }
+
+  isSignedIn(): boolean {
+    return this.#sso.getIdToken() !== null
+  }
+
+  signIn(): Promise<void> {
+    return this.#sso.startLogin()
+  }
+
+  /** The client of the stack, signed in. */
+  async sdk(): Promise<Sdk> {
+    const idToken = this.#sso.getIdToken()
+    if (!idToken) throw new Error('not_signed_in')
+    const workplaceFqdn = this.#sso.getWorkplaceFqdn()
+    if (this.#template.includes('{workplaceFqdn') && !workplaceFqdn) {
+      throw new Error('no_workplace')
+    }
+    const stackUrl = driveUrlOf(this.#template, {
+      email: this.#sso.getEmail() ?? `${this.#fallbackLocalpart}@`,
+      workplaceFqdn
+    })
+    if (this.#sdk?.platformURL !== stackUrl) {
+      this.#sdk = createSdk({ platformURL: stackUrl })
+      this.#login = null
+    }
+    const sdk = this.#sdk
+    if (sdk.status !== 'ready') {
+      // Two adapters asking at once share one exchange
+      const login = this.#login ?? sdk.login(idToken)
+      this.#login = login
+      try {
+        await login
+      } finally {
+        if (this.#login === login) this.#login = null
+      }
+    }
+    return sdk
+  }
+}
+
+/** The intents of cozy-interapp, created by the stack with its token. */
+export function intentsOf(sdk: Sdk): Intents {
+  return new Intents({
+    fetch: (method, path, body) =>
+      sdk.fetchJSON(`/${path.replace(/^\/+/, '')}`, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body)
+      })
+  })
+}

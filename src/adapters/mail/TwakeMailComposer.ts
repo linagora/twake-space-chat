@@ -1,7 +1,6 @@
-import { createSdk, type Sdk } from '@linagora/twake-sdk'
-import Intents, { type StartedCozyIntent } from 'cozy-interapp'
+import { type StartedCozyIntent } from 'cozy-interapp'
 
-import { driveUrlOf, type DriveSso } from '@/adapters/drive/TwakeDrivePicker'
+import { intentsOf, type WorkplaceStack } from '@/adapters/drive/WorkplaceStack'
 import {
   type MailComposeEvents,
   type MailComposeOutcome,
@@ -32,30 +31,19 @@ export function outcomeOf(result: unknown): MailComposeOutcome {
  * the stack, which creates the intent.
  */
 export class TwakeMailComposer implements MailComposer {
-  readonly #template: string
-  readonly #sso: DriveSso
-  readonly #fallbackLocalpart: string
+  readonly #stack: WorkplaceStack
   #started: StartedCozyIntent | null = null
-  #sdk: Sdk | null = null
   /** Each compose, and each stop, starts a new run: a stopped one gives up */
   #run = 0
   /** Settles the compose shown as cancelled */
   #cancel: (() => void) | null = null
 
-  constructor(
-    /** The stack of the workplace, a template as `TWAKE_DRIVE_URL`. */
-    template: string,
-    sso: DriveSso,
-    /** The Matrix localpart, when the SSO gives no e-mail. */
-    fallbackLocalpart: string
-  ) {
-    this.#template = template
-    this.#sso = sso
-    this.#fallbackLocalpart = fallbackLocalpart
+  constructor(stack: WorkplaceStack) {
+    this.#stack = stack
   }
 
   isSignedIn(): boolean {
-    return this.#sso.getIdToken() !== null
+    return this.#stack.isSignedIn()
   }
 
   async compose(
@@ -65,31 +53,10 @@ export class TwakeMailComposer implements MailComposer {
   ): Promise<MailComposeOutcome> {
     this.#run += 1
     const run = this.#run
-    const idToken = this.#sso.getIdToken()
-    if (!idToken) throw new Error('not_signed_in')
-    const workplaceFqdn = this.#sso.getWorkplaceFqdn()
-    if (this.#template.includes('{workplaceFqdn') && !workplaceFqdn) {
-      throw new Error('no_workplace')
-    }
-    const stackUrl = driveUrlOf(this.#template, {
-      email: this.#sso.getEmail() ?? `${this.#fallbackLocalpart}@`,
-      workplaceFqdn
-    })
-    if (this.#sdk?.platformURL !== stackUrl) {
-      this.#sdk = createSdk({ platformURL: stackUrl })
-    }
-    const sdk = this.#sdk
-    if (sdk.status !== 'ready') await sdk.login(idToken)
+    const sdk = await this.#stack.sdk()
     // Stopped during the sign-in: no frame
     if (run !== this.#run) return 'cancelled'
-    const intents = new Intents({
-      fetch: (method, path, body) =>
-        sdk.fetchJSON(`/${path.replace(/^\/+/, '')}`, {
-          method,
-          headers: { 'Content-Type': 'application/json' },
-          body: body === undefined ? undefined : JSON.stringify(body)
-        })
-    })
+    const intents = intentsOf(sdk)
     let timer: ReturnType<typeof setTimeout> | undefined
     const notReady = new Promise<never>((_resolve, reject) => {
       timer = setTimeout(() => {

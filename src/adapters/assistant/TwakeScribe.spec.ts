@@ -1,4 +1,6 @@
 /** @jest-environment jsdom */
+import { WorkplaceStack } from '@/adapters/drive/WorkplaceStack'
+
 import { TwakeScribe } from './TwakeScribe'
 
 const sso = {
@@ -11,9 +13,11 @@ const sso = {
 describe('TwakeScribe', () => {
   it('refuses to rewrite before the sign-in', async () => {
     const scribe = new TwakeScribe(
-      'https://{workplaceFqdn}',
-      { ...sso, getIdToken: () => null },
-      'alice'
+      new WorkplaceStack(
+        'https://{workplaceFqdn}',
+        { ...sso, getIdToken: () => null },
+        'alice'
+      )
     )
     expect(scribe.isSignedIn()).toBe(false)
     await expect(scribe.rewrite('correct-grammar', 'helo')).rejects.toThrow(
@@ -48,9 +52,7 @@ describe('TwakeScribe', () => {
     }) as never
     try {
       const answer = await new TwakeScribe(
-        'https://{workplaceFqdn}',
-        sso,
-        'alice'
+        new WorkplaceStack('https://{workplaceFqdn}', sso, 'alice')
       ).rewrite('correct-grammar', 'helo')
       expect(answer).toBe('Hello.')
       expect(calls[0]?.url).toBe('https://alice.twake.app/auth/token_exchange')

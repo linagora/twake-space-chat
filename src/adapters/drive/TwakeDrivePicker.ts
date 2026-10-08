@@ -1,44 +1,17 @@
-import { createSdk, type Sdk } from '@linagora/twake-sdk'
-import Intents, { type StartedCozyIntent } from 'cozy-interapp'
+import { type StartedCozyIntent } from 'cozy-interapp'
 
 import {
   type DrivePickOptions,
   type DrivePicker
 } from '@/application/ports/DrivePicker'
 
+import { intentsOf, type WorkplaceStack } from './WorkplaceStack'
+
 /** One file the picker of Drive gives back (twake-drive file-picker-intent). */
 interface FilePickerEntry {
   name: string
   mimeType: string | null
   downloadLink?: string
-}
-
-/** What Drive needs of the Twake SSO session. */
-export interface DriveSso {
-  getIdToken: () => string | null
-  getEmail: () => string | null
-  getWorkplaceFqdn: () => string | null
-  startLogin: () => Promise<void>
-}
-
-/**
- * The Twake workplace of the user, whose stack serves the API of Drive (the
- * token exchange, the intents; the picker itself comes from the Drive app,
- * `<first label>-drive.<domain>`, which the intent names). A template as
- * Twake Calendar's (RFC 6570 style): `{workplaceFqdn}` is the host of the
- * `workplaceFqdn` claim, `{workplaceFqdn.localpart}` its first label,
- * `{workplaceFqdn.domain}` the rest, `{localpart}` the e-mail before « @ ».
- */
-export function driveUrlOf(
-  template: string,
-  user: { email: string; workplaceFqdn: string | null }
-): string {
-  const [first = '', ...rest] = (user.workplaceFqdn ?? '').split('.')
-  return template
-    .replace(/\{workplaceFqdn\}/g, user.workplaceFqdn ?? '')
-    .replace(/\{workplaceFqdn\.localpart\}/g, first)
-    .replace(/\{workplaceFqdn\.domain\}/g, rest.join('.'))
-    .replace(/\{localpart\}/g, user.email.split('@')[0] ?? '')
 }
 
 /**
@@ -48,59 +21,26 @@ export function driveUrlOf(
  * temporary download links (5 minutes), downloaded here at once.
  */
 export class TwakeDrivePicker implements DrivePicker {
-  readonly #template: string
-  readonly #sso: DriveSso
-  readonly #fallbackLocalpart: string
+  readonly #stack: WorkplaceStack
   #started: StartedCozyIntent | null = null
-  #sdk: Sdk | null = null
 
-  constructor(
-    template: string,
-    sso: DriveSso,
-    /** The Matrix localpart, when the SSO gives no e-mail. */
-    fallbackLocalpart: string
-  ) {
-    this.#template = template
-    this.#sso = sso
-    this.#fallbackLocalpart = fallbackLocalpart
+  constructor(stack: WorkplaceStack) {
+    this.#stack = stack
   }
 
   isSignedIn(): boolean {
-    return this.#sso.getIdToken() !== null
+    return this.#stack.isSignedIn()
   }
 
   signIn(): Promise<void> {
-    return this.#sso.startLogin()
+    return this.#stack.signIn()
   }
 
   async pick(
     container: HTMLElement,
     options: DrivePickOptions
   ): Promise<readonly File[] | null> {
-    const idToken = this.#sso.getIdToken()
-    if (!idToken) throw new Error('not_signed_in')
-    const workplaceFqdn = this.#sso.getWorkplaceFqdn()
-    if (this.#template.includes('{workplaceFqdn') && !workplaceFqdn) {
-      throw new Error('no_workplace')
-    }
-    const driveUrl = driveUrlOf(this.#template, {
-      email: this.#sso.getEmail() ?? `${this.#fallbackLocalpart}@`,
-      workplaceFqdn
-    })
-    // The token of the stack, refreshed on a 401, kept for the page
-    if (this.#sdk?.platformURL !== driveUrl) {
-      this.#sdk = createSdk({ platformURL: driveUrl })
-    }
-    const sdk = this.#sdk
-    if (sdk.status !== 'ready') await sdk.login(idToken)
-    const intents = new Intents({
-      fetch: (method, path, body) =>
-        sdk.fetchJSON(`/${path.replace(/^\/+/, '')}`, {
-          method,
-          headers: { 'Content-Type': 'application/json' },
-          body: body === undefined ? undefined : JSON.stringify(body)
-        })
-    })
+    const intents = intentsOf(await this.#stack.sdk())
     const intent = intents.create(
       'PICK',
       'io.cozy.files',

@@ -19,7 +19,8 @@ import {
   StorageRoomListCache
 } from '@/adapters/browser/StorageRoomListCache'
 import { pausedWhileHidden } from '@/adapters/browser/pausedWhileHidden'
-import { driveUrlOf, TwakeDrivePicker } from '@/adapters/drive/TwakeDrivePicker'
+import { TwakeDrivePicker } from '@/adapters/drive/TwakeDrivePicker'
+import { driveUrlOf, WorkplaceStack } from '@/adapters/drive/WorkplaceStack'
 import { lazyCallMedia } from '@/adapters/livekit/lazyCallMedia'
 import { TwakeMailComposer } from '@/adapters/mail/TwakeMailComposer'
 import {
@@ -318,6 +319,12 @@ function startSession(
     config.analyticsUrl ?? (tomUrl ? `${tomUrl}/_twake/v1/analytics` : null)
   const pushSubscriber = new BrowserPushSubscriber()
   const localpart = credentials.userId.replace(/^@/, '').split(':')[0] ?? ''
+  // One token of the stack for Drive, the scribe and Twake Mail
+  const sso = twakeSsoOf(config)
+  const workplace =
+    config.twakeDriveUrl && sso
+      ? new WorkplaceStack(config.twakeDriveUrl, sso, localpart)
+      : null
   const app = createChatApp({
     chatRepository: matrix.chatRepository,
     roomManagement: matrix.roomManagement,
@@ -385,26 +392,11 @@ function startSession(
     meetFeatures: services.meet?.features ?? null,
     presence: pausedWhileHidden(matrix.presence),
     polls: matrix.polls,
-    drivePicker: (() => {
-      const sso = twakeSsoOf(config)
-      return config.twakeDriveUrl && sso
-        ? new TwakeDrivePicker(config.twakeDriveUrl, sso, localpart)
-        : undefined
-    })(),
+    drivePicker: workplace ? new TwakeDrivePicker(workplace) : undefined,
     // The stack of the workplace that serves Drive serves the assistant too
-    scribe: (() => {
-      const sso = twakeSsoOf(config)
-      return config.twakeDriveUrl && sso
-        ? new TwakeScribe(config.twakeDriveUrl, sso, localpart)
-        : undefined
-    })(),
+    scribe: workplace ? new TwakeScribe(workplace) : undefined,
     // and sends the intent of the composer to Twake Mail (D65)
-    mailComposer: (() => {
-      const sso = twakeSsoOf(config)
-      return config.twakeDriveUrl && sso
-        ? new TwakeMailComposer(config.twakeDriveUrl, sso, localpart)
-        : undefined
-    })()
+    mailComposer: workplace ? new TwakeMailComposer(workplace) : undefined
   })
   stopChat = async () => {
     app.analyticsConsent?.end()

@@ -1,4 +1,6 @@
 /** @jest-environment jsdom */
+import { WorkplaceStack } from '@/adapters/drive/WorkplaceStack'
+
 import {
   READY_TIMEOUT_MS,
   TwakeMailComposer,
@@ -25,25 +27,27 @@ describe('TwakeMailComposer', () => {
   it('is signed in only with an ID token of the SSO', () => {
     expect(
       new TwakeMailComposer(
-        'https://{workplaceFqdn}',
-        sso,
-        'alice'
+        new WorkplaceStack('https://{workplaceFqdn}', sso, 'alice')
       ).isSignedIn()
     ).toBe(true)
     expect(
       new TwakeMailComposer(
-        'https://{workplaceFqdn}',
-        { ...sso, getIdToken: () => null },
-        'alice'
+        new WorkplaceStack(
+          'https://{workplaceFqdn}',
+          { ...sso, getIdToken: () => null },
+          'alice'
+        )
       ).isSignedIn()
     ).toBe(false)
   })
 
   it('refuses to compose before the sign-in', async () => {
     const composer = new TwakeMailComposer(
-      'https://{workplaceFqdn}',
-      { ...sso, getIdToken: () => null },
-      'alice'
+      new WorkplaceStack(
+        'https://{workplaceFqdn}',
+        { ...sso, getIdToken: () => null },
+        'alice'
+      )
     )
     await expect(
       composer.compose(
@@ -89,9 +93,7 @@ describe('TwakeMailComposer', () => {
     const onHideCross = jest.fn()
     try {
       const composer = new TwakeMailComposer(
-        'https://{workplaceFqdn}',
-        sso,
-        'alice'
+        new WorkplaceStack('https://{workplaceFqdn}', sso, 'alice')
       )
       await expect(
         composer.compose(
@@ -160,9 +162,7 @@ describe('TwakeMailComposer', () => {
       jest.useFakeTimers()
       const { stop } = await spyOnStart()
       const composer = new TwakeMailComposer(
-        'https://{workplaceFqdn}',
-        sso,
-        'alice'
+        new WorkplaceStack('https://{workplaceFqdn}', sso, 'alice')
       )
 
       const composing = composer.compose(
@@ -186,9 +186,7 @@ describe('TwakeMailComposer', () => {
       const intents = await import('cozy-interapp')
       const create = jest.spyOn(intents.default.prototype, 'create')
       const composer = new TwakeMailComposer(
-        'https://{workplaceFqdn}',
-        sso,
-        'alice'
+        new WorkplaceStack('https://{workplaceFqdn}', sso, 'alice')
       )
 
       const composing = composer.compose(
@@ -286,9 +284,7 @@ describe('TwakeMailComposer', () => {
       const listeners = messageListeners()
       const container = document.createElement('div')
       const composer = new TwakeMailComposer(
-        'https://{workplaceFqdn}',
-        sso,
-        'alice'
+        new WorkplaceStack('https://{workplaceFqdn}', sso, 'alice')
       )
 
       const composing = composer.compose(
@@ -310,9 +306,7 @@ describe('TwakeMailComposer', () => {
       jest.useFakeTimers()
       const container = document.createElement('div')
       const composer = new TwakeMailComposer(
-        'https://{workplaceFqdn}',
-        sso,
-        'alice'
+        new WorkplaceStack('https://{workplaceFqdn}', sso, 'alice')
       )
 
       const composing = composer.compose(
@@ -372,9 +366,7 @@ describe('TwakeMailComposer', () => {
     )
     try {
       const composer = new TwakeMailComposer(
-        'https://{workplaceFqdn}',
-        sso,
-        'alice'
+        new WorkplaceStack('https://{workplaceFqdn}', sso, 'alice')
       )
       const composing = composer.compose(
         document.createElement('div'),
