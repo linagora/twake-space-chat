@@ -244,6 +244,11 @@
     "more": "Plus d'options",
     "message": "Message",
     "noDescription": "Pas de description",
+    "suggestions": {
+      "title": "Suggestions de l'assistant",
+      "on": "L'assistant Twake lit les messages de ce canal pour proposer des actions (réunions…). Il n'écrit jamais ici.",
+      "off": "L'assistant Twake ne lit pas les messages de ce canal."
+    },
     "membersTab": "Membres",
     "report": "Signaler le salon",
     "reportTitle": "Signaler ce salon",

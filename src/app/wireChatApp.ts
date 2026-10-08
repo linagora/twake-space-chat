@@ -65,6 +65,7 @@ export function wireChatApp(
     botProvisioning: tomUrl
       ? new TomBotProvisioning(tomUrl, getAuthorizationHeader)
       : undefined,
+    suggestionsUserId: services.suggestionsUserId,
     // An OpenID token, never the access token: the proxy is another service
     gifs: config.twakeProxyUrl
       ? new TwakeProxyGifs(config.twakeProxyUrl, () =>

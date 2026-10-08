@@ -244,6 +244,11 @@
     "more": "Altre opzioni",
     "message": "Messaggio",
     "noDescription": "Nessuna descrizione",
+    "suggestions": {
+      "title": "Suggerimenti dell'assistente",
+      "on": "L'assistente Twake legge i messaggi di questo canale per proporre azioni (riunioni…). Non scrive mai qui.",
+      "off": "L'assistente Twake non legge i messaggi di questo canale."
+    },
     "membersTab": "Membri",
     "report": "Segnala la stanza",
     "reportTitle": "Segnala questa stanza",

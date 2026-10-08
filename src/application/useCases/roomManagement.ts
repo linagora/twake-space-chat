@@ -37,8 +37,9 @@ export type CreateRoom = (
 
 export function makeCreateRoom({
   roomManagement,
-  analytics
-}: Deps): CreateRoom {
+  analytics,
+  suggestionsUserId = null
+}: Deps & { suggestionsUserId?: string | null }): CreateRoom {
   return (room, input) =>
     tracked(
       analytics,
@@ -51,9 +52,27 @@ export function makeCreateRoom({
       },
       async (): Promise<CreateRoomResult<CreateRoomError>> => {
         const name = nonBlank(room.name)
-        return name === null
-          ? { ok: false, error: 'empty_name' }
-          : roomManagement.saveRoom({ ...room, name, topic: room.topic.trim() })
+        if (name === null) return { ok: false, error: 'empty_name' }
+        const created = await roomManagement.saveRoom({
+          ...room,
+          name,
+          topic: room.topic.trim()
+        })
+        // On by default (D74): the app creates rooms in the clear only, so a
+        // space or a room of a space is one the listener may read. Removing
+        // it is the switch of the room; a failed invitation is that switch
+        // still off, never a failed creation
+        if (
+          created.ok &&
+          suggestionsUserId &&
+          (room.kind === 'space' || room.parentSpaceId !== null)
+        ) {
+          await roomManagement.saveMemberInvite(
+            created.roomId,
+            suggestionsUserId
+          )
+        }
+        return created
       },
       errorCode => ({ name: 'room_create_failed', errorCode })
     )
@@ -191,6 +210,39 @@ export function makeInviteMember({
           : roomManagement.saveMemberInvite(roomId, userId)
       },
       errorCode => ({ name: 'member_invite_failed', roomId, errorCode })
+    )
+}
+
+export type SetChannelSuggestions = (
+  roomId: string,
+  enabled: boolean,
+  input: InputMethod
+) => Promise<Result<RoomManagementError>>
+
+/**
+ * The switch of the suggestions of a channel (D74): the listener is a member
+ * of the room (invited) or it is not (removed).
+ */
+export function makeSetChannelSuggestions({
+  roomManagement,
+  analytics,
+  suggestionsUserId
+}: Deps & { suggestionsUserId: string }): SetChannelSuggestions {
+  return (roomId, enabled, input) =>
+    tracked(
+      analytics,
+      enabled
+        ? { name: 'channel_suggestions_enabled', roomId, input }
+        : { name: 'channel_suggestions_disabled', roomId, input },
+      () =>
+        enabled
+          ? roomManagement.saveMemberInvite(roomId, suggestionsUserId)
+          : roomManagement.saveMemberRemoval(roomId, suggestionsUserId),
+      errorCode => ({
+        name: 'channel_suggestions_toggle_failed',
+        roomId,
+        errorCode
+      })
     )
 }
 

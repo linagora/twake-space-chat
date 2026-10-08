@@ -83,7 +83,9 @@ export function ProfilePanel({
 
   const member = members.find(candidate => candidate.userId === userId)
   const name = member?.name ?? person?.displayName ?? userId
-  const isBot = member?.isBot ?? false
+  // The listener of the suggestions is a bot to the eye, though no command says so (D74)
+  const isBot =
+    (member?.isBot ?? false) || userId === app.channelSuggestions?.userId
   const isSelf = userId === ownUserId
   // Only on someone below the user: Matrix refuses the rest anyway
   const canManage =

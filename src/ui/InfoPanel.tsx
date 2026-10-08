@@ -44,6 +44,7 @@ import { ReasonDialog } from './ReasonDialog'
 import { RoomMembers } from './RoomMembers'
 import { RoomSearch } from './RoomSearch'
 import { RoomSettings } from './RoomSettings'
+import { useSuggestionsSection } from './RoomSuggestionsSection'
 import { SharedContent } from './SharedContent'
 import { SpaceChannels } from './SpaceChannels'
 import { useChatApp } from './chatAppContext'
@@ -107,6 +108,7 @@ export function InfoPanel({
   const [notice, setNotice] = useState<string | null>(null)
   const [dateAnchor, setDateAnchor] = useState<HTMLElement | null>(null)
   const myBot = useMyBot()
+  const suggestionsSection = useSuggestionsSection(roomId)
   const { data: permissions } = useQuery(
     permissionsQuery(app, accountKey, roomId)
   )
@@ -270,7 +272,8 @@ export function InfoPanel({
                     )
                   }
                 ]
-              : [])
+              : []),
+            ...(suggestionsSection ? [suggestionsSection] : [])
           ]}
         />
       </DetailHero>

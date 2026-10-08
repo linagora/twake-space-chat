@@ -1,4 +1,5 @@
 import { isRecord } from '@/domain/json'
+import { parseMatrixUserId } from '@/domain/roomManagement'
 import {
   type CommonSettings,
   type MeetService,
@@ -92,6 +93,10 @@ export function parseTwakeServices(wellKnown: unknown): TwakeServices {
     // Allowed unless the homeserver says no
     profileUpdatesAllowed: app.matrix_profile_updates_allowed !== false,
     supportContact: typeof supportContact === 'string' ? supportContact : null,
+    suggestionsUserId:
+      typeof app.suggestions_user_id === 'string'
+        ? parseMatrixUserId(app.suggestions_user_id)
+        : null,
     commonSettings: readCommonSettings(app.common_settings)
   }
 }
