@@ -799,13 +799,16 @@ test('a new user creates a space and a channel, invites a contact found through 
   await showRoomInfo(fixtures)
   await expect(screen.getByTestId('info-panel')).toContainText(`Chan ${stamp}`)
 
-  // Bob, found among the contacts of ToM
-  await screen.getByTestId('invite-member').fill('bob')
-  await expect(
-    screen.getByTestId('person-option').filter({ hasText: 'bob' }).first()
-  ).toBeVisible({ timeout: 30_000 })
-  await screen.getByTestId('invite-member').press('ArrowDown')
-  await screen.getByTestId('invite-member').press('Enter')
+  // Bob, found among the contacts of ToM, checked in « Add members »
+  await screen.getByTestId('invite-member').click()
+  await screen.getByPlaceholder('Search contacts').fill('bob')
+  const option = screen
+    .getByTestId('add-member-option')
+    .filter({ hasText: 'bob' })
+    .first()
+  await expect(option).toBeVisible({ timeout: 30_000 })
+  await option.click()
+  await screen.getByTestId('add-members-submit').click()
   await expect(
     screen.getByTestId('member').filter({ hasText: 'bob' })
   ).toContainText('Invited', { timeout: 30_000 })

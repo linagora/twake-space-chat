@@ -35,6 +35,8 @@ to twake-ui or disappear (twake-react-app section 5).
 | `PanelTile` | Square action of the info panel, icon above label | `ButtonBase` | A tile button |
 | `PanelCard` | Block of the info panel, title above content | Raw MUI `Box` | An info card |
 | `DetailPage` | A page in place of the conversation (room info, D75): fixed header, scrolling body; `KeptPane` keeps the conversation mounted under it | Raw MUI `Box` | A master-detail page |
+| `MediaGrid` | The media of a room, square tiles edge to edge, five a row | Raw MUI `Box` + `ButtonBase` | An image grid |
+| `LinkRow` | A shared link: picture or initial, title, description, URL | Raw MUI `Box` + `Link` | A link preview row |
 | `CenteredState` | A message centred in its area (sign-in, loading) | `Box` + `Typography` | An `Empty` with actions |
 | `Notice` | A message that cannot be read | `Typography` | Secondary italic text |
 

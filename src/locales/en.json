@@ -285,10 +285,13 @@
     "removeConfirm": "Remove",
     "failed": "The action failed. %{reason}",
     "role": {
-      "admin": "Admin",
+      "admin": "Owner",
       "moderator": "Moderator",
       "member": "Member"
-    }
+    },
+    "add": "Add members",
+    "searchContacts": "Search contacts",
+    "addSubmit": "Add"
   },
   "settings": {
     "appearance": "Appearance",

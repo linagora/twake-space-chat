@@ -285,10 +285,13 @@
     "removeConfirm": "Quitar",
     "failed": "La acción ha fallado. %{reason}",
     "role": {
-      "admin": "Administrador",
+      "admin": "Propietario",
       "moderator": "Moderador",
       "member": "Miembro"
-    }
+    },
+    "add": "Añadir miembros",
+    "searchContacts": "Buscar contactos",
+    "addSubmit": "Añadir"
   },
   "settings": {
     "appearance": "Apariencia",

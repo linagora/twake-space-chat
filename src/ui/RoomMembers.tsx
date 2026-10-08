@@ -1,24 +1,25 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 
-import { Cross, Icon } from '@linagora/twake-icons'
+import { Cross, Icon, PersonAdd } from '@linagora/twake-icons'
 import {
   Alert,
-  Chip,
   ContactPopover,
   List,
   ListItem,
-  ListItemText
+  ListItemButton,
+  ListItemIcon,
+  ListItemText,
+  Typography
 } from '@linagora/twake-mui'
 
 import { userPermalink } from '@/domain/permalink'
 import { canManageMember, type RoomMemberDetail } from '@/domain/roomManagement'
 import { IconAction } from '@/ds/IconAction/IconAction'
-import { SectionTitle } from '@/ds/SectionTitle/SectionTitle'
 import { Stack } from '@/ds/Stack/Stack'
 
+import { AddMembersDialog } from './AddMembersDialog'
 import { ConfirmDialog } from './ConfirmDialog'
-import { PeoplePicker } from './PeoplePicker'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
@@ -38,7 +39,11 @@ function MemberName({ member }: { member: RoomMemberDetail }): ReactElement {
   const text = (
     <ListItemText
       primary={member.name}
-      slotProps={{ primary: { variant: 'body2', noWrap: true } }}
+      secondary={member.userId}
+      slotProps={{
+        primary: { variant: 'body1', noWrap: true },
+        secondary: { noWrap: true }
+      }}
     />
   )
   return email ? (
@@ -54,13 +59,17 @@ function MemberName({ member }: { member: RoomMemberDetail }): ReactElement {
   )
 }
 
-/** The members of a room with their roles; invite and remove by rights. */
+/**
+ * The members of a room, as the Flutter Twake Chat: « Add members » first,
+ * then each one with their Matrix id and role; remove by rights.
+ */
 export function RoomMembers({ roomId }: { roomId: string }): ReactElement {
   const assistant = useIsMyAssistant()
   const { t } = useI18n()
   const { app, accountKey, userId } = useChatApp()
   const queryClient = useQueryClient()
   const [removing, setRemoving] = useState<RoomMemberDetail | null>(null)
+  const [isAdding, setIsAdding] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const { data: members = [] } = useQuery(membersQuery(app, accountKey, roomId))
   const { data: permissions } = useQuery(
@@ -81,9 +90,6 @@ export function RoomMembers({ roomId }: { roomId: string }): ReactElement {
 
   return (
     <Stack data-testid="room-members">
-      <SectionTitle>
-        {t('members.title', { smart_count: members.length })}
-      </SectionTitle>
       {permissions?.isManagedBySpace ? (
         <Stack paddingX={2} paddingY={1}>
           <Alert severity="info" data-testid="members-from-space">
@@ -91,34 +97,36 @@ export function RoomMembers({ roomId }: { roomId: string }): ReactElement {
           </Alert>
         </Stack>
       ) : null}
-      {permissions?.canInvite ? (
-        <Stack paddingX={2} paddingY={1}>
-          <PeoplePicker
-            label={t('members.invite')}
-            data-testid="invite-member"
-            onPick={person => {
-              if (!person) return
-              setProblem(null)
-              void app
-                .inviteMember(roomId, person.userId, 'pointer')
-                .then(result => {
-                  report(result)
-                  return result
-                })
-            }}
-          />
-        </Stack>
-      ) : null}
       {problem ? (
         <Alert severity="error" role="alert">
           {problem}
         </Alert>
       ) : null}
-      <List dense>
+      <List>
+        {permissions?.canInvite ? (
+          <ListItem disablePadding divider>
+            <ListItemButton
+              data-testid="invite-member"
+              onClick={() => {
+                setProblem(null)
+                setIsAdding(true)
+              }}
+            >
+              <ListItemIcon>
+                <Icon icon={PersonAdd} color="primary" />
+              </ListItemIcon>
+              <ListItemText
+                primary={t('members.add')}
+                slotProps={{ primary: { color: 'primary' } }}
+              />
+            </ListItemButton>
+          </ListItem>
+        ) : null}
         {members.slice(0, SHOWN_MEMBERS).map(member => (
           <ListItem
             key={member.userId}
             data-testid="member"
+            divider
             secondaryAction={
               permissions &&
               canManageMember(member, permissions, member.userId === userId) ? (
@@ -134,28 +142,37 @@ export function RoomMembers({ roomId }: { roomId: string }): ReactElement {
               ) : null
             }
           >
-            <Stack direction="row" align="center" gap={1} grow>
+            <Stack direction="row" align="center" gap={2} grow>
               <PersonAvatar
                 name={member.name}
                 mxcUrl={member.avatarUrl}
-                size={28}
+                size={48}
                 isAssistant={assistant.isUser(member.userId)}
               />
-              <MemberName member={member} />
+              <Stack grow>
+                <MemberName member={member} />
+              </Stack>
               {member.role === 'member' && !member.isInvited ? null : (
-                <Chip
-                  size="small"
-                  label={
-                    member.isInvited
-                      ? t('members.invited')
-                      : t(`members.role.${member.role}`)
-                  }
-                />
+                <Typography variant="body2" color="text.secondary">
+                  {member.isInvited
+                    ? t('members.invited')
+                    : t(`members.role.${member.role}`)}
+                </Typography>
               )}
             </Stack>
           </ListItem>
         ))}
       </List>
+      {isAdding ? (
+        <AddMembersDialog
+          roomId={roomId}
+          memberIds={new Set(members.map(member => member.userId))}
+          onClose={() => {
+            setIsAdding(false)
+          }}
+          onInvited={refresh}
+        />
+      ) : null}
       <ConfirmDialog
         open={removing !== null}
         title={t('members.removeTitle', { name: removing?.name ?? '' })}

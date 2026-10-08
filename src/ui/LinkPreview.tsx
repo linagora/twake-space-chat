@@ -1,22 +1,28 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, type UseQueryResult } from '@tanstack/react-query'
 import { type ReactElement } from 'react'
 
+import { type LinkPreview as Preview } from '@/application/ports/ChatRepository'
 import { LinkPreviewCard } from '@/ds/LinkPreviewCard/LinkPreviewCard'
 
 import { useChatApp } from './chatAppContext'
 import { useMediaUrl } from './useMediaUrl'
 
 /**
- * A web link as the homeserver previews it: asked once per page and kept, so
- * hovering the link again costs nothing.
+ * What the homeserver says of a web link: asked once per page and kept, so
+ * hovering the link again, or listing it in the info, costs nothing.
  */
-export function LinkPreview({ href }: { href: string }): ReactElement {
+export function useLinkPreview(href: string): UseQueryResult<Preview | null> {
   const { app, accountKey } = useChatApp()
-  const { data, isPending } = useQuery({
+  return useQuery({
     queryKey: ['link-preview', accountKey, href],
     staleTime: Infinity,
     queryFn: () => app.fetchLinkPreview(href)
   })
+}
+
+/** A web link as the homeserver previews it. */
+export function LinkPreview({ href }: { href: string }): ReactElement {
+  const { data, isPending } = useLinkPreview(href)
   const imageSrc = useMediaUrl(data?.imageMxc ?? null, 640)
   return (
     <LinkPreviewCard

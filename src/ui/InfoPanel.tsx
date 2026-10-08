@@ -8,17 +8,13 @@ import {
   Chat,
   Check,
   Copy,
-  File,
   Icon,
   Magnifier,
   Previous
 } from '@linagora/twake-icons'
 import {
-  Link,
   Menu,
   MenuItem,
-  List,
-  ListItem,
   ListItemIcon,
   ListItemText,
   Tab,
@@ -45,6 +41,7 @@ import { PinnedMessages } from './PinnedMessages'
 import { RoomMembers } from './RoomMembers'
 import { RoomSearch } from './RoomSearch'
 import { RoomSettings } from './RoomSettings'
+import { SharedContent } from './SharedContent'
 import { SpaceChannels } from './SpaceChannels'
 import { useChatApp } from './chatAppContext'
 import {
@@ -52,8 +49,7 @@ import {
   chatViewQuery,
   membersQuery,
   permissionsQuery,
-  roomListQuery,
-  sharedContentQuery
+  roomListQuery
 } from './queries'
 import { useCopy } from './useCopy'
 import { useI18n } from './useI18n'
@@ -61,61 +57,6 @@ import { useMyBot, useIsMyAssistant } from './useMyBot'
 
 type InfoTab = 'members' | 'media' | 'links' | 'files'
 const INFO_TABS: readonly InfoTab[] = ['members', 'media', 'links', 'files']
-
-function SharedList({
-  roomId,
-  tab
-}: {
-  roomId: string
-  tab: Exclude<InfoTab, 'members'>
-}): ReactElement {
-  const { t } = useI18n()
-  const { app, accountKey } = useChatApp()
-  const { data } = useQuery(sharedContentQuery(app, accountKey, roomId))
-  const rows: { key: string; label: string; href?: string }[] =
-    tab === 'links'
-      ? (data?.links ?? []).map(link => ({
-          key: `${link.messageId}${link.url}`,
-          label: link.url,
-          href: link.url
-        }))
-      : (data?.[tab] ?? []).map(item => ({
-          key: item.messageId,
-          label: item.attachment.name
-        }))
-
-  if (rows.length === 0) {
-    return (
-      <Stack padding={2}>
-        <Typography variant="body2" color="text.secondary">
-          {t('info.nothing')}
-        </Typography>
-      </Stack>
-    )
-  }
-  return (
-    <List dense data-testid={`shared-${tab}`}>
-      {rows.map(row => (
-        <ListItem key={row.key} size="small" ellipsis>
-          {row.href ? null : <Icon icon={File} size={16} />}
-          <ListItemText
-            ellipsis
-            primary={
-              row.href ? (
-                <Link href={row.href} target="_blank" rel="noreferrer noopener">
-                  {row.label}
-                </Link>
-              ) : (
-                row.label
-              )
-            }
-            slotProps={{ primary: { variant: 'body2', noWrap: true } }}
-          />
-        </ListItem>
-      ))}
-    </List>
-  )
-}
 
 const NOTIFICATION_LEVELS: readonly NotificationLevel[] = [
   'all',
@@ -363,7 +304,7 @@ export function InfoPanel({
         {tab === 'members' ? (
           <RoomMembers roomId={roomId} />
         ) : (
-          <SharedList roomId={roomId} tab={tab} />
+          <SharedContent roomId={roomId} tab={tab} onShown={onClose} />
         )}
       </div>
       <RoomSettings
