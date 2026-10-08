@@ -122,6 +122,37 @@ test('Twake Space frames the chat of a space: messages, composer, info panel', a
   expect(await browser.url()).toContain(SPACE_PAGE)
 })
 
+test('in Twake Space, a link to a room of Meet opens in its call window', async fixtures => {
+  const { app, browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const roomId = await createRoom(`Meet link ${stamp}`, `meet link ${stamp}`)
+  await browser.route(`**${SPACE_PAGE}`, route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      body: spacePage(roomId)
+    })
+  )
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  await app.open(SPACE_PAGE)
+  const chat = browser.frameLocator('iframe[title="Chat"]')
+  // The Meet of the stack, in the well-known of Synapse (D30)
+  const room = `http://127.0.0.1:8071/meet-${stamp}`
+  await chat.getByTestId('composer-input').fill(`join ${room}`)
+  await chat.getByTestId('composer-send').click()
+  await chat.getByTestId('timeline').getByRole('link', { name: room }).click()
+
+  // Twake Space is asked to open it; the frame follows no link
+  await expect
+    .poll(() =>
+      browser.evaluate(() => (window as unknown as { pips: string[] }).pips)
+    )
+    .toEqual([room])
+  expect(await browser.url()).toContain(SPACE_PAGE)
+})
+
 test('in Twake Space, the dialogs and the image viewer cover its whole page', async fixtures => {
   const { app, browser, screen } = fixtures
   const stamp = String(Date.now())

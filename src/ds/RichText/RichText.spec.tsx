@@ -84,6 +84,28 @@ describe('RichText links', () => {
     ])
   })
 
+  it('leaves a click asking for a new tab to the browser', () => {
+    const onWebLinkClick = jest.fn(() => true)
+    render(
+      <RichText
+        html={null}
+        text="https://meet.test/abc-defg-hij"
+        onWebLinkClick={onWebLinkClick}
+      />
+    )
+    const link = screen.getByRole('link')
+    for (const init of [
+      { ctrlKey: true },
+      { metaKey: true },
+      { shiftKey: true }
+    ]) {
+      const click = createEvent.click(link, init)
+      fireEvent(link, click)
+      expect(click.defaultPrevented).toBe(false)
+    }
+    expect(onWebLinkClick).not.toHaveBeenCalled()
+  })
+
   it('opens a plain-text link in a new tab, without opener', () => {
     render(<RichText html={null} text="go www.example.org" />)
     const link = screen.getByRole('link')

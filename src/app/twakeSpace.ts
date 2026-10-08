@@ -67,7 +67,9 @@ export function openCallInTwakeSpace(
   meetUrl: string | null
 ): boolean {
   if (connection === null || meetUrl === null) return false
-  if (!href.startsWith(`${meetUrl.replace(/\/+$/, '')}/`)) return false
+  const base = `${meetUrl.replace(/\/+$/, '')}/`
+  // Meet itself, without a room, opens a new tab as any link
+  if (!href.startsWith(base) || href.length === base.length) return false
   connection.openPip(href)
   return true
 }

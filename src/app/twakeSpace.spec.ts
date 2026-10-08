@@ -209,6 +209,10 @@ describe('the contract with Twake Space', () => {
       openCallInTwakeSpace('https://evil.test/x', 'https://meet.test')
     ).toBe(false)
     expect(openCallInTwakeSpace(room, null)).toBe(false)
+    // Meet itself, without a room, is a link as any other
+    expect(
+      openCallInTwakeSpace('https://meet.test/', 'https://meet.test')
+    ).toBe(false)
     expect(post).toHaveBeenCalledTimes(2)
   })
 

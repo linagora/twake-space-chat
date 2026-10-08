@@ -110,6 +110,14 @@ const OPEN_DELAY = 500
 const CLOSE_DELAY = 200
 
 /** A link to the web, not to a person or a room of Matrix. */
+/** A click that asks for a new tab or window: always left to the browser. */
+const modifiedClick = (event: MouseEvent): boolean =>
+  event.button !== 0 ||
+  event.metaKey ||
+  event.ctrlKey ||
+  event.shiftKey ||
+  event.altKey
+
 const webLink = (target: EventTarget): HTMLAnchorElement | null => {
   const link = (target as Element).closest('a')
   const href = link?.getAttribute('href') ?? ''
@@ -232,7 +240,11 @@ export function RichText({
     } else if (link?.kind === 'room' && onRoomLinkClick) {
       event.preventDefault()
       onRoomLinkClick(link.roomId, link.eventId)
-    } else if (webLink(event.target) && onWebLinkClick?.(href)) {
+    } else if (
+      !modifiedClick(event) &&
+      webLink(event.target) &&
+      onWebLinkClick?.(href)
+    ) {
       event.preventDefault()
     }
   }

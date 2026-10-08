@@ -91,7 +91,14 @@ export function LinkRow({
           target="_blank"
           rel="noreferrer noopener"
           onClick={event => {
-            if (onWebLinkClick?.(href)) event.preventDefault()
+            // A click that asks for a new tab or window stays the browser's
+            const modified =
+              event.button !== 0 ||
+              event.metaKey ||
+              event.ctrlKey ||
+              event.shiftKey ||
+              event.altKey
+            if (!modified && onWebLinkClick?.(href)) event.preventDefault()
           }}
           variant="body2"
           noWrap
