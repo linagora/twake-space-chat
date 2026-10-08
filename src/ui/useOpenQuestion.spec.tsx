@@ -6,7 +6,8 @@ import { type ReactElement } from 'react'
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
 import { type Message } from '@/domain/message'
-import { aMessage } from '@/test/builders'
+import { type ThreadSummary } from '@/domain/thread'
+import { aMessage, aThread } from '@/test/builders'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
@@ -16,6 +17,7 @@ import { useOpenQuestion } from './useOpenQuestion'
 
 const NOW = new Date('2026-10-08T12:00:00Z').getTime()
 const MINUTE = 60_000
+const ROOM = '!assistant:localhost'
 const CREATOR = '@creator:localhost'
 
 /** A yes/no question of the creator, sent now, open for a minute. */
@@ -34,15 +36,20 @@ function QuestionProbe({
   messages: readonly Message[]
 }): ReactElement {
   return (
-    <p data-testid="open">{useOpenQuestion(messages)?.messageId ?? 'none'}</p>
+    <p data-testid="open">
+      {useOpenQuestion(ROOM, messages)?.messageId ?? 'none'}
+    </p>
   )
 }
 
-function renderRoom(messages: readonly Message[]): {
-  show: (messages: readonly Message[]) => void
-} {
+function renderRoom(
+  messages: readonly Message[],
+  threads: readonly ThreadSummary[] = []
+): { show: (messages: readonly Message[]) => void } {
   const app = createChatApp({
-    chatRepository: new InMemoryChatRepository({}),
+    chatRepository: new InMemoryChatRepository({
+      threads: { [ROOM]: threads }
+    }),
     roomManagement: new InMemoryRoomManagement(),
     encryption: new InMemoryEncryption({ validKey: 'k' }),
     analytics: new InMemoryAnalytics()
@@ -72,6 +79,12 @@ function renderRoom(messages: readonly Message[]): {
 
 const open = (): string | null => screen.getByTestId('open').textContent
 
+/** Lets the queries of the hook answer: their results come on a timer. */
+const settle = (): Promise<void> =>
+  act(async () => {
+    await jest.advanceTimersByTimeAsync(0)
+  })
+
 describe('useOpenQuestion', () => {
   beforeEach(() => {
     jest.useFakeTimers({ now: NOW })
@@ -81,8 +94,26 @@ describe('useOpenQuestion', () => {
     jest.useRealTimers()
   })
 
-  it('takes the buttons away when the question expires', () => {
+  it('opens the question once the threads of the room are read', async () => {
     renderRoom([asked])
+    expect(open()).toBe('none')
+
+    await settle()
+
+    expect(open()).toBe('$question')
+  })
+
+  it('gives none once the user replied in a thread after it', async () => {
+    renderRoom([asked], [aThread({ lastOwnReplyAt: NOW + 1 })])
+
+    await settle()
+
+    expect(open()).toBe('none')
+  })
+
+  it('takes the buttons away when the question expires', async () => {
+    renderRoom([asked])
+    await settle()
     expect(open()).toBe('$question')
 
     act(() => {
@@ -92,8 +123,9 @@ describe('useOpenQuestion', () => {
     expect(open()).toBe('none')
   })
 
-  it('gives none to a question that expired before it showed', () => {
+  it('gives none to a question that expired before it showed', async () => {
     const room = renderRoom([])
+    await settle()
     act(() => {
       jest.advanceTimersByTime(2 * MINUTE)
     })

@@ -1,4 +1,4 @@
-import { aMessage } from '@/test/builders'
+import { aMessage, aThread } from '@/test/builders'
 
 import { findOpenQuestion } from './assistantQuestion'
 import { type Message } from './message'
@@ -25,7 +25,7 @@ describe('findOpenQuestion', () => {
   it('puts the buttons on the newest marked question of an asker', () => {
     const messages = [question('$older'), question('$newer')]
 
-    expect(findOpenQuestion(messages, [ASSISTANT], NOW)?.messageId).toBe(
+    expect(findOpenQuestion(messages, [], [ASSISTANT], NOW)?.messageId).toBe(
       '$newer'
     )
   })
@@ -33,9 +33,9 @@ describe('findOpenQuestion', () => {
   it('gives none to the marked question of a third party, which hides nothing', () => {
     const fromStranger = question('$stranger', { senderId: '@stranger:t' })
 
-    expect(findOpenQuestion([fromStranger], [ASSISTANT], NOW)).toBe(null)
+    expect(findOpenQuestion([fromStranger], [], [ASSISTANT], NOW)).toBe(null)
     expect(
-      findOpenQuestion([question('$asked'), fromStranger], [ASSISTANT], NOW)
+      findOpenQuestion([question('$asked'), fromStranger], [], [ASSISTANT], NOW)
         ?.messageId
     ).toBe('$asked')
   })
@@ -46,6 +46,7 @@ describe('findOpenQuestion', () => {
     expect(
       findOpenQuestion(
         [question('$asked'), fromCreator],
+        [],
         [ASSISTANT, '@creator:t'],
         NOW
       )?.messageId
@@ -55,9 +56,42 @@ describe('findOpenQuestion', () => {
   it('closes once the user wrote after the question', () => {
     const reply = makeMessage({ id: '$reply', isOwn: true, text: 'Wait' })
 
-    expect(findOpenQuestion([question('$q'), reply], [ASSISTANT], NOW)).toBe(
-      null
-    )
+    expect(
+      findOpenQuestion([question('$q'), reply], [], [ASSISTANT], NOW)
+    ).toBe(null)
+  })
+
+  it('closes once the user replied in any thread after the question', () => {
+    const repliedBefore = aThread({
+      threadId: '$before',
+      lastOwnReplyAt: NOW - 2 * HOUR
+    })
+    const othersOnly = aThread({
+      threadId: '$others',
+      lastReply: { senderId: '@b:t', senderName: 'B', text: 'hi', sentAt: NOW }
+    })
+    const repliedAfter = aThread({
+      threadId: '$after',
+      lastOwnReplyAt: NOW - HOUR + 1
+    })
+
+    expect(
+      findOpenQuestion(
+        [question('$q')],
+        [repliedBefore, othersOnly],
+        [ASSISTANT],
+        NOW
+      )?.messageId
+    ).toBe('$q')
+    // The harness takes a reply in a thread as one in the room
+    expect(
+      findOpenQuestion(
+        [question('$q')],
+        [repliedBefore, othersOnly, repliedAfter],
+        [ASSISTANT],
+        NOW
+      )
+    ).toBe(null)
   })
 
   it('stays open past messages of the user that have not gone out, and leaves them to the timeline', () => {
@@ -76,7 +110,7 @@ describe('findOpenQuestion', () => {
 
     // A typed answer that failed has its own retry in the timeline
     expect(
-      findOpenQuestion([question('$q'), sending, failed], [ASSISTANT], NOW)
+      findOpenQuestion([question('$q'), sending, failed], [], [ASSISTANT], NOW)
     ).toEqual({ messageId: '$q', questionId: 'q-$q', closesAt: NOW + HOUR })
   })
 
@@ -89,14 +123,14 @@ describe('findOpenQuestion', () => {
       question: { id: 'q', expiresAt: NOW + 5 * HOUR }
     })
 
-    expect(findOpenQuestion([expired], [ASSISTANT], NOW)).toBe(null)
-    expect(findOpenQuestion([question('$q')], [ASSISTANT], NOW)).toMatchObject({
+    expect(findOpenQuestion([expired], [], [ASSISTANT], NOW)).toBe(null)
+    expect(
+      findOpenQuestion([question('$q')], [], [ASSISTANT], NOW)
+    ).toMatchObject({ closesAt: NOW + HOUR })
+    expect(findOpenQuestion([lasting], [], [ASSISTANT], NOW)).toMatchObject({
       closesAt: NOW + HOUR
     })
-    expect(findOpenQuestion([lasting], [ASSISTANT], NOW)).toMatchObject({
-      closesAt: NOW + HOUR
-    })
-    expect(findOpenQuestion([lasting], [ASSISTANT], NOW + HOUR)).toBe(null)
+    expect(findOpenQuestion([lasting], [], [ASSISTANT], NOW + HOUR)).toBe(null)
   })
 
   it('opens no older question past a newer message of an asker it cannot read', () => {
@@ -114,16 +148,16 @@ describe('findOpenQuestion', () => {
     const malformed = question('$malformed', { question: 'malformed' })
 
     expect(
-      findOpenQuestion([question('$q'), unreadable], [ASSISTANT], NOW)
+      findOpenQuestion([question('$q'), unreadable], [], [ASSISTANT], NOW)
     ).toBe(null)
     expect(
-      findOpenQuestion([question('$q'), malformed], [ASSISTANT], NOW)
+      findOpenQuestion([question('$q'), malformed], [], [ASSISTANT], NOW)
     ).toBe(null)
-    expect(findOpenQuestion([question('$q'), deleted], [ASSISTANT], NOW)).toBe(
-      null
-    )
     expect(
-      findOpenQuestion([question('$q'), plain], [ASSISTANT], NOW)?.messageId
+      findOpenQuestion([question('$q'), deleted], [], [ASSISTANT], NOW)
+    ).toBe(null)
+    expect(
+      findOpenQuestion([question('$q'), plain], [], [ASSISTANT], NOW)?.messageId
     ).toBe('$q')
   })
 })

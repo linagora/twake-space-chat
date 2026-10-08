@@ -1,4 +1,5 @@
 import { type Message } from './message'
+import { type ThreadSummary } from './thread'
 
 /**
  * A yes/no question that the assistant of the user, or the creator of the
@@ -28,10 +29,12 @@ const QUESTION_MAX_AGE_MS = 24 * 60 * 60 * 1000
 /**
  * The open question of a room, among its messages (oldest first): the
  * newest one marked by one of `askerIds`, until the user writes after it,
- * it expires or 24 h went by. The messages of anybody else change nothing.
+ * in the room or in any of its `threads`, it expires or 24 h went by. The
+ * messages of anybody else change nothing.
  */
 export function findOpenQuestion(
   messages: readonly Message[],
+  threads: readonly ThreadSummary[],
   askerIds: readonly string[],
   now: number
 ): OpenQuestion | null {
@@ -53,7 +56,11 @@ export function findOpenQuestion(
           question.expiresAt,
           message.sentAt + QUESTION_MAX_AGE_MS
         )
-        return now < closesAt
+        // The harness takes a reply in a thread as one in the room
+        const isRepliedInThread = threads.some(
+          thread => (thread.lastOwnReplyAt ?? 0) > message.sentAt
+        )
+        return now < closesAt && !isRepliedInThread
           ? { messageId: message.id, questionId: question.id, closesAt }
           : null
       }

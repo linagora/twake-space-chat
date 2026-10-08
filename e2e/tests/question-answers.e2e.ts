@@ -99,10 +99,10 @@ test('« Oui » answers the newest question of the assistant, encrypted, sent ag
   })
 })
 
-test('the creator gets « Yes » once named, a third party never; a written answer or the expiry closes a question', async fixtures => {
+test('the creator gets « Yes » once named, a third party never; a written answer, in the room or a thread, or the expiry closes a question', async fixtures => {
   const { app, browser, screen } = fixtures
   const name = `Creator ${String(Date.now())}`
-  const roomId = await createRoom(name, 'Hello')
+  const roomId = await createRoom(name, 'Hello', ['Any news?'])
   await bobAsks(roomId, 'Shall I book the room?')
   await signIn(fixtures)
   await openRoom(fixtures, name)
@@ -151,6 +151,21 @@ test('the creator gets « Yes » once named, a third party never; a written answ
   ).toBeVisible()
   await screen.getByTestId('composer-input').fill('Not yet')
   await screen.getByTestId('composer-send').click()
+  await expect(screen.getByTestId('question-answers')).toHaveCount(0)
+
+  // Alice writes in a thread: the harness takes it as an answer, it closes
+  await bobAsks(roomId, 'Shall I call Pierre?')
+  await expect(
+    screen
+      .getByTestId('message')
+      .filter({ hasText: 'Shall I call Pierre?' })
+      .getByTestId('question-answers')
+  ).toBeVisible()
+  await screen.getByTestId('thread-card').click()
+  const thread = screen.getByTestId('thread-panel')
+  await thread.getByTestId('composer-input').fill('Let me check')
+  await thread.getByTestId('composer-send').click()
+  await expect(thread).toContainText('Let me check')
   await expect(screen.getByTestId('question-answers')).toHaveCount(0)
 
   // Nobody answers: it closes when it expires

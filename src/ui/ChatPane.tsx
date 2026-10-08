@@ -146,7 +146,7 @@ export function ChatPane({
   const lastMarked = useRef<string>('')
 
   const messages = view?.messages ?? []
-  const openQuestion = useOpenQuestion(messages)
+  const openQuestion = useOpenQuestion(roomId, messages)
   const lastId = messages.at(-1)?.id ?? ''
   // What a screen reader says: a new last message of someone else, never
   // the room as it opens nor a page of older ones (they come before it)
