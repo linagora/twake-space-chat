@@ -73,8 +73,17 @@ test('a user pins a message, finds it from the banner and the info panel, then u
   expect(menu).toEqual({ opacity: '1', pin: 1, readers: 0 })
   await screen.getByTestId('message-pin').click()
 
+  // Under the header, as the Flutter Twake Chat: « Pinned message », its
+  // text, and the list of them all on the right
   const banner = screen.getByTestId('pinned-banner')
+  await expect(banner).toContainText('Pinned message')
   await expect(banner).toContainText('remember this')
+  await screen.getByTestId('pinned-list').click()
+  await expect(screen.getByTestId('pinned-list-item')).toContainText(
+    'remember this'
+  )
+  await expectNoAxeViolations(browser)
+  await browser.keyboard.press('Escape')
   await banner.click()
   await expect(message).toHaveAttribute('data-highlighted', 'true')
   await showRoomInfo(fixtures)
@@ -292,7 +301,7 @@ test('a new channel greets with the mascot, and a press on it puts the caret in 
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await screen.getByTestId('create-room').click()
-  await screen.getByRole('tab', { name: 'Channel' }).click()
+  await screen.getByTestId('create-group').click()
   await screen.getByTestId('create-name').fill(`Empty ${String(Date.now())}`)
   await screen.getByTestId('create-submit').click()
 

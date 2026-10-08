@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useRef, useState, type ReactElement } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 
 import { Alert, Box, Button } from '@linagora/twake-mui'
 
@@ -11,8 +11,8 @@ import { RoomRow } from '@/ds/RoomRow/RoomRow'
 import { Spotlight, SpotlightSection } from '@/ds/Spotlight/Spotlight'
 import { Stack } from '@/ds/Stack/Stack'
 
-import { CreateRoomDialog } from './CreateRoomDialog'
 import { useChatApp } from './chatAppContext'
+import { createPath } from './createPath'
 import { roomListQuery } from './queries'
 import { rankRooms, roomLabel } from './rankRooms'
 import { describeLastMessage, describeTime } from './roomRowText'
@@ -38,13 +38,12 @@ export function QuickSwitcher(): ReactElement | null {
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const [isOpen, setIsOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [term, setTerm] = useState('')
   const [active, setActive] = useState(0)
   const [hasJoinFailed, setHasJoinFailed] = useState(false)
-  // The name typed when no room matched and the user chose to create one
-  const [creating, setCreating] = useState<string | null>(null)
   const listId = useId()
   const field = useRef<HTMLInputElement>(null)
   // The letters typed go to the field as soon as it shows
@@ -99,17 +98,7 @@ export function QuickSwitcher(): ReactElement | null {
     }
   }, [app, isOpen])
 
-  if (!isOpen) {
-    return creating === null ? null : (
-      <CreateRoomDialog
-        open
-        initialName={creating}
-        onClose={() => {
-          setCreating(null)
-        }}
-      />
-    )
-  }
+  if (!isOpen) return null
   const joined: Option[] = rankRooms(entries, query).map(entry => ({
     kind: 'joined',
     roomId: entry.room.id,
@@ -296,7 +285,10 @@ export function QuickSwitcher(): ReactElement | null {
                 name: 'quick_switcher_create_chosen',
                 input: 'pointer'
               })
-              setCreating(query.trim())
+              // The name typed when no room matched, on the page of a new one
+              void navigate(
+                createPath('group', pathname, { name: query.trim() })
+              )
               setIsOpen(false)
             }}
           >

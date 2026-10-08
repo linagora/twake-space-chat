@@ -1,14 +1,14 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState, type ReactElement } from 'react'
-import { useNavigate } from 'react-router'
+import { type ReactElement } from 'react'
+import { useLocation, useNavigate } from 'react-router'
 
 import { Button, List, ListItem, ListItemText } from '@linagora/twake-mui'
 
 import { SectionTitle } from '@/ds/SectionTitle/SectionTitle'
 import { Stack } from '@/ds/Stack/Stack'
 
-import { CreateRoomDialog } from './CreateRoomDialog'
 import { useChatApp } from './chatAppContext'
+import { createPath } from './createPath'
 import { permissionsQuery } from './queries'
 import { useI18n } from './useI18n'
 
@@ -18,7 +18,7 @@ export function SpaceChannels({ spaceId }: { spaceId: string }): ReactElement {
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
-  const [isCreating, setIsCreating] = useState(false)
+  const { pathname } = useLocation()
   const { data: children = [] } = useQuery({
     queryKey: ['spaceChildren', accountKey, spaceId],
     queryFn: () => app.fetchSpaceChildren(spaceId)
@@ -50,7 +50,7 @@ export function SpaceChannels({ spaceId }: { spaceId: string }): ReactElement {
             size="small"
             data-testid="space-new-channel"
             onClick={() => {
-              setIsCreating(true)
+              void navigate(createPath('group', pathname, { parent: spaceId }))
             }}
           >
             {t('space.newChannel')}
@@ -103,15 +103,6 @@ export function SpaceChannels({ spaceId }: { spaceId: string }): ReactElement {
           </ListItem>
         ))}
       </List>
-      {isCreating ? (
-        <CreateRoomDialog
-          open
-          parentSpaceId={spaceId}
-          onClose={() => {
-            setIsCreating(false)
-          }}
-        />
-      ) : null}
     </Stack>
   )
 }

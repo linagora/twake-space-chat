@@ -183,7 +183,9 @@
     "searchClose": "Đóng tìm kiếm",
     "cannotPost": "Chỉ người điều hành mới có thể viết trong phòng này.",
     "startThread": "Bắt đầu chuỗi",
-    "noMessagesHint": "Gửi tin nhắn hoặc nhấn vào lời chào"
+    "noMessagesHint": "Gửi tin nhắn hoặc nhấn vào lời chào",
+    "pinned": "Tin nhắn đã ghim",
+    "pinnedAll": "Tất cả tin nhắn đã ghim"
   },
   "info": {
     "title": "Thông tin phòng",
@@ -259,23 +261,23 @@
   },
   "create": {
     "title": "Cuộc trò chuyện mới",
-    "direct": "Tin nhắn trực tiếp",
-    "channel": "Kênh",
-    "space": "Không gian",
-    "voice": "Phòng thoại",
     "person": "Người (tên hoặc @id:máy chủ)",
     "name": "Tên",
     "topic": "Mô tả",
-    "whoPosts": "Ai có thể đăng",
-    "discussion": "Mọi người (thảo luận)",
-    "broadcast": "Chỉ người kiểm duyệt (thông báo)",
     "public": "Công khai: mọi người trên máy chủ tìm thấy trong Spotchat và có thể tham gia",
     "inSpace": "Trong không gian",
     "noSpace": "Không",
     "submit": "Tạo",
     "nameRequired": "Hãy đặt tên.",
     "forbidden": "Bạn không có quyền làm việc này ở đây.",
-    "failed": "Tạo không thành công. %{reason}"
+    "failed": "Tạo không thành công. %{reason}",
+    "new": {
+      "direct": "Tin nhắn trực tiếp mới",
+      "group": "Nhóm trò chuyện mới",
+      "feed": "Bảng tin mới",
+      "space": "Không gian mới",
+      "voice": "Phòng thoại mới"
+    }
   },
   "people": {
     "typeMore": "Nhập ít nhất hai chữ cái",

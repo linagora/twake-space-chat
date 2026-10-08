@@ -6,14 +6,27 @@ import {
   type ReactElement,
   type ReactNode
 } from 'react'
-import { useMatch, useNavigate } from 'react-router'
+import { useLocation, useMatch, useNavigate } from 'react-router'
 
-import { Ai, Bell, Icon, Pen, Plus } from '@linagora/twake-icons'
+import {
+  Ai,
+  Bell,
+  Chat,
+  Folder,
+  Icon,
+  Pen,
+  Peoples,
+  Plus
+} from '@linagora/twake-icons'
 import {
   Alert,
   Collapse,
   List,
+  ListItemIcon,
+  ListItemText,
   ListSkeleton,
+  Menu,
+  MenuItem,
   Typography
 } from '@linagora/twake-mui'
 
@@ -32,9 +45,9 @@ import {
   type SectionTitleProps
 } from '@/ds/SectionTitle/SectionTitle'
 import { Stack } from '@/ds/Stack/Stack'
+import { Campaign, Mic } from '@/ds/icons'
 import { EASE_OUT } from '@/ds/motion'
 
-import { CreateRoomDialog } from './CreateRoomDialog'
 import { InvitesSection } from './InvitesSection'
 import { PersonAvatar } from './PersonAvatar'
 import { QuickSwitcher } from './QuickSwitcher'
@@ -46,6 +59,7 @@ import {
   VoiceParticipants
 } from './VoiceRooms'
 import { useChatApp } from './chatAppContext'
+import { createPath, CREATE_KINDS, type CreateKind } from './createPath'
 import { useDisplayPreferences } from './displayPreferences'
 import { draftKey, readDraft, useDraftsVersion } from './drafts'
 import { roomListQuery, syncStateQuery } from './queries'
@@ -89,6 +103,15 @@ function isInView(
 
 /** Set once the room list first shows rooms (time to the room list). */
 const ROOM_LIST_MARK = 'twake-chat:room-list'
+
+/** The icons of the « New » menu, as the Flutter Twake Chat. */
+const CREATE_ICONS = {
+  direct: Chat,
+  group: Peoples,
+  feed: Campaign,
+  space: Folder,
+  voice: Mic
+} as const
 
 /** The name of the icon of a muted room; none when it is not. */
 function describeMute(
@@ -170,9 +193,12 @@ export function RoomList(): ReactElement {
   // the last one ticked, from which a shift press ticks a range
   const [selected, setSelected] = useState<ReadonlySet<string> | null>(null)
   const [anchorId, setAnchorId] = useState<string | null>(null)
-  const [isCreating, setIsCreating] = useState(false)
-  // The « + » of a space: the dialog opens with it as the parent
-  const [creatingIn, setCreatingIn] = useState<string | null>(null)
+  // The « New » menu of the pen: each entry opens its page (D75)
+  const [createMenu, setCreateMenu] = useState<HTMLElement | null>(null)
+  const { pathname } = useLocation()
+  const startCreating = (kind: CreateKind, parent?: string): void => {
+    void navigate(createPath(kind, pathname, { parent }))
+  }
   const [folded, toggleFolded] = useFolded('twake-chat.folded-spaces')
   const [foldedSections, toggleFoldedSection] = useFolded(
     'twake-chat.folded-sections'
@@ -360,7 +386,7 @@ export function RoomList(): ReactElement {
             tooltip={t('rooms.addSubspace')}
             data-testid="add-subspace"
             onClick={() => {
-              setCreatingIn(id)
+              startCreating('space', id)
             }}
           >
             <Icon icon={Plus} size={14} />
@@ -500,12 +526,39 @@ export function RoomList(): ReactElement {
           size="small"
           label={t('create.title')}
           data-testid="create-room"
-          onClick={() => {
-            setIsCreating(true)
+          aria-haspopup="menu"
+          onClick={event => {
+            setCreateMenu(event.currentTarget)
           }}
         >
           <Icon icon={Pen} size={16} />
         </IconAction>
+        <Menu
+          anchorEl={createMenu}
+          open={createMenu !== null}
+          onClose={() => {
+            setCreateMenu(null)
+          }}
+        >
+          {CREATE_KINDS.map(kind => (
+            <MenuItem
+              key={kind}
+              data-testid={`create-${kind}`}
+              onClick={() => {
+                setCreateMenu(null)
+                startCreating(kind)
+              }}
+            >
+              <ListItemIcon>
+                <Icon icon={CREATE_ICONS[kind]} color="primary" />
+              </ListItemIcon>
+              <ListItemText
+                primary={t(`create.new.${kind}`)}
+                slotProps={{ primary: { color: 'primary' } }}
+              />
+            </MenuItem>
+          ))}
+        </Menu>
       </Stack>
       <Stack paddingX={2} paddingY={0.5}>
         <SearchField
@@ -650,24 +703,6 @@ export function RoomList(): ReactElement {
         ) : null}
       </Stack>
       <QuickSwitcher />
-      {isCreating ? (
-        <CreateRoomDialog
-          open
-          onClose={() => {
-            setIsCreating(false)
-          }}
-        />
-      ) : null}
-      {creatingIn ? (
-        <CreateRoomDialog
-          open
-          initialMode="space"
-          parentSpaceId={creatingIn}
-          onClose={() => {
-            setCreatingIn(null)
-          }}
-        />
-      ) : null}
     </>
   )
 }

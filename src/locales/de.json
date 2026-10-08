@@ -183,7 +183,9 @@
     "searchClose": "Suche schließen",
     "cannotPost": "Nur Moderatoren können in diesem Raum schreiben.",
     "startThread": "Thread starten",
-    "noMessagesHint": "Senden Sie eine Nachricht oder tippen Sie auf die Begrüßung"
+    "noMessagesHint": "Senden Sie eine Nachricht oder tippen Sie auf die Begrüßung",
+    "pinned": "Angeheftete Nachricht",
+    "pinnedAll": "Alle angehefteten Nachrichten"
   },
   "info": {
     "title": "Rauminfo",
@@ -259,23 +261,23 @@
   },
   "create": {
     "title": "Neue Unterhaltung",
-    "direct": "Direktnachricht",
-    "channel": "Kanal",
-    "space": "Bereich",
-    "voice": "Sprachraum",
     "person": "Person (Name oder @id:server)",
     "name": "Name",
     "topic": "Beschreibung",
-    "whoPosts": "Wer schreiben darf",
-    "discussion": "Alle (Diskussion)",
-    "broadcast": "Nur Moderatoren (Ankündigung)",
     "public": "Öffentlich: Alle auf dem Server finden ihn in Spotchat und können beitreten",
     "inSpace": "Im Bereich",
     "noSpace": "Keiner",
     "submit": "Erstellen",
     "nameRequired": "Gib einen Namen an.",
     "forbidden": "Das darfst du hier nicht.",
-    "failed": "Erstellen fehlgeschlagen. %{reason}"
+    "failed": "Erstellen fehlgeschlagen. %{reason}",
+    "new": {
+      "direct": "Neue Direktnachricht",
+      "group": "Neuer Gruppenchat",
+      "feed": "Neuer Feed",
+      "space": "Neuer Space",
+      "voice": "Neuer Sprachraum"
+    }
   },
   "people": {
     "typeMore": "Mindestens zwei Buchstaben eingeben",

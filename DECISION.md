@@ -1729,3 +1729,11 @@ with back and a ⋮ menu (go to a date, invite the assistant), avatar, name,
 member count, three tiles Message / Sound / Search, the description card,
 then the tabs Members / Media / Links / Files, Members first. A profile
 (`?user=`) stays in the side pane.
+
+The pinned messages show under the header as the Flutter Twake Chat:
+« Pinned message » and its text behind a blue bar, a press shows the next,
+the list icon on the right shows them all. A new conversation is a page of
+the detail pane, never a dialog: the pen of the room list opens a « New »
+menu (direct message, group chat, feed, space, voice room), each entry
+`/new/<kind>` (`?parent=` a space, `?name=` from Spotchat; `/embed/new/`
+inside Twake Space). A feed is a broadcast room, a group chat a discussion.

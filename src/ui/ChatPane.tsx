@@ -14,7 +14,6 @@ import { EmptyConversation } from '@/ds/EmptyConversation/EmptyConversation'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { Loading } from '@/ds/Loading/Loading'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
-import { PinnedBanner } from '@/ds/PinnedBanner/PinnedBanner'
 import { SearchMatchBar } from '@/ds/SearchMatchBar/SearchMatchBar'
 import { Stack } from '@/ds/Stack/Stack'
 import { Timeline } from '@/ds/Timeline/Timeline'
@@ -24,6 +23,7 @@ import { BackToList, ListFoldButton } from './BackToList'
 import { ConversationComposer } from './ConversationComposer'
 import { MessageRun } from './MessageRun'
 import { PersonAvatar } from './PersonAvatar'
+import { PinnedBar } from './PinnedBar'
 import { PollDialog } from './PollDialog'
 import { RoomReplaced } from './RoomReplaced'
 import { RoomUnavailable } from './RoomUnavailable'
@@ -38,7 +38,6 @@ import {
   chatViewQuery,
   membersQuery,
   permissionsQuery,
-  pinsQuery,
   roomListQuery
 } from './queries'
 import { setRoomSearchMatches, useRoomSearchMatches } from './roomSearchMatches'
@@ -241,11 +240,6 @@ export function ChatPane({
   const voice = useVoiceMessage(roomId, setProblem)
   const [isPollOpen, setIsPollOpen] = useState(false)
   const [, setSearchParams] = useSearchParams()
-  const { data: pins } = useQuery(pinsQuery(app, accountKey, roomId))
-  // Each click shows the next pinned message, from the last pinned
-  const [pinIndex, setPinIndex] = useState(0)
-  const pinned = pins?.messages ?? []
-  const shownPin = pinned[pinIndex % Math.max(pinned.length, 1)]
   // A search of the room: the bar goes from one message found to the next
   const searchMatches = useRoomSearchMatches(accountKey, roomId)
   const matchIndex =
@@ -344,25 +338,7 @@ export function ChatPane({
           </>
         }
       />
-      {shownPin ? (
-        <PinnedBanner
-          data-testid="pinned-banner"
-          title={t('chat.pinnedOf', {
-            index: (pinIndex % pinned.length) + 1,
-            count: pinned.length
-          })}
-          text={shownPin.attachment?.name ?? shownPin.text}
-          onClick={() => {
-            setSearchParams({ event: shownPin.id })
-            setPinIndex(index => index + 1)
-            app.trackUiAction({
-              name: 'pinned_message_opened',
-              roomId,
-              input: 'pointer'
-            })
-          }}
-        />
-      ) : null}
+      <PinnedBar roomId={roomId} />
       <OngoingCallBanner roomId={roomId} isDirect={isDirect} />
       {searchMatches ? (
         <SearchMatchBar

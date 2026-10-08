@@ -183,7 +183,9 @@
     "searchClose": "Cerrar la búsqueda",
     "cannotPost": "Solo los moderadores pueden escribir en esta sala.",
     "startThread": "Iniciar un hilo",
-    "noMessagesHint": "Envía un mensaje o toca el saludo"
+    "noMessagesHint": "Envía un mensaje o toca el saludo",
+    "pinned": "Mensaje fijado",
+    "pinnedAll": "Todos los mensajes fijados"
   },
   "info": {
     "title": "Información de la sala",
@@ -259,23 +261,23 @@
   },
   "create": {
     "title": "Nueva conversación",
-    "direct": "Mensaje directo",
-    "channel": "Canal",
-    "space": "Espacio",
-    "voice": "Sala de voz",
     "person": "Persona (nombre o @id:servidor)",
     "name": "Nombre",
     "topic": "Descripción",
-    "whoPosts": "Quién puede publicar",
-    "discussion": "Todos (debate)",
-    "broadcast": "Solo moderadores (difusión)",
     "public": "Público: cualquiera en el servidor lo encuentra en Spotchat y puede unirse",
     "inSpace": "En el espacio",
     "noSpace": "Ninguno",
     "submit": "Crear",
     "nameRequired": "Ponle un nombre.",
     "forbidden": "No tienes permiso para hacerlo aquí.",
-    "failed": "La creación ha fallado. %{reason}"
+    "failed": "La creación ha fallado. %{reason}",
+    "new": {
+      "direct": "Nuevo mensaje directo",
+      "group": "Nuevo chat de grupo",
+      "feed": "Nuevo canal de difusión",
+      "space": "Nuevo espacio",
+      "voice": "Nueva sala de voz"
+    }
   },
   "people": {
     "typeMore": "Escribe al menos dos letras",

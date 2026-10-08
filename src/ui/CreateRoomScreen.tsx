@@ -1,60 +1,48 @@
 import { useMutation, useQueries, useQuery } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
-import { useNavigate } from 'react-router'
+import {
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams
+} from 'react-router'
 
+import { Icon, Previous } from '@linagora/twake-icons'
 import {
   Alert,
   Button,
   Checkbox,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  FormControl,
   FormControlLabel,
-  FormLabel,
   MenuItem,
-  Radio,
-  RadioGroup,
-  Tab,
-  Tabs,
   TextField
 } from '@linagora/twake-mui'
 
+import { isEmbedded } from '@/app/embedSignIn'
 import { type NewRoomKind } from '@/domain/roomManagement'
-import { FlatDialog } from '@/ds/FlatDialog/FlatDialog'
+import { ChatShell } from '@/ds/ChatShell/ChatShell'
+import { DetailPage } from '@/ds/DetailPage/DetailPage'
+import { FlatFields } from '@/ds/FlatDialog/FlatDialog'
+import { IconAction } from '@/ds/IconAction/IconAction'
+import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { Stack } from '@/ds/Stack/Stack'
 
+import { FramedShell } from './AppFrame'
 import { PeoplePicker, type PickedPerson } from './PeoplePicker'
+import { RoomList } from './RoomList'
+import { SecurityBanner } from './SecurityBanner'
 import { useChatApp } from './chatAppContext'
+import { CREATE_KINDS, type CreateKind } from './createPath'
 import { describeError } from './describeError'
 import { permissionsQuery, roomListQuery } from './queries'
 import { useI18n } from './useI18n'
 
-type CreateMode = 'direct' | 'channel' | 'space' | 'voice'
-
 const NO_PARENT = ''
 
-/**
- * A direct conversation, a channel or a space, from the room list or from a
- * space (`parentSpaceId` preselected).
- */
-export function CreateRoomDialog({
-  open,
-  onClose,
-  initialMode = 'channel',
-  parentSpaceId = null,
-  initialName = ''
-}: {
-  open: boolean
-  onClose: () => void
-  initialMode?: CreateMode
-  parentSpaceId?: string | null
-  /** What was typed in Spotchat, when no room matched it. */
-  initialName?: string
-}): ReactElement {
+function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const { data: rooms = [] } = useQuery(roomListQuery(app, accountKey))
   const allSpaces = rooms.filter(entry => entry.room.isSpace)
   // Only the spaces the user may add a room to (`m.space.child`)
@@ -66,19 +54,20 @@ export function CreateRoomDialog({
   const spaces = allSpaces.filter(
     (_, index) => permissions[index]?.data?.canAddChildren === true
   )
-  const [mode, setMode] = useState<CreateMode>(initialMode)
-  const [name, setName] = useState(initialName)
+  const [name, setName] = useState(searchParams.get('name') ?? '')
   const [topic, setTopic] = useState('')
-  const [isBroadcast, setIsBroadcast] = useState(false)
   // Never public unless the user asks (D42)
   const [isPublic, setIsPublic] = useState(false)
-  const [parent, setParent] = useState(parentSpaceId ?? NO_PARENT)
+  const [parent, setParent] = useState(searchParams.get('parent') ?? NO_PARENT)
   const [person, setPerson] = useState<PickedPerson | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
+  const prefix = isEmbedded(useLocation().pathname) ? '/embed' : ''
 
-  const done = (roomId: string): void => {
-    onClose()
-    void navigate(`/rooms/${encodeURIComponent(roomId)}`)
+  const location = useLocation()
+  // Back where the user was; to the list when the page opened here
+  const goBack = (): void => {
+    if (location.key === 'default') void navigate(prefix || '/')
+    else void navigate(-1)
   }
   const describe = (error: string): string =>
     error === 'empty_name'
@@ -90,22 +79,16 @@ export function CreateRoomDialog({
   const create = useMutation({
     mutationFn: async () => {
       // A direct conversation starts on « Create », not on picking the person
-      if (mode === 'direct') {
+      if (kind === 'direct') {
         return person ? app.startDirectChat(person.userId, 'pointer') : null
       }
-      const kind: NewRoomKind =
-        mode === 'space'
-          ? 'space'
-          : mode === 'voice'
-            ? 'voice'
-            : isBroadcast
-              ? 'broadcast'
-              : 'discussion'
+      const roomKind: NewRoomKind =
+        kind === 'group' ? 'discussion' : kind === 'feed' ? 'broadcast' : kind
       return app.createRoom(
         {
           name,
           topic,
-          kind,
+          kind: roomKind,
           parentSpaceId: parent === NO_PARENT ? null : parent,
           isPublic
         },
@@ -117,45 +100,44 @@ export function CreateRoomDialog({
     },
     onSuccess: result => {
       if (!result) return
-      if (result.ok) done(result.roomId)
-      else setProblem(describe(result.error))
+      if (result.ok) {
+        // The new room replaces this page in the history
+        void navigate(`${prefix}/rooms/${encodeURIComponent(result.roomId)}`, {
+          replace: true
+        })
+      } else setProblem(describe(result.error))
     }
   })
-  const isBusy = create.isPending
 
   return (
-    <FlatDialog
-      open={open}
-      onClose={onClose}
-      size="medium"
-      aria-labelledby="create-room-title"
-    >
-      <form
-        onSubmit={event => {
-          event.preventDefault()
-          create.mutate()
-        }}
-      >
-        <DialogTitle id="create-room-title">{t('create.title')}</DialogTitle>
-        <DialogContent>
-          <Stack gap={2}>
-            <Tabs
-              value={mode}
-              onChange={(_event, next: CreateMode) => {
-                setMode(next)
-                setProblem(null)
-              }}
+    <DetailPage
+      data-testid="create-room-view"
+      header={
+        <PaneHeader
+          level={1}
+          focusKey={kind}
+          title={t(`create.new.${kind}`)}
+          navigation={
+            <IconAction
+              label={t('common.cancel')}
+              data-testid="create-cancel"
+              onClick={goBack}
             >
-              <Tab value="direct" label={t('create.direct')} />
-              <Tab value="channel" label={t('create.channel')} />
-              <Tab value="space" label={t('create.space')} />
-              <Tab
-                value="voice"
-                label={t('create.voice')}
-                data-testid="create-voice"
-              />
-            </Tabs>
-            {mode === 'direct' ? (
+              <Icon icon={Previous} />
+            </IconAction>
+          }
+        />
+      }
+    >
+      <FlatFields>
+        <form
+          onSubmit={event => {
+            event.preventDefault()
+            create.mutate()
+          }}
+        >
+          <Stack gap={2} padding={3}>
+            {kind === 'direct' ? (
               <PeoplePicker
                 label={t('create.person')}
                 data-testid="create-person"
@@ -165,7 +147,6 @@ export function CreateRoomDialog({
             ) : (
               <>
                 <TextField
-                  size="small"
                   label={t('create.name')}
                   value={name}
                   required
@@ -175,7 +156,6 @@ export function CreateRoomDialog({
                   }}
                 />
                 <TextField
-                  size="small"
                   label={t('create.topic')}
                   value={topic}
                   multiline
@@ -183,31 +163,6 @@ export function CreateRoomDialog({
                     setTopic(event.target.value)
                   }}
                 />
-                {mode === 'channel' ? (
-                  // A visible legend for the choice (RGAA 11.5)
-                  <FormControl component="fieldset">
-                    <FormLabel component="legend">
-                      {t('create.whoPosts')}
-                    </FormLabel>
-                    <RadioGroup
-                      value={isBroadcast ? 'broadcast' : 'discussion'}
-                      onChange={event => {
-                        setIsBroadcast(event.target.value === 'broadcast')
-                      }}
-                    >
-                      <FormControlLabel
-                        value="discussion"
-                        control={<Radio />}
-                        label={t('create.discussion')}
-                      />
-                      <FormControlLabel
-                        value="broadcast"
-                        control={<Radio />}
-                        label={t('create.broadcast')}
-                      />
-                    </RadioGroup>
-                  </FormControl>
-                ) : null}
                 <FormControlLabel
                   control={
                     <Checkbox
@@ -220,7 +175,6 @@ export function CreateRoomDialog({
                   label={t('create.public')}
                 />
                 <TextField
-                  size="small"
                   select
                   label={t('create.inSpace')}
                   value={parent}
@@ -243,20 +197,48 @@ export function CreateRoomDialog({
                 {problem}
               </Alert>
             ) : null}
+            <Stack direction="row" gap={1} justify="end">
+              <Button onClick={goBack}>{t('common.cancel')}</Button>
+              <Button
+                type="submit"
+                variant="contained"
+                disabled={
+                  create.isPending || (kind === 'direct' && person === null)
+                }
+                data-testid="create-submit"
+              >
+                {t('create.submit')}
+              </Button>
+            </Stack>
           </Stack>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={onClose}>{t('common.cancel')}</Button>
-          <Button
-            type="submit"
-            variant="contained"
-            disabled={isBusy || (mode === 'direct' && person === null)}
-            data-testid="create-submit"
-          >
-            {t('create.submit')}
-          </Button>
-        </DialogActions>
-      </form>
-    </FlatDialog>
+        </form>
+      </FlatFields>
+    </DetailPage>
+  )
+}
+
+/**
+ * A new conversation, in the detail pane beside the room list (as the
+ * Flutter Twake Chat): never a dialog over the screen (D75).
+ */
+export function CreateRoomScreen({
+  labels
+}: {
+  labels: { start: string; main: string; end: string }
+}): ReactElement {
+  const { kind = 'group' } = useParams()
+  const isInEmbed = isEmbedded(useLocation().pathname)
+  const shown = CREATE_KINDS.find(each => each === kind) ?? 'group'
+  const view = <CreateRoomView key={shown} kind={shown} />
+  return isInEmbed ? (
+    <ChatShell labels={labels} narrowPane="main" main={view} />
+  ) : (
+    <FramedShell
+      labels={labels}
+      narrowPane="main"
+      banner={<SecurityBanner />}
+      start={<RoomList />}
+      main={view}
+    />
   )
 }

@@ -1,0 +1,94 @@
+import { useQuery } from '@tanstack/react-query'
+import { useState, type ReactElement } from 'react'
+import { useSearchParams } from 'react-router'
+
+import { Icon, List as ListIcon } from '@linagora/twake-icons'
+import { ListItemText, Menu, MenuItem } from '@linagora/twake-mui'
+
+import { IconAction } from '@/ds/IconAction/IconAction'
+import { PinnedBanner } from '@/ds/PinnedBanner/PinnedBanner'
+
+import { useChatApp } from './chatAppContext'
+import { pinsQuery } from './queries'
+import { useI18n } from './useI18n'
+
+/**
+ * The pinned messages of a room under its header, as the Flutter Twake
+ * Chat: one at a time, each click on it shows the next; the list icon shows
+ * them all.
+ */
+export function PinnedBar({ roomId }: { roomId: string }): ReactElement | null {
+  const { t } = useI18n()
+  const { app, accountKey } = useChatApp()
+  const [, setSearchParams] = useSearchParams()
+  const { data: pins } = useQuery(pinsQuery(app, accountKey, roomId))
+  // Each click shows the next pinned message, from the last pinned
+  const [pinIndex, setPinIndex] = useState(0)
+  const [listAnchor, setListAnchor] = useState<HTMLElement | null>(null)
+  const pinned = pins?.messages ?? []
+  const index = pinIndex % Math.max(pinned.length, 1)
+  const shown = pinned[index]
+  if (!shown) return null
+  const show = (messageId: string): void => {
+    setSearchParams({ event: messageId })
+    app.trackUiAction({
+      name: 'pinned_message_opened',
+      roomId,
+      input: 'pointer'
+    })
+  }
+
+  return (
+    <>
+      <PinnedBanner
+        data-testid="pinned-banner"
+        title={
+          pinned.length === 1
+            ? t('chat.pinned')
+            : t('chat.pinnedOf', { index: index + 1, count: pinned.length })
+        }
+        text={shown.attachment?.name ?? shown.text}
+        onClick={() => {
+          show(shown.id)
+          setPinIndex(next => next + 1)
+        }}
+        action={
+          <IconAction
+            label={t('chat.pinnedAll')}
+            data-testid="pinned-list"
+            aria-haspopup="menu"
+            onClick={event => {
+              setListAnchor(event.currentTarget)
+            }}
+          >
+            <Icon icon={ListIcon} />
+          </IconAction>
+        }
+      />
+      <Menu
+        anchorEl={listAnchor}
+        open={listAnchor !== null}
+        onClose={() => {
+          setListAnchor(null)
+        }}
+      >
+        {pinned.map(message => (
+          <MenuItem
+            key={message.id}
+            data-testid="pinned-list-item"
+            onClick={() => {
+              setListAnchor(null)
+              show(message.id)
+            }}
+          >
+            <ListItemText
+              primary={message.attachment?.name ?? message.text}
+              secondary={message.senderName}
+              slotProps={{ primary: { noWrap: true } }}
+            />
+          </MenuItem>
+        ))}
+      </Menu>
+    </>
+  )
+}

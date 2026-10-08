@@ -151,7 +151,7 @@ test('Spotchat offers to create the channel nothing matched', async fixtures => 
   await expectNoAxeViolations(browser)
   await screen.getByTestId('switcher-create').click({ timeout: 10_000 })
 
-  // The dialog of a new channel, named as typed
+  // The page of a new group, named as typed
   await expect(screen.getByTestId('switcher-input')).toHaveCount(0)
   await expect(screen.getByTestId('create-name')).toHaveValue(name)
   await screen.getByTestId('create-submit').click()
@@ -197,6 +197,7 @@ test('a channel is public only when its creator asks', async fixtures => {
   await signIn(fixtures)
   const create = async (name: string, isPublic: boolean): Promise<void> => {
     await screen.getByTestId('create-room').click()
+    await screen.getByTestId('create-group').click()
     await screen.getByTestId('create-name').fill(name)
     // The fields of the room list: 12 px corners, not the 4 px of MUI
     const corner = await fixtures.browser.evaluate(
