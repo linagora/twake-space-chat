@@ -46,15 +46,11 @@ export const VOICE_ROOM_TYPE = 'app.twake.chat.voice_room'
 export const PAGE_ROOM_TYPE = 'app.twake.chat.page'
 
 /**
- * The listener of the suggestions (D74) reads a space and the rooms of a
- * space that are not encrypted; never a direct conversation.
+ * The listener of the suggestions (D74, D102) reads any room that is not
+ * encrypted, in a space or not; never a direct conversation.
  */
 export function canBeListenedTo(room: Room): boolean {
-  return (
-    room.kind !== 'direct' &&
-    room.isEncrypted !== true &&
-    (room.isSpace || room.parentSpaceIds.length > 0)
-  )
+  return room.kind !== 'direct' && room.isEncrypted !== true
 }
 
 export interface RoomKindInputs {

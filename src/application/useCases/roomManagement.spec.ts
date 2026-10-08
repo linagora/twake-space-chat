@@ -234,7 +234,7 @@ describe('forgetRoom', () => {
 describe('suggestions of a channel (D74)', () => {
   const listener = '@twake-assistant:example.com'
 
-  it('invites the listener to a space and to a room of a space, not to a loose room', async () => {
+  it('invites the listener to every room it creates, in a space or not', async () => {
     const deps = { ...setup(), suggestionsUserId: listener }
     const create = makeCreateRoom(deps)
 
@@ -253,7 +253,8 @@ describe('suggestions of a channel (D74)', () => {
 
     expect(deps.roomManagement.invited).toEqual([
       { roomId: '!new1', userId: listener },
-      { roomId: '!new2', userId: listener }
+      { roomId: '!new2', userId: listener },
+      { roomId: '!new3', userId: listener }
     ])
   })
 

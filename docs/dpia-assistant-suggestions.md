@@ -18,10 +18,9 @@ It describes the processing as built; the DPO completes the legal parts.
   title, attendees).
 - **Out of scope by design**: direct conversations and encrypted rooms. The
   listener refuses them and leaves a room that turns encrypted; the harness
-  receives no event of them, not even metadata. A room that is neither a
-  space nor in one is left right after the listener reads its state; nothing
-  of it is analysed. There the assistant only sees
-  one message the user sends to it on purpose (« Ask my assistant »).
+  receives no event of them, not even metadata. Every other room the listener
+  is in, in a space or not, is read continuously until it is removed. In
+  direct and encrypted rooms the assistant only sees one message the user sends to it on purpose (« Ask my assistant »).
 
 ## 2. Flow
 

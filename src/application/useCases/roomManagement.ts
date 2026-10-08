@@ -70,15 +70,11 @@ export function makeCreateRoom({
           // A Broadcast is never in a space (D90)
           ...(page ? { parentSpaceId: null } : {})
         })
-        // On by default (D74): the app creates rooms in the clear only, so a
-        // space or a room of a space is one the listener may read. Removing
-        // it is the switch of the room; a failed invitation is that switch
-        // still off, never a failed creation
-        if (
-          created.ok &&
-          suggestionsUserId &&
-          (room.kind === 'space' || room.parentSpaceId !== null)
-        ) {
+        // On by default (D74, D102): the app creates rooms in the clear
+        // only, so any room it creates here, in a space or not, is one the
+        // listener reads. Removing it is the switch of the room; a failed
+        // invitation is that switch still off, never a failed creation
+        if (created.ok && suggestionsUserId) {
           await roomManagement.saveMemberInvite(
             created.roomId,
             suggestionsUserId
