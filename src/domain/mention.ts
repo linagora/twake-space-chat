@@ -1,4 +1,4 @@
-import { normalizeForSearch } from './message'
+import { normalizeForSearch } from './search'
 
 export interface RoomMember {
   userId: string

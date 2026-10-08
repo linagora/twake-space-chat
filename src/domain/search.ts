@@ -1,4 +1,12 @@
-import { normalizeForSearch, type Message } from './message'
+import { type Message } from './message'
+
+/** Lower case, without accents: « Réunion » matches « reunion ». */
+export function normalizeForSearch(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+}
 
 /** What the local search index keeps of a message: never sent anywhere. */
 export interface IndexedMessage {

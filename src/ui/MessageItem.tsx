@@ -14,12 +14,8 @@ import {
 } from '@linagora/twake-icons'
 import { Button, Chip, Popover, Tooltip, Typography } from '@linagora/twake-mui'
 
-import {
-  computeWaveform,
-  fitPreview,
-  formatDuration,
-  MAX_WAVEFORM_VALUE
-} from '@/domain/attachment'
+import { computeWaveform, MAX_WAVEFORM_VALUE } from '@/domain/attachment'
+import { fitPreview, formatDuration } from '@/domain/format'
 import { type Message } from '@/domain/message'
 import { parsePermalink } from '@/domain/permalink'
 import { EmojiPicker } from '@/ds/EmojiPicker/EmojiPicker'

@@ -3,11 +3,8 @@ import { useEffect, useRef, useState, type ReactElement } from 'react'
 import { Cross, Icon, Send } from '@linagora/twake-icons'
 import { Typography } from '@linagora/twake-mui'
 
-import {
-  computeWaveform,
-  formatDuration,
-  MAX_VOICE_MS
-} from '@/domain/attachment'
+import { computeWaveform, MAX_VOICE_MS } from '@/domain/attachment'
+import { formatDuration } from '@/domain/format'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { Stack } from '@/ds/Stack/Stack'
 
