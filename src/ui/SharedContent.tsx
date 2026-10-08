@@ -5,6 +5,7 @@ import { useSearchParams } from 'react-router'
 import { File, Icon } from '@linagora/twake-icons'
 import { List, ListItem, ListItemText, Typography } from '@linagora/twake-mui'
 
+import { openCallInTwakeSpace } from '@/app/twakeSpace'
 import { type SharedItem, type SharedLink } from '@/domain/sharedContent'
 import { LinkList, LinkRow } from '@/ds/LinkRow/LinkRow'
 import { MediaGrid, MediaTile } from '@/ds/MediaGrid/MediaGrid'
@@ -53,11 +54,13 @@ function MediaCell({
 }
 
 function SharedLinkRow({ link }: { link: SharedLink }): ReactElement {
+  const { app } = useChatApp()
   const { data } = useLinkPreview(link.url)
   const imageSrc = useMediaUrl(data?.imageMxc ?? null, 96)
   return (
     <LinkRow
       href={link.url}
+      onWebLinkClick={href => openCallInTwakeSpace(href, app.meetUrl)}
       title={data?.title ?? null}
       description={data?.description ?? null}
       imageSrc={imageSrc}

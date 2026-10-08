@@ -261,6 +261,8 @@ export function createChatApp(deps: {
   /** Absent without Meet behind the calls (D30). */
   meetingActions?: MeetingActions
   meetFeatures?: MeetFeatures | null
+  /** Where Meet is, to tell its rooms among the links of the messages (D30). */
+  meetUrl?: string | null
   /** The Matrix id of the support contact; absent: no « Contact support » (D12). */
   supportContact?: string | null
   /** Absent without Twake Drive and the Twake SSO (D36). */
@@ -301,6 +303,7 @@ export function createChatApp(deps: {
     callMedia,
     meetingActions,
     meetFeatures,
+    meetUrl = null,
     supportContact,
     drivePicker,
     scribe,
@@ -332,6 +335,7 @@ export function createChatApp(deps: {
       })
     : null
   return {
+    meetUrl,
     /** Null without Twake Drive and the Twake SSO (D36): no Drive button. */
     drivePicker: drivePicker ?? null,
     /** Null without the stack of the workplace and the Twake SSO (D53). */

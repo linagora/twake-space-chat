@@ -11,12 +11,15 @@ export function LinkRow({
   href,
   title,
   description,
-  imageSrc
+  imageSrc,
+  onWebLinkClick
 }: {
   href: string
   title: string | null
   description: string | null
   imageSrc: string | null
+  /** True when the caller opened the link elsewhere: it is not followed. */
+  onWebLinkClick?: (href: string) => boolean
 }): ReactElement {
   let host = href
   try {
@@ -87,6 +90,9 @@ export function LinkRow({
           href={href}
           target="_blank"
           rel="noreferrer noopener"
+          onClick={event => {
+            if (onWebLinkClick?.(href)) event.preventDefault()
+          }}
           variant="body2"
           noWrap
           sx={{ display: 'block' }}
