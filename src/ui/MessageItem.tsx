@@ -3,15 +3,18 @@ import { memo, useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
 import {
+  Assistant,
   Comment,
   Dots,
   Download,
   Flag,
   Icon,
   Link,
+  Pen,
   Pin,
   Plus,
-  Reply
+  Reply,
+  Trash
 } from '@linagora/twake-icons'
 import { Button, Chip, Popover, Tooltip, Typography } from '@linagora/twake-mui'
 
@@ -91,6 +94,7 @@ export function MessageToolbarFor({
       ? [
           {
             label: t('chat.edit'),
+            icon: <Icon icon={Pen} size={16} />,
             'data-testid': 'message-edit',
             onClick: actions.onEdit
           }
@@ -172,6 +176,7 @@ export function MessageToolbarFor({
       ? [
           {
             label: t('chat.delete'),
+            icon: <Icon icon={Trash} size={16} />,
             'data-testid': 'message-delete',
             onClick: actions.onDelete
           }
@@ -234,7 +239,20 @@ export function MessageToolbarFor({
 
   return (
     <>
-      {/* Beside the bubble, its only button: the menu holds every action */}
+      {/* Beside the bubble, over its « … »: ask the assistant (D74), in one
+          click */}
+      {actions.onAskAssistant ? (
+        <IconAction
+          size="small"
+          color="primary"
+          label={t('chat.askAssistant')}
+          data-testid="message-ask-assistant-quick"
+          onClick={actions.onAskAssistant}
+        >
+          <Icon icon={Assistant} size={16} />
+        </IconAction>
+      ) : null}
+      {/* Beside the bubble: the menu holds every other action */}
       <IconAction
         size="small"
         label={t('chat.actions')}

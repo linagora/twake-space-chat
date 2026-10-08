@@ -121,9 +121,12 @@ export function InfoPanel({
     permissionsQuery(app, accountKey, roomId)
   )
   const { data: members = [] } = useQuery(membersQuery(app, accountKey, roomId))
-  // The owner of the room invites their assistant (D27); once in, no entry
+  // The owner of the room invites their assistant (D27); once in, no entry.
+  // Never in an encrypted room: there it reads one message on request (D74)
   const canInviteAssistant =
     myBot !== null &&
+    listedRoom !== undefined &&
+    listedRoom.isEncrypted !== true &&
     app.assistant.inviteMyAssistant !== null &&
     permissions !== undefined &&
     isRoomOwner(permissions) &&

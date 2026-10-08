@@ -24,9 +24,12 @@ test(
     // Its rings are under test: no « Do not disturb »
     await signIn(fixtures, 'alice', { rings: true })
 
-    // Created from the list, as a type of its own
+    // No longer offered by the « New » menu (D107), its page stays
     await screen.getByTestId('create-room').click()
-    await screen.getByTestId('create-voice').click()
+    await expect(screen.getByTestId('create-group')).toBeVisible()
+    await expect(screen.getByTestId('create-voice')).toHaveCount(0)
+    await fixtures.browser.keyboard.press('Escape')
+    await app.open('/new/voice')
     await screen.getByTestId('create-name').fill(name)
     await screen.getByTestId('create-submit').click()
     // The room exists once the page has given way to it

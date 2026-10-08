@@ -265,6 +265,12 @@ test('the owner of a room invites their assistant; a guest cannot', async fixtur
   if (!bot) return
   const ownRoom = await createRoom(`Assistant room ${String(Date.now())}`, 'hi')
   const guestRoom = await bobInvitesAlice(`Guest room ${String(Date.now())}`)
+  const secretRoom = await createRoom(
+    `Secret room ${String(Date.now())}`,
+    'hi',
+    [],
+    { encrypted: true }
+  )
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
@@ -283,6 +289,16 @@ test('the owner of a room invites their assistant; a guest cannot', async fixtur
   await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
   await showRoomInfo(fixtures)
   await expect(screen.getByTestId('info-panel')).toContainText('Guest room')
+  await screen.getByTestId('info-more').click()
+  await expect(screen.getByTestId('jump-to-date')).toBeVisible()
+  await expect(screen.getByTestId('invite-assistant')).toHaveCount(0)
+  await fixtures.browser.keyboard.press('Escape')
+
+  // Not in an encrypted room, even of its owner (D74)
+  await fixtures.app.open(`/rooms/${encodeURIComponent(secretRoom)}`)
+  await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
+  await showRoomInfo(fixtures)
+  await expect(screen.getByTestId('info-panel')).toContainText('Secret room')
   await screen.getByTestId('info-more').click()
   await expect(screen.getByTestId('jump-to-date')).toBeVisible()
   await expect(screen.getByTestId('invite-assistant')).toHaveCount(0)
@@ -464,9 +480,11 @@ test('a user sends one message to their assistant, quoted as data, from the menu
   const message = screen.getByTestId('message').filter({
     hasText: `lunch at noon ${stamp}`
   })
+  // One click on the blue icon over the « … »
   await message.getByTestId('message-hover').hover()
-  await message.getByTestId('message-more').click()
-  await screen.getByTestId('message-ask-assistant').click({ timeout: 30_000 })
+  await message
+    .getByTestId('message-ask-assistant-quick')
+    .click({ timeout: 30_000 })
 
   // The assistant room opens, with the quote: never words of the owner
   const quote = screen.getByTestId('message').filter({
@@ -481,4 +499,5 @@ test('a user sends one message to their assistant, quoted as data, from the menu
   await quote.getByTestId('message-more').click()
   await expect(screen.getByTestId('message-copy-link')).toBeVisible()
   await expect(screen.getByTestId('message-ask-assistant')).toHaveCount(0)
+  await expect(quote.getByTestId('message-ask-assistant-quick')).toHaveCount(0)
 })
