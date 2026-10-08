@@ -23,7 +23,11 @@ import { type Result } from '@/domain/result'
 
 import { buildCommandContent } from './botCommands'
 import { liveState } from './liveState'
-import { sendAttachment } from './matrixAttachments'
+import {
+  buildCaptionEdit,
+  readAttachment,
+  sendAttachment
+} from './matrixAttachments'
 import { buildTextContent } from './mentionContent'
 import { toForwardedContent } from './readMessages'
 
@@ -220,6 +224,22 @@ export class MatrixMessageSender implements MessageSender {
     messageId: string,
     text: string
   ): Promise<Result<SendMessageError>> {
+    const original = this.#client.getRoom(roomId)?.findEventById(messageId)
+    if (original && readAttachment(original)) {
+      const content = buildCaptionEdit(original.getContent(), text)
+      return this.#send(roomId, async () =>
+        this.#client.sendMessage(roomId, {
+          msgtype: content.msgtype,
+          // What clients without edits show
+          body: `* ${String(content.body)}`,
+          'm.new_content': content,
+          'm.relates_to': {
+            rel_type: RelationType.Replace,
+            event_id: await this.sentEventId(roomId, messageId)
+          }
+        } as never)
+      )
+    }
     // The correction is formatted as a new message is (Markdown)
     const { 'm.mentions': _mentions, ...corrected } = buildTextContent(text, [])
     return this.#send(roomId, async () =>

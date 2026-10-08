@@ -172,7 +172,7 @@ export function useMessageActions(
               setReplyTo(message)
             }
           : undefined,
-        // Only a text of the user can be corrected
+        // Only a text, or the caption of a file, of the user can be corrected
         onEdit: isEditable(message)
           ? () => {
               setReplyTo(null)
@@ -315,9 +315,10 @@ export function useMessageActions(
   const context: ComposerContext | null = editing
     ? {
         title: t('chat.editing'),
-        text: editing.text,
+        text: editing.text || (editing.attachment?.name ?? ''),
         cancelLabel: t('common.cancel'),
-        onCancel: cancel
+        onCancel: cancel,
+        allowEmpty: editing.attachment !== null
       }
     : replyTo
       ? {
@@ -336,7 +337,15 @@ export function useMessageActions(
     const answered = replyTo
     cancel()
     if (target) {
-      reportFailure(await app.editMessage(roomId, target.id, text, 'keyboard'))
+      reportFailure(
+        await app.editMessage(
+          roomId,
+          target.id,
+          text,
+          'keyboard',
+          target.attachment !== null
+        )
+      )
     } else if (findLocalCommand(text) === 'discardsession') {
       // Run here, never sent: the room only stops seeing the user type
       app.notifyTyping(roomId, false)

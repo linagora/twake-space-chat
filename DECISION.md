@@ -2018,3 +2018,13 @@ list.
   (`setRoomTag`, same analytics event).
 - Inside Twake Space the header shows it too, as long as the room is in the
   list of the account.
+
+## D93. The caption of an attachment can be edited (decided by Clément, 2026-10-08)
+
+The user corrects the caption of their own image or file as they correct a
+text: « … », Modifier, and the composer opens with the caption (empty if
+there is none). Sending an `m.replace` whose `m.new_content` is the whole
+content of the file with the new caption as body (Matrix 1.10: the name stays
+in `filename`); with an empty caption the body is the name again and
+`filename` goes. The file is not sent again, encrypted rooms keep their
+`file`. Voice messages, polls and places stay as they are.

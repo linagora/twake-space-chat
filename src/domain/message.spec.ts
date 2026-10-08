@@ -106,6 +106,30 @@ describe('isEditable', () => {
   })
 })
 
+describe('isEditable, files', () => {
+  const attachment = {
+    kind: 'image',
+    name: 'photo.png',
+    mimeType: 'image/png',
+    size: 3,
+    isEncrypted: false,
+    dimensions: null,
+    duration: null
+  } as const
+
+  it('is the caption of a file, not a voice message', () => {
+    expect(isEditable(makeMessage({ isOwn: true, attachment }))).toBe(true)
+    expect(
+      isEditable(
+        makeMessage({
+          isOwn: true,
+          attachment: { ...attachment, voice: { waveform: [] } }
+        })
+      )
+    ).toBe(false)
+  })
+})
+
 describe('groupAlbums', () => {
   const T = at('2026-10-05T10:00:00')
   const image = (id: string, overrides: Partial<Message> = {}): Message =>

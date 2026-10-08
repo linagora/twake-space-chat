@@ -70,3 +70,31 @@ test('a user mentions someone in the caption of a photo', async fixtures => {
       ) as string
     })
 })
+
+test('the user edits the caption of their photo from the message menu', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const before = `Old caption ${stamp}`
+  const after = `New caption ${stamp}`
+  await createRoom(`Caption edit ${stamp}`, 'Show me')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Caption edit ${stamp}`)
+
+  await screen.getByTestId('composer-input').fill(before)
+  await screen.getByTestId('composer-file').setInputFiles(PHOTO)
+  await screen.getByTestId('attachment-send').click()
+  const mine = screen.getByTestId('message').filter({ hasText: before })
+  await expect(mine).toHaveCount(1, { timeout: 30_000 })
+
+  await mine.getByTestId('message-hover').hover()
+  await mine.getByTestId('message-more').click()
+  await screen.getByTestId('message-edit').click()
+  await expect(screen.getByTestId('composer-input')).toHaveValue(before)
+  await screen.getByTestId('composer-input').fill(after)
+  await screen.getByTestId('composer-send').click()
+
+  const edited = screen.getByTestId('message').filter({ hasText: after })
+  await expect(edited).toContainText('(edited)')
+  await expect(edited.getByTestId('image-preview')).toBeVisible()
+  await expect(screen.getByTestId('timeline')).not.toContainText(before)
+})

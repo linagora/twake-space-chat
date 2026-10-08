@@ -1,6 +1,10 @@
 import { createClient, MatrixEvent } from 'matrix-js-sdk'
 
-import { readAttachment, sendAttachment } from './matrixAttachments'
+import {
+  buildCaptionEdit,
+  readAttachment,
+  sendAttachment
+} from './matrixAttachments'
 
 const FILE = {
   name: 'photo.png',
@@ -118,5 +122,36 @@ describe('readAttachment', () => {
 
   it('reads an audio file without the voice mark as a plain file', () => {
     expect(readAttachment(audio({}))?.voice).toBeUndefined()
+  })
+})
+
+describe('buildCaptionEdit', () => {
+  const content = {
+    msgtype: 'm.image',
+    body: 'photo.png',
+    url: 'mxc://x/y',
+    info: { mimetype: 'image/png', size: 3 }
+  }
+
+  it('puts the caption in the body and the name in filename', () => {
+    expect(buildCaptionEdit(content, 'New')).toEqual({
+      ...content,
+      body: 'New',
+      filename: 'photo.png'
+    })
+  })
+
+  it('goes back to the name as body when the caption is emptied', () => {
+    const captioned = { ...content, body: 'Old', filename: 'photo.png' }
+
+    expect(buildCaptionEdit(captioned, '')).toEqual(content)
+  })
+
+  it('keeps the encrypted file', () => {
+    const file = { url: 'mxc://x/z', key: {}, iv: 'a', hashes: {}, v: 'v2' }
+
+    expect(
+      buildCaptionEdit({ ...content, url: undefined, file }, 'C')
+    ).toMatchObject({ file, body: 'C' })
   })
 })
