@@ -5,7 +5,7 @@ import { type IndexedMessage, type SearchFilter } from '@/domain/search'
  * The search index behind a message port: the indexing and the search run in
  * a worker, off the main thread. One request, one answer, by id.
  */
-export type SearchIndexRequest =
+type SearchIndexRequest =
   | { id: number; method: 'saveEntries'; entries: readonly IndexedMessage[] }
   | { id: number; method: 'deleteEntry'; messageId: string }
   | {
@@ -23,7 +23,7 @@ type SearchIndexCall = SearchIndexRequest extends infer R
     : never
   : never
 
-export type SearchIndexAnswer =
+type SearchIndexAnswer =
   { id: number; result: unknown } | { id: number; error: string }
 
 /** The first message of the port: the database the worker opens. */

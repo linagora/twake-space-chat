@@ -1,3 +1,4 @@
+import { isRecord } from '@/domain/json'
 import {
   type NotificationLevel,
   type NotificationSettings
@@ -16,9 +17,6 @@ interface PushRule {
   actions?: unknown
   conditions?: unknown
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null
 
 /** The tags of the spec behind the places of the list (`m.tag`). */
 export const MATRIX_TAGS: Record<RoomTag, string> = {

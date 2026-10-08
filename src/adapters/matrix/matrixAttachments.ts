@@ -11,6 +11,9 @@ import {
   type AttachmentUpload,
   type UploadProgress
 } from '@/domain/attachment'
+import { isRecord } from '@/domain/json'
+
+import { readBody } from './readBody'
 
 const ATTACHMENT_TYPES = ['m.image', 'm.video', 'm.audio', 'm.file']
 const UNKNOWN_MIME_TYPE = 'application/octet-stream'
@@ -21,10 +24,6 @@ const AUDIO_KEY = 'org.matrix.msc1767.audio'
 
 interface EncryptedFile extends Record<string, unknown> {
   url: string
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
 }
 
 /** The `file` of an encrypted attachment, or null. */
@@ -93,8 +92,8 @@ export function readCaption(
   event: MatrixEvent,
   attachment: Attachment
 ): string {
-  const body: unknown = event.getContent().body
-  return typeof body === 'string' && body !== attachment.name ? body : ''
+  const body = readBody(event)
+  return body !== attachment.name ? body : ''
 }
 
 /**

@@ -54,7 +54,7 @@ import {
   type ThreadPref
 } from '@/domain/threadFollow'
 
-export interface SavedReadReceipts {
+interface SavedReadReceipts {
   roomId: string
   targets: readonly ReceiptTarget[]
 }

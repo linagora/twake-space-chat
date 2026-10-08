@@ -1,16 +1,12 @@
-import { type MatrixEvent, type Room } from 'matrix-js-sdk'
+import { type Room } from 'matrix-js-sdk'
 
 import { computeThreadTitle, type ThreadSummary } from '@/domain/thread'
 import { type ThreadPref } from '@/domain/threadFollow'
 
 import { isShownMessage } from './isShownMessage'
+import { readBody } from './readBody'
 import { readThreadStates } from './readThreadStates'
 import { readResolvedThreadIds } from './threadResolved'
-
-function readText(event: MatrixEvent | undefined): string {
-  const body: unknown = event?.getContent().body
-  return typeof body === 'string' ? body : ''
-}
 
 /** The card of every thread of the room (DECISION.md, D3). */
 export function readThreadSummaries(
@@ -45,12 +41,12 @@ export function readThreadSummaries(
           lastEvent && lastEvent.getId() !== thread.id ? lastEvent : null
         return {
           threadId: thread.id,
-          title: computeThreadTitle(readText(thread.rootEvent)),
+          title: computeThreadTitle(readBody(thread.rootEvent)),
           replyCount: thread.length,
           lastReply: lastReply && {
             senderId: lastReply.getSender() ?? '',
             senderName: lastReply.sender?.name ?? lastReply.getSender() ?? '',
-            text: readText(lastReply),
+            text: readBody(lastReply),
             sentAt: lastReply.getTs()
           },
           unread: {
