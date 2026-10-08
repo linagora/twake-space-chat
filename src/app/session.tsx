@@ -20,7 +20,7 @@ import {
 } from '@/adapters/browser/StorageRoomListCache'
 import { pausedWhileHidden } from '@/adapters/browser/pausedWhileHidden'
 import { driveUrlOf, TwakeDrivePicker } from '@/adapters/drive/TwakeDrivePicker'
-import { LiveKitCallMedia } from '@/adapters/livekit/LiveKitCallMedia'
+import { lazyCallMedia } from '@/adapters/livekit/lazyCallMedia'
 import { TwakeMailComposer } from '@/adapters/mail/TwakeMailComposer'
 import {
   buildSsoLoginUrl,
@@ -368,7 +368,7 @@ function startSession(
         }
       : undefined,
     calls: matrix.calls,
-    callMedia: new LiveKitCallMedia(),
+    callMedia: lazyCallMedia(),
     // What Meet does in a call beyond the media (D30), when it is there
     meetingActions: services.meet
       ? new MeetActions(services.meet.baseUrl)

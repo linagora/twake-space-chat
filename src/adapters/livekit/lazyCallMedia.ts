@@ -1,0 +1,72 @@
+import { type CallMedia } from '@/application/ports/CallMedia'
+
+/**
+ * The media of the calls, loaded by the first action that needs it:
+ * livekit-client stays out of the first page (npm run budget). Until then
+ * there is no call: no tile, no caption, and the keys wait.
+ */
+export function lazyCallMedia(
+  load: () => Promise<CallMedia> = () =>
+    import('./LiveKitCallMedia').then(module => new module.LiveKitCallMedia())
+): CallMedia {
+  let media: CallMedia | null = null
+  let loading: Promise<CallMedia> | null = null
+  const listeners = new Set<() => void>()
+  const pendingKeys: [Uint8Array, number, string][] = []
+
+  const loaded = (): Promise<CallMedia> => {
+    loading ??= load().then(
+      loadedMedia => {
+        media = loadedMedia
+        for (const key of pendingKeys.splice(0)) loadedMedia.setMediaKey(...key)
+        loadedMedia.subscribe(() => {
+          listeners.forEach(listener => {
+            listener()
+          })
+        })
+        return loadedMedia
+      },
+      (error: unknown) => {
+        // A chunk that failed to load (a new release, the network) is tried again
+        loading = null
+        throw error
+      }
+    )
+    return loading
+  }
+
+  return {
+    connect: (server, choice) =>
+      loaded().then(
+        loadedMedia => loadedMedia.connect(server, choice),
+        () => ({ ok: false, error: 'connection_failed' }) as const
+      ),
+    disconnect: () =>
+      loading
+        ? loading.then(loadedMedia => loadedMedia.disconnect())
+        : Promise.resolve(),
+    setMediaKey: (key, index, participantId) => {
+      if (media) media.setMediaKey(key, index, participantId)
+      else pendingKeys.push([key, index, participantId])
+    },
+    setMicrophone: isOn =>
+      loaded().then(loadedMedia => loadedMedia.setMicrophone(isOn)),
+    setCamera: isOn =>
+      loaded().then(loadedMedia => loadedMedia.setCamera(isOn)),
+    setScreenShare: isOn =>
+      loaded().then(loadedMedia => loadedMedia.setScreenShare(isOn)),
+    fetchDevices: () =>
+      loaded().then(loadedMedia => loadedMedia.fetchDevices()),
+    tiles: () => media?.tiles() ?? [],
+    isRecording: () => media?.isRecording() ?? false,
+    captions: () => media?.captions() ?? [],
+    attach: (tileId, element) =>
+      media ? media.attach(tileId, element) : () => undefined,
+    subscribe: listener => {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
+    }
+  }
+}
