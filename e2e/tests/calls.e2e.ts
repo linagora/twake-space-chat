@@ -210,8 +210,13 @@ describe('calls', { serial: true }, () => {
           `Call ${stamp}`
         )
         await expect(screen.getByTestId('answer-call')).toBeVisible()
-        // It rings as a phone, every two seconds
+        // It rings as a phone, every two seconds, once the browser lets the
+        // page play: after a first click on it (D107)
         await notesPlayed(browser)
+        await screen
+          .getByTestId('incoming-call')
+          .getByText(`Call ${stamp}`)
+          .click()
         await expect
           .poll(() => notesPlayed(browser), { timeout: 10_000 })
           .toBeGreaterThan(0)
