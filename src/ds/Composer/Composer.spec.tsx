@@ -3,7 +3,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 
 import { createTheme, ThemeProvider } from '@linagora/twake-mui'
 
-import { Composer, type ComposerSuggestion } from './Composer'
+import { Composer, type ComposerTrigger } from './Composer'
+import { isInCodeBlock } from './isInCodeBlock'
 
 const theme = createTheme({ cssVariables: true })
 
@@ -180,11 +181,24 @@ describe('Composer', () => {
   })
 
   describe('emojis after « : »', () => {
-    const suggestEmojis = (query: string): ComposerSuggestion[] =>
-      [
-        { id: 'smiley', label: ':smiley:', insert: '😃' },
-        { id: 'smile', label: ':smile:', insert: '😄' }
-      ].filter(each => each.id.startsWith(query))
+    const emojis: ComposerTrigger = {
+      kind: 'emoji',
+      label: 'Emojis',
+      find: (text, caret) => {
+        const match = /(?:^|\s):([a-z][a-z0-9_+-]*)$/i.exec(
+          text.slice(0, caret)
+        )
+        if (!match || isInCodeBlock(text, caret)) return null
+        const query = match[1] ?? ''
+        return { start: caret - query.length - 1, query }
+      },
+      suggest: query =>
+        [
+          { id: 'smiley', label: ':smiley:', insert: '😃' },
+          { id: 'smile', label: ':smile:', insert: '😄' }
+        ].filter(each => each.id.startsWith(query))
+    }
+    const triggers = [emojis]
     const typeIn = (value: string): HTMLTextAreaElement => {
       const input = screen.getByRole<HTMLTextAreaElement>('textbox', {
         name: 'Text message'
@@ -195,7 +209,7 @@ describe('Composer', () => {
 
     it('replaces the name with the emoji chosen by the arrows and Enter', () => {
       const onSend = jest.fn()
-      renderComposer({ onSend, suggestEmojis, emojisLabel: 'Emojis' })
+      renderComposer({ onSend, triggers })
       const input = typeIn('Hi :smi')
 
       const list = screen.getByRole('listbox', { name: 'Emojis' })
@@ -219,7 +233,7 @@ describe('Composer', () => {
     })
 
     it('inserts on Tab and on a click', () => {
-      renderComposer({ suggestEmojis })
+      renderComposer({ triggers })
       const input = typeIn(':smiley')
       fireEvent.keyDown(input, { key: 'Tab' })
       expect(input.value).toBe('😃')
@@ -235,7 +249,7 @@ describe('Composer', () => {
     })
 
     it('closes on Escape and leaves the text as typed', () => {
-      renderComposer({ suggestEmojis })
+      renderComposer({ triggers })
       const input = typeIn('Hi :sm')
       fireEvent.keyDown(input, { key: 'Escape' })
       expect(screen.queryByRole('listbox')).toBeNull()
@@ -243,7 +257,7 @@ describe('Composer', () => {
     })
 
     it('offers nothing inside a code block', () => {
-      renderComposer({ suggestEmojis })
+      renderComposer({ triggers })
       typeIn('```\n:sm')
       expect(screen.queryByRole('listbox')).toBeNull()
     })
@@ -264,6 +278,10 @@ describe('Composer', () => {
       scribe: {
         label: 'Scribe',
         optionsLabel: 'Scribe options',
+        options: [
+          { name: 'correct-grammar' },
+          { name: 'translate', options: [{ name: 'translate-french' }] }
+        ],
         labelFor: name => name,
         onPick
       }

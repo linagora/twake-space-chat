@@ -1,0 +1,122 @@
+import { type ReactElement } from 'react'
+
+import { findCommandQuery } from '@/domain/botCommand'
+import { findEmojiQuery } from '@/domain/emojiShortcode'
+import { type Message } from '@/domain/message'
+import {
+  Composer,
+  type ComposerProps,
+  type ComposerTrigger
+} from '@/ds/Composer/Composer'
+import { findMentionQuery } from '@/ds/Composer/findMentionQuery'
+import { isInCodeBlock } from '@/ds/Composer/isInCodeBlock'
+
+import { useChatApp } from './chatAppContext'
+import { composerFormatting } from './composerFormatting'
+import { emojiCategories, emojiSuggestions } from './emojis'
+import { type useCommandSuggestions } from './useCommandSuggestions'
+import { type useConversationUploads } from './useConversationUploads'
+import { useI18n } from './useI18n'
+import { useMemberSuggestions } from './useMemberSuggestions'
+import { type useMessageActions } from './useMessageActions'
+import { useScribe } from './useScribe'
+
+/**
+ * The composer of a conversation, in the room or in a thread: the same
+ * suggestions (people, commands of the assistant, emojis), formatting,
+ * Scribe, emoji picker and sources of files. The pane keeps what is its own:
+ * the voice message, the poll, the typing state.
+ */
+export function ConversationComposer({
+  roomId,
+  placeholder,
+  messageActions,
+  uploads,
+  botCommands,
+  messages,
+  report,
+  hasScribe = true,
+  onTextChange,
+  ...own
+}: {
+  roomId: string
+  placeholder: string
+  messageActions: ReturnType<typeof useMessageActions>
+  uploads: ReturnType<typeof useConversationUploads>
+  botCommands: ReturnType<typeof useCommandSuggestions>
+  /** The messages of the conversation: ↑ corrects the last of the user. */
+  messages: readonly Message[]
+  /** Where the Scribe says it failed. */
+  report: (problem: string | null) => void
+  /** The AI never reads a private encrypted conversation. */
+  hasScribe?: boolean
+  /** On top of the draft: the pane tells « is typing ». */
+  onTextChange?: (text: string) => void
+} & Pick<
+  ComposerProps,
+  'insertion' | 'typing' | 'focusKey' | 'voice' | 'poll'
+>): ReactElement {
+  const { t } = useI18n()
+  const { app } = useChatApp()
+  const suggestMembers = useMemberSuggestions(roomId)
+  const scribe = useScribe(roomId, report)
+  const { composer } = messageActions
+  // Asked in order: a command only at the start, an emoji outside code
+  const triggers: ComposerTrigger[] = [
+    ...(botCommands.commands.length > 0
+      ? [
+          {
+            kind: 'command' as const,
+            find: findCommandQuery,
+            suggest: botCommands.suggest,
+            label: t('chat.commandSuggestions')
+          }
+        ]
+      : []),
+    {
+      kind: 'emoji',
+      find: (text, caret) =>
+        isInCodeBlock(text, caret) ? null : findEmojiQuery(text, caret),
+      suggest: emojiSuggestions,
+      label: t('chat.emojiSuggestions')
+    },
+    {
+      kind: 'mention',
+      find: findMentionQuery,
+      suggest: suggestMembers,
+      label: t('chat.mentionSuggestions')
+    }
+  ]
+  return (
+    <Composer
+      {...own}
+      key={composer.key}
+      placeholder={placeholder}
+      attachLabel={t('chat.attach')}
+      computerLabel={t('chat.attachComputer')}
+      sendLabel={t('common.send')}
+      context={composer.context}
+      initialText={composer.initialText}
+      onSend={composer.onSend}
+      triggers={triggers}
+      formatting={composerFormatting(t, app, roomId)}
+      scribe={hasScribe ? scribe : undefined}
+      emoji={{
+        buttonLabel: t('emoji.insert'),
+        pickerLabel: t('emoji.picker'),
+        categories: emojiCategories(t),
+        labelFor: emoji => t('emoji.insertOne', { emoji })
+      }}
+      onTextChange={text => {
+        composer.onTextChange(text)
+        onTextChange?.(text)
+      }}
+      onEditLast={() => composer.editLatest(messages)}
+      onAttach={file => {
+        uploads.attach([file])
+      }}
+      drive={uploads.drive.button}
+      gif={uploads.gif.button}
+    />
+  )
+}

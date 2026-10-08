@@ -14,27 +14,27 @@ import {
   useTheme
 } from '@linagora/twake-mui'
 
-import {
-  SCRIBE_OPTIONS,
-  type ScribeOption,
-  type ScribePrompt
-} from '@/domain/scribe'
-
 import { arriving } from '../motion'
 
+/** An option of the scribe: a prompt, or a menu of prompts. */
+export type ScribeOption =
+  { name: string } | { name: string; options: readonly ScribeOption[] }
+
 export interface ScribeBarProps {
+  /** The options in order; a prompt, or a menu of them. */
+  options: readonly ScribeOption[]
   /** « Scribe ». */
   label: string
   /** Names the options for screen readers: « Scribe options ». */
   optionsLabel: string
-  labelFor: (name: ScribeOption['name']) => string
+  labelFor: (name: string) => string
   isOpen: boolean
   onToggle: () => void
   /** No text to work on, or the composer is disabled. */
   disabled: boolean
   /** The AI works on the text: the options wait. */
   isBusy: boolean
-  onPick: (prompt: ScribePrompt) => void
+  onPick: (prompt: string) => void
 }
 
 // The chip and its options, as tall as the format buttons (32 px)
@@ -54,6 +54,7 @@ const item = {
 } as const
 
 export function ScribeBar({
+  options,
   label,
   optionsLabel,
   labelFor,
@@ -136,7 +137,7 @@ export function ScribeBar({
             scrollbarWidth: 'none'
           }}
         >
-          {SCRIBE_OPTIONS.map(option => (
+          {options.map(option => (
             <ButtonBase
               key={option.name}
               disabled={disabled || isBusy}

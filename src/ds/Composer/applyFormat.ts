@@ -4,9 +4,18 @@
  * selection, and takes it off when it is already there.
  */
 
-import { type TextFormat } from '@/domain/textFormat'
-
-export type { TextFormat }
+/** A format of the toolbar (the same names as the domain, which the ds may not import). */
+export type TextFormat =
+  | 'bold'
+  | 'italic'
+  | 'underline'
+  | 'strike'
+  | 'link'
+  | 'ordered_list'
+  | 'bullet_list'
+  | 'quote'
+  | 'code'
+  | 'code_block'
 
 /** A key pressed with ⌘ (Ctrl off a Mac); `code` as `KeyboardEvent.code`. */
 export interface FormatShortcut {

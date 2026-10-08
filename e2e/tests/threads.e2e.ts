@@ -45,6 +45,9 @@ test('a user starts a thread on a message, and finds it under its room', async f
   await screen.getByRole('button', { name: 'Start a thread' }).click()
   await expect(panel).toContainText(root)
 
+  // The composer of a thread completes as the room's does
+  await panel.getByTestId('composer-input').fill(':smi')
+  await expect(panel.getByTestId('emoji-suggestions')).toBeVisible()
   await panel.getByTestId('composer-input').fill(reply)
   await panel.getByTestId('composer-send').click()
   await expect(panel).toContainText(reply)

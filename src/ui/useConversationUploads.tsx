@@ -1,0 +1,82 @@
+import { type ReactElement } from 'react'
+
+import { LinearProgress } from '@linagora/twake-mui'
+
+import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
+
+import { useAttachmentSender } from './useAttachmentSender'
+import { useDrivePicker } from './useDrivePicker'
+import { useGifPicker } from './useGifPicker'
+import { useI18n } from './useI18n'
+
+/**
+ * What goes up from a conversation, in the room or a thread: files (picked,
+ * dropped, pasted or from Drive) and GIFs, with the progress bar they share.
+ * The pane renders `attachments.outgoing` in its timeline, `progress` under
+ * it and `dialogs` anywhere; `attach` is for a drop zone.
+ */
+export function useConversationUploads({
+  roomId,
+  threadId,
+  report,
+  isReady,
+  onSending
+}: {
+  roomId: string
+  threadId: string | null
+  report: (problem: string | null) => void
+  /** The conversation is loaded: back from the SSO, Drive can take files. */
+  isReady: boolean
+  /** Files are about to go out. */
+  onSending?: () => void
+}): {
+  attachments: ReturnType<typeof useAttachmentSender>
+  gif: ReturnType<typeof useGifPicker>
+  drive: ReturnType<typeof useDrivePicker>
+  attach: (files: readonly File[]) => void
+  progress: ReactElement
+  dialogs: ReactElement
+} {
+  const { t } = useI18n()
+  const attachments = useAttachmentSender(roomId, threadId, report)
+  const gif = useGifPicker(roomId, threadId, report)
+  const attach = (files: readonly File[]): void => {
+    onSending?.()
+    attachments.send(files)
+  }
+  const drive = useDrivePicker(roomId, attach, isReady)
+  // A file or a GIF going out: they share the progress bar
+  const upload = attachments.isSending
+    ? attachments
+    : gif.isSending
+      ? gif
+      : null
+  return {
+    attachments,
+    gif,
+    drive,
+    attach,
+    progress: (
+      <>
+        {/* Said when a file starts going out (WCAG 4.1.3) */}
+        <LiveStatus text={upload ? t('chat.sendingFile') : ''} />
+        {/* An image shows its own progress, on itself */}
+        {upload && !attachments.outgoing ? (
+          <LinearProgress
+            variant={upload.progress === null ? 'indeterminate' : 'determinate'}
+            value={upload.progress ?? undefined}
+            aria-label={t('chat.sendingFile')}
+            data-testid="upload-progress"
+          />
+        ) : null}
+      </>
+    ),
+    dialogs: (
+      <>
+        {attachments.dialog}
+        {drive.dialog}
+        {gif.dialog}
+      </>
+    )
+  }
+}

@@ -23,7 +23,7 @@ export interface TimelineProps {
   /** « Messages », with how to move: for screen readers. */
   label: string
   scroller: RefObject<HTMLDivElement | null>
-  onScroll: (isNearBottom: boolean) => void
+  onScroll?: (isNearBottom: boolean) => void
   /**
    * The last message received, said by screen readers (« bob: hello »):
    * only it, not the page of older ones a scroll back loads.
@@ -105,7 +105,7 @@ export function Timeline({
         const fromBottom =
           element.scrollHeight - element.scrollTop - element.clientHeight
         isAtBottom.current = fromBottom < AT_BOTTOM_PX
-        onScroll(fromBottom < NEAR_BOTTOM_PX)
+        onScroll?.(fromBottom < NEAR_BOTTOM_PX)
       }}
       sx={theme => ({
         flex: 1,
