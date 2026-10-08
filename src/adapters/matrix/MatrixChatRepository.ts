@@ -1412,16 +1412,18 @@ export class MatrixChatRepository implements ChatRepository {
       .filter(
         room => room.getMyMembership() === (KnownMembership.Join as string)
       )
-    const mentions = rooms.flatMap(room =>
-      [
+    // The shown messages of each room, main timeline and threads: one pass
+    const shown = rooms.map(room => ({
+      room,
+      events: [
         ...room.getLiveTimeline().getEvents(),
         ...room.getThreads().flatMap(thread => thread.events)
-      ]
+      ].filter(isShownMessage)
+    }))
+    const mentions = shown.flatMap(({ room, events }) =>
+      events
         .filter(
-          event =>
-            isShownMessage(event) &&
-            event.getSender() !== userId &&
-            isMention(event, userId)
+          event => event.getSender() !== userId && isMention(event, userId)
         )
         .map(event => ({
           roomId: room.roomId,
@@ -1438,12 +1440,9 @@ export class MatrixChatRepository implements ChatRepository {
         })
       )
     )
-    const reactions = rooms.flatMap(room =>
-      [
-        ...room.getLiveTimeline().getEvents(),
-        ...room.getThreads().flatMap(thread => thread.events)
-      ]
-        .filter(event => isShownMessage(event) && event.getSender() === userId)
+    const reactions = shown.flatMap(({ room, events }) =>
+      events
+        .filter(event => event.getSender() === userId)
         .flatMap(event =>
           [
             ...(room.relations
