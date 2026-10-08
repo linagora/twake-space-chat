@@ -34,9 +34,12 @@ function toThemeMode(value: string | null): ThemeMode {
 
 const NO_SHARED_SETTINGS: SharedSettings = { theme: null, language: null }
 
+const SHARED_SETTINGS_REFRESH_MS = 60_000
+
 /**
  * The common settings of the user (D38, D67), the same for every Twake app;
- * undefined while ToM has not told.
+ * undefined while ToM has not told. Nothing pushes their changes to the
+ * browser, so ToM is asked again (D68).
  */
 export function useSharedSettings(): SharedSettings | undefined {
   const { app, accountKey } = useChatApp()
@@ -44,7 +47,10 @@ export function useSharedSettings(): SharedSettings | undefined {
     queryKey: ['sharedSettings', accountKey],
     queryFn: () =>
       app.fetchSharedSettings?.() ?? Promise.resolve(NO_SHARED_SETTINGS),
-    staleTime: Number.POSITIVE_INFINITY
+    staleTime: Number.POSITIVE_INFINITY,
+    refetchOnWindowFocus: 'always',
+    refetchOnReconnect: 'always',
+    refetchInterval: SHARED_SETTINGS_REFRESH_MS
   })
   return data
 }

@@ -1561,3 +1561,23 @@ like the theme (D38).
   wins, the choice of the device is set aside (`twake-chat.local-language`)
   and comes back once the language is removed. ToM down keeps the language
   in place.
+
+## D68. Live common settings (decided, 2026-10-08; completes D38 and D67)
+
+A theme or language changed in the common settings shows in an open Chat
+without a reload.
+
+- Nothing pushes the change to the browser: the common settings service
+  publishes it on RabbitMQ only, and ToM serves it in `user_info` without
+  telling anyone. Chat asks ToM again when its browser tab is shown again
+  (the user comes back from the page of the common settings) or comes back
+  online, and every minute while the tab is visible. A hidden tab asks
+  nothing.
+- In the frame of Twake Space (D39), the browser tab stays visible while the
+  user moves between the pages of Space: the change waits for the next
+  minute.
+- A failed request keeps the theme and the language in place, as at start
+  (D38).
+- A push needs a server channel: ToM consuming `user.settings.updated` and
+  streaming it, or the bridge writing the settings to the account data of
+  the user. Not built.
