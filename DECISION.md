@@ -1926,6 +1926,11 @@ the images one by one.
   its reactions, its anchor for a link, its viewer. Starting a thread from
   a tile is not offered: a thread starts from an image alone.
 - While messages are being ticked, the images show one by one.
+- The « … » of a tile stands over its top right corner: D84 places that of
+  a bubble, and a tile has no bubble of its own.
+- Ceilings: a tile with reactions makes its row taller than its neighbour;
+  the rows are a little further apart than the columns (the margin of
+  `ImagePreview`).
 - The file picker of the composer takes several files at once; each is
   confirmed in its dialog, as before.
 - No new event: opening a tile sends `attachment_viewed`.
