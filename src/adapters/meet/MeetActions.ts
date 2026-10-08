@@ -1,22 +1,20 @@
+import { REQUEST_TIMEOUT_MS } from '@/adapters/http'
 import {
   type MeetCall,
   type MeetingActions
 } from '@/application/ports/MeetingActions'
 import { type MeetActionError } from '@/domain/call'
+import { isRecord, readText } from '@/domain/json'
 import { type Result } from '@/domain/result'
 
-const REQUEST_TIMEOUT_MS = 15_000
-
 /** The claims of a JWT, read without checking it: the token comes from ToM. */
-export function decodeJwtPayload(token: string): Record<string, unknown> {
+function decodeJwtPayload(token: string): Record<string, unknown> {
   try {
     const payload = token.split('.')[1] ?? ''
     const parsed: unknown = JSON.parse(
       atob(payload.replace(/-/g, '+').replace(/_/g, '/'))
     )
-    return typeof parsed === 'object' && parsed !== null
-      ? (parsed as Record<string, unknown>)
-      : {}
+    return isRecord(parsed) ? parsed : {}
   } catch {
     return {}
   }
@@ -25,11 +23,7 @@ export function decodeJwtPayload(token: string): Record<string, unknown> {
 /** The Meet room a LiveKit token is for (`video.room`), or null. */
 export function meetRoomOf(token: string): string | null {
   const video = decodeJwtPayload(token).video
-  const room =
-    typeof video === 'object' && video !== null
-      ? (video as Record<string, unknown>).room
-      : undefined
-  return typeof room === 'string' && room !== '' ? room : null
+  return isRecord(video) ? readText(video, 'room') : null
 }
 
 /**
