@@ -22,6 +22,7 @@ import {
   type FormattingLabels,
   type ScribeProps
 } from './FormatToolbar'
+import { LinkDialog, type LinkDialogLabels } from './LinkDialog'
 import { SuggestionList } from './SuggestionList'
 import { pasteLink, type TextFormat } from './applyFormat'
 import { isInCodeBlock } from './isInCodeBlock'
@@ -126,6 +127,8 @@ export interface ComposerProps {
     codeLabel: string
     /** Its × that turns it back into text. */
     removeCodeLabel: string
+    /** The dialog of the Link button (D97). */
+    linkDialog: LinkDialogLabels
   }
   /**
    * The Scribe of Twake Assistant at the left of the formatting toolbar
@@ -451,6 +454,14 @@ export function Composer({
               onPick={suggestion => {
                 suggestions.pick(suggestion)
               }}
+            />
+          ) : null}
+          {formatting && formats.link ? (
+            <LinkDialog
+              target={formats.link}
+              labels={formatting.linkDialog}
+              onSubmit={formats.submitLink}
+              onCancel={formats.closeLink}
             />
           ) : null}
           {formatting && formats.isOpen ? (

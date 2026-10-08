@@ -2,6 +2,9 @@ import { useId, useRef, useState, type KeyboardEvent } from 'react'
 
 import {
   applyFormat,
+  linkChange,
+  linkTarget,
+  type LinkTarget,
   FORMATS,
   formatOfKey,
   type TextFormat
@@ -38,6 +41,12 @@ export interface Formatting {
   format: (format: TextFormat, method: 'pointer' | 'keyboard') => void
   /** A shortcut of the toolbar pressed in the text; true: handled. */
   handleShortcut: (event: KeyboardEvent) => boolean
+  /** The link being added or edited in the dialog; null: closed. */
+  link: LinkTarget | null
+  /** Writes the link, then the caret goes after it. */
+  submitLink: (label: string, url: string) => void
+  /** Closes the dialog, the focus back in the text. */
+  closeLink: () => void
 }
 
 /**
@@ -80,6 +89,30 @@ export function useFormatting({
   const [activeFormat, setActiveFormat] = useState(0)
   const buttons = useRef<(HTMLButtonElement | null)[]>([])
 
+  const [link, setLink] = useState<LinkTarget | null>(null)
+
+  const closeLink = (): void => {
+    setLink(null)
+    requestAnimationFrame(() => {
+      input.current?.focus()
+    })
+  }
+
+  const submitLink = (label: string, url: string): void => {
+    const element = input.current
+    if (!link || !element) return
+    const change = linkChange(link, label, url)
+    changeText(
+      text.slice(0, change.from) + change.insert + text.slice(change.to),
+      change.selection[1]
+    )
+    setLink(null)
+    requestAnimationFrame(() => {
+      element.focus()
+      element.setSelectionRange(...change.selection)
+    })
+  }
+
   const format = (chosen: TextFormat, method: 'pointer' | 'keyboard'): void => {
     const element = input.current
     if (!element) return
@@ -87,6 +120,11 @@ export function useFormatting({
       const { selectionStart: from, selectionEnd: to } = element
       onFormat?.(chosen, method)
       openCard(from, to, text.slice(from, to))
+      return
+    }
+    if (chosen === 'link') {
+      onFormat?.(chosen, method)
+      setLink(linkTarget(text, element.selectionStart, element.selectionEnd))
       return
     }
     const change = applyFormat(
@@ -143,6 +181,9 @@ export function useFormatting({
     setActiveFormat,
     buttons,
     format,
+    link,
+    submitLink,
+    closeLink,
     /** A shortcut of the toolbar pressed in the text; true: handled. */
     handleShortcut: (event: KeyboardEvent): boolean => {
       const shortcut = formatOfKey(event, IS_MAC)
