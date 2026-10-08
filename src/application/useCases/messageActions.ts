@@ -17,7 +17,9 @@ export type EditMessage = (
   roomId: string,
   messageId: string,
   text: string,
-  input: InputMethod
+  input: InputMethod,
+  // The caption of an attachment may be emptied
+  allowEmpty?: boolean
 ) => Promise<Result<EditMessageError>>
 
 export function makeEditMessage(deps: {
@@ -26,15 +28,15 @@ export function makeEditMessage(deps: {
 }): EditMessage {
   const { messageSender, analytics } = deps
 
-  return (roomId, messageId, text, input) =>
+  return (roomId, messageId, text, input, allowEmpty = false) =>
     tracked(
       analytics,
       { name: 'message_edited', roomId, input },
       async (): Promise<Result<EditMessageError>> => {
         const normalized = nonBlank(text)
-        return normalized === null
+        return normalized === null && !allowEmpty
           ? { ok: false, error: 'empty_message' }
-          : messageSender.saveEdit(roomId, messageId, normalized)
+          : messageSender.saveEdit(roomId, messageId, normalized ?? '')
       },
       errorCode => ({ name: 'message_edit_failed', roomId, errorCode }),
       () => ({ name: 'message_edit_succeeded', roomId })
