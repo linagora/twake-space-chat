@@ -16,6 +16,11 @@ export interface Notifier {
     body: string
     tag: string
     roomId: string
+    /**
+     * The space of the room, the resource of Chat in Twake Space: Space
+     * opens it on a click (D114). None for a direct conversation.
+     */
+    spaceId?: string
   }): void
   /**
    * A click on a notification of this app, shown by this tab, another one or

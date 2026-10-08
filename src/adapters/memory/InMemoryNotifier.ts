@@ -13,7 +13,12 @@ export class InMemoryNotifier implements Notifier {
     sound: false,
     showText: true
   }
-  readonly shown: { title: string; body: string; tag: string }[] = []
+  readonly shown: {
+    title: string
+    body: string
+    tag: string
+    spaceId?: string
+  }[] = []
   sounds = 0
   readonly #openListeners = new Set<(roomId: string) => void>()
 
@@ -39,8 +44,14 @@ export class InMemoryNotifier implements Notifier {
     body: string
     tag: string
     roomId: string
+    spaceId?: string
   }): void {
-    this.shown.push({ title: notice.title, body: notice.body, tag: notice.tag })
+    this.shown.push({
+      title: notice.title,
+      body: notice.body,
+      tag: notice.tag,
+      ...(notice.spaceId === undefined ? {} : { spaceId: notice.spaceId })
+    })
   }
 
   subscribeToOpen(listener: (roomId: string) => void): () => void {

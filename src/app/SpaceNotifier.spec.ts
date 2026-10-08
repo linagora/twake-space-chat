@@ -63,6 +63,7 @@ describe('SpaceNotifier', () => {
 
     expect(notifier.fetchPreferences().browser).toBe(true)
     notifier.show(NOTICE)
+    notifier.show({ ...NOTICE, spaceId: '!space' })
     notifier.close('call:!a')
 
     expect(browser.shown).toEqual([])
@@ -72,6 +73,17 @@ describe('SpaceNotifier', () => {
         tag: 'call:!a',
         title: 'Bob',
         body: 'is calling you'
+      },
+      SPACE
+    )
+    // With the space it is about: one frame of Chat serves every space
+    expect(post).toHaveBeenCalledWith(
+      {
+        type: 'twake-embed:notification',
+        tag: 'call:!a',
+        title: 'Bob',
+        body: 'is calling you',
+        resourceId: '!space'
       },
       SPACE
     )

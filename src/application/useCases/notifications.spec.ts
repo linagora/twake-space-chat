@@ -173,6 +173,21 @@ describe('tellIncomingCall', () => {
     expect(other.isRinging).toBe(false)
   })
 
+  it('says the space of the room, which Twake Space opens (D114)', () => {
+    const notifier = new InMemoryNotifier()
+
+    makeTellIncomingCall({ notifier })({ ...CALL, spaceId: '!space' })
+
+    expect(notifier.shown).toEqual([
+      {
+        title: 'Bob',
+        body: 'is calling you',
+        tag: 'call:!a',
+        spaceId: '!space'
+      }
+    ])
+  })
+
   it('does not notify when browser notifications are off', () => {
     const notifier = new InMemoryNotifier()
     notifier.preferences = { ...notifier.preferences, browser: false }

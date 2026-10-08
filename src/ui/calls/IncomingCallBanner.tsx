@@ -72,17 +72,25 @@ export function IncomingCallBanner({
     setDeclined(stillRinging)
   }
   const roomId = ringing.find(id => !declined.includes(id))
-  const name = rooms.find(entry => entry.room.id === roomId)?.room.name ?? ''
+  const ringingRoom = rooms.find(entry => entry.room.id === roomId)?.room
+  const name = ringingRoom?.name ?? ''
+  // Its space, which Twake Space opens on a click on the notification
+  const spaceId = ringingRoom?.isSpace
+    ? ringingRoom.id
+    : ringingRoom?.parentSpaceIds[0]
   const isInCall = (controls?.currentRoomId() ?? null) !== null
   // The ring, and a notification of the system when the app is not looked
   // at (D106), until the call is answered, declined or over
   const ringingRoomId = controls && !doNotDisturb ? roomId : undefined
   const title = useRef(name)
   title.current = name
+  const space = useRef(spaceId)
+  space.current = spaceId
   useEffect(() => {
     if (!ringingRoomId) return undefined
     return app.notifications.tellIncomingCall({
       roomId: ringingRoomId,
+      ...(space.current === undefined ? {} : { spaceId: space.current }),
       title: title.current || t('app.title'),
       body: t('call.isCalling'),
       isOnScreen: document.visibilityState === 'visible' && document.hasFocus(),

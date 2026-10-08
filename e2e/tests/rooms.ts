@@ -631,6 +631,30 @@ export async function createSpaceWithChannel(
   return { spaceId, channelId }
 }
 
+/** A new space of alice, named `name`, holding her room `roomId`. */
+export async function putInSpace(
+  name: string,
+  roomId: string
+): Promise<string> {
+  const alice = await login('alice')
+  const spaceId = (
+    await call('POST', '/_matrix/client/v3/createRoom', alice, {
+      name,
+      creation_content: { type: 'm.space' }
+    })
+  ).room_id as string
+  const state = (room: string, type: string, key: string): string =>
+    `/_matrix/client/v3/rooms/${encodeURIComponent(room)}/state/${type}/${encodeURIComponent(key)}`
+  await call('PUT', state(spaceId, 'm.space.child', roomId), alice, {
+    via: ['localhost']
+  })
+  await call('PUT', state(roomId, 'm.space.parent', spaceId), alice, {
+    via: ['localhost'],
+    canonical: true
+  })
+  return spaceId
+}
+
 /**
  * Bob has read everything in the room: his receipt on its last message, as
  * a client sets it (an edit is not a message of its own).

@@ -77,6 +77,8 @@ export function makeWatchNotifications(deps: {
  */
 export type TellIncomingCall = (call: {
   roomId: string
+  /** The space of the room, if any (D114). */
+  spaceId?: string
   title: string
   body: string
   isOnScreen: boolean
@@ -97,7 +99,8 @@ export function makeTellIncomingCall(deps: {
         title: call.title,
         body: call.body,
         tag,
-        roomId: call.roomId
+        roomId: call.roomId,
+        ...(call.spaceId === undefined ? {} : { spaceId: call.spaceId })
       })
     }
     // A phone rings whatever the sound of the messages: « Do not disturb »
