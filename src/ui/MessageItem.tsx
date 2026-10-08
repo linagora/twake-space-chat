@@ -295,7 +295,7 @@ function MessageItemView({
   message: Message
   isFirstOfGroup: boolean
   /** The open yes/no question this message asks: answered from buttons. */
-  question?: OpenQuestion
+  question?: OpenQuestion | null
   /** Absent inside a thread: its messages carry no thread card. */
   onOpenThread?: (threadId: string) => void
   actions?: MessageActions

@@ -41,8 +41,9 @@ export function answerText(answer: YesOrNo, language: string): string {
 
 const ANSWER_TEXTS = new Set(['oui', 'non', 'yes', 'no'])
 
-const isAnswer = (message: Message): boolean =>
-  ANSWER_TEXTS.has(message.text.trim().toLowerCase())
+function isAnswer(message: Message): boolean {
+  return ANSWER_TEXTS.has(message.text.trim().toLowerCase())
+}
 
 /**
  * The open question of a room, among its messages (oldest first): the
@@ -56,7 +57,6 @@ export function findOpenQuestion(
 ): OpenQuestion | null {
   let isAnswering = false
   let failedAnswerId: string | null = null
-  // From the newest message back
   for (const message of [...messages].reverse()) {
     if (message.isOwn) {
       // A message that did not go out was not written in the room

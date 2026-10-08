@@ -80,7 +80,7 @@ export function MessageRun({
                 : undefined
             }
             question={
-              openQuestion?.messageId === message.id ? openQuestion : undefined
+              openQuestion?.messageId === message.id ? openQuestion : null
             }
           />
         </Fragment>
