@@ -8,6 +8,8 @@ const PREFERENCES_KEY = 'twake-chat.notifications'
 /** What `public/push-sw.js` sends a tab on a click: open this room. */
 const OPEN_ROOM = 'twake-chat.open-room'
 const RING_EVERY_MS = 2000
+/** The lock the tabs and frames of the app share: the one holding it rings. */
+const RING_LOCK = 'twake-chat.ring'
 // On by default, as the Flutter client: the permission is asked at the first
 // action of the user (NotificationsWatcher, D71)
 const DEFAULT_PREFERENCES: NotificationPreferences = {
@@ -158,10 +160,15 @@ export class BrowserNotifier implements Notifier {
   #play(
     notes: readonly { frequency: number; at: number; length: number }[]
   ): void {
-    // Without a gesture of the user on the page yet, the browser keeps the
-    // context suspended: silent, never an error
     this.#audio ??= new AudioContext()
     const audio = this.#audio
+    // Without a gesture of the user on the page yet, the browser keeps the
+    // context suspended: asked again, and these notes skipped, as they would
+    // all play at once when it resumes. A ring starts at the first click
+    if (audio.state !== 'running') {
+      void audio.resume().catch(() => undefined)
+      return
+    }
     const start = audio.currentTime
     notes.forEach(({ frequency, at, length }) => {
       const oscillator = audio.createOscillator()
@@ -193,10 +200,32 @@ export class BrowserNotifier implements Notifier {
         }))
       )
     }
-    ring()
-    const timer = setInterval(ring, RING_EVERY_MS)
+    let timer: ReturnType<typeof setInterval> | undefined
+    const start = (): void => {
+      ring()
+      timer = setInterval(ring, RING_EVERY_MS)
+    }
+    const stopped = new AbortController()
+    // One tab or frame of the app rings at a time (D108); the others wait
+    // for the lock, and ring if the first stops while they still ring
+    if ('locks' in navigator) {
+      navigator.locks
+        .request(RING_LOCK, { signal: stopped.signal }, () => {
+          start()
+          return new Promise<void>(resolve => {
+            stopped.signal.addEventListener('abort', () => {
+              resolve()
+            })
+          })
+        })
+        // Stopped while waiting for the lock
+        .catch(() => undefined)
+    } else {
+      start()
+    }
     return () => {
       clearInterval(timer)
+      stopped.abort()
     }
   }
 }
