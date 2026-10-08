@@ -2469,3 +2469,16 @@ creator invites it, whatever the client.
 - Until Twake Space reads them, the messages are dropped: the frame still
   rings and floats its dialog (D110).
 - Analytics: none.
+
+## D115. A public channel has a public page (decided by Clément, 2026-10-08; updates D112)
+
+Asked by Clément: his public broadcast channel « Test » had no « Copy the
+public link ». A public channel (`public_chat`: anyone may join) keeps its
+history to its members, so D112 gave it no page.
+
+- **A room anyone may join has a public page**, as a room whose history is
+  `world_readable`: anyone could join it and read it anyway. A private room,
+  an encrypted one and a space still have none.
+- ToM serves it (`public-pages`, ToM-Server #18: `join_rules` `public` passes
+  its gate, for pages, media and sitemap); the client shows the two buttons
+  of D112 for it (`Room.isOpenToAll`, `publicPagePath`).

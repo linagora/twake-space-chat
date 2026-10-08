@@ -202,6 +202,10 @@ describe('the public page of a room (D112)', () => {
 
   it('is none for a history kept to members, an encrypted room or a space', () => {
     expect(publicPagePath({ ...room, isWorldReadable: false })).toBeNull()
+    // A public channel: anyone may join it and read it
+    expect(
+      publicPagePath({ ...room, isWorldReadable: false, isOpenToAll: true })
+    ).toBe('/b/!abc%3Atwake.app')
     expect(publicPagePath({ ...room, isEncrypted: true })).toBeNull()
     expect(publicPagePath({ ...room, isSpace: true })).toBeNull()
   })

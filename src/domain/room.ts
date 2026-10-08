@@ -34,6 +34,8 @@ export interface Room {
   isEncrypted?: boolean
   /** Anyone may read its history, without joining (`world_readable`). */
   isWorldReadable?: boolean
+  /** Anyone may join it (`m.room.join_rules` `public`). */
+  isOpenToAll?: boolean
   /** When it was made (its `m.room.create`); absent from an older list. */
   createdAt?: number
   /** Power level a member needs to post a message. */

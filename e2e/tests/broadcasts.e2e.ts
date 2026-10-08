@@ -128,21 +128,18 @@ test(
     await expect(screen.getByRole('heading', { name, level: 1 })).toBeVisible()
     await expect(screen.getByText(post)).toBeVisible()
 
-    // A channel kept to its members has no link; read by anyone, it has
-    // one at its id, as it has no address
-    const channelId = await findRoomId(channel)
-    await fixtures.app.open(`/rooms/${encodeURIComponent(channelId)}`)
+    // A private room has no link; a public channel (anyone may join it)
+    // has one at its id, as it has no address (D115)
+    const plainId = await findRoomId(plain)
+    await fixtures.app.open(`/rooms/${encodeURIComponent(plainId)}`)
     await showRoomInfo(fixtures)
     await expect(screen.getByTestId('notifications')).toBeVisible({
       timeout: 30_000
     })
     await expect(screen.getByTestId('info-public-link')).toHaveCount(0)
-    await matrix(
-      'PUT',
-      `/_matrix/client/v3/rooms/${encodeURIComponent(channelId)}/state/m.room.history_visibility`,
-      await login('alice'),
-      { history_visibility: 'world_readable' }
-    )
+    const channelId = await findRoomId(channel)
+    await fixtures.app.open(`/rooms/${encodeURIComponent(channelId)}`)
+    await showRoomInfo(fixtures)
     await expect(screen.getByTestId('info-public-link')).toBeVisible({
       timeout: 30_000
     })
