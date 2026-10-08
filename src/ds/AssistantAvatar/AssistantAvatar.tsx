@@ -11,7 +11,11 @@ export function AssistantAvatar({ size }: { size: number }): ReactElement {
     <Avatar
       size={size}
       alt=""
-      sx={{ background: 'linear-gradient(229deg, #57abff, #1d7aff)' }}
+      sx={{
+        background: 'linear-gradient(229deg, #57abff, #1d7aff)',
+        // White for `currentColor` too: the icon only sets its fill
+        color: '#fff'
+      }}
     >
       <Icon icon={Assistant} size={Math.round(size * 0.6)} color="#fff" />
     </Avatar>
