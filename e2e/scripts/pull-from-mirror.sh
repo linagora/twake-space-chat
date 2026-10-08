@@ -13,9 +13,9 @@ SERVICES=$(docker compose -f docker/docker-compose.yaml config --format json |
   node -e 'const { services } = JSON.parse(require("fs").readFileSync(0, "utf8"))
 for (const service of Object.values(services)) if (!service.build) console.log(service.image)')
 # The bases of the builds, from their Dockerfiles: ToM, and Meet (its target
-# backend-development); then the image stop.sh runs. The Dockerfile of Chat
+# backend-development), the public pages (D88); then the image stop.sh runs. The Dockerfile of Chat
 # names mirror.gcr.io itself.
-BASES='oven/bun:debian debian:stable-slim python:3.13.5-alpine3.21 alpine'
+BASES='oven/bun:debian debian:stable-slim python:3.13.5-alpine3.21 alpine node:22-alpine'
 
 for image in $SERVICES $BASES; do
   name=${image#docker.io/}
