@@ -35,7 +35,7 @@ export function AttachMenu({
         ref={fileInput}
         type="file"
         hidden
-        // Several images at once make an album (D83)
+        // Several images at once make an album (D89)
         multiple
         data-testid="composer-file"
         onChange={event => {

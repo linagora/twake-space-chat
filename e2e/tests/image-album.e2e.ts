@@ -1,4 +1,4 @@
-// Images sent together show as one album, a grid in one bubble (D83); each
+// Images sent together show as one album, a grid in one bubble (D89); each
 // tile stays a message: it opens large and keeps its own menu.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'

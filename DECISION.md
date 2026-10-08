@@ -1908,3 +1908,24 @@ went out alone and the quote was lost.
   id (`sentEventId`), as the other relations do.
 - In a thread nothing changes: replies there have no quote, the file goes
   into the thread.
+
+## D89. Images sent together show as one album (decided by Clément, 2026-10-08)
+
+Asked by Clément, as Telegram draws it: several images in one bubble, as a
+grid. Matrix has no album (each image stays its own `m.image`), so the client
+groups them when it draws the timeline (`groupAlbums`); other clients show
+the images one by one.
+
+- Joined: images of one person, one after the other, without caption, reply
+  or thread, at most a minute apart and the same day. Ten at most; the
+  first unread starts a new album.
+- Two columns of square tiles, the last of an odd count across both
+  (`ds/AlbumGrid`). The bubble has the author of the first and the time and
+  ticks of the last.
+- Each tile stays a message: its « … » menu (on hover and keyboard focus),
+  its reactions, its anchor for a link, its viewer. Starting a thread from
+  a tile is not offered: a thread starts from an image alone.
+- While messages are being ticked, the images show one by one.
+- The file picker of the composer takes several files at once; each is
+  confirmed in its dialog, as before.
+- No new event: opening a tile sends `attachment_viewed`.

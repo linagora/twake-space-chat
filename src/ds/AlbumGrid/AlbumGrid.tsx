@@ -1,5 +1,5 @@
 // Local design system: images sent together, as a grid of square tiles in
-// one bubble (D83). Two columns; the last of an odd count takes both. Each
+// one bubble (D89). Two columns; the last of an odd count takes both. Each
 // tile holds its image, a menu shown on hover and keyboard focus, and what
 // goes under it. Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
