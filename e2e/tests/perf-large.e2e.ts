@@ -25,9 +25,18 @@ const FIRST_PAGE_DECRYPTED_MS = 1500
 const HEAP_AFTER_ENCRYPTED_MB = 170
 const ENCRYPTED_ROOM = 'Perf 5000 encrypted'
 
+// A skipped test (no large account) opens no page: nothing for axe to check
+let isSeeded = true
+
 afterEach(async ({ browser }) => {
-  await expectNoAxeViolations(browser)
+  if (isSeeded) await expectNoAxeViolations(browser)
 })
+
+/** Skips the test, and its axe check, when the seed it needs is missing. */
+function skipUnlessSeeded(isThere: boolean, script: string): void {
+  isSeeded = isThere
+  test.skip(!isThere, `run scripts/${script} first`)
+}
 
 async function hasLargeAccount(): Promise<boolean> {
   return (await findRoomId('Perf space', 'perf').catch(() => null)) !== null
@@ -57,7 +66,7 @@ test(
   'the room list of a 300-room account shows within its budget',
   { tags: ['perf'] },
   async fixtures => {
-    test.skip(!(await hasLargeAccount()), 'run scripts/seed-large.mjs first')
+    skipUnlessSeeded(await hasLargeAccount(), 'seed-large.mjs')
     const { browser, screen } = fixtures
     await signIn(fixtures, 'perf')
     await expect(screen.getByTestId('room-row').first()).toBeVisible({
@@ -85,7 +94,7 @@ test(
   'a 300-room account at rest stays within its memory and CPU budgets',
   { tags: ['perf'] },
   async fixtures => {
-    test.skip(!(await hasLargeAccount()), 'run scripts/seed-large.mjs first')
+    skipUnlessSeeded(await hasLargeAccount(), 'seed-large.mjs')
     const { browser, screen } = fixtures
     await signIn(fixtures, 'perf')
     await scrollToEveryRoom(fixtures)
@@ -133,7 +142,7 @@ test(
   'a search in a 5 000-message room answers within its budget',
   { tags: ['perf'], timeout: 300_000 },
   async fixtures => {
-    test.skip(!(await hasLargeAccount()), 'run scripts/seed-large.mjs first')
+    skipUnlessSeeded(await hasLargeAccount(), 'seed-large.mjs')
     const { screen } = fixtures
     await signIn(fixtures, 'perf')
     await openRoom(fixtures, 'Perf 5000')
@@ -180,7 +189,7 @@ test(
   { tags: ['perf'], timeout: 300_000 },
   async fixtures => {
     const roomId = await findRoomId(ENCRYPTED_ROOM, 'perf').catch(() => null)
-    test.skip(roomId === null, 'run scripts/seed-large-encrypted.mjs first')
+    skipUnlessSeeded(roomId !== null, 'seed-large-encrypted.mjs')
     const { browser, screen } = fixtures
     // A device that has never seen the room: it unlocks itself with the key
     // ToM keeps (D14), then the keys of the messages come from the backup

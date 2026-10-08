@@ -395,7 +395,7 @@ that can change the plan.
 | 3 | Does the deployment run the LiveKit token service? | Infra |
 | 4 | ~~Web push: which push gateway?~~ Sygnal of Twake (D22) | Infra |
 | 5 | Does Chat keep its own room list in standalone mode in production, or is it only a development aid? | Product owner |
-| 7 | OpenRouter key as a CI secret (it is set locally, D9) | Product owner |
+| 7 | Model key of the e2e agent steps as a CI secret (kimi-k3 on ai-api.linagora.com, set locally in `e2e/.env`, D9) | Product owner |
 | 8 | Branch and review cadence: `feat/scaffold-core` holds every commit and was never pushed; the repository has no remote | Product owner |
 | 9 | Messages of a space in the space room (D2a): confirm with the Twake Space team, since Element hides that timeline | Twake Space team |
 | 10 | Analytics endpoint to add in ToM: `POST /_twake/v1/analytics/events`, contract in `docs/analytics.md` (D26) | ToM team |
@@ -411,3 +411,29 @@ that can change the plan.
 - **Rust crypto in several tabs**: one store, one owner.
 - **Thread and unread counts are computed by the client** (D12): they are only
   as complete as the history the client holds.
+
+## 8. Code quality backlog
+
+The audit of 2026-10-08 (simplification, duplication, architecture) was
+applied in PRs #114 to #143. Left on purpose, to do only when the zone is
+touched for another reason:
+
+- **`ChatApp` namespaces** (`app.messages.send`…): a rename across every
+  screen, little gain now that `ChatApp` is inferred from `createChatApp`.
+- **Split of the `ChatRepository` and `Encryption` ports**: use cases already
+  take `Pick<>` of them; a real split means splitting the Matrix and in-memory
+  implementations too. `MatrixEncryption` keeps eight one-line delegations to
+  `MatrixVerification` until then.
+- **`useCallUpdates`**: the call state still re-renders its users on every
+  track change; measure with the profiler before changing it.
+- **Shared debounce hook**: the Spotchat and GIF picker delays differ (250 and
+  300 ms) and Spotchat resets its term on opening.
+- **Tests that fail on `main`** (not caused by the audit): integration —
+  encryption « refuses a recovery key… », messageActions « removes a deleted
+  message… », roomManagement « creates a space and a broadcast channel… »,
+  TomDirectory « finds a person of the LDAP directory… »; flaky e2e — the two
+  QR verifications of `chat.e2e.ts`, « the status of bob… », « creates a
+  space… invites a contact », and under the load of the whole suite « the
+  assistant of a new user shows up… » and « a channel is public only when its
+  creator asks » (both pass alone). The whole suite on a fresh stack gave 142
+  of 149 on 2026-10-08, the 4 perf tests skipped without the large seed.
