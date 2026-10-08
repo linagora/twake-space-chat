@@ -56,6 +56,23 @@ export function claimPage(): () => void {
 }
 
 /**
+ * Opens a link to a room of Meet in the call window of Twake Space
+ * (`openPip`), and says so: the link is then not followed. False off Twake
+ * Space, or for a link that is not a room of the Meet of this deployment:
+ * the link opens a new tab as usual. Twake Space checks the room against
+ * its own Meet too.
+ */
+export function openCallInTwakeSpace(
+  href: string,
+  meetUrl: string | null
+): boolean {
+  if (connection === null || meetUrl === null) return false
+  if (!href.startsWith(`${meetUrl.replace(/\/+$/, '')}/`)) return false
+  connection.openPip(href)
+  return true
+}
+
+/**
  * Leaves the history to Twake Space: `load` and `navigate` show a room in
  * place, with a replace. Returns the function that stops it.
  */

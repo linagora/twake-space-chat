@@ -7,6 +7,7 @@ import {
   connectTwakeSpace,
   getTwakeSpace,
   offTheCall,
+  openCallInTwakeSpace,
   syncEmbedHistory
 } from './twakeSpace'
 
@@ -192,6 +193,33 @@ describe('the contract with Twake Space', () => {
     expect(dialogs.getBody()).toBeNull()
     release()
     expect(dialogs.getBody()).toBe(body)
+  })
+
+  it('opens a room of Meet in the call window of Twake Space, nothing else', () => {
+    connectTwakeSpace()
+    greet(parent)
+    const room = 'https://meet.test/abc-defg-hij'
+
+    expect(openCallInTwakeSpace(room, 'https://meet.test/')).toBe(true)
+    expect(post).toHaveBeenCalledWith(
+      { type: 'twake-embed:pip', url: room },
+      SPACE
+    )
+    expect(
+      openCallInTwakeSpace('https://evil.test/x', 'https://meet.test')
+    ).toBe(false)
+    expect(openCallInTwakeSpace(room, null)).toBe(false)
+    expect(post).toHaveBeenCalledTimes(2)
+  })
+
+  it('leaves a room of Meet to the link off Twake Space', () => {
+    expect(connectTwakeSpace(window)).toBeNull()
+    expect(
+      openCallInTwakeSpace(
+        'https://meet.test/abc-defg-hij',
+        'https://meet.test'
+      )
+    ).toBe(false)
   })
 
   it('keeps the whole page of Twake Space while a ring or a call asks for it', () => {

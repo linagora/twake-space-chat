@@ -125,6 +125,7 @@ export function wireChatApp(
       ? new MeetActions(services.meet.baseUrl)
       : undefined,
     meetFeatures: services.meet?.features ?? null,
+    meetUrl: services.meet?.baseUrl ?? null,
     supportContact: services.supportContact,
     presence: pausedWhileHidden(matrix.presence),
     polls: matrix.polls,

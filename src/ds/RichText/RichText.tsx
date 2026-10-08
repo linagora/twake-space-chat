@@ -38,6 +38,12 @@ export interface RichTextProps {
    */
   renderLinkPreview?: (href: string) => ReactNode
   /**
+   * A click on a web link, before the browser follows it: true when the
+   * caller opened it elsewhere (a call in the window of Twake Space), and
+   * the link is then not followed.
+   */
+  onWebLinkClick?: (href: string) => boolean
+  /**
    * Phone numbers of a plain text become tel: links with a menu (right click
    * or Shift+F10) to call or copy; plain text when absent.
    */
@@ -205,6 +211,7 @@ export function RichText({
   onRoomLinkClick,
   parseLink,
   renderLinkPreview,
+  onWebLinkClick,
   phone
 }: RichTextProps): ReactElement {
   const preview = useLinkPreview(renderLinkPreview !== undefined)
@@ -225,6 +232,8 @@ export function RichText({
     } else if (link?.kind === 'room' && onRoomLinkClick) {
       event.preventDefault()
       onRoomLinkClick(link.roomId, link.eventId)
+    } else if (webLink(event.target) && onWebLinkClick?.(href)) {
+      event.preventDefault()
     }
   }
   const popper =

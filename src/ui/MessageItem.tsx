@@ -18,6 +18,7 @@ import {
 } from '@linagora/twake-icons'
 import { Button, Chip, Popover, Tooltip, Typography } from '@linagora/twake-mui'
 
+import { openCallInTwakeSpace } from '@/app/twakeSpace'
 import { type OpenQuestion } from '@/domain/assistantQuestion'
 import { computeWaveform, MAX_WAVEFORM_VALUE } from '@/domain/attachment'
 import { fitPreview, formatDuration } from '@/domain/format'
@@ -382,6 +383,7 @@ function MessageItemView({
             html={message.html}
             text={message.text}
             renderLinkPreview={href => <LinkPreview href={href} />}
+            onWebLinkClick={href => openCallInTwakeSpace(href, app.meetUrl)}
             parseLink={parseLink}
             phone={{
               callLabel: number => t('chat.phoneCall', { number }),

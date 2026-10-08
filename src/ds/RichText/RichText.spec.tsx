@@ -1,5 +1,11 @@
 /** @jest-environment jsdom */
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import {
+  act,
+  createEvent,
+  fireEvent,
+  render,
+  screen
+} from '@testing-library/react'
 
 import { RichText } from './RichText'
 
@@ -55,6 +61,29 @@ describe('RichText link preview', () => {
 })
 
 describe('RichText links', () => {
+  it('leaves a web link unfollowed once the caller opened it elsewhere', () => {
+    const onWebLinkClick = jest.fn((href: string) => href.includes('meet'))
+    render(
+      <RichText
+        html={null}
+        text="https://meet.test/abc-defg-hij and https://example.org"
+        onWebLinkClick={onWebLinkClick}
+      />
+    )
+    const [room, other] = screen.getAllByRole('link')
+    if (!room || !other) throw new Error('no links')
+    const onRoom = createEvent.click(room)
+    fireEvent(room, onRoom)
+    expect(onRoom.defaultPrevented).toBe(true)
+    const onOther = createEvent.click(other)
+    fireEvent(other, onOther)
+    expect(onOther.defaultPrevented).toBe(false)
+    expect(onWebLinkClick.mock.calls).toEqual([
+      ['https://meet.test/abc-defg-hij'],
+      ['https://example.org']
+    ])
+  })
+
   it('opens a plain-text link in a new tab, without opener', () => {
     render(<RichText html={null} text="go www.example.org" />)
     const link = screen.getByRole('link')
