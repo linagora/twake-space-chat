@@ -1635,10 +1635,13 @@ tabs share one session.
 - The credentials (homeserver, user, device, access token) are sealed with
   AES-GCM in IndexedDB (`twake-chat-session`,
   `adapters/matrix/persistentSession.ts`), under a key the browser made
-  non-extractable: the page can use it, nothing can read it out of the
-  storage or of a copy of the profile. As Element Web does with its pickle
-  key. A script running in the page can still use it: the CSP stays the
-  guard against that.
+  non-extractable: no script ever sees the key material, and the IndexedDB
+  files alone give nothing. As Element Web does with its pickle key. What it
+  does not stop: a script running in the page, or a whole copy of the
+  profile opened in the same browser, can still decrypt. The CSP guards
+  against the first.
+- When the browser refuses the storage (private window, a frame denied
+  it), the sign-in still works: the session lives as long as the page.
 - Read at boot after the session of the shared worker (D19), checked with
   `whoami`, forgotten when invalid, at sign-out, at hard logout and at soft
   logout. Several tabs: the shared worker serves them; without it, the lock

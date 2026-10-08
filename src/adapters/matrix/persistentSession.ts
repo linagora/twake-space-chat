@@ -67,15 +67,20 @@ export async function storePersistentSession(
   vault: SessionVault,
   credentials: MatrixCredentials
 ): Promise<void> {
-  const key = await keyOf(vault, true)
-  if (!key) return
-  const iv = crypto.getRandomValues(new Uint8Array(12))
-  const data = await crypto.subtle.encrypt(
-    { name: 'AES-GCM', iv },
-    key,
-    new TextEncoder().encode(JSON.stringify(credentials))
-  )
-  await vault.set(sessionId(credentials.homeserverUrl), { iv, data })
+  try {
+    const key = await keyOf(vault, true)
+    if (!key) return
+    const iv = crypto.getRandomValues(new Uint8Array(12))
+    const data = await crypto.subtle.encrypt(
+      { name: 'AES-GCM', iv },
+      key,
+      new TextEncoder().encode(JSON.stringify(credentials))
+    )
+    await vault.set(sessionId(credentials.homeserverUrl), { iv, data })
+  } catch {
+    // No storage (private window, a frame denied it): the session lives as
+    // long as the page, and the next one signs in again
+  }
 }
 
 export async function readPersistentSession(

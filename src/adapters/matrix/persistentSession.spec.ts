@@ -52,6 +52,16 @@ describe('the persistent session', () => {
     expect((vault.items.get('key') as CryptoKey).extractable).toBe(false)
   })
 
+  it('never fails the sign-in when the browser refuses the storage', async () => {
+    const vault = makeVault()
+    vault.set = () => Promise.reject(new Error('denied'))
+
+    await expect(
+      storePersistentSession(vault, SESSION)
+    ).resolves.toBeUndefined()
+    expect(await readPersistentSession(vault, SESSION.homeserverUrl)).toBe(null)
+  })
+
   it('is gone once forgotten, and unreadable under another key', async () => {
     const vault = makeVault()
     await storePersistentSession(vault, SESSION)
