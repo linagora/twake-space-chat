@@ -12,6 +12,7 @@ import {
   TweakName,
   type PushRuleAction,
   RelationType,
+  THREAD_RELATION_TYPE,
   ReceiptType,
   Direction,
   EventTimeline,
@@ -106,6 +107,7 @@ import {
   normalizeSlidingSyncRoom,
   type SlidingSyncRoomSnapshot
 } from './normalizeSlidingSyncRoom'
+import { readBody } from './readBody'
 import { readMainState } from './readMainState'
 import {
   findLastMessage,
@@ -274,14 +276,12 @@ export class MatrixChatRepository implements ChatRepository {
       const deliver = (): void => {
         if (!isShownMessage(event) || event.status !== null) return
         const senderId = event.getSender() ?? ''
-        const body: unknown = event.getContent().body
         listener({
           roomId: room.roomId,
           roomName: room.name,
           messageId: event.getId() ?? '',
           senderName: event.sender?.name ?? senderId,
-          text:
-            event.isDecryptionFailure() || typeof body !== 'string' ? '' : body,
+          text: event.isDecryptionFailure() ? '' : readBody(event),
           isOwn: senderId === userId,
           isDirect: this.#directRoomIds().has(room.roomId),
           isMention: isMention(event, userId)
@@ -1358,7 +1358,7 @@ export class MatrixChatRepository implements ChatRepository {
               {
                 kind: ConditionKind.EventPropertyIs,
                 key: 'content.m\\.relates_to.rel_type',
-                value: 'm.thread'
+                value: THREAD_RELATION_TYPE.name
               },
               {
                 kind: ConditionKind.EventPropertyIs,

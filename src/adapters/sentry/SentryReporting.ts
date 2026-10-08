@@ -7,7 +7,7 @@ import {
 
 import { createConsentFilter } from './consentFilter'
 
-export interface SentryOptions {
+interface SentryOptions {
   dsn: string
   environment: string
   release: string

@@ -1,6 +1,8 @@
+import { THREAD_RELATION_TYPE } from 'matrix-js-sdk'
 import { type MSC3575RoomData } from 'matrix-js-sdk/lib/sliding-sync'
 import { type IStateEvent } from 'matrix-js-sdk/lib/sync-accumulator'
 
+import { isRecord } from '@/domain/json'
 import { type RoomReadState } from '@/domain/readState'
 import { computeRoomKind, VOICE_ROOM_TYPE, type Room } from '@/domain/room'
 
@@ -30,10 +32,6 @@ function getNumber(content: Record<string, unknown>, key: string): number {
   return typeof value === 'number' ? value : 0
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
-}
-
 /** Rooms restrict messages per event type or through the default level. */
 function getPostPowerLevel(powerLevels: Record<string, unknown>): number {
   const messageLevel = isRecord(powerLevels.events)
@@ -46,7 +44,7 @@ function getPostPowerLevel(powerLevels: Record<string, unknown>): number {
 
 function isThreadReply(event: { content: Record<string, unknown> }): boolean {
   const relation = event.content['m.relates_to']
-  return isRecord(relation) && relation.rel_type === 'm.thread'
+  return isRecord(relation) && relation.rel_type === THREAD_RELATION_TYPE.name
 }
 
 /**

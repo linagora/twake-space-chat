@@ -9,6 +9,7 @@ import {
 import { DecryptionFailureCode } from 'matrix-js-sdk/lib/crypto-api'
 
 import { type UndecryptableReason } from '@/domain/encryption'
+import { isRecord } from '@/domain/json'
 import { type Message, type Reaction, type RoomInfo } from '@/domain/message'
 import { type NotificationLevel } from '@/domain/notifications'
 import { toPreviewText, type RoomPreview } from '@/domain/roomPreview'
@@ -19,6 +20,7 @@ import { isBotMember } from './botCommands'
 import { isInMainTimeline, isMessage, isShownMessage } from './isShownMessage'
 import { readAttachment, readCaption } from './matrixAttachments'
 import { isPollStart, readPoll, readPollStart } from './polls'
+import { readBody } from './readBody'
 import { readThreadSummaries } from './readThreadSummaries'
 
 /**
@@ -49,7 +51,7 @@ function isDeletedMessage(event: MatrixEvent): boolean {
  * Older clients quote the answered message at the start of a reply:
  * `> <@bob:x> question` lines then a blank line. The quote is shown apart.
  */
-export function stripReplyFallback(body: string): string {
+function stripReplyFallback(body: string): string {
   const lines = body.split('\n')
   const quoted = lines.findIndex(line => !line.startsWith('>'))
   return quoted > 0 && lines[quoted] === ''
@@ -57,7 +59,7 @@ export function stripReplyFallback(body: string): string {
     : body
 }
 
-export function stripHtmlReplyFallback(html: string): string {
+function stripHtmlReplyFallback(html: string): string {
   return html.replace(/^<mx-reply>[\s\S]*?<\/mx-reply>/, '')
 }
 
@@ -87,10 +89,7 @@ export function toForwardedContent(
 
 /** The ids of `m.room.pinned_events`, in the order of the list. */
 export function readPinnedIds(content: unknown): string[] {
-  const pinned =
-    typeof content === 'object' && content !== null && 'pinned' in content
-      ? content.pinned
-      : null
+  const pinned = isRecord(content) ? content.pinned : null
   return Array.isArray(pinned)
     ? pinned.filter((id): id is string => typeof id === 'string')
     : []
@@ -99,10 +98,8 @@ export function readPinnedIds(content: unknown): string[] {
 /** The text of a version of a message, its reply quote taken off. */
 export function readVersionText(content: unknown): string {
   const body =
-    typeof content === 'object' && content !== null && 'body' in content
-      ? content.body
-      : null
-  return typeof body === 'string' ? stripReplyFallback(body) : ''
+    isRecord(content) && typeof content.body === 'string' ? content.body : ''
+  return stripReplyFallback(body)
 }
 
 /**
@@ -117,8 +114,7 @@ function readReplyId(event: MatrixEvent): string | null {
 }
 
 function readText(event: MatrixEvent): string {
-  const body: unknown = event.getContent().body
-  if (typeof body !== 'string') return ''
+  const body = readBody(event)
   return readReplyId(event) ? stripReplyFallback(body) : body
 }
 
@@ -169,7 +165,7 @@ function readReactions(
 }
 
 /** Why the event cannot be read, null when it can or was deleted. */
-export function readUndecryptableReason(
+function readUndecryptableReason(
   event: MatrixEvent
 ): UndecryptableReason | null {
   // Nothing is left to decrypt: no key would bring a deleted message back

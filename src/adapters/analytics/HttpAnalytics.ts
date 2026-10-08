@@ -11,7 +11,7 @@ interface WireEvent {
   at: string
 }
 
-export interface HttpAnalyticsConfig {
+interface HttpAnalyticsConfig {
   /** `POST {url}/events`: ToM's `/_twake/v1/analytics`, or `ANALYTICS_URL`. */
   url: string
   app: string

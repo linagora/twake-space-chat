@@ -1,6 +1,7 @@
 import { EventTimeline, type MatrixEvent, type Room } from 'matrix-js-sdk'
 
 import { BOT_ID_PATTERN, type BotCommand } from '@/domain/botCommand'
+import { isRecord } from '@/domain/json'
 
 /**
  * MSC4332 « In-room bot commands »: a state event per bot, its state key the
@@ -12,10 +13,7 @@ export const BOT_COMMANDS_TYPES = [
   'm.bot.commands'
 ]
 /** The content key naming the command in a message sent for a bot. */
-export const BOT_COMMAND_KEY = 'org.matrix.msc4332.command'
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null
+const BOT_COMMAND_KEY = 'org.matrix.msc4332.command'
 
 /** The first `m.text` body of an MSC1767 description. */
 function readDescription(description: unknown): string {
@@ -44,7 +42,7 @@ export function parseSyntax(syntax: string): {
   }
 }
 
-export function readBotCommands(event: MatrixEvent): BotCommand[] {
+function readBotCommands(event: MatrixEvent): BotCommand[] {
   const botUserId = event.getStateKey() ?? ''
   const commands: unknown = event.getContent().commands
   if (!botUserId || !Array.isArray(commands)) return []

@@ -5,6 +5,7 @@ import {
   type Room
 } from 'matrix-js-sdk'
 
+import { isRecord } from '@/domain/json'
 import { tallyPoll, type Poll, type PollAnswer } from '@/domain/poll'
 
 // MSC3381 (DECISION.md D54): read under both names, sent under the unstable
@@ -17,10 +18,6 @@ const TEXT = 'org.matrix.msc1767.text'
 const START_TYPES = [POLL_START, 'm.poll.start']
 const RESPONSE_TYPES = [POLL_RESPONSE, 'm.poll.response']
 const END_TYPES = [POLL_END, 'm.poll.end']
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
-}
 
 /** A text of MSC1767: a string, `org.matrix.msc1767.text`, or `m.text`. */
 function readText(value: unknown): string {
@@ -177,14 +174,14 @@ export function buildPollResponse(
   answerId: string
 ): Record<string, unknown> {
   return {
-    'm.relates_to': { rel_type: 'm.reference', event_id: pollId },
+    'm.relates_to': { rel_type: RelationType.Reference, event_id: pollId },
     [POLL_RESPONSE]: { answers: [answerId] }
   }
 }
 
 export function buildPollEnd(pollId: string): Record<string, unknown> {
   return {
-    'm.relates_to': { rel_type: 'm.reference', event_id: pollId },
+    'm.relates_to': { rel_type: RelationType.Reference, event_id: pollId },
     [POLL_END]: {},
     [TEXT]: 'Ended poll'
   }
