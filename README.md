@@ -58,7 +58,7 @@
 3. **Sync** — Sliding Sync streams rooms; unread counts are computed by the client (main timeline + threads you take part in).
 4. **Unlock** — after sign-in, the recovery key comes from ToM and unlocks history on the new device.
 5. **Calls** — media connects first through LiveKit, then you are announced in the call.
-6. **Assistant** — « My assistant » asks ToM (`POST /_twake/v1/bots/me`). ToM creates the bot account on Synapse, writes its Hermes profile (owner only) and returns its master key: Chat opens an encrypted direct room and trusts the bot on the word of ToM. Hermes then listens to `!commands` there and answers with the LLM.
+6. **Assistant** — Chat reads the assistant from ToM (`GET /_twake/v1/bots/me`), and « Activate my assistant » asks ToM for it (`POST`). ToM creates the bot account on Synapse, writes its Hermes profile (owner only) and returns its master key: Chat opens an encrypted direct room and trusts the bot on the word of ToM. Hermes then listens to `!commands` there and answers with the LLM.
 
 Architecture: `src/ui` → `src/application` → `src/domain`, with every protocol behind `src/adapters`. Product decisions live in [`DECISION.md`](DECISION.md).
 

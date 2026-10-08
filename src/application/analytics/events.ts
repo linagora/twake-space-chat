@@ -297,6 +297,8 @@ export type AnalyticsEvent =
   | { name: 'direct_room_create_failed'; errorCode: string }
   | { name: 'assistant_opened'; input: InputMethod }
   | { name: 'assistant_open_failed'; errorCode: string }
+  | { name: 'assistant_activated'; input: InputMethod }
+  | { name: 'assistant_activate_failed'; errorCode: string }
   | { name: 'assistant_invited'; roomId: string; input: InputMethod }
   | { name: 'assistant_invite_failed'; roomId: string; errorCode: string }
   | { name: 'assistant_recovery_asked' }

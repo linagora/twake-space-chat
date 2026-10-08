@@ -1,3 +1,6 @@
+import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -11,13 +14,19 @@ import {
   login
 } from './rooms'
 
-// The assistant of the user (DECISION.md D27), provisioned by the real ToM
-// of the stack (`POST /_twake/v1/bots/me`, the module `bots` of ToM-Server):
-// the account @bot_alice, its Hermes profile under .data/hermes/profiles, its
-// keys published by Hermes once it serves the new profile (it reads the
-// profiles every 30 s, no restart). Without the assistants (no
-// OPENROUTER_API_KEY: ToM answers 404) the tests skip.
+// The assistant of the user (DECISION.md D27, D98), read and created by the
+// real ToM of the stack (`GET` and `POST /_twake/v1/bots/me`, the module
+// `bots` of ToM-Server): the account @bot_alice, its Hermes profile under
+// .data/hermes/profiles, its keys published by Hermes once it serves the new
+// profile (it reads the profiles every 30 s, no restart). Without the
+// assistants (no OPENROUTER_API_KEY: ToM answers 404) the tests skip.
 const TOM = 'http://127.0.0.1:3001'
+// What the tests that answer in place of ToM allow the page
+const CORS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-headers': 'authorization, content-type',
+  'access-control-allow-methods': 'GET, POST'
+}
 
 type Fixtures = Parameters<Parameters<typeof test>[1]>[0]
 
@@ -99,6 +108,58 @@ async function myBot(): Promise<MyBot | null> {
   return answer.bot
 }
 
+/** The Hermes profile of the assistant of bob, as the ToM container sees it. */
+const BOB_PROFILE = '/data/hermes/profiles/bot_bob'
+
+/** Runs a shell command in the ToM container, which shares the profiles. */
+function inTom(command: string): void {
+  execFileSync('docker', [
+    'compose',
+    '-f',
+    fileURLToPath(new URL('../docker/docker-compose.yaml', import.meta.url)),
+    'exec',
+    '-T',
+    'tom',
+    'sh',
+    '-c',
+    command
+  ])
+}
+
+/**
+ * Takes the assistant of bob away: ToM reads none (404 `M_BOT_NOT_FOUND`),
+ * as after /delete. With the Hermes agent of the stack, a bot exists once
+ * ToM wrote the `.env` of its profile: it is moved aside.
+ */
+function deleteAssistantOfBob(): void {
+  inTom(
+    `if [ -f ${BOB_PROFILE}/.env ]; then mv -f ${BOB_PROFILE}/.env ${BOB_PROFILE}/.env.deleted; fi`
+  )
+}
+
+/**
+ * Gives back, as ToM creates it, the assistant a former run took away: on
+ * the stack, a bot made a second time never gets ready (the new login of
+ * ToM stops the agent of the former one, and its device keys are gone). On
+ * a fresh stack bob has none yet, and ToM creates it.
+ */
+function restoreAssistantOfBob(): void {
+  inTom(
+    `if [ -f ${BOB_PROFILE}/.env.deleted ]; then mv -f ${BOB_PROFILE}/.env.deleted ${BOB_PROFILE}/.env; fi`
+  )
+}
+
+/** What ToM reads of the assistant of a user, without ever creating it. */
+async function readAssistant(token: string): Promise<string | undefined> {
+  const response = await fetch(`${TOM}/_twake/v1/bots/me`, {
+    headers: { authorization: `Bearer ${token}` }
+  })
+  const body = (await response.json().catch(() => ({}))) as {
+    errcode?: string
+  }
+  return body.errcode
+}
+
 test('a user opens the encrypted conversation with their assistant, verified by Twake', async fixtures => {
   const { screen } = fixtures
   const bot = await myBot()
@@ -112,6 +173,8 @@ test('a user opens the encrypted conversation with their assistant, verified by 
   })
 
   await expectAssistantEntry(fixtures)
+  // Activated already: nothing to activate
+  await expect(screen.getByTestId('activate-assistant')).toHaveCount(0)
   await fixtures.browser.evaluate(selector => {
     document.querySelector<HTMLElement>(selector)?.click()
     return null
@@ -225,27 +288,22 @@ test('the owner of a room invites their assistant; a guest cannot', async fixtur
   await expect(screen.getByTestId('invite-assistant')).toHaveCount(0)
 })
 
-test('the assistant of a new user shows up once ToM has it ready, with no reload', async fixtures => {
+test('the assistant shows up once ToM has it ready, with no reload', async fixtures => {
   const { screen, browser } = fixtures
-  // ToM, answered here: 503 while Hermes does not serve the new bot yet
+  // ToM, answered here: 503 while Hermes does not serve the bot yet
   // (without Retry-After, as ToM), then the bot. The app asks again by
   // itself, and never again once it has the bot, whatever the sync brings
   const name = `Asked once ${String(Date.now())}`
   const roomId = await createRoom(name, 'Before the assistant')
   let asked = 0
   await browser.route(`${TOM}/_twake/v1/bots/me`, route => {
-    const headers = {
-      'access-control-allow-origin': '*',
-      'access-control-allow-headers': 'authorization, content-type',
-      'access-control-allow-methods': 'POST'
-    }
-    if (route.request.method !== 'POST')
-      return route.fulfill({ status: 204, headers })
+    if (route.request.method !== 'GET')
+      return route.fulfill({ status: 204, headers: CORS })
     asked += 1
     const ready = asked > 1
     return route.fulfill({
       status: ready ? 200 : 503,
-      headers,
+      headers: CORS,
       json: ready
         ? { userId: '@bob:localhost', deviceId: 'BOB', masterKey: 'none' }
         : { errcode: 'M_SERVICE_UNAVAILABLE' }
@@ -272,32 +330,31 @@ test('an assistant whose identity the agent lost is recovered from the room list
   // ToM, answered here: 422 M_BOT_RECOVERY_NEEDED until the recovery is
   // asked, then the bot once the agent has its identity back
   let recovered = false
-  const headers = {
-    'access-control-allow-origin': '*',
-    'access-control-allow-headers': 'authorization, content-type',
-    'access-control-allow-methods': 'POST'
-  }
   await browser.route(`${TOM}/_twake/v1/bots/me/recover`, route => {
     if (route.request.method !== 'POST')
-      return route.fulfill({ status: 204, headers })
+      return route.fulfill({ status: 204, headers: CORS })
     recovered = true
-    return route.fulfill({ status: 202, headers })
+    return route.fulfill({ status: 202, headers: CORS })
   })
   await browser.route(`${TOM}/_twake/v1/bots/me`, route => {
-    if (route.request.method !== 'POST')
-      return route.fulfill({ status: 204, headers })
+    if (route.request.method !== 'GET')
+      return route.fulfill({ status: 204, headers: CORS })
     return route.fulfill(
       recovered
         ? {
             status: 200,
-            headers,
+            headers: CORS,
             json: {
               userId: '@bob:localhost',
               deviceId: 'BOB',
               masterKey: 'none'
             }
           }
-        : { status: 422, headers, json: { errcode: 'M_BOT_RECOVERY_NEEDED' } }
+        : {
+            status: 422,
+            headers: CORS,
+            json: { errcode: 'M_BOT_RECOVERY_NEEDED' }
+          }
     )
   })
   await signIn(fixtures)
@@ -308,6 +365,89 @@ test('an assistant whose identity the agent lost is recovered from the room list
   await recover.click()
   await expectAssistantEntry(fixtures)
   await expect(screen.getByTestId('recover-assistant')).toHaveCount(0)
+})
+
+test('a user without an assistant activates it from the room list, and again once it is deleted', async fixtures => {
+  const { screen, browser } = fixtures
+  const token = await login('bob')
+  deleteAssistantOfBob()
+  // ToM tells bob has none only when it runs the assistants
+  skipUnlessAssistant((await readAssistant(token)) === 'M_BOT_NOT_FOUND')
+  if (!hasAssistant) return
+  // The real ToM, but for the first creation, which fails
+  let creations = 0
+  await browser.route(`${TOM}/_twake/v1/bots/me`, route => {
+    if (route.request.method !== 'POST') return route.continue()
+    creations += 1
+    if (creations === 1) {
+      return route.fulfill({
+        status: 500,
+        headers: CORS,
+        json: { errcode: 'M_UNKNOWN' }
+      })
+    }
+    restoreAssistantOfBob()
+    return route.continue()
+  })
+  await signIn(fixtures, 'bob')
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await expect(screen.getByTestId('device-unlocked')).toBeAttached({
+    timeout: 60_000
+  })
+
+  // « Activate my assistant » in place of « My assistant »: opening Chat
+  // created nothing
+  const activate = screen.getByRole('button', { name: 'Activate my assistant' })
+  await expect(activate).toBeVisible({ timeout: 30_000 })
+  await expect(screen.getByTestId('open-assistant')).toHaveCount(0)
+  expect(creations).toBe(0)
+  expect(await readAssistant(token)).toBe('M_BOT_NOT_FOUND')
+
+  // A failure says so, with a retry, and the action stays
+  await activate.click()
+  const failure = screen.getByTestId('assistant-activate-error')
+  await expect(failure).toContainText(
+    'My assistant could not be activated, try again',
+    { timeout: 30_000 }
+  )
+  await expect(activate).toBeVisible()
+  await expectNoAxeViolations(browser)
+
+  // Tried again: ToM creates the assistant, shown as being activated, then
+  // its room opens. The indicator may be short: it is caught as it shows
+  await browser.evaluate(() => {
+    const observer = new MutationObserver(() => {
+      const shown = document.querySelector(
+        '[data-testid="assistant-activating"]'
+      )
+      if (!shown) return
+      document.body.dataset.activating = shown.textContent
+      observer.disconnect()
+    })
+    observer.observe(document.body, { childList: true, subtree: true })
+    return null
+  })
+  await failure.getByRole('button', { name: 'Retry' }).click()
+  await expect(screen.getByTestId('timeline')).toBeVisible({
+    timeout: READY_WAIT_MS
+  })
+  expect(
+    await browser.evaluate(() => document.body.dataset.activating ?? '')
+  ).toContain('Activating my assistant')
+  await expect(screen.getByTestId('assistant-room')).toContainText(
+    'bob — assistant',
+    { timeout: 30_000 }
+  )
+  await expect(screen.getByTestId('activate-assistant')).toHaveCount(0)
+  await expect(failure).toHaveCount(0)
+
+  // Deleted: the next load offers to activate it again
+  deleteAssistantOfBob()
+  await fixtures.app.open('/')
+  await expect(
+    screen.getByRole('button', { name: 'Activate my assistant' })
+  ).toBeVisible({ timeout: 30_000 })
+  await expect(screen.getByTestId('assistant-room')).toHaveCount(0)
 })
 
 test('a user sends one message to their assistant, quoted as data, from the menu of the message', async fixtures => {

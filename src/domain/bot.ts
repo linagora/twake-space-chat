@@ -11,15 +11,16 @@ export interface MyBot {
 }
 
 /**
- * What ToM answers for the assistant: the bot, `recovery_needed` while its
- * identity waits for its owner to ask for it back (the agent lost it), or
- * null without one.
+ * What ToM answers for the assistant: the bot, `not_activated` while the
+ * user has none (never created, or deleted) and may create it,
+ * `recovery_needed` while its identity waits for its owner to ask for it
+ * back (the agent lost it), or null without one.
  */
-export type MyBotAnswer = MyBot | 'recovery_needed' | null
+export type MyBotAnswer = MyBot | 'not_activated' | 'recovery_needed' | null
 
-/** The bot of an answer of ToM, null while it waits for its recovery. */
+/** The bot of an answer of ToM, null while it waits to be created or recovered. */
 export function botOf(answer: MyBotAnswer): MyBot | null {
-  return answer === 'recovery_needed' ? null : answer
+  return typeof answer === 'string' ? null : answer
 }
 
 /** `@bot_<localpart>:<server>`: the id of the bot of a user (D27). */

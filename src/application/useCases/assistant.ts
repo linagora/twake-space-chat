@@ -118,6 +118,47 @@ export function makeOpenMyAssistant(deps: {
   }
 }
 
+/**
+ * - `no_assistant`: ToM could not create it.
+ * - `recovery_needed`: ToM has it already, and its identity waits for its
+ *   owner to ask for it back.
+ */
+export type ActivateMyAssistantError = 'recovery_needed' | OpenMyAssistantError
+
+export type ActivateMyAssistant = (
+  input: InputMethod
+) => Promise<CreateRoomResult<ActivateMyAssistantError>>
+
+/**
+ * Has ToM create the assistant of the user, on their request only (D98),
+ * then opens its room as `openMyAssistant` does.
+ */
+export function makeActivateMyAssistant(deps: {
+  botProvisioning: BotProvisioning
+  openMyAssistant: OpenMyAssistant
+  analytics: Analytics
+}): ActivateMyAssistant {
+  const { botProvisioning, openMyAssistant, analytics } = deps
+  return input =>
+    tracked(
+      analytics,
+      { name: 'assistant_activated', input },
+      () => activate(input),
+      errorCode => ({ name: 'assistant_activate_failed', errorCode })
+    )
+
+  async function activate(
+    input: InputMethod
+  ): Promise<CreateRoomResult<ActivateMyAssistantError>> {
+    const answer = await botProvisioning.ensureMyBot()
+    if (answer === 'recovery_needed') {
+      return { ok: false, error: 'recovery_needed' }
+    }
+    if (botOf(answer) === null) return { ok: false, error: 'no_assistant' }
+    return openMyAssistant(input)
+  }
+}
+
 export type WatchMyAssistantKeys = (
   botUserId: string,
   /** Called after each pass: what ToM gives may have changed. */

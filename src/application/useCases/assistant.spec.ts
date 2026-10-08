@@ -1,5 +1,6 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { type BotProvisioning } from '@/application/ports/BotProvisioning'
+import { type MyBot, type MyBotAnswer } from '@/domain/bot'
 import { NO_PERMISSIONS } from '@/domain/roomManagement'
 import { InMemoryBotProvisioning } from '@/test/fakes/InMemoryBotProvisioning'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
@@ -8,6 +9,7 @@ import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 import { chatPorts } from '@/test/fakes/chatPorts'
 
 import {
+  makeActivateMyAssistant,
   makeAskAssistant,
   makeInviteMyAssistant,
   makeOpenMyAssistant,
@@ -33,6 +35,10 @@ function tomGiving(
       calls.push('fetch')
       return answer()
     },
+    ensureMyBot: () => {
+      calls.push('ensure')
+      return answer()
+    },
     forgetMyBot: () => {
       calls.push('forget')
     },
@@ -48,32 +54,43 @@ function settle(): Promise<void> {
   })
 }
 
-function setup(bot: typeof BOT | null = BOT): {
+/** `created`: the bot ToM makes when the user activates their assistant. */
+function setup(
+  bot: MyBotAnswer = BOT,
+  created: MyBot | null = null
+): {
   analytics: InMemoryAnalytics
   encryption: InMemoryEncryption
   roomManagement: InMemoryRoomManagement
   botProvisioning: InMemoryBotProvisioning
   open: ReturnType<typeof makeOpenMyAssistant>
   invite: ReturnType<typeof makeInviteMyAssistant>
+  activate: ReturnType<typeof makeActivateMyAssistant>
 } {
   const analytics = new InMemoryAnalytics()
   const encryption = new InMemoryEncryption({ validKey: 'key' })
   const roomManagement = new InMemoryRoomManagement()
-  const botProvisioning = new InMemoryBotProvisioning(bot)
+  const botProvisioning = new InMemoryBotProvisioning(bot, created)
+  const open = makeOpenMyAssistant({
+    botProvisioning,
+    roomManagement,
+    encryption,
+    analytics
+  })
   return {
     analytics,
     encryption,
     roomManagement,
     botProvisioning,
-    open: makeOpenMyAssistant({
-      botProvisioning,
-      roomManagement,
-      encryption,
-      analytics
-    }),
+    open,
     invite: makeInviteMyAssistant({
       botProvisioning,
       roomManagement,
+      analytics
+    }),
+    activate: makeActivateMyAssistant({
+      botProvisioning,
+      openMyAssistant: open,
       analytics
     })
   }
@@ -106,6 +123,7 @@ describe('my assistant', () => {
       // ToM records the home once the bot has joined: here, never
       botProvisioning: {
         fetchMyBot: () => Promise.resolve(BOT),
+        ensureMyBot: () => Promise.resolve(BOT),
         forgetMyBot: () => undefined,
         saveRecovery: () => Promise.resolve(true),
         saveHomeRoom: () => new Promise<void>(() => undefined)
@@ -175,6 +193,53 @@ describe('my assistant', () => {
       name: 'assistant_invite_failed',
       errorCode: 'forbidden'
     })
+  })
+})
+
+describe('activate my assistant', () => {
+  it('has ToM create the assistant, then opens its room as « My assistant » does', async () => {
+    const { activate, encryption, botProvisioning, analytics } = setup(
+      'not_activated',
+      BOT
+    )
+    encryption.masterKeys.set(BOT.userId, BOT.masterKey)
+
+    expect(await activate('pointer')).toEqual({
+      ok: true,
+      roomId: `!dm-${BOT.userId}`
+    })
+    expect(encryption.trustedDevices).toEqual([
+      { userId: BOT.userId, deviceId: BOT.deviceId }
+    ])
+    expect(botProvisioning.homeRooms).toEqual([`!dm-${BOT.userId}`])
+    expect(analytics.events.map(event => event.name)).toEqual([
+      'assistant_activated',
+      'assistant_opened'
+    ])
+  })
+
+  it('reports an assistant ToM could not create, and opens nothing', async () => {
+    const { activate, roomManagement, analytics } = setup('not_activated')
+
+    expect(await activate('pointer')).toEqual({
+      ok: false,
+      error: 'no_assistant'
+    })
+    expect(roomManagement.directWith).toEqual([])
+    expect(analytics.events.at(-1)).toEqual({
+      name: 'assistant_activate_failed',
+      errorCode: 'no_assistant'
+    })
+  })
+
+  it('says when the assistant ToM has already waits for its recovery', async () => {
+    const { activate, roomManagement } = setup('recovery_needed')
+
+    expect(await activate('pointer')).toEqual({
+      ok: false,
+      error: 'recovery_needed'
+    })
+    expect(roomManagement.directWith).toEqual([])
   })
 })
 

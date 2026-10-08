@@ -1,7 +1,14 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, render, screen, waitFor } from '@testing-library/react'
-import { type ReactElement } from 'react'
+import {
+  act,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+  type RenderHookResult
+} from '@testing-library/react'
+import { type ReactElement, type ReactNode } from 'react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { TomBotProvisioning } from '@/adapters/tom/TomBotProvisioning'
@@ -13,7 +20,11 @@ import { chatPorts } from '@/test/fakes/chatPorts'
 
 import { LiveUpdates } from './LiveUpdates'
 import { ChatAppProvider } from './chatAppContext'
-import { useIsMyAssistant } from './useMyBot'
+import {
+  useActivateMyAssistant,
+  useIsMyAssistant,
+  useMyBotAnswer
+} from './useMyBot'
 
 const BOT = {
   userId: '@bot_alice:localhost',
@@ -21,6 +32,8 @@ const BOT = {
   masterKey: 'key'
 }
 const MY_BOT_URL = 'https://tom/_twake/v1/bots/me'
+/** The direct room InMemoryRoomManagement makes with the bot. */
+const ROOM_OF_THE_BOT = `!dm-${BOT.userId}`
 /** Past the time LiveUpdates merges a burst of changes in. */
 const AFTER_BURST_MS = 200
 
@@ -104,6 +117,36 @@ function shownAuthors(): (string | null)[] {
   return screen.getAllByTestId('message').map(message => message.textContent)
 }
 
+/** The hooks of a screen, in the app with ToM and in-memory Matrix. */
+function renderWithApp<T>(hooks: () => T): RenderHookResult<T, unknown> {
+  const app = createChatApp({
+    ...chatPorts(new InMemoryChatRepository({})),
+    roomManagement: new InMemoryRoomManagement(),
+    encryption: new InMemoryEncryption({ validKey: 'k' }),
+    verification: new InMemoryEncryption({ validKey: 'k' }),
+    analytics: new InMemoryAnalytics(),
+    botProvisioning: new TomBotProvisioning('https://tom', () => 'Bearer t')
+  })
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } }
+  })
+  return renderHook(hooks, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>
+        <ChatAppProvider
+          value={{
+            app,
+            accountKey: '@alice:localhost',
+            userId: '@alice:localhost'
+          }}
+        >
+          {children}
+        </ChatAppProvider>
+      </QueryClientProvider>
+    )
+  })
+}
+
 describe('useIsMyAssistant', () => {
   const realFetch = global.fetch
   let fetchMock: jest.Mock
@@ -154,5 +197,131 @@ describe('useIsMyAssistant', () => {
 
     expect(shownAuthors()).toEqual(['person', 'person', 'person'])
     expect(askedToM()).toBe(1)
+  })
+})
+
+describe('the activation of the assistant', () => {
+  const realFetch = global.fetch
+  let fetchMock: jest.Mock
+
+  beforeEach(() => {
+    fetchMock = jest.fn()
+    global.fetch = fetchMock
+  })
+
+  afterEach(() => {
+    global.fetch = realFetch
+  })
+
+  /**
+   * ToM, answering its reads with `reads` and its creations with `creations`
+   * in turn, the last one again and again.
+   */
+  function tomAnswering(reads: Answer[], creations: Answer[] = []): void {
+    fetchMock.mockImplementation((url: string, init: RequestInit) => {
+      // The home room of the bot
+      if (url !== MY_BOT_URL) return Promise.resolve(answer(204, null))
+      const answers = init.method === 'POST' ? creations : reads
+      return Promise.resolve(answers.length > 1 ? answers.shift() : answers[0])
+    })
+  }
+
+  /** The requests of the app for the assistant, in order. */
+  function askedToM(): (string | undefined)[] {
+    return (fetchMock.mock.calls as [string, RequestInit][])
+      .filter(([url]) => url === MY_BOT_URL)
+      .map(([, init]) => init.method)
+  }
+
+  it('reads the assistant of a user who has none, and never creates it', async () => {
+    tomAnswering([answer(404, { errcode: 'M_BOT_NOT_FOUND' })])
+
+    const { result } = renderWithApp(() => useMyBotAnswer())
+
+    await waitFor(() => {
+      expect(result.current).toBe('not_activated')
+    })
+    expect(askedToM()).toEqual(['GET'])
+  })
+
+  it('creates the assistant on request, opens its room, and has it from then on', async () => {
+    tomAnswering(
+      [answer(404, { errcode: 'M_BOT_NOT_FOUND' })],
+      [answer(200, BOT)]
+    )
+    const onOpened = jest.fn()
+    const { result } = renderWithApp(() => ({
+      answer: useMyBotAnswer(),
+      activation: useActivateMyAssistant(onOpened)
+    }))
+    await waitFor(() => {
+      expect(result.current.answer).toBe('not_activated')
+    })
+
+    act(() => {
+      result.current.activation.mutate()
+    })
+
+    await waitFor(() => {
+      expect(result.current.answer).toEqual(BOT)
+    })
+    expect(onOpened).toHaveBeenCalledWith(ROOM_OF_THE_BOT)
+    // The bot ToM created comes back without another request
+    expect(askedToM()).toEqual(['GET', 'POST'])
+  })
+
+  it('still offers the activation after a failure, which the user tries again', async () => {
+    tomAnswering(
+      [answer(404, { errcode: 'M_BOT_NOT_FOUND' })],
+      [answer(500, {}), answer(200, BOT)]
+    )
+    const onOpened = jest.fn()
+    const { result } = renderWithApp(() => ({
+      answer: useMyBotAnswer(),
+      activation: useActivateMyAssistant(onOpened)
+    }))
+    await waitFor(() => {
+      expect(result.current.answer).toBe('not_activated')
+    })
+
+    act(() => {
+      result.current.activation.mutate()
+    })
+    await waitFor(() => {
+      expect(result.current.activation.isError).toBe(true)
+    })
+    expect(result.current.answer).toBe('not_activated')
+    expect(onOpened).not.toHaveBeenCalled()
+
+    act(() => {
+      result.current.activation.mutate()
+    })
+    await waitFor(() => {
+      expect(result.current.answer).toEqual(BOT)
+    })
+    expect(onOpened).toHaveBeenCalledWith(ROOM_OF_THE_BOT)
+  })
+
+  it('offers the recovery instead when ToM has the assistant already, its identity lost', async () => {
+    const recovery = answer(422, { errcode: 'M_BOT_RECOVERY_NEEDED' })
+    tomAnswering(
+      [answer(404, { errcode: 'M_BOT_NOT_FOUND' }), recovery],
+      [recovery]
+    )
+    const { result } = renderWithApp(() => ({
+      answer: useMyBotAnswer(),
+      activation: useActivateMyAssistant(() => undefined)
+    }))
+    await waitFor(() => {
+      expect(result.current.answer).toBe('not_activated')
+    })
+
+    act(() => {
+      result.current.activation.mutate()
+    })
+
+    await waitFor(() => {
+      expect(result.current.answer).toBe('recovery_needed')
+    })
   })
 })

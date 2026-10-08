@@ -1,4 +1,9 @@
-import { useQuery } from '@tanstack/react-query'
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type UseMutationResult
+} from '@tanstack/react-query'
 
 import { botOf, type MyBot, type MyBotAnswer } from '@/domain/bot'
 
@@ -28,6 +33,37 @@ export const assistantRoomKey = (accountKey: string): string[] => [
   'assistantRoom',
   accountKey
 ]
+
+/**
+ * Activates the assistant of the user, on their request (D98): ToM creates
+ * it, then its room opens and goes to `onOpened`. A failure keeps the answer
+ * `not_activated`, so the user may try again.
+ */
+export function useActivateMyAssistant(
+  onOpened: (roomId: string) => void
+): UseMutationResult<string, Error, void> {
+  const { app, accountKey } = useChatApp()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async () => {
+      const result = await app.activateMyAssistant?.('pointer')
+      if (!result?.ok) throw new Error(result?.error ?? 'no_assistant')
+      return result.roomId
+    },
+    onSuccess: roomId => {
+      queryClient.setQueryData(assistantRoomKey(accountKey), roomId)
+      // Read again: ToM gives the assistant it created without a request
+      void queryClient.invalidateQueries({ queryKey: myBotKey(accountKey) })
+      onOpened(roomId)
+    },
+    onError: error => {
+      // ToM has it already, its identity lost: the screens offer its recovery
+      if (error.message === 'recovery_needed') {
+        void queryClient.invalidateQueries({ queryKey: myBotKey(accountKey) })
+      }
+    }
+  })
+}
 
 /** The direct room with the assistant of the user; null before or without. */
 export function useMyAssistantRoomId(): string | null {
