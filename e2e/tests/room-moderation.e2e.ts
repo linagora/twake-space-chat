@@ -114,4 +114,7 @@ test('the creator of a room v12 makes a member moderator from the members list, 
   await expect(screen.getByTestId('member-make-moderator')).toHaveCount(0)
   await screen.getByTestId('member-make-member').click()
   await expect(bob).not.toContainText('Moderator', { timeout: 30_000 })
+  // A member again: the menu offers moderator back
+  await bob.getByTestId('member-menu').click()
+  await expect(screen.getByTestId('member-make-moderator')).toBeVisible()
 })

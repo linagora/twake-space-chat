@@ -296,7 +296,7 @@ export function RoomMembers({ roomId }: { roomId: string }): ReactElement {
                   const target = menu.member
                   setMenu(null)
                   setProblem(null)
-                  void app
+                  void app.members
                     .setMemberRole(roomId, target.userId, role, 'pointer')
                     .then(report)
                 }}
