@@ -146,4 +146,4 @@ if [ -n "$OPENROUTER_API_KEY" ]; then
   node scripts/hermes-identity.mjs .data/hermes >.data/hermes-identity.log 2>&1 &
   echo "Bot @hermes_demo:localhost: Hermes gateway started"
 fi
-echo "Synapse :8008, ToM :3001, Meet :8071, public pages :8090, Dex dex.localhost:5556, mails :8025: ready"
+echo "Synapse :8008, ToM :3001, Meet :8071, public pages :8095, Dex dex.localhost:5556, mails :8025: ready"

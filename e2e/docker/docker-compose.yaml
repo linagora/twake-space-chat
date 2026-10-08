@@ -206,10 +206,10 @@ services:
     environment:
       HOMESERVER_URL: http://synapse:8008
       SERVER_NAME: localhost
-      PUBLIC_URL: http://127.0.0.1:8090
+      PUBLIC_URL: http://127.0.0.1:8095
       CHAT_URL: http://127.0.0.1:3100
     ports:
-      - '127.0.0.1:8090:8090'
+      - '127.0.0.1:8095:8090'
     depends_on:
       synapse:
         condition: service_healthy

@@ -1,6 +1,6 @@
 // The Broadcasts (DECISION.md D88): pages people follow, apart from the
 // discussions, with a public web page when they are open to anyone. The
-// public pages are the service of broadcast-pages/, on port 8090 of the
+// public pages are the service of broadcast-pages/, on port 8095 of the
 // stack (docker/docker-compose.yaml).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
@@ -10,7 +10,7 @@ import { showRoomInfo, signIn } from './flows'
 import { aliceSays, findRoomId, login } from './rooms'
 
 const HOMESERVER = 'http://127.0.0.1:8008'
-const PAGES = 'http://127.0.0.1:8090'
+const PAGES = 'http://127.0.0.1:8095'
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
@@ -128,7 +128,7 @@ test(
     await screen.getByTestId('rail-broadcasts').click()
     await screen.getByTestId('create-page').click()
     await screen.getByTestId('create-name').fill(name)
-    await screen.getByTestId('create-page-access').click()
+    await screen.getByRole('combobox', { name: 'Who can follow' }).click()
     await screen.getByTestId('page-access-approval').click()
     // No address: no public page
     await expect(screen.getByTestId('create-page-address')).toHaveCount(0)
