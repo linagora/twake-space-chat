@@ -5,6 +5,7 @@ import {
   type RoomRequestError
 } from '@/application/ports/ChatRepository'
 import { prepareOutgoing } from '@/domain/botCommand'
+import { isRoomMention } from '@/domain/mention'
 import { type Message } from '@/domain/message'
 import { type Result } from '@/domain/result'
 import { type ThreadResolution } from '@/domain/thread'
@@ -137,7 +138,7 @@ export function makeReplyInThread(deps: {
       name: 'thread_reply_sent',
       roomId,
       input,
-      mentionCount: outgoing.mentions.length,
+      mentionCount: outgoing.mentions.filter(m => !isRoomMention(m)).length,
       isBotCommand: outgoing.command !== null
     })
     const result: Result<SendMessageUseCaseError> = outgoing.error

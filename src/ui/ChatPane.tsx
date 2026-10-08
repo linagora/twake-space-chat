@@ -25,6 +25,7 @@ import { ConversationComposer } from './ConversationComposer'
 import { MessageRun } from './MessageRun'
 import { PersonAvatar } from './PersonAvatar'
 import { PollDialog } from './PollDialog'
+import { RoomReplaced } from './RoomReplaced'
 import { RoomUnavailable } from './RoomUnavailable'
 import { CallButton, OngoingCallBanner } from './calls/CallEntry'
 import { CallView } from './calls/CallView'
@@ -119,10 +120,13 @@ export function ChatPane({
   const { data: permissions } = useQuery(
     permissionsQuery(app, accountKey, roomId)
   )
+  // An upgraded room is read-only: the new one takes over
+  const replacedBy = view?.info.replacedBy ?? null
   const mayPost =
-    !listedRoom ||
-    !permissions ||
-    canPost(listedRoom, permissions.ownPowerLevel)
+    replacedBy === null &&
+    (!listedRoom ||
+      !permissions ||
+      canPost(listedRoom, permissions.ownPowerLevel))
   // Between two people, the header says the status of the other (D54)
   const isDirect = listedRoom?.kind === 'direct'
   const { data: roomMembers = [] } = useQuery({
@@ -503,6 +507,8 @@ export function ChatPane({
                 : undefined
             }
           />
+        ) : replacedBy ? (
+          <RoomReplaced roomId={roomId} replacedBy={replacedBy} />
         ) : (
           <Stack paddingX={3} paddingY={2} data-testid="cannot-post">
             <Typography variant="body2" color="text.secondary">

@@ -5,7 +5,7 @@ import {
   type SendMessageError
 } from '@/application/ports/ChatRepository'
 import { prepareOutgoing, type BotCommand } from '@/domain/botCommand'
-import { type Mention } from '@/domain/mention'
+import { isRoomMention, type Mention } from '@/domain/mention'
 import { type Result } from '@/domain/result'
 
 export type SendMessageUseCaseError =
@@ -44,7 +44,7 @@ export function makeSendMessage(deps: {
       roomId,
       input,
       isReply: replyToId !== null,
-      mentionCount: outgoing.mentions.length,
+      mentionCount: outgoing.mentions.filter(m => !isRoomMention(m)).length,
       isBotCommand: outgoing.command !== null
     })
 

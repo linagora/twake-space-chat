@@ -1,5 +1,5 @@
-import { type Mention } from '@/domain/mention'
-import { userPermalink } from '@/domain/permalink'
+import { isRoomMention, type Mention } from '@/domain/mention'
+import { roomPermalink, userPermalink } from '@/domain/permalink'
 
 import { escapeHtml, markdownToHtml } from './markdown'
 
@@ -19,12 +19,14 @@ export function buildTextContent(
   /** An action of the sender (`/me`). */
   isEmote = false
 ): Record<string, unknown> {
+  // A linked room notifies nobody
+  const people = mentions.filter(mention => !isRoomMention(mention))
   const content: Record<string, unknown> = {
     msgtype: isEmote ? 'm.emote' : 'm.text',
     body: text,
     'm.mentions':
-      mentions.length > 0
-        ? { user_ids: mentions.map(mention => mention.userId) }
+      people.length > 0
+        ? { user_ids: people.map(mention => mention.userId) }
         : {}
   }
   const markdown = markdownToHtml(text)
@@ -53,7 +55,10 @@ export function buildTextContent(
   // ponytail: names are linked in the HTML, code and links included
   const html = formatted.replace(pattern, name => {
     const userId = byName.get(name) ?? ''
-    return `<a href="${userPermalink(userId)}">${name}</a>`
+    const href = isRoomMention({ userId, name })
+      ? roomPermalink(userId)
+      : userPermalink(userId)
+    return `<a href="${href}">${name}</a>`
   })
   return {
     ...content,

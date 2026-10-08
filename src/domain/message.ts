@@ -1,5 +1,6 @@
 import { type Attachment } from './attachment'
 import { type UndecryptableReason } from './encryption'
+import { type Location } from './location'
 import { type NotificationLevel } from './notifications'
 import { type Poll } from './poll'
 import { type ThreadSummary } from './thread'
@@ -28,6 +29,8 @@ export interface Message {
   notice: MessageNotice | null
   /** The file the message carries, null for a text. */
   attachment: Attachment | null
+  /** A place shared (`m.location`): `text` is its description. */
+  location?: Location
   /** A poll (D54): `text` is then its question. Absent for any other message. */
   poll?: Poll
   /** Epoch milliseconds. */
@@ -113,6 +116,8 @@ export interface RoomInfo {
   shareAlias: string | null
   /** Notifications of the room are off for the user. */
   notificationLevel: NotificationLevel
+  /** The room was upgraded (`m.room.tombstone`): the id of the room that replaces it. */
+  replacedBy?: string | null
 }
 
 /** The two moments fall on the same day, in the time zone of the user. */

@@ -475,7 +475,9 @@ export function Composer({
               query={suggestions.query}
               suggestions={suggestions.suggestions}
               activeIndex={suggestions.activeIndex}
-              onPick={suggestions.pick}
+              onPick={suggestion => {
+                suggestions.pick(suggestion)
+              }}
             />
           ) : null}
           {formatting && formats.isOpen ? (

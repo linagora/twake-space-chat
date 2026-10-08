@@ -437,7 +437,70 @@ describe('readRoomPreview', () => {
   })
 })
 
+describe('readMessages, a location', () => {
+  const locationEvent = (
+    id: string,
+    content: Record<string, unknown>
+  ): MatrixEvent =>
+    new MatrixEvent({
+      event_id: id,
+      room_id: ROOM_ID,
+      sender: PIERRE,
+      type: EventType.RoomMessage,
+      origin_server_ts: 1,
+      content: { msgtype: 'm.location', body: 'Eiffel Tower', ...content }
+    })
+
+  it('reads the place of geo_uri or of its MSC3488 form, and keeps the body', async () => {
+    const room = makeRoom()
+    await room.addLiveEvents(
+      [
+        locationEvent('$a', { geo_uri: 'geo:48.8584,2.2945' }),
+        locationEvent('$b', {
+          'org.matrix.msc3488.location': { uri: 'geo:1,2;u=3' }
+        }),
+        locationEvent('$c', { geo_uri: 'geo:nowhere' })
+      ],
+      { addToState: false }
+    )
+
+    const [a, b, c] = readMessages(room, ME)
+
+    expect(a).toMatchObject({
+      text: 'Eiffel Tower',
+      location: { lat: 48.8584, lon: 2.2945 }
+    })
+    expect(b?.location).toEqual({ lat: 1, lon: 2 })
+    expect(c?.location).toBeUndefined()
+    expect(c?.text).toBe('Eiffel Tower')
+  })
+})
+
 describe('readRoomInfo', () => {
+  it('reads the room that replaces an upgraded one', () => {
+    const room = makeRoom()
+    const tombstone = (content: Record<string, unknown>): MatrixEvent =>
+      new MatrixEvent({
+        type: 'm.room.tombstone',
+        state_key: '',
+        sender: ME,
+        event_id: '$tomb',
+        room_id: ROOM_ID,
+        content
+      })
+    const state = room.getLiveTimeline().getState(EventTimeline.FORWARDS)
+
+    expect(readRoomInfo(room, 'all').replacedBy).toBe(null)
+
+    state?.setStateEvents([
+      tombstone({ body: 'upgraded', replacement_room: '!new:twake.app' })
+    ])
+    expect(readRoomInfo(room, 'all').replacedBy).toBe('!new:twake.app')
+
+    state?.setStateEvents([tombstone({ replacement_room: 'garbage' })])
+    expect(readRoomInfo(room, 'all').replacedBy).toBe(null)
+  })
+
   it('reads the name, the topic and the member count', () => {
     const room = makeRoom()
     room

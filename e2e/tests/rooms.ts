@@ -766,3 +766,39 @@ export async function aliceReceiptTypes(roomId: string): Promise<string[]> {
   }
   return [...types]
 }
+
+/** Bob shares a place in the room, as Element does (`m.location`, MSC3488). */
+export async function bobSharesLocation(
+  roomId: string,
+  body: string,
+  geoUri: string
+): Promise<void> {
+  const bob = await login('bob')
+  sequence += 1
+  await call(
+    'PUT',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/send/m.room.message/e2eloc${String(Date.now())}${String(sequence)}`,
+    bob,
+    {
+      msgtype: 'm.location',
+      body,
+      geo_uri: geoUri,
+      'org.matrix.msc3488.location': { uri: geoUri, description: body }
+    }
+  )
+}
+
+/**
+ * Alice upgrades the room to a new version (Synapse `/upgrade`): the old one
+ * gets its tombstone. Returns the id of the new room.
+ */
+export async function aliceUpgradesRoom(roomId: string): Promise<string> {
+  const alice = await login('alice')
+  const json = await call(
+    'POST',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/upgrade`,
+    alice,
+    { new_version: '10' }
+  )
+  return json.replacement_room as string
+}

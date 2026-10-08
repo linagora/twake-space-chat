@@ -26,7 +26,7 @@ export function useSuggestions({
   query: string
   suggestions: readonly ComposerSuggestion[]
   activeIndex: number
-  pick: (suggestion: ComposerSuggestion) => void
+  pick: (suggestion: ComposerSuggestion, input?: 'keyboard' | 'pointer') => void
   /** Arrows, Enter, Tab, Escape while the list shows; true: handled. */
   handleKey: (event: KeyboardEvent) => boolean
 } {
@@ -55,7 +55,10 @@ export function useSuggestions({
   const index = active.text === text ? active.index : 0
   const activeIndex = Math.min(index, suggestions.length - 1)
 
-  const pick = (suggestion: ComposerSuggestion): void => {
+  const pick = (
+    suggestion: ComposerSuggestion,
+    input: 'keyboard' | 'pointer' = 'pointer'
+  ): void => {
     if (!trigger || !query) return
     // A command keeps its « / »: the text shows what the bot gets
     const inserted =
@@ -65,7 +68,10 @@ export function useSuggestions({
       text.slice(0, query.start) + inserted + text.slice(caret),
       query.start + inserted.length
     )
-    if (trigger.kind === 'mention') onPicked(suggestion)
+    if (trigger.kind === 'mention' || trigger.kind === 'room') {
+      onPicked(suggestion)
+    }
+    trigger.onPicked?.(suggestion, input)
   }
   const handleKey = (event: KeyboardEvent): boolean => {
     const chosen = suggestions[activeIndex]
@@ -82,7 +88,7 @@ export function useSuggestions({
     }
     if (event.key === 'Enter' || event.key === 'Tab') {
       event.preventDefault()
-      pick(chosen)
+      pick(chosen, 'keyboard')
       return true
     }
     if (event.key === 'Escape') {
