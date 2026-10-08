@@ -24,7 +24,14 @@ import {
 } from './displayPreferences'
 import { useI18n } from './useI18n'
 
-type Kind = keyof Levels
+type Kind = 'directMessages' | 'groups'
+type Switches = 'mentionsOfMe' | 'invitations' | 'memberEvents' | 'notices'
+const SWITCHES: Switches[] = [
+  'mentionsOfMe',
+  'invitations',
+  'memberEvents',
+  'notices'
+]
 
 /** The defaults of the account: what direct and group rooms tell. */
 export function NotificationSettings(): ReactElement {
@@ -119,6 +126,26 @@ export function NotificationSettings(): ReactElement {
     <Stack gap={2}>
       {choice('directMessages')}
       {choice('groups')}
+      <FormControl component="fieldset" disabled={!settings || save.isPending}>
+        <FormLabel component="legend">{t('notifications.events')}</FormLabel>
+        {SWITCHES.map(key => (
+          <FormControlLabel
+            key={key}
+            control={
+              <Switch
+                checked={settings?.[key] ?? false}
+                slotProps={{
+                  input: { 'data-testid': `rule-${key}` } as object
+                }}
+                onChange={(_event, checked) => {
+                  if (settings) save.mutate({ ...settings, [key]: checked })
+                }}
+              />
+            }
+            label={t(`notifications.${key}`)}
+          />
+        ))}
+      </FormControl>
       <FormControl component="fieldset">
         <FormLabel component="legend">
           {t('notifications.thisDevice')}

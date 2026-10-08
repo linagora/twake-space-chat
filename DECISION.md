@@ -1851,3 +1851,18 @@ bubble, on the side of the middle of the pane, inside the grey highlight
 of the message under the pointer; its place is kept while it is hidden, so
 the bubble never moves when it comes. Its menu, and the emoji picker that
 takes its place, open above it.
+
+## D85. Switches for mentions, invitations, member events and notices (decided 2026-10-08; completes D22)
+
+- Settings > Notifications shows the four switches of the Flutter client,
+  each one writing the default push rules of its kind
+  (`EVENT_RULES`, `roomFlags.ts`): mentions of my name or user name
+  (`.m.rule.is_user_mention`, `.m.rule.contains_display_name`,
+  `.m.rule.contains_user_name`), room invitations (`.m.rule.invite_for_me`),
+  member events (`.m.rule.member_event`) and notices
+  (`.m.rule.suppress_notices`). A switch is on when one of its rules notifies;
+  a rule the server lacks is skipped, and without any the default of the
+  spec applies (mentions and invitations on, member events and notices off).
+- The rooms keep their level (D22): a room at « nothing » stays silent, as
+  its override rule comes first.
+- Analytics: `notification_settings_changed` carries the four switches.

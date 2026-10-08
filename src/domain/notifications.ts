@@ -10,11 +10,24 @@ export interface NotificationSettings {
   directMessages: 'all' | 'mentions'
   /** Group rooms and channels. */
   groups: 'all' | 'mentions'
+  /** Messages that name the user (display name, user id). */
+  mentionsOfMe: boolean
+  /** Invitations to a room. */
+  invitations: boolean
+  /** Joins, leaves and profile changes of the members. */
+  memberEvents: boolean
+  /** Notices, what bots send without wanting an answer. */
+  notices: boolean
 }
 
 export const DEFAULT_SETTINGS: NotificationSettings = {
   directMessages: 'all',
-  groups: 'all'
+  groups: 'all',
+  // The defaults of the Matrix spec
+  mentionsOfMe: true,
+  invitations: true,
+  memberEvents: false,
+  notices: false
 }
 
 export interface IncomingMessage {
