@@ -28,7 +28,7 @@ test(
     await screen.getByTestId('create-voice').click()
     await screen.getByTestId('create-name').fill(name)
     await screen.getByTestId('create-submit').click()
-    // The room exists once the dialog has closed on it
+    // The room exists once the page has given way to it
     await expect(screen.getByTestId('create-submit')).toHaveCount(0)
     const roomId = await findRoomId(name)
     await aliceInvitesBob(roomId)

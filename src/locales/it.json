@@ -183,7 +183,9 @@
     "searchClose": "Chiudi la ricerca",
     "cannotPost": "Solo i moderatori possono scrivere in questa stanza.",
     "startThread": "Avvia un thread",
-    "noMessagesHint": "Invia un messaggio o tocca il saluto"
+    "noMessagesHint": "Invia un messaggio o tocca il saluto",
+    "pinned": "Messaggio fissato",
+    "pinnedAll": "Tutti i messaggi fissati"
   },
   "info": {
     "title": "Informazioni sulla stanza",
@@ -259,23 +261,23 @@
   },
   "create": {
     "title": "Nuova conversazione",
-    "direct": "Messaggio diretto",
-    "channel": "Canale",
-    "space": "Spazio",
-    "voice": "Stanza vocale",
     "person": "Persona (nome o @id:server)",
     "name": "Nome",
     "topic": "Descrizione",
-    "whoPosts": "Chi può scrivere",
-    "discussion": "Tutti (discussione)",
-    "broadcast": "Solo moderatori (annunci)",
     "public": "Pubblico: chiunque sul server lo trova in Spotchat e può unirsi",
     "inSpace": "Nello spazio",
     "noSpace": "Nessuno",
     "submit": "Crea",
     "nameRequired": "Dagli un nome.",
     "forbidden": "Non hai il permesso di farlo qui.",
-    "failed": "Creazione non riuscita. %{reason}"
+    "failed": "Creazione non riuscita. %{reason}",
+    "new": {
+      "direct": "Nuovo messaggio diretto",
+      "group": "Nuova chat di gruppo",
+      "feed": "Nuovo feed",
+      "space": "Nuovo spazio",
+      "voice": "Nuova stanza vocale"
+    }
   },
   "people": {
     "typeMore": "Digita almeno due lettere",

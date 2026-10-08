@@ -1,7 +1,8 @@
 // Local design system: the pinned message shown under the header of a
-// conversation, one line, as in Telegram. A click shows it in the timeline.
-// Candidate for twake-ui.
-import { type ReactElement } from 'react'
+// conversation, as the Flutter Twake Chat: a blue bar, « Pinned message »,
+// its text; a click shows it in the timeline, the list icon on the right
+// shows them all. Candidate for twake-ui.
+import { type ReactElement, type ReactNode } from 'react'
 
 import { Box, ButtonBase } from '@linagora/twake-mui'
 
@@ -9,50 +10,64 @@ export function PinnedBanner({
   title,
   text,
   onClick,
+  action,
   'data-testid': testId
 }: {
-  /** « Pinned message 1 of 3 ». */
+  /** « Pinned message », « Pinned message 1 of 3 ». */
   title: string
   text: string
   onClick: () => void
+  /** Beside the banner, not inside its button: the list of them all. */
+  action?: ReactNode
   'data-testid'?: string
 }): ReactElement {
   return (
-    <ButtonBase
-      onClick={onClick}
-      data-testid={testId}
+    <Box
       sx={{
         display: 'flex',
-        justifyContent: 'flex-start',
-        width: '100%',
-        px: 3,
-        py: 0.75,
-        gap: 1.5,
-        textAlign: 'left',
+        alignItems: 'center',
+        gap: 1,
+        pr: 1,
         borderBottom: 1,
         borderColor: 'divider',
-        backgroundColor: 'background.paper',
-        '&:hover': { backgroundColor: 'action.hover' },
-        '&.Mui-focusVisible': { outline: 2, outlineColor: 'primary.main' }
+        backgroundColor: 'background.paper'
       }}
     >
-      <Box
-        aria-hidden
-        sx={{ width: 3, alignSelf: 'stretch', bgcolor: 'primary.main' }}
-      />
-      <Box sx={{ minWidth: 0, typography: 'body2' }}>
-        <Box sx={{ fontWeight: 500, color: 'primary.main' }}>{title}</Box>
+      <ButtonBase
+        onClick={onClick}
+        data-testid={testId}
+        sx={{
+          display: 'flex',
+          justifyContent: 'flex-start',
+          flex: 1,
+          minWidth: 0,
+          px: 3,
+          py: 0.75,
+          gap: 1.5,
+          textAlign: 'left',
+          '&:hover': { backgroundColor: 'action.hover' },
+          '&.Mui-focusVisible': { outline: 2, outlineColor: 'primary.main' }
+        }}
+      >
         <Box
-          sx={{
-            color: 'text.secondary',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap'
-          }}
-        >
-          {text}
+          aria-hidden
+          sx={{ width: 3, alignSelf: 'stretch', bgcolor: 'primary.main' }}
+        />
+        <Box sx={{ minWidth: 0, typography: 'body2' }}>
+          <Box sx={{ fontWeight: 500, color: 'primary.main' }}>{title}</Box>
+          <Box
+            sx={{
+              color: 'text.primary',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap'
+            }}
+          >
+            {text}
+          </Box>
         </Box>
-      </Box>
-    </ButtonBase>
+      </ButtonBase>
+      {action}
+    </Box>
   )
 }

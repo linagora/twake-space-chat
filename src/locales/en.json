@@ -183,7 +183,9 @@
     "searchClose": "Close the search",
     "cannotPost": "Only moderators can post in this room.",
     "startThread": "Start a thread",
-    "noMessagesHint": "Send a message or tap the greeting"
+    "noMessagesHint": "Send a message or tap the greeting",
+    "pinned": "Pinned message",
+    "pinnedAll": "All pinned messages"
   },
   "info": {
     "title": "Room info",
@@ -259,23 +261,23 @@
   },
   "create": {
     "title": "New conversation",
-    "direct": "Direct message",
-    "channel": "Channel",
-    "space": "Space",
-    "voice": "Voice room",
     "person": "Person (name or @id:server)",
     "name": "Name",
     "topic": "Description",
-    "whoPosts": "Who can post",
-    "discussion": "Everyone (discussion)",
-    "broadcast": "Moderators only (broadcast)",
     "public": "Public: anyone on the server finds it in Spotchat and may join",
     "inSpace": "In the space",
     "noSpace": "None",
     "submit": "Create",
     "nameRequired": "Give it a name.",
     "forbidden": "You are not allowed to do this here.",
-    "failed": "Creation failed. %{reason}"
+    "failed": "Creation failed. %{reason}",
+    "new": {
+      "direct": "New direct message",
+      "group": "New group chat",
+      "feed": "New feed",
+      "space": "New Space",
+      "voice": "New voice room"
+    }
   },
   "people": {
     "typeMore": "Type at least two letters",

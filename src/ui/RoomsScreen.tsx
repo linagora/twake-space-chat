@@ -19,6 +19,7 @@ import { AnalyticsConsentBar, PageViews } from './AnalyticsConsentBar'
 import { FramedShell } from './AppFrame'
 import { ChatPane } from './ChatPane'
 import { ContactsScreen } from './ContactsScreen'
+import { CreateRoomScreen } from './CreateRoomScreen'
 import { DeviceVerificationDialog } from './DeviceVerificationDialog'
 import { EmbedBadges } from './EmbedBadges'
 import { EmbedHistory } from './EmbedHistory'
@@ -226,6 +227,10 @@ function ActivityRoute(): ReactElement {
   )
 }
 
+function CreateRoute(): ReactElement {
+  return <CreateRoomScreen labels={useShellLabels()} />
+}
+
 function NoRoomScreen(): ReactElement {
   const { t } = useI18n()
   const labels = useShellLabels()
@@ -281,6 +286,17 @@ export function RoomsScreen(): ReactElement {
               <EmbedBadges />
               <EmbedTheme />
               <RoomScreen isEmbedded onThread={setThread} />
+            </>
+          }
+        />
+        <Route path="/new/:kind" element={<CreateRoute />} />
+        <Route
+          path="/embed/new/:kind"
+          element={
+            <>
+              <EmbedHistory />
+              <EmbedTheme />
+              <CreateRoute />
             </>
           }
         />

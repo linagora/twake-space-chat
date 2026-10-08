@@ -780,7 +780,7 @@ test('a new user creates a space and a channel, invites a contact found through 
 
   // A space
   await screen.getByTestId('create-room').click()
-  await screen.getByRole('tab', { name: 'Space' }).click()
+  await screen.getByTestId('create-space').click()
   await screen.getByTestId('create-name').fill(`Space ${stamp}`)
   await screen.getByTestId('create-submit').click()
   await showRoomInfo(fixtures)

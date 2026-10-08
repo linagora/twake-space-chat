@@ -15,7 +15,7 @@ test('a user picks a person, sees what they typed in bold, and starts the conver
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   await screen.getByTestId('create-room').click()
-  await screen.getByRole('tab', { name: 'Direct message' }).click()
+  await screen.getByTestId('create-direct').click()
   await expect(screen.getByTestId('create-submit')).toBeDisabled()
   const field = screen.getByTestId('create-person')
   await field.fill('bo')
@@ -25,7 +25,7 @@ test('a user picks a person, sees what they typed in bold, and starts the conver
   await expect(bob.first().getByTestId('highlight').first()).toHaveText(/^bo$/i)
   await bob.first().click()
 
-  // Picking is not creating: the dialog waits for « Create »
+  // Picking is not creating: the page waits for « Create »
   await expect(field).toHaveValue(/bob/i)
   await expect(screen.getByTestId('create-submit')).toBeEnabled()
   await screen.getByTestId('create-submit').click()
@@ -42,7 +42,7 @@ test('starting a conversation with someone twice opens the same room', async fix
 
   const startWithBob = async () => {
     await screen.getByTestId('create-room').click()
-    await screen.getByRole('tab', { name: 'Direct message' }).click()
+    await screen.getByTestId('create-direct').click()
     await screen.getByTestId('create-person').fill('bo')
     const bob = screen.getByTestId('person-option').filter({ hasText: 'bob' })
     await expect(bob.first()).toBeVisible({ timeout: 30_000 })
