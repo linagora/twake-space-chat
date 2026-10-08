@@ -367,7 +367,11 @@
     "banReason": "Motivo (facoltativo)",
     "banned": "Bannati",
     "unban": "Revoca il ban",
-    "unbanName": "Revoca il ban di %{name}"
+    "unbanName": "Revoca il ban di %{name}",
+    "transferOwnership": "Trasferisci la proprietà",
+    "transferTitle": "Rendere %{name} il proprietario?",
+    "transferText": "Diventi moderatore e %{name} diventa proprietario. Non puoi annullarlo da solo: solo %{name} può restituirti la proprietà.",
+    "transferConfirm": "Trasferisci"
   },
   "settings": {
     "appearance": "Aspetto",

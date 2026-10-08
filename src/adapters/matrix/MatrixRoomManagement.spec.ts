@@ -6,8 +6,10 @@ import {
 
 import {
   buildCreateRoomOptions,
+  hasCreators,
   isSpaceManaged,
-  MatrixRoomManagement
+  MatrixRoomManagement,
+  ownershipTransferContent
 } from './MatrixRoomManagement'
 
 describe('isSpaceManaged', () => {
@@ -241,5 +243,59 @@ describe('MatrixRoomManagement.saveRoom in a space', () => {
       roomId: '!new:twake.app'
     })
     expect(leave).not.toHaveBeenCalled()
+  })
+})
+
+describe('transfer of ownership (D95)', () => {
+  it('is offered below room v12 only', () => {
+    expect(hasCreators('10')).toBe(false)
+    expect(hasCreators('11')).toBe(false)
+    expect(hasCreators('12')).toBe(true)
+    expect(hasCreators('org.matrix.hydra.11')).toBe(true)
+  })
+
+  it('moves the target to 100 and the owner to 50 in one content, the rest kept', () => {
+    expect(
+      ownershipTransferContent(
+        {
+          ban: 50,
+          users: { '@alice:t': 100, '@carl:t': 50 }
+        },
+        '@alice:t',
+        '@bob:t'
+      )
+    ).toEqual({
+      ban: 50,
+      users: { '@alice:t': 50, '@bob:t': 100, '@carl:t': 50 }
+    })
+  })
+
+  it('sends a single power levels state event', async () => {
+    const fake = createClient({
+      baseUrl: 'https://matrix.twake.app',
+      userId: '@alice:t'
+    })
+    jest.spyOn(fake, 'getRoom').mockReturnValue({
+      getLiveTimeline: () => ({
+        getState: () => ({
+          getStateEvents: () => ({ getContent: () => ({ users: {} }) })
+        })
+      })
+    } as never)
+    const send = jest.spyOn(fake, 'sendStateEvent').mockResolvedValue({
+      event_id: '$e'
+    })
+
+    await expect(
+      new MatrixRoomManagement(fake).saveOwnershipTransfer('!r', '@bob:t')
+    ).resolves.toEqual({ ok: true })
+
+    expect(send).toHaveBeenCalledTimes(1)
+    expect(send).toHaveBeenCalledWith(
+      '!r',
+      'm.room.power_levels',
+      { users: { '@bob:t': 100, '@alice:t': 50 } },
+      ''
+    )
   })
 })

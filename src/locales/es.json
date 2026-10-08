@@ -367,7 +367,11 @@
     "banReason": "Motivo (opcional)",
     "banned": "Vetados",
     "unban": "Levantar veto",
-    "unbanName": "Levantar el veto de %{name}"
+    "unbanName": "Levantar el veto de %{name}",
+    "transferOwnership": "Transferir la propiedad",
+    "transferTitle": "¿Hacer de %{name} el propietario?",
+    "transferText": "Pasas a ser moderador y %{name} pasa a ser propietario. No puedes deshacerlo tú mismo: solo %{name} puede devolverte la propiedad.",
+    "transferConfirm": "Transferir"
   },
   "settings": {
     "appearance": "Apariencia",

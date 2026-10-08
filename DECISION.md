@@ -2036,3 +2036,15 @@ and `@linagora/twake-embed` 3 drops it. In its frame, Chat follows the
 common settings of Twake Workplace, as everywhere (D68), or the system.
 Chat moves to `@linagora/twake-embed` 3.1 and drops its listener
 (`EmbedTheme`).
+
+## D95. Transfer of ownership, only below room v12 (decided by Clément, 2026-10-08)
+
+Flutter lets the owner of a room hand it to a member. Chat offers it in the
+menu of a member (« Transfer ownership »), with a confirmation, and sends one
+`m.room.power_levels` event that sets the member to 100 and the owner to 50:
+a single state event, so the room never has two owners nor none. Only the sole
+owner of a room whose `room_version` is below 12 sees it. From room v12
+(MSC4289, the default of Synapse 1.162) the creators have unbounded power and
+cannot be demoted, so there is nothing to transfer: the action is absent
+there, not disabled. Rooms below v12 are those made by Flutter or by older
+servers. Only the new owner can give ownership back.
