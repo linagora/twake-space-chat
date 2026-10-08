@@ -2617,8 +2617,10 @@ another tab or frame of Space took the ring over. Now:
 
 - **Answered or declined anywhere**: the refusal is kept in `localStorage`,
   shared by the tabs and the frames of Space (a `storage` event), no longer
-  in the storage of one tab. Answering writes it too, before the call
-  connects, so no other page takes the ring over meanwhile.
+  in the storage of one tab, and forgotten once the call ends (not once it
+  stops ringing: left while others stay, it would ring in the other pages).
+  Answering writes it too, before the call connects, so no other page takes
+  the ring over meanwhile; a failed answer takes it back.
 - **In the call from any tab, frame or device**: a call where the user is a
   member rings no more (`isRinging`).
 - **Answer at once**: the ring stops on the click and the dialog says

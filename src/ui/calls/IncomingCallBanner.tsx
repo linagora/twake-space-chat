@@ -21,6 +21,11 @@ import {
 
 const DECLINED_KEY = 'twake-chat.declined-calls'
 
+const NO_CALLS: {
+  ringing: readonly string[]
+  active: readonly string[]
+} = { ringing: [], active: [] }
+
 /**
  * The rooms whose ring the user declined, until the call ends: shared by the
  * tabs and the frames of Twake Space, which all stop ringing at once.
@@ -72,22 +77,29 @@ export function IncomingCallBanner({
   // Read again once synced: the calls read before say nothing (the news of
   // the sync and of the calls may come in any order, D19)
   // eslint-disable-next-line @tanstack/query/exhaustive-deps -- controls comes from app, which accountKey already names; userId is the account's
-  const { data: ringing = [], isSuccess } = useQuery({
+  const { data: { ringing, active } = NO_CALLS, isSuccess } = useQuery({
     queryKey: chatKeys.incomingCalls(accountKey, syncState === 'ready'),
     enabled: controls !== null,
-    queryFn: () => controls?.fetchIncomingCalls(userId) ?? []
+    queryFn: async () =>
+      controls
+        ? {
+            ringing: await controls.fetchIncomingCalls(userId),
+            active: await controls.fetchActiveCalls()
+          }
+        : NO_CALLS
   })
   const { doNotDisturb } = useDisplayPreferences()
   const { data: rooms = [] } = useQuery(roomListQuery(app, accountKey))
-  // A call that stopped ringing is forgotten: the next one rings again
-  const stillRinging = declined.filter(id => ringing.includes(id))
+  // A call that ended is forgotten: the next one rings again. Not before:
+  // left while others stay, it would ring again in the other pages
+  const stillOn = declined.filter(id => active.includes(id))
   if (
     isSuccess &&
     syncState === 'ready' &&
-    stillRinging.length !== declined.length
+    stillOn.length !== declined.length
   ) {
-    setDeclined(stillRinging)
-    saveDeclined(stillRinging)
+    setDeclined(stillOn)
+    saveDeclined(stillOn)
   }
   // Answered: the ring stops at once, the call takes seconds to connect
   const [answering, setAnswering] = useState<string | null>(null)
@@ -140,7 +152,14 @@ export function IncomingCallBanner({
           true,
           'pointer'
         )
-        if (!result.ok) setAnswerError(describeCallError(result.error, t))
+        if (result.ok) {
+          // Forgotten here too once the call stops ringing
+          setDeclined(readDeclined())
+        } else {
+          // The others ring again: the call was not answered
+          saveDeclined(readDeclined().filter(id => id !== roomId))
+          setAnswerError(describeCallError(result.error, t))
+        }
       } finally {
         setAnswering(null)
       }
