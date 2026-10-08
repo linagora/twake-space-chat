@@ -302,12 +302,12 @@ export function RoomList(): ReactElement {
         isGroup={entry.room.kind !== 'direct' && !entry.room.isSpace}
         isShimmering={isAssistant}
         avatar={
-          isAssistant ? (
+          isAssistant || entry.room.avatarUrl ? (
             <PersonAvatar
               name={roomLabel(entry)}
-              mxcUrl={null}
-              size={32}
-              isAssistant
+              mxcUrl={entry.room.avatarUrl ?? null}
+              size={isDense && !isAssistant ? 28 : 32}
+              isAssistant={isAssistant}
             />
           ) : undefined
         }

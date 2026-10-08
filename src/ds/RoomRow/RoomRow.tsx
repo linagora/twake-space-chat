@@ -327,35 +327,33 @@ export function RoomRow({
           {selection.isChecked ? <Icon icon={Check} size={14} /> : null}
         </Box>
       ) : null}
-      {avatar ?? (
-        <Box sx={{ position: 'relative', flexShrink: 0, display: 'flex' }}>
-          <NameAvatar size={isDense ? 28 : 32} name={name} />
-          {isGroup ? (
-            // A group, at a glance: people in the bottom-right corner
-            <Box
-              aria-hidden
-              data-testid="room-group-badge"
-              sx={{
-                position: 'absolute',
-                right: -3,
-                bottom: -3,
-                width: 16,
-                height: 16,
-                borderRadius: '50%',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: 'text.secondary',
-                backgroundColor: 'background.default',
-                border: 1.5,
-                borderColor: 'background.paper'
-              }}
-            >
-              <Icon icon={People} size={10} />
-            </Box>
-          ) : null}
-        </Box>
-      )}
+      <Box sx={{ position: 'relative', flexShrink: 0, display: 'flex' }}>
+        {avatar ?? <NameAvatar size={isDense ? 28 : 32} name={name} />}
+        {isGroup ? (
+          // A group, at a glance: people in the bottom-right corner
+          <Box
+            aria-hidden
+            data-testid="room-group-badge"
+            sx={{
+              position: 'absolute',
+              right: -3,
+              bottom: -3,
+              width: 16,
+              height: 16,
+              borderRadius: '50%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: 'text.secondary',
+              backgroundColor: 'background.default',
+              border: 1.5,
+              borderColor: 'background.paper'
+            }}
+          >
+            <Icon icon={People} size={10} />
+          </Box>
+        ) : null}
+      </Box>
       <Box data-row-text sx={{ flex: 1, minWidth: 0 }}>
         <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1 }}>
           <Typography

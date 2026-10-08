@@ -416,6 +416,20 @@ function readReplacementRoom(room: Room): string | null {
     : null
 }
 
+/**
+ * The picture of the room; a room without its own and without a name (a
+ * conversation with one person) shows the picture of that person.
+ */
+export function readRoomAvatar(room: Room): string | null {
+  const own = room.getMxcAvatarUrl()
+  if (own) return own
+  const name: unknown = liveState(room)
+    ?.getStateEvents('m.room.name', '')
+    ?.getContent().name
+  if (typeof name === 'string' && name !== '') return null
+  return room.getAvatarFallbackMember()?.getMxcAvatarUrl() ?? null
+}
+
 export function readRoomInfo(
   room: Room,
   notificationLevel: NotificationLevel
@@ -426,7 +440,7 @@ export function readRoomInfo(
   return {
     roomId: room.roomId,
     name: room.name,
-    avatarUrl: room.getMxcAvatarUrl(),
+    avatarUrl: readRoomAvatar(room),
     memberCount: room.getJoinedMemberCount(),
     description: typeof topic === 'string' && topic !== '' ? topic : null,
     shareAlias: room.getCanonicalAlias(),
