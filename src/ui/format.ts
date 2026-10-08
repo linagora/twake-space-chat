@@ -1,3 +1,5 @@
+import { type Translate } from './useI18n'
+
 /**
  * « 14:32 » in the language of the interface; `clock` forces a 12- or a
  * 24-hour clock whatever the language.
@@ -91,4 +93,16 @@ export function formatAge(
     }
   }
   return formatter.format(seconds, 'second')
+}
+
+/** « Pierre is typing… », two names, then « Several people… ». */
+export function describeTyping(
+  names: readonly string[],
+  t: Translate
+): string | null {
+  const [first, second] = names
+  if (first === undefined) return null
+  if (second === undefined) return t('chat.typingOne', { name: first })
+  if (names.length === 2) return t('chat.typingTwo', { first, second })
+  return t('chat.typingMany')
 }

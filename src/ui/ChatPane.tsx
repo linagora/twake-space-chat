@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactElement } from 'react'
 import { useSearchParams } from 'react-router'
 
@@ -25,101 +25,34 @@ import { ConversationComposer } from './ConversationComposer'
 import { MessageRun } from './MessageRun'
 import { PersonAvatar } from './PersonAvatar'
 import { PollDialog } from './PollDialog'
+import { RoomUnavailable } from './RoomUnavailable'
 import { CallButton, OngoingCallBanner } from './calls/CallEntry'
 import { CallView } from './calls/CallView'
 import { useFullPageCall, useIsInCall } from './calls/useCall'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { draftKey } from './drafts'
+import { describeTyping } from './format'
 import {
-  chatKeys,
   chatViewQuery,
   membersQuery,
   permissionsQuery,
   pinsQuery,
-  refreshAccount,
   roomListQuery
 } from './queries'
 import { setRoomSearchMatches, useRoomSearchMatches } from './roomSearchMatches'
 import { useCommandSuggestions } from './useCommandSuggestions'
 import { useConversationUploads } from './useConversationUploads'
-import { useI18n, type Translate } from './useI18n'
+import { useI18n } from './useI18n'
 import { useMessageActions } from './useMessageActions'
 import { useIsMyAssistant } from './useMyBot'
 import { useStatus } from './useStatus'
+import { useTimelineHistory } from './useTimelineHistory'
 import { useVoiceMessage } from './useVoiceMessage'
 
-/** « Pierre is typing… », two names, then « Several people… ». */
-function describeTyping(names: readonly string[], t: Translate): string | null {
-  const [first, second] = names
-  if (first === undefined) return null
-  if (second === undefined) return t('chat.typingOne', { name: first })
-  if (names.length === 2) return t('chat.typingTwo', { first, second })
-  return t('chat.typingMany')
-}
-
-/** Pages of history read back at most to reach a linked message. */
-const MAX_FOCUS_PAGES = 10
-// Share of the history scrolled up past which the next page loads
-const OLDER_AT_SCROLLED = 0.8
-// A scroll this soon after the wheel, a touch, a key or the scroll bar is
-// the reader's own
-const READER_SCROLL_MS = 1000
-const SCROLL_KEYS = new Set([
-  'ArrowUp',
-  'ArrowDown',
-  'PageUp',
-  'PageDown',
-  'Home',
-  'End',
-  ' '
-])
-/**
- * Pages read back to reach a date (`?date=`), 30 messages each.
- * ponytail: the live timeline paged back; a timeline around the event of
- * `/timestamp_to_event` if users jump further than 600 messages
- */
-const MAX_DATE_PAGES = 20
 /** How long a room may take to arrive before it is called unknown. */
 // ponytail: a fixed wait; the sync state of the room if it proves flaky
 const SETTLE_MS = 4000
-
-/** A link to a room this account cannot see: say so, offer to join. */
-function RoomUnavailable({ roomId }: { roomId: string }): ReactElement {
-  const { t } = useI18n()
-  const { app, accountKey } = useChatApp()
-  const queryClient = useQueryClient()
-  const join = useMutation({
-    mutationFn: () => app.joinRoom(roomId, 'pointer'),
-    onSuccess: result =>
-      result.ok ? refreshAccount(queryClient, accountKey) : undefined
-  })
-  return (
-    <Stack
-      padding={3}
-      gap={2}
-      align="center"
-      textAlign="center"
-      data-testid="room-unavailable"
-    >
-      <Typography variant="body1">{t('chat.unavailable')}</Typography>
-      <Button
-        variant="contained"
-        disabled={join.isPending}
-        onClick={() => {
-          join.mutate()
-        }}
-      >
-        {t('chat.tryJoin')}
-      </Button>
-      {join.data && !join.data.ok ? (
-        <Typography variant="body2" color="error" role="alert">
-          {t('chat.joinFailed')}
-        </Typography>
-      ) : null}
-    </Stack>
-  )
-}
 
 export function ChatPane({
   roomId,
@@ -161,7 +94,6 @@ export function ChatPane({
   const assistant = useIsMyAssistant()
   const { t } = useI18n()
   const { app, accountKey, userId: ownUserId } = useChatApp()
-  const queryClient = useQueryClient()
   // In a call, on a large screen: the call first, the conversation in a
   // column on its right (D8)
   const isInCall = useIsInCall(roomId)
@@ -205,39 +137,7 @@ export function ChatPane({
   )
   const [problem, setProblem] = useState<string | null>(null)
   const scroller = useRef<HTMLDivElement>(null)
-  const wasNearBottom = useRef(true)
   const lastMarked = useRef<string>('')
-  // When the reader last moved the page themself: only their own scrolling
-  // asks for older messages, never the reader put back where they were
-  // after a page (which moved the timeline again, D19)
-  const movedByReaderAt = useRef(0)
-  useEffect(() => {
-    const mark = (event: Event): void => {
-      if (event instanceof KeyboardEvent && !SCROLL_KEYS.has(event.key)) return
-      // The scroll bar is the timeline itself; a button in it is not
-      if (
-        event instanceof PointerEvent &&
-        (event.buttons === 0 || event.target !== scroller.current)
-      )
-        return
-      movedByReaderAt.current = Date.now()
-    }
-    const types = [
-      'wheel',
-      'touchmove',
-      'keydown',
-      'pointermove',
-      'pointerdown'
-    ]
-    for (const type of types) {
-      window.addEventListener(type, mark, { capture: true, passive: true })
-    }
-    return () => {
-      for (const type of types) {
-        window.removeEventListener(type, mark, { capture: true })
-      }
-    }
-  }, [])
 
   const messages = view?.messages ?? []
   const lastId = messages.at(-1)?.id ?? ''
@@ -280,58 +180,7 @@ export function ChatPane({
     void app.markRoomAsRead(roomId, 'pointer')
   }, [app, roomId, lastId, unread, view])
 
-  // Stay at the bottom while new messages arrive, unless the user scrolled up
-  useEffect(() => {
-    const element = scroller.current
-    if (element && wasNearBottom.current)
-      element.scrollTop = element.scrollHeight
-  }, [messages.length, lastId])
-
-  const loadOlder = useMutation({
-    mutationFn: async () => {
-      const element = scroller.current
-      const before = element?.scrollHeight ?? 0
-      wasNearBottom.current = false
-      await app.loadOlderMessages(roomId, 'pointer')
-      await queryClient.invalidateQueries({
-        queryKey: chatKeys.chatView(accountKey, roomId)
-      })
-      // Keep the reader where they were
-      requestAnimationFrame(() => {
-        if (element) element.scrollTop = element.scrollHeight - before
-      })
-    }
-  })
-
-  // A linked message out of what is loaded: read the history back to it
-  const focusTries = useRef(0)
-  const isFocusLoaded = focusEventId
-    ? messages.some(message => message.id === focusEventId)
-    : false
-  useEffect(() => {
-    if (!focusEventId) return
-    if (isFocusLoaded) {
-      wasNearBottom.current = false
-      document
-        .getElementById(`message-${focusEventId}`)
-        ?.scrollIntoView({ block: 'center' })
-      return
-    }
-    if (
-      view?.hasOlderMessages &&
-      !loadOlder.isPending &&
-      focusTries.current < MAX_FOCUS_PAGES
-    ) {
-      focusTries.current += 1
-      loadOlder.mutate()
-    }
-  }, [
-    focusEventId,
-    isFocusLoaded,
-    view?.hasOlderMessages,
-    loadOlder.isPending,
-    loadOlder.mutate
-  ])
+  const history = useTimelineHistory({ roomId, view, focusEventId, scroller })
 
   const describe = (error: string): string =>
     error === 'room_not_ready'
@@ -362,7 +211,7 @@ export function ChatPane({
     setProblem,
     async (text, replyToId, mentions) => {
       setProblem(null)
-      wasNearBottom.current = true
+      history.stickToBottom()
       app.notifyTyping(roomId, false)
       const result = await app.sendMessage(
         roomId,
@@ -383,40 +232,12 @@ export function ChatPane({
     threadId: null,
     report: setProblem,
     isReady: !isPending && view !== undefined,
-    onSending: () => {
-      wasNearBottom.current = true
-    }
+    onSending: history.stickToBottom
   })
   const { attachments } = uploads
   const voice = useVoiceMessage(roomId, setProblem)
   const [isPollOpen, setIsPollOpen] = useState(false)
-  const [searchParams, setSearchParams] = useSearchParams()
-  // « Go to a date »: read the history back to that day, then show its
-  // first message as a linked one (`?event=`)
-  const focusDate = searchParams.get('date')
-  const dateTries = useRef(0)
-  useEffect(() => {
-    if (!focusDate || !view) return
-    const start = new Date(`${focusDate}T00:00:00`).getTime()
-    const oldest = view.messages[0]
-    if (
-      oldest &&
-      oldest.sentAt > start &&
-      view.hasOlderMessages &&
-      dateTries.current < MAX_DATE_PAGES
-    ) {
-      if (!loadOlder.isPending) {
-        dateTries.current += 1
-        loadOlder.mutate()
-      }
-      return
-    }
-    dateTries.current = 0
-    const target =
-      view.messages.find(message => message.sentAt >= start) ??
-      view.messages.at(-1)
-    setSearchParams(target ? { event: target.id } : {}, { replace: true })
-  }, [focusDate, view, loadOlder.isPending, loadOlder.mutate, setSearchParams])
+  const [, setSearchParams] = useSearchParams()
   const { data: pins } = useQuery(pinsQuery(app, accountKey, roomId))
   // Each click shows the next pinned message, from the last pinned
   const [pinIndex, setPinIndex] = useState(0)
@@ -573,22 +394,7 @@ export function ChatPane({
           label={t('chat.timeline')}
           announcement={announcement}
           scroller={scroller}
-          onScroll={isNearBottom => {
-            wasNearBottom.current = isNearBottom
-            // Read 80 % of the way up: the next page comes before the top
-            const element = scroller.current
-            if (
-              element &&
-              Date.now() - movedByReaderAt.current < READER_SCROLL_MS &&
-              view?.hasOlderMessages &&
-              !loadOlder.isPending &&
-              element.scrollTop <
-                (element.scrollHeight - element.clientHeight) *
-                  (1 - OLDER_AT_SCROLLED)
-            ) {
-              loadOlder.mutate()
-            }
-          }}
+          onScroll={history.onScroll}
         >
           {view?.hasOlderMessages ? (
             <Stack align="center" paddingY={1}>
@@ -596,9 +402,9 @@ export function ChatPane({
                 size="small"
                 // Not `disabled`: the button pressed keeps the focus of the
                 // keyboard while the page loads (WCAG 2.4.3)
-                aria-disabled={loadOlder.isPending}
+                aria-disabled={history.loadOlder.isPending}
                 onClick={() => {
-                  if (!loadOlder.isPending) loadOlder.mutate()
+                  if (!history.loadOlder.isPending) history.loadOlder.mutate()
                 }}
               >
                 {t('chat.older')}

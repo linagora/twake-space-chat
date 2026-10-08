@@ -1058,6 +1058,10 @@ test('a link to a conversation the user is not in explains itself', async fixtur
   await expect(screen.getByTestId('room-unavailable')).toBeVisible({
     timeout: 30_000
   })
+  // And offers to join
+  await expect(
+    screen.getByTestId('room-unavailable').getByRole('button')
+  ).toBeVisible()
 })
 
 test('a user chooses what a room and the account tell them', async fixtures => {

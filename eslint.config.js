@@ -293,11 +293,22 @@ export default defineConfig(
     }
   },
   {
-    // Other branches are fixing these (audit-transverse #13): warn until merged
-    files: ['src/ui/calls/IncomingCallBanner.tsx'],
+    // ds/ is presentation only (twake-react-app §5): labels, values and
+    // functions arrive as props
+    files: ['src/ds/**/*.{ts,tsx}'],
     rules: {
-      '@tanstack/query/exhaustive-deps': 'warn',
-      '@tanstack/query/no-unstable-deps': 'warn'
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^@/(domain|application|adapters|ui|app)/',
+              message:
+                'ds/ imports no other layer: pass labels, values and functions as props.'
+            }
+          ]
+        }
+      ]
     }
   },
   {
