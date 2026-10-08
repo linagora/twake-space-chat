@@ -329,7 +329,7 @@ Chosen by Clément on 2026-10-08 from
 `docs/research/bonnes-idees-messageries.md` (ids in brackets).
 
 - Room list: multiple selection (mark read, mute, favourite, leave)
-  [ORG-15].
+  [ORG-15]. Done.
 - Messages: a view of the saved messages, reachable from the rail or the
   account menu [ORG-12]; the rooms in common on the profile of a person
   [ORG-16]; the typing line names who types [MSG-11]; checklists next to

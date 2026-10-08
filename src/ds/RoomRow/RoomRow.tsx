@@ -4,7 +4,7 @@
 // time. Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
-import { Icon, People } from '@linagora/twake-icons'
+import { Check, Icon, People } from '@linagora/twake-icons'
 import { Box, ListItemButton, Typography, useTheme } from '@linagora/twake-mui'
 
 import { Highlight } from '@/ds/Highlight/Highlight'
@@ -87,6 +87,17 @@ export interface RoomRowProps {
    */
   participants?: ReactNode
   isPressed?: boolean
+  /**
+   * Selection mode (the list is being tidied): the row shows a checkbox and
+   * a press ticks it in place of opening the room.
+   */
+  selection?: { isChecked: boolean }
+  /**
+   * Ticks the row: a press in selection mode, a ctrl or cmd press out of it.
+   * `isRange` is the shift key. `selectId` marks the row for the range.
+   */
+  onSelect?: (isRange: boolean) => void
+  selectId?: string
   'data-testid'?: string
 }
 
@@ -206,6 +217,9 @@ export function RoomRow({
   optionId,
   participants,
   isPressed,
+  selection,
+  onSelect,
+  selectId,
   'data-testid': testId
 }: RoomRowProps): ReactElement {
   const theme = useTheme()
@@ -229,8 +243,13 @@ export function RoomRow({
   const row = (
     <ListItemButton
       selected={isSelected}
-      onClick={onOpen}
+      onClick={event => {
+        if (onSelect && (selection || event.metaKey || event.ctrlKey)) {
+          onSelect(event.shiftKey)
+        } else onOpen()
+      }}
       data-testid={testId}
+      data-select-id={selectId}
       {...(optionId
         ? {
             id: optionId,
@@ -238,8 +257,10 @@ export function RoomRow({
             'aria-selected': isSelected,
             tabIndex: -1
           }
-        : { 'aria-current': isSelected ? 'page' : undefined })}
-      aria-pressed={isPressed}
+        : selection
+          ? { role: 'checkbox', 'aria-checked': selection.isChecked }
+          : { 'aria-current': isSelected ? 'page' : undefined })}
+      aria-pressed={selection ? undefined : isPressed}
       sx={{
         gap: 1,
         mx: 1,
@@ -282,6 +303,30 @@ export function RoomRow({
         })
       }}
     >
+      {selection ? (
+        <Box
+          component="span"
+          aria-hidden
+          data-testid="room-row-check"
+          sx={{
+            flexShrink: 0,
+            width: 20,
+            height: 20,
+            borderRadius: '50%',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            border: 2,
+            borderColor: selection.isChecked
+              ? 'primary.main'
+              : 'text.secondary',
+            color: 'primary.contrastText',
+            backgroundColor: selection.isChecked ? 'primary.main' : undefined
+          }}
+        >
+          {selection.isChecked ? <Icon icon={Check} size={14} /> : null}
+        </Box>
+      ) : null}
       {avatar ?? (
         <Box sx={{ position: 'relative', flexShrink: 0, display: 'flex' }}>
           <NameAvatar size={isDense ? 28 : 32} name={name} />

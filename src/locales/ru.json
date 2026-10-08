@@ -35,6 +35,13 @@
     "spaces": "Пространства",
     "account": "Вы вошли как %{name}",
     "options": "Параметры: %{name}",
+    "select": "Выбрать",
+    "selectionActions": "Действия с выбранным",
+    "selected": "Выбран %{smart_count} чат |||| Выбрано %{smart_count} чата |||| Выбрано %{smart_count} чатов",
+    "bulkMute": "Отключить звук",
+    "bulkFavourite": "В избранное",
+    "selectDone": "Готово",
+    "bulkLeaveTitle": "Покинуть %{smart_count} чат? |||| Покинуть %{smart_count} чата? |||| Покинуть %{smart_count} чатов?",
     "markRead": "Отметить как прочитанное",
     "markUnread": "Отметить как непрочитанное",
     "preview": {
