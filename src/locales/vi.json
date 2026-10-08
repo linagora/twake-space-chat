@@ -668,6 +668,7 @@
       "token_failed": "Máy chủ cuộc gọi đã từ chối. Hãy thử lại sau giây lát.",
       "media_failed": "Không thể mở micrô hoặc máy ảnh. Hãy kiểm tra quyền của trình duyệt.",
       "connection_failed": "Không thể kết nối với máy chủ cuộc gọi.",
+      "joined_elsewhere": "Bạn đã ở trong cuộc gọi này trong một thẻ khác.",
       "meet_failed": "Dịch vụ cuộc gọi không thực hiện được. Hãy thử lại sau giây lát.",
       "meet_forbidden": "Dịch vụ cuộc gọi không cho phép thao tác này."
     },

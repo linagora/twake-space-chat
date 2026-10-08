@@ -668,6 +668,7 @@
       "token_failed": "El servidor de llamadas rechazó la llamada. Inténtalo de nuevo en un momento.",
       "media_failed": "No se pudo abrir el micrófono o la cámara. Revisa los permisos del navegador.",
       "connection_failed": "No se puede contactar con el servidor de llamadas.",
+      "joined_elsewhere": "Ya está en esta llamada en otra pestaña.",
       "meet_failed": "El servicio de llamadas no ha podido hacerlo. Inténtelo de nuevo en un momento.",
       "meet_forbidden": "El servicio de llamadas no lo ha permitido."
     },

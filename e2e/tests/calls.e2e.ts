@@ -871,6 +871,34 @@ addEventListener('message', event => {
         // In the call, no frame rings for it again
         await new Promise(resolve => setTimeout(resolve, 3_000))
         await expect(other.getByTestId('incoming-call')).toHaveCount(0)
+        // Joined again from the other frame: refused, as LiveKit would drop
+        // the first one, which stays in the call
+        await browser.evaluate(id => {
+          const second = document.querySelector<HTMLIFrameElement>(
+            'iframe[title="Chat of another space"]'
+          )
+          if (second) {
+            second.src = `/embed/rooms/${encodeURIComponent(id)}?call=start`
+            // Over the first, which fills the page
+            second.style.cssText =
+              'border:0;position:fixed;inset:0;width:100vw;height:100vh;z-index:1'
+          }
+          return null
+        }, callingId)
+        await other.getByTestId('join-call').click({ timeout: 30_000 })
+        await expect(other.getByTestId('call-error')).toContainText(
+          'already in this call in another tab'
+        )
+        await expect(
+          chat.getByTestId('embed-call').getByTestId('call-stage')
+        ).toBeVisible()
+        // Two frames of the same room repeat its landmarks: Space shows one
+        await browser.evaluate(() => {
+          document
+            .querySelector('iframe[title="Chat of another space"]')
+            ?.remove()
+          return null
+        })
         // The ring is over: Space closes its notification
         await expect(browser.locator('body')).toHaveAttribute(
           'data-notification',
@@ -880,12 +908,6 @@ addEventListener('message', event => {
         await chat.getByTestId('leave-call').click()
         await expect(chat.getByTestId('embed-call')).toHaveCount(0)
         await expect(frame).toHaveAttribute('data-fullscreen', 'false')
-        // Two frames of the same room repeat its landmarks: Space shows one
-        await browser.evaluate(() => {
-          document
-            .querySelector('iframe[title="Chat of another space"]')
-            ?.remove()
-        })
       } finally {
         bob.stop()
       }

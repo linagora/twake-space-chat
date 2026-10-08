@@ -668,6 +668,7 @@
       "token_failed": "Der Anrufserver hat den Anruf abgelehnt. Versuchen Sie es gleich noch einmal.",
       "media_failed": "Mikrofon oder Kamera konnte nicht geöffnet werden. Prüfen Sie die Berechtigungen des Browsers.",
       "connection_failed": "Der Anrufserver ist nicht erreichbar.",
+      "joined_elsewhere": "Sie sind bereits in einem anderen Tab in diesem Anruf.",
       "meet_failed": "Der Anrufdienst konnte das nicht ausführen. Versuchen Sie es gleich noch einmal.",
       "meet_forbidden": "Der Anrufdienst hat das nicht erlaubt."
     },

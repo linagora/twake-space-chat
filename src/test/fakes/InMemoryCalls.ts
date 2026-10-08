@@ -32,6 +32,8 @@ export class InMemoryCalls implements Calls {
     isEncrypted: boolean
   }[] = []
   readonly left: string[] = []
+  /** The rooms whose call this device holds from another tab. */
+  readonly joinedElsewhere = new Set<string>()
   /** The messages that opened the thread of a call (D105). */
   readonly threadRoots: { roomId: string; text: string }[] = []
   readonly encryptedRooms = new Set<string>()
@@ -58,6 +60,10 @@ export class InMemoryCalls implements Calls {
   saveCallThreadRoot(roomId: string, text: string): Promise<void> {
     this.threadRoots.push({ roomId, text })
     return Promise.resolve()
+  }
+
+  fetchIsJoined(roomId: string): Promise<boolean> {
+    return Promise.resolve(this.joinedElsewhere.has(roomId))
   }
 
   fetchFocusUrl(): Promise<string | null> {

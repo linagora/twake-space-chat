@@ -146,6 +146,12 @@ export function IncomingCallBanner({
     setAnswerError(null)
     void (async () => {
       try {
+        // Ended before the click: answering would start a call of its own,
+        // ringing everyone
+        if ((await controls.fetchCall(roomId)).peopleCount === 0) {
+          setDeclined(readDeclined())
+          return
+        }
         const result = await controls.join(
           roomId,
           joinChoice(true),

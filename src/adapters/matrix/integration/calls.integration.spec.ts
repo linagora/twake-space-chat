@@ -84,6 +84,7 @@ describe('calls on a real Synapse with MatrixRTC and the token service of ToM', 
     expect(seen.members.map(member => member.userId)).toEqual([
       caller.chat.client.getUserId()
     ])
+    await controls.leave('pointer')
   })
 
   it('shows the call ended for the other user once the caller leaves', async () => {
@@ -97,6 +98,56 @@ describe('calls on a real Synapse with MatrixRTC and the token service of ToM', 
     })
 
     expect(ended.members).toEqual([])
+  })
+
+  it('ends at start the membership a crashed page of this device left', async () => {
+    const client = caller.chat.client
+    const userId = client.getUserId() ?? ''
+    const deviceId = client.getDeviceId() ?? ''
+    // As a page that closed mid-call leaves it, without a delayed leave
+    await client.sendStateEvent(
+      roomId,
+      'org.matrix.msc3401.call.member' as never,
+      {
+        application: 'm.call',
+        call_id: '',
+        scope: 'm.room',
+        device_id: deviceId,
+        expires: 4 * 60 * 60 * 1000,
+        created_ts: Date.now(),
+        focus_active: { type: 'livekit', focus_selection: 'oldest_membership' },
+        foci_preferred: []
+      } as never,
+      `_${userId}_${deviceId}_m.call`
+    )
+    await waitFor(
+      async () =>
+        (await callsOf(callee).controls.fetchCall(roomId)).peopleCount > 0
+    )
+
+    // The device starts again: its calls of before are over
+    new MatrixCalls(client, () => Promise.resolve(FOCUS))
+
+    const ended = await waitFor(async () => {
+      const call = await callsOf(callee).controls.fetchCall(roomId)
+      return call.peopleCount === 0 ? call : null
+    })
+    expect(ended.members).toEqual([])
+  })
+
+  it('refuses a call this device already holds from another tab', async () => {
+    const tab = callsOf(caller)
+    await tab.controls.join(roomId, DEFAULT_CALL_CHOICE, false, 'pointer')
+
+    expect(
+      await callsOf(caller).controls.join(
+        roomId,
+        DEFAULT_CALL_CHOICE,
+        false,
+        'pointer'
+      )
+    ).toEqual({ ok: false, error: 'joined_elsewhere' })
+    await tab.controls.leave('pointer')
   })
 
   it('says the homeserver has no call server when the well-known has none', async () => {

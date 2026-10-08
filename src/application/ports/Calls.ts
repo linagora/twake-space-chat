@@ -42,6 +42,11 @@ export interface Calls {
   fetchCallEncryption(roomId: string): Promise<boolean | null>
   saveLeave(roomId: string): Promise<void>
   /**
+   * This device is in the call of the room: one tab or frame holds it, as
+   * LiveKit takes one connection per device and drops the older one.
+   */
+  fetchIsJoined(roomId: string): Promise<boolean>
+  /**
    * Sends the message that opens the thread of the call (D105): marked, so
    * that every member finds it; its replies are the chat of the call.
    */

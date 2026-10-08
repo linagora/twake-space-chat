@@ -404,6 +404,18 @@ describe('callControls.leave and incoming calls', () => {
     expect(await controls.fetchIncomingCalls('@me:t')).toEqual([])
   })
 
+  it('refuses a call this device holds from another tab, which LiveKit would drop', async () => {
+    const { calls, controls } = setup()
+    calls.members.set('!dm', [{ userId: '@me:t', deviceId: 'D' }])
+    calls.joinedElsewhere.add('!dm')
+
+    expect(await controls.join('!dm', CLEAR, true, 'pointer')).toEqual({
+      ok: false,
+      error: 'joined_elsewhere'
+    })
+    expect(calls.joined).toEqual([])
+  })
+
   it('rings everyone of the room when starting its call', async () => {
     const { calls, controls } = setup()
 
