@@ -2005,3 +2005,15 @@ space, and draws the frame of Chat in a floating call window. Completes D47.
   mounted), the controls wrapping in rows. From 769 px, the call and the
   conversation side by side, as on a large screen. Chat on its own keeps
   the call above the conversation on a phone.
+
+## D92. A conversation is put in favourites from its header (decided by Clément, 2026-10-08)
+
+Testers looked for the star in the conversation, not in the menu of the room
+list.
+
+- The header of a conversation has a star next to search and call: filled
+  when the conversation is a favourite, outlined otherwise, `aria-pressed`
+  reflecting it. It uses the same use case as the room list menu
+  (`setRoomTag`, same analytics event).
+- Inside Twake Space the header shows it too, as long as the room is in the
+  list of the account.
