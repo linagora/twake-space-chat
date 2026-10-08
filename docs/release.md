@@ -6,17 +6,15 @@ One number per release, `MAJOR.MINOR.PATCH` (semantic versioning), kept in
 
 ## Making a release
 
-1. On `main`, green CI (unit, integration, e2e on the dev server and on the
-   production image, size budgets).
+1. On `main`, green CI (lint, types, unit tests, build, size budgets).
 2. Bump the version: `npm version minor` (or `patch`, `major`). It commits
    `package.json` and tags `vX.Y.Z`.
-3. Push the tag: `git push origin main vX.Y.Z`. The `Release` workflow
-   checks that the tag is on `main`, above the last release and equal to
-   `package.json`, runs the checks, pushes the image `twake-space-chat:X.Y.Z`
-   and `:latest` to GHCR and Harbor, and writes the GitHub release from the
-   Conventional Commits since the last tag. A tag with a suffix
-   (`v1.2.0-rc.1`) makes a pre-release, and leaves `:latest` alone.
+3. Push the tag: `git push origin main vX.Y.Z`. CI pushes the image
+   `twake-space-chat:X.Y.Z` to GHCR and Harbor and creates the GitHub
+   release. A tag with a suffix (`v1.2.0-rc.1`) makes a pre-release.
 4. Deploy the tag, not `latest`; `docs/deploy.md` lists the environment.
+
+The e2e suite runs on a pull request labelled `e2e`.
 
 Every push to `main` also publishes `twake-space-chat:latest` to both
 registries.

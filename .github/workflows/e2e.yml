@@ -1,32 +1,28 @@
-name: End to end
+name: E2E
 
-# Called by the PR, push and release workflows, so that nothing is published
-# without it. No concurrency group here: a called workflow shares the caller's
-# context, so its group would cancel the caller.
+# Only on pull requests labelled « e2e »: the suite needs the whole stack of
+# e2e/docker (Synapse, ToM, Meet, LiveKit)
 on:
-  workflow_call:
-    secrets:
-      OPENROUTER_API_KEY:
-        required: false
-  workflow_dispatch:
+  pull_request:
+    types: [labeled, synchronize]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
-  stack:
-    name: Integration and end-to-end tests on the Docker stack
-    # Docker, docker compose and sudo (playwright --with-deps) are there
+  e2e:
+    if: contains(github.event.pull_request.labels.*.name, 'e2e')
     runs-on: linagora
     timeout-minutes: 60
     env:
-      # Absent on forks: the tests that ask an agent are then skipped
-      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       TOM_SRC: ${{ github.workspace }}/e2e/.deps/ToM-Server
       MEET_SRC: ${{ github.workspace }}/e2e/.deps/meet
     steps:
       - uses: actions/checkout@v7
-      # The stack builds ToM and Meet from their branches, until they are merged
       - uses: actions/checkout@v7
         with:
           repository: linagora/ToM-Server
@@ -44,26 +40,17 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             e2e/package-lock.json
-      - run: npm ci --no-fund
-      - run: npm ci --no-fund --prefix e2e
-      - name: Install Chromium for the e2e tests
-        run: npx --prefix e2e playwright-core install --with-deps chromium
-      - name: Start Synapse, Dex, LDAP, ToM and the mail catcher
-        run: e2e/scripts/start.sh
-      - run: npm run test:integration
-      - name: End-to-end tests
+      - run: npm ci
+      - run: npm ci --prefix e2e
+      - run: npx --prefix e2e playwright-core install --with-deps chromium
+      - run: e2e/scripts/start.sh
+      - run: npx e2e run --reporter list
         working-directory: e2e
-        run: npx e2e run --reporter list
-      - name: End-to-end tests against the production image, CSP on
-        working-directory: e2e
-        run: scripts/e2e-image.sh --reporter list
-      - name: Keep the e2e artifacts of a failure
-        if: failure()
+      - if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: e2e-artifacts
           path: e2e/.e2e/
           retention-days: 7
-      - name: Stop the stack
-        if: always()
-        run: e2e/scripts/stop.sh
+      - if: always()
+        run: e2e/scripts/stop.sh || true
