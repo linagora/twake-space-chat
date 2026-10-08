@@ -192,6 +192,15 @@ export class MatrixEncryption implements Encryption {
 
     this.#recoveryKey.hold(key)
     try {
+      // A wrong key fails the check of the secret storage key; reading a
+      // secret with it fails like a storage still being written would
+      const storageKey = await this.#client.secretStorage.getKey()
+      if (
+        storageKey &&
+        !(await this.#client.secretStorage.checkKey(key, storageKey[1]))
+      ) {
+        return { ok: false, error: 'invalid_key' }
+      }
       // The backup may have been created a moment ago by another device: the
       // crypto only learns of it by asking the server
       await crypto.checkKeyBackupAndEnable().catch(() => null)
@@ -222,15 +231,16 @@ export class MatrixEncryption implements Encryption {
   }
 
   /**
-   * Reads the backup key from the secret storage, which fails on a wrong key;
-   * a new backup is made when the account has none and `createMissingBackup`.
+   * Reads the backup key from the secret storage, refused when it belongs to
+   * another backup; a new backup is made when the account has none and
+   * `createMissingBackup`.
    * Throws when the crypto fails otherwise.
    */
   async #openBackupKey(
     crypto: CryptoApi,
     options?: { createMissingBackup: boolean }
   ): Promise<Result<VerifyDeviceError>> {
-    // The first step reads the secret storage: it fails on a wrong key
+    // The first step reads the secret storage, with a key already checked
     try {
       await crypto.loadSessionBackupPrivateKeyFromSecretStorage()
     } catch (error) {
@@ -246,10 +256,10 @@ export class MatrixEncryption implements Encryption {
         await crypto.resetKeyBackup()
         await crypto.loadSessionBackupPrivateKeyFromSecretStorage()
       } else {
-        // A wrong key cannot open the secret storage. A right key while
-        // another device is still setting up finds no backup on the server
-        // yet, no backup key in the secret storage yet, or a secret storage
-        // half written: anything else than a wrong key is « not yet »
+        // A backup key that does not match the backup is refused. A right
+        // key while another device is still setting up finds no backup on
+        // the server yet, no backup key in the secret storage yet, or a
+        // secret storage half written: anything else is « not yet »
         return {
           ok: false,
           error:

@@ -267,15 +267,16 @@ describe('message actions in an encrypted room of a real Synapse', () => {
     })
   })
 
-  it('removes a deleted message for the other user', async () => {
+  it('shows a deleted message as deleted to the other user', async () => {
     const target = await readerSees(message => message.text === 'hello')
 
     const result = await author.app.deleteMessage(roomId, target.id, 'pointer')
-    await waitFor(async () => {
-      const view = await reader.app.fetchChatView(roomId)
-      return view?.messages.every(message => message.id !== target.id)
-    })
+    // The list says a message was deleted rather than hide it
+    const deleted = await readerSees(
+      message => message.id === target.id && message.notice === 'deleted'
+    )
 
     expect(result).toEqual({ ok: true })
+    expect(deleted.text).toBe('')
   })
 })
