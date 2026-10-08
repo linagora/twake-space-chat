@@ -21,6 +21,7 @@ import { isInMainTimeline, isMessage, isShownMessage } from './isShownMessage'
 import { liveState } from './liveState'
 import { readAttachment, readCaption } from './matrixAttachments'
 import { displayNameOf } from './members'
+import { readersOf } from './messageReaders'
 import { isPollStart, readPoll, readPollStart } from './polls'
 import { readBody } from './readBody'
 import { readThreadSummaries } from './readThreadSummaries'
@@ -279,9 +280,7 @@ export function toMessage(
     attachment,
     sentAt: event.getTs(),
     isOwn: senderId === userId,
-    isReadByOthers: room
-      .getUsersReadUpTo(event)
-      .some(readerId => readerId !== userId),
+    isReadByOthers: readersOf(room, event, userId).length > 0,
     thread,
     replyTo: readQuote(event, room),
     isEdited: event.replacingEventId() !== undefined,
@@ -348,7 +347,7 @@ export function readRoomPreview(
     sentAt: event.getTs(),
     // Receipts are read only for a message of the user
     tick: isSentByMe
-      ? room.getUsersReadUpTo(event).some(readerId => readerId !== userId)
+      ? readersOf(room, event, userId).length > 0
         ? 'read'
         : 'sent'
       : null
