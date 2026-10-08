@@ -7,6 +7,7 @@ const BOT = {
   deviceId: 'HERMES',
   masterKey: 'key'
 }
+const MY_BOT_URL = 'https://tom/_twake/v1/bots/me'
 const HOME_URL = 'https://tom/_twake/v1/bots/me/home'
 const ROOM_ID = '!dm:localhost'
 const TIMING = { requestTimeoutMs: 50, retryDelayMs: 10, maxAttempts: 4 }
@@ -44,6 +45,13 @@ describe('TomBotProvisioning', () => {
   })
 
   describe('the assistant', () => {
+    it('reads the assistant with a GET, which never creates it', async () => {
+      fetchMock.mockResolvedValueOnce(answer(200, BOT))
+      await expect(provisioning().fetchMyBot()).resolves.toEqual(BOT)
+      const [[url, init]] = fetchMock.mock.calls as [[string, RequestInit]]
+      expect([init.method, url]).toEqual(['GET', MY_BOT_URL])
+    })
+
     it('tries again while ToM answers 503, until the bot is ready', async () => {
       fetchMock
         .mockResolvedValueOnce(answer(503))
@@ -53,13 +61,17 @@ describe('TomBotProvisioning', () => {
       expect(fetchMock).toHaveBeenCalledTimes(3)
     })
 
-    it('sends the timezone of the browser', async () => {
+    it('creates the assistant with a POST that carries the timezone of the browser', async () => {
       fetchMock.mockResolvedValueOnce(answer(200, BOT))
-      await provisioning().fetchMyBot()
-      const [[, init]] = fetchMock.mock.calls as [[string, { body: string }]]
-      expect(JSON.parse(init.body)).toEqual({
-        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone
-      })
+      await expect(provisioning().ensureMyBot()).resolves.toEqual(BOT)
+      const [[url, init]] = fetchMock.mock.calls as [
+        [string, { method: string; body: string }]
+      ]
+      expect([init.method, url, JSON.parse(init.body)]).toEqual([
+        'POST',
+        MY_BOT_URL,
+        { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }
+      ])
     })
 
     it('asks ToM once: the bot it gave comes back without a request', async () => {
@@ -153,6 +165,12 @@ describe('TomBotProvisioning', () => {
       fetchMock.mockResolvedValueOnce(answer(200, BOT))
       await expect(provisioning().fetchMyBot()).resolves.toEqual(BOT)
       expect(fetchMock).toHaveBeenCalledTimes(2)
+    })
+
+    it('says at once that the user has no assistant yet (404 M_BOT_NOT_FOUND)', async () => {
+      fetchMock.mockResolvedValue(answer(404, { errcode: 'M_BOT_NOT_FOUND' }))
+      await expect(provisioning().fetchMyBot()).resolves.toBe('not_activated')
+      expect(fetchMock).toHaveBeenCalledTimes(1)
     })
 
     it('gives null at once when ToM has no assistants (404)', async () => {

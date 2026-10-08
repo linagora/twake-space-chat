@@ -40,6 +40,7 @@ import {
   type ConsentScope
 } from '@/application/useCases/analyticsConsent'
 import {
+  makeActivateMyAssistant,
   makeFetchMyBot,
   makeRecoverMyAssistant,
   makeInviteMyAssistant,
@@ -446,6 +447,15 @@ export function createChatApp(deps: {
     openSupport: supportContact
       ? makeOpenSupport({ supportContact, roomManagement, analytics })
       : null,
+    /** Creates the assistant on request, then opens its room (D88). */
+    activateMyAssistant:
+      botProvisioning && openMyAssistant
+        ? makeActivateMyAssistant({
+            botProvisioning,
+            openMyAssistant,
+            analytics
+          })
+        : null,
     /** Sends a message to the assistant, on request only (D74). */
     askAssistant: openMyAssistant
       ? makeAskAssistant({
