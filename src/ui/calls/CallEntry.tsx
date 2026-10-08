@@ -105,7 +105,7 @@ export function CallButton({
   const openPreCall = preCall.open
   useEffect(() => {
     if (!isStartAsked) return
-    if (call && !isInCall) openPreCall()
+    if (call && !call.isJoined && !isInCall) openPreCall()
     setSearchParams(
       params => {
         params.delete('call')

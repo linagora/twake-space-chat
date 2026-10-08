@@ -60,10 +60,12 @@ export function CallStage({
   fills?: boolean | 'always'
 }): ReactElement {
   const theme = useTheme()
-  const fillsFrom = theme.breakpoints.up(fills === 'always' ? 'xs' : 'md')
-  const filling = <Style extends object>(
-    style: Style
-  ): Record<string, Style> => (fills ? { [fillsFrom]: style } : {})
+  const filling = (style: object): object =>
+    fills === 'always'
+      ? style
+      : fills
+        ? { [theme.breakpoints.up('md')]: style }
+        : {}
   return (
     <Box
       component="section"
