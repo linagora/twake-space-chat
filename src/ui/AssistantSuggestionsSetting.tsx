@@ -11,7 +11,7 @@ import { useI18n } from './useI18n'
 
 /**
  * Whether the assistant may read the messages of the user in channels and
- * offer them actions (D74, D137). Null while ToM has not answered.
+ * offer them actions (D74, D138). Null while ToM has not answered.
  */
 export function useAssistantSuggestions(): boolean | null {
   const { app, accountKey } = useChatApp()
@@ -23,7 +23,7 @@ export function useAssistantSuggestions(): boolean | null {
   return data ?? null
 }
 
-/** The switch of the suggestions of the assistant, for the settings (D137). */
+/** The switch of the suggestions of the assistant, for the settings (D138). */
 export function AssistantSuggestionsSetting(): ReactElement | null {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()

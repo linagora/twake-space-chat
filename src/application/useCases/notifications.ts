@@ -20,6 +20,8 @@ import {
 export type WatchNotifications = (screen: {
   isRoomOnScreen: (roomId: string) => boolean
   onOpen: (roomId: string) => void
+  /** The space of a room, which Twake Space opens on a click (D114). */
+  spaceOf?: (roomId: string) => string | undefined
 }) => () => void
 
 export function makeWatchNotifications(deps: {
@@ -42,6 +44,7 @@ export function makeWatchNotifications(deps: {
     if (!shouldNotify(notice, flags.notificationLevel, settings)) return
     const preferences = notifier.fetchPreferences()
     if (preferences.browser) {
+      const spaceId = screen.spaceOf?.(notice.roomId)
       notifier.show({
         title: notice.isDirect
           ? notice.senderName
@@ -50,7 +53,8 @@ export function makeWatchNotifications(deps: {
         body: preferences.showText ? notice.text : '',
         // The same message from two tabs, the push worker, or twice: once
         tag: notice.messageId,
-        roomId: notice.roomId
+        roomId: notice.roomId,
+        ...(spaceId === undefined ? {} : { spaceId })
       })
     }
     if (preferences.sound) notifier.playSound()

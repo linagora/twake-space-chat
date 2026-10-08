@@ -118,7 +118,7 @@ export function SettingsScreen(): ReactElement {
       icon: <Icon icon={Archive} />,
       content: <ArchiveSettings />
     },
-    // Only where ToM answers for the harness (D137)
+    // Only where ToM answers for the harness (D138)
     ...(suggestions === null
       ? []
       : [

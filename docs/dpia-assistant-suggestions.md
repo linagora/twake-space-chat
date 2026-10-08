@@ -67,7 +67,7 @@ It describes the processing as built; the DPO completes the legal parts.
   list of every analysed channel, and the room info says what it does.
 - **Objection** (art. 21): a room admin removes the listener from the
   channel; any user turns suggestions off for themselves in the Settings of
-  Twake Chat (D137, through ToM) or mutes a channel
+  Twake Chat (D138, through ToM) or mutes a channel
   (`/v1/suggestions/settings`); the organisation turns the feature off
   (`SUGGESTIONS_ENABLED=false`).
 - **Access and erasure**: suggestions are Twake Space notifications of the

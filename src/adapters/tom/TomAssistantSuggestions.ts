@@ -7,7 +7,7 @@ import { tomRequest } from './tomRequest'
 const PATH = '/_twake/v1/bots/me/suggestions'
 
 /**
- * `bots/me/suggestions` of ToM (D137): `{ enabled }`, which ToM reads and
+ * `bots/me/suggestions` of ToM (D138): `{ enabled }`, which ToM reads and
  * turns at the harness for the user. A 404 says there are no suggestions
  * there (Hermes, bots off).
  */

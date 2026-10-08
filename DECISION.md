@@ -2770,7 +2770,26 @@ The caption field of the attachment dialog is a text area that grows up to
 eight lines, so the whole caption shows while it is written. Enter sends, as
 in the composer; Shift+Enter goes to a new line.
 
-## D137. Each user turns the suggestions of the assistant off in the Settings (asked by Clément, 2026-10-09; completes D74)
+## D137. A notification of Chat opens Chat, one of Chat inside Twake Space opens the space (decided by Clément, 2026-10-09; completes D70, D114)
+
+« Une notification chat dans chat doit ouvrir chat, une notification chat dans space doit ouvrir le space. »
+
+- Chat alone: as before (D70), the tab and the push worker notify, and a
+  click opens the room in Chat.
+- Inside a visible Twake Space, the frame notifies the messages that arrive
+  elsewhere as it does the calls (D114): Twake Space shows them, with the
+  space of the room (`spaceOfRoom`: the room itself for a space, else its
+  first parent) as `resourceId`, and a click opens that space. The push
+  worker leaves a push to any visible window of the app, the frames of
+  Space included.
+- Limits: with Space hidden, the frame stays quiet (Space and the worker
+  would show it twice: two origins, no shared tag) and the worker
+  notifies; its click opens Chat alone, as Space has no message yet to
+  open a resource on the app's request. With Chat alone and Space both
+  visible, each notifies once. Follow-up in linagora/twake-space-chat#276.
+- Analytics: none.
+
+## D138. Each user turns the suggestions of the assistant off in the Settings (asked by Clément, 2026-10-09; completes D74)
 
 D74 promised that the user can turn the analysis off for their messages;
 only the harness offered it (`/v1/suggestions/settings`), with a token Chat

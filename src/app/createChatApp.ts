@@ -248,7 +248,7 @@ export function createChatApp(deps: {
   userSettings?: UserSettings
   /** Absent without ToM: the visibility of the e-mail and phone is not offered (D78). */
   contactsVisibility?: ContactsVisibilityStore
-  /** Absent without ToM: the switch of the suggestions is not offered (D137). */
+  /** Absent without ToM: the switch of the suggestions is not offered (D138). */
   assistantSuggestions?: AssistantSuggestions
   /** Absent without `PUBLIC_PAGES_URL`: no reaction of visitors (D122). */
   visitorReactions?: VisitorReactions
@@ -578,7 +578,7 @@ export function createChatApp(deps: {
         analytics
       }),
       removeAssistant: makeRemoveAssistant({ roomManagement, analytics }),
-      /** Whether the assistant suggests from channels (D137); null without ToM. */
+      /** Whether the assistant suggests from channels (D138); null without ToM. */
       fetchSuggestions: assistantSuggestions
         ? makeFetchAssistantSuggestions({ assistantSuggestions })
         : null,

@@ -1,5 +1,5 @@
 // The user turns the suggestions of the assistant off in the Settings
-// (DECISION.md D137): ToM, answered here, turns them at the harness.
+// (DECISION.md D138): ToM, answered here, turns them at the harness.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 

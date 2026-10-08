@@ -259,7 +259,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `assistant_answer_failed` | | `roomId`, `errorCode` |
 | `assistant_removed` | Either member takes the assistant out of an encrypted direct conversation; it comes back only through a new request and a new yes (D132) | `roomId`, `input` |
 | `assistant_remove_failed` | | `roomId`, `errorCode` |
-| `assistant_suggestions_changed` | The user turns the suggestions of the assistant on or off in the settings; off, it reads none of their messages in channels and offers them nothing (D137) | `enabled`: boolean, `input` |
+| `assistant_suggestions_changed` | The user turns the suggestions of the assistant on or off in the settings; off, it reads none of their messages in channels and offers them nothing (D138) | `enabled`: boolean, `input` |
 | `assistant_suggestions_failed` | | `errorCode` |
 | `assistant_recovery_asked` | The identity of the assistant is asked back, after the agent lost it | |
 | `assistant_recovery_failed` | | |
