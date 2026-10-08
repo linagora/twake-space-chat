@@ -16,7 +16,7 @@ export const POLL_RESPONSE = 'org.matrix.msc3381.poll.response'
 export const POLL_END = 'org.matrix.msc3381.poll.end'
 const TEXT = 'org.matrix.msc1767.text'
 const START_TYPES = [POLL_START, 'm.poll.start']
-const RESPONSE_TYPES = [POLL_RESPONSE, 'm.poll.response']
+export const RESPONSE_TYPES = [POLL_RESPONSE, 'm.poll.response']
 const END_TYPES = [POLL_END, 'm.poll.end']
 
 /** A text of MSC1767: a string, `org.matrix.msc1767.text`, or `m.text`. */

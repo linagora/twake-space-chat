@@ -1,6 +1,12 @@
-import { EventTimeline, Method, type MatrixClient } from 'matrix-js-sdk'
+import {
+  EventTimeline,
+  EventType,
+  Method,
+  type MatrixClient
+} from 'matrix-js-sdk'
 
 import { type Polls, type SavePollError } from '@/application/ports/Polls'
+import { isRecord } from '@/domain/json'
 import { type Result } from '@/domain/result'
 
 import {
@@ -9,11 +15,10 @@ import {
   buildPollStart,
   POLL_END,
   POLL_RESPONSE,
-  POLL_START
+  POLL_START,
+  RESPONSE_TYPES
 } from './polls'
-
-const POWER_LEVELS = 'm.room.power_levels'
-const RESPONSE_TYPES = [POLL_RESPONSE, 'm.poll.response']
+import { readEventPowerLevel, readPowerLevel } from './powerLevels'
 
 /** Sends the events of a poll; the SDK encrypts them in an encrypted room. */
 export class MatrixPolls implements Polls {
@@ -48,34 +53,32 @@ export class MatrixPolls implements Polls {
     const room = this.#client.getRoom(roomId)
     const userId = this.#client.getUserId()
     const state = room?.getLiveTimeline().getState(EventTimeline.FORWARDS)
-    const levels = state?.getStateEvents(POWER_LEVELS, '')
+    const levels = state?.getStateEvents(EventType.RoomPowerLevels, '')
     if (!room || !userId || !levels) return
-    const content = levels.getContent<{
-      events?: Record<string, number>
-      events_default?: number
-      users_default?: number
-    }>()
-    const events = content.events ?? {}
+    const content = levels.getContent<Record<string, unknown>>()
     const isBroadcast =
-      (events['m.room.message'] ?? content.events_default ?? 0) >
-      (content.users_default ?? 0)
+      readEventPowerLevel(content, EventType.RoomMessage) >
+      readPowerLevel(content, 'users_default')
     const closed = RESPONSE_TYPES.filter(
-      type => (events[type] ?? content.events_default ?? 0) > 0
+      type => readEventPowerLevel(content, type) > 0
     )
     if (
       !isBroadcast ||
       closed.length === 0 ||
-      state?.maySendStateEvent(POWER_LEVELS, userId) !== true
+      state?.maySendStateEvent(EventType.RoomPowerLevels, userId) !== true
     ) {
       return
     }
     try {
       await this.#client.sendStateEvent(
         roomId,
-        POWER_LEVELS as never,
+        EventType.RoomPowerLevels as never,
         {
           ...content,
-          events: { ...events, ...Object.fromEntries(closed.map(t => [t, 0])) }
+          events: {
+            ...(isRecord(content.events) ? content.events : {}),
+            ...Object.fromEntries(closed.map(t => [t, 0]))
+          }
         } as never,
         ''
       )

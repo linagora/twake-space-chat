@@ -65,6 +65,7 @@ async function attempt(
 
 import { BOT_COMMANDS_TYPES } from './botCommands'
 import { POLL_RESPONSE } from './polls'
+import { readDirectRooms } from './roomFlags'
 import { THREAD_RESOLVED } from './threadResolved'
 
 /** The state event of a call membership (MatrixRTC, matrix-js-sdk default). */
@@ -184,8 +185,9 @@ export class MatrixRoomManagement implements RoomManagement {
    * joined it, the other joined it or is invited. The latest one wins.
    */
   #existingDirectRoom(userId: string): string | null {
-    const direct: Record<string, string[] | undefined> =
-      this.#client.getAccountData(EventType.Direct)?.getContent() ?? {}
+    const direct: Record<string, string[] | undefined> = readDirectRooms(
+      this.#client
+    )
     const usable = (direct[userId] ?? []).filter(roomId => {
       const room = this.#client.getRoom(roomId)
       const other = room?.getMember(userId)?.membership
@@ -215,8 +217,7 @@ export class MatrixRoomManagement implements RoomManagement {
         initial_state: [ENCRYPTION_STATE]
       })
       // m.direct: how every client knows the room is a conversation with them
-      const direct: Record<string, string[]> =
-        this.#client.getAccountData(EventType.Direct)?.getContent() ?? {}
+      const direct = readDirectRooms(this.#client)
       await this.#client.setAccountData(EventType.Direct, {
         ...direct,
         [userId]: [...(direct[userId] ?? []), roomId]
