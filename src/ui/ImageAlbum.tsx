@@ -7,16 +7,15 @@ import {
   albumTileSize
 } from '@/ds/AlbumGrid/AlbumGrid'
 import { ImagePreview } from '@/ds/ImagePreview/ImagePreview'
-import { ImageViewer } from '@/ds/ImageViewer/ImageViewer'
 import { MessageBubble } from '@/ds/MessageBubble/MessageBubble'
 import { ReactionChips } from '@/ds/ReactionChips/ReactionChips'
 import { ReadTicks } from '@/ds/ReadTicks/ReadTicks'
 
 import { AVATAR_SIZE, MessageToolbarFor } from './MessageItem'
 import { PersonAvatar } from './PersonAvatar'
+import { RoomImageViewer } from './RoomImageViewer'
 import { useChatApp } from './chatAppContext'
 import { useDisplayPreferences } from './displayPreferences'
-import { downloadAttachment } from './downloadAttachment'
 import { formatTime } from './format'
 import { useAttachmentPreview } from './useAttachmentPreview'
 import { useI18n } from './useI18n'
@@ -88,15 +87,10 @@ function AlbumTile({
             />
           ) : null}
           {preview && isViewerOpen ? (
-            <ImageViewer
-              src={preview}
+            <RoomImageViewer
+              roomId={roomId}
+              start={{ messageId: message.id, attachment }}
               alt={attachment.name}
-              title={attachment.name}
-              downloadLabel={t('chat.download', { name: attachment.name })}
-              closeLabel={t('common.close')}
-              onDownload={() => {
-                void downloadAttachment(app, roomId, message.id, attachment)
-              }}
               onClose={() => {
                 setIsViewerOpen(false)
               }}
