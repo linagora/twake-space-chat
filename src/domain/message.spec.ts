@@ -8,6 +8,7 @@ import {
   startsGroup,
   type Message
 } from './message'
+import { type Poll } from './poll'
 
 const makeMessage = (overrides: Partial<Message>): Message =>
   aMessage({ text: '', ...overrides })
@@ -85,5 +86,21 @@ describe('isEditable', () => {
     expect(isEditable(makeMessage({ isOwn: true, notice: 'deleted' }))).toBe(
       false
     )
+  })
+
+  it('is not a poll', () => {
+    const poll: Poll = {
+      question: 'Lunch?',
+      answers: [],
+      maxSelections: 1,
+      isDisclosed: true,
+      endedAt: null,
+      votes: {},
+      totalVotes: 0,
+      ownAnswerId: null,
+      canVote: true,
+      canEnd: true
+    }
+    expect(isEditable(makeMessage({ isOwn: true, poll }))).toBe(false)
   })
 })
