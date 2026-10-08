@@ -1,11 +1,14 @@
 import { MatrixError, Method, type MatrixClient } from 'matrix-js-sdk'
 
+import { wait } from '@/adapters/http'
 import {
   type Presence,
   type SaveStatusError,
   type StatusListener
 } from '@/application/ports/Presence'
 import { type Result } from '@/domain/result'
+
+import { matrixRetryAfterMs } from './retryAfter'
 
 // Sliding sync carries no presence: a second /sync, with no room and no
 // account data, brings the presence events only (D54)
@@ -86,7 +89,7 @@ export class MatrixPresence implements Presence {
         }
       } catch {
         if (isAborted()) return
-        await new Promise(resolve => setTimeout(resolve, RETRY_MS))
+        await wait(RETRY_MS)
       }
     }
   }
@@ -115,12 +118,8 @@ export class MatrixPresence implements Presence {
           error.errcode !== 'M_LIMIT_EXCEEDED'
         )
           throw error
-        const wait = Number(error.data.retry_after_ms)
-        await new Promise(resolve =>
-          setTimeout(
-            resolve,
-            Math.min(Number.isFinite(wait) ? wait : 1000, MAX_RETRY_WAIT_MS)
-          )
+        await wait(
+          Math.min(matrixRetryAfterMs(error) ?? 1000, MAX_RETRY_WAIT_MS)
         )
         await send()
       }

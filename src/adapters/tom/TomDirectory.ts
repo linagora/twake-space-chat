@@ -2,16 +2,16 @@ import {
   type Directory,
   type SaveInvitationError
 } from '@/application/ports/Directory'
+import { type Contact, type InvitationMedium } from '@/domain/contact'
+import { type Result } from '@/domain/result'
+
 import {
   parseAddressBook,
   parseContact,
-  parseContactMatches,
-  type Contact,
-  type InvitationMedium
-} from '@/domain/contact'
-import { type Result } from '@/domain/result'
+  parseContactMatches
+} from './tomContacts'
+import { tomRequest } from './tomRequest'
 
-const REQUEST_TIMEOUT_MS = 15_000
 const SEARCH_FIELDS = ['uid', 'mobile', 'mail', 'cn', 'displayName']
 const SEARCH_LIMIT = 30
 
@@ -22,26 +22,18 @@ const SEARCH_LIMIT = 30
  */
 export class TomDirectory implements Directory {
   readonly #baseUrl: string
-  readonly #getAuthorizationHeader: () => string | null
+  readonly #getAuthorizationHeader: () => string
 
-  constructor(baseUrl: string, getAuthorizationHeader: () => string | null) {
+  constructor(baseUrl: string, getAuthorizationHeader: () => string) {
     this.#baseUrl = baseUrl
     this.#getAuthorizationHeader = getAuthorizationHeader
   }
 
-  async #request(
+  #request(
     path: string,
-    init: { method: 'GET' | 'POST'; body?: unknown } = { method: 'GET' }
+    init?: { method: 'POST'; body: unknown }
   ): Promise<Response> {
-    return fetch(`${this.#baseUrl}${path}`, {
-      method: init.method,
-      headers: {
-        'content-type': 'application/json',
-        authorization: this.#getAuthorizationHeader() ?? ''
-      },
-      body: init.body === undefined ? undefined : JSON.stringify(init.body),
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
-    })
+    return tomRequest(this.#baseUrl, this.#getAuthorizationHeader, path, init)
   }
 
   async fetchContacts(query: string): Promise<readonly Contact[]> {

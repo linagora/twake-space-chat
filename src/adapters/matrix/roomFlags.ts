@@ -1,3 +1,6 @@
+import { EventType, type MatrixClient } from 'matrix-js-sdk'
+
+import { isRecord, readTexts } from '@/domain/json'
 import {
   type NotificationLevel,
   type NotificationSettings
@@ -17,9 +20,6 @@ interface PushRule {
   conditions?: unknown
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null
-
 /** The tags of the spec behind the places of the list (`m.tag`). */
 export const MATRIX_TAGS: Record<RoomTag, string> = {
   favourite: 'm.favourite',
@@ -35,6 +35,20 @@ export function readRoomTag(content: unknown): RoomTag | null {
   if (MATRIX_TAGS.favourite in tags) return 'favourite'
   if (MATRIX_TAGS.low_priority in tags) return 'low_priority'
   return null
+}
+
+/**
+ * The `m.direct` account data: the direct rooms by user. Another client may
+ * have written anything there, so only lists of strings count.
+ */
+export function readDirectRooms(
+  client: MatrixClient
+): Record<string, string[]> {
+  const content: unknown = client.getAccountData(EventType.Direct)?.getContent()
+  if (!isRecord(content)) return {}
+  return Object.fromEntries(
+    Object.keys(content).map(userId => [userId, readTexts(content, userId)])
+  )
 }
 
 /** A rule that notifies nothing: no action, or the old `dont_notify`. */

@@ -1,11 +1,9 @@
-import {
-  EventTimeline,
-  RelationType,
-  type MatrixEvent,
-  type Room
-} from 'matrix-js-sdk'
+import { RelationType, type MatrixEvent, type Room } from 'matrix-js-sdk'
 
+import { isRecord } from '@/domain/json'
 import { tallyPoll, type Poll, type PollAnswer } from '@/domain/poll'
+
+import { liveState } from './liveState'
 
 // MSC3381 (DECISION.md D54): read under both names, sent under the unstable
 // ones, which Element reads. Raw content, not the extensible events of the
@@ -15,12 +13,8 @@ export const POLL_RESPONSE = 'org.matrix.msc3381.poll.response'
 export const POLL_END = 'org.matrix.msc3381.poll.end'
 const TEXT = 'org.matrix.msc1767.text'
 const START_TYPES = [POLL_START, 'm.poll.start']
-const RESPONSE_TYPES = [POLL_RESPONSE, 'm.poll.response']
+export const RESPONSE_TYPES = [POLL_RESPONSE, 'm.poll.response']
 const END_TYPES = [POLL_END, 'm.poll.end']
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
-}
 
 /** A text of MSC1767: a string, `org.matrix.msc1767.text`, or `m.text`. */
 function readText(value: unknown): string {
@@ -90,10 +84,7 @@ export function readPollAnswers(content: Record<string, unknown>): string[] {
 function mayEnd(room: Room, start: MatrixEvent, userId: string): boolean {
   return (
     start.getSender() === userId ||
-    room
-      .getLiveTimeline()
-      .getState(EventTimeline.FORWARDS)
-      ?.maySendRedactionForEvent(start, userId) === true
+    liveState(room)?.maySendRedactionForEvent(start, userId) === true
   )
 }
 
@@ -143,10 +134,7 @@ export function readPoll(
     // Votes go out unencrypted, so the level of the response decides (D54)
     canVote:
       endedAt === null &&
-      room
-        .getLiveTimeline()
-        .getState(EventTimeline.FORWARDS)
-        ?.maySendEvent(POLL_RESPONSE, userId) === true,
+      liveState(room)?.maySendEvent(POLL_RESPONSE, userId) === true,
     canEnd: endedAt === null && mayEnd(room, event, userId)
   }
 }
@@ -177,14 +165,14 @@ export function buildPollResponse(
   answerId: string
 ): Record<string, unknown> {
   return {
-    'm.relates_to': { rel_type: 'm.reference', event_id: pollId },
+    'm.relates_to': { rel_type: RelationType.Reference, event_id: pollId },
     [POLL_RESPONSE]: { answers: [answerId] }
   }
 }
 
 export function buildPollEnd(pollId: string): Record<string, unknown> {
   return {
-    'm.relates_to': { rel_type: 'm.reference', event_id: pollId },
+    'm.relates_to': { rel_type: RelationType.Reference, event_id: pollId },
     [POLL_END]: {},
     [TEXT]: 'Ended poll'
   }

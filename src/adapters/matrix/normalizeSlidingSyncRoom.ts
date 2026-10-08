@@ -1,8 +1,12 @@
+import { THREAD_RELATION_TYPE } from 'matrix-js-sdk'
 import { type MSC3575RoomData } from 'matrix-js-sdk/lib/sliding-sync'
 import { type IStateEvent } from 'matrix-js-sdk/lib/sync-accumulator'
 
+import { isRecord } from '@/domain/json'
 import { type RoomReadState } from '@/domain/readState'
 import { computeRoomKind, VOICE_ROOM_TYPE, type Room } from '@/domain/room'
+
+import { readEventPowerLevel, readPowerLevel } from './powerLevels'
 
 /** What the adapter remembers of a room between two sliding sync responses. */
 export interface SlidingSyncRoomSnapshot {
@@ -25,28 +29,9 @@ function isStateEvent(event: object): event is IStateEvent {
   return 'state_key' in event
 }
 
-function getNumber(content: Record<string, unknown>, key: string): number {
-  const value = content[key]
-  return typeof value === 'number' ? value : 0
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
-}
-
-/** Rooms restrict messages per event type or through the default level. */
-function getPostPowerLevel(powerLevels: Record<string, unknown>): number {
-  const messageLevel = isRecord(powerLevels.events)
-    ? powerLevels.events['m.room.message']
-    : undefined
-  return typeof messageLevel === 'number'
-    ? messageLevel
-    : getNumber(powerLevels, 'events_default')
-}
-
 function isThreadReply(event: { content: Record<string, unknown> }): boolean {
   const relation = event.content['m.relates_to']
-  return isRecord(relation) && relation.rel_type === 'm.thread'
+  return isRecord(relation) && relation.rel_type === THREAD_RELATION_TYPE.name
 }
 
 /**
@@ -78,8 +63,8 @@ export function normalizeSlidingSyncRoom(
     } else if (event.type === 'm.room.encryption') {
       isEncrypted = true
     } else if (event.type === 'm.room.power_levels') {
-      postPowerLevel = getPostPowerLevel(content)
-      defaultUserPowerLevel = getNumber(content, 'users_default')
+      postPowerLevel = readEventPowerLevel(content, 'm.room.message')
+      defaultUserPowerLevel = readPowerLevel(content, 'users_default')
     } else if (event.type === 'm.room.name') {
       stateName = typeof content.name === 'string' ? content.name : ''
     } else if (event.type === 'm.space.child') {
@@ -98,21 +83,9 @@ export function normalizeSlidingSyncRoom(
     }
   }
 
-  // A receipt on a thread reply only reads its thread: the main timeline
-  // needs its own latest event
-  const latestEvent = data.timeline?.findLast(
-    event => !isStateEvent(event) && !isThreadReply(event)
-  )
+  const latestEvent = latestMainEvent(data.timeline)
   const previousMain = previous?.readState.main
-  // Synapse sends `heroes` without `name` when a member joins a named room
-  // (the name did not change): the name the room has wins over its members
-  const givenName =
-    nonEmpty(data.name) ??
-    (stateName !== undefined
-      ? nonEmpty(stateName)
-      : previous?.hasName === true
-        ? previous.room.name
-        : null)
+  const givenName = readGivenName(data.name, stateName, previous)
 
   return {
     room: {
@@ -154,6 +127,38 @@ export function normalizeSlidingSyncRoom(
     defaultUserPowerLevel,
     hasName: givenName !== null
   }
+}
+
+/**
+ * A receipt on a thread reply only reads its thread: the main timeline needs
+ * its own latest event.
+ */
+function latestMainEvent(
+  timeline: Partial<MSC3575RoomData>['timeline']
+): { event_id?: string } | undefined {
+  return timeline?.findLast(
+    event => !isStateEvent(event) && !isThreadReply(event)
+  )
+}
+
+/**
+ * The name the room is given, null when it has none. Synapse sends `heroes`
+ * without `name` when a member joins a named room (the name did not change):
+ * the name the room has wins over its members.
+ */
+function readGivenName(
+  name: string | undefined,
+  stateName: string | undefined,
+  previous: SlidingSyncRoomSnapshot | undefined
+): string | null {
+  return (
+    nonEmpty(name) ??
+    (stateName !== undefined
+      ? nonEmpty(stateName)
+      : previous?.hasName === true
+        ? previous.room.name
+        : null)
+  )
 }
 
 /**

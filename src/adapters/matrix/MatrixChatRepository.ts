@@ -12,12 +12,12 @@ import {
   TweakName,
   type PushRuleAction,
   RelationType,
+  THREAD_RELATION_TYPE,
   ReceiptType,
   Direction,
-  EventTimeline,
   type MatrixClient,
   MatrixError,
-  MatrixEvent,
+  type MatrixEvent,
   type Room as ClientRoom,
   RoomEvent,
   RoomMemberEvent,
@@ -30,6 +30,7 @@ import {
   SlidingSyncState
 } from 'matrix-js-sdk/lib/sliding-sync'
 
+import { wait } from '@/adapters/http'
 import {
   type ChatRepository,
   type AttachmentContentResult,
@@ -96,8 +97,16 @@ import {
   readRoomBotCommands
 } from './botCommands'
 import { isShownMessage } from './isShownMessage'
+import { isMention } from './isShownMessage'
 import { readLinkPreview } from './linkPreview'
-import { downloadAttachment, sendAttachment } from './matrixAttachments'
+import { liveState } from './liveState'
+import { localEcho, sameJson } from './localEcho'
+import {
+  downloadAttachment,
+  fetchAuthenticatedMedia,
+  sendAttachment
+} from './matrixAttachments'
+import { displayNameOf, toPerson } from './members'
 import { buildTextContent } from './mentionContent'
 import {
   getParentSpaceIds,
@@ -105,7 +114,8 @@ import {
   normalizeSlidingSyncRoom,
   type SlidingSyncRoomSnapshot
 } from './normalizeSlidingSyncRoom'
-import { isMention, readMainState } from './readMainState'
+import { readBody } from './readBody'
+import { readMainState } from './readMainState'
 import {
   findLastMessage,
   readMessages,
@@ -125,6 +135,7 @@ import {
   MARKED_UNREAD_TYPES,
   MATRIX_TAGS,
   readNotificationLevel,
+  readDirectRooms,
   readNotificationSettings,
   readRoomTag
 } from './roomFlags'
@@ -273,14 +284,12 @@ export class MatrixChatRepository implements ChatRepository {
       const deliver = (): void => {
         if (!isShownMessage(event) || event.status !== null) return
         const senderId = event.getSender() ?? ''
-        const body: unknown = event.getContent().body
         listener({
           roomId: room.roomId,
           roomName: room.name,
           messageId: event.getId() ?? '',
           senderName: event.sender?.name ?? senderId,
-          text:
-            event.isDecryptionFailure() || typeof body !== 'string' ? '' : body,
+          text: event.isDecryptionFailure() ? '' : readBody(event),
           isOwn: senderId === userId,
           isDirect: this.#directRoomIds().has(room.roomId),
           isMention: isMention(event, userId)
@@ -498,7 +507,7 @@ export class MatrixChatRepository implements ChatRepository {
     for (let waited = 0; waited < ROOM_SYNC_WAIT_MS; waited += 250) {
       const room = this.#client.getRoom(roomId)
       if (isReady(room)) return room
-      await new Promise(resolve => setTimeout(resolve, 250))
+      await wait(250)
     }
     return this.#client.getRoom(roomId)
   }
@@ -553,10 +562,7 @@ export class MatrixChatRepository implements ChatRepository {
   }
 
   #isStateLoaded(room: ClientRoom): boolean {
-    const create = room
-      .getLiveTimeline()
-      .getState(EventTimeline.FORWARDS)
-      ?.getStateEvents('m.room.create', '')
+    const create = liveState(room)?.getStateEvents('m.room.create', '')
     return create !== null && create !== undefined
   }
 
@@ -613,9 +619,7 @@ export class MatrixChatRepository implements ChatRepository {
     // Sliding sync loads members lazily: the list needs the full one
     await room.loadMembersIfNeeded().catch(() => undefined)
     return room.getJoinedMembers().map(member => ({
-      userId: member.userId,
-      name: member.name,
-      avatarUrl: member.getMxcAvatarUrl() ?? null,
+      ...toPerson(member),
       isBot: isBotMember(room, member.userId)
     }))
   }
@@ -763,18 +767,18 @@ export class MatrixChatRepository implements ChatRepository {
   }
 
   /** The list chosen here, shown before the sync brings it back. */
-  #ignored: readonly string[] | null = null
+  #ignored: readonly string[] | undefined
 
   fetchIgnoredUsers(): Promise<readonly string[]> {
     const synced = this.#client.getIgnoredUsers()
-    if (
-      this.#ignored &&
-      this.#ignored.length === synced.length &&
-      this.#ignored.every(id => synced.includes(id))
-    ) {
-      this.#ignored = null
-    }
-    return Promise.resolve(this.#ignored ?? synced)
+    // Compared without order
+    const { value, isEchoed } = localEcho<readonly string[]>(
+      this.#ignored,
+      synced,
+      (a, b) => a.length === b.length && a.every(id => b.includes(id))
+    )
+    if (isEchoed) this.#ignored = undefined
+    return Promise.resolve(value)
   }
 
   #isIgnored(userId: string): boolean {
@@ -840,14 +844,16 @@ export class MatrixChatRepository implements ChatRepository {
   readonly #fetchedEvents = new Map<string, MatrixEvent>()
 
   async #findEvent(
-    room: ClientRoom,
+    roomId: string,
     eventId: string
   ): Promise<MatrixEvent | null> {
-    const held = room.findEventById(eventId) ?? this.#fetchedEvents.get(eventId)
+    const held =
+      this.#client.getRoom(roomId)?.findEventById(eventId) ??
+      this.#fetchedEvents.get(eventId)
     if (held) return held
     try {
       const event = this.#client.getEventMapper()(
-        await this.#client.fetchRoomEvent(room.roomId, eventId)
+        await this.#client.fetchRoomEvent(roomId, eventId)
       )
       await this.#client.decryptEventIfNeeded(event)
       this.#fetchedEvents.set(eventId, event)
@@ -862,26 +868,28 @@ export class MatrixChatRepository implements ChatRepository {
 
   #pinnedIds(room: ClientRoom): readonly string[] {
     const synced = readPinnedIds(
-      room
-        .getLiveTimeline()
-        .getState(EventTimeline.FORWARDS)
+      liveState(room)
         ?.getStateEvents(EventType.RoomPinnedEvents, '')
         ?.getContent()
     )
-    const chosen = this.#pins.get(room.roomId)
-    if (chosen?.join() === synced.join()) this.#pins.delete(room.roomId)
-    return chosen ?? synced
+    const { value, isEchoed } = localEcho<readonly string[]>(
+      this.#pins.get(room.roomId),
+      synced,
+      sameJson
+    )
+    if (isEchoed) this.#pins.delete(room.roomId)
+    return value
   }
 
   async fetchPins(roomId: string): Promise<RoomPins> {
     const room = this.#client.getRoom(roomId)
     const userId = this.#client.getUserId()
     if (!room || !userId) return { messages: [], canChange: false }
-    const state = room.getLiveTimeline().getState(EventTimeline.FORWARDS)
+    const state = liveState(room)
     const ids = this.#pinnedIds(room)
     // The last pinned is the last of the list (as Element writes it)
     const events = await Promise.all(
-      ids.toReversed().map(id => this.#findEvent(room, id))
+      ids.toReversed().map(id => this.#findEvent(room.roomId, id))
     )
     return {
       messages: events
@@ -930,7 +938,7 @@ export class MatrixChatRepository implements ChatRepository {
     if (!room || !userId) {
       return Promise.resolve({ isResolved: false, canChange: false })
     }
-    const state = room.getLiveTimeline().getState(EventTimeline.FORWARDS)
+    const state = liveState(room)
     return Promise.resolve({
       isResolved: readResolvedThreadIds(room).has(threadId),
       canChange: state?.maySendStateEvent(THREAD_RESOLVED, userId) ?? false
@@ -1006,7 +1014,7 @@ export class MatrixChatRepository implements ChatRepository {
       room
         .getUsersReadUpTo(event)
         .filter(id => id !== userId && id !== event.getSender())
-        .map(id => ({ userId: id, name: room.getMember(id)?.name ?? id }))
+        .map(id => ({ userId: id, name: displayNameOf(room, id) }))
     )
   }
 
@@ -1065,25 +1073,9 @@ export class MatrixChatRepository implements ChatRepository {
   }
 
   async fetchMedia(mxcUrl: string, size: number): Promise<MediaContent | null> {
-    // Authenticated media: the access token goes in a header, so an <img>
-    // cannot load it by itself
-    const url = this.#client.mxcUrlToHttp(
-      mxcUrl,
-      size,
-      size,
-      'crop',
-      false,
-      true,
-      true
-    )
-    if (!url) return null
     try {
-      const response = await fetch(url, {
-        headers: {
-          Authorization: `Bearer ${this.#client.getAccessToken() ?? ''}`
-        }
-      })
-      if (!response.ok) return null
+      const response = await fetchAuthenticatedMedia(this.#client, mxcUrl, size)
+      if (!response?.ok) return null
       return {
         data: new Uint8Array(await response.arrayBuffer()),
         mimeType: response.headers.get('content-type') ?? 'image/png'
@@ -1162,16 +1154,7 @@ export class MatrixChatRepository implements ChatRepository {
   }
 
   #directRoomIds(): Set<string> {
-    const content: unknown = this.#client
-      .getAccountData(EventType.Direct)
-      ?.getContent()
-    return new Set(
-      typeof content === 'object' && content !== null
-        ? Object.values(content)
-            .flat()
-            .filter((id): id is string => typeof id === 'string')
-        : []
-    )
+    return new Set(Object.values(readDirectRooms(this.#client)).flat())
   }
 
   fetchSpaceRooms(spaceId: string): Promise<readonly Room[]> {
@@ -1185,17 +1168,17 @@ export class MatrixChatRepository implements ChatRepository {
     ).find(content => content !== undefined)
     const synced = marked?.unread === true
     // What the user just chose wins until the sync brings it back
-    const chosen = this.#markedUnread.get(roomId)
-    if (chosen === synced) this.#markedUnread.delete(roomId)
+    const markedUnread = localEcho(this.#markedUnread.get(roomId), synced)
+    if (markedUnread.isEchoed) this.#markedUnread.delete(roomId)
     const syncedTag = readRoomTag(
       room?.getAccountData(EventType.Tag)?.getContent()
     )
-    const chosenTag = this.#tags.get(roomId)
-    if (chosenTag === syncedTag) this.#tags.delete(roomId)
+    const tag = localEcho(this.#tags.get(roomId), syncedTag)
+    if (tag.isEchoed) this.#tags.delete(roomId)
     return Promise.resolve({
       notificationLevel: readNotificationLevel(this.#pushRules(), roomId),
-      isMarkedUnread: chosen ?? synced,
-      tag: chosenTag === undefined ? syncedTag : chosenTag
+      isMarkedUnread: markedUnread.value,
+      tag: tag.value
     })
   }
 
@@ -1268,35 +1251,27 @@ export class MatrixChatRepository implements ChatRepository {
   }
 
   /** What was just saved here, shown before the sync echoes it. */
-  #savedHere: SavedRef[] | null = null
+  #savedHere: SavedRef[] | undefined
 
   #savedRefs(): SavedRef[] {
     const synced = readSavedRefs(
       this.#client.getAccountData(SAVED_MESSAGES_TYPE as never)?.getContent()
     )
-    if (
-      this.#savedHere &&
-      JSON.stringify(this.#savedHere) === JSON.stringify(synced)
-    ) {
-      this.#savedHere = null
-    }
-    return this.#savedHere ?? synced
+    const { value, isEchoed } = localEcho(this.#savedHere, synced, sameJson)
+    if (isEchoed) this.#savedHere = undefined
+    return value
   }
 
   /** What was just chosen here, shown before the sync echoes it. */
-  #prefsHere: ThreadPrefEntry[] | null = null
+  #prefsHere: ThreadPrefEntry[] | undefined
 
   #prefEntries(): ThreadPrefEntry[] {
     const synced = readThreadPrefs(
       this.#client.getAccountData(THREAD_PREFS_TYPE as never)?.getContent()
     )
-    if (
-      this.#prefsHere &&
-      JSON.stringify(this.#prefsHere) === JSON.stringify(synced)
-    ) {
-      this.#prefsHere = null
-    }
-    return this.#prefsHere ?? synced
+    const { value, isEchoed } = localEcho(this.#prefsHere, synced, sameJson)
+    if (isEchoed) this.#prefsHere = undefined
+    return value
   }
 
   #threadPrefs(roomId: string): Map<string, ThreadPref> {
@@ -1357,7 +1332,7 @@ export class MatrixChatRepository implements ChatRepository {
               {
                 kind: ConditionKind.EventPropertyIs,
                 key: 'content.m\\.relates_to.rel_type',
-                value: 'm.thread'
+                value: THREAD_RELATION_TYPE.name
               },
               {
                 kind: ConditionKind.EventPropertyIs,
@@ -1434,16 +1409,18 @@ export class MatrixChatRepository implements ChatRepository {
       .filter(
         room => room.getMyMembership() === (KnownMembership.Join as string)
       )
-    const mentions = rooms.flatMap(room =>
-      [
+    // The shown messages of each room, main timeline and threads: one pass
+    const shown = rooms.map(room => ({
+      room,
+      events: [
         ...room.getLiveTimeline().getEvents(),
         ...room.getThreads().flatMap(thread => thread.events)
-      ]
+      ].filter(isShownMessage)
+    }))
+    const mentions = shown.flatMap(({ room, events }) =>
+      events
         .filter(
-          event =>
-            isShownMessage(event) &&
-            event.getSender() !== userId &&
-            isMention(event, userId)
+          event => event.getSender() !== userId && isMention(event, userId)
         )
         .map(event => ({
           roomId: room.roomId,
@@ -1460,12 +1437,9 @@ export class MatrixChatRepository implements ChatRepository {
         })
       )
     )
-    const reactions = rooms.flatMap(room =>
-      [
-        ...room.getLiveTimeline().getEvents(),
-        ...room.getThreads().flatMap(thread => thread.events)
-      ]
-        .filter(event => isShownMessage(event) && event.getSender() === userId)
+    const reactions = shown.flatMap(({ room, events }) =>
+      events
+        .filter(event => event.getSender() === userId)
         .flatMap(event =>
           [
             ...(room.relations
@@ -1486,7 +1460,7 @@ export class MatrixChatRepository implements ChatRepository {
                 roomId: room.roomId,
                 roomName: room.name,
                 key: reaction.getRelation()?.key ?? '',
-                senderName: room.getMember(sender)?.name ?? sender,
+                senderName: displayNameOf(room, sender),
                 reactedAt: reaction.getTs(),
                 message: toMessage(event, room, userId, null)
               }
@@ -1504,18 +1478,6 @@ export class MatrixChatRepository implements ChatRepository {
         ? readThreadSummaries(room, userId, this.#threadPrefs(roomId))
         : []
     )
-  }
-
-  /** An event the server has and the client has not loaded; null if none. */
-  async #fetchEvent(
-    roomId: string,
-    eventId: string
-  ): Promise<MatrixEvent | null> {
-    try {
-      return new MatrixEvent(await this.#client.fetchRoomEvent(roomId, eventId))
-    } catch {
-      return null
-    }
   }
 
   /** In the account data, so that it follows the user from device to device. */
@@ -1548,15 +1510,12 @@ export class MatrixChatRepository implements ChatRepository {
     roomId: string,
     targets: readonly ReceiptTarget[]
   ): Promise<Result<SaveReadReceiptsError>> {
-    const room = this.#client.getRoom(roomId)
     try {
       for (const target of targets) {
         // The SDK derives the thread of the receipt from the event itself.
         // The last reply of a thread may be known from its summary only
         // (the thread not loaded yet): the event is then fetched
-        const event =
-          room?.findEventById(target.eventId) ??
-          (await this.#fetchEvent(roomId, target.eventId))
+        const event = await this.#findEvent(roomId, target.eventId)
         if (!event) return { ok: false, error: 'event_not_found' }
         await this.#client.sendReadReceipt(
           event,

@@ -5,30 +5,30 @@ const setup = (): {
   sent: { url: string; init: RequestInit }[]
 } => {
   const sent: { url: string; init: RequestInit }[] = []
-  const fetcher = ((url: string, init: RequestInit) => {
+  globalThis.fetch = ((url: string, init: RequestInit) => {
     sent.push({ url, init })
     return Promise.resolve(new Response(null, { status: 202 }))
   }) as typeof fetch
-  const analytics = new HttpAnalytics(
-    {
-      url: 'https://tom.test/analytics',
-      app: 'twake-chat',
-      version: '1.2.3',
-      getAccessToken: () => 'syt_token',
-      flushMs: 1000
-    },
-    fetcher
-  )
+  const analytics = new HttpAnalytics({
+    url: 'https://tom.test/analytics',
+    app: 'twake-chat',
+    version: '1.2.3',
+    getAccessToken: () => 'syt_token',
+    flushMs: 1000
+  })
   return { analytics, sent }
 }
 
 describe('HttpAnalytics', () => {
+  const nativeFetch = globalThis.fetch
+
   beforeEach(() => {
     jest.useFakeTimers()
   })
 
   afterEach(() => {
     jest.useRealTimers()
+    globalThis.fetch = nativeFetch
   })
 
   it('keeps nothing before consent, even what a later yes would send', () => {

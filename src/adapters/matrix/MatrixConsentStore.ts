@@ -6,7 +6,7 @@ import { type ConsentStore } from '@/application/ports/ConsentStore'
  * The analytics choice, in the account data of the user: it follows them
  * from device to device, and the server reads it before publishing (D26).
  */
-export const ANALYTICS_CONSENT_TYPE = 'app.twake.chat.analytics_consent'
+const ANALYTICS_CONSENT_TYPE = 'app.twake.chat.analytics_consent'
 
 export class MatrixConsentStore implements ConsentStore {
   readonly #client: MatrixClient

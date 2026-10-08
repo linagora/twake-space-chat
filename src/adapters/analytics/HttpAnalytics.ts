@@ -11,7 +11,7 @@ interface WireEvent {
   at: string
 }
 
-export interface HttpAnalyticsConfig {
+interface HttpAnalyticsConfig {
   /** `POST {url}/events`: ToM's `/_twake/v1/analytics`, or `ANALYTICS_URL`. */
   url: string
   app: string
@@ -31,19 +31,12 @@ export interface HttpAnalyticsConfig {
  */
 export class HttpAnalytics implements Analytics {
   readonly #config: HttpAnalyticsConfig
-  readonly #fetch: typeof fetch
   #queue: WireEvent[] = []
   #isGranted = false
   #timer: ReturnType<typeof setTimeout> | null = null
 
-  // Called as a function: the native fetch throws « Illegal invocation » when
-  // called as a method of another object (it was, and nothing was ever sent)
-  constructor(
-    config: HttpAnalyticsConfig,
-    fetcher: typeof fetch = (input, init) => fetch(input, init)
-  ) {
+  constructor(config: HttpAnalyticsConfig) {
     this.#config = config
-    this.#fetch = fetcher
     if (typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'hidden') this.flush(true)
@@ -87,7 +80,9 @@ export class HttpAnalytics implements Analytics {
     const events = this.#queue
     this.#queue = []
     const { url, app, version, getAccessToken } = this.#config
-    this.#fetch(`${url}/events`, {
+    // Called as a function: the native fetch throws « Illegal invocation » when
+    // called as a method of another object (it was, and nothing was ever sent)
+    fetch(`${url}/events`, {
       method: 'POST',
       keepalive: isLeaving,
       headers: {

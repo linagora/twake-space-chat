@@ -1,5 +1,4 @@
 import {
-  EventTimeline,
   EventType,
   KnownMembership,
   MatrixError,
@@ -64,7 +63,10 @@ async function attempt(
 }
 
 import { BOT_COMMANDS_TYPES } from './botCommands'
+import { liveState } from './liveState'
+import { displayNameOf, roomLabel, toPerson } from './members'
 import { POLL_RESPONSE } from './polls'
+import { readDirectRooms } from './roomFlags'
 import { THREAD_RESOLVED } from './threadResolved'
 
 /** The state event of a call membership (MatrixRTC, matrix-js-sdk default). */
@@ -184,8 +186,9 @@ export class MatrixRoomManagement implements RoomManagement {
    * joined it, the other joined it or is invited. The latest one wins.
    */
   #existingDirectRoom(userId: string): string | null {
-    const direct: Record<string, string[] | undefined> =
-      this.#client.getAccountData(EventType.Direct)?.getContent() ?? {}
+    const direct: Record<string, string[] | undefined> = readDirectRooms(
+      this.#client
+    )
     const usable = (direct[userId] ?? []).filter(roomId => {
       const room = this.#client.getRoom(roomId)
       const other = room?.getMember(userId)?.membership
@@ -215,8 +218,7 @@ export class MatrixRoomManagement implements RoomManagement {
         initial_state: [ENCRYPTION_STATE]
       })
       // m.direct: how every client knows the room is a conversation with them
-      const direct: Record<string, string[]> =
-        this.#client.getAccountData(EventType.Direct)?.getContent() ?? {}
+      const direct = readDirectRooms(this.#client)
       await this.#client.setAccountData(EventType.Direct, {
         ...direct,
         [userId]: [...(direct[userId] ?? []), roomId]
@@ -239,9 +241,7 @@ export class MatrixRoomManagement implements RoomManagement {
           return {
             roomId: room.roomId,
             name: room.name,
-            inviterName: inviterId
-              ? (room.getMember(inviterId)?.name ?? inviterId)
-              : null,
+            inviterName: inviterId ? displayNameOf(room, inviterId) : null,
             isSpace: room.isSpaceRoom(),
             isDirect: own?.getContent().is_direct === true
           }
@@ -299,15 +299,15 @@ export class MatrixRoomManagement implements RoomManagement {
     return room
       .getMembers()
       .filter(
-        member => member.membership === 'join' || member.membership === 'invite'
+        member =>
+          member.membership === KnownMembership.Join ||
+          member.membership === KnownMembership.Invite
       )
       .map(member => ({
-        userId: member.userId,
-        name: member.name,
-        avatarUrl: member.getMxcAvatarUrl() ?? null,
+        ...toPerson(member),
         powerLevel: member.powerLevel,
         role: computeRole(member.powerLevel),
-        isInvited: member.membership === 'invite'
+        isInvited: member.membership === KnownMembership.Invite
       }))
       .sort(
         (a, b) => b.powerLevel - a.powerLevel || a.name.localeCompare(b.name)
@@ -316,7 +316,7 @@ export class MatrixRoomManagement implements RoomManagement {
 
   fetchPermissions(roomId: string): Promise<RoomPermissions> {
     const room = this.#client.getRoom(roomId)
-    const state = room?.getLiveTimeline().getState(EventTimeline.FORWARDS)
+    const state = liveState(room)
     if (!room || !state) return Promise.resolve(NO_PERMISSIONS)
     const userId = this.#userId()
     const level = room.getMember(userId)?.powerLevel ?? 0
@@ -370,7 +370,7 @@ export class MatrixRoomManagement implements RoomManagement {
         .filter(room => room.room_id !== spaceId)
         .map(room => ({
           roomId: room.room_id,
-          name: room.name ?? room.canonical_alias ?? room.room_id,
+          name: roomLabel(room),
           topic: room.topic ?? null,
           memberCount: room.num_joined_members,
           isSpace: room.room_type === RoomType.Space,
@@ -391,7 +391,7 @@ export class MatrixRoomManagement implements RoomManagement {
       })
       return chunk.map(room => ({
         roomId: room.room_id,
-        name: room.name ?? room.canonical_alias ?? room.room_id,
+        name: roomLabel(room),
         topic: room.topic ?? null,
         memberCount: room.num_joined_members
       }))

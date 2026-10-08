@@ -1,6 +1,5 @@
 import {
   ClientEvent,
-  EventTimeline,
   EventType,
   MatrixEventEvent,
   RoomEvent,
@@ -15,6 +14,7 @@ import {
   MatrixRTCSessionManagerEvents
 } from 'matrix-js-sdk/lib/matrixrtc'
 
+import { REQUEST_TIMEOUT_MS } from '@/adapters/http'
 import {
   type CallServerResult,
   type Calls,
@@ -22,6 +22,8 @@ import {
 } from '@/application/ports/Calls'
 import { type CallError, type CallMember } from '@/domain/call'
 import { type Result } from '@/domain/result'
+
+import { liveState } from './liveState'
 
 /** A ring lasts at most this long, whatever the sender says (MSC4075). */
 const MAX_RING_MS = 120_000
@@ -76,7 +78,7 @@ function liveMemberEvents(
   room: Room,
   now: number
 ): { userId: string; deviceId: string; content: Record<string, unknown> }[] {
-  const state = room.getLiveTimeline().getState(EventTimeline.FORWARDS)
+  const state = liveState(room)
   const events = state?.getStateEvents(EventType.GroupCallMemberPrefix) ?? []
   return events.flatMap(event => {
     const content = event.getContent<{
@@ -172,7 +174,8 @@ export class MatrixCalls implements Calls {
           room: roomId,
           openid_token: openidToken,
           device_id: this.#client.getDeviceId()
-        })
+        }),
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
       })
       if (!response.ok) return { ok: false, error: 'token_failed' }
       const body = (await response.json()) as { url?: unknown; jwt?: unknown }
@@ -204,7 +207,7 @@ export class MatrixCalls implements Calls {
       return Promise.resolve({ ok: false, error: 'room_not_found' })
     }
     // The membership is a state event: a room may keep it to moderators
-    const state = room.getLiveTimeline().getState(EventTimeline.FORWARDS)
+    const state = liveState(room)
     if (!state?.maySendStateEvent(EventType.GroupCallMemberPrefix, userId)) {
       return Promise.resolve({ ok: false, error: 'no_permission' })
     }

@@ -11,6 +11,9 @@ import {
   type AttachmentUpload,
   type UploadProgress
 } from '@/domain/attachment'
+import { isRecord } from '@/domain/json'
+
+import { readBody } from './readBody'
 
 const ATTACHMENT_TYPES = ['m.image', 'm.video', 'm.audio', 'm.file']
 const UNKNOWN_MIME_TYPE = 'application/octet-stream'
@@ -21,10 +24,6 @@ const AUDIO_KEY = 'org.matrix.msc1767.audio'
 
 interface EncryptedFile extends Record<string, unknown> {
   url: string
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
 }
 
 /** The `file` of an encrypted attachment, or null. */
@@ -93,25 +92,42 @@ export function readCaption(
   event: MatrixEvent,
   attachment: Attachment
 ): string {
-  const body: unknown = event.getContent().body
-  return typeof body === 'string' && body !== attachment.name ? body : ''
+  const body = readBody(event)
+  return body !== attachment.name ? body : ''
 }
 
+// ponytail: one ceiling for the whole body, a file that takes longer than this
+// to arrive is given up; a per-chunk idle timeout if that bites
+const DOWNLOAD_TIMEOUT_MS = 5 * 60_000
+
 /**
- * Uploads the file and sends it as a message. In an encrypted room the file is
- * encrypted before the upload: the server must never see it, and an
- * attachment in clear text in such a room would be the same fault as a text.
+ * Authenticated media: the access token goes in a header, so an <img> cannot
+ * load it by itself. Null when the client has no HTTP URL for it; the caller
+ * decides what a failed answer means. `size` asks for a cropped thumbnail.
  */
-export async function sendAttachment(
+export async function fetchAuthenticatedMedia(
   client: MatrixClient,
-  roomId: string,
-  file: AttachmentUpload,
-  isRoomEncrypted: boolean,
-  threadId: string | null = null,
-  onProgress?: (progress: UploadProgress) => void
-): Promise<void> {
-  const kind = computeAttachmentKind(file.mimeType)
-  const msgtype = `m.${kind}`
+  mxcUrl: string,
+  size?: number
+): Promise<Response | null> {
+  const url = client.mxcUrlToHttp(
+    mxcUrl,
+    size,
+    size,
+    size === undefined ? undefined : 'crop',
+    false,
+    true,
+    true
+  )
+  if (!url) return null
+  return fetch(url, {
+    headers: { Authorization: `Bearer ${client.getAccessToken() ?? ''}` },
+    signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS)
+  })
+}
+
+/** The message of an attachment without its file: type, name or caption, info. */
+function buildContent(file: AttachmentUpload): Record<string, unknown> {
   const info = {
     mimetype: file.mimeType,
     size: file.data.length,
@@ -136,6 +152,27 @@ export async function sendAttachment(
       }
     })
   }
+  return {
+    msgtype: `m.${computeAttachmentKind(file.mimeType)}`,
+    ...text,
+    info
+  }
+}
+
+/**
+ * Uploads the file and sends it as a message. In an encrypted room the file is
+ * encrypted before the upload: the server must never see it, and an
+ * attachment in clear text in such a room would be the same fault as a text.
+ */
+export async function sendAttachment(
+  client: MatrixClient,
+  roomId: string,
+  file: AttachmentUpload,
+  isRoomEncrypted: boolean,
+  threadId: string | null = null,
+  onProgress?: (progress: UploadProgress) => void
+): Promise<void> {
+  const content = buildContent(file)
   // The server counts the bytes it receives: of the encrypted file in an
   // encrypted room, a few more than the file itself
   const progressHandler = (progress: UploadProgress): void => {
@@ -153,9 +190,7 @@ export async function sendAttachment(
     }
     const mediaInfo: unknown = JSON.parse(encrypted.mediaEncryptionInfo)
     await client.sendMessage(roomId, threadId, {
-      msgtype,
-      ...text,
-      info,
+      ...content,
       file: { ...(isRecord(mediaInfo) ? mediaInfo : {}), url }
     } as never)
     return
@@ -165,12 +200,7 @@ export async function sendAttachment(
     new Blob([new Uint8Array(file.data)]),
     { type: file.mimeType, name: file.name, progressHandler }
   )
-  await client.sendMessage(roomId, threadId, {
-    msgtype,
-    ...text,
-    info,
-    url
-  } as never)
+  await client.sendMessage(roomId, threadId, { ...content, url } as never)
 }
 
 /** The bytes of the file of a message, decrypted when it is encrypted. */
@@ -184,20 +214,8 @@ export async function downloadAttachment(
   const mxcUrl = encryptedFile?.url ?? plainUrl
   if (typeof mxcUrl !== 'string') return null
 
-  // Authenticated media: the access token goes in the header
-  const httpUrl = client.mxcUrlToHttp(
-    mxcUrl,
-    undefined,
-    undefined,
-    undefined,
-    false,
-    true,
-    true
-  )
-  if (!httpUrl) return null
-  const response = await fetch(httpUrl, {
-    headers: { Authorization: `Bearer ${client.getAccessToken() ?? ''}` }
-  })
+  const response = await fetchAuthenticatedMedia(client, mxcUrl)
+  if (!response) return null
   if (!response.ok)
     throw new Error(`Download failed: ${String(response.status)}`)
   const bytes = new Uint8Array(await response.arrayBuffer())
