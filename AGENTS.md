@@ -132,6 +132,8 @@ point) are in `DECISION.md`: read it first.
   HTML, read only, `PUBLIC_PAGES_URL`); `usePublicLink` gives its link to
   the empty broadcast channel, the info and the settings of a Broadcast.
   ToM escapes every text and serves only the media the page shows.
+  Visitors react and report there without an account (D122); the app adds
+  their counts to the reaction chips (`TomVisitorReactions`).
 - **Voice, polls, status** (DECISION.md D54): a voice message is `m.audio`
   with MSC3245 and its waveform (`adapters/matrix/matrixAttachments.ts`);
   polls are MSC3381, read under both names, sent under the unstable ones

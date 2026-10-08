@@ -59,6 +59,7 @@ import { useAttachmentPreview } from './useAttachmentPreview'
 import { useI18n } from './useI18n'
 import { type MessageActions } from './useMessageActions'
 import { useIsMyAssistant } from './useMyBot'
+import { useVisitorReactionsOf } from './visitorReactions'
 
 export const AVATAR_SIZE = 40
 
@@ -327,6 +328,7 @@ function MessageItemView({
 }): ReactElement {
   const assistant = useIsMyAssistant()
   const { t, lang } = useI18n()
+  const visitors = useVisitorReactionsOf(message.id)
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
   // A link by alias opens a room of the list; an unknown one stays a link
@@ -449,25 +451,56 @@ function MessageItemView({
       footer={
         actions ? (
           <ReactionChips
-            reactions={message.reactions.map(reaction => ({
-              key: reaction.key,
-              count: reaction.count,
-              isOwn: reaction.ownReactionId !== null,
-              label: t('chat.reaction', {
-                emoji: reaction.key,
-                smart_count: reaction.count
+            reactions={[
+              ...message.reactions.map(reaction => {
+                // The visitors of the public page add to it (D122)
+                const visitorCount = visitors[reaction.key] ?? 0
+                const count = reaction.count + visitorCount
+                const names = reaction.senders.map(sender => sender.name)
+                return {
+                  key: reaction.key,
+                  count,
+                  isOwn: reaction.ownReactionId !== null,
+                  label: t('chat.reaction', {
+                    emoji: reaction.key,
+                    smart_count: count
+                  }),
+                  names: [
+                    ...names,
+                    ...(visitorCount > 0
+                      ? [t('chat.visitors', { smart_count: visitorCount })]
+                      : [])
+                  ].join(', '),
+                  // Faces only when they are all who gave it
+                  ...(visitorCount > 0
+                    ? {}
+                    : {
+                        avatars: reaction.senders.map((sender, index) => (
+                          <PersonAvatar
+                            key={index}
+                            name={sender.name}
+                            mxcUrl={sender.avatarUrl}
+                            size={18}
+                            inButton
+                          />
+                        ))
+                      })
+                }
               }),
-              names: reaction.senders.map(sender => sender.name).join(', '),
-              avatars: reaction.senders.map((sender, index) => (
-                <PersonAvatar
-                  key={index}
-                  name={sender.name}
-                  mxcUrl={sender.avatarUrl}
-                  size={18}
-                  inButton
-                />
-              ))
-            }))}
+              // An emoji only visitors gave
+              ...Object.entries(visitors)
+                .filter(
+                  ([key]) =>
+                    !message.reactions.some(reaction => reaction.key === key)
+                )
+                .map(([key, count]) => ({
+                  key,
+                  count,
+                  isOwn: false,
+                  label: t('chat.reaction', { emoji: key, smart_count: count }),
+                  names: t('chat.visitors', { smart_count: count })
+                }))
+            ]}
             onToggle={actions.onReact}
           />
         ) : null

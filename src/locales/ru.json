@@ -115,6 +115,7 @@
     "react": "Реакция %{emoji}",
     "moreReactions": "Другие реакции",
     "reaction": "%{emoji}: %{smart_count} реакция |||| %{emoji}: %{smart_count} реакции |||| %{emoji}: %{smart_count} реакций",
+    "visitors": "%{smart_count} посетитель |||| %{smart_count} посетителя |||| %{smart_count} посетителей",
     "replyingTo": "Ответ для %{name}",
     "editing": "Редактирование сообщения",
     "edited": "(изменено)",

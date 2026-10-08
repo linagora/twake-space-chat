@@ -33,6 +33,7 @@ import { type SearchIndex } from '@/application/ports/SearchIndex'
 import { type Timelines } from '@/application/ports/Timelines'
 import { type UserSettings } from '@/application/ports/UserSettings'
 import { type Verification } from '@/application/ports/Verification'
+import { type VisitorReactions } from '@/application/ports/VisitorReactions'
 import {
   makeAnalyticsConsent,
   makeTrackPage,
@@ -210,6 +211,7 @@ import {
 } from '@/application/useCases/typing'
 import { makeUnlockDevice } from '@/application/useCases/unlockDevice'
 import { makeVerification } from '@/application/useCases/verification'
+import { makeFetchVisitorReactions } from '@/application/useCases/visitorReactions'
 import { makeSyncWebPush } from '@/application/useCases/webPush'
 import { type MeetFeatures } from '@/domain/twakeServices'
 import { type WebPushConfig } from '@/domain/webPush'
@@ -238,6 +240,8 @@ export function createChatApp(deps: {
   userSettings?: UserSettings
   /** Absent without ToM: the visibility of the e-mail and phone is not offered (D78). */
   contactsVisibility?: ContactsVisibilityStore
+  /** Absent without `PUBLIC_PAGES_URL`: no reaction of visitors (D122). */
+  visitorReactions?: VisitorReactions
   commonSettingsUrl?: string | null
   /** Absent in tests: no head start on reload. */
   roomListCache?: RoomListCache
@@ -294,6 +298,7 @@ export function createChatApp(deps: {
     recoveryVault,
     userSettings,
     contactsVisibility,
+    visitorReactions,
     commonSettingsUrl = null,
     roomListCache,
     consentStore,
@@ -412,7 +417,8 @@ export function createChatApp(deps: {
       fetchFollowRequests: makeFetchFollowRequests(manage),
       answerFollowRequest: makeAnswerFollowRequest(manage),
       fetchPageStyle: makeFetchPageStyle(manage),
-      savePageStyle: makeSavePageStyle(manage)
+      savePageStyle: makeSavePageStyle(manage),
+      fetchVisitorReactions: makeFetchVisitorReactions({ visitorReactions })
     },
     messages: {
       fetchChatView: makeFetchChatView({ timelines }),

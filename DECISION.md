@@ -2540,3 +2540,24 @@ Asked by Clément: the info of a room showed a « Message » tile beside
 Notifications and Search. It only closed the info to reach the composer, which
 the back arrow of the info already does. The tiles are now Notifications and
 Search, in Chat as inside Twake Space (D103).
+
+## D122. Visitors of a public page react and report without an account (asked by Clément, 2026-10-08; completes D112, D115)
+
+Asked by Clément: the visitors of a public page report a post and react with
+emojis, without an account; the page shows the picture of the channel as Chat
+does, and the reactions of the members too.
+
+- **Reactions**: Matrix has no reaction without an account, and one account
+  gives an emoji once: ToM counts the visitors (`public-pages`, ToM-Server
+  #19: six emojis, one per post, emoji and browser, cookie `tom_visitor`,
+  table `public_reactions`). The page shows members and visitors together.
+  In Chat, a chip adds the visitors to its count (« 2 visiteurs » in its
+  names), read from `GET /_twake/v1/public-pages/reactions` every 30 s
+  (`TomVisitorReactions`, `app.pages.fetchVisitorReactions`); its faces show
+  only when members alone gave it. A press still toggles the member's own.
+- **Reports** go to the event reports of Synapse, as ToM's admin, with the
+  reason of the visitor (Clément's choice), never their address. Limited
+  by address: 30 reactions a minute, 5 reports in 10 minutes.
+- **The page** shows the initials of a channel without a picture, as Chat,
+  and speaks the language of `public_pages.lang`. It still runs no script:
+  plain forms (`form-action 'self'`).

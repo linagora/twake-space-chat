@@ -57,6 +57,10 @@ import { usePublicLink } from './usePublicLink'
 import { usePresenceText, useStatus } from './useStatus'
 import { useTimelineHistory } from './useTimelineHistory'
 import { useVoiceMessage } from './useVoiceMessage'
+import {
+  useVisitorReactions,
+  VisitorReactionsProvider
+} from './visitorReactions'
 
 /** How long a room may take to arrive before it is called unknown. */
 // ponytail: a fixed wait; the sync state of the room if it proves flaky
@@ -157,6 +161,12 @@ export function ChatPane({
   const lastMarked = useRef<string>('')
 
   const messages = view?.messages ?? []
+  // The visitors of its public page react too (D122)
+  const visitorReactions = useVisitorReactions(
+    roomId,
+    messages.map(message => message.id),
+    publicLink.link !== null
+  )
   // In a call of a channel, its chat goes to a thread of its own (D105); the
   // channel stays a press away
   const callThreadId =
@@ -584,17 +594,19 @@ export function ChatPane({
                   onClick={focusComposer}
                 />
               ) : null}
-              <MessageRun
-                roomId={roomId}
-                messages={messages}
-                actionsFor={messageActions.actionsFor}
-                firstNewId={firstNewId}
-                focusEventId={focusEventId}
-                onOpenThread={onOpenThread}
-                onOpenProfile={onOpenProfile}
-                selection={messageActions.selection}
-                openQuestion={openQuestion}
-              />
+              <VisitorReactionsProvider value={visitorReactions}>
+                <MessageRun
+                  roomId={roomId}
+                  messages={messages}
+                  actionsFor={messageActions.actionsFor}
+                  firstNewId={firstNewId}
+                  focusEventId={focusEventId}
+                  onOpenThread={onOpenThread}
+                  onOpenProfile={onOpenProfile}
+                  selection={messageActions.selection}
+                  openQuestion={openQuestion}
+                />
+              </VisitorReactionsProvider>
               {attachments.outgoing}
             </Timeline>
             {isAddingFollowers ? (
