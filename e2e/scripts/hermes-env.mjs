@@ -9,6 +9,11 @@ if (!dir) throw new Error('Usage: hermes-env.mjs <dir>')
 const HOMESERVER = 'http://127.0.0.1:8008'
 const key = process.env.OPENROUTER_API_KEY
 if (!key) throw new Error('OPENROUTER_API_KEY is not set')
+// The model of the bot: the same OpenAI-compatible endpoint as the agent
+// steps of e2e.config.ts
+const baseUrl =
+  process.env.OPENROUTER_BASE_URL || 'https://ai-api.linagora.com/v1'
+const model = process.env.E2E_AGENT_MODEL || 'kimi-k3'
 
 const login = await fetch(`${HOMESERVER}/_matrix/client/v3/login`, {
   method: 'POST',
@@ -46,7 +51,6 @@ writeFileSync(
     // Somewhere to deliver what it does on its own: without it Hermes asks
     // every chat to type /sethome
     'MATRIX_HOME_CHANNEL=@alice:localhost',
-    `OPENROUTER_API_KEY=${key}`,
     ''
   ].join('\n'),
   { mode: 0o600 }
@@ -55,8 +59,10 @@ writeFileSync(
   join(dir, 'config.yaml'),
   [
     'model:',
-    '  provider: openrouter',
-    '  default: anthropic/claude-haiku-4.5',
+    '  provider: custom',
+    `  base_url: ${baseUrl}`,
+    `  api_key: ${key}`,
+    `  default: ${model}`,
     '  api_mode: chat_completions',
     'agent:',
     '  max_turns: 8',
