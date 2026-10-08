@@ -47,7 +47,7 @@ import { useConversationUploads } from './useConversationUploads'
 import { useI18n } from './useI18n'
 import { useMessageActions } from './useMessageActions'
 import { useIsMyAssistant } from './useMyBot'
-import { useStatus } from './useStatus'
+import { usePresenceText, useStatus } from './useStatus'
 import { useTimelineHistory } from './useTimelineHistory'
 import { useVoiceMessage } from './useVoiceMessage'
 
@@ -133,13 +133,13 @@ export function ChatPane({
     ...membersQuery(app, accountKey, roomId),
     enabled: isDirect
   })
-  const peerStatus = useStatus(
-    isDirect
-      ? (roomMembers.find(
-          member => member.userId !== ownUserId && !member.isInvited
-        )?.userId ?? null)
-      : null
-  )
+  const peerId = isDirect
+    ? (roomMembers.find(
+        member => member.userId !== ownUserId && !member.isInvited
+      )?.userId ?? null)
+    : null
+  const peerStatus = useStatus(peerId)
+  const peerPresence = usePresenceText(peerId)
   const [problem, setProblem] = useState<string | null>(null)
   const scroller = useRef<HTMLDivElement>(null)
   const lastMarked = useRef<string>('')
@@ -312,6 +312,7 @@ export function ChatPane({
         subtitle={
           view
             ? (peerStatus ??
+              peerPresence ??
               t('info.members', { smart_count: view.info.memberCount }))
             : undefined
         }

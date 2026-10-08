@@ -58,7 +58,8 @@ test('alice sees that bob is online in his profile', async fixtures => {
   const { screen } = fixtures
   const name = `Presence ${String(Date.now())}`
   await createRoom(name, 'Is he here')
-  await bobSetsStatus(`Here ${name}`)
+  // Online, with no status: the header says the presence
+  await bobSetsStatus('')
   await signIn(fixtures)
   await openRoom(fixtures, name)
 
@@ -69,4 +70,9 @@ test('alice sees that bob is online in his profile', async fixtures => {
   await expect(screen.getByTestId('profile-presence')).toHaveText('Online', {
     timeout: 30_000
   })
+
+  await screen.getByTestId('profile-message').click()
+  await expect(screen.getByText('Online', { exact: true }).first()).toBeVisible(
+    { timeout: 30_000 }
+  )
 })
