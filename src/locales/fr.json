@@ -860,6 +860,12 @@
     "public": "Tout le monde",
     "failed": "Le choix n'a pas été enregistré."
   },
+  "assistantSuggestions": {
+    "title": "Assistant",
+    "label": "Suggestions de l'assistant",
+    "help": "L'assistant Twake lit vos messages dans les canaux non chiffrés pour vous proposer des actions, comme une réunion. Désactivé, il ne lit plus aucun de vos messages et ne vous propose rien.",
+    "failed": "Non enregistré. Réessayez."
+  },
   "profileSettings": {
     "title": "Profil",
     "copyId": "Copier l'identifiant Matrix",

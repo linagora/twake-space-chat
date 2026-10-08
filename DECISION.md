@@ -2796,3 +2796,18 @@ in the composer; Shift+Enter goes to a new line.
 The quote above a reply is a button: it opens the room on that message
 (`?event=`), as a link or a pinned message does, loading older history when
 needed, and highlights it. Analytics: `quoted_message_opened`.
+
+## D139. Each user turns the suggestions of the assistant off in the Settings (asked by Clément, 2026-10-09; completes D74)
+
+D74 promised that the user can turn the analysis off for their messages;
+only the harness offered it (`/v1/suggestions/settings`), with a token Chat
+does not hold. The Settings now have an « Assistant » section with one
+switch, « Suggestions of the assistant », on by default. Off, the harness
+reads none of the user's messages in channels and offers them nothing; the
+rooms they muted stay muted. The way goes through ToM, as for « My
+assistant » (D98): `GET` / `PUT /_twake/v1/bots/me/suggestions` with the
+Matrix token, and ToM, the provisioner of the harness, calls
+`/v1/provisioning/assistants/{owner}/suggestions` (linagora/ToM-Server#22,
+linagora/twake-harness#126). The section is absent where ToM does not answer
+(no ToM, assistants off, Hermes). The channel switch of the room info (D74)
+stays: it turns the listener off for every member.

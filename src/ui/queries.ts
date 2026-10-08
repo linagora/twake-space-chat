@@ -35,6 +35,8 @@ export const chatKeys = {
     ['pins', accountKey, roomId] as const,
   contactsVisibility: (accountKey: string) =>
     ['contactsVisibility', accountKey] as const,
+  assistantSuggestions: (accountKey: string) =>
+    ['assistantSuggestions', accountKey] as const,
   archive: (accountKey: string) => ['archive', accountKey] as const,
   saved: (accountKey: string) => ['saved', accountKey] as const,
   ignoredUsers: (accountKey: string) => ['ignoredUsers', accountKey] as const,

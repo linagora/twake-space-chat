@@ -66,7 +66,8 @@ It describes the processing as built; the DPO completes the legal parts.
 - **Information** (art. 13-14): the « Twake Assistant » shows in the member
   list of every analysed channel, and the room info says what it does.
 - **Objection** (art. 21): a room admin removes the listener from the
-  channel; any user turns suggestions off for themselves or mutes a channel
+  channel; any user turns suggestions off for themselves in the Settings of
+  Twake Chat (D139, through ToM) or mutes a channel
   (`/v1/suggestions/settings`); the organisation turns the feature off
   (`SUGGESTIONS_ENABLED=false`).
 - **Access and erasure**: suggestions are Twake Space notifications of the

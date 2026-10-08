@@ -105,7 +105,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `shared_tab_opened` | A tab of the info panel is chosen | `roomId`, `tab`: `members`, `media`, `links`, `files`, `input` |
 | `phone_number_used` | A phone number of a received message is called (tel: link) or copied from its menu | `roomId`, `action`: `call`, `copy`, `input` |
 | `shared_media_opened` | A picture (in the viewer) or a video (its message) of the Media tab of the info is opened | `roomId`, `input` |
-| `settings_opened` | The settings screen (from the rail) or one of its sections | `what`: `screen`, `account`, `notifications`, `appearance`, `archive`, `analytics`, `security`, `about`, `input` |
+| `settings_opened` | The settings screen (from the rail) or one of its sections | `what`: `screen`, `account`, `notifications`, `appearance`, `archive`, `assistant`, `analytics`, `security`, `about`, `input` |
 | `display_setting_changed` | A display setting of this device: the clock, the reduced view | `setting`: `clock`, `density`, `room_order` (the order of the room list), `text_size` (`small`, `normal`, `large`), `bubble_align` (`own-right`, `left`), `language`, `do_not_disturb` (no window for an incoming call), `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`, `category`, `recent`, a language code, `true`, `false`), `input` |
 | `drive_picker_opened` | The Twake Drive button of the composer (the first time in a page, it goes through the Twake SSO) | `roomId`, `input` |
 | `drive_files_picked` | Files picked in Twake Drive, sent as attachments | `roomId`, `count`: number, `input` |
@@ -260,6 +260,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `assistant_answer_failed` | | `roomId`, `errorCode` |
 | `assistant_removed` | Either member takes the assistant out of an encrypted direct conversation; it comes back only through a new request and a new yes (D132) | `roomId`, `input` |
 | `assistant_remove_failed` | | `roomId`, `errorCode` |
+| `assistant_suggestions_changed` | The user turns the suggestions of the assistant on or off in the settings; off, it reads none of their messages in channels and offers them nothing (D139) | `enabled`: boolean, `input` |
+| `assistant_suggestions_failed` | | `errorCode` |
 | `assistant_recovery_asked` | The identity of the assistant is asked back, after the agent lost it | |
 | `assistant_recovery_failed` | | |
 | `invite_answered` | An invitation is accepted or declined | `accept`: boolean, `input` |

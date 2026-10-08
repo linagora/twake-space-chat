@@ -13,7 +13,7 @@ export function tomRequest(
     body,
     timeoutMs = REQUEST_TIMEOUT_MS
   }: {
-    method?: 'GET' | 'POST' | 'DELETE'
+    method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
     body?: unknown
     timeoutMs?: number
   } = {}

@@ -148,6 +148,7 @@ export type UiActionEvent =
         | 'notifications'
         | 'appearance'
         | 'archive'
+        | 'assistant'
         | 'analytics'
         | 'security'
         | 'about'
@@ -322,6 +323,12 @@ export type AnalyticsEvent =
   | { name: 'assistant_removed'; roomId: string; input: InputMethod }
   | { name: 'assistant_remove_failed'; roomId: string; errorCode: string }
   | { name: 'assistant_invite_failed'; roomId: string; errorCode: string }
+  | {
+      name: 'assistant_suggestions_changed'
+      enabled: boolean
+      input: InputMethod
+    }
+  | { name: 'assistant_suggestions_failed'; errorCode: string }
   | { name: 'assistant_recovery_asked' }
   | { name: 'assistant_recovery_failed' }
   | { name: 'invite_answered'; accept: boolean; input: InputMethod }
