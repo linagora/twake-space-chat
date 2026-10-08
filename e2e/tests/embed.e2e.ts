@@ -3,7 +3,7 @@ import { credentials, expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { signIn } from './flows'
-import { createRoom } from './rooms'
+import { createRoom, putInSpace } from './rooms'
 import { FRAME, OVERLAY, SPACE_PAGE, spacePage } from './space'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
@@ -125,6 +125,38 @@ test('Twake Space frames the chat of a space: messages, composer, info panel', a
   await expect(chat.getByTestId('info-panel')).toHaveCount(0)
   // The page of Twake Space never moved: the frame did it all
   expect(await browser.url()).toContain(SPACE_PAGE)
+})
+
+test('the Chat tab of a space of Twake Space shows its General room (D129)', async fixtures => {
+  const { app, browser, screen } = fixtures
+  const stamp = String(Date.now())
+  // The General room ToM-Bridge makes in the Matrix space of a space
+  const generalId = await createRoom(
+    `General ${stamp}`,
+    `in general ${stamp}`,
+    [],
+    { alias: `twake-space-e2e${stamp}-general` }
+  )
+  const spaceId = await putInSpace(`Space ${stamp}`, generalId)
+  await browser.route(`**${SPACE_PAGE}`, route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      body: spacePage(spaceId)
+    })
+  )
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  await app.open(SPACE_PAGE)
+  const chat = browser.frameLocator('iframe[title="Chat"]')
+  await expect(chat.getByTestId('timeline')).toContainText(
+    `in general ${stamp}`,
+    { timeout: 30_000 }
+  )
+  await expect(
+    chat.getByRole('heading', { level: 1, name: `General ${stamp}` })
+  ).toBeAttached()
 })
 
 test('in Twake Space, a link to a room of Meet opens in its call window', async fixtures => {
