@@ -1,5 +1,6 @@
 /** @jest-environment jsdom */
 import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { useState, type ReactElement } from 'react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
@@ -19,21 +20,41 @@ jest.mock('./useI18n', () => ({
 
 const ROOM = '!assistant:localhost'
 
-const open = (overrides: Partial<OpenQuestion> = {}): OpenQuestion => ({
+const QUESTION: OpenQuestion = {
   messageId: '$question',
-  closesAt: Date.now() + 60_000,
-  isAnswering: false,
-  failedAnswerId: null,
-  ...overrides
-})
+  questionId: 'q-1',
+  closesAt: Date.now() + 60_000
+}
 
-function renderAnswers(question: OpenQuestion): InMemoryChatRepository {
+/** The question of the room, that its assistant may ask anew. */
+function Asked(): ReactElement {
+  const [question, setQuestion] = useState(QUESTION)
+  return (
+    <>
+      <QuestionAnswers roomId={ROOM} question={question} />
+      <button
+        type="button"
+        onClick={() => {
+          setQuestion({ ...QUESTION, questionId: 'q-2' })
+        }}
+      >
+        Ask again
+      </button>
+    </>
+  )
+}
+
+function renderAnswers(): {
+  chatRepository: InMemoryChatRepository
+  analytics: InMemoryAnalytics
+} {
   const chatRepository = new InMemoryChatRepository({})
+  const analytics = new InMemoryAnalytics()
   const app = createChatApp({
     chatRepository,
     roomManagement: new InMemoryRoomManagement(),
     encryption: new InMemoryEncryption({ validKey: 'k' }),
-    analytics: new InMemoryAnalytics()
+    analytics
   })
   renderWithTheme(
     <ChatAppProvider
@@ -43,14 +64,20 @@ function renderAnswers(question: OpenQuestion): InMemoryChatRepository {
         userId: '@alice:localhost'
       }}
     >
-      <QuestionAnswers roomId={ROOM} question={question} />
+      <Asked />
     </ChatAppProvider>
   )
-  return chatRepository
+  return { chatRepository, analytics }
 }
 
 const button = (name: string): HTMLElement =>
   screen.getByRole('button', { name })
+
+/** Yes, then No: whether each waits and takes no press. */
+const waiting = (): boolean[] =>
+  ['assistant.answerYes', 'assistant.answerNo'].map(
+    name => button(name).getAttribute('aria-disabled') === 'true'
+  )
 
 describe('QuestionAnswers', () => {
   afterEach(() => {
@@ -58,7 +85,7 @@ describe('QuestionAnswers', () => {
   })
 
   it('sends « yes » or « no » as a message the user types', async () => {
-    const chatRepository = renderAnswers(open())
+    const { chatRepository } = renderAnswers()
 
     fireEvent.click(button('assistant.answerYes'))
 
@@ -71,7 +98,7 @@ describe('QuestionAnswers', () => {
 
   it('sends « oui » or « non » when the app speaks French', async () => {
     mockLang = 'fr'
-    const chatRepository = renderAnswers(open())
+    const { chatRepository } = renderAnswers()
 
     fireEvent.click(button('assistant.answerNo'))
 
@@ -80,19 +107,21 @@ describe('QuestionAnswers', () => {
     })
   })
 
-  it('waits while an answer is on its way', () => {
-    renderAnswers(open({ isAnswering: true }))
+  it('waits once the answer is sent, until it closes the question', async () => {
+    const { chatRepository } = renderAnswers()
 
-    expect(button('assistant.answerYes').getAttribute('aria-disabled')).toBe(
-      'true'
-    )
-    expect(button('assistant.answerNo').getAttribute('aria-disabled')).toBe(
-      'true'
-    )
+    fireEvent.click(button('assistant.answerYes'))
+
+    expect(waiting()).toEqual([true, true])
+    await waitFor(() => {
+      expect(chatRepository.sentMessages).toHaveLength(1)
+    })
+    expect(waiting()).toEqual([true, true])
+    expect(screen.queryByRole('alert')).toBe(null)
   })
 
-  it('says the answer did not go out, and sends it again', async () => {
-    const chatRepository = renderAnswers(open())
+  it('says the answer did not go out, and sends it anew', async () => {
+    const { chatRepository } = renderAnswers()
     chatRepository.failSendingWith('room_not_ready')
 
     fireEvent.click(button('assistant.answerYes'))
@@ -101,12 +130,7 @@ describe('QuestionAnswers', () => {
       'assistant.answerNotSent'
     )
     // Only the retry: another answer would go as well
-    expect(button('assistant.answerYes').getAttribute('aria-disabled')).toBe(
-      'true'
-    )
-    expect(button('assistant.answerNo').getAttribute('aria-disabled')).toBe(
-      'true'
-    )
+    expect(waiting()).toEqual([true, true])
     chatRepository.failSendingWith(null)
     fireEvent.click(button('common.retry'))
     await waitFor(() => {
@@ -115,23 +139,47 @@ describe('QuestionAnswers', () => {
     expect(screen.queryByRole('alert')).toBe(null)
   })
 
-  it('sends again the answer the timeline kept as not sent', async () => {
-    const chatRepository = renderAnswers(open({ failedAnswerId: '$failed' }))
+  it('sends again the message the timeline kept, not a second answer', async () => {
+    const { chatRepository } = renderAnswers()
+    chatRepository.failSendingWith('request_failed', '~unsent')
+    fireEvent.click(button('assistant.answerNo'))
+    await screen.findByRole('alert')
+    chatRepository.failSendingWith(null)
 
-    expect(screen.getByRole('alert').textContent).toBe(
-      'assistant.answerNotSent'
-    )
-    expect(button('assistant.answerYes').getAttribute('aria-disabled')).toBe(
-      'true'
-    )
-    expect(button('assistant.answerNo').getAttribute('aria-disabled')).toBe(
-      'true'
-    )
     fireEvent.click(button('common.retry'))
 
     await waitFor(() => {
-      expect(chatRepository.resent).toEqual(['$failed'])
+      expect(chatRepository.resent).toEqual(['~unsent'])
     })
     expect(chatRepository.sentMessages).toEqual([])
+    expect(screen.queryByRole('alert')).toBe(null)
+  })
+
+  it('frees the buttons once the kept message left the timeline', async () => {
+    const { chatRepository } = renderAnswers()
+    chatRepository.failSendingWith('request_failed', '~unsent')
+    fireEvent.click(button('assistant.answerYes'))
+    await screen.findByRole('alert')
+    // Dropped, or sent again, from its own line in the timeline
+    chatRepository.failSendingWith('room_not_found')
+
+    fireEvent.click(button('common.retry'))
+
+    await waitFor(() => {
+      expect(waiting()).toEqual([false, false])
+    })
+    expect(screen.queryByRole('alert')).toBe(null)
+  })
+
+  it('starts free for another question', async () => {
+    const { chatRepository } = renderAnswers()
+    chatRepository.failSendingWith('room_not_ready')
+    fireEvent.click(button('assistant.answerYes'))
+    await screen.findByRole('alert')
+
+    fireEvent.click(button('Ask again'))
+
+    expect(screen.queryByRole('alert')).toBe(null)
+    expect(waiting()).toEqual([false, false])
   })
 })

@@ -60,46 +60,24 @@ describe('findOpenQuestion', () => {
     )
   })
 
-  it('stays open while an answer of the user is on its way, which it waits for', () => {
-    const answer = makeMessage({
-      id: '$answer',
+  it('stays open past messages of the user that have not gone out, and leaves them to the timeline', () => {
+    const sending = makeMessage({
+      id: '$sending',
       isOwn: true,
       text: 'oui',
       sendStatus: 'sending'
     })
-
-    expect(
-      findOpenQuestion([question('$q'), answer], [ASSISTANT], NOW)
-    ).toMatchObject({ messageId: '$q', isAnswering: true })
-    expect(findOpenQuestion([question('$q')], [ASSISTANT], NOW)).toMatchObject({
-      isAnswering: false
-    })
-  })
-
-  it('stays open after an answer that failed to go out, kept to send again', () => {
     const failed = makeMessage({
       id: '$failed',
       isOwn: true,
       text: 'non',
       sendStatus: 'failed'
     })
-    const unrelated = makeMessage({
-      id: '$unrelated',
-      isOwn: true,
-      text: 'Hello',
-      sendStatus: 'failed'
-    })
 
+    // A typed answer that failed has its own retry in the timeline
     expect(
-      findOpenQuestion([question('$q'), failed, unrelated], [ASSISTANT], NOW)
-    ).toMatchObject({
-      messageId: '$q',
-      isAnswering: false,
-      failedAnswerId: '$failed'
-    })
-    expect(findOpenQuestion([question('$q')], [ASSISTANT], NOW)).toMatchObject({
-      failedAnswerId: null
-    })
+      findOpenQuestion([question('$q'), sending, failed], [ASSISTANT], NOW)
+    ).toEqual({ messageId: '$q', questionId: 'q-$q', closesAt: NOW + HOUR })
   })
 
   it('closes when the question expires, and at the latest 24 h after it', () => {

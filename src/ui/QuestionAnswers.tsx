@@ -11,6 +11,16 @@ import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
 
 /**
+ * Where the answer the buttons sent is. Sent, it waits until it closes the
+ * question. Failed: `unsentId` is the message the timeline keeps, that the
+ * retry sends again; null when it keeps none.
+ */
+type Answering =
+  | { step: 'idle' }
+  | { step: 'sending' }
+  | { step: 'failed'; answer: YesOrNo; unsentId: string | null }
+
+/**
  * « Oui » and « Non » under the open question of the assistant of the user,
  * or of the creator: a click sends the answer as the user would type it, so
  * encrypted as any message of the room.
@@ -22,51 +32,62 @@ export function QuestionAnswers({
   roomId: string
   question: OpenQuestion
 }): ReactElement {
+  return <AnswerButtons key={question.questionId} roomId={roomId} />
+}
+
+function AnswerButtons({ roomId }: { roomId: string }): ReactElement {
   const { t, lang } = useI18n()
   const { app } = useChatApp()
-  const [isSending, setIsSending] = useState(false)
-  // An answer that failed before reaching the timeline: sent anew
-  const [unsent, setUnsent] = useState<YesOrNo | null>(null)
+  const [answering, setAnswering] = useState<Answering>({ step: 'idle' })
 
   const send = async (answer: YesOrNo): Promise<void> => {
-    setIsSending(true)
-    setUnsent(null)
+    setAnswering({ step: 'sending' })
     const result = await app.sendMessage(roomId, answerText(answer, lang), {
       input: 'pointer'
     })
-    setIsSending(false)
-    if (!result.ok) setUnsent(answer)
+    if (!result.ok) {
+      setAnswering({
+        step: 'failed',
+        answer,
+        unsentId: result.unsentId ?? null
+      })
+    }
   }
 
-  // The answer the timeline kept as not sent goes again, not a second one
-  const retry = async (): Promise<void> => {
-    const { failedAnswerId } = question
-    if (failedAnswerId === null) {
-      if (unsent) await send(unsent)
+  // The message the timeline keeps goes again, not a second answer
+  const retry = async (
+    answer: YesOrNo,
+    unsentId: string | null
+  ): Promise<void> => {
+    if (unsentId === null) {
+      await send(answer)
       return
     }
-    setIsSending(true)
-    setUnsent(null)
-    await app.retryMessage(roomId, failedAnswerId, 'pointer')
-    setIsSending(false)
+    setAnswering({ step: 'sending' })
+    const result = await app.retryMessage(roomId, unsentId, 'pointer')
+    if (result.ok) return
+    setAnswering(
+      // Sent or dropped from the timeline meanwhile: the buttons are free
+      result.error === 'room_not_found'
+        ? { step: 'idle' }
+        : { step: 'failed', answer, unsentId }
+    )
   }
 
-  const isWaiting = isSending || question.isAnswering
-  const hasFailed = question.failedAnswerId !== null || unsent !== null
   return (
     <QuestionButtons
       label={t('assistant.answersLabel')}
       yesLabel={t('assistant.answerYes')}
       noLabel={t('assistant.answerNo')}
       // A failed answer leaves its retry only: another would go as well
-      isDisabled={isWaiting || hasFailed}
+      isDisabled={answering.step !== 'idle'}
       failure={
-        hasFailed && !isWaiting
+        answering.step === 'failed'
           ? {
               text: t('assistant.answerNotSent'),
               retryLabel: t('common.retry'),
               onRetry: () => {
-                void retry()
+                void retry(answering.answer, answering.unsentId)
               }
             }
           : null

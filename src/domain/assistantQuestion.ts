@@ -16,12 +16,10 @@ export interface AssistantQuestion {
 export interface OpenQuestion {
   /** The message that asks it. */
   messageId: string
+  /** The id the asker gave it: another question starts the buttons anew. */
+  questionId: string
   /** Epoch milliseconds: the buttons go away then. */
   closesAt: number
-  /** An answer of the user is on its way: the buttons wait for it. */
-  isAnswering: boolean
-  /** The answer of the user that failed to go out, to send again; or null. */
-  failedAnswerId: string | null
 }
 
 /** Buttons answer a question for 24 h at most, whatever it says. */
@@ -39,12 +37,6 @@ export function answerText(answer: YesOrNo, language: string): string {
   return answer
 }
 
-const ANSWER_TEXTS = new Set(['oui', 'non', 'yes', 'no'])
-
-function isAnswer(message: Message): boolean {
-  return ANSWER_TEXTS.has(message.text.trim().toLowerCase())
-}
-
 /**
  * The open question of a room, among its messages (oldest first): the
  * newest one marked by one of `askerIds`, until the user writes after it,
@@ -55,15 +47,10 @@ export function findOpenQuestion(
   askerIds: readonly string[],
   now: number
 ): OpenQuestion | null {
-  let isAnswering = false
-  let failedAnswerId: string | null = null
   for (const message of [...messages].reverse()) {
     if (message.isOwn) {
-      // A message that did not go out was not written in the room
+      // A message on its way, or that failed, is not in the room yet
       if (message.sendStatus === 'sent') return null
-      if (message.sendStatus === 'sending') isAnswering = true
-      else if (failedAnswerId === null && isAnswer(message))
-        failedAnswerId = message.id
     } else if (askerIds.includes(message.senderId)) {
       const { question } = message
       // It may ask a newer question: an answer would go to the wrong one
@@ -79,7 +66,7 @@ export function findOpenQuestion(
           message.sentAt + QUESTION_MAX_AGE_MS
         )
         return now < closesAt
-          ? { messageId: message.id, closesAt, isAnswering, failedAnswerId }
+          ? { messageId: message.id, questionId: question.id, closesAt }
           : null
       }
     }
