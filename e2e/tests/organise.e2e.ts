@@ -216,6 +216,11 @@ test('a channel is public only when its creator asks', async fixtures => {
     await expect(
       screen.getByTestId('room-row').filter({ hasText: name })
     ).toBeVisible({ timeout: 30_000 })
+    // The new room is open: the screen of the room list it was created from
+    // is gone, and the next « New conversation » opens on the one that stays
+    await expect(screen.getByRole('heading', { level: 1, name })).toBeVisible({
+      timeout: 30_000
+    })
   }
 
   await create(`Open ${stamp}`, true)

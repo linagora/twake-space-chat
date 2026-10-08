@@ -19,7 +19,7 @@ import {
   bobShowsHisEmail,
   bobTypes,
   createRoom,
-  endAliceSessions,
+  endAliceSession,
   newAliceDevice
 } from './rooms'
 
@@ -877,7 +877,7 @@ test('a session ended on the server sends the user back to sign in, saying why',
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
-  await endAliceSessions()
+  await endAliceSession(await browserDeviceId(fixtures.browser))
 
   await expect(screen.getByTestId('sign-in')).toBeVisible({ timeout: 60_000 })
   await expect(screen.getByRole('alert')).toContainText('session has ended')

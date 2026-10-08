@@ -536,7 +536,12 @@ export async function aliceDirectRoomWith(
   return direct[userId]?.[0] ?? null
 }
 
-export async function endAliceSessions(): Promise<void> {
+/**
+ * Ends the session of one device of alice on the server, as an admin would.
+ * One device only: every other test of alice runs on its own device, and
+ * ending them all signed out the tests running alongside.
+ */
+export async function endAliceSession(deviceId: string): Promise<void> {
   const admin = (
     await call('POST', '/_matrix/client/v3/login', null, {
       type: 'm.login.password',
@@ -545,13 +550,8 @@ export async function endAliceSessions(): Promise<void> {
     })
   ).access_token as string
   const user = encodeURIComponent('@alice:localhost')
-  const { devices } = (await call(
-    'GET',
-    `/_synapse/admin/v2/users/${user}/devices`,
-    admin
-  )) as unknown as { devices: { device_id: string }[] }
   await call('POST', `/_synapse/admin/v2/users/${user}/delete_devices`, admin, {
-    devices: devices.map(device => device.device_id)
+    devices: [deviceId]
   })
 }
 
