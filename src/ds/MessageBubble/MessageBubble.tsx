@@ -1,7 +1,7 @@
 // Local design system: a chat bubble, as in the Twake Chat mockups: white on
 // the grey timeline for others, with their name and avatar on the first
 // message of a group, light blue for the user. Candidate for twake-ui.
-import { type ReactElement, type ReactNode } from 'react'
+import { Children, type ReactElement, type ReactNode } from 'react'
 
 import {
   Avatar,
@@ -167,6 +167,24 @@ export function MessageBubble({
   // CSS variables: the colours follow the light or dark scheme
   const palette = theme.vars.palette
   const showsAuthor = !isOwn && isFirstOfGroup
+  // Under an image, a GIF or a poll, the time closes the bubble
+  const hasChildren = Children.toArray(children).length > 0
+  const meta = (
+    <Typography
+      variant="caption"
+      color="text.secondary"
+      sx={{
+        ml: 'auto',
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 0.5
+      }}
+    >
+      {editedLabel ? <span>{editedLabel}</span> : null}
+      {time}
+      {status}
+    </Typography>
+  )
 
   return (
     <Box
@@ -428,22 +446,12 @@ export function MessageBubble({
               >
                 {content}
               </Box>
-              <Typography
-                variant="caption"
-                color="text.secondary"
-                sx={{
-                  ml: 'auto',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 0.5
-                }}
-              >
-                {editedLabel ? <span>{editedLabel}</span> : null}
-                {time}
-                {status}
-              </Typography>
+              {hasChildren ? null : meta}
             </Box>
             {children}
+            {hasChildren ? (
+              <Box sx={{ display: 'flex', mt: 0.5 }}>{meta}</Box>
+            ) : null}
           </Box>
           {footer}
         </Box>
