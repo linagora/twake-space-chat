@@ -32,7 +32,9 @@ describe('notifications on a real Synapse', () => {
   })
 
   it('clears the badge on one device when the other reads', async () => {
-    await author.app.sendMessage(roomId, 'read me anywhere', 'keyboard')
+    await author.app.sendMessage(roomId, 'read me anywhere', {
+      input: 'keyboard'
+    })
     await waitFor(async () => ((await unreadOn(laptop)) === 1 ? true : null))
     await waitFor(async () => ((await unreadOn(phone)) === 1 ? true : null))
 
@@ -66,14 +68,11 @@ describe('notifications on a real Synapse', () => {
     const name =
       laptop.chat.client.getRoom(roomId)?.getMember(laptopId)?.name ?? laptopId
 
-    await author.app.sendMessage(roomId, 'just chatting', 'keyboard')
-    await author.app.sendMessage(
-      roomId,
-      `${name} please look`,
-      'keyboard',
-      null,
-      [{ userId: laptopId, name }]
-    )
+    await author.app.sendMessage(roomId, 'just chatting', { input: 'keyboard' })
+    await author.app.sendMessage(roomId, `${name} please look`, {
+      input: 'keyboard',
+      mentions: [{ userId: laptopId, name }]
+    })
     await waitFor(() =>
       Promise.resolve(notifier.shown.length > 0 ? true : null)
     )

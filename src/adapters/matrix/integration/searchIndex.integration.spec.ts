@@ -21,7 +21,9 @@ describe('the search index of an encrypted room, on a real Synapse', () => {
   })
 
   it('indexes what the reader decrypts, follows an edit and a deletion, and finds by author', async () => {
-    await author.app.sendMessage(roomId, 'the secret budget', 'keyboard')
+    await author.app.sendMessage(roomId, 'the secret budget', {
+      input: 'keyboard'
+    })
     const indexed = await waitFor(() =>
       Promise.resolve(
         [...reader.searchIndex.entries.values()].find(

@@ -77,21 +77,29 @@ export interface LinkPreview {
   imageMxc: string | null
 }
 
+/** What goes out with the text of a message. */
+export interface OutgoingMessageOptions {
+  /** The message this one answers, quoted by the clients. */
+  replyToId?: string | null
+  /** The people named in the text, notified even in a muted room. */
+  mentions?: readonly Mention[]
+  /** The bot command the text is, named for the bot (MSC4332). */
+  command?: BotCommand | null
+  /** `/me`: an action of the sender (`m.emote`). */
+  isEmote?: boolean
+}
+
 export interface ChatRepository {
   /** The root of a thread then its replies, oldest first; null if unknown. */
   fetchThreadMessages(
     roomId: string,
     threadId: string
   ): Promise<readonly Message[] | null>
-  /** `mentions`: as in `saveMessage`. */
   saveThreadReply(
     roomId: string,
     threadId: string,
     text: string,
-    mentions: readonly Mention[],
-    command?: BotCommand | null,
-    /** `/me`: an action of the sender (`m.emote`). */
-    isEmote?: boolean
+    options?: Omit<OutgoingMessageOptions, 'replyToId'>
   ): Promise<Result<SendMessageError>>
   /** A picture (`mxc://`) at about this size, null when unavailable. */
   fetchMedia(mxcUrl: string, size: number): Promise<MediaContent | null>
@@ -159,19 +167,10 @@ export interface ChatRepository {
   fetchPrivateReceipts(): Promise<boolean>
   savePrivateReceipts(isPrivate: boolean): Promise<Result<RoomRequestError>>
   fetchRoomInfo(roomId: string): Promise<RoomInfo | null>
-  /**
-   * `replyToId`: the message this one answers, quoted by the clients.
-   * `mentions`: the people named in the text, notified even in a muted room.
-   * `command`: the bot command the text is, named for the bot (MSC4332).
-   */
   saveMessage(
     roomId: string,
     text: string,
-    replyToId: string | null,
-    mentions: readonly Mention[],
-    command?: BotCommand | null,
-    /** `/me`: an action of the sender (`m.emote`). */
-    isEmote?: boolean
+    options?: OutgoingMessageOptions
   ): Promise<Result<SendMessageError>>
   /** The commands the bots of the room announce (MSC4332). */
   fetchBotCommands(roomId: string): Promise<readonly BotCommand[]>

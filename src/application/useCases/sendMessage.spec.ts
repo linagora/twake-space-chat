@@ -21,7 +21,7 @@ describe('sendMessage', () => {
   it('sends the trimmed text and tracks the action and its success', async () => {
     const { chatRepository, analytics, sendMessage } = setup()
 
-    const result = await sendMessage('!a', '  hello  ', 'keyboard')
+    const result = await sendMessage('!a', '  hello  ', { input: 'keyboard' })
 
     expect(result).toEqual({ ok: true })
     expect(chatRepository.sentMessages).toEqual([
@@ -50,7 +50,10 @@ describe('sendMessage', () => {
   it('sends a reply with the message it answers', async () => {
     const { chatRepository, analytics, sendMessage } = setup()
 
-    await sendMessage('!a', 'yes', 'keyboard', '$question')
+    await sendMessage('!a', 'yes', {
+      input: 'keyboard',
+      replyToId: '$question'
+    })
 
     expect(chatRepository.sentMessages).toEqual([
       {
@@ -70,7 +73,10 @@ describe('sendMessage', () => {
     const pierre = { userId: '@pierre:t', name: 'Pierre' }
     const zoe = { userId: '@zoe:t', name: 'Zoé' }
 
-    await sendMessage('!a', 'Pierre, look', 'keyboard', null, [pierre, zoe])
+    await sendMessage('!a', 'Pierre, look', {
+      input: 'keyboard',
+      mentions: [pierre, zoe]
+    })
 
     expect(chatRepository.sentMessages[0]?.mentions).toEqual([pierre])
     expect(analytics.events[0]).toMatchObject({ mentionCount: 1 })
@@ -79,8 +85,8 @@ describe('sendMessage', () => {
   it('sends /me as an action, and refuses an unknown command', async () => {
     const { chatRepository, sendMessage } = setup()
 
-    await sendMessage('!a', '/me waves', 'keyboard')
-    const unknown = await sendMessage('!a', '/foo', 'keyboard')
+    await sendMessage('!a', '/me waves', { input: 'keyboard' })
+    const unknown = await sendMessage('!a', '/foo', { input: 'keyboard' })
 
     expect(chatRepository.sentMessages).toMatchObject([
       { text: 'waves', isEmote: true }
@@ -91,7 +97,7 @@ describe('sendMessage', () => {
   it('refuses a blank message without calling the server', async () => {
     const { chatRepository, analytics, sendMessage } = setup()
 
-    const result = await sendMessage('!a', '   ', 'pointer')
+    const result = await sendMessage('!a', '   ', { input: 'pointer' })
 
     expect(result).toEqual({ ok: false, error: 'empty_message' })
     expect(chatRepository.sentMessages).toEqual([])
@@ -106,7 +112,7 @@ describe('sendMessage', () => {
     const { chatRepository, analytics, sendMessage } = setup()
     chatRepository.failSendingWith('request_failed')
 
-    const result = await sendMessage('!a', 'hello', 'pointer')
+    const result = await sendMessage('!a', 'hello', { input: 'pointer' })
 
     expect(result).toEqual({ ok: false, error: 'request_failed' })
     expect(analytics.events.at(-1)).toEqual({

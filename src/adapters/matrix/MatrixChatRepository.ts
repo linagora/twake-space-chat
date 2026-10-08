@@ -25,12 +25,12 @@ import {
   type SendAttachmentError,
   type SaveReadReceiptsError,
   type RoomRequestError,
+  type OutgoingMessageOptions,
   type SendMessageError
 } from '@/application/ports/ChatRepository'
 import { type SearchIndex } from '@/application/ports/SearchIndex'
 import { type AttachmentUpload, type UploadProgress } from '@/domain/attachment'
 import { type BotCommand } from '@/domain/botCommand'
-import { type Mention } from '@/domain/mention'
 import {
   type Message,
   type MessageReader,
@@ -349,37 +349,18 @@ export class MatrixChatRepository implements ChatRepository {
   saveMessage(
     roomId: string,
     text: string,
-    replyToId: string | null,
-    mentions: readonly Mention[],
-    command: BotCommand | null = null,
-    isEmote = false
+    options?: OutgoingMessageOptions
   ): Promise<Result<SendMessageError>> {
-    return this.#sender.saveMessage(
-      roomId,
-      text,
-      replyToId,
-      mentions,
-      command,
-      isEmote
-    )
+    return this.#sender.saveMessage(roomId, text, options)
   }
 
   saveThreadReply(
     roomId: string,
     threadId: string,
     text: string,
-    mentions: readonly Mention[],
-    command: BotCommand | null = null,
-    isEmote = false
+    options?: Omit<OutgoingMessageOptions, 'replyToId'>
   ): Promise<Result<SendMessageError>> {
-    return this.#sender.saveThreadReply(
-      roomId,
-      threadId,
-      text,
-      mentions,
-      command,
-      isEmote
-    )
+    return this.#sender.saveThreadReply(roomId, threadId, text, options)
   }
 
   saveResend(

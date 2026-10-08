@@ -115,9 +115,7 @@ describe('MatrixChatRepository.saveMessage', () => {
 
     const result = await makeRepository(homeserver).saveMessage(
       ROOM_ID,
-      'hello',
-      null,
-      []
+      'hello'
     )
 
     expect(result).toEqual({ ok: true })
@@ -138,9 +136,7 @@ describe('MatrixChatRepository.saveMessage', () => {
 
     const sending = makeRepository(homeserver, 'absent').saveMessage(
       ROOM_ID,
-      'hello',
-      null,
-      []
+      'hello'
     )
     await jest.advanceTimersByTimeAsync(10_000)
     const result = await sending
@@ -156,9 +152,7 @@ describe('MatrixChatRepository.saveMessage', () => {
 
     const sending = makeRepository(homeserver, 'without-state').saveMessage(
       ROOM_ID,
-      'hello',
-      null,
-      []
+      'hello'
     )
     await jest.advanceTimersByTimeAsync(10_000)
     const result = await sending
@@ -173,9 +167,7 @@ describe('MatrixChatRepository.saveMessage', () => {
 
     const result = await makeRepository(homeserver).saveMessage(
       ROOM_ID,
-      'hello',
-      null,
-      []
+      'hello'
     )
 
     expect(result).toEqual({ ok: false, error: 'request_failed' })
@@ -184,12 +176,9 @@ describe('MatrixChatRepository.saveMessage', () => {
   it('sends a reply with the id of the answered message', async () => {
     homeserver = await startFakeHomeserver(200)
 
-    await makeRepository(homeserver).saveMessage(
-      ROOM_ID,
-      'yes',
-      '$question',
-      []
-    )
+    await makeRepository(homeserver).saveMessage(ROOM_ID, 'yes', {
+      replyToId: '$question'
+    })
 
     expect(homeserver.sent[0]?.body).toEqual({
       msgtype: 'm.text',
@@ -257,7 +246,7 @@ describe('MatrixChatRepository local echo', () => {
     homeserver = await startFakeHomeserver(403)
     const repository = makeRepository(homeserver)
 
-    await repository.saveMessage(ROOM_ID, 'lost', null, [])
+    await repository.saveMessage(ROOM_ID, 'lost')
     const [failed] = await repository.fetchRoomMessages(ROOM_ID)
     const discarded = await repository.saveDiscard(ROOM_ID, failed?.id ?? '')
     const after = await repository.fetchRoomMessages(ROOM_ID)

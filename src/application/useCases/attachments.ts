@@ -22,12 +22,17 @@ import { tracked } from './tracked'
 export type SendAttachmentUseCaseError =
   'empty_file' | 'too_large' | SendAttachmentError
 
+export interface SendAttachmentOptions {
+  input: InputMethod
+  /** Sent in that thread; null in the main timeline. */
+  threadId?: string | null
+  onProgress?: (progress: UploadProgress) => void
+}
+
 export type SendAttachment = (
   roomId: string,
   file: AttachmentUpload,
-  input: InputMethod,
-  threadId?: string | null,
-  onProgress?: (progress: UploadProgress) => void
+  options: SendAttachmentOptions
 ) => Promise<Result<SendAttachmentUseCaseError>>
 
 export function makeSendAttachment(deps: {
@@ -36,7 +41,7 @@ export function makeSendAttachment(deps: {
 }): SendAttachment {
   const { chatRepository, analytics } = deps
 
-  return (roomId, file, input, threadId = null, onProgress) => {
+  return (roomId, file, { input, threadId = null, onProgress }) => {
     // Kind only: a file name is personal data
     const kind = computeAttachmentKind(file.mimeType)
     return tracked(

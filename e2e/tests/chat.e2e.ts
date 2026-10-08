@@ -547,6 +547,8 @@ test('a user sends an image inside a thread', async fixtures => {
   await expect(
     screen.getByTestId('timeline').first().getByTestId('image-preview')
   ).toHaveCount(0)
+  // The progress followed the upload of the thread, and is gone with it
+  await expect(panel.getByTestId('upload-progress')).toHaveCount(0)
 })
 
 test('a user marks a room unread from the list, and opening it reads it', async fixtures => {

@@ -160,14 +160,11 @@ export function ThreadPanel({
     setProblem,
     async (text, _replyToId, mentions) => {
       setProblem(null)
-      const result = await app.replyInThread(
-        roomId,
-        threadId,
-        text,
-        'keyboard',
+      const result = await app.replyInThread(roomId, threadId, text, {
+        input: 'keyboard',
         mentions,
-        botCommands.commands
-      )
+        commands: botCommands.commands
+      })
       if (!result.ok) {
         setProblem(
           t('chat.sendFailed', { reason: describeError(t, result.error) })

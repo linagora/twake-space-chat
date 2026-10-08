@@ -14,11 +14,10 @@ import { wait } from '@/adapters/http'
 import {
   type RoomRequestError,
   type SendAttachmentError,
+  type OutgoingMessageOptions,
   type SendMessageError
 } from '@/application/ports/ChatRepository'
 import { type AttachmentUpload, type UploadProgress } from '@/domain/attachment'
-import { type BotCommand } from '@/domain/botCommand'
-import { type Mention } from '@/domain/mention'
 import { type Result } from '@/domain/result'
 
 import { buildCommandContent } from './botCommands'
@@ -128,10 +127,12 @@ export class MatrixMessageSender {
   saveMessage(
     roomId: string,
     text: string,
-    replyToId: string | null,
-    mentions: readonly Mention[],
-    command: BotCommand | null = null,
-    isEmote = false
+    {
+      replyToId = null,
+      mentions = [],
+      command = null,
+      isEmote = false
+    }: OutgoingMessageOptions = {}
   ): Promise<Result<SendMessageError>> {
     return this.#send(roomId, () =>
       this.#client.sendMessage(roomId, {
@@ -307,9 +308,11 @@ export class MatrixMessageSender {
     roomId: string,
     threadId: string,
     text: string,
-    mentions: readonly Mention[],
-    command: BotCommand | null = null,
-    isEmote = false
+    {
+      mentions = [],
+      command = null,
+      isEmote = false
+    }: Omit<OutgoingMessageOptions, 'replyToId'> = {}
   ): Promise<Result<SendMessageError>> {
     // The SDK adds the m.thread relation (with its reply fallback)
     return this.#send(roomId, () =>

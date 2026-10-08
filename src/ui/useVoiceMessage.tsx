@@ -163,8 +163,7 @@ export function useVoiceMessage(
         duration: sound.duration,
         voice: { waveform: await readWaveform(data) }
       },
-      'pointer',
-      null
+      { input: 'pointer' }
     )
     if (result.ok) return
     report(

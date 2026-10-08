@@ -99,7 +99,7 @@ describe('the recovery key kept by a real ToM server', () => {
     // Several messages: with sliding sync the SDK reads only the last one
     // by itself, the screen must get the others read too
     for (const text of ['secret history 1', 'secret history 2', 'secret 3']) {
-      await first.app.sendMessage(roomId, text, 'keyboard')
+      await first.app.sendMessage(roomId, text, { input: 'keyboard' })
     }
     await backedUp
     first.chat.stop()

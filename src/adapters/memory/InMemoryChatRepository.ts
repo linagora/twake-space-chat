@@ -9,6 +9,7 @@ import {
   type RoomRequestError,
   type SendAttachmentError,
   type SaveReadReceiptsError,
+  type OutgoingMessageOptions,
   type SendMessageError
 } from '@/application/ports/ChatRepository'
 import {
@@ -373,10 +374,12 @@ export class InMemoryChatRepository implements ChatRepository {
   saveMessage(
     roomId: string,
     text: string,
-    replyToId: string | null,
-    mentions: readonly Mention[],
-    command: BotCommand | null = null,
-    isEmote = false
+    {
+      replyToId = null,
+      mentions = [],
+      command = null,
+      isEmote = false
+    }: OutgoingMessageOptions = {}
   ): Promise<Result<SendMessageError>> {
     return this.#send(() => {
       this.sentMessages.push({
@@ -506,9 +509,11 @@ export class InMemoryChatRepository implements ChatRepository {
     roomId: string,
     threadId: string,
     text: string,
-    mentions: readonly Mention[],
-    command: BotCommand | null = null,
-    isEmote = false
+    {
+      mentions = [],
+      command = null,
+      isEmote = false
+    }: Omit<OutgoingMessageOptions, 'replyToId'> = {}
   ): Promise<Result<SendMessageError>> {
     if (this.#sendError) {
       return Promise.resolve({ ok: false, error: this.#sendError })

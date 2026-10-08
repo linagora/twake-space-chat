@@ -214,14 +214,12 @@ export function ChatPane({
       setProblem(null)
       history.stickToBottom()
       app.notifyTyping(roomId, false)
-      const result = await app.sendMessage(
-        roomId,
-        text,
-        'keyboard',
+      const result = await app.sendMessage(roomId, text, {
+        input: 'keyboard',
         replyToId,
         mentions,
-        botCommands.commands
-      )
+        commands: botCommands.commands
+      })
       if (!result.ok) setProblem(describe(result.error))
     },
     // No reply, nor thread, where the user may not post

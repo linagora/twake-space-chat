@@ -11,19 +11,20 @@ import { type Result } from '@/domain/result'
 export type SendMessageUseCaseError =
   'empty_message' | 'unknown_command' | SendMessageError
 
-/**
- * `replyToId`: the message this one answers. `mentions`: the people picked
- * while writing; only those the text still names are notified. `commands`:
- * those of the bots of the room; a text that starts with one goes out as a
- * command for its bot.
- */
+export interface SendMessageOptions {
+  input: InputMethod
+  /** The message this one answers. */
+  replyToId?: string | null
+  /** The people picked while writing; only those the text still names are notified. */
+  mentions?: readonly Mention[]
+  /** Those of the bots of the room; a text that starts with one goes out as a command for its bot. */
+  commands?: readonly BotCommand[]
+}
+
 export type SendMessage = (
   roomId: string,
   text: string,
-  input: InputMethod,
-  replyToId?: string | null,
-  mentions?: readonly Mention[],
-  commands?: readonly BotCommand[]
+  options: SendMessageOptions
 ) => Promise<Result<SendMessageUseCaseError>>
 
 export function makeSendMessage(deps: {
@@ -35,10 +36,7 @@ export function makeSendMessage(deps: {
   return async (
     roomId,
     text,
-    input,
-    replyToId = null,
-    mentions = [],
-    commands = []
+    { input, replyToId = null, mentions = [], commands = [] }
   ) => {
     const outgoing = prepareOutgoing(text, mentions, commands)
     analytics.track({
@@ -52,14 +50,12 @@ export function makeSendMessage(deps: {
 
     const result: Result<SendMessageUseCaseError> = outgoing.error
       ? { ok: false, error: outgoing.error }
-      : await chatRepository.saveMessage(
-          roomId,
-          outgoing.text,
+      : await chatRepository.saveMessage(roomId, outgoing.text, {
           replyToId,
-          outgoing.mentions,
-          outgoing.command,
-          outgoing.isEmote
-        )
+          mentions: outgoing.mentions,
+          command: outgoing.command,
+          isEmote: outgoing.isEmote
+        })
 
     analytics.track(
       result.ok

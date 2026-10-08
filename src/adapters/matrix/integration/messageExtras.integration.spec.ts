@@ -65,7 +65,9 @@ describe('favourites, pins, forwards and the like on a real Synapse', () => {
   })
 
   it('hides the messages of an ignored person, then shows them again', async () => {
-    await reader.app.sendMessage(plainRoomId, 'from the reader', 'keyboard')
+    await reader.app.sendMessage(plainRoomId, 'from the reader', {
+      input: 'keyboard'
+    })
     await sees(
       author,
       plainRoomId,
@@ -98,7 +100,9 @@ describe('favourites, pins, forwards and the like on a real Synapse', () => {
   })
 
   it('forwards a text to another room', async () => {
-    await author.app.sendMessage(encryptedRoomId, 'pass it on', 'keyboard')
+    await author.app.sendMessage(encryptedRoomId, 'pass it on', {
+      input: 'keyboard'
+    })
     const text = await sees(
       author,
       encryptedRoomId,
@@ -120,7 +124,7 @@ describe('favourites, pins, forwards and the like on a real Synapse', () => {
     await author.app.sendAttachment(
       encryptedRoomId,
       { name: 'note.txt', mimeType: 'text/plain', data: TEXT_BYTES },
-      'pointer'
+      { input: 'pointer' }
     )
     const file = await sees(
       author,
@@ -151,8 +155,12 @@ describe('favourites, pins, forwards and the like on a real Synapse', () => {
   })
 
   it('pins messages, the last pinned first, also for a device that never held them', async () => {
-    await author.app.sendMessage(plainRoomId, 'pin me first', 'keyboard')
-    await author.app.sendMessage(plainRoomId, 'pin me second', 'keyboard')
+    await author.app.sendMessage(plainRoomId, 'pin me first', {
+      input: 'keyboard'
+    })
+    await author.app.sendMessage(plainRoomId, 'pin me second', {
+      input: 'keyboard'
+    })
     const first = await sees(
       author,
       plainRoomId,
@@ -167,11 +175,9 @@ describe('favourites, pins, forwards and the like on a real Synapse', () => {
     await author.app.setPinned(plainRoomId, second.id, true, 'pointer')
     // Past the first sync of a new device (20 events)
     for (let index = 0; index < 25; index += 1) {
-      await author.app.sendMessage(
-        plainRoomId,
-        `filler ${String(index)}`,
-        'keyboard'
-      )
+      await author.app.sendMessage(plainRoomId, `filler ${String(index)}`, {
+        input: 'keyboard'
+      })
     }
 
     const pins = await waitFor(async () => {
@@ -199,7 +205,7 @@ describe('favourites, pins, forwards and the like on a real Synapse', () => {
   }, 120_000)
 
   it('gives every version of a message corrected twice, oldest first', async () => {
-    await author.app.sendMessage(encryptedRoomId, 'v1', 'keyboard')
+    await author.app.sendMessage(encryptedRoomId, 'v1', { input: 'keyboard' })
     const sent = await sees(author, encryptedRoomId, m => m.text === 'v1')
     await author.app.editMessage(encryptedRoomId, sent.id, 'v2', 'keyboard')
     await author.app.editMessage(encryptedRoomId, sent.id, 'v3', 'keyboard')
@@ -219,7 +225,9 @@ describe('favourites, pins, forwards and the like on a real Synapse', () => {
   })
 
   it('says who has read a message, its author left out', async () => {
-    await author.app.sendMessage(encryptedRoomId, 'read me', 'keyboard')
+    await author.app.sendMessage(encryptedRoomId, 'read me', {
+      input: 'keyboard'
+    })
     const sent = await sees(author, encryptedRoomId, m => m.text === 'read me')
     await sees(reader, encryptedRoomId, m => m.text === 'read me')
     await reader.app.markRoomAsRead(encryptedRoomId, 'pointer')

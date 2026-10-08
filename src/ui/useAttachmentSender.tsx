@@ -108,10 +108,12 @@ export function useAttachmentSender(
         caption,
         ...(await readMediaInfo(file))
       },
-      'pointer',
-      threadId,
-      ({ loaded, total }) => {
-        setProgress(total > 0 ? Math.round((loaded / total) * 100) : null)
+      {
+        input: 'pointer',
+        threadId,
+        onProgress: ({ loaded, total }) => {
+          setProgress(total > 0 ? Math.round((loaded / total) * 100) : null)
+        }
       }
     )
     if (result.ok) return
