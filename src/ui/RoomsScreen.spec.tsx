@@ -82,9 +82,15 @@ jest.mock('@linagora/twake-icons', () => ({
 jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))
+const mockSaveCallRingRule = jest.fn(() => Promise.resolve())
 jest.mock('./chatAppContext', () => ({
   useChatApp: () => ({
-    app: { tracking: { trackUiAction: jest.fn() }, contacts: {}, profile: {} },
+    app: {
+      tracking: { trackUiAction: jest.fn() },
+      contacts: {},
+      profile: {},
+      notifications: { saveCallRingRule: mockSaveCallRingRule }
+    },
     accountKey: 'account',
     userId: '@alice:localhost',
     platform: null
@@ -166,5 +172,15 @@ describe('RoomsScreen feedback button', () => {
 
     expect(screen.getByTestId('chat-pane')).not.toBe(null)
     expect(screen.queryByTestId('twake-feedback-button')).toBe(null)
+  })
+})
+
+describe('RoomsScreen and the ring of calls', () => {
+  it('writes the push rule of the ring inside Twake Space too (D106)', () => {
+    mockSaveCallRingRule.mockClear()
+
+    renderAt('/embed/rooms/!room:localhost')
+
+    expect(mockSaveCallRingRule).toHaveBeenCalled()
   })
 })

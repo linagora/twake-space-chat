@@ -32,20 +32,35 @@ self.addEventListener('push', event => {
   // A count-only update (nothing new to tell)
   if (!eventId) return
 
+  // A call has the tag of its room, as the tab that rings shows it (D106)
+  const isCall = notification.type === self.RING_TYPE
+  const tag = isCall ? `call:${roomId}` : eventId
+
   event.waitUntil(
     Promise.all([
       listWindows(),
-      self.registration.getNotifications({ tag: eventId })
+      self.registration.getNotifications({ tag })
     ]).then(([windows, shown]) => {
-      // A visible tab tells it; a tab already showed it, with its text
-      if (self.isToldByWindow(windows, roomId) || shown.length > 0)
-        return undefined
-      const { title, body } = self.pushDisplay(notification)
-      return self.registration.showNotification(title, {
-        body,
+      // A visible tab tells it; a tab already showed it, with its text. A
+      // call told by the worker is over with its ring; one told by a tab,
+      // with the last tab, which would have closed it
+      const hasTab = self.windowToOpen(windows) !== null
+      const isShown = shown.some(previous =>
+        isCall
+          ? previous.data && previous.data.until
+            ? previous.data.until > Date.now()
+            : hasTab
+          : true
+      )
+      if (self.isToldByWindow(windows, roomId) || isShown) return undefined
+      const display = self.pushDisplay(notification)
+      if (!display) return undefined
+      return self.registration.showNotification(display.title, {
+        body: display.body,
         // The same event, retried, sent twice or shown by a tab: shown once
-        tag: eventId,
-        data: { roomId }
+        tag,
+        renotify: isCall,
+        data: { roomId, until: display.until }
       })
     })
   )

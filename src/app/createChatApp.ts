@@ -128,6 +128,7 @@ import {
   makeFetchActivity,
   makeFetchNotificationDevice,
   makeSaveNotificationDevice,
+  makeTellIncomingCall,
   makeWatchNotifications
 } from '@/application/useCases/notifications'
 import {
@@ -594,6 +595,9 @@ export function createChatApp(deps: {
         notifier
       }),
       fetchActivity: makeFetchActivity({ chatRepository }),
+      tellIncomingCall: makeTellIncomingCall({ notifier }),
+      /** The ring of a call reaches every device of the user (D106). */
+      saveCallRingRule: () => notificationRules.saveCallRingRule(),
       fetchNotificationDevice: makeFetchNotificationDevice({ notifier }),
       saveNotificationDevice: makeSaveNotificationDevice({
         notifier,

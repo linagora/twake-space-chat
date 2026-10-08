@@ -131,6 +131,26 @@ const bobVideoDecodes = (browser: Fixtures['browser']): Promise<boolean> =>
     })
   )
 
+/**
+ * The notes the page played since this was first called: the ring (D106).
+ * The sound itself cannot be heard here, the notes asked for can be counted.
+ */
+const notesPlayed = (browser: Fixtures['browser']): Promise<number> =>
+  browser.evaluate(() => {
+    const page = window as unknown as { notesPlayed?: number }
+    if (page.notesPlayed === undefined) {
+      page.notesPlayed = 0
+      const create = AudioContext.prototype.createOscillator
+      AudioContext.prototype.createOscillator = function (
+        this: AudioContext
+      ): OscillatorNode {
+        page.notesPlayed = (page.notesPlayed ?? 0) + 1
+        return create.call(this)
+      }
+    }
+    return page.notesPlayed
+  })
+
 /** Bob's voice plays: a hidden audio element with data flowing. */
 const soundFlows = (browser: Fixtures['browser']): Promise<boolean> =>
   browser.evaluate(() =>
@@ -190,8 +210,16 @@ describe('calls', { serial: true }, () => {
           `Call ${stamp}`
         )
         await expect(screen.getByTestId('answer-call')).toBeVisible()
+        // It rings as a phone, every two seconds
+        await notesPlayed(browser)
+        await expect
+          .poll(() => notesPlayed(browser), { timeout: 10_000 })
+          .toBeGreaterThan(0)
         // Declined, it stays quiet while the call lasts, reload included
         await declineRing(screen)
+        const rung = await notesPlayed(browser)
+        await new Promise(resolve => setTimeout(resolve, 3_000))
+        expect(await notesPlayed(browser)).toBe(rung)
         await app.open(`/rooms/${encodeURIComponent(roomId)}`)
 
         // The call goes on: the button says how many are in it

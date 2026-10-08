@@ -822,8 +822,9 @@ LiveKit token. `lk-jwt` goes away. The decisions:
   of the room, a group as a direct conversation: the official way, MSC4075
   (`org.matrix.msc4075.rtc.notification`, `m.mentions.room`, sent by
   matrix-js-sdk when the call starts). Chat shows « X is calling you » to
-  every member while the ring lasts (90 s); the push rules of Synapse carry
-  it to the other devices.
+  every member while the ring lasts (90 s). Synapse pushes a ring from a
+  member without the power to mention the room only through a rule the app
+  writes (D106).
 
 ## D31. What a row of the room list shows (decided, 2026-10-06)
 
@@ -2225,3 +2226,34 @@ a call in a channel now goes to a thread of its own, in the channel.
   (`call_channel_shown`).
 - Known limit: a call started by another client (no marked message) within
   12 h of an earlier one takes the thread of the earlier call.
+
+## D106. A call notifies and rings, as a message does (decided by Clément, 2026-10-08; completes D-m and D22)
+
+Asked by Clément: someone who calls sends a push notification, as a message
+does, and Chat plays a ringtone.
+
+- **Push**: Synapse has no push rule for the MSC4075 ring. Only
+  `.m.rule.is_room_mention` matches it, and only for a caller allowed to
+  mention the room (power level 50): a member who calls pushed nothing. The
+  app writes the underride rule `app.twake.chat.call_ring` (type
+  `org.matrix.msc4075.rtc.notification`, `notification_type: ring`; notify,
+  sound `ring`) at each start, inside Twake Space too, so that the phone of
+  someone who uses Chat only there rings. It comes after the rules of the
+  rooms: a room set to « nothing » pushes no call; a room at « mentions »
+  pushes one only from someone who may mention the room. The open app still
+  shows the dialog, as before.
+- **Closed tab**: the push worker shows « Alice · is calling you »
+  (`call_body` of the `default_payload`), tagged `call:<roomId>` like the
+  tab, and nothing once the ring is over (`sender_ts` + `lifetime`, 90 s at
+  most). Limit: an encrypted ring arrives as `m.room.encrypted`, so the
+  worker shows the generic encrypted body.
+- **Open tab**: while the dialog rings, `tellIncomingCall` plays a ring every
+  2 s (Web Audio, no file). Outside the app (hidden or unfocused tab), it
+  also shows a notification of the system. Both stop when the call is
+  answered, declined or over, and the notification closes. It rings
+  whatever the sound switch of the messages; « Do not disturb » silences
+  it. During another call there is only the banner, with no ring. Limit:
+  the browser keeps the sound suspended until the user has clicked or typed
+  on the page once; two open tabs both ring. Inside Twake Space the frame
+  neither rings nor notifies (D39, D47): only the push rule applies there.
+- Analytics: none (no new user action).

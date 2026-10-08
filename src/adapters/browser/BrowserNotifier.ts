@@ -7,6 +7,7 @@ import {
 const PREFERENCES_KEY = 'twake-chat.notifications'
 /** What `public/push-sw.js` sends a tab on a click: open this room. */
 const OPEN_ROOM = 'twake-chat.open-room'
+const RING_EVERY_MS = 2000
 // On by default, as the Flutter client: the permission is asked at the first
 // action of the user (NotificationsWatcher, D71)
 const DEFAULT_PREFERENCES: NotificationPreferences = {
@@ -24,6 +25,8 @@ export class BrowserNotifier implements Notifier {
   readonly #storage: Storage
   #audio: AudioContext | null = null
   readonly #openListeners = new Set<(roomId: string) => void>()
+  /** Shown by `new Notification`, without the push worker: closed by tag. */
+  readonly #shown = new Map<string, Notification>()
 
   constructor(storage: Storage) {
     this.#storage = storage
@@ -96,6 +99,12 @@ export class BrowserNotifier implements Notifier {
       return
     }
     const notification = new Notification(notice.title, options)
+    this.#shown.set(notice.tag, notification)
+    notification.onclose = () => {
+      if (this.#shown.get(notice.tag) === notification) {
+        this.#shown.delete(notice.tag)
+      }
+    }
     notification.onclick = () => {
       window.focus()
       this.#emitOpen(notice.roomId)
@@ -131,20 +140,63 @@ export class BrowserNotifier implements Notifier {
     })
   }
 
-  playSound(): void {
-    // Two short notes, quiet: created on first use, after a user gesture
+  close(tag: string): void {
+    this.#shown.get(tag)?.close()
+    void this.#closeShownByWorker(tag).catch(() => undefined)
+  }
+
+  async #closeShownByWorker(tag: string): Promise<void> {
+    if (!('serviceWorker' in navigator)) return
+    const registration = await navigator.serviceWorker.getRegistration('/')
+    const notifications = (await registration?.getNotifications({ tag })) ?? []
+    notifications.forEach(notification => {
+      notification.close()
+    })
+  }
+
+  /** Short notes, quiet: the context is created on first use. */
+  #play(
+    notes: readonly { frequency: number; at: number; length: number }[]
+  ): void {
+    // Without a gesture of the user on the page yet, the browser keeps the
+    // context suspended: silent, never an error
     this.#audio ??= new AudioContext()
     const audio = this.#audio
     const start = audio.currentTime
-    ;[660, 880].forEach((frequency, index) => {
+    notes.forEach(({ frequency, at, length }) => {
       const oscillator = audio.createOscillator()
       const gain = audio.createGain()
       oscillator.frequency.value = frequency
-      gain.gain.setValueAtTime(0.08, start + index * 0.12)
-      gain.gain.exponentialRampToValueAtTime(0.001, start + index * 0.12 + 0.1)
+      gain.gain.setValueAtTime(0.08, start + at)
+      gain.gain.exponentialRampToValueAtTime(0.001, start + at + length)
       oscillator.connect(gain).connect(audio.destination)
-      oscillator.start(start + index * 0.12)
-      oscillator.stop(start + index * 0.12 + 0.1)
+      oscillator.start(start + at)
+      oscillator.stop(start + at + length)
     })
+  }
+
+  playSound(): void {
+    this.#play([
+      { frequency: 660, at: 0, length: 0.1 },
+      { frequency: 880, at: 0.12, length: 0.1 }
+    ])
+  }
+
+  startRing(): () => void {
+    // Two rising triplets every two seconds, as a phone rings
+    const ring = (): void => {
+      this.#play(
+        [0, 0.15, 0.3, 0.6, 0.75, 0.9].map((at, index) => ({
+          frequency: [660, 880, 990][index % 3] ?? 880,
+          at,
+          length: 0.13
+        }))
+      )
+    }
+    ring()
+    const timer = setInterval(ring, RING_EVERY_MS)
+    return () => {
+      clearInterval(timer)
+    }
   }
 }

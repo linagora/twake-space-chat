@@ -57,7 +57,21 @@ export class InMemoryNotifier implements Notifier {
     })
   }
 
+  close(tag: string): void {
+    const index = this.shown.findIndex(notice => notice.tag === tag)
+    if (index >= 0) this.shown.splice(index, 1)
+  }
+
   playSound(): void {
     this.sounds += 1
+  }
+
+  isRinging = false
+
+  startRing(): () => void {
+    this.isRinging = true
+    return () => {
+      this.isRinging = false
+    }
   }
 }

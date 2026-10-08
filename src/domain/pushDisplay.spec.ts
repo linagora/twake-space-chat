@@ -11,7 +11,7 @@ interface WindowClient {
 }
 const { pushDisplay, isToldByWindow, windowToOpen } =
   globalThis as typeof globalThis & {
-    pushDisplay: (n: Record<string, unknown>) => Display
+    pushDisplay: (n: Record<string, unknown>, now?: number) => Display | null
     isToldByWindow: (windows: WindowClient[], roomId: string) => boolean
     windowToOpen: (windows: WindowClient[]) => WindowClient | null
   }
@@ -38,7 +38,7 @@ describe('pushDisplay', () => {
 
   it('names the sender alone in a direct room', () => {
     expect(
-      pushDisplay({ sender_display_name: 'Alice', sender: '@alice:x' }).title
+      pushDisplay({ sender_display_name: 'Alice', sender: '@alice:x' })?.title
     ).toBe('Alice')
   })
 
@@ -50,14 +50,14 @@ describe('pushDisplay', () => {
       content: { msgtype: 'm.text', body: 'On livre vendredi' }
     }
 
-    expect(pushDisplay({ ...push, show_text: true }).body).toBe(
+    expect(pushDisplay({ ...push, show_text: true })?.body).toBe(
       'On livre vendredi'
     )
     // Hidden on a shared screen, and by a pusher that predates the choice
-    expect(pushDisplay({ ...push, show_text: false }).body).toBe(
+    expect(pushDisplay({ ...push, show_text: false })?.body).toBe(
       'Nouveau message'
     )
-    expect(pushDisplay(push).body).toBe('Nouveau message')
+    expect(pushDisplay(push)?.body).toBe('Nouveau message')
   })
 
   it('tells an encrypted message, never its ciphertext', () => {
@@ -69,12 +69,49 @@ describe('pushDisplay', () => {
         encrypted_body: 'Vous avez un message chiffré',
         show_text: true,
         content: { algorithm: 'm.megolm.v1.aes-sha2', ciphertext: 'AwgA' }
-      }).body
+      })?.body
     ).toBe('Vous avez un message chiffré')
   })
 
   it('falls back to the title of the pusher without a sender', () => {
-    expect(pushDisplay({ title: 'Twake Chat' }).title).toBe('Twake Chat')
+    expect(pushDisplay({ title: 'Twake Chat' })?.title).toBe('Twake Chat')
+  })
+
+  describe('the ring of a call', () => {
+    const ring = (
+      content: Record<string, unknown>
+    ): Record<string, unknown> => ({
+      sender_display_name: 'Alice',
+      type: 'org.matrix.msc4075.rtc.notification',
+      call_body: 'vous appelle',
+      content: { notification_type: 'ring', ...content }
+    })
+
+    it('tells who calls while the ring lasts', () => {
+      expect(
+        pushDisplay(ring({ sender_ts: 1000, lifetime: 30_000 }), 2000)
+      ).toEqual({
+        title: 'Alice',
+        body: 'vous appelle',
+        until: 31_000
+      })
+    })
+
+    it('tells nothing once the ring is over, or for a call that does not ring', () => {
+      expect(
+        pushDisplay(ring({ sender_ts: 1000, lifetime: 30_000 }), 31_000)
+      ).toBeNull()
+      // A lifetime beyond 90 s is cut
+      expect(
+        pushDisplay(ring({ sender_ts: 0, lifetime: 600_000 }), 91_000)
+      ).toBeNull()
+      expect(
+        pushDisplay(
+          ring({ notification_type: 'notification', sender_ts: 0 }),
+          1
+        )
+      ).toBeNull()
+    })
   })
 })
 

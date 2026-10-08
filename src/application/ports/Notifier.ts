@@ -22,5 +22,9 @@ export interface Notifier {
    * the push worker (D70): the room to open. Returns the function that stops.
    */
   subscribeToOpen(listener: (roomId: string) => void): () => void
+  /** Closes the notifications of this tag, whoever showed them. */
+  close(tag: string): void
   playSound(): void
+  /** Rings as a phone until the function it returns is called. */
+  startRing(): () => void
 }

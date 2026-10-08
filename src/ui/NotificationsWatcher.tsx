@@ -82,7 +82,8 @@ export function NotificationsWatcher(): null {
         lang,
         body: t('notifications.pushBody'),
         inRoom: t('notifications.pushInRoom'),
-        encryptedBody: t('notifications.pushEncryptedBody')
+        encryptedBody: t('notifications.pushEncryptedBody'),
+        callBody: t('call.isCalling')
       })
     }
     syncWebPush()

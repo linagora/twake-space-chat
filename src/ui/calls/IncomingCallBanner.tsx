@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState, type ReactElement } from 'react'
+import { useEffect, useRef, useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
 import { Alert, Button } from '@linagora/twake-mui'
@@ -64,8 +64,24 @@ export function IncomingCallBanner(): ReactElement | null {
     setDeclined(stillRinging)
   }
   const roomId = ringing.find(id => !declined.includes(id))
-  if (!controls || !roomId || doNotDisturb) return null
   const name = rooms.find(entry => entry.room.id === roomId)?.room.name ?? ''
+  const isInCall = (controls?.currentRoomId() ?? null) !== null
+  // The ring, and a notification of the system when the app is not looked
+  // at (D106), until the call is answered, declined or over
+  const ringingRoomId = controls && !doNotDisturb ? roomId : undefined
+  const title = useRef(name)
+  title.current = name
+  useEffect(() => {
+    if (!ringingRoomId) return undefined
+    return app.notifications.tellIncomingCall({
+      roomId: ringingRoomId,
+      title: title.current || t('app.title'),
+      body: t('call.isCalling'),
+      isOnScreen: document.visibilityState === 'visible' && document.hasFocus(),
+      isInCall
+    })
+  }, [app, ringingRoomId, isInCall, t])
+  if (!controls || !roomId || doNotDisturb) return null
 
   const answer = (): void => {
     void navigate(`/rooms/${encodeURIComponent(roomId)}`)
@@ -78,7 +94,7 @@ export function IncomingCallBanner(): ReactElement | null {
   }
 
   // Already in a call: a banner above it, the call stays usable
-  if (controls.currentRoomId() !== null) {
+  if (isInCall) {
     return (
       <Alert
         severity="info"
