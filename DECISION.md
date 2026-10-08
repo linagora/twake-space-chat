@@ -1546,9 +1546,8 @@ the unread messages of the space.
   messages, not only the one shown, since one frame of Chat serves every
   space of Twake Space. A space left out shows nothing, which keeps the
   1000 entries a message holds for the spaces that have something to tell.
-- A space counts its own timeline (a space is also a channel, D2) and every
-  room and sub-space under it; a room in two spaces counts in both, a direct
-  room in none.
+- A space counts its own timeline only (a space is also a channel, D2), what
+  the Chat tab shows (D117); a direct room counts in none.
 - The count of a room is the one of its row (`computeRoomUnread`), not the
   `notification_count` of the homeserver, which Synapse does not send with
   sliding sync: its unread messages and those of the threads the user takes
@@ -2499,3 +2498,15 @@ Asked by Clément after the review of #237.
   button other than the left one) stays the browser's, as does the address of
   Meet without a room. Off Twake Space, and for any other link, nothing
   changes.
+
+## D117. The badge of a space counts its own timeline only (decided by Clément, 2026-10-08; updates D66)
+
+The Chat tab of a space in Twake Space showed 5 while its conversation had
+nothing new: the 5 were in « General », a room of the space, which the tab
+does not show (it frames the timeline of the space alone, D39).
+
+- The badge of a space is the unread count of its own timeline, as its row
+  shows it (`computeRoomUnread`), threads included
+  (`src/domain/spaceBadges.ts`).
+- The rooms and sub-spaces under it no longer add to it: a sub-space has its
+  own badge, a room none.
