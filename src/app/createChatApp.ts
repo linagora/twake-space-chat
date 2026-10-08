@@ -36,6 +36,7 @@ import {
   makeFetchMyBot,
   makeRecoverMyAssistant,
   makeInviteMyAssistant,
+  makeAskAssistant,
   makeOpenMyAssistant,
   makeFetchMyAssistantRoomId,
   makeWatchMyAssistantKeys
@@ -254,6 +255,14 @@ export function createChatApp(deps: {
   const sendAttachment = makeSendAttachment({ chatRepository, analytics })
   // Without an index of the device, what this page has read
   const searchIndex = deps.searchIndex ?? new InMemorySearchIndex()
+  const openMyAssistant = botProvisioning
+    ? makeOpenMyAssistant({
+        botProvisioning,
+        roomManagement,
+        encryption,
+        analytics
+      })
+    : null
   return {
     /** Null without Twake Drive and the Twake SSO (D36): no Drive button. */
     drivePicker: drivePicker ?? null,
@@ -357,13 +366,10 @@ export function createChatApp(deps: {
       : null,
     /** Where the user changes the common settings; null without the page. */
     commonSettingsUrl,
-    openMyAssistant: botProvisioning
-      ? makeOpenMyAssistant({
-          botProvisioning,
-          roomManagement,
-          encryption,
-          analytics
-        })
+    openMyAssistant,
+    /** Sends a message to the assistant, on request only (D74). */
+    askAssistant: openMyAssistant
+      ? makeAskAssistant({ openMyAssistant, chatRepository, analytics })
       : null,
     /** Trusts the assistant again on new keys (D27); null without ToM. */
     watchMyAssistantKeys: botProvisioning

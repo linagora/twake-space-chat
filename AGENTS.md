@@ -95,6 +95,9 @@ point) are in `DECISION.md`: read it first.
   change, `watchMyAssistantKeys` (in `LiveUpdates`) asks ToM again and
   trusts, and approves, only what ToM attests. The owner of a room invites
   it; the commands of a bot are offered to its owner only.
+  « Ask my assistant » (message menu, D74) sends one message to that room as a
+  quote marked with its author and room (`makeAskAssistant`), never as words
+  of the owner.
 - **Voice, polls, status** (DECISION.md D54): a voice message is `m.audio`
   with MSC3245 and its waveform (`adapters/matrix/matrixAttachments.ts`);
   polls are MSC3381, read under both names, sent under the unstable ones

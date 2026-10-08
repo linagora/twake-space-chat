@@ -106,6 +106,15 @@ function MessageToolbarFor({
           }
         ]
       : []),
+    ...(actions.onAskAssistant
+      ? [
+          {
+            label: t('chat.askAssistant'),
+            'data-testid': 'message-ask-assistant',
+            onClick: actions.onAskAssistant
+          }
+        ]
+      : []),
     {
       label: actions.save.isSaved ? t('chat.unsave') : t('chat.save'),
       'data-testid': 'message-save',

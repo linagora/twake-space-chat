@@ -145,6 +145,7 @@
     "emojiSuggestions": "Emojis",
     "moreActions": "Weitere Aktionen",
     "forward": "Weiterleiten",
+    "askAssistant": "Meinen Assistenten fragen",
     "forwardTitle": "Weiterleiten an…",
     "forwarded": "An %{name} weitergeleitet",
     "pin": "Anheften",
