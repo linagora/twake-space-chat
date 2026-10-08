@@ -1985,3 +1985,23 @@ index. No load test (Clément).
 - Not done: changing the access of a Broadcast, comments, more roles,
   reporting a post from the public page, polls and voice messages on it, a
   domain of its own.
+
+## D91. Meetings of Twake Space: a call started on request, in a small window (decided, 2026-10-08; ADR 012 of Twake Space)
+
+[ADR 012](https://github.com/linagora/twake-space-architecture/pull/12)
+starts an instant meeting from Twake Space, in the Matrix space of the
+space, and draws the frame of Chat in a floating call window. Completes D47.
+
+- Twake Space asks for a call with `twake-embed:navigate` (or the first
+  path of the frame) on `?call=start`. The room opens the screen before the
+  call, as its call button does, and drops the query; the user still joins
+  with a click (D47). Already in the call of the room: the query is dropped,
+  nothing opens.
+- Chat keeps asking for the page (`fillPage`) during the call; Twake Space
+  decides what it draws: a window of about 400 by 300, which may be
+  maximized.
+- Inside Twake Space, a call in a frame narrower than the `md` breakpoint of
+  the theme (769 px) shows alone: no header, no conversation (both stay
+  mounted), the controls wrapping in rows. From 769 px, the call and the
+  conversation side by side, as on a large screen. Chat on its own keeps
+  the call above the conversation on a phone.
