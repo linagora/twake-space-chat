@@ -3,6 +3,7 @@ import { Navigate, useNavigate, useParams } from 'react-router'
 
 import {
   Account,
+  Archive,
   Bell,
   Icon,
   InfoOutlined,
@@ -30,6 +31,7 @@ import { Stack } from '@/ds/Stack/Stack'
 import { consentTexts, useAnalyticsConsent } from './AnalyticsConsentBar'
 import { FramedShell, useOwnProfile } from './AppFrame'
 import { AppearanceSettings } from './AppearanceSettings'
+import { ArchiveSettings } from './ArchiveSettings'
 import { BackToList } from './BackToList'
 import { DeviceVerificationDialog } from './DeviceVerificationDialog'
 import { NotificationSettings } from './NotificationSettings'
@@ -47,6 +49,7 @@ type SectionId =
   | 'account'
   | 'notifications'
   | 'appearance'
+  | 'archive'
   | 'analytics'
   | 'security'
   | 'about'
@@ -89,6 +92,12 @@ export function SettingsScreen(): ReactElement {
       label: t('settings.appearance'),
       icon: <Icon icon={Palette} />,
       content: <AppearanceSettings label={t('settings.appearance')} />
+    },
+    {
+      id: 'archive',
+      label: t('archive.title'),
+      icon: <Icon icon={Archive} />,
+      content: <ArchiveSettings />
     },
     // Without an analytics endpoint nor Sentry, nothing to consent to
     ...(analyticsConsent

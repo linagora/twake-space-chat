@@ -123,6 +123,7 @@ export type UiActionEvent =
         | 'account'
         | 'notifications'
         | 'appearance'
+        | 'archive'
         | 'analytics'
         | 'security'
         | 'about'
@@ -279,6 +280,8 @@ export type AnalyticsEvent =
   | { name: 'room_join_failed'; errorCode: string }
   | { name: 'room_left'; roomId: string; input: InputMethod }
   | { name: 'room_leave_failed'; roomId: string; errorCode: string }
+  | { name: 'room_forgotten'; roomId: string; input: InputMethod }
+  | { name: 'room_forget_failed'; roomId: string; errorCode: string }
   | { name: 'member_invited'; roomId: string; input: InputMethod }
   | { name: 'member_invite_failed'; roomId: string; errorCode: string }
   | { name: 'member_removed'; roomId: string; input: InputMethod }

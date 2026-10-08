@@ -4,6 +4,7 @@ import {
 } from '@/application/ports/RoomManagement'
 import { type AttachmentUpload } from '@/domain/attachment'
 import { type Result } from '@/domain/result'
+import { type ArchivedRoom } from '@/domain/roomArchive'
 import {
   NO_PERMISSIONS,
   type CreateRoomResult,
@@ -22,6 +23,8 @@ export class InMemoryRoomManagement implements RoomManagement {
   readonly answers: { roomId: string; accept: boolean }[] = []
   readonly joined: string[] = []
   readonly left: string[] = []
+  readonly forgotten: string[] = []
+  archive: ArchivedRoom[] = []
   readonly invited: { roomId: string; userId: string }[] = []
   readonly removed: { roomId: string; userId: string }[] = []
   readonly settings: { roomId: string; name?: string; topic?: string }[] = []
@@ -87,6 +90,14 @@ export class InMemoryRoomManagement implements RoomManagement {
 
   saveLeave(roomId: string): Promise<Result<RoomManagementError>> {
     return this.#write(() => this.left.push(roomId))
+  }
+
+  fetchArchive(): Promise<readonly ArchivedRoom[]> {
+    return Promise.resolve(this.archive)
+  }
+
+  saveForget(roomId: string): Promise<Result<RoomManagementError>> {
+    return this.#write(() => this.forgotten.push(roomId))
   }
 
   saveMemberInvite(

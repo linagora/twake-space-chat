@@ -3,6 +3,7 @@ import {
   KnownMembership,
   MatrixError,
   Preset,
+  RoomEvent,
   RoomType,
   Visibility,
   type ICreateRoomOpts,
@@ -18,6 +19,11 @@ import { type AttachmentUpload } from '@/domain/attachment'
 import { type Result } from '@/domain/result'
 import { VOICE_ROOM_TYPE } from '@/domain/room'
 import {
+  readArchive,
+  withArchived,
+  type ArchivedRoom
+} from '@/domain/roomArchive'
+import {
   computeRole,
   MODERATOR_LEVEL,
   NO_PERMISSIONS,
@@ -29,6 +35,9 @@ import {
   type RoomPermissions,
   type SpaceChild
 } from '@/domain/roomManagement'
+
+/** The rooms the user left, in the account data (D76). */
+const ARCHIVE_TYPE = 'app.twake.chat.archived_rooms'
 
 const ENCRYPTION_STATE = {
   type: EventType.RoomEncryption,
@@ -180,6 +189,63 @@ export class MatrixRoomManagement implements RoomManagement {
 
   constructor(client: MatrixClient) {
     this.#client = client
+    // Kicked or banned: the sync reports it, the app did not leave
+    client.on(RoomEvent.MyMembership, (room, membership, previous) => {
+      if (
+        previous === (KnownMembership.Join as string) &&
+        (membership === (KnownMembership.Leave as string) ||
+          membership === (KnownMembership.Ban as string))
+      ) {
+        void this.#archive(room.roomId, this.#describe(room))
+      }
+    })
+  }
+
+  #describe(room: Room): Omit<ArchivedRoom, 'roomId'> {
+    return {
+      name: room.name,
+      isDirect: Object.values(readDirectRooms(this.#client)).some(ids =>
+        ids.includes(room.roomId)
+      ),
+      leftAt: Date.now()
+    }
+  }
+
+  /** One change at a time: each reads the list the last one wrote. */
+  #archiveQueue: Promise<unknown> = Promise.resolve()
+
+  #archive(
+    roomId: string,
+    room: Omit<ArchivedRoom, 'roomId'> | null
+  ): Promise<unknown> {
+    this.#archiveQueue = this.#archiveQueue.then(async () => {
+      try {
+        const rooms = readArchive(this.#readArchive())
+        await this.#client.setAccountData(
+          ARCHIVE_TYPE as never,
+          { rooms: withArchived(rooms, roomId, room) } as never
+        )
+        return undefined
+      } catch {
+        // The archive is a convenience: never fail a leave over it
+        return undefined
+      }
+    })
+    return this.#archiveQueue
+  }
+
+  #readArchive(): unknown {
+    return this.#client.getAccountData(ARCHIVE_TYPE as never)?.getContent()
+  }
+
+  fetchArchive(): Promise<readonly ArchivedRoom[]> {
+    return Promise.resolve(readArchive(this.#readArchive()))
+  }
+
+  async saveForget(roomId: string): Promise<Result<RoomManagementError>> {
+    const result = await attempt(() => this.#client.forget(roomId))
+    if (result.ok) await this.#archive(roomId, null)
+    return result
   }
 
   #userId(): string {
@@ -300,16 +366,25 @@ export class MatrixRoomManagement implements RoomManagement {
     )
   }
 
-  saveJoin(roomIdOrAlias: string): Promise<Result<RoomManagementError>> {
-    return attempt(() =>
+  async saveJoin(roomIdOrAlias: string): Promise<Result<RoomManagementError>> {
+    const result = await attempt(() =>
       this.#client.joinRoom(roomIdOrAlias, {
         viaServers: [serverOf(roomIdOrAlias)]
       })
     )
+    // Back in: no longer archived (a no-op when it never was)
+    if (result.ok && readArchive(this.#readArchive()).length > 0) {
+      await this.#archive(roomIdOrAlias, null)
+    }
+    return result
   }
 
-  saveLeave(roomId: string): Promise<Result<RoomManagementError>> {
-    return attempt(() => this.#client.leave(roomId))
+  async saveLeave(roomId: string): Promise<Result<RoomManagementError>> {
+    const room = this.#client.getRoom(roomId)
+    const described = room ? this.#describe(room) : null
+    const result = await attempt(() => this.#client.leave(roomId))
+    if (result.ok && described) await this.#archive(roomId, described)
+    return result
   }
 
   saveMemberInvite(

@@ -6,6 +6,7 @@ import {
 } from '@/application/ports/RoomManagement'
 import { type AttachmentUpload } from '@/domain/attachment'
 import { type Result } from '@/domain/result'
+import { type ArchivedRoom } from '@/domain/roomArchive'
 import {
   levelOfRole,
   parseMatrixUserId,
@@ -138,6 +139,32 @@ export function makeLeaveRoom({ roomManagement, analytics }: Deps): LeaveRoom {
       { name: 'room_left', roomId, input },
       () => roomManagement.saveLeave(roomId),
       errorCode => ({ name: 'room_leave_failed', roomId, errorCode })
+    )
+}
+
+export type FetchArchive = () => Promise<readonly ArchivedRoom[]>
+
+export function makeFetchArchive({
+  roomManagement
+}: Pick<Deps, 'roomManagement'>): FetchArchive {
+  return () => roomManagement.fetchArchive()
+}
+
+export type ForgetRoom = (
+  roomId: string,
+  input: InputMethod
+) => Promise<Result<RoomManagementError>>
+
+export function makeForgetRoom({
+  roomManagement,
+  analytics
+}: Deps): ForgetRoom {
+  return (roomId, input) =>
+    tracked(
+      analytics,
+      { name: 'room_forgotten', roomId, input },
+      () => roomManagement.saveForget(roomId),
+      errorCode => ({ name: 'room_forget_failed', roomId, errorCode })
     )
 }
 

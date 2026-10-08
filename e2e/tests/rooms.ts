@@ -132,6 +132,18 @@ export async function createPublicRoom(name: string): Promise<string> {
   ).room_id as string
 }
 
+/** A public channel of bob that alice has joined: she may leave and rejoin it. */
+export async function alicePublicRoom(name: string): Promise<string> {
+  const roomId = await createPublicRoom(name)
+  await call(
+    'POST',
+    `/_matrix/client/v3/join/${encodeURIComponent(roomId)}`,
+    await login('alice'),
+    {}
+  )
+  return roomId
+}
+
 /** The names of the rooms of the public directory matching `term`. */
 export async function publicRoomNames(term: string): Promise<string[]> {
   const bob = await login('bob')

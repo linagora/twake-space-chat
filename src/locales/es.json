@@ -776,5 +776,13 @@
     "not_an_image": "Este archivo no es una imagen.",
     "not_encrypted": "Esta conversación no está cifrada.",
     "unknown_command": "Este comando no existe. Empieza con « // » para enviar un texto que empiece por « / »."
+  },
+  "archive": {
+    "title": "Archivo",
+    "help": "Las salas que ha dejado. Vuelva a unirse a una, u olvídela para quitarla definitivamente.",
+    "empty": "Ninguna sala abandonada.",
+    "rejoin": "Volver a unirse",
+    "forget": "Olvidar",
+    "needInvitation": "Necesita una nueva invitación para volver a esta sala."
   }
 }
