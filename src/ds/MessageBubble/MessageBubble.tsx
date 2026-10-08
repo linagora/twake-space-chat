@@ -524,7 +524,9 @@ export function MessageBubble({
                   flexShrink: 0,
                   width: TOOLBAR_SIZE,
                   display: 'flex',
-                  justifyContent: 'center'
+                  // The « … » at the foot, a quick action over it
+                  flexDirection: 'column',
+                  alignItems: 'center'
                 }}
               >
                 {toolbar}

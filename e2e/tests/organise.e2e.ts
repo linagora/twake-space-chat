@@ -41,6 +41,25 @@ test('a user files a room among the favourites, then low priority', async fixtur
     .toBe(true)
 })
 
+test('a user leaves an open room from the options of its row, after confirming', async fixtures => {
+  const { screen } = fixtures
+  const name = `Leave ${String(Date.now())}`
+  await createRoom(name, 'hello leave')
+  await signIn(fixtures)
+  const row = screen.getByTestId('room-row').filter({ hasText: name })
+  await expect(row).toBeVisible({ timeout: 30_000 })
+  await openRoom(fixtures, name)
+  await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
+
+  await row.hover()
+  await screen.getByRole('button', { name: `Options of ${name}` }).click()
+  await screen.getByTestId('row-leave-room').click()
+  await screen.getByTestId('confirm').click()
+
+  await expect(row).toHaveCount(0, { timeout: 30_000 })
+  await expect(screen.getByTestId('timeline')).toHaveCount(0)
+})
+
 test('a user puts the open conversation in favourites from its header', async fixtures => {
   const { screen } = fixtures
   const name = `Star ${String(Date.now())}`

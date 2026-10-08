@@ -1,30 +1,42 @@
 import { useState, type ReactElement } from 'react'
 
-import { Dots, Icon } from '@linagora/twake-icons'
-import { Alert, Menu, MenuItem, Snackbar } from '@linagora/twake-mui'
+import { Dots, Icon, Logout } from '@linagora/twake-icons'
+import {
+  Alert,
+  ListItemIcon,
+  ListItemText,
+  Menu,
+  MenuItem,
+  Snackbar
+} from '@linagora/twake-mui'
 
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { isUnread, type RoomTag } from '@/domain/readState'
 import { type Result } from '@/domain/result'
 import { IconAction } from '@/ds/IconAction/IconAction'
 
+import { ConfirmDialog } from './ConfirmDialog'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { useI18n } from './useI18n'
 
-/** Read or unread, favourite, low priority, select: from the room list. */
+/** Read or unread, favourite, low priority, select, leave: from the room list. */
 export function RoomRowMenu({
   entry,
-  onSelect
+  onSelect,
+  onLeft
 }: {
   entry: RoomListEntry
   /** Turns the selection mode of the list on, with this room ticked. */
   onSelect: () => void
+  /** The room was left. */
+  onLeft: () => void
 }): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
+  const [isLeaving, setIsLeaving] = useState(false)
   const unread = isUnread(entry.unread)
   const label = t('rooms.options', { name: entry.room.name })
   const tag = entry.tag ?? null
@@ -109,7 +121,36 @@ export function RoomRowMenu({
         >
           {t('rooms.select')}
         </MenuItem>
+        <MenuItem
+          data-testid="row-leave-room"
+          onClick={() => {
+            setAnchor(null)
+            setIsLeaving(true)
+          }}
+        >
+          <ListItemIcon>
+            <Icon icon={Logout} size={16} />
+          </ListItemIcon>
+          <ListItemText>{t('settings.leave')}</ListItemText>
+        </MenuItem>
       </Menu>
+      <ConfirmDialog
+        open={isLeaving}
+        title={t('settings.leaveTitle', { name: entry.room.name })}
+        text={t('settings.leaveText')}
+        confirmLabel={t('settings.leave')}
+        onClose={() => {
+          setIsLeaving(false)
+        }}
+        onConfirm={() => {
+          setIsLeaving(false)
+          void app.rooms.leaveRoom(entry.room.id, 'pointer').then(result => {
+            if (result.ok) onLeft()
+            else setFailure(result.error)
+            return result
+          })
+        }}
+      />
       <Snackbar
         open={failure !== null}
         autoHideDuration={6000}
