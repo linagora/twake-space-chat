@@ -748,6 +748,13 @@
     "copied": "Clé de récupération copiée dans le presse-papiers.",
     "failed": "La clé de récupération n'a pas pu être copiée."
   },
+  "contactsVisibility": {
+    "title": "Qui peut voir mon e-mail et mon téléphone",
+    "private": "Personne",
+    "contacts": "Mes contacts",
+    "public": "Tout le monde",
+    "failed": "Le choix n'a pas été enregistré."
+  },
   "profileSettings": {
     "title": "Profil",
     "copyId": "Copier l'identifiant Matrix",

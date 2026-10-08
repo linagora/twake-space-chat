@@ -748,6 +748,13 @@
     "copied": "Chiave di recupero copiata negli appunti.",
     "failed": "Impossibile copiare la chiave di recupero."
   },
+  "contactsVisibility": {
+    "title": "Chi può vedere la mia e-mail e il mio telefono",
+    "private": "Nessuno",
+    "contacts": "I miei contatti",
+    "public": "Tutti",
+    "failed": "La scelta non è stata salvata."
+  },
   "profileSettings": {
     "title": "Profilo",
     "copyId": "Copia l'ID Matrix",

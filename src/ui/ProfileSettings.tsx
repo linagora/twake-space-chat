@@ -8,6 +8,7 @@ import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { useOwnProfile } from './AppFrame'
+import { ContactsVisibilitySetting } from './ContactsVisibilitySetting'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { useCopy } from './useCopy'
@@ -70,6 +71,7 @@ export function ProfileSettings(): ReactElement {
           {t('profileSettings.copyRefused')}
         </Typography>
       ) : null}
+      <ContactsVisibilitySetting />
       {url ? (
         <Stack gap={1} align="start">
           <Link

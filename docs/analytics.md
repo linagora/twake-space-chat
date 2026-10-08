@@ -232,6 +232,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 |---|---|---|
 | `status_set` | The user sets or clears their status (D54); never its text | `isCleared`: boolean, `input` |
 | `status_set_failed` | | `errorCode` |
+| `contacts_visibility_changed` | The user chooses who sees their e-mail and phone in ToM, from the profile of the settings (D78) | `visibility`: `private`, `contacts`, `public`, `input` |
+| `contacts_visibility_failed` | | `errorCode` |
 | `room_created` | A conversation, channel or space is created | `kind`: `discussion`, `broadcast`, `space`, `voice`, `isInSpace`: boolean, `isPublic`: boolean (in the public directory, D56), `input` |
 | `room_create_failed` | | `errorCode` |
 | `direct_room_created` | A direct conversation is started | `input` |

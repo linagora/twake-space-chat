@@ -748,6 +748,13 @@
     "copied": "Clave de recuperación copiada al portapapeles.",
     "failed": "No se pudo copiar la clave de recuperación."
   },
+  "contactsVisibility": {
+    "title": "Quién puede ver mi correo y mi teléfono",
+    "private": "Nadie",
+    "contacts": "Mis contactos",
+    "public": "Todos",
+    "failed": "No se guardó la elección."
+  },
   "profileSettings": {
     "title": "Perfil",
     "copyId": "Copiar el identificador Matrix",

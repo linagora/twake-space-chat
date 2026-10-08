@@ -127,7 +127,10 @@ export function canBanMember(
   )
 }
 
-/** The user may make this member read-only, or let them post again. */
+/**
+ * The user may make this member read-only, or let them post again. Not in a
+ * broadcast room, where members already cannot post (events_default above users_default).
+ */
 export function canSetReadOnly(
   member: RoomMemberDetail,
   permissions: RoomPermissions,
@@ -136,6 +139,7 @@ export function canSetReadOnly(
   return (
     !isSelf &&
     permissions.canSetLevels &&
+    permissions.readOnlyLevel < permissions.defaultLevel &&
     !member.isCreator &&
     member.powerLevel < permissions.ownPowerLevel
   )

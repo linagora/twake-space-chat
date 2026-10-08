@@ -748,6 +748,13 @@
     "copied": "Wiederherstellungsschlüssel in die Zwischenablage kopiert.",
     "failed": "Der Wiederherstellungsschlüssel konnte nicht kopiert werden."
   },
+  "contactsVisibility": {
+    "title": "Wer kann meine E-Mail-Adresse und Telefonnummer sehen",
+    "private": "Niemand",
+    "contacts": "Meine Kontakte",
+    "public": "Alle",
+    "failed": "Die Auswahl wurde nicht gespeichert."
+  },
   "profileSettings": {
     "title": "Profil",
     "copyId": "Matrix-ID kopieren",

@@ -6,6 +6,7 @@ import { type CallMedia } from '@/application/ports/CallMedia'
 import { type Calls } from '@/application/ports/Calls'
 import { type ChatRepository } from '@/application/ports/ChatRepository'
 import { type ConsentStore } from '@/application/ports/ConsentStore'
+import { type ContactsVisibilityStore } from '@/application/ports/ContactsVisibility'
 import { type Directory } from '@/application/ports/Directory'
 import { type DrivePicker } from '@/application/ports/DrivePicker'
 import { type Encryption } from '@/application/ports/Encryption'
@@ -49,6 +50,10 @@ import {
 } from '@/application/useCases/attachments'
 import { makeFetchBotCommands } from '@/application/useCases/botCommands'
 import { makeCallControls } from '@/application/useCases/calls'
+import {
+  makeFetchContactsVisibility,
+  makeSetContactsVisibility
+} from '@/application/useCases/contactsVisibility'
 import { makeCopyMessageLink } from '@/application/useCases/copyMessageLink'
 import {
   makeFetchDeviceSecurity,
@@ -203,6 +208,8 @@ export function createChatApp(deps: {
   recoveryVault?: RecoveryVault
   /** Absent without ToM or without common settings (D38). */
   userSettings?: UserSettings
+  /** Absent without ToM: the visibility of the e-mail and phone is not offered (D78). */
+  contactsVisibility?: ContactsVisibilityStore
   commonSettingsUrl?: string | null
   /** Absent in tests: no head start on reload. */
   roomListCache?: RoomListCache
@@ -247,6 +254,7 @@ export function createChatApp(deps: {
     botProvisioning,
     recoveryVault,
     userSettings,
+    contactsVisibility,
     commonSettingsUrl = null,
     roomListCache,
     consentStore,
@@ -505,6 +513,13 @@ export function createChatApp(deps: {
       ? (listener: StatusListener) => presence.subscribe(listener)
       : null,
     setStatus: presence ? makeSetStatus({ presence, analytics }) : null,
+    /** Who sees the e-mail and phone of the user (D78); null without ToM. */
+    fetchContactsVisibility: contactsVisibility
+      ? makeFetchContactsVisibility({ contactsVisibility })
+      : null,
+    setContactsVisibility: contactsVisibility
+      ? makeSetContactsVisibility({ contactsVisibility, analytics })
+      : null,
     /** Polls (D54); null without them (tests). */
     createPoll: polls ? makeCreatePoll({ polls, analytics }) : null,
     votePoll: polls ? makeVotePoll({ polls, analytics }) : null,

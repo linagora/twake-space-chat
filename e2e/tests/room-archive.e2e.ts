@@ -5,7 +5,7 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { signIn } from './flows'
-import { alicePublicRoom } from './rooms'
+import { alicePublicRoom, bobKicksAlice, bobRoomAliceJoined } from './rooms'
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
@@ -44,4 +44,21 @@ test('a left room is in the archive, is rejoined, left again, then forgotten', a
   await expect(archived).toBeVisible({ timeout: 30_000 })
   await archived.getByTestId('archive-forget').click()
   await expect(archived).toHaveCount(0, { timeout: 30_000 })
+})
+
+test('a room the owner removes the user from is in the archive', async fixtures => {
+  const { screen } = fixtures
+  const name = `Kicked ${String(Date.now())}`
+  const roomId = await bobRoomAliceJoined(name)
+  await signIn(fixtures)
+  const rowOf = screen.getByTestId('room-row').filter({ hasText: name })
+  await expect(rowOf).toBeVisible({ timeout: 30_000 })
+
+  await bobKicksAlice(roomId)
+  await expect(rowOf).toHaveCount(0, { timeout: 30_000 })
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-archive').click()
+  await expect(
+    screen.getByTestId('archived-room').filter({ hasText: name })
+  ).toBeVisible({ timeout: 30_000 })
 })

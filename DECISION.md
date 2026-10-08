@@ -1770,3 +1770,18 @@ message of someone else when the power levels of the room allow `redact`
   and takes an optional reason (the `reason` of the redaction).
 - The Delete of the message multi-select includes them; one reason for all.
 - `message_deleted` has `own`: false for these.
+
+
+## D78. The user chooses who sees their e-mail and phone (decided by Clément, 2026-10-08; completes D41)
+
+For parity with the Flutter client (`settings_contacts_visibility`). ToM has
+the call (`GET`/`POST /_twake/v1/user_info/{id}/visibility`, `visibility` of
+`private`, `contacts` or `public`, and `visible_fields`).
+
+- The choice is in Settings › Profile, three radios: nobody, my contacts,
+  everyone. Both fields (e-mail and phone) follow the one choice: the body
+  sent has `visible_fields: ['email', 'phone']`.
+- Offered only with ToM, and only once ToM answers the read: otherwise the
+  radios are not shown (`ContactsVisibilityStore`, `TomContactsVisibility`).
+- Events: `contacts_visibility_changed` (`visibility`) and
+  `contacts_visibility_failed`.

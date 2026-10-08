@@ -397,6 +397,16 @@ export async function bobShowsHisEmail(): Promise<void> {
   if (!response.ok) throw new Error(`visibility ${String(response.status)}`)
 }
 
+/** What ToM says of who sees the e-mail and phone of alice (D78). */
+export async function aliceReadsVisibility(): Promise<string> {
+  const response = await fetch(
+    `http://127.0.0.1:3001/_twake/v1/user_info/${encodeURIComponent('@alice:localhost')}/visibility`,
+    { headers: { authorization: `Bearer ${await login('alice')}` } }
+  )
+  const body = (await response.json()) as { visibility?: string }
+  return body.visibility ?? ''
+}
+
 /** Bob writes his status (D54), as his client would. */
 export async function bobSetsStatus(text: string): Promise<void> {
   await call(
@@ -719,6 +729,35 @@ export async function aliceBroadcastBobJoined(name: string): Promise<string> {
     {}
   )
   return roomId
+}
+
+/** A room of Bob that Alice joined. */
+export async function bobRoomAliceJoined(name: string): Promise<string> {
+  const alice = await login('alice')
+  const bob = await login('bob')
+  const roomId = (
+    await call('POST', '/_matrix/client/v3/createRoom', bob, {
+      name,
+      preset: 'public_chat'
+    })
+  ).room_id as string
+  await call(
+    'POST',
+    `/_matrix/client/v3/join/${encodeURIComponent(roomId)}`,
+    alice,
+    {}
+  )
+  return roomId
+}
+
+/** Bob, who owns the room, removes Alice from it. */
+export async function bobKicksAlice(roomId: string): Promise<void> {
+  await call(
+    'POST',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/kick`,
+    await login('bob'),
+    { user_id: '@alice:localhost' }
+  )
 }
 
 /** A broadcast room of Bob (only moderators post) that Alice joined. */

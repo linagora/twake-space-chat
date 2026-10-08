@@ -555,6 +555,12 @@ export type AnalyticsEvent =
   | { name: 'status_set'; isCleared: boolean; input: InputMethod }
   | { name: 'status_set_failed'; errorCode: string }
   | {
+      name: 'contacts_visibility_changed'
+      visibility: 'private' | 'contacts' | 'public'
+      input: InputMethod
+    }
+  | { name: 'contacts_visibility_failed'; errorCode: string }
+  | {
       name: 'poll_created'
       roomId: string
       answerCount: number
