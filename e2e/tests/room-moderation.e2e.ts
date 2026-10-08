@@ -95,3 +95,23 @@ test('a room v12 has no transfer of ownership: its creators cannot be demoted', 
   await expect(screen.getByTestId('member-ban')).toBeVisible()
   await expect(screen.getByTestId('member-transfer')).toHaveCount(0)
 })
+
+test('the creator of a room v12 makes a member moderator from the members list, then a member again', async fixtures => {
+  const { screen } = fixtures
+  const name = `Role ${String(Date.now())}`
+  await createRoom(name, 'Hello', [], { roomVersion: '12' })
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await showRoomInfo(fixtures)
+
+  const panel = screen.getByTestId('info-panel')
+  const bob = panel.getByTestId('member').filter({ hasText: '@bob:localhost' })
+  await bob.getByTestId('member-menu').click()
+  await screen.getByTestId('member-make-moderator').click()
+  await expect(bob).toContainText('Moderator', { timeout: 30_000 })
+
+  await bob.getByTestId('member-menu').click()
+  await expect(screen.getByTestId('member-make-moderator')).toHaveCount(0)
+  await screen.getByTestId('member-make-member').click()
+  await expect(bob).not.toContainText('Moderator', { timeout: 30_000 })
+})

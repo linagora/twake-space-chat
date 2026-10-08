@@ -18,10 +18,12 @@ import {
 
 import { userPermalink } from '@/domain/permalink'
 import {
+  assignableRoles,
   canBanMember,
   canManageMember,
   canSetReadOnly,
   canTransferTo,
+  type MemberRole,
   type RoomMemberDetail
 } from '@/domain/roomManagement'
 import { IconAction } from '@/ds/IconAction/IconAction'
@@ -47,6 +49,12 @@ import { usePerson } from './usePerson'
 /** Shown at most: a large channel lists its first members. */
 // ponytail: a « show all » with paging when channels of thousands appear
 const SHOWN_MEMBERS = 50
+
+const ROLE_ACTION = {
+  admin: 'members.makeAdmin',
+  moderator: 'members.makeModerator',
+  member: 'members.makeMember'
+} as const satisfies Record<MemberRole, string>
 
 function MemberName({ member }: { member: RoomMemberDetail }): ReactElement {
   // The person card needs an e-mail: ToM knows it, Matrix does not
@@ -169,7 +177,9 @@ export function RoomMembers({ roomId }: { roomId: string }): ReactElement {
                     member,
                     permissions,
                     member.userId === userId
-                  ) ? (
+                  ) ||
+                  assignableRoles(member, permissions, member.userId === userId)
+                    .length > 0 ? (
                     <IconAction
                       size="small"
                       label={t('members.moreFor', { name: member.name })}
@@ -277,6 +287,24 @@ export function RoomMembers({ roomId }: { roomId: string }): ReactElement {
           setMenu(null)
         }}
       >
+        {menu && permissions
+          ? assignableRoles(menu.member, permissions, false).map(role => (
+              <MenuItem
+                key={role}
+                data-testid={`member-make-${role}`}
+                onClick={() => {
+                  const target = menu.member
+                  setMenu(null)
+                  setProblem(null)
+                  void app
+                    .setMemberRole(roomId, target.userId, role, 'pointer')
+                    .then(report)
+                }}
+              >
+                {t(ROLE_ACTION[role])}
+              </MenuItem>
+            ))
+          : null}
         {menu && permissions && canSetReadOnly(menu.member, permissions, false)
           ? [
               <MenuItem

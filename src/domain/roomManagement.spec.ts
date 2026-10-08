@@ -1,4 +1,6 @@
 import {
+  assignableRoles,
+  canChangeRole,
   canManageMember,
   canSetReadOnly,
   computeRole,
@@ -77,6 +79,63 @@ describe('canManageMember', () => {
     expect(canManageMember(member(50), moderator, false)).toBe(false)
     expect(canManageMember(member(100), moderator, false)).toBe(false)
     expect(canManageMember(member(0), NO_PERMISSIONS, false)).toBe(false)
+  })
+})
+
+describe('canChangeRole', () => {
+  const member: RoomMemberDetail = {
+    userId: '@bob:t',
+    name: 'Bob',
+    avatarUrl: null,
+    powerLevel: 0,
+    role: 'member',
+    isInvited: false,
+    isBot: false,
+    isReadOnly: false,
+    isCreator: false
+  }
+  const admin = { ...NO_PERMISSIONS, canSetLevels: true, ownPowerLevel: 100 }
+
+  it('is offered without the right to remove, in a room managed by a space', () => {
+    const managed = { ...admin, canRemove: false, isManagedBySpace: true }
+    expect(canChangeRole(member, managed, false)).toBe(true)
+    expect(assignableRoles(member, managed, false)).toEqual([
+      'admin',
+      'moderator'
+    ])
+  })
+
+  it('is offered in a broadcast room', () => {
+    expect(canChangeRole(member, { ...admin, readOnlyLevel: 49 }, false)).toBe(
+      true
+    )
+  })
+
+  it('is refused on oneself, a creator, an invitee, an equal level or without the right', () => {
+    expect(canChangeRole(member, admin, true)).toBe(false)
+    expect(canChangeRole({ ...member, isCreator: true }, admin, false)).toBe(
+      false
+    )
+    expect(canChangeRole({ ...member, isInvited: true }, admin, false)).toBe(
+      false
+    )
+    expect(
+      canChangeRole({ ...member, powerLevel: 100, role: 'admin' }, admin, false)
+    ).toBe(false)
+    expect(canChangeRole(member, NO_PERMISSIONS, false)).toBe(false)
+  })
+
+  it('is offered above a creator-level user, never a level above the own one', () => {
+    const creator = { ...admin, ownPowerLevel: Infinity }
+    expect(
+      canChangeRole(
+        { ...member, powerLevel: 100, role: 'admin' },
+        creator,
+        false
+      )
+    ).toBe(true)
+    const moderator = { ...admin, ownPowerLevel: 50 }
+    expect(assignableRoles(member, moderator, false)).toEqual(['moderator'])
   })
 })
 

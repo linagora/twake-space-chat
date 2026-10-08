@@ -136,6 +136,38 @@ export function canManageMember(
   )
 }
 
+/**
+ * The user may change the role of this member: someone else, joined, not a
+ * creator, of a lower level, when the room lets them send power levels. It
+ * holds in a room managed by a space too: the roles stay Matrix's.
+ */
+export function canChangeRole(
+  member: RoomMemberDetail,
+  permissions: RoomPermissions,
+  isSelf: boolean
+): boolean {
+  return (
+    !isSelf &&
+    permissions.canSetLevels &&
+    !member.isInvited &&
+    !member.isCreator &&
+    member.powerLevel < permissions.ownPowerLevel
+  )
+}
+
+/** The roles offered for this member: the other ones, never above the user's own level. */
+export function assignableRoles(
+  member: RoomMemberDetail,
+  permissions: RoomPermissions,
+  isSelf: boolean
+): MemberRole[] {
+  if (!canChangeRole(member, permissions, isSelf)) return []
+  return (['admin', 'moderator', 'member'] as const).filter(
+    role =>
+      role !== member.role && levelOfRole(role) <= permissions.ownPowerLevel
+  )
+}
+
 /** The user may ban this member: someone else, of a lower level, not a creator. */
 export function canBanMember(
   member: RoomMemberDetail,
