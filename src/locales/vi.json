@@ -415,7 +415,9 @@
     "mailUnavailable": "Không thể mở Twake Mail tại đây.",
     "openMail": "Mở Twake Mail",
     "mailSent": "Đã gửi email",
-    "mailDraft": "Đã lưu email vào thư nháp Twake Mail"
+    "mailDraft": "Đã lưu email vào thư nháp Twake Mail",
+    "addContact": "Thêm vào danh bạ",
+    "removeContact": "Xóa khỏi danh bạ"
   },
   "devices": {
     "title": "Bảo mật và thiết bị",
@@ -716,7 +718,13 @@
     "invite": "Mời %{contact}",
     "invited": "Đã gửi lời mời.",
     "inviteFailed": "Không thể gửi lời mời.",
-    "openFailed": "Không thể mở cuộc trò chuyện."
+    "openFailed": "Không thể mở cuộc trò chuyện.",
+    "sent": "Lời mời đã gửi",
+    "status": {
+      "pending": "Đang chờ",
+      "accepted": "Đã chấp nhận",
+      "expired": "Đã hết hạn"
+    }
   },
   "gif": {
     "open": "Gửi ảnh GIF",

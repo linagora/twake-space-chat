@@ -1,7 +1,8 @@
 import {
   parseAddressBook,
   parseContact,
-  parseContactMatches
+  parseContactMatches,
+  parseInvitations
 } from './tomContacts'
 
 // What a real ToM answers for `bob`, shortened
@@ -86,5 +87,50 @@ describe('parseAddressBook', () => {
 
   it('reads nothing from an answer without contacts', () => {
     expect(parseAddressBook(null)).toEqual([])
+  })
+})
+
+describe('the contacts the user added', () => {
+  it('carries the id of a contact of the address book, not of an organisation one', () => {
+    const [own, org] = parseAddressBook({
+      contacts: [
+        { id: 'c1', addressbook_id: 'ab', mxid: '@a:t', display_name: 'A' },
+        { id: '@b:t', addressbook_id: '', mxid: '@b:t', display_name: 'B' }
+      ]
+    })
+    expect(own?.contactId).toBe('c1')
+    expect(org?.contactId).toBeUndefined()
+  })
+})
+
+describe('parseInvitations', () => {
+  it('tells pending, accepted and expired, the latest first', () => {
+    const base = { medium: 'email', accessed: false, matrix_id: null }
+    expect(
+      parseInvitations(
+        {
+          invitations: [
+            { ...base, id: '1', recipient: 'a@t', expiration: 5_000 },
+            { ...base, id: '2', recipient: 'b@t', expiration: 1_000 },
+            {
+              ...base,
+              id: '3',
+              recipient: 'c@t',
+              expiration: 1_000,
+              accessed: true
+            }
+          ]
+        },
+        2_000
+      ).map(invitation => [invitation.id, invitation.status])
+    ).toEqual([
+      ['3', 'accepted'],
+      ['2', 'expired'],
+      ['1', 'pending']
+    ])
+  })
+
+  it('reads nothing from an answer without invitations', () => {
+    expect(parseInvitations({}, 0)).toEqual([])
   })
 })

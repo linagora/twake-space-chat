@@ -1,5 +1,11 @@
-import { type Contact, type InvitationMedium } from '@/domain/contact'
+import {
+  type Contact,
+  type InvitationMedium,
+  type SentInvitation
+} from '@/domain/contact'
 import { type Result } from '@/domain/result'
+
+export type SaveContactError = 'request_failed'
 
 export type SaveInvitationError = 'invitations_disabled' | 'request_failed'
 
@@ -11,6 +17,15 @@ export interface Directory {
   fetchContacts(query: string): Promise<readonly Contact[]>
   /** The address book of the user: their contacts and their organisation. */
   fetchAddressBook(): Promise<readonly Contact[]>
+  /** Adds a person to the address book of the user. */
+  saveContact(person: {
+    userId: string
+    displayName: string
+  }): Promise<Result<SaveContactError>>
+  /** Takes a person out of it; `contactId`: `Contact.contactId`. */
+  deleteContact(contactId: string): Promise<Result<SaveContactError>>
+  /** The invitations the user sent, the latest first. */
+  fetchInvitations(): Promise<readonly SentInvitation[]>
   fetchContact(userId: string): Promise<Contact | null>
   saveInvitation(
     contact: string,

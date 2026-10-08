@@ -269,6 +269,10 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `invitation_sent` | An invitation by e-mail or phone through ToM | `medium`: `email`, `msisdn`, `unknown` (neither), `input` |
 | `invitation_succeeded` | | `medium` |
 | `invitation_failed` | | `errorCode` |
+| `contact_added` | A person is added to the address book at ToM, from their profile | `input` |
+| `contact_add_failed` | | `errorCode` |
+| `contact_removed` | A person is taken out of the address book at ToM, from their profile | `input` |
+| `contact_remove_failed` | | `errorCode` |
 
 ### Calls
 

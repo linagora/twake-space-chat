@@ -2,8 +2,8 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { signIn } from './flows'
-import { login } from './rooms'
+import { openRoom, signIn } from './flows'
+import { createRoomWithStranger, login } from './rooms'
 
 /** Bob in Alice's address book at ToM (the stack lists no organisation). */
 async function bobInAliceAddressBook(): Promise<void> {
@@ -50,4 +50,60 @@ test('a user finds a contact in the address book and writes to them', async fixt
     'aria-current',
     'page'
   )
+})
+
+test('a user adds a person to the contacts from their profile, then removes them', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Contact ${stamp}`
+  const { strangerId } = await createRoomWithStranger(name, `Hello ${stamp}`)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  await screen
+    .getByTestId('message')
+    .filter({ hasText: `Hello ${stamp}` })
+    .getByTestId('message-author')
+    .first()
+    .click()
+  const panel = screen.getByTestId('profile-panel')
+  await expect(panel).toContainText(strangerId)
+  await panel.getByTestId('profile-contact').click()
+  await expect(panel.getByTestId('profile-contact')).toHaveText(
+    'Remove from contacts'
+  )
+
+  // The address book at ToM has them now
+  await screen.getByTestId('rail-contacts').click()
+  await screen.getByTestId('contacts-search').fill(strangerId.slice(1, 12))
+  await expect(screen.getByTestId('contact').first()).toBeVisible({
+    timeout: 30_000
+  })
+
+  await screen.getByTestId('rail-discussions').click()
+  await openRoom(fixtures, name)
+  await screen
+    .getByTestId('message')
+    .filter({ hasText: `Hello ${stamp}` })
+    .getByTestId('message-author')
+    .first()
+    .click()
+  await screen.getByTestId('profile-contact').click()
+  await expect(screen.getByTestId('profile-contact')).toHaveText(
+    'Add to contacts'
+  )
+})
+
+test('the invitations a user sent are listed with their status', async fixtures => {
+  const { screen } = fixtures
+  const address = `friend${String(Date.now())}@example.com`
+  await signIn(fixtures)
+  await screen.getByTestId('rail-contacts').click()
+  await screen.getByTestId('contacts-search').fill(address)
+  await screen.getByTestId('contacts-invite').click()
+  await expect(screen.getByTestId('contacts-search')).toHaveValue('')
+
+  const row = screen.getByTestId('sent-invitation').filter({ hasText: address })
+  await expect(row).toBeVisible({ timeout: 30_000 })
+  await expect(row).toContainText('Pending')
 })

@@ -1,14 +1,20 @@
 import {
   type Directory,
+  type SaveContactError,
   type SaveInvitationError
 } from '@/application/ports/Directory'
-import { type Contact, type InvitationMedium } from '@/domain/contact'
+import {
+  type Contact,
+  type InvitationMedium,
+  type SentInvitation
+} from '@/domain/contact'
 import { type Result } from '@/domain/result'
 
 import {
   parseAddressBook,
   parseContact,
-  parseContactMatches
+  parseContactMatches,
+  parseInvitations
 } from './tomContacts'
 import { tomRequest } from './tomRequest'
 
@@ -31,7 +37,7 @@ export class TomDirectory implements Directory {
 
   #request(
     path: string,
-    init?: { method: 'POST'; body: unknown }
+    init?: { method: 'POST'; body: unknown } | { method: 'DELETE' }
   ): Promise<Response> {
     return tomRequest(this.#baseUrl, this.#getAuthorizationHeader, path, init)
   }
@@ -57,6 +63,46 @@ export class TomDirectory implements Directory {
     try {
       const response = await this.#request('/_twake/addressbook')
       return response.ok ? parseAddressBook(await response.json()) : []
+    } catch {
+      return []
+    }
+  }
+
+  async saveContact(person: {
+    userId: string
+    displayName: string
+  }): Promise<Result<SaveContactError>> {
+    try {
+      const response = await this.#request('/_twake/addressbook', {
+        method: 'POST',
+        body: {
+          contacts: [{ mxid: person.userId, display_name: person.displayName }]
+        }
+      })
+      return response.ok ? { ok: true } : { ok: false, error: 'request_failed' }
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+  }
+
+  async deleteContact(contactId: string): Promise<Result<SaveContactError>> {
+    try {
+      const response = await this.#request(
+        `/_twake/addressbook/${encodeURIComponent(contactId)}`,
+        { method: 'DELETE' }
+      )
+      return response.ok ? { ok: true } : { ok: false, error: 'request_failed' }
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+  }
+
+  async fetchInvitations(): Promise<readonly SentInvitation[]> {
+    try {
+      const response = await this.#request('/_twake/v1/invite/list')
+      return response.ok
+        ? parseInvitations(await response.json(), Date.now())
+        : []
     } catch {
       return []
     }

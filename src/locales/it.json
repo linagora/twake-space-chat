@@ -415,7 +415,9 @@
     "mailUnavailable": "Impossibile aprire Twake Mail qui.",
     "openMail": "Apri Twake Mail",
     "mailSent": "E-mail inviata",
-    "mailDraft": "E-mail salvata nelle bozze di Twake Mail"
+    "mailDraft": "E-mail salvata nelle bozze di Twake Mail",
+    "addContact": "Aggiungi ai contatti",
+    "removeContact": "Rimuovi dai contatti"
   },
   "devices": {
     "title": "Sicurezza e dispositivi",
@@ -716,7 +718,13 @@
     "invite": "Invita %{contact}",
     "invited": "Invito inviato.",
     "inviteFailed": "Impossibile inviare l’invito.",
-    "openFailed": "Impossibile aprire la conversazione."
+    "openFailed": "Impossibile aprire la conversazione.",
+    "sent": "Inviti inviati",
+    "status": {
+      "pending": "In attesa",
+      "accepted": "Accettato",
+      "expired": "Scaduto"
+    }
   },
   "gif": {
     "open": "Invia una GIF",
