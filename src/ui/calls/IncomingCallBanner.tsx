@@ -9,7 +9,13 @@ import { CallInvite } from '@/ds/CallInvite/CallInvite'
 import { PersonAvatar } from '../PersonAvatar'
 import { useChatApp } from '../chatAppContext'
 import { useDisplayPreferences } from '../displayPreferences'
-import { chatKeys, roomListQuery, syncStateQuery } from '../queries'
+import {
+  callQuery,
+  chatKeys,
+  membersQuery,
+  roomListQuery,
+  syncStateQuery
+} from '../queries'
 import { readStringList, writeStringList } from '../storedList'
 import { useI18n } from '../useI18n'
 import {
@@ -40,7 +46,8 @@ function saveDeclined(roomIds: readonly string[]): void {
 }
 
 /**
- * « Pierre is calling you »: a call rings until joined or declined. A
+ * « Pierre is calling you » (« … in General » for a group, D134): a call
+ * rings until joined or declined. A
  * declined call stays quiet, reload included, until it ends; one that rings
  * during another call is a banner, never a dialog over the call. In « Do
  * not disturb », nothing: the room still says a call goes on.
@@ -110,17 +117,43 @@ export function IncomingCallBanner({
     id => !declined.includes(id) && id !== controls?.currentRoomId()
   )
   const ringingRoom = rooms.find(entry => entry.room.id === roomId)?.room
-  const name = ringingRoom?.name ?? ''
+  // A group says who calls, and where: the first other one in the call
+  const isGroup = ringingRoom !== undefined && ringingRoom.kind !== 'direct'
+  const { data: call, isPending: isCallPending } = useQuery({
+    ...callQuery(app, accountKey, roomId ?? ''),
+    enabled: controls !== null && isGroup
+  })
+  const { data: members = [] } = useQuery({
+    ...membersQuery(app, accountKey, roomId ?? ''),
+    enabled: isGroup
+  })
+  const callerId = call?.members.find(
+    member => member.userId !== userId
+  )?.userId
+  const caller = members.find(member => member.userId === callerId)
+  const roomName = ringingRoom?.name ?? ''
+  const name = isGroup ? (caller?.name ?? callerId ?? roomName) : roomName
+  const inRoom = isGroup && name !== roomName
   // Its space, which Twake Space opens on a click on the notification
   const spaceId = ringingRoom?.isSpace
     ? ringingRoom.id
     : ringingRoom?.parentSpaceIds[0]
   // The ring, and a notification of the system when the app is not looked
   // at (D106), until the call is answered, declined or over
+  // A group waits for its caller, not to ring twice
   const ringingRoomId =
-    controls && !doNotDisturb && roomId !== answering ? roomId : undefined
+    controls &&
+    !doNotDisturb &&
+    roomId !== answering &&
+    !(isGroup && isCallPending)
+      ? roomId
+      : undefined
   const title = useRef(name)
   title.current = name
+  const body = useRef('')
+  body.current = inRoom
+    ? t('call.isCallingIn', { room: roomName })
+    : t('call.isCalling')
   const space = useRef(spaceId)
   space.current = spaceId
   useEffect(() => {
@@ -129,7 +162,7 @@ export function IncomingCallBanner({
       roomId: ringingRoomId,
       ...(space.current === undefined ? {} : { spaceId: space.current }),
       title: title.current || t('app.title'),
-      body: t('call.isCalling'),
+      body: body.current,
       isOnScreen: document.visibilityState === 'visible' && document.hasFocus(),
       isInCall
     })
@@ -200,7 +233,9 @@ export function IncomingCallBanner({
           </>
         }
       >
-        {t('call.incoming', { name })}
+        {inRoom
+          ? t('call.incomingIn', { name, room: roomName })
+          : t('call.incoming', { name })}
       </Alert>
     )
   }
@@ -213,10 +248,16 @@ export function IncomingCallBanner({
       answerTestId="answer-call"
       declineTestId="decline-call"
       name={name}
-      avatar={<PersonAvatar name={name} mxcUrl={null} size={96} />}
+      avatar={
+        <PersonAvatar
+          name={name}
+          mxcUrl={inRoom ? (caller?.avatarUrl ?? null) : null}
+          size={96}
+        />
+      }
       subtitle={
         answerError ??
-        (roomId === answering ? t('call.connecting') : t('call.isCalling'))
+        (roomId === answering ? t('call.connecting') : body.current)
       }
       isAnswering={roomId === answering}
       declineLabel={t('call.decline')}

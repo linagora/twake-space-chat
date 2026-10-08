@@ -2746,3 +2746,13 @@ were never sized by the measure: the sx of MUI writes the nested rule
 call above the conversation won, four tiles on one line (seen on the dev
 cluster, 2026-10-09). That rule now applies only where the call does not
 fill; the e2e checks the tiles take the measured size.
+
+## D134. A group call rings with who calls and where: « Clément is calling you in General » (asked by Clément, 2026-10-09; completes D106)
+
+The ring of a group call named only the room: « General is calling you ».
+It now names the first other person in the call, then the room, in the
+dialog, the banner during another call and the notification of the system
+(title: the caller; body: « is calling you in General »). A direct call
+keeps « Pierre is calling you ». The ring waits for the members of the call
+not to ring twice; without a known caller it says the room as before. The
+closed-tab push already names the sender in the room (D22).

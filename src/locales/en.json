@@ -684,6 +684,8 @@
       "meet_forbidden": "The call service did not allow that."
     },
     "isCalling": "is calling you",
+    "isCallingIn": "is calling you in %{room}",
+    "incomingIn": "%{name} is calling you in %{room}",
     "connecting": "Connecting…",
     "decline": "Decline",
     "joinTitle": "Join the call",

@@ -684,6 +684,8 @@
       "meet_forbidden": "Le service d’appel ne l’a pas autorisé."
     },
     "isCalling": "vous appelle",
+    "isCallingIn": "vous appelle dans %{room}",
+    "incomingIn": "%{name} vous appelle dans %{room}",
     "connecting": "Connexion…",
     "decline": "Refuser",
     "joinTitle": "Rejoindre l’appel",

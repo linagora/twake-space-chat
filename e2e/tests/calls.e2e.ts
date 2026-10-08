@@ -205,17 +205,19 @@ describe('calls', { serial: true }, () => {
         await expect(screen.getByTestId('incoming-call')).toBeVisible({
           timeout: 30_000
         })
-        // A dialog in the middle of the screen: who calls, answer or decline
+        // A dialog in the middle of the screen: who calls, where, answer or
+        // decline (D134)
         await expect(screen.getByTestId('incoming-call')).toContainText(
-          `Call ${stamp}`
+          `is calling you in Call ${stamp}`
         )
+        await expect(screen.getByTestId('incoming-call')).toContainText(/bob/i)
         await expect(screen.getByTestId('answer-call')).toBeVisible()
         // It rings as a phone, every two seconds, once the browser lets the
         // page play: after a first click on it (D108)
         await notesPlayed(browser)
         await screen
           .getByTestId('incoming-call')
-          .getByText(`Call ${stamp}`)
+          .getByText(`is calling you in Call ${stamp}`)
           .click()
         await expect
           .poll(() => notesPlayed(browser), { timeout: 10_000 })
@@ -864,7 +866,7 @@ addEventListener('message', event => {
       try {
         // The call of another room rings in the frame, over the page of Space
         await expect(chat.getByTestId('incoming-call')).toContainText(
-          `Other room ${stamp}`,
+          `is calling you in Other room ${stamp}`,
           { timeout: 30_000 }
         )
         await expect(frame).toHaveAttribute('data-fullscreen', 'true')
@@ -872,7 +874,7 @@ addEventListener('message', event => {
         // refuses it to a frame of another origin (D114)
         await expect(browser.locator('body')).toHaveAttribute(
           'data-notification',
-          `Other room ${stamp} - is calling you`
+          new RegExp(`^.*bob.* - is calling you in Other room ${stamp}$`, 'i')
         )
         // Its space, which Space opens on a click (D114)
         await expect(browser.locator('body')).toHaveAttribute(

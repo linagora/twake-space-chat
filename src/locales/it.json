@@ -684,6 +684,8 @@
       "meet_forbidden": "Il servizio di chiamata non lo ha consentito."
     },
     "isCalling": "ti sta chiamando",
+    "isCallingIn": "ti sta chiamando in %{room}",
+    "incomingIn": "%{name} ti sta chiamando in %{room}",
     "connecting": "Connessione…",
     "decline": "Rifiuta",
     "joinTitle": "Partecipa alla chiamata",
