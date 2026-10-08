@@ -822,6 +822,39 @@ export async function bobRoomAliceJoined(name: string): Promise<string> {
   return roomId
 }
 
+/**
+ * A room of Twake Space as its bridge makes it (ToM-Bridge `feat/twake-space`):
+ * bob stands for the bridge at 100, alice is a member at 50, and a call needs 50.
+ */
+export async function spaceRoomAliceMember(name: string): Promise<string> {
+  const alice = await login('alice')
+  const bob = await login('bob')
+  const roomId = (
+    await call('POST', '/_matrix/client/v3/createRoom', bob, {
+      name,
+      preset: 'public_chat',
+      room_alias_name: `twake-space-e2e-call-${String(Date.now())}`,
+      power_level_content_override: {
+        state_default: 100,
+        invite: 100,
+        kick: 100,
+        ban: 100,
+        redact: 75,
+        // bob created the room: its creator, above every level (room v12)
+        users: { '@alice:localhost': 50 },
+        events: { 'org.matrix.msc3401.call.member': 50 }
+      }
+    })
+  ).room_id as string
+  await call(
+    'POST',
+    `/_matrix/client/v3/join/${encodeURIComponent(roomId)}`,
+    alice,
+    {}
+  )
+  return roomId
+}
+
 /** Bob, who owns the room, removes Alice from it. */
 export async function bobKicksAlice(roomId: string): Promise<void> {
   await call(
