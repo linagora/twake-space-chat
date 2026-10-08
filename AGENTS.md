@@ -14,7 +14,7 @@ it: the message list (bubbles with author, avatar, time, read ticks, own
 messages on the right), the composer (attachment, text, emoji, send) and the
 info of the room, opened by its header in place of the conversation
 (DECISION.md D75: avatar, name, member count, Message / Sound / Search,
-description, a pen to change picture, name and description (D104; never for a direct message, D108), share link with copy, Members / Media / Links / Files tabs). Light and dark
+description, a pen to change picture, name and description (D104; never for a direct message, D109), share link with copy, Members / Media / Links / Files tabs). Light and dark
 themes. Around them, Chat always draws its own frame, whatever
 `TWAKE_SPACE_URL` says (DECISION.md D29): the app bar (logo; help, Twake
 apps, account menu) and the rail (Contacts, Discussions, Settings, the
@@ -122,7 +122,7 @@ point) are in `DECISION.md`: read it first.
 - **Broadcasts** (DECISION.md D90): a room typed `app.twake.chat.page` in
   its `m.room.create` (`Room.isPage`), listed with the discussions, under
   their filter « Broadcasts » with the channels where only moderators post
-  (D108). An open one has an address `#slug` and a
+  (D109). An open one has an address `#slug` and a
   public web page, served by the separate service `broadcast-pages/`
   (`/b/<slug>`, server-side HTML, read only, `PUBLIC_PAGES_URL`): it serves
   only an open Broadcast with a `world_readable` history, escapes every text

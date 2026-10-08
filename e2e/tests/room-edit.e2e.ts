@@ -1,6 +1,6 @@
 // The pen of the info of a room (D104): its picture, name and description,
 // changed in one dialog by who may, absent for the others and in a direct
-// message, which is never left either (D108).
+// message, which is never left either (D109).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 

@@ -1,6 +1,6 @@
 // The Broadcasts (DECISION.md D90): pages people follow, with a public web
 // page when they are open to anyone; listed with the discussions, under
-// their filter « Broadcasts » (D108). The
+// their filter « Broadcasts » (D109). The
 // public pages are the service of broadcast-pages/, on port 8095 of the
 // stack (docker/docker-compose.yaml).
 import { afterEach, test } from '@e2e-dev/web'

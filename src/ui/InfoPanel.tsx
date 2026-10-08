@@ -367,7 +367,7 @@ export function InfoPanel({
         )}
       </div>
       <PageSettings roomId={roomId} />
-      {/* A direct message is never left (D108) */}
+      {/* A direct message is never left (D109) */}
       {listedRoom?.kind === 'direct' ? null : <RoomSettings info={info} />}
       {isEditing ? (
         <EditRoomDialog

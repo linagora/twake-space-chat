@@ -109,7 +109,7 @@ function isInView(
       return entry.tag === 'favourite'
     case 'directs':
       return entry.room.kind === 'direct'
-    // A Broadcast (D90) or a channel where only moderators post (D108)
+    // A Broadcast (D90) or a channel where only moderators post (D109)
     case 'broadcasts':
       return entry.room.isPage === true || entry.room.kind === 'broadcast'
   }

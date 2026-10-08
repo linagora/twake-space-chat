@@ -24,7 +24,7 @@ export function RoomSelectionBar({
   onLeft
 }: {
   roomIds: readonly string[]
-  /** False when a direct message is ticked: it is never left (D108). */
+  /** False when a direct message is ticked: it is never left (D109). */
   canLeave: boolean
   /** The mode ends: after an action, or Done, or Escape. */
   onDone: () => void

@@ -820,8 +820,8 @@ LiveKit token. `lk-jwt` goes away. The decisions:
   role (F7).
 - **D-m** (added by Clément, 2026-10-06) Whoever starts a call rings everyone
   of the room, a group as a direct conversation: the official way, MSC4075
-  (`org.matrix.msc4075.rtc.notification`, `m.mentions.room`, sent by
-  matrix-js-sdk when the call starts). Chat shows « X is calling you » to
+  (`org.matrix.msc4075.rtc.notification`, `m.mentions.room`, sent when the
+  call starts, in the clear since D108). Chat shows « X is calling you » to
   every member while the ring lasts (90 s). Synapse pushes a ring from a
   member without the power to mention the room only through a rule the app
   writes (D106).
@@ -2245,17 +2245,17 @@ does, and Chat plays a ringtone.
 - **Closed tab**: the push worker shows « Alice · is calling you »
   (`call_body` of the `default_payload`), tagged `call:<roomId>` like the
   tab, and nothing once the ring is over (`sender_ts` + `lifetime`, 90 s at
-  most). Limit: an encrypted ring arrives as `m.room.encrypted`, so the
-  worker shows the generic encrypted body.
+  most). An encrypted room too: the ring goes out in the clear (D108).
 - **Open tab**: while the dialog rings, `tellIncomingCall` plays a ring every
   2 s (Web Audio, no file). Outside the app (hidden or unfocused tab), it
   also shows a notification of the system. Both stop when the call is
   answered, declined or over, and the notification closes. It rings
   whatever the sound switch of the messages; « Do not disturb » silences
-  it. During another call there is only the banner, with no ring. Limit:
-  the browser keeps the sound suspended until the user has clicked or typed
-  on the page once; two open tabs both ring. Inside Twake Space the frame
-  neither rings nor notifies (D39, D47): only the push rule applies there.
+  it. During another call there is only the banner, with no ring. One tab
+  rings, the others wait (D108). Limit: the browser keeps the sound
+  suspended until the user has clicked or typed on the page once. Inside
+  Twake Space the frame neither rings nor notifies (D39, D47): only the
+  push rule applies there.
 - Analytics: none (no new user action).
 
 ## D107. Message and room list menus (decided by Clément, 2026-10-08)
@@ -2268,7 +2268,32 @@ does, and Chat plays a ringtone.
 - The « New » menu of the room list no longer offers a voice room; the page
   `/new/voice` stays.
 - The « … » of a row of the room list offers « Leave », after a confirmation.
-## D108. No Broadcasts page: a filter of the room list; a direct message is never left (decided by Clément, 2026-10-08; updates D90 and D104)
+
+## D108. The ring of a call goes out in the clear, and rings once (decided by Clément, 2026-10-08; completes D106)
+
+Asked by Clément: a call in an encrypted room shows « Alice is calling
+you » with the tab closed, and two open tabs give one ring.
+
+- **In the clear**: the app sends the ring itself (it replaces
+  `sendNotificationEvent` of the session of matrix-js-sdk), unencrypted even
+  in an encrypted room, as the votes of a poll (D54). Synapse then sees its
+  type, the push rule of D106 matches, and the push worker, which has no
+  keys, names the call. It tells only that someone calls, audio or video,
+  and when: what the membership of the call, a state event in the clear,
+  already tells. Checked by `callPush.integration.spec.ts` on a real
+  Synapse.
+- **One ring**: the tabs and frames of the app share a lock of the browser
+  (Web Locks, `twake-chat.ring`); the one holding it rings, the others wait
+  and take over if it stops while they still ring (a tab that declined
+  stops, another whose dialog still shows rings).
+- **Before the first click**: the browser keeps the sound of a page
+  suspended until the user clicks or types in it. The ring asks again every
+  2 s and skips its notes while suspended, so it starts at the first click
+  instead of playing every missed note at once. With the tab closed, a web
+  page cannot ring: the notification of the system sounds once.
+- Analytics: none (no new user action).
+
+## D109. No Broadcasts page: a filter of the room list; a direct message is never left (decided by Clément, 2026-10-08; updates D90 and D104)
 
 Asked by Clément: the Broadcasts page of the rail said « You follow no
 Broadcast yet » while he had broadcast channels. These channels were made
