@@ -35,6 +35,13 @@
     "spaces": "Bereiche",
     "account": "Angemeldet als %{name}",
     "options": "Optionen von %{name}",
+    "select": "Auswählen",
+    "selectionActions": "Aktionen für die Auswahl",
+    "selected": "%{smart_count} ausgewählt |||| %{smart_count} ausgewählt",
+    "bulkMute": "Stummschalten",
+    "bulkFavourite": "Favorit",
+    "selectDone": "Fertig",
+    "bulkLeaveTitle": "%{smart_count} Unterhaltung verlassen? |||| %{smart_count} Unterhaltungen verlassen?",
     "markRead": "Als gelesen markieren",
     "markUnread": "Als ungelesen markieren",
     "preview": {

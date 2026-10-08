@@ -35,6 +35,13 @@
     "spaces": "Espaces",
     "account": "Connecté en tant que %{name}",
     "options": "Options de %{name}",
+    "select": "Sélectionner",
+    "selectionActions": "Actions sur la sélection",
+    "selected": "%{smart_count} sélectionnée |||| %{smart_count} sélectionnées",
+    "bulkMute": "Mettre en sourdine",
+    "bulkFavourite": "Favori",
+    "selectDone": "Terminé",
+    "bulkLeaveTitle": "Quitter %{smart_count} conversation ? |||| Quitter %{smart_count} conversations ?",
     "markRead": "Marquer comme lu",
     "markUnread": "Marquer comme non lu",
     "preview": {

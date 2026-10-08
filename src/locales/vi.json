@@ -35,6 +35,13 @@
     "spaces": "Không gian",
     "account": "Đã đăng nhập: %{name}",
     "options": "Tùy chọn của %{name}",
+    "select": "Chọn",
+    "selectionActions": "Thao tác với mục đã chọn",
+    "selected": "Đã chọn %{smart_count} cuộc trò chuyện",
+    "bulkMute": "Tắt thông báo",
+    "bulkFavourite": "Yêu thích",
+    "selectDone": "Xong",
+    "bulkLeaveTitle": "Rời %{smart_count} cuộc trò chuyện?",
     "markRead": "Đánh dấu đã đọc",
     "markUnread": "Đánh dấu chưa đọc",
     "preview": {

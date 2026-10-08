@@ -12,8 +12,15 @@ import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { useI18n } from './useI18n'
 
-/** Read or unread, favourite, low priority: from the room list. */
-export function RoomRowMenu({ entry }: { entry: RoomListEntry }): ReactElement {
+/** Read or unread, favourite, low priority, select: from the room list. */
+export function RoomRowMenu({
+  entry,
+  onSelect
+}: {
+  entry: RoomListEntry
+  /** Turns the selection mode of the list on, with this room ticked. */
+  onSelect: () => void
+}): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
@@ -88,6 +95,15 @@ export function RoomRowMenu({ entry }: { entry: RoomListEntry }): ReactElement {
           {tag === 'low_priority'
             ? t('rooms.removeLowPriority')
             : t('rooms.addLowPriority')}
+        </MenuItem>
+        <MenuItem
+          data-testid="select-rooms"
+          onClick={() => {
+            setAnchor(null)
+            onSelect()
+          }}
+        >
+          {t('rooms.select')}
         </MenuItem>
       </Menu>
       <Snackbar

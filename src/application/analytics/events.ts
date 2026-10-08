@@ -97,6 +97,13 @@ export type UiActionEvent =
       input: InputMethod
     }
   | {
+      name: 'room_list_bulk_action'
+      action: 'mark_read' | 'mute' | 'favourite' | 'leave'
+      /** How many rooms the action was for. */
+      count: number
+      input: InputMethod
+    }
+  | {
       name: 'room_list_view_chosen'
       view: 'all' | 'unread' | 'favourites' | 'directs'
       input: InputMethod

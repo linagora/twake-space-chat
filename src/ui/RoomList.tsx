@@ -39,6 +39,7 @@ import { InvitesSection } from './InvitesSection'
 import { PersonAvatar } from './PersonAvatar'
 import { QuickSwitcher } from './QuickSwitcher'
 import { RoomRowMenu } from './RoomRowMenu'
+import { RoomSelectionBar } from './RoomSelectionBar'
 import {
   useToggleVoiceRoom,
   useVoiceCalls,
@@ -165,6 +166,10 @@ export function RoomList(): ReactElement {
   // The reduced view of the settings: names and unread counts only
   const display = useDisplayPreferences()
   const isDense = display.density === 'compact'
+  // The selection mode (ORG-15): the ticked rooms, null when it is off, and
+  // the last one ticked, from which a shift press ticks a range
+  const [selected, setSelected] = useState<ReadonlySet<string> | null>(null)
+  const [anchorId, setAnchorId] = useState<string | null>(null)
   const [isCreating, setIsCreating] = useState(false)
   // The « + » of a space: the dialog opens with it as the parent
   const [creatingIn, setCreatingIn] = useState<string | null>(null)
@@ -215,6 +220,27 @@ export function RoomList(): ReactElement {
   )
   const arranged = arrangeRooms(filed)
 
+  const select = (roomId: string, isRange: boolean): void => {
+    const next = new Set(selected ?? [])
+    // The rows on screen, in order: a folded section has none
+    const ids = [
+      ...document.querySelectorAll<HTMLElement>('[data-select-id]')
+    ].map(element => element.dataset.selectId ?? '')
+    const from = anchorId === null ? -1 : ids.indexOf(anchorId)
+    const to = ids.indexOf(roomId)
+    if (isRange && from >= 0 && to >= 0) {
+      for (const id of ids.slice(Math.min(from, to), Math.max(from, to) + 1)) {
+        next.add(id)
+      }
+    } else if (!next.delete(roomId)) next.add(roomId)
+    setSelected(next)
+    setAnchorId(roomId)
+  }
+  const stopSelecting = (): void => {
+    setSelected(null)
+    setAnchorId(null)
+  }
+
   const draftOf = (roomId: string): string | undefined => {
     // The open room shows its draft in the composer
     const draft = roomId === selectedId ? '' : readDraft(draftKey(roomId))
@@ -259,7 +285,23 @@ export function RoomList(): ReactElement {
             />
           ) : undefined
         }
-        menu={<RoomRowMenu entry={entry} />}
+        menu={
+          selected ? undefined : (
+            <RoomRowMenu
+              entry={entry}
+              onSelect={() => {
+                select(entry.room.id, false)
+              }}
+            />
+          )
+        }
+        selection={
+          selected ? { isChecked: selected.has(entry.room.id) } : undefined
+        }
+        selectId={entry.room.id}
+        onSelect={isRange => {
+          select(entry.room.id, isRange)
+        }}
         action={action}
         detail={draftOf(entry.room.id)}
         lastAt={lastAt}
@@ -499,6 +541,15 @@ export function RoomList(): ReactElement {
           })
         }}
       />
+      {selected ? (
+        <RoomSelectionBar
+          roomIds={[...selected]}
+          onDone={stopSelecting}
+          onLeft={left => {
+            if (selectedId && left.includes(selectedId)) void navigate('/')
+          }}
+        />
+      ) : null}
       {voiceRoom.error ? (
         <Alert severity="error" role="alert" data-testid="voice-room-error">
           {t(`call.error.${voiceRoom.error}`)}

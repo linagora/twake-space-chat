@@ -35,6 +35,13 @@
     "spaces": "Espacios",
     "account": "Sesión iniciada como %{name}",
     "options": "Opciones de %{name}",
+    "select": "Seleccionar",
+    "selectionActions": "Acciones de la selección",
+    "selected": "%{smart_count} seleccionada |||| %{smart_count} seleccionadas",
+    "bulkMute": "Silenciar",
+    "bulkFavourite": "Favorita",
+    "selectDone": "Hecho",
+    "bulkLeaveTitle": "¿Salir de %{smart_count} conversación? |||| ¿Salir de %{smart_count} conversaciones?",
     "markRead": "Marcar como leído",
     "markUnread": "Marcar como no leído",
     "preview": {
