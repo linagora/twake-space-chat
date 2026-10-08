@@ -200,7 +200,9 @@
     "deleteOthersTitle": "Delete this message of someone else?",
     "deleteOthersText": "It will be removed for everyone in the conversation, as a moderator.",
     "deleteReason": "Reason (optional)",
-    "bulkDeleteOthersText": "Your own messages and, as a moderator, those of others are deleted, for everyone in the conversation."
+    "bulkDeleteOthersText": "Your own messages and, as a moderator, those of others are deleted, for everyone in the conversation.",
+    "phoneCall": "Call %{number}",
+    "phoneCopy": "Copy the number"
   },
   "info": {
     "title": "Room info",

@@ -368,6 +368,18 @@ function MessageItemView({
             text={message.text}
             renderLinkPreview={href => <LinkPreview href={href} />}
             parseLink={parseLink}
+            phone={{
+              callLabel: number => t('chat.phoneCall', { number }),
+              copyLabel: t('chat.phoneCopy'),
+              onAction: action => {
+                app.trackUiAction({
+                  name: 'phone_number_used',
+                  roomId,
+                  action,
+                  input: 'pointer'
+                })
+              }
+            }}
             onUserLinkClick={
               onOpenProfile
                 ? userId => {

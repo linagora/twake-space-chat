@@ -1,10 +1,40 @@
-export type TextPart = string | { href: string; text: string }
+export type TextPart =
+  string | { href: string; text: string } | { phone: string }
 
 // The end of a sentence is not the end of its link. `www.` alone is enough,
 // when it starts a word.
 const URL = /(?:https?:\/\/|(?<![\w@./-])www\.)[^\s<>"']*[^\s<>"'.,;:!?)\]]/g
 
-/** Cuts a plain text at its web addresses, so that they are drawn as links. */
+// International (+33 1 23 45 67 89, +1 (415) 555-0100) and French (01 23 45 67 89,
+// 06.12.34.56.78) numbers, alone: never glued to a letter, a digit or a « + »
+const PHONE =
+  /(?<![\w+])(?:\+\d{1,3}(?:[ .-]?\(?\d{1,4}\)?){2,5}|0[1-9](?:[ .-]?\d{2}){4})(?![\w+])/g
+
+// ponytail: 7 to 15 digits (E.164), the rest is a date, a price or an id
+const isPhone = (text: string): boolean => {
+  const digits = text.replace(/\D/g, '').length
+  return digits >= 7 && digits <= 15
+}
+
+/** Cuts a plain text at its phone numbers. */
+function splitPhones(text: string): TextPart[] {
+  const parts: TextPart[] = []
+  let end = 0
+  for (const match of text.matchAll(PHONE)) {
+    const phone = match[0].trim()
+    if (!isPhone(phone)) continue
+    if (match.index > end) parts.push(text.slice(end, match.index))
+    parts.push({ phone })
+    end = match.index + match[0].length
+  }
+  if (end < text.length) parts.push(text.slice(end))
+  return parts
+}
+
+/**
+ * Cuts a plain text at its web addresses and phone numbers, so that they are
+ * drawn as links. A number inside an address stays in it.
+ */
 export function splitLinks(text: string): TextPart[] {
   const parts: TextPart[] = []
   let end = 0
@@ -20,13 +50,14 @@ export function splitLinks(text: string): TextPart[] {
       url += ')'
       next++
     }
-    if (match.index > end) parts.push(text.slice(end, match.index))
+    if (match.index > end)
+      parts.push(...splitPhones(text.slice(end, match.index)))
     parts.push({
       href: url.startsWith('www.') ? `https://${url}` : url,
       text: url
     })
     end = match.index + url.length
   }
-  if (end < text.length) parts.push(text.slice(end))
+  if (end < text.length) parts.push(...splitPhones(text.slice(end)))
   return parts
 }

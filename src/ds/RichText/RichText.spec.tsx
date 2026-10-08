@@ -73,3 +73,29 @@ describe('RichText links', () => {
     expect(link.getAttribute('target')).toBe('_blank')
   })
 })
+
+describe('RichText phone numbers', () => {
+  it('draws a number as a tel: link with a call and copy menu', () => {
+    const onAction = jest.fn()
+    const writeText = jest.fn().mockResolvedValue(undefined)
+    Object.assign(navigator, { clipboard: { writeText } })
+    render(
+      <RichText
+        html={null}
+        text="Call +33 1 23 45 67 89 now"
+        phone={{ callLabel: n => `Call ${n}`, copyLabel: 'Copy', onAction }}
+      />
+    )
+    const link = screen.getByRole('link', { name: '+33 1 23 45 67 89' })
+    expect(link.getAttribute('href')).toBe('tel:+33123456789')
+    fireEvent.contextMenu(link)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Copy' }))
+    expect(writeText).toHaveBeenCalledWith('+33 1 23 45 67 89')
+    expect(onAction).toHaveBeenCalledWith('copy')
+  })
+
+  it('leaves the number as text without the phone prop', () => {
+    render(<RichText html={null} text="Call 0612345678" />)
+    expect(screen.queryByRole('link')).toBeNull()
+  })
+})
