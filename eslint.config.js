@@ -294,12 +294,7 @@ export default defineConfig(
   },
   {
     // Other branches are fixing these (audit-transverse #13): warn until merged
-    files: [
-      'src/ui/calls/IncomingCallBanner.tsx',
-      'src/ui/ChatPane.tsx',
-      'src/ui/ThreadPanel.tsx',
-      'src/ds/Composer/**'
-    ],
+    files: ['src/ui/calls/IncomingCallBanner.tsx'],
     rules: {
       '@tanstack/query/exhaustive-deps': 'warn',
       '@tanstack/query/no-unstable-deps': 'warn'

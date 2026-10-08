@@ -325,7 +325,13 @@ export function ChatPane({
       focusTries.current += 1
       loadOlder.mutate()
     }
-  }, [focusEventId, isFocusLoaded, view?.hasOlderMessages, loadOlder])
+  }, [
+    focusEventId,
+    isFocusLoaded,
+    view?.hasOlderMessages,
+    loadOlder.isPending,
+    loadOlder.mutate
+  ])
 
   const describe = (error: string): string =>
     error === 'room_not_ready'
@@ -410,7 +416,7 @@ export function ChatPane({
       view.messages.find(message => message.sentAt >= start) ??
       view.messages.at(-1)
     setSearchParams(target ? { event: target.id } : {}, { replace: true })
-  }, [focusDate, view, loadOlder, setSearchParams])
+  }, [focusDate, view, loadOlder.isPending, loadOlder.mutate, setSearchParams])
   const { data: pins } = useQuery(pinsQuery(app, accountKey, roomId))
   // Each click shows the next pinned message, from the last pinned
   const [pinIndex, setPinIndex] = useState(0)
