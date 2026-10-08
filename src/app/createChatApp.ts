@@ -130,6 +130,14 @@ import {
   makeWatchNotifications
 } from '@/application/useCases/notifications'
 import {
+  makeAnswerFollowRequest,
+  makeFetchFollowRequests,
+  makeFetchPageStyle,
+  makeFetchPublicPages,
+  makeFollowPage,
+  makeSavePageStyle
+} from '@/application/useCases/pages'
+import {
   makeCreatePoll,
   makeEndPoll,
   makeVotePoll
@@ -384,6 +392,12 @@ export function createChatApp(deps: {
     saveRoomAvatar: makeSaveRoomAvatar(manage),
     fetchSpaceChildren: makeFetchSpaceChildren(manage),
     fetchPublicRooms: makeFetchPublicRooms(manage),
+    fetchPublicPages: makeFetchPublicPages(manage),
+    followPage: makeFollowPage(manage),
+    fetchFollowRequests: makeFetchFollowRequests(manage),
+    answerFollowRequest: makeAnswerFollowRequest(manage),
+    fetchPageStyle: makeFetchPageStyle(manage),
+    savePageStyle: makeSavePageStyle(manage),
     markSpaceAsRead: makeMarkSpaceAsRead({
       roomList,
       analytics,

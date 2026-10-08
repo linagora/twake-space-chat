@@ -38,6 +38,7 @@ import { Stack } from '@/ds/Stack/Stack'
 import { MoreVert, NotificationsOff } from '@/ds/icons'
 
 import { JumpToDate } from './JumpToDate'
+import { PageSettings } from './PageSettings'
 import { PersonAvatar } from './PersonAvatar'
 import { PinnedMessages } from './PinnedMessages'
 import { ReasonDialog } from './ReasonDialog'
@@ -319,6 +320,7 @@ export function InfoPanel({
           <SharedContent roomId={roomId} tab={tab} onShown={onClose} />
         )}
       </div>
+      <PageSettings roomId={roomId} />
       <RoomSettings
         key={`${info.name}|${info.description ?? ''}`}
         info={info}

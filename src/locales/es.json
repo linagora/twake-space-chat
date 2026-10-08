@@ -314,7 +314,19 @@
       "group": "Nuevo chat de grupo",
       "feed": "Nuevo canal de difusión",
       "space": "Nuevo espacio",
-      "voice": "Nueva sala de voz"
+      "voice": "Nueva sala de voz",
+      "page": "Nueva difusión"
+    },
+    "page": {
+      "access": "Quién puede seguir",
+      "open": "Cualquiera, con una página web pública",
+      "invite": "Solo personas que invite",
+      "approval": "Cualquiera, tras aprobación de un administrador",
+      "address": "Dirección de la página pública",
+      "addressHelp": "Minúsculas, cifras y guiones",
+      "reactions": "Los seguidores pueden reaccionar a las publicaciones",
+      "invalidAddress": "La dirección solo admite minúsculas, cifras y guiones.",
+      "addressTaken": "Esta dirección ya está en uso: elige otra."
     }
   },
   "people": {
@@ -581,7 +593,8 @@
     "help": "Ayuda",
     "apps": "Aplicaciones Twake",
     "account": "Mi cuenta",
-    "myProfile": "Mi perfil"
+    "myProfile": "Mi perfil",
+    "broadcasts": "Difusiones"
   },
   "analytics": {
     "title": "¿Ayudar a mejorar Twake Chat?",
@@ -822,7 +835,9 @@
     "connection_failed": "No se puede contactar con el servidor, comprueba tu conexión.",
     "not_an_image": "Este archivo no es una imagen.",
     "not_encrypted": "Esta conversación no está cifrada.",
-    "unknown_command": "Este comando no existe. Empieza con « // » para enviar un texto que empiece por « / »."
+    "unknown_command": "Este comando no existe. Empieza con « // » para enviar un texto que empiece por « / ».",
+    "address_taken": "esta dirección ya está en uso",
+    "invalid_color": "este color no es válido"
   },
   "archive": {
     "title": "Archivo",
@@ -831,5 +846,27 @@
     "rejoin": "Volver a unirse",
     "forget": "Olvidar",
     "needInvitation": "Necesita una nueva invitación para volver a esta sala."
+  },
+  "broadcasts": {
+    "search": "Buscar difusiones",
+    "following": "Siguiendo",
+    "noneFollowed": "Aún no sigues ninguna difusión.",
+    "discover": "Descubrir",
+    "followers": "%{smart_count} seguidor |||| %{smart_count} seguidores",
+    "follow": "Seguir",
+    "ask": "Solicitar seguir",
+    "asked": "Solicitado",
+    "followFailed": "No se pudo seguir: %{reason}",
+    "none": "Elige una difusión o crea la tuya."
+  },
+  "page": {
+    "title": "Página pública",
+    "copyLink": "Copiar el enlace",
+    "noPublicPage": "Solo una difusión abierta a todos tiene página web pública.",
+    "cover": "Cambiar la imagen de portada",
+    "color": "Color de la página",
+    "requests": "Solicitudes para seguir",
+    "approve": "Aprobar",
+    "refuse": "Rechazar"
   }
 }

@@ -3,7 +3,10 @@ import { type Result } from '@/domain/result'
 import { type ArchivedRoom } from '@/domain/roomArchive'
 import {
   type CreateRoomResult,
+  type FollowRequest,
   type NewRoom,
+  type PageStyle,
+  type PublicPage,
   type PublicRoom,
   type RoomInvite,
   type RoomMemberDetail,
@@ -12,7 +15,12 @@ import {
 } from '@/domain/roomManagement'
 
 /** `forbidden`: the power levels of the user do not allow it. */
-export type RoomManagementError = 'forbidden' | 'not_found' | 'request_failed'
+export type RoomManagementError =
+  | 'forbidden'
+  | 'not_found'
+  | 'request_failed'
+  /** The address of a new Broadcast is another room's (D90). */
+  | 'address_taken'
 
 /**
  * Creating, joining, leaving rooms and managing their members and settings:
@@ -80,4 +88,15 @@ export interface RoomManagement {
   fetchSpaceChildren(spaceId: string): Promise<readonly SpaceChild[]>
   /** The rooms of the public directory of the homeserver matching `term`. */
   fetchPublicRooms(term: string): Promise<readonly PublicRoom[]>
+  /** The Broadcasts of the public directory matching `term` (D90). */
+  fetchPublicPages(term: string): Promise<readonly PublicPage[]>
+  /** Asks to join a room on approval (knock). */
+  saveKnock(roomIdOrAlias: string): Promise<Result<RoomManagementError>>
+  /** Who asks to join the room; approved by an invitation, refused by a kick. */
+  fetchFollowRequests(roomId: string): Promise<readonly FollowRequest[]>
+  fetchPageStyle(roomId: string): Promise<PageStyle>
+  savePageStyle(
+    roomId: string,
+    change: { cover?: AttachmentUpload; accentColor?: string }
+  ): Promise<Result<RoomManagementError>>
 }

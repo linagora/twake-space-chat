@@ -3,7 +3,11 @@ import { type CallMediaKind } from '@/domain/call'
 import { type InvitationMedium } from '@/domain/contact'
 import { type NotificationLevel } from '@/domain/notifications'
 import { type RoomTag } from '@/domain/readState'
-import { type MemberRole, type NewRoomKind } from '@/domain/roomManagement'
+import {
+  type MemberRole,
+  type NewRoomKind,
+  type PageAccess
+} from '@/domain/roomManagement'
 import { type ScribePrompt } from '@/domain/scribe'
 import { type TextFormat } from '@/domain/textFormat'
 import { type ThreadPref } from '@/domain/threadFollow'
@@ -21,6 +25,7 @@ export type InputMethod = 'pointer' | 'keyboard' | 'touch'
  * what is shown, not the data.
  */
 export type UiActionEvent =
+  | { name: 'page_link_copied'; roomId: string; input: InputMethod }
   | {
       name: 'theme_changed'
       mode: 'light' | 'dark' | 'system'
@@ -162,7 +167,7 @@ export type UiActionEvent =
   | { name: 'support_open_failed'; errorCode: string }
   | {
       name: 'app_frame_used'
-      target: 'discussions' | 'contacts' | 'account'
+      target: 'discussions' | 'broadcasts' | 'contacts' | 'account'
       input: InputMethod
     }
   | { name: 'attachment_viewed'; roomId: string; input: InputMethod }
@@ -283,6 +288,8 @@ export type AnalyticsEvent =
       isInSpace: boolean
       /** Listed in the public directory (D42). */
       isPublic: boolean
+      /** Who may follow a Broadcast (D90). */
+      access?: PageAccess
       input: InputMethod
     }
   | { name: 'room_create_failed'; errorCode: string }
@@ -547,6 +554,26 @@ export type AnalyticsEvent =
   | { name: 'room_search_failed'; roomId: string; errorCode: string }
   | { name: 'contacts_searched'; input: InputMethod; resultCount: number }
   | { name: 'public_rooms_searched'; resultCount: number }
+  | {
+      name: 'page_followed'
+      access: 'open' | 'approval'
+      input: InputMethod
+    }
+  | { name: 'page_follow_failed'; errorCode: string }
+  | {
+      name: 'follow_request_answered'
+      roomId: string
+      accept: boolean
+      input: InputMethod
+    }
+  | { name: 'follow_request_answer_failed'; roomId: string; errorCode: string }
+  | {
+      name: 'page_style_saved'
+      roomId: string
+      field: 'cover' | 'accent_color'
+      input: InputMethod
+    }
+  | { name: 'page_style_save_failed'; roomId: string; errorCode: string }
   | {
       name: 'invitation_sent'
       /** `unknown`: what was typed is neither an address nor a number */

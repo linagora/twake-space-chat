@@ -1934,3 +1934,54 @@ the images one by one.
 - The file picker of the composer takes several files at once; each is
   confirmed in its dialog, as before.
 - No new event: opening a tile sends `attachment_viewed`.
+
+## D90. Broadcasts: pages people follow, with a public web page (decided by Clément, 2026-10-08)
+
+Asked by Clément, from the review of the product team: Discussions keep the
+channels, the direct messages and the spaces; a separate entity of the rail,
+« Broadcasts » (the name may change), is for publishing to followers, as a
+personal or branded page, with a real public web page that search engines
+index. No load test (Clément).
+
+- **What it is**: a room whose `m.room.create` has the type
+  `app.twake.chat.page` (`Room.isPage`), as a voice room (D61). In the code a
+  *page*, in the screens a Broadcast. Never in a space. A feed (D75) stays a
+  channel of the discussions.
+- **Rail**: « Broadcasts » between Discussions and Settings (`/broadcasts`):
+  the ones the user follows, then « Discover », the Broadcasts of the public
+  directory of the homeserver (`room_types` filter, D42). A Broadcast opens
+  beside that list, never in the room list of the discussions.
+- **Who follows**, chosen at creation, not changed afterwards (v1):
+  - open: `public_chat`, in the directory, history `world_readable`, an
+    address `#slug` (lowercase letters, digits, dashes), and so a public page;
+  - on invitation: private, out of the directory;
+  - on approval: join rule `knock`, in the directory; « Ask to follow »
+    knocks, and the administrators approve (an invitation) or refuse (a kick)
+    from the info of the Broadcast.
+- **Roles**: the ones of the app (administrator 100, moderator 50, member 0;
+  the creator above every level in a room v12). Only moderators and
+  administrators post (`events_default` 50). Owner, editor and the rest wait
+  for the role model the product team is still discussing.
+- **Interactions**: reactions on or off at creation (`m.reaction` at 0 or
+  left to `events_default`), enforced by the homeserver. No comments in v1:
+  an answer in a thread is an `m.room.message`, which power levels cannot
+  tell from a post, so letting followers comment lets them post; a switch per
+  post would bind this client only.
+- **Look**: name, description (topic) and picture (avatar) of the room;
+  cover and colour in its state `app.twake.chat.page_style` (`cover_url`,
+  `accent_color`), changed from its info. The info shows and copies the link
+  of the public page (`PUBLIC_PAGES_URL`).
+- **Public page**: `broadcast-pages/`, a Node service without dependency, in
+  its own container. `/b/<slug>` only for a room of that type, join rule
+  `public` and history `world_readable`, else 404. It reads the homeserver
+  as a service account (it joins a room only if the homeserver refuses to
+  let it read), at most once a minute per page. Rendered on the server for
+  search engines: canonical link, Open Graph, JSON-LD (`ProfilePage`),
+  `/sitemap.xml` (the open Broadcasts of the directory) and `/robots.txt`.
+  The text of a post is escaped, its HTML never used; no script; a CSP. Its
+  media go through the service, only the ones the page shows (images,
+  sound, video, never SVG). Read only: following and reacting happen in
+  the app.
+- Not done: changing the access of a Broadcast, comments, more roles,
+  reporting a post from the public page, polls and voice messages on it, a
+  domain of its own.
