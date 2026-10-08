@@ -1,0 +1,212 @@
+import { EventType, type MatrixClient } from 'matrix-js-sdk'
+import { type SlidingSync } from 'matrix-js-sdk/lib/sliding-sync'
+
+import {
+  type RoomListItem,
+  type RoomRequestError
+} from '@/application/ports/ChatRepository'
+import {
+  type RoomFlags,
+  type RoomReadState,
+  type RoomTag,
+  MAIN_TIMELINE
+} from '@/domain/readState'
+import { type Result } from '@/domain/result'
+import { type Room } from '@/domain/room'
+import { type ThreadPref } from '@/domain/threadFollow'
+
+import { type MatrixNotificationSettings } from './MatrixNotificationSettings'
+import { decryptShown } from './decryptShown'
+import { localEcho } from './localEcho'
+import {
+  getParentSpaceIds,
+  getSpaceRooms,
+  type SlidingSyncRoomSnapshot
+} from './normalizeSlidingSyncRoom'
+import { readMainState } from './readMainState'
+import { findLastMessage, readRoomPreview } from './readMessages'
+import { readThreadStates } from './readThreadStates'
+import {
+  MARKED_UNREAD_TYPES,
+  MATRIX_TAGS,
+  readDirectRooms,
+  readNotificationLevel,
+  readRoomTag
+} from './roomFlags'
+
+/** The list of `startSlidingSync`, widened by this many rooms at a time. */
+export const ROOM_LIST = 'all'
+const ROOM_LIST_STEP = 100
+
+/** The rooms the sync brought: list, spaces, flags and read state. */
+export class MatrixRoomListReader {
+  readonly #client: MatrixClient
+  readonly #slidingSync: SlidingSync
+  readonly #snapshots: ReadonlyMap<string, SlidingSyncRoomSnapshot>
+  readonly #notifications: MatrixNotificationSettings
+  /** By room, then by thread (`main` included): the receipts this device sent. */
+  readonly #readMarks: ReadonlyMap<string, ReadonlyMap<string, string>>
+  readonly #threadPrefs: (roomId: string) => Map<string, ThreadPref>
+  readonly #notify: () => void
+  /** The tag chosen here, shown before the sync confirms it. */
+  readonly #tags = new Map<string, RoomTag | null>()
+  /** « Mark as unread » chosen here, shown before the sync confirms it. */
+  readonly #markedUnread = new Map<string, boolean>()
+
+  constructor(
+    client: MatrixClient,
+    slidingSync: SlidingSync,
+    snapshots: ReadonlyMap<string, SlidingSyncRoomSnapshot>,
+    notifications: MatrixNotificationSettings,
+    readMarks: ReadonlyMap<string, ReadonlyMap<string, string>>,
+    threadPrefs: (roomId: string) => Map<string, ThreadPref>,
+    notify: () => void
+  ) {
+    this.#client = client
+    this.#slidingSync = slidingSync
+    this.#snapshots = snapshots
+    this.#notifications = notifications
+    this.#readMarks = readMarks
+    this.#threadPrefs = threadPrefs
+    this.#notify = notify
+  }
+
+  saveMoreRooms(): Promise<boolean> {
+    const list = this.#slidingSync.getListData(ROOM_LIST)
+    const [, end = 0] =
+      this.#slidingSync.getListParams(ROOM_LIST)?.ranges[0] ?? []
+    const total = list?.joinedCount ?? 0
+    if (end + 1 >= total) return Promise.resolve(false)
+    this.#slidingSync.setListRanges(ROOM_LIST, [[0, end + ROOM_LIST_STEP]])
+    return Promise.resolve(true)
+  }
+
+  fetchRoomList(): Promise<readonly RoomListItem[]> {
+    const userId = this.#client.getUserId() ?? ''
+    // Read once, not for each room of a large account
+    const directRoomIds = this.directRoomIds()
+    return Promise.resolve(
+      [...this.#snapshots.entries()]
+        // Invitations are listed apart (RoomManagement), left rooms not at all
+        .filter(([roomId]) => {
+          const membership = this.#client.getRoom(roomId)?.getMyMembership()
+          return membership === undefined || membership === 'join'
+        })
+        .map(([roomId, snapshot]) => {
+          const room = this.#client.getRoom(roomId)
+          const lastEvent = room ? findLastMessage(room) : undefined
+          // The SDK decrypts the last event of a room, which may turn out to
+          // be a reaction: the message before it is asked for here
+          if (lastEvent) decryptShown(this.#client, [lastEvent])
+          return {
+            room: {
+              ...snapshot.room,
+              // m.direct, the account data every Matrix client writes for a DM
+              kind: directRoomIds.has(roomId) ? 'direct' : snapshot.room.kind,
+              parentSpaceIds: getParentSpaceIds(this.#snapshots, roomId)
+            },
+            lastActivityAt: room?.getLastActiveTimestamp() ?? 0,
+            // The line under the name of the room in the list
+            lastMessage:
+              room && lastEvent
+                ? readRoomPreview(lastEvent, room, userId)
+                : null
+          }
+        })
+    )
+  }
+
+  directRoomIds(): Set<string> {
+    return new Set(Object.values(readDirectRooms(this.#client)).flat())
+  }
+
+  fetchSpaceRooms(spaceId: string): Promise<readonly Room[]> {
+    return Promise.resolve(getSpaceRooms(this.#snapshots, spaceId))
+  }
+
+  fetchRoomFlags(roomId: string): Promise<RoomFlags> {
+    const room = this.#client.getRoom(roomId)
+    const marked = MARKED_UNREAD_TYPES.map(type =>
+      room?.getAccountData(type)?.getContent()
+    ).find(content => content !== undefined)
+    const synced = marked?.unread === true
+    // What the user just chose wins until the sync brings it back
+    const markedUnread = localEcho(this.#markedUnread.get(roomId), synced)
+    if (markedUnread.isEchoed) this.#markedUnread.delete(roomId)
+    const syncedTag = readRoomTag(
+      room?.getAccountData(EventType.Tag)?.getContent()
+    )
+    const tag = localEcho(this.#tags.get(roomId), syncedTag)
+    if (tag.isEchoed) this.#tags.delete(roomId)
+    return Promise.resolve({
+      notificationLevel: readNotificationLevel(
+        this.#notifications.pushRules(),
+        roomId
+      ),
+      isMarkedUnread: markedUnread.value,
+      tag: tag.value
+    })
+  }
+
+  async saveRoomTag(
+    roomId: string,
+    tag: RoomTag | null
+  ): Promise<Result<RoomRequestError>> {
+    const wanted = tag === null ? null : MATRIX_TAGS[tag]
+    try {
+      // A room is in one place of the list: the other tag goes
+      for (const name of Object.values(MATRIX_TAGS)) {
+        if (name !== wanted) await this.#client.deleteRoomTag(roomId, name)
+      }
+      if (wanted) await this.#client.setRoomTag(roomId, wanted, {})
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+    this.#tags.set(roomId, tag)
+    this.#notify()
+    return { ok: true }
+  }
+
+  async saveMarkedUnread(
+    roomId: string,
+    isMarkedUnread: boolean
+  ): Promise<Result<RoomRequestError>> {
+    // No need of the room on this device: a row of the cached list, before
+    // the sync brought its room, can be marked too
+    try {
+      await this.#client.setRoomAccountData(roomId, EventType.MarkedUnread, {
+        unread: isMarkedUnread
+      })
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+    this.#markedUnread.set(roomId, isMarkedUnread)
+    this.#notify()
+    return { ok: true }
+  }
+
+  fetchRoomReadState(roomId: string): Promise<RoomReadState | null> {
+    const readState = this.#snapshots.get(roomId)?.readState
+    const room = this.#client.getRoom(roomId)
+    const userId = this.#client.getUserId()
+    if (!readState) return Promise.resolve(null)
+    return Promise.resolve(
+      room && userId
+        ? {
+            ...readState,
+            main: readMainState(
+              room,
+              userId,
+              this.#readMarks.get(roomId)?.get(MAIN_TIMELINE) ?? null
+            ),
+            threads: readThreadStates(
+              room,
+              userId,
+              this.#readMarks.get(roomId),
+              this.#threadPrefs(roomId)
+            )
+          }
+        : readState
+    )
+  }
+}

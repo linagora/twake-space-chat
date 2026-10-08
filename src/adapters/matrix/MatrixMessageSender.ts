@@ -1,0 +1,322 @@
+import {
+  EventStatus,
+  EventType,
+  MatrixError,
+  MatrixEventEvent,
+  MsgType,
+  RelationType,
+  type MatrixClient,
+  type MatrixEvent,
+  type Room as ClientRoom
+} from 'matrix-js-sdk'
+
+import { wait } from '@/adapters/http'
+import {
+  type RoomRequestError,
+  type SendAttachmentError,
+  type SendMessageError
+} from '@/application/ports/ChatRepository'
+import { type AttachmentUpload, type UploadProgress } from '@/domain/attachment'
+import { type BotCommand } from '@/domain/botCommand'
+import { type Mention } from '@/domain/mention'
+import { type Result } from '@/domain/result'
+
+import { buildCommandContent } from './botCommands'
+import { liveState } from './liveState'
+import { sendAttachment } from './matrixAttachments'
+import { buildTextContent } from './mentionContent'
+import { toForwardedContent } from './readMessages'
+
+// How long a message sent just after a reload waits for its room to sync
+const ROOM_SYNC_WAIT_MS = 10_000
+
+/** What the user writes to a room: messages, replies, edits, reactions. */
+export class MatrixMessageSender {
+  readonly #client: MatrixClient
+  readonly #notify: () => void
+  /**
+   * Local id → server id of the messages sent from here: the screen may act
+   * on a message with the id it had before the server confirmed it.
+   */
+  // ponytail: grows by one entry per message sent in the session
+  readonly #serverIds = new Map<string, string>()
+
+  constructor(client: MatrixClient, notify: () => void) {
+    this.#client = client
+    this.#notify = notify
+  }
+
+  recordServerId(localId: string, serverId: string): void {
+    this.#serverIds.set(localId, serverId)
+  }
+
+  /**
+   * The room, once sync has it with its state. Just after a reload the
+   * screen shows it from the cache before sync brings it: what is sent then
+   * waits for it a few seconds instead of failing.
+   */
+  async #roomWhenSynced(roomId: string): Promise<ClientRoom | null> {
+    const isReady = (room: ClientRoom | null): room is ClientRoom =>
+      room !== null &&
+      (room.hasEncryptionStateEvent() || this.#isStateLoaded(room))
+    for (let waited = 0; waited < ROOM_SYNC_WAIT_MS; waited += 250) {
+      const room = this.#client.getRoom(roomId)
+      if (isReady(room)) return room
+      await wait(250)
+    }
+    return this.#client.getRoom(roomId)
+  }
+
+  async saveAttachment(
+    roomId: string,
+    file: AttachmentUpload,
+    threadId: string | null,
+    onProgress?: (progress: UploadProgress) => void
+  ): Promise<Result<SendAttachmentError>> {
+    const room = await this.#roomWhenSynced(roomId)
+    if (!room) return { ok: false, error: 'room_not_found' }
+    if (!room.hasEncryptionStateEvent() && !this.#isStateLoaded(room)) {
+      return { ok: false, error: 'room_not_ready' }
+    }
+    try {
+      await sendAttachment(
+        this.#client,
+        roomId,
+        file,
+        room.hasEncryptionStateEvent(),
+        threadId,
+        onProgress
+      )
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+    return { ok: true }
+  }
+
+  #isStateLoaded(room: ClientRoom): boolean {
+    const create = liveState(room)?.getStateEvents('m.room.create', '')
+    return create !== null && create !== undefined
+  }
+
+  /** Sends an event once the room can tell whether it is encrypted. */
+  async #send(
+    roomId: string,
+    send: () => Promise<unknown>
+  ): Promise<Result<SendMessageError>> {
+    const room = await this.#roomWhenSynced(roomId)
+    if (!room) return { ok: false, error: 'room_not_found' }
+    // A room appears before its state: sending now would go out in clear text
+    // in a room that turns out to be encrypted
+    if (!room.hasEncryptionStateEvent() && !this.#isStateLoaded(room)) {
+      return { ok: false, error: 'room_not_ready' }
+    }
+    try {
+      await send()
+    } catch (error) {
+      // Sending it again would fail the same way
+      return {
+        ok: false,
+        error:
+          error instanceof MatrixError && error.errcode === 'M_TOO_LARGE'
+            ? 'too_large'
+            : 'request_failed'
+      }
+    }
+    return { ok: true }
+  }
+
+  saveMessage(
+    roomId: string,
+    text: string,
+    replyToId: string | null,
+    mentions: readonly Mention[],
+    command: BotCommand | null = null,
+    isEmote = false
+  ): Promise<Result<SendMessageError>> {
+    return this.#send(roomId, () =>
+      this.#client.sendMessage(roomId, {
+        ...buildTextContent(text, mentions, isEmote),
+        ...(command ? buildCommandContent(text, command) : {}),
+        // No fallback quote in the body: removed from the spec in v1.13
+        ...(replyToId
+          ? { 'm.relates_to': { 'm.in_reply_to': { event_id: replyToId } } }
+          : {})
+      } as never)
+    )
+  }
+
+  /**
+   * The server id of a message: a message just sent from here has a local id
+   * until the server confirms it, and a relation to that id would fail.
+   */
+  sentEventId(roomId: string, eventId: string): Promise<string> {
+    const serverId = this.#serverIds.get(eventId)
+    if (serverId) return Promise.resolve(serverId)
+    const event = this.#client.getRoom(roomId)?.findEventById(eventId)
+    if (!event) return Promise.resolve(eventId)
+    // Sent: the server id is already there
+    if (!event.status || event.status === EventStatus.SENT) {
+      return Promise.resolve(event.getId() ?? eventId)
+    }
+    return new Promise((resolve, reject) => {
+      event.once(MatrixEventEvent.LocalEventIdReplaced, () => {
+        resolve(event.getId() ?? eventId)
+      })
+      event.on(MatrixEventEvent.Status, (_event, status) => {
+        if (
+          status === EventStatus.NOT_SENT ||
+          status === EventStatus.CANCELLED
+        ) {
+          reject(new Error('The message was not sent'))
+        }
+      })
+    })
+  }
+
+  /** A message of this session that the server refused or never got. */
+  #failedEvent(
+    roomId: string,
+    messageId: string
+  ): { room: ClientRoom; event: MatrixEvent } | null {
+    const room = this.#client.getRoom(roomId)
+    const event = room?.findEventById(messageId)
+    return room && event?.status === EventStatus.NOT_SENT
+      ? { room, event }
+      : null
+  }
+
+  async saveResend(
+    roomId: string,
+    messageId: string
+  ): Promise<Result<SendMessageError>> {
+    const failed = this.#failedEvent(roomId, messageId)
+    if (!failed) return { ok: false, error: 'room_not_found' }
+    try {
+      await this.#client.resendEvent(failed.event, failed.room)
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+    return { ok: true }
+  }
+
+  saveDiscard(
+    roomId: string,
+    messageId: string
+  ): Promise<Result<SendMessageError>> {
+    const failed = this.#failedEvent(roomId, messageId)
+    if (!failed) return Promise.resolve({ ok: false, error: 'room_not_found' })
+    this.#client.cancelPendingEvent(failed.event)
+    this.#notify()
+    return Promise.resolve({ ok: true })
+  }
+
+  saveEdit(
+    roomId: string,
+    messageId: string,
+    text: string
+  ): Promise<Result<SendMessageError>> {
+    // The correction is formatted as a new message is (Markdown)
+    const { 'm.mentions': _mentions, ...corrected } = buildTextContent(text, [])
+    return this.#send(roomId, async () =>
+      this.#client.sendMessage(roomId, {
+        msgtype: MsgType.Text,
+        // What clients without edits show
+        body: `* ${text}`,
+        'm.new_content': corrected as { msgtype: MsgType.Text; body: string },
+        'm.relates_to': {
+          rel_type: RelationType.Replace,
+          event_id: await this.sentEventId(roomId, messageId)
+        }
+      })
+    )
+  }
+
+  saveReaction(
+    roomId: string,
+    messageId: string,
+    key: string
+  ): Promise<Result<SendMessageError>> {
+    return this.#send(roomId, async () =>
+      this.#client.sendEvent(roomId, EventType.Reaction, {
+        'm.relates_to': {
+          rel_type: RelationType.Annotation,
+          event_id: await this.sentEventId(roomId, messageId),
+          key
+        }
+      })
+    )
+  }
+
+  async saveRedaction(
+    roomId: string,
+    eventId: string
+  ): Promise<Result<RoomRequestError>> {
+    if (!this.#client.getRoom(roomId)) {
+      return { ok: false, error: 'room_not_found' }
+    }
+    try {
+      await this.#client.redactEvent(
+        roomId,
+        await this.sentEventId(roomId, eventId)
+      )
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+    return { ok: true }
+  }
+
+  async saveReport(
+    roomId: string,
+    messageId: string,
+    reason: string
+  ): Promise<Result<RoomRequestError>> {
+    if (!this.#client.getRoom(roomId)) {
+      return { ok: false, error: 'room_not_found' }
+    }
+    try {
+      // -100: the most offensive score; the spec keeps it for older servers
+      await this.#client.reportEvent(
+        roomId,
+        await this.sentEventId(roomId, messageId),
+        -100,
+        reason
+      )
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+    return { ok: true }
+  }
+
+  saveForward(
+    fromRoomId: string,
+    messageId: string,
+    toRoomId: string
+  ): Promise<Result<SendMessageError>> {
+    const event = this.#client.getRoom(fromRoomId)?.findEventById(messageId)
+    if (!event) return Promise.resolve({ ok: false, error: 'room_not_found' })
+    return this.#send(toRoomId, () =>
+      this.#client.sendMessage(
+        toRoomId,
+        // Any content of a message goes as it came
+        toForwardedContent(event.getContent()) as never
+      )
+    )
+  }
+
+  saveThreadReply(
+    roomId: string,
+    threadId: string,
+    text: string,
+    mentions: readonly Mention[],
+    command: BotCommand | null = null,
+    isEmote = false
+  ): Promise<Result<SendMessageError>> {
+    // The SDK adds the m.thread relation (with its reply fallback)
+    return this.#send(roomId, () =>
+      this.#client.sendMessage(roomId, threadId, {
+        ...buildTextContent(text, mentions, isEmote),
+        ...(command ? buildCommandContent(text, command) : {})
+      } as never)
+    )
+  }
+}

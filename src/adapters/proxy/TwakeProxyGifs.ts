@@ -1,5 +1,5 @@
 import { REQUEST_TIMEOUT_MS, retryAfterMs, wait } from '@/adapters/http'
-import { type Gifs } from '@/application/ports/Gifs'
+import { type Gifs, type OpenIdToken } from '@/application/ports/Gifs'
 import { type Gif, type GifPage } from '@/domain/gif'
 import { isRecord } from '@/domain/json'
 
@@ -9,13 +9,6 @@ const TOKEN_MARGIN_MS = 60_000
 // The proxy does not expose Retry-After to the browser (CORS): a short wait
 const RETRY_AFTER_MS = 2_000
 const MAX_RETRY_AFTER_MS = 10_000
-
-/** The answer of `POST /_matrix/client/v3/user/{userId}/openid/request_token`. */
-export interface OpenIdToken {
-  access_token: string
-  expires_in: number
-  matrix_server_name: string
-}
 
 /**
  * GIFs through twake-common-proxy, which calls Klipy for us (DECISION.md

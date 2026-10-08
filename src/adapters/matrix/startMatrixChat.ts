@@ -4,8 +4,9 @@ import { SlidingSync } from 'matrix-js-sdk/lib/sliding-sync'
 
 import { type SearchIndex } from '@/application/ports/SearchIndex'
 
-import { MatrixChatRepository, ROOM_LIST } from './MatrixChatRepository'
+import { MatrixChatRepository } from './MatrixChatRepository'
 import { MatrixEncryption, RecoveryKeyHolder } from './MatrixEncryption'
+import { ROOM_LIST } from './MatrixRoomListReader'
 import { MatrixRoomManagement } from './MatrixRoomManagement'
 import { type MatrixCredentials } from './matrixLogin'
 
