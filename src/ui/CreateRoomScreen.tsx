@@ -67,7 +67,7 @@ function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
   const [isPublic, setIsPublic] = useState(false)
   const [parent, setParent] = useState(searchParams.get('parent') ?? NO_PARENT)
   const [person, setPerson] = useState<PickedPerson | null>(null)
-  // A Broadcast (D89): who follows it, its address, whether followers react
+  // A Broadcast (D90): who follows it, its address, whether followers react
   const [access, setAccess] = useState<PageAccess>('open')
   const [typedSlug, setTypedSlug] = useState<string | null>(null)
   const slug = typedSlug ?? suggestSlug(name)

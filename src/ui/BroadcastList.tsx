@@ -21,7 +21,7 @@ import { chatKeys, roomListQuery } from './queries'
 import { roomLabel } from './rankRooms'
 import { useI18n } from './useI18n'
 
-/** The room is a Broadcast (D89): it lives in the Broadcasts of the rail. */
+/** The room is a Broadcast (D90): it lives in the Broadcasts of the rail. */
 export function useIsPage(roomId: string | null): boolean {
   const { app, accountKey } = useChatApp()
   const { data: entries } = useQuery(roomListQuery(app, accountKey))
@@ -34,7 +34,7 @@ export function useIsPage(roomId: string | null): boolean {
 }
 
 /**
- * The Broadcasts of the rail (DECISION.md D89), apart from the discussions:
+ * The Broadcasts of the rail (DECISION.md D90), apart from the discussions:
  * the ones the user follows, then the ones of the directory to follow.
  */
 export function BroadcastList(): ReactElement {

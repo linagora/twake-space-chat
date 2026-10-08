@@ -49,7 +49,7 @@ const ENCRYPTION_STATE = {
   content: { algorithm: 'm.megolm.v1.aes-sha2' }
 }
 
-/** How the public page of a Broadcast looks (D89). */
+/** How the public page of a Broadcast looks (D90). */
 export const PAGE_STYLE_TYPE = 'app.twake.chat.page_style'
 
 /** Rooms of the public directory shown for one search. */
@@ -137,7 +137,7 @@ const CALL_MEMBER_TYPE = 'org.matrix.msc3401.call.member'
  * and a space are in the clear (a direct conversation is encrypted, apart).
  */
 export function buildCreateRoomOptions(room: NewRoom): ICreateRoomOpts {
-  // A Broadcast is never in a space (D89)
+  // A Broadcast is never in a space (D90)
   const page = room.kind === 'page' ? room.page : undefined
   const parent = page ? null : room.parentSpaceId
   const isOpenPage = page?.access === 'open'
@@ -150,7 +150,7 @@ export function buildCreateRoomOptions(room: NewRoom): ICreateRoomOpts {
     // Public: anyone may join, and the directory lists it (D42)
     preset: isPublic ? Preset.PublicChat : Preset.PrivateChat,
     ...(isListed ? { visibility: Visibility.Public } : {}),
-    // The address of its public page, `/b/<slug>` (D89)
+    // The address of its public page, `/b/<slug>` (D90)
     ...(isOpenPage ? { room_alias_name: page.slug } : {}),
     ...(room.kind === 'space'
       ? { creation_content: { type: RoomType.Space } }
@@ -175,12 +175,12 @@ export function buildCreateRoomOptions(room: NewRoom): ICreateRoomOpts {
         'm.poll.response': 0,
         // Any member marks a thread resolved (D56)
         [THREAD_RESOLVED]: 0,
-        // Followers react when the Broadcast lets them (D89)
+        // Followers react when the Broadcast lets them (D90)
         ...(page?.allowsReactions ? { [EventType.Reaction]: 0 } : {})
       }
     },
     initial_state: [
-      // Its history is read by anyone, the public page too (D89); never
+      // Its history is read by anyone, the public page too (D90); never
       // for a channel, which `public_chat` leaves to its members
       ...(isOpenPage
         ? [

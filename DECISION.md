@@ -1909,7 +1909,33 @@ went out alone and the quote was lost.
 - In a thread nothing changes: replies there have no quote, the file goes
   into the thread.
 
-## D89. Broadcasts: pages people follow, with a public web page (decided by Clément, 2026-10-08)
+## D89. Images sent together show as one album (decided by Clément, 2026-10-08)
+
+Asked by Clément, as Telegram draws it: several images in one bubble, as a
+grid. Matrix has no album (each image stays its own `m.image`), so the client
+groups them when it draws the timeline (`groupAlbums`); other clients show
+the images one by one.
+
+- Joined: images of one person, one after the other, without caption, reply
+  or thread, at most a minute apart and the same day. Ten at most; the
+  first unread starts a new album.
+- Two columns of square tiles, the last of an odd count across both
+  (`ds/AlbumGrid`). The bubble has the author of the first and the time and
+  ticks of the last.
+- Each tile stays a message: its « … » menu (on hover and keyboard focus),
+  its reactions, its anchor for a link, its viewer. Starting a thread from
+  a tile is not offered: a thread starts from an image alone.
+- While messages are being ticked, the images show one by one.
+- The « … » of a tile stands over its top right corner: D84 places that of
+  a bubble, and a tile has no bubble of its own.
+- Ceilings: a tile with reactions makes its row taller than its neighbour;
+  the rows are a little further apart than the columns (the margin of
+  `ImagePreview`).
+- The file picker of the composer takes several files at once; each is
+  confirmed in its dialog, as before.
+- No new event: opening a tile sends `attachment_viewed`.
+
+## D90. Broadcasts: pages people follow, with a public web page (decided by Clément, 2026-10-08)
 
 Asked by Clément, from the review of the product team: Discussions keep the
 channels, the direct messages and the spaces; a separate entity of the rail,

@@ -21,7 +21,7 @@ export interface Room {
    */
   isVoice?: boolean
   /**
-   * A Broadcast (DECISION.md D89): a page people follow, apart from the
+   * A Broadcast (DECISION.md D90): a page people follow, apart from the
    * discussions, with a public web page when it is open to anyone. Absent
    * from a list kept by an older session.
    */
@@ -42,7 +42,7 @@ export interface Room {
 /** The `type` of the `m.room.create` of a voice room (D61). */
 export const VOICE_ROOM_TYPE = 'app.twake.chat.voice_room'
 
-/** The `type` of the `m.room.create` of a Broadcast (D89). */
+/** The `type` of the `m.room.create` of a Broadcast (D90). */
 export const PAGE_ROOM_TYPE = 'app.twake.chat.page'
 
 /**

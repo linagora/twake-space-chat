@@ -7,12 +7,12 @@ export type NewRoomKind =
   'discussion' | 'broadcast' | 'space' | 'voice' | 'page'
 
 /**
- * Who may follow a Broadcast (D89): anyone (with its public web page), on
+ * Who may follow a Broadcast (D90): anyone (with its public web page), on
  * invitation, or after an administrator approves the request (knock).
  */
 export type PageAccess = 'open' | 'invite' | 'approval'
 
-/** What a new Broadcast adds to a room (D89). */
+/** What a new Broadcast adds to a room (D90). */
 export interface NewPage {
   access: PageAccess
   /** Followers react to its posts (`m.reaction` at level 0). */
@@ -209,7 +209,7 @@ export interface FollowRequest {
 }
 
 /**
- * How the public page of a Broadcast looks (D89), in its state
+ * How the public page of a Broadcast looks (D90), in its state
  * `app.twake.chat.page_style`. Its picture is the avatar of the room and its
  * description the topic.
  */

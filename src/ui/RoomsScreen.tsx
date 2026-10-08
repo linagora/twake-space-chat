@@ -126,7 +126,7 @@ function RoomScreen({
   }, [id, threadId, onThread])
 
   const Shell = isEmbedded ? ChatShell : FramedShell
-  // A Broadcast opens beside the other Broadcasts (D89)
+  // A Broadcast opens beside the other Broadcasts (D90)
   const isPage = useIsPage(id)
 
   return (

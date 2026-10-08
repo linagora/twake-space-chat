@@ -19,7 +19,7 @@ export type RoomManagementError =
   | 'forbidden'
   | 'not_found'
   | 'request_failed'
-  /** The address of a new Broadcast is another room's (D89). */
+  /** The address of a new Broadcast is another room's (D90). */
   | 'address_taken'
 
 /**
@@ -88,7 +88,7 @@ export interface RoomManagement {
   fetchSpaceChildren(spaceId: string): Promise<readonly SpaceChild[]>
   /** The rooms of the public directory of the homeserver matching `term`. */
   fetchPublicRooms(term: string): Promise<readonly PublicRoom[]>
-  /** The Broadcasts of the public directory matching `term` (D89). */
+  /** The Broadcasts of the public directory matching `term` (D90). */
   fetchPublicPages(term: string): Promise<readonly PublicPage[]>
   /** Asks to join a room on approval (knock). */
   saveKnock(roomIdOrAlias: string): Promise<Result<RoomManagementError>>

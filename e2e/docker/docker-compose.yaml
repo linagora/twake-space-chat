@@ -195,7 +195,7 @@ services:
   # (@hermes_demo:localhost), in the network of Synapse. Its .env is written
   # by scripts/start.sh (token of the account, model key); the container is
   # started only when a model key is there. Data under .data/hermes.
-  # The public pages of the Broadcasts (D89): read only, as the account
+  # The public pages of the Broadcasts (D90): read only, as the account
   # @pages:localhost, whose token start.sh writes in .data/pages.env
   pages:
     build: ../../broadcast-pages

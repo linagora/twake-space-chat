@@ -31,7 +31,7 @@ interface Deps {
 
 export type CreateRoomError =
   | 'empty_name'
-  /** The address of an open Broadcast (D89): letters, digits and dashes. */
+  /** The address of an open Broadcast (D90): letters, digits and dashes. */
   | 'invalid_address'
   | RoomManagementError
 
@@ -67,7 +67,7 @@ export function makeCreateRoom({
           ...room,
           name,
           topic: room.topic.trim(),
-          // A Broadcast is never in a space (D89)
+          // A Broadcast is never in a space (D90)
           ...(page ? { parentSpaceId: null } : {})
         })
         // On by default (D74): the app creates rooms in the clear only, so a

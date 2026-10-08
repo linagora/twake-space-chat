@@ -2,7 +2,7 @@ import { isEmbedded } from '@/app/embedSignIn'
 
 /**
  * What the « New » menu of the room list creates (D75), and a Broadcast,
- * made from the Broadcasts of the rail (D89).
+ * made from the Broadcasts of the rail (D90).
  */
 export type CreateKind =
   'direct' | 'group' | 'feed' | 'space' | 'voice' | 'page'

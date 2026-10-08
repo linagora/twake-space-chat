@@ -288,7 +288,7 @@ export type AnalyticsEvent =
       isInSpace: boolean
       /** Listed in the public directory (D42). */
       isPublic: boolean
-      /** Who may follow a Broadcast (D89). */
+      /** Who may follow a Broadcast (D90). */
       access?: PageAccess
       input: InputMethod
     }
