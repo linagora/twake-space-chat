@@ -1262,7 +1262,9 @@ client has the first two; Element reads all three.
   hidden**. Each presence event updates the status in the screens at once.
   A first read (`GET /presence/{userId}/status`) fills what the sync has not
   said yet. It shows in the profile panel and in the header of a direct
-  room. The online state is not shown. The account menu of the frame sets
+  room. The profile panel also says « Online » or « Last seen … » (or
+  « Offline » when no date is known), from the same events; nothing when the
+  server hides the presence. The header of a direct room does not show it. The account menu of the frame sets
   it; `/embed/` has no frame, so no entry there.
 - Out of scope: polls with several answers, editing a poll, polls in
   threads; transcription of voice messages, a live waveform while

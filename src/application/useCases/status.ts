@@ -2,6 +2,7 @@ import { type InputMethod } from '@/application/analytics/events'
 import { type Analytics } from '@/application/ports/Analytics'
 import {
   type Presence,
+  type PresenceState,
   type SaveStatusError
 } from '@/application/ports/Presence'
 import { type Result } from '@/domain/result'
@@ -14,6 +15,13 @@ export type FetchStatus = (userId: string) => Promise<string | null>
 /** The status of a person, fetched where they are shown (D54). */
 export function makeFetchStatus(deps: { presence: Presence }): FetchStatus {
   return userId => deps.presence.fetchStatus(userId)
+}
+
+export type FetchPresence = (userId: string) => Promise<PresenceState | null>
+
+/** Online or last seen, where a profile is shown; null when hidden. */
+export function makeFetchPresence(deps: { presence: Presence }): FetchPresence {
+  return userId => deps.presence.fetchPresence(userId)
 }
 
 export type SetStatus = (

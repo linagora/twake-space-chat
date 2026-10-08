@@ -25,6 +25,7 @@ import { composeMail } from './MailCompose'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
+import { formatAge } from './format'
 import {
   ignoredUsersQuery,
   membersQuery,
@@ -35,7 +36,7 @@ import { useI18n } from './useI18n'
 import { useMyBot, useIsMyAssistant } from './useMyBot'
 import { usePerson } from './usePerson'
 import { useSidePaneLevel } from './useSidePaneLevel'
-import { useStatus } from './useStatus'
+import { usePresence, useStatus } from './useStatus'
 
 const ROLES: readonly MemberRole[] = ['member', 'moderator', 'admin']
 
@@ -57,7 +58,7 @@ export function ProfilePanel({
 }): ReactElement {
   const assistant = useIsMyAssistant()
   const level = useSidePaneLevel()
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const { app, accountKey, userId: ownUserId, twakeMailUrl } = useChatApp()
   const myBot = useMyBot()
   const navigate = useNavigate()
@@ -77,6 +78,7 @@ export function ProfilePanel({
   })
 
   const status = useStatus(userId)
+  const presence = usePresence(userId)
   const email = person?.emails[0]
 
   const member = members.find(candidate => candidate.userId === userId)
@@ -159,6 +161,21 @@ export function ProfilePanel({
         {status ? (
           <Typography variant="body2" data-testid="profile-status">
             {status}
+          </Typography>
+        ) : null}
+        {presence ? (
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            data-testid="profile-presence"
+          >
+            {presence.isOnline
+              ? t('profile.online')
+              : presence.lastActiveAt !== null
+                ? t('profile.lastSeen', {
+                    when: formatAge(presence.lastActiveAt, Date.now(), lang)
+                  })
+                : t('profile.offline')}
           </Typography>
         ) : null}
       </PanelHero>

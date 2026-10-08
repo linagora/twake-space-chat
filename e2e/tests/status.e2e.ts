@@ -53,3 +53,20 @@ test('a user sets their status, then clears it', async fixtures => {
   await expect(screen.getByTestId('status-field')).toHaveCount(0)
   expect(await bobReadsStatusOf('@alice:localhost')).toBe('')
 })
+
+test('alice sees that bob is online in his profile', async fixtures => {
+  const { screen } = fixtures
+  const name = `Presence ${String(Date.now())}`
+  await createRoom(name, 'Is he here')
+  await bobSetsStatus(`Here ${name}`)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  await screen
+    .getByRole('button', { name: /^View the profile of / })
+    .first()
+    .click()
+  await expect(screen.getByTestId('profile-presence')).toHaveText('Online', {
+    timeout: 30_000
+  })
+})

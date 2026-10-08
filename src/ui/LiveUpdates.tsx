@@ -45,8 +45,9 @@ export function LiveUpdates(): null {
   // The live statuses (D54) replace what the screens fetched
   useEffect(
     () =>
-      app.subscribeStatuses?.((userId, status) => {
+      app.subscribeStatuses?.((userId, status, presence) => {
         queryClient.setQueryData(['status', accountKey, userId], status)
+        queryClient.setQueryData(['presence', accountKey, userId], presence)
       }),
     [app, accountKey, queryClient]
   )

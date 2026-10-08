@@ -3,6 +3,7 @@ import { MatrixError, Method, type MatrixClient } from 'matrix-js-sdk'
 import { wait } from '@/adapters/http'
 import {
   type Presence,
+  type PresenceState,
   type SaveStatusError,
   type StatusListener
 } from '@/application/ports/Presence'
@@ -24,7 +25,31 @@ const MAX_RETRY_WAIT_MS = 10_000
 interface PresenceSyncResponse {
   next_batch: string
   presence?: {
-    events?: { sender?: string; content?: { status_msg?: unknown } }[]
+    events?: {
+      sender?: string
+      content?: {
+        status_msg?: unknown
+        presence?: unknown
+        currently_active?: unknown
+        last_active_ago?: unknown
+      }
+    }[]
+  }
+}
+
+// `last_active_ago` is relative to the answer: fixed to a date on receipt
+function toPresenceState(content: {
+  presence?: unknown
+  currently_active?: unknown
+  last_active_ago?: unknown
+}): PresenceState {
+  return {
+    isOnline:
+      content.presence === 'online' || content.currently_active === true,
+    lastActiveAt:
+      typeof content.last_active_ago === 'number'
+        ? Date.now() - content.last_active_ago
+        : null
   }
 }
 
@@ -83,7 +108,10 @@ export class MatrixPresence implements Presence {
           for (const listener of this.#listeners) {
             listener(
               event.sender,
-              typeof status === 'string' && status.trim() !== '' ? status : null
+              typeof status === 'string' && status.trim() !== ''
+                ? status
+                : null,
+              toPresenceState(event.content ?? {})
             )
           }
         }
@@ -100,6 +128,14 @@ export class MatrixPresence implements Presence {
       return typeof status === 'string' && status.trim() !== '' ? status : null
     } catch {
       // Presence off on the server, or a person it does not share: no status
+      return null
+    }
+  }
+
+  async fetchPresence(userId: string): Promise<PresenceState | null> {
+    try {
+      return toPresenceState(await this.#client.getPresence(userId))
+    } catch {
       return null
     }
   }
