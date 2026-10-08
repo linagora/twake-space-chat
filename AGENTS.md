@@ -29,7 +29,8 @@ the room alone, without that frame or the room list. Its call covers the
 whole page of Twake Space (`fillPage` of `@linagora/twake-embed`, D47). It is a route,
 never a condition on `TWAKE_SPACE_URL`. The frame never navigates for the
 SSO: `src/app/embedSignIn.ts` signs in in a hidden frame, then a popup.
-Only `/embed/` may be framed (`docker/nginx/embed-headers.conf`). The
+Only `/embed/` may be framed (`docker/nginx/embed-headers.conf`), and
+`/oidc/callback`, whose popup Twake Space sandboxes: no COOP there. The
 history, the login request and the overlay page (`/embed/overlay.html`) come
 from `@linagora/twake-embed` through `src/app/twakeSpace.ts` (D43). Voice
 messages need `allow="microphone"` on the frame of Twake Space (D54). The

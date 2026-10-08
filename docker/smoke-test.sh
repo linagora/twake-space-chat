@@ -73,6 +73,8 @@ expect 'CSP: Twake Space may frame the embedded room' "$embed_csp" "*frame-ances
 expect 'CSP: the embedded room frames the homeserver and the SSO' \
   "$embed_csp" "*frame-src 'self' https://matrix.example.com https://sso.example.com;*"
 expect 'no COOP on the embedded room, for the sign-in popup' "$(header /embed/rooms/abc Cross-Origin-Opener-Policy)" ''
+expect 'no COOP on the Twake SSO callback, for the sandboxed popup' "$(header /oidc/callback Cross-Origin-Opener-Policy)" ''
+expect 'the Twake SSO callback serves index.html' "$(body "$BASE/oidc/callback")" '*<div id="root"*'
 expect 'the overlay of Twake Space is a file, not the app' "$(body "$BASE/embed/overlay.html")" '!(*<div id="root"*)'
 expect 'CSP: Twake Space may frame the overlay' \
   "$(header /embed/overlay.html Content-Security-Policy)" "*frame-ancestors 'self' https://space.example.com"
