@@ -8,8 +8,8 @@ import { useCopy } from './useCopy'
 
 /**
  * The public web page of a room, served by ToM (DECISION.md D112), and its
- * copy. `link` is null when there is none: the history of the room is kept to
- * its members, it is encrypted, or the app knows no `PUBLIC_PAGES_URL`.
+ * copy. `link` is null when there is none: the room is private, encrypted, or
+ * the app knows no `PUBLIC_PAGES_URL` (D112, D115).
  */
 export function usePublicLink(roomId: string): {
   link: string | null

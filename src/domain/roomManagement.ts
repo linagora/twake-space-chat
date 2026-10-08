@@ -277,10 +277,13 @@ export function isValidSlug(slug: string): boolean {
 /**
  * The path of the public page of a room on ToM (DECISION.md D112): `/b/<slug>`
  * for a room with an address, `/b/<room id>` otherwise. Null when ToM serves
- * none: a room only its members read, an encrypted one or a space.
+ * none: a private room whose history only its members read, an encrypted one
+ * or a space.
  */
 export function publicPagePath(room: Room): string | null {
-  if (room.isWorldReadable !== true || room.isEncrypted === true) return null
+  // Anyone may read it, or join it and then read it
+  const isPublic = room.isWorldReadable === true || room.isOpenToAll === true
+  if (!isPublic || room.isEncrypted === true) return null
   if (room.isSpace) return null
   const slug = room.alias?.slice(1, room.alias.indexOf(':'))
   return `/b/${slug !== undefined && isValidSlug(slug) ? slug : encodeURIComponent(room.id)}`

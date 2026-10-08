@@ -57,6 +57,7 @@ export function normalizeSlidingSyncRoom(
   let isEncrypted = previous?.room.isEncrypted === true
   let alias = previous?.room.alias
   let isWorldReadable = previous?.room.isWorldReadable === true
+  let isOpenToAll = previous?.room.isOpenToAll === true
   let postPowerLevel = previous?.room.postPowerLevel ?? 0
   let defaultUserPowerLevel = previous?.defaultUserPowerLevel ?? 0
   const childRoomIds = new Set(previous?.childRoomIds)
@@ -75,6 +76,8 @@ export function normalizeSlidingSyncRoom(
       isEncrypted = true
     } else if (event.type === 'm.room.history_visibility') {
       isWorldReadable = content.history_visibility === 'world_readable'
+    } else if (event.type === 'm.room.join_rules') {
+      isOpenToAll = content.join_rule === 'public'
     } else if (event.type === 'm.room.canonical_alias') {
       alias =
         nonEmpty(
@@ -123,6 +126,7 @@ export function normalizeSlidingSyncRoom(
       ...(createdAt !== undefined ? { createdAt } : {}),
       ...(isEncrypted ? { isEncrypted } : {}),
       ...(isWorldReadable ? { isWorldReadable } : {}),
+      ...(isOpenToAll ? { isOpenToAll } : {}),
       kind: computeRoomKind({
         isDirect: data.is_dm ?? previous?.room.kind === 'direct',
         postPowerLevel,

@@ -120,14 +120,14 @@ point) are in `DECISION.md`: read it first.
   The listener of the suggestions (D74, `suggestions_user_id` of the
   well-known, `ChatApp.rooms.channelSuggestions`) is invited to every room
   the app creates, in a space or not (D102), and by Synapse to every room
-  created in the clear by any client (`synapse-module/`, D113; with
+  created in the clear by any client (`synapse-module/`, D115; with
   `invite-listener.mjs` for the older ones); its membership is the per-channel switch
   (`ui/RoomSuggestionsSection`), never offered for a direct or encrypted room.
 - **Broadcasts** (DECISION.md D90): a room typed `app.twake.chat.page` in
   its `m.room.create` (`Room.isPage`), listed with the discussions, under
   their filter « Broadcasts » with the channels where only moderators post
-  (D109). An open one has an address `#slug`. Any room whose history is
-  `world_readable` (not encrypted) has a public web page, served by ToM
+  (D109). An open one has an address `#slug`. Any room anyone may join or
+  whose history is `world_readable` (not encrypted, D115) has a public web page, served by ToM
   (D112, module `public-pages`: `/b/<slug>` or `/b/<room id>`, server-side
   HTML, read only, `PUBLIC_PAGES_URL`); `usePublicLink` gives its link to
   the empty broadcast channel, the info and the settings of a Broadcast.
