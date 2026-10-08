@@ -3,7 +3,7 @@ import { useState, type ReactElement } from 'react'
 import { Dots, Icon } from '@linagora/twake-icons'
 import { Alert, Menu, MenuItem, Snackbar } from '@linagora/twake-mui'
 
-import { type RoomListEntry } from '@/application/useCases/fetchRoomList'
+import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { isUnread, type RoomTag } from '@/domain/readState'
 import { type Result } from '@/domain/result'
 import { IconAction } from '@/ds/IconAction/IconAction'

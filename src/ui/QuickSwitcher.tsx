@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router'
 
 import { Alert, Box, Button } from '@linagora/twake-mui'
 
-import { type RoomListEntry } from '@/application/useCases/fetchRoomList'
+import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { type PublicRoom } from '@/domain/roomManagement'
 import { type IndexedMessage } from '@/domain/search'
 import { RoomRow } from '@/ds/RoomRow/RoomRow'

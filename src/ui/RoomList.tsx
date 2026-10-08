@@ -17,7 +17,7 @@ import {
   Typography
 } from '@linagora/twake-mui'
 
-import { type RoomListEntry } from '@/application/useCases/fetchRoomList'
+import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { normalizeForSearch } from '@/domain/message'
 import { type NotificationLevel } from '@/domain/notifications'
 import { computeTotalUnread, isUnread } from '@/domain/readState'

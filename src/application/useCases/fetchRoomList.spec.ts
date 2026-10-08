@@ -1,8 +1,9 @@
 import { InMemoryChatRepository } from '@/adapters/memory/InMemoryChatRepository'
+import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { type Message } from '@/domain/message'
 import { type Room } from '@/domain/room'
 
-import { makeFetchRoomList, type RoomListEntry } from './fetchRoomList'
+import { makeFetchRoomList } from './fetchRoomList'
 
 const makeRoom = (id: string): Room => ({
   id,

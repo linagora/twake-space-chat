@@ -30,8 +30,9 @@ import {
   Typography
 } from '@linagora/twake-mui'
 
-import { type SearchMessagesResult } from '@/application/useCases/roomActions'
+import { type SearchMessagesResult } from '@/application/useCases/search'
 import { type NotificationLevel } from '@/domain/notifications'
+import { isRoomOwner } from '@/domain/roomManagement'
 import { Arriving } from '@/ds/Arriving/Arriving'
 import { Highlight } from '@/ds/Highlight/Highlight'
 import { IconAction } from '@/ds/IconAction/IconAction'
@@ -364,9 +365,7 @@ export function InfoPanel({
     myBot !== null &&
     app.inviteMyAssistant !== null &&
     permissions !== undefined &&
-    permissions.canInvite &&
-    // TODO(isRoomOwner)
-    permissions.ownPowerLevel >= 100 &&
+    isRoomOwner(permissions) &&
     !members.some(member => member.userId === myBot.userId)
   const inviteAssistant = useMutation({
     mutationFn: async () => {

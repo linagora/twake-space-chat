@@ -1,4 +1,4 @@
-import { type RoomListEntry } from '@/application/useCases/fetchRoomList'
+import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { normalizeForSearch } from '@/domain/message'
 import { isUnread } from '@/domain/readState'
 

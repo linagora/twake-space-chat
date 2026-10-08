@@ -60,7 +60,6 @@ function renderBadges(chatRepository: InMemoryChatRepository): () => number {
           app,
           accountKey: ACCOUNT,
           userId: ACCOUNT
-
         }}
       >
         <LiveUpdates />

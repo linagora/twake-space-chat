@@ -6,8 +6,6 @@ import {
 
 import { readRoomUnread } from './readRoomUnread'
 
-export type { RoomListEntry }
-
 export type FetchRoomList = () => Promise<readonly RoomListEntry[]>
 
 /**

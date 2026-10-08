@@ -14,7 +14,6 @@ import { type Result } from '@/domain/result'
 import { tracked } from './tracked'
 
 // ponytail: the info panel still imports it from here; its lot moves it
-export type { SearchMessagesResult } from './search'
 
 export type SetNotificationLevel = (
   roomId: string,
