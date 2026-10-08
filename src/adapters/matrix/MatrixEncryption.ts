@@ -330,7 +330,8 @@ export class MatrixEncryption implements Encryption {
           lastSeenAt: device.last_seen_ts ?? null,
           isCurrent: device.device_id === currentId,
           isVerified: status?.crossSigningVerified ?? false,
-          hasEncryption: withKeys?.has(device.device_id) ?? false
+          hasEncryption: withKeys?.has(device.device_id) ?? false,
+          isBlocked: status?.blocked ?? false
         }
       })
     )
@@ -363,6 +364,21 @@ export class MatrixEncryption implements Encryption {
   ): Promise<Result<'request_failed'>> {
     try {
       await this.#client.setDeviceDetails(deviceId, { display_name: name })
+      return { ok: true }
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+  }
+
+  async saveDeviceBlock(
+    deviceId: string,
+    isBlocked: boolean
+  ): Promise<Result<'request_failed'>> {
+    const userId = this.#client.getUserId()
+    const crypto = this.#client.getCrypto()
+    if (!userId || !crypto) return { ok: false, error: 'request_failed' }
+    try {
+      await crypto.setDeviceBlocked(userId, deviceId, isBlocked)
       return { ok: true }
     } catch {
       return { ok: false, error: 'request_failed' }

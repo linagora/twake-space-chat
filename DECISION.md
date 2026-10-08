@@ -1877,3 +1877,20 @@ a broadcast channel, one person for a direct message, a microphone for a
 voice room. The assistant has none: its shimmering border already marks it.
 The badge stays decorative (`aria-hidden`); the name and the list give the
 rest.
+
+## D87. A device of the user can be blocked from this browser, through a patch of matrix-js-sdk (decided by Clément, 2026-10-08)
+
+Settings › Security and devices offers Block / Unblock on the other devices
+of the user that have encryption keys, with a « Blocked » badge and a
+confirmation. A blocked device gets no message keys from this browser; the
+choice is local to it (nothing is sent, the other devices of the user keep
+sharing keys). The Rust crypto does it (`LocalTrust.BlackListed`) but the
+public `CryptoApi` of matrix-js-sdk 43 does not expose it. The change is
+proposed upstream (matrix-org/matrix-js-sdk#5613: `setDeviceBlocked`,
+`DeviceVerificationStatus.blocked`) and applied meanwhile by
+`patches/matrix-js-sdk+43.0.0.patch` (`patch-package`, `postinstall`; the
+Dockerfile installs with `--ignore-scripts` and runs `patch-package` itself).
+Drop the patch once a release holds the PR. A device has one local trust
+state: blocking replaces a local verification and `setDeviceVerified`
+replaces a block.
+Events: `device_block_changed`, `device_block_failed`.

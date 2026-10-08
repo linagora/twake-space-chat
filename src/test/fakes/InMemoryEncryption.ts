@@ -219,6 +219,16 @@ export class InMemoryEncryption implements Encryption, Verification {
     return Promise.resolve({ ok: true })
   }
 
+  saveDeviceBlock(
+    deviceId: string,
+    isBlocked: boolean
+  ): Promise<Result<'request_failed'>> {
+    this.devices = this.devices.map(device =>
+      device.id === deviceId ? { ...device, isBlocked } : device
+    )
+    return Promise.resolve({ ok: true })
+  }
+
   saveIdentityReset(): Promise<SetUpRecoveryResult> {
     this.resetCount += 1
     this.#security = { isDeviceVerified: true, hasKeyBackup: true }
