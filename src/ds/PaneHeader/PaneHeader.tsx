@@ -33,6 +33,11 @@ export interface PaneHeaderProps {
    */
   isTitleHidden?: boolean
   /**
+   * The header takes no room: its actions float at the top right of what
+   * follows (inside Twake Space, no band above the conversation).
+   */
+  isFloating?: boolean
+  /**
    * The avatar, the title and the subtitle open the details of the view
    * (the info of a room); `titleActionLabel` says what a press does.
    */
@@ -60,6 +65,7 @@ export function PaneHeader({
   navigation,
   focusKey,
   isTitleHidden = false,
+  isFloating = false,
   onTitleClick,
   titleActionLabel
 }: PaneHeaderProps): ReactElement {
@@ -69,7 +75,7 @@ export function PaneHeader({
     if (focusKey !== undefined) heading.current?.focus({ preventScroll: true })
   }, [focusKey])
 
-  return (
+  const header = (
     <Box
       data-testid="pane-header"
       sx={{
@@ -177,5 +183,12 @@ export function PaneHeader({
       </Box>
       {actions}
     </Box>
+  )
+  return isFloating ? (
+    <Box sx={{ height: 0, position: 'relative', zIndex: 1 }}>
+      <Box sx={{ position: 'absolute', top: 0, right: 0 }}>{header}</Box>
+    </Box>
+  ) : (
+    header
   )
 }

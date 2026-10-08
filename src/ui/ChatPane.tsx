@@ -336,118 +336,119 @@ export function ChatPane({
   const isAssistantPending = mayAskForAssistant && ownRequest === 'pending'
   const [isAssistantPrivacyOpen, setIsAssistantPrivacyOpen] = useState(false)
 
+  const paneHeader = (
+    <PaneHeader
+      level={1}
+      focusKey={roomId}
+      isTitleHidden={isEmbedded}
+      isFloating={isEmbedded}
+      navigation={
+        isEmbedded ? undefined : (
+          <>
+            <BackToList />
+            {/* Only a call folds the list; the button brings it back */}
+            {isInCall && (
+              <ListFoldButton isFolded={isListFolded} onToggle={onToggleList} />
+            )}
+          </>
+        )
+      }
+      avatar={
+        view && !isEmbedded ? (
+          <PersonAvatar
+            name={view.info.name}
+            mxcUrl={view.info.avatarUrl}
+            size={40}
+            isAssistant={assistant.isRoom(roomId)}
+          />
+        ) : null
+      }
+      // Never an empty heading (RGAA 9.1): the name of the list, then a
+      // wait, until the room is read
+      title={
+        [view?.info.name, listedRoom?.name].find(Boolean) ?? t('common.loading')
+      }
+      // The avatar, the name and the members open the info of the room
+      onTitleClick={isEmbedded ? undefined : onToggleInfo}
+      titleActionLabel={t('info.show')}
+      // « Pierre is typing… » in place of the members, as in the Flutter
+      // client; a direct message never counts its two members
+      subtitle={
+        view
+          ? (typingLabel ??
+            peerStatus ??
+            peerPresence ??
+            (isDirect
+              ? undefined
+              : t('info.members', { smart_count: view.info.memberCount })))
+          : undefined
+      }
+      actions={
+        <>
+          {isEmbedded ? null : (
+            <IconAction
+              label={t('info.search')}
+              data-testid="header-search"
+              onClick={onSearch}
+            >
+              <Icon icon={Magnifier} />
+            </IconAction>
+          )}
+          {/* Invited by choice, after a warning (D128) */}
+          {canInviteAssistant ? (
+            <Button
+              size="small"
+              startIcon={<Icon icon={Assistant} />}
+              data-testid="header-invite-assistant"
+              onClick={() => {
+                app.tracking.trackUiAction({
+                  name: 'assistant_privacy_opened',
+                  roomId,
+                  input: 'pointer'
+                })
+                setIsAssistantPrivacyOpen(true)
+              }}
+            >
+              {t('chat.inviteAssistant')}
+            </Button>
+          ) : null}
+          {isAssistantPending ? (
+            <Button
+              size="small"
+              disabled
+              startIcon={<Icon icon={Assistant} />}
+              data-testid="header-assistant-pending"
+            >
+              {t('chat.assistantConsent.pending')}
+            </Button>
+          ) : null}
+          {/* The assistant takes no call */}
+          {assistant.isRoom(roomId) ? null : (
+            <CallButton
+              roomId={roomId}
+              isDirect={isDirect}
+              isButtonHidden={isEmbedded}
+            />
+          )}
+          {/* Inside Twake Space the header has no title to press */}
+          {isEmbedded ? (
+            <IconAction
+              label={isInfoOpen ? t('info.hide') : t('info.show')}
+              data-testid="info-toggle"
+              aria-pressed={isInfoOpen}
+              onClick={onToggleInfo}
+            >
+              <Icon icon={SidePanel} />
+            </IconAction>
+          ) : null}
+        </>
+      }
+    />
+  )
+
   const header = (
     <>
-      <PaneHeader
-        level={1}
-        focusKey={roomId}
-        isTitleHidden={isEmbedded}
-        navigation={
-          isEmbedded ? undefined : (
-            <>
-              <BackToList />
-              {/* Only a call folds the list; the button brings it back */}
-              {isInCall && (
-                <ListFoldButton
-                  isFolded={isListFolded}
-                  onToggle={onToggleList}
-                />
-              )}
-            </>
-          )
-        }
-        avatar={
-          view && !isEmbedded ? (
-            <PersonAvatar
-              name={view.info.name}
-              mxcUrl={view.info.avatarUrl}
-              size={40}
-              isAssistant={assistant.isRoom(roomId)}
-            />
-          ) : null
-        }
-        // Never an empty heading (RGAA 9.1): the name of the list, then a
-        // wait, until the room is read
-        title={
-          [view?.info.name, listedRoom?.name].find(Boolean) ??
-          t('common.loading')
-        }
-        // The avatar, the name and the members open the info of the room
-        onTitleClick={isEmbedded ? undefined : onToggleInfo}
-        titleActionLabel={t('info.show')}
-        // « Pierre is typing… » in place of the members, as in the Flutter
-        // client; a direct message never counts its two members
-        subtitle={
-          view
-            ? (typingLabel ??
-              peerStatus ??
-              peerPresence ??
-              (isDirect
-                ? undefined
-                : t('info.members', { smart_count: view.info.memberCount })))
-            : undefined
-        }
-        actions={
-          <>
-            {isEmbedded ? null : (
-              <IconAction
-                label={t('info.search')}
-                data-testid="header-search"
-                onClick={onSearch}
-              >
-                <Icon icon={Magnifier} />
-              </IconAction>
-            )}
-            {/* Invited by choice, after a warning (D128) */}
-            {canInviteAssistant ? (
-              <Button
-                size="small"
-                startIcon={<Icon icon={Assistant} />}
-                data-testid="header-invite-assistant"
-                onClick={() => {
-                  app.tracking.trackUiAction({
-                    name: 'assistant_privacy_opened',
-                    roomId,
-                    input: 'pointer'
-                  })
-                  setIsAssistantPrivacyOpen(true)
-                }}
-              >
-                {t('chat.inviteAssistant')}
-              </Button>
-            ) : null}
-            {isAssistantPending ? (
-              <Button
-                size="small"
-                disabled
-                startIcon={<Icon icon={Assistant} />}
-                data-testid="header-assistant-pending"
-              >
-                {t('chat.assistantConsent.pending')}
-              </Button>
-            ) : null}
-            {/* The assistant takes no call */}
-            {assistant.isRoom(roomId) ? null : (
-              <CallButton
-                roomId={roomId}
-                isDirect={isDirect}
-                isButtonHidden={isEmbedded}
-              />
-            )}
-            {/* Inside Twake Space the header has no title to press */}
-            {isEmbedded ? (
-              <IconAction
-                label={isInfoOpen ? t('info.hide') : t('info.show')}
-                data-testid="info-toggle"
-                aria-pressed={isInfoOpen}
-                onClick={onToggleInfo}
-              >
-                <Icon icon={SidePanel} />
-              </IconAction>
-            ) : null}
-          </>
-        }
-      />
+      {isEmbedded ? null : paneHeader}
       {isAssistantPrivacyOpen ? (
         <AssistantPrivacyDialog
           roomId={roomId}
@@ -501,6 +502,9 @@ export function ChatPane({
           }}
         />
       ) : null}
+      {/* Inside Twake Space no band above the conversation: the side pane
+          button floats over it, under the bars (D135) */}
+      {isEmbedded ? paneHeader : null}
     </>
   )
 
