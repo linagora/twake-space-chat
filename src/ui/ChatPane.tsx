@@ -281,8 +281,8 @@ export function ChatPane({
   const isPrivateEncrypted =
     listedRoom?.kind === 'direct' && listedRoom.isEncrypted === true
 
-  return (
-    <DropZone label={t('chat.dropToSend')} onDrop={uploads.attach}>
+  const header = (
+    <>
       <PaneHeader
         level={1}
         focusKey={roomId}
@@ -397,7 +397,18 @@ export function ChatPane({
           }}
         />
       ) : null}
-      <CallLayout isActive={isInCall} call={<CallView roomId={roomId} fills />}>
+    </>
+  )
+
+  return (
+    <DropZone label={t('chat.dropToSend')} onDrop={uploads.attach}>
+      <CallLayout
+        isActive={isInCall}
+        // Twake Space draws a call in a small window over its page (D91)
+        isAloneWhenNarrow={isEmbedded}
+        call={<CallView roomId={roomId} fills={isEmbedded ? 'always' : true} />}
+        above={header}
+      >
         <Timeline
           label={t('chat.timeline')}
           announcement={announcement}

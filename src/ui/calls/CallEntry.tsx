@@ -1,5 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
-import { useId, useState, type ReactElement } from 'react'
+import { useEffect, useId, useState, type ReactElement } from 'react'
+import { useSearchParams } from 'react-router'
 
 import { Cross, Icon } from '@linagora/twake-icons'
 import {
@@ -18,7 +19,7 @@ import { Videocam } from '@/ds/icons'
 
 import { useChatApp } from '../chatAppContext'
 import { useI18n } from '../useI18n'
-import { describeCallError, joinChoice, useCall } from './useCall'
+import { describeCallError, joinChoice, useCall, useIsInCall } from './useCall'
 
 /** The screen before a call: `open` shows it, `dialog` is to be rendered. */
 function usePreCall(
@@ -83,7 +84,11 @@ export function OngoingCallBanner({
   )
 }
 
-/** Starts or joins the call of the room, through the screen before it. */
+/**
+ * Starts or joins the call of the room, through the screen before it.
+ * `?call=start` opens that screen, as a press would: Twake Space asks for it
+ * (ADR 012), the user still joins with a click (D47).
+ */
 export function CallButton({
   roomId,
   isDirect
@@ -93,7 +98,22 @@ export function CallButton({
 }): ReactElement | null {
   const { t } = useI18n()
   const call = useCall(roomId)
+  const isInCall = useIsInCall(roomId)
   const preCall = usePreCall(roomId, isDirect, (call?.peopleCount ?? 0) > 0)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const isStartAsked = searchParams.get('call') === 'start'
+  const openPreCall = preCall.open
+  useEffect(() => {
+    if (!isStartAsked) return
+    if (call && !isInCall) openPreCall()
+    setSearchParams(
+      params => {
+        params.delete('call')
+        return params
+      },
+      { replace: true }
+    )
+  }, [isStartAsked, call, isInCall, openPreCall, setSearchParams])
   if (!call || call.isJoined) return null
   const label =
     call.peopleCount > 0

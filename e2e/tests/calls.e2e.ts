@@ -537,4 +537,106 @@ addEventListener('message', event => {
       await expect(frame).toHaveAttribute('data-fullscreen', 'false')
     }
   )
+  test(
+    'Twake Space starts a call in a small window, the call alone until it grows',
+    { timeout: 300_000 },
+    async fixtures => {
+      const { app, browser } = fixtures
+      const stamp = String(Date.now())
+      const roomId = await createRoom(`Meeting ${stamp}`, 'Instant meeting')
+      // A Twake Space that boots the frame on `?call=start` and draws the
+      // call in a window of 400 by 300 (ADR 012 of Twake Space)
+      await browser.route('**/twake-space-e2e/meeting', route =>
+        route.fulfill({
+          status: 200,
+          contentType: 'text/html',
+          body: `<!doctype html><html lang="en"><title>Twake Space</title>
+<script>
+const hello = target => target.postMessage({ type: 'twake-embed:hello' }, location.origin)
+addEventListener('message', event => {
+  if (event.origin === location.origin && event.data?.type === 'twake-embed:ready' && event.source) hello(event.source)
+})
+</script>
+<body style="margin:0"><main><h1>Space</h1>
+<iframe title="Chat" style="border:0;width:50vw;height:50vh"
+  sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-downloads"
+  allow="clipboard-read; clipboard-write; camera; microphone; display-capture"
+  onload="hello(this.contentWindow)"
+  src="/embed/rooms/${encodeURIComponent(roomId)}?call=start"></iframe></main>
+<script>
+addEventListener('message', event => {
+  if (event.data?.type !== 'twake-embed:fill-page') return
+  document.querySelector('iframe').style.cssText = event.data.fill
+    ? 'border:0;position:fixed;right:16px;bottom:16px;width:400px;height:300px'
+    : 'border:0;width:50vw;height:50vh'
+})
+</script></body></html>`
+        })
+      )
+      await aliceSignedIn(fixtures)
+      await app.open('/twake-space-e2e/meeting')
+      const chat = browser.frameLocator('iframe[title="Chat"]')
+      const frameSearch = (): Promise<string> =>
+        browser.evaluate(
+          () =>
+            document.querySelector('iframe')?.contentWindow?.location.search ??
+            ''
+        )
+
+      // Asked on boot: the screen before the call, never the call itself
+      await expect(chat.getByTestId('join-call')).toBeVisible({
+        timeout: 30_000
+      })
+      expect(await frameSearch()).toBe('')
+      await chat.getByTestId('join-call').click()
+      await expect(chat.getByTestId('call-stage')).toBeVisible({
+        timeout: 30_000
+      })
+      // The window is small: the call alone, its controls at hand
+      await expect(chat.getByTestId('call-conversation')).toBeHidden()
+      const controlsFit = await browser.evaluate(() => {
+        const window = document.querySelector('iframe')?.contentWindow
+        const box = window?.document
+          .querySelector('[data-testid="leave-call"]')
+          ?.getBoundingClientRect()
+        return (
+          window !== undefined &&
+          window !== null &&
+          box !== undefined &&
+          box.right <= window.innerWidth &&
+          box.bottom <= window.innerHeight
+        )
+      })
+      expect(controlsFit).toBe(true)
+
+      // Maximized: the call and the conversation side by side
+      await browser.evaluate(() => {
+        const frame = document.querySelector('iframe')
+        if (frame)
+          frame.style.cssText =
+            'border:0;position:fixed;inset:0;width:100vw;height:100vh'
+      })
+      await expect(chat.getByTestId('call-conversation')).toBeVisible()
+
+      await chat.getByTestId('leave-call').click()
+      await expect(chat.getByTestId('call-stage')).toHaveCount(0)
+
+      // Asked again while the room shows: the same screen
+      await browser.evaluate(
+        id =>
+          document.querySelector('iframe')?.contentWindow?.postMessage(
+            {
+              type: 'twake-embed:navigate',
+              resourceId: id,
+              path: '?call=start'
+            },
+            location.origin
+          ),
+        roomId
+      )
+      await expect(chat.getByTestId('join-call')).toBeVisible()
+      expect(await frameSearch()).toBe('')
+      await chat.getByTestId('call-dialog-close').click()
+    }
+  )
 })

@@ -55,11 +55,15 @@ export function CallStage({
   /**
    * Takes all the height it is given, the videos as large as they fit
    * (a call beside the conversation); otherwise above it, its height capped.
+   * `always`: at every width, the call alone in a small frame.
    */
-  fills?: boolean
+  fills?: boolean | 'always'
 }): ReactElement {
   const theme = useTheme()
-  const wide = theme.breakpoints.up('md')
+  const fillsFrom = theme.breakpoints.up(fills === 'always' ? 'xs' : 'md')
+  const filling = <Style extends object>(
+    style: Style
+  ): Record<string, Style> => (fills ? { [fillsFrom]: style } : {})
   return (
     <Box
       component="section"
@@ -75,7 +79,7 @@ export function CallStage({
         p: 1.5,
         backgroundColor: theme.palette.grey[900],
         color: theme.palette.common.white,
-        ...(fills && { [wide]: { flex: 1, minHeight: 0, minWidth: 0 } })
+        ...filling({ flex: 1, minHeight: 0, minWidth: 0 })
       }}
     >
       {banner}
@@ -96,17 +100,15 @@ export function CallStage({
           overflowY: 'hidden',
           '& > li': { flex: '1 0 160px', maxWidth: 480 },
           '&:focus-visible': { outline: 2, outlineOffset: 2 },
-          ...(fills && {
-            [wide]: {
-              flex: 1,
-              minHeight: 0,
-              alignItems: 'center',
-              // As large as the height lets it: the video is cropped, never the row
-              '& > li': {
-                flex: '1 0 280px',
-                maxWidth: 'none',
-                maxHeight: '100%'
-              }
+          ...filling({
+            flex: 1,
+            minHeight: 0,
+            alignItems: 'center',
+            // As large as the height lets it: the video is cropped, never the row
+            '& > li': {
+              flex: '1 0 280px',
+              maxWidth: 'none',
+              maxHeight: '100%'
             }
           })
         }}
@@ -170,7 +172,13 @@ export function CallStage({
       <Box
         role="toolbar"
         aria-label={controlsLabel}
-        sx={{ display: 'flex', justifyContent: 'center', gap: 1.5 }}
+        // Wraps in a small frame rather than pushing its last buttons out
+        sx={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          justifyContent: 'center',
+          gap: 1.5
+        }}
       >
         {controls.map(control => (
           <IconAction
