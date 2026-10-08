@@ -1,0 +1,102 @@
+import {
+  EventType,
+  KnownMembership,
+  RelationType,
+  type MatrixClient
+} from 'matrix-js-sdk'
+
+import {
+  type ActivityMention,
+  type ActivityReaction,
+  type ActivityThread
+} from '@/domain/activity'
+import { type ThreadSummary } from '@/domain/thread'
+import { type ThreadPref } from '@/domain/threadFollow'
+
+import { isMention, isShownMessage } from './isShownMessage'
+import { displayNameOf } from './members'
+import { toMessage } from './readMessages'
+import { readThreadSummaries } from './readThreadSummaries'
+
+export interface Activity {
+  mentions: readonly ActivityMention[]
+  threads: readonly ActivityThread[]
+  reactions: readonly ActivityReaction[]
+}
+
+/** What happened to the user in every joined room. */
+export function readActivity(
+  client: MatrixClient,
+  threadPrefs: (roomId: string) => Map<string, ThreadPref>
+): Activity {
+  const userId = client.getUserId() ?? ''
+  const rooms = client
+    .getRooms()
+    .filter(room => room.getMyMembership() === (KnownMembership.Join as string))
+  // The shown messages of each room, main timeline and threads: one pass
+  const shown = rooms.map(room => ({
+    room,
+    events: [
+      ...room.getLiveTimeline().getEvents(),
+      ...room.getThreads().flatMap(thread => thread.events)
+    ].filter(isShownMessage)
+  }))
+  const mentions = shown.flatMap(({ room, events }) =>
+    events
+      .filter(event => event.getSender() !== userId && isMention(event, userId))
+      .map(event => ({
+        roomId: room.roomId,
+        roomName: room.name,
+        message: toMessage(event, room, userId, null)
+      }))
+  )
+  const threads = rooms.flatMap(room =>
+    readThreadSummaries(room, userId, threadPrefs(room.roomId)).map(thread => ({
+      roomId: room.roomId,
+      roomName: room.name,
+      thread
+    }))
+  )
+  const reactions = shown.flatMap(({ room, events }) =>
+    events
+      .filter(event => event.getSender() === userId)
+      .flatMap(event =>
+        [
+          ...(room.relations
+            .getChildEventsForEvent(
+              event.getId() ?? '',
+              RelationType.Annotation,
+              EventType.Reaction
+            )
+            ?.getRelations() ?? [])
+        ]
+          .filter(
+            reaction =>
+              reaction.getSender() !== userId && !reaction.isRedacted()
+          )
+          .map(reaction => {
+            const sender = reaction.getSender() ?? ''
+            return {
+              roomId: room.roomId,
+              roomName: room.name,
+              key: reaction.getRelation()?.key ?? '',
+              senderName: displayNameOf(room, sender),
+              reactedAt: reaction.getTs(),
+              message: toMessage(event, room, userId, null)
+            }
+          })
+      )
+  )
+  return { mentions, threads, reactions }
+}
+
+/** The cards of the threads of one room. */
+export function readRoomThreads(
+  client: MatrixClient,
+  roomId: string,
+  prefs: ReadonlyMap<string, ThreadPref>
+): ThreadSummary[] {
+  const room = client.getRoom(roomId)
+  const userId = client.getUserId()
+  return room && userId ? readThreadSummaries(room, userId, prefs) : []
+}

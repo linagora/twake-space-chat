@@ -3,7 +3,6 @@ import {
   ThreadEvent,
   EventStatus,
   EventType,
-  KnownMembership,
   MatrixEventEvent,
   MsgType,
   ConditionKind,
@@ -45,11 +44,7 @@ import {
   type SendMessageError
 } from '@/application/ports/ChatRepository'
 import { type SearchIndex } from '@/application/ports/SearchIndex'
-import {
-  type ActivityMention,
-  type ActivityReaction,
-  type ActivityThread
-} from '@/domain/activity'
+import {} from '@/domain/activity'
 import { type AttachmentUpload, type UploadProgress } from '@/domain/attachment'
 import { type BotCommand } from '@/domain/botCommand'
 import { type Mention, type RoomMember } from '@/domain/mention'
@@ -114,6 +109,7 @@ import {
   normalizeSlidingSyncRoom,
   type SlidingSyncRoomSnapshot
 } from './normalizeSlidingSyncRoom'
+import { readActivity, readRoomThreads, type Activity } from './readActivity'
 import { readBody } from './readBody'
 import { readMainState } from './readMainState'
 import {
@@ -128,7 +124,6 @@ import {
   toMessage
 } from './readMessages'
 import { readThreadStates } from './readThreadStates'
-import { readThreadSummaries } from './readThreadSummaries'
 import {
   DIRECT_RULES,
   GROUP_RULES,
@@ -1398,85 +1393,15 @@ export class MatrixChatRepository implements ChatRepository {
     return { ok: true }
   }
 
-  fetchActivity(): Promise<{
-    mentions: readonly ActivityMention[]
-    threads: readonly ActivityThread[]
-    reactions: readonly ActivityReaction[]
-  }> {
-    const userId = this.#client.getUserId() ?? ''
-    const rooms = this.#client
-      .getRooms()
-      .filter(
-        room => room.getMyMembership() === (KnownMembership.Join as string)
-      )
-    // The shown messages of each room, main timeline and threads: one pass
-    const shown = rooms.map(room => ({
-      room,
-      events: [
-        ...room.getLiveTimeline().getEvents(),
-        ...room.getThreads().flatMap(thread => thread.events)
-      ].filter(isShownMessage)
-    }))
-    const mentions = shown.flatMap(({ room, events }) =>
-      events
-        .filter(
-          event => event.getSender() !== userId && isMention(event, userId)
-        )
-        .map(event => ({
-          roomId: room.roomId,
-          roomName: room.name,
-          message: toMessage(event, room, userId, null)
-        }))
+  fetchActivity(): Promise<Activity> {
+    return Promise.resolve(
+      readActivity(this.#client, roomId => this.#threadPrefs(roomId))
     )
-    const threads = rooms.flatMap(room =>
-      readThreadSummaries(room, userId, this.#threadPrefs(room.roomId)).map(
-        thread => ({
-          roomId: room.roomId,
-          roomName: room.name,
-          thread
-        })
-      )
-    )
-    const reactions = shown.flatMap(({ room, events }) =>
-      events
-        .filter(event => event.getSender() === userId)
-        .flatMap(event =>
-          [
-            ...(room.relations
-              .getChildEventsForEvent(
-                event.getId() ?? '',
-                RelationType.Annotation,
-                EventType.Reaction
-              )
-              ?.getRelations() ?? [])
-          ]
-            .filter(
-              reaction =>
-                reaction.getSender() !== userId && !reaction.isRedacted()
-            )
-            .map(reaction => {
-              const sender = reaction.getSender() ?? ''
-              return {
-                roomId: room.roomId,
-                roomName: room.name,
-                key: reaction.getRelation()?.key ?? '',
-                senderName: displayNameOf(room, sender),
-                reactedAt: reaction.getTs(),
-                message: toMessage(event, room, userId, null)
-              }
-            })
-        )
-    )
-    return Promise.resolve({ mentions, threads, reactions })
   }
 
   fetchRoomThreads(roomId: string): Promise<readonly ThreadSummary[]> {
-    const room = this.#client.getRoom(roomId)
-    const userId = this.#client.getUserId()
     return Promise.resolve(
-      room && userId
-        ? readThreadSummaries(room, userId, this.#threadPrefs(roomId))
-        : []
+      readRoomThreads(this.#client, roomId, this.#threadPrefs(roomId))
     )
   }
 
