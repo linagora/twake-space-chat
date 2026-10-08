@@ -1,4 +1,9 @@
-import { EventTimeline, EventType, MatrixEvent } from 'matrix-js-sdk'
+import {
+  EventStatus,
+  EventTimeline,
+  EventType,
+  MatrixEvent
+} from 'matrix-js-sdk'
 
 import { readThreadSummaries } from './readThreadSummaries'
 import { makeEvent, makeRoom, ME, ROOM_ID } from './testing'
@@ -44,6 +49,41 @@ describe('readThreadSummaries', () => {
       unread: { unreadCount: 1, mentionCount: 0 },
       isParticipating: true
     })
+  })
+
+  it('dates the last reply of the user that went out', () => {
+    const room = makeRoom()
+    const thread = room.createThread(
+      '$root',
+      makeEvent('$root', CLEMENT, 'question'),
+      [],
+      false
+    )
+    const unsent = makeEvent('$r3', ME, 'lost', '$root', 30)
+    unsent.setStatus(EventStatus.NOT_SENT)
+    thread.addEvents(
+      [
+        makeEvent('$r1', ME, 'first reply', '$root', 10),
+        makeEvent('$r2', CLEMENT, 'second reply', '$root', 20),
+        unsent
+      ],
+      false
+    )
+
+    expect(readThreadSummaries(room, ME)[0]?.lastOwnReplyAt).toBe(10)
+  })
+
+  it('dates no reply of the user in a thread they only started', () => {
+    const room = makeRoom()
+    const thread = room.createThread(
+      '$root',
+      makeEvent('$root', ME, 'question', undefined, 5),
+      [],
+      false
+    )
+    thread.addEvents([makeEvent('$r1', CLEMENT, 'answer', '$root', 10)], false)
+
+    expect(readThreadSummaries(room, ME)[0]?.lastOwnReplyAt).toBeUndefined()
   })
 
   it('shows an edited reply with its new text, without counting the edit as unread', () => {

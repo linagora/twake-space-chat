@@ -45,7 +45,8 @@ export default defineConfig({
                 'SSO_CLIENT_ID',
                 'SENTRY_DSN',
                 'SENTRY_ENVIRONMENT',
-                'SENTRY_FEEDBACK_ENABLED'
+                'SENTRY_FEEDBACK_ENABLED',
+                'ASSISTANT_CREATOR_USER_ID'
               ]
                 .filter(name => process.env[name])
                 .map(

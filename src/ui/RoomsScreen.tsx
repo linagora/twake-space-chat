@@ -24,7 +24,6 @@ import { CreateRoomScreen } from './CreateRoomScreen'
 import { DeviceVerificationDialog } from './DeviceVerificationDialog'
 import { EmbedBadges } from './EmbedBadges'
 import { EmbedHistory } from './EmbedHistory'
-import { EmbedTheme } from './EmbedTheme'
 import { InfoPanel } from './InfoPanel'
 import { MailComposeHost } from './MailCompose'
 import { NotificationsWatcher } from './NotificationsWatcher'
@@ -301,7 +300,6 @@ export function RoomsScreen(): ReactElement {
             <>
               <EmbedHistory />
               <EmbedBadges />
-              <EmbedTheme />
               <RoomScreen isEmbedded onThread={setThread} />
             </>
           }
@@ -312,7 +310,6 @@ export function RoomsScreen(): ReactElement {
           element={
             <>
               <EmbedHistory />
-              <EmbedTheme />
               <CreateRoute />
             </>
           }

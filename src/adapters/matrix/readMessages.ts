@@ -16,6 +16,7 @@ import { toPreviewText, type RoomPreview } from '@/domain/roomPreview'
 import { type ThreadSummary } from '@/domain/thread'
 import { type ThreadPref } from '@/domain/threadFollow'
 
+import { readAssistantQuestion } from './assistantQuestion'
 import { isBotMember } from './botCommands'
 import { isInMainTimeline, isMessage, isShownMessage } from './isShownMessage'
 import { liveState } from './liveState'
@@ -257,6 +258,7 @@ export function toMessage(
   const attachment = undecryptable || notice ? null : readAttachment(event)
   const poll = undecryptable || notice ? null : readPoll(event, room, userId)
   const location = undecryptable || notice ? null : readLocation(event)
+  const question = undecryptable || notice ? null : readAssistantQuestion(event)
   return {
     id: event.getId() ?? '',
     senderId,
@@ -274,6 +276,7 @@ export function toMessage(
             : readText(event),
     ...(poll ? { poll } : {}),
     ...(location ? { location } : {}),
+    ...(question ? { question } : {}),
     html: undecryptable || notice || attachment ? null : readHtml(event),
     undecryptable,
     notice,

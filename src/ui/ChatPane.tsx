@@ -49,6 +49,7 @@ import { useConversationUploads } from './useConversationUploads'
 import { useI18n } from './useI18n'
 import { useMessageActions } from './useMessageActions'
 import { useIsMyAssistant } from './useMyBot'
+import { useOpenQuestion } from './useOpenQuestion'
 import { usePresenceText, useStatus } from './useStatus'
 import { useTimelineHistory } from './useTimelineHistory'
 import { useVoiceMessage } from './useVoiceMessage'
@@ -152,6 +153,7 @@ export function ChatPane({
   const lastMarked = useRef<string>('')
 
   const messages = view?.messages ?? []
+  const openQuestion = useOpenQuestion(roomId, messages)
   const focusComposer = (): void => {
     document
       .querySelector<HTMLElement>('[data-testid="composer-input"]')
@@ -512,6 +514,7 @@ export function ChatPane({
             onOpenThread={onOpenThread}
             onOpenProfile={onOpenProfile}
             selection={messageActions.selection}
+            openQuestion={openQuestion}
           />
           {attachments.outgoing}
         </Timeline>

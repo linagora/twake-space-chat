@@ -121,7 +121,6 @@ jest.mock('./DeviceVerificationDialog', () => ({
 }))
 jest.mock('./EmbedHistory', () => ({ EmbedHistory: () => null }))
 jest.mock('./EmbedBadges', () => ({ EmbedBadges: () => null }))
-jest.mock('./EmbedTheme', () => ({ EmbedTheme: () => null }))
 jest.mock('./InfoPanel', () => ({ InfoPanel: () => null }))
 jest.mock('./NotificationsWatcher', () => ({
   NotificationsWatcher: () => null

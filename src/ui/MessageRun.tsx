@@ -1,5 +1,6 @@
 import { Fragment, type ReactElement } from 'react'
 
+import { type OpenQuestion } from '@/domain/assistantQuestion'
 import {
   groupAlbums,
   isSelectable,
@@ -28,7 +29,8 @@ export function MessageRun({
   onOpenThread,
   focusEventId,
   firstNewId = null,
-  selection
+  selection,
+  openQuestion = null
 }: {
   roomId: string
   messages: readonly Message[]
@@ -42,6 +44,8 @@ export function MessageRun({
   firstNewId?: string | null
   /** Selection mode: the ticked messages, and how to tick one. */
   selection?: ReturnType<typeof useMessageActions>['selection']
+  /** The yes/no question that buttons answer, under its message. */
+  openQuestion?: OpenQuestion | null
 }): ReactElement {
   const { t, lang } = useI18n()
   const runs = selection?.ids
@@ -70,6 +74,7 @@ export function MessageRun({
               focusEventId={focusEventId}
               actionsFor={actionsFor}
               onOpenProfile={onOpenProfile}
+              onOpenThread={onOpenThread}
             />
           </Fragment>
         ) : (
@@ -111,6 +116,9 @@ export function MessageRun({
                   }
                 }
               : undefined
+          }
+          question={
+            openQuestion?.messageId === message.id ? openQuestion : null
           }
         />
       </Fragment>

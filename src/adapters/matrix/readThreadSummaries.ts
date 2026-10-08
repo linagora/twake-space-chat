@@ -1,4 +1,4 @@
-import { type Room } from 'matrix-js-sdk'
+import { EventStatus, type Room } from 'matrix-js-sdk'
 
 import { computeThreadTitle, type ThreadSummary } from '@/domain/thread'
 import { type ThreadPref } from '@/domain/threadFollow'
@@ -39,6 +39,14 @@ export function readThreadSummaries(
         const lastEvent = thread.events.findLast(isShownMessage)
         const lastReply =
           lastEvent && lastEvent.getId() !== thread.id ? lastEvent : null
+        // A reply on its way, or that failed, is not in the room yet
+        const lastOwnReply = thread.events.findLast(
+          event =>
+            event.getId() !== thread.id &&
+            event.getSender() === userId &&
+            (!event.status || event.status === EventStatus.SENT) &&
+            isShownMessage(event)
+        )
         return {
           threadId: thread.id,
           title: computeThreadTitle(readBody(thread.rootEvent)),
@@ -55,7 +63,8 @@ export function readThreadSummaries(
           },
           isParticipating: state?.isParticipating ?? false,
           isMuted: state?.isMuted ?? false,
-          isResolved: resolved.has(thread.id)
+          isResolved: resolved.has(thread.id),
+          lastOwnReplyAt: lastOwnReply?.getTs()
         }
       })
   )

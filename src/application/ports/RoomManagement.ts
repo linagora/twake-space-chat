@@ -71,6 +71,11 @@ export interface RoomManagement {
     userId: string,
     powerLevel: number
   ): Promise<Result<RoomManagementError>>
+  /** One power levels update: the member to 100, the user to 50 (D95). */
+  saveOwnershipTransfer(
+    roomId: string,
+    userId: string
+  ): Promise<Result<RoomManagementError>>
   /** Joined and invited members, highest level first. */
   fetchMembers(roomId: string): Promise<readonly RoomMemberDetail[]>
   /** The members banned from the room. */

@@ -15,7 +15,8 @@ import {
   type RoomRequestError,
   type SendAttachmentError,
   type OutgoingMessageOptions,
-  type SendMessageError
+  type SendMessageError,
+  type SendMessageResult
 } from '@/application/ports/ChatRepository'
 import { type MessageSender } from '@/application/ports/MessageSender'
 import { type AttachmentUpload, type UploadProgress } from '@/domain/attachment'
@@ -132,7 +133,7 @@ export class MatrixMessageSender implements MessageSender {
     return { ok: true }
   }
 
-  saveMessage(
+  async saveMessage(
     roomId: string,
     text: string,
     {
@@ -141,17 +142,28 @@ export class MatrixMessageSender implements MessageSender {
       command = null,
       isEmote = false
     }: OutgoingMessageOptions = {}
-  ): Promise<Result<SendMessageError>> {
-    return this.#send(roomId, () =>
-      this.#client.sendMessage(roomId, {
-        ...buildTextContent(text, mentions, isEmote),
-        ...(command ? buildCommandContent(text, command) : {}),
-        // No fallback quote in the body: removed from the spec in v1.13
-        ...(replyToId
-          ? { 'm.relates_to': { 'm.in_reply_to': { event_id: replyToId } } }
-          : {})
-      } as never)
+  ): Promise<SendMessageResult> {
+    // Chosen here, to find the message the timeline keeps if it fails
+    const txnId = this.#client.makeTxnId()
+    const result = await this.#send(roomId, () =>
+      this.#client.sendMessage(
+        roomId,
+        {
+          ...buildTextContent(text, mentions, isEmote),
+          ...(command ? buildCommandContent(text, command) : {}),
+          // No fallback quote in the body: removed from the spec in v1.13
+          ...(replyToId
+            ? { 'm.relates_to': { 'm.in_reply_to': { event_id: replyToId } } }
+            : {})
+        } as never,
+        txnId
+      )
     )
+    if (result.ok) return result
+    const unsent = this.#client.getRoom(roomId)?.getEventForTxnId(txnId)
+    const unsentId =
+      unsent?.status === EventStatus.NOT_SENT ? unsent.getId() : undefined
+    return unsentId ? { ...result, unsentId } : result
   }
 
   /**

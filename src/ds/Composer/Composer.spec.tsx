@@ -103,7 +103,15 @@ describe('Composer', () => {
         moreLabel: 'More formats',
         onFormat,
         codeLabel: 'Code',
-        removeCodeLabel: 'Remove the code block'
+        removeCodeLabel: 'Remove the code block',
+        linkDialog: {
+          title: 'Add a link',
+          textLabel: 'Text',
+          urlLabel: 'Address',
+          invalidLabel: 'Not a web address',
+          confirmLabel: 'Add',
+          cancelLabel: 'Cancel'
+        }
       }
     })
     const input = screen.getByRole<HTMLTextAreaElement>('textbox', {
@@ -151,6 +159,45 @@ describe('Composer', () => {
     expect(onFormat).toHaveBeenLastCalledWith('code_block', 'keyboard')
   })
 
+  it('adds a link through the dialog', () => {
+    renderComposer({
+      formatting: {
+        label: 'Formatting',
+        labelFor: f => f,
+        moreLabel: 'More formats',
+        codeLabel: 'Code',
+        removeCodeLabel: 'Remove the code block',
+        linkDialog: {
+          title: 'Add a link',
+          textLabel: 'Text',
+          urlLabel: 'Address',
+          invalidLabel: 'Not a web address',
+          confirmLabel: 'Add',
+          cancelLabel: 'Cancel'
+        }
+      }
+    })
+    const input = screen.getByRole<HTMLTextAreaElement>('textbox', {
+      name: 'Text message'
+    })
+    fireEvent.change(input, { target: { value: 'see docs' } })
+    input.setSelectionRange(4, 8)
+    fireEvent.click(screen.getByRole('button', { name: 'Formatting' }))
+    fireEvent.click(screen.getByRole('button', { name: 'link' }))
+    expect(screen.getByLabelText<HTMLInputElement>('Text').value).toBe('docs')
+    const add = screen.getByRole('button', { name: 'Add' })
+    fireEvent.change(screen.getByLabelText('Address'), {
+      target: { value: 'nope' }
+    })
+    expect(screen.getByText('Not a web address')).toBeTruthy()
+    expect(add.hasAttribute('disabled')).toBe(true)
+    fireEvent.change(screen.getByLabelText('Address'), {
+      target: { value: 'www.a.b' }
+    })
+    fireEvent.click(add)
+    expect(input.value).toBe('see [docs](https://www.a.b)')
+  })
+
   it('turns « ``` » then Enter into a card, and sends it as a fenced block', () => {
     const onSend = jest.fn()
     renderComposer({
@@ -160,7 +207,15 @@ describe('Composer', () => {
         labelFor: f => f,
         moreLabel: 'More formats',
         codeLabel: 'Code',
-        removeCodeLabel: 'Remove the code block'
+        removeCodeLabel: 'Remove the code block',
+        linkDialog: {
+          title: 'Add a link',
+          textLabel: 'Text',
+          urlLabel: 'Address',
+          invalidLabel: 'Not a web address',
+          confirmLabel: 'Add',
+          cancelLabel: 'Cancel'
+        }
       }
     })
     const input = screen.getByRole<HTMLTextAreaElement>('textbox', {
@@ -273,7 +328,15 @@ describe('Composer', () => {
         labelFor: f => f,
         moreLabel: 'More formats',
         codeLabel: 'Code',
-        removeCodeLabel: 'Remove the code block'
+        removeCodeLabel: 'Remove the code block',
+        linkDialog: {
+          title: 'Add a link',
+          textLabel: 'Text',
+          urlLabel: 'Address',
+          invalidLabel: 'Not a web address',
+          confirmLabel: 'Add',
+          cancelLabel: 'Cancel'
+        }
       },
       scribe: {
         label: 'Scribe',

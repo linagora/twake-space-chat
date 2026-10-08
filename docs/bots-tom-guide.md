@@ -52,7 +52,7 @@ Answer `200`:
 - `GET /_twake/v1/bots/me` reads the bot without creating it: the same
   answer, or `404` `M_BOT_NOT_FOUND` while the user has none. Chat reads it
   on load and offers « Activate my assistant », which calls the `POST`
-  (DECISION.md D94).
+  (DECISION.md D98).
 - Table `bots`: `userId` (owner, primary key), `botUserId`, `deviceId`,
   `masterKey`, `createdAt`. The access token of the bot is **not** stored in
   ToM: it goes to the Hermes profile (step 3).

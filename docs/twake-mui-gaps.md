@@ -38,6 +38,7 @@ to twake-ui or disappear (twake-react-app section 5).
 | `LinkRow` | A shared link: picture or initial, title, description, URL | Raw MUI `Box` + `Link` | A link preview row |
 | `CenteredState` | A message centred in its area (sign-in, loading) | `Box` + `Typography` | An `Empty` with actions |
 | `Notice` | A message that cannot be read | `Typography` | Secondary italic text |
+| `QuestionButtons` | « Yes » / « No » under the yes/no question of the assistant (D96), `aria-disabled` while the answer waits, then a line to send it again | Outlined `Button` + `Typography` in raw MUI `Box` | Quick replies under a chat message, with a pending and a failed state |
 
 twake-mui labels fall back to English in `de`, `es`, `it` (it ships `en`, `fr`,
 `ru`, `vi` only).

@@ -99,6 +99,7 @@
     "download": "Download %{name}",
     "openImage": "Open %{name}",
     "sendFileTitle": "Send %{name}",
+    "sendFilesTitle": "Send %{smart_count} file |||| Send %{smart_count} files",
     "caption": "Caption (optional)",
     "video": "Video %{name}",
     "sendFailed": "The message was not sent. %{reason}",
@@ -367,7 +368,11 @@
     "banReason": "Reason (optional)",
     "banned": "Banned",
     "unban": "Unban",
-    "unbanName": "Unban %{name}"
+    "unbanName": "Unban %{name}",
+    "transferOwnership": "Transfer ownership",
+    "transferTitle": "Make %{name} the owner?",
+    "transferText": "You become a moderator and %{name} becomes the owner. You cannot undo this yourself: only %{name} can give ownership back.",
+    "transferConfirm": "Transfer"
   },
   "settings": {
     "appearance": "Appearance",
@@ -661,7 +666,11 @@
     "recoverFailed": "My assistant could not be recovered, try again",
     "activate": "Activate my assistant",
     "activating": "Activating my assistant…",
-    "activateFailed": "My assistant could not be activated, try again"
+    "activateFailed": "My assistant could not be activated, try again",
+    "answersLabel": "Answer the question",
+    "answerYes": "Yes",
+    "answerNo": "No",
+    "answerNotSent": "The answer was not sent."
   },
   "switcher": {
     "title": "Spotchat",
@@ -690,7 +699,14 @@
     "code": "Code",
     "code_block": "Code block",
     "codeField": "Code",
-    "removeCode": "Turn the code block back into text"
+    "removeCode": "Turn the code block back into text",
+    "linkDialog": {
+      "title": "Add a link",
+      "text": "Text",
+      "url": "Address",
+      "invalid": "Not a web address (http:// or https://)",
+      "confirm": "Add"
+    }
   },
   "voice": {
     "record": "Record a voice message",

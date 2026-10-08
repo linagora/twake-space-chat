@@ -14,6 +14,8 @@ export interface ImagePreviewProps {
   /** « Open photo.png ». */
   label: string
   onClick: () => void
+  /** No margin above: a tile of an album, whose grid spaces them. */
+  isFlush?: boolean
 }
 
 export function ImagePreview({
@@ -22,7 +24,8 @@ export function ImagePreview({
   width,
   height,
   label,
-  onClick
+  onClick,
+  isFlush = false
 }: ImagePreviewProps): ReactElement {
   return (
     <Tooltip title={label} describeChild>
@@ -35,7 +38,7 @@ export function ImagePreview({
           width,
           maxWidth: '100%',
           aspectRatio: `${String(width)} / ${String(height)}`,
-          mt: 0.5,
+          mt: isFlush ? 0 : 0.5,
           borderRadius: 2,
           overflow: 'hidden'
         }}

@@ -99,6 +99,7 @@
     "download": "Scarica %{name}",
     "openImage": "Apri %{name}",
     "sendFileTitle": "Invia %{name}",
+    "sendFilesTitle": "Invia %{smart_count} file |||| Invia %{smart_count} file",
     "caption": "Didascalia (facoltativa)",
     "video": "Video %{name}",
     "sendFailed": "Il messaggio non è stato inviato. %{reason}",
@@ -367,7 +368,11 @@
     "banReason": "Motivo (facoltativo)",
     "banned": "Bannati",
     "unban": "Revoca il ban",
-    "unbanName": "Revoca il ban di %{name}"
+    "unbanName": "Revoca il ban di %{name}",
+    "transferOwnership": "Trasferisci la proprietà",
+    "transferTitle": "Rendere %{name} il proprietario?",
+    "transferText": "Diventi moderatore e %{name} diventa proprietario. Non puoi annullarlo da solo: solo %{name} può restituirti la proprietà.",
+    "transferConfirm": "Trasferisci"
   },
   "settings": {
     "appearance": "Aspetto",
@@ -661,7 +666,11 @@
     "recoverFailed": "Impossibile recuperare il mio assistente, riprova",
     "activate": "Attiva il mio assistente",
     "activating": "Attivazione del mio assistente…",
-    "activateFailed": "Impossibile attivare il mio assistente, riprova"
+    "activateFailed": "Impossibile attivare il mio assistente, riprova",
+    "answersLabel": "Rispondi alla domanda",
+    "answerYes": "Sì",
+    "answerNo": "No",
+    "answerNotSent": "La risposta non è stata inviata."
   },
   "switcher": {
     "title": "Spotchat",
@@ -690,7 +699,14 @@
     "code": "Codice",
     "code_block": "Blocco di codice",
     "codeField": "Codice",
-    "removeCode": "Riconvertire il blocco di codice in testo"
+    "removeCode": "Riconvertire il blocco di codice in testo",
+    "linkDialog": {
+      "title": "Aggiungi un link",
+      "text": "Testo",
+      "url": "Indirizzo",
+      "invalid": "Non è un indirizzo web (http:// o https://)",
+      "confirm": "Aggiungi"
+    }
   },
   "voice": {
     "record": "Registra un messaggio vocale",

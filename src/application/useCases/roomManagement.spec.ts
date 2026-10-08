@@ -6,6 +6,7 @@ import {
   makeBanMember,
   makeReportRoom,
   makeSetMemberReadOnly,
+  makeTransferOwnership,
   makeCreateRoom,
   makeForgetRoom,
   makeInviteMember,
@@ -171,6 +172,27 @@ describe('moderation', () => {
     await makeSetMemberReadOnly(deps)('!r', '@bob:t', false, levels, 'pointer')
 
     expect(deps.roomManagement.levels.map(l => l.powerLevel)).toEqual([-1, 0])
+  })
+})
+
+describe('transferOwnership', () => {
+  it('hands the room over in one write and tracks it, or tracks the failure', async () => {
+    const deps = setup()
+
+    expect(
+      await makeTransferOwnership(deps)('!r', '@bob:t', 'pointer')
+    ).toEqual({ ok: true })
+    deps.roomManagement.failWith('forbidden')
+    await makeTransferOwnership(deps)('!r', '@bob:t', 'pointer')
+
+    expect(deps.roomManagement.transfers).toEqual([
+      { roomId: '!r', userId: '@bob:t' }
+    ])
+    expect(deps.analytics.events.map(event => event.name)).toEqual([
+      'ownership_transferred',
+      'ownership_transferred',
+      'ownership_transfer_failed'
+    ])
   })
 })
 
