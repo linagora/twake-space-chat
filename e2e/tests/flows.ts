@@ -49,3 +49,18 @@ export async function openRoom(
     .filter({ has: screen.getByText(name, { exact: true }) })
     .click({ timeout: 30_000 })
 }
+
+/** Bob plays the assistant of alice: ToM, answered here, says so (D27). */
+export async function bobIsTheAssistant({ browser }: Fixtures): Promise<void> {
+  await browser.route('http://127.0.0.1:3001/_twake/v1/bots/me', route =>
+    route.fulfill({
+      status: 200,
+      headers: {
+        'access-control-allow-origin': '*',
+        'access-control-allow-headers': 'authorization, content-type',
+        'access-control-allow-methods': 'POST'
+      },
+      json: { userId: '@bob:localhost', deviceId: 'BOB', masterKey: 'none' }
+    })
+  )
+}

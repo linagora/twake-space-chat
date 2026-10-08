@@ -6,7 +6,13 @@ import { afterEach, test, type Browser } from '@e2e-dev/web'
 import { credentials, expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openChildProject, openRoom, showRoomInfo, signIn } from './flows'
+import {
+  bobIsTheAssistant,
+  openChildProject,
+  openRoom,
+  showRoomInfo,
+  signIn
+} from './flows'
 
 import {
   bobAnnouncesCommands,
@@ -679,22 +685,11 @@ test('a user picks emojis to react and to write', async fixtures => {
 })
 
 test('a user picks a bot command from the « / » menu, as in Telegram', async fixtures => {
-  const { screen, browser } = fixtures
+  const { screen } = fixtures
   const stamp = String(Date.now())
   const roomId = await createRoom(`Bot ${stamp}`, 'Ask me anything')
-  // Bob plays the assistant of alice: ToM, answered here, says so (D27: the
-  // commands of a bot are offered to its owner only)
-  await browser.route('http://127.0.0.1:3001/_twake/v1/bots/me', route =>
-    route.fulfill({
-      status: 200,
-      headers: {
-        'access-control-allow-origin': '*',
-        'access-control-allow-headers': 'authorization, content-type',
-        'access-control-allow-methods': 'POST'
-      },
-      json: { userId: '@bob:localhost', deviceId: 'BOB', masterKey: 'none' }
-    })
-  )
+  // D27: the commands of a bot are offered to its owner only
+  await bobIsTheAssistant(fixtures)
   // A room created before the bot announced its commands still offers them
   await bobAnnouncesCommands(roomId, [
     { syntax: 'help', description: 'What I can do' },

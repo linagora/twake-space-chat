@@ -7,7 +7,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, signIn } from './flows'
+import { bobIsTheAssistant, openRoom, signIn } from './flows'
 import { bobAsks, bobReadsLastContent, createRoom } from './rooms'
 
 const HOMESERVER = 'http://127.0.0.1:8008'
@@ -21,18 +21,7 @@ test('« Oui » answers the newest question of the assistant, encrypted, sent ag
   const { app, browser, screen } = fixtures
   const name = `Question ${String(Date.now())}`
   const roomId = await createRoom(name, 'Bonjour', [], { encrypted: true })
-  // Bob plays the assistant of alice: ToM, answered here, says so (D27)
-  await browser.route('http://127.0.0.1:3001/_twake/v1/bots/me', route =>
-    route.fulfill({
-      status: 200,
-      headers: {
-        'access-control-allow-origin': '*',
-        'access-control-allow-headers': 'authorization, content-type',
-        'access-control-allow-methods': 'POST'
-      },
-      json: { userId: '@bob:localhost', deviceId: 'BOB', masterKey: 'none' }
-    })
-  )
+  await bobIsTheAssistant(fixtures)
   // The client in the page, as where there is no shared worker (D19): the
   // routes of the page do not see the requests of a shared worker
   await browser.addInitScript('delete window.SharedWorker')
