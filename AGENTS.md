@@ -25,8 +25,9 @@ bar is the platform's, `@linagora/twake-bar` on `@linagora/twake-sdk` (D64):
 the session signs in at the Twake SSO once per page load, standalone only.
 
 Inside Twake Space (DECISION.md D39, ADR 010 of Twake Space), the Chat tab
-frames `/embed/rooms/:roomId` (the Matrix space of the Twake Space space):
-the room alone, without that frame or the room list; its info opens in
+frames `/embed/rooms/:roomId` (the Matrix space of the Twake Space space),
+which shows its General room (`findSpaceGeneral`, D129; the space while it
+has none): the room alone, without that frame or the room list; its info opens in
 the side pane, beside the conversation (D103). Its call asks for the
 page of Twake Space (`fillPage` of `@linagora/twake-embed`, D47), which draws
 it in a call window; below 769 px the call shows alone, and `?call=start`

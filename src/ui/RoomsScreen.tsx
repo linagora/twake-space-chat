@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useState, type ReactElement } from 'react'
 import {
   Route,
@@ -9,6 +10,7 @@ import {
 } from 'react-router'
 
 import { isEmbedded } from '@/app/embedSignIn'
+import { findSpaceGeneral } from '@/domain/room'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
 import { ChatShell } from '@/ds/ChatShell/ChatShell'
 import { type ComposerSuggestion } from '@/ds/Composer/Composer'
@@ -35,6 +37,7 @@ import { EmbedCall } from './calls/EmbedCall'
 import { IncomingCallBanner } from './calls/IncomingCallBanner'
 import { useIsInCall } from './calls/useCall'
 import { useChatApp } from './chatAppContext'
+import { roomListQuery } from './queries'
 import { useI18n } from './useI18n'
 
 /** The names of the three regions, for screen readers and F6. */
@@ -54,6 +57,26 @@ interface OpenThread {
 }
 
 /**
+ * The room a route shows. Twake Space frames its spaces by the id of their
+ * Matrix space; their Chat tab is their General room (D129), the space
+ * itself while the bridge has not made one.
+ */
+function useShownRoomId(routeId: string, isEmbedded: boolean): string {
+  const { app, accountKey } = useChatApp()
+  // ponytail: the space shows until the list answers, read from the device
+  const { data: rooms } = useQuery({
+    ...roomListQuery(app, accountKey),
+    enabled: isEmbedded
+  })
+  if (!isEmbedded) return routeId
+  const general = findSpaceGeneral(
+    (rooms ?? []).map(({ room }) => room),
+    routeId
+  )
+  return general?.id ?? routeId
+}
+
+/**
  * One room. Inside Twake Space (D39, `/embed/rooms/:roomId`): the room alone,
  * with its side pane, without the frame and the room list of Chat.
  */
@@ -65,7 +88,7 @@ function RoomScreen({
   onThread: (thread: OpenThread) => void
 }): ReactElement {
   const { roomId = '' } = useParams()
-  const id = decodeURIComponent(roomId)
+  const id = useShownRoomId(decodeURIComponent(roomId), isEmbedded)
   // A room opens on its conversation: the info panel waits for its button
   // or for the search of the header, which opens it on its search
   const [infoPanel, setInfoPanel] = useState<'closed' | 'info' | 'search'>(

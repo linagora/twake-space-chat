@@ -1,5 +1,5 @@
 import { type UnreadCount } from './readState'
-import { type Room } from './room'
+import { findSpaceGeneral, type Room } from './room'
 
 /** What the tab of a Twake Space space shows for Chat (ADR 010). */
 export interface SpaceBadge {
@@ -17,17 +17,23 @@ export function roomBadgeCount(unread: UnreadCount): number {
 }
 
 /**
- * One badge per space of the user: the unread messages of its own timeline
- * (a space is also a channel, D2), what the Chat tab of Twake Space shows
- * (D117). Its rooms and sub-spaces count in their own badge only.
+ * One badge per space of the user: the unread messages of the room its Chat
+ * tab shows in Twake Space, its General room (D129), or its own timeline
+ * while it has none (a space is also a channel, D2). Its other rooms and
+ * sub-spaces, reached from Chat only, count in none.
  */
 export function computeSpaceBadges(
   entries: readonly { room: Room; unread: UnreadCount }[]
 ): SpaceBadge[] {
+  const rooms = entries.map(({ room }) => room)
+  const unreadOf = new Map(entries.map(({ room, unread }) => [room.id, unread]))
   return entries
     .filter(({ room }) => room.isSpace && room.kind !== 'direct')
-    .map(({ room, unread }) => ({
-      spaceId: room.id,
-      count: roomBadgeCount(unread)
-    }))
+    .map(({ room, unread }) => {
+      const general = findSpaceGeneral(rooms, room.id)
+      return {
+        spaceId: room.id,
+        count: roomBadgeCount((general && unreadOf.get(general.id)) ?? unread)
+      }
+    })
 }

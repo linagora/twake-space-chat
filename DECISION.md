@@ -2499,7 +2499,7 @@ Asked by Clément after the review of #237.
   Meet without a room. Off Twake Space, and for any other link, nothing
   changes.
 
-## D117. The badge of a space counts its own timeline only (decided by Clément, 2026-10-08; updates D66)
+## D117. The badge of a space counts its own timeline only (decided by Clément, 2026-10-08; updates D66; updated by D129)
 
 The Chat tab of a space in Twake Space showed 5 while its conversation had
 nothing new: the 5 were in « General », a room of the space, which the tab
@@ -2653,3 +2653,15 @@ member, visible to both, and either can take it back.
   on its owner's invitation, never answer in it, propose to its owner alone)
   is twake-harness work; this Chat is not deployed on an organisation whose
   harness still declines.
+
+## D129. The Chat tab of a space is its General room (decided by Clément, 2026-10-08; updates D39 and D117)
+
+Twake Space talks in one channel of a space, General, which ToM-Bridge
+creates in its Matrix space (`#twake-space-<space id>-general`). Twake Chat
+reaches the other channels of the space; Twake Space does not.
+
+- `/embed/rooms/<space id>`, what Twake Space frames, shows the General room
+  of the space (`findSpaceGeneral`, `src/domain/room.ts`); the space itself
+  while the bridge has not made one. The URL keeps the id of the space.
+- The badge of the space counts General only (or the space without it):
+  the other channels, reached from Chat, count in none.
