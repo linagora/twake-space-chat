@@ -1010,6 +1010,14 @@ test('a user opens the profile of an author, mentions them and writes to them', 
     screen.getByRole('heading', { level: 1, name: 'bob' })
   ).toBeVisible({ timeout: 30_000 })
   await expect(screen.getByTestId('profile-panel')).toHaveCount(0)
+
+  // In that direct conversation, his profile offers no « Send a message »
+  const directUrl = (await fixtures.browser.url()).split('?')[0]
+  await fixtures.browser.goto(`${directUrl}?user=%40bob%3Alocalhost`)
+  await expect(screen.getByTestId('profile-email')).toBeVisible({
+    timeout: 30_000
+  })
+  await expect(screen.getByTestId('profile-message')).toHaveCount(0)
 })
 
 test('a user sees their devices, this one verified, and which can be verified', async fixtures => {

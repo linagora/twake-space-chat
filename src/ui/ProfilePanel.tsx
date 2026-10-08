@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
-import { Chat, Email, Icon, PersonAdd, Trash } from '@linagora/twake-icons'
+import { Chat, Icon, Mail, PersonAdd, Trash } from '@linagora/twake-icons'
 import {
   Alert,
   Button,
@@ -35,7 +35,8 @@ import {
   ignoredUsersQuery,
   membersQuery,
   permissionsQuery,
-  refreshAccount
+  refreshAccount,
+  roomListQuery
 } from './queries'
 import { useI18n } from './useI18n'
 import { useMyBot, useIsMyAssistant } from './useMyBot'
@@ -75,6 +76,10 @@ export function ProfilePanel({
   const { data: permissions } = useQuery(
     permissionsQuery(app, accountKey, roomId)
   )
+  const { data: rooms } = useQuery(roomListQuery(app, accountKey))
+  // In a direct room, the user is already writing to that person
+  const isDirect =
+    rooms?.find(entry => entry.room.id === roomId)?.room.kind === 'direct'
   // ToM knows the e-mail and the phone; Matrix does not
   const person = usePerson(userId)
   const { data: needsApproval = false } = useQuery({
@@ -230,19 +235,21 @@ export function ProfilePanel({
       ) : null}
       {isSelf ? null : (
         <Stack direction="row" gap={1} paddingX={2}>
-          <PanelTile
-            data-testid="profile-message"
-            icon={<Icon icon={Chat} />}
-            label={t('profile.message')}
-            disabled={message.isPending}
-            onClick={() => {
-              message.mutate()
-            }}
-          />
+          {isDirect ? null : (
+            <PanelTile
+              data-testid="profile-message"
+              icon={<Icon icon={Chat} />}
+              label={t('profile.message')}
+              disabled={message.isPending}
+              onClick={() => {
+                message.mutate()
+              }}
+            />
+          )}
           {email ? (
             <PanelTile
               data-testid="profile-email"
-              icon={<Icon icon={Email} />}
+              icon={<Icon icon={Mail} />}
               label={t('profile.sendEmail')}
               onClick={() => {
                 const isInWindow = composeMail(twakeMailUrl ?? null, email, {
