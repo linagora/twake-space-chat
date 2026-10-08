@@ -60,8 +60,7 @@ export function NotificationSettings(): ReactElement {
     onSuccess: setDevice
   })
   // Whether a closed tab notifies: what the sync of this device says
-  // The language only words the notification: no refetch when it changes
-  // eslint-disable-next-line @tanstack/query/exhaustive-deps
+  // eslint-disable-next-line @tanstack/query/exhaustive-deps -- The language only words the notification: no refetch when it changes
   const { data: isPushOn } = useQuery({
     queryKey: webPushKey,
     queryFn: async () =>
