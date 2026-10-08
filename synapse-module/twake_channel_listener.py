@@ -1,0 +1,88 @@
+"""Synapse module: the listener of the assistant suggestions is invited to
+every room created in the clear, whatever client creates it (DECISION.md D113).
+
+It adds the listener to the `invite` list of the creation request, so the
+creator invites it, as Chat does. Never for a direct conversation nor for a
+room that will be encrypted: the request says so before the room exists.
+
+    modules:
+      - module: twake_channel_listener.ChannelListenerInvite
+        config:
+          listener_user_id: "@twake-assistant:example.com"
+"""
+
+import logging
+from typing import Any, Collection
+
+logger = logging.getLogger(__name__)
+
+ENCRYPTION = "m.room.encryption"
+TRUSTED_PRIVATE_CHAT = "trusted_private_chat"
+
+
+def preset_of(request: dict) -> str:
+    """The preset Synapse applies, as `RoomCreationHandler._room_preset_config`."""
+    default = (
+        "private_chat"
+        if request.get("visibility", "private") == "private"
+        else "public_chat"
+    )
+    return request.get("preset", default)
+
+
+def takes_listener(
+    request: dict, creator: str, listener: str, encrypted_presets: Collection[str]
+) -> bool:
+    """Whether the room this request creates is a channel in the clear."""
+    if creator == listener or request.get("is_direct"):
+        return False
+    # Its invitees are made creators of the room: a private conversation
+    preset = preset_of(request)
+    if preset == TRUSTED_PRIVATE_CHAT or preset in encrypted_presets:
+        return False
+    initial_state = request.get("initial_state") or []
+    if any(
+        isinstance(event, dict) and event.get("type") == ENCRYPTION
+        for event in initial_state
+    ):
+        return False
+    return listener not in (request.get("invite") or [])
+
+
+class ChannelListenerInvite:
+    def __init__(self, config: dict, api: Any):
+        self._api = api
+        self._listener: str = config["listener_user_id"]
+        # ponytail: private attribute of Synapse; gone after an upgrade, the
+        # module invites no one rather than guess which rooms get encrypted
+        try:
+            room = api._hs.config.room
+            self._encrypted_presets: Collection[str] = (
+                room.encryption_enabled_by_default_for_room_presets
+            )
+        except AttributeError:
+            logger.error("encryption presets unreadable: listener never invited")
+            return
+        api.register_third_party_rules_callbacks(on_create_room=self.on_create_room)
+
+    @staticmethod
+    def parse_config(config: dict) -> dict:
+        listener = config.get("listener_user_id")
+        if not isinstance(listener, str) or not listener.startswith("@"):
+            raise ValueError("listener_user_id must be a Matrix user id")
+        return config
+
+    async def on_create_room(
+        self, requester: Any, request: dict, is_requester_admin: bool
+    ) -> None:
+        creator = requester.user.to_string()
+        if not takes_listener(
+            request, creator, self._listener, self._encrypted_presets
+        ):
+            return
+        # An invitation to a user that does not exist would fail the creation
+        user = await self._api.get_userinfo_by_id(self._listener)
+        if user is None or user.is_deactivated:
+            logger.warning("listener %s is not active: not invited", self._listener)
+            return
+        request["invite"] = [*(request.get("invite") or []), self._listener]

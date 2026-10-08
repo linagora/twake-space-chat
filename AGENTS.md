@@ -119,7 +119,9 @@ point) are in `DECISION.md`: read it first.
   would go (« yes » / « no » outside French).
   The listener of the suggestions (D74, `suggestions_user_id` of the
   well-known, `ChatApp.rooms.channelSuggestions`) is invited to every room
-  the app creates, in a space or not (D102); its membership is the per-channel switch
+  the app creates, in a space or not (D102), and by Synapse to every room
+  created in the clear by any client (`synapse-module/`, D113; with
+  `invite-listener.mjs` for the older ones); its membership is the per-channel switch
   (`ui/RoomSuggestionsSection`), never offered for a direct or encrypted room.
 - **Broadcasts** (DECISION.md D90): a room typed `app.twake.chat.page` in
   its `m.room.create` (`Room.isPage`), listed with the discussions, under
