@@ -30,130 +30,66 @@ import {
   makeAnalyticsConsent,
   makeTrackPage,
   makeTrackUiAction,
-  type AnalyticsConsent,
-  type ConsentScope,
-  type TrackPage,
-  type TrackUiAction
+  type ConsentScope
 } from '@/application/useCases/analyticsConsent'
 import {
   makeFetchMyBot,
   makeRecoverMyAssistant,
   makeInviteMyAssistant,
   makeOpenMyAssistant,
-  type FetchMyBot,
-  type RecoverMyAssistant,
-  type InviteMyAssistant,
-  type OpenMyAssistant,
   makeFetchMyAssistantRoomId,
-  type FetchMyAssistantRoomId,
-  makeWatchMyAssistantKeys,
-  type WatchMyAssistantKeys
+  makeWatchMyAssistantKeys
 } from '@/application/useCases/assistant'
 import {
   makeFetchAttachmentPreview,
   makeFetchSharedContent,
   makeOpenAttachment,
-  makeSendAttachment,
-  type FetchAttachmentPreview,
-  type FetchSharedContent,
-  type OpenAttachment,
-  type SendAttachment
+  makeSendAttachment
 } from '@/application/useCases/attachments'
-import {
-  makeFetchBotCommands,
-  type FetchBotCommands
-} from '@/application/useCases/botCommands'
-import {
-  makeCallControls,
-  type CallControls
-} from '@/application/useCases/calls'
-import {
-  makeCopyMessageLink,
-  type CopyMessageLink
-} from '@/application/useCases/copyMessageLink'
+import { makeFetchBotCommands } from '@/application/useCases/botCommands'
+import { makeCallControls } from '@/application/useCases/calls'
+import { makeCopyMessageLink } from '@/application/useCases/copyMessageLink'
 import {
   makeFetchDeviceSecurity,
   makeRestoreHistory,
   makeSetUpRecovery,
-  makeVerifyDevice,
-  type FetchDeviceSecurity,
-  type RestoreHistory,
-  type SetUpRecovery,
-  type VerifyDevice
+  makeVerifyDevice
 } from '@/application/useCases/deviceSecurity'
 import {
   makeFetchDevices,
   makeRemoveDevice,
   makeRenameDevice,
-  makeResetIdentity,
-  type FetchDevices,
-  type RemoveDevice,
-  type RenameDevice,
-  type ResetIdentity
+  makeResetIdentity
 } from '@/application/useCases/devices'
 import {
   makeFetchPerson,
   makeInviteContact,
   makeSearchContacts,
-  type FetchPerson,
-  type InviteContact,
-  type SearchContacts,
-  makeFetchAddressBook,
-  type FetchAddressBook
+  makeFetchAddressBook
 } from '@/application/useCases/directory'
-import {
-  makeDiscardRoomSession,
-  type DiscardRoomSession
-} from '@/application/useCases/discardRoomSession'
-import {
-  makeFetchChannelThreads,
-  type FetchChannelThreads
-} from '@/application/useCases/fetchChannelThreads'
-import {
-  makeFetchChatView,
-  type FetchChatView
-} from '@/application/useCases/fetchChatView'
-import {
-  makeFetchRoomList,
-  type FetchRoomList
-} from '@/application/useCases/fetchRoomList'
-import {
-  makeFetchSpaceRoomSummaries,
-  type FetchSpaceRoomSummaries
-} from '@/application/useCases/fetchSpaceRoomSummaries'
-import { makeSendGif, type SendGif } from '@/application/useCases/gifs'
-import {
-  makeLoadOlderMessages,
-  type LoadOlderMessages
-} from '@/application/useCases/loadOlderMessages'
+import { makeDiscardRoomSession } from '@/application/useCases/discardRoomSession'
+import { makeFetchChannelThreads } from '@/application/useCases/fetchChannelThreads'
+import { makeFetchChatView } from '@/application/useCases/fetchChatView'
+import { makeFetchRoomList } from '@/application/useCases/fetchRoomList'
+import { makeFetchSpaceRoomSummaries } from '@/application/useCases/fetchSpaceRoomSummaries'
+import { makeSendGif } from '@/application/useCases/gifs'
+import { makeLoadOlderMessages } from '@/application/useCases/loadOlderMessages'
 import {
   makeMarkRoomAsRead,
   makeMarkRoomAsUnread,
-  makeMarkSpaceAsRead,
-  type MarkRoomAsRead,
-  type MarkRoomAsUnread,
-  type MarkSpaceAsRead
+  makeMarkSpaceAsRead
 } from '@/application/useCases/markRoomAsRead'
 import {
   makeFetchLinkPreview,
-  makeFetchMedia,
-  type FetchLinkPreview,
-  type FetchMedia
+  makeFetchMedia
 } from '@/application/useCases/media'
-import {
-  makeFetchRoomMembers,
-  type FetchRoomMembers
-} from '@/application/useCases/members'
+import { makeFetchRoomMembers } from '@/application/useCases/members'
 import {
   makeDeleteMessage,
   makeDiscardMessage,
   makeRetryMessage,
   makeEditMessage,
-  makeToggleReaction,
-  type DeleteMessage,
-  type RetryMessage,
-  type EditMessage,
-  type ToggleReaction
+  makeToggleReaction
 } from '@/application/useCases/messageActions'
 import {
   makeFetchIgnoredUsers,
@@ -165,53 +101,29 @@ import {
   makeReportMessage,
   makeFetchSavedMessages,
   makeSetPinned,
-  makeSetSaved,
-  type FetchIgnoredUsers,
-  type FetchMessageReaders,
-  type FetchMessageVersions,
-  type FetchPins,
-  type ForwardMessage,
-  type IgnorePerson,
-  type ReportMessage,
-  type FetchSavedMessages,
-  type SetPinned,
-  type SetSaved
+  makeSetSaved
 } from '@/application/useCases/messageExtras'
 import {
   makeFetchSyncState,
   makeLoadMoreRooms,
-  makeOpenRoom,
-  type FetchSyncState,
-  type LoadMoreRooms,
-  type OpenRoom
+  makeOpenRoom
 } from '@/application/useCases/navigation'
 import {
   makeFetchActivity,
   makeFetchNotificationDevice,
   makeSaveNotificationDevice,
-  makeWatchNotifications,
-  type FetchActivity,
-  type FetchNotificationDevice,
-  type SaveNotificationDevice,
-  type WatchNotifications
+  makeWatchNotifications
 } from '@/application/useCases/notifications'
 import {
   makeCreatePoll,
   makeEndPoll,
-  makeVotePoll,
-  type CreatePoll,
-  type EndPoll,
-  type VotePoll
+  makeVotePoll
 } from '@/application/useCases/polls'
 import {
   makeApproveIdentity,
   makeFetchIdentityWarnings,
   makeFetchIdentityNeedsApproval,
-  makeTrackProfileOpened,
-  type ApproveIdentity,
-  type FetchIdentityWarnings,
-  type FetchIdentityNeedsApproval,
-  type TrackProfileOpened
+  makeTrackProfileOpened
 } from '@/application/useCases/profile'
 import {
   makeFetchNotificationSettings,
@@ -219,13 +131,7 @@ import {
   makeFetchPrivateReceipts,
   makeSavePrivateReceipts,
   makeSetNotificationLevel,
-  makeSetRoomTag,
-  type SetRoomTag,
-  type FetchNotificationSettings,
-  type SaveNotificationSettings,
-  type FetchPrivateReceipts,
-  type SavePrivateReceipts,
-  type SetNotificationLevel
+  makeSetRoomTag
 } from '@/application/useCases/roomActions'
 import {
   makeAnswerInvite,
@@ -242,39 +148,14 @@ import {
   makeSetMemberRole,
   makeSaveRoomAvatar,
   makeSaveRoomSettings,
-  makeStartDirectChat,
-  type AnswerInvite,
-  type CreateRoom,
-  type FetchInvites,
-  type FetchMembers,
-  type FetchPermissions,
-  type FetchPublicRooms,
-  type FetchSpaceChildren,
-  type InviteMember,
-  type JoinRoom,
-  type LeaveRoom,
-  type RemoveMember,
-  type SetMemberRole,
-  type SaveRoomAvatar,
-  type SaveRoomSettings,
-  type StartDirectChat
+  makeStartDirectChat
 } from '@/application/useCases/roomManagement'
 import {
   makeSearchAllMessages,
-  makeSearchMessages,
-  type SearchAllMessages,
-  type SearchMessages
+  makeSearchMessages
 } from '@/application/useCases/search'
-import {
-  makeSendMessage,
-  type SendMessage
-} from '@/application/useCases/sendMessage'
-import {
-  makeFetchStatus,
-  makeSetStatus,
-  type FetchStatus,
-  type SetStatus
-} from '@/application/useCases/status'
+import { makeSendMessage } from '@/application/useCases/sendMessage'
+import { makeFetchStatus, makeSetStatus } from '@/application/useCases/status'
 import {
   makeFetchThreadMessages,
   makeFetchThreadFollow,
@@ -282,192 +163,20 @@ import {
   makeReplyInThread,
   makeSaveThreadPref,
   makeSaveThreadResolved,
-  makeTrackThreadOpened,
-  type FetchThreadMessages,
-  type FetchThreadFollow,
-  type FetchThreadResolution,
-  type ReplyInThread,
-  type SaveThreadPref,
-  type SaveThreadResolved,
-  type TrackThreadOpened
+  makeTrackThreadOpened
 } from '@/application/useCases/threads'
 import {
   makeFetchTypingNames,
-  makeNotifyTyping,
-  type FetchTypingNames,
-  type NotifyTyping
+  makeNotifyTyping
 } from '@/application/useCases/typing'
-import {
-  makeUnlockDevice,
-  type UnlockDevice
-} from '@/application/useCases/unlockDevice'
-import {
-  makeVerification,
-  type Verification
-} from '@/application/useCases/verification'
-import {
-  makeSyncWebPush,
-  type SyncWebPush
-} from '@/application/useCases/webPush'
-import { type MeetFeatures, type SharedSettings } from '@/domain/twakeServices'
+import { makeUnlockDevice } from '@/application/useCases/unlockDevice'
+import { makeVerification } from '@/application/useCases/verification'
+import { makeSyncWebPush } from '@/application/useCases/webPush'
+import { type MeetFeatures } from '@/domain/twakeServices'
 import { type WebPushConfig } from '@/domain/webPush'
 
-/** What the screens receive from the composition root, through a context. */
-export interface ChatApp {
-  verification: Verification
-  fetchDevices: FetchDevices
-  removeDevice: RemoveDevice
-  renameDevice: RenameDevice
-  /** The public key of this device, to compare it with what another client shows. */
-  fetchOwnDeviceKey: () => Promise<string | null>
-  resetIdentity: ResetIdentity
-  /**
-   * The recovery key ToM keeps for the user (D14), to copy it; null without
-   * ToM. Never keep what it returns longer than the copy.
-   */
-  fetchRecoveryKey: (() => Promise<string | null>) | null
-  createRoom: CreateRoom
-  startDirectChat: StartDirectChat
-  fetchInvites: FetchInvites
-  answerInvite: AnswerInvite
-  joinRoom: JoinRoom
-  leaveRoom: LeaveRoom
-  inviteMember: InviteMember
-  removeMember: RemoveMember
-  setMemberRole: SetMemberRole
-  trackProfileOpened: TrackProfileOpened
-  fetchIdentityNeedsApproval: FetchIdentityNeedsApproval
-  approveIdentity: ApproveIdentity
-  fetchIdentityWarnings: FetchIdentityWarnings
-  fetchMembers: FetchMembers
-  fetchPermissions: FetchPermissions
-  saveRoomSettings: SaveRoomSettings
-  saveRoomAvatar: SaveRoomAvatar
-  fetchSpaceChildren: FetchSpaceChildren
-  fetchPublicRooms: FetchPublicRooms
-  markSpaceAsRead: MarkSpaceAsRead
-  fetchRoomList: FetchRoomList
-  fetchSyncState: FetchSyncState
-  openRoom: OpenRoom
-  loadMoreRooms: LoadMoreRooms
-  fetchChatView: FetchChatView
-  fetchThreadMessages: FetchThreadMessages
-  trackThreadOpened: TrackThreadOpened
-  replyInThread: ReplyInThread
-  fetchThreadResolution: FetchThreadResolution
-  saveThreadResolved: SaveThreadResolved
-  fetchThreadFollow: FetchThreadFollow
-  saveThreadPref: SaveThreadPref
-  fetchMedia: FetchMedia
-  fetchLinkPreview: FetchLinkPreview
-  fetchChannelThreads: FetchChannelThreads
-  fetchSpaceRoomSummaries: FetchSpaceRoomSummaries
-  sendMessage: SendMessage
-  editMessage: EditMessage
-  deleteMessage: DeleteMessage
-  retryMessage: RetryMessage
-  discardMessage: RetryMessage
-  toggleReaction: ToggleReaction
-  copyMessageLink: CopyMessageLink
-  discardRoomSession: DiscardRoomSession
-  fetchTypingNames: FetchTypingNames
-  fetchRoomMembers: FetchRoomMembers
-  fetchBotCommands: FetchBotCommands
-  /** The assistant of the user (D27); null without ToM. */
-  fetchMyBot: FetchMyBot | null
-  /** Asks for the identity of the assistant back (D27); null without ToM. */
-  recoverMyAssistant: RecoverMyAssistant | null
-  /**
-   * The theme and language of the common settings (D38, D67): they win over
-   * the choices made on this device. Null without ToM or common settings.
-   */
-  fetchSharedSettings: (() => Promise<SharedSettings>) | null
-  /** Where the user changes the common settings; null without the page. */
-  commonSettingsUrl: string | null
-  openMyAssistant: OpenMyAssistant | null
-  /** Trusts the assistant again on new keys (D27); null without ToM. */
-  watchMyAssistantKeys: WatchMyAssistantKeys | null
-  /** Null without ToM: no assistant to keep at the top of the list. */
-  fetchMyAssistantRoomId: FetchMyAssistantRoomId | null
-  inviteMyAssistant: InviteMyAssistant | null
-  notifyTyping: NotifyTyping
-  markRoomAsRead: MarkRoomAsRead
-  markRoomAsUnread: MarkRoomAsUnread
-  loadOlderMessages: LoadOlderMessages
-  sendAttachment: SendAttachment
-  setNotificationLevel: SetNotificationLevel
-  setRoomTag: SetRoomTag
-  ignorePerson: IgnorePerson
-  fetchIgnoredUsers: FetchIgnoredUsers
-  reportMessage: ReportMessage
-  forwardMessage: ForwardMessage
-  fetchPins: FetchPins
-  setPinned: SetPinned
-  fetchSavedMessages: FetchSavedMessages
-  setSaved: SetSaved
-  fetchMessageVersions: FetchMessageVersions
-  fetchMessageReaders: FetchMessageReaders
-  watchNotifications: WatchNotifications
-  fetchActivity: FetchActivity
-  fetchNotificationDevice: FetchNotificationDevice
-  saveNotificationDevice: SaveNotificationDevice
-  /** Null without a push gateway: notifications need the tab open. */
-  syncWebPush: SyncWebPush | null
-  fetchNotificationSettings: FetchNotificationSettings
-  saveNotificationSettings: SaveNotificationSettings
-  fetchPrivateReceipts: FetchPrivateReceipts
-  savePrivateReceipts: SavePrivateReceipts
-  /** Null when the homeserver has no ToM server: the screens hide contacts. */
-  searchContacts: SearchContacts | null
-  /** Null without ToM: no contacts screen to fill. */
-  fetchAddressBook: FetchAddressBook | null
-  inviteContact: InviteContact | null
-  fetchPerson: FetchPerson | null
-  searchMessages: SearchMessages
-  /** Spotchat: the messages of every room this device has read. */
-  searchAllMessages: SearchAllMessages
-  openAttachment: OpenAttachment
-  fetchAttachmentPreview: FetchAttachmentPreview
-  fetchSharedContent: FetchSharedContent
-  fetchDeviceSecurity: FetchDeviceSecurity
-  verifyDevice: VerifyDevice
-  restoreHistory: RestoreHistory
-  setUpRecovery: SetUpRecovery
-  /** Null without a vault (no ToM server): the user enters their key. */
-  unlockDevice: UnlockDevice | null
-  analytics: Analytics
-  /** Null without an analytics endpoint nor Sentry: nothing to consent to. */
-  analyticsConsent: AnalyticsConsent | null
-  trackPage: TrackPage
-  trackUiAction: TrackUiAction
-  /** Null without calls (tests): the screens hide the call button. */
-  callControls: CallControls | null
-  /** Null without Twake Drive and the Twake SSO (D36): no Drive button. */
-  drivePicker: DrivePicker | null
-  /** Null without the stack of the workplace and the Twake SSO (D53). */
-  scribe: Scribe | null
-  /**
-   * Null without the stack of the workplace and the Twake SSO (D65): « Send
-   * an e-mail » opens Twake Mail in a tab.
-   */
-  mailComposer: MailComposer | null
-  /** The status of a person (D54); null without presence (tests). */
-  fetchStatus: FetchStatus | null
-  setStatus: SetStatus | null
-  /** Live statuses; the unsubscribe function. */
-  subscribeStatuses: ((listener: StatusListener) => () => void) | null
-  /** Polls (D54); null without them (tests). */
-  createPoll: CreatePoll | null
-  votePoll: VotePoll | null
-  endPoll: EndPoll | null
-  /** GIFs through twake-common-proxy (D63); null without it. */
-  gifs: Gifs | null
-  sendGif: SendGif | null
-  /** Calls the listener after any change; returns the unsubscribe function. */
-  subscribe: (listener: () => void) => () => void
-}
-
 /** The only place where the use cases get their ports. */
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type -- its return type is ChatApp
 export function createChatApp(deps: {
   chatRepository: ChatRepository
   roomManagement: RoomManagement
@@ -514,7 +223,7 @@ export function createChatApp(deps: {
   polls?: Polls
   /** Absent without a ToM server (D63). */
   gifs?: Gifs
-}): ChatApp {
+}) {
   const {
     chatRepository,
     roomManagement,
@@ -547,14 +256,22 @@ export function createChatApp(deps: {
   // Without an index of the device, what this page has read
   const searchIndex = deps.searchIndex ?? new InMemorySearchIndex()
   return {
+    /** Null without Twake Drive and the Twake SSO (D36): no Drive button. */
     drivePicker: drivePicker ?? null,
+    /** Null without the stack of the workplace and the Twake SSO (D53). */
     scribe: scribe ?? null,
+    /**
+     * Null without the stack of the workplace and the Twake SSO (D65): « Send
+     * an e-mail » opens Twake Mail in a tab.
+     */
     mailComposer: mailComposer ?? null,
+    /** Null without an analytics endpoint nor Sentry: nothing to consent to. */
     analyticsConsent: consentStore
       ? makeAnalyticsConsent({ analytics, consentStore, scope: consentScope })
       : null,
     trackPage: makeTrackPage({ analytics }),
     trackUiAction: makeTrackUiAction({ analytics }),
+    /** Null without calls (tests): the screens hide the call button. */
     callControls:
       calls && callMedia
         ? makeCallControls({
@@ -623,16 +340,24 @@ export function createChatApp(deps: {
     fetchTypingNames: makeFetchTypingNames({ chatRepository }),
     fetchRoomMembers: makeFetchRoomMembers({ chatRepository }),
     fetchBotCommands: makeFetchBotCommands({ chatRepository }),
+    /** The assistant of the user (D27); null without ToM. */
     fetchMyBot: botProvisioning ? makeFetchMyBot({ botProvisioning }) : null,
+    /** Asks for the identity of the assistant back (D27); null without ToM. */
     recoverMyAssistant: botProvisioning
       ? makeRecoverMyAssistant({ botProvisioning, analytics })
       : null,
+    /** Null without ToM: no assistant to keep at the top of the list. */
     fetchMyAssistantRoomId: botProvisioning
       ? makeFetchMyAssistantRoomId({ botProvisioning, roomManagement })
       : null,
+    /**
+     * The theme and language of the common settings (D38, D67): they win over
+     * the choices made on this device. Null without ToM or common settings.
+     */
     fetchSharedSettings: userSettings
       ? () => userSettings.fetchSettings()
       : null,
+    /** Where the user changes the common settings; null without the page. */
     commonSettingsUrl,
     openMyAssistant: botProvisioning
       ? makeOpenMyAssistant({
@@ -642,6 +367,7 @@ export function createChatApp(deps: {
           analytics
         })
       : null,
+    /** Trusts the assistant again on new keys (D27); null without ToM. */
     watchMyAssistantKeys: botProvisioning
       ? makeWatchMyAssistantKeys({ botProvisioning, encryption })
       : null,
@@ -660,6 +386,7 @@ export function createChatApp(deps: {
       notifier,
       analytics
     }),
+    /** Null without a push gateway: notifications need the tab open. */
     syncWebPush: webPush ? makeSyncWebPush({ ...webPush, notifier }) : null,
     setNotificationLevel: makeSetNotificationLevel({
       chatRepository,
@@ -691,9 +418,11 @@ export function createChatApp(deps: {
       chatRepository,
       analytics
     }),
+    /** Null when the homeserver has no ToM server: the screens hide contacts. */
     searchContacts: directory
       ? makeSearchContacts({ directory, analytics })
       : null,
+    /** Null without ToM: no contacts screen to fill. */
     fetchAddressBook: directory ? makeFetchAddressBook({ directory }) : null,
     fetchPerson: directory ? makeFetchPerson({ directory }) : null,
     inviteContact: directory
@@ -704,6 +433,7 @@ export function createChatApp(deps: {
       analytics,
       searchIndex
     }),
+    /** Spotchat: the messages of every room this device has read. */
     searchAllMessages: makeSearchAllMessages({
       chatRepository,
       searchIndex
@@ -716,26 +446,42 @@ export function createChatApp(deps: {
     fetchDevices: makeFetchDevices({ encryption }),
     removeDevice: makeRemoveDevice({ encryption, analytics }),
     renameDevice: makeRenameDevice({ encryption, analytics }),
+    /** The public key of this device, to compare it with what another client shows. */
     fetchOwnDeviceKey: () => encryption.fetchOwnDeviceKey(),
     resetIdentity: makeResetIdentity({ encryption, analytics, recoveryVault }),
+    /**
+     * The recovery key ToM keeps for the user (D14), to copy it; null without
+     * ToM. Never keep what it returns longer than the copy.
+     */
     fetchRecoveryKey: recoveryVault
       ? () => recoveryVault.fetchRecoveryKey()
       : null,
     verifyDevice: makeVerifyDevice({ encryption, analytics }),
     restoreHistory: makeRestoreHistory({ encryption, analytics }),
     setUpRecovery: makeSetUpRecovery({ encryption, analytics }),
+    /** Null without a vault (no ToM server): the user enters their key. */
     unlockDevice: recoveryVault
       ? makeUnlockDevice({ encryption, recoveryVault })
       : null,
     analytics,
+    /** The status of a person (D54); null without presence (tests). */
     fetchStatus: presence ? makeFetchStatus({ presence }) : null,
-    subscribeStatuses: presence ? l => presence.subscribe(l) : null,
+    /** Live statuses; the unsubscribe function. */
+    subscribeStatuses: presence
+      ? (listener: StatusListener) => presence.subscribe(listener)
+      : null,
     setStatus: presence ? makeSetStatus({ presence, analytics }) : null,
+    /** Polls (D54); null without them (tests). */
     createPoll: polls ? makeCreatePoll({ polls, analytics }) : null,
     votePoll: polls ? makeVotePoll({ polls, analytics }) : null,
     endPoll: polls ? makeEndPoll({ polls, analytics }) : null,
+    /** GIFs through twake-common-proxy (D63); null without it. */
     gifs: gifs ?? null,
     sendGif: gifs ? makeSendGif({ gifs, sendAttachment, analytics }) : null,
-    subscribe: listener => chatRepository.subscribe(listener)
+    /** Calls the listener after any change; returns the unsubscribe function. */
+    subscribe: (listener: () => void) => chatRepository.subscribe(listener)
   }
 }
+
+/** What the screens receive from the composition root, through a context. */
+export type ChatApp = ReturnType<typeof createChatApp>
