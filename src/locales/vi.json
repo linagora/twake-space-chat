@@ -85,6 +85,8 @@
     "attachComputer": "Thêm từ máy tính này",
     "older": "Tải tin nhắn cũ hơn",
     "noMessages": "Chưa có tin nhắn",
+    "channelCreated": "Kênh \"%{name}\" đã được tạo",
+    "inviteFollowers": "Mời người theo dõi",
     "undecryptable": "Chưa thể đọc tin nhắn này trên thiết bị này.",
     "undecryptableHelp": "Hãy xác minh thiết bị này bằng khóa khôi phục để đọc.",
     "notice": {

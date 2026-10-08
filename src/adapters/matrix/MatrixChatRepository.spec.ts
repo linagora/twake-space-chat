@@ -133,7 +133,9 @@ describe('MatrixChatRepository', () => {
     const rooms = await repository.fetchSpaceRooms(SPACE_ID)
     const readState = await repository.fetchRoomReadState(ROOM_ID)
 
-    expect(rooms).toEqual([aRoom({ id: ROOM_ID, parentSpaceIds: [SPACE_ID] })])
+    expect(rooms).toEqual([
+      aRoom({ id: ROOM_ID, createdAt: 0, parentSpaceIds: [SPACE_ID] })
+    ])
     expect(readState?.main.unreadCount).toBe(2)
   })
 
