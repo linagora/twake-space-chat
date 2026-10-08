@@ -295,7 +295,7 @@ export default defineConfig(
   {
     // Other branches are fixing these (audit-transverse #13): warn until merged
     files: [
-      'src/ui/Calls.tsx',
+      'src/ui/calls/IncomingCallBanner.tsx',
       'src/ui/ChatPane.tsx',
       'src/ui/ThreadPanel.tsx',
       'src/ds/Composer/**'
