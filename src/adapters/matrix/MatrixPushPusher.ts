@@ -3,15 +3,15 @@ import { type MatrixClient } from 'matrix-js-sdk'
 import { type PushPusher } from '@/application/ports/PushPusher'
 import {
   type WebPushConfig,
-  type WebPushContent,
+  type WebPushPayload,
   type WebPushSubscription
 } from '@/domain/webPush'
 
 /**
  * The pusher of a browser, as the Flutter web client sets it: the push key is
  * the p256dh key, and the gateway (Sygnal) gets the endpoint and the auth
- * secret in `data`. Format `full`, so that Sygnal passes the sender and the
- * room name (an encrypted room carries no text: the server cannot read it).
+ * secret in `data`. Format `full`, so that Sygnal passes the sender, the
+ * room name and the content (an encrypted room carries ciphertext only).
  * Pushers of other browsers stay: each one has its own push key.
  */
 export class MatrixPushPusher implements PushPusher {
@@ -24,7 +24,7 @@ export class MatrixPushPusher implements PushPusher {
   async save(
     subscription: WebPushSubscription,
     config: WebPushConfig,
-    content: WebPushContent
+    content: WebPushPayload
   ): Promise<void> {
     // The SDK types `data` with the fields it knows only
     const data = {
@@ -36,7 +36,9 @@ export class MatrixPushPusher implements PushPusher {
       default_payload: {
         title: 'Twake Chat',
         body: content.body,
-        in_room: content.inRoom
+        in_room: content.inRoom,
+        // The worker shows the text of a message in the clear, or not (D70)
+        show_text: content.showText
       }
     }
     await this.#client.setPusher({

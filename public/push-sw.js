@@ -1,9 +1,14 @@
 /* Twake Chat: service worker of the notifications with the tab closed (D22).
- * The pusher is `full`: a push carries the sender and the room name, shown as
- * the title (push-display.js). This worker has no token and no keys (the
- * session lives in the tab), so it never shows message text.
+ * The pusher is `full`: a push carries the sender, the room name and the
+ * content of the event (push-display.js). This worker has no token and no
+ * keys (the session lives in the tab), so an encrypted message shows who
+ * wrote, never what. The tabs show their own notifications through this
+ * registration too, so that both share one tag per message (D70).
  */
 self.importScripts('/push-display.js')
+
+/** Sent to a tab: open this room. Read by BrowserNotifier. */
+const OPEN_ROOM = 'twake-chat.open-room'
 
 // A new version replaces the old one at once, not when every tab is closed
 self.addEventListener('install', () => {
@@ -23,19 +28,24 @@ self.addEventListener('push', event => {
   // Sygnal flattens the notification and merges default_payload into it
   const notification = data.notification || data
   const eventId = notification.event_id
+  const roomId = notification.room_id || ''
   // A count-only update (nothing new to tell)
   if (!eventId) return
 
   event.waitUntil(
-    listWindows().then(windows => {
-      // An open tab already tells the user itself: no duplicate
-      if (windows.length > 0) return undefined
+    Promise.all([
+      listWindows(),
+      self.registration.getNotifications({ tag: eventId })
+    ]).then(([windows, shown]) => {
+      // A visible tab tells it; a tab already showed it, with its text
+      if (self.isToldByWindow(windows, roomId) || shown.length > 0)
+        return undefined
       const { title, body } = self.pushDisplay(notification)
       return self.registration.showNotification(title, {
         body,
-        // The same event, retried or sent twice: shown once
+        // The same event, retried, sent twice or shown by a tab: shown once
         tag: eventId,
-        data: { roomId: notification.room_id || '' }
+        data: { roomId }
       })
     })
   )
@@ -47,11 +57,18 @@ self.addEventListener('push', event => {
 
 self.addEventListener('notificationclick', event => {
   event.notification.close()
-  const roomId = (event.notification.data || {}).roomId
-  const path = roomId ? `/rooms/${encodeURIComponent(roomId)}` : '/'
+  const roomId = (event.notification.data || {}).roomId || ''
   event.waitUntil(
-    listWindows().then(windows =>
-      windows.length > 0 ? windows[0].focus() : self.clients.openWindow(path)
-    )
+    listWindows().then(windows => {
+      const target = self.windowToOpen(windows)
+      if (!target) {
+        return self.clients.openWindow(
+          roomId ? `/rooms/${encodeURIComponent(roomId)}` : '/'
+        )
+      }
+      // The tab opens the room itself: no reload, the session stays
+      if (roomId) target.postMessage({ type: OPEN_ROOM, roomId })
+      return target.focus()
+    })
   )
 })

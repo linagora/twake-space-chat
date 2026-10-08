@@ -99,6 +99,23 @@ describe('watchNotifications', () => {
     expect(notifier.shown.map(shown => shown.tag)).toEqual(['$2'])
   })
 
+  it('opens the room of a clicked notification, until it stopped', () => {
+    const chatRepository = new InMemoryChatRepository({})
+    const notifier = new InMemoryNotifier()
+    const opened: string[] = []
+    const stop = makeWatchNotifications({ chatRepository, notifier })({
+      isRoomOnScreen: () => false,
+      onOpen: roomId => opened.push(roomId)
+    })
+
+    // Shown by this tab, another one, or the push worker with the tab closed
+    notifier.emitOpen('!a')
+    stop()
+    notifier.emitOpen('!b')
+
+    expect(opened).toEqual(['!a'])
+  })
+
   it('plays the sound only when the user chose it', async () => {
     const { chatRepository, notifier, watch } = setup()
     notifier.preferences = { browser: false, sound: true, showText: true }

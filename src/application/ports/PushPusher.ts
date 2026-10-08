@@ -1,6 +1,6 @@
 import {
   type WebPushConfig,
-  type WebPushContent,
+  type WebPushPayload,
   type WebPushSubscription
 } from '@/domain/webPush'
 
@@ -9,7 +9,7 @@ export interface PushPusher {
   save(
     subscription: WebPushSubscription,
     config: WebPushConfig,
-    content: WebPushContent
+    content: WebPushPayload
   ): Promise<void>
   remove(
     subscription: WebPushSubscription,

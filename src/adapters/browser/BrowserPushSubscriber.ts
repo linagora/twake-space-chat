@@ -44,7 +44,11 @@ export class BrowserPushSubscriber implements PushSubscriber {
 
   async subscribe(vapidPublicKey: string): Promise<WebPushSubscription> {
     if (!isSupported()) throw new Error('push is not supported')
-    await navigator.serviceWorker.register(WORKER_URL, { scope: '/' })
+    // The worker and the script it imports change together: never a stale one
+    await navigator.serviceWorker.register(WORKER_URL, {
+      scope: '/',
+      updateViaCache: 'none'
+    })
     const registration = await navigator.serviceWorker.ready
     const subscription =
       (await registration.pushManager.getSubscription()) ??

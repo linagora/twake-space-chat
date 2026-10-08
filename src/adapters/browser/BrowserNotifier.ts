@@ -5,6 +5,8 @@ import {
 } from '@/domain/notifications'
 
 const PREFERENCES_KEY = 'twake-chat.notifications'
+/** What `public/push-sw.js` sends a tab on a click: open this room. */
+const OPEN_ROOM = 'twake-chat.open-room'
 const DEFAULT_PREFERENCES: NotificationPreferences = {
   browser: false,
   sound: false,
@@ -12,12 +14,14 @@ const DEFAULT_PREFERENCES: NotificationPreferences = {
 }
 
 /**
- * System notifications through the Notification API, a short sound through
- * Web Audio (no file to host), preferences in the storage of this device.
+ * System notifications through the push worker or the Notification API, a
+ * short sound through Web Audio (no file to host), preferences in the storage
+ * of this device.
  */
 export class BrowserNotifier implements Notifier {
   readonly #storage: Storage
   #audio: AudioContext | null = null
+  readonly #openListeners = new Set<(roomId: string) => void>()
 
   constructor(storage: Storage) {
     this.#storage = storage
@@ -60,18 +64,69 @@ export class BrowserNotifier implements Notifier {
     title: string
     body: string
     tag: string
-    onClick: () => void
+    roomId: string
   }): void {
     if (this.fetchPermission() !== 'granted') return
-    const notification = new Notification(notice.title, {
-      body: notice.body,
-      tag: notice.tag
-    })
+    void this.#show(notice).catch(() => undefined)
+  }
+
+  /**
+   * Through the push worker when there is one: Chrome on Android refuses
+   * `new Notification`, and the worker then sees what a tab already showed
+   * (one tag per message, D70). Its clicks come back as a message.
+   */
+  async #show(notice: {
+    title: string
+    body: string
+    tag: string
+    roomId: string
+  }): Promise<void> {
+    const options = { body: notice.body, tag: notice.tag }
+    const registration =
+      'serviceWorker' in navigator
+        ? await navigator.serviceWorker.getRegistration('/')
+        : undefined
+    if (registration?.active) {
+      await registration.showNotification(notice.title, {
+        ...options,
+        data: { roomId: notice.roomId }
+      })
+      return
+    }
+    const notification = new Notification(notice.title, options)
     notification.onclick = () => {
       window.focus()
-      notice.onClick()
+      this.#emitOpen(notice.roomId)
       notification.close()
     }
+  }
+
+  subscribeToOpen(listener: (roomId: string) => void): () => void {
+    this.#openListeners.add(listener)
+    if (this.#openListeners.size === 1 && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('message', this.#onMessage)
+      // Messages wait in a queue until the page asks for them
+      navigator.serviceWorker.startMessages()
+    }
+    return () => {
+      this.#openListeners.delete(listener)
+      if (this.#openListeners.size === 0 && 'serviceWorker' in navigator) {
+        navigator.serviceWorker.removeEventListener('message', this.#onMessage)
+      }
+    }
+  }
+
+  readonly #onMessage = (event: MessageEvent): void => {
+    const data: unknown = event.data
+    if (typeof data !== 'object' || data === null) return
+    const { type, roomId } = data as Record<string, unknown>
+    if (type === OPEN_ROOM && typeof roomId === 'string') this.#emitOpen(roomId)
+  }
+
+  #emitOpen(roomId: string): void {
+    this.#openListeners.forEach(listener => {
+      listener(roomId)
+    })
   }
 
   playSound(): void {

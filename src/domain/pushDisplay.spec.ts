@@ -2,11 +2,26 @@ import '../../public/push-display.js'
 
 interface Display {
   title: string
-  body: string | undefined
+  body: string
 }
-const { pushDisplay } = globalThis as typeof globalThis & {
-  pushDisplay: (n: Record<string, string>) => Display
+interface WindowClient {
+  url: string
+  focused: boolean
+  visibilityState: 'visible' | 'hidden'
 }
+const { pushDisplay, isToldByWindow, windowToOpen } =
+  globalThis as typeof globalThis & {
+    pushDisplay: (n: Record<string, unknown>) => Display
+    isToldByWindow: (windows: WindowClient[], roomId: string) => boolean
+    windowToOpen: (windows: WindowClient[]) => WindowClient | null
+  }
+
+const APP = 'https://chat.test'
+const tab = (
+  path: string,
+  visibilityState: 'visible' | 'hidden',
+  focused = false
+): WindowClient => ({ url: `${APP}${path}`, focused, visibilityState })
 
 describe('pushDisplay', () => {
   it('names the sender and the room, with the generic body', () => {
@@ -27,17 +42,76 @@ describe('pushDisplay', () => {
     ).toBe('Alice')
   })
 
-  it('shows no body for an encrypted event, never any text', () => {
+  it('shows the text of a message in the clear when the user shows it', () => {
+    const push = {
+      sender_display_name: 'Alice',
+      type: 'm.room.message',
+      body: 'Nouveau message',
+      content: { msgtype: 'm.text', body: 'On livre vendredi' }
+    }
+
+    expect(pushDisplay({ ...push, show_text: true }).body).toBe(
+      'On livre vendredi'
+    )
+    // Hidden on a shared screen, and by a pusher that predates the choice
+    expect(pushDisplay({ ...push, show_text: false }).body).toBe(
+      'Nouveau message'
+    )
+    expect(pushDisplay(push).body).toBe('Nouveau message')
+  })
+
+  it('shows the generic body for an encrypted event, never its ciphertext', () => {
     expect(
       pushDisplay({
         sender_display_name: 'Alice',
         type: 'm.room.encrypted',
-        body: 'Nouveau message'
+        body: 'Nouveau message',
+        show_text: true,
+        content: { algorithm: 'm.megolm.v1.aes-sha2', ciphertext: 'AwgA' }
       }).body
-    ).toBeUndefined()
+    ).toBe('Nouveau message')
   })
 
   it('falls back to the title of the pusher without a sender', () => {
     expect(pushDisplay({ title: 'Twake Chat' }).title).toBe('Twake Chat')
+  })
+})
+
+describe('isToldByWindow', () => {
+  it('leaves the push to the worker with every tab closed', () => {
+    expect(isToldByWindow([], '!a')).toBe(false)
+  })
+
+  it('leaves it to a visible tab, which notifies by itself', () => {
+    expect(isToldByWindow([tab('/rooms/x', 'visible')], '!a')).toBe(true)
+  })
+
+  it('shows it for a hidden tab, which the browser may have frozen', () => {
+    expect(isToldByWindow([tab('/', 'hidden')], '!a')).toBe(false)
+  })
+
+  it('shows it while a frame of Twake Space is open, which never notifies', () => {
+    expect(
+      isToldByWindow([tab('/embed/rooms/%21space%3Ax', 'visible')], '!a')
+    ).toBe(false)
+    // Unless the user is in that very room, in the frame
+    expect(
+      isToldByWindow(
+        [tab('/embed/rooms/%21space%3Ax', 'visible', true)],
+        '!space:x'
+      )
+    ).toBe(true)
+  })
+})
+
+describe('windowToOpen', () => {
+  it('opens the room in the focused tab, else a visible one, never a frame', () => {
+    const frame = tab('/embed/rooms/%21s', 'visible', true)
+    const hidden = tab('/', 'hidden')
+    const visible = tab('/rooms/x', 'visible')
+
+    expect(windowToOpen([frame, hidden, visible])).toBe(visible)
+    expect(windowToOpen([frame, hidden])).toBe(hidden)
+    expect(windowToOpen([frame])).toBeNull()
   })
 })

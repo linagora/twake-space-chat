@@ -22,3 +22,9 @@ export interface WebPushContent {
   /** « in », as in « Alice in Project X »: the worker has no i18n. */
   inRoom: string
 }
+
+/** What the pusher carries: the content, and the choice of this device. */
+export interface WebPushPayload extends WebPushContent {
+  /** The text of a message in the clear shows; off: only who wrote. */
+  showText: boolean
+}
