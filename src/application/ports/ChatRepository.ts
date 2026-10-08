@@ -52,6 +52,13 @@ export type SendMessageError =
   /** Over the size of an event the server takes (65 KB in Synapse). */
   | 'too_large'
 
+/**
+ * A message sent, or why not. `unsentId`: the message the timeline keeps
+ * as not sent, to send again (`saveResend`); absent when it keeps none.
+ */
+export type SendMessageResult =
+  { ok: true } | { ok: false; error: SendMessageError; unsentId?: string }
+
 export interface RoomListItem {
   room: Room
   /** Epoch milliseconds of the last event the client holds, 0 if none. */
@@ -171,7 +178,7 @@ export interface ChatRepository {
     roomId: string,
     text: string,
     options?: OutgoingMessageOptions
-  ): Promise<Result<SendMessageError>>
+  ): Promise<SendMessageResult>
   /** The commands the bots of the room announce (MSC4332). */
   fetchBotCommands(roomId: string): Promise<readonly BotCommand[]>
   /** Sends again a message of the user that failed. */

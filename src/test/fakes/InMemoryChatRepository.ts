@@ -10,7 +10,8 @@ import {
   type SendAttachmentError,
   type SaveReadReceiptsError,
   type OutgoingMessageOptions,
-  type SendMessageError
+  type SendMessageError,
+  type SendMessageResult
 } from '@/application/ports/ChatRepository'
 import {
   type ActivityMention,
@@ -130,9 +131,16 @@ export class InMemoryChatRepository implements ChatRepository {
     })
   }
 
-  /** Makes every following `saveMessage` fail with this error; null: no more. */
-  failSendingWith(error: SendMessageError | null): void {
+  /**
+   * Makes every following `saveMessage` fail with this error; null: no more.
+   * `unsentId`: the message the timeline keeps as not sent, if any.
+   */
+  failSendingWith(
+    error: SendMessageError | null,
+    unsentId: string | null = null
+  ): void {
     this.#sendError = error
+    this.#unsentId = unsentId
   }
 
   fetchRoomMessages(roomId: string): Promise<readonly Message[]> {
@@ -371,6 +379,9 @@ export class InMemoryChatRepository implements ChatRepository {
     return Promise.resolve(this.#infos.get(roomId) ?? null)
   }
 
+  /** The message a failed `saveMessage` leaves as not sent; null: none. */
+  #unsentId: string | null = null
+
   saveMessage(
     roomId: string,
     text: string,
@@ -380,7 +391,14 @@ export class InMemoryChatRepository implements ChatRepository {
       command = null,
       isEmote = false
     }: OutgoingMessageOptions = {}
-  ): Promise<Result<SendMessageError>> {
+  ): Promise<SendMessageResult> {
+    if (this.#sendError && this.#unsentId) {
+      return Promise.resolve({
+        ok: false,
+        error: this.#sendError,
+        unsentId: this.#unsentId
+      })
+    }
     return this.#send(() => {
       this.sentMessages.push({
         roomId,

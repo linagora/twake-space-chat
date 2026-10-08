@@ -26,7 +26,8 @@ import {
   type SaveReadReceiptsError,
   type RoomRequestError,
   type OutgoingMessageOptions,
-  type SendMessageError
+  type SendMessageError,
+  type SendMessageResult
 } from '@/application/ports/ChatRepository'
 import { type SearchIndex } from '@/application/ports/SearchIndex'
 import { type AttachmentUpload, type UploadProgress } from '@/domain/attachment'
@@ -350,7 +351,7 @@ export class MatrixChatRepository implements ChatRepository {
     roomId: string,
     text: string,
     options?: OutgoingMessageOptions
-  ): Promise<Result<SendMessageError>> {
+  ): Promise<SendMessageResult> {
     return this.#sender.saveMessage(roomId, text, options)
   }
 
