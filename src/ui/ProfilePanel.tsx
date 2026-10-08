@@ -12,7 +12,12 @@ import {
 } from '@linagora/twake-mui'
 
 import { isEmbedded } from '@/app/embedSignIn'
-import { canManageMember, type MemberRole } from '@/domain/roomManagement'
+import {
+  canChangeRole,
+  canManageMember,
+  levelOfRole,
+  type MemberRole
+} from '@/domain/roomManagement'
 import {} from '@/ds/IconAction/IconAction'
 import { BotBadge } from '@/ds/MessageBubble/MessageBubble'
 import { PanelCard } from '@/ds/PanelCard/PanelCard'
@@ -94,6 +99,10 @@ export function ProfilePanel({
     !member.isInvited &&
     permissions !== undefined &&
     canManageMember(member, permissions, isSelf)
+  const canSetRole =
+    member !== undefined &&
+    permissions !== undefined &&
+    canChangeRole(member, permissions, isSelf)
 
   const refresh = (): Promise<void> => refreshAccount(queryClient, accountKey)
   const report = (error: string | undefined): void => {
@@ -289,7 +298,7 @@ export function ProfilePanel({
             ...(person?.phones[0]
               ? [{ title: t('profile.phone'), content: person.phones[0] }]
               : []),
-            ...(member && !canManage
+            ...(member && !canSetRole
               ? [
                   {
                     title: t('profile.role'),
@@ -300,7 +309,7 @@ export function ProfilePanel({
           ]}
         />
       </Stack>
-      {canManage ? (
+      {canSetRole ? (
         <Stack paddingX={2} gap={2}>
           <TextField
             select
@@ -314,11 +323,19 @@ export function ProfilePanel({
             }}
           >
             {ROLES.map(role => (
-              <MenuItem key={role} value={role}>
+              <MenuItem
+                key={role}
+                value={role}
+                disabled={levelOfRole(role) > permissions.ownPowerLevel}
+              >
                 {t(`members.role.${role}`)}
               </MenuItem>
             ))}
           </TextField>
+        </Stack>
+      ) : null}
+      {canManage ? (
+        <Stack paddingX={2} gap={2}>
           <Button
             color="error"
             startIcon={<Icon icon={Trash} />}
