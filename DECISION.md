@@ -1867,7 +1867,7 @@ takes its place, open above it.
   its override rule comes first.
 - Analytics: `notification_settings_changed` carries the four switches.
 
-## D85. The kind of a conversation shows on its avatar (decided by Clément, 2026-10-08; completes D61 and D75)
+## D86. The kind of a conversation shows on its avatar (decided by Clément, 2026-10-08; completes D61 and D75)
 
 Initials avatars look alike, and the people icon on every channel made a
 channel read as a group of people. The small round badge in the corner of the
