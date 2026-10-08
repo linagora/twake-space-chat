@@ -22,7 +22,8 @@ const page = await (
 
 try {
   // Bob's session, opened through the API and handed to the page as the app
-  // keeps it (sessionStorage): quicker than the SSO, which has its own tests
+  // keeps it (sealed in IndexedDB, D72): quicker than the SSO, which has its
+  // own tests
   const homeserverUrl = 'http://127.0.0.1:8008'
   const login = await (
     await fetch(`${homeserverUrl}/_matrix/client/v3/login`, {
@@ -41,12 +42,36 @@ try {
     deviceId: login.device_id,
     accessToken: login.access_token
   }
-  await page.addInitScript(
-    ([key, value]) => {
-      sessionStorage.setItem(key, value)
-    },
-    [`twake-chat.matrix.session:${homeserverUrl}`, JSON.stringify(credentials)]
-  )
+  // A static page of the origin of the app, to write in its storage
+  await page.goto(new URL('/embed/overlay.html', baseUrl).href)
+  await page.evaluate(async session => {
+    const db = await new Promise((resolve, reject) => {
+      const open = indexedDB.open('twake-chat-session', 1)
+      open.onupgradeneeded = () => open.result.createObjectStore('session')
+      open.onsuccess = () => resolve(open.result)
+      open.onerror = () => reject(open.error)
+    })
+    const key = await crypto.subtle.generateKey(
+      { name: 'AES-GCM', length: 256 },
+      false,
+      ['encrypt', 'decrypt']
+    )
+    const iv = crypto.getRandomValues(new Uint8Array(12))
+    const data = await crypto.subtle.encrypt(
+      { name: 'AES-GCM', iv },
+      key,
+      new TextEncoder().encode(JSON.stringify(session))
+    )
+    await new Promise((resolve, reject) => {
+      const store = db
+        .transaction('session', 'readwrite')
+        .objectStore('session')
+      store.put(key, 'key')
+      store.put({ iv, data }, `session:${session.homeserverUrl}`)
+      store.transaction.oncomplete = resolve
+      store.transaction.onerror = () => reject(store.transaction.error)
+    })
+  }, credentials)
   await page.goto(new URL(`/rooms/${encodeURIComponent(roomId)}`, baseUrl).href)
   await page.getByTestId('start-call').click({ timeout: 60_000 })
   // The choice of encryption shows only to whoever starts the call: « Join
@@ -70,7 +95,6 @@ try {
     .evaluate(() => ({
       homeserver: window.HOMESERVER_URL,
       ran: Math.round(performance.now()),
-      session: Object.keys(sessionStorage),
       local: Object.keys(localStorage)
     }))
     .catch(e => String(e))
