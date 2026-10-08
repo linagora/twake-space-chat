@@ -133,8 +133,14 @@ export async function startMatrixChat(
     cryptoDatabasePrefix: cryptoDatabasePrefix(credentials)
   })
   // Without threadSupport the SDK keeps no thread: every reply would land in
-  // the main timeline
-  await client.startClient({ slidingSync, threadSupport: true })
+  // the main timeline. Sliding sync sends only the members of the events it
+  // sends ($LAZY): without lazyLoadMembers the SDK takes them for all and
+  // never loads the rest (loadMembersIfNeeded, encryption targets)
+  await client.startClient({
+    slidingSync,
+    threadSupport: true,
+    lazyLoadMembers: true
+  })
   return {
     repository,
     timelines: repository.timelines,
