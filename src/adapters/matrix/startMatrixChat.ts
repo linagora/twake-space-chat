@@ -1,4 +1,4 @@
-import { createClient, type MatrixClient } from 'matrix-js-sdk'
+import { createClient, HttpApiEvent, type MatrixClient } from 'matrix-js-sdk'
 import { type UIAuthCallback } from 'matrix-js-sdk/lib/interactive-auth'
 import { SlidingSync } from 'matrix-js-sdk/lib/sliding-sync'
 
@@ -56,6 +56,11 @@ export interface MatrixChat {
   client: MatrixClient
   /** Stops the sync; the session stays valid. */
   stop: () => void
+  /**
+   * Called once when the server ends the session (its token is dead): soft
+   * when the device and its keys stay.
+   */
+  onceLoggedOut: (listener: (isSoft: boolean) => void) => void
 }
 
 /**
@@ -123,6 +128,11 @@ export async function startMatrixChat(
     client,
     stop: () => {
       client.stopClient()
+    },
+    onceLoggedOut: listener => {
+      client.once(HttpApiEvent.SessionLoggedOut, error => {
+        listener(error.data.soft_logout === true)
+      })
     }
   }
 }

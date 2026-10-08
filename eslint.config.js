@@ -55,20 +55,40 @@ const SENTRY_FEEDBACK_ONLY_IN_ITS_ADAPTER = {
     'Only adapters/sentry/ imports @linagora/twake-feedback/sentry: go through app/errorReporting.'
 }
 
+const MATRIX_ONLY_IN_ITS_ADAPTER = {
+  group: ['matrix-js-sdk', 'matrix-js-sdk/*', '@matrix-org/*'],
+  message:
+    'Only adapters/matrix/ imports matrix-js-sdk: protocol types stay there (AGENTS.md).'
+}
+
+const MUI_ONLY_THROUGH_TWAKE_MUI = {
+  group: ['@mui/*', 'cozy-ui', 'cozy-ui/*'],
+  message: 'Import from @linagora/twake-mui only.'
+}
+
+const NO_ADAPTERS_IN_UI = {
+  regex: '^@/adapters/',
+  message: 'ui/ goes through the use cases of ChatApp: no adapters/ import.'
+}
+
+const LIBRARIES_IN_THEIR_ADAPTER = [
+  NO_POSTHOG,
+  LIVEKIT_ONLY_IN_ITS_ADAPTER,
+  SENTRY_ONLY_IN_ITS_ADAPTER,
+  SENTRY_FEEDBACK_ONLY_IN_ITS_ADAPTER
+]
+
+const ADAPTERS_PATTERNS = [
+  PARENT_RELATIVE,
+  {
+    regex: '^@/(ui|app|ds)/',
+    message: 'adapters/ implement the ports: no ui/, app/ or ds/ import.'
+  }
+]
+
 const ADAPTERS_IMPORTS = {
-  paths: [
-    NO_POSTHOG,
-    LIVEKIT_ONLY_IN_ITS_ADAPTER,
-    SENTRY_ONLY_IN_ITS_ADAPTER,
-    SENTRY_FEEDBACK_ONLY_IN_ITS_ADAPTER
-  ],
-  patterns: [
-    PARENT_RELATIVE,
-    {
-      regex: '^@/(ui|app|ds)/',
-      message: 'adapters/ implement the ports: no ui/, app/ or ds/ import.'
-    }
-  ]
+  paths: LIBRARIES_IN_THEIR_ADAPTER,
+  patterns: [...ADAPTERS_PATTERNS, MATRIX_ONLY_IN_ITS_ADAPTER]
 }
 
 const FORBIDDEN_SYNTAX = [
@@ -155,17 +175,37 @@ export default defineConfig(
       'no-restricted-imports': [
         'error',
         {
-          paths: [
-            NO_POSTHOG,
-            LIVEKIT_ONLY_IN_ITS_ADAPTER,
-            SENTRY_ONLY_IN_ITS_ADAPTER,
-            SENTRY_FEEDBACK_ONLY_IN_ITS_ADAPTER
-          ],
+          paths: LIBRARIES_IN_THEIR_ADAPTER,
+          patterns: [MUI_ONLY_THROUGH_TWAKE_MUI, MATRIX_ONLY_IN_ITS_ADAPTER]
+        }
+      ]
+    }
+  },
+  {
+    files: ['src/app/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: LIBRARIES_IN_THEIR_ADAPTER,
+          patterns: [MATRIX_ONLY_IN_ITS_ADAPTER]
+        }
+      ]
+    }
+  },
+  {
+    // The screens call the use cases of ChatApp; their specs may wire adapters
+    files: ['src/ui/**/*.{ts,tsx}'],
+    ignores: ['**/*.spec.tsx'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: LIBRARIES_IN_THEIR_ADAPTER,
           patterns: [
-            {
-              group: ['@mui/*', 'cozy-ui', 'cozy-ui/*'],
-              message: 'Import from @linagora/twake-mui only.'
-            }
+            MUI_ONLY_THROUGH_TWAKE_MUI,
+            MATRIX_ONLY_IN_ITS_ADAPTER,
+            NO_ADAPTERS_IN_UI
           ]
         }
       ]
@@ -184,6 +224,15 @@ export default defineConfig(
     rules: { 'no-restricted-imports': ['error', ADAPTERS_IMPORTS] }
   },
 
+  {
+    files: ['src/adapters/matrix/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { paths: LIBRARIES_IN_THEIR_ADAPTER, patterns: ADAPTERS_PATTERNS }
+      ]
+    }
+  },
   {
     files: ['src/adapters/livekit/**/*.ts'],
     rules: {

@@ -1,5 +1,3 @@
-import { HttpApiEvent } from 'matrix-js-sdk'
-
 import { IndexedDbSearchIndex } from '@/adapters/indexeddb/IndexedDbSearchIndex'
 import { WorkerSearchIndex } from '@/adapters/indexeddb/searchIndexWorker'
 import { MatrixCalls } from '@/adapters/matrix/MatrixCalls'
@@ -139,12 +137,12 @@ export async function startMatrixServices(
     end('hard')
   }
   let isSigningOut = false
-  chat.client.once(HttpApiEvent.SessionLoggedOut, error => {
+  chat.onceLoggedOut(isSoft => {
     // The sync still running when the user signs out meets the dead token
     if (isSigningOut) return
     chat.stop()
     // Soft logout: the device and its keys stay; signing in again resumes
-    if (error.data.soft_logout === true) {
+    if (isSoft) {
       end('soft')
       return
     }
