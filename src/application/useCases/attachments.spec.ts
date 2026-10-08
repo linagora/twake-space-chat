@@ -88,7 +88,7 @@ describe('sendAttachment', () => {
     const chatRepository = new InMemoryChatRepository({})
 
     await makeSendAttachment({
-      chatRepository,
+      ...chatPorts(chatRepository),
       analytics: new InMemoryAnalytics()
     })('!a', FILE, { input: 'pointer', replyToId: '$quoted' })
 
