@@ -63,3 +63,29 @@ export function arrangeRooms<T extends { room: Room }>(
     directs: items.filter(item => item.room.kind === 'direct')
   }
 }
+
+/**
+ * Whether a row stays in the tree of its space (D2b): what has no tag, every
+ * space (its channels must not be orphaned) and a favourite that lives in
+ * one. A low priority channel leaves the tree.
+ */
+export function staysInTree(item: {
+  room: Room
+  tag?: string | null
+}): boolean {
+  return (
+    !item.tag ||
+    item.room.isSpace ||
+    (item.tag === 'favourite' && item.room.parentSpaceIds.length > 0)
+  )
+}
+
+/** The first space of `items` that holds `item`, to tell two `General` apart. */
+export function parentSpaceOf<T extends { room: Room }>(
+  item: T,
+  items: readonly T[]
+): T | undefined {
+  return item.room.parentSpaceIds
+    .map(id => items.find(other => other.room.id === id))
+    .find(parent => parent?.room.isSpace === true)
+}
