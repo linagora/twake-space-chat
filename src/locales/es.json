@@ -83,6 +83,7 @@
     "composer": "Mensaje de texto",
     "attach": "Añadir",
     "attachComputer": "Añadir desde este ordenador",
+    "newBelow": "%{smart_count} mensaje nuevo, bajar a leerlo |||| %{smart_count} mensajes nuevos, bajar a leerlos",
     "older": "Cargar mensajes anteriores",
     "noMessages": "Aún no hay mensajes",
     "channelCreated": "Se ha creado el canal «%{name}»",

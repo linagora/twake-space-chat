@@ -83,6 +83,7 @@
     "composer": "Tin nhắn văn bản",
     "attach": "Thêm",
     "attachComputer": "Thêm từ máy tính này",
+    "newBelow": "%{smart_count} tin nhắn mới, cuộn xuống",
     "older": "Tải tin nhắn cũ hơn",
     "noMessages": "Chưa có tin nhắn",
     "channelCreated": "Kênh \"%{name}\" đã được tạo",
