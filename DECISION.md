@@ -1264,7 +1264,8 @@ client has the first two; Element reads all three.
   said yet. It shows in the profile panel and in the header of a direct
   room. The profile panel also says « Online » or « Last seen … » (or
   « Offline » when no date is known), from the same events; nothing when the
-  server hides the presence. The header of a direct room does not show it. The account menu of the frame sets
+  server hides the presence. The header of a direct
+  room shows it under the name when the person has no status. The account menu of the frame sets
   it; `/embed/` has no frame, so no entry there.
 - Out of scope: polls with several answers, editing a poll, polls in
   threads; transcription of voice messages, a live waveform while

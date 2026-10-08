@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query'
 import { type PresenceState } from '@/application/ports/Presence'
 
 import { useChatApp } from './chatAppContext'
+import { formatAge } from './format'
+import { useI18n } from './useI18n'
 
 /**
  * Online or last seen (profile panel); null when hidden, or for no one.
@@ -17,6 +19,19 @@ export function usePresence(userId: string | null): PresenceState | null {
       userId === null ? null : (app.fetchPresence?.(userId) ?? null)
   })
   return data ?? null
+}
+
+/** « Online », « Last seen 5 minutes ago », « Offline »; null when hidden. */
+export function usePresenceText(userId: string | null): string | null {
+  const { t, lang } = useI18n()
+  const presence = usePresence(userId)
+  if (!presence) return null
+  if (presence.isOnline) return t('profile.online')
+  return presence.lastActiveAt !== null
+    ? t('profile.lastSeen', {
+        when: formatAge(presence.lastActiveAt, Date.now(), lang)
+      })
+    : t('profile.offline')
 }
 
 /**
