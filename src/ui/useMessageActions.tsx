@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useMemo, useState, type ReactElement } from 'react'
+import { useNavigate } from 'react-router'
 
 import { Cross, Icon } from '@linagora/twake-icons'
 import {
@@ -28,6 +29,7 @@ import { describeError } from './describeError'
 import { readDraft, saveDraft } from './drafts'
 import { chatKeys, pinsQuery, savedQuery } from './queries'
 import { useI18n } from './useI18n'
+import { assistantRoomKey, useIsMyAssistant, useMyBot } from './useMyBot'
 
 /** What a message lets the user do; an absent handler hides its button. */
 export interface MessageActions {
@@ -41,6 +43,8 @@ export interface MessageActions {
   onDiscard: () => void
   /** Under « More actions ». */
   onForward?: () => void
+  /** Absent without an assistant, and in its own room (D74). */
+  onAskAssistant?: () => void
   onReport?: () => void
   /** Only for a corrected message: its earlier versions. */
   onShowVersions?: () => void
@@ -87,6 +91,11 @@ export function useMessageActions(
   const { data: pins } = useQuery(pinsQuery(app, accountKey, roomId))
   const canPin = pins?.canChange ?? false
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  const hasAssistant = useMyBot() !== null
+  const isAssistantRoom = useIsMyAssistant().isRoom(roomId)
+  const askAssistant =
+    hasAssistant && !isAssistantRoom ? app.askAssistant : null
   const { data: saved } = useQuery(savedQuery(app, accountKey))
   // A string: the memo below changes only when the saved messages do
   const savedKey = (saved ?? [])
@@ -182,6 +191,31 @@ export function useMessageActions(
             : () => {
                 setMessageDialog({ kind: 'forward', message })
               },
+        onAskAssistant:
+          !askAssistant || message.undecryptable || message.notice
+            ? undefined
+            : () => {
+                void askAssistant(
+                  roomId,
+                  {
+                    senderId: message.senderId,
+                    senderName: message.senderName,
+                    text:
+                      message.text === ''
+                        ? (message.attachment?.name ?? '')
+                        : message.text
+                  },
+                  'pointer'
+                ).then(result => {
+                  reportFailure(result)
+                  if (!result.ok) return undefined
+                  queryClient.setQueryData(
+                    assistantRoomKey(accountKey),
+                    result.roomId
+                  )
+                  return navigate(`/rooms/${encodeURIComponent(result.roomId)}`)
+                })
+              },
         onReport: message.isOwn
           ? undefined
           : () => {
@@ -236,8 +270,10 @@ export function useMessageActions(
     app,
     accountKey,
     canReply,
+    askAssistant,
     canPin,
     copyLink,
+    navigate,
     pinnedKey,
     queryClient,
     reportFailure,

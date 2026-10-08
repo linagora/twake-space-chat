@@ -155,6 +155,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `message_report_failed` | | `roomId`, `errorCode` |
 | `message_forwarded` | A message sent again to another conversation | `roomId`, `toRoomId`, `input` |
 | `message_forward_failed` | | `roomId`, `errorCode` |
+| `message_asked_assistant` | A message of a conversation sent to the assistant on request (D74) | `roomId`, `input` |
+| `message_ask_assistant_failed` | | `roomId`, `errorCode` |
 | `message_pinned` | A message pinned or unpinned for every member | `roomId`, `isPinned`: boolean, `input` |
 | `message_pin_failed` | | `roomId`, `errorCode` |
 | `message_saved` | A message saved for the user alone, or forgotten | `roomId`, `isSaved`: boolean, `input` |

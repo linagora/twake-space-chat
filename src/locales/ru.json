@@ -150,6 +150,7 @@
     "emojiSuggestions": "Эмодзи",
     "moreActions": "Другие действия",
     "forward": "Переслать",
+    "askAssistant": "Спросить моего ассистента",
     "forwardTitle": "Переслать в…",
     "forwarded": "Переслано в %{name}",
     "pin": "Закрепить",

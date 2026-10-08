@@ -150,6 +150,7 @@
     "emojiSuggestions": "Emojis",
     "moreActions": "Plus d'actions",
     "forward": "Transférer",
+    "askAssistant": "Demander à mon assistant",
     "forwardTitle": "Transférer à…",
     "forwarded": "Transféré à %{name}",
     "pin": "Épingler",

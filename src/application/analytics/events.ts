@@ -313,6 +313,8 @@ export type AnalyticsEvent =
       input: InputMethod
     }
   | { name: 'message_forward_failed'; roomId: string; errorCode: string }
+  | { name: 'message_asked_assistant'; roomId: string; input: InputMethod }
+  | { name: 'message_ask_assistant_failed'; roomId: string; errorCode: string }
   | {
       name: 'message_pinned'
       roomId: string
