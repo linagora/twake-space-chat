@@ -70,6 +70,7 @@ import { type MatrixServices } from './matrixSession'
 import { toLocalPath } from './returnTo'
 import { connectSharedSession, type SessionEvent } from './sharedSession'
 import { openSsoFallbackWindow } from './ssoFallbackWindow'
+import { holdStoreLock } from './storeLock'
 import { getTwakeSpace } from './twakeSpace'
 
 const RETURN_TO_KEY = 'twake-chat.return-to'
@@ -184,34 +185,29 @@ const TAKE_OVER_KEY = 'twake-chat.take-over'
 const EMBED_LOCK_WAIT_MS = 5_000
 
 /**
- * One tab owns the keys store of a device: two Rust crypto instances on one
- * IndexedDB store corrupt it (DECISION.md D19). The lock is held as long as
- * the page lives; `steal` takes it from the other tab, which then reloads
- * and shows that this one took over. True when this tab holds it.
+ * One tab owns the keys store of a device (D19), as long as the page lives;
+ * `steal` takes it from the other tab, which then reloads and shows that
+ * this one took over. True when this tab holds it.
  */
-function holdTabLock(name: string, steal: boolean): Promise<boolean> {
+async function holdTabLock(
+  homeserverUrl: string,
+  steal: boolean
+): Promise<boolean> {
   // ponytail: browsers without Web Locks (none supported today) share the store
-  if (!('locks' in navigator)) return Promise.resolve(true)
-  const options: LockOptions = steal
-    ? { steal: true }
-    : isEmbedded()
-      ? { signal: AbortSignal.timeout(EMBED_LOCK_WAIT_MS) }
-      : { ifAvailable: true }
-  return new Promise(resolve => {
-    let isHeld = false
-    navigator.locks
-      .request(name, options, lock => {
-        isHeld = lock !== null
-        resolve(isHeld)
-        return lock ? new Promise<void>(() => undefined) : undefined
-      })
-      .catch(() => {
-        // Stolen by another tab: this one stops using the store at once
-        if (isHeld) window.location.reload()
-        // Still held elsewhere after the wait of a frame
-        else resolve(false)
-      })
-  })
+  if (!('locks' in navigator)) return true
+  const lock = await holdStoreLock(
+    homeserverUrl,
+    steal
+      ? { steal: true }
+      : isEmbedded()
+        ? { signal: AbortSignal.timeout(EMBED_LOCK_WAIT_MS) }
+        : { ifAvailable: true },
+    // Stolen by another tab: this one stops using the store at once
+    () => {
+      window.location.reload()
+    }
+  )
+  return lock !== null
 }
 
 /** Back to the start: the room list, or the same room in Twake Space. */
@@ -252,7 +248,7 @@ async function startOwnedSession(
     })
     return startSession(config, started.credentials, shared.services, services)
   }
-  const isOwner = await holdTabLock(`twake-chat:${config.homeserverUrl}`, steal)
+  const isOwner = await holdTabLock(config.homeserverUrl, steal)
   if (!isOwner) return { status: 'other-tab' }
   // The client of the page, loaded only where no shared worker runs it
   const { openDeviceSearchIndex, startMatrixServices } =
