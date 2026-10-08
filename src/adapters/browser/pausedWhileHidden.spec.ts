@@ -25,6 +25,7 @@ describe('pausedWhileHidden', () => {
     let listening = 0
     const inner: Presence = {
       fetchStatus: () => Promise.resolve(null),
+      fetchPresence: () => Promise.resolve(null),
       saveStatus: () => Promise.resolve({ ok: true }),
       subscribe: () => {
         listening += 1

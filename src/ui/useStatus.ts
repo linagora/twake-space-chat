@@ -1,6 +1,23 @@
 import { useQuery } from '@tanstack/react-query'
 
+import { type PresenceState } from '@/application/ports/Presence'
+
 import { useChatApp } from './chatAppContext'
+
+/**
+ * Online or last seen (profile panel); null when hidden, or for no one.
+ * Kept live by LiveUpdates.
+ */
+export function usePresence(userId: string | null): PresenceState | null {
+  const { app, accountKey } = useChatApp()
+  const { data } = useQuery({
+    queryKey: ['presence', accountKey, userId],
+    enabled: userId !== null && app.fetchPresence !== null,
+    queryFn: () =>
+      userId === null ? null : (app.fetchPresence?.(userId) ?? null)
+  })
+  return data ?? null
+}
 
 /**
  * The status a person wrote (D54), fetched each time they are shown (no

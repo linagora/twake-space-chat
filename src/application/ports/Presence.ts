@@ -2,16 +2,28 @@ import { type Result } from '@/domain/result'
 
 export type SaveStatusError = 'request_failed'
 
-export type StatusListener = (userId: string, status: string | null) => void
+/** Whether a person is online, and when they were last active (absolute). */
+export interface PresenceState {
+  isOnline: boolean
+  lastActiveAt: number | null
+}
+
+export type StatusListener = (
+  userId: string,
+  status: string | null,
+  presence: PresenceState
+) => void
 
 /**
  * The status a person writes about themself (D54): one line of text. First
  * read where the person is shown, then kept live by `subscribe` (sliding
- * sync carries no presence). The online state is not part of it.
+ * sync carries no presence). The online state comes apart, through `fetchPresence`.
  */
 export interface Presence {
   /** Their status; null when they wrote none, or the server hides it. */
   fetchStatus(userId: string): Promise<string | null>
+  /** Online state and last activity; null when the server hides them. */
+  fetchPresence(userId: string): Promise<PresenceState | null>
   /**
    * Calls the listener at each status change; runs a presence-only sync
    * while someone listens and the tab is visible. Returns the unsubscribe.

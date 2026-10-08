@@ -154,7 +154,11 @@ import {
   makeSearchMessages
 } from '@/application/useCases/search'
 import { makeSendMessage } from '@/application/useCases/sendMessage'
-import { makeFetchStatus, makeSetStatus } from '@/application/useCases/status'
+import {
+  makeFetchPresence,
+  makeFetchStatus,
+  makeSetStatus
+} from '@/application/useCases/status'
 import {
   makeFetchThreadMessages,
   makeFetchThreadFollow,
@@ -464,6 +468,8 @@ export function createChatApp(deps: {
     analytics,
     /** The status of a person (D54); null without presence (tests). */
     fetchStatus: presence ? makeFetchStatus({ presence }) : null,
+    /** Online state and last activity of a person (profile panel). */
+    fetchPresence: presence ? makeFetchPresence({ presence }) : null,
     /** Live statuses; the unsubscribe function. */
     subscribeStatuses: presence
       ? (listener: StatusListener) => presence.subscribe(listener)

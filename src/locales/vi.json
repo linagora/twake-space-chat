@@ -357,6 +357,9 @@
     "cameraError": "Máy ảnh không khả dụng. Hãy hiện mã của bạn hoặc so sánh các biểu tượng cảm xúc."
   },
   "profile": {
+    "online": "Trực tuyến",
+    "offline": "Ngoại tuyến",
+    "lastSeen": "Hoạt động %{when}",
     "open": "Xem hồ sơ của %{name}",
     "message": "Gửi tin nhắn",
     "sendEmail": "Gửi email",

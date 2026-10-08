@@ -357,6 +357,9 @@
     "cameraError": "La caméra n’est pas disponible. Montrez votre code ou comparez les emojis."
   },
   "profile": {
+    "online": "En ligne",
+    "offline": "Hors ligne",
+    "lastSeen": "Vu %{when}",
     "open": "Voir le profil de %{name}",
     "message": "Envoyer un message",
     "sendEmail": "Envoyer un e-mail",
