@@ -325,7 +325,7 @@ test('the avatar and the « … » stand at the foot of the bubble, the menu abo
   await message.getByTestId('message-hover').hover()
   await message.getByTestId('message-more').click()
   await screen.getByRole('button', { name: /👍/ }).click()
-  await expect(message.getByTestId('reaction')).toContainText('👍 1')
+  await expect(message.getByTestId('reaction')).toContainText('👍')
 
   await message.getByTestId('message-hover').hover()
   await message.getByTestId('message-more').click()

@@ -164,11 +164,14 @@ function readReactions(
         [...events]
           .find(reaction => reaction.getSender() === userId)
           ?.getId() ?? null,
-      senderNames: [...events]
+      senders: [...events]
         .sort((a, b) => a.getTs() - b.getTs())
         .map(reaction => {
           const sender = reaction.getSender() ?? ''
-          return displayNameOf(room, sender)
+          return {
+            name: displayNameOf(room, sender),
+            avatarUrl: room.getMember(sender)?.getMxcAvatarUrl() ?? null
+          }
         })
     }))
 }

@@ -2510,3 +2510,10 @@ does not show (it frames the timeline of the space alone, D39).
   (`src/domain/spaceBadges.ts`).
 - The rooms and sub-spaces under it no longer add to it: a sub-space has its
   own badge, a room none.
+
+## D118. A reaction shows the faces of who gave it (asked by Clément, 2026-10-08)
+
+As in Telegram, a reaction given by three people or fewer shows their
+avatars after the emoji, in place of the count; beyond three, the count comes
+back. The names stay in the tooltip and in the name of the chip
+(`ds/ReactionChips`, `Reaction.senders`).

@@ -421,7 +421,9 @@ test('a user opens a thread from its card and replies in it', async fixtures => 
   await mine.getByTestId('message-hover').hover()
   await mine.getByTestId('message-more').click()
   await screen.getByRole('button', { name: /👍/ }).click()
-  await expect(mine.getByTestId('reaction')).toContainText('👍 1')
+  await expect(mine.getByTestId('reaction')).toContainText('👍')
+  // The face of who reacted stands for the count while they are few
+  await expect(mine.getByTestId('reaction-avatars')).toBeVisible()
   await mine.getByTestId('message-hover').hover()
   await mine.getByTestId('message-more').click()
   await screen.getByTestId('message-edit').click()
@@ -457,7 +459,7 @@ test('a user replies to, reacts to, edits and deletes their message', async fixt
   await mine.getByTestId('message-hover').hover()
   await mine.getByTestId('message-more').click()
   await screen.getByRole('button', { name: /👍/ }).click()
-  await expect(mine.getByTestId('reaction')).toContainText('👍 1')
+  await expect(mine.getByTestId('reaction')).toContainText('👍')
   await mine.getByTestId('reaction').click()
   await expect(mine.getByTestId('reaction')).toBeHidden()
 
@@ -737,7 +739,7 @@ test('a user picks emojis to react and to write', async fixtures => {
   await message.getByTestId('message-more').click()
   await screen.getByTestId('more-reactions').click()
   await screen.getByRole('button', { name: 'React with 🎉' }).click()
-  await expect(message.getByTestId('reaction')).toContainText('🎉 1')
+  await expect(message.getByTestId('reaction')).toContainText('🎉')
 
   // In the composer, with the keyboard: the arrows move, Enter inserts
   const input = screen.getByTestId('composer-input')
