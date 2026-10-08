@@ -135,16 +135,6 @@ describe('watchNotifications', () => {
   })
 })
 
-describe('watchNotifications and calls', () => {
-  it('makes the homeserver push the ring of a call', () => {
-    const { chatRepository, watch } = setup()
-
-    watch()
-
-    expect(chatRepository.hasCallRingRule).toBe(true)
-  })
-})
-
 describe('tellIncomingCall', () => {
   const CALL = {
     roomId: '!a',

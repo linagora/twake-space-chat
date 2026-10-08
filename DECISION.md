@@ -822,8 +822,9 @@ LiveKit token. `lk-jwt` goes away. The decisions:
   of the room, a group as a direct conversation: the official way, MSC4075
   (`org.matrix.msc4075.rtc.notification`, `m.mentions.room`, sent by
   matrix-js-sdk when the call starts). Chat shows « X is calling you » to
-  every member while the ring lasts (90 s). Synapse pushes it to the other
-  devices only through a rule the app writes (D105).
+  every member while the ring lasts (90 s). Synapse pushes a ring from a
+  member without the power to mention the room only through a rule the app
+  writes (D105).
 
 ## D31. What a row of the room list shows (decided, 2026-10-06)
 
@@ -2212,10 +2213,11 @@ does, and Chat plays a ringtone.
   mention the room (power level 50): a member who calls pushed nothing. The
   app writes the underride rule `app.twake.chat.call_ring` (type
   `org.matrix.msc4075.rtc.notification`, `notification_type: ring`; notify,
-  sound `ring`) when it watches the notifications, once per account. It
-  comes after the rules of the rooms: a room set to « mentions » or
-  « nothing » does not push the call. The open app still shows the dialog,
-  as before.
+  sound `ring`) at each start, inside Twake Space too, so that the phone of
+  someone who uses Chat only there rings. It comes after the rules of the
+  rooms: a room set to « nothing » pushes no call; a room at « mentions »
+  pushes one only from someone who may mention the room. The open app still
+  shows the dialog, as before.
 - **Closed tab**: the push worker shows « Alice · is calling you »
   (`call_body` of the `default_payload`), tagged `call:<roomId>` like the
   tab, and nothing once the ring is over (`sender_ts` + `lifetime`, 90 s at
@@ -2228,5 +2230,6 @@ does, and Chat plays a ringtone.
   whatever the sound switch of the messages; « Do not disturb » silences
   it. During another call there is only the banner, with no ring. Limit:
   the browser keeps the sound suspended until the user has clicked or typed
-  on the page once.
+  on the page once; two open tabs both ring. Inside Twake Space the frame
+  neither rings nor notifies (D39, D47): only the push rule applies there.
 - Analytics: none (no new user action).

@@ -283,6 +283,11 @@ export function RoomsScreen(): ReactElement {
   // Above the routes: the window stays open while the user moves around the
   // app, to answer in the thread (D3). One window: another thread replaces it.
   const [thread, setThread] = useState<OpenThread | null>(null)
+  // An account rule: written from the frame of Twake Space too, so that the
+  // phone of whoever uses Chat only there rings (D105)
+  useEffect(() => {
+    void app.notifications.saveCallRingRule()
+  }, [app])
   return (
     <>
       {isInEmbed ? null : (

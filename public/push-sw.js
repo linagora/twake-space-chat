@@ -41,11 +41,16 @@ self.addEventListener('push', event => {
       listWindows(),
       self.registration.getNotifications({ tag })
     ]).then(([windows, shown]) => {
-      // A visible tab tells it; a tab already showed it, with its text. The
-      // call of a room told before and over is told again
-      const isShown = shown.some(
-        previous =>
-          !isCall || !(previous.data && previous.data.until <= Date.now())
+      // A visible tab tells it; a tab already showed it, with its text. A
+      // call told by the worker is over with its ring; one told by a tab,
+      // with the last tab, which would have closed it
+      const hasTab = self.windowToOpen(windows) !== null
+      const isShown = shown.some(previous =>
+        isCall
+          ? previous.data && previous.data.until
+            ? previous.data.until > Date.now()
+            : hasTab
+          : true
       )
       if (self.isToldByWindow(windows, roomId) || isShown) return undefined
       const display = self.pushDisplay(notification)

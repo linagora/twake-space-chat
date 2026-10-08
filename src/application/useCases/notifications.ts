@@ -25,10 +25,7 @@ export type WatchNotifications = (screen: {
 export function makeWatchNotifications(deps: {
   chatRepository: Pick<ChatRepository, 'subscribeToIncoming'>
   roomList: Pick<RoomList, 'fetchRoomFlags'>
-  notificationRules: Pick<
-    NotificationRules,
-    'fetchNotificationSettings' | 'saveCallRingRule'
-  >
+  notificationRules: Pick<NotificationRules, 'fetchNotificationSettings'>
   notifier: Notifier
 }): WatchNotifications {
   const { chatRepository, roomList, notificationRules, notifier } = deps
@@ -60,8 +57,6 @@ export function makeWatchNotifications(deps: {
   }
 
   return screen => {
-    // The ring of a call reaches the other devices of the user too (D105)
-    void notificationRules.saveCallRingRule()
     const stopIncoming = chatRepository.subscribeToIncoming(notice => {
       void tell(notice, screen)
     })

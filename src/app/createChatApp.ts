@@ -596,6 +596,8 @@ export function createChatApp(deps: {
       }),
       fetchActivity: makeFetchActivity({ chatRepository }),
       tellIncomingCall: makeTellIncomingCall({ notifier }),
+      /** The ring of a call reaches every device of the user (D105). */
+      saveCallRingRule: () => notificationRules.saveCallRingRule(),
       fetchNotificationDevice: makeFetchNotificationDevice({ notifier }),
       saveNotificationDevice: makeSaveNotificationDevice({
         notifier,
