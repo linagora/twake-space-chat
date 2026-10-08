@@ -122,4 +122,17 @@ describe('readConfig', () => {
       readConfig({ SENTRY_FEEDBACK_ENABLED: 'true' } as Window).sentry
     ).toBe(null)
   })
+
+  it('reads the creator of the platform as a Matrix user id only', () => {
+    expect(readConfig({} as Window).assistantCreatorId).toBe(null)
+    expect(
+      readConfig({
+        ASSISTANT_CREATOR_USER_ID: ' @creator:twake.app '
+      } as Window).assistantCreatorId
+    ).toBe('@creator:twake.app')
+    expect(
+      readConfig({ ASSISTANT_CREATOR_USER_ID: 'creator' } as Window)
+        .assistantCreatorId
+    ).toBe(null)
+  })
 })

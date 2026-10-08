@@ -1,4 +1,5 @@
 import { type ClientConfig, parseClientConfig } from '@/domain/clientConfig'
+import { parseMatrixUserId } from '@/domain/roomManagement'
 import { type WebPushConfig } from '@/domain/webPush'
 
 declare global {
@@ -15,6 +16,7 @@ declare global {
     SENTRY_DSN?: string
     SENTRY_ENVIRONMENT?: string
     SENTRY_FEEDBACK_ENABLED?: string
+    ASSISTANT_CREATOR_USER_ID?: string
   }
 }
 
@@ -44,6 +46,11 @@ export interface AppConfig {
   sentry: SentryConfig | null
   /** Help, from `support_url` of `config.json` (as Flutter); null: none. */
   supportUrl: string | null
+  /**
+   * The Matrix id of the creator of the platform: « Oui » / « Non » answer
+   * its yes/no questions too. Null: only those of the assistant.
+   */
+  assistantCreatorId: string | null
 }
 
 export interface SentryConfig {
@@ -126,6 +133,9 @@ export function readConfig(
         ? { url: ssoUrl, clientId: source.SSO_CLIENT_ID }
         : null,
     sentry: readSentry(source),
+    assistantCreatorId: parseMatrixUserId(
+      source.ASSISTANT_CREATOR_USER_ID ?? ''
+    ),
     webPush:
       clientConfig.webPushEnabled && clientConfig.vapidPublicKey
         ? {
