@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import { useSearchParams } from 'react-router'
+import { useLocation, useSearchParams } from 'react-router'
 
 import { type ChatView } from '@/application/useCases/fetchChatView'
 
@@ -113,6 +113,8 @@ export function useTimelineHistory({
       ? 0
       : messages.slice(leftAt + 1).filter(message => !message.isOwn).length
 
+  // The linked message the history is read back to, until it is shown
+  const focusTarget = useRef<string | null>(null)
   const loadOlder = useMutation({
     mutationFn: async () => {
       const element = scroller.current
@@ -122,18 +124,36 @@ export function useTimelineHistory({
       await queryClient.invalidateQueries({
         queryKey: chatKeys.chatView(accountKey, roomId)
       })
-      // Keep the reader where they were
       requestAnimationFrame(() => {
-        if (element) element.scrollTop = element.scrollHeight - before
+        if (!element) return
+        // The page brought the linked message: show it, never the place
+        // the reader was, which would undo the scroll to it
+        const target =
+          focusTarget.current &&
+          document.getElementById(`message-${focusTarget.current}`)
+        if (target) {
+          focusTarget.current = null
+          target.scrollIntoView({ block: 'center' })
+          return
+        }
+        // Keep the reader where they were
+        element.scrollTop = element.scrollHeight - before
       })
     }
   })
 
-  // A linked message out of what is loaded: read the history back to it
+  // A linked message out of what is loaded: read the history back to it.
+  // Each link counts, even to the message already linked (a pinned message
+  // pressed again after the reader went down)
+  const { key: linkKey } = useLocation()
   const focusTries = useRef(0)
   const isFocusLoaded = focusEventId
     ? messages.some(message => message.id === focusEventId)
     : false
+  useEffect(() => {
+    focusTries.current = 0
+    focusTarget.current = null
+  }, [focusEventId, linkKey])
   useEffect(() => {
     if (!focusEventId) return
     if (isFocusLoaded) {
@@ -149,10 +169,12 @@ export function useTimelineHistory({
       focusTries.current < MAX_FOCUS_PAGES
     ) {
       focusTries.current += 1
+      focusTarget.current = focusEventId
       loadOlder.mutate()
     }
   }, [
     focusEventId,
+    linkKey,
     isFocusLoaded,
     view?.hasOlderMessages,
     loadOlder.isPending,
