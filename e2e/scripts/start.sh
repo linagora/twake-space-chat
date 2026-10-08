@@ -66,7 +66,7 @@ for user in alice bob perf; do
 done
 # The configuration of ToM, with the assistants (D27) when a model key is
 # there: ToM writes their Hermes profiles under .data/hermes/profiles
-OPENROUTER_API_KEY="${OPENROUTER_API_KEY:-$(grep -s '^OPENROUTER_API_KEY=' .env | cut -d= -f2-)}"
+OPENROUTER_API_KEY="${OPENROUTER_API_KEY:-$(grep -s '^OPENROUTER_API_KEY=' .env | cut -d= -f2- || true)}"
 mkdir -p .data/tom .data/hermes/profiles
 cp docker/tom/config.yaml .data/tom/config.yaml
 if [ -n "$OPENROUTER_API_KEY" ]; then
