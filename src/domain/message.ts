@@ -115,14 +115,6 @@ export interface RoomInfo {
   notificationLevel: NotificationLevel
 }
 
-/** Lower case, without accents: « Réunion » matches « reunion ». */
-export function normalizeForSearch(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-}
-
 /** The two moments fall on the same day, in the time zone of the user. */
 export function isSameDay(a: number, b: number): boolean {
   return new Date(a).toDateString() === new Date(b).toDateString()

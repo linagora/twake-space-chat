@@ -18,9 +18,9 @@ import {
 } from '@linagora/twake-mui'
 
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
-import { normalizeForSearch } from '@/domain/message'
 import { type NotificationLevel } from '@/domain/notifications'
 import { computeTotalUnread, isUnread } from '@/domain/readState'
+import { normalizeForSearch } from '@/domain/search'
 import { arrangeRooms, type SpaceNode } from '@/domain/spaceTree'
 import { FilterChips } from '@/ds/FilterChips/FilterChips'
 import { IconAction } from '@/ds/IconAction/IconAction'

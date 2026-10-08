@@ -1,6 +1,6 @@
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
-import { normalizeForSearch } from '@/domain/message'
 import { isUnread } from '@/domain/readState'
+import { normalizeForSearch } from '@/domain/search'
 
 const SHOWN = 12
 

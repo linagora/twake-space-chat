@@ -1,3 +1,4 @@
+import query from '@tanstack/eslint-plugin-query'
 import { defineConfig } from 'eslint/config'
 import cozyBasics from 'eslint-config-cozy-app/basics'
 import jest from 'eslint-plugin-jest'
@@ -111,6 +112,8 @@ export default defineConfig(
   { ignores: ['dist/', 'coverage/', 'node_modules/', 'e2e/', '.claude/'] },
 
   ...cozyBasics,
+
+  ...query.configs['flat/recommended'],
 
   // import/order: the alias is local code, ordered before sibling files
   { settings: { 'import/internal-regex': '^@/' } },
@@ -287,6 +290,19 @@ export default defineConfig(
       ],
       // Specs wire in-memory adapters into the code under test
       'no-restricted-imports': 'off'
+    }
+  },
+  {
+    // Other branches are fixing these (audit-transverse #13): warn until merged
+    files: [
+      'src/ui/calls/IncomingCallBanner.tsx',
+      'src/ui/ChatPane.tsx',
+      'src/ui/ThreadPanel.tsx',
+      'src/ds/Composer/**'
+    ],
+    rules: {
+      '@tanstack/query/exhaustive-deps': 'warn',
+      '@tanstack/query/no-unstable-deps': 'warn'
     }
   },
   {

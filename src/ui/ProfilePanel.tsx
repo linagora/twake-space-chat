@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
-import { Chat, Cross, Email, Icon, Trash } from '@linagora/twake-icons'
+import { Chat, Email, Icon, Trash } from '@linagora/twake-icons'
 import {
   Alert,
   Button,
@@ -13,9 +13,10 @@ import {
 
 import { isEmbedded } from '@/app/embedSignIn'
 import { canManageMember, type MemberRole } from '@/domain/roomManagement'
-import { IconAction } from '@/ds/IconAction/IconAction'
+import {} from '@/ds/IconAction/IconAction'
 import { BotBadge } from '@/ds/MessageBubble/MessageBubble'
 import { PanelCard } from '@/ds/PanelCard/PanelCard'
+import { PanelHero } from '@/ds/PanelHero/PanelHero'
 import { PanelTile } from '@/ds/PanelTile/PanelTile'
 import { Stack } from '@/ds/Stack/Stack'
 
@@ -139,24 +140,19 @@ export function ProfilePanel({
 
   return (
     <Stack data-testid="profile-panel">
-      <Stack direction="row" justify="end" paddingX={1} paddingY={1}>
-        <IconAction label={t('common.close')} onClick={onClose}>
-          <Icon icon={Cross} />
-        </IconAction>
-      </Stack>
-      <Stack
-        align="center"
-        gap={1}
-        paddingX={2}
+      <PanelHero
+        closeLabel={t('common.close')}
+        onClose={onClose}
         paddingY={2}
-        textAlign="center"
+        avatar={
+          <PersonAvatar
+            name={name}
+            mxcUrl={member?.avatarUrl ?? person?.avatarUrl ?? null}
+            size={112}
+            isAssistant={assistant.isUser(userId)}
+          />
+        }
       >
-        <PersonAvatar
-          name={name}
-          mxcUrl={member?.avatarUrl ?? person?.avatarUrl ?? null}
-          size={112}
-          isAssistant={assistant.isUser(userId)}
-        />
         <Typography variant="h4" component={level === 1 ? 'h1' : 'h2'}>
           {name}
           {isBot ? <BotBadge label={t('profile.bot')} /> : null}
@@ -174,7 +170,7 @@ export function ProfilePanel({
             {status}
           </Typography>
         ) : null}
-      </Stack>
+      </PanelHero>
       {needsApproval ? (
         <Stack paddingX={2} paddingY={1}>
           <Alert

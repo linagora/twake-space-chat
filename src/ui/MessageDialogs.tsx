@@ -16,7 +16,8 @@ import {
   Typography
 } from '@linagora/twake-mui'
 
-import { normalizeForSearch, type Message } from '@/domain/message'
+import { type Message } from '@/domain/message'
+import { normalizeForSearch } from '@/domain/search'
 
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
