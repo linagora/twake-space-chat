@@ -8,9 +8,10 @@ import { type CallView } from '@/application/useCases/calls'
 import { type CallError } from '@/domain/call'
 import { Stack } from '@/ds/Stack/Stack'
 
-import { joinChoice, useCallUpdates } from './Calls'
 import { PersonAvatar } from './PersonAvatar'
+import { joinChoice, useCallUpdates } from './calls/useCall'
 import { useChatApp } from './chatAppContext'
+import { callQuery, membersQuery } from './queries'
 import { useI18n } from './useI18n'
 
 /** Who is in the call of each voice room of the list (D61), by room. */
@@ -22,16 +23,7 @@ export function useVoiceCalls(
   useCallUpdates(controls)
   // The key of `useCall`: one fetch, invalidated when someone joins or leaves
   const results = useQueries({
-    queries: roomIds.map(roomId => ({
-      queryKey: ['call', accountKey, 'room', roomId],
-      enabled: controls !== null,
-      queryFn: (): Promise<CallView> | CallView =>
-        controls?.fetchCall(roomId) ?? {
-          members: [],
-          peopleCount: 0,
-          isJoined: false
-        }
-    }))
+    queries: roomIds.map(roomId => callQuery(app, accountKey, roomId))
   })
   return new Map(
     roomIds.flatMap((roomId, index) => {
@@ -92,11 +84,7 @@ export function VoiceParticipants({
 }): ReactElement {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
-  const { data: members = [] } = useQuery({
-    // Read again when someone new is in: a member may have joined since
-    queryKey: ['call', accountKey, 'names', roomId, ...new Set(userIds)],
-    queryFn: () => app.fetchRoomMembers(roomId)
-  })
+  const { data: members = [] } = useQuery(membersQuery(app, accountKey, roomId))
   const people = [...new Set(userIds)].map(userId => {
     const member = members.find(candidate => candidate.userId === userId)
     return {
