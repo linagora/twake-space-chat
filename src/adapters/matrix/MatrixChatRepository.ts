@@ -100,6 +100,7 @@ import { isShownMessage } from './isShownMessage'
 import { isMention } from './isShownMessage'
 import { readLinkPreview } from './linkPreview'
 import { liveState } from './liveState'
+import { localEcho, sameJson } from './localEcho'
 import {
   downloadAttachment,
   fetchAuthenticatedMedia,
@@ -766,18 +767,18 @@ export class MatrixChatRepository implements ChatRepository {
   }
 
   /** The list chosen here, shown before the sync brings it back. */
-  #ignored: readonly string[] | null = null
+  #ignored: readonly string[] | undefined
 
   fetchIgnoredUsers(): Promise<readonly string[]> {
     const synced = this.#client.getIgnoredUsers()
-    if (
-      this.#ignored &&
-      this.#ignored.length === synced.length &&
-      this.#ignored.every(id => synced.includes(id))
-    ) {
-      this.#ignored = null
-    }
-    return Promise.resolve(this.#ignored ?? synced)
+    // Compared without order
+    const { value, isEchoed } = localEcho<readonly string[]>(
+      this.#ignored,
+      synced,
+      (a, b) => a.length === b.length && a.every(id => b.includes(id))
+    )
+    if (isEchoed) this.#ignored = undefined
+    return Promise.resolve(value)
   }
 
   #isIgnored(userId: string): boolean {
@@ -871,9 +872,13 @@ export class MatrixChatRepository implements ChatRepository {
         ?.getStateEvents(EventType.RoomPinnedEvents, '')
         ?.getContent()
     )
-    const chosen = this.#pins.get(room.roomId)
-    if (chosen?.join() === synced.join()) this.#pins.delete(room.roomId)
-    return chosen ?? synced
+    const { value, isEchoed } = localEcho<readonly string[]>(
+      this.#pins.get(room.roomId),
+      synced,
+      sameJson
+    )
+    if (isEchoed) this.#pins.delete(room.roomId)
+    return value
   }
 
   async fetchPins(roomId: string): Promise<RoomPins> {
@@ -1163,17 +1168,17 @@ export class MatrixChatRepository implements ChatRepository {
     ).find(content => content !== undefined)
     const synced = marked?.unread === true
     // What the user just chose wins until the sync brings it back
-    const chosen = this.#markedUnread.get(roomId)
-    if (chosen === synced) this.#markedUnread.delete(roomId)
+    const markedUnread = localEcho(this.#markedUnread.get(roomId), synced)
+    if (markedUnread.isEchoed) this.#markedUnread.delete(roomId)
     const syncedTag = readRoomTag(
       room?.getAccountData(EventType.Tag)?.getContent()
     )
-    const chosenTag = this.#tags.get(roomId)
-    if (chosenTag === syncedTag) this.#tags.delete(roomId)
+    const tag = localEcho(this.#tags.get(roomId), syncedTag)
+    if (tag.isEchoed) this.#tags.delete(roomId)
     return Promise.resolve({
       notificationLevel: readNotificationLevel(this.#pushRules(), roomId),
-      isMarkedUnread: chosen ?? synced,
-      tag: chosenTag === undefined ? syncedTag : chosenTag
+      isMarkedUnread: markedUnread.value,
+      tag: tag.value
     })
   }
 
@@ -1246,35 +1251,27 @@ export class MatrixChatRepository implements ChatRepository {
   }
 
   /** What was just saved here, shown before the sync echoes it. */
-  #savedHere: SavedRef[] | null = null
+  #savedHere: SavedRef[] | undefined
 
   #savedRefs(): SavedRef[] {
     const synced = readSavedRefs(
       this.#client.getAccountData(SAVED_MESSAGES_TYPE as never)?.getContent()
     )
-    if (
-      this.#savedHere &&
-      JSON.stringify(this.#savedHere) === JSON.stringify(synced)
-    ) {
-      this.#savedHere = null
-    }
-    return this.#savedHere ?? synced
+    const { value, isEchoed } = localEcho(this.#savedHere, synced, sameJson)
+    if (isEchoed) this.#savedHere = undefined
+    return value
   }
 
   /** What was just chosen here, shown before the sync echoes it. */
-  #prefsHere: ThreadPrefEntry[] | null = null
+  #prefsHere: ThreadPrefEntry[] | undefined
 
   #prefEntries(): ThreadPrefEntry[] {
     const synced = readThreadPrefs(
       this.#client.getAccountData(THREAD_PREFS_TYPE as never)?.getContent()
     )
-    if (
-      this.#prefsHere &&
-      JSON.stringify(this.#prefsHere) === JSON.stringify(synced)
-    ) {
-      this.#prefsHere = null
-    }
-    return this.#prefsHere ?? synced
+    const { value, isEchoed } = localEcho(this.#prefsHere, synced, sameJson)
+    if (isEchoed) this.#prefsHere = undefined
+    return value
   }
 
   #threadPrefs(roomId: string): Map<string, ThreadPref> {
