@@ -75,7 +75,10 @@ async function startRunning(
   options: StartOptions
 ): Promise<Running> {
   let services: MatrixServices | null = null
+  // Set by onLost, which TypeScript does not follow into the await
+  let isLost = false as boolean
   const onLost = (): void => {
+    isLost = true
     services?.session.stop()
     current = null
     broadcast('taken-over')
@@ -104,6 +107,11 @@ async function startRunning(
   } catch (error) {
     lock.release()
     throw error
+  }
+  // Taken while the client started: it must not touch the store
+  if (isLost) {
+    services.session.stop()
+    throw new Error('keys_store_taken')
   }
   services.session.subscribeEnd(end => {
     current = null
