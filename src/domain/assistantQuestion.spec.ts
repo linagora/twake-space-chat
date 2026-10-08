@@ -1,6 +1,6 @@
 import { aMessage } from '@/test/builders'
 
-import { answerText, findOpenQuestion } from './assistantQuestion'
+import { findOpenQuestion } from './assistantQuestion'
 import { type Message } from './message'
 
 const HOUR = 60 * 60 * 1000
@@ -125,14 +125,5 @@ describe('findOpenQuestion', () => {
     expect(
       findOpenQuestion([question('$q'), plain], [ASSISTANT], NOW)?.messageId
     ).toBe('$q')
-  })
-})
-
-describe('answerText', () => {
-  it('answers « oui » or « non » in French, « yes » or « no » otherwise', () => {
-    expect(answerText('yes', 'fr')).toBe('oui')
-    expect(answerText('no', 'fr')).toBe('non')
-    expect(answerText('yes', 'en')).toBe('yes')
-    expect(answerText('no', 'de')).toBe('no')
   })
 })

@@ -1,12 +1,10 @@
 import { useState, type ReactElement } from 'react'
 
-import {
-  answerText,
-  type OpenQuestion,
-  type YesOrNo
-} from '@/domain/assistantQuestion'
+import { findPreferredLanguage } from '@/app/languages'
+import { type OpenQuestion } from '@/domain/assistantQuestion'
 import { QuestionButtons } from '@/ds/QuestionButtons/QuestionButtons'
 
+import { answerWord, type YesOrNo } from './answerWords'
 import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
 
@@ -42,9 +40,8 @@ function AnswerButtons({ roomId }: { roomId: string }): ReactElement {
 
   const send = async (answer: YesOrNo): Promise<void> => {
     setAnswering({ step: 'sending' })
-    const result = await app.sendMessage(roomId, answerText(answer, lang), {
-      input: 'pointer'
-    })
+    const text = answerWord(answer, findPreferredLanguage(lang))
+    const result = await app.sendMessage(roomId, text, { input: 'pointer' })
     if (!result.ok) {
       setAnswering({
         step: 'failed',
