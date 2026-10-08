@@ -2429,11 +2429,23 @@ creator invites it, whatever the client.
   any membership, removed included, is left as its members chose. The
   invitation comes from a local member who may invite, through a token of
   the admin API valid 10 minutes, without a device, logged out at the end;
-  its reason names this decision. It runs nowhere before the DPO approves
-  it (D74): it enrolls rooms nobody asked for.
+  its reason names this decision; a user of an application service (the
+  bridge of Twake Space) invites through the `as_token` of its service
+  (`AS_TOKENS`). A room that fails is counted, and the run goes on. In
+  production it runs nowhere before the DPO approves it (D74): it enrolls
+  rooms nobody asked for. On the dev cluster Clément asked for it
+  (2026-10-08), once the listener reads.
 - Chat still invites the listener itself, for a homeserver without the
   module. In a room of Twake Space only the bridge may remove it: its switch
   is the bridge's.
 - `synapse-module/check.sh` runs both on a throwaway Synapse; the stack of
   `e2e/` does not load the module, which would invite the listener to every
   room of every test.
+- **Order of a deployment**: the module (a configmap mounted in
+  `/synapse/modules`, `PYTHONPATH`, `modules:` in `homeserver.yaml`); the
+  harness with suggestions on and the listener in the namespace of its
+  registration, which creates the account (the module invites no account
+  that does not exist); `suggestions_user_id` in the well-known; a dry run of
+  the migration, then `--apply`. Run before the harness, the migration would
+  leave invitations nobody answers: the harness hears only what arrives once
+  the listener is in its namespace.

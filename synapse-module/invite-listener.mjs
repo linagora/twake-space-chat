@@ -12,10 +12,13 @@
 // whose members already turned the listener off (any membership of it).
 // Nobody outside a room may invite: the invitation comes from a local member
 // who may invite, through a short token of the admin API (no device), that
-// is logged out at the end.
+// is logged out at the end. A user of an application service (the bridge of
+// Twake Space) has no such token: its service's `as_token` acts for it,
+// given as AS_TOKENS='{"@bridge:example.com":"<as_token>"}'.
 
 const { SYNAPSE_URL, ADMIN_TOKEN, LISTENER } = process.env
 const apply = process.argv.includes('--apply')
+const asTokens = JSON.parse(process.env.AS_TOKENS ?? '{}')
 if (!SYNAPSE_URL || !ADMIN_TOKEN || !LISTENER?.startsWith('@')) {
   console.error('SYNAPSE_URL, ADMIN_TOKEN and LISTENER are required')
   process.exit(2)
@@ -78,7 +81,13 @@ function decide(state, listener, serverName) {
 }
 
 async function main() {
-  await call(`/_synapse/admin/v2/users/${encodeURIComponent(LISTENER)}`)
+  // A dry run lists the rooms before the harness made its listener
+  const listener = call(
+    `/_synapse/admin/v2/users/${encodeURIComponent(LISTENER)}`
+  )
+  if (apply) await listener
+  else
+    await listener.catch(() => console.warn(`${LISTENER} does not exist yet`))
   const tokens = new Map()
   // The direct rooms of each local member, from its m.direct: once joined, a
   // member event no longer carries is_direct
@@ -86,13 +95,15 @@ async function main() {
   async function isDirect(roomId, users) {
     for (const user of users) {
       if (!directs.has(user)) {
-        const { account_data: data } = await call(
+        // The sender of an application service has no account: no m.direct
+        const data = await call(
           `/_synapse/admin/v1/users/${encodeURIComponent(user)}/accountdata`
-        )
-        directs.set(
-          user,
-          new Set(Object.values(data.global['m.direct'] ?? {}).flat())
-        )
+        ).catch(err => {
+          if (err.message.endsWith(': 404')) return null
+          throw err
+        })
+        const direct = data?.account_data.global['m.direct'] ?? {}
+        directs.set(user, new Set(Object.values(direct).flat()))
       }
       if (directs.get(user).has(roomId)) return true
     }
@@ -114,26 +125,37 @@ async function main() {
         const skip =
           decided.skip ??
           ((await isDirect(roomId, decided.locals)) ? 'direct' : undefined)
-        const outcome = skip ?? (apply ? 'invited' : 'to_invite')
+        let outcome = skip ?? (apply ? 'invited' : 'to_invite')
         if (!skip && apply) {
-          if (!tokens.has(inviter)) {
-            const { access_token: token } = await call(
-              `/_synapse/admin/v1/users/${encodeURIComponent(inviter)}/login`,
-              { method: 'POST', body: { valid_until_ms: Date.now() + 600_000 } }
-            )
-            tokens.set(inviter, token)
-          }
-          await call(
-            `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/invite`,
-            {
-              token: tokens.get(inviter),
-              method: 'POST',
-              body: {
-                user_id: LISTENER,
-                reason: 'Assistant suggestions (D113)'
-              }
+          // One room that fails is reported, never the end of the run
+          try {
+            const asToken = asTokens[inviter]
+            if (!asToken && !tokens.has(inviter)) {
+              const { access_token: token } = await call(
+                `/_synapse/admin/v1/users/${encodeURIComponent(inviter)}/login`,
+                {
+                  method: 'POST',
+                  body: { valid_until_ms: Date.now() + 600_000 }
+                }
+              )
+              tokens.set(inviter, token)
             }
-          )
+            const as = asToken ? `?user_id=${encodeURIComponent(inviter)}` : ''
+            await call(
+              `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/invite${as}`,
+              {
+                token: asToken ?? tokens.get(inviter),
+                method: 'POST',
+                body: {
+                  user_id: LISTENER,
+                  reason: 'Assistant suggestions (D113)'
+                }
+              }
+            )
+          } catch (err) {
+            outcome = 'failed'
+            console.warn(roomId, err.message)
+          }
         }
         counts[outcome] = (counts[outcome] ?? 0) + 1
         // Ids only: never a name or a message
