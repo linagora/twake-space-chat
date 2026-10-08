@@ -2763,3 +2763,9 @@ The side pane button of D119 still sat in a band of its own above the
 conversation. The band goes: the button floats at the top right of the
 conversation, under the pinned message and call bars
 (`PaneHeader isFloating`). The heading stays, for screen readers only.
+
+## D136. The caption of an attachment grows with its text (asked by Quentin, 2026-10-08)
+
+The caption field of the attachment dialog is a text area that grows up to
+eight lines, so the whole caption shows while it is written. Enter sends, as
+in the composer; Shift+Enter goes to a new line.

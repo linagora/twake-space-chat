@@ -98,3 +98,33 @@ test('the user edits the caption of their photo from the message menu', async fi
   await expect(edited.getByTestId('image-preview')).toBeVisible()
   await expect(screen.getByTestId('timeline')).not.toContainText(before)
 })
+
+test('a long caption grows on several lines, and Enter sends it', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const roomId = await createRoom(`Caption lines ${stamp}`, 'Show me')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Caption lines ${stamp}`)
+
+  await screen.getByTestId('composer-file').setInputFiles(PHOTO)
+  const caption = screen.getByTestId('attachment-caption')
+  await caption.pressSequentially(`First line ${stamp}`)
+  const oneLine = (await caption.boundingBox())?.height ?? 0
+  // Shift+Enter goes to a new line: the field grows, the whole text shows
+  await caption.press('Shift+Enter')
+  await caption.pressSequentially('Second line')
+  await expect
+    .poll(async () => (await caption.boundingBox())?.height ?? 0)
+    .toBeGreaterThan(oneLine)
+  await expect(screen.getByTestId('attachment-dialog')).toBeVisible()
+
+  // Enter sends, as in the composer
+  await caption.press('Enter')
+  await expect(screen.getByTestId('attachment-dialog')).toHaveCount(0)
+  await expect
+    .poll(() => bobReadsLastContent(roomId), { timeout: 30_000 })
+    .toMatchObject({
+      msgtype: 'm.image',
+      body: `First line ${stamp}\nSecond line`
+    })
+})
