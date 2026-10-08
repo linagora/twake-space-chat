@@ -47,6 +47,11 @@ export function wireChatApp(
   const pushSubscriber = new BrowserPushSubscriber()
   const app = createChatApp({
     chatRepository: matrix.chatRepository,
+    timelines: matrix.timelines,
+    messageSender: matrix.messageSender,
+    notificationRules: matrix.notificationRules,
+    accountPrefs: matrix.accountPrefs,
+    roomList: matrix.roomList,
     roomManagement: matrix.roomManagement,
     encryption: matrix.encryption,
     verification: matrix.verification,

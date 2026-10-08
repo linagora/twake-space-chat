@@ -9,6 +9,7 @@ import {
 } from 'matrix-js-sdk'
 
 import { type RoomRequestError } from '@/application/ports/ChatRepository'
+import { type NotificationRules } from '@/application/ports/NotificationRules'
 import {
   type NotificationLevel,
   type NotificationSettings
@@ -22,7 +23,7 @@ import {
 } from './roomFlags'
 
 /** The push rules of the user: the level of a room, the account settings. */
-export class MatrixNotificationSettings {
+export class MatrixNotificationSettings implements NotificationRules {
   readonly #client: MatrixClient
 
   constructor(client: MatrixClient) {

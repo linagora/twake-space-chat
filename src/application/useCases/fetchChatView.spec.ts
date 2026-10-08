@@ -1,6 +1,7 @@
 import { type Message, type RoomInfo } from '@/domain/message'
 import { aMessage } from '@/test/builders'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import { chatPorts } from '@/test/fakes/chatPorts'
 
 import { makeFetchChatView } from './fetchChatView'
 
@@ -28,7 +29,7 @@ describe('fetchChatView', () => {
       messages: { '!a': [MESSAGE] }
     })
 
-    const view = await makeFetchChatView({ chatRepository })('!a')
+    const view = await makeFetchChatView({ ...chatPorts(chatRepository) })('!a')
 
     expect(view).toEqual({
       info: INFO,
@@ -40,6 +41,8 @@ describe('fetchChatView', () => {
   it('has nothing to show for a room it does not know', async () => {
     const chatRepository = new InMemoryChatRepository({})
 
-    expect(await makeFetchChatView({ chatRepository })('!x')).toBe(null)
+    expect(
+      await makeFetchChatView({ ...chatPorts(chatRepository) })('!x')
+    ).toBe(null)
   })
 })

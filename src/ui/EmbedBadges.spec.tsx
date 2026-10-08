@@ -11,6 +11,7 @@ import { aRoom } from '@/test/builders'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
+import { chatPorts } from '@/test/fakes/chatPorts'
 
 import { EmbedBadges } from './EmbedBadges'
 import { LiveUpdates } from './LiveUpdates'
@@ -39,7 +40,7 @@ const ACCOUNT = '@alice:localhost'
 /** Renders the badges, and tells how many times their counts were read. */
 function renderBadges(chatRepository: InMemoryChatRepository): () => number {
   const app = createChatApp({
-    chatRepository,
+    ...chatPorts(chatRepository),
     roomManagement: new InMemoryRoomManagement(),
     encryption: new InMemoryEncryption({ validKey: 'k' }),
     verification: new InMemoryEncryption({ validKey: 'k' }),

@@ -17,6 +17,7 @@ import {
   type OutgoingMessageOptions,
   type SendMessageError
 } from '@/application/ports/ChatRepository'
+import { type MessageSender } from '@/application/ports/MessageSender'
 import { type AttachmentUpload, type UploadProgress } from '@/domain/attachment'
 import { type Result } from '@/domain/result'
 
@@ -30,7 +31,7 @@ import { toForwardedContent } from './readMessages'
 const ROOM_SYNC_WAIT_MS = 10_000
 
 /** What the user writes to a room: messages, replies, edits, reactions. */
-export class MatrixMessageSender {
+export class MatrixMessageSender implements MessageSender {
   readonly #client: MatrixClient
   readonly #notify: () => void
   /**

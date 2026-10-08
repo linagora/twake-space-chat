@@ -1,4 +1,5 @@
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import { chatPorts } from '@/test/fakes/chatPorts'
 
 import { makeNotifyTyping, TYPING_RESEND_MS } from './typing'
 
@@ -10,8 +11,11 @@ const setup = (): {
   const chatRepository = new InMemoryChatRepository({})
   let time = 0
   return {
-    chatRepository,
-    notifyTyping: makeNotifyTyping({ chatRepository, now: () => time }),
+    ...chatPorts(chatRepository),
+    notifyTyping: makeNotifyTyping({
+      ...chatPorts(chatRepository),
+      now: () => time
+    }),
     advance: ms => {
       time += ms
     }

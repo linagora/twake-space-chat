@@ -1,4 +1,5 @@
 import { type ChatRepository } from '@/application/ports/ChatRepository'
+import { type RoomList } from '@/application/ports/RoomList'
 import {
   type RoomListCache,
   type RoomListEntry
@@ -13,16 +14,17 @@ export type FetchRoomList = () => Promise<readonly RoomListEntry[]>
  * the first sync answers, the list kept by the last session (if any).
  */
 export function makeFetchRoomList(deps: {
-  chatRepository: Pick<
-    ChatRepository,
-    'fetchRoomFlags' | 'fetchRoomList' | 'fetchRoomReadState' | 'fetchSyncState'
+  chatRepository: Pick<ChatRepository, 'fetchSyncState'>
+  roomList: Pick<
+    RoomList,
+    'fetchRoomFlags' | 'fetchRoomList' | 'fetchRoomReadState'
   >
   roomListCache?: RoomListCache
 }): FetchRoomList {
-  const { chatRepository, roomListCache } = deps
+  const { chatRepository, roomList, roomListCache } = deps
 
   return async () => {
-    const entries = await readRoomList(chatRepository)
+    const entries = await readRoomList(roomList)
     if ((await chatRepository.fetchSyncState()) === 'initial') {
       return entries.length > 0 ? entries : (roomListCache?.read() ?? [])
     }
@@ -37,16 +39,16 @@ export function makeFetchRoomList(deps: {
 }
 
 async function readRoomList(
-  chatRepository: Pick<
-    ChatRepository,
+  roomList: Pick<
+    RoomList,
     'fetchRoomList' | 'fetchRoomReadState' | 'fetchRoomFlags'
   >
 ): Promise<RoomListEntry[]> {
-  const items = await chatRepository.fetchRoomList()
+  const items = await roomList.fetchRoomList()
   const entries = await Promise.all(
     items.map(async (item): Promise<RoomListEntry> => {
       const { room, lastActivityAt, lastMessage } = item
-      const { unread, flags } = await readRoomUnread(chatRepository, room.id)
+      const { unread, flags } = await readRoomUnread(roomList, room.id)
       return {
         room,
         lastActivityAt,

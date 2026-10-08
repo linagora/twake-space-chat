@@ -2,6 +2,7 @@ import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { type Message } from '@/domain/message'
 import { aMessage } from '@/test/builders'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import { chatPorts } from '@/test/fakes/chatPorts'
 
 import { makeFetchChatView } from './fetchChatView'
 import { makeLoadOlderMessages } from './loadOlderMessages'
@@ -27,10 +28,10 @@ describe('loadOlderMessages', () => {
     })
     const analytics = new InMemoryAnalytics()
     const loadOlderMessages = makeLoadOlderMessages({
-      chatRepository,
+      ...chatPorts(chatRepository),
       analytics
     })
-    const fetchChatView = makeFetchChatView({ chatRepository })
+    const fetchChatView = makeFetchChatView({ ...chatPorts(chatRepository) })
 
     const first = await fetchChatView('!a')
     const result = await loadOlderMessages('!a', 'pointer')

@@ -1,6 +1,7 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { aMessage } from '@/test/builders'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import { chatPorts } from '@/test/fakes/chatPorts'
 
 import {
   makeFetchAttachmentPreview,
@@ -20,11 +21,10 @@ describe('sendAttachment', () => {
     const chatRepository = new InMemoryChatRepository({})
     const analytics = new InMemoryAnalytics()
 
-    const result = await makeSendAttachment({ chatRepository, analytics })(
-      '!a',
-      FILE,
-      { input: 'pointer' }
-    )
+    const result = await makeSendAttachment({
+      ...chatPorts(chatRepository),
+      analytics
+    })('!a', FILE, { input: 'pointer' })
 
     expect(result).toEqual({ ok: true })
     expect(chatRepository.sentAttachments).toEqual([
@@ -48,7 +48,7 @@ describe('sendAttachment', () => {
     const progress: unknown[] = []
 
     await makeSendAttachment({
-      chatRepository,
+      ...chatPorts(chatRepository),
       analytics: new InMemoryAnalytics()
     })('!a', FILE, {
       input: 'pointer',
@@ -62,11 +62,10 @@ describe('sendAttachment', () => {
     const chatRepository = new InMemoryChatRepository({})
     const analytics = new InMemoryAnalytics()
 
-    const result = await makeSendAttachment({ chatRepository, analytics })(
-      '!a',
-      { ...FILE, data: new Uint8Array() },
-      { input: 'pointer' }
-    )
+    const result = await makeSendAttachment({
+      ...chatPorts(chatRepository),
+      analytics
+    })('!a', { ...FILE, data: new Uint8Array() }, { input: 'pointer' })
 
     expect(result).toEqual({ ok: false, error: 'empty_file' })
     expect(chatRepository.sentAttachments).toEqual([])
@@ -77,7 +76,7 @@ describe('sendAttachment', () => {
     chatRepository.maxUploadSize = 2
 
     const result = await makeSendAttachment({
-      chatRepository,
+      ...chatPorts(chatRepository),
       analytics: new InMemoryAnalytics()
     })('!a', FILE, { input: 'pointer' })
 
@@ -89,7 +88,7 @@ describe('sendAttachment', () => {
     const chatRepository = new InMemoryChatRepository({})
 
     await makeSendAttachment({
-      chatRepository,
+      ...chatPorts(chatRepository),
       analytics: new InMemoryAnalytics()
     })('!a', FILE, { input: 'pointer', threadId: '$root' })
 
@@ -100,7 +99,7 @@ describe('sendAttachment', () => {
     const chatRepository = new InMemoryChatRepository({})
 
     await makeSendAttachment({
-      chatRepository,
+      ...chatPorts(chatRepository),
       analytics: new InMemoryAnalytics()
     })(
       '!a',
@@ -127,11 +126,10 @@ describe('openAttachment', () => {
     chatRepository.attachmentContents.set('$1', new Uint8Array([9]))
     const analytics = new InMemoryAnalytics()
 
-    const result = await makeOpenAttachment({ chatRepository, analytics })(
-      '!a',
-      '$1',
-      'keyboard'
-    )
+    const result = await makeOpenAttachment({
+      ...chatPorts(chatRepository),
+      analytics
+    })('!a', '$1', 'keyboard')
 
     expect(result).toEqual({ ok: true, data: new Uint8Array([9]) })
   })
@@ -140,7 +138,7 @@ describe('openAttachment', () => {
     const analytics = new InMemoryAnalytics()
 
     const result = await makeOpenAttachment({
-      chatRepository: new InMemoryChatRepository({}),
+      ...chatPorts(new InMemoryChatRepository({})),
       analytics
     })('!a', '$missing', 'pointer')
 
@@ -158,10 +156,9 @@ describe('fetchAttachmentPreview', () => {
     const chatRepository = new InMemoryChatRepository({})
     chatRepository.attachmentContents.set('$1', new Uint8Array([7]))
 
-    const result = await makeFetchAttachmentPreview({ chatRepository })(
-      '!a',
-      '$1'
-    )
+    const result = await makeFetchAttachmentPreview({
+      ...chatPorts(chatRepository)
+    })('!a', '$1')
 
     expect(result).toEqual({ ok: true, data: new Uint8Array([7]) })
   })
@@ -175,7 +172,9 @@ describe('fetchSharedContent', () => {
       }
     })
 
-    const shared = await makeFetchSharedContent({ chatRepository })('!a')
+    const shared = await makeFetchSharedContent({
+      ...chatPorts(chatRepository)
+    })('!a')
 
     expect(shared.links.map(link => link.url)).toEqual(['https://twake.app'])
     expect(shared.media).toEqual([])

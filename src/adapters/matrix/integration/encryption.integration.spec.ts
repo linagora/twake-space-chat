@@ -7,6 +7,7 @@ import { createChatApp, type ChatApp } from '@/app/createChatApp'
 import { type SetUpRecoveryResult } from '@/application/ports/Encryption'
 import { type DeviceSecurity } from '@/domain/encryption'
 
+import { chatPorts } from './chatPorts'
 import { registerUser } from './registerUser'
 import { type MatrixCredentials } from '../matrixLogin'
 import { startMatrixChat, type MatrixChat } from '../startMatrixChat'
@@ -57,7 +58,7 @@ describe('end-to-end encryption on a real Synapse', () => {
       }
     })
     firstApp = createChatApp({
-      chatRepository: firstDevice.repository,
+      ...chatPorts(firstDevice.repository),
       roomManagement: firstDevice.roomManagement,
       encryption: firstDevice.encryption,
       verification: firstDevice.verification,
@@ -108,7 +109,7 @@ describe('end-to-end encryption on a real Synapse', () => {
       useIndexedDB: false
     })
     app = createChatApp({
-      chatRepository: secondDevice.repository,
+      ...chatPorts(secondDevice.repository),
       roomManagement: secondDevice.roomManagement,
       encryption: secondDevice.encryption,
       verification: secondDevice.verification,

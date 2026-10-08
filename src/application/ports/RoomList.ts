@@ -1,0 +1,31 @@
+import {
+  type RoomFlags,
+  type RoomReadState,
+  type RoomTag
+} from '@/domain/readState'
+import { type Result } from '@/domain/result'
+import { type Room } from '@/domain/room'
+
+import { type RoomListItem, type RoomRequestError } from './ChatRepository'
+
+/** The rooms the user is in, how they are filed and read. */
+export interface RoomList {
+  /** Widens the window of the room list; false when every room is in it. */
+  saveMoreRooms(): Promise<boolean>
+  /** Every room the user is in, spaces and direct rooms included. */
+  fetchRoomList(): Promise<readonly RoomListItem[]>
+  /** The rooms and sub-spaces that are direct children of the space. */
+  fetchSpaceRooms(spaceId: string): Promise<readonly Room[]>
+  /** Muted, marked unread: unknown rooms have no flag. */
+  fetchRoomFlags(roomId: string): Promise<RoomFlags>
+  /** Files the room as a favourite or low priority (`m.tag`); null: neither. */
+  saveRoomTag(
+    roomId: string,
+    tag: RoomTag | null
+  ): Promise<Result<RoomRequestError>>
+  saveMarkedUnread(
+    roomId: string,
+    isMarkedUnread: boolean
+  ): Promise<Result<RoomRequestError>>
+  fetchRoomReadState(roomId: string): Promise<RoomReadState | null>
+}

@@ -3,6 +3,7 @@ import { type Message } from '@/domain/message'
 import { type Room } from '@/domain/room'
 import { aMessage, aRoom } from '@/test/builders'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import { chatPorts } from '@/test/fakes/chatPorts'
 
 import { makeFetchRoomList } from './fetchRoomList'
 
@@ -19,7 +20,7 @@ describe('fetchRoomList', () => {
     await chatRepository.saveRoomTag('!fav', 'favourite')
     await chatRepository.saveRoomTag('!low', 'low_priority')
 
-    const list = await makeFetchRoomList({ chatRepository })()
+    const list = await makeFetchRoomList({ ...chatPorts(chatRepository) })()
 
     expect(
       Object.fromEntries(list.map(entry => [entry.room.id, entry.tag]))
@@ -32,7 +33,7 @@ describe('fetchRoomList', () => {
       messages: { '!old': [makeMessage(10)], '!new': [makeMessage(20)] }
     })
 
-    const list = await makeFetchRoomList({ chatRepository })()
+    const list = await makeFetchRoomList({ ...chatPorts(chatRepository) })()
 
     expect(list.map(entry => entry.room.id)).toEqual([
       '!new',
@@ -46,7 +47,7 @@ describe('fetchRoomList', () => {
       rooms: [makeRoom('!a')]
     })
 
-    const [entry] = await makeFetchRoomList({ chatRepository })()
+    const [entry] = await makeFetchRoomList({ ...chatPorts(chatRepository) })()
 
     expect(entry?.unread).toEqual({ unreadCount: 0, mentionCount: 0 })
   })
@@ -57,7 +58,7 @@ describe('fetchRoomList', () => {
     })
     await chatRepository.saveMarkedUnread('!a', true)
 
-    const [entry] = await makeFetchRoomList({ chatRepository })()
+    const [entry] = await makeFetchRoomList({ ...chatPorts(chatRepository) })()
 
     expect(entry?.unread).toEqual({ unreadCount: 1, mentionCount: 0 })
   })
@@ -79,7 +80,10 @@ describe('fetchRoomList', () => {
         kept = entries
       }
     }
-    const fetchRoomList = makeFetchRoomList({ chatRepository, roomListCache })
+    const fetchRoomList = makeFetchRoomList({
+      ...chatPorts(chatRepository),
+      roomListCache
+    })
 
     chatRepository.syncState = 'initial'
     const before = await fetchRoomList()
@@ -104,7 +108,10 @@ describe('fetchRoomList', () => {
       }
     }
 
-    const [entry] = await makeFetchRoomList({ chatRepository, roomListCache })()
+    const [entry] = await makeFetchRoomList({
+      ...chatPorts(chatRepository),
+      roomListCache
+    })()
 
     expect(entry?.lastMessage).toMatchObject({ kind: 'text', sentAt: 20 })
     expect(kept.map(cached => cached.lastMessage)).toEqual([null])
@@ -120,7 +127,7 @@ describe('fetchRoomList', () => {
       tag: null
     })
 
-    const [entry] = await makeFetchRoomList({ chatRepository })()
+    const [entry] = await makeFetchRoomList({ ...chatPorts(chatRepository) })()
 
     expect(entry?.notificationLevel).toBe('mentions')
   })

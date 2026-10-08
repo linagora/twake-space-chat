@@ -2,6 +2,7 @@ import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { type Message } from '@/domain/message'
 import { aMessage } from '@/test/builders'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import { chatPorts } from '@/test/fakes/chatPorts'
 
 import {
   makeFetchThreadMessages,
@@ -24,10 +25,9 @@ describe('threads', () => {
       makeMessage('$r1', 'Looks good')
     ])
 
-    const messages = await makeFetchThreadMessages({ chatRepository })(
-      '!a',
-      '$root'
-    )
+    const messages = await makeFetchThreadMessages({
+      ...chatPorts(chatRepository)
+    })('!a', '$root')
 
     expect(messages?.map(message => message.text)).toEqual([
       'Release plan',
@@ -39,12 +39,10 @@ describe('threads', () => {
     const chatRepository = new InMemoryChatRepository({})
     const analytics = new InMemoryAnalytics()
 
-    const result = await makeReplyInThread({ chatRepository, analytics })(
-      '!a',
-      '$root',
-      '  shipping Friday  ',
-      { input: 'keyboard' }
-    )
+    const result = await makeReplyInThread({
+      ...chatPorts(chatRepository),
+      analytics
+    })('!a', '$root', '  shipping Friday  ', { input: 'keyboard' })
 
     expect(result).toEqual({ ok: true })
     expect(chatRepository.threadReplies).toEqual([
@@ -67,7 +65,7 @@ describe('threads', () => {
     const chatRepository = new InMemoryChatRepository({})
 
     const result = await makeReplyInThread({
-      chatRepository,
+      ...chatPorts(chatRepository),
       analytics: new InMemoryAnalytics()
     })('!a', '$root', '   ', { input: 'keyboard' })
 
@@ -88,8 +86,11 @@ describe('threads', () => {
   it('marks a thread resolved, then open again, and tracks it', async () => {
     const chatRepository = new InMemoryChatRepository({})
     const analytics = new InMemoryAnalytics()
-    const save = makeSaveThreadResolved({ chatRepository, analytics })
-    const fetch = makeFetchThreadResolution({ chatRepository })
+    const save = makeSaveThreadResolved({
+      ...chatPorts(chatRepository),
+      analytics
+    })
+    const fetch = makeFetchThreadResolution({ ...chatPorts(chatRepository) })
 
     await save('!a', '$root', true, 'pointer')
     expect((await fetch('!a', '$root')).isResolved).toBe(true)
@@ -105,8 +106,8 @@ describe('threads', () => {
   it('follows then mutes a thread, and tracks it', async () => {
     const chatRepository = new InMemoryChatRepository({})
     const analytics = new InMemoryAnalytics()
-    const save = makeSaveThreadPref({ chatRepository, analytics })
-    const fetch = makeFetchThreadFollow({ chatRepository })
+    const save = makeSaveThreadPref({ ...chatPorts(chatRepository), analytics })
+    const fetch = makeFetchThreadFollow({ ...chatPorts(chatRepository) })
 
     expect(await fetch('!a', '$root')).toEqual({
       isFollowing: false,

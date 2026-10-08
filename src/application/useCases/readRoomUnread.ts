@@ -1,4 +1,4 @@
-import { type ChatRepository } from '@/application/ports/ChatRepository'
+import { type RoomList } from '@/application/ports/RoomList'
 import {
   computeRoomUnread,
   emptyReadState,
@@ -8,12 +8,12 @@ import {
 
 /** The unread count of a room, with the flags the user set on it. */
 export async function readRoomUnread(
-  chatRepository: Pick<ChatRepository, 'fetchRoomFlags' | 'fetchRoomReadState'>,
+  roomList: Pick<RoomList, 'fetchRoomFlags' | 'fetchRoomReadState'>,
   roomId: string
 ): Promise<{ unread: UnreadCount; flags: RoomFlags }> {
   const [readState, flags] = await Promise.all([
-    chatRepository.fetchRoomReadState(roomId),
-    chatRepository.fetchRoomFlags(roomId)
+    roomList.fetchRoomReadState(roomId),
+    roomList.fetchRoomFlags(roomId)
   ])
   return {
     // Marked unread counts even before the sync brings the read state

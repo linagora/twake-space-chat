@@ -3,6 +3,7 @@ import { InMemoryNotifier } from '@/adapters/memory/InMemoryNotifier'
 import { type IncomingNotice } from '@/domain/notifications'
 import { aRoom, aThread } from '@/test/builders'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import { chatPorts } from '@/test/fakes/chatPorts'
 
 import {
   makeFetchActivity,
@@ -31,11 +32,11 @@ const setup = (): {
   const chatRepository = new InMemoryChatRepository({})
   const notifier = new InMemoryNotifier()
   const watchNotifications = makeWatchNotifications({
-    chatRepository,
+    ...chatPorts(chatRepository),
     notifier
   })
   return {
-    chatRepository,
+    ...chatPorts(chatRepository),
     notifier,
     watch: onScreen =>
       watchNotifications({
@@ -104,7 +105,10 @@ describe('watchNotifications', () => {
     const chatRepository = new InMemoryChatRepository({})
     const notifier = new InMemoryNotifier()
     const opened: string[] = []
-    const stop = makeWatchNotifications({ chatRepository, notifier })({
+    const stop = makeWatchNotifications({
+      ...chatPorts(chatRepository),
+      notifier
+    })({
       isRoomOnScreen: () => false,
       onOpen: roomId => opened.push(roomId)
     })
@@ -174,7 +178,7 @@ describe('fetchActivity', () => {
       }
     })
 
-    const activity = await makeFetchActivity({ chatRepository })()
+    const activity = await makeFetchActivity({ ...chatPorts(chatRepository) })()
 
     expect(activity.threads).toEqual([
       expect.objectContaining({ roomId: '!a', roomName: 'A' })
