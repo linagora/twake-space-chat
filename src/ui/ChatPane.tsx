@@ -23,16 +23,12 @@ import { Timeline } from '@/ds/Timeline/Timeline'
 import { TypingIndicator } from '@/ds/TypingIndicator/TypingIndicator'
 
 import { BackToList, ListFoldButton } from './BackToList'
-import {
-  CallButton,
-  CallView,
-  OngoingCallBanner,
-  useFullPageCall,
-  useIsInCall
-} from './Calls'
 import { MessageItem } from './MessageItem'
 import { PersonAvatar } from './PersonAvatar'
 import { PollDialog } from './PollDialog'
+import { CallButton, OngoingCallBanner } from './calls/CallEntry'
+import { CallView } from './calls/CallView'
+import { useFullPageCall, useIsInCall } from './calls/useCall'
 import { useChatApp } from './chatAppContext'
 import { composerFormatting } from './composerFormatting'
 import { describeError } from './describeError'
@@ -177,7 +173,7 @@ export function ChatPane({
   // In a call, on a large screen: the call first, the conversation in a
   // column on its right (D8)
   const isInCall = useIsInCall(roomId)
-  useFullPageCall(roomId, isEmbedded)
+  useFullPageCall(isInCall, isEmbedded)
   const [isSettled, setIsSettled] = useState(false)
   useEffect(() => {
     const timer = setTimeout(() => {

@@ -5,6 +5,7 @@ import {
 } from '@tanstack/react-query'
 
 import { type ChatApp } from '@/app/createChatApp'
+import { type CallView } from '@/application/useCases/calls'
 import { type ChatView } from '@/application/useCases/fetchChatView'
 import { computeSpaceBadges } from '@/domain/spaceBadges'
 
@@ -33,7 +34,13 @@ export const chatKeys = {
   pins: (accountKey: string, roomId: string) =>
     ['pins', accountKey, roomId] as const,
   saved: (accountKey: string) => ['saved', accountKey] as const,
-  ignoredUsers: (accountKey: string) => ['ignoredUsers', accountKey] as const
+  ignoredUsers: (accountKey: string) => ['ignoredUsers', accountKey] as const,
+  // Every query of the calls: invalidated when someone joins or leaves one
+  calls: (accountKey: string) => ['call', accountKey] as const,
+  call: (accountKey: string, roomId: string) =>
+    ['call', accountKey, 'room', roomId] as const,
+  incomingCalls: (accountKey: string, isSynced: boolean) =>
+    ['call', accountKey, 'incoming', isSynced] as const
 }
 
 // The status (D54) is fetched each time a person is shown, not at each sync,
@@ -184,6 +191,18 @@ export const membersQuery = (
   queryOptions({
     queryKey: chatKeys.members(accountKey, roomId),
     queryFn: () => app.fetchRoomMembers(roomId)
+  })
+
+export const callQuery = (app: ChatApp, accountKey: string, roomId: string) =>
+  queryOptions({
+    queryKey: chatKeys.call(accountKey, roomId),
+    enabled: app.callControls !== null,
+    queryFn: (): Promise<CallView> | CallView =>
+      app.callControls?.fetchCall(roomId) ?? {
+        members: [],
+        peopleCount: 0,
+        isJoined: false
+      }
   })
 
 export const memberDetailsQuery = (

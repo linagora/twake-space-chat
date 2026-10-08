@@ -212,6 +212,8 @@ describe('calls', { serial: true }, () => {
         await expect(screen.getByTestId('call-tile')).toHaveCount(2, {
           timeout: 30_000
         })
+        // In the call, the one declined earlier never rings again
+        await expect(screen.getByTestId('incoming-call')).toHaveCount(0)
         await expect
           .poll(() => bobVideoDecodes(browser), { timeout: 30_000 })
           .toBe(true)

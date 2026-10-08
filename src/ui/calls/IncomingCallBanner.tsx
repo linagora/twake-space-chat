@@ -1,0 +1,122 @@
+import { useQuery } from '@tanstack/react-query'
+import { useState, type ReactElement } from 'react'
+import { useNavigate } from 'react-router'
+
+import { Alert, Button } from '@linagora/twake-mui'
+
+import { CallInvite } from '@/ds/CallInvite/CallInvite'
+
+import { PersonAvatar } from '../PersonAvatar'
+import { useChatApp } from '../chatAppContext'
+import { useDisplayPreferences } from '../displayPreferences'
+import { chatKeys, roomListQuery, syncStateQuery } from '../queries'
+import { readStringList, writeStringList } from '../storedList'
+import { useI18n } from '../useI18n'
+import { joinChoice, useCallUpdates } from './useCall'
+
+const DECLINED_KEY = 'twake-chat.declined-calls'
+
+/** The rooms whose ring the user declined, kept in the tab until the call ends. */
+function readDeclined(): string[] {
+  return readStringList(sessionStorage, DECLINED_KEY)
+}
+
+// Not kept when the storage is blocked: a reload rings again
+function saveDeclined(roomIds: readonly string[]): void {
+  writeStringList(sessionStorage, DECLINED_KEY, roomIds)
+}
+
+/**
+ * « Pierre is calling you »: a call rings until joined or declined. A
+ * declined call stays quiet, reload included, until it ends; one that rings
+ * during another call is a banner, never a dialog over the call. In « Do
+ * not disturb », nothing: the room still says a call goes on.
+ */
+export function IncomingCallBanner(): ReactElement | null {
+  const { t } = useI18n()
+  const { app, accountKey, userId } = useChatApp()
+  const controls = app.callControls
+  const navigate = useNavigate()
+  useCallUpdates(controls)
+  const [declined, setDeclined] = useState<readonly string[]>(readDeclined)
+  // Before the first sync no call is known yet: nothing is forgotten then
+  const { data: syncState = 'initial' } = useQuery(
+    syncStateQuery(app, accountKey)
+  )
+  // Read again once synced: the calls read before say nothing (the news of
+  // the sync and of the calls may come in any order, D19)
+  const { data: ringing = [], isSuccess } = useQuery({
+    queryKey: chatKeys.incomingCalls(accountKey, syncState === 'ready'),
+    enabled: controls !== null,
+    queryFn: () => controls?.fetchIncomingCalls(userId) ?? []
+  })
+  const { doNotDisturb } = useDisplayPreferences()
+  const { data: rooms = [] } = useQuery(roomListQuery(app, accountKey))
+  // A call that stopped ringing is forgotten: the next one rings again. The
+  // storage follows at the next refusal.
+  const stillRinging = declined.filter(id => ringing.includes(id))
+  if (
+    isSuccess &&
+    syncState === 'ready' &&
+    stillRinging.length !== declined.length
+  ) {
+    setDeclined(stillRinging)
+  }
+  const roomId = ringing.find(id => !declined.includes(id))
+  if (!controls || !roomId || doNotDisturb) return null
+  const name = rooms.find(entry => entry.room.id === roomId)?.room.name ?? ''
+
+  const answer = (): void => {
+    void navigate(`/rooms/${encodeURIComponent(roomId)}`)
+    void controls.join(roomId, joinChoice(true), true, 'pointer')
+  }
+  const decline = (): void => {
+    const next = [...declined, roomId]
+    setDeclined(next)
+    saveDeclined(next)
+  }
+
+  // Already in a call: a banner above it, the call stays usable
+  if (controls.currentRoomId() !== null) {
+    return (
+      <Alert
+        severity="info"
+        role="alert"
+        data-testid="incoming-call"
+        action={
+          <>
+            <Button data-testid="decline-call" onClick={decline}>
+              {t('call.decline')}
+            </Button>
+            <Button
+              variant="contained"
+              data-testid="answer-call"
+              onClick={answer}
+            >
+              {t('call.answer')}
+            </Button>
+          </>
+        }
+      >
+        {t('call.incoming', { name })}
+      </Alert>
+    )
+  }
+
+  // Centred over the app, as a phone rings: hard to miss
+  return (
+    <CallInvite
+      open
+      data-testid="incoming-call"
+      answerTestId="answer-call"
+      declineTestId="decline-call"
+      name={name}
+      avatar={<PersonAvatar name={name} mxcUrl={null} size={96} />}
+      subtitle={t('call.isCalling')}
+      declineLabel={t('call.decline')}
+      answerLabel={t('call.answer')}
+      onDecline={decline}
+      onAnswer={answer}
+    />
+  )
+}

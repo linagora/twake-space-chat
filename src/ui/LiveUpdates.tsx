@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 
 import { useChatApp } from './chatAppContext'
-import { refreshAccount } from './queries'
+import { chatKeys, refreshAccount } from './queries'
 import { myBotKey, useMyBot } from './useMyBot'
 
 const REFETCH_DELAY_MS = 150
@@ -29,6 +29,18 @@ export function LiveUpdates(): null {
       if (timer) clearTimeout(timer)
     }
   }, [app, accountKey, queryClient])
+
+  // Someone joined or left a call: the queries of the calls are read again,
+  // once for every screen that shows one
+  useEffect(
+    () =>
+      app.callControls?.subscribeMembers(() => {
+        void queryClient.invalidateQueries({
+          queryKey: chatKeys.calls(accountKey)
+        })
+      }),
+    [app, accountKey, queryClient]
+  )
 
   // The live statuses (D54) replace what the screens fetched
   useEffect(

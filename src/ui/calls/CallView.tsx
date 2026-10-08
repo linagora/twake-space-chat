@@ -1,0 +1,321 @@
+import { useQuery } from '@tanstack/react-query'
+import { useEffect, useRef, useState, type ReactElement } from 'react'
+
+import { Icon } from '@linagora/twake-icons'
+
+import { type CallControls, type MeetView } from '@/application/useCases/calls'
+import { type CallError, type MeetActionError } from '@/domain/call'
+import { CallBanner } from '@/ds/CallStage/CallBanner'
+import { CallStage, type CallStageControl } from '@/ds/CallStage/CallStage'
+import {
+  CallEnd,
+  ClosedCaption,
+  HandRaised,
+  Mic,
+  MicOff,
+  RecordCircle,
+  ScreenShare,
+  StopScreenShare,
+  Transcript,
+  Videocam,
+  VideocamOff
+} from '@/ds/icons'
+
+import { PersonAvatar } from '../PersonAvatar'
+import { useChatApp } from '../chatAppContext'
+import { membersQuery } from '../queries'
+import { useI18n, type Translate } from '../useI18n'
+import { describeCallError, useCallUpdates } from './useCall'
+
+/** The controls Meet adds to a call (D30): recording, captions, transcription, hand. */
+function meetControls(
+  meet: MeetView,
+  controls: CallControls,
+  hasHandRaised: boolean,
+  t: Translate,
+  run: (
+    id: string,
+    result: () => Promise<{ ok: boolean; error?: MeetActionError }>
+  ) => void,
+  busy: ReadonlySet<string>
+): CallStageControl[] {
+  const isRecording = controls.media.isRecording()
+  return [
+    ...(meet.canRecord
+      ? [
+          {
+            label: isRecording ? t('call.recordStop') : t('call.record'),
+            icon: <Icon icon={RecordCircle} />,
+            isPressed: isRecording,
+            isBusy: busy.has('call-record'),
+            'data-testid': 'call-record',
+            onClick: () => {
+              run('call-record', () => controls.toggleRecording('pointer'))
+            }
+          }
+        ]
+      : []),
+    ...(meet.canCaption
+      ? [
+          {
+            label: meet.isCaptioning
+              ? t('call.subtitlesOn')
+              : t('call.subtitles'),
+            icon: <Icon icon={ClosedCaption} />,
+            isPressed: meet.isCaptioning,
+            isBusy: busy.has('call-subtitles'),
+            'data-testid': 'call-subtitles',
+            onClick: () => {
+              run('call-subtitles', () => controls.toggleSubtitles('pointer'))
+            }
+          }
+        ]
+      : []),
+    ...(meet.canTranscribe
+      ? [
+          {
+            label: meet.isTranscribing
+              ? t('call.transcriptionStop')
+              : t('call.transcription'),
+            icon: <Icon icon={Transcript} />,
+            isPressed: meet.isTranscribing,
+            isBusy: busy.has('call-transcription'),
+            'data-testid': 'call-transcription',
+            onClick: () => {
+              run('call-transcription', () =>
+                controls.toggleTranscription('pointer')
+              )
+            }
+          }
+        ]
+      : []),
+    {
+      label: hasHandRaised ? t('call.handLower') : t('call.hand'),
+      icon: <Icon icon={HandRaised} />,
+      isPressed: hasHandRaised,
+      isBusy: busy.has('call-hand'),
+      'data-testid': 'call-hand',
+      onClick: () => {
+        run('call-hand', () => controls.toggleHand('pointer'))
+      }
+    }
+  ]
+}
+
+/** The video of a tile, attached to LiveKit while it is shown. */
+function TileVideo({
+  controls,
+  tileId,
+  isLocal
+}: {
+  controls: CallControls
+  tileId: string
+  isLocal: boolean
+}): ReactElement {
+  const element = useRef<HTMLVideoElement>(null)
+  useEffect(() => {
+    const video = element.current
+    return video ? controls.media.attach(tileId, video) : undefined
+  }, [controls, tileId])
+  // The own picture is silent: no echo of the own voice. A live call has no
+  // caption track; its sound plays apart, in hidden audio elements
+  // (LiveKitCallMedia); live captions: docs/accessibility.md
+  return (
+    // eslint-disable-next-line jsx-a11y-x/media-has-caption
+    <video ref={element} autoPlay playsInline muted={isLocal} aria-hidden />
+  )
+}
+
+/**
+ * The call of the room, when the user is in it. `fills`: the call takes the
+ * place it is given (beside the conversation, on a large screen).
+ */
+export function CallView({
+  roomId,
+  fills = false
+}: {
+  roomId: string
+  fills?: boolean
+}): ReactElement | null {
+  const { t } = useI18n()
+  const { app, accountKey } = useChatApp()
+  const controls = app.callControls
+  useCallUpdates(controls)
+  const { data: members = [] } = useQuery(membersQuery(app, accountKey, roomId))
+  const [callError, setCallError] = useState<string | null>(null)
+  // The controls that wait for the browser or the call server
+  const [busy, setBusy] = useState<ReadonlySet<string>>(new Set())
+  const isInThisCall = controls?.currentRoomId() === roomId
+  const run = (
+    id: string,
+    action: () => Promise<{ ok: boolean; error?: CallError | MeetActionError }>
+  ): void => {
+    if (busy.has(id)) return
+    setBusy(current => new Set(current).add(id))
+    void (async (): Promise<void> => {
+      const outcome = await action()
+      setCallError(
+        outcome.ok ? null : describeCallError(outcome.error ?? 'meet_failed', t)
+      )
+      setBusy(current => {
+        const next = new Set(current)
+        next.delete(id)
+        return next
+      })
+    })()
+  }
+  /** A change of the own media; a cancelled screen share says nothing. */
+  const toggleMedia = (
+    id: string,
+    kind: 'microphone' | 'camera' | 'screen',
+    isOn: boolean
+  ): void => {
+    run(id, async () =>
+      (await controls?.toggle(kind, isOn, 'pointer')) || kind === 'screen'
+        ? { ok: true }
+        : { ok: false, error: 'media_failed' }
+    )
+  }
+  // The microphone is asked for once the call shows: the browser prompts
+  // over the call already there, a refusal is said in it
+  const askedFor = useRef<string | null>(null)
+  useEffect(() => {
+    if (!isInThisCall) {
+      askedFor.current = null
+      return
+    }
+    if (askedFor.current === roomId) return
+    askedFor.current = roomId
+    toggleMedia('call-microphone', 'microphone', true)
+  })
+  if (!controls || !isInThisCall) return null
+  const tiles = controls.media.tiles()
+  const self = tiles.find(tile => tile.isLocal && !tile.isScreen)
+  const isSharing = tiles.some(tile => tile.isLocal && tile.isScreen)
+  const isMuted = self?.isMuted ?? true
+  const hasCamera = self?.hasVideo ?? false
+  const nameOf = (userId: string): string =>
+    members.find(member => member.userId === userId)?.name ?? userId
+  const meet = controls.meet()
+
+  return (
+    <CallStage
+      label={t('call.title')}
+      controlsLabel={t('call.controls')}
+      banner={
+        // The recording as the call server says it, never as asked (D8); the
+        // last two lines of the captions
+        <CallBanner
+          recordingLabel={
+            controls.media.isRecording() ? t('call.recording') : null
+          }
+          captionsLabel={t('call.captions')}
+          captions={(meet && !meet.isCaptioning
+            ? []
+            : controls.media.captions()
+          )
+            .slice(-2)
+            .map(caption => ({
+              id: caption.id,
+              text: `${nameOf(caption.userId)}: ${caption.text}`
+            }))}
+          error={callError}
+        />
+      }
+      isEncrypted={controls.isEncrypted()}
+      fills={fills}
+      tiles={tiles.map(tile => ({
+        id: tile.id,
+        name: tile.isScreen
+          ? t('call.screenOf', { name: nameOf(tile.userId) })
+          : tile.isLocal
+            ? t('common.you')
+            : nameOf(tile.userId),
+        video: tile.hasVideo ? (
+          <TileVideo
+            controls={controls}
+            tileId={tile.id}
+            isLocal={tile.isLocal}
+          />
+        ) : null,
+        avatar: (
+          <PersonAvatar
+            name={nameOf(tile.userId)}
+            mxcUrl={
+              members.find(member => member.userId === tile.userId)
+                ?.avatarUrl ?? null
+            }
+            size={56}
+          />
+        ),
+        isSpeaking: tile.isSpeaking,
+        statusLabel:
+          [
+            tile.isMuted && !tile.isScreen ? t('call.muted') : null,
+            tile.hasHandRaised && !tile.isScreen ? t('call.handRaised') : null
+          ]
+            .filter((label): label is string => label !== null)
+            .join(' · ') || null,
+        mark:
+          tile.hasHandRaised && !tile.isScreen ? (
+            <Icon icon={HandRaised} size={16} />
+          ) : undefined
+      }))}
+      controls={[
+        {
+          // Off: crossed out and red, as in every call app
+          // A toggle: its name stays, `aria-pressed` says its state (WAI-ARIA)
+          label: t('call.microphone'),
+          icon: <Icon icon={isMuted ? MicOff : Mic} />,
+          isPressed: !isMuted,
+          isDanger: isMuted,
+          isBusy: busy.has('call-microphone'),
+          'data-testid': 'call-microphone',
+          onClick: () => {
+            toggleMedia('call-microphone', 'microphone', isMuted)
+          }
+        },
+        {
+          label: t('call.camera'),
+          icon: <Icon icon={hasCamera ? Videocam : VideocamOff} />,
+          isPressed: hasCamera,
+          isDanger: !hasCamera,
+          isBusy: busy.has('call-camera'),
+          'data-testid': 'call-camera',
+          onClick: () => {
+            toggleMedia('call-camera', 'camera', !hasCamera)
+          }
+        },
+        {
+          label: t('call.share'),
+          icon: <Icon icon={isSharing ? StopScreenShare : ScreenShare} />,
+          isPressed: isSharing,
+          isBusy: busy.has('call-share'),
+          'data-testid': 'call-share',
+          onClick: () => {
+            toggleMedia('call-share', 'screen', !isSharing)
+          }
+        },
+        ...(meet
+          ? meetControls(
+              meet,
+              controls,
+              self?.hasHandRaised ?? false,
+              t,
+              run,
+              busy
+            )
+          : []),
+        {
+          label: t('call.leave'),
+          icon: <Icon icon={CallEnd} />,
+          isDanger: true,
+          'data-testid': 'leave-call',
+          onClick: () => {
+            void controls.leave('pointer')
+          }
+        }
+      ]}
+    />
+  )
+}

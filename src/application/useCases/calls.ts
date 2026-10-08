@@ -166,6 +166,39 @@ export function makeCallControls(deps: {
     return result
   }
 
+  /**
+   * The media of the call, connected before the user is announced (D25): the
+   * call server, the encryption of a call going on, the keys, then LiveKit.
+   */
+  const connectMedia = async (
+    roomId: string,
+    choice: CallChoice
+  ): Promise<
+    | { ok: true; focusUrl: string; token: string; encrypted: boolean }
+    | { ok: false; error: CallError }
+  > => {
+    const focusUrl = await calls.fetchFocusUrl()
+    if (!focusUrl) return { ok: false, error: 'no_focus' }
+    const server = await calls.fetchCallServer(roomId, focusUrl)
+    if (!server.ok) return { ok: false, error: server.error }
+    // A call going on keeps the choice of whoever started it
+    const encrypted =
+      (await calls.fetchCallEncryption(roomId)) ?? choice.isEncrypted
+    // The keys first: the media is encrypted from its first frame
+    stopKeys?.()
+    stopKeys = encrypted
+      ? calls.subscribeMediaKeys(roomId, (key, index, participantId) => {
+          callMedia.setMediaKey(key, index, participantId)
+        })
+      : null
+    const connected = await callMedia.connect(
+      { ...server.server, isEncrypted: encrypted },
+      choice
+    )
+    if (!connected.ok) return { ok: false, error: connected.error }
+    return { ok: true, focusUrl, token: server.server.token, encrypted }
+  }
+
   return {
     join: async (roomId, choice, isDirect, input) => {
       analytics.track({
@@ -175,25 +208,9 @@ export function makeCallControls(deps: {
         input
       })
       if (session) await callMedia.disconnect()
-      const focusUrl = await calls.fetchFocusUrl()
-      if (!focusUrl) return fail(roomId, 'no_focus')
-      const server = await calls.fetchCallServer(roomId, focusUrl)
-      if (!server.ok) return fail(roomId, server.error)
-      // A call going on keeps the choice of whoever started it
-      const encrypted =
-        (await calls.fetchCallEncryption(roomId)) ?? choice.isEncrypted
-      // The keys first: the media is encrypted from its first frame
-      stopKeys?.()
-      stopKeys = encrypted
-        ? calls.subscribeMediaKeys(roomId, (key, index, participantId) => {
-            callMedia.setMediaKey(key, index, participantId)
-          })
-        : null
-      const connected = await callMedia.connect(
-        { ...server.server, isEncrypted: encrypted },
-        choice
-      )
-      if (!connected.ok) return fail(roomId, connected.error)
+      const media = await connectMedia(roomId, choice)
+      if (!media.ok) return fail(roomId, media.error)
+      const { focusUrl, encrypted, token } = media
       // Whoever starts the call rings everyone of the room (MSC4075): a
       // direct conversation as a group. The call server tells the others.
       // A voice room never rings: its call is always open (D61)
@@ -211,7 +228,7 @@ export function makeCallControls(deps: {
       }
       session = {
         roomId,
-        token: server.server.token,
+        token,
         isEncrypted: encrypted,
         isCaptioning: false,
         hasStartedSubtitles: false,

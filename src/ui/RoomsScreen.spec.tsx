@@ -108,10 +108,10 @@ jest.mock('./AnalyticsConsentBar', () => ({
   AnalyticsConsentBar: () => null,
   PageViews: () => null
 }))
-jest.mock('./Calls', () => ({
-  IncomingCallBanner: () => null,
-  useIsInCall: () => false
+jest.mock('./calls/IncomingCallBanner', () => ({
+  IncomingCallBanner: () => null
 }))
+jest.mock('./calls/useCall', () => ({ useIsInCall: () => false }))
 jest.mock('./ChatPane', () => ({
   ChatPane: () => <div data-testid="chat-pane" />
 }))
