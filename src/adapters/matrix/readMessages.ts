@@ -19,6 +19,7 @@ import { isBotMember } from './botCommands'
 import { isInMainTimeline, isMessage, isShownMessage } from './isShownMessage'
 import { liveState } from './liveState'
 import { readAttachment, readCaption } from './matrixAttachments'
+import { displayNameOf } from './members'
 import { isPollStart, readPoll, readPollStart } from './polls'
 import { readBody } from './readBody'
 import { readThreadSummaries } from './readThreadSummaries'
@@ -159,7 +160,7 @@ function readReactions(
         .sort((a, b) => a.getTs() - b.getTs())
         .map(reaction => {
           const sender = reaction.getSender() ?? ''
-          return room.getMember(sender)?.name ?? sender
+          return displayNameOf(room, sender)
         })
     }))
 }
