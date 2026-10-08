@@ -7,6 +7,7 @@ import {
 } from 'matrix-js-sdk/lib/crypto-api'
 import { type UIAuthCallback } from 'matrix-js-sdk/lib/interactive-auth'
 
+import { wait } from '@/adapters/http'
 import {
   type DiscardSessionError,
   type Encryption,
@@ -298,7 +299,7 @@ export class MatrixEncryption implements Encryption {
         if (attempt >= TRACKING_ATTEMPTS) {
           return { ok: false, error: 'request_failed' }
         }
-        await new Promise(resolve => setTimeout(resolve, TRACKING_POLL_MS))
+        await wait(TRACKING_POLL_MS)
       }
       // Trusted again at each change of the keys of the user: a device
       // already verified is not written again, which would be a change too

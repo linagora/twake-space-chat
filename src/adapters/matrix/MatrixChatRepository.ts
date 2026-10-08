@@ -31,6 +31,7 @@ import {
   SlidingSyncState
 } from 'matrix-js-sdk/lib/sliding-sync'
 
+import { wait } from '@/adapters/http'
 import {
   type ChatRepository,
   type AttachmentContentResult,
@@ -99,7 +100,11 @@ import {
 import { isShownMessage } from './isShownMessage'
 import { isMention } from './isShownMessage'
 import { readLinkPreview } from './linkPreview'
-import { downloadAttachment, sendAttachment } from './matrixAttachments'
+import {
+  downloadAttachment,
+  fetchAuthenticatedMedia,
+  sendAttachment
+} from './matrixAttachments'
 import { buildTextContent } from './mentionContent'
 import {
   getParentSpaceIds,
@@ -499,7 +504,7 @@ export class MatrixChatRepository implements ChatRepository {
     for (let waited = 0; waited < ROOM_SYNC_WAIT_MS; waited += 250) {
       const room = this.#client.getRoom(roomId)
       if (isReady(room)) return room
-      await new Promise(resolve => setTimeout(resolve, 250))
+      await wait(250)
     }
     return this.#client.getRoom(roomId)
   }
@@ -1066,25 +1071,9 @@ export class MatrixChatRepository implements ChatRepository {
   }
 
   async fetchMedia(mxcUrl: string, size: number): Promise<MediaContent | null> {
-    // Authenticated media: the access token goes in a header, so an <img>
-    // cannot load it by itself
-    const url = this.#client.mxcUrlToHttp(
-      mxcUrl,
-      size,
-      size,
-      'crop',
-      false,
-      true,
-      true
-    )
-    if (!url) return null
     try {
-      const response = await fetch(url, {
-        headers: {
-          Authorization: `Bearer ${this.#client.getAccessToken() ?? ''}`
-        }
-      })
-      if (!response.ok) return null
+      const response = await fetchAuthenticatedMedia(this.#client, mxcUrl, size)
+      if (!response?.ok) return null
       return {
         data: new Uint8Array(await response.arrayBuffer()),
         mimeType: response.headers.get('content-type') ?? 'image/png'
