@@ -367,7 +367,11 @@
     "banReason": "Grund (optional)",
     "banned": "Gesperrt",
     "unban": "Sperre aufheben",
-    "unbanName": "Sperre von %{name} aufheben"
+    "unbanName": "Sperre von %{name} aufheben",
+    "transferOwnership": "Eigentum übertragen",
+    "transferTitle": "%{name} zum Eigentümer machen?",
+    "transferText": "Sie werden Moderator und %{name} wird Eigentümer. Das können Sie nicht selbst rückgängig machen: Nur %{name} kann das Eigentum zurückgeben.",
+    "transferConfirm": "Übertragen"
   },
   "settings": {
     "appearance": "Darstellung",

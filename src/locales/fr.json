@@ -367,7 +367,11 @@
     "banReason": "Motif (facultatif)",
     "banned": "Bannis",
     "unban": "Débannir",
-    "unbanName": "Débannir %{name}"
+    "unbanName": "Débannir %{name}",
+    "transferOwnership": "Transférer la propriété",
+    "transferTitle": "Faire de %{name} le propriétaire ?",
+    "transferText": "Vous devenez modérateur et %{name} devient propriétaire. Vous ne pourrez pas l'annuler vous-même : seul %{name} peut vous rendre la propriété.",
+    "transferConfirm": "Transférer"
   },
   "settings": {
     "appearance": "Apparence",

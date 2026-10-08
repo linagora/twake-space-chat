@@ -4,7 +4,7 @@ import { type SupportedLanguage } from '@/app/languages'
 export type YesOrNo = 'yes' | 'no'
 
 /**
- * What the user types to answer the question of the assistant (D95):
+ * What the user types to answer the question of the assistant (D96):
  * « oui » and « non » in French, « yes » and « no » in any other language.
  */
 export function answerWord(

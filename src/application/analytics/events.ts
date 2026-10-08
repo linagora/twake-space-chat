@@ -342,6 +342,8 @@ export type AnalyticsEvent =
       roomId: string
       errorCode: string
     }
+  | { name: 'ownership_transferred'; roomId: string; input: InputMethod }
+  | { name: 'ownership_transfer_failed'; roomId: string; errorCode: string }
   | {
       name: 'room_settings_saved'
       roomId: string

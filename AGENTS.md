@@ -103,7 +103,7 @@ point) are in `DECISION.md`: read it first.
   A yes/no question of the assistant, or of the creator of the
   platform (`ASSISTANT_CREATOR_USER_ID`), marked in its content
   (`app.twake.assistant.question`: `id`, `expires_ts`) gets « Oui » /
-  « Non » under it (D95, `findOpenQuestion`): the newest of the main
+  « Non » under it (D96, `findOpenQuestion`): the newest of the main
   timeline only, until the user writes after it, in the room or a thread,
   it expires or 24 h went by. A click sends the answer as a typed message
   would go (« yes » / « no » outside French).

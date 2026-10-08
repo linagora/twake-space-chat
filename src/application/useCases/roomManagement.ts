@@ -370,6 +370,25 @@ export function makeSetMemberReadOnly({
     )
 }
 
+export type TransferOwnership = (
+  roomId: string,
+  userId: string,
+  input: InputMethod
+) => Promise<Result<RoomManagementError>>
+
+export function makeTransferOwnership({
+  roomManagement,
+  analytics
+}: Deps): TransferOwnership {
+  return (roomId, userId, input) =>
+    tracked(
+      analytics,
+      { name: 'ownership_transferred', roomId, input },
+      () => roomManagement.saveOwnershipTransfer(roomId, userId),
+      errorCode => ({ name: 'ownership_transfer_failed', roomId, errorCode })
+    )
+}
+
 export type FetchBannedMembers = (
   roomId: string
 ) => Promise<readonly RoomMemberDetail[]>
