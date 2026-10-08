@@ -12,6 +12,10 @@ One number per release, `MAJOR.MINOR.PATCH` (semantic versioning), kept in
 3. Push the tag: `git push origin main vX.Y.Z`. CI pushes the image
    `twake-space-chat:X.Y.Z` to GHCR and Harbor and creates the GitHub
    release. A tag with a suffix (`v1.2.0-rc.1`) makes a pre-release.
+   `publish-manifest.yml` also publishes `manifest/manifest.webapp` and its
+   icon on the dev channel of the registry as `X.Y.Z-dev.<commit>`, so the
+   Twake Workplace home and bar list the app; the version comes from the tag
+   and must equal the one in `package.json`.
 4. Deploy the tag, not `latest`; `docs/deploy.md` lists the environment.
 
 The e2e suite runs on a pull request labelled `e2e`.
