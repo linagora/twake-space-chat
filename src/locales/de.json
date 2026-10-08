@@ -185,7 +185,15 @@
     "startThread": "Thread starten",
     "noMessagesHint": "Senden Sie eine Nachricht oder tippen Sie auf die Begrüßung",
     "pinned": "Angeheftete Nachricht",
-    "pinnedAll": "Alle angehefteten Nachrichten"
+    "pinnedAll": "Alle angehefteten Nachrichten",
+    "select": "Auswählen",
+    "copySelected": "Kopieren",
+    "selectedMessages": "%{smart_count} Nachricht ausgewählt |||| %{smart_count} Nachrichten ausgewählt",
+    "selectionActions": "Aktionen für die ausgewählten Nachrichten",
+    "copiedMessages": "Nachrichten kopiert",
+    "bulkDeleteTitle": "%{smart_count} Nachricht löschen? |||| %{smart_count} Nachrichten löschen?",
+    "bulkDeleteText": "Nur deine eigenen Nachrichten werden gelöscht, für alle in der Unterhaltung.",
+    "copyRefused": "Der Browser hat das Kopieren verweigert."
   },
   "info": {
     "title": "Rauminfo",

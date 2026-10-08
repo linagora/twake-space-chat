@@ -20,6 +20,7 @@ import { Timeline } from '@/ds/Timeline/Timeline'
 
 import { ConversationComposer } from './ConversationComposer'
 import { MessageRun } from './MessageRun'
+import { MessageSelectionBar } from './MessageSelectionBar'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { draftKey } from './drafts'
@@ -260,6 +261,7 @@ export function ThreadPanel({
                 messages={messages}
                 actionsFor={messageActions.actionsFor}
                 onOpenProfile={onOpenProfile}
+                selection={messageActions.selection}
               />
             ) : null}
             {attachments.outgoing}
@@ -272,15 +274,25 @@ export function ThreadPanel({
               </Typography>
             </Stack>
           ) : null}
-          <ConversationComposer
-            roomId={roomId}
-            placeholder={t('chat.replyInThread')}
-            messageActions={messageActions}
-            uploads={uploads}
-            botCommands={botCommands}
-            messages={messages ?? []}
-            report={setProblem}
-          />
+          {messageActions.selection.ids ? (
+            <MessageSelectionBar
+              roomId={roomId}
+              messages={messages ?? []}
+              ids={messageActions.selection.ids}
+              onDone={messageActions.selection.stop}
+              notify={messageActions.selection.notify}
+            />
+          ) : (
+            <ConversationComposer
+              roomId={roomId}
+              placeholder={t('chat.replyInThread')}
+              messageActions={messageActions}
+              uploads={uploads}
+              botCommands={botCommands}
+              messages={messages ?? []}
+              report={setProblem}
+            />
+          )}
           {messageActions.dialog}
           {uploads.dialogs}
         </Stack>

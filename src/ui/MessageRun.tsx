@@ -1,6 +1,11 @@
 import { Fragment, type ReactElement } from 'react'
 
-import { startsDay, startsGroup, type Message } from '@/domain/message'
+import {
+  isSelectable,
+  startsDay,
+  startsGroup,
+  type Message
+} from '@/domain/message'
 import { DayDivider, NewMessagesDivider } from '@/ds/Divider/Divider'
 
 import { MessageItem } from './MessageItem'
@@ -19,7 +24,8 @@ export function MessageRun({
   onOpenProfile,
   onOpenThread,
   focusEventId,
-  firstNewId = null
+  firstNewId = null,
+  selection
 }: {
   roomId: string
   messages: readonly Message[]
@@ -31,6 +37,8 @@ export function MessageRun({
   focusEventId?: string | null
   /** The first message that was unread when the room opened. */
   firstNewId?: string | null
+  /** Selection mode: the ticked messages, and how to tick one. */
+  selection?: ReturnType<typeof useMessageActions>['selection']
 }): ReactElement {
   const { t, lang } = useI18n()
   return (
@@ -53,6 +61,20 @@ export function MessageRun({
             onOpenProfile={onOpenProfile}
             isHighlighted={message.id === focusEventId}
             actions={actionsFor(message)}
+            selection={
+              selection?.ids && isSelectable(message)
+                ? {
+                    isChecked: selection.ids.has(message.id),
+                    onToggle: isRange => {
+                      selection.toggle(
+                        message.id,
+                        isRange,
+                        messages.filter(isSelectable).map(m => m.id)
+                      )
+                    }
+                  }
+                : undefined
+            }
           />
         </Fragment>
       ))}

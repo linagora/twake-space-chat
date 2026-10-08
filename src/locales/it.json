@@ -185,7 +185,15 @@
     "startThread": "Avvia un thread",
     "noMessagesHint": "Invia un messaggio o tocca il saluto",
     "pinned": "Messaggio fissato",
-    "pinnedAll": "Tutti i messaggi fissati"
+    "pinnedAll": "Tutti i messaggi fissati",
+    "select": "Seleziona",
+    "copySelected": "Copia",
+    "selectedMessages": "%{smart_count} messaggio selezionato |||| %{smart_count} messaggi selezionati",
+    "selectionActions": "Azioni sui messaggi selezionati",
+    "copiedMessages": "Messaggi copiati",
+    "bulkDeleteTitle": "Eliminare %{smart_count} messaggio? |||| Eliminare %{smart_count} messaggi?",
+    "bulkDeleteText": "Vengono eliminati solo i tuoi messaggi, per tutti nella conversazione.",
+    "copyRefused": "Il browser ha rifiutato la copia."
   },
   "info": {
     "title": "Informazioni sulla stanza",

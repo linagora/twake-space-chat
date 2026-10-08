@@ -111,6 +111,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `search_match_moved` | ↑ or ↓ of the bar of a search, to an older or newer message found | `roomId`, `direction`: `older`, `newer`, `input` |
 | `text_formatted` | A format of the composer toolbar, by its button or its shortcut | `roomId`, `format`: `bold`, `italic`, `underline`, `strike`, `link`, `ordered_list`, `bullet_list`, `quote`, `code`, `code_block`, `input` |
 | `room_list_bulk_action` | An action of the bar of the selection mode of the room list, for all the rooms ticked: mark as read, mute, favourite, leave | `action`: `mark_read`, `mute`, `favourite`, `leave`, `count`: number, `input` |
+| `message_bulk_action` | An action of the bar of the message selection mode, for all the messages ticked: copy, forward, delete | `roomId`, `action`: `copy`, `forward`, `delete`, `count`: number, `input` |
 | `room_list_view_chosen` | A quick filter of the room list: all, unread, favourites, direct messages | `view`: `all`, `unread`, `favourites`, `directs`, `input` |
 | `theme_changed` | A theme is chosen | `mode`: `light`, `dark`, `system`, `input` |
 | `help_opened` | The help page of the deployment (`support_url`), from About | `input` |

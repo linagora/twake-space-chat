@@ -185,7 +185,15 @@
     "startThread": "Start a thread",
     "noMessagesHint": "Send a message or tap the greeting",
     "pinned": "Pinned message",
-    "pinnedAll": "All pinned messages"
+    "pinnedAll": "All pinned messages",
+    "select": "Select",
+    "copySelected": "Copy",
+    "selectedMessages": "%{smart_count} message selected |||| %{smart_count} messages selected",
+    "selectionActions": "Actions on the selected messages",
+    "copiedMessages": "Messages copied",
+    "bulkDeleteTitle": "Delete %{smart_count} message? |||| Delete %{smart_count} messages?",
+    "bulkDeleteText": "Only your own messages are deleted, for everyone in the conversation.",
+    "copyRefused": "The browser refused to copy."
   },
   "info": {
     "title": "Room info",

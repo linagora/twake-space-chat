@@ -55,7 +55,14 @@ export function MessageDialogs({
     case 'report':
       return <ReportDialog {...props} />
     case 'forward':
-      return <ForwardDialog {...props} />
+      return (
+        <ForwardDialog
+          roomId={roomId}
+          messages={[dialog.message]}
+          onClose={onClose}
+          onDone={onDone}
+        />
+      )
     case 'versions':
       return <VersionsDialog {...props} />
     case 'readers':
@@ -127,12 +134,18 @@ function ReportDialog({
   )
 }
 
-function ForwardDialog({
+/** Forwards one message, or the ticked ones one after the other. */
+export function ForwardDialog({
   roomId,
-  message,
+  messages,
   onClose,
   onDone
-}: DialogProps): ReactElement {
+}: {
+  roomId: string
+  messages: readonly Message[]
+  onClose: () => void
+  onDone: (notice: string) => void
+}): ReactElement {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
@@ -144,8 +157,19 @@ function ForwardDialog({
     // ponytail: the 50 first matches; type to narrow a long list
     .slice(0, 50)
   const forward = useMutation({
-    mutationFn: ({ toRoomId }: { toRoomId: string; name: string }) =>
-      app.forwardMessage(roomId, message.id, toRoomId, 'pointer'),
+    mutationFn: async ({ toRoomId }: { toRoomId: string; name: string }) => {
+      // In order, so that they arrive in the order of the timeline
+      for (const message of messages) {
+        const result = await app.forwardMessage(
+          roomId,
+          message.id,
+          toRoomId,
+          'pointer'
+        )
+        if (!result.ok) return result
+      }
+      return { ok: true as const }
+    },
     onSuccess: (result, { name }) => {
       onClose()
       onDone(

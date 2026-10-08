@@ -185,7 +185,15 @@
     "startThread": "Créer un thread",
     "noMessagesHint": "Envoyez un message ou appuyez sur la salutation",
     "pinned": "Message épinglé",
-    "pinnedAll": "Tous les messages épinglés"
+    "pinnedAll": "Tous les messages épinglés",
+    "select": "Sélectionner",
+    "copySelected": "Copier",
+    "selectedMessages": "%{smart_count} message sélectionné |||| %{smart_count} messages sélectionnés",
+    "selectionActions": "Actions sur les messages sélectionnés",
+    "copiedMessages": "Messages copiés",
+    "bulkDeleteTitle": "Supprimer %{smart_count} message ? |||| Supprimer %{smart_count} messages ?",
+    "bulkDeleteText": "Seuls vos propres messages sont supprimés, pour tous les membres de la conversation.",
+    "copyRefused": "Le navigateur a refusé de copier."
   },
   "info": {
     "title": "Infos de la conversation",

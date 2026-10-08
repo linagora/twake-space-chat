@@ -185,7 +185,15 @@
     "startThread": "Bắt đầu chuỗi",
     "noMessagesHint": "Gửi tin nhắn hoặc nhấn vào lời chào",
     "pinned": "Tin nhắn đã ghim",
-    "pinnedAll": "Tất cả tin nhắn đã ghim"
+    "pinnedAll": "Tất cả tin nhắn đã ghim",
+    "select": "Chọn",
+    "copySelected": "Sao chép",
+    "selectedMessages": "Đã chọn %{smart_count} tin nhắn",
+    "selectionActions": "Thao tác với các tin nhắn đã chọn",
+    "copiedMessages": "Đã sao chép tin nhắn",
+    "bulkDeleteTitle": "Xóa %{smart_count} tin nhắn?",
+    "bulkDeleteText": "Chỉ các tin nhắn của bạn bị xóa, đối với mọi người trong cuộc trò chuyện.",
+    "copyRefused": "Trình duyệt từ chối sao chép."
   },
   "info": {
     "title": "Thông tin phòng",

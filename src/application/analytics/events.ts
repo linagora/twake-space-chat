@@ -104,6 +104,14 @@ export type UiActionEvent =
       input: InputMethod
     }
   | {
+      name: 'message_bulk_action'
+      roomId: string
+      action: 'copy' | 'forward' | 'delete'
+      /** How many messages the action was for. */
+      count: number
+      input: InputMethod
+    }
+  | {
       name: 'room_list_view_chosen'
       view: 'all' | 'unread' | 'favourites' | 'directs'
       input: InputMethod

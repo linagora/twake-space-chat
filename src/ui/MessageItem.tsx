@@ -109,6 +109,15 @@ function MessageToolbarFor({
           }
         ]
       : []),
+    ...(actions.onSelect
+      ? [
+          {
+            label: t('chat.select'),
+            'data-testid': 'message-select',
+            onClick: actions.onSelect
+          }
+        ]
+      : []),
     ...(actions.onAskAssistant
       ? [
           {
@@ -276,7 +285,8 @@ function MessageItemView({
   onOpenThread,
   onOpenProfile,
   isHighlighted = false,
-  actions
+  actions,
+  selection
 }: {
   roomId: string
   message: Message
@@ -286,6 +296,8 @@ function MessageItemView({
   actions?: MessageActions
   /** The message a link points to. */
   isHighlighted?: boolean
+  /** Selection mode, for a message that can be ticked. */
+  selection?: { isChecked: boolean; onToggle: (isRange: boolean) => void }
   /** Opens the profile of a person: the author, or someone mentioned. */
   onOpenProfile?: (userId: string, source: 'author' | 'mention') => void
 }): ReactElement {
@@ -330,6 +342,7 @@ function MessageItemView({
       author={message.senderName}
       anchorId={`message-${message.id}`}
       isHighlighted={isHighlighted}
+      selection={selection}
       onAuthorClick={
         onOpenProfile
           ? () => {
@@ -384,6 +397,7 @@ function MessageItemView({
       toolbar={
         // A deleted message takes no action
         actions &&
+        !selection &&
         message.sendStatus === 'sent' &&
         message.notice !== 'deleted' ? (
           <MessageToolbarFor
