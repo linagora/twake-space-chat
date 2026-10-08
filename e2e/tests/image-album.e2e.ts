@@ -30,7 +30,7 @@ test('three images picked at once make one album', async fixtures => {
     timeout: 30_000
   })
   await expect(
-    album.getByTestId('album-tile').first().getByRole('img')
+    album.getByTestId('image-preview').first().getByRole('img')
   ).toBeVisible({
     timeout: 30_000
   })
