@@ -2464,8 +2464,8 @@ creator invites it, whatever the client.
   Space; none for a direct conversation). One frame of Chat serves every
   space: a click opens that space, not the one the frame shows.
 - The contract goes into `@linagora/twake-embed` (`notify`,
-  `closeNotification`, linagora/twake-libs#21); Chat posts the two messages
-  by hand until it moves to that release. Twake Space shows them with the
+  `closeNotification`, linagora/twake-libs#21, `resourceId` in #24): Chat
+  calls them from `@linagora/twake-embed` 3.5.0 (D125). Twake Space shows them with the
   Notification API, asks the permission at the next click once an app asked,
   and lets the Chat frame play sound (`allow="autoplay"`):
   linagora/twake-space, PR to come with this one.
@@ -2583,3 +2583,14 @@ have to choose: the worker waits for the store as before (up to 5 s in
 Twake Space), then takes it; the worker that loses it stops its client and
 its tabs reload into the new build. « Use it here » stays only for a
 browser without shared workers, where each tab runs its own client.
+
+## D125. The notifications of the apps first, a notification center on top (decided by Clément, 2026-10-08; completes D114)
+
+Quentin asked for a notification center common to the apps of Twake Space
+before each app sends its own. Decided: the contract of D114 is its first
+brick and ships now. `notify({ tag, title, body, resourceId? })` of
+`@linagora/twake-embed` (3.5.0) takes optional fields, so what the center
+adds never breaks Chat or Mail: the list or bell in Space, the click
+opening the space of `resourceId`, then a push from the server for a
+Space that is closed (a work of its own). Chat calls `notify` and
+`closeNotification` instead of posting the messages by hand.

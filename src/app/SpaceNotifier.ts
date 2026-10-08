@@ -44,8 +44,7 @@ export class SpaceNotifier implements Notifier {
       this.#browser.show(notice)
       return
     }
-    postToSpace({
-      type: 'twake-embed:notification',
+    space.notify({
       tag: notice.tag,
       title: notice.title,
       body: notice.body,
@@ -55,20 +54,11 @@ export class SpaceNotifier implements Notifier {
   }
 
   close: Notifier['close'] = tag => {
-    if (getTwakeSpace() === null) {
+    const space = getTwakeSpace()
+    if (space === null) {
       this.#browser.close(tag)
       return
     }
-    postToSpace({ type: 'twake-embed:notification-close', tag })
+    space.closeNotification(tag)
   }
-}
-
-/**
- * ponytail: the messages of `notify` and `closeNotification` in the next
- * `@linagora/twake-embed` (linagora/twake-libs#21), posted by hand until
- * Chat moves to that release. Nothing before Twake Space greeted the frame.
- */
-function postToSpace(message: Record<string, string>): void {
-  const origin = getTwakeSpace()?.hostOrigin()
-  if (origin) window.parent.postMessage(message, origin)
 }
