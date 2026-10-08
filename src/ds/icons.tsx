@@ -108,6 +108,11 @@ export const MenuOpen = icon(
   'M3 18h13v-2H3v2zm0-5h10v-2H3v2zm0-7v2h13V6H3zm18 9.59L17.42 12 21 8.41 19.59 7l-5 5 5 5L21 15.59z'
 )
 
+/** A window and its side column: show or hide a side pane. */
+export const SidePanel = icon(
+  'M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM5 19V5h3v14H5zm5 0V5h9v14h-9z'
+)
+
 /** Three lines: show the room list again. */
 export const Menu = icon('M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z')
 

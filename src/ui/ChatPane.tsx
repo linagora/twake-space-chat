@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactElement } from 'react'
 import { useSearchParams } from 'react-router'
 
-import { Icon, Info, Magnifier, Star, StarOutline } from '@linagora/twake-icons'
+import { Icon, Magnifier, Star, StarOutline } from '@linagora/twake-icons'
 import { Alert, Button, Typography } from '@linagora/twake-mui'
 
 import { findFirstUnreadId } from '@/domain/message'
@@ -18,6 +18,7 @@ import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { SearchMatchBar } from '@/ds/SearchMatchBar/SearchMatchBar'
 import { Stack } from '@/ds/Stack/Stack'
 import { Timeline } from '@/ds/Timeline/Timeline'
+import { SidePanel } from '@/ds/icons'
 
 import { AddMembersDialog } from './AddMembersDialog'
 import { BackToList, ListFoldButton } from './BackToList'
@@ -374,10 +375,11 @@ export function ChatPane({
             {isEmbedded ? (
               <IconAction
                 label={isInfoOpen ? t('info.hide') : t('info.show')}
+                data-testid="info-toggle"
                 aria-pressed={isInfoOpen}
                 onClick={onToggleInfo}
               >
-                <Icon icon={Info} />
+                <Icon icon={SidePanel} />
               </IconAction>
             ) : null}
           </>

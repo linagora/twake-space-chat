@@ -8,6 +8,7 @@ import {
   Chat,
   Check,
   Copy,
+  Cross,
   Flag,
   Icon,
   Magnifier,
@@ -80,14 +81,17 @@ function focusLater(selector: string): void {
 /**
  * The info of a room, in place of its conversation (as the Flutter Twake
  * Chat): its avatar and name, Message / Sound / Search, its description, then
- * its members and what was shared in it.
+ * its members and what was shared in it. Inside Twake Space, beside the
+ * conversation (`isSide`, D103): a cross closes it, and no Message tile.
  */
 export function InfoPanel({
   roomId,
+  isSide = false,
   startsSearching = false,
   onClose
 }: {
   roomId: string
+  isSide?: boolean
   /** Opened by the search of the header: the search is already shown. */
   startsSearching?: boolean
   onClose: () => void
@@ -142,7 +146,11 @@ export function InfoPanel({
   /** Back to the conversation; a message opened from here shows in it. */
   const showConversation = (): void => {
     onClose()
-    focusLater('[data-testid="pane-title-button"]')
+    focusLater(
+      isSide
+        ? '[data-testid="info-toggle"]'
+        : '[data-testid="pane-title-button"]'
+    )
   }
 
   const info = view?.info
@@ -151,26 +159,40 @@ export function InfoPanel({
       level={1}
       focusKey={roomId}
       title={t('info.title')}
+      isTitleHidden={isSide}
       navigation={
-        <IconAction
-          label={t('info.hide')}
-          data-testid="info-back"
-          onClick={showConversation}
-        >
-          <Icon icon={Previous} />
-        </IconAction>
+        isSide ? undefined : (
+          <IconAction
+            label={t('info.hide')}
+            data-testid="info-back"
+            onClick={showConversation}
+          >
+            <Icon icon={Previous} />
+          </IconAction>
+        )
       }
       actions={
-        <IconAction
-          label={t('info.more')}
-          data-testid="info-more"
-          aria-haspopup="menu"
-          onClick={event => {
-            setMoreMenu(event.currentTarget)
-          }}
-        >
-          <Icon icon={MoreVert} />
-        </IconAction>
+        <>
+          <IconAction
+            label={t('info.more')}
+            data-testid="info-more"
+            aria-haspopup="menu"
+            onClick={event => {
+              setMoreMenu(event.currentTarget)
+            }}
+          >
+            <Icon icon={MoreVert} />
+          </IconAction>
+          {isSide ? (
+            <IconAction
+              label={t('info.hide')}
+              data-testid="info-close"
+              onClick={showConversation}
+            >
+              <Icon icon={Cross} />
+            </IconAction>
+          ) : null}
+        </>
       }
     />
   )
@@ -209,15 +231,18 @@ export function InfoPanel({
           </Stack>
         </Stack>
         <PanelTiles>
-          <PanelTile
-            data-testid="info-message"
-            icon={<Icon icon={Chat} />}
-            label={t('info.message')}
-            onClick={() => {
-              onClose()
-              focusLater('[data-testid="composer-input"]')
-            }}
-          />
+          {/* Beside the conversation, the composer is already there */}
+          {isSide ? null : (
+            <PanelTile
+              data-testid="info-message"
+              icon={<Icon icon={Chat} />}
+              label={t('info.message')}
+              onClick={() => {
+                onClose()
+                focusLater('[data-testid="composer-input"]')
+              }}
+            />
+          )}
           <PanelTile
             data-testid="notifications"
             icon={<Icon icon={isMuted ? NotificationsOff : Bell} />}

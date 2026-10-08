@@ -87,10 +87,19 @@ test('Twake Space frames the chat of a space: messages, composer, info panel', a
   ).toHaveCount(0)
   await expect(chat.getByTestId('header-search')).toHaveCount(0)
   // A part of Space: no wallpaper of Twake Chat behind the messages (D99)
+  // The frame is of the same origin as the page of the tests: read inside it
   expect(
-    await chat
-      .getByTestId('timeline')
-      .evaluate(element => getComputedStyle(element).backgroundImage)
+    await browser.evaluate(() => {
+      const frame = document.querySelector<HTMLIFrameElement>(
+        'iframe[title="Chat"]'
+      )
+      const timeline = frame?.contentDocument?.querySelector(
+        '[data-testid="timeline"]'
+      )
+      return timeline
+        ? getComputedStyle(timeline).backgroundImage
+        : 'no timeline'
+    })
   ).toBe('none')
   // Twake Space shows the name; screen readers still read it
   await expect(chat.getByRole('heading', { level: 1, name })).toBeAttached()
@@ -101,11 +110,14 @@ test('Twake Space frames the chat of a space: messages, composer, info panel', a
     `from the space ${stamp}`
   )
 
-  // The info panel of the mockup, behind the button at the top right, in
-  // place of the conversation
+  // The info panel of the mockup, behind the button at the top right,
+  // beside the conversation (D103), closed by its cross
   await chat.getByRole('button', { name: 'Show room info' }).click()
   await expect(chat.getByTestId('info-panel')).toContainText(name)
-  await expect(chat.getByTestId('timeline')).toBeHidden()
+  await expect(chat.getByTestId('timeline')).toBeVisible()
+  await expect(chat.getByTestId('info-message')).toHaveCount(0)
+  await chat.getByTestId('info-close').click()
+  await expect(chat.getByTestId('info-panel')).toHaveCount(0)
   // The page of Twake Space never moved: the frame did it all
   expect(await browser.url()).toContain(SPACE_PAGE)
 })

@@ -72,8 +72,7 @@ function RoomScreen({
     'closed'
   )
   const isInfoOpen = infoPanel !== 'closed'
-  // The info takes the place of the conversation: another room opens on its
-  // conversation
+  // Another room opens on its conversation
   useEffect(() => {
     setInfoPanel('closed')
   }, [id])
@@ -125,13 +124,26 @@ function RoomScreen({
   }, [id, threadId, onThread])
 
   const Shell = isEmbedded ? ChatShell : FramedShell
+  // Inside Twake Space the info opens beside the conversation (D103), in
+  // Chat in its place (D75)
+  const infoView = (
+    <InfoPanel
+      key={`${id}:${infoPanel}`}
+      roomId={id}
+      isSide={isEmbedded}
+      startsSearching={infoPanel === 'search'}
+      onClose={() => {
+        setInfoPanel('closed')
+      }}
+    />
+  )
   // A Broadcast opens beside the other Broadcasts (D90)
   const isPage = useIsPage(id)
 
   return (
     <Shell
       labels={labels}
-      narrowPane={profileId ? 'end' : 'main'}
+      narrowPane={profileId || (isEmbedded && isInfoOpen) ? 'end' : 'main'}
       isStartFolded={isListFolded}
       banner={
         <>
@@ -146,7 +158,7 @@ function RoomScreen({
           {/* The info takes the place of the conversation (as the Flutter
               Twake Chat); the conversation stays mounted under it: its call,
               its scroll and its draft wait for the way back */}
-          <KeptPane isHidden={isInfoOpen}>
+          <KeptPane isHidden={isInfoOpen && !isEmbedded}>
             <ChatPane
               key={id}
               roomId={id}
@@ -180,16 +192,7 @@ function RoomScreen({
               }}
             />
           </KeptPane>
-          {isInfoOpen ? (
-            <InfoPanel
-              key={`${id}:${infoPanel}`}
-              roomId={id}
-              startsSearching={infoPanel === 'search'}
-              onClose={() => {
-                setInfoPanel('closed')
-              }}
-            />
-          ) : null}
+          {isInfoOpen && !isEmbedded ? infoView : null}
         </>
       }
       end={
@@ -210,6 +213,8 @@ function RoomScreen({
               })
             }}
           />
+        ) : isInfoOpen && isEmbedded ? (
+          infoView
         ) : undefined
       }
     />
