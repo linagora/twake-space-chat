@@ -115,14 +115,14 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `text_formatted` | A format of the composer toolbar, by its button or its shortcut | `roomId`, `format`: `bold`, `italic`, `underline`, `strike`, `link`, `ordered_list`, `bullet_list`, `quote`, `code`, `code_block`, `input` |
 | `room_list_bulk_action` | An action of the bar of the selection mode of the room list, for all the rooms ticked: mark as read, mute, favourite, leave | `action`: `mark_read`, `mute`, `favourite`, `leave`, `count`: number, `input` |
 | `message_bulk_action` | An action of the bar of the message selection mode, for all the messages ticked: copy, forward, delete | `roomId`, `action`: `copy`, `forward`, `delete`, `count`: number, `input` |
-| `room_list_view_chosen` | A quick filter of the room list: all, unread, favourites, direct messages | `view`: `all`, `unread`, `favourites`, `directs`, `input` |
+| `room_list_view_chosen` | A quick filter of the room list: all, unread, favourites, direct messages, Broadcasts (D108) | `view`: `all`, `unread`, `favourites`, `directs`, `broadcasts`, `input` |
 | `theme_changed` | A theme is chosen | `mode`: `light`, `dark`, `system`, `input` |
 | `help_opened` | The help page of the deployment (`support_url`), from About | `input` |
 | `support_opened` | The direct room with the support contact of the well-known (`support_contact`, D12) is opened, from About | `input` |
 | `support_open_failed` | | `errorCode` |
 | `user_id_copied` | The Matrix id of the user is copied, from the profile of the settings | `input` |
 | `common_settings_opened` | The link to the common settings, where the shared theme and language, the profile and the account are changed (D38, D67) | `input` |
-| `app_frame_used` | A button of the app bar or the rail: Discussions, Broadcasts (D90), Contacts, or the account menu (Settings sends `settings_opened`) | `target`: `discussions`, `broadcasts`, `contacts`, `account`, `input` |
+| `app_frame_used` | A button of the app bar or the rail: Discussions, Contacts, or the account menu (Settings sends `settings_opened`) | `target`: `discussions`, `contacts`, `account`, `input` |
 | `page_link_copied` | The link of the public page of a Broadcast is copied from its info (D90) | `roomId`, `input` |
 | `attachment_viewed` | The image of a message is opened large | `roomId`, `input` |
 | `attachment_stepped` | The viewer of an image moves to the previous (older) or next (newer) image of the room, by its arrows or the keys ← → | `roomId`, `direction`: `previous`, `next`, `input` |

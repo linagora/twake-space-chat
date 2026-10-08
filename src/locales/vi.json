@@ -72,6 +72,7 @@
     "viewUnread": "Chưa đọc",
     "viewFavourites": "Yêu thích",
     "viewDirects": "Trực tiếp",
+    "viewBroadcasts": "Kênh phát",
     "emptyView": "Không có gì ở đây.",
     "draft": "Bản nháp: %{text}",
     "orderChoice": {
@@ -604,8 +605,7 @@
     "help": "Trợ giúp",
     "apps": "Ứng dụng Twake",
     "account": "Tài khoản của tôi",
-    "myProfile": "Hồ sơ của tôi",
-    "broadcasts": "Kênh phát"
+    "myProfile": "Hồ sơ của tôi"
   },
   "analytics": {
     "title": "Giúp cải thiện Twake Chat?",
@@ -875,18 +875,6 @@
     "rejoin": "Tham gia lại",
     "forget": "Quên",
     "needInvitation": "Bạn cần một lời mời mới để quay lại phòng này."
-  },
-  "broadcasts": {
-    "search": "Tìm kênh phát",
-    "following": "Đang theo dõi",
-    "noneFollowed": "Bạn chưa theo dõi kênh phát nào.",
-    "discover": "Khám phá",
-    "followers": "%{smart_count} người theo dõi |||| %{smart_count} người theo dõi",
-    "follow": "Theo dõi",
-    "ask": "Xin theo dõi",
-    "asked": "Đã gửi yêu cầu",
-    "followFailed": "Không thể theo dõi: %{reason}",
-    "none": "Chọn một kênh phát hoặc tạo kênh của bạn."
   },
   "page": {
     "title": "Trang công khai",

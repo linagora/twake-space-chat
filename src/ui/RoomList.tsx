@@ -84,13 +84,14 @@ import {
   useMyBotAnswer
 } from './useMyBot'
 
-type RoomListView = 'all' | 'unread' | 'favourites' | 'directs'
+type RoomListView = 'all' | 'unread' | 'favourites' | 'directs' | 'broadcasts'
 
 const VIEWS: readonly [RoomListView, string][] = [
   ['all', 'rooms.viewAll'],
   ['unread', 'rooms.viewUnread'],
   ['favourites', 'rooms.viewFavourites'],
-  ['directs', 'rooms.viewDirects']
+  ['directs', 'rooms.viewDirects'],
+  ['broadcasts', 'rooms.viewBroadcasts']
 ]
 
 function isInView(
@@ -108,6 +109,9 @@ function isInView(
       return entry.tag === 'favourite'
     case 'directs':
       return entry.room.kind === 'direct'
+    // A Broadcast (D90) or a channel where only moderators post (D108)
+    case 'broadcasts':
+      return entry.room.isPage === true || entry.room.kind === 'broadcast'
   }
 }
 
@@ -250,8 +254,6 @@ export function RoomList(): ReactElement {
     entry =>
       matches(entry) &&
       entry.room.id !== assistantRoomId &&
-      // The Broadcasts have their own list, apart from the discussions (D90)
-      entry.room.isPage !== true &&
       isInView(entry, view, selectedId)
   )
   // Favourites on top, low priority at the bottom; the rest by kind, each
@@ -584,28 +586,25 @@ export function RoomList(): ReactElement {
             setCreateMenu(null)
           }}
         >
-          {/* A Broadcast is made from the Broadcasts of the rail (D90); no voice
-              room from here (D107) */}
-          {CREATE_KINDS.filter(kind => kind !== 'page' && kind !== 'voice').map(
-            kind => (
-              <MenuItem
-                key={kind}
-                data-testid={`create-${kind}`}
-                onClick={() => {
-                  setCreateMenu(null)
-                  startCreating(kind)
-                }}
-              >
-                <ListItemIcon>
-                  <Icon icon={CREATE_ICONS[kind]} color="primary" />
-                </ListItemIcon>
-                <ListItemText
-                  primary={t(`create.new.${kind}`)}
-                  slotProps={{ primary: { color: 'primary' } }}
-                />
-              </MenuItem>
-            )
-          )}
+          {/* No voice room from here (D107) */}
+          {CREATE_KINDS.filter(kind => kind !== 'voice').map(kind => (
+            <MenuItem
+              key={kind}
+              data-testid={`create-${kind}`}
+              onClick={() => {
+                setCreateMenu(null)
+                startCreating(kind)
+              }}
+            >
+              <ListItemIcon>
+                <Icon icon={CREATE_ICONS[kind]} color="primary" />
+              </ListItemIcon>
+              <ListItemText
+                primary={t(`create.new.${kind}`)}
+                slotProps={{ primary: { color: 'primary' } }}
+              />
+            </MenuItem>
+          ))}
         </Menu>
       </Stack>
       {/* ToM takes about 20 s to make a new assistant */}
@@ -676,6 +675,10 @@ export function RoomList(): ReactElement {
       {selected ? (
         <RoomSelectionBar
           roomIds={[...selected]}
+          canLeave={entries.every(
+            entry =>
+              !selected.has(entry.room.id) || entry.room.kind !== 'direct'
+          )}
           onDone={stopSelecting}
           onLeft={left => {
             if (selectedId && left.includes(selectedId)) void navigate('/')

@@ -180,7 +180,10 @@ export function InfoPanel({
       actions={
         <>
           {/* Who may change the room finds it at once, not under its tabs */}
-          {permissions?.canEditSettings && view?.info ? (
+          {/* A direct message keeps the name and picture of the other person */}
+          {permissions?.canEditSettings &&
+          view?.info &&
+          listedRoom?.kind !== 'direct' ? (
             <IconAction
               label={t('info.edit')}
               data-testid="info-edit"
@@ -364,7 +367,8 @@ export function InfoPanel({
         )}
       </div>
       <PageSettings roomId={roomId} />
-      <RoomSettings info={info} />
+      {/* A direct message is never left (D108) */}
+      {listedRoom?.kind === 'direct' ? null : <RoomSettings info={info} />}
       {isEditing ? (
         <EditRoomDialog
           info={info}

@@ -72,6 +72,7 @@
     "viewUnread": "Ungelesen",
     "viewFavourites": "Favoriten",
     "viewDirects": "Direkt",
+    "viewBroadcasts": "Broadcasts",
     "emptyView": "Hier ist nichts.",
     "draft": "Entwurf: %{text}",
     "orderChoice": {
@@ -604,8 +605,7 @@
     "help": "Hilfe",
     "apps": "Twake-Apps",
     "account": "Mein Konto",
-    "myProfile": "Mein Profil",
-    "broadcasts": "Broadcasts"
+    "myProfile": "Mein Profil"
   },
   "analytics": {
     "title": "Twake Chat verbessern helfen?",
@@ -875,18 +875,6 @@
     "rejoin": "Wieder beitreten",
     "forget": "Vergessen",
     "needInvitation": "Sie brauchen eine neue Einladung, um in diesen Raum zurückzukehren."
-  },
-  "broadcasts": {
-    "search": "Broadcasts suchen",
-    "following": "Abonniert",
-    "noneFollowed": "Sie folgen noch keinem Broadcast.",
-    "discover": "Entdecken",
-    "followers": "%{smart_count} Follower |||| %{smart_count} Follower",
-    "follow": "Folgen",
-    "ask": "Folgen anfragen",
-    "asked": "Angefragt",
-    "followFailed": "Folgen nicht möglich: %{reason}",
-    "none": "Wählen Sie einen Broadcast oder erstellen Sie Ihren eigenen."
   },
   "page": {
     "title": "Öffentliche Seite",

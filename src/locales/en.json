@@ -72,6 +72,7 @@
     "viewUnread": "Unread",
     "viewFavourites": "Favourites",
     "viewDirects": "Direct",
+    "viewBroadcasts": "Broadcasts",
     "emptyView": "Nothing here.",
     "draft": "Draft: %{text}",
     "orderChoice": {
@@ -604,8 +605,7 @@
     "help": "Help",
     "apps": "Twake apps",
     "account": "My account",
-    "myProfile": "My profile",
-    "broadcasts": "Broadcasts"
+    "myProfile": "My profile"
   },
   "analytics": {
     "title": "Help improve Twake Chat?",
@@ -875,18 +875,6 @@
     "rejoin": "Rejoin",
     "forget": "Forget",
     "needInvitation": "You need a new invitation to come back to this room."
-  },
-  "broadcasts": {
-    "search": "Search broadcasts",
-    "following": "Following",
-    "noneFollowed": "You follow no broadcast yet.",
-    "discover": "Discover",
-    "followers": "%{smart_count} follower |||| %{smart_count} followers",
-    "follow": "Follow",
-    "ask": "Ask to follow",
-    "asked": "Requested",
-    "followFailed": "Could not follow: %{reason}",
-    "none": "Pick a broadcast, or create your own."
   },
   "page": {
     "title": "Public page",
