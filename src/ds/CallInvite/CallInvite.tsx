@@ -17,12 +17,14 @@ function CallAction({
   label,
   color,
   isDecline = false,
+  disabled = false,
   onClick,
   'data-testid': testId
 }: {
   label: string
   color: 'error' | 'success'
   isDecline?: boolean
+  disabled?: boolean
   onClick: () => void
   'data-testid'?: string
 }): ReactElement {
@@ -38,6 +40,7 @@ function CallAction({
       <IconAction
         label={label}
         data-testid={testId}
+        disabled={disabled}
         onClick={onClick}
         sx={{
           width: 64,
@@ -71,6 +74,7 @@ export function CallInvite({
   answerLabel,
   onDecline,
   onAnswer,
+  isAnswering = false,
   'data-testid': testId,
   answerTestId,
   declineTestId
@@ -84,6 +88,8 @@ export function CallInvite({
   answerLabel: string
   onDecline: () => void
   onAnswer: () => void
+  /** Answered, the call connecting: no second answer. */
+  isAnswering?: boolean
   'data-testid'?: string
   answerTestId?: string
   declineTestId?: string
@@ -154,6 +160,7 @@ export function CallInvite({
           <CallAction
             label={answerLabel}
             color="success"
+            disabled={isAnswering}
             data-testid={answerTestId}
             onClick={onAnswer}
           />

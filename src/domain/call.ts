@@ -93,7 +93,9 @@ export function countCallPeople(members: readonly CallMember[]): number {
 /**
  * The call rings for the user: someone else is in a call the user has not
  * joined, in a direct conversation, or in a group whose ring (MSC4075) still
- * lasts (`isDirect` is then true as well).
+ * lasts (`isDirect` is then true as well). Joined from another tab, frame or
+ * device, it rings no more: the other frames of Twake Space would take the
+ * ring over (D108).
  */
 export function isRinging(
   members: readonly CallMember[],
@@ -102,7 +104,10 @@ export function isRinging(
   isJoined: boolean
 ): boolean {
   return (
-    isDirect && !isJoined && members.some(member => member.userId !== ownUserId)
+    isDirect &&
+    !isJoined &&
+    members.some(member => member.userId !== ownUserId) &&
+    !members.some(member => member.userId === ownUserId)
   )
 }
 

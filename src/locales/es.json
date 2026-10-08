@@ -669,6 +669,7 @@
       "meet_forbidden": "El servicio de llamadas no lo ha permitido."
     },
     "isCalling": "le está llamando",
+    "connecting": "Conectando…",
     "decline": "Rechazar",
     "joinTitle": "Unirse a la llamada",
     "followsChoice": "La llamada sigue como la eligió quien la inició: cifrada o no.",

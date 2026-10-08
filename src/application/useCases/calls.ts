@@ -62,6 +62,8 @@ export interface CallControls {
   fetchCall: (roomId: string) => Promise<CallView>
   /** The direct conversations where someone calls the user. */
   fetchIncomingCalls: (ownUserId: string) => Promise<readonly string[]>
+  /** The rooms where a call goes on, joined or not. */
+  fetchActiveCalls: () => Promise<readonly string[]>
   /** The room of the call the user is in, null when in none. */
   currentRoomId: () => string | null
   /** The media of the current call is encrypted end to end (D25). */
@@ -314,6 +316,7 @@ export function makeCallControls(deps: {
       )
       return ringing.filter((roomId): roomId is string => roomId !== null)
     },
+    fetchActiveCalls: () => calls.fetchActiveCallRoomIds(),
     currentRoomId: () => session?.roomId ?? null,
     isEncrypted: () => session?.isEncrypted ?? false,
     meet,

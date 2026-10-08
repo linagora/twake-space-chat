@@ -784,6 +784,10 @@ addEventListener('message', event => {
   sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-downloads"
   allow="clipboard-read; clipboard-write; camera; microphone; display-capture; autoplay"
   onload="hello(this.contentWindow)"
+  src="/embed/rooms/${encodeURIComponent(shownId)}"></iframe>
+<iframe title="Chat of another space" style="border:0;width:40vw;height:40vh"
+  sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-downloads"
+  onload="hello(this.contentWindow)"
   src="/embed/rooms/${encodeURIComponent(shownId)}"></iframe></main>
 <script>
 // The notifications it shows for Chat (D114), written on the page
@@ -810,7 +814,14 @@ addEventListener('message', event => {
       await app.open('/twake-space-e2e/ring')
       const frame = browser.locator('iframe[title="Chat"]')
       const chat = browser.frameLocator('iframe[title="Chat"]')
+      // The tab of another space keeps its own frame of Chat
+      const other = browser.frameLocator(
+        'iframe[title="Chat of another space"]'
+      )
       await expect(chat.getByTestId('timeline')).toBeVisible({
+        timeout: 30_000
+      })
+      await expect(other.getByTestId('timeline')).toBeVisible({
         timeout: 30_000
       })
       // The user works elsewhere in Space: the frame has not the focus
@@ -835,8 +846,14 @@ addEventListener('message', event => {
           callingSpaceId
         )
 
+        await expect(other.getByTestId('incoming-call')).toBeVisible()
+
         // Answered in place: the room shown stays, the call covers it
         await chat.getByTestId('answer-call').click()
+        // Every other frame goes quiet at once, before the call connects
+        await expect(other.getByTestId('incoming-call')).toHaveCount(0, {
+          timeout: 2_000
+        })
         await expect(chat.getByTestId('embed-call')).toBeVisible({
           timeout: 30_000
         })
@@ -851,6 +868,9 @@ addEventListener('message', event => {
           )
         ).toBe(`/embed/rooms/${encodeURIComponent(shownId)}`)
         await expect(frame).toHaveAttribute('data-fullscreen', 'true')
+        // In the call, no frame rings for it again
+        await new Promise(resolve => setTimeout(resolve, 3_000))
+        await expect(other.getByTestId('incoming-call')).toHaveCount(0)
         // The ring is over: Space closes its notification
         await expect(browser.locator('body')).toHaveAttribute(
           'data-notification',
@@ -860,6 +880,12 @@ addEventListener('message', event => {
         await chat.getByTestId('leave-call').click()
         await expect(chat.getByTestId('embed-call')).toHaveCount(0)
         await expect(frame).toHaveAttribute('data-fullscreen', 'false')
+        // Two frames of the same room repeat its landmarks: Space shows one
+        await browser.evaluate(() => {
+          document
+            .querySelector('iframe[title="Chat of another space"]')
+            ?.remove()
+        })
       } finally {
         bob.stop()
       }

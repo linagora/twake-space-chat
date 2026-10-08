@@ -2608,3 +2608,21 @@ adds never breaks Chat or Mail: the list or bell in Space, the click
 opening the space of `resourceId`, then a push from the server for a
 Space that is closed (a work of its own). Chat calls `notify` and
 `closeNotification` instead of posting the messages by hand.
+
+## D127. An answered or declined call goes quiet in every page at once (asked by Clément, 2026-10-08; completes D108)
+
+Clément saw a call ring on after it was answered or declined, in Twake
+Space and in Chat: one page rings at a time (D108), and when it stopped,
+another tab or frame of Space took the ring over. Now:
+
+- **Answered or declined anywhere**: the refusal is kept in `localStorage`,
+  shared by the tabs and the frames of Space (a `storage` event), no longer
+  in the storage of one tab, and forgotten once the call ends (not once it
+  stops ringing: left while others stay, it would ring in the other pages).
+  Answering writes it too, before the call connects, so no other page takes
+  the ring over meanwhile; a failed answer takes it back.
+- **In the call from any tab, frame or device**: a call where the user is a
+  member rings no more (`isRinging`).
+- **Answer at once**: the ring stops on the click and the dialog says
+  « Connecting… » with its answer button disabled, while the media connects
+  (seconds); a failure is said in its place.

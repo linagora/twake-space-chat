@@ -669,6 +669,7 @@
       "meet_forbidden": "The call service did not allow that."
     },
     "isCalling": "is calling you",
+    "connecting": "Connecting…",
     "decline": "Decline",
     "joinTitle": "Join the call",
     "followsChoice": "The call stays as whoever started it chose: encrypted or not.",
