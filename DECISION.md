@@ -1833,3 +1833,12 @@ yet, the day it was made, `dd/mm/yy` (the `origin_server_ts` of its
 - The button opens the dialog of Add members; it is shown only to who may
   invite. The other rooms keep their empty state.
 - No new event: the invitation already has its own.
+
+## D83. The conversation follows new messages only at its bottom (decided by Clément, 2026-10-08)
+
+A reader at the bottom of a conversation (16 px) sees each new message,
+received or sent, whole, without scrolling. A reader who scrolled up is
+never brought back down by a message of someone else: a button at the
+bottom right of the messages shows how many came below (a badge, « 1 »,
+« 2 »…) and goes down to them. Sending a message goes down to it. The
+window of a thread follows the same rule, without the button.
