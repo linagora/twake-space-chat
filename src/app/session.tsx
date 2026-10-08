@@ -127,11 +127,12 @@ function restart(): void {
 }
 
 /**
- * The Matrix client shared by the tabs (D19), outside Twake Space: the frame
- * keeps its own, its storage is apart from the tabs anyway.
+ * The Matrix client shared by the tabs (D19), the frame of Twake Space
+ * included: when Space and Chat are same-site, the frame shares the storage
+ * and the locks of the tabs, and its own client would lock them out.
  */
 function sharedSessionOfPage(): ReturnType<typeof connectSharedSession> {
-  return isEmbedded() ? null : connectSharedSession()
+  return connectSharedSession()
 }
 
 async function startOwnedSession(
@@ -148,7 +149,8 @@ async function startOwnedSession(
   if (shared) {
     const started = await shared.control.start(credentials, {
       liveKitUrl: services.liveKitUrl,
-      steal
+      steal,
+      ...(isEmbedded() && { waitMs: EMBED_LOCK_WAIT_MS })
     })
     if (!started.ok) return { status: 'other-tab' }
     // The session another tab started, when one runs

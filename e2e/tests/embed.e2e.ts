@@ -19,6 +19,12 @@ const SSO_REDIRECT =
 
 type Fixtures = Parameters<Parameters<typeof test>[1]>[0]
 
+declare global {
+  interface Window {
+    secondTab?: Window | null
+  }
+}
+
 /**
  * A login token of alice from the whole SSO of Synapse, in the page: the
  * identity provider of the stack (Dex) keeps no session, so a frame can
@@ -236,4 +242,43 @@ test('when the silent sign-in gets no answer, the popup signs the frame in', asy
     timeout: 30_000
   })
   expect(asked).toBe(2)
+})
+
+test('the frame of Twake Space joins the client of an open tab of Chat', async fixtures => {
+  const { app, browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const roomId = await createRoom(`Beside a tab ${stamp}`, `beside ${stamp}`)
+  await browser.route(`**${SPACE_PAGE}`, route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      body: spacePage(roomId)
+    })
+  )
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  // Chat stays open in another tab: same site as Space, so the frame shares
+  // its storage and its locks (D19)
+  await browser.evaluate(() => {
+    window.secondTab = window.open('/', '_blank')
+  })
+  await expect
+    .poll(
+      () =>
+        browser.evaluate(
+          () =>
+            (window.secondTab?.document.querySelector(
+              '[data-testid="room-list"]'
+            ) ?? null) !== null
+        ),
+      { timeout: 30_000 }
+    )
+    .toBe(true)
+
+  await app.open(SPACE_PAGE)
+  const chat = browser.frameLocator(`iframe[name="${FRAME}"]`)
+  await expect(chat.getByTestId('timeline')).toContainText(`beside ${stamp}`, {
+    timeout: 30_000
+  })
+  await expect(chat.getByTestId('other-tab')).toHaveCount(0)
 })

@@ -34,9 +34,20 @@ export interface SharedSessionControl {
    */
   start(
     credentials: MatrixCredentials,
-    options: { liveKitUrl: string | null; steal: boolean }
+    options: StartOptions
   ): Promise<StartResult>
   subscribeEvents(listener: (event: SharedSessionEvent) => void): () => void
+}
+
+export interface StartOptions {
+  liveKitUrl: string | null
+  steal: boolean
+  /**
+   * How long to wait for the keys store while another owner holds it, in
+   * ms; without it, not at all. Twake Space replaces the frame of Chat when
+   * the user opens another space: the old one may still hold it a moment.
+   */
+  waitMs?: number
 }
 
 /** What a tab serves to the worker under `tab`. */
@@ -63,12 +74,16 @@ function broadcast(event: SharedSessionEvent): void {
 
 async function startRunning(
   credentials: MatrixCredentials,
-  options: { liveKitUrl: string | null; steal: boolean }
+  options: StartOptions
 ): Promise<Running | null> {
   let services: MatrixServices | null = null
   const lock = await holdStoreLock(
     credentials.homeserverUrl,
-    options.steal ? { steal: true } : { ifAvailable: true },
+    options.steal
+      ? { steal: true }
+      : options.waitMs !== undefined
+        ? { signal: AbortSignal.timeout(options.waitMs) }
+        : { ifAvailable: true },
     () => {
       services?.session.stop()
       current = null

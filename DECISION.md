@@ -481,9 +481,16 @@ running and open signed in, without the SSO (`SharedSessionControl.current`).
   again once the news of the page crossed the port, and chained pages.
 - The presence sync runs while one tab is visible (`pausedWhileHidden`).
   Each open tab notifies; the tag of a notice makes the system show it once.
-- Where the browser has no shared worker (Chrome on Android) and in the
-  frame of Twake Space (its storage is apart from the tabs anyway), the page
-  runs its own client, one tab at a time as before.
+- Where the browser has no shared worker (Chrome on Android), the page runs
+  its own client, one tab at a time as before.
+- The frame of Twake Space joins the shared worker too (2026-10-08, Clément,
+  found by Quentin's agent): when Space and Chat are same-site (both under
+  `lin-saas.com` on dev), the frame shares the storage and the locks of the
+  tabs, and a client of its own was locked out by any open tab of Chat
+  (« Open in another tab » after 5 s). Cross-site, the browser gives the
+  frame a worker of its own. The worker waits up to 5 s for the keys store
+  in the frame only (`waitMs`): Space replaces the frame when the user opens
+  another space.
 - A soft logout sends every tab back through the SSO at once.
 
 
