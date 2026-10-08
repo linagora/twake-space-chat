@@ -16,6 +16,15 @@ export function formatTime(
   }).format(epochMs)
 }
 
+/** « 08/10/26 »: day, month, year, whatever the language (as asked). */
+export function formatShortDate(epochMs: number): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    day: '2-digit',
+    month: '2-digit',
+    year: '2-digit'
+  }).format(epochMs)
+}
+
 const DAY_MS = 86_400_000
 
 const startOfDay = (epochMs: number): number => {

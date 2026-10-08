@@ -26,6 +26,8 @@ export interface Room {
   alias?: string
   /** Its messages are encrypted end to end (`m.room.encryption`). */
   isEncrypted?: boolean
+  /** When it was made (its `m.room.create`); absent from an older list. */
+  createdAt?: number
   /** Power level a member needs to post a message. */
   postPowerLevel: number
   parentSpaceIds: readonly string[]

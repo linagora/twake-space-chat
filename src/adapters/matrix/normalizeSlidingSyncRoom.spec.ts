@@ -57,7 +57,7 @@ describe('normalizeSlidingSyncRoom', () => {
   it('maps a room where everyone posts to a discussion', () => {
     const { room } = normalizeSlidingSyncRoom(ROOM_ID, makeRoomData())
 
-    expect(room).toEqual(aRoom({ id: ROOM_ID }))
+    expect(room).toEqual(aRoom({ id: ROOM_ID, createdAt: 0 }))
   })
 
   it('maps a room where posting is restricted to a broadcast', () => {
@@ -108,6 +108,21 @@ describe('normalizeSlidingSyncRoom', () => {
     expect(
       normalizeSlidingSyncRoom(ROOM_ID, makeRoomData()).room.isVoice
     ).toBeUndefined()
+  })
+
+  it('dates the room by its m.room.create, and keeps it between responses', () => {
+    const create = {
+      ...makeStateEvent('m.room.create', {}),
+      origin_server_ts: 1_791_460_800_000
+    }
+    const first = normalizeSlidingSyncRoom(
+      ROOM_ID,
+      makeRoomData({ required_state: [create] })
+    )
+    const next = normalizeSlidingSyncRoom(ROOM_ID, { name: 'Lounge' }, first)
+
+    expect(first.room.createdAt).toBe(1_791_460_800_000)
+    expect(next.room.createdAt).toBe(1_791_460_800_000)
   })
 
   it('knows an encrypted room, and keeps it between responses', () => {

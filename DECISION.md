@@ -1821,3 +1821,15 @@ ToM provisions on the e2e stack use `kimi-k3` on
 `OPENROUTER_BASE_URL` and `E2E_AGENT_MODEL`. ToM writes `base_url` and the
 key in the profile of each bot (`bots.model.base_url`). Production does not
 use them: its assistants run on Twake Harness.
+
+
+## D82. An empty broadcast channel invites its followers (decided by Clément, 2026-10-08)
+
+Asked by Clément: under the mascot of a broadcast channel without any message
+yet, the day it was made, `dd/mm/yy` (the `origin_server_ts` of its
+`m.room.create`, `Room.createdAt`), then « Channel "name" is created », then
+« Invite followers ».
+
+- The button opens the dialog of Add members; it is shown only to who may
+  invite. The other rooms keep their empty state.
+- No new event: the invitation already has its own.

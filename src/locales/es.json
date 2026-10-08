@@ -85,6 +85,8 @@
     "attachComputer": "Añadir desde este ordenador",
     "older": "Cargar mensajes anteriores",
     "noMessages": "Aún no hay mensajes",
+    "channelCreated": "Se ha creado el canal «%{name}»",
+    "inviteFollowers": "Invitar seguidores",
     "undecryptable": "Este mensaje aún no se puede leer en este dispositivo.",
     "undecryptableHelp": "Verifica este dispositivo con tu clave de recuperación para leerlo.",
     "notice": {

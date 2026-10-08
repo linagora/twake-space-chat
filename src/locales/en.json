@@ -85,6 +85,8 @@
     "attachComputer": "Add from this computer",
     "older": "Load earlier messages",
     "noMessages": "No message yet",
+    "channelCreated": "Channel \"%{name}\" is created",
+    "inviteFollowers": "Invite followers",
     "undecryptable": "This message cannot be read on this device yet.",
     "undecryptableHelp": "Verify this device with your recovery key to read it.",
     "notice": {

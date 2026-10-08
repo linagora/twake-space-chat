@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactElement } from 'react'
 import { useSearchParams } from 'react-router'
 
@@ -19,6 +19,7 @@ import { SearchMatchBar } from '@/ds/SearchMatchBar/SearchMatchBar'
 import { Stack } from '@/ds/Stack/Stack'
 import { Timeline } from '@/ds/Timeline/Timeline'
 
+import { AddMembersDialog } from './AddMembersDialog'
 import { BackToList, ListFoldButton } from './BackToList'
 import { ConversationComposer } from './ConversationComposer'
 import { MessageRun } from './MessageRun'
@@ -34,8 +35,9 @@ import { useFullPageCall, useIsInCall } from './calls/useCall'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { draftKey } from './drafts'
-import { describeTyping } from './format'
+import { describeTyping, formatShortDate } from './format'
 import {
+  chatKeys,
   chatViewQuery,
   membersQuery,
   permissionsQuery,
@@ -129,10 +131,14 @@ export function ChatPane({
       canPost(listedRoom, permissions.ownPowerLevel))
   // Between two people, the header says the status of the other (D54)
   const isDirect = listedRoom?.kind === 'direct'
+  // An empty broadcast channel invites its followers (members not offered)
+  const isBroadcast = listedRoom?.kind === 'broadcast'
   const { data: roomMembers = [] } = useQuery({
     ...membersQuery(app, accountKey, roomId),
-    enabled: isDirect
+    enabled: isDirect || isBroadcast
   })
+  const queryClient = useQueryClient()
+  const [isAddingFollowers, setIsAddingFollowers] = useState(false)
   const peerId = isDirect
     ? (roomMembers.find(
         member => member.userId !== ownUserId && !member.isInvited
@@ -145,6 +151,11 @@ export function ChatPane({
   const lastMarked = useRef<string>('')
 
   const messages = view?.messages ?? []
+  const focusComposer = (): void => {
+    document
+      .querySelector<HTMLElement>('[data-testid="composer-input"]')
+      ?.focus()
+  }
   const lastId = messages.at(-1)?.id ?? ''
   // What a screen reader says: a new last message of someone else, never
   // the room as it opens nor a page of older ones (they come before it)
@@ -413,15 +424,34 @@ export function ChatPane({
           {isPending || (view === undefined && !isSettled) ? (
             <Loading label={t('common.loading')} />
           ) : null}
-          {view && messages.length === 0 ? (
+          {view && messages.length === 0 && listedRoom && isBroadcast ? (
+            <EmptyConversation
+              hint={
+                listedRoom.createdAt === undefined
+                  ? ''
+                  : formatShortDate(listedRoom.createdAt)
+              }
+              title={t('chat.channelCreated', { name: listedRoom.name })}
+              onClick={focusComposer}
+              action={
+                permissions?.canInvite ? (
+                  <Button
+                    variant="contained"
+                    data-testid="invite-followers"
+                    onClick={() => {
+                      setIsAddingFollowers(true)
+                    }}
+                  >
+                    {t('chat.inviteFollowers')}
+                  </Button>
+                ) : undefined
+              }
+            />
+          ) : view && messages.length === 0 ? (
             <EmptyConversation
               title={t('chat.noMessages')}
               hint={t('chat.noMessagesHint')}
-              onClick={() => {
-                document
-                  .querySelector<HTMLElement>('[data-testid="composer-input"]')
-                  ?.focus()
-              }}
+              onClick={focusComposer}
             />
           ) : null}
           <MessageRun
@@ -436,6 +466,20 @@ export function ChatPane({
           />
           {attachments.outgoing}
         </Timeline>
+        {isAddingFollowers ? (
+          <AddMembersDialog
+            roomId={roomId}
+            memberIds={new Set(roomMembers.map(member => member.userId))}
+            onClose={() => {
+              setIsAddingFollowers(false)
+            }}
+            onInvited={() => {
+              void queryClient.invalidateQueries({
+                queryKey: chatKeys.members(accountKey, roomId)
+              })
+            }}
+          />
+        ) : null}
         {uploads.progress}
         {/* The header shows it; a screen reader hears it */}
         <LiveStatus text={typingLabel ?? ''} />
