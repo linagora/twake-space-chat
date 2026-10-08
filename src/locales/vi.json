@@ -464,6 +464,17 @@
       "compact": "Gọn",
       "comfortable": "Thoải mái"
     },
+    "textSize": "Cỡ chữ",
+    "textSizeChoice": {
+      "small": "Nhỏ",
+      "normal": "Vừa",
+      "large": "Lớn"
+    },
+    "align": "Tin nhắn",
+    "alignChoice": {
+      "ownRight": "Của tôi bên phải",
+      "left": "Tất cả bên trái"
+    },
     "title": "Hiển thị",
     "clock": "Giờ",
     "clockChoice": {
@@ -476,6 +487,7 @@
     "languageShared": "Ngôn ngữ của bạn lấy từ cài đặt Twake, dùng chung cho mọi ứng dụng Twake."
   },
   "frame": {
+    "offline": "Bạn đang ngoại tuyến. Cuộc trò chuyện sẽ cập nhật khi có kết nối lại.",
     "skip": "Chuyển đến cuộc trò chuyện",
     "rail": "Mục",
     "contacts": "Danh bạ",

@@ -111,7 +111,13 @@ export type UiActionEvent =
   | {
       name: 'display_setting_changed'
       setting:
-        'clock' | 'density' | 'room_order' | 'language' | 'do_not_disturb'
+        | 'clock'
+        | 'density'
+        | 'room_order'
+        | 'text_size'
+        | 'bubble_align'
+        | 'language'
+        | 'do_not_disturb'
       value: string
       input: InputMethod
     }

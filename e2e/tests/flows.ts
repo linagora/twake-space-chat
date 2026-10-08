@@ -33,7 +33,7 @@ export async function openChildProject({
 
 /**
  * The info of the open room: it stays closed until a press on the header
- * (its avatar, its name), and takes the place of the conversation (D74).
+ * (its avatar, its name), and takes the place of the conversation (D75).
  */
 export async function showRoomInfo({ screen }: Fixtures): Promise<void> {
   await screen.getByTestId('pane-title-button').click({ timeout: 30_000 })

@@ -7,11 +7,16 @@ export type ClockFormat = 'auto' | '12h' | '24h'
 type Density = 'comfortable' | 'compact'
 /** The room list: by kind under titles, or every room by its last activity. */
 type RoomOrder = 'category' | 'recent'
+export type TextSize = 'small' | 'normal' | 'large'
+/** `own-right`: own messages on the right; `left`: every message on the left. */
+export type BubbleAlign = 'own-right' | 'left'
 
 export interface DisplayPreferences {
   clock: ClockFormat
   density: Density
   roomOrder: RoomOrder
+  textSize: TextSize
+  bubbleAlign: BubbleAlign
   /** `auto`: the language of the browser. */
   language: 'auto' | SupportedLanguage
   /** Do not disturb: no dialog for an incoming call on this device. */
@@ -23,6 +28,8 @@ const DEFAULTS: DisplayPreferences = {
   clock: 'auto',
   density: 'comfortable',
   roomOrder: 'category',
+  textSize: 'normal',
+  bubbleAlign: 'own-right',
   language: 'auto',
   doNotDisturb: false
 }
@@ -48,6 +55,11 @@ export function readDisplayPreferences(): DisplayPreferences {
       value.clock === '12h' || value.clock === '24h' ? value.clock : 'auto',
     density: value.density === 'compact' ? 'compact' : 'comfortable',
     roomOrder: value.roomOrder === 'recent' ? 'recent' : 'category',
+    textSize:
+      value.textSize === 'small' || value.textSize === 'large'
+        ? value.textSize
+        : 'normal',
+    bubbleAlign: value.bubbleAlign === 'left' ? 'left' : 'own-right',
     language:
       SUPPORTED_LANGUAGES.find(lang => lang === value.language) ?? 'auto',
     doNotDisturb: value.doNotDisturb === true

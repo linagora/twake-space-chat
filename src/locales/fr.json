@@ -464,6 +464,17 @@
       "compact": "Compacte",
       "comfortable": "Confortable"
     },
+    "textSize": "Taille du texte",
+    "textSizeChoice": {
+      "small": "Petite",
+      "normal": "Normale",
+      "large": "Grande"
+    },
+    "align": "Messages",
+    "alignChoice": {
+      "ownRight": "Les miens à droite",
+      "left": "Tous à gauche"
+    },
     "title": "Affichage",
     "clock": "Heure",
     "clockChoice": {
@@ -476,6 +487,7 @@
     "languageShared": "Votre langue vient des paramètres Twake, communs à toutes les applications Twake."
   },
   "frame": {
+    "offline": "Vous êtes hors ligne. La conversation se mettra à jour au retour de la connexion.",
     "skip": "Aller à la conversation",
     "rail": "Rubriques",
     "contacts": "Contacts",

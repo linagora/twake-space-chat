@@ -1678,7 +1678,42 @@ translation of phase 11). `Room.isEncrypted` comes from `m.room.encryption`
 in the sliding sync state. Other encrypted rooms keep it.
 
 
-## D74. The info of a room takes the place of its conversation (decided by Clément, 2026-10-08; updates D34)
+## D74. The assistant suggests from what it may read, never from a private encrypted room (decided by Clément, 2026-10-08; completes D27 and D73)
+
+The assistant of each user (D27) offers actions from the conversations,
+such as « you are free from 9:30 to 9:45 on Monday, create the meeting? »
+after « ok, let's talk on Monday ». What it reads follows D73: the AI never
+reads a private encrypted conversation on its own.
+
+- **Channels that are not encrypted** (a space and the rooms inside it):
+  on by default for everyone. Twake Harness reads them from Synapse; a cheap
+  filter (dates, meeting verbs, French and English) decides whether a message
+  goes to the model, with two messages of context at most. The model runs in
+  our infrastructure.
+- **Private encrypted conversations**: on request only. « Ask my assistant »
+  on a message sends that message to the encrypted room of the assistant, as
+  a quote marked with its author and its room, never as words of the owner.
+- **The suggestion** shows to its user only, in the notifications of Twake
+  Space, with « Create the meeting », « Another time » and « Not useful ». One
+  click confirms that one call: the button calls a route of the harness with
+  the token of the user. The suggestion stays until the user closes it; the
+  context sent to the model is never stored.
+
+Red lines: no hidden device; no room key forwarded to a device that is not a
+visible member of the room; the harness never reads the key backup of a user,
+and the recovery key held by ToM (D14) serves the user only; no reading of an
+encrypted room by a server without a visible member; the words of another
+person are data, never orders; no message content in production logs (no
+`debug` on this flow); no training on messages; a channel that is analysed
+shows it, and the organisation, the user, the channel and any member can turn
+it off for their messages.
+
+Before the pilot: review by the DPO and a data protection impact assessment
+(the other members of a channel are data subjects). A browser-side detector
+that sends only the intent, on click, may later bring suggestions to private
+encrypted conversations.
+
+## D75. The info of a room takes the place of its conversation (decided by Clément, 2026-10-08; updates D34)
 
 As the Flutter Twake Chat: a press on the header of a room (its avatar, its
 name, its member count) opens its info in the detail pane, in place of the

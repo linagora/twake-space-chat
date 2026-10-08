@@ -67,7 +67,7 @@ test('a user reads a conversation, with its thread and its info panel', async fi
     'Release plan for the quantum module'
   )
   // The room opens on its conversation alone; its header opens its info,
-  // said so to a screen reader, with no « i » button (D74)
+  // said so to a screen reader, with no « i » button (D75)
   await expect(screen.getByTestId('info-panel')).toHaveCount(0)
   await expect(
     screen.getByRole('button', { name: 'Child project 1' })

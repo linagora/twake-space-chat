@@ -24,8 +24,18 @@ const EXPANDED = '[data-message-toolbar] [aria-expanded="true"]'
 /** The message under the pointer: its bubble, avatar and reactions, and the toolbar inside it. */
 const HOVER = '[data-message-hover]:hover'
 
+/** Size of the text of a message: pixels of the font and of the line. */
+const TEXT_SIZES = {
+  small: { fontSize: 13, lineHeight: '18px' },
+  normal: { fontSize: 15, lineHeight: '20px' },
+  large: { fontSize: 18, lineHeight: '26px' }
+} as const
+
 export interface MessageBubbleProps {
   isOwn: boolean
+  /** Every message on the left, the own ones too (the default: own on the right). */
+  isAllLeft?: boolean
+  textSize?: keyof typeof TEXT_SIZES
   author: string
   /** A picture of the author; initials when absent. */
   avatar?: ReactNode
@@ -137,6 +147,8 @@ export function BotBadge({ label }: { label: string }): ReactElement {
 
 export function MessageBubble({
   isOwn,
+  isAllLeft = false,
+  textSize = 'normal',
   author,
   avatar,
   content,
@@ -159,7 +171,9 @@ export function MessageBubble({
   const theme = useTheme()
   // CSS variables: the colours follow the light or dark scheme
   const palette = theme.vars.palette
-  const showsAuthor = !isOwn && isFirstOfGroup
+  // On the right: the avatar and the name are not drawn
+  const onRight = isOwn && !isAllLeft
+  const showsAuthor = !onRight && isFirstOfGroup
   // Under an image, a GIF or a poll, the time closes the bubble
   const hasChildren = Children.toArray(children).length > 0
   const meta = (
@@ -212,7 +226,7 @@ export function MessageBubble({
         display: 'flex',
         gap: 1,
         alignItems: 'flex-end',
-        flexDirection: isOwn ? 'row-reverse' : 'row',
+        flexDirection: onRight ? 'row-reverse' : 'row',
         px: 2,
         // 16 px above another author (clear of the reactions of the last
         // message), 4 px inside a group (two bubbles never touch); half of it
@@ -252,7 +266,7 @@ export function MessageBubble({
           display: 'flex',
           gap: 1,
           alignItems: 'flex-end',
-          flexDirection: isOwn ? 'row-reverse' : 'row',
+          flexDirection: onRight ? 'row-reverse' : 'row',
           minWidth: 0,
           // The avatar, the bubble and its reactions, with a margin that
           // leaves the layout as it is
@@ -266,7 +280,7 @@ export function MessageBubble({
           borderRadius: '16px'
         }}
       >
-        {isOwn ? null : showsAuthor ? (
+        {onRight ? null : showsAuthor ? (
           <AuthorButton
             onClick={onAuthorClick}
             label={authorLabel}
@@ -284,7 +298,7 @@ export function MessageBubble({
             minWidth: 0,
             display: 'flex',
             flexDirection: 'column',
-            alignItems: isOwn ? 'flex-end' : 'flex-start',
+            alignItems: onRight ? 'flex-end' : 'flex-start',
             gap: 0.5
           }}
         >
@@ -319,7 +333,7 @@ export function MessageBubble({
                   // Padding, not margin: the gap to the bubble and a margin
                   // around the buttons belong to the target of the pointer
                   py: 0.5,
-                  ...(isOwn
+                  ...(onRight
                     ? { right: '100%', pl: 2, pr: 0.5 }
                     : { left: '100%', pl: 0.5, pr: 2 })
                 }}
@@ -377,8 +391,7 @@ export function MessageBubble({
               <Box
                 sx={{
                   typography: 'body1',
-                  fontSize: 15,
-                  lineHeight: '20px',
+                  ...TEXT_SIZES[textSize],
                   '& h1, & h2, & h3, & h4, & h5, & h6': {
                     fontSize: '1em',
                     m: 0

@@ -18,13 +18,19 @@ import { useChatApp } from './chatAppContext'
 import {
   saveDisplayPreferences,
   useDisplayPreferences,
-  type ClockFormat
+  type BubbleAlign,
+  type ClockFormat,
+  type TextSize
 } from './displayPreferences'
 import { useSharedLanguage } from './sharedLanguage'
 import { useI18n } from './useI18n'
 import { useThemeMode, type ThemeMode } from './useThemeMode'
 
 const THEME_MODES: readonly ThemeMode[] = ['system', 'light', 'dark']
+
+const TEXT_SIZES: readonly TextSize[] = ['small', 'normal', 'large']
+
+const ALIGNS: readonly BubbleAlign[] = ['own-right', 'left']
 
 const CLOCKS: readonly ClockFormat[] = ['auto', '24h', '12h']
 
@@ -183,6 +189,76 @@ export function AppearanceSettings({ label }: { label: string }): ReactElement {
         }
         label={t('rooms.orderChoice.recent')}
       />
+      <Typography variant="subtitle2" component="h2">
+        {t('display.textSize')}
+      </Typography>
+      <RadioGroup
+        aria-label={t('display.textSize')}
+        value={display.textSize}
+        onChange={(_event, value) => {
+          const textSize = TEXT_SIZES.find(choice => choice === value)
+          if (!textSize) return
+          saveDisplayPreferences({ textSize })
+          app.trackUiAction({
+            name: 'display_setting_changed',
+            setting: 'text_size',
+            value: textSize,
+            input: 'pointer'
+          })
+        }}
+      >
+        {TEXT_SIZES.map(size => (
+          <FormControlLabel
+            key={size}
+            value={size}
+            control={
+              <Radio
+                slotProps={{
+                  input: { 'data-testid': `text-size-${size}` } as object
+                }}
+              />
+            }
+            label={t(`display.textSizeChoice.${size}`)}
+          />
+        ))}
+      </RadioGroup>
+      <Typography variant="subtitle2" component="h2">
+        {t('display.align')}
+      </Typography>
+      <RadioGroup
+        aria-label={t('display.align')}
+        value={display.bubbleAlign}
+        onChange={(_event, value) => {
+          const bubbleAlign = ALIGNS.find(choice => choice === value)
+          if (!bubbleAlign) return
+          saveDisplayPreferences({ bubbleAlign })
+          app.trackUiAction({
+            name: 'display_setting_changed',
+            setting: 'bubble_align',
+            value: bubbleAlign,
+            input: 'pointer'
+          })
+        }}
+      >
+        {ALIGNS.map(align => (
+          <FormControlLabel
+            key={align}
+            value={align}
+            control={
+              <Radio
+                slotProps={{
+                  input: { 'data-testid': `align-${align}` } as object
+                }}
+              />
+            }
+            label={t(
+              align === 'left'
+                ? 'display.alignChoice.left'
+                : 'display.alignChoice.ownRight'
+            )}
+          />
+        ))}
+      </RadioGroup>
       <Typography variant="subtitle2" component="h2">
         {t('display.clock')}
       </Typography>

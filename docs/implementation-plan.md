@@ -150,7 +150,7 @@ found through ToM, and both exchange messages (e2e on the Docker stack).
 **Closed 2026-10-05.** The e2e « a new user creates a space and a channel,
 invites a contact found through ToM, and they talk » passes. Left aside: an
 account profile screen (none exists, so nothing to hide yet, D18); paging of
-the member list past 50; reusing an existing DM instead of creating one.
+the member list past 50.
 
 ### Phase 4. Encryption, complete (L)
 
@@ -359,9 +359,9 @@ Chosen by Clément on 2026-10-08 from
   [SEC-02].
 - Session: it outlives the closing of the tab, shared by the tabs [SEC-14].
   Done, 2026-10-08 (D72).
-- Display: text size and bubble alignment (mine on the right or all on the
-  left) [UX-02]; keyboard shortcuts with their help on `?` [UX-05];
-  resizable panes [UX-07].
+- Display: keyboard shortcuts with their help on `?` [UX-05]; resizable panes
+  [UX-07]. Text size and bubble alignment [UX-02] and the offline banner:
+  done, 2026-10-08.
 - Performance [PERF-01 to 03]: instant opening, the history at once on a
   new device, low memory and CPU; budgets in `docs/performance.md`.
 - Accessibility [A11Y-01 to 04]: accessibility settings in one place,
