@@ -738,8 +738,34 @@ test('a user picks emojis to react and to write', async fixtures => {
   await input.fill('Yes ')
   await screen.getByTestId('composer-emoji').click()
   await screen.getByRole('button', { name: 'Insert 😀' }).press('ArrowRight')
-  await screen.getByRole('button', { name: 'Insert 😁' }).press('Enter')
-  await expect(input).toHaveValue('Yes 😁')
+  await screen.getByRole('button', { name: 'Insert 😃' }).press('Enter')
+  await expect(input).toHaveValue('Yes 😃')
+})
+
+test('a user finds an emoji by its name in the full picker', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Emoji search ${stamp}`, 'Search tonight')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Emoji search ${stamp}`)
+
+  const input = screen.getByTestId('composer-input')
+  await screen.getByTestId('composer-emoji').click()
+  // The full set, not 64 emojis
+  await expect(screen.getByTestId('emoji').nth(500)).toBeAttached({
+    timeout: 15_000
+  })
+  const search = screen.getByTestId('emoji-search').getByRole('textbox')
+  await search.fill('croissant')
+  await expect(screen.getByRole('button', { name: 'Insert 🥐' })).toBeVisible()
+  // Down from the field enters the results; Enter inserts the first
+  await search.press('ArrowDown')
+  await screen.getByRole('button', { name: 'Insert 🥐' }).press('Enter')
+  await expect(input).toHaveValue('🥐')
+
+  await screen.getByTestId('composer-emoji').click()
+  await screen.getByTestId('emoji-search').getByRole('textbox').fill('qqqzzz')
+  await expect(screen.getByTestId('emoji-empty')).toBeVisible()
 })
 
 test('a user picks a bot command from the « / » menu, as in Telegram', async fixtures => {

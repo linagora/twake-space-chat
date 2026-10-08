@@ -281,12 +281,21 @@
   },
   "emoji": {
     "smileys": "Smileys",
-    "gestures": "Gesten",
     "symbols": "Symbole",
     "insert": "Emoji einfügen",
     "insertOne": "%{emoji} einfügen",
     "picker": "Emojis",
-    "recent": "Zuletzt verwendet"
+    "recent": "Zuletzt verwendet",
+    "people": "Menschen",
+    "animals": "Tiere & Natur",
+    "food": "Essen & Trinken",
+    "travel": "Reisen & Orte",
+    "activities": "Aktivitäten",
+    "objects": "Objekte",
+    "flags": "Flaggen",
+    "search": "Emojis suchen",
+    "results": "Ergebnisse",
+    "none": "Kein Emoji gefunden"
   },
   "create": {
     "title": "Neue Unterhaltung",

@@ -12,9 +12,10 @@ import { findMentionQuery } from '@/ds/Composer/findMentionQuery'
 import { findRoomQuery } from '@/ds/Composer/findRoomQuery'
 import { isInCodeBlock } from '@/ds/Composer/isInCodeBlock'
 
+import { EmojiPickerPanel } from './EmojiPickerPanel'
 import { useChatApp } from './chatAppContext'
 import { composerFormatting } from './composerFormatting'
-import { emojiCategories, emojiSuggestions } from './emojis'
+import { emojiSuggestions } from './emojis'
 import { type useCommandSuggestions } from './useCommandSuggestions'
 import { type useConversationUploads } from './useConversationUploads'
 import { useI18n } from './useI18n'
@@ -116,9 +117,13 @@ export function ConversationComposer({
       scribe={hasScribe ? scribe : undefined}
       emoji={{
         buttonLabel: t('emoji.insert'),
-        pickerLabel: t('emoji.picker'),
-        categories: emojiCategories(t),
-        labelFor: emoji => t('emoji.insertOne', { emoji })
+        picker: onPick => (
+          <EmojiPickerPanel
+            label={t('emoji.picker')}
+            labelFor={emoji => t('emoji.insertOne', { emoji })}
+            onPick={onPick}
+          />
+        )
       }}
       onTextChange={text => {
         composer.onTextChange(text)
