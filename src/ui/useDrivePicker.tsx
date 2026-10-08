@@ -57,7 +57,7 @@ export function useDrivePicker(
         if (!isCurrent) return files
         setIsOpen(false)
         if (!files || files.length === 0) return files
-        app.trackUiAction({
+        app.tracking.trackUiAction({
           name: 'drive_files_picked',
           roomId,
           count: files.length,
@@ -80,7 +80,7 @@ export function useDrivePicker(
     button: {
       label: t('drive.open'),
       onClick: () => {
-        app.trackUiAction({
+        app.tracking.trackUiAction({
           name: 'drive_picker_opened',
           roomId,
           input: 'pointer'

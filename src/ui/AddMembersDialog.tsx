@@ -63,8 +63,8 @@ export function AddMembersDialog({
   const needle = query.trim()
   const { data: contacts = [], isFetching } = useQuery({
     queryKey: ['contacts', accountKey, needle],
-    enabled: app.searchContacts !== null && needle.length >= 2,
-    queryFn: () => app.searchContacts?.(needle, 'keyboard') ?? []
+    enabled: app.contacts.searchContacts !== null && needle.length >= 2,
+    queryFn: () => app.contacts.searchContacts?.(needle, 'keyboard') ?? []
   })
   const typed = parseMatrixUserId(needle)
   const found: Candidate[] = [
@@ -98,7 +98,11 @@ export function AddMembersDialog({
     const failed: string[] = []
     let reason: string | undefined
     for (const person of checked.values()) {
-      const result = await app.inviteMember(roomId, person.userId, 'pointer')
+      const result = await app.members.inviteMember(
+        roomId,
+        person.userId,
+        'pointer'
+      )
       if (!result.ok) {
         failed.push(person.userId)
         reason = result.error

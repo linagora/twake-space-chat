@@ -61,7 +61,7 @@ export function NotificationsWatcher(): null {
 
   useEffect(
     () =>
-      app.watchNotifications({
+      app.notifications.watchNotifications({
         isRoomOnScreen: roomId =>
           document.visibilityState === 'visible' &&
           document.hasFocus() &&
@@ -78,7 +78,7 @@ export function NotificationsWatcher(): null {
   // click or key of the user, as it refuses to ask at load
   useEffect(() => {
     const syncWebPush = (): void => {
-      void app.syncWebPush?.({
+      void app.notifications.syncWebPush?.({
         lang,
         body: t('notifications.pushBody'),
         inRoom: t('notifications.pushInRoom'),
@@ -86,11 +86,12 @@ export function NotificationsWatcher(): null {
       })
     }
     syncWebPush()
-    const { preferences, permission } = app.fetchNotificationDevice()
+    const { preferences, permission } =
+      app.notifications.fetchNotificationDevice()
     if (!preferences.browser || permission !== 'default') return undefined
     const ask = (event: Event): void => {
       stop()
-      void app
+      void app.notifications
         .saveNotificationDevice(
           preferences,
           event.type === 'keydown' ? 'keyboard' : 'pointer'

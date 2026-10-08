@@ -25,13 +25,13 @@ describe('attachments on a real Synapse', () => {
   })
 
   it('sends a file encrypted: the server stores bytes it cannot read', async () => {
-    const result = await sender.app.sendAttachment(
+    const result = await sender.app.attachments.sendAttachment(
       encryptedRoomId,
       { name: 'secret.txt', mimeType: 'text/plain', data: TEXT_BYTES },
       { input: 'pointer' }
     )
     const message = await waitFor(async () => {
-      const view = await receiver.app.fetchChatView(encryptedRoomId)
+      const view = await receiver.app.messages.fetchChatView(encryptedRoomId)
       return view?.messages.find(m => m.attachment !== null) ?? false
     })
 
@@ -74,10 +74,10 @@ describe('attachments on a real Synapse', () => {
   })
 
   it('opens the encrypted file for the receiver, byte for byte', async () => {
-    const view = await receiver.app.fetchChatView(encryptedRoomId)
+    const view = await receiver.app.messages.fetchChatView(encryptedRoomId)
     const message = view?.messages.find(m => m.attachment !== null)
 
-    const opened = await receiver.app.openAttachment(
+    const opened = await receiver.app.attachments.openAttachment(
       encryptedRoomId,
       message?.id ?? '',
       'pointer'
@@ -87,7 +87,7 @@ describe('attachments on a real Synapse', () => {
   })
 
   it('sends an image in a room without encryption, and lists it as media', async () => {
-    const result = await sender.app.sendAttachment(
+    const result = await sender.app.attachments.sendAttachment(
       plainRoomId,
       {
         name: 'photo.png',
@@ -98,15 +98,16 @@ describe('attachments on a real Synapse', () => {
       { input: 'pointer' }
     )
     const message = await waitFor(async () => {
-      const view = await receiver.app.fetchChatView(plainRoomId)
+      const view = await receiver.app.messages.fetchChatView(plainRoomId)
       return view?.messages.find(m => m.attachment !== null) ?? false
     })
-    const opened = await receiver.app.openAttachment(
+    const opened = await receiver.app.attachments.openAttachment(
       plainRoomId,
       message.id,
       'pointer'
     )
-    const shared = await receiver.app.fetchSharedContent(plainRoomId)
+    const shared =
+      await receiver.app.attachments.fetchSharedContent(plainRoomId)
 
     expect(result).toEqual({ ok: true })
     expect(message.attachment).toMatchObject({

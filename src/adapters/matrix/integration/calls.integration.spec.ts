@@ -42,19 +42,19 @@ describe('calls on a real Synapse with MatrixRTC and the token service of ToM', 
   beforeAll(async () => {
     caller = await startUser(`caller${RUN}`)
     callee = await startUser(`callee${RUN}`)
-    const created = await caller.app.createRoom(
+    const created = await caller.app.rooms.createRoom(
       { name: 'Call room', topic: '', kind: 'discussion', parentSpaceId: null },
       'pointer'
     )
     if (!created.ok) throw new Error(created.error)
     roomId = created.roomId
-    await caller.app.inviteMember(
+    await caller.app.members.inviteMember(
       roomId,
       callee.chat.client.getUserId() ?? '',
       'pointer'
     )
     await waitFor(async () =>
-      (await callee.app.joinRoom(roomId, 'pointer')).ok ? true : null
+      (await callee.app.rooms.joinRoom(roomId, 'pointer')).ok ? true : null
     )
   }, 120_000)
 

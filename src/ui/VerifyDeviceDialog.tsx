@@ -31,7 +31,7 @@ export function VerifyDeviceDialog({
   const [key, setKey] = useState('')
   const [error, setError] = useState<string | null>(null)
   const verify = useMutation({
-    mutationFn: () => app.verifyDevice(key, 'keyboard'),
+    mutationFn: () => app.encryption.verifyDevice(key, 'keyboard'),
     onMutate: () => {
       setError(null)
     },
@@ -106,7 +106,7 @@ export function VerifyDeviceDialog({
             data-testid="verify-with-device"
             onClick={() => {
               onClose()
-              void app.verification.request(null, 'pointer')
+              void app.encryption.verification.request(null, 'pointer')
             }}
           >
             {t('security.useOtherDevice')}

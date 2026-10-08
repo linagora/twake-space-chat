@@ -19,7 +19,9 @@ export function useMediaUrl(
     staleTime: Infinity,
     gcTime: Infinity,
     queryFn: async () => {
-      const media = mxcUrl ? await app.fetchMedia(mxcUrl, size) : null
+      const media = mxcUrl
+        ? await app.attachments.fetchMedia(mxcUrl, size)
+        : null
       return media
         ? URL.createObjectURL(
             new Blob([new Uint8Array(media.data)], { type: media.mimeType })

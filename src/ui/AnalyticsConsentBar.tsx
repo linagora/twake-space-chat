@@ -36,7 +36,7 @@ export function useAnalyticsConsent(): {
 } | null {
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
-  const consent = app.analyticsConsent
+  const consent = app.settings.analyticsConsent
   // The settings come with the first sync: read again once it answered
   const { data: syncState } = useQuery(syncStateQuery(app, accountKey))
   const key = ['analytics-consent', accountKey, syncState]
@@ -108,7 +108,7 @@ export function PageViews(): null {
     VIEWS.find(pattern => matchPath(pattern, pathname) !== null) ?? '*'
   // Another room is another view shown, under the same pattern
   useEffect(() => {
-    app.trackPage(view)
+    app.tracking.trackPage(view)
   }, [app, view, pathname])
   return null
 }

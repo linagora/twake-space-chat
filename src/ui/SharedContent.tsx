@@ -105,7 +105,7 @@ export function SharedContent({
               roomId={roomId}
               item={item}
               onOpen={opened => {
-                app.trackUiAction({
+                app.tracking.trackUiAction({
                   name: 'shared_media_opened',
                   roomId,
                   input: 'pointer'

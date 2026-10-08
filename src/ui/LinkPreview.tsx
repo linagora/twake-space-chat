@@ -16,7 +16,7 @@ export function useLinkPreview(href: string): UseQueryResult<Preview | null> {
   return useQuery({
     queryKey: ['link-preview', accountKey, href],
     staleTime: Infinity,
-    queryFn: () => app.fetchLinkPreview(href)
+    queryFn: () => app.attachments.fetchLinkPreview(href)
   })
 }
 

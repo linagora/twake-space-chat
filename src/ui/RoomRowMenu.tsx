@@ -38,7 +38,11 @@ export function RoomRowMenu({
   // The other place of the list, or back by kind when the room is there
   const toggleTag = (wanted: RoomTag): void => {
     run(
-      app.setRoomTag(entry.room.id, tag === wanted ? null : wanted, 'pointer')
+      app.rooms.setRoomTag(
+        entry.room.id,
+        tag === wanted ? null : wanted,
+        'pointer'
+      )
     )
   }
 
@@ -69,8 +73,8 @@ export function RoomRowMenu({
           onClick={() => {
             run(
               unread
-                ? app.markRoomAsRead(entry.room.id, 'pointer')
-                : app.markRoomAsUnread(entry.room.id, 'pointer')
+                ? app.rooms.markRoomAsRead(entry.room.id, 'pointer')
+                : app.rooms.markRoomAsUnread(entry.room.id, 'pointer')
             )
           }}
         >

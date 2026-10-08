@@ -78,10 +78,10 @@ export function useGifPicker(
 
   const all = pages.data?.pages.flatMap(page => page.results) ?? []
 
-  if (!gifs || !app.sendGif || searchPlaceholder === null) {
+  if (!gifs || !app.messages.sendGif || searchPlaceholder === null) {
     return { button: undefined, dialog: null, isSending: false, progress: null }
   }
-  const sendGif = app.sendGif
+  const sendGif = app.messages.sendGif
   const close = (): void => {
     setIsOpen(false)
   }
@@ -90,7 +90,7 @@ export function useGifPicker(
     button: {
       label: t('gif.open'),
       onClick: () => {
-        app.trackUiAction({
+        app.tracking.trackUiAction({
           name: 'gif_picker_opened',
           roomId,
           input: 'pointer'

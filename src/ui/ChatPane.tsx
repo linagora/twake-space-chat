@@ -176,7 +176,7 @@ export function ChatPane({
 
   // The open room is synced in full, even outside the room list window
   useEffect(() => {
-    void app.openRoom(roomId, 'pointer')
+    void app.rooms.openRoom(roomId, 'pointer')
   }, [app, roomId])
 
   // What was unread when the room opened keeps its separator after reading
@@ -196,7 +196,7 @@ export function ChatPane({
         ? current
         : { roomId, messageId: findFirstUnreadId(view.messages, unread) }
     )
-    void app.markRoomAsRead(roomId, 'pointer')
+    void app.rooms.markRoomAsRead(roomId, 'pointer')
   }, [app, roomId, lastId, unread, view])
 
   const history = useTimelineHistory({ roomId, view, focusEventId, scroller })
@@ -210,17 +210,17 @@ export function ChatPane({
   // The only trust a room shows: something the user can act on
   const { data: identityWarnings = [] } = useQuery({
     queryKey: ['identityWarnings', accountKey, roomId],
-    queryFn: () => app.fetchIdentityWarnings(roomId)
+    queryFn: () => app.encryption.fetchIdentityWarnings(roomId)
   })
   const { data: typingNames = [] } = useQuery({
     queryKey: ['typing', accountKey, roomId],
-    queryFn: () => app.fetchTypingNames(roomId)
+    queryFn: () => app.messages.fetchTypingNames(roomId)
   })
   const typingLabel = describeTyping(typingNames, t)
   // Leaving the room stops « is typing » there
   useEffect(
     () => () => {
-      app.notifyTyping(roomId, false)
+      app.messages.notifyTyping(roomId, false)
     },
     [app, roomId]
   )
@@ -231,8 +231,8 @@ export function ChatPane({
     async (text, replyToId, mentions) => {
       setProblem(null)
       history.stickToBottom()
-      app.notifyTyping(roomId, false)
-      const result = await app.sendMessage(roomId, text, {
+      app.messages.notifyTyping(roomId, false)
+      const result = await app.messages.sendMessage(roomId, text, {
         input: 'keyboard',
         replyToId,
         mentions,
@@ -273,7 +273,7 @@ export function ChatPane({
       params.set('event', messageId)
       return params
     })
-    app.trackUiAction({
+    app.tracking.trackUiAction({
       name: 'search_match_moved',
       roomId,
       direction,
@@ -356,7 +356,7 @@ export function ChatPane({
                 aria-pressed={isFavourite}
                 data-testid="header-favourite"
                 onClick={() => {
-                  void app.setRoomTag(
+                  void app.rooms.setRoomTag(
                     roomId,
                     isFavourite ? null : 'favourite',
                     'pointer'
@@ -442,7 +442,7 @@ export function ChatPane({
             count: history.newBelow,
             label: t('chat.newBelow', { smart_count: history.newBelow }),
             onClick: () => {
-              app.trackUiAction({
+              app.tracking.trackUiAction({
                 name: 'latest_messages_shown',
                 roomId,
                 count: history.newBelow,
@@ -588,11 +588,11 @@ export function ChatPane({
             insertion={mentionInsertion}
             focusKey={roomId}
             onTextChange={text => {
-              app.notifyTyping(roomId, text.trim() !== '')
+              app.messages.notifyTyping(roomId, text.trim() !== '')
             }}
             voice={voice.button}
             poll={
-              app.createPoll
+              app.messages.createPoll
                 ? {
                     label: t('poll.create'),
                     onClick: () => {

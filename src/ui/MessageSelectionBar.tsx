@@ -64,7 +64,7 @@ export function MessageSelectionBar({
   }, [dialog, onDone])
 
   const track = (action: 'copy' | 'forward' | 'delete'): void => {
-    app.trackUiAction({
+    app.tracking.trackUiAction({
       name: 'message_bulk_action',
       roomId,
       action,
@@ -96,7 +96,7 @@ export function MessageSelectionBar({
     track('delete')
     const results = await Promise.all(
       deletable.map(message =>
-        app.deleteMessage(roomId, message.id, 'pointer', {
+        app.messages.deleteMessage(roomId, message.id, 'pointer', {
           own: message.isOwn,
           // Only a moderator removing the message of someone else gives one
           reason: message.isOwn ? undefined : reason

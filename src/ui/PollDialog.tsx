@@ -50,7 +50,7 @@ export function PollDialog({
   const titleId = useId()
   const send = useMutation({
     mutationFn: async () =>
-      app.createPoll?.(roomId, question, texts, 'pointer'),
+      app.messages.createPoll?.(roomId, question, texts, 'pointer'),
     onSuccess: result => {
       if (!result) return
       onClose()

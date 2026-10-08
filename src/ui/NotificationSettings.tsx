@@ -42,20 +42,26 @@ export function NotificationSettings(): ReactElement {
   const queryKey = ['notificationSettings', accountKey]
   const { data: settings } = useQuery({
     queryKey,
-    queryFn: () => app.fetchNotificationSettings()
+    queryFn: () => app.notifications.fetchNotificationSettings()
   })
   const save = useMutation({
-    mutationFn: (next: Levels) => app.saveNotificationSettings(next, 'pointer'),
+    mutationFn: (next: Levels) =>
+      app.notifications.saveNotificationSettings(next, 'pointer'),
     onSuccess: () => queryClient.invalidateQueries({ queryKey })
   })
 
   const { doNotDisturb } = useDisplayPreferences()
-  const [device, setDevice] = useState(() => app.fetchNotificationDevice())
+  const [device, setDevice] = useState(() =>
+    app.notifications.fetchNotificationDevice()
+  )
   const webPushKey = ['webPush', accountKey]
   const saveDevice = useMutation({
     mutationFn: async (preferences: NotificationPreferences) => {
-      const saved = await app.saveNotificationDevice(preferences, 'pointer')
-      const isOn = await app.syncWebPush?.({
+      const saved = await app.notifications.saveNotificationDevice(
+        preferences,
+        'pointer'
+      )
+      const isOn = await app.notifications.syncWebPush?.({
         lang,
         body: t('notifications.pushBody'),
         inRoom: t('notifications.pushInRoom'),
@@ -71,13 +77,13 @@ export function NotificationSettings(): ReactElement {
   const { data: isPushOn } = useQuery({
     queryKey: webPushKey,
     queryFn: async () =>
-      (await app.syncWebPush?.({
+      (await app.notifications.syncWebPush?.({
         lang,
         body: t('notifications.pushBody'),
         inRoom: t('notifications.pushInRoom'),
         encryptedBody: t('notifications.pushEncryptedBody')
       })) ?? false,
-    enabled: app.syncWebPush !== null
+    enabled: app.notifications.syncWebPush !== null
   })
 
   // On by default (D71), but nothing shows before the browser allows it
@@ -176,7 +182,7 @@ export function NotificationSettings(): ReactElement {
             {t(`notifications.permission.${device.permission}`)}
           </Typography>
         ) : null}
-        {app.syncWebPush && isBrowserOn ? (
+        {app.notifications.syncWebPush && isBrowserOn ? (
           <Typography
             variant="caption"
             color="text.secondary"
@@ -230,7 +236,7 @@ export function NotificationSettings(): ReactElement {
               }}
               onChange={(_event, checked) => {
                 saveDisplayPreferences({ doNotDisturb: checked })
-                app.trackUiAction({
+                app.tracking.trackUiAction({
                   name: 'display_setting_changed',
                   setting: 'do_not_disturb',
                   value: String(checked),

@@ -170,7 +170,7 @@ export function RoomList(): ReactElement {
   // The direct room with the assistant of the user (D27): opened in place
   const openAssistant = useMutation({
     mutationFn: async () => {
-      const result = await app.openMyAssistant?.('pointer')
+      const result = await app.assistant.openMyAssistant?.('pointer')
       if (!result?.ok) throw new Error(result?.error ?? 'no_assistant')
       return result.roomId
     },
@@ -186,7 +186,8 @@ export function RoomList(): ReactElement {
   // The agent lost the identity of the assistant: only its owner asks it back
   const recoverAssistant = useMutation({
     mutationFn: async () => {
-      if (!(await app.recoverMyAssistant?.())) throw new Error('refused')
+      if (!(await app.assistant.recoverMyAssistant?.()))
+        throw new Error('refused')
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: myBotKey(accountKey) })
@@ -386,7 +387,7 @@ export function RoomList(): ReactElement {
               }),
               onToggle: () => {
                 toggleFolded(id)
-                app.trackUiAction({
+                app.tracking.trackUiAction({
                   name: 'space_folded',
                   isFolded: isOpen,
                   input: 'pointer'
@@ -439,7 +440,7 @@ export function RoomList(): ReactElement {
       isOpen,
       onToggle: () => {
         toggleFoldedSection(section)
-        app.trackUiAction({
+        app.tracking.trackUiAction({
           name: 'room_section_folded',
           section,
           isFolded: isOpen,
@@ -517,7 +518,7 @@ export function RoomList(): ReactElement {
           </Typography>
         </Stack>
         {/* Until its conversation exists: then its row opens it */}
-        {myBot && app.openMyAssistant && assistantRoomId === null ? (
+        {myBot && app.assistant.openMyAssistant && assistantRoomId === null ? (
           <IconAction
             size="xsmall"
             label={t('assistant.open')}
@@ -530,7 +531,8 @@ export function RoomList(): ReactElement {
             <Icon icon={Ai} size={32} />
           </IconAction>
         ) : null}
-        {myBotAnswer === 'not_activated' && app.activateMyAssistant ? (
+        {myBotAnswer === 'not_activated' &&
+        app.assistant.activateMyAssistant ? (
           <IconAction
             size="xsmall"
             label={t('assistant.activate')}
@@ -543,7 +545,8 @@ export function RoomList(): ReactElement {
             <Icon icon={Ai} size={32} />
           </IconAction>
         ) : null}
-        {myBotAnswer === 'recovery_needed' && app.recoverMyAssistant ? (
+        {myBotAnswer === 'recovery_needed' &&
+        app.assistant.recoverMyAssistant ? (
           <IconAction
             size="xsmall"
             label={t(
@@ -638,7 +641,7 @@ export function RoomList(): ReactElement {
           onChange={event => {
             // Once per search, never the text typed
             if (filter === '' && event.target.value !== '') {
-              app.trackUiAction({
+              app.tracking.trackUiAction({
                 name: 'room_list_filtered',
                 input: 'keyboard'
               })
@@ -657,7 +660,7 @@ export function RoomList(): ReactElement {
         value={view}
         onChange={value => {
           setView(value)
-          app.trackUiAction({
+          app.tracking.trackUiAction({
             name: 'room_list_view_chosen',
             view: value,
             input: 'pointer'
@@ -686,7 +689,7 @@ export function RoomList(): ReactElement {
           // ponytail: the other views filter the rooms synced so far; a
           // favourite past the window shows once All has scrolled to it
           // (a sliding sync list filtered by tag if users miss some)
-          if (needle === '' && view === 'all') void app.loadMoreRooms()
+          if (needle === '' && view === 'all') void app.rooms.loadMoreRooms()
         }}
       >
         <List dense>

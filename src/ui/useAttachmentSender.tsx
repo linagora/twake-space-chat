@@ -128,7 +128,7 @@ export function useAttachmentSender(
     replyToId: string | null
   ): Promise<void> => {
     setProgress(null)
-    const result = await app.sendAttachment(
+    const result = await app.attachments.sendAttachment(
       roomId,
       {
         name: file.name,
@@ -221,7 +221,7 @@ export function useAttachmentSender(
   const cancel = (): void => {
     staged.forEach(release)
     setStaged([])
-    app.trackUiAction({
+    app.tracking.trackUiAction({
       name: 'attachment_discarded',
       roomId,
       input: 'pointer'

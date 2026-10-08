@@ -245,7 +245,7 @@ export function RoomMembers({ roomId }: { roomId: string }): ReactElement {
                       aria-label={t('members.unbanName', { name: member.name })}
                       onClick={() => {
                         setProblem(null)
-                        void app
+                        void app.members
                           .unbanMember(roomId, member.userId, 'pointer')
                           .then(report)
                       }}
@@ -286,7 +286,7 @@ export function RoomMembers({ roomId }: { roomId: string }): ReactElement {
                   const target = menu.member
                   setMenu(null)
                   setProblem(null)
-                  void app
+                  void app.members
                     .setMemberReadOnly(
                       roomId,
                       target.userId,
@@ -343,7 +343,7 @@ export function RoomMembers({ roomId }: { roomId: string }): ReactElement {
           }}
           onConfirm={reason => {
             setProblem(null)
-            void app
+            void app.members
               .banMember(roomId, banning.userId, reason, 'pointer')
               .then(report)
           }}
@@ -371,7 +371,7 @@ export function RoomMembers({ roomId }: { roomId: string }): ReactElement {
           const target = transferring
           if (!target) return
           setProblem(null)
-          void app
+          void app.members
             .transferOwnership(roomId, target.userId, 'pointer')
             .then(result => {
               report(result)
@@ -392,7 +392,7 @@ export function RoomMembers({ roomId }: { roomId: string }): ReactElement {
         onConfirm={() => {
           const target = removing
           if (!target) return
-          void app
+          void app.members
             .removeMember(roomId, target.userId, 'pointer')
             .then(result => {
               report(result)

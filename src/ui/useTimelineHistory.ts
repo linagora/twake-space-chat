@@ -118,7 +118,7 @@ export function useTimelineHistory({
       const element = scroller.current
       const before = element?.scrollHeight ?? 0
       atBottom.current = false
-      await app.loadOlderMessages(roomId, 'pointer')
+      await app.messages.loadOlderMessages(roomId, 'pointer')
       await queryClient.invalidateQueries({
         queryKey: chatKeys.chatView(accountKey, roomId)
       })

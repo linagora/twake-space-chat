@@ -30,14 +30,14 @@ export function ContactsVisibilitySetting(): ReactElement | null {
   const queryKey = chatKeys.contactsVisibility(accountKey)
   const { data: current } = useQuery({
     queryKey,
-    queryFn: () => app.fetchContactsVisibility?.() ?? null,
-    enabled: app.fetchContactsVisibility !== null
+    queryFn: () => app.contacts.fetchContactsVisibility?.() ?? null,
+    enabled: app.contacts.fetchContactsVisibility !== null
   })
   const save = useMutation({
     mutationFn: async (value: string) => {
       const visibility = parseContactsVisibility(value)
-      return visibility && app.setContactsVisibility
-        ? app.setContactsVisibility(visibility, 'pointer')
+      return visibility && app.contacts.setContactsVisibility
+        ? app.contacts.setContactsVisibility(visibility, 'pointer')
         : null
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey })

@@ -340,282 +340,316 @@ export function createChatApp(deps: {
      * an e-mail » opens Twake Mail in a tab.
      */
     mailComposer: mailComposer ?? null,
-    /** Null without an analytics endpoint nor Sentry: nothing to consent to. */
-    analyticsConsent: consentStore
-      ? makeAnalyticsConsent({ analytics, consentStore, scope: consentScope })
-      : null,
-    trackPage: makeTrackPage({ analytics }),
-    trackUiAction: makeTrackUiAction({ analytics }),
-    /** Null without calls (tests): the screens hide the call button. */
-    callControls:
-      calls && callMedia
-        ? makeCallControls({
-            calls,
-            callMedia,
-            roomList,
-            analytics,
-            meetingActions,
-            meetFeatures
-          })
+    /** GIFs through twake-common-proxy (D63); null without it. */
+    gifs: gifs ?? null,
+    /** Calls the listener after any change; returns the unsubscribe function. */
+    subscribe: (listener: () => void) => chatRepository.subscribe(listener),
+    rooms: {
+      createRoom: makeCreateRoom({ ...manage, suggestionsUserId }),
+      /** Null without a listener in the well-known (D74): no section. */
+      channelSuggestions: suggestionsUserId
+        ? {
+            userId: suggestionsUserId,
+            set: makeSetChannelSuggestions({ ...manage, suggestionsUserId })
+          }
         : null,
-    createRoom: makeCreateRoom({ ...manage, suggestionsUserId }),
-    /** Null without a listener in the well-known (D74): no section. */
-    channelSuggestions: suggestionsUserId
-      ? {
-          userId: suggestionsUserId,
-          set: makeSetChannelSuggestions({ ...manage, suggestionsUserId })
-        }
-      : null,
-    startDirectChat: makeStartDirectChat(manage),
-    fetchInvites: makeFetchInvites(manage),
-    answerInvite: makeAnswerInvite(manage),
-    joinRoom: makeJoinRoom(manage),
-    leaveRoom: makeLeaveRoom(manage),
-    fetchArchive: makeFetchArchive(manage),
-    forgetRoom: makeForgetRoom(manage),
-    inviteMember: makeInviteMember(manage),
-    removeMember: makeRemoveMember(manage),
-    reportRoom: makeReportRoom(manage),
-    banMember: makeBanMember(manage),
-    unbanMember: makeUnbanMember(manage),
-    transferOwnership: makeTransferOwnership(manage),
-    setMemberReadOnly: makeSetMemberReadOnly(manage),
-    fetchBannedMembers: makeFetchBannedMembers(manage),
-    setMemberRole: makeSetMemberRole(manage),
-    trackProfileOpened: makeTrackProfileOpened({ analytics }),
-    fetchIdentityNeedsApproval: makeFetchIdentityNeedsApproval({ encryption }),
-    approveIdentity: makeApproveIdentity({ encryption, analytics }),
-    fetchIdentityWarnings: makeFetchIdentityWarnings({
-      roomManagement,
-      encryption
-    }),
-    fetchMembers: makeFetchMembers(manage),
-    fetchPermissions: makeFetchPermissions(manage),
-    saveRoomSettings: makeSaveRoomSettings(manage),
-    saveRoomAvatar: makeSaveRoomAvatar(manage),
-    fetchSpaceChildren: makeFetchSpaceChildren(manage),
-    fetchPublicRooms: makeFetchPublicRooms(manage),
-    fetchPublicPages: makeFetchPublicPages(manage),
-    followPage: makeFollowPage(manage),
-    fetchFollowRequests: makeFetchFollowRequests(manage),
-    answerFollowRequest: makeAnswerFollowRequest(manage),
-    fetchPageStyle: makeFetchPageStyle(manage),
-    savePageStyle: makeSavePageStyle(manage),
-    markSpaceAsRead: makeMarkSpaceAsRead({
-      roomList,
-      analytics,
-      markRoomAsRead
-    }),
-    fetchRoomList: makeFetchRoomList({
-      chatRepository,
-      roomList,
-      roomListCache
-    }),
-    fetchSyncState: makeFetchSyncState({ chatRepository }),
-    openRoom: makeOpenRoom({ chatRepository, analytics }),
-    loadMoreRooms: makeLoadMoreRooms({ roomList, analytics }),
-    fetchChatView: makeFetchChatView({ timelines }),
-    fetchThreadMessages: makeFetchThreadMessages({ timelines }),
-    trackThreadOpened: makeTrackThreadOpened({ analytics }),
-    replyInThread: makeReplyInThread({ messageSender, analytics }),
-    fetchThreadResolution: makeFetchThreadResolution({ timelines }),
-    saveThreadResolved: makeSaveThreadResolved({ timelines, analytics }),
-    fetchThreadFollow: makeFetchThreadFollow({ accountPrefs }),
-    saveThreadPref: makeSaveThreadPref({ accountPrefs, analytics }),
-    fetchMedia: makeFetchMedia({ chatRepository }),
-    fetchLinkPreview: makeFetchLinkPreview({ chatRepository }),
-    fetchChannelThreads: makeFetchChannelThreads({ chatRepository }),
-    fetchSpaceRoomSummaries: makeFetchSpaceRoomSummaries({ roomList }),
-    sendMessage: makeSendMessage({ messageSender, analytics }),
-    editMessage: makeEditMessage({ messageSender, analytics }),
-    deleteMessage: makeDeleteMessage({ messageSender, analytics }),
-    retryMessage: makeRetryMessage({ messageSender, analytics }),
-    discardMessage: makeDiscardMessage({ messageSender, analytics }),
-    toggleReaction: makeToggleReaction({ messageSender, analytics }),
-    copyMessageLink: makeCopyMessageLink({
-      analytics,
-      writeText: text => navigator.clipboard.writeText(text)
-    }),
-    discardRoomSession: makeDiscardRoomSession({ encryption, analytics }),
-    fetchTypingNames: makeFetchTypingNames({ timelines }),
-    fetchBotCommands: makeFetchBotCommands({ timelines }),
-    /** The assistant of the user (D27); null without ToM. */
-    fetchMyBot: botProvisioning ? makeFetchMyBot({ botProvisioning }) : null,
-    /** Asks for the identity of the assistant back (D27); null without ToM. */
-    recoverMyAssistant: botProvisioning
-      ? makeRecoverMyAssistant({ botProvisioning, analytics })
-      : null,
-    /** Null without ToM: no assistant to keep at the top of the list. */
-    fetchMyAssistantRoomId: botProvisioning
-      ? makeFetchMyAssistantRoomId({ botProvisioning, roomManagement })
-      : null,
-    /**
-     * The theme and language of the common settings (D38, D67): they win over
-     * the choices made on this device. Null without ToM or common settings.
-     */
-    fetchSharedSettings: userSettings
-      ? () => userSettings.fetchSettings()
-      : null,
-    /** Where the user changes the common settings; null without the page. */
-    commonSettingsUrl,
-    openMyAssistant,
-    /** Null without a support contact in the well-known. */
-    openSupport: supportContact
-      ? makeOpenSupport({ supportContact, roomManagement, analytics })
-      : null,
-    /** Creates the assistant on request, then opens its room (D98). */
-    activateMyAssistant:
-      botProvisioning && openMyAssistant
-        ? makeActivateMyAssistant({
-            botProvisioning,
+      startDirectChat: makeStartDirectChat(manage),
+      fetchInvites: makeFetchInvites(manage),
+      answerInvite: makeAnswerInvite(manage),
+      joinRoom: makeJoinRoom(manage),
+      leaveRoom: makeLeaveRoom(manage),
+      fetchArchive: makeFetchArchive(manage),
+      forgetRoom: makeForgetRoom(manage),
+      reportRoom: makeReportRoom(manage),
+      fetchPermissions: makeFetchPermissions(manage),
+      saveRoomSettings: makeSaveRoomSettings(manage),
+      saveRoomAvatar: makeSaveRoomAvatar(manage),
+      fetchSpaceChildren: makeFetchSpaceChildren(manage),
+      fetchPublicRooms: makeFetchPublicRooms(manage),
+      markSpaceAsRead: makeMarkSpaceAsRead({
+        roomList,
+        analytics,
+        markRoomAsRead
+      }),
+      fetchRoomList: makeFetchRoomList({
+        chatRepository,
+        roomList,
+        roomListCache
+      }),
+      fetchSyncState: makeFetchSyncState({ chatRepository }),
+      openRoom: makeOpenRoom({ chatRepository, analytics }),
+      loadMoreRooms: makeLoadMoreRooms({ roomList, analytics }),
+      fetchSpaceRoomSummaries: makeFetchSpaceRoomSummaries({ roomList }),
+      markRoomAsRead,
+      markRoomAsUnread: makeMarkRoomAsUnread({ roomList, analytics }),
+      setNotificationLevel: makeSetNotificationLevel({
+        notificationRules,
+        analytics
+      }),
+      setRoomTag: makeSetRoomTag({ roomList, analytics })
+    },
+    members: {
+      inviteMember: makeInviteMember(manage),
+      removeMember: makeRemoveMember(manage),
+      banMember: makeBanMember(manage),
+      unbanMember: makeUnbanMember(manage),
+      transferOwnership: makeTransferOwnership(manage),
+      setMemberReadOnly: makeSetMemberReadOnly(manage),
+      fetchBannedMembers: makeFetchBannedMembers(manage),
+      setMemberRole: makeSetMemberRole(manage),
+      fetchMembers: makeFetchMembers(manage),
+      ignorePerson: makeIgnorePerson({ timelines, analytics }),
+      fetchIgnoredUsers: makeFetchIgnoredUsers({ timelines })
+    },
+    pages: {
+      fetchPublicPages: makeFetchPublicPages(manage),
+      followPage: makeFollowPage(manage),
+      fetchFollowRequests: makeFetchFollowRequests(manage),
+      answerFollowRequest: makeAnswerFollowRequest(manage),
+      fetchPageStyle: makeFetchPageStyle(manage),
+      savePageStyle: makeSavePageStyle(manage)
+    },
+    messages: {
+      fetchChatView: makeFetchChatView({ timelines }),
+      sendMessage: makeSendMessage({ messageSender, analytics }),
+      editMessage: makeEditMessage({ messageSender, analytics }),
+      deleteMessage: makeDeleteMessage({ messageSender, analytics }),
+      retryMessage: makeRetryMessage({ messageSender, analytics }),
+      discardMessage: makeDiscardMessage({ messageSender, analytics }),
+      toggleReaction: makeToggleReaction({ messageSender, analytics }),
+      copyMessageLink: makeCopyMessageLink({
+        analytics,
+        writeText: text => navigator.clipboard.writeText(text)
+      }),
+      fetchTypingNames: makeFetchTypingNames({ timelines }),
+      fetchBotCommands: makeFetchBotCommands({ timelines }),
+      notifyTyping: makeNotifyTyping({ timelines, now: Date.now }),
+      loadOlderMessages: makeLoadOlderMessages({ timelines, analytics }),
+      reportMessage: makeReportMessage({ messageSender, analytics }),
+      forwardMessage: makeForwardMessage({ messageSender, analytics }),
+      fetchPins: makeFetchPins({ chatRepository }),
+      setPinned: makeSetPinned({ chatRepository, analytics }),
+      fetchSavedMessages: makeFetchSavedMessages({ accountPrefs }),
+      setSaved: makeSetSaved({ accountPrefs, analytics }),
+      fetchMessageVersions: makeFetchMessageVersions({
+        timelines,
+        analytics
+      }),
+      fetchMessageReaders: makeFetchMessageReaders({ timelines, analytics }),
+      searchMessages: makeSearchMessages({
+        timelines,
+        analytics,
+        searchIndex
+      }),
+      /** Spotchat: the messages of every room this device has read. */
+      searchAllMessages: makeSearchAllMessages({
+        timelines,
+        searchIndex
+      }),
+      /** Polls (D54); null without them (tests). */
+      createPoll: polls ? makeCreatePoll({ polls, analytics }) : null,
+      votePoll: polls ? makeVotePoll({ polls, analytics }) : null,
+      endPoll: polls ? makeEndPoll({ polls, analytics }) : null,
+      sendGif: gifs ? makeSendGif({ gifs, sendAttachment, analytics }) : null
+    },
+    attachments: {
+      fetchMedia: makeFetchMedia({ chatRepository }),
+      fetchLinkPreview: makeFetchLinkPreview({ chatRepository }),
+      sendAttachment,
+      openAttachment: makeOpenAttachment({ chatRepository, analytics }),
+      fetchAttachmentPreview: makeFetchAttachmentPreview({ chatRepository }),
+      fetchSharedContent: makeFetchSharedContent({ timelines })
+    },
+    threads: {
+      fetchThreadMessages: makeFetchThreadMessages({ timelines }),
+      trackThreadOpened: makeTrackThreadOpened({ analytics }),
+      replyInThread: makeReplyInThread({ messageSender, analytics }),
+      fetchThreadResolution: makeFetchThreadResolution({ timelines }),
+      saveThreadResolved: makeSaveThreadResolved({ timelines, analytics }),
+      fetchThreadFollow: makeFetchThreadFollow({ accountPrefs }),
+      saveThreadPref: makeSaveThreadPref({ accountPrefs, analytics }),
+      fetchChannelThreads: makeFetchChannelThreads({ chatRepository })
+    },
+    calls: {
+      /** Null without calls (tests): the screens hide the call button. */
+      callControls:
+        calls && callMedia
+          ? makeCallControls({
+              calls,
+              callMedia,
+              roomList,
+              analytics,
+              meetingActions,
+              meetFeatures
+            })
+          : null
+    },
+    contacts: {
+      /** Null when the homeserver has no ToM server: the screens hide contacts. */
+      searchContacts: directory
+        ? makeSearchContacts({ directory, analytics })
+        : null,
+      /** Null without ToM: no contacts screen to fill. */
+      fetchAddressBook: directory ? makeFetchAddressBook({ directory }) : null,
+      fetchPerson: directory ? makeFetchPerson({ directory }) : null,
+      addContact: directory ? makeAddContact({ directory, analytics }) : null,
+      removeContact: directory
+        ? makeRemoveContact({ directory, analytics })
+        : null,
+      fetchSentInvitations: directory
+        ? makeFetchSentInvitations({ directory })
+        : null,
+      inviteContact: directory
+        ? makeInviteContact({ directory, analytics })
+        : null,
+      /** Who sees the e-mail and phone of the user (D78); null without ToM. */
+      fetchContactsVisibility: contactsVisibility
+        ? makeFetchContactsVisibility({ contactsVisibility })
+        : null,
+      setContactsVisibility: contactsVisibility
+        ? makeSetContactsVisibility({ contactsVisibility, analytics })
+        : null
+    },
+    assistant: {
+      /** The assistant of the user (D27); null without ToM. */
+      fetchMyBot: botProvisioning ? makeFetchMyBot({ botProvisioning }) : null,
+      /** Asks for the identity of the assistant back (D27); null without ToM. */
+      recoverMyAssistant: botProvisioning
+        ? makeRecoverMyAssistant({ botProvisioning, analytics })
+        : null,
+      /** Null without ToM: no assistant to keep at the top of the list. */
+      fetchMyAssistantRoomId: botProvisioning
+        ? makeFetchMyAssistantRoomId({ botProvisioning, roomManagement })
+        : null,
+      openMyAssistant,
+      /** Creates the assistant on request, then opens its room (D98). */
+      activateMyAssistant:
+        botProvisioning && openMyAssistant
+          ? makeActivateMyAssistant({
+              botProvisioning,
+              openMyAssistant,
+              analytics
+            })
+          : null,
+      /** Sends a message to the assistant, on request only (D74). */
+      askAssistant: openMyAssistant
+        ? makeAskAssistant({
             openMyAssistant,
+            timelines,
+            messageSender,
             analytics
           })
         : null,
-    /** Sends a message to the assistant, on request only (D74). */
-    askAssistant: openMyAssistant
-      ? makeAskAssistant({
-          openMyAssistant,
-          timelines,
-          messageSender,
-          analytics
-        })
-      : null,
-    /** Trusts the assistant again on new keys (D27); null without ToM. */
-    watchMyAssistantKeys: botProvisioning
-      ? makeWatchMyAssistantKeys({ botProvisioning, encryption })
-      : null,
-    inviteMyAssistant: botProvisioning
-      ? makeInviteMyAssistant({ botProvisioning, roomManagement, analytics })
-      : null,
-    notifyTyping: makeNotifyTyping({ timelines, now: Date.now }),
-    markRoomAsRead,
-    markRoomAsUnread: makeMarkRoomAsUnread({ roomList, analytics }),
-    loadOlderMessages: makeLoadOlderMessages({ timelines, analytics }),
-    sendAttachment,
-    watchNotifications: makeWatchNotifications({
-      chatRepository,
-      notificationRules,
-      roomList,
-      notifier
-    }),
-    fetchActivity: makeFetchActivity({ chatRepository }),
-    fetchNotificationDevice: makeFetchNotificationDevice({ notifier }),
-    saveNotificationDevice: makeSaveNotificationDevice({
-      notifier,
+      /** Trusts the assistant again on new keys (D27); null without ToM. */
+      watchMyAssistantKeys: botProvisioning
+        ? makeWatchMyAssistantKeys({ botProvisioning, encryption })
+        : null,
+      inviteMyAssistant: botProvisioning
+        ? makeInviteMyAssistant({ botProvisioning, roomManagement, analytics })
+        : null
+    },
+    encryption: {
+      fetchIdentityNeedsApproval: makeFetchIdentityNeedsApproval({
+        encryption
+      }),
+      approveIdentity: makeApproveIdentity({ encryption, analytics }),
+      fetchIdentityWarnings: makeFetchIdentityWarnings({
+        roomManagement,
+        encryption
+      }),
+      discardRoomSession: makeDiscardRoomSession({ encryption, analytics }),
+      fetchDeviceSecurity: makeFetchDeviceSecurity({ encryption }),
+      verification: makeVerification({ verification, analytics }),
+      fetchDevices: makeFetchDevices({ encryption }),
+      removeDevice: makeRemoveDevice({ encryption, analytics }),
+      renameDevice: makeRenameDevice({ encryption, analytics }),
+      blockDevice: makeBlockDevice({ encryption, analytics }),
+      /** The public key of this device, to compare it with what another client shows. */
+      fetchOwnDeviceKey: () => encryption.fetchOwnDeviceKey(),
+      resetIdentity: makeResetIdentity({
+        encryption,
+        analytics,
+        recoveryVault
+      }),
+      /**
+       * The recovery key ToM keeps for the user (D14), to copy it; null without
+       * ToM. Never keep what it returns longer than the copy.
+       */
+      fetchRecoveryKey: recoveryVault
+        ? () => recoveryVault.fetchRecoveryKey()
+        : null,
+      verifyDevice: makeVerifyDevice({ encryption, analytics }),
+      restoreHistory: makeRestoreHistory({ encryption, analytics }),
+      setUpRecovery: makeSetUpRecovery({ encryption, analytics }),
+      /** Null without a vault (no ToM server): the user enters their key. */
+      unlockDevice: recoveryVault
+        ? makeUnlockDevice({ encryption, recoveryVault })
+        : null
+    },
+    notifications: {
+      watchNotifications: makeWatchNotifications({
+        chatRepository,
+        notificationRules,
+        roomList,
+        notifier
+      }),
+      fetchActivity: makeFetchActivity({ chatRepository }),
+      fetchNotificationDevice: makeFetchNotificationDevice({ notifier }),
+      saveNotificationDevice: makeSaveNotificationDevice({
+        notifier,
+        analytics
+      }),
+      /** Null without a push gateway: notifications need the tab open. */
+      syncWebPush: webPush ? makeSyncWebPush({ ...webPush, notifier }) : null,
+      fetchNotificationSettings: makeFetchNotificationSettings({
+        notificationRules
+      }),
+      saveNotificationSettings: makeSaveNotificationSettings({
+        notificationRules,
+        analytics
+      }),
+      fetchPrivateReceipts: makeFetchPrivateReceipts({ accountPrefs }),
+      savePrivateReceipts: makeSavePrivateReceipts({
+        accountPrefs,
+        analytics
+      })
+    },
+    profile: {
+      trackProfileOpened: makeTrackProfileOpened({ analytics }),
+      /** The status of a person (D54); null without presence (tests). */
+      fetchStatus: presence ? makeFetchStatus({ presence }) : null,
+      /** Online state and last activity of a person (profile panel). */
+      fetchPresence: presence ? makeFetchPresence({ presence }) : null,
+      /** Live statuses; the unsubscribe function. */
+      subscribeStatuses: presence
+        ? (listener: StatusListener) => presence.subscribe(listener)
+        : null,
+      setStatus: presence ? makeSetStatus({ presence, analytics }) : null
+    },
+    settings: {
+      /** Null without an analytics endpoint nor Sentry: nothing to consent to. */
+      analyticsConsent: consentStore
+        ? makeAnalyticsConsent({ analytics, consentStore, scope: consentScope })
+        : null,
+      /**
+       * The theme and language of the common settings (D38, D67): they win over
+       * the choices made on this device. Null without ToM or common settings.
+       */
+      fetchSharedSettings: userSettings
+        ? () => userSettings.fetchSettings()
+        : null,
+      /** Where the user changes the common settings; null without the page. */
+      commonSettingsUrl,
+      /** Null without a support contact in the well-known. */
+      openSupport: supportContact
+        ? makeOpenSupport({ supportContact, roomManagement, analytics })
+        : null
+    },
+    tracking: {
+      trackPage: makeTrackPage({ analytics }),
+      trackUiAction: makeTrackUiAction({ analytics }),
       analytics
-    }),
-    /** Null without a push gateway: notifications need the tab open. */
-    syncWebPush: webPush ? makeSyncWebPush({ ...webPush, notifier }) : null,
-    setNotificationLevel: makeSetNotificationLevel({
-      notificationRules,
-      analytics
-    }),
-    setRoomTag: makeSetRoomTag({ roomList, analytics }),
-    ignorePerson: makeIgnorePerson({ timelines, analytics }),
-    fetchIgnoredUsers: makeFetchIgnoredUsers({ timelines }),
-    reportMessage: makeReportMessage({ messageSender, analytics }),
-    forwardMessage: makeForwardMessage({ messageSender, analytics }),
-    fetchPins: makeFetchPins({ chatRepository }),
-    setPinned: makeSetPinned({ chatRepository, analytics }),
-    fetchSavedMessages: makeFetchSavedMessages({ accountPrefs }),
-    setSaved: makeSetSaved({ accountPrefs, analytics }),
-    fetchMessageVersions: makeFetchMessageVersions({
-      timelines,
-      analytics
-    }),
-    fetchMessageReaders: makeFetchMessageReaders({ timelines, analytics }),
-    fetchNotificationSettings: makeFetchNotificationSettings({
-      notificationRules
-    }),
-    saveNotificationSettings: makeSaveNotificationSettings({
-      notificationRules,
-      analytics
-    }),
-    fetchPrivateReceipts: makeFetchPrivateReceipts({ accountPrefs }),
-    savePrivateReceipts: makeSavePrivateReceipts({
-      accountPrefs,
-      analytics
-    }),
-    /** Null when the homeserver has no ToM server: the screens hide contacts. */
-    searchContacts: directory
-      ? makeSearchContacts({ directory, analytics })
-      : null,
-    /** Null without ToM: no contacts screen to fill. */
-    fetchAddressBook: directory ? makeFetchAddressBook({ directory }) : null,
-    fetchPerson: directory ? makeFetchPerson({ directory }) : null,
-    addContact: directory ? makeAddContact({ directory, analytics }) : null,
-    removeContact: directory
-      ? makeRemoveContact({ directory, analytics })
-      : null,
-    fetchSentInvitations: directory
-      ? makeFetchSentInvitations({ directory })
-      : null,
-    inviteContact: directory
-      ? makeInviteContact({ directory, analytics })
-      : null,
-    searchMessages: makeSearchMessages({
-      timelines,
-      analytics,
-      searchIndex
-    }),
-    /** Spotchat: the messages of every room this device has read. */
-    searchAllMessages: makeSearchAllMessages({
-      timelines,
-      searchIndex
-    }),
-    openAttachment: makeOpenAttachment({ chatRepository, analytics }),
-    fetchAttachmentPreview: makeFetchAttachmentPreview({ chatRepository }),
-    fetchSharedContent: makeFetchSharedContent({ timelines }),
-    fetchDeviceSecurity: makeFetchDeviceSecurity({ encryption }),
-    verification: makeVerification({ verification, analytics }),
-    fetchDevices: makeFetchDevices({ encryption }),
-    removeDevice: makeRemoveDevice({ encryption, analytics }),
-    renameDevice: makeRenameDevice({ encryption, analytics }),
-    blockDevice: makeBlockDevice({ encryption, analytics }),
-    /** The public key of this device, to compare it with what another client shows. */
-    fetchOwnDeviceKey: () => encryption.fetchOwnDeviceKey(),
-    resetIdentity: makeResetIdentity({ encryption, analytics, recoveryVault }),
-    /**
-     * The recovery key ToM keeps for the user (D14), to copy it; null without
-     * ToM. Never keep what it returns longer than the copy.
-     */
-    fetchRecoveryKey: recoveryVault
-      ? () => recoveryVault.fetchRecoveryKey()
-      : null,
-    verifyDevice: makeVerifyDevice({ encryption, analytics }),
-    restoreHistory: makeRestoreHistory({ encryption, analytics }),
-    setUpRecovery: makeSetUpRecovery({ encryption, analytics }),
-    /** Null without a vault (no ToM server): the user enters their key. */
-    unlockDevice: recoveryVault
-      ? makeUnlockDevice({ encryption, recoveryVault })
-      : null,
-    analytics,
-    /** The status of a person (D54); null without presence (tests). */
-    fetchStatus: presence ? makeFetchStatus({ presence }) : null,
-    /** Online state and last activity of a person (profile panel). */
-    fetchPresence: presence ? makeFetchPresence({ presence }) : null,
-    /** Live statuses; the unsubscribe function. */
-    subscribeStatuses: presence
-      ? (listener: StatusListener) => presence.subscribe(listener)
-      : null,
-    setStatus: presence ? makeSetStatus({ presence, analytics }) : null,
-    /** Who sees the e-mail and phone of the user (D78); null without ToM. */
-    fetchContactsVisibility: contactsVisibility
-      ? makeFetchContactsVisibility({ contactsVisibility })
-      : null,
-    setContactsVisibility: contactsVisibility
-      ? makeSetContactsVisibility({ contactsVisibility, analytics })
-      : null,
-    /** Polls (D54); null without them (tests). */
-    createPoll: polls ? makeCreatePoll({ polls, analytics }) : null,
-    votePoll: polls ? makeVotePoll({ polls, analytics }) : null,
-    endPoll: polls ? makeEndPoll({ polls, analytics }) : null,
-    /** GIFs through twake-common-proxy (D63); null without it. */
-    gifs: gifs ?? null,
-    sendGif: gifs ? makeSendGif({ gifs, sendAttachment, analytics }) : null,
-    /** Calls the listener after any change; returns the unsubscribe function. */
-    subscribe: (listener: () => void) => chatRepository.subscribe(listener)
+    }
   }
 }
 

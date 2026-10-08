@@ -140,7 +140,7 @@ export function CallView({
 }): ReactElement | null {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
-  const controls = app.callControls
+  const controls = app.calls.callControls
   useCallUpdates(controls)
   const { data: members = [] } = useQuery(membersQuery(app, accountKey, roomId))
   const [callError, setCallError] = useState<string | null>(null)

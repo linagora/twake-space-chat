@@ -31,7 +31,7 @@ export function PinnedBar({ roomId }: { roomId: string }): ReactElement | null {
   if (!shown) return null
   const show = (messageId: string): void => {
     setSearchParams({ event: messageId })
-    app.trackUiAction({
+    app.tracking.trackUiAction({
       name: 'pinned_message_opened',
       roomId,
       input: 'pointer'

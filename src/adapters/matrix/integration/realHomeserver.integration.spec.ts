@@ -229,7 +229,7 @@ describe('a real Synapse', () => {
 
     await alice.sendTextMessage(roomId, 'live message')
     const view = await waitFor(async () => {
-      const current = await app.fetchChatView(roomId)
+      const current = await app.messages.fetchChatView(roomId)
       return current?.messages.some(m => m.text === 'live message')
         ? current
         : false
@@ -254,15 +254,15 @@ describe('a real Synapse', () => {
     await bob.joinRoom(manyId)
 
     const first = await waitFor(async () => {
-      const view = await app.fetchChatView(manyId)
+      const view = await app.messages.fetchChatView(manyId)
       return view?.messages.length ? view : false
     })
     for (let page = 0; page < 10; page += 1) {
-      const view = await app.fetchChatView(manyId)
+      const view = await app.messages.fetchChatView(manyId)
       if (!view?.hasOlderMessages) break
-      await app.loadOlderMessages(manyId, 'pointer')
+      await app.messages.loadOlderMessages(manyId, 'pointer')
     }
-    const all = await app.fetchChatView(manyId)
+    const all = await app.messages.fetchChatView(manyId)
 
     expect(first.messages.length).toBeLessThan(60)
     expect(first.hasOlderMessages).toBe(true)
@@ -287,34 +287,34 @@ describe('a real Synapse', () => {
     }
     await bob.joinRoom(searchRoomId)
     await waitFor(async () => {
-      const view = await app.fetchChatView(searchRoomId)
+      const view = await app.messages.fetchChatView(searchRoomId)
       return view?.messages.length ? view : false
     })
 
     // The index holds what this device has read: read the history back
-    while ((await app.fetchChatView(searchRoomId))?.hasOlderMessages) {
-      await app.loadOlderMessages(searchRoomId, 'pointer')
+    while ((await app.messages.fetchChatView(searchRoomId))?.hasOlderMessages) {
+      await app.messages.loadOlderMessages(searchRoomId, 'pointer')
     }
-    const found = await app.searchMessages(
+    const found = await app.messages.searchMessages(
       searchRoomId,
       { query: 'reunion lundi', senderId: null, since: null, hasFile: false },
       'keyboard'
     )
     const levelOf = async (): Promise<string | undefined> =>
-      (await app.fetchChatView(searchRoomId))?.info.notificationLevel
-    const silenced = await app.setNotificationLevel(
+      (await app.messages.fetchChatView(searchRoomId))?.info.notificationLevel
+    const silenced = await app.rooms.setNotificationLevel(
       searchRoomId,
       'none',
       'pointer'
     )
     await waitFor(async () => ((await levelOf()) === 'none' ? true : false))
-    const muted = await app.setNotificationLevel(
+    const muted = await app.rooms.setNotificationLevel(
       searchRoomId,
       'mentions',
       'pointer'
     )
     await waitFor(async () => ((await levelOf()) === 'mentions' ? true : false))
-    const unmuted = await app.setNotificationLevel(
+    const unmuted = await app.rooms.setNotificationLevel(
       searchRoomId,
       'all',
       'pointer'

@@ -19,7 +19,7 @@ describe('createChatApp', () => {
       analytics
     })
 
-    await app.sendMessage('!a', 'hello', { input: 'keyboard' })
+    await app.messages.sendMessage('!a', 'hello', { input: 'keyboard' })
 
     expect(chatRepository.sentMessages).toEqual([
       {
@@ -47,9 +47,9 @@ describe('createChatApp', () => {
       analytics: new InMemoryAnalytics()
     })
 
-    await app.verifyDevice('k', 'keyboard')
+    await app.encryption.verifyDevice('k', 'keyboard')
 
-    expect(await app.fetchDeviceSecurity()).toMatchObject({
+    expect(await app.encryption.fetchDeviceSecurity()).toMatchObject({
       isDeviceVerified: true
     })
   })
@@ -66,9 +66,9 @@ describe('createChatApp', () => {
     const listener = jest.fn()
 
     const unsubscribe = app.subscribe(listener)
-    await app.sendMessage('!a', 'one', { input: 'pointer' })
+    await app.messages.sendMessage('!a', 'one', { input: 'pointer' })
     unsubscribe()
-    await app.sendMessage('!a', 'two', { input: 'pointer' })
+    await app.messages.sendMessage('!a', 'two', { input: 'pointer' })
 
     expect(listener).toHaveBeenCalledTimes(1)
   })

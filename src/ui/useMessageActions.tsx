@@ -116,7 +116,7 @@ export function useMessageActions(
   const hasAssistant = useMyBot() !== null
   const isAssistantRoom = useIsMyAssistant().isRoom(roomId)
   const askAssistant =
-    hasAssistant && !isAssistantRoom ? app.askAssistant : null
+    hasAssistant && !isAssistantRoom ? app.assistant.askAssistant : null
   const { data: saved } = useQuery(savedQuery(app, accountKey))
   // A string: the memo below changes only when the saved messages do
   const savedKey = (saved ?? [])
@@ -147,7 +147,11 @@ export function useMessageActions(
 
   const copyLink = useCallback(
     async (messageId: string): Promise<void> => {
-      const result = await app.copyMessageLink(roomId, messageId, 'pointer')
+      const result = await app.messages.copyMessageLink(
+        roomId,
+        messageId,
+        'pointer'
+      )
       // Refused clipboard (no https, no permission): the link to copy by hand
       setNotice(
         result.ok
@@ -186,17 +190,17 @@ export function useMessageActions(
               }
             : undefined,
         onRetry: () => {
-          void app
+          void app.messages
             .retryMessage(roomId, message.id, 'pointer')
             .then(reportFailure)
         },
         onDiscard: () => {
-          void app
+          void app.messages
             .discardMessage(roomId, message.id, 'pointer')
             .then(reportFailure)
         },
         onReact: key => {
-          void app
+          void app.messages
             .toggleReaction(
               roomId,
               message.id,
@@ -262,7 +266,7 @@ export function useMessageActions(
         save: {
           isSaved: savedKey.split(' ').includes(message.id),
           onToggle: () => {
-            void app
+            void app.messages
               .setSaved(
                 roomId,
                 message.id,
@@ -281,7 +285,7 @@ export function useMessageActions(
           ? {
               isPinned: pinnedKey.split(' ').includes(message.id),
               onToggle: () => {
-                void app
+                void app.messages
                   .setPinned(
                     roomId,
                     message.id,
@@ -338,7 +342,7 @@ export function useMessageActions(
     cancel()
     if (target) {
       reportFailure(
-        await app.editMessage(
+        await app.messages.editMessage(
           roomId,
           target.id,
           text,
@@ -348,8 +352,8 @@ export function useMessageActions(
       )
     } else if (findLocalCommand(text) === 'discardsession') {
       // Run here, never sent: the room only stops seeing the user type
-      app.notifyTyping(roomId, false)
-      const result = await app.discardRoomSession(roomId, 'keyboard')
+      app.messages.notifyTyping(roomId, false)
+      const result = await app.encryption.discardRoomSession(roomId, 'keyboard')
       if (result.ok) setNotice(t('chat.sessionDiscarded'))
       else reportFailure(result)
     } else {
@@ -362,7 +366,7 @@ export function useMessageActions(
     setDeleting(null)
     if (target) {
       reportFailure(
-        await app.deleteMessage(roomId, target.id, 'pointer', {
+        await app.messages.deleteMessage(roomId, target.id, 'pointer', {
           own: target.isOwn,
           reason
         })

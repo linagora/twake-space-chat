@@ -23,7 +23,9 @@ export function SecurityBanner(): ReactElement | null {
   const queryClient = useQueryClient()
   const [isOpen, setIsOpen] = useState(false)
   const [outcome, setOutcome] = useState<UnlockDeviceOutcome | null>(null)
-  const [isUnlocking, setIsUnlocking] = useState(app.unlockDevice !== null)
+  const [isUnlocking, setIsUnlocking] = useState(
+    app.encryption.unlockDevice !== null
+  )
   const { data: security } = useQuery(deviceSecurityQuery(app, accountKey))
 
   useEffect(() => {
@@ -32,8 +34,8 @@ export function SecurityBanner(): ReactElement | null {
       if (!unlocks.has(accountKey)) {
         unlocks.set(
           accountKey,
-          app.unlockDevice
-            ? app.unlockDevice().catch(() => null)
+          app.encryption.unlockDevice
+            ? app.encryption.unlockDevice().catch(() => null)
             : Promise.resolve(null)
         )
       }

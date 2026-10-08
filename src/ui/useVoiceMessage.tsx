@@ -144,7 +144,7 @@ export function useVoiceMessage(
     const sound = await stop()
     focusTestId('composer-input')
     if (!sound) return
-    app.trackUiAction({
+    app.tracking.trackUiAction({
       name: 'voice_message_sent',
       roomId,
       durationMs: sound.duration,
@@ -154,7 +154,7 @@ export function useVoiceMessage(
     const mimeType = sound.blob.type.replace(/;.*/, '') || 'audio/webm'
     const data = await sound.blob.arrayBuffer()
     const name = `${t('voice.fileName')}.${EXTENSIONS[mimeType] ?? 'webm'}`
-    const result = await app.sendAttachment(
+    const result = await app.attachments.sendAttachment(
       roomId,
       {
         name,
@@ -177,7 +177,7 @@ export function useVoiceMessage(
 
   const cancel = (): void => {
     void stop()
-    app.trackUiAction({
+    app.tracking.trackUiAction({
       name: 'voice_recording_cancelled',
       roomId,
       input: 'pointer'
@@ -214,7 +214,7 @@ export function useVoiceMessage(
     }
     setStartedAt(begin)
     setNow(begin)
-    app.trackUiAction({
+    app.tracking.trackUiAction({
       name: 'voice_recording_started',
       roomId,
       input: 'pointer'

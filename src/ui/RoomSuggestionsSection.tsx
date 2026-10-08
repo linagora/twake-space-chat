@@ -26,7 +26,7 @@ export function useSuggestionsSection(roomId: string): PanelSection | null {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
-  const suggestions = app.channelSuggestions
+  const suggestions = app.rooms.channelSuggestions
   const { data: rooms } = useQuery(roomListQuery(app, accountKey))
   const { data: members = [] } = useQuery(membersQuery(app, accountKey, roomId))
   const { data: permissions } = useQuery(

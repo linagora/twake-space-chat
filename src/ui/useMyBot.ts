@@ -17,7 +17,7 @@ export function useMyBotAnswer(): MyBotAnswer {
   const { app, accountKey } = useChatApp()
   const { data = null } = useQuery({
     queryKey: myBotKey(accountKey),
-    queryFn: () => app.fetchMyBot?.() ?? Promise.resolve(null),
+    queryFn: () => app.assistant.fetchMyBot?.() ?? Promise.resolve(null),
     staleTime: Number.POSITIVE_INFINITY
   })
   return data
@@ -46,7 +46,7 @@ export function useActivateMyAssistant(
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async () => {
-      const result = await app.activateMyAssistant?.('pointer')
+      const result = await app.assistant.activateMyAssistant?.('pointer')
       if (!result?.ok) throw new Error(result?.error ?? 'no_assistant')
       return result.roomId
     },
@@ -71,8 +71,9 @@ export function useMyAssistantRoomId(): string | null {
   const myBot = useMyBot()
   const { data = null } = useQuery({
     queryKey: assistantRoomKey(accountKey),
-    enabled: myBot !== null && app.fetchMyAssistantRoomId !== null,
-    queryFn: () => app.fetchMyAssistantRoomId?.() ?? Promise.resolve(null)
+    enabled: myBot !== null && app.assistant.fetchMyAssistantRoomId !== null,
+    queryFn: () =>
+      app.assistant.fetchMyAssistantRoomId?.() ?? Promise.resolve(null)
   })
   return data
 }

@@ -50,7 +50,7 @@ const noSubscription = (): (() => void) => () => undefined
  */
 export function useIsInCall(roomId: string): boolean {
   const { app } = useChatApp()
-  const controls = app.callControls
+  const controls = app.calls.callControls
   return useSyncExternalStore(
     controls?.subscribe ?? noSubscription,
     () => controls?.currentRoomId() === roomId
@@ -78,7 +78,7 @@ export function useCall(roomId: string): {
   isJoined: boolean
 } | null {
   const { app, accountKey } = useChatApp()
-  const controls = app.callControls
+  const controls = app.calls.callControls
   useCallUpdates(controls)
   const { data } = useQuery(callQuery(app, accountKey, roomId))
   return controls ? (data ?? { peopleCount: 0, isJoined: false }) : null

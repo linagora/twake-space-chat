@@ -14,9 +14,9 @@ export function usePresence(userId: string | null): PresenceState | null {
   const { app, accountKey } = useChatApp()
   const { data } = useQuery({
     queryKey: ['presence', accountKey, userId],
-    enabled: userId !== null && app.fetchPresence !== null,
+    enabled: userId !== null && app.profile.fetchPresence !== null,
     queryFn: () =>
-      userId === null ? null : (app.fetchPresence?.(userId) ?? null)
+      userId === null ? null : (app.profile.fetchPresence?.(userId) ?? null)
   })
   return data ?? null
 }
@@ -43,9 +43,9 @@ export function useStatus(userId: string | null): string | null {
   const { data } = useQuery({
     // Not refetched by the sync (LiveUpdates): only when shown again
     queryKey: ['status', accountKey, userId],
-    enabled: userId !== null && app.fetchStatus !== null,
+    enabled: userId !== null && app.profile.fetchStatus !== null,
     queryFn: () =>
-      userId === null ? null : (app.fetchStatus?.(userId) ?? null)
+      userId === null ? null : (app.profile.fetchStatus?.(userId) ?? null)
   })
   return data ?? null
 }

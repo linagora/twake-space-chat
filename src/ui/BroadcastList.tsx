@@ -59,12 +59,12 @@ export function BroadcastList(): ReactElement {
   const followedIds = new Set(followed.map(entry => entry.room.id))
   const { data: directory = [] } = useQuery({
     queryKey: ['publicPages', accountKey, term],
-    queryFn: () => app.fetchPublicPages(term)
+    queryFn: () => app.pages.fetchPublicPages(term)
   })
   const toFollow = directory.filter(page => !followedIds.has(page.roomId))
   const follow = useMutation({
     mutationFn: async (page: PublicPage) => {
-      const result = await app.followPage(page, 'pointer')
+      const result = await app.pages.followPage(page, 'pointer')
       if (!result.ok) throw new Error(result.error)
       return page
     },

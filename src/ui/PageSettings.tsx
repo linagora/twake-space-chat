@@ -47,12 +47,12 @@ function PageSettingsView({ roomId }: { roomId: string }): ReactElement {
   const styleKey = ['pageStyle', accountKey, roomId]
   const { data: style } = useQuery({
     queryKey: styleKey,
-    queryFn: () => app.fetchPageStyle(roomId)
+    queryFn: () => app.pages.fetchPageStyle(roomId)
   })
   const requestsKey = ['followRequests', accountKey, roomId]
   const { data: requests = [] } = useQuery({
     queryKey: requestsKey,
-    queryFn: () => app.fetchFollowRequests(roomId),
+    queryFn: () => app.pages.fetchFollowRequests(roomId),
     enabled: permissions?.canInvite === true
   })
   const [color, setColor] = useState<string | null>(null)
@@ -73,7 +73,7 @@ function PageSettingsView({ roomId }: { roomId: string }): ReactElement {
       userId: string
       accept: boolean
     }) => {
-      const result = await app.answerFollowRequest(
+      const result = await app.pages.answerFollowRequest(
         roomId,
         userId,
         accept,
@@ -118,7 +118,7 @@ function PageSettingsView({ roomId }: { roomId: string }): ReactElement {
               onClick={() => {
                 void navigator.clipboard.writeText(link).then(() => {
                   setIsCopied(true)
-                  app.trackUiAction({
+                  app.tracking.trackUiAction({
                     name: 'page_link_copied',
                     roomId,
                     input: 'pointer'
@@ -149,7 +149,7 @@ function PageSettingsView({ roomId }: { roomId: string }): ReactElement {
                 void file
                   .arrayBuffer()
                   .then(buffer =>
-                    app.savePageStyle(
+                    app.pages.savePageStyle(
                       roomId,
                       {
                         cover: {
@@ -185,7 +185,7 @@ function PageSettingsView({ roomId }: { roomId: string }): ReactElement {
               }}
               onBlur={() => {
                 if (color === null || color === style?.accentColor) return
-                void app
+                void app.pages
                   .savePageStyle(roomId, { accentColor: color }, 'pointer')
                   .then(result => {
                     report(result)

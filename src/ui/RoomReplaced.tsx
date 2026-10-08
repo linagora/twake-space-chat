@@ -29,9 +29,9 @@ export function RoomReplaced({
   const open = useMutation({
     mutationFn: async () => {
       // Joining a room one is in answers at once
-      const result = await app.joinRoom(replacedBy, 'pointer')
+      const result = await app.rooms.joinRoom(replacedBy, 'pointer')
       if (result.ok) {
-        app.trackUiAction({
+        app.tracking.trackUiAction({
           name: 'replacement_room_opened',
           roomId,
           input: 'pointer'

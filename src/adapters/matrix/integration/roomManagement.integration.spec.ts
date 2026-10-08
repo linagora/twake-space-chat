@@ -20,13 +20,13 @@ describe('room management on a real Synapse', () => {
   })
 
   it('creates a space and a broadcast channel inside it', async () => {
-    const space = await owner.app.createRoom(
+    const space = await owner.app.rooms.createRoom(
       { name: 'Team', topic: 'All of us', kind: 'space', parentSpaceId: null },
       'pointer'
     )
     if (!space.ok) throw new Error(space.error)
     spaceId = space.roomId
-    const channel = await owner.app.createRoom(
+    const channel = await owner.app.rooms.createRoom(
       {
         name: 'News',
         topic: '',
@@ -39,7 +39,7 @@ describe('room management on a real Synapse', () => {
     channelId = channel.roomId
 
     const listed = await waitFor(async () => {
-      const rooms = await owner.app.fetchRoomList()
+      const rooms = await owner.app.rooms.fetchRoomList()
       const found = rooms.find(entry => entry.room.id === channelId)
       return found?.room.parentSpaceIds.includes(spaceId) ? found : null
     })
@@ -55,28 +55,38 @@ describe('room management on a real Synapse', () => {
 
   it('invites a member, who sees the invitation and accepts it', async () => {
     const guestId = guest.chat.client.getUserId() ?? ''
-    expect(await owner.app.inviteMember(spaceId, guestId, 'pointer')).toEqual({
+    expect(
+      await owner.app.members.inviteMember(spaceId, guestId, 'pointer')
+    ).toEqual({
       ok: true
     })
 
     const invite = await waitFor(async () =>
-      (await guest.app.fetchInvites()).find(entry => entry.roomId === spaceId)
+      (await guest.app.rooms.fetchInvites()).find(
+        entry => entry.roomId === spaceId
+      )
     )
     expect(invite).toMatchObject({ name: 'Team', isSpace: true })
-    expect(await guest.app.answerInvite(spaceId, true, 'pointer')).toEqual({
+    expect(
+      await guest.app.rooms.answerInvite(spaceId, true, 'pointer')
+    ).toEqual({
       ok: true
     })
     await waitFor(async () =>
-      (await guest.app.fetchRoomList()).some(entry => entry.room.id === spaceId)
+      (await guest.app.rooms.fetchRoomList()).some(
+        entry => entry.room.id === spaceId
+      )
     )
     expect(
-      (await guest.app.fetchInvites()).some(entry => entry.roomId === spaceId)
+      (await guest.app.rooms.fetchInvites()).some(
+        entry => entry.roomId === spaceId
+      )
     ).toBe(false)
   })
 
   it('lets a member of the space find and join its channel', async () => {
     const children = await waitFor(async () => {
-      const found = await guest.app.fetchSpaceChildren(spaceId)
+      const found = await guest.app.rooms.fetchSpaceChildren(spaceId)
       return found.length > 0 ? found : null
     })
     expect(children).toEqual([
@@ -87,9 +97,11 @@ describe('room management on a real Synapse', () => {
       })
     ])
 
-    expect(await guest.app.joinRoom(channelId, 'pointer')).toEqual({ ok: true })
+    expect(await guest.app.rooms.joinRoom(channelId, 'pointer')).toEqual({
+      ok: true
+    })
     await waitFor(async () =>
-      (await guest.app.fetchRoomList()).some(
+      (await guest.app.rooms.fetchRoomList()).some(
         entry => entry.room.id === channelId
       )
     )
@@ -113,10 +125,10 @@ describe('room management on a real Synapse', () => {
       guestId
     )
     const commands = await waitFor(async () => {
-      const found = await owner.app.fetchBotCommands(channelId)
+      const found = await owner.app.messages.fetchBotCommands(channelId)
       return found.length > 0 ? found : null
     })
-    const members = await owner.app.fetchMembers(channelId)
+    const members = await owner.app.members.fetchMembers(channelId)
 
     expect(commands[0]).toMatchObject({
       botUserId: guestId,
@@ -129,12 +141,12 @@ describe('room management on a real Synapse', () => {
 
   it('lists members with their roles and what each may do', async () => {
     const members = await waitFor(async () => {
-      const found = await owner.app.fetchMembers(channelId)
+      const found = await owner.app.members.fetchMembers(channelId)
       return found.length === 2 ? found : null
     })
-    const ownerPermissions = await owner.app.fetchPermissions(channelId)
+    const ownerPermissions = await owner.app.rooms.fetchPermissions(channelId)
     const guestPermissions = await waitFor(async () => {
-      const permissions = await guest.app.fetchPermissions(channelId)
+      const permissions = await guest.app.rooms.fetchPermissions(channelId)
       return permissions.ownPowerLevel === 0 ? permissions : null
     })
 
@@ -148,23 +160,23 @@ describe('room management on a real Synapse', () => {
 
   it('renames the channel, then the guest leaves it', async () => {
     expect(
-      await owner.app.saveRoomSettings(
+      await owner.app.rooms.saveRoomSettings(
         channelId,
         { name: 'Announcements' },
         'keyboard'
       )
     ).toEqual({ ok: true })
     await waitFor(async () =>
-      (await guest.app.fetchRoomList()).some(
+      (await guest.app.rooms.fetchRoomList()).some(
         entry => entry.room.name === 'Announcements'
       )
     )
 
-    expect(await guest.app.leaveRoom(channelId, 'pointer')).toEqual({
+    expect(await guest.app.rooms.leaveRoom(channelId, 'pointer')).toEqual({
       ok: true
     })
     await waitFor(async () =>
-      (await guest.app.fetchRoomList()).every(
+      (await guest.app.rooms.fetchRoomList()).every(
         entry => entry.room.id !== channelId
       )
     )
@@ -173,10 +185,10 @@ describe('room management on a real Synapse', () => {
   it('starts a direct conversation that the other user sees as direct', async () => {
     const guestId = guest.chat.client.getUserId() ?? ''
 
-    const direct = await owner.app.startDirectChat(guestId, 'pointer')
+    const direct = await owner.app.rooms.startDirectChat(guestId, 'pointer')
     if (!direct.ok) throw new Error(direct.error)
     const invite = await waitFor(async () =>
-      (await guest.app.fetchInvites()).find(
+      (await guest.app.rooms.fetchInvites()).find(
         entry => entry.roomId === direct.roomId
       )
     )
@@ -186,7 +198,7 @@ describe('room management on a real Synapse', () => {
 
   it('opens the existing direct conversation instead of a second one', async () => {
     const guestId = guest.chat.client.getUserId() ?? ''
-    const first = await owner.app.startDirectChat(guestId, 'pointer')
+    const first = await owner.app.rooms.startDirectChat(guestId, 'pointer')
     if (!first.ok) throw new Error(first.error)
     // The client learns its own m.direct through the sync
     await waitFor(async () =>
@@ -198,7 +210,7 @@ describe('room management on a real Synapse', () => {
       )
     )
 
-    const second = await owner.app.startDirectChat(guestId, 'pointer')
+    const second = await owner.app.rooms.startDirectChat(guestId, 'pointer')
 
     expect(second).toEqual({ ok: true, roomId: first.roomId })
   })

@@ -97,11 +97,13 @@ function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
     mutationFn: async () => {
       // A direct conversation starts on « Create », not on picking the person
       if (kind === 'direct') {
-        return person ? app.startDirectChat(person.userId, 'pointer') : null
+        return person
+          ? app.rooms.startDirectChat(person.userId, 'pointer')
+          : null
       }
       const roomKind: NewRoomKind =
         kind === 'group' ? 'discussion' : kind === 'feed' ? 'broadcast' : kind
-      return app.createRoom(
+      return app.rooms.createRoom(
         {
           name,
           topic,

@@ -25,5 +25,6 @@ test('a user chooses who sees their e-mail and phone', async fixtures => {
 
   await screen.getByTestId('visibility-contacts').click()
   await expect(screen.getByTestId('visibility-contacts')).toBeChecked()
+  await expect(screen.getByTestId('visibility-private')).not.toBeChecked()
   await expect.poll(aliceReadsVisibility, { timeout: 15_000 }).toBe('contacts')
 })

@@ -47,7 +47,7 @@ export function DeviceVerificationDialog(): ReactElement | null {
   useEffect(() => {
     let previous: DeviceVerification['phase'] | null = null
     const refresh = (): void => {
-      void app.verification.fetch().then(next => {
+      void app.encryption.verification.fetch().then(next => {
         // A new verification shows again after the last one was closed
         if (next?.phase !== previous && next?.phase !== 'cancelled') {
           setIsDismissed(false)
@@ -70,7 +70,7 @@ export function DeviceVerificationDialog(): ReactElement | null {
       })
     }
     refresh()
-    return app.verification.subscribe(refresh)
+    return app.encryption.verification.subscribe(refresh)
   }, [app, accountKey, queryClient])
 
   if (!verification || isDismissed) return null
@@ -78,7 +78,7 @@ export function DeviceVerificationDialog(): ReactElement | null {
   const isRunning = phase !== 'done' && phase !== 'cancelled'
   const close = (): void => {
     setIsDismissed(true)
-    if (isRunning) void app.verification.cancel('pointer')
+    if (isRunning) void app.encryption.verification.cancel('pointer')
   }
 
   return (
@@ -127,7 +127,7 @@ export function DeviceVerificationDialog(): ReactElement | null {
               label={t('verification.cameraLabel')}
               onCode={code => {
                 setIsScanning(false)
-                void app.verification.scan(code, 'pointer')
+                void app.encryption.verification.scan(code, 'pointer')
               }}
               onError={() => {
                 setIsScanning(false)
@@ -156,7 +156,7 @@ export function DeviceVerificationDialog(): ReactElement | null {
               variant="contained"
               data-testid="verification-accept"
               onClick={() => {
-                void app.verification.accept('pointer')
+                void app.encryption.verification.accept('pointer')
               }}
             >
               {t('verification.accept')}
@@ -179,7 +179,7 @@ export function DeviceVerificationDialog(): ReactElement | null {
             <Button
               data-testid="verification-use-emojis"
               onClick={() => {
-                void app.verification.useEmojis('pointer')
+                void app.encryption.verification.useEmojis('pointer')
               }}
             >
               {t('verification.useEmojis')}
@@ -190,7 +190,7 @@ export function DeviceVerificationDialog(): ReactElement | null {
             <Button
               color="error"
               onClick={() => {
-                void app.verification.confirmScan(false, 'pointer')
+                void app.encryption.verification.confirmScan(false, 'pointer')
               }}
             >
               {t('verification.scanNotOk')}
@@ -199,7 +199,7 @@ export function DeviceVerificationDialog(): ReactElement | null {
               variant="contained"
               data-testid="verification-scan-ok"
               onClick={() => {
-                void app.verification.confirmScan(true, 'pointer')
+                void app.encryption.verification.confirmScan(true, 'pointer')
               }}
             >
               {t('verification.scanOk')}
@@ -210,7 +210,7 @@ export function DeviceVerificationDialog(): ReactElement | null {
             <Button
               color="error"
               onClick={() => {
-                void app.verification.compare(false, 'pointer')
+                void app.encryption.verification.compare(false, 'pointer')
               }}
             >
               {t('verification.different')}
@@ -219,7 +219,7 @@ export function DeviceVerificationDialog(): ReactElement | null {
               variant="contained"
               data-testid="verification-same"
               onClick={() => {
-                void app.verification.compare(true, 'pointer')
+                void app.encryption.verification.compare(true, 'pointer')
               }}
             >
               {t('verification.same')}

@@ -48,27 +48,27 @@ describe('a Hermes bot on the real stack', () => {
       console.warn('No bot on the stack (OPENROUTER_API_KEY unset): skipped')
       return
     }
-    const invited = await alice.app.inviteMember(roomId, BOT, 'pointer')
+    const invited = await alice.app.members.inviteMember(roomId, BOT, 'pointer')
     expect(invited).toEqual({ ok: true })
 
     const member = await waitFor(async () =>
-      (await alice.app.fetchMembers(roomId)).find(m => m.userId === BOT)
+      (await alice.app.members.fetchMembers(roomId)).find(m => m.userId === BOT)
     )
     expect(member.isBot).toBe(true)
 
     const commands = await waitFor(async () => {
-      const found = await alice.app.fetchBotCommands(roomId)
+      const found = await alice.app.messages.fetchBotCommands(roomId)
       return found.length > 0 ? found : null
     })
     expect(commands.map(command => command.name)).toContain('help')
 
-    const sent = await alice.app.sendMessage(roomId, '/help', {
+    const sent = await alice.app.messages.sendMessage(roomId, '/help', {
       input: 'keyboard',
       commands
     })
     expect(sent).toEqual({ ok: true })
     const answer = await waitFor(async () => {
-      const view = await alice.app.fetchChatView(roomId)
+      const view = await alice.app.messages.fetchChatView(roomId)
       return view?.messages.find(
         message => message.senderId === BOT && message.text.length > 0
       )
@@ -91,7 +91,7 @@ describe('the assistant of a user on the real stack', () => {
     owner = await startUser(`assistowner${RUN}`)
     bot = await startUser(`assistbot${RUN}`)
     // The identity of the bot, as ToM makes it on the shared agent
-    const setUp = await bot.app.setUpRecovery('pointer')
+    const setUp = await bot.app.encryption.setUpRecovery('pointer')
     if (!setUp.ok) throw new Error(`bot setup ${setUp.error}`)
     const keys = await bot.chat.client.http.authedRequest<{
       master_keys?: Record<string, { keys?: Record<string, string> }>
@@ -140,13 +140,17 @@ describe('the assistant of a user on the real stack', () => {
             ?.getMember(owner.chat.client.getUserId() ?? '')
       )
     )
-    const sent = await owner.app.sendMessage(roomId, 'hello assistant', {
-      input: 'keyboard'
-    })
+    const sent = await owner.app.messages.sendMessage(
+      roomId,
+      'hello assistant',
+      {
+        input: 'keyboard'
+      }
+    )
     expect(sent).toEqual({ ok: true })
 
     const read = await waitFor(async () => {
-      const view = await bot.app.fetchChatView(roomId)
+      const view = await bot.app.messages.fetchChatView(roomId)
       return view?.messages.find(message => message.text === 'hello assistant')
     })
     expect(read.undecryptable).toBe(null)

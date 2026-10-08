@@ -23,7 +23,7 @@ export function useOpenQuestion(
   const assistantId = useMyBot()?.userId ?? null
   const { data: threads } = useQuery({
     queryKey: chatKeys.threads(accountKey, roomId),
-    queryFn: () => app.fetchChannelThreads(roomId)
+    queryFn: () => app.threads.fetchChannelThreads(roomId)
   })
   // The lowest the clock may read: when the last open question closed, so a
   // timer that fires a little early still closes it

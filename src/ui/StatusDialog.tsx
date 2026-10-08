@@ -33,7 +33,8 @@ export function StatusDialog({
   const value = text ?? current ?? ''
 
   const save = useMutation({
-    mutationFn: async (next: string | null) => app.setStatus?.(next, 'pointer'),
+    mutationFn: async (next: string | null) =>
+      app.profile.setStatus?.(next, 'pointer'),
     onSuccess: async result => {
       if (!result) return
       if (!result.ok) {

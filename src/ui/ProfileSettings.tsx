@@ -25,15 +25,18 @@ export function ProfileSettings(): ReactElement {
   const profile = useOwnProfile()
   // Refused clipboard (no https, no permission): the id is there to copy
   const { isCopied, isRefused, copy } = useCopy()
-  const url = app.commonSettingsUrl
+  const url = app.settings.commonSettingsUrl
 
   const copyId = async (): Promise<void> => {
     if (await copy(userId)) {
-      app.trackUiAction({ name: 'user_id_copied', input: 'pointer' })
+      app.tracking.trackUiAction({ name: 'user_id_copied', input: 'pointer' })
     }
   }
   const openCommonSettings = (): void => {
-    app.trackUiAction({ name: 'common_settings_opened', input: 'pointer' })
+    app.tracking.trackUiAction({
+      name: 'common_settings_opened',
+      input: 'pointer'
+    })
   }
 
   return (

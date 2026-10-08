@@ -38,7 +38,7 @@ export function PinnedMessages({
             <ListItemButton
               onClick={() => {
                 setSearchParams({ event: message.id })
-                app.trackUiAction({
+                app.tracking.trackUiAction({
                   name: 'pinned_message_opened',
                   roomId,
                   input: 'pointer'

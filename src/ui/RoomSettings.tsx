@@ -51,7 +51,7 @@ export function RoomSettings({ info }: { info: RoomInfo }): ReactElement {
               }}
               onBlur={() => {
                 if (name.trim() === info.name) return
-                void app
+                void app.rooms
                   .saveRoomSettings(info.roomId, { name }, 'keyboard')
                   .then(result => {
                     report(result)
@@ -69,7 +69,7 @@ export function RoomSettings({ info }: { info: RoomInfo }): ReactElement {
               }}
               onBlur={() => {
                 if (topic.trim() === (info.description ?? '')) return
-                void app
+                void app.rooms
                   .saveRoomSettings(info.roomId, { topic }, 'keyboard')
                   .then(result => {
                     report(result)
@@ -89,7 +89,7 @@ export function RoomSettings({ info }: { info: RoomInfo }): ReactElement {
                 void file
                   .arrayBuffer()
                   .then(buffer =>
-                    app.saveRoomAvatar(
+                    app.rooms.saveRoomAvatar(
                       info.roomId,
                       {
                         name: file.name,
@@ -136,7 +136,7 @@ export function RoomSettings({ info }: { info: RoomInfo }): ReactElement {
           setIsLeaving(false)
         }}
         onConfirm={() => {
-          void app.leaveRoom(info.roomId, 'pointer').then(result => {
+          void app.rooms.leaveRoom(info.roomId, 'pointer').then(result => {
             if (result.ok) void navigate('/')
             else report(result)
             return result

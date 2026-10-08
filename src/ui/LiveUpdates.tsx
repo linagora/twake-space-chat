@@ -34,7 +34,7 @@ export function LiveUpdates(): null {
   // once for every screen that shows one
   useEffect(
     () =>
-      app.callControls?.subscribeMembers(() => {
+      app.calls.callControls?.subscribeMembers(() => {
         void queryClient.invalidateQueries({
           queryKey: chatKeys.calls(accountKey)
         })
@@ -45,7 +45,7 @@ export function LiveUpdates(): null {
   // The live statuses (D54) replace what the screens fetched
   useEffect(
     () =>
-      app.subscribeStatuses?.((userId, status, presence) => {
+      app.profile.subscribeStatuses?.((userId, status, presence) => {
         queryClient.setQueryData(['status', accountKey, userId], status)
         queryClient.setQueryData(['presence', accountKey, userId], presence)
       }),
@@ -58,7 +58,7 @@ export function LiveUpdates(): null {
     () =>
       botUserId === null
         ? undefined
-        : app.watchMyAssistantKeys?.(botUserId, () => {
+        : app.assistant.watchMyAssistantKeys?.(botUserId, () => {
             void queryClient.invalidateQueries({
               queryKey: myBotKey(accountKey)
             })

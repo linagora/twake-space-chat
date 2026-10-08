@@ -63,14 +63,14 @@ export function QuickSwitcher(): ReactElement | null {
   const { data: publicRooms = [], isFetching: isSearchingDirectory } = useQuery(
     {
       queryKey: ['publicRooms', accountKey, term],
-      queryFn: () => app.fetchPublicRooms(term),
+      queryFn: () => app.rooms.fetchPublicRooms(term),
       enabled: isOpen && term !== ''
     }
   )
   const { data: foundMessages = [] } = useQuery({
     queryKey: ['spotchatMessages', accountKey, term],
     queryFn: () =>
-      app.searchAllMessages(
+      app.messages.searchAllMessages(
         term,
         entries.map(entry => entry.room.id)
       ),
@@ -90,7 +90,10 @@ export function QuickSwitcher(): ReactElement | null {
         setActive(0)
         setHasJoinFailed(false)
         setIsOpen(true)
-        app.trackUiAction({ name: 'quick_switcher_opened', input: 'keyboard' })
+        app.tracking.trackUiAction({
+          name: 'quick_switcher_opened',
+          input: 'keyboard'
+        })
       }
     }
     document.addEventListener('keydown', toggle)
@@ -144,7 +147,7 @@ export function QuickSwitcher(): ReactElement | null {
     input: 'keyboard' | 'pointer'
   ): Promise<void> => {
     if (option.kind === 'directory') {
-      const result = await app.joinRoom(option.roomId, input)
+      const result = await app.rooms.joinRoom(option.roomId, input)
       if (!result.ok) {
         setHasJoinFailed(true)
         return
@@ -154,7 +157,7 @@ export function QuickSwitcher(): ReactElement | null {
       })
     }
     setIsOpen(false)
-    app.trackUiAction({
+    app.tracking.trackUiAction({
       name: 'quick_switcher_room_opened',
       input,
       isFromDirectory: option.kind === 'directory',
@@ -282,7 +285,7 @@ export function QuickSwitcher(): ReactElement | null {
           <Button
             data-testid="switcher-create"
             onClick={() => {
-              app.trackUiAction({
+              app.tracking.trackUiAction({
                 name: 'quick_switcher_create_chosen',
                 input: 'pointer'
               })
