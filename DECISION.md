@@ -1689,10 +1689,17 @@ after « ok, let's talk on Monday ». What it reads follows D73: the AI never
 reads a private encrypted conversation on its own.
 
 - **Channels that are not encrypted** (a space and the rooms inside it):
-  on by default for everyone. Twake Harness reads them from Synapse; a cheap
-  filter (dates, meeting verbs, French and English) decides whether a message
-  goes to the model, with two messages of context at most. The model runs in
-  our infrastructure.
+  on by default for everyone. Twake Harness reads them from Synapse through
+  one visible member, the « Twake Assistant » listener (`suggestions_user_id`
+  of the `app.twake.chat` well-known). Chat invites it when it creates a
+  space or a room of a space; it never reads a direct conversation nor an
+  encrypted room, not even their metadata, and never writes in a channel.
+  Its membership is both the indicator and the switch of the channel: the
+  info of the room says so (« Assistant suggestions »), and whoever may
+  invite and remove members turns it on (invitation) or off (removal). A
+  cheap filter (dates, meeting verbs, French and English) decides whether a
+  message goes to the model, with two messages of context at most. The model
+  runs in our infrastructure.
 - **Encrypted rooms** (direct conversations and encrypted channels alike):
   on request only, one message at a time, never automatic or systematic.
   « Ask my assistant » on a message sends that message to the encrypted room

@@ -98,6 +98,10 @@ point) are in `DECISION.md`: read it first.
   « Ask my assistant » (message menu, D74) sends one message to that room as a
   quote marked with its author and room (`makeAskAssistant`), never as words
   of the owner.
+  The listener of the suggestions (D74, `suggestions_user_id` of the
+  well-known, `ChatApp.channelSuggestions`) is invited to the spaces and
+  rooms of a space the app creates; its membership is the per-channel switch
+  (`ui/RoomSuggestionsSection`), never offered for a direct or encrypted room.
 - **Voice, polls, status** (DECISION.md D54): a voice message is `m.audio`
   with MSC3245 and its waveform (`adapters/matrix/matrixAttachments.ts`);
   polls are MSC3381, read under both names, sent under the unstable ones

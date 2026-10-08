@@ -284,6 +284,13 @@ export type AnalyticsEvent =
   | { name: 'room_forget_failed'; roomId: string; errorCode: string }
   | { name: 'member_invited'; roomId: string; input: InputMethod }
   | { name: 'member_invite_failed'; roomId: string; errorCode: string }
+  | { name: 'channel_suggestions_enabled'; roomId: string; input: InputMethod }
+  | { name: 'channel_suggestions_disabled'; roomId: string; input: InputMethod }
+  | {
+      name: 'channel_suggestions_toggle_failed'
+      roomId: string
+      errorCode: string
+    }
   | { name: 'member_removed'; roomId: string; input: InputMethod }
   | { name: 'member_remove_failed'; roomId: string; errorCode: string }
   | {

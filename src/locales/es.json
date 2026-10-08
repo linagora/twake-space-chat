@@ -244,6 +244,11 @@
     "more": "Más opciones",
     "message": "Mensaje",
     "noDescription": "Sin descripción",
+    "suggestions": {
+      "title": "Sugerencias del asistente",
+      "on": "El asistente de Twake lee los mensajes de este canal para proponer acciones (reuniones…). Nunca escribe aquí.",
+      "off": "El asistente de Twake no lee los mensajes de este canal."
+    },
     "membersTab": "Miembros",
     "report": "Denunciar la sala",
     "reportTitle": "Denunciar esta sala",

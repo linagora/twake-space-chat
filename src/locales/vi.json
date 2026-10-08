@@ -244,6 +244,11 @@
     "more": "Tùy chọn khác",
     "message": "Tin nhắn",
     "noDescription": "Không có mô tả",
+    "suggestions": {
+      "title": "Gợi ý của trợ lý",
+      "on": "Trợ lý Twake đọc tin nhắn của kênh này để đề xuất hành động (cuộc họp…). Trợ lý không bao giờ viết ở đây.",
+      "off": "Trợ lý Twake không đọc tin nhắn của kênh này."
+    },
     "membersTab": "Thành viên",
     "report": "Báo cáo phòng",
     "reportTitle": "Báo cáo phòng này",

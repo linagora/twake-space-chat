@@ -244,6 +244,11 @@
     "more": "More options",
     "message": "Message",
     "noDescription": "No description",
+    "suggestions": {
+      "title": "Assistant suggestions",
+      "on": "The Twake assistant reads the messages of this channel to suggest actions (meetings…). It never writes here.",
+      "off": "The Twake assistant does not read the messages of this channel."
+    },
     "membersTab": "Members",
     "report": "Report room",
     "reportTitle": "Report this room",

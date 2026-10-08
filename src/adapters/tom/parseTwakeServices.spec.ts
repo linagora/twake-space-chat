@@ -35,6 +35,7 @@ describe('parseTwakeServices', () => {
       invitationsEnabled: true,
       profileUpdatesAllowed: false,
       supportContact: '@support:twake.app',
+      suggestionsUserId: null,
       commonSettings: { applicationUrl: null }
     })
   })
@@ -71,6 +72,7 @@ describe('parseTwakeServices', () => {
       invitationsEnabled: false,
       profileUpdatesAllowed: true,
       supportContact: null,
+      suggestionsUserId: null,
       commonSettings: null
     })
   })
@@ -140,6 +142,18 @@ describe('parseTwakeServices', () => {
         ]
       }).liveKitUrl
     ).toBe('https://rtc.a.org/jwt')
+  })
+
+  it('reads the listener of the suggestions, a valid Matrix id only (D74)', () => {
+    const read = (value: unknown): string | null =>
+      parseTwakeServices({ 'app.twake.chat': { suggestions_user_id: value } })
+        .suggestionsUserId
+    expect(read(' @twake-assistant:example.com ')).toBe(
+      '@twake-assistant:example.com'
+    )
+    expect(read('twake-assistant')).toBe(null)
+    expect(read(42)).toBe(null)
+    expect(parseTwakeServices({}).suggestionsUserId).toBe(null)
   })
 
   it('gives no service for something that is not a document', () => {

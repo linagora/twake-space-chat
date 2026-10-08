@@ -244,6 +244,11 @@
     "more": "Weitere Optionen",
     "message": "Nachricht",
     "noDescription": "Keine Beschreibung",
+    "suggestions": {
+      "title": "Vorschläge des Assistenten",
+      "on": "Der Twake-Assistent liest die Nachrichten dieses Kanals, um Aktionen vorzuschlagen (Besprechungen…). Er schreibt hier nie.",
+      "off": "Der Twake-Assistent liest die Nachrichten dieses Kanals nicht."
+    },
     "membersTab": "Mitglieder",
     "report": "Raum melden",
     "reportTitle": "Diesen Raum melden",

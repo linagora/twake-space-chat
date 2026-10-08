@@ -26,6 +26,12 @@ export interface TwakeServices {
   profileUpdatesAllowed: boolean
   supportContact: string | null
   /**
+   * `app.twake.chat.suggestions_user_id`: the Matrix user that listens to
+   * the channels that are not encrypted to suggest actions (D74); null
+   * without it, and then nothing about suggestions shows.
+   */
+  suggestionsUserId: string | null
+  /**
    * `app.twake.chat.common_settings`: the settings shared by the Twake apps
    * (D38); null when the homeserver has none.
    */

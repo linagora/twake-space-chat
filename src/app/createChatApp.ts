@@ -145,6 +145,7 @@ import {
 import {
   makeAnswerInvite,
   makeCreateRoom,
+  makeSetChannelSuggestions,
   makeFetchArchive,
   makeFetchInvites,
   makeForgetRoom,
@@ -206,6 +207,8 @@ export function createChatApp(deps: {
   /** Absent without a ToM server. */
   directory?: Directory
   botProvisioning?: BotProvisioning
+  /** The listener of the suggestions (D74); absent without one in the well-known. */
+  suggestionsUserId?: string | null
   /** Absent without a ToM server. */
   recoveryVault?: RecoveryVault
   /** Absent without ToM or without common settings (D38). */
@@ -255,6 +258,7 @@ export function createChatApp(deps: {
     analytics,
     directory,
     botProvisioning,
+    suggestionsUserId = null,
     recoveryVault,
     userSettings,
     contactsVisibility,
@@ -316,7 +320,14 @@ export function createChatApp(deps: {
             meetFeatures
           })
         : null,
-    createRoom: makeCreateRoom(manage),
+    createRoom: makeCreateRoom({ ...manage, suggestionsUserId }),
+    /** Null without a listener in the well-known (D74): no section. */
+    channelSuggestions: suggestionsUserId
+      ? {
+          userId: suggestionsUserId,
+          set: makeSetChannelSuggestions({ ...manage, suggestionsUserId })
+        }
+      : null,
     startDirectChat: makeStartDirectChat(manage),
     fetchInvites: makeFetchInvites(manage),
     answerInvite: makeAnswerInvite(manage),

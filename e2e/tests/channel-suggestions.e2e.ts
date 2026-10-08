@@ -1,0 +1,179 @@
+// The assistant of Twake listens to the channels that are not encrypted
+// (D74): its membership shows it and is the switch. Bob stands for the
+// listener, named in the well-known as the deployment does.
+import { afterEach, test } from '@e2e-dev/web'
+import { expect } from 'e2e'
+
+import { expectNoAxeViolations } from './a11y'
+import { showRoomInfo, signIn } from './flows'
+import { login } from './rooms'
+
+afterEach(async ({ browser }) => {
+  await expectNoAxeViolations(browser)
+})
+
+const HOMESERVER = 'http://127.0.0.1:8008'
+const WELL_KNOWN = `${HOMESERVER}/.well-known/matrix/client`
+const LISTENER = '@bob:localhost'
+const cors = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-headers': 'authorization, content-type'
+}
+
+async function api(
+  method: string,
+  path: string,
+  token: string,
+  body?: unknown
+): Promise<Record<string, unknown>> {
+  const response = await fetch(HOMESERVER + path, {
+    method,
+    headers: {
+      'content-type': 'application/json',
+      authorization: `Bearer ${token}`
+    },
+    body: body === undefined ? undefined : JSON.stringify(body)
+  })
+  return (await response.json()) as Record<string, unknown>
+}
+
+async function listenerMembership(roomId: string): Promise<unknown> {
+  const alice = await login('alice')
+  const state = await api(
+    'GET',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/state/m.room.member/${encodeURIComponent(LISTENER)}`,
+    alice
+  )
+  return state.membership
+}
+
+/** The well-known names the listener, whatever the stack says. */
+async function nameListener({
+  browser
+}: Parameters<Parameters<typeof test>[1]>[0]): Promise<void> {
+  const wellKnown = (await (await fetch(WELL_KNOWN)).json()) as Record<
+    string,
+    Record<string, unknown>
+  >
+  await browser.route(WELL_KNOWN, route =>
+    route.fulfill({
+      status: 200,
+      headers: cors,
+      json: {
+        ...wellKnown,
+        'app.twake.chat': {
+          ...wellKnown['app.twake.chat'],
+          suggestions_user_id: LISTENER
+        }
+      }
+    })
+  )
+}
+
+test('the assistant listens to a new space and a channel of it, and its switch removes and invites it', async fixtures => {
+  const { screen, browser } = fixtures
+  const stamp = String(Date.now())
+  await nameListener(fixtures)
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  await screen.getByTestId('create-room').click()
+  await screen.getByTestId('create-space').click()
+  await screen.getByTestId('create-name').fill(`Listen ${stamp}`)
+  await screen.getByTestId('create-submit').click()
+  await showRoomInfo(fixtures)
+
+  // On by default: the listener is invited, and the section says so
+  const panel = screen.getByTestId('info-panel')
+  await expect(panel).toContainText('The Twake assistant reads the messages', {
+    timeout: 30_000
+  })
+  const bob = panel.getByTestId('member').filter({ hasText: LISTENER })
+  await expect(bob).toContainText('Invited', { timeout: 30_000 })
+
+  // A channel of the space gets it too
+  await screen.getByTestId('space-new-channel').click()
+  await screen.getByTestId('create-name').fill(`Chan ${stamp}`)
+  await screen.getByTestId('create-submit').click()
+  await expect(
+    screen.getByRole('heading', { level: 1, name: `Chan ${stamp}` })
+  ).toBeVisible({ timeout: 30_000 })
+  await showRoomInfo(fixtures)
+  await expect(
+    screen.getByTestId('member').filter({ hasText: LISTENER })
+  ).toContainText('Invited', { timeout: 30_000 })
+
+  // Off: the listener is removed
+  const suggestions = screen.getByTestId('channel-suggestions')
+  await expect(suggestions).toBeChecked()
+  await expectNoAxeViolations(browser)
+  await suggestions.click()
+  await expect(
+    screen.getByTestId('member').filter({ hasText: LISTENER })
+  ).toHaveCount(0, { timeout: 30_000 })
+  await expect(suggestions).not.toBeChecked()
+  await expect(screen.getByTestId('info-panel')).toContainText(
+    'does not read the messages'
+  )
+
+  // On again: invited anew
+  await suggestions.click()
+  await expect(
+    screen.getByTestId('member').filter({ hasText: LISTENER })
+  ).toContainText('Invited', { timeout: 30_000 })
+  await expect(suggestions).toBeChecked()
+
+  await browser.unroute(WELL_KNOWN)
+})
+
+test('an encrypted room of a space has no section about the assistant, and the invitation is not sent', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Secret ${String(Date.now())}`
+  const alice = await login('alice')
+  const spaceId = (
+    await api('POST', '/_matrix/client/v3/createRoom', alice, {
+      name: `Hold ${name}`,
+      creation_content: { type: 'm.space' }
+    })
+  ).room_id as string
+  const roomId = (
+    await api('POST', '/_matrix/client/v3/createRoom', alice, {
+      name,
+      initial_state: [
+        {
+          type: 'm.room.encryption',
+          state_key: '',
+          content: { algorithm: 'm.megolm.v1.aes-sha2' }
+        },
+        {
+          type: 'm.space.parent',
+          state_key: spaceId,
+          content: { via: ['localhost'], canonical: true }
+        }
+      ]
+    })
+  ).room_id as string
+  await api(
+    'PUT',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(spaceId)}/state/m.space.child/${encodeURIComponent(roomId)}`,
+    alice,
+    { via: ['localhost'] }
+  )
+  await nameListener(fixtures)
+  await signIn(fixtures)
+  await screen
+    .getByTestId('room-row')
+    .filter({ has: screen.getByText(name, { exact: true }) })
+    .click({ timeout: 30_000 })
+  await showRoomInfo(fixtures)
+
+  await expect(screen.getByTestId('info-panel')).toContainText(name)
+  await expect(screen.getByTestId('info-tab-members')).toBeVisible()
+  await expect(screen.getByTestId('channel-suggestions')).toHaveCount(0)
+  await expect(screen.getByTestId('info-panel')).not.toContainText(
+    'Twake assistant'
+  )
+  expect(await listenerMembership(roomId)).toBeUndefined()
+
+  await browser.unroute(WELL_KNOWN)
+})
