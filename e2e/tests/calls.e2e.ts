@@ -591,7 +591,7 @@ addEventListener('message', event => {
   sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-downloads"
   allow="clipboard-read; clipboard-write; camera; microphone; display-capture"
   onload="hello(this.contentWindow)"
-  src="/embed/rooms/${encodeURIComponent(roomId)}"></iframe></main>
+  src="/embed/rooms/${encodeURIComponent(roomId)}?call=start"></iframe></main>
 <script>
 addEventListener('message', event => {
   if (event.data?.type !== 'twake-embed:fill-page') return
@@ -608,8 +608,14 @@ addEventListener('message', event => {
       await app.open('/twake-space-e2e/call')
       const frame = browser.locator('iframe[title="Chat"]')
       const chat = browser.frameLocator('iframe[title="Chat"]')
-      // The room alone, its call button included
-      await chat.getByTestId('start-call').click({ timeout: 30_000 })
+      // Twake Space starts the call with its own button (?call=start): the
+      // frame shows the side pane button alone (D119)
+      await expect(chat.getByTestId('join-call')).toBeVisible({
+        timeout: 30_000
+      })
+      await expect(chat.getByTestId('start-call')).toHaveCount(0)
+      await expect(chat.getByTestId('header-favourite')).toHaveCount(0)
+      await expect(chat.getByTestId('info-toggle')).toBeVisible()
       await chat.getByTestId('join-call').click()
       await expect(chat.getByTestId('call-stage')).toBeVisible({
         timeout: 30_000
@@ -704,23 +710,32 @@ addEventListener('message', event => {
 
       await chat.getByTestId('leave-call').click()
       await expect(chat.getByTestId('call-stage')).toHaveCount(0)
-      // The client, in the shared worker, knows the user left (D19)
-      await expect(chat.getByTestId('start-call')).toBeVisible()
-
-      // Asked again while the room shows: the same screen
-      await browser.evaluate(
-        id =>
-          document.querySelector('iframe')?.contentWindow?.postMessage(
-            {
-              type: 'twake-embed:navigate',
-              resourceId: id,
-              path: '?call=start'
-            },
-            location.origin
-          ),
-        roomId
-      )
-      await expect(chat.getByTestId('join-call')).toBeVisible()
+      // Asked again while the room shows: the same screen. Until the client,
+      // in the shared worker, knows the user left (D19), the ask is dropped
+      await expect
+        .poll(
+          () =>
+            browser.evaluate(id => {
+              const frame = document.querySelector('iframe')
+              if (
+                frame?.contentDocument?.querySelector(
+                  '[data-testid="join-call"]'
+                )
+              )
+                return true
+              frame?.contentWindow?.postMessage(
+                {
+                  type: 'twake-embed:navigate',
+                  resourceId: id,
+                  path: '?call=start'
+                },
+                location.origin
+              )
+              return false
+            }, roomId),
+          { timeout: 30_000 }
+        )
+        .toBe(true)
       expect(await frameSearch()).toBe('')
       await chat.getByTestId('call-dialog-close').click()
     }
@@ -779,7 +794,7 @@ addEventListener('message', event => {
       await app.open('/twake-space-e2e/ring')
       const frame = browser.locator('iframe[title="Chat"]')
       const chat = browser.frameLocator('iframe[title="Chat"]')
-      await expect(chat.getByTestId('start-call')).toBeVisible({
+      await expect(chat.getByTestId('timeline')).toBeVisible({
         timeout: 30_000
       })
       // The user works elsewhere in Space: the frame has not the focus

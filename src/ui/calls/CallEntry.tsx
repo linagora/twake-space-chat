@@ -88,14 +88,17 @@ export function OngoingCallBanner({
 /**
  * Starts or joins the call of the room, through the screen before it.
  * `?call=start` opens that screen, as a press would: Twake Space asks for it
- * (ADR 012), the user still joins with a click (D47).
+ * (ADR 012), the user still joins with a click (D47). `isButtonHidden`:
+ * that screen only, opened by Twake Space, whose own button starts calls.
  */
 export function CallButton({
   roomId,
-  isDirect
+  isDirect,
+  isButtonHidden = false
 }: {
   roomId: string
   isDirect: boolean
+  isButtonHidden?: boolean
 }): ReactElement | null {
   const { t } = useI18n()
   const call = useCall(roomId)
@@ -116,6 +119,7 @@ export function CallButton({
     )
   }, [isStartAsked, call, isInCall, openPreCall, setSearchParams])
   if (!call || call.isJoined) return null
+  if (isButtonHidden) return preCall.dialog
   const label =
     call.peopleCount > 0
       ? t('call.join', { smart_count: call.peopleCount })

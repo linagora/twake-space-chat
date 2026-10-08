@@ -360,7 +360,8 @@ export function ChatPane({
                 <Icon icon={Magnifier} />
               </IconAction>
             )}
-            {listed ? (
+            {/* Inside Twake Space, the side pane button alone (D119) */}
+            {listed && !isEmbedded ? (
               <IconAction
                 label={
                   isFavourite
@@ -382,7 +383,11 @@ export function ChatPane({
             ) : null}
             {/* The assistant takes no call */}
             {assistant.isRoom(roomId) ? null : (
-              <CallButton roomId={roomId} isDirect={isDirect} />
+              <CallButton
+                roomId={roomId}
+                isDirect={isDirect}
+                isButtonHidden={isEmbedded}
+              />
             )}
             {/* Inside Twake Space the header has no title to press */}
             {isEmbedded ? (
