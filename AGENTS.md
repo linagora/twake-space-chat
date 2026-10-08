@@ -14,7 +14,7 @@ it: the message list (bubbles with author, avatar, time, read ticks, own
 messages on the right), the composer (attachment, text, emoji, send) and the
 info of the room, opened by its header in place of the conversation
 (DECISION.md D75: avatar, name, member count, Message / Sound / Search,
-description, share link with copy, Members / Media / Links / Files tabs). Light and dark
+description, a pen to change picture, name and description (D104), share link with copy, Members / Media / Links / Files tabs). Light and dark
 themes. Around them, Chat always draws its own frame, whatever
 `TWAKE_SPACE_URL` says (DECISION.md D29): the app bar (logo; help, Twake
 apps, account menu) and the rail (Contacts, Discussions, Broadcasts, Settings, the

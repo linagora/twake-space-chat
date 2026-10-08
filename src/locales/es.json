@@ -263,7 +263,9 @@
     "report": "Denunciar la sala",
     "reportTitle": "Denunciar esta sala",
     "reportText": "Los administradores de su servidor reciben la sala y su motivo.",
-    "reported": "Sala denunciada"
+    "reported": "Sala denunciada",
+    "edit": "Editar",
+    "save": "Guardar"
   },
   "security": {
     "banner": "Este dispositivo no está verificado: algunos mensajes no se pueden leer.",

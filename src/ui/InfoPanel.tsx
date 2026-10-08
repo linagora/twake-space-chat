@@ -12,6 +12,7 @@ import {
   Flag,
   Icon,
   Magnifier,
+  Pen,
   Previous
 } from '@linagora/twake-icons'
 import {
@@ -38,6 +39,7 @@ import { PanelTile, PanelTiles } from '@/ds/PanelTile/PanelTile'
 import { Stack } from '@/ds/Stack/Stack'
 import { MoreVert, NotificationsOff } from '@/ds/icons'
 
+import { EditRoomDialog } from './EditRoomDialog'
 import { JumpToDate } from './JumpToDate'
 import { PageSettings } from './PageSettings'
 import { PersonAvatar } from './PersonAvatar'
@@ -110,6 +112,7 @@ export function InfoPanel({
   const [levelMenu, setLevelMenu] = useState<HTMLElement | null>(null)
   const [moreMenu, setMoreMenu] = useState<HTMLElement | null>(null)
   const [isReporting, setIsReporting] = useState(false)
+  const [isEditing, setIsEditing] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [dateAnchor, setDateAnchor] = useState<HTMLElement | null>(null)
   const myBot = useMyBot()
@@ -173,6 +176,18 @@ export function InfoPanel({
       }
       actions={
         <>
+          {/* Who may change the room finds it at once, not under its tabs */}
+          {permissions?.canEditSettings && view?.info ? (
+            <IconAction
+              label={t('info.edit')}
+              data-testid="info-edit"
+              onClick={() => {
+                setIsEditing(true)
+              }}
+            >
+              <Icon icon={Pen} />
+            </IconAction>
+          ) : null}
           <IconAction
             label={t('info.more')}
             data-testid="info-more"
@@ -346,10 +361,15 @@ export function InfoPanel({
         )}
       </div>
       <PageSettings roomId={roomId} />
-      <RoomSettings
-        key={`${info.name}|${info.description ?? ''}`}
-        info={info}
-      />
+      <RoomSettings info={info} />
+      {isEditing ? (
+        <EditRoomDialog
+          info={info}
+          onClose={() => {
+            setIsEditing(false)
+          }}
+        />
+      ) : null}
       {/* « Copied », said: the name of the button changes unheard */}
       <LiveStatus text={isCopied ? t('info.copied') : ''} />
       <Menu

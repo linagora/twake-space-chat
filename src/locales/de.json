@@ -263,7 +263,9 @@
     "report": "Raum melden",
     "reportTitle": "Diesen Raum melden",
     "reportText": "Die Administratoren Ihres Servers erhalten den Raum und Ihren Grund.",
-    "reported": "Raum gemeldet"
+    "reported": "Raum gemeldet",
+    "edit": "Bearbeiten",
+    "save": "Speichern"
   },
   "security": {
     "banner": "Dieses Gerät ist nicht verifiziert: Einige Nachrichten sind nicht lesbar.",

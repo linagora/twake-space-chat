@@ -263,7 +263,9 @@
     "report": "Report room",
     "reportTitle": "Report this room",
     "reportText": "The administrators of your server receive the room and your reason.",
-    "reported": "Room reported"
+    "reported": "Room reported",
+    "edit": "Edit",
+    "save": "Save"
   },
   "security": {
     "banner": "This device is not verified: some messages cannot be read.",
