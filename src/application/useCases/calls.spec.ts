@@ -1,12 +1,13 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
+import { DEFAULT_CALL_CHOICE, type CallTile } from '@/domain/call'
+import { type Room } from '@/domain/room'
+import { aRoom } from '@/test/builders'
 import {
   InMemoryCallMedia,
   InMemoryCalls,
   InMemoryMeetingActions
-} from '@/adapters/memory/InMemoryCalls'
-import { InMemoryChatRepository } from '@/adapters/memory/InMemoryChatRepository'
-import { DEFAULT_CALL_CHOICE, type CallTile } from '@/domain/call'
-import { type Room } from '@/domain/room'
+} from '@/test/fakes/InMemoryCalls'
+import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 
 import { makeCallControls } from './calls'
 
@@ -25,14 +26,8 @@ const ownTile = (hasHandRaised: boolean): CallTile => ({
   hasHandRaised
 })
 
-const room = (id: string, kind: Room['kind']): Room => ({
-  id,
-  name: id,
-  kind,
-  isSpace: false,
-  postPowerLevel: 0,
-  parentSpaceIds: []
-})
+const room = (id: string, kind: Room['kind']): Room =>
+  aRoom({ id, name: id, kind })
 
 const setup = (
   meet: 'none' | 'all' | 'recording' = 'none',

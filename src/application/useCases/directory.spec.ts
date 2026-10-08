@@ -1,6 +1,6 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
-import { InMemoryDirectory } from '@/adapters/memory/InMemoryDirectory'
 import { type Contact } from '@/domain/contact'
+import { InMemoryDirectory } from '@/test/fakes/InMemoryDirectory'
 
 import { makeInviteContact, makeSearchContacts } from './directory'
 

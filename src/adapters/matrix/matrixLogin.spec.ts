@@ -7,6 +7,7 @@ import {
   loginWithToken,
   readLoginToken
 } from './matrixLogin'
+import { memoryStorage } from './testing'
 
 interface FakeHomeserver {
   url: string
@@ -55,16 +56,6 @@ const startFakeHomeserver = async (): Promise<FakeHomeserver> => {
           resolve()
         })
       })
-  }
-}
-
-const makeStorage = (): Pick<Storage, 'getItem' | 'setItem'> => {
-  const items = new Map<string, string>()
-  return {
-    getItem: key => items.get(key) ?? null,
-    setItem: (key, value) => {
-      items.set(key, value)
-    }
   }
 }
 
@@ -121,7 +112,7 @@ describe('loginWithToken', () => {
   })
 
   it('exchanges the login token for a session and remembers the device', async () => {
-    const storage = makeStorage()
+    const storage = memoryStorage()
 
     const credentials = await loginWithToken(homeserver.url, 'tok-1', storage)
 
@@ -140,7 +131,7 @@ describe('loginWithToken', () => {
   })
 
   it('asks for the same device again after a reload', async () => {
-    const storage = makeStorage()
+    const storage = memoryStorage()
     storage.setItem(deviceIdStorageKey(homeserver.url), 'MYDEVICE')
 
     const credentials = await loginWithToken(homeserver.url, 'tok-2', storage)
@@ -152,7 +143,7 @@ describe('loginWithToken', () => {
   })
 
   it('does not reuse the device of another homeserver', async () => {
-    const storage = makeStorage()
+    const storage = memoryStorage()
     storage.setItem(deviceIdStorageKey('https://other.example.com'), 'FOREIGN')
 
     const credentials = await loginWithToken(homeserver.url, 'tok-3', storage)

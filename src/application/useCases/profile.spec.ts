@@ -1,6 +1,6 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
-import { InMemoryEncryption } from '@/adapters/memory/InMemoryEncryption'
-import { InMemoryRoomManagement } from '@/adapters/memory/InMemoryRoomManagement'
+import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
+import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 
 import {
   makeApproveIdentity,

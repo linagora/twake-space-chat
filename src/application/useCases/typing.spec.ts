@@ -1,4 +1,4 @@
-import { InMemoryChatRepository } from '@/adapters/memory/InMemoryChatRepository'
+import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 
 import { makeNotifyTyping, TYPING_RESEND_MS } from './typing'
 

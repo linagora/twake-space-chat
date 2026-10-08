@@ -1,14 +1,9 @@
+import { aRoom } from '@/test/builders'
+
 import { canPost, computeRoomKind, type Room } from './room'
 
-const makeRoom = (overrides: Partial<Room> = {}): Room => ({
-  id: '!room:twake.app',
-  name: 'General',
-  kind: 'discussion',
-  isSpace: false,
-  postPowerLevel: 0,
-  parentSpaceIds: ['!space:twake.app'],
-  ...overrides
-})
+const makeRoom = (overrides: Partial<Room> = {}): Room =>
+  aRoom({ parentSpaceIds: ['!space:twake.app'], ...overrides })
 
 describe('computeRoomKind', () => {
   const inputs = {

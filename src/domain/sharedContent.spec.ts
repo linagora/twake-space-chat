@@ -1,31 +1,11 @@
+import { aMessage } from '@/test/builders'
+
 import { type Attachment } from './attachment'
 import { type Message } from './message'
 import { computeSharedContent, extractLinks } from './sharedContent'
 
-const makeMessage = (
-  id: string,
-  overrides: Partial<Message> = {}
-): Message => ({
-  id,
-  senderId: '@a:t',
-  senderName: 'A',
-  senderAvatarUrl: null,
-  isFromBot: false,
-  text: '',
-  html: null,
-  undecryptable: null,
-  notice: null,
-  attachment: null,
-  sentAt: Number(id.slice(1)),
-  isOwn: false,
-  isReadByOthers: false,
-  thread: null,
-  replyTo: null,
-  isEdited: false,
-  reactions: [],
-  sendStatus: 'sent',
-  ...overrides
-})
+const makeMessage = (id: string, overrides: Partial<Message> = {}): Message =>
+  aMessage({ id, text: '', sentAt: Number(id.slice(1)), ...overrides })
 
 const makeAttachment = (
   kind: Attachment['kind'],

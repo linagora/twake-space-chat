@@ -10,6 +10,7 @@ import {
   startMatrixChat,
   type MatrixChat
 } from '@/adapters/matrix/startMatrixChat'
+import { memoryStorage } from '@/adapters/matrix/testing'
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp, type ChatApp } from '@/app/createChatApp'
 import { makeFetchChatView } from '@/application/useCases/fetchChatView'
@@ -17,34 +18,12 @@ import { makeFetchSpaceRoomSummaries } from '@/application/useCases/fetchSpaceRo
 import { makeMarkRoomAsRead } from '@/application/useCases/markRoomAsRead'
 import { makeSendMessage } from '@/application/useCases/sendMessage'
 
+import { waitFor } from './chatUsers'
 import { signInThroughSso } from './ssoSignIn'
 
 const HOMESERVER = 'http://127.0.0.1:8008'
-const POLL_INTERVAL_MS = 250
-const POLL_TIMEOUT_MS = 20_000
-
-const makeStorage = (): Pick<Storage, 'getItem' | 'setItem'> => {
-  const items = new Map<string, string>()
-  return {
-    getItem: key => items.get(key) ?? null,
-    setItem: (key, value) => {
-      items.set(key, value)
-    }
-  }
-}
-
-async function waitFor<T>(read: () => Promise<T | null | false>): Promise<T> {
-  const deadline = Date.now() + POLL_TIMEOUT_MS
-  for (;;) {
-    const value = await read()
-    if (value) return value
-    if (Date.now() > deadline) throw new Error('Timed out waiting for the sync')
-    await new Promise(resolve => setTimeout(resolve, POLL_INTERVAL_MS))
-  }
-}
-
 describe('a real Synapse', () => {
-  const storage = makeStorage()
+  const storage = memoryStorage()
   let alice: MatrixClient
   let bob: MatrixClient
   let bobChat: MatrixChat

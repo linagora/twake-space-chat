@@ -1,19 +1,14 @@
-import { InMemoryChatRepository } from '@/adapters/memory/InMemoryChatRepository'
 import { type RoomReadState } from '@/domain/readState'
 import { type Room } from '@/domain/room'
+import { aRoom } from '@/test/builders'
+import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 
 import { makeFetchSpaceRoomSummaries } from './fetchSpaceRoomSummaries'
 
 const SPACE_ID = '!space:twake.app'
 
-const makeRoom = (id: string, parentSpaceIds: string[] = [SPACE_ID]): Room => ({
-  id,
-  name: id,
-  kind: 'discussion',
-  isSpace: false,
-  postPowerLevel: 0,
-  parentSpaceIds
-})
+const makeRoom = (id: string, parentSpaceIds: string[] = [SPACE_ID]): Room =>
+  aRoom({ id, name: id, parentSpaceIds })
 
 const makeReadState = (
   roomId: string,

@@ -1,6 +1,7 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
-import { InMemoryChatRepository } from '@/adapters/memory/InMemoryChatRepository'
 import { computeRoomUnread, type RoomReadState } from '@/domain/readState'
+import { aRoom } from '@/test/builders'
+import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 
 import {
   makeMarkRoomAsRead,
@@ -150,16 +151,7 @@ describe('markRoomAsUnread', () => {
 describe('markSpaceAsRead', () => {
   it('reads the space and each of its rooms', async () => {
     const chatRepository = new InMemoryChatRepository({
-      rooms: [
-        {
-          id: '!c',
-          name: 'C',
-          kind: 'discussion',
-          isSpace: false,
-          postPowerLevel: 0,
-          parentSpaceIds: ['!s']
-        }
-      ],
+      rooms: [aRoom({ id: '!c', name: 'C', parentSpaceIds: ['!s'] })],
       readStates: [
         {
           roomId: '!c',

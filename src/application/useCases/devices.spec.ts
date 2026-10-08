@@ -1,6 +1,6 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
-import { InMemoryEncryption } from '@/adapters/memory/InMemoryEncryption'
-import { InMemoryRecoveryVault } from '@/adapters/memory/InMemoryRecoveryVault'
+import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
+import { InMemoryRecoveryVault } from '@/test/fakes/InMemoryRecoveryVault'
 
 import {
   makeRemoveDevice,

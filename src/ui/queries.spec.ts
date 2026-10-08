@@ -1,28 +1,11 @@
 import { type ChatView } from '@/application/useCases/fetchChatView'
 import { type Message } from '@/domain/message'
+import { aMessage } from '@/test/builders'
 
 import { keepUnchangedMessages } from './queries'
 
-const message = (id: string, text = id): Message => ({
-  id,
-  senderId: '@a:x',
-  senderName: 'A',
-  senderAvatarUrl: null,
-  isFromBot: false,
-  text,
-  html: null,
-  undecryptable: null,
-  notice: null,
-  attachment: null,
-  sentAt: 1,
-  isOwn: false,
-  isReadByOthers: false,
-  thread: null,
-  replyTo: null,
-  isEdited: false,
-  reactions: [],
-  sendStatus: 'sent'
-})
+const message = (id: string, text = id): Message =>
+  aMessage({ id, senderId: '@a:x', text })
 
 const view = (messages: Message[], hasOlderMessages = true): ChatView => ({
   info: {

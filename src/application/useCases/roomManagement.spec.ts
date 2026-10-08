@@ -1,5 +1,5 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
-import { InMemoryRoomManagement } from '@/adapters/memory/InMemoryRoomManagement'
+import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 
 import {
   makeAnswerInvite,

@@ -1,6 +1,7 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
-import { InMemoryChatRepository } from '@/adapters/memory/InMemoryChatRepository'
 import { type Message } from '@/domain/message'
+import { aMessage } from '@/test/builders'
+import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 
 import {
   makeFetchMessageReaders,
@@ -14,26 +15,8 @@ import {
   makeSetSaved
 } from './messageExtras'
 
-const makeMessage = (id: string, senderId: string): Message => ({
-  id,
-  senderId,
-  senderName: senderId,
-  senderAvatarUrl: null,
-  isFromBot: false,
-  text: `text of ${id}`,
-  html: null,
-  undecryptable: null,
-  notice: null,
-  attachment: null,
-  sentAt: 1,
-  isOwn: false,
-  isReadByOthers: false,
-  thread: null,
-  replyTo: null,
-  isEdited: false,
-  reactions: [],
-  sendStatus: 'sent'
-})
+const makeMessage = (id: string, senderId: string): Message =>
+  aMessage({ id, senderId, senderName: senderId, text: `text of ${id}` })
 
 const setup = (): {
   chatRepository: InMemoryChatRepository

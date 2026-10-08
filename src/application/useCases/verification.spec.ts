@@ -1,5 +1,5 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
-import { InMemoryEncryption } from '@/adapters/memory/InMemoryEncryption'
+import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
 
 import { makeVerification } from './verification'
 

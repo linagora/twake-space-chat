@@ -1,39 +1,15 @@
-import { InMemoryChatRepository } from '@/adapters/memory/InMemoryChatRepository'
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { type Message } from '@/domain/message'
 import { type Room } from '@/domain/room'
+import { aMessage, aRoom } from '@/test/builders'
+import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 
 import { makeFetchRoomList } from './fetchRoomList'
 
-const makeRoom = (id: string): Room => ({
-  id,
-  name: id,
-  kind: 'discussion',
-  isSpace: false,
-  postPowerLevel: 0,
-  parentSpaceIds: []
-})
+const makeRoom = (id: string): Room => aRoom({ id, name: id })
 
-const makeMessage = (sentAt: number): Message => ({
-  id: `$${String(sentAt)}`,
-  senderId: '@a:t',
-  senderName: 'A',
-  senderAvatarUrl: null,
-  isFromBot: false,
-  text: 'hi',
-  html: null,
-  undecryptable: null,
-  notice: null,
-  attachment: null,
-  sentAt,
-  isOwn: false,
-  isReadByOthers: false,
-  thread: null,
-  replyTo: null,
-  isEdited: false,
-  reactions: [],
-  sendStatus: 'sent'
-})
+const makeMessage = (sentAt: number): Message =>
+  aMessage({ id: `$${String(sentAt)}`, sentAt })
 
 describe('fetchRoomList', () => {
   it('says which rooms the user filed as favourite or low priority', async () => {

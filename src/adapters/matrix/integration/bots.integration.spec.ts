@@ -3,8 +3,8 @@
 import { Method } from 'matrix-js-sdk'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
-import { InMemoryBotProvisioning } from '@/adapters/memory/InMemoryBotProvisioning'
 import { makeOpenMyAssistant } from '@/application/useCases/assistant'
+import { InMemoryBotProvisioning } from '@/test/fakes/InMemoryBotProvisioning'
 
 import { makeSharedRoom, startUser, waitFor, type ChatUser } from './chatUsers'
 

@@ -1,6 +1,7 @@
 /** @jest-environment jsdom */
 import { TwakeDrivePicker } from './TwakeDrivePicker'
 import { WorkplaceStack } from './WorkplaceStack'
+import { sso, stackAnswer, TOKEN_EXCHANGE } from './testing'
 
 describe('TwakeDrivePicker', () => {
   it('is signed in only with an ID token of the SSO', async () => {
@@ -56,21 +57,10 @@ describe('TwakeDrivePicker.pick', () => {
     global.fetch = jest.fn((input: string | URL) => {
       const url = input.toString()
       calls.push({ url })
-      const json = (body: unknown): Promise<Partial<Response>> =>
-        Promise.resolve({
-          ok: true,
-          status: 200,
-          json: () => Promise.resolve(body)
-        })
       if (url.endsWith('/auth/token_exchange'))
-        return json({
-          access_token: 'stack',
-          refresh_token: 'r',
-          client_id: 'c',
-          client_secret: 's'
-        })
+        return stackAnswer(TOKEN_EXCHANGE)
       if (url.endsWith('/intents'))
-        return json({
+        return stackAnswer({
           data: {
             id: 'i',
             type: 'io.cozy.intents',
@@ -84,16 +74,7 @@ describe('TwakeDrivePicker.pick', () => {
       })
     }) as never
     const picker = new TwakeDrivePicker(
-      new WorkplaceStack(
-        'https://{workplaceFqdn}',
-        {
-          getIdToken: () => 'id',
-          getEmail: () => 'alice@twake.app',
-          getWorkplaceFqdn: () => 'alice.twake.app',
-          startLogin: () => Promise.resolve()
-        },
-        'alice'
-      )
+      new WorkplaceStack('https://{workplaceFqdn}', sso, 'alice')
     )
     const intents = await import('cozy-interapp')
     const create = jest

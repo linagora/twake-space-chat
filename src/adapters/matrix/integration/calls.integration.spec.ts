@@ -4,12 +4,12 @@
 import { EventTimeline } from 'matrix-js-sdk'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
-import { InMemoryCallMedia } from '@/adapters/memory/InMemoryCalls'
 import {
   makeCallControls,
   type CallControls
 } from '@/application/useCases/calls'
 import { DEFAULT_CALL_CHOICE } from '@/domain/call'
+import { InMemoryCallMedia } from '@/test/fakes/InMemoryCalls'
 
 import { makeSharedRoom, startUser, waitFor, type ChatUser } from './chatUsers'
 import { MatrixCalls } from '../MatrixCalls'

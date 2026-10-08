@@ -10,24 +10,12 @@ import { type DeviceSecurity } from '@/domain/encryption'
 import { registerUser } from './registerUser'
 import { type MatrixCredentials } from '../matrixLogin'
 import { startMatrixChat, type MatrixChat } from '../startMatrixChat'
+import { waitFor } from './chatUsers'
 
 const HOMESERVER = 'http://127.0.0.1:8008'
 // A new user on every run: the account starts without any encryption set up
 const USER = `carol${String(Date.now())}`
 const PASSWORD = 'password'
-const POLL_INTERVAL_MS = 500
-const POLL_TIMEOUT_MS = 40_000
-
-async function waitFor<T>(read: () => Promise<T | null | false>): Promise<T> {
-  const deadline = Date.now() + POLL_TIMEOUT_MS
-  for (;;) {
-    const value = await read()
-    if (value) return value
-    if (Date.now() > deadline) throw new Error('Timed out')
-    await new Promise(resolve => setTimeout(resolve, POLL_INTERVAL_MS))
-  }
-}
-
 async function signIn(): Promise<MatrixCredentials> {
   const response = await createClient({ baseUrl: HOMESERVER }).loginRequest({
     type: 'm.login.password',

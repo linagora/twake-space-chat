@@ -1,5 +1,5 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
-import { InMemoryChatRepository } from '@/adapters/memory/InMemoryChatRepository'
+import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 
 import {
   makeDeleteMessage,

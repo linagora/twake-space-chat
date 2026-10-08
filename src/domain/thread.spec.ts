@@ -1,19 +1,20 @@
+import { aThread } from '@/test/builders'
+
 import {
   computeThreadTitle,
   sortThreadsByActivity,
   type ThreadSummary
 } from './thread'
 
-const makeThread = (threadId: string, sentAt?: number): ThreadSummary => ({
-  threadId,
-  title: threadId,
-  replyCount: 1,
-  lastReply: sentAt
-    ? { senderId: '@a:t', senderName: 'A', text: 'hi', sentAt }
-    : null,
-  unread: { unreadCount: 0, mentionCount: 0 },
-  isParticipating: false
-})
+const makeThread = (threadId: string, sentAt?: number): ThreadSummary =>
+  aThread({
+    threadId,
+    title: threadId,
+    lastReply: sentAt
+      ? { senderId: '@a:t', senderName: 'A', text: 'hi', sentAt }
+      : null,
+    isParticipating: false
+  })
 
 describe('computeThreadTitle', () => {
   it('is the root message', () => {

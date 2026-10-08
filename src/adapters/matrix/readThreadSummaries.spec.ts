@@ -1,49 +1,10 @@
-import {
-  createClient,
-  EventTimeline,
-  EventType,
-  MatrixEvent,
-  Room
-} from 'matrix-js-sdk'
+import { EventTimeline, EventType, MatrixEvent } from 'matrix-js-sdk'
 
 import { readThreadSummaries } from './readThreadSummaries'
+import { makeEvent, makeRoom, ME, ROOM_ID } from './testing'
 import { THREAD_RESOLVED } from './threadResolved'
 
-const ME = '@me:twake.app'
 const CLEMENT = '@clement:twake.app'
-const ROOM_ID = '!room:twake.app'
-
-const makeEvent = (
-  eventId: string,
-  sender: string,
-  body: string,
-  threadRootId?: string,
-  ts = 1
-): MatrixEvent =>
-  new MatrixEvent({
-    event_id: eventId,
-    room_id: ROOM_ID,
-    sender,
-    type: EventType.RoomMessage,
-    origin_server_ts: ts,
-    content: {
-      msgtype: 'm.text',
-      body,
-      ...(threadRootId && {
-        'm.relates_to': { rel_type: 'm.thread', event_id: threadRootId }
-      })
-    }
-  })
-
-const makeRoom = (): Room => {
-  const client = createClient({
-    baseUrl: 'https://matrix.twake.app',
-    userId: ME
-  })
-  // What startClient({ threadSupport: true }) sets, without a network
-  Object.assign(client, { clientOpts: { threadSupport: true } })
-  return new Room(ROOM_ID, client, ME)
-}
 
 describe('readThreadSummaries', () => {
   it('leaves out a thread opened on a message with no reply sent yet', () => {

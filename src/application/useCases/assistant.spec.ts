@@ -1,9 +1,9 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
-import { InMemoryBotProvisioning } from '@/adapters/memory/InMemoryBotProvisioning'
-import { InMemoryEncryption } from '@/adapters/memory/InMemoryEncryption'
-import { InMemoryRoomManagement } from '@/adapters/memory/InMemoryRoomManagement'
 import { type BotProvisioning } from '@/application/ports/BotProvisioning'
 import { NO_PERMISSIONS } from '@/domain/roomManagement'
+import { InMemoryBotProvisioning } from '@/test/fakes/InMemoryBotProvisioning'
+import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
+import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 
 import {
   makeInviteMyAssistant,

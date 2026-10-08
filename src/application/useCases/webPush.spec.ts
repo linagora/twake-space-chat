@@ -2,7 +2,7 @@ import { InMemoryNotifier } from '@/adapters/memory/InMemoryNotifier'
 import {
   InMemoryPushPusher,
   InMemoryPushSubscriber
-} from '@/adapters/memory/InMemoryPush'
+} from '@/test/fakes/InMemoryPush'
 
 import { makeSyncWebPush } from './webPush'
 

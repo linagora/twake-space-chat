@@ -1,10 +1,4 @@
-import {
-  createClient,
-  EventTimeline,
-  EventType,
-  MatrixEvent,
-  Room
-} from 'matrix-js-sdk'
+import { EventTimeline, EventType, MatrixEvent, type Room } from 'matrix-js-sdk'
 
 import { type RoomPreview } from '@/domain/roomPreview'
 
@@ -18,42 +12,9 @@ import {
   readVersionText,
   toForwardedContent
 } from './readMessages'
+import { makeEvent, makeRoom, ME, ROOM_ID } from './testing'
 
-const ME = '@me:twake.app'
 const PIERRE = '@pierre:twake.app'
-const ROOM_ID = '!room:twake.app'
-
-const makeEvent = (
-  eventId: string,
-  sender: string,
-  body: string,
-  threadRootId?: string,
-  ts = 1
-): MatrixEvent =>
-  new MatrixEvent({
-    event_id: eventId,
-    room_id: ROOM_ID,
-    sender,
-    type: EventType.RoomMessage,
-    origin_server_ts: ts,
-    content: {
-      msgtype: 'm.text',
-      body,
-      ...(threadRootId && {
-        'm.relates_to': { rel_type: 'm.thread', event_id: threadRootId }
-      })
-    }
-  })
-
-const makeRoom = (): Room => {
-  const client = createClient({
-    baseUrl: 'https://matrix.twake.app',
-    userId: ME
-  })
-  // What startClient({ threadSupport: true }) sets, without a network
-  Object.assign(client, { clientOpts: { threadSupport: true } })
-  return new Room(ROOM_ID, client, ME)
-}
 
 describe('readMessages', () => {
   it('lists the messages of the main timeline with their author', async () => {

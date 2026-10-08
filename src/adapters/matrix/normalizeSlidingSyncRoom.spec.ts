@@ -1,6 +1,8 @@
 import { type MSC3575RoomData } from 'matrix-js-sdk/lib/sliding-sync'
 import { type IStateEvent } from 'matrix-js-sdk/lib/sync-accumulator'
 
+import { aRoom } from '@/test/builders'
+
 import {
   getParentSpaceIds,
   getSpaceRooms,
@@ -55,14 +57,7 @@ describe('normalizeSlidingSyncRoom', () => {
   it('maps a room where everyone posts to a discussion', () => {
     const { room } = normalizeSlidingSyncRoom(ROOM_ID, makeRoomData())
 
-    expect(room).toEqual({
-      id: ROOM_ID,
-      name: 'General',
-      kind: 'discussion',
-      isSpace: false,
-      postPowerLevel: 0,
-      parentSpaceIds: []
-    })
+    expect(room).toEqual(aRoom({ id: ROOM_ID }))
   })
 
   it('maps a room where posting is restricted to a broadcast', () => {

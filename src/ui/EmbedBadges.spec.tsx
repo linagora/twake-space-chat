@@ -3,13 +3,14 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, waitFor } from '@testing-library/react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
-import { InMemoryChatRepository } from '@/adapters/memory/InMemoryChatRepository'
-import { InMemoryEncryption } from '@/adapters/memory/InMemoryEncryption'
-import { InMemoryRoomManagement } from '@/adapters/memory/InMemoryRoomManagement'
 import { createChatApp } from '@/app/createChatApp'
 import { connectTwakeSpace, getTwakeSpace } from '@/app/twakeSpace'
 import { type RoomReadState } from '@/domain/readState'
 import { type Room } from '@/domain/room'
+import { aRoom } from '@/test/builders'
+import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
+import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 
 import { EmbedBadges } from './EmbedBadges'
 import { LiveUpdates } from './LiveUpdates'
@@ -17,15 +18,8 @@ import { ChatAppProvider } from './chatAppContext'
 
 const SPACE = 'https://space.twake.test'
 
-const room = (id: string, options: Partial<Room> = {}): Room => ({
-  id,
-  name: id,
-  kind: 'discussion',
-  isSpace: false,
-  postPowerLevel: 0,
-  parentSpaceIds: [],
-  ...options
-})
+const room = (id: string, options: Partial<Room> = {}): Room =>
+  aRoom({ id, name: id, ...options })
 
 const unread = (roomId: string, count: number): RoomReadState => ({
   roomId,

@@ -1,3 +1,5 @@
+import { aRoom } from '@/test/builders'
+
 import { type UnreadCount } from './readState'
 import { type Room } from './room'
 import { computeSpaceBadges, roomBadgeCount } from './spaceBadges'
@@ -7,15 +9,7 @@ const entry = (
   unread: Partial<UnreadCount>,
   options: Partial<Pick<Room, 'isSpace' | 'kind' | 'parentSpaceIds'>> = {}
 ): { room: Room; unread: UnreadCount } => ({
-  room: {
-    id,
-    name: id,
-    kind: 'discussion',
-    isSpace: false,
-    postPowerLevel: 0,
-    parentSpaceIds: [],
-    ...options
-  },
+  room: aRoom({ id, name: id, ...options }),
   unread: { unreadCount: 0, mentionCount: 0, ...unread }
 })
 
