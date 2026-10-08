@@ -1586,7 +1586,7 @@ without a reload.
   streaming it, or the bridge writing the settings to the account data of
   the user. Not built.
 
-## D69. The theme of Twake Space, in its frame (decided, 2026-10-08; completes D68)
+## D69. The theme of Twake Space, in its frame (decided, 2026-10-08; completes D68; withdrawn by D94)
 
 In the frame of Twake Space (D39), Chat shows the theme of Space's page.
 
@@ -2028,3 +2028,11 @@ content of the file with the new caption as body (Matrix 1.10: the name stays
 in `filename`); with an empty caption the body is the name again and
 `filename` goes. The file is not sent again, encrypted rooms keep their
 `file`. Voice messages, polls and places stay as they are.
+
+## D94. No theme message from Twake Space (decided by Clément, 2026-10-08; withdraws D69)
+
+Twake Space no longer sends `twake-space:theme` (linagora/twake-space#272),
+and `@linagora/twake-embed` 3 drops it. In its frame, Chat follows the
+common settings of Twake Workplace, as everywhere (D68), or the system.
+Chat moves to `@linagora/twake-embed` 3.1 and drops its listener
+(`EmbedTheme`).

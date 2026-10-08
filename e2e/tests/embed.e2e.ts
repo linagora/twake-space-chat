@@ -231,39 +231,3 @@ test('when the silent sign-in gets no answer, the popup signs the frame in', asy
   })
   expect(asked).toBe(2)
 })
-
-test('the frame takes the theme of Twake Space at once', async fixtures => {
-  const { app, browser, screen } = fixtures
-  const stamp = String(Date.now())
-  const roomId = await createRoom(`Embedded theme ${stamp}`, `theme ${stamp}`)
-  await browser.route(`**${SPACE_PAGE}`, route =>
-    route.fulfill({
-      status: 200,
-      contentType: 'text/html',
-      body: spacePage(roomId)
-    })
-  )
-  await signIn(fixtures)
-  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
-  await app.open(SPACE_PAGE)
-  const chat = browser.frameLocator(`iframe[name="${FRAME}"]`)
-  await expect(chat.getByTestId('timeline')).toContainText(`theme ${stamp}`, {
-    timeout: 30_000
-  })
-
-  // The theme of the common settings changed: Twake Space tells the frame
-  // (D69), which follows without asking ToM again
-  const sendTheme = (theme: string): Promise<void> =>
-    browser.evaluate((value: string) => {
-      document
-        .querySelector('iframe')
-        ?.contentWindow?.postMessage(
-          { type: 'twake-space:theme', theme: value },
-          location.origin
-        )
-    }, theme)
-  await sendTheme('dark')
-  await expect(chat.locator('html')).toHaveAttribute('data-theme', 'dark')
-  await sendTheme('light')
-  await expect(chat.locator('html')).toHaveAttribute('data-theme', 'light')
-})
