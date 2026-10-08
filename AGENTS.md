@@ -38,8 +38,8 @@ history, the login request and the overlay page (`/embed/overlay.html`) come
 from `@linagora/twake-embed` through `src/app/twakeSpace.ts` (D43). Voice
 messages need `allow="microphone"` on the frame of Twake Space (D54). The
 unread messages of each space go to its tab in Twake Space (`reportBadges`,
-`src/ui/EmbedBadges.tsx`, D66); the theme of Space's page applies at once
-(`twake-space:theme`, `src/ui/EmbedTheme.tsx`, D69).
+`src/ui/EmbedBadges.tsx`, D66); the theme follows the common settings, Space
+sends none (D94).
 
 ## Decisions
 
