@@ -281,12 +281,21 @@
   },
   "emoji": {
     "smileys": "Smileys",
-    "gestures": "Gestures",
     "symbols": "Symbols",
     "insert": "Insert an emoji",
     "insertOne": "Insert %{emoji}",
     "picker": "Emojis",
-    "recent": "Recent"
+    "recent": "Recent",
+    "people": "People",
+    "animals": "Animals & nature",
+    "food": "Food & drink",
+    "travel": "Travel & places",
+    "activities": "Activities",
+    "objects": "Objects",
+    "flags": "Flags",
+    "search": "Search emojis",
+    "results": "Results",
+    "none": "No emoji found"
   },
   "create": {
     "title": "New conversation",
