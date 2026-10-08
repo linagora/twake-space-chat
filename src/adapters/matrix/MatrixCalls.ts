@@ -218,7 +218,7 @@ export class MatrixCalls implements Calls {
     // ponytail: replaces a private method of matrix-js-sdk 43 (the ring of
     // MSC4075, sent once the first member joined), checked by
     // callPush.integration.spec.ts. The ring goes out in the clear, even in
-    // an encrypted room (D107): the push rule of the ring matches its type,
+    // an encrypted room (D108): the push rule of the ring matches its type,
     // which an encrypted event hides, and the push worker has no keys. It
     // tells only what the clear membership of the call already tells.
     Object.assign(session, {

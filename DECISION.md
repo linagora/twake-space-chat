@@ -821,7 +821,7 @@ LiveKit token. `lk-jwt` goes away. The decisions:
 - **D-m** (added by Clément, 2026-10-06) Whoever starts a call rings everyone
   of the room, a group as a direct conversation: the official way, MSC4075
   (`org.matrix.msc4075.rtc.notification`, `m.mentions.room`, sent when the
-  call starts, in the clear since D107). Chat shows « X is calling you » to
+  call starts, in the clear since D108). Chat shows « X is calling you » to
   every member while the ring lasts (90 s). Synapse pushes a ring from a
   member without the power to mention the room only through a rule the app
   writes (D106).
@@ -2245,20 +2245,31 @@ does, and Chat plays a ringtone.
 - **Closed tab**: the push worker shows « Alice · is calling you »
   (`call_body` of the `default_payload`), tagged `call:<roomId>` like the
   tab, and nothing once the ring is over (`sender_ts` + `lifetime`, 90 s at
-  most). An encrypted room too: the ring goes out in the clear (D107).
+  most). An encrypted room too: the ring goes out in the clear (D108).
 - **Open tab**: while the dialog rings, `tellIncomingCall` plays a ring every
   2 s (Web Audio, no file). Outside the app (hidden or unfocused tab), it
   also shows a notification of the system. Both stop when the call is
   answered, declined or over, and the notification closes. It rings
   whatever the sound switch of the messages; « Do not disturb » silences
   it. During another call there is only the banner, with no ring. One tab
-  rings, the others wait (D107). Limit: the browser keeps the sound
+  rings, the others wait (D108). Limit: the browser keeps the sound
   suspended until the user has clicked or typed on the page once. Inside
   Twake Space the frame neither rings nor notifies (D39, D47): only the
   push rule applies there.
 - Analytics: none (no new user action).
 
-## D107. The ring of a call goes out in the clear, and rings once (decided by Clément, 2026-10-08; completes D106)
+## D107. Message and room list menus (decided by Clément, 2026-10-08)
+
+- « Invite my assistant » is not offered in an encrypted room: there the
+  assistant reads one message on request only (D74).
+- On hover, a blue assistant icon sits over the « … » of a message: « Ask my
+  assistant » in one click. The menu keeps its entry.
+- « Edit » and « Delete » of the message menu have an icon.
+- The « New » menu of the room list no longer offers a voice room; the page
+  `/new/voice` stays.
+- The « … » of a row of the room list offers « Leave », after a confirmation.
+
+## D108. The ring of a call goes out in the clear, and rings once (decided by Clément, 2026-10-08; completes D106)
 
 Asked by Clément: a call in an encrypted room shows « Alice is calling
 you » with the tab closed, and two open tabs give one ring.
@@ -2281,14 +2292,3 @@ you » with the tab closed, and two open tabs give one ring.
   instead of playing every missed note at once. With the tab closed, a web
   page cannot ring: the notification of the system sounds once.
 - Analytics: none (no new user action).
-
-## D107. Message and room list menus (decided by Clément, 2026-10-08)
-
-- « Invite my assistant » is not offered in an encrypted room: there the
-  assistant reads one message on request only (D74).
-- On hover, a blue assistant icon sits over the « … » of a message: « Ask my
-  assistant » in one click. The menu keeps its entry.
-- « Edit » and « Delete » of the message menu have an icon.
-- The « New » menu of the room list no longer offers a voice room; the page
-  `/new/voice` stays.
-- The « … » of a row of the room list offers « Leave », after a confirmation.

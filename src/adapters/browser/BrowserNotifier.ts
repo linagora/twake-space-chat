@@ -206,7 +206,7 @@ export class BrowserNotifier implements Notifier {
       timer = setInterval(ring, RING_EVERY_MS)
     }
     const stopped = new AbortController()
-    // One tab or frame of the app rings at a time (D107); the others wait
+    // One tab or frame of the app rings at a time (D108); the others wait
     // for the lock, and ring if the first stops while they still ring
     if ('locks' in navigator) {
       navigator.locks

@@ -211,7 +211,7 @@ describe('calls', { serial: true }, () => {
         )
         await expect(screen.getByTestId('answer-call')).toBeVisible()
         // It rings as a phone, every two seconds, once the browser lets the
-        // page play: after a first click on it (D107)
+        // page play: after a first click on it (D108)
         await notesPlayed(browser)
         await screen
           .getByTestId('incoming-call')
