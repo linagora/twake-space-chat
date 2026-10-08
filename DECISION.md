@@ -1739,7 +1739,8 @@ rooms.
 As the Flutter Twake Chat: a press on the header of a room (its avatar, its
 name, its member count) opens its info in the detail pane, in place of the
 conversation, with a way back; no « i » button (inside Twake Space, where
-the header has no title, the button stays). The conversation stays mounted
+the header has no title, the button stays, and the info opens beside the
+conversation: D103). The conversation stays mounted
 under it (`ds/DetailPage` `KeptPane`): its call, scroll and draft wait for
 the way back. A message opened from the info (a search result, a pinned
 message, a date) closes it. The info reads, top down: header « Room info »
@@ -2179,3 +2180,13 @@ joins a room outside a space only to leave it. Chat invites it to every room
 it creates; the info of any such room shows the switch. Direct conversations
 and encrypted rooms stay out: the listener declines them without joining,
 and leaves a room that turns encrypted.
+
+## D103. Inside Twake Space, the info of a room opens beside its conversation (decided by Clément, 2026-10-08; updates D75)
+
+Asked by Clément, after the mockup of the Chat tab of Twake Space: the
+button at the top right of the frame (a side pane icon) opens the info of
+the room in the side pane, the conversation stays beside it. A cross at
+the top right closes it; no « Room info » title (read by screen readers
+only) and no Message tile, the composer being already there. Below 769 px
+the info shows alone, as a profile does. Chat on its own keeps D75: the
+info in place of the conversation.
