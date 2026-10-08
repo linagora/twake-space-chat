@@ -15,6 +15,7 @@ export class InMemoryNotifier implements Notifier {
   }
   readonly shown: { title: string; body: string; tag: string }[] = []
   sounds = 0
+  readonly #openListeners = new Set<(roomId: string) => void>()
 
   fetchPermission(): BrowserPermission {
     return this.permission
@@ -33,8 +34,27 @@ export class InMemoryNotifier implements Notifier {
     this.preferences = preferences
   }
 
-  show(notice: { title: string; body: string; tag: string }): void {
+  show(notice: {
+    title: string
+    body: string
+    tag: string
+    roomId: string
+  }): void {
     this.shown.push({ title: notice.title, body: notice.body, tag: notice.tag })
+  }
+
+  subscribeToOpen(listener: (roomId: string) => void): () => void {
+    this.#openListeners.add(listener)
+    return () => {
+      this.#openListeners.delete(listener)
+    }
+  }
+
+  /** The user clicks a notification of that room. */
+  emitOpen(roomId: string): void {
+    this.#openListeners.forEach(listener => {
+      listener(roomId)
+    })
   }
 
   playSound(): void {

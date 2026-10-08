@@ -15,7 +15,12 @@ export interface Notifier {
     title: string
     body: string
     tag: string
-    onClick: () => void
+    roomId: string
   }): void
+  /**
+   * A click on a notification of this app, shown by this tab, another one or
+   * the push worker (D70): the room to open. Returns the function that stops.
+   */
+  subscribeToOpen(listener: (roomId: string) => void): () => void
   playSound(): void
 }

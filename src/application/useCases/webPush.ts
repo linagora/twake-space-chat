@@ -21,12 +21,15 @@ export function makeSyncWebPush(deps: {
 
   return async content => {
     try {
+      const preferences = notifier.fetchPreferences()
       const isWanted =
-        notifier.fetchPreferences().browser &&
-        notifier.fetchPermission() === 'granted'
+        preferences.browser && notifier.fetchPermission() === 'granted'
       if (isWanted) {
         const subscription = await subscriber.subscribe(config.vapidPublicKey)
-        await pusher.save(subscription, config, content)
+        await pusher.save(subscription, config, {
+          ...content,
+          showText: preferences.showText
+        })
         return true
       }
       const existing = await subscriber.fetch()

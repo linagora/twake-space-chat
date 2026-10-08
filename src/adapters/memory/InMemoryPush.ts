@@ -2,7 +2,7 @@ import { type PushPusher } from '@/application/ports/PushPusher'
 import { type PushSubscriber } from '@/application/ports/PushSubscriber'
 import {
   type WebPushConfig,
-  type WebPushContent,
+  type WebPushPayload,
   type WebPushSubscription
 } from '@/domain/webPush'
 
@@ -33,16 +33,20 @@ export class InMemoryPushSubscriber implements PushSubscriber {
 
 export class InMemoryPushPusher implements PushPusher {
   /** The pushers of the account, by push key. */
-  readonly pushers = new Map<string, { appId: string; body: string }>()
+  readonly pushers = new Map<
+    string,
+    { appId: string; body: string; showText: boolean }
+  >()
 
   save(
     subscription: WebPushSubscription,
     config: WebPushConfig,
-    content: WebPushContent
+    content: WebPushPayload
   ): Promise<void> {
     this.pushers.set(subscription.p256dh, {
       appId: config.appId,
-      body: content.body
+      body: content.body,
+      showText: content.showText
     })
     return Promise.resolve()
   }

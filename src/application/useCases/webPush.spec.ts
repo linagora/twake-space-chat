@@ -40,8 +40,17 @@ describe('syncWebPush', () => {
 
     expect(subscriber.subscription).not.toBeNull()
     expect([...pusher.pushers.values()]).toEqual([
-      { appId: 'app.test', body: 'New message' }
+      { appId: 'app.test', body: 'New message', showText: true }
     ])
+  })
+
+  it('tells the pusher when the user hides the text of messages', async () => {
+    const { notifier, pusher, sync } = setup()
+    notifier.preferences = { browser: true, sound: false, showText: false }
+
+    await sync()
+
+    expect([...pusher.pushers.values()][0]?.showText).toBe(false)
   })
 
   it('removes both when the user switches them off', async () => {

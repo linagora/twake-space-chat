@@ -529,7 +529,7 @@ index (Seshat) on desktop only; the web has no index at all.
 - The shared-secret registration of the test stack creates a device of its
   own: a test user has one more device than it signed in.
 
-## D22. Notifications: levels in push rules, web push with the tab closed (decided, 2026-10-05; web push built 2026-10-06)
+## D22. Notifications: levels in push rules, web push with the tab closed (decided, 2026-10-05; web push built 2026-10-06; updated by D62 and D70)
 
 A room tells **every message**, **mentions only** (« muted ») or **nothing**:
 no rule, a silent room rule, a silent override rule on the room id. Mentions
@@ -560,8 +560,8 @@ browser (Synapse drops the pusher with the device). Pushers of other browsers
 are left alone. **Limit:** the session is in the tab (D16), so the worker has
 no token and no keys: a closed-tab notification names the sender and the
 room (« Alice in Project X », D62) but never shows the message text (generic
-body, none for an encrypted event), and a click opens the room. It is shown only
-when no tab of the app is open (an open tab notifies by itself). A rotated
+body, none for an encrypted event), and a click opens the room. It is shown unless
+a visible tab of the app tells it itself (D70). A rotated
 endpoint is renewed at the next start of the app. The e2e stack points
 `PUSH_GATEWAY_URL` at an unreachable address and fakes the subscription: the
 push services of the browsers are outside it, so the delivery itself is only
@@ -1396,15 +1396,15 @@ client has the first two; Element reads all three.
   `call_started`, `call_joined`, `call_left`; the creation is `room_created`
   with `kind: voice`.
 
-## D62. Closed-tab push names the sender and the room (decided, 2026-10-07; updates D22)
+## D62. Closed-tab push names the sender and the room (decided, 2026-10-07; updates D22; completed by D70)
 
 - The pusher moves from `event_id_only` to `full`: Sygnal then passes
   `sender_display_name` and `room_name`. `public/push-display.js` (loaded by
   `push-sw.js`, spec `src/domain/pushDisplay.spec.ts`) shows « Alice » or
   « Alice in Project X » (the word « in » comes from the `default_payload`, in
-  the language of the account). The worker still shows no message text; an
-  encrypted event (`m.room.encrypted`: Synapse sends no content, and the worker
-  has no keys, D16) has a title only.
+  the language of the account). Since D70 a message in the clear shows its
+  text; an encrypted event shows the generic body (the worker has no keys,
+  D16).
 - Encrypted rooms and encrypted direct rooms notify: the default rules
   `.m.rule.encrypted` and `.m.rule.encrypted_room_one_to_one` notify, and the
   app only rewrites them with the account defaults (`DIRECT_RULES` and
@@ -1594,3 +1594,33 @@ In the frame of Twake Space (D39), Chat shows the theme of Space's page.
   parent only, and sets it (`src/ui/EmbedTheme.tsx`) only when it differs
   from the theme shown: a choice of the system stays one.
 - The language has no such message: it still follows D68.
+
+## D70. Closed-tab push reaches the user whatever is open (decided, 2026-10-08; updates D22 and D62)
+
+- Bug: the worker kept quiet as soon as any window of the app existed. The
+  frame of Twake Space (`/embed/`, which never notifies, D39) and a hidden tab
+  (Chrome freezes it after a few minutes) are windows: with Space open, or a
+  tab forgotten in the background, nothing came. The worker now keeps quiet
+  only for a visible tab (it notifies, or shows the room) and for a frame
+  focused on the very room of the push (`isToldByWindow`,
+  `public/push-display.js`).
+- A hidden tab that is still alive notifies too: the tabs show their
+  notifications through the registration of the worker, with the id of the
+  message as tag, so the worker skips a push a tab already showed
+  (`getNotifications`), and a tab replaces the worker's silently, with the
+  decrypted text. Chrome on Android, which refuses `new Notification`, now
+  notifies (`BrowserNotifier`); without a worker, `new Notification` stays.
+- A click opens the room in the focused tab, else a visible one, else any
+  tab (never the frame), by a message to it (`twake-chat.open-room`, read by
+  `Notifier.subscribeToOpen`): no reload. Without a tab, a new one opens on
+  the room.
+- Sygnal passes the content of the event (`push.include_content` of Synapse,
+  on by default; body cut at 1000 characters). A message in the clear shows
+  its text when the device shows it (`show_text` in the `default_payload`,
+  the « show the text » switch of the device, set again at each start and
+  save). An encrypted message shows the generic body: the worker has no
+  keys and no token (D16). Decrypting in the worker (the Rust crypto store
+  is in IndexedDB) was set aside: a second machine on the same store races
+  the one of the tabs, and keys that arrived while the tab was closed are
+  not there anyway.
+- Analytics: none (no new user action).

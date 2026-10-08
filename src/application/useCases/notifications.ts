@@ -13,7 +13,7 @@ import {
 /**
  * Tells the user about the messages that deserve it (`shouldNotify`), unless
  * they are looking at that room. Returns the function that stops.
- * `onOpen`: what a click on the notification does.
+ * `onOpen`: what a click on a notification of the app does.
  */
 export type WatchNotifications = (screen: {
   isRoomOnScreen: (roomId: string) => boolean
@@ -44,20 +44,25 @@ export function makeWatchNotifications(deps: {
           : `${notice.senderName} · ${notice.roomName}`,
         // Hidden on a shared screen: the person, never what they wrote
         body: preferences.showText ? notice.text : '',
-        // The same message from two tabs, or twice: shown once
+        // The same message from two tabs, the push worker, or twice: once
         tag: notice.messageId,
-        onClick: () => {
-          screen.onOpen(notice.roomId)
-        }
+        roomId: notice.roomId
       })
     }
     if (preferences.sound) notifier.playSound()
   }
 
-  return screen =>
-    chatRepository.subscribeToIncoming(notice => {
+  return screen => {
+    const stopIncoming = chatRepository.subscribeToIncoming(notice => {
       void tell(notice, screen)
     })
+    // A click on any notification of the app, the push worker's included
+    const stopOpen = notifier.subscribeToOpen(screen.onOpen)
+    return () => {
+      stopIncoming()
+      stopOpen()
+    }
+  }
 }
 
 export interface NotificationDevice {

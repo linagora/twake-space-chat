@@ -3,7 +3,7 @@ import { type MatrixClient } from 'matrix-js-sdk'
 import { MatrixPushPusher } from './MatrixPushPusher'
 
 describe('MatrixPushPusher', () => {
-  it('sets a full-format pusher, so that the gateway gets the sender and the room', async () => {
+  it('sets a full-format pusher, so that the gateway gets the sender, the room and the choice of the device', async () => {
     const setPusher = jest.fn().mockResolvedValue({})
     // Only setPusher is used
     const client = { setPusher } as Partial<MatrixClient> as MatrixClient
@@ -11,7 +11,7 @@ describe('MatrixPushPusher', () => {
     await new MatrixPushPusher(client).save(
       { endpoint: 'https://push.test/e', p256dh: 'key', auth: 'secret' },
       { vapidPublicKey: 'v', gatewayUrl: 'https://push.test/n', appId: 'app' },
-      { lang: 'fr', body: 'Nouveau message', inRoom: 'dans' }
+      { lang: 'fr', body: 'Nouveau message', inRoom: 'dans', showText: false }
     )
 
     const [pusher] = setPusher.mock.calls[0] as [
@@ -27,7 +27,8 @@ describe('MatrixPushPusher', () => {
     expect(pusher.data.default_payload).toEqual({
       title: 'Twake Chat',
       body: 'Nouveau message',
-      in_room: 'dans'
+      in_room: 'dans',
+      show_text: false
     })
   })
 })

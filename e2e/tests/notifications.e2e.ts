@@ -14,7 +14,12 @@ const APP_ID = 'app.twake.web.chat'
 interface Pusher {
   app_id: string
   pushkey: string
-  data: { format?: string; endpoint?: string; events_only?: boolean }
+  data: {
+    format?: string
+    endpoint?: string
+    events_only?: boolean
+    default_payload?: { show_text?: boolean }
+  }
 }
 
 async function aliceToken(): Promise<string> {
@@ -98,6 +103,8 @@ test('a user switches browser notifications on and the device is set up for push
       'https://push.example.test/e2e-subscription'
     )
     expect(pusher?.data.events_only).toBe(true)
+    // The worker shows the text of a message in the clear, as the tab does
+    expect(pusher?.data.default_payload?.show_text).toBe(true)
 
     // Off again: the pusher goes
     await screen.getByTestId('browser-notifications').click()
