@@ -1,20 +1,9 @@
-import { type MatrixEvent, type Room } from 'matrix-js-sdk'
+import { type Room } from 'matrix-js-sdk'
 
 import { type TimelineReadState } from '@/domain/readState'
 
+import { isMention, isMessage } from './isShownMessage'
 import { ownReadEventId } from './ownReadReceipt'
-import { isMessage } from './readMessages'
-
-/** The user is named in the message, or the whole room is (`@room`). */
-export function isMention(event: MatrixEvent, userId: string): boolean {
-  const mentions: unknown = event.getContent()['m.mentions']
-  if (typeof mentions !== 'object' || mentions === null) return false
-  const { user_ids: userIds, room } = mentions as {
-    user_ids?: unknown
-    room?: unknown
-  }
-  return room === true || (Array.isArray(userIds) && userIds.includes(userId))
-}
 
 /**
  * The read state of the main timeline, computed by the client: Synapse sends

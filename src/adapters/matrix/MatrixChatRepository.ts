@@ -96,6 +96,7 @@ import {
   readRoomBotCommands
 } from './botCommands'
 import { isShownMessage } from './isShownMessage'
+import { isMention } from './isShownMessage'
 import { readLinkPreview } from './linkPreview'
 import { downloadAttachment, sendAttachment } from './matrixAttachments'
 import { buildTextContent } from './mentionContent'
@@ -105,7 +106,7 @@ import {
   normalizeSlidingSyncRoom,
   type SlidingSyncRoomSnapshot
 } from './normalizeSlidingSyncRoom'
-import { isMention, readMainState } from './readMainState'
+import { readMainState } from './readMainState'
 import {
   findLastMessage,
   readMessages,

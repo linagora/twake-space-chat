@@ -16,19 +16,10 @@ import { type ThreadSummary } from '@/domain/thread'
 import { type ThreadPref } from '@/domain/threadFollow'
 
 import { isBotMember } from './botCommands'
-import { isShownMessage } from './isShownMessage'
+import { isInMainTimeline, isMessage, isShownMessage } from './isShownMessage'
 import { readAttachment, readCaption } from './matrixAttachments'
 import { isPollStart, readPoll, readPollStart } from './polls'
 import { readThreadSummaries } from './readThreadSummaries'
-
-// A thread reply belongs to its thread, not to the main timeline; the root of
-// a thread stays in it (the SDK gives it its own id as root)
-const isInMainTimeline = (event: MatrixEvent): boolean =>
-  event.threadRootId === undefined || event.threadRootId === event.getId()
-
-export function isMessage(event: MatrixEvent): boolean {
-  return isShownMessage(event) && isInMainTimeline(event)
-}
 
 /**
  * Kinds of events the app does not draw, shown as a line so that the
