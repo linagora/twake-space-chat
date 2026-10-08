@@ -4,7 +4,7 @@ import { expect } from 'e2e'
 import { expectNoAxeViolations } from './a11y'
 import { bobJoinsTheCall } from './callBob'
 import { signIn } from './flows'
-import { createRoom } from './rooms'
+import { createRoom, putInSpace } from './rooms'
 
 // The calls through ToM and Meet (DECISION.md D30): the call itself (ring,
 // media, encrypted direct rooms, two devices) and what Meet does in it
@@ -734,6 +734,8 @@ addEventListener('message', event => {
       const stamp = String(Date.now())
       const shownId = await createRoom(`Space room ${stamp}`, 'Shown in Space')
       const callingId = await createRoom(`Other room ${stamp}`, 'Bob calls')
+      // In a space of its own: the notification names it, for Space to open
+      const callingSpaceId = await putInSpace(`Other space ${stamp}`, callingId)
       // A Twake Space that grows the frame as asked (D47)
       await browser.route('**/twake-space-e2e/ring', route =>
         route.fulfill({
@@ -755,8 +757,10 @@ addEventListener('message', event => {
 <script>
 // The notifications it shows for Chat (D114), written on the page
 addEventListener('message', event => {
-  if (event.data?.type === 'twake-embed:notification')
+  if (event.data?.type === 'twake-embed:notification') {
     document.body.dataset.notification = event.data.title + ' - ' + event.data.body
+    document.body.dataset.resource = event.data.resourceId ?? ''
+  }
   if (event.data?.type === 'twake-embed:notification-close')
     document.body.dataset.notification = ''
 })
@@ -793,6 +797,11 @@ addEventListener('message', event => {
         await expect(browser.locator('body')).toHaveAttribute(
           'data-notification',
           `Other room ${stamp} - is calling you`
+        )
+        // Its space, which Space opens on a click (D114)
+        await expect(browser.locator('body')).toHaveAttribute(
+          'data-resource',
+          callingSpaceId
         )
 
         // Answered in place: the room shown stays, the call covers it

@@ -48,7 +48,9 @@ export class SpaceNotifier implements Notifier {
       type: 'twake-embed:notification',
       tag: notice.tag,
       title: notice.title,
-      body: notice.body
+      body: notice.body,
+      // The space it is about: one frame of Chat serves every space
+      ...(notice.spaceId === undefined ? {} : { resourceId: notice.spaceId })
     })
   }
 

@@ -2460,6 +2460,10 @@ creator invites it, whatever the client.
   it when the ring ends: `twake-embed:notification` `{tag, title, body}` and
   `twake-embed:notification-close` `{tag}` (`SpaceNotifier`, chosen at each
   call, the notifier of the browser off Space).
+- Asked by Clément after Quentin's review: the notification says the space
+  of the room (`resourceId`, the Matrix space, the resource of Chat in
+  Space; none for a direct conversation). One frame of Chat serves every
+  space: a click opens that space, not the one the frame shows.
 - The contract goes into `@linagora/twake-embed` (`notify`,
   `closeNotification`, linagora/twake-libs#21); Chat posts the two messages
   by hand until it moves to that release. Twake Space shows them with the
