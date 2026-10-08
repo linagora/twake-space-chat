@@ -2013,6 +2013,6 @@ gave is kept for the page: it is not read again.
 
 Proven on the test stack (2026-10-08, `e2e/tests/assistant.e2e.ts`): bob
 activates their assistant after a failed first try, then the `.env` of its
-Hermes profile is removed, which ToM reads as no bot, as after /delete: the
-next load offers the activation again.
+Hermes profile is moved aside, which ToM reads as no bot, as after /delete:
+the next load offers the activation again.
 Events: `assistant_activated`, `assistant_activate_failed`.

@@ -108,12 +108,11 @@ async function myBot(): Promise<MyBot | null> {
   return answer.bot
 }
 
-/**
- * Takes the assistant of bob away: ToM reads none (404 `M_BOT_NOT_FOUND`),
- * as after /delete. With the Hermes agent of the stack, a bot exists once
- * ToM wrote the `.env` of its profile.
- */
-function deleteAssistantOfBob(): void {
+/** The Hermes profile of the assistant of bob, as the ToM container sees it. */
+const BOB_PROFILE = '/data/hermes/profiles/bot_bob'
+
+/** Runs a shell command in the ToM container, which shares the profiles. */
+function inTom(command: string): void {
   execFileSync('docker', [
     'compose',
     '-f',
@@ -121,10 +120,33 @@ function deleteAssistantOfBob(): void {
     'exec',
     '-T',
     'tom',
-    'rm',
-    '-f',
-    '/data/hermes/profiles/bot_bob/.env'
+    'sh',
+    '-c',
+    command
   ])
+}
+
+/**
+ * Takes the assistant of bob away: ToM reads none (404 `M_BOT_NOT_FOUND`),
+ * as after /delete. With the Hermes agent of the stack, a bot exists once
+ * ToM wrote the `.env` of its profile: it is moved aside.
+ */
+function deleteAssistantOfBob(): void {
+  inTom(
+    `if [ -f ${BOB_PROFILE}/.env ]; then mv -f ${BOB_PROFILE}/.env ${BOB_PROFILE}/.env.deleted; fi`
+  )
+}
+
+/**
+ * Gives back, as ToM creates it, the assistant a former run took away: on
+ * the stack, a bot made a second time never gets ready (the new login of
+ * ToM stops the agent of the former one, and its device keys are gone). On
+ * a fresh stack bob has none yet, and ToM creates it.
+ */
+function restoreAssistantOfBob(): void {
+  inTom(
+    `if [ -f ${BOB_PROFILE}/.env.deleted ]; then mv -f ${BOB_PROFILE}/.env.deleted ${BOB_PROFILE}/.env; fi`
+  )
 }
 
 /** What ToM reads of the assistant of a user, without ever creating it. */
@@ -357,13 +379,15 @@ test('a user without an assistant activates it from the room list, and again onc
   await browser.route(`${TOM}/_twake/v1/bots/me`, route => {
     if (route.request.method !== 'POST') return route.continue()
     creations += 1
-    return creations === 1
-      ? route.fulfill({
-          status: 500,
-          headers: CORS,
-          json: { errcode: 'M_UNKNOWN' }
-        })
-      : route.continue()
+    if (creations === 1) {
+      return route.fulfill({
+        status: 500,
+        headers: CORS,
+        json: { errcode: 'M_UNKNOWN' }
+      })
+    }
+    restoreAssistantOfBob()
+    return route.continue()
   })
   await signIn(fixtures, 'bob')
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
