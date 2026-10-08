@@ -684,6 +684,8 @@
       "meet_forbidden": "Сервис звонков не разрешил это."
     },
     "isCalling": "звонит вам",
+    "isCallingIn": "звонит вам в %{room}",
+    "incomingIn": "%{name} звонит вам в %{room}",
     "connecting": "Подключение…",
     "decline": "Отклонить",
     "joinTitle": "Присоединиться к звонку",

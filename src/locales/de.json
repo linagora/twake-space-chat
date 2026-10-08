@@ -684,6 +684,8 @@
       "meet_forbidden": "Der Anrufdienst hat das nicht erlaubt."
     },
     "isCalling": "ruft Sie an",
+    "isCallingIn": "ruft Sie in %{room} an",
+    "incomingIn": "%{name} ruft Sie in %{room} an",
     "connecting": "Verbindung wird hergestellt…",
     "decline": "Ablehnen",
     "joinTitle": "Dem Anruf beitreten",
