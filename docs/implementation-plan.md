@@ -347,9 +347,8 @@ Chosen by Clément on 2026-10-08 from
   [CMP-03].
 - Links: the preview drawn inside the message, not on hover, and the author
   can remove it [CMP-09].
-- Media: clicking an image opens a viewer that moves through the images of
-  this room only, back from the latest one; the info panel tabs Media /
-  Links / Files open in it [MED-01, MED-02]; PDF preview [MED-03].
+- Media: PDF preview [MED-03]. (The viewer moving through the images of the
+  room, from the timeline and the Media tab, is done [MED-01, MED-02].)
 - Do not disturb [NOT-03]: a banner at the top of the app while it is on,
   with a text button « Turn off Do not disturb » on its right.
 - Status [NOT-04]: shown on the avatar of the author in the timeline, at the

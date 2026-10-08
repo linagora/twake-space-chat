@@ -202,7 +202,10 @@
     "deleteReason": "Lý do (không bắt buộc)",
     "bulkDeleteOthersText": "Tin nhắn của bạn và, với tư cách người điều hành, của người khác sẽ bị xóa với mọi người trong cuộc trò chuyện.",
     "phoneCall": "Gọi %{number}",
-    "phoneCopy": "Sao chép số"
+    "phoneCopy": "Sao chép số",
+    "previousImage": "Ảnh trước",
+    "nextImage": "Ảnh tiếp theo",
+    "imagePosition": "%{index} / %{count}"
   },
   "info": {
     "title": "Thông tin phòng",

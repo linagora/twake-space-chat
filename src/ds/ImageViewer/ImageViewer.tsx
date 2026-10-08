@@ -1,14 +1,15 @@
 // Local design system: the image of a message shown large, over the screen,
 // with the way to download it. Candidate for twake-ui.
-import { useId, type ReactElement } from 'react'
+import { useEffect, useId, type ReactElement } from 'react'
 
-import { Cross, Download, Icon } from '@linagora/twake-icons'
+import { Cross, Download, Icon, Next, Previous } from '@linagora/twake-icons'
 import { Box, Dialog, Typography } from '@linagora/twake-mui'
 
 import { IconAction } from '@/ds/IconAction/IconAction'
 
 export interface ImageViewerProps {
-  src: string
+  /** Null while it loads, or when it cannot be shown. */
+  src: string | null
   alt: string
   /** The name of the file. */
   title: string
@@ -16,6 +17,17 @@ export interface ImageViewerProps {
   closeLabel: string
   onDownload: () => void
   onClose: () => void
+  /** The way through the images: absent when there is only one. */
+  steps?: {
+    previousLabel: string
+    nextLabel: string
+    /** « 2 / 5 ». */
+    positionLabel: string
+    /** Null at the first image. */
+    onPrevious: ((input: 'pointer' | 'keyboard') => void) | null
+    /** Null at the last image. */
+    onNext: ((input: 'pointer' | 'keyboard') => void) | null
+  }
 }
 
 export function ImageViewer({
@@ -25,9 +37,22 @@ export function ImageViewer({
   downloadLabel,
   closeLabel,
   onDownload,
-  onClose
+  onClose,
+  steps
 }: ImageViewerProps): ReactElement {
   const titleId = useId()
+  const onPrevious = steps?.onPrevious
+  const onNext = steps?.onNext
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key === 'ArrowLeft') onPrevious?.('keyboard')
+      if (event.key === 'ArrowRight') onNext?.('keyboard')
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [onPrevious, onNext])
   return (
     <Dialog
       open
@@ -40,6 +65,11 @@ export function ImageViewer({
         <Typography id={titleId} variant="subtitle1" noWrap sx={{ flex: 1 }}>
           {title}
         </Typography>
+        {steps ? (
+          <Typography variant="body2" color="text.secondary">
+            {steps.positionLabel}
+          </Typography>
+        ) : null}
         <IconAction
           label={downloadLabel}
           data-testid="image-viewer-download"
@@ -51,19 +81,50 @@ export function ImageViewer({
           <Icon icon={Cross} />
         </IconAction>
       </Box>
-      <Box
-        component="img"
-        src={src}
-        alt={alt}
-        sx={{
-          display: 'block',
-          minHeight: 0,
-          maxWidth: '100%',
-          maxHeight: '80vh',
-          objectFit: 'contain',
-          mx: 'auto'
-        }}
-      />
+      <Box sx={{ display: 'flex', alignItems: 'center', minHeight: 0 }}>
+        {steps ? (
+          <IconAction
+            label={steps.previousLabel}
+            data-testid="image-viewer-previous"
+            disabled={!steps.onPrevious}
+            onClick={() => {
+              steps.onPrevious?.('pointer')
+            }}
+          >
+            <Icon icon={Previous} />
+          </IconAction>
+        ) : null}
+        {src ? (
+          <Box
+            component="img"
+            src={src}
+            alt={alt}
+            sx={{
+              display: 'block',
+              minWidth: 0,
+              flex: 1,
+              maxWidth: '100%',
+              maxHeight: '80vh',
+              objectFit: 'contain',
+              mx: 'auto'
+            }}
+          />
+        ) : (
+          <Box sx={{ flex: 1 }} />
+        )}
+        {steps ? (
+          <IconAction
+            label={steps.nextLabel}
+            data-testid="image-viewer-next"
+            disabled={!steps.onNext}
+            onClick={() => {
+              steps.onNext?.('pointer')
+            }}
+          >
+            <Icon icon={Next} />
+          </IconAction>
+        ) : null}
+      </Box>
     </Dialog>
   )
 }
