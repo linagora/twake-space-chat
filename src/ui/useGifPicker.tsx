@@ -16,13 +16,14 @@ const SEARCH_DELAY_MS = 300
 /**
  * The « GIF » button of the composer (D63): a picker of trending GIFs, then
  * the results of the search, all through twake-common-proxy. The GIF picked is sent as an
- * image in the room, or in the thread. The button is absent without the proxy, or
- * when it has GIFs off.
+ * image in the room, or in the thread, answering the reply in progress, which
+ * then ends. The button is absent without the proxy, or when it has GIFs off.
  */
 export function useGifPicker(
   roomId: string,
   threadId: string | null,
-  report: (problem: string | null) => void
+  report: (problem: string | null) => void,
+  reply?: { id: string | null; clear: () => void }
 ): {
   button: { label: string; onClick: () => void } | undefined
   dialog: ReactElement | null
@@ -134,9 +135,13 @@ export function useGifPicker(
           report(null)
           setSending(count => count + 1)
           setProgress(null)
+          // Taken now: the reply may end before the download is over
+          const replyToId = reply?.id ?? null
+          if (replyToId) reply?.clear()
           void sendGif(roomId, gif, {
             input: 'pointer',
             threadId,
+            replyToId,
             onProgress: ({ loaded, total }) => {
               setProgress(total > 0 ? Math.round((loaded / total) * 100) : null)
             }
