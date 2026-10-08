@@ -1,9 +1,10 @@
-# syntax=docker/dockerfile:1
 # Production image (twake-react-app section 10): the static build served by
 # nginx as a non-root user; the runtime configuration comes from the
 # environment at start (docker/40-twake-env.sh), so one image runs everywhere.
+# The base images come from Google's mirror of Docker Hub: the CI runners
+# share an IP that Docker Hub rate-limits.
 
-FROM node:24-alpine AS build
+FROM mirror.gcr.io/library/node:24-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund
@@ -11,7 +12,7 @@ COPY . .
 # The example and any local configuration must not ship
 RUN npm run build && rm -f dist/.env.example.js dist/.env.js
 
-FROM nginxinc/nginx-unprivileged:stable-alpine
+FROM mirror.gcr.io/nginxinc/nginx-unprivileged:stable-alpine
 COPY docker/nginx/default.conf /etc/nginx/conf.d/default.conf
 COPY docker/nginx/security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY docker/nginx/embed-headers.conf /etc/nginx/snippets/embed-headers.conf

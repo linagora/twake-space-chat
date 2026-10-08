@@ -6,9 +6,11 @@ on:
     branches: [main]
     tags: ['v*']
 
+# A new push to a pull request cancels its previous run; every run of main
+# and of a tag has its own group, so a publish is never cancelled
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
