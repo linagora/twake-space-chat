@@ -1516,7 +1516,7 @@ drawn by Chat. Twake Mail serves a Cozy intent, `CREATE io.cozy.mails`
   without the stack or without `TWAKE_MAIL_URL`; when the intent fails, a
   snackbar with a link to Twake Mail.
 - Chat allows the origin of `TWAKE_MAIL_URL` in `frame-src`, the origin of
-  the `mail.service-url` flag of the stack. Mail lets any page frame
+  the `mailng.embedded-app-url` flag of the stack. Mail lets any page frame
   `/intents` and checks the client itself: the handshake with the origin the
   stack gives and, once linagora/cozy-stack#4978 (open) is merged, the
   `frameAncestors` of the intent; the `frame-ancestors 'none'` of Chat keeps
