@@ -1,5 +1,3 @@
-import { HttpApiEvent } from 'matrix-js-sdk'
-
 import { IndexedDbSearchIndex } from '@/adapters/indexeddb/IndexedDbSearchIndex'
 import { WorkerSearchIndex } from '@/adapters/indexeddb/searchIndexWorker'
 import { MatrixCalls } from '@/adapters/matrix/MatrixCalls'
@@ -34,7 +32,7 @@ import { type SearchIndex } from '@/application/ports/SearchIndex'
 export type SessionEnd = 'signed-out' | 'soft' | 'hard'
 
 /** The Matrix session itself, beside the ports it serves. */
-export interface MatrixSessionControl {
+interface MatrixSessionControl {
   /** For the services that take an OpenID token, never the access token. */
   getOpenIdToken(): Promise<OpenIdToken>
   /** Signs out on the server, then forgets the keys and the search index. */
@@ -60,7 +58,7 @@ export interface MatrixServices {
 }
 
 /** The search index of a device, and how to delete it with its key. */
-export interface DeviceSearchIndex {
+interface DeviceSearchIndex {
   index: SearchIndex
   delete(): Promise<void>
 }
@@ -139,12 +137,12 @@ export async function startMatrixServices(
     end('hard')
   }
   let isSigningOut = false
-  chat.client.once(HttpApiEvent.SessionLoggedOut, error => {
+  chat.onceLoggedOut(isSoft => {
     // The sync still running when the user signs out meets the dead token
     if (isSigningOut) return
     chat.stop()
     // Soft logout: the device and its keys stay; signing in again resumes
-    if (error.data.soft_logout === true) {
+    if (isSoft) {
       end('soft')
       return
     }

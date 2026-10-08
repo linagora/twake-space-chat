@@ -1,15 +1,12 @@
 import { type MatrixServices } from './matrixSession'
 import {
   type SharedSessionControl,
-  type SharedSessionEvent,
   type SharedSessionTab
 } from './matrixWorker'
 import { connectRpc } from './rpc'
 import { openSsoFallbackWindow } from './ssoFallbackWindow'
 
-export type SessionEvent = SharedSessionEvent
-
-export interface SharedSession {
+interface SharedSession {
   control: SharedSessionControl
   /** The ports of the client of the worker; served once a session runs. */
   services: MatrixServices

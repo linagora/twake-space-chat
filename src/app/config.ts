@@ -55,17 +55,10 @@ export interface SentryConfig {
 
 /** The DSN (https://key@host/project), or null: Sentry stays off. */
 function readSentryDsn(value: string | undefined): string | null {
-  if (!value) return null
-  try {
-    const url = new URL(value.trim())
-    return (url.protocol === 'https:' || url.protocol === 'http:') &&
-      url.username &&
-      url.pathname.length > 1
-      ? url.toString()
-      : null
-  } catch {
-    return null
-  }
+  const dsn = readHttpsUrl(value?.trim())
+  if (!dsn) return null
+  const url = new URL(dsn)
+  return url.username && url.pathname.length > 1 ? dsn : null
 }
 
 /** An http(s) URL, or null: a link of the page never runs a script. */
@@ -79,6 +72,11 @@ function readHttpsUrl(value: string | undefined): string | null {
   } catch {
     return null
   }
+}
+
+/** An http(s) URL without its trailing slashes, or null. */
+function readBaseUrl(value: string | undefined): string | null {
+  return readHttpsUrl(value)?.replace(/\/+$/, '') ?? null
 }
 
 const DEFAULT_HOMESERVER_URL = 'https://matrix.linagora.com'
@@ -107,6 +105,7 @@ export function readConfig(
   source: Window = window,
   clientConfig: ClientConfig = parseClientConfig(null)
 ): AppConfig {
+  const ssoUrl = readBaseUrl(source.SSO_URL)
   return {
     homeserverUrl: (
       source.HOMESERVER_URL ??
@@ -114,23 +113,17 @@ export function readConfig(
       DEFAULT_HOMESERVER_URL
     ).replace(/\/+$/, ''),
     ssoIdpId: source.SSO_IDP_ID,
-    analyticsUrl:
-      readHttpsUrl(source.ANALYTICS_URL)?.replace(/\/+$/, '') ?? null,
+    analyticsUrl: readBaseUrl(source.ANALYTICS_URL),
     supportUrl: readHttpsUrl(clientConfig.supportUrl ?? undefined),
     // A template: its braces are not a URL yet
     twakeDriveUrl: /^https?:\/\//.test(source.TWAKE_DRIVE_URL ?? '')
       ? (source.TWAKE_DRIVE_URL ?? '').replace(/\/+$/, '')
       : null,
-    twakeProxyUrl:
-      readHttpsUrl(source.TWAKE_PROXY_URL)?.replace(/\/+$/, '') ?? null,
-    twakeMailUrl:
-      readHttpsUrl(source.TWAKE_MAIL_URL)?.replace(/\/+$/, '') ?? null,
+    twakeProxyUrl: readBaseUrl(source.TWAKE_PROXY_URL),
+    twakeMailUrl: readBaseUrl(source.TWAKE_MAIL_URL),
     sso:
-      readHttpsUrl(source.SSO_URL) && source.SSO_CLIENT_ID
-        ? {
-            url: (readHttpsUrl(source.SSO_URL) ?? '').replace(/\/+$/, ''),
-            clientId: source.SSO_CLIENT_ID
-          }
+      ssoUrl && source.SSO_CLIENT_ID
+        ? { url: ssoUrl, clientId: source.SSO_CLIENT_ID }
         : null,
     sentry: readSentry(source),
     webPush:

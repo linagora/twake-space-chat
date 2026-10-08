@@ -12,12 +12,12 @@ import {
   type SessionEnd
 } from './matrixSession'
 import { connectRpc } from './rpc'
+import { holdStoreLock } from './storeLock'
 
 /** Sent to the tabs: the session ended, or another owner took the keys. */
 export type SharedSessionEvent = SessionEnd | 'taken-over'
 
-export type StartResult =
-  { ok: true; credentials: MatrixCredentials } | { ok: false }
+type StartResult = { ok: true; credentials: MatrixCredentials } | { ok: false }
 
 /** What the worker serves to a tab under `control`. */
 export interface SharedSessionControl {
@@ -61,46 +61,14 @@ function broadcast(event: SharedSessionEvent): void {
   for (const listener of eventListeners) listener(event)
 }
 
-/**
- * The lock of the keys store, held until `release` or until another owner
- * steals it. Null when another owner holds it.
- */
-function holdStoreLock(
-  name: string,
-  steal: boolean,
-  onLost: () => void
-): Promise<{ release: () => void } | null> {
-  let release = (): void => undefined
-  const held = new Promise<void>(resolve => {
-    release = resolve
-  })
-  let isHeld = false
-  return new Promise(resolve => {
-    navigator.locks
-      .request(name, steal ? { steal: true } : { ifAvailable: true }, lock => {
-        if (!lock) {
-          resolve(null)
-          return undefined
-        }
-        isHeld = true
-        resolve({ release })
-        return held
-      })
-      .catch(() => {
-        if (isHeld) onLost()
-        else resolve(null)
-      })
-  })
-}
-
 async function startRunning(
   credentials: MatrixCredentials,
   options: { liveKitUrl: string | null; steal: boolean }
 ): Promise<Running | null> {
   let services: MatrixServices | null = null
   const lock = await holdStoreLock(
-    `twake-chat:${credentials.homeserverUrl}`,
-    options.steal,
+    credentials.homeserverUrl,
+    options.steal ? { steal: true } : { ifAvailable: true },
     () => {
       services?.session.stop()
       current = null

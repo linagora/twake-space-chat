@@ -9,13 +9,15 @@
  * (Drive, D36) goes through a popup the same way, back on its own redirect
  * URI: a `state` starting with STATE_PREFIX marks a callback to hand over.
  */
-export const EMBED_PREFIX = '/embed/'
-export const EMBED_CALLBACK_PATH = '/embed/callback'
+const EMBED_PREFIX = '/embed/'
+const EMBED_CALLBACK_PATH = '/embed/callback'
 const CHANNEL = 'twake-chat:embed-sso'
 const STATE_PREFIX = 'embed-'
 // The SSO of Synapse cannot be asked for `prompt=none`: a portal that waits
 // for the user, blocked in the hidden frame, is only told by its silence
 const SILENT_TIMEOUT_MS = 10_000
+/** The window of a sign-in, or of a re-authentication of the SSO. */
+export const POPUP_FEATURES = 'popup,width=520,height=680'
 
 export function isEmbedded(path: string = window.location.pathname): boolean {
   return path.startsWith(EMBED_PREFIX)
@@ -96,11 +98,7 @@ export async function signInSilently(
 export async function signInInPopup(
   authorize: (state: string) => Promise<string> | string
 ): Promise<URL> {
-  const popup = window.open(
-    '',
-    'twake-chat-sign-in',
-    'popup,width=520,height=680'
-  )
+  const popup = window.open('', 'twake-chat-sign-in', POPUP_FEATURES)
   if (!popup) throw new Error('popup_blocked')
   const state = STATE_PREFIX + crypto.randomUUID()
   // ponytail: a popup closed by the user leaves its channel open until the
