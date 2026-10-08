@@ -1,19 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Fragment, useEffect, useRef, useState, type ReactElement } from 'react'
+import { useEffect, useRef, useState, type ReactElement } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { Icon, Info, Magnifier } from '@linagora/twake-icons'
-import { Alert, Button, LinearProgress, Typography } from '@linagora/twake-mui'
+import { Alert, Button, Typography } from '@linagora/twake-mui'
 
-import { findFirstUnreadId, startsDay, startsGroup } from '@/domain/message'
+import { findFirstUnreadId } from '@/domain/message'
 import { canPost } from '@/domain/room'
 import { CallLayout } from '@/ds/CallLayout/CallLayout'
-import { Composer, type ComposerSuggestion } from '@/ds/Composer/Composer'
-import { DayDivider, NewMessagesDivider } from '@/ds/Divider/Divider'
+import { type ComposerSuggestion } from '@/ds/Composer/Composer'
 import { DropZone } from '@/ds/DropZone/DropZone'
 import { EmptyConversation } from '@/ds/EmptyConversation/EmptyConversation'
 import { IconAction } from '@/ds/IconAction/IconAction'
-import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { Loading } from '@/ds/Loading/Loading'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { PinnedBanner } from '@/ds/PinnedBanner/PinnedBanner'
@@ -23,18 +21,16 @@ import { Timeline } from '@/ds/Timeline/Timeline'
 import { TypingIndicator } from '@/ds/TypingIndicator/TypingIndicator'
 
 import { BackToList, ListFoldButton } from './BackToList'
-import { MessageItem } from './MessageItem'
+import { ConversationComposer } from './ConversationComposer'
+import { MessageRun } from './MessageRun'
 import { PersonAvatar } from './PersonAvatar'
 import { PollDialog } from './PollDialog'
 import { CallButton, OngoingCallBanner } from './calls/CallEntry'
 import { CallView } from './calls/CallView'
 import { useFullPageCall, useIsInCall } from './calls/useCall'
 import { useChatApp } from './chatAppContext'
-import { composerFormatting } from './composerFormatting'
 import { describeError } from './describeError'
 import { draftKey } from './drafts'
-import { emojiCategories, emojiSuggestions } from './emojis'
-import { formatDay } from './format'
 import {
   chatKeys,
   chatViewQuery,
@@ -45,15 +41,11 @@ import {
   roomListQuery
 } from './queries'
 import { setRoomSearchMatches, useRoomSearchMatches } from './roomSearchMatches'
-import { useAttachmentSender } from './useAttachmentSender'
 import { useCommandSuggestions } from './useCommandSuggestions'
-import { useDrivePicker } from './useDrivePicker'
-import { useGifPicker } from './useGifPicker'
+import { useConversationUploads } from './useConversationUploads'
 import { useI18n, type Translate } from './useI18n'
-import { useMemberSuggestions } from './useMemberSuggestions'
 import { useMessageActions } from './useMessageActions'
 import { useIsMyAssistant } from './useMyBot'
-import { useScribe } from './useScribe'
 import { useStatus } from './useStatus'
 import { useVoiceMessage } from './useVoiceMessage'
 
@@ -167,7 +159,7 @@ export function ChatPane({
   mentionInsertion: { id: number; suggestion: ComposerSuggestion } | null
 }): ReactElement {
   const assistant = useIsMyAssistant()
-  const { t, lang } = useI18n()
+  const { t } = useI18n()
   const { app, accountKey, userId: ownUserId } = useChatApp()
   const queryClient = useQueryClient()
   // In a call, on a large screen: the call first, the conversation in a
@@ -333,14 +325,19 @@ export function ChatPane({
       focusTries.current += 1
       loadOlder.mutate()
     }
-  }, [focusEventId, isFocusLoaded, view?.hasOlderMessages, loadOlder])
+  }, [
+    focusEventId,
+    isFocusLoaded,
+    view?.hasOlderMessages,
+    loadOlder.isPending,
+    loadOlder.mutate
+  ])
 
   const describe = (error: string): string =>
     error === 'room_not_ready'
       ? t('chat.notReady')
       : t('chat.sendFailed', { reason: describeError(t, error) })
 
-  const suggestMembers = useMemberSuggestions(roomId)
   const botCommands = useCommandSuggestions(roomId)
   // The only trust a room shows: something the user can act on
   const { data: identityWarnings = [] } = useQuery({
@@ -381,15 +378,17 @@ export function ChatPane({
     mayPost,
     draftKey(roomId)
   )
-  const attachments = useAttachmentSender(roomId, null, setProblem)
+  const uploads = useConversationUploads({
+    roomId,
+    threadId: null,
+    report: setProblem,
+    isReady: !isPending && view !== undefined,
+    onSending: () => {
+      wasNearBottom.current = true
+    }
+  })
+  const { attachments } = uploads
   const voice = useVoiceMessage(roomId, setProblem)
-  const gif = useGifPicker(roomId, null, setProblem)
-  // A file or a GIF going out: they share the progress bar
-  const upload = attachments.isSending
-    ? attachments
-    : gif.isSending
-      ? gif
-      : null
   const [isPollOpen, setIsPollOpen] = useState(false)
   const [searchParams, setSearchParams] = useSearchParams()
   // « Go to a date »: read the history back to that day, then show its
@@ -417,7 +416,7 @@ export function ChatPane({
       view.messages.find(message => message.sentAt >= start) ??
       view.messages.at(-1)
     setSearchParams(target ? { event: target.id } : {}, { replace: true })
-  }, [focusDate, view, loadOlder, setSearchParams])
+  }, [focusDate, view, loadOlder.isPending, loadOlder.mutate, setSearchParams])
   const { data: pins } = useQuery(pinsQuery(app, accountKey, roomId))
   // Each click shows the next pinned message, from the last pinned
   const [pinIndex, setPinIndex] = useState(0)
@@ -443,18 +442,12 @@ export function ChatPane({
       input: 'pointer'
     })
   }
-  const attach = (files: readonly File[]): void => {
-    wasNearBottom.current = true
-    attachments.send(files)
-  }
-  const drive = useDrivePicker(roomId, attach, !isPending && view !== undefined)
   // The AI never reads a private encrypted conversation (Clément, 2026-10-08)
-  const scribe = useScribe(roomId, setProblem)
   const isPrivateEncrypted =
     listedRoom?.kind === 'direct' && listedRoom.isEncrypted === true
 
   return (
-    <DropZone label={t('chat.dropToSend')} onDrop={attach}>
+    <DropZone label={t('chat.dropToSend')} onDrop={uploads.attach}>
       <PaneHeader
         level={1}
         focusKey={roomId}
@@ -629,42 +622,18 @@ export function ChatPane({
               }}
             />
           ) : null}
-          {messages.map((message, index) => (
-            <Fragment key={message.id}>
-              {startsDay(messages, index) ? (
-                <DayDivider
-                  label={formatDay(message.sentAt, Date.now(), lang)}
-                />
-              ) : null}
-              {message.id === firstNewId ? (
-                <NewMessagesDivider label={t('chat.newMessages')} />
-              ) : null}
-              <MessageItem
-                roomId={roomId}
-                message={message}
-                isFirstOfGroup={
-                  message.id === firstNewId || startsGroup(messages, index)
-                }
-                onOpenThread={onOpenThread}
-                onOpenProfile={onOpenProfile}
-                isHighlighted={message.id === focusEventId}
-                actions={messageActions.actionsFor(message)}
-              />
-            </Fragment>
-          ))}
+          <MessageRun
+            roomId={roomId}
+            messages={messages}
+            actionsFor={messageActions.actionsFor}
+            firstNewId={firstNewId}
+            focusEventId={focusEventId}
+            onOpenThread={onOpenThread}
+            onOpenProfile={onOpenProfile}
+          />
           {attachments.outgoing}
         </Timeline>
-        {/* Said when a file starts going out (WCAG 4.1.3) */}
-        <LiveStatus text={upload ? t('chat.sendingFile') : ''} />
-        {/* An image shows its own progress, on itself */}
-        {upload && !attachments.outgoing ? (
-          <LinearProgress
-            variant={upload.progress === null ? 'indeterminate' : 'determinate'}
-            value={upload.progress ?? undefined}
-            aria-label={t('chat.sendingFile')}
-            data-testid="upload-progress"
-          />
-        ) : null}
+        {uploads.progress}
         {/* The composer shows it on its edge */}
         {mayPost && !voice.recorder ? null : (
           <TypingIndicator label={typingLabel} />
@@ -702,45 +671,22 @@ export function ChatPane({
         {mayPost && voice.recorder ? (
           voice.recorder
         ) : mayPost ? (
-          <Composer
-            key={messageActions.composer.key}
-            insertion={mentionInsertion}
+          <ConversationComposer
+            roomId={roomId}
             placeholder={t('chat.composer')}
-            attachLabel={t('chat.attach')}
-            computerLabel={t('chat.attachComputer')}
-            sendLabel={t('common.send')}
-            context={messageActions.composer.context}
-            initialText={messageActions.composer.initialText}
-            onSend={messageActions.composer.onSend}
-            suggest={suggestMembers}
-            suggestionsLabel={t('chat.mentionSuggestions')}
-            suggestCommands={
-              botCommands.commands.length > 0 ? botCommands.suggest : undefined
-            }
-            commandsLabel={t('chat.commandSuggestions')}
-            suggestEmojis={emojiSuggestions}
-            emojisLabel={t('chat.emojiSuggestions')}
-            formatting={composerFormatting(t, app, roomId)}
+            messageActions={messageActions}
+            uploads={uploads}
+            botCommands={botCommands}
+            messages={messages}
+            report={setProblem}
+            hasScribe={!isPrivateEncrypted}
+            insertion={mentionInsertion}
             typing={typingLabel}
-            scribe={isPrivateEncrypted ? undefined : scribe}
             focusKey={roomId}
-            emoji={{
-              buttonLabel: t('emoji.insert'),
-              pickerLabel: t('emoji.picker'),
-              categories: emojiCategories(t),
-              labelFor: emoji => t('emoji.insertOne', { emoji })
-            }}
             onTextChange={text => {
-              messageActions.composer.onTextChange(text)
               app.notifyTyping(roomId, text.trim() !== '')
             }}
-            onEditLast={() => messageActions.composer.editLatest(messages)}
-            onAttach={file => {
-              attach([file])
-            }}
-            drive={drive.button}
             voice={voice.button}
-            gif={gif.button}
             poll={
               app.createPoll
                 ? {
@@ -761,9 +707,7 @@ export function ChatPane({
         )}
       </CallLayout>
       {messageActions.dialog}
-      {attachments.dialog}
-      {drive.dialog}
-      {gif.dialog}
+      {uploads.dialogs}
       {isPollOpen ? (
         <PollDialog
           roomId={roomId}

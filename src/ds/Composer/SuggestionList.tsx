@@ -1,0 +1,94 @@
+// The list over the field that offers people, commands or emojis while the
+// caret is in their word. The text keeps the focus; the list is a listbox.
+import { type ReactElement } from 'react'
+
+import { Box, Paper } from '@linagora/twake-mui'
+
+import { type ComposerSuggestion } from './types'
+import { Highlight } from '../Highlight/Highlight'
+
+export function SuggestionList({
+  id,
+  kind,
+  label,
+  query,
+  suggestions,
+  activeIndex,
+  onPick
+}: {
+  id: string
+  kind: string
+  label: string | undefined
+  /** What was typed: shown in bold in each label. */
+  query: string
+  suggestions: readonly ComposerSuggestion[]
+  activeIndex: number
+  onPick: (suggestion: ComposerSuggestion) => void
+}): ReactElement {
+  return (
+    <Paper
+      id={id}
+      role="listbox"
+      aria-label={label}
+      data-testid={`${kind}-suggestions`}
+      elevation={3}
+      sx={{
+        position: 'absolute',
+        bottom: 'calc(100% + 8px)',
+        left: 0,
+        zIndex: 2,
+        minWidth: 280,
+        maxWidth: '100%',
+        py: 0.5,
+        borderRadius: 3
+      }}
+    >
+      {suggestions.map((suggestion, index) => (
+        <Box
+          key={suggestion.id}
+          id={`${id}-${String(index)}`}
+          role="option"
+          aria-selected={index === activeIndex}
+          data-testid={`${kind}-suggestion`}
+          // Keeps the focus in the text while clicking
+          onMouseDown={event => {
+            event.preventDefault()
+          }}
+          onClick={() => {
+            onPick(suggestion)
+          }}
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1.5,
+            px: 2,
+            py: 0.75,
+            cursor: 'pointer',
+            backgroundColor:
+              index === activeIndex ? 'action.selected' : undefined,
+            '&:hover': { backgroundColor: 'action.hover' }
+          }}
+        >
+          {suggestion.avatar}
+          <Box sx={{ minWidth: 0 }}>
+            <Box sx={{ typography: 'body2', fontWeight: 500 }}>
+              <Highlight text={suggestion.label} query={query} />
+            </Box>
+            {suggestion.detail ? (
+              <Box
+                sx={{
+                  typography: 'caption',
+                  color: 'text.secondary',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis'
+                }}
+              >
+                {suggestion.detail}
+              </Box>
+            ) : null}
+          </Box>
+        </Box>
+      ))}
+    </Paper>
+  )
+}

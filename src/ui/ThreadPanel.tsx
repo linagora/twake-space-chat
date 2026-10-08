@@ -1,17 +1,13 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Fragment, useEffect, useRef, useState, type ReactElement } from 'react'
+import { useEffect, useRef, useState, type ReactElement } from 'react'
 
 import { CheckCircle, Cross, Dash, Dots, Icon, Up } from '@linagora/twake-icons'
-import { LinearProgress, Typography } from '@linagora/twake-mui'
+import { Typography } from '@linagora/twake-mui'
 
-import { startsDay, startsGroup } from '@/domain/message'
 import { type ThreadPref } from '@/domain/threadFollow'
-import { Composer } from '@/ds/Composer/Composer'
-import { DayDivider } from '@/ds/Divider/Divider'
 import { DropZone } from '@/ds/DropZone/DropZone'
 import { FloatingWindow } from '@/ds/FloatingWindow/FloatingWindow'
 import { IconAction } from '@/ds/IconAction/IconAction'
-import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { Loading } from '@/ds/Loading/Loading'
 import {
   MessageToolbarMenu,
@@ -22,22 +18,16 @@ import { ResolvedMark } from '@/ds/ResolvedMark/ResolvedMark'
 import { Stack } from '@/ds/Stack/Stack'
 import { Timeline } from '@/ds/Timeline/Timeline'
 
-import { MessageItem } from './MessageItem'
+import { ConversationComposer } from './ConversationComposer'
+import { MessageRun } from './MessageRun'
 import { useChatApp } from './chatAppContext'
-import { composerFormatting } from './composerFormatting'
 import { describeError } from './describeError'
 import { draftKey } from './drafts'
-import { emojiCategories, emojiSuggestions } from './emojis'
-import { formatDay } from './format'
 import { chatKeys } from './queries'
-import { useAttachmentSender } from './useAttachmentSender'
 import { useCommandSuggestions } from './useCommandSuggestions'
-import { useDrivePicker } from './useDrivePicker'
-import { useGifPicker } from './useGifPicker'
+import { useConversationUploads } from './useConversationUploads'
 import { useI18n } from './useI18n'
-import { useMemberSuggestions } from './useMemberSuggestions'
 import { useMessageActions } from './useMessageActions'
-import { useScribe } from './useScribe'
 
 /**
  * A thread in a window over the room (DECISION.md D3): it folds down to its
@@ -54,7 +44,7 @@ export function ThreadPanel({
   onClose: () => void
   onOpenProfile: (userId: string, source: 'author' | 'mention') => void
 }): ReactElement {
-  const { t, lang } = useI18n()
+  const { t } = useI18n()
   const [isMinimized, setIsMinimized] = useState(false)
   const [menu, setMenu] = useState<HTMLElement | null>(null)
   const { app, accountKey } = useChatApp()
@@ -188,23 +178,13 @@ export function ThreadPanel({
     draftKey(roomId, threadId)
   )
 
-  const attachments = useAttachmentSender(roomId, threadId, setProblem)
-  const drive = useDrivePicker(
+  const uploads = useConversationUploads({
     roomId,
-    files => {
-      attachments.send(files)
-    },
-    messages !== undefined
-  )
-  const scribe = useScribe(roomId, setProblem)
-  const gif = useGifPicker(roomId, threadId, setProblem)
-  // A file or a GIF going out: they share the progress bar
-  const upload = attachments.isSending
-    ? attachments
-    : gif.isSending
-      ? gif
-      : null
-  const suggestMembers = useMemberSuggestions(roomId)
+    threadId,
+    report: setProblem,
+    isReady: messages !== undefined
+  })
+  const { attachments } = uploads
 
   return (
     <FloatingWindow
@@ -271,47 +251,23 @@ export function ThreadPanel({
           setMenu(null)
         }}
       />
-      <DropZone label={t('chat.dropToSend')} onDrop={attachments.send}>
+      <DropZone label={t('chat.dropToSend')} onDrop={uploads.attach}>
         <Stack grow>
-          <Timeline
-            label={t('chat.threadTimeline')}
-            scroller={scroller}
-            onScroll={() => undefined}
-          >
+          <Timeline label={t('chat.threadTimeline')} scroller={scroller}>
             {messages === undefined ? (
               <Loading label={t('common.loading')} />
             ) : null}
-            {messages?.map((message, index) => (
-              <Fragment key={message.id}>
-                {startsDay(messages, index) ? (
-                  <DayDivider
-                    label={formatDay(message.sentAt, Date.now(), lang)}
-                  />
-                ) : null}
-                <MessageItem
-                  roomId={roomId}
-                  message={message}
-                  isFirstOfGroup={startsGroup(messages, index)}
-                  actions={messageActions.actionsFor(message)}
-                  onOpenProfile={onOpenProfile}
-                />
-              </Fragment>
-            ))}
+            {messages ? (
+              <MessageRun
+                roomId={roomId}
+                messages={messages}
+                actionsFor={messageActions.actionsFor}
+                onOpenProfile={onOpenProfile}
+              />
+            ) : null}
             {attachments.outgoing}
           </Timeline>
-          {/* Said when a file starts going out (WCAG 4.1.3) */}
-          <LiveStatus text={upload ? t('chat.sendingFile') : ''} />
-          {/* An image shows its own progress, on itself */}
-          {upload && !attachments.outgoing ? (
-            <LinearProgress
-              variant={
-                upload.progress === null ? 'indeterminate' : 'determinate'
-              }
-              value={upload.progress ?? undefined}
-              aria-label={t('chat.sendingFile')}
-              data-testid="upload-progress"
-            />
-          ) : null}
+          {uploads.progress}
           {problem ? (
             <Stack paddingX={2}>
               <Typography variant="body2" color="error" role="alert">
@@ -319,45 +275,17 @@ export function ThreadPanel({
               </Typography>
             </Stack>
           ) : null}
-          <Composer
-            key={messageActions.composer.key}
+          <ConversationComposer
+            roomId={roomId}
             placeholder={t('chat.replyInThread')}
-            attachLabel={t('chat.attach')}
-            computerLabel={t('chat.attachComputer')}
-            sendLabel={t('common.send')}
-            context={messageActions.composer.context}
-            initialText={messageActions.composer.initialText}
-            onSend={messageActions.composer.onSend}
-            suggest={suggestMembers}
-            suggestionsLabel={t('chat.mentionSuggestions')}
-            suggestCommands={
-              botCommands.commands.length > 0 ? botCommands.suggest : undefined
-            }
-            commandsLabel={t('chat.commandSuggestions')}
-            suggestEmojis={emojiSuggestions}
-            emojisLabel={t('chat.emojiSuggestions')}
-            formatting={composerFormatting(t, app, roomId)}
-            scribe={scribe}
-            emoji={{
-              buttonLabel: t('emoji.insert'),
-              pickerLabel: t('emoji.picker'),
-              categories: emojiCategories(t),
-              labelFor: emoji => t('emoji.insertOne', { emoji })
-            }}
-            onTextChange={messageActions.composer.onTextChange}
-            onEditLast={() =>
-              messageActions.composer.editLatest(messages ?? [])
-            }
-            onAttach={file => {
-              attachments.send([file])
-            }}
-            drive={drive.button}
-            gif={gif.button}
+            messageActions={messageActions}
+            uploads={uploads}
+            botCommands={botCommands}
+            messages={messages ?? []}
+            report={setProblem}
           />
           {messageActions.dialog}
-          {attachments.dialog}
-          {drive.dialog}
-          {gif.dialog}
+          {uploads.dialogs}
         </Stack>
       </DropZone>
     </FloatingWindow>

@@ -1,18 +1,7 @@
 // Local design system: the Material icons of the formatting toolbar, which
 // twake-icons does not have. To add to twake-icons, then remove.
-import { type ReactElement, type SVGAttributes } from 'react'
-
 import { type TextFormat } from './applyFormat'
-
-type SvgIcon = (props: SVGAttributes<SVGSVGElement>) => ReactElement
-
-const icon =
-  (path: string): SvgIcon =>
-  props => (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" {...props}>
-      <path d={path} />
-    </svg>
-  )
+import { icon, type SvgIcon } from '../icons'
 
 export const FORMAT_ICONS: Record<TextFormat, SvgIcon> = {
   bold: icon(

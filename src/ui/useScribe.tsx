@@ -1,3 +1,4 @@
+import { SCRIBE_OPTIONS, type ScribePrompt } from '@/domain/scribe'
 import { type ComposerProps } from '@/ds/Composer/Composer'
 
 import { useChatApp } from './chatAppContext'
@@ -23,8 +24,11 @@ export function useScribe(
   return {
     label: t('scribe.label'),
     optionsLabel: t('scribe.options'),
+    options: SCRIBE_OPTIONS,
     labelFor: name => t(`scribe.option.${name}`),
-    onPick: async (prompt, text) => {
+    onPick: async (name, text) => {
+      // One of the options above
+      const prompt = name as ScribePrompt
       app.trackUiAction({
         name: 'scribe_used',
         roomId,

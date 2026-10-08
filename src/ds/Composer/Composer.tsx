@@ -3,44 +3,27 @@
 // for twake-ui.
 import {
   useEffect,
-  useId,
   useRef,
   useState,
   type KeyboardEvent,
   type ReactElement,
-  type ReactNode,
   type SyntheticEvent
 } from 'react'
 
-import { Cross, Drive, Icon, Laptop, Send } from '@linagora/twake-icons'
-import {
-  Box,
-  IconButton,
-  InputBase,
-  ListItemIcon,
-  Menu,
-  MenuItem,
-  Paper,
-  Popover,
-  Tooltip,
-  useTheme
-} from '@linagora/twake-mui'
+import { Cross, Icon, Send } from '@linagora/twake-icons'
+import { Box, InputBase, Popover, useTheme } from '@linagora/twake-mui'
 
-import { findCommandQuery } from '@/domain/botCommand'
-import { findEmojiQuery } from '@/domain/emojiShortcode'
-import { type ScribePrompt } from '@/domain/scribe'
 import { IconAction } from '@/ds/IconAction/IconAction'
 
-import { ScribeBar, type ScribeBarProps } from './ScribeBar'
+import { AttachMenu } from './AttachMenu'
 import {
-  applyFormat,
-  FORMATS,
-  formatOfKey,
-  type FormatShortcut,
-  type TextFormat
-} from './applyFormat'
-import { findMentionQuery } from './findMentionQuery'
-import { FORMAT_ICONS } from './formatIcons'
+  FormatTab,
+  FormatToolbar,
+  type FormattingLabels,
+  type ScribeProps
+} from './FormatToolbar'
+import { SuggestionList } from './SuggestionList'
+import { type TextFormat } from './applyFormat'
 import { isInCodeBlock } from './isInCodeBlock'
 import {
   closeCodeBlock,
@@ -49,13 +32,16 @@ import {
   serializeSegments,
   type Segment
 } from './segments'
+import { type ComposerSuggestion, type ComposerTrigger } from './types'
+import { useFormatting } from './useFormatting'
+import { useSuggestions } from './useSuggestions'
 import { EmojiPicker, type EmojiCategory } from '../EmojiPicker/EmojiPicker'
-import { Highlight } from '../Highlight/Highlight'
-import { KEY_STEPS } from '../MessageToolbar/MessageToolbar'
 import { TypingIndicator } from '../TypingIndicator/TypingIndicator'
-import { AddCircle, ExpandMore, Gif, Mic, Poll, Smiley } from '../icons'
-import { arriving, EASE_OUT } from '../motion'
+import { Gif, Mic, Smiley } from '../icons'
+import { arriving } from '../motion'
 import { wallpaper } from '../wallpaper'
+
+export type { ComposerSuggestion, ComposerTrigger }
 
 /** What the next message does besides being sent: answer, or correct. */
 export interface ComposerContext {
@@ -64,18 +50,6 @@ export interface ComposerContext {
   text: string
   cancelLabel: string
   onCancel: () => void
-}
-
-/** A person offered after « @ ». */
-export interface ComposerSuggestion {
-  id: string
-  /** Inserted in the text. */
-  label: string
-  /** Shown under the label: the user id. */
-  detail?: string
-  avatar?: ReactNode
-  /** Inserted in place of the label, without a space after (an emoji). */
-  insert?: string
 }
 
 export interface ComposerProps {
@@ -90,22 +64,12 @@ export interface ComposerProps {
   initialText?: string
   /** `picked`: the suggestions chosen while writing this text. */
   onSend: (text: string, picked: readonly ComposerSuggestion[]) => void
-  /** The people offered after « @ »; absent: no completion. */
-  suggest?: (query: string) => readonly ComposerSuggestion[]
-  /** Names the list of suggestions for screen readers. */
-  suggestionsLabel?: string
   /**
-   * The commands of the bots of the room, offered when the text starts with
-   * « / » (`label` is the command, `detail` what it does); absent: none.
+   * The words that offer suggestions (people after « @ », commands after
+   * « / », emojis after « : »), asked in order: the first whose `find`
+   * returns a query shows its list. Absent or empty: no completion.
    */
-  suggestCommands?: (query: string) => readonly ComposerSuggestion[]
-  commandsLabel?: string
-  /**
-   * The emojis offered after « : » and a letter (« :sm »), outside code;
-   * `insert` is the emoji; absent: none.
-   */
-  suggestEmojis?: (query: string) => readonly ComposerSuggestion[]
-  emojisLabel?: string
+  triggers?: readonly ComposerTrigger[]
   /**
    * A suggestion to insert from outside (« Mention » on a profile): each new
    * `id` inserts it at the caret, as if picked after « @ ».
@@ -158,12 +122,7 @@ export interface ComposerProps {
    * blocks…), folded behind a tab at the top left of the field until the
    * user opens it; absent: none. The Markdown it writes is sent as HTML.
    */
-  formatting?: {
-    /** Names the toolbar: « Formatting ». */
-    label: string
-    labelFor: (format: TextFormat) => string
-    /** The arrow that unfolds the formats beyond the main ones. */
-    moreLabel: string
+  formatting?: FormattingLabels & {
     /** Each format applied, by a button or a shortcut. */
     onFormat?: (format: TextFormat, input: 'pointer' | 'keyboard') => void
     /** Names the field of a code block: « Code ». */
@@ -176,48 +135,10 @@ export interface ComposerProps {
    * (D53): its options take the place of the formats; the answer of
    * `onPick`, if any, takes the place of the text. Absent: none.
    */
-  scribe?: Omit<
-    ScribeBarProps,
-    'isOpen' | 'onToggle' | 'disabled' | 'isBusy' | 'onPick'
-  > & {
-    onPick: (prompt: ScribePrompt, text: string) => Promise<string | null>
+  scribe?: ScribeProps & {
+    onPick: (prompt: string, text: string) => Promise<string | null>
   }
 }
-
-// On one line with the Scribe, the arrow unfolds the others
-const MAIN_FORMATS: ReadonlySet<TextFormat> = new Set([
-  'bold',
-  'italic',
-  'strike',
-  'link',
-  'bullet_list',
-  'code'
-])
-
-const IS_MAC =
-  typeof navigator !== 'undefined' &&
-  /Mac|iPhone|iPad/.test(navigator.userAgent)
-
-const keyName = (code: string): string => code.replace(/^(Key|Digit)/, '')
-
-/** « ⌘ ⌥ ⇧ C » on a Mac, « Ctrl Alt Shift C » elsewhere. */
-function shortcutKeys({ code, shift, alt }: FormatShortcut): string[] {
-  return [
-    IS_MAC ? '⌘' : 'Ctrl',
-    ...(alt ? [IS_MAC ? '⌥' : 'Alt'] : []),
-    ...(shift ? [IS_MAC ? '⇧' : 'Shift'] : []),
-    keyName(code)
-  ]
-}
-
-/** As `aria-keyshortcuts` wants it: « Meta+Alt+Shift+C ». */
-const ariaShortcut = ({ code, shift, alt }: FormatShortcut): string =>
-  [
-    IS_MAC ? 'Meta' : 'Control',
-    ...(alt ? ['Alt'] : []),
-    ...(shift ? ['Shift'] : []),
-    keyName(code)
-  ].join('+')
 
 export function Composer({
   placeholder,
@@ -228,12 +149,7 @@ export function Composer({
   context,
   initialText = '',
   onSend,
-  suggest,
-  suggestionsLabel,
-  suggestCommands,
-  commandsLabel,
-  suggestEmojis,
-  emojisLabel,
+  triggers = [],
   onTextChange,
   onEditLast,
   insertion,
@@ -278,11 +194,6 @@ export function Composer({
       element?.setSelectionRange(from, to)
     })
   }
-  const fileInput = useRef<HTMLInputElement>(null)
-  const [attachAnchor, setAttachAnchor] = useState<HTMLElement | null>(null)
-  const attachMenuId = useId()
-  // With another source, the « + » opens a menu; alone, it picks a file
-  const hasAttachMenu = Boolean(drive ?? poll)
   // The edge of the field at 3:1 at least (WCAG 1.4.11), as the text fields
   // of the theme; its tab takes the same
   const edge =
@@ -299,38 +210,8 @@ export function Composer({
       backgroundColor: theme.alpha(palette.primary.main, 0.3)
     }
   }
-  const listId = useId()
   const [caret, setCaret] = useState(initialText.length)
   const [picked, setPicked] = useState<ComposerSuggestion[]>([])
-  const [active, setActive] = useState(0)
-  // Escape closes the list until another « @ » is typed
-  const [dismissedAt, setDismissedAt] = useState<number | null>(null)
-  // What the caret is in: a « /command » at the start, a « :emoji » outside
-  // code or a « @person » anywhere; the list offers one of them
-  const command = suggestCommands ? findCommandQuery(text, caret) : null
-  const emojiQuery =
-    !command && suggestEmojis && !isInCodeBlock(text, caret)
-      ? findEmojiQuery(text, caret)
-      : null
-  const mention =
-    !command && !emojiQuery && suggest ? findMentionQuery(text, caret) : null
-  const query = command ?? emojiQuery ?? mention
-  const kind = command ? 'command' : emojiQuery ? 'emoji' : 'mention'
-  const suggestFor = command
-    ? suggestCommands
-    : emojiQuery
-      ? suggestEmojis
-      : suggest
-  const suggestions =
-    query && query.start !== dismissedAt
-      ? (suggestFor?.(query.query) ?? [])
-      : []
-  const listLabel = command
-    ? commandsLabel
-    : emojiQuery
-      ? emojisLabel
-      : suggestionsLabel
-  const activeIndex = Math.min(active, suggestions.length - 1)
 
   const changeSegments = (next: Segment[]): void => {
     setSegments(next)
@@ -343,7 +224,6 @@ export function Composer({
       )
     )
     setCaret(nextCaret)
-    setActive(0)
   }
   // The selection, or the line of « ``` » just typed, becomes a card
   const openCard = (from: number, to: number, code: string): void => {
@@ -388,12 +268,6 @@ export function Composer({
     // Only a new insertion, not a new caret, inserts again
   }, [insertionId])
 
-  // Folded behind its tab until the user opens it
-  const [isFormattingOpen, setIsFormattingOpen] = useState(false)
-  const formattingId = useId()
-  // Open, its options in place of the formats, folded away to the left
-  const [isScribeOpen, setIsScribeOpen] = useState(false)
-  const [isScribeBusy, setIsScribeBusy] = useState(false)
   // The answer of the scribe in place of the whole message
   const replaceText = (next: string): void => {
     const replaced: Segment[] = formatting
@@ -406,55 +280,31 @@ export function Composer({
     setCaret(end)
     focusField(last, end)
   }
-
-  // The main formats only, until the arrow unfolds them all
-  const [hasAllFormats, setHasAllFormats] = useState(false)
-  const shownFormats = hasAllFormats
-    ? FORMATS
-    : FORMATS.filter(({ format: each }) => MAIN_FORMATS.has(each))
-  // The toolbar is one tab stop; the arrows move between its buttons
-  const [activeFormat, setActiveFormat] = useState(0)
-  const formatButtons = useRef<(HTMLButtonElement | null)[]>([])
-  const format = (chosen: TextFormat, method: 'pointer' | 'keyboard'): void => {
-    const element = input.current
-    if (!element) return
-    if (chosen === 'code_block') {
-      const { selectionStart: from, selectionEnd: to } = element
-      formatting?.onFormat?.(chosen, method)
-      openCard(from, to, text.slice(from, to))
-      return
+  const formats = useFormatting({
+    onFormat: formatting?.onFormat,
+    scribe,
+    text,
+    message,
+    input,
+    changeText,
+    openCard,
+    replaceText
+  })
+  const suggestions = useSuggestions({
+    triggers,
+    text,
+    caret,
+    apply: (next, position) => {
+      changeText(next, position)
+      requestAnimationFrame(() => {
+        input.current?.focus()
+        input.current?.setSelectionRange(position, position)
+      })
+    },
+    onPicked: suggestion => {
+      setPicked(current => [...current, suggestion])
     }
-    const change = applyFormat(
-      text,
-      element.selectionStart,
-      element.selectionEnd,
-      chosen
-    )
-    const next =
-      text.slice(0, change.from) + change.insert + text.slice(change.to)
-    const [from, to] = change.selection
-    changeText(next, to)
-    formatting?.onFormat?.(chosen, method)
-    requestAnimationFrame(() => {
-      element.focus()
-      element.setSelectionRange(from, to)
-    })
-  }
-
-  const pick = (suggestion: ComposerSuggestion): void => {
-    if (!query) return
-    // A command keeps its « / »: the text shows what the bot gets
-    const inserted =
-      suggestion.insert ?? `${command ? '/' : ''}${suggestion.label} `
-    const next = text.slice(0, query.start) + inserted + text.slice(caret)
-    const position = query.start + inserted.length
-    changeText(next, position)
-    if (mention) setPicked(current => [...current, suggestion])
-    requestAnimationFrame(() => {
-      input.current?.focus()
-      input.current?.setSelectionRange(position, position)
-    })
-  }
+  })
 
   useEffect(() => {
     if (focusKey === undefined) return
@@ -483,33 +333,8 @@ export function Composer({
     setCaret(0)
   }
   const handleKey = (event: KeyboardEvent): void => {
-    const shortcut = formatting ? formatOfKey(event, IS_MAC) : null
-    if (shortcut) {
-      event.preventDefault()
-      format(shortcut, 'keyboard')
-      return
-    }
-    const chosen = suggestions[activeIndex]
-    if (chosen && query) {
-      const count = suggestions.length
-      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-        event.preventDefault()
-        setActive(
-          (activeIndex + (event.key === 'ArrowDown' ? 1 : count - 1)) % count
-        )
-        return
-      }
-      if (event.key === 'Enter' || event.key === 'Tab') {
-        event.preventDefault()
-        pick(chosen)
-        return
-      }
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        setDismissedAt(query.start)
-        return
-      }
-    }
+    if (formatting && formats.handleShortcut(event)) return
+    if (suggestions.handleKey(event)) return
     if (
       event.key === 'ArrowUp' &&
       message === '' &&
@@ -597,17 +422,6 @@ export function Composer({
         </Box>
       ) : null}
       <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1.5 }}>
-        <input
-          ref={fileInput}
-          type="file"
-          hidden
-          data-testid="composer-file"
-          onChange={event => {
-            const file = event.target.files?.[0]
-            if (file) onAttach?.(file)
-            event.target.value = ''
-          }}
-        />
         <Box
           sx={{
             position: 'relative',
@@ -647,321 +461,31 @@ export function Composer({
             />
           </Box>
           {formatting ? (
-            // A tab that sticks out of the edge, as on a folder: its arrow
-            // unfolds the formats over the text
-            <Box
-              sx={{
-                position: 'absolute',
-                bottom: '100%',
-                left: 12,
-                zIndex: 1,
-                // No line box under the button: the tab sits on the edge
-                display: 'flex'
-              }}
-            >
-              <IconAction
-                size="small"
-                label={formatting.label}
-                aria-expanded={isFormattingOpen}
-                aria-controls={isFormattingOpen ? formattingId : undefined}
-                data-testid="composer-formatting-toggle"
-                onClick={() => {
-                  setIsFormattingOpen(!isFormattingOpen)
-                }}
-                sx={{
-                  width: 40,
-                  height: 24,
-                  border: 1,
-                  borderBottom: 0,
-                  borderColor: edge,
-                  // Over the rounded corners the theme gives every icon button
-                  '&&': { borderRadius: '8px 8px 0 0' },
-                  color: 'text.secondary',
-                  // Opaque: it hides the edge of the field under it
-                  backgroundColor: 'background.paper',
-                  '&:hover': {
-                    color: 'text.primary',
-                    backgroundColor: 'background.paper'
-                  },
-                  '& svg': {
-                    transform: isFormattingOpen ? 'none' : 'rotate(180deg)',
-                    transition: `transform 200ms ${EASE_OUT}`
-                  }
-                }}
-              >
-                <Icon icon={ExpandMore} size={20} />
-              </IconAction>
-            </Box>
+            <FormatTab
+              label={formatting.label}
+              formatting={formats}
+              edge={edge}
+            />
           ) : null}
-          {suggestions.length > 0 ? (
-            <Paper
-              id={listId}
-              role="listbox"
-              aria-label={listLabel}
-              data-testid={`${kind}-suggestions`}
-              elevation={3}
-              sx={{
-                position: 'absolute',
-                bottom: 'calc(100% + 8px)',
-                left: 0,
-                zIndex: 2,
-                minWidth: 280,
-                maxWidth: '100%',
-                py: 0.5,
-                borderRadius: 3
-              }}
-            >
-              {suggestions.map((suggestion, index) => (
-                <Box
-                  key={suggestion.id}
-                  id={`${listId}-${String(index)}`}
-                  role="option"
-                  aria-selected={index === activeIndex}
-                  data-testid={`${kind}-suggestion`}
-                  // Keeps the focus in the text while clicking
-                  onMouseDown={event => {
-                    event.preventDefault()
-                  }}
-                  onClick={() => {
-                    pick(suggestion)
-                  }}
-                  sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 1.5,
-                    px: 2,
-                    py: 0.75,
-                    cursor: 'pointer',
-                    backgroundColor:
-                      index === activeIndex ? 'action.selected' : undefined,
-                    '&:hover': { backgroundColor: 'action.hover' }
-                  }}
-                >
-                  {suggestion.avatar}
-                  <Box sx={{ minWidth: 0 }}>
-                    <Box sx={{ typography: 'body2', fontWeight: 500 }}>
-                      <Highlight
-                        text={suggestion.label}
-                        query={query?.query ?? ''}
-                      />
-                    </Box>
-                    {suggestion.detail ? (
-                      <Box
-                        sx={{
-                          typography: 'caption',
-                          color: 'text.secondary',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis'
-                        }}
-                      >
-                        {suggestion.detail}
-                      </Box>
-                    ) : null}
-                  </Box>
-                </Box>
-              ))}
-            </Paper>
+          {suggestions.suggestions.length > 0 && suggestions.kind ? (
+            <SuggestionList
+              id={suggestions.listId}
+              kind={suggestions.kind}
+              label={suggestions.label}
+              query={suggestions.query}
+              suggestions={suggestions.suggestions}
+              activeIndex={suggestions.activeIndex}
+              onPick={suggestions.pick}
+            />
           ) : null}
-          {formatting && isFormattingOpen ? (
-            <Box
-              id={formattingId}
-              sx={{
-                ...arriving('translateY(4px)', 125),
-                display: 'flex',
-                alignItems: 'center',
-                gap: 0.5,
-                px: 1,
-                py: '3px',
-                borderBottom: 1,
-                borderColor: 'divider'
-              }}
-            >
-              {scribe ? (
-                <ScribeBar
-                  {...scribe}
-                  isOpen={isScribeOpen}
-                  onToggle={() => {
-                    setIsScribeOpen(!isScribeOpen)
-                  }}
-                  disabled={disabled || message.trim() === ''}
-                  isBusy={isScribeBusy}
-                  onPick={prompt => {
-                    setIsScribeBusy(true)
-                    // ponytail: what the user types while the AI works is
-                    // replaced too; compare the text if they complain
-                    void scribe
-                      .onPick(prompt, message)
-                      .then(answer => {
-                        if (answer !== null) replaceText(answer)
-                        return answer
-                      })
-                      .catch(() => null)
-                      .finally(() => {
-                        setIsScribeBusy(false)
-                      })
-                  }}
-                />
-              ) : null}
-              <Box
-                // The formats fold to the left behind the Scribe: their
-                // column shrinks to nothing while they slide and fade out,
-                // and they leave the tab order and the accessibility tree
-                inert={isScribeOpen}
-                sx={{
-                  display: 'grid',
-                  gridTemplateColumns: isScribeOpen ? '0fr' : '1fr',
-                  flex: isScribeOpen ? '0 0 auto' : '1 1 auto',
-                  minWidth: 0,
-                  opacity: isScribeOpen ? 0 : 1,
-                  transform: isScribeOpen ? 'translateX(-16px)' : 'none',
-                  visibility: isScribeOpen ? 'hidden' : 'visible',
-                  transition: `grid-template-columns 200ms ${EASE_OUT}, opacity 200ms ${EASE_OUT}, transform 200ms ${EASE_OUT}, visibility 0s linear ${isScribeOpen ? '200ms' : '0s'}`
-                }}
-              >
-                <Box
-                  role="toolbar"
-                  aria-label={formatting.label}
-                  data-testid="composer-formatting"
-                  onKeyDown={event => {
-                    const step = KEY_STEPS[event.key]
-                    if (!step) return
-                    event.preventDefault()
-                    const next = step(activeFormat, shownFormats.length)
-                    setActiveFormat(next)
-                    formatButtons.current[next]?.focus()
-                  }}
-                  sx={{
-                    display: 'flex',
-                    // One line with the main formats; all of them wrap in a
-                    // narrow column (beside a call), never widen it
-                    flexWrap:
-                      hasAllFormats && !isScribeOpen ? 'wrap' : 'nowrap',
-                    alignItems: 'center',
-                    gap: 0.25,
-                    minWidth: 0,
-                    // Clipped only while folded: the focus rings show
-                    overflow: isScribeOpen ? 'hidden' : 'visible'
-                  }}
-                >
-                  {shownFormats.map(
-                    ({ format: each, group, shortcut }, index) => {
-                      const Glyph = FORMAT_ICONS[each]
-                      const label = formatting.labelFor(each)
-                      const startsGroup =
-                        index > 0 && shownFormats[index - 1]?.group !== group
-                      return (
-                        <Box key={each} sx={{ display: 'contents' }}>
-                          {startsGroup ? (
-                            <Box
-                              aria-hidden
-                              sx={{
-                                width: '1px',
-                                height: 20,
-                                mx: 0.5,
-                                backgroundColor: palette.divider
-                              }}
-                            />
-                          ) : null}
-                          <Tooltip
-                            // No fade: half-faded, it fails the contrast (AA)
-                            slotProps={{ transition: { timeout: 0 } }}
-                            title={
-                              <Box
-                                sx={{
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  gap: 0.5
-                                }}
-                              >
-                                {label}
-                                {shortcutKeys(shortcut).map(part => (
-                                  <Box
-                                    key={part}
-                                    component="kbd"
-                                    sx={{
-                                      px: 0.5,
-                                      borderRadius: 0.5,
-                                      fontFamily: 'inherit',
-                                      backgroundColor: theme.alpha(
-                                        palette.common.white,
-                                        0.2
-                                      )
-                                    }}
-                                  >
-                                    {part}
-                                  </Box>
-                                ))}
-                              </Box>
-                            }
-                          >
-                            <IconButton
-                              ref={(element: HTMLButtonElement | null) => {
-                                formatButtons.current[index] = element
-                              }}
-                              size="small"
-                              aria-label={label}
-                              aria-keyshortcuts={ariaShortcut(shortcut)}
-                              data-testid={`format-${each}`}
-                              tabIndex={index === activeFormat ? 0 : -1}
-                              disabled={disabled}
-                              // Keeps the selection of the text while clicking
-                              onMouseDown={event => {
-                                event.preventDefault()
-                              }}
-                              onFocus={() => {
-                                setActiveFormat(index)
-                              }}
-                              onClick={() => {
-                                format(each, 'pointer')
-                              }}
-                              sx={{
-                                width: 32,
-                                height: 32,
-                                color: 'text.secondary'
-                              }}
-                            >
-                              <Glyph
-                                width={20}
-                                height={20}
-                                fill="currentColor"
-                              />
-                            </IconButton>
-                          </Tooltip>
-                        </Box>
-                      )
-                    }
-                  )}
-                </Box>
-              </Box>
-              {isScribeOpen ? null : (
-                <IconAction
-                  size="small"
-                  label={formatting.moreLabel}
-                  aria-expanded={hasAllFormats}
-                  data-testid="composer-formatting-more"
-                  onMouseDown={event => {
-                    event.preventDefault()
-                  }}
-                  onClick={() => {
-                    setHasAllFormats(!hasAllFormats)
-                    setActiveFormat(0)
-                  }}
-                  sx={{
-                    ml: 'auto',
-                    alignSelf: 'flex-start',
-                    width: 32,
-                    height: 32,
-                    color: 'text.secondary',
-                    '& svg': {
-                      transform: hasAllFormats ? 'rotate(180deg)' : 'none',
-                      transition: `transform 200ms ${EASE_OUT}`
-                    }
-                  }}
-                >
-                  <Icon icon={ExpandMore} size={20} />
-                </IconAction>
-              )}
-            </Box>
+          {formatting && formats.isOpen ? (
+            <FormatToolbar
+              labels={formatting}
+              scribe={scribe}
+              formatting={formats}
+              disabled={disabled}
+              isScribeDisabled={message.trim() === ''}
+            />
           ) : null}
           <Box
             sx={{
@@ -973,101 +497,14 @@ export function Composer({
               p: '4px'
             }}
           >
-            {onAttach || hasAttachMenu ? (
-              <IconAction
-                size="small"
-                label={attachLabel}
-                disabled={disabled}
-                data-testid="composer-attach"
-                {...(hasAttachMenu && {
-                  'aria-haspopup': 'menu',
-                  'aria-expanded': attachAnchor !== null,
-                  'aria-controls': attachAnchor ? attachMenuId : undefined
-                })}
-                onClick={event => {
-                  if (hasAttachMenu) setAttachAnchor(event.currentTarget)
-                  else fileInput.current?.click()
-                }}
-              >
-                <Icon icon={AddCircle} size={24} />
-              </IconAction>
-            ) : (
-              <Box sx={{ width: 8 }} />
-            )}
-            <Menu
-              id={attachMenuId}
-              anchorEl={attachAnchor}
-              open={attachAnchor !== null}
-              anchorOrigin={{ vertical: 'top', horizontal: 'left' }}
-              transformOrigin={{ vertical: 'bottom', horizontal: 'left' }}
-              // As the rows of the room list: rounded, inset items
-              slotProps={{
-                paper: { sx: { borderRadius: '16px' } },
-                list: {
-                  sx: {
-                    p: 1,
-                    '& .MuiMenuItem-root': {
-                      borderRadius: '12px',
-                      minHeight: 44,
-                      gap: 1.5
-                    },
-                    '& .MuiListItemIcon-root': {
-                      minWidth: 0,
-                      color: 'text.secondary'
-                    }
-                  }
-                }
-              }}
-              onClose={() => {
-                setAttachAnchor(null)
-              }}
-            >
-              {onAttach ? (
-                <MenuItem
-                  data-testid="composer-computer"
-                  onClick={() => {
-                    setAttachAnchor(null)
-                    // In the same click: the browser opens its picker
-                    fileInput.current?.click()
-                  }}
-                >
-                  <ListItemIcon>
-                    <Icon icon={Laptop} size={20} />
-                  </ListItemIcon>
-                  {computerLabel ?? attachLabel}
-                </MenuItem>
-              ) : null}
-              {drive ? (
-                <MenuItem
-                  aria-haspopup="dialog"
-                  data-testid="composer-drive"
-                  onClick={() => {
-                    setAttachAnchor(null)
-                    drive.onClick()
-                  }}
-                >
-                  <ListItemIcon>
-                    <Icon icon={Drive} size={20} />
-                  </ListItemIcon>
-                  {drive.label}
-                </MenuItem>
-              ) : null}
-              {poll ? (
-                <MenuItem
-                  aria-haspopup="dialog"
-                  data-testid="composer-poll"
-                  onClick={() => {
-                    setAttachAnchor(null)
-                    poll.onClick()
-                  }}
-                >
-                  <ListItemIcon>
-                    <Icon icon={Poll} size={20} />
-                  </ListItemIcon>
-                  {poll.label}
-                </MenuItem>
-              ) : null}
-            </Menu>
+            <AttachMenu
+              attachLabel={attachLabel}
+              computerLabel={computerLabel}
+              disabled={disabled}
+              onAttach={onAttach}
+              drive={drive}
+              poll={poll}
+            />
             <Box
               sx={{
                 flex: 1,
@@ -1133,11 +570,11 @@ export function Composer({
                       // after « / » or emojis after « : »: no combobox role,
                       // which a textarea may not take (ARIA in HTML); the
                       // list and its active option are linked while it shows
-                      ...((suggest ?? suggestCommands ?? suggestEmojis) && {
+                      ...(triggers.length > 0 && {
                         'aria-autocomplete': 'list',
-                        ...(suggestions.length > 0 && {
-                          'aria-controls': listId,
-                          'aria-activedescendant': `${listId}-${String(activeIndex)}`
+                        ...(suggestions.suggestions.length > 0 && {
+                          'aria-controls': suggestions.listId,
+                          'aria-activedescendant': `${suggestions.listId}-${String(suggestions.activeIndex)}`
                         })
                       }),
                       onSelect: (
