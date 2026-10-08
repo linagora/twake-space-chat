@@ -34,7 +34,7 @@ import { RoomUnavailable } from './RoomUnavailable'
 import { ThreadConversation } from './ThreadConversation'
 import { CallButton, OngoingCallBanner } from './calls/CallEntry'
 import { CallView } from './calls/CallView'
-import { useFullPageCall, useIsInCall } from './calls/useCall'
+import { useIsInCall } from './calls/useCall'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { draftKey } from './drafts'
@@ -104,7 +104,6 @@ export function ChatPane({
   // In a call, on a large screen: the call first, the conversation in a
   // column on its right (D8)
   const isInCall = useIsInCall(roomId)
-  useFullPageCall(isInCall, isEmbedded)
   const [isSettled, setIsSettled] = useState(false)
   useEffect(() => {
     const timer = setTimeout(() => {

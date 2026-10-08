@@ -1,5 +1,6 @@
 /** @jest-environment jsdom */
 import {
+  claimPage,
   connectTwakeSpace,
   getTwakeSpace,
   syncEmbedHistory
@@ -161,5 +162,25 @@ describe('the contract with Twake Space', () => {
       { type: 'twake-embed:login-required' },
       SPACE
     )
+  })
+
+  it('keeps the whole page of Twake Space while a ring or a call asks for it', () => {
+    connectTwakeSpace()
+    greet(parent)
+    const fills = (): boolean[] =>
+      (post.mock.calls as [{ type: string; fill?: boolean }, string][])
+        .filter(([message]) => message.type === 'twake-embed:fill-page')
+        .map(([message]) => message.fill === true)
+
+    const releaseRing = claimPage()
+    const releaseCall = claimPage()
+    releaseRing()
+    releaseRing()
+
+    expect(fills()).toEqual([true])
+
+    releaseCall()
+
+    expect(fills()).toEqual([true, false])
   })
 })

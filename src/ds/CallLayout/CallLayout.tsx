@@ -78,3 +78,30 @@ export function CallLayout({
     </>
   )
 }
+
+/**
+ * A call over the whole frame, whatever shows below: the call of another
+ * room than the one shown, inside Twake Space.
+ */
+export function CallCover({
+  children,
+  'data-testid': testId
+}: {
+  children: ReactNode
+  'data-testid'?: string
+}): ReactElement {
+  return (
+    <Box
+      data-testid={testId}
+      sx={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: theme => theme.zIndex.appBar,
+        display: 'flex',
+        bgcolor: 'background.default'
+      }}
+    >
+      {children}
+    </Box>
+  )
+}

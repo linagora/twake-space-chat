@@ -114,6 +114,7 @@ jest.mock('./AnalyticsConsentBar', () => ({
   AnalyticsConsentBar: () => null,
   PageViews: () => null
 }))
+jest.mock('./calls/EmbedCall', () => ({ EmbedCall: () => null }))
 jest.mock('./calls/IncomingCallBanner', () => ({
   IncomingCallBanner: () => null
 }))

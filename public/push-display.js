@@ -55,10 +55,12 @@ const isEmbedded = url => new URL(url).pathname.startsWith('/embed/')
  * Twake Space never notifies (D39): they leave it to the worker, unless the
  * frame is focused on that very room.
  */
-function isToldByWindow(windows, roomId) {
+function isToldByWindow(windows, roomId, isCall = false) {
   return windows.some(window =>
     isEmbedded(window.url)
-      ? window.focused && embeddedRoomId(window.url) === roomId
+      ? // A call rings in any frame of a visible Twake Space (D110)
+        (isCall && window.visibilityState === 'visible') ||
+        (window.focused && embeddedRoomId(window.url) === roomId)
       : window.visibilityState === 'visible'
   )
 }
