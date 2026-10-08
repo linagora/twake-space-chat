@@ -2788,3 +2788,11 @@ in the composer; Shift+Enter goes to a new line.
   open a resource on the app's request. With Chat alone and Space both
   visible, each notifies once. Follow-up in linagora/twake-space-chat#276.
 - Analytics: none.
+
+## D138. A click on the quote of a reply goes to the message answered (asked by Clément, 2026-10-09)
+
+« Quand on clique sur une réponse à un message ça devrait nous emmener sur le message auquel le user a répondu. »
+
+The quote above a reply is a button: it opens the room on that message
+(`?event=`), as a link or a pinned message does, loading older history when
+needed, and highlights it. Analytics: `quoted_message_opened`.

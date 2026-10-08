@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { memo, useState, type ReactElement } from 'react'
-import { useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 
 import {
   Assistant,
@@ -352,6 +352,7 @@ function MessageItemView({
     return room ? { ...link, roomId: room.id } : null
   }
   const navigate = useNavigate()
+  const [, setSearchParams] = useSearchParams()
   const display = useDisplayPreferences()
   const { attachment, thread, replyTo } = message
   const preview = useAttachmentPreview(roomId, message.id, attachment)
@@ -430,7 +431,19 @@ function MessageItemView({
         replyTo
           ? {
               author: replyTo.senderName ?? '',
-              text: replyTo.text || t('chat.quoteUnavailable')
+              text: replyTo.text || t('chat.quoteUnavailable'),
+              // Goes to the message answered, loading older history if needed
+              onClick: () => {
+                setSearchParams(params => {
+                  params.set('event', replyTo.messageId)
+                  return params
+                })
+                app.tracking.trackUiAction({
+                  name: 'quoted_message_opened',
+                  roomId,
+                  input: 'pointer'
+                })
+              }
             }
           : null
       }

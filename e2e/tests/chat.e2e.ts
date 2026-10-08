@@ -482,6 +482,9 @@ test('a user replies to, reacts to, edits and deletes their message', async fixt
   await screen.getByTestId('composer-send').click()
   const reply = screen.getByTestId('message').filter({ hasText: answer })
   await expect(reply.getByTestId('message-quote')).toContainText(fixed)
+  // A click on the quote goes to the message answered
+  await reply.getByTestId('message-quote').click()
+  await expect(mine).toHaveAttribute('data-highlighted', 'true')
 
   // Delete, after a confirmation
   await mine.getByTestId('message-hover').hover()

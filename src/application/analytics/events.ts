@@ -186,6 +186,7 @@ export type UiActionEvent =
       input: InputMethod
     }
   | { name: 'pinned_message_opened'; roomId: string; input: InputMethod }
+  | { name: 'quoted_message_opened'; roomId: string; input: InputMethod }
   | { name: 'assistant_privacy_opened'; roomId: string; input: InputMethod }
   | { name: 'saved_message_opened'; roomId: string; input: InputMethod }
   | { name: 'room_date_jumped'; roomId: string; input: InputMethod }
