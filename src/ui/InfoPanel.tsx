@@ -1,53 +1,48 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
-import { useSearchParams } from 'react-router'
+import {} from 'react-router'
 
 import {
   Ai,
   Bell,
   Check,
   Copy,
-  Cross,
   File,
   Icon,
   Magnifier
 } from '@linagora/twake-icons'
 import {
-  Button,
-  Checkbox,
-  Collapse,
-  FormControlLabel,
   Link,
   Menu,
   MenuItem,
-  TextField,
   List,
   ListItem,
-  ListItemButton,
   ListItemText,
   Tab,
   Tabs,
   Typography
 } from '@linagora/twake-mui'
 
-import { type SearchMessagesResult } from '@/application/useCases/search'
+import {} from '@/application/useCases/search'
 import { type NotificationLevel } from '@/domain/notifications'
 import { isRoomOwner } from '@/domain/roomManagement'
 import { Arriving } from '@/ds/Arriving/Arriving'
-import { Highlight } from '@/ds/Highlight/Highlight'
+import {} from '@/ds/Highlight/Highlight'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { Loading } from '@/ds/Loading/Loading'
 import { PanelCard } from '@/ds/PanelCard/PanelCard'
+import { PanelHero } from '@/ds/PanelHero/PanelHero'
 import { PanelTile, PanelTiles } from '@/ds/PanelTile/PanelTile'
-import { SearchField } from '@/ds/SearchField/SearchField'
+import {} from '@/ds/SearchField/SearchField'
 import { Stack } from '@/ds/Stack/Stack'
-import { EASE_OUT } from '@/ds/motion'
+import {} from '@/ds/motion'
 
 import { JumpToDate } from './JumpToDate'
 import { PersonAvatar } from './PersonAvatar'
 import { PinnedMessages } from './PinnedMessages'
 import { RoomMembers } from './RoomMembers'
+import { RoomSearch } from './RoomSearch'
 import { RoomSettings } from './RoomSettings'
 import { SpaceChannels } from './SpaceChannels'
 import { useChatApp } from './chatAppContext'
@@ -59,7 +54,7 @@ import {
   roomListQuery,
   sharedContentQuery
 } from './queries'
-import { setRoomSearchMatches } from './roomSearchMatches'
+import {} from './roomSearchMatches'
 import { useCopy } from './useCopy'
 import { useI18n } from './useI18n'
 import { useMyBot, useIsMyAssistant } from './useMyBot'
@@ -120,207 +115,6 @@ function SharedList({
         </ListItem>
       ))}
     </List>
-  )
-}
-
-function RoomSearch({ roomId }: { roomId: string }): ReactElement {
-  const { t } = useI18n()
-  const { app, accountKey } = useChatApp()
-  const [, setSearchParams] = useSearchParams()
-  // A message found opens in the conversation, the side pane stays
-  const show = (messageId: string): void => {
-    setSearchParams(params => {
-      params.set('event', messageId)
-      return params
-    })
-  }
-  const [query, setQuery] = useState('')
-  const [senderId, setSenderId] = useState('')
-  const [since, setSince] = useState('')
-  const [hasFile, setHasFile] = useState(false)
-  const [isAdvanced, setIsAdvanced] = useState(false)
-  const [result, setResult] = useState<SearchMessagesResult | null>(null)
-  const { data: members = [] } = useQuery(
-    memberDetailsQuery(app, accountKey, roomId)
-  )
-  const search = useMutation({
-    mutationFn: () =>
-      app.searchMessages(
-        roomId,
-        {
-          query,
-          // Folded, the advanced search filters nothing
-          senderId: !isAdvanced || senderId === '' ? null : senderId,
-          since: !isAdvanced || since === '' ? null : new Date(since).getTime(),
-          hasFile: isAdvanced && hasFile
-        },
-        'keyboard'
-      ),
-    onSuccess: found => {
-      setResult(found)
-      if (!found.ok) return
-      // The bar under the header goes through them, from the newest
-      setRoomSearchMatches(
-        accountKey,
-        roomId,
-        found.messages.length === 0
-          ? null
-          : {
-              query,
-              messageIds: found.messages.map(message => message.messageId)
-            }
-      )
-      const newest = found.messages[0]
-      if (newest) show(newest.messageId)
-    }
-  })
-
-  return (
-    <Stack paddingX={2} paddingY={1} gap={1}>
-      {/* The field is a form of its own (SearchBar of twake-mui): never
-          inside another one, whose submit would reload the page */}
-      <SearchField
-        size="small"
-        placeholder={t('info.searchPlaceholder')}
-        value={query}
-        onChange={event => {
-          setQuery(event.target.value)
-        }}
-        // Replaces the handler of SearchBar, which spreads its props after
-        // it: the page must not be submitted
-        onSubmit={event => {
-          event.preventDefault()
-          search.mutate()
-        }}
-        onClear={() => {
-          setQuery('')
-          setResult(null)
-          setRoomSearchMatches(accountKey, roomId, null)
-        }}
-        componentsProps={{
-          inputBase: { inputProps: { 'data-testid': 'room-search' } }
-        }}
-      />
-      {/* The author, the date and the files: an advanced search, folded */}
-      <Stack direction="row">
-        <Button
-          size="small"
-          aria-expanded={isAdvanced}
-          data-testid="search-advanced"
-          onClick={() => {
-            setIsAdvanced(!isAdvanced)
-            app.trackUiAction({
-              name: 'room_search_advanced_toggled',
-              roomId,
-              isOpen: !isAdvanced,
-              input: 'pointer'
-            })
-          }}
-        >
-          {t('info.searchAdvanced')}
-        </Button>
-      </Stack>
-      {/* Unfolds under its button (D34), as a space in the room list */}
-      <Collapse in={isAdvanced} timeout={200} easing={EASE_OUT} unmountOnExit>
-        <form
-          onSubmit={event => {
-            event.preventDefault()
-            search.mutate()
-          }}
-        >
-          <Stack gap={1}>
-            <TextField
-              select
-              size="small"
-              label={t('info.searchAuthor')}
-              value={senderId}
-              slotProps={{ htmlInput: { 'data-testid': 'search-author' } }}
-              onChange={event => {
-                setSenderId(event.target.value)
-              }}
-            >
-              <MenuItem value="">{t('info.searchAnyone')}</MenuItem>
-              {members.map(member => (
-                <MenuItem key={member.userId} value={member.userId}>
-                  {member.name}
-                </MenuItem>
-              ))}
-            </TextField>
-            <TextField
-              type="date"
-              size="small"
-              label={t('info.searchSince')}
-              value={since}
-              slotProps={{ inputLabel: { shrink: true } }}
-              onChange={event => {
-                setSince(event.target.value)
-              }}
-            />
-            <FormControlLabel
-              control={
-                <Checkbox
-                  checked={hasFile}
-                  onChange={event => {
-                    setHasFile(event.target.checked)
-                  }}
-                />
-              }
-              label={t('info.searchHasFile')}
-            />
-            <Button
-              type="submit"
-              variant="contained"
-              data-testid="search-submit"
-            >
-              {t('info.search')}
-            </Button>
-          </Stack>
-        </form>
-      </Collapse>
-      {/* The count, said when a search ends (WCAG 4.1.3) */}
-      <LiveStatus
-        text={
-          result?.ok
-            ? result.messages.length === 0
-              ? t('info.searchNone')
-              : t('info.searchResults', { count: result.messages.length })
-            : ''
-        }
-      />
-      {result?.ok ? (
-        <Stack data-testid="search-results">
-          <Typography variant="caption" color="text.secondary">
-            {result.messages.length === 0
-              ? t('info.searchNone')
-              : t('info.searchResults', { count: result.messages.length })}
-            {result.isComplete ? '' : ` ${t('info.searchIncomplete')}`}
-          </Typography>
-          <List dense>
-            {result.messages.slice(0, 20).map(message => (
-              <ListItem key={message.messageId} disablePadding>
-                <ListItemButton
-                  data-testid="search-result"
-                  onClick={() => {
-                    show(message.messageId)
-                    app.trackUiAction({
-                      name: 'search_result_opened',
-                      roomId,
-                      input: 'pointer'
-                    })
-                  }}
-                >
-                  <ListItemText
-                    primary={<Highlight text={message.text} query={query} />}
-                    secondary={message.senderName}
-                    slotProps={{ primary: { variant: 'body2', noWrap: true } }}
-                  />
-                </ListItemButton>
-              </ListItem>
-            ))}
-          </List>
-        </Stack>
-      ) : null}
-    </Stack>
   )
 }
 
@@ -399,24 +193,19 @@ export function InfoPanel({
 
   return (
     <Stack data-testid="info-panel">
-      <Stack direction="row" justify="end" paddingX={1} paddingY={1}>
-        <IconAction label={t('info.hide')} onClick={onClose}>
-          <Icon icon={Cross} />
-        </IconAction>
-      </Stack>
-      <Stack
-        align="center"
-        gap={1}
-        paddingX={2}
+      <PanelHero
+        closeLabel={t('info.hide')}
+        onClose={onClose}
         paddingY={3}
-        textAlign="center"
+        avatar={
+          <PersonAvatar
+            name={info.name}
+            mxcUrl={info.avatarUrl}
+            size={112}
+            isAssistant={assistant.isRoom(info.roomId)}
+          />
+        }
       >
-        <PersonAvatar
-          name={info.name}
-          mxcUrl={info.avatarUrl}
-          size={112}
-          isAssistant={assistant.isRoom(info.roomId)}
-        />
         <Stack>
           <Typography variant="h4" component={level === 1 ? 'h1' : 'h2'}>
             {info.name}
@@ -425,7 +214,7 @@ export function InfoPanel({
             {t('info.members', { smart_count: info.memberCount })}
           </Typography>
         </Stack>
-      </Stack>
+      </PanelHero>
       <PanelTiles>
         <PanelTile
           data-testid="notifications"

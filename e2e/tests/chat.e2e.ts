@@ -72,6 +72,11 @@ test('a user reads a conversation, with its thread and its info panel', async fi
   await expect(screen.getByTestId('info-panel')).toContainText(
     'Everything about project 1'
   )
+  await expect(
+    screen
+      .getByTestId('info-panel')
+      .getByRole('button', { name: 'Hide room info' })
+  ).toBeVisible()
   // Trust shows only when it asks for an action: nothing changed here
   await expect(screen.getByTestId('identity-warning')).toHaveCount(0)
 })
@@ -869,6 +874,9 @@ test('a user opens the profile of an author, mentions them and writes to them', 
     .click()
   const panel = screen.getByTestId('profile-panel')
   await expect(panel).toContainText('@bob:localhost')
+  // The head of the panel: its title and a way to close it
+  await expect(panel.getByRole('heading', { name: 'bob' })).toBeVisible()
+  await expect(panel.getByRole('button', { name: 'Close' })).toBeVisible()
 
   await panel.getByTestId('profile-mention').click()
   await expect(screen.getByTestId('composer-input')).toHaveValue('bob ')

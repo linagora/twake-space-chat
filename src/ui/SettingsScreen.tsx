@@ -14,18 +14,14 @@ import {
 import {
   FormControlLabel,
   Link,
-  MenuItem,
-  Radio,
-  RadioGroup,
   Switch,
-  TextField,
   Typography,
   useMediaQuery,
   useTheme
 } from '@linagora/twake-mui'
 
 import { APP_VERSION } from '@/app/config'
-import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '@/app/languages'
+import {} from '@/app/languages'
 import { useSession } from '@/app/session'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { SettingsList } from '@/ds/SettingsList/SettingsList'
@@ -33,6 +29,7 @@ import { Stack } from '@/ds/Stack/Stack'
 
 import { consentTexts, useAnalyticsConsent } from './AnalyticsConsentBar'
 import { FramedShell, useOwnProfile } from './AppFrame'
+import { AppearanceSettings } from './AppearanceSettings'
 import { BackToList } from './BackToList'
 import { DeviceVerificationDialog } from './DeviceVerificationDialog'
 import { NotificationSettings } from './NotificationSettings'
@@ -41,14 +38,10 @@ import { ProfileSettings } from './ProfileSettings'
 import { SecurityBanner } from './SecurityBanner'
 import { SecuritySettings } from './SecuritySettings'
 import { useChatApp } from './chatAppContext'
-import {
-  saveDisplayPreferences,
-  useDisplayPreferences,
-  type ClockFormat
-} from './displayPreferences'
-import { useSharedLanguage } from './sharedLanguage'
+import {} from './displayPreferences'
+import {} from './sharedLanguage'
 import { useI18n } from './useI18n'
-import { useThemeMode, type ThemeMode } from './useThemeMode'
+import {} from './useThemeMode'
 
 type SectionId =
   | 'account'
@@ -57,202 +50,6 @@ type SectionId =
   | 'analytics'
   | 'security'
   | 'about'
-
-const THEME_MODES: readonly ThemeMode[] = ['system', 'light', 'dark']
-
-const CLOCKS: readonly ClockFormat[] = ['auto', '24h', '12h']
-
-// Each language in its own name, as language pickers show them
-const LANGUAGE_NAMES: Record<SupportedLanguage, string> = {
-  en: 'English',
-  fr: 'Français',
-  de: 'Deutsch',
-  es: 'Español',
-  it: 'Italiano',
-  ru: 'Русский',
-  vi: 'Tiếng Việt'
-}
-
-/** The link to the page of the common settings, where shared choices change. */
-function CommonSettingsLink(): ReactElement | null {
-  const { t } = useI18n()
-  const { app } = useChatApp()
-  if (!app.commonSettingsUrl) return null
-  return (
-    <Link
-      href={app.commonSettingsUrl}
-      target="_blank"
-      rel="noreferrer noopener"
-      onClick={() => {
-        app.trackUiAction({
-          name: 'common_settings_opened',
-          input: 'pointer'
-        })
-      }}
-    >
-      {t('theme.openSharedSettings')}
-    </Link>
-  )
-}
-
-function AppearanceSettings({ label }: { label: string }): ReactElement {
-  const { t } = useI18n()
-  const { app } = useChatApp()
-  const themeMode = useThemeMode()
-  const sharedLanguage = useSharedLanguage()
-  const display = useDisplayPreferences()
-  return (
-    <>
-      {/* The theme of the common settings wins (D38): changed there only */}
-      {themeMode.shared && (
-        <Typography variant="body2" data-testid="theme-shared">
-          {t('theme.shared')} <CommonSettingsLink />
-        </Typography>
-      )}
-      <RadioGroup
-        aria-label={label}
-        value={themeMode.mode}
-        onChange={(_event, value) => {
-          const mode = THEME_MODES.find(choice => choice === value)
-          if (!mode) return
-          app.trackUiAction({ name: 'theme_changed', mode, input: 'pointer' })
-          themeMode.setMode(mode)
-        }}
-      >
-        {THEME_MODES.map(choice => (
-          <FormControlLabel
-            key={choice}
-            value={choice}
-            disabled={themeMode.shared}
-            control={
-              <Radio
-                slotProps={{
-                  input: { 'data-testid': `theme-${choice}` } as object
-                }}
-              />
-            }
-            label={t(`theme.choice.${choice}`)}
-          />
-        ))}
-      </RadioGroup>
-      {/* The language of the common settings wins (D67): changed there only */}
-      {sharedLanguage && (
-        <Typography variant="body2" data-testid="language-shared">
-          {t('display.languageShared')} <CommonSettingsLink />
-        </Typography>
-      )}
-      {/* As wide as its choice, not the whole pane */}
-      <Stack align="start">
-        <TextField
-          select
-          label={t('display.language')}
-          value={display.language}
-          disabled={Boolean(sharedLanguage)}
-          slotProps={{ htmlInput: { 'data-testid': 'language' } }}
-          onChange={event => {
-            const value = event.target.value
-            const language =
-              SUPPORTED_LANGUAGES.find(lang => lang === value) ?? 'auto'
-            saveDisplayPreferences({ language })
-            app.trackUiAction({
-              name: 'display_setting_changed',
-              setting: 'language',
-              value: language,
-              input: 'pointer'
-            })
-          }}
-        >
-          <MenuItem value="auto">{t('display.languageAuto')}</MenuItem>
-          {SUPPORTED_LANGUAGES.map(lang => (
-            <MenuItem key={lang} value={lang} lang={lang}>
-              {LANGUAGE_NAMES[lang]}
-            </MenuItem>
-          ))}
-        </TextField>
-      </Stack>
-      <Typography variant="subtitle2" component="h2">
-        {t('display.density')}
-      </Typography>
-      {/* The reduced view of the room list: small avatars, no last message */}
-      <FormControlLabel
-        control={
-          <Switch
-            checked={display.density === 'compact'}
-            slotProps={{
-              input: { 'data-testid': 'toggle-compact' } as object
-            }}
-            onChange={(_event, checked) => {
-              const density = checked ? 'compact' : 'comfortable'
-              saveDisplayPreferences({ density })
-              app.trackUiAction({
-                name: 'display_setting_changed',
-                setting: 'density',
-                value: density,
-                input: 'pointer'
-              })
-            }}
-          />
-        }
-        label={t('display.densityChoice.compact')}
-      />
-      {/* The room list: every room by its last activity, not by kind */}
-      <FormControlLabel
-        control={
-          <Switch
-            checked={display.roomOrder === 'recent'}
-            slotProps={{
-              input: { 'data-testid': 'toggle-recent' } as object
-            }}
-            onChange={(_event, checked) => {
-              const roomOrder = checked ? 'recent' : 'category'
-              saveDisplayPreferences({ roomOrder })
-              app.trackUiAction({
-                name: 'display_setting_changed',
-                setting: 'room_order',
-                value: roomOrder,
-                input: 'pointer'
-              })
-            }}
-          />
-        }
-        label={t('rooms.orderChoice.recent')}
-      />
-      <Typography variant="subtitle2" component="h2">
-        {t('display.clock')}
-      </Typography>
-      <RadioGroup
-        aria-label={t('display.clock')}
-        value={display.clock}
-        onChange={(_event, value) => {
-          const clock = CLOCKS.find(choice => choice === value)
-          if (!clock) return
-          saveDisplayPreferences({ clock })
-          app.trackUiAction({
-            name: 'display_setting_changed',
-            setting: 'clock',
-            value: clock,
-            input: 'pointer'
-          })
-        }}
-      >
-        {CLOCKS.map(clock => (
-          <FormControlLabel
-            key={clock}
-            value={clock}
-            control={
-              <Radio
-                slotProps={{
-                  input: { 'data-testid': `clock-${clock}` } as object
-                }}
-              />
-            }
-            label={t(`display.clockChoice.${clock}`)}
-          />
-        ))}
-      </RadioGroup>
-    </>
-  )
-}
 
 /**
  * The settings of the account, a screen of their own (DECISION.md D32): the
