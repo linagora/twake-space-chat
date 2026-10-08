@@ -69,6 +69,17 @@ import { POLL_RESPONSE } from './polls'
 import { readDirectRooms } from './roomFlags'
 import { THREAD_RESOLVED } from './threadResolved'
 
+/**
+ * The bridge of Twake Space (ToM-Bridge) names its Matrix spaces and their
+ * General rooms `#twake-space-<space id>[-general]`, an alias namespace
+ * only it may hold (its appservice registration).
+ */
+const SPACE_ALIAS_PREFIX = '#twake-space-'
+
+export function isSpaceManaged(alias: string | null): boolean {
+  return alias?.startsWith(SPACE_ALIAS_PREFIX) === true
+}
+
 /** The state event of a call membership (MatrixRTC, matrix-js-sdk default). */
 const CALL_MEMBER_TYPE = 'org.matrix.msc3401.call.member'
 
@@ -320,14 +331,17 @@ export class MatrixRoomManagement implements RoomManagement {
     if (!room || !state) return Promise.resolve(NO_PERMISSIONS)
     const userId = this.#userId()
     const level = room.getMember(userId)?.powerLevel ?? 0
+    const isManagedBySpace = isSpaceManaged(room.getCanonicalAlias())
     return Promise.resolve({
-      canInvite: room.canInvite(userId),
-      canRemove: state.hasSufficientPowerLevelFor('kick', level),
+      canInvite: !isManagedBySpace && room.canInvite(userId),
+      canRemove:
+        !isManagedBySpace && state.hasSufficientPowerLevelFor('kick', level),
       canEditSettings: state.maySendStateEvent(EventType.RoomName, userId),
       canAddChildren:
         room.isSpaceRoom() &&
         state.maySendStateEvent(EventType.SpaceChild, userId),
-      ownPowerLevel: level
+      ownPowerLevel: level,
+      isManagedBySpace
     })
   }
 

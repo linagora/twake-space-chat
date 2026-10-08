@@ -61,7 +61,7 @@ export async function createRoom(
   name: string,
   rootText: string,
   replies: readonly string[] = [],
-  options: { encrypted?: boolean } = {}
+  options: { encrypted?: boolean; alias?: string } = {}
 ): Promise<string> {
   const alice = await login('alice')
   const bob = await login('bob')
@@ -69,6 +69,7 @@ export async function createRoom(
     await call('POST', '/_matrix/client/v3/createRoom', alice, {
       name,
       invite: ['@bob:localhost'],
+      ...(options.alias && { room_alias_name: options.alias }),
       // As the app creates rooms: everyone may join a call (phase 7), and a
       // bot may announce its commands (MSC4332)
       power_level_content_override: {

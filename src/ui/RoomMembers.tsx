@@ -86,6 +86,13 @@ export function RoomMembers({ roomId }: { roomId: string }): ReactElement {
       <SectionTitle>
         {t('members.title', { smart_count: members.length })}
       </SectionTitle>
+      {permissions?.isManagedBySpace ? (
+        <Stack paddingX={2} paddingY={1}>
+          <Alert severity="info" data-testid="members-from-space">
+            {t('members.fromSpace')}
+          </Alert>
+        </Stack>
+      ) : null}
       {permissions?.canInvite ? (
         <Stack paddingX={2} paddingY={1}>
           <PeoplePicker

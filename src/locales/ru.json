@@ -272,6 +272,7 @@
   },
   "members": {
     "title": "%{smart_count} участник |||| %{smart_count} участника |||| %{smart_count} участников",
+    "fromSpace": "Участниками этого пространства управляют в Twake Space.",
     "invite": "Пригласить",
     "invited": "Приглашён",
     "remove": "Удалить %{name}",
