@@ -36,7 +36,6 @@ import { type ComposerSuggestion, type ComposerTrigger } from './types'
 import { useFormatting } from './useFormatting'
 import { useSuggestions } from './useSuggestions'
 import { EmojiPicker, type EmojiCategory } from '../EmojiPicker/EmojiPicker'
-import { TypingIndicator } from '../TypingIndicator/TypingIndicator'
 import { Gif, Mic, Smiley } from '../icons'
 import { arriving } from '../motion'
 import { wallpaper } from '../wallpaper'
@@ -115,8 +114,6 @@ export interface ComposerProps {
     categories: readonly EmojiCategory[]
     labelFor: (emoji: string) => string
   }
-  /** « Pierre is typing… » on the top edge of the field; null: nobody. */
-  typing?: string | null
   /**
    * The formatting toolbar over the text, as in Slack (bold, lists, code
    * blocks…), folded behind a tab at the top left of the field until the
@@ -160,7 +157,6 @@ export function Composer({
   voice,
   emoji,
   formatting,
-  typing = null,
   scribe,
   focusKey
 }: ComposerProps): ReactElement {
@@ -435,31 +431,6 @@ export function Composer({
             backgroundColor: 'background.paper'
           }}
         >
-          {/* On the edge of the field, behind the tab and after it; over the
-              end of the timeline, it lets the clicks through */}
-          <Box
-            sx={{
-              position: 'absolute',
-              bottom: '100%',
-              left: 0,
-              right: 0,
-              pointerEvents: 'none'
-            }}
-          >
-            <TypingIndicator
-              label={typing}
-              sx={{
-                left: 12,
-                right: 12,
-                height: 24,
-                py: 0,
-                pl: formatting ? '48px' : 1.5,
-                pr: 1.5,
-                lineHeight: '24px',
-                borderRadius: '8px 8px 0 0'
-              }}
-            />
-          </Box>
           {formatting ? (
             <FormatTab
               label={formatting.label}
