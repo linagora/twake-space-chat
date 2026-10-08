@@ -7,7 +7,9 @@
 FROM mirror.gcr.io/library/node:24-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci --ignore-scripts --no-audit --no-fund
+COPY patches ./patches
+# Scripts stay off for the dependencies; the patches of patches/ are applied
+RUN npm ci --ignore-scripts --no-audit --no-fund && npx patch-package
 COPY . .
 # The example and any local configuration must not ship
 RUN npm run build && rm -f dist/.env.example.js dist/.env.js

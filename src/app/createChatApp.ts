@@ -63,6 +63,7 @@ import {
   makeVerifyDevice
 } from '@/application/useCases/deviceSecurity'
 import {
+  makeBlockDevice,
   makeFetchDevices,
   makeRemoveDevice,
   makeRenameDevice,
@@ -500,6 +501,7 @@ export function createChatApp(deps: {
     fetchDevices: makeFetchDevices({ encryption }),
     removeDevice: makeRemoveDevice({ encryption, analytics }),
     renameDevice: makeRenameDevice({ encryption, analytics }),
+    blockDevice: makeBlockDevice({ encryption, analytics }),
     /** The public key of this device, to compare it with what another client shows. */
     fetchOwnDeviceKey: () => encryption.fetchOwnDeviceKey(),
     resetIdentity: makeResetIdentity({ encryption, analytics, recoveryVault }),

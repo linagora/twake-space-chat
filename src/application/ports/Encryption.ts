@@ -75,6 +75,14 @@ export interface Encryption {
     name: string
   ): Promise<Result<'request_failed'>>
   /**
+   * Blocks a device of the user, or lifts the block: a blocked device gets
+   * no message keys from this device. Local to this browser, nothing is sent.
+   */
+  saveDeviceBlock(
+    deviceId: string,
+    isBlocked: boolean
+  ): Promise<Result<'request_failed'>>
+  /**
    * Starts the encryption of the account again: new identity, new recovery
    * key, new backup. Messages only the old keys can read are lost, and every
    * other device and person has to verify this account again.

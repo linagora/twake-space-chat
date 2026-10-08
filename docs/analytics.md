@@ -327,6 +327,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `device_removed` | Other devices are signed out: one, or all of them | `count`, `input` |
 | `device_renamed` | A device of the user is renamed | `input` |
 | `device_rename_failed` | | `errorCode` |
+| `device_block_changed` | A device of the user is blocked or unblocked: it gets no message keys from this browser | `isBlocked`: boolean, `input` |
+| `device_block_failed` | | `errorCode` |
 | `device_remove_failed` | | `errorCode` |
 | `recovery_key_copied` | The recovery key ToM keeps is copied, after the warning | `input` |
 | `room_session_discarded` | « /discardsession »: the next message to the room goes out with a new encryption session | `roomId`, `input` |

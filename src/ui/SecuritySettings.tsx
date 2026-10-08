@@ -43,6 +43,8 @@ export function SecuritySettings(): ReactElement {
     title: string
   } | null>(null)
   const [renaming, setRenaming] = useState<Device | null>(null)
+  // The device to block, or to unblock (`isBlocked`: it is blocked now)
+  const [blocking, setBlocking] = useState<Device | null>(null)
   const [isResetting, setIsResetting] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const [newKey, setNewKey] = useState<string | null>(null)
@@ -82,6 +84,17 @@ export function SecuritySettings(): ReactElement {
   const rename = useMutation({
     mutationFn: ({ id, name }: { id: string; name: string }) =>
       app.renameDevice(id, name, 'pointer'),
+    onSuccess: result => {
+      if (result.ok) void refresh()
+      else
+        setProblem(
+          t('devices.failed', { reason: describeError(t, result.error) })
+        )
+    }
+  })
+  const block = useMutation({
+    mutationFn: ({ id, isBlocked }: { id: string; isBlocked: boolean }) =>
+      app.blockDevice(id, isBlocked, 'pointer'),
     onSuccess: result => {
       if (result.ok) void refresh()
       else
@@ -178,6 +191,19 @@ export function SecuritySettings(): ReactElement {
                       {t('devices.verify')}
                     </Button>
                   )}
+                  {device.hasEncryption ? (
+                    <Button
+                      size="small"
+                      data-testid="device-block"
+                      onClick={() => {
+                        setBlocking(device)
+                      }}
+                    >
+                      {device.isBlocked
+                        ? t('devices.unblock')
+                        : t('devices.block')}
+                    </Button>
+                  ) : null}
                   <Button
                     size="small"
                     color="error"
@@ -212,6 +238,14 @@ export function SecuritySettings(): ReactElement {
                   </IconAction>
                   {device.isCurrent ? (
                     <Chip size="small" label={t('devices.current')} />
+                  ) : null}
+                  {device.isBlocked ? (
+                    <Chip
+                      size="small"
+                      color="error"
+                      variant="outlined"
+                      label={t('devices.blocked')}
+                    />
                   ) : null}
                   <Chip
                     size="small"
@@ -298,6 +332,29 @@ export function SecuritySettings(): ReactElement {
         onConfirm={() => {
           if (removing) remove.mutate(removing.ids)
           setRemoving(null)
+        }}
+      />
+      <ConfirmDialog
+        open={blocking !== null}
+        title={t(
+          blocking?.isBlocked ? 'devices.unblockTitle' : 'devices.blockTitle',
+          {
+            name: blocking ? label(blocking) : ''
+          }
+        )}
+        text={t(
+          blocking?.isBlocked ? 'devices.unblockText' : 'devices.blockText'
+        )}
+        confirmLabel={
+          blocking?.isBlocked ? t('devices.unblock') : t('devices.block')
+        }
+        onClose={() => {
+          setBlocking(null)
+        }}
+        onConfirm={() => {
+          if (blocking)
+            block.mutate({ id: blocking.id, isBlocked: !blocking.isBlocked })
+          setBlocking(null)
         }}
       />
       {renaming ? (

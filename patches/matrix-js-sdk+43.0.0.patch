@@ -1,0 +1,113 @@
+diff --git a/node_modules/matrix-js-sdk/lib/crypto-api/index.d.ts b/node_modules/matrix-js-sdk/lib/crypto-api/index.d.ts
+index a994591..0e06f39 100644
+--- a/node_modules/matrix-js-sdk/lib/crypto-api/index.d.ts
++++ b/node_modules/matrix-js-sdk/lib/crypto-api/index.d.ts
+@@ -255,6 +255,19 @@ export interface CryptoApi {
+      * @throws an error if the device is unknown, or has not published any encryption keys.
+      */
+     setDeviceVerified(userId: string, deviceId: string, verified?: boolean): Promise<void>;
++    /**
++     * Mark the given device as locally blocked, or lift the block.
++     *
++     * Blocked devices do not receive any room keys from this device. The state is local to this device.
++     * A device has a single local trust state: {@link CryptoApi.setDeviceVerified} replaces a block.
++     *
++     * @param userId - owner of the device
++     * @param deviceId - unique identifier for the device.
++     * @param blocked - whether to block the device. Defaults to 'true'.
++     *
++     * @throws an error if the device is unknown, or has not published any encryption keys.
++     */
++    setDeviceBlocked(userId: string, deviceId: string, blocked?: boolean): Promise<void>;
+     /**
+      * Cross-sign one of our own devices.
+      *
+@@ -822,6 +835,12 @@ export declare class DeviceVerificationStatus {
+      * True if the device has been marked as locally verified.
+      */
+     readonly localVerified: boolean;
++    /**
++     * True if the device has been marked as locally blocked via {@link CryptoApi#setDeviceBlocked}.
++     *
++     * No room keys are sent to a blocked device.
++     */
++    readonly blocked: boolean;
+     /**
+      * True if the client has been configured to trust cross-signed devices via {@link CryptoApi#setTrustCrossSignedDevices}.
+      */
+diff --git a/node_modules/matrix-js-sdk/lib/crypto-api/index.js b/node_modules/matrix-js-sdk/lib/crypto-api/index.js
+index 9a7ccf2..0fab4f1 100644
+--- a/node_modules/matrix-js-sdk/lib/crypto-api/index.js
++++ b/node_modules/matrix-js-sdk/lib/crypto-api/index.js
+@@ -244,6 +244,10 @@ export class DeviceVerificationStatus {
+      * True if the device has been marked as locally verified.
+      */
+     _defineProperty(this, "localVerified", void 0);
++    /**
++     * True if the device has been marked as locally blocked via {@link CryptoApi#setDeviceBlocked}.
++     */
++    _defineProperty(this, "blocked", void 0);
+     /**
+      * True if the client has been configured to trust cross-signed devices via {@link CryptoApi#setTrustCrossSignedDevices}.
+      */
+@@ -252,6 +256,7 @@ export class DeviceVerificationStatus {
+     this.crossSigningVerified = opts.crossSigningVerified ?? false;
+     this.tofu = opts.tofu ?? false;
+     this.localVerified = opts.localVerified ?? false;
++    this.blocked = opts.blocked ?? false;
+     this.trustCrossSignedDevices = opts.trustCrossSignedDevices ?? false;
+   }
+ 
+diff --git a/node_modules/matrix-js-sdk/lib/rust-crypto/rust-crypto.d.ts b/node_modules/matrix-js-sdk/lib/rust-crypto/rust-crypto.d.ts
+index d80e937..7de928a 100644
+--- a/node_modules/matrix-js-sdk/lib/rust-crypto/rust-crypto.d.ts
++++ b/node_modules/matrix-js-sdk/lib/rust-crypto/rust-crypto.d.ts
+@@ -173,6 +173,12 @@ export declare class RustCrypto extends TypedEventEmitter<RustCryptoEvents, Cryp
+      * Implementation of {@link CryptoApi#setDeviceVerified}.
+      */
+     setDeviceVerified(userId: string, deviceId: string, verified?: boolean): Promise<void>;
++    /**
++     * Mark the given device as locally blocked.
++     *
++     * Implementation of {@link CryptoApi#setDeviceBlocked}.
++     */
++    setDeviceBlocked(userId: string, deviceId: string, blocked?: boolean): Promise<void>;
+     /**
+      * Blindly cross-sign one of our other devices.
+      *
+diff --git a/node_modules/matrix-js-sdk/lib/rust-crypto/rust-crypto.js b/node_modules/matrix-js-sdk/lib/rust-crypto/rust-crypto.js
+index 5e88d71..9eac8aa 100644
+--- a/node_modules/matrix-js-sdk/lib/rust-crypto/rust-crypto.js
++++ b/node_modules/matrix-js-sdk/lib/rust-crypto/rust-crypto.js
+@@ -498,6 +498,23 @@ export class RustCrypto extends TypedEventEmitter {
+     }
+   }
+ 
++  /**
++   * Mark the given device as locally blocked.
++   *
++   * Implementation of {@link CryptoApi#setDeviceBlocked}.
++   */
++  async setDeviceBlocked(userId, deviceId, blocked = true) {
++    const device = await this.olmMachine.getDevice(new RustSdkCryptoJs.UserId(userId), new RustSdkCryptoJs.DeviceId(deviceId));
++    if (!device) {
++      throw new Error(`Unknown device ${userId}|${deviceId}`);
++    }
++    try {
++      await device.setLocalTrust(blocked ? RustSdkCryptoJs.LocalTrust.BlackListed : RustSdkCryptoJs.LocalTrust.Unset);
++    } finally {
++      device.free();
++    }
++  }
++
+   /**
+    * Blindly cross-sign one of our other devices.
+    *
+@@ -527,6 +544,7 @@ export class RustCrypto extends TypedEventEmitter {
+         signedByOwner: device.isCrossSignedByOwner(),
+         crossSigningVerified: device.isCrossSigningTrusted(),
+         localVerified: device.isLocallyTrusted(),
++        blocked: device.isBlacklisted(),
+         trustCrossSignedDevices: this._trustCrossSignedDevices
+       });
+     } finally {

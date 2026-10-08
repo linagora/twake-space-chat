@@ -1,3 +1,7 @@
+import { spawn } from 'node:child_process'
+import { createInterface } from 'node:readline'
+import { fileURLToPath } from 'node:url'
+
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -83,6 +87,57 @@ test('a user renames a device, and is offered to sign all the others out', async
   await expect(confirm).toContainText(/Sign the \d+ other devices out\?/)
   await confirm.getByRole('button', { name: 'Cancel' }).click()
   await expect(screen.getByRole('dialog')).toHaveCount(0)
+})
+
+test('a user blocks another device of theirs, then unblocks it', async fixtures => {
+  const { screen } = fixtures
+  // A device with keys, as another client: the block is for those only
+  const name = `Laptop ${String(Date.now())}`
+  const other = spawn(
+    process.execPath,
+    [fileURLToPath(new URL('alice-keys-device.mjs', import.meta.url)), name],
+    {
+      stdio: ['ignore', 'pipe', 'inherit'],
+      env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '' }
+    }
+  )
+  try {
+    await new Promise<void>((resolve, reject) => {
+      createInterface({ input: other.stdout }).on('line', line => {
+        if (line.startsWith('KEYS ')) resolve()
+        if (line.startsWith('FAILED')) reject(new Error(line))
+      })
+      other.on('exit', code => {
+        reject(new Error(`The other device left with code ${String(code)}`))
+      })
+    })
+    await signIn(fixtures)
+    await expect(screen.getByTestId('room-list')).toBeVisible({
+      timeout: 30_000
+    })
+    await screen.getByTestId('open-settings').click()
+    await screen.getByTestId('open-security').click()
+
+    const device = screen.getByTestId('device').filter({ hasText: name })
+    await expect(device).toBeVisible({ timeout: 30_000 })
+    await expect(device).not.toContainText('Blocked')
+    // The current device cannot be blocked: only the others have the button
+    await expect(screen.getByTestId('device-block').first()).toBeVisible()
+    await device.getByTestId('device-block').click()
+    const confirm = screen.getByRole('dialog')
+    await expect(confirm).toContainText('stop sending message keys')
+    await confirm.getByRole('button', { name: 'Block' }).click()
+    await expect(device).toContainText('Blocked', { timeout: 30_000 })
+
+    await device.getByTestId('device-block').click()
+    await screen
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Unblock' })
+      .click()
+    await expect(device).not.toContainText('Blocked', { timeout: 30_000 })
+  } finally {
+    other.kill('SIGTERM')
+  }
 })
 
 test('a user stops ignoring a person from the settings', async fixtures => {
