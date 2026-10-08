@@ -10,6 +10,7 @@ import {
   type AttachmentUpload,
   type UploadProgress
 } from '@/domain/attachment'
+import { keepPresentMentions } from '@/domain/mention'
 import { type Result } from '@/domain/result'
 import {
   computeSharedContent,
@@ -59,7 +60,20 @@ export function makeSendAttachment(deps: {
           ? { ok: false, error: 'empty_file' }
           : maxSize !== null && file.data.length > maxSize
             ? { ok: false, error: 'too_large' }
-            : chatRepository.saveAttachment(roomId, file, threadId, onProgress)
+            : chatRepository.saveAttachment(
+                roomId,
+                file.captionMentions
+                  ? {
+                      ...file,
+                      captionMentions: keepPresentMentions(
+                        file.caption ?? '',
+                        file.captionMentions
+                      )
+                    }
+                  : file,
+                threadId,
+                onProgress
+              )
       },
       errorCode => ({ name: 'attachment_send_failed', roomId, errorCode }),
       () => ({ name: 'attachment_send_succeeded', roomId, kind })

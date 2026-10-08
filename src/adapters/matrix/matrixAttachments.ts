@@ -13,6 +13,7 @@ import {
 } from '@/domain/attachment'
 import { isRecord } from '@/domain/json'
 
+import { buildTextContent } from './mentionContent'
 import { readBody } from './readBody'
 
 const ATTACHMENT_TYPES = ['m.image', 'm.video', 'm.audio', 'm.file']
@@ -152,8 +153,18 @@ function buildContent(file: AttachmentUpload): Record<string, unknown> {
       }
     })
   }
+  // Mentions in the caption: the same content as a text message
+  const mentions = file.captionMentions ?? []
+  const {
+    body: _body,
+    msgtype: _msgtype,
+    ...mentioned
+  } = file.caption && mentions.length > 0
+    ? buildTextContent(file.caption, mentions)
+    : ({} as Record<string, unknown>)
   return {
     msgtype: `m.${computeAttachmentKind(file.mimeType)}`,
+    ...mentioned,
     ...text,
     info
   }

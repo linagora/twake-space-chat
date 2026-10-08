@@ -43,6 +43,23 @@ describe('sendAttachment', () => {
     })
   })
 
+  it('sends the people mentioned in the caption as real mentions', async () => {
+    const content = await sendInClear({
+      ...FILE,
+      caption: 'Look Alice',
+      captionMentions: [{ userId: '@alice:localhost', name: 'Alice' }]
+    })
+
+    expect(content).toMatchObject({
+      msgtype: 'm.image',
+      body: 'Look Alice',
+      filename: 'photo.png',
+      'm.mentions': { user_ids: ['@alice:localhost'] },
+      format: 'org.matrix.custom.html',
+      formatted_body: expect.stringContaining('matrix.to') as string
+    })
+  })
+
   it('sends a voice message as Element and the Flutter client read it', async () => {
     const content = await sendInClear({
       name: 'Voice message.ogg',

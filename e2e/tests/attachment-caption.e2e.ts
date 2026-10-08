@@ -1,0 +1,72 @@
+import { afterEach, test } from '@e2e-dev/web'
+import { expect } from 'e2e'
+
+import { expectNoAxeViolations } from './a11y'
+import { openRoom, signIn } from './flows'
+import { bobReadsLastContent, createRoom } from './rooms'
+
+// Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
+afterEach(async ({ browser }) => {
+  await expectNoAxeViolations(browser)
+})
+
+const PHOTO = new URL('../fixtures/photo.png', import.meta.url).pathname
+
+test('the text typed before attaching a photo becomes its caption, in one message', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const typed = `Our new office ${stamp}`
+  const roomId = await createRoom(`Caption draft ${stamp}`, 'Show me')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Caption draft ${stamp}`)
+
+  await screen.getByTestId('composer-input').fill(typed)
+  await screen.getByTestId('composer-file').setInputFiles(PHOTO)
+
+  // The caption starts from what was typed
+  await expect(screen.getByTestId('attachment-caption')).toHaveValue(typed)
+  await screen.getByTestId('attachment-send').click()
+
+  // One message: the image with that text; the composer is empty again
+  await expect(
+    screen.getByTestId('image-preview').getByRole('img')
+  ).toBeVisible({ timeout: 30_000 })
+  await expect(
+    screen.getByTestId('message').filter({ hasText: typed })
+  ).toHaveCount(1)
+  await expect(screen.getByTestId('composer-input')).toHaveValue('')
+  await expect
+    .poll(() => bobReadsLastContent(roomId), { timeout: 15_000 })
+    .toMatchObject({ msgtype: 'm.image', body: typed, filename: 'photo.png' })
+})
+
+test('a user mentions someone in the caption of a photo', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const roomId = await createRoom(`Caption mention ${stamp}`, 'Show me')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Caption mention ${stamp}`)
+
+  await screen.getByTestId('composer-file').setInputFiles(PHOTO)
+  const caption = screen.getByTestId('attachment-caption')
+  await caption.fill('@bo')
+  await expect(screen.getByTestId('mention-suggestion')).toContainText('bob')
+  await caption.press('Enter')
+  await expect(caption).toHaveValue('bob ')
+  // Enter picked the person: the dialog is still there
+  await expect(screen.getByTestId('attachment-dialog')).toBeVisible()
+  await caption.pressSequentially(`look ${stamp}`)
+  await screen.getByTestId('attachment-send').click()
+
+  // Sent as a real mention: m.mentions and a link to the person
+  await expect
+    .poll(() => bobReadsLastContent(roomId), { timeout: 30_000 })
+    .toMatchObject({
+      msgtype: 'm.image',
+      body: `bob look ${stamp}`,
+      'm.mentions': { user_ids: ['@bob:localhost'] },
+      formatted_body: expect.stringContaining(
+        'https://matrix.to/#/%40bob%3Alocalhost'
+      ) as string
+    })
+})

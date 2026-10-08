@@ -95,6 +95,30 @@ describe('sendAttachment', () => {
 
     expect(chatRepository.sentAttachments[0]?.threadId).toBe('$root')
   })
+
+  it('keeps only the mentions the caption still names', async () => {
+    const chatRepository = new InMemoryChatRepository({})
+
+    await makeSendAttachment({
+      chatRepository,
+      analytics: new InMemoryAnalytics()
+    })(
+      '!a',
+      {
+        ...FILE,
+        caption: 'For Alice',
+        captionMentions: [
+          { userId: '@alice:x', name: 'Alice' },
+          { userId: '@bob:x', name: 'Bob' }
+        ]
+      },
+      { input: 'pointer' }
+    )
+
+    expect(chatRepository.sentAttachments[0]?.file.captionMentions).toEqual([
+      { userId: '@alice:x', name: 'Alice' }
+    ])
+  })
 })
 
 describe('openAttachment', () => {

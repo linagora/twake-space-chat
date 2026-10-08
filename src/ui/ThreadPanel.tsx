@@ -180,7 +180,11 @@ export function ThreadPanel({
     roomId,
     threadId,
     report: setProblem,
-    isReady: messages !== undefined
+    isReady: messages !== undefined,
+    draft: {
+      key: draftKey(roomId, threadId),
+      clear: messageActions.composer.clearDraft
+    }
   })
   const { attachments } = uploads
 

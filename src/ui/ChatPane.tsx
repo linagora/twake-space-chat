@@ -235,6 +235,10 @@ export function ChatPane({
     threadId: null,
     report: setProblem,
     isReady: !isPending && view !== undefined,
+    draft: {
+      key: draftKey(roomId),
+      clear: messageActions.composer.clearDraft
+    },
     onSending: history.stickToBottom
   })
   const { attachments } = uploads
