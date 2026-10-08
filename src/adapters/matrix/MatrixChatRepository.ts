@@ -105,6 +105,7 @@ import {
   fetchAuthenticatedMedia,
   sendAttachment
 } from './matrixAttachments'
+import { displayNameOf, toPerson } from './members'
 import { buildTextContent } from './mentionContent'
 import {
   getParentSpaceIds,
@@ -617,9 +618,7 @@ export class MatrixChatRepository implements ChatRepository {
     // Sliding sync loads members lazily: the list needs the full one
     await room.loadMembersIfNeeded().catch(() => undefined)
     return room.getJoinedMembers().map(member => ({
-      userId: member.userId,
-      name: member.name,
-      avatarUrl: member.getMxcAvatarUrl() ?? null,
+      ...toPerson(member),
       isBot: isBotMember(room, member.userId)
     }))
   }
@@ -1010,7 +1009,7 @@ export class MatrixChatRepository implements ChatRepository {
       room
         .getUsersReadUpTo(event)
         .filter(id => id !== userId && id !== event.getSender())
-        .map(id => ({ userId: id, name: room.getMember(id)?.name ?? id }))
+        .map(id => ({ userId: id, name: displayNameOf(room, id) }))
     )
   }
 
@@ -1465,7 +1464,7 @@ export class MatrixChatRepository implements ChatRepository {
                 roomId: room.roomId,
                 roomName: room.name,
                 key: reaction.getRelation()?.key ?? '',
-                senderName: room.getMember(sender)?.name ?? sender,
+                senderName: displayNameOf(room, sender),
                 reactedAt: reaction.getTs(),
                 message: toMessage(event, room, userId, null)
               }

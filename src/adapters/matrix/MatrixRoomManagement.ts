@@ -64,6 +64,7 @@ async function attempt(
 
 import { BOT_COMMANDS_TYPES } from './botCommands'
 import { liveState } from './liveState'
+import { displayNameOf, roomLabel, toPerson } from './members'
 import { POLL_RESPONSE } from './polls'
 import { readDirectRooms } from './roomFlags'
 import { THREAD_RESOLVED } from './threadResolved'
@@ -240,9 +241,7 @@ export class MatrixRoomManagement implements RoomManagement {
           return {
             roomId: room.roomId,
             name: room.name,
-            inviterName: inviterId
-              ? (room.getMember(inviterId)?.name ?? inviterId)
-              : null,
+            inviterName: inviterId ? displayNameOf(room, inviterId) : null,
             isSpace: room.isSpaceRoom(),
             isDirect: own?.getContent().is_direct === true
           }
@@ -300,15 +299,15 @@ export class MatrixRoomManagement implements RoomManagement {
     return room
       .getMembers()
       .filter(
-        member => member.membership === 'join' || member.membership === 'invite'
+        member =>
+          member.membership === KnownMembership.Join ||
+          member.membership === KnownMembership.Invite
       )
       .map(member => ({
-        userId: member.userId,
-        name: member.name,
-        avatarUrl: member.getMxcAvatarUrl() ?? null,
+        ...toPerson(member),
         powerLevel: member.powerLevel,
         role: computeRole(member.powerLevel),
-        isInvited: member.membership === 'invite'
+        isInvited: member.membership === KnownMembership.Invite
       }))
       .sort(
         (a, b) => b.powerLevel - a.powerLevel || a.name.localeCompare(b.name)
@@ -371,7 +370,7 @@ export class MatrixRoomManagement implements RoomManagement {
         .filter(room => room.room_id !== spaceId)
         .map(room => ({
           roomId: room.room_id,
-          name: room.name ?? room.canonical_alias ?? room.room_id,
+          name: roomLabel(room),
           topic: room.topic ?? null,
           memberCount: room.num_joined_members,
           isSpace: room.room_type === RoomType.Space,
@@ -392,7 +391,7 @@ export class MatrixRoomManagement implements RoomManagement {
       })
       return chunk.map(room => ({
         roomId: room.room_id,
-        name: room.name ?? room.canonical_alias ?? room.room_id,
+        name: roomLabel(room),
         topic: room.topic ?? null,
         memberCount: room.num_joined_members
       }))
