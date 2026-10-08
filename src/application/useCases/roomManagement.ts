@@ -1,9 +1,5 @@
-import {
-  type AnalyticsEvent,
-  type InputMethod
-} from '@/application/analytics/events'
+import { type InputMethod } from '@/application/analytics/events'
 import { type Analytics } from '@/application/ports/Analytics'
-import { type ChatRepository } from '@/application/ports/ChatRepository'
 import {
   type RoomManagement,
   type RoomManagementError
@@ -12,7 +8,6 @@ import { type AttachmentUpload } from '@/domain/attachment'
 import { type Result } from '@/domain/result'
 import {
   levelOfRole,
-  normalizeRoomName,
   parseMatrixUserId,
   type MemberRole,
   type CreateRoomResult,
@@ -23,29 +18,13 @@ import {
   type RoomPermissions,
   type SpaceChild
 } from '@/domain/roomManagement'
+import { nonBlank } from '@/domain/text'
 
-import { type MarkRoomAsRead } from './markRoomAsRead'
+import { tracked } from './tracked'
 
 interface Deps {
   roomManagement: RoomManagement
   analytics: Analytics
-}
-
-/** Tracks the action, runs it, tracks its failure: the outcome is returned. */
-async function tracked<R extends { ok: boolean }>(
-  analytics: Analytics,
-  action: AnalyticsEvent,
-  run: () => Promise<R>,
-  failure: (errorCode: string) => AnalyticsEvent
-): Promise<R> {
-  analytics.track(action)
-  const result = await run()
-  if (!result.ok) {
-    analytics.track(
-      failure('error' in result ? String(result.error) : 'unknown')
-    )
-  }
-  return result
 }
 
 export type CreateRoomError = 'empty_name' | RoomManagementError
@@ -70,7 +49,7 @@ export function makeCreateRoom({
         input
       },
       async (): Promise<CreateRoomResult<CreateRoomError>> => {
-        const name = normalizeRoomName(room.name)
+        const name = nonBlank(room.name)
         return name === null
           ? { ok: false, error: 'empty_name' }
           : roomManagement.saveRoom({ ...room, name, topic: room.topic.trim() })
@@ -272,7 +251,7 @@ export function makeSaveRoomSettings({
             topic: settings.topic?.trim() ?? ''
           })
         }
-        const name = normalizeRoomName(settings.name)
+        const name = nonBlank(settings.name)
         return name === null
           ? { ok: false, error: 'empty_name' }
           : roomManagement.saveRoomSettings(roomId, { name })
@@ -329,33 +308,5 @@ export function makeFetchPublicRooms({
       resultCount: rooms.length
     })
     return rooms
-  }
-}
-
-export type MarkSpaceAsRead = (
-  spaceId: string,
-  input: InputMethod
-) => Promise<void>
-
-/** The space and every room of it the user is in, read at once. */
-export function makeMarkSpaceAsRead(deps: {
-  chatRepository: ChatRepository
-  analytics: Analytics
-  markRoomAsRead: MarkRoomAsRead
-}): MarkSpaceAsRead {
-  const { chatRepository, analytics, markRoomAsRead } = deps
-  return async (spaceId, input) => {
-    const rooms = await chatRepository.fetchSpaceRooms(spaceId)
-    analytics.track({
-      name: 'space_marked_read',
-      roomId: spaceId,
-      roomCount: rooms.length,
-      input
-    })
-    await Promise.all(
-      [spaceId, ...rooms.map(room => room.id)].map(roomId =>
-        markRoomAsRead(roomId, input)
-      )
-    )
   }
 }

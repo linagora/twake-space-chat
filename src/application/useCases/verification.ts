@@ -1,4 +1,7 @@
-import { type InputMethod } from '@/application/analytics/events'
+import {
+  type AnalyticsEvent,
+  type InputMethod
+} from '@/application/analytics/events'
 import { type Analytics } from '@/application/ports/Analytics'
 import {
   type Encryption,
@@ -6,6 +9,8 @@ import {
 } from '@/application/ports/Encryption'
 import { type DeviceVerification } from '@/domain/encryption'
 import { type Result } from '@/domain/result'
+
+import { tracked } from './tracked'
 
 export interface Verification {
   fetch: () => Promise<DeviceVerification | null>
@@ -40,51 +45,75 @@ export interface Verification {
  * other scans, or both compare emojis.
  */
 export function makeVerification(deps: {
-  encryption: Encryption
+  encryption: Pick<
+    Encryption,
+    | 'fetchVerification'
+    | 'saveEmojiComparison'
+    | 'saveEmojiStart'
+    | 'saveScanConfirmation'
+    | 'saveScannedCode'
+    | 'saveVerificationAccept'
+    | 'saveVerificationCancel'
+    | 'saveVerificationRequest'
+    | 'subscribeVerification'
+  >
   analytics: Analytics
 }): Verification {
   const { encryption, analytics } = deps
-  const tracked = async (
-    action: () => Promise<Result<VerificationError>>
-  ): Promise<Result<VerificationError>> => {
-    const result = await action()
-    if (!result.ok) {
-      analytics.track({ name: 'verification_failed', errorCode: result.error })
-    }
-    return result
-  }
+  const failed = (errorCode: string): AnalyticsEvent => ({
+    name: 'verification_failed',
+    errorCode
+  })
 
   return {
     fetch: () => encryption.fetchVerification(),
     subscribe: listener => encryption.subscribeVerification(listener),
-    request: (deviceId, input) => {
-      analytics.track({
-        name: 'verification_requested',
-        input,
-        target: deviceId === null ? 'this_device' : 'other_device'
-      })
-      return tracked(() => encryption.saveVerificationRequest(deviceId))
-    },
-    accept: input => {
-      analytics.track({ name: 'verification_accepted', input })
-      return tracked(() => encryption.saveVerificationAccept())
-    },
-    compare: (isSame, input) => {
-      analytics.track({ name: 'verification_compared', input, isSame })
-      return tracked(() => encryption.saveEmojiComparison(isSame))
-    },
-    useEmojis: input => {
-      analytics.track({ name: 'verification_emojis_chosen', input })
-      return tracked(() => encryption.saveEmojiStart())
-    },
-    confirmScan: (isOk, input) => {
-      analytics.track({ name: 'verification_scan_confirmed', input, isOk })
-      return tracked(() => encryption.saveScanConfirmation(isOk))
-    },
-    scan: (code, input) => {
-      analytics.track({ name: 'verification_qr_scanned', input })
-      return tracked(() => encryption.saveScannedCode(code))
-    },
+    request: (deviceId, input) =>
+      tracked(
+        analytics,
+        {
+          name: 'verification_requested',
+          input,
+          target: deviceId === null ? 'this_device' : 'other_device'
+        },
+        () => encryption.saveVerificationRequest(deviceId),
+        failed
+      ),
+    accept: input =>
+      tracked(
+        analytics,
+        { name: 'verification_accepted', input },
+        () => encryption.saveVerificationAccept(),
+        failed
+      ),
+    compare: (isSame, input) =>
+      tracked(
+        analytics,
+        { name: 'verification_compared', input, isSame },
+        () => encryption.saveEmojiComparison(isSame),
+        failed
+      ),
+    useEmojis: input =>
+      tracked(
+        analytics,
+        { name: 'verification_emojis_chosen', input },
+        () => encryption.saveEmojiStart(),
+        failed
+      ),
+    confirmScan: (isOk, input) =>
+      tracked(
+        analytics,
+        { name: 'verification_scan_confirmed', input, isOk },
+        () => encryption.saveScanConfirmation(isOk),
+        failed
+      ),
+    scan: (code, input) =>
+      tracked(
+        analytics,
+        { name: 'verification_qr_scanned', input },
+        () => encryption.saveScannedCode(code),
+        failed
+      ),
     cancel: input => {
       analytics.track({ name: 'verification_cancelled', input })
       return encryption.saveVerificationCancel()

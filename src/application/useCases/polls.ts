@@ -4,6 +4,8 @@ import { type Polls, type SavePollError } from '@/application/ports/Polls'
 import { readNewPoll } from '@/domain/poll'
 import { type Result } from '@/domain/result'
 
+import { tracked } from './tracked'
+
 /** `invalid_poll`: no question, or fewer than two answers (or more than 20). */
 export type CreatePollError = 'invalid_poll' | SavePollError
 
@@ -21,25 +23,22 @@ export function makeCreatePoll(deps: {
 }): CreatePoll {
   const { polls, analytics } = deps
 
-  return async (roomId, question, answers, input) => {
+  return (roomId, question, answers, input) => {
     const poll = readNewPoll(question, answers)
-    analytics.track({
-      name: 'poll_created',
-      roomId,
-      answerCount: poll?.answers.length ?? 0,
-      input
-    })
-    const result: Result<CreatePollError> = poll
-      ? await polls.saveStart(roomId, poll.question, poll.answers)
-      : { ok: false, error: 'invalid_poll' }
-    if (!result.ok) {
-      analytics.track({
-        name: 'poll_create_failed',
+    return tracked(
+      analytics,
+      {
+        name: 'poll_created',
         roomId,
-        errorCode: result.error
-      })
-    }
-    return result
+        answerCount: poll?.answers.length ?? 0,
+        input
+      },
+      async (): Promise<Result<CreatePollError>> =>
+        poll
+          ? polls.saveStart(roomId, poll.question, poll.answers)
+          : { ok: false, error: 'invalid_poll' },
+      errorCode => ({ name: 'poll_create_failed', roomId, errorCode })
+    )
   }
 }
 
@@ -56,18 +55,13 @@ export function makeVotePoll(deps: {
 }): VotePoll {
   const { polls, analytics } = deps
 
-  return async (roomId, pollId, answerId, input) => {
-    analytics.track({ name: 'poll_voted', roomId, input })
-    const result = await polls.saveResponse(roomId, pollId, answerId)
-    if (!result.ok) {
-      analytics.track({
-        name: 'poll_vote_failed',
-        roomId,
-        errorCode: result.error
-      })
-    }
-    return result
-  }
+  return (roomId, pollId, answerId, input) =>
+    tracked(
+      analytics,
+      { name: 'poll_voted', roomId, input },
+      () => polls.saveResponse(roomId, pollId, answerId),
+      errorCode => ({ name: 'poll_vote_failed', roomId, errorCode })
+    )
 }
 
 export type EndPoll = (
@@ -82,16 +76,11 @@ export function makeEndPoll(deps: {
 }): EndPoll {
   const { polls, analytics } = deps
 
-  return async (roomId, pollId, input) => {
-    analytics.track({ name: 'poll_ended', roomId, input })
-    const result = await polls.saveEnd(roomId, pollId)
-    if (!result.ok) {
-      analytics.track({
-        name: 'poll_end_failed',
-        roomId,
-        errorCode: result.error
-      })
-    }
-    return result
-  }
+  return (roomId, pollId, input) =>
+    tracked(
+      analytics,
+      { name: 'poll_ended', roomId, input },
+      () => polls.saveEnd(roomId, pollId),
+      errorCode => ({ name: 'poll_end_failed', roomId, errorCode })
+    )
 }

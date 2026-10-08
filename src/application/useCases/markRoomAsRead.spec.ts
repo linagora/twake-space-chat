@@ -5,6 +5,7 @@ import { computeRoomUnread, type RoomReadState } from '@/domain/readState'
 import {
   makeMarkRoomAsRead,
   makeMarkRoomAsUnread,
+  makeMarkSpaceAsRead,
   type MarkRoomAsRead
 } from './markRoomAsRead'
 
@@ -141,6 +142,47 @@ describe('markRoomAsUnread', () => {
     expect(analytics.events[0]).toEqual({
       name: 'room_marked_unread',
       roomId: ROOM_ID,
+      input: 'pointer'
+    })
+  })
+})
+
+describe('markSpaceAsRead', () => {
+  it('reads the space and each of its rooms', async () => {
+    const chatRepository = new InMemoryChatRepository({
+      rooms: [
+        {
+          id: '!c',
+          name: 'C',
+          kind: 'discussion',
+          isSpace: false,
+          postPowerLevel: 0,
+          parentSpaceIds: ['!s']
+        }
+      ],
+      readStates: [
+        {
+          roomId: '!c',
+          main: { unreadCount: 2, mentionCount: 0, latestEventId: '$c' },
+          threads: []
+        }
+      ]
+    })
+    const analytics = new InMemoryAnalytics()
+    const markRoomAsRead = makeMarkRoomAsRead({ chatRepository, analytics })
+
+    await makeMarkSpaceAsRead({ chatRepository, analytics, markRoomAsRead })(
+      '!s',
+      'pointer'
+    )
+
+    expect(chatRepository.savedReadReceipts.map(saved => saved.roomId)).toEqual(
+      ['!c']
+    )
+    expect(analytics.events[0]).toEqual({
+      name: 'space_marked_read',
+      roomId: '!s',
+      roomCount: 1,
       input: 'pointer'
     })
   })

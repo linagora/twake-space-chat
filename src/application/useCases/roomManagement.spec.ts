@@ -1,13 +1,10 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
-import { InMemoryChatRepository } from '@/adapters/memory/InMemoryChatRepository'
 import { InMemoryRoomManagement } from '@/adapters/memory/InMemoryRoomManagement'
 
-import { makeMarkRoomAsRead } from './markRoomAsRead'
 import {
   makeAnswerInvite,
   makeCreateRoom,
   makeInviteMember,
-  makeMarkSpaceAsRead,
   makeSaveRoomAvatar,
   makeSaveRoomSettings,
   makeStartDirectChat
@@ -140,46 +137,5 @@ describe('saveRoomSettings and saveRoomAvatar', () => {
     ])
     expect(empty).toEqual({ ok: false, error: 'empty_name' })
     expect(avatar).toEqual({ ok: false, error: 'not_an_image' })
-  })
-})
-
-describe('markSpaceAsRead', () => {
-  it('reads the space and each of its rooms', async () => {
-    const chatRepository = new InMemoryChatRepository({
-      rooms: [
-        {
-          id: '!c',
-          name: 'C',
-          kind: 'discussion',
-          isSpace: false,
-          postPowerLevel: 0,
-          parentSpaceIds: ['!s']
-        }
-      ],
-      readStates: [
-        {
-          roomId: '!c',
-          main: { unreadCount: 2, mentionCount: 0, latestEventId: '$c' },
-          threads: []
-        }
-      ]
-    })
-    const analytics = new InMemoryAnalytics()
-    const markRoomAsRead = makeMarkRoomAsRead({ chatRepository, analytics })
-
-    await makeMarkSpaceAsRead({ chatRepository, analytics, markRoomAsRead })(
-      '!s',
-      'pointer'
-    )
-
-    expect(chatRepository.savedReadReceipts.map(saved => saved.roomId)).toEqual(
-      ['!c']
-    )
-    expect(analytics.events[0]).toEqual({
-      name: 'space_marked_read',
-      roomId: '!s',
-      roomCount: 1,
-      input: 'pointer'
-    })
   })
 })

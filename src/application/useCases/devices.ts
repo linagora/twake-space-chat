@@ -2,16 +2,19 @@ import { type InputMethod } from '@/application/analytics/events'
 import { type Analytics } from '@/application/ports/Analytics'
 import {
   type Encryption,
+  type RemoveDeviceError,
   type SetUpRecoveryError
 } from '@/application/ports/Encryption'
 import { type RecoveryVault } from '@/application/ports/RecoveryVault'
 import { type Device } from '@/domain/encryption'
 import { type Result } from '@/domain/result'
 
+import { tracked } from './tracked'
+
 export type FetchDevices = () => Promise<readonly Device[]>
 
 export function makeFetchDevices(deps: {
-  encryption: Encryption
+  encryption: Pick<Encryption, 'fetchDevices'>
 }): FetchDevices {
   return () => deps.encryption.fetchDevices()
 }
@@ -19,22 +22,21 @@ export function makeFetchDevices(deps: {
 export type RemoveDevice = (
   deviceIds: readonly string[],
   input: InputMethod
-) => Promise<Result<SetUpRecoveryError>>
+) => Promise<Result<RemoveDeviceError>>
 
 /** Signs other devices of the user out: one, or all of them at once. */
 export function makeRemoveDevice(deps: {
-  encryption: Encryption
+  encryption: Pick<Encryption, 'saveDeviceRemoval'>
   analytics: Analytics
 }): RemoveDevice {
   const { encryption, analytics } = deps
-  return async (deviceIds, input) => {
-    analytics.track({ name: 'device_removed', count: deviceIds.length, input })
-    const result = await encryption.saveDeviceRemoval(deviceIds)
-    if (!result.ok) {
-      analytics.track({ name: 'device_remove_failed', errorCode: result.error })
-    }
-    return result
-  }
+  return (deviceIds, input) =>
+    tracked(
+      analytics,
+      { name: 'device_removed', count: deviceIds.length, input },
+      () => encryption.saveDeviceRemoval(deviceIds),
+      errorCode => ({ name: 'device_remove_failed', errorCode })
+    )
 }
 
 export type RenameDevice = (
@@ -44,14 +46,17 @@ export type RenameDevice = (
 ) => Promise<Result<'request_failed'>>
 
 export function makeRenameDevice(deps: {
-  encryption: Encryption
+  encryption: Pick<Encryption, 'saveDeviceName'>
   analytics: Analytics
 }): RenameDevice {
   const { encryption, analytics } = deps
-  return (deviceId, name, input) => {
-    analytics.track({ name: 'device_renamed', input })
-    return encryption.saveDeviceName(deviceId, name.trim())
-  }
+  return (deviceId, name, input) =>
+    tracked(
+      analytics,
+      { name: 'device_renamed', input },
+      () => encryption.saveDeviceName(deviceId, name.trim()),
+      errorCode => ({ name: 'device_rename_failed', errorCode })
+    )
 }
 
 /**
@@ -67,7 +72,7 @@ export type ResetIdentity = (input: InputMethod) => Promise<ResetIdentityResult>
 
 /** The last resort when no device and no key can unlock the account. */
 export function makeResetIdentity(deps: {
-  encryption: Encryption
+  encryption: Pick<Encryption, 'saveIdentityReset'>
   analytics: Analytics
   recoveryVault?: RecoveryVault
 }): ResetIdentity {

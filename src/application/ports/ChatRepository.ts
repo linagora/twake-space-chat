@@ -33,9 +33,9 @@ import { type ThreadFollow, type ThreadPref } from '@/domain/threadFollow'
 
 export type SaveReadReceiptsError = 'event_not_found' | 'request_failed'
 
-/** `room_not_ready`: the state of the room (encryption) has not arrived yet. */
 export type FetchOlderMessagesError = 'room_not_found' | 'request_failed'
 
+/** `room_not_ready`: the state of the room (encryption) has not arrived yet. */
 export type SendAttachmentError =
   'room_not_found' | 'room_not_ready' | 'request_failed'
 
@@ -43,9 +43,7 @@ export type AttachmentContentResult =
   | { ok: true; data: Uint8Array }
   | { ok: false; error: 'not_found' | 'request_failed' }
 
-export type SaveRoomMuteError = 'room_not_found' | 'request_failed'
-
-export type SaveRedactionError = 'room_not_found' | 'request_failed'
+export type RoomRequestError = 'room_not_found' | 'request_failed'
 
 export type SendMessageError =
   | 'room_not_found'
@@ -151,21 +149,21 @@ export interface ChatRepository {
   saveNotificationLevel(
     roomId: string,
     level: NotificationLevel
-  ): Promise<Result<SaveRoomMuteError>>
+  ): Promise<Result<RoomRequestError>>
   /** The defaults of the account for direct and group rooms. */
   fetchNotificationSettings(): Promise<NotificationSettings>
   saveNotificationSettings(
     settings: NotificationSettings
-  ): Promise<Result<SaveRoomMuteError>>
+  ): Promise<Result<RoomRequestError>>
   /** Read receipts sent as private (`m.read.private`): nobody sees them. */
   fetchPrivateReceipts(): Promise<boolean>
-  savePrivateReceipts(isPrivate: boolean): Promise<Result<SaveRoomMuteError>>
+  savePrivateReceipts(isPrivate: boolean): Promise<Result<RoomRequestError>>
   fetchRoomInfo(roomId: string): Promise<RoomInfo | null>
   /**
    * `replyToId`: the message this one answers, quoted by the clients.
    * `mentions`: the people named in the text, notified even in a muted room.
+   * `command`: the bot command the text is, named for the bot (MSC4332).
    */
-  /** `command`: the bot command the text is, named for the bot (MSC4332). */
   saveMessage(
     roomId: string,
     text: string,
@@ -215,7 +213,7 @@ export interface ChatRepository {
   saveRedaction(
     roomId: string,
     eventId: string
-  ): Promise<Result<SaveRedactionError>>
+  ): Promise<Result<RoomRequestError>>
   /** The rooms and sub-spaces that are direct children of the space. */
   fetchSpaceRooms(spaceId: string): Promise<readonly Room[]>
   fetchRoomReadState(roomId: string): Promise<RoomReadState | null>
@@ -224,12 +222,12 @@ export interface ChatRepository {
   saveMarkedUnread(
     roomId: string,
     isMarkedUnread: boolean
-  ): Promise<Result<SaveRoomMuteError>>
+  ): Promise<Result<RoomRequestError>>
   /** Files the room as a favourite or low priority (`m.tag`); null: neither. */
   saveRoomTag(
     roomId: string,
     tag: RoomTag | null
-  ): Promise<Result<SaveRoomMuteError>>
+  ): Promise<Result<RoomRequestError>>
   /** The people whose messages the user hides (`m.ignored_user_list`). */
   fetchIgnoredUsers(): Promise<readonly string[]>
   /** Their messages are hidden, held ones included, until taken back. */
@@ -242,7 +240,7 @@ export interface ChatRepository {
     roomId: string,
     messageId: string,
     reason: string
-  ): Promise<Result<SaveRedactionError>>
+  ): Promise<Result<RoomRequestError>>
   /** Sends the text or file of a message, as it is, to another room. */
   saveForward(
     fromRoomId: string,
@@ -259,12 +257,12 @@ export interface ChatRepository {
     roomId: string,
     messageId: string,
     isSaved: boolean
-  ): Promise<Result<SaveRedactionError>>
+  ): Promise<Result<RoomRequestError>>
   savePinned(
     roomId: string,
     messageId: string,
     isPinned: boolean
-  ): Promise<Result<SaveRedactionError>>
+  ): Promise<Result<RoomRequestError>>
   /** Whether a thread is marked resolved, and whether the user may change it. */
   fetchThreadResolution(
     roomId: string,
@@ -274,14 +272,14 @@ export interface ChatRepository {
     roomId: string,
     threadId: string,
     isResolved: boolean
-  ): Promise<Result<SaveRedactionError>>
+  ): Promise<Result<RoomRequestError>>
   /** Whether the user follows a thread, and whether it is muted (D60). */
   fetchThreadFollow(roomId: string, threadId: string): Promise<ThreadFollow>
   saveThreadPref(
     roomId: string,
     threadId: string,
     pref: ThreadPref
-  ): Promise<Result<SaveRedactionError>>
+  ): Promise<Result<RoomRequestError>>
   /** The first text of a message then each correction, oldest first. */
   fetchMessageVersions(
     roomId: string,

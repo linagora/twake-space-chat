@@ -1,3 +1,6 @@
+import { keepPresentMentions, type Mention } from './mention'
+import { nonBlank } from './text'
+
 /**
  * A command a bot of the room announces (MSC4332, « In-room bot commands »):
  * the client offers it after « / », as Telegram does. `syntax` is the
@@ -84,4 +87,40 @@ export function prepareCommandText(
   if (name === 'me' && rest !== '') return { ...message(rest), isEmote: true }
   if (name === 'shrug') return message(rest === '' ? SHRUG : `${rest} ${SHRUG}`)
   return { ...message(text), unknownCommand: name }
+}
+
+export interface OutgoingMessage {
+  /** Why it is not sent; the other fields are what was read of the text. */
+  error: 'empty_message' | 'unknown_command' | null
+  text: string
+  /** The mentions the text still names. */
+  mentions: Mention[]
+  command: BotCommand | null
+  isEmote: boolean
+}
+
+/**
+ * What the user typed, ready to send: trimmed, with its client command read
+ * (`prepareCommandText`) and the mentions it still names. Shared by a message
+ * and a reply in a thread.
+ */
+export function prepareOutgoing(
+  text: string,
+  mentions: readonly Mention[],
+  commands: readonly BotCommand[]
+): OutgoingMessage {
+  const trimmed = nonBlank(text)
+  const prepared = prepareCommandText(trimmed ?? '', commands)
+  return {
+    error:
+      trimmed === null
+        ? 'empty_message'
+        : prepared.unknownCommand !== null
+          ? 'unknown_command'
+          : null,
+    text: prepared.text,
+    mentions: keepPresentMentions(prepared.text, mentions),
+    command: prepared.command,
+    isEmote: prepared.isEmote
+  }
 }

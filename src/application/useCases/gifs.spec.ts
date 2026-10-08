@@ -63,12 +63,18 @@ describe('sendGif', () => {
     const sendAttachment: SendAttachment = () => {
       throw new Error('must not send')
     }
+    const analytics = new InMemoryAnalytics()
     const result = await makeSendGif({
       gifs: makeGifs({ ok: false, error: 'expired' }),
       sendAttachment,
-      analytics: new InMemoryAnalytics()
+      analytics
     })('!room', gif, 'pointer')
 
     expect(result).toEqual({ ok: false, error: 'expired' })
+    expect(analytics.events[1]).toEqual({
+      name: 'gif_download_failed',
+      roomId: '!room',
+      errorCode: 'expired'
+    })
   })
 })

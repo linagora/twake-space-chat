@@ -8,7 +8,7 @@ export const TYPING_RESEND_MS = 4000
 export type FetchTypingNames = (roomId: string) => Promise<readonly string[]>
 
 export function makeFetchTypingNames(deps: {
-  chatRepository: ChatRepository
+  chatRepository: Pick<ChatRepository, 'fetchTypingNames'>
 }): FetchTypingNames {
   return roomId => deps.chatRepository.fetchTypingNames(roomId)
 }
@@ -24,7 +24,7 @@ export type NotifyTyping = (roomId: string, isTyping: boolean) => void
  * while the user types; « stopped » only after a « typing ».
  */
 export function makeNotifyTyping(deps: {
-  chatRepository: ChatRepository
+  chatRepository: Pick<ChatRepository, 'saveTyping'>
   now: () => number
 }): NotifyTyping {
   const { chatRepository, now } = deps

@@ -6,10 +6,9 @@ import {
   type MediaContent,
   type RoomListItem,
   type SyncState,
-  type SaveRoomMuteError,
+  type RoomRequestError,
   type SendAttachmentError,
   type SaveReadReceiptsError,
-  type SaveRedactionError,
   type SendMessageError
 } from '@/application/ports/ChatRepository'
 import {
@@ -168,7 +167,7 @@ export class InMemoryChatRepository implements ChatRepository {
     roomId: string,
     messageId: string,
     reason: string
-  ): Promise<Result<SaveRedactionError>> {
+  ): Promise<Result<RoomRequestError>> {
     if (this.#sendError) {
       return Promise.resolve({ ok: false, error: 'request_failed' })
     }
@@ -226,7 +225,7 @@ export class InMemoryChatRepository implements ChatRepository {
     roomId: string,
     messageId: string,
     isSaved: boolean
-  ): Promise<Result<SaveRedactionError>> {
+  ): Promise<Result<RoomRequestError>> {
     this.savedRefs = withSaved(this.savedRefs, roomId, messageId, isSaved, 0)
     this.notifyChange()
     return Promise.resolve({ ok: true })
@@ -236,7 +235,7 @@ export class InMemoryChatRepository implements ChatRepository {
     roomId: string,
     messageId: string,
     isPinned: boolean
-  ): Promise<Result<SaveRedactionError>> {
+  ): Promise<Result<RoomRequestError>> {
     if (this.#sendError || !this.canChangePins) {
       return Promise.resolve({ ok: false, error: 'request_failed' })
     }
@@ -313,7 +312,7 @@ export class InMemoryChatRepository implements ChatRepository {
   saveNotificationLevel(
     roomId: string,
     level: NotificationLevel
-  ): Promise<Result<SaveRoomMuteError>> {
+  ): Promise<Result<RoomRequestError>> {
     const info = this.#infos.get(roomId)
     if (!info) return Promise.resolve({ ok: false, error: 'room_not_found' })
     this.#infos.set(roomId, { ...info, notificationLevel: level })
@@ -349,7 +348,7 @@ export class InMemoryChatRepository implements ChatRepository {
 
   saveNotificationSettings(
     settings: NotificationSettings
-  ): Promise<Result<SaveRoomMuteError>> {
+  ): Promise<Result<RoomRequestError>> {
     this.notificationSettings = settings
     this.notifyChange()
     return Promise.resolve({ ok: true })
@@ -361,7 +360,7 @@ export class InMemoryChatRepository implements ChatRepository {
     return Promise.resolve(this.privateReceipts)
   }
 
-  savePrivateReceipts(isPrivate: boolean): Promise<Result<SaveRoomMuteError>> {
+  savePrivateReceipts(isPrivate: boolean): Promise<Result<RoomRequestError>> {
     this.privateReceipts = isPrivate
     this.notifyChange()
     return Promise.resolve({ ok: true })
@@ -466,7 +465,7 @@ export class InMemoryChatRepository implements ChatRepository {
   saveRedaction(
     roomId: string,
     eventId: string
-  ): Promise<Result<SaveRedactionError>> {
+  ): Promise<Result<RoomRequestError>> {
     if (this.#sendError) {
       return Promise.resolve({ ok: false, error: 'request_failed' })
     }
@@ -605,7 +604,7 @@ export class InMemoryChatRepository implements ChatRepository {
   saveMarkedUnread(
     roomId: string,
     isMarkedUnread: boolean
-  ): Promise<Result<SaveRoomMuteError>> {
+  ): Promise<Result<RoomRequestError>> {
     this.flags.set(roomId, {
       ...(this.flags.get(roomId) ?? NO_FLAGS),
       isMarkedUnread
@@ -617,7 +616,7 @@ export class InMemoryChatRepository implements ChatRepository {
   saveRoomTag(
     roomId: string,
     tag: RoomTag | null
-  ): Promise<Result<SaveRoomMuteError>> {
+  ): Promise<Result<RoomRequestError>> {
     this.flags.set(roomId, { ...(this.flags.get(roomId) ?? NO_FLAGS), tag })
     this.notifyChange()
     return Promise.resolve({ ok: true })
@@ -643,7 +642,7 @@ export class InMemoryChatRepository implements ChatRepository {
     _roomId: string,
     threadId: string,
     isResolved: boolean
-  ): Promise<Result<SaveRedactionError>> {
+  ): Promise<Result<RoomRequestError>> {
     if (isResolved) this.resolvedThreads.add(threadId)
     else this.resolvedThreads.delete(threadId)
     this.notifyChange()
@@ -662,7 +661,7 @@ export class InMemoryChatRepository implements ChatRepository {
     _roomId: string,
     threadId: string,
     pref: ThreadPref
-  ): Promise<Result<SaveRedactionError>> {
+  ): Promise<Result<RoomRequestError>> {
     this.threadPrefs.set(threadId, pref)
     this.notifyChange()
     return Promise.resolve({ ok: true })

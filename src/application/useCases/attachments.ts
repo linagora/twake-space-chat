@@ -7,12 +7,16 @@ import {
 } from '@/application/ports/ChatRepository'
 import {
   computeAttachmentKind,
-  computeSharedContent,
   type AttachmentUpload,
-  type SharedContent,
   type UploadProgress
 } from '@/domain/attachment'
 import { type Result } from '@/domain/result'
+import {
+  computeSharedContent,
+  type SharedContent
+} from '@/domain/sharedContent'
+
+import { tracked } from './tracked'
 
 /** `too_large`: over the limit of the homeserver, refused before the upload. */
 export type SendAttachmentUseCaseError =
@@ -27,41 +31,34 @@ export type SendAttachment = (
 ) => Promise<Result<SendAttachmentUseCaseError>>
 
 export function makeSendAttachment(deps: {
-  chatRepository: ChatRepository
+  chatRepository: Pick<ChatRepository, 'fetchMaxUploadSize' | 'saveAttachment'>
   analytics: Analytics
 }): SendAttachment {
   const { chatRepository, analytics } = deps
 
-  return async (roomId, file, input, threadId = null, onProgress) => {
+  return (roomId, file, input, threadId = null, onProgress) => {
     // Kind only: a file name is personal data
     const kind = computeAttachmentKind(file.mimeType)
-    analytics.track({
-      name: 'attachment_sent',
-      roomId,
-      kind,
-      hasCaption: Boolean(file.caption),
-      input
-    })
-
-    const maxSize = await chatRepository.fetchMaxUploadSize()
-    const result: Result<SendAttachmentUseCaseError> =
-      file.data.length === 0
-        ? { ok: false, error: 'empty_file' }
-        : maxSize !== null && file.data.length > maxSize
-          ? { ok: false, error: 'too_large' }
-          : await chatRepository.saveAttachment(
-              roomId,
-              file,
-              threadId,
-              onProgress
-            )
-
-    analytics.track(
-      result.ok
-        ? { name: 'attachment_send_succeeded', roomId, kind }
-        : { name: 'attachment_send_failed', roomId, errorCode: result.error }
+    return tracked(
+      analytics,
+      {
+        name: 'attachment_sent',
+        roomId,
+        kind,
+        hasCaption: Boolean(file.caption),
+        input
+      },
+      async (): Promise<Result<SendAttachmentUseCaseError>> => {
+        const maxSize = await chatRepository.fetchMaxUploadSize()
+        return file.data.length === 0
+          ? { ok: false, error: 'empty_file' }
+          : maxSize !== null && file.data.length > maxSize
+            ? { ok: false, error: 'too_large' }
+            : chatRepository.saveAttachment(roomId, file, threadId, onProgress)
+      },
+      errorCode => ({ name: 'attachment_send_failed', roomId, errorCode }),
+      () => ({ name: 'attachment_send_succeeded', roomId, kind })
     )
-    return result
   }
 }
 
@@ -73,26 +70,18 @@ export type OpenAttachment = (
 
 /** The user opens or downloads the file of a message. */
 export function makeOpenAttachment(deps: {
-  chatRepository: ChatRepository
+  chatRepository: Pick<ChatRepository, 'fetchAttachmentContent'>
   analytics: Analytics
 }): OpenAttachment {
   const { chatRepository, analytics } = deps
 
-  return async (roomId, messageId, input) => {
-    analytics.track({ name: 'attachment_opened', roomId, input })
-    const result = await chatRepository.fetchAttachmentContent(
-      roomId,
-      messageId
+  return (roomId, messageId, input) =>
+    tracked(
+      analytics,
+      { name: 'attachment_opened', roomId, input },
+      () => chatRepository.fetchAttachmentContent(roomId, messageId),
+      errorCode => ({ name: 'attachment_open_failed', roomId, errorCode })
     )
-    if (!result.ok) {
-      analytics.track({
-        name: 'attachment_open_failed',
-        roomId,
-        errorCode: result.error
-      })
-    }
-    return result
-  }
 }
 
 export type FetchAttachmentPreview = (
@@ -105,7 +94,7 @@ export type FetchAttachmentPreview = (
  * it by itself, the user did nothing (opening it is `openAttachment`).
  */
 export function makeFetchAttachmentPreview(deps: {
-  chatRepository: ChatRepository
+  chatRepository: Pick<ChatRepository, 'fetchAttachmentContent'>
 }): FetchAttachmentPreview {
   return (roomId, messageId) =>
     deps.chatRepository.fetchAttachmentContent(roomId, messageId)
@@ -115,7 +104,7 @@ export type FetchSharedContent = (roomId: string) => Promise<SharedContent>
 
 /** The Media, Links and Files tabs of the info panel. */
 export function makeFetchSharedContent(deps: {
-  chatRepository: ChatRepository
+  chatRepository: Pick<ChatRepository, 'fetchRoomMessages'>
 }): FetchSharedContent {
   return async roomId =>
     computeSharedContent(await deps.chatRepository.fetchRoomMessages(roomId))

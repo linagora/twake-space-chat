@@ -1,6 +1,7 @@
 import {
   type Encryption,
   type RestoreHistoryError,
+  type RemoveDeviceError,
   type SetUpRecoveryError,
   type SetUpRecoveryResult,
   type TrustDeviceError,
@@ -200,7 +201,7 @@ export class InMemoryEncryption implements Encryption {
 
   saveDeviceRemoval(
     deviceIds: readonly string[]
-  ): Promise<Result<SetUpRecoveryError>> {
+  ): Promise<Result<RemoveDeviceError>> {
     this.removedDevices.push(...deviceIds)
     this.devices = this.devices.filter(device => !deviceIds.includes(device.id))
     return Promise.resolve({ ok: true })

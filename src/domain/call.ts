@@ -16,6 +16,8 @@ export type CallError =
   | 'media_failed'
   | 'connection_failed'
 
+export type CallMediaKind = 'microphone' | 'camera' | 'screen'
+
 /** One device of a user in the call, as MatrixRTC announces it. */
 export interface CallMember {
   userId: string

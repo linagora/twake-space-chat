@@ -8,10 +8,9 @@ import {
 } from '@/application/ports/RoomManagement'
 import { botOf, type MyBotAnswer } from '@/domain/bot'
 import { type Result } from '@/domain/result'
-import { type CreateRoomResult } from '@/domain/roomManagement'
+import { isRoomOwner, type CreateRoomResult } from '@/domain/roomManagement'
 
-/** The power level of the creator of a room: its owner. */
-const OWNER_LEVEL = 100
+import { tracked } from './tracked'
 
 export type FetchMyBot = () => Promise<MyBotAnswer>
 
@@ -77,21 +76,17 @@ export type OpenMyAssistant = (
 export function makeOpenMyAssistant(deps: {
   botProvisioning: BotProvisioning
   roomManagement: RoomManagement
-  encryption: Encryption
+  encryption: Pick<Encryption, 'saveTrustedDevice'>
   analytics: Analytics
 }): OpenMyAssistant {
   const { botProvisioning, roomManagement, encryption, analytics } = deps
-  return async input => {
-    analytics.track({ name: 'assistant_opened', input })
-    const result = await open()
-    if (!result.ok) {
-      analytics.track({
-        name: 'assistant_open_failed',
-        errorCode: result.error
-      })
-    }
-    return result
-  }
+  return input =>
+    tracked(
+      analytics,
+      { name: 'assistant_opened', input },
+      open,
+      errorCode => ({ name: 'assistant_open_failed', errorCode })
+    )
 
   async function open(): Promise<CreateRoomResult<OpenMyAssistantError>> {
     const bot = botOf(await botProvisioning.fetchMyBot())
@@ -134,7 +129,13 @@ export type WatchMyAssistantKeys = (
  */
 export function makeWatchMyAssistantKeys(deps: {
   botProvisioning: BotProvisioning
-  encryption: Encryption
+  encryption: Pick<
+    Encryption,
+    | 'fetchIdentityNeedsApproval'
+    | 'saveIdentityApproval'
+    | 'saveTrustedDevice'
+    | 'subscribeIdentityChange'
+  >
 }): WatchMyAssistantKeys {
   const { botProvisioning, encryption } = deps
 
@@ -201,36 +202,22 @@ export function makeInviteMyAssistant(deps: {
   analytics: Analytics
 }): InviteMyAssistant {
   const { botProvisioning, roomManagement, analytics } = deps
-  return async (roomId, input) => {
-    analytics.track({ name: 'assistant_invited', roomId, input })
-    const result = await invite(roomId)
-    if (!result.ok) {
-      analytics.track({
-        name: 'assistant_invite_failed',
-        roomId,
-        errorCode: result.error
-      })
-    }
-    return result
-  }
+  return (roomId, input) =>
+    tracked(
+      analytics,
+      { name: 'assistant_invited', roomId, input },
+      () => invite(roomId),
+      errorCode => ({ name: 'assistant_invite_failed', roomId, errorCode })
+    )
 
   async function invite(
     roomId: string
   ): Promise<Result<InviteMyAssistantError>> {
     const bot = botOf(await botProvisioning.fetchMyBot())
     if (!bot) return { ok: false, error: 'no_assistant' }
-    if (!(await canInviteAssistant(roomManagement, roomId))) {
+    if (!isRoomOwner(await roomManagement.fetchPermissions(roomId))) {
       return { ok: false, error: 'forbidden' }
     }
     return roomManagement.saveMemberInvite(roomId, bot.userId)
   }
-}
-
-/** Whether the user owns the room: its creator, who may invite. */
-export async function canInviteAssistant(
-  roomManagement: RoomManagement,
-  roomId: string
-): Promise<boolean> {
-  const permissions = await roomManagement.fetchPermissions(roomId)
-  return permissions.canInvite && permissions.ownPowerLevel >= OWNER_LEVEL
 }

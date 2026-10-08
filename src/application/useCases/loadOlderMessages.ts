@@ -6,6 +6,8 @@ import {
 } from '@/application/ports/ChatRepository'
 import { type Result } from '@/domain/result'
 
+import { tracked } from './tracked'
+
 export type LoadOlderMessages = (
   roomId: string,
   input: InputMethod
@@ -13,19 +15,17 @@ export type LoadOlderMessages = (
 
 /** The user scrolls up (or asks) for the history above the first message. */
 export function makeLoadOlderMessages(deps: {
-  chatRepository: ChatRepository
+  chatRepository: Pick<ChatRepository, 'saveOlderMessages'>
   analytics: Analytics
 }): LoadOlderMessages {
   const { chatRepository, analytics } = deps
 
-  return async (roomId, input) => {
-    analytics.track({ name: 'older_messages_requested', roomId, input })
-    const result = await chatRepository.saveOlderMessages(roomId)
-    analytics.track(
-      result.ok
-        ? { name: 'older_messages_loaded', roomId }
-        : { name: 'older_messages_failed', roomId, errorCode: result.error }
+  return (roomId, input) =>
+    tracked(
+      analytics,
+      { name: 'older_messages_requested', roomId, input },
+      () => chatRepository.saveOlderMessages(roomId),
+      errorCode => ({ name: 'older_messages_failed', roomId, errorCode }),
+      () => ({ name: 'older_messages_loaded', roomId })
     )
-    return result
-  }
 }

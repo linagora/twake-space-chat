@@ -1,7 +1,8 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { type Presence } from '@/application/ports/Presence'
+import { MAX_STATUS_LENGTH } from '@/domain/text'
 
-import { makeSetStatus, MAX_STATUS_LENGTH } from './status'
+import { makeSetStatus } from './status'
 
 /** A presence that keeps what it is given, or fails. */
 const makePresence = (

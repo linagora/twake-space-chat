@@ -125,9 +125,17 @@ import {
 import {
   makeMarkRoomAsRead,
   makeMarkRoomAsUnread,
+  makeMarkSpaceAsRead,
   type MarkRoomAsRead,
-  type MarkRoomAsUnread
+  type MarkRoomAsUnread,
+  type MarkSpaceAsRead
 } from '@/application/useCases/markRoomAsRead'
+import {
+  makeFetchLinkPreview,
+  makeFetchMedia,
+  type FetchLinkPreview,
+  type FetchMedia
+} from '@/application/useCases/media'
 import {
   makeFetchRoomMembers,
   type FetchRoomMembers
@@ -202,16 +210,12 @@ import {
   type TrackProfileOpened
 } from '@/application/useCases/profile'
 import {
-  makeSearchAllMessages,
-  makeSearchMessages,
   makeFetchNotificationSettings,
   makeSaveNotificationSettings,
   makeFetchPrivateReceipts,
   makeSavePrivateReceipts,
   makeSetNotificationLevel,
   makeSetRoomTag,
-  type SearchAllMessages,
-  type SearchMessages,
   type SetRoomTag,
   type FetchNotificationSettings,
   type SaveNotificationSettings,
@@ -230,7 +234,6 @@ import {
   makeInviteMember,
   makeJoinRoom,
   makeLeaveRoom,
-  makeMarkSpaceAsRead,
   makeRemoveMember,
   makeSetMemberRole,
   makeSaveRoomAvatar,
@@ -246,13 +249,18 @@ import {
   type InviteMember,
   type JoinRoom,
   type LeaveRoom,
-  type MarkSpaceAsRead,
   type RemoveMember,
   type SetMemberRole,
   type SaveRoomAvatar,
   type SaveRoomSettings,
   type StartDirectChat
 } from '@/application/useCases/roomManagement'
+import {
+  makeSearchAllMessages,
+  makeSearchMessages,
+  type SearchAllMessages,
+  type SearchMessages
+} from '@/application/useCases/search'
 import {
   makeSendMessage,
   type SendMessage
@@ -264,8 +272,6 @@ import {
   type SetStatus
 } from '@/application/useCases/status'
 import {
-  makeFetchLinkPreview,
-  makeFetchMedia,
   makeFetchThreadMessages,
   makeFetchThreadFollow,
   makeFetchThreadResolution,
@@ -273,8 +279,6 @@ import {
   makeSaveThreadPref,
   makeSaveThreadResolved,
   makeTrackThreadOpened,
-  type FetchLinkPreview,
-  type FetchMedia,
   type FetchThreadMessages,
   type FetchThreadFollow,
   type FetchThreadResolution,

@@ -2,7 +2,7 @@ import { type InputMethod } from '@/application/analytics/events'
 import { type Analytics } from '@/application/ports/Analytics'
 import {
   type ChatRepository,
-  type SaveRedactionError,
+  type RoomRequestError,
   type SendMessageError
 } from '@/application/ports/ChatRepository'
 import {
@@ -12,6 +12,8 @@ import {
 } from '@/domain/message'
 import { type Result } from '@/domain/result'
 import { type SavedMessage } from '@/domain/savedMessages'
+
+import { tracked } from './tracked'
 
 interface Deps {
   chatRepository: ChatRepository
@@ -29,15 +31,14 @@ export function makeIgnorePerson({
   chatRepository,
   analytics
 }: Deps): IgnorePerson {
-  return async (userId, isIgnored, input) => {
-    // Who is ignored is personal: never tracked
-    analytics.track({ name: 'person_ignored', isIgnored, input })
-    const result = await chatRepository.saveIgnoredUser(userId, isIgnored)
-    if (!result.ok) {
-      analytics.track({ name: 'person_ignore_failed', errorCode: result.error })
-    }
-    return result
-  }
+  // Who is ignored is personal: never tracked
+  return (userId, isIgnored, input) =>
+    tracked(
+      analytics,
+      { name: 'person_ignored', isIgnored, input },
+      () => chatRepository.saveIgnoredUser(userId, isIgnored),
+      errorCode => ({ name: 'person_ignore_failed', errorCode })
+    )
 }
 
 export type FetchIgnoredUsers = () => Promise<readonly string[]>
@@ -53,35 +54,26 @@ export type ReportMessage = (
   messageId: string,
   reason: string,
   input: InputMethod
-) => Promise<Result<SaveRedactionError>>
+) => Promise<Result<RoomRequestError>>
 
 /** Sends a message to the administrators of the homeserver, with a reason. */
 export function makeReportMessage({
   chatRepository,
   analytics
 }: Deps): ReportMessage {
-  return async (roomId, messageId, reason, input) => {
-    // The reason is content: only whether there is one
-    analytics.track({
-      name: 'message_reported',
-      roomId,
-      hasReason: reason.trim() !== '',
-      input
-    })
-    const result = await chatRepository.saveReport(
-      roomId,
-      messageId,
-      reason.trim()
-    )
-    if (!result.ok) {
-      analytics.track({
-        name: 'message_report_failed',
+  // The reason is content: only whether there is one
+  return (roomId, messageId, reason, input) =>
+    tracked(
+      analytics,
+      {
+        name: 'message_reported',
         roomId,
-        errorCode: result.error
-      })
-    }
-    return result
-  }
+        hasReason: reason.trim() !== '',
+        input
+      },
+      () => chatRepository.saveReport(roomId, messageId, reason.trim()),
+      errorCode => ({ name: 'message_report_failed', roomId, errorCode })
+    )
 }
 
 export type ForwardMessage = (
@@ -96,18 +88,13 @@ export function makeForwardMessage({
   chatRepository,
   analytics
 }: Deps): ForwardMessage {
-  return async (roomId, messageId, toRoomId, input) => {
-    analytics.track({ name: 'message_forwarded', roomId, toRoomId, input })
-    const result = await chatRepository.saveForward(roomId, messageId, toRoomId)
-    if (!result.ok) {
-      analytics.track({
-        name: 'message_forward_failed',
-        roomId,
-        errorCode: result.error
-      })
-    }
-    return result
-  }
+  return (roomId, messageId, toRoomId, input) =>
+    tracked(
+      analytics,
+      { name: 'message_forwarded', roomId, toRoomId, input },
+      () => chatRepository.saveForward(roomId, messageId, toRoomId),
+      errorCode => ({ name: 'message_forward_failed', roomId, errorCode })
+    )
 }
 
 export type FetchPins = (roomId: string) => Promise<RoomPins>
@@ -123,22 +110,17 @@ export type SetPinned = (
   messageId: string,
   isPinned: boolean,
   input: InputMethod
-) => Promise<Result<SaveRedactionError>>
+) => Promise<Result<RoomRequestError>>
 
 /** Pins a message for every member of the room, or unpins it. */
 export function makeSetPinned({ chatRepository, analytics }: Deps): SetPinned {
-  return async (roomId, messageId, isPinned, input) => {
-    analytics.track({ name: 'message_pinned', roomId, isPinned, input })
-    const result = await chatRepository.savePinned(roomId, messageId, isPinned)
-    if (!result.ok) {
-      analytics.track({
-        name: 'message_pin_failed',
-        roomId,
-        errorCode: result.error
-      })
-    }
-    return result
-  }
+  return (roomId, messageId, isPinned, input) =>
+    tracked(
+      analytics,
+      { name: 'message_pinned', roomId, isPinned, input },
+      () => chatRepository.savePinned(roomId, messageId, isPinned),
+      errorCode => ({ name: 'message_pin_failed', roomId, errorCode })
+    )
 }
 
 export type FetchSavedMessages = () => Promise<readonly SavedMessage[]>
@@ -154,26 +136,17 @@ export type SetSaved = (
   messageId: string,
   isSaved: boolean,
   input: InputMethod
-) => Promise<Result<SaveRedactionError>>
+) => Promise<Result<RoomRequestError>>
 
 /** Saves a message for the user alone (account data), or forgets it. */
 export function makeSetSaved({ chatRepository, analytics }: Deps): SetSaved {
-  return async (roomId, messageId, isSaved, input) => {
-    analytics.track({ name: 'message_saved', roomId, isSaved, input })
-    const result = await chatRepository.saveSavedMessage(
-      roomId,
-      messageId,
-      isSaved
+  return (roomId, messageId, isSaved, input) =>
+    tracked(
+      analytics,
+      { name: 'message_saved', roomId, isSaved, input },
+      () => chatRepository.saveSavedMessage(roomId, messageId, isSaved),
+      errorCode => ({ name: 'message_save_failed', roomId, errorCode })
     )
-    if (!result.ok) {
-      analytics.track({
-        name: 'message_save_failed',
-        roomId,
-        errorCode: result.error
-      })
-    }
-    return result
-  }
 }
 
 export type FetchMessageVersions = (

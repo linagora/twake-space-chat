@@ -36,7 +36,6 @@ export interface ReceiptTarget {
 
 /** What the user decided about a room, besides reading it. */
 export interface RoomFlags {
-  /** Notifications off: only mentions count. */
   /** Mentions only (muted) or nothing: see `computeRoomUnread`. */
   notificationLevel: NotificationLevel
   /** « Mark as unread »: shows unread until the room is opened. */
@@ -76,17 +75,13 @@ export function computeRoomUnread(
 }
 
 function countRoomUnread(state: RoomReadState): UnreadCount {
-  return state.threads.reduce<UnreadCount>(
-    (total, thread) => ({
-      unreadCount:
-        total.unreadCount + (thread.isParticipating ? thread.unreadCount : 0),
-      mentionCount: total.mentionCount + thread.mentionCount
-    }),
-    {
-      unreadCount: state.main.unreadCount,
-      mentionCount: state.main.mentionCount
-    }
-  )
+  return computeTotalUnread([
+    state.main,
+    ...state.threads.map(thread => ({
+      unreadCount: thread.isParticipating ? thread.unreadCount : 0,
+      mentionCount: thread.mentionCount
+    }))
+  ])
 }
 
 export function isUnread(count: UnreadCount): boolean {

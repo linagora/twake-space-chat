@@ -7,7 +7,7 @@ export type FetchRoomMembers = (
 ) => Promise<readonly RoomMember[]>
 
 export function makeFetchRoomMembers(deps: {
-  chatRepository: ChatRepository
+  chatRepository: Pick<ChatRepository, 'fetchRoomMembers'>
 }): FetchRoomMembers {
   return roomId => deps.chatRepository.fetchRoomMembers(roomId)
 }

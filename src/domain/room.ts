@@ -41,13 +41,6 @@ export function computeRoomKind(inputs: RoomKindInputs): RoomKind {
     : 'discussion'
 }
 
-/** A space, or a room inside one: what Twake Space shows as a channel. */
-export function isChannel(room: Room): boolean {
-  return (
-    room.kind !== 'direct' && (room.isSpace || room.parentSpaceIds.length > 0)
-  )
-}
-
 export function canPost(room: Room, userPowerLevel: number): boolean {
   return userPowerLevel >= room.postPowerLevel
 }

@@ -1,16 +1,10 @@
 import { type ChatRepository } from '@/application/ports/ChatRepository'
-import {
-  computeRoomUnread,
-  emptyReadState,
-  computeTotalUnread,
-  type UnreadCount
-} from '@/domain/readState'
-import { type Room } from '@/domain/room'
+import { type RoomListEntry } from '@/application/ports/RoomListCache'
+import { computeTotalUnread, type UnreadCount } from '@/domain/readState'
 
-export interface RoomSummary {
-  room: Room
-  unread: UnreadCount
-}
+import { readRoomUnread } from './readRoomUnread'
+
+export type RoomSummary = Pick<RoomListEntry, 'room' | 'unread'>
 
 export interface SpaceRoomSummaries {
   rooms: readonly RoomSummary[]
@@ -23,7 +17,10 @@ export type FetchSpaceRoomSummaries = (
 ) => Promise<SpaceRoomSummaries>
 
 export function makeFetchSpaceRoomSummaries(deps: {
-  chatRepository: ChatRepository
+  chatRepository: Pick<
+    ChatRepository,
+    'fetchRoomFlags' | 'fetchRoomReadState' | 'fetchSpaceRooms'
+  >
 }): FetchSpaceRoomSummaries {
   const { chatRepository } = deps
 
@@ -31,15 +28,8 @@ export function makeFetchSpaceRoomSummaries(deps: {
     const spaceRooms = await chatRepository.fetchSpaceRooms(spaceId)
     const rooms = await Promise.all(
       spaceRooms.map(async (room): Promise<RoomSummary> => {
-        const [readState, flags] = await Promise.all([
-          chatRepository.fetchRoomReadState(room.id),
-          chatRepository.fetchRoomFlags(room.id)
-        ])
-        return {
-          room,
-          // Marked unread counts even before the sync brings the read state
-          unread: computeRoomUnread(readState ?? emptyReadState(room.id), flags)
-        }
+        const { unread } = await readRoomUnread(chatRepository, room.id)
+        return { room, unread }
       })
     )
     return {

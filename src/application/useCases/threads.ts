@@ -2,17 +2,17 @@ import { type InputMethod } from '@/application/analytics/events'
 import { type Analytics } from '@/application/ports/Analytics'
 import {
   type ChatRepository,
-  type LinkPreview,
-  type MediaContent,
-  type SaveRedactionError,
-  type SendMessageError
+  type RoomRequestError
 } from '@/application/ports/ChatRepository'
-import { prepareCommandText, type BotCommand } from '@/domain/botCommand'
-import { keepPresentMentions, type Mention } from '@/domain/mention'
-import { normalizeMessageText, type Message } from '@/domain/message'
+import { prepareOutgoing, type BotCommand } from '@/domain/botCommand'
+import { type Mention } from '@/domain/mention'
+import { type Message } from '@/domain/message'
 import { type Result } from '@/domain/result'
 import { type ThreadResolution } from '@/domain/thread'
 import { type ThreadFollow, type ThreadPref } from '@/domain/threadFollow'
+
+import { type SendMessageUseCaseError } from './sendMessage'
+import { tracked } from './tracked'
 
 export type FetchThreadMessages = (
   roomId: string,
@@ -20,7 +20,7 @@ export type FetchThreadMessages = (
 ) => Promise<readonly Message[] | null>
 
 export function makeFetchThreadMessages(deps: {
-  chatRepository: ChatRepository
+  chatRepository: Pick<ChatRepository, 'fetchThreadMessages'>
 }): FetchThreadMessages {
   return (roomId, threadId) =>
     deps.chatRepository.fetchThreadMessages(roomId, threadId)
@@ -43,7 +43,7 @@ export type FetchThreadResolution = (
 ) => Promise<ThreadResolution>
 
 export function makeFetchThreadResolution(deps: {
-  chatRepository: ChatRepository
+  chatRepository: Pick<ChatRepository, 'fetchThreadResolution'>
 }): FetchThreadResolution {
   return (roomId, threadId) =>
     deps.chatRepository.fetchThreadResolution(roomId, threadId)
@@ -54,35 +54,26 @@ export type SaveThreadResolved = (
   threadId: string,
   isResolved: boolean,
   input: InputMethod
-) => Promise<Result<SaveRedactionError>>
+) => Promise<Result<RoomRequestError>>
 
 /** Marks a thread resolved, or open again (DECISION.md D56). */
 export function makeSaveThreadResolved(deps: {
-  chatRepository: ChatRepository
+  chatRepository: Pick<ChatRepository, 'saveThreadResolved'>
   analytics: Analytics
 }): SaveThreadResolved {
   const { chatRepository, analytics } = deps
-  return async (roomId, threadId, isResolved, input) => {
-    analytics.track({
-      name: 'thread_resolved_changed',
-      roomId,
-      isResolved,
-      input
-    })
-    const result = await chatRepository.saveThreadResolved(
-      roomId,
-      threadId,
-      isResolved
-    )
-    if (!result.ok) {
-      analytics.track({
-        name: 'thread_resolved_failed',
+  return (roomId, threadId, isResolved, input) =>
+    tracked(
+      analytics,
+      {
+        name: 'thread_resolved_changed',
         roomId,
-        errorCode: result.error
-      })
-    }
-    return result
-  }
+        isResolved,
+        input
+      },
+      () => chatRepository.saveThreadResolved(roomId, threadId, isResolved),
+      errorCode => ({ name: 'thread_resolved_failed', roomId, errorCode })
+    )
 }
 
 export type FetchThreadFollow = (
@@ -91,7 +82,7 @@ export type FetchThreadFollow = (
 ) => Promise<ThreadFollow>
 
 export function makeFetchThreadFollow(deps: {
-  chatRepository: ChatRepository
+  chatRepository: Pick<ChatRepository, 'fetchThreadFollow'>
 }): FetchThreadFollow {
   return (roomId, threadId) =>
     deps.chatRepository.fetchThreadFollow(roomId, threadId)
@@ -102,30 +93,22 @@ export type SaveThreadPref = (
   threadId: string,
   pref: ThreadPref,
   input: InputMethod
-) => Promise<Result<SaveRedactionError>>
+) => Promise<Result<RoomRequestError>>
 
 /** Follows, unfollows or mutes a thread (DECISION.md D60). */
 export function makeSaveThreadPref(deps: {
-  chatRepository: ChatRepository
+  chatRepository: Pick<ChatRepository, 'saveThreadPref'>
   analytics: Analytics
 }): SaveThreadPref {
   const { chatRepository, analytics } = deps
-  return async (roomId, threadId, pref, input) => {
-    analytics.track({ name: 'thread_follow_changed', roomId, pref, input })
-    const result = await chatRepository.saveThreadPref(roomId, threadId, pref)
-    if (!result.ok) {
-      analytics.track({
-        name: 'thread_follow_failed',
-        roomId,
-        errorCode: result.error
-      })
-    }
-    return result
-  }
+  return (roomId, threadId, pref, input) =>
+    tracked(
+      analytics,
+      { name: 'thread_follow_changed', roomId, pref, input },
+      () => chatRepository.saveThreadPref(roomId, threadId, pref),
+      errorCode => ({ name: 'thread_follow_failed', roomId, errorCode })
+    )
 }
-
-export type ReplyInThreadError =
-  'empty_message' | 'unknown_command' | SendMessageError
 
 export type ReplyInThread = (
   roomId: string,
@@ -134,10 +117,10 @@ export type ReplyInThread = (
   input: InputMethod,
   mentions?: readonly Mention[],
   commands?: readonly BotCommand[]
-) => Promise<Result<ReplyInThreadError>>
+) => Promise<Result<SendMessageUseCaseError>>
 
 export function makeReplyInThread(deps: {
-  chatRepository: ChatRepository
+  chatRepository: Pick<ChatRepository, 'saveThreadReply'>
   analytics: Analytics
 }): ReplyInThread {
   const { chatRepository, analytics } = deps
@@ -150,29 +133,24 @@ export function makeReplyInThread(deps: {
     mentions = [],
     commands = []
   ) => {
-    const trimmed = normalizeMessageText(text)
-    const prepared = prepareCommandText(trimmed ?? '', commands)
-    const named = keepPresentMentions(prepared.text, mentions)
+    const outgoing = prepareOutgoing(text, mentions, commands)
     analytics.track({
       name: 'thread_reply_sent',
       roomId,
       input,
-      mentionCount: named.length,
-      isBotCommand: prepared.command !== null
+      mentionCount: outgoing.mentions.length,
+      isBotCommand: outgoing.command !== null
     })
-    const result: Result<ReplyInThreadError> =
-      trimmed === null
-        ? { ok: false, error: 'empty_message' }
-        : prepared.unknownCommand !== null
-          ? { ok: false, error: 'unknown_command' }
-          : await chatRepository.saveThreadReply(
-              roomId,
-              threadId,
-              prepared.text,
-              named,
-              prepared.command,
-              prepared.isEmote
-            )
+    const result: Result<SendMessageUseCaseError> = outgoing.error
+      ? { ok: false, error: outgoing.error }
+      : await chatRepository.saveThreadReply(
+          roomId,
+          threadId,
+          outgoing.text,
+          outgoing.mentions,
+          outgoing.command,
+          outgoing.isEmote
+        )
     analytics.track(
       result.ok
         ? { name: 'thread_reply_succeeded', roomId }
@@ -180,25 +158,4 @@ export function makeReplyInThread(deps: {
     )
     return result
   }
-}
-
-export type FetchMedia = (
-  mxcUrl: string,
-  size: number
-) => Promise<MediaContent | null>
-
-/** A picture of the server (avatar, thumbnail); not a user action. */
-export function makeFetchMedia(deps: {
-  chatRepository: ChatRepository
-}): FetchMedia {
-  return (mxcUrl, size) => deps.chatRepository.fetchMedia(mxcUrl, size)
-}
-
-export type FetchLinkPreview = (url: string) => Promise<LinkPreview | null>
-
-/** The preview of a link under the pointer; not a user action. */
-export function makeFetchLinkPreview(deps: {
-  chatRepository: ChatRepository
-}): FetchLinkPreview {
-  return url => deps.chatRepository.fetchLinkPreview(url)
 }

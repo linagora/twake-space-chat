@@ -7,7 +7,7 @@ export type FetchChannelThreads = (
 
 /** The threads of a channel, most recently active first. */
 export function makeFetchChannelThreads(deps: {
-  chatRepository: ChatRepository
+  chatRepository: Pick<ChatRepository, 'fetchRoomThreads'>
 }): FetchChannelThreads {
   const { chatRepository } = deps
 

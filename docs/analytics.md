@@ -140,6 +140,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `message_send_failed` | | `roomId`, `errorCode` |
 | `message_retried` | A message that failed is sent again; then `message_send_succeeded` / `_failed` | `roomId`, `input` |
 | `message_discarded` | A message that failed is given up | `roomId`, `input` |
+| `message_discard_failed` | | `roomId`, `errorCode` |
 | `message_edited` | A message is corrected | `roomId`, `input` |
 | `message_edit_succeeded` | | `roomId` |
 | `message_edit_failed` | | `roomId`, `errorCode` |
@@ -183,6 +184,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `poll_end_failed` | | `roomId`, `errorCode` |
 | `gif_picker_opened` | The GIF button of the composer opens the picker (D63) | `roomId`, `input` |
 | `gif_sent` | A GIF is picked; then `attachment_sent` and its outcome, with `kind`: `image`; never what was searched | `roomId`, `input` |
+| `gif_download_failed` | The GIF picked could not be downloaded (`expired`, `download_failed`) | `roomId`, `errorCode` |
 | `thread_opened` | A thread is opened | `roomId`, `input` |
 | `thread_reply_sent` | A reply in a thread | `roomId`, `input`, `mentionCount`: number, `isBotCommand`: boolean |
 | `thread_reply_succeeded` | | `roomId` |
@@ -290,11 +292,13 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `verification_cancelled` | | `input` |
 | `verification_failed` | | `errorCode` |
 | `identity_change_approved` | A changed identity is accepted | `input` |
+| `identity_change_approve_failed` | | `errorCode` |
 | `identity_reset_requested` | The identity is reset | `input` |
 | `identity_reset_succeeded` | | `keySaved`: boolean |
 | `identity_reset_failed` | | `errorCode` |
 | `device_removed` | Other devices are signed out: one, or all of them | `count`, `input` |
 | `device_renamed` | A device of the user is renamed | `input` |
+| `device_rename_failed` | | `errorCode` |
 | `device_remove_failed` | | `errorCode` |
 | `recovery_key_copied` | The recovery key ToM keeps is copied, after the warning | `input` |
 

@@ -21,7 +21,10 @@ export type WatchNotifications = (screen: {
 }) => () => void
 
 export function makeWatchNotifications(deps: {
-  chatRepository: ChatRepository
+  chatRepository: Pick<
+    ChatRepository,
+    'fetchNotificationSettings' | 'fetchRoomFlags' | 'subscribeToIncoming'
+  >
   notifier: Notifier
 }): WatchNotifications {
   const { chatRepository, notifier } = deps
@@ -122,7 +125,7 @@ export type FetchActivity = () => Promise<Activity>
 
 /** The activity view: mentions and followed threads across the rooms. */
 export function makeFetchActivity(deps: {
-  chatRepository: ChatRepository
+  chatRepository: Pick<ChatRepository, 'fetchActivity'>
 }): FetchActivity {
   return async () => {
     const { mentions, threads, reactions } =

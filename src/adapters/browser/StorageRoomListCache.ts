@@ -1,5 +1,5 @@
 import { type RoomListCache } from '@/application/ports/RoomListCache'
-import { type RoomListEntry } from '@/application/useCases/fetchRoomList'
+import { type RoomListEntry } from '@/application/ports/RoomListCache'
 
 const PREFIX = 'twake-chat.rooms:'
 
