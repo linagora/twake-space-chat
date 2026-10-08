@@ -49,6 +49,7 @@ export function wireChatApp(
     chatRepository: matrix.chatRepository,
     roomManagement: matrix.roomManagement,
     encryption: matrix.encryption,
+    verification: matrix.verification,
     // Nothing leaves the browser without an analytics endpoint (§12)
     analytics: analyticsUrl
       ? new HttpAnalytics({

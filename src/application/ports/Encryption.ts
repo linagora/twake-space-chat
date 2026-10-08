@@ -1,8 +1,4 @@
-import {
-  type Device,
-  type DeviceSecurity,
-  type DeviceVerification
-} from '@/domain/encryption'
+import { type Device, type DeviceSecurity } from '@/domain/encryption'
 import { type Result } from '@/domain/result'
 
 /**
@@ -59,27 +55,6 @@ export interface Encryption {
   saveRecoverySetup(recoveryKey: string): Promise<SetUpRecoveryResult>
   /** Asks the key backup again for the keys of the messages not yet readable. */
   saveHistoryRestore(): Promise<Result<RestoreHistoryError>>
-  /** The verification with another device in progress, if any. */
-  fetchVerification(): Promise<DeviceVerification | null>
-  /** Calls the listener when a verification starts, moves or ends. */
-  subscribeVerification(listener: () => void): () => void
-  /**
-   * Asks the other devices of the user (or one of them) to verify this
-   * one, or that one when `deviceId` names another device.
-   */
-  saveVerificationRequest(
-    deviceId: string | null
-  ): Promise<Result<VerificationError>>
-  saveVerificationAccept(): Promise<Result<VerificationError>>
-  /** The user compared the emojis of both devices. */
-  saveEmojiComparison(isSame: boolean): Promise<Result<VerificationError>>
-  /** The user prefers the emojis to the QR code: start them. */
-  saveEmojiStart(): Promise<Result<VerificationError>>
-  /** The other device scanned the code: does it show a success? */
-  saveScanConfirmation(isOk: boolean): Promise<Result<VerificationError>>
-  /** This device scanned the code of the other one (its bytes). */
-  saveScannedCode(code: Uint8Array): Promise<Result<VerificationError>>
-  saveVerificationCancel(): Promise<void>
   /**
    * The identity of that user changed since this device first saw it: the
    * user should approve the new one (or verify the person again).

@@ -24,6 +24,7 @@ import { type Presence } from '@/application/ports/Presence'
 import { type PushPusher } from '@/application/ports/PushPusher'
 import { type RoomManagement } from '@/application/ports/RoomManagement'
 import { type SearchIndex } from '@/application/ports/SearchIndex'
+import { type Verification } from '@/application/ports/Verification'
 
 /**
  * Why the Matrix session ended: the user signed out (here or in another
@@ -48,6 +49,7 @@ export interface MatrixServices {
   chatRepository: ChatRepository
   roomManagement: RoomManagement
   encryption: Encryption
+  verification: Verification
   searchIndex: SearchIndex
   calls: Calls
   presence: Presence
@@ -152,6 +154,7 @@ export async function startMatrixServices(
     chatRepository: chat.repository,
     roomManagement: chat.roomManagement,
     encryption: chat.encryption,
+    verification: chat.verification,
     searchIndex: options.searchIndex.index,
     calls: new MatrixCalls(chat.client, () =>
       Promise.resolve(options.liveKitUrl)

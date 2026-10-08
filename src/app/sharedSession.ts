@@ -48,6 +48,7 @@ export function connectSharedSession(): SharedSession | null {
       chatRepository: rpc.remote('chatRepository'),
       roomManagement: rpc.remote('roomManagement'),
       encryption: rpc.remote('encryption'),
+      verification: rpc.remote('verification'),
       searchIndex: rpc.remote('searchIndex'),
       calls: rpc.remote('calls'),
       presence: rpc.remote('presence'),

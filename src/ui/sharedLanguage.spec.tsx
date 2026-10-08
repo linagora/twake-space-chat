@@ -21,6 +21,7 @@ function renderWith(language: string | null | (() => string | null)): void {
     chatRepository: new InMemoryChatRepository({}),
     roomManagement: new InMemoryRoomManagement(),
     encryption: new InMemoryEncryption({ validKey: 'k' }),
+    verification: new InMemoryEncryption({ validKey: 'k' }),
     analytics: new InMemoryAnalytics(),
     userSettings: {
       fetchSettings: () =>

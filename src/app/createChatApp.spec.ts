@@ -14,6 +14,7 @@ describe('createChatApp', () => {
       chatRepository,
       roomManagement: new InMemoryRoomManagement(),
       encryption,
+      verification: encryption,
       analytics
     })
 
@@ -41,6 +42,7 @@ describe('createChatApp', () => {
       chatRepository: new InMemoryChatRepository({}),
       roomManagement: new InMemoryRoomManagement(),
       encryption,
+      verification: encryption,
       analytics: new InMemoryAnalytics()
     })
 
@@ -57,6 +59,7 @@ describe('createChatApp', () => {
       chatRepository,
       roomManagement: new InMemoryRoomManagement(),
       encryption: new InMemoryEncryption({ validKey: 'k' }),
+      verification: new InMemoryEncryption({ validKey: 'k' }),
       analytics: new InMemoryAnalytics()
     })
     const listener = jest.fn()

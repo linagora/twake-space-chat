@@ -50,6 +50,7 @@ describe('notifications on a real Synapse', () => {
       chatRepository: laptop.chat.repository,
       roomManagement: laptop.chat.roomManagement,
       encryption: laptop.chat.encryption,
+      verification: laptop.chat.verification,
       analytics: new InMemoryAnalytics(),
       notifier
     })

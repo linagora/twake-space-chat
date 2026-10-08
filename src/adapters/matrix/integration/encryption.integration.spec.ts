@@ -60,6 +60,7 @@ describe('end-to-end encryption on a real Synapse', () => {
       chatRepository: firstDevice.repository,
       roomManagement: firstDevice.roomManagement,
       encryption: firstDevice.encryption,
+      verification: firstDevice.verification,
       analytics
     })
     const setUp = await firstApp.setUpRecovery('pointer')
@@ -110,6 +111,7 @@ describe('end-to-end encryption on a real Synapse', () => {
       chatRepository: secondDevice.repository,
       roomManagement: secondDevice.roomManagement,
       encryption: secondDevice.encryption,
+      verification: secondDevice.verification,
       analytics
     })
   }, 120_000)
