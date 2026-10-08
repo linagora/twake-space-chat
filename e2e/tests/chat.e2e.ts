@@ -698,6 +698,26 @@ test('a user copies the link of a message', async fixtures => {
   )
 })
 
+test('a user copies the text of a message', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Copy ${stamp}`, 'Words to keep')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Copy ${stamp}`)
+  const message = screen
+    .getByTestId('message')
+    .filter({ hasText: 'Words to keep' })
+
+  await message.getByTestId('message-hover').hover()
+  await message.getByTestId('message-more').click()
+  await screen.getByTestId('message-copy').click()
+
+  // Copied, or told so where the browser refuses the clipboard
+  await expect(screen.getByTestId('message-notice')).toContainText(
+    /Message copied|refused to copy/
+  )
+})
+
 test('a matrix.to link to a message opens it here, not on matrix.to', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())

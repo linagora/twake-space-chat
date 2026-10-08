@@ -38,6 +38,8 @@ export interface MessageActions {
   onReply?: () => void
   onEdit?: () => void
   onDelete?: () => void
+  /** Absent for a message without text. */
+  onCopy?: () => void
   onCopyLink: () => void
   onReact: (key: string) => void
   /** A message of the user that failed to go out. */
@@ -162,6 +164,23 @@ export function useMessageActions(
     [app, roomId, t]
   )
 
+  const copyText = useCallback(
+    async (text: string): Promise<void> => {
+      try {
+        await navigator.clipboard.writeText(text)
+        app.tracking.trackUiAction({
+          name: 'message_copied',
+          roomId,
+          input: 'pointer'
+        })
+        setNotice(t('chat.messageCopied'))
+      } catch {
+        setNotice(t('chat.copyRefused'))
+      }
+    },
+    [app, roomId, t]
+  )
+
   // One object per message, kept while the message is the same: the
   // memoised `MessageItem` renders again only when its message changed
   const actionsFor = useMemo(() => {
@@ -210,6 +229,12 @@ export function useMessageActions(
             )
             .then(reportFailure)
         },
+        onCopy:
+          message.undecryptable || message.text === ''
+            ? undefined
+            : () => {
+                void copyText(message.text)
+              },
         onCopyLink: () => {
           void copyLink(message.id)
         },
@@ -308,6 +333,7 @@ export function useMessageActions(
     canPin,
     canRedact,
     copyLink,
+    copyText,
     navigate,
     pinnedKey,
     queryClient,

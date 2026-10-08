@@ -136,6 +136,8 @@
     "sendingFile": "Invio del file…",
     "tooLarge": "%{name} supera la dimensione accettata dal server.",
     "newMessages": "Nuovi messaggi",
+    "copyMessage": "Copia messaggio",
+    "messageCopied": "Messaggio copiato",
     "copyLink": "Copia link",
     "linkCopied": "Link copiato",
     "sessionDiscarded": "Il tuo prossimo messaggio in questa conversazione userà nuove chiavi.",

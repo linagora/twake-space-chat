@@ -136,6 +136,8 @@
     "sendingFile": "Đang gửi tệp…",
     "tooLarge": "%{name} vượt quá kích thước máy chủ chấp nhận.",
     "newMessages": "Tin nhắn mới",
+    "copyMessage": "Sao chép tin nhắn",
+    "messageCopied": "Đã sao chép tin nhắn",
     "copyLink": "Sao chép liên kết",
     "linkCopied": "Đã sao chép liên kết",
     "sessionDiscarded": "Tin nhắn tiếp theo của bạn trong cuộc trò chuyện này sẽ dùng khóa mới.",
