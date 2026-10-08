@@ -1939,6 +1939,9 @@ the images one by one.
   thumbnails) with one caption, which goes with the last file; a reply in
   progress is answered by the first.
 - No new event: opening a tile sends `attachment_viewed`.
+- Kept by Clément (2026-10-08): no gallery event (MSC4274, unstable). The
+  clients without it would show its fallback text instead of the images;
+  separate `m.image` events stay readable everywhere.
 
 ## D90. Broadcasts: pages people follow, with a public web page (decided by Clément, 2026-10-08)
 
