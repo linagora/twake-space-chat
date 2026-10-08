@@ -401,12 +401,7 @@ export class MatrixRoomManagement implements RoomManagement {
         power_level_content_override: { events: { [CALL_MEMBER_TYPE]: 0 } },
         initial_state: [ENCRYPTION_STATE]
       })
-      // m.direct: how every client knows the room is a conversation with them
-      const direct = readDirectRooms(this.#client)
-      await this.#client.setAccountData(EventType.Direct, {
-        ...direct,
-        [userId]: [...(direct[userId] ?? []), roomId]
-      })
+      await this.#rememberDirect(userId, roomId)
       return { ok: true, roomId }
     } catch (error) {
       return { ok: false, error: toError(error) }
@@ -433,13 +428,33 @@ export class MatrixRoomManagement implements RoomManagement {
     )
   }
 
+  /** m.direct: how every client knows the room is a conversation with them */
+  async #rememberDirect(userId: string, roomId: string): Promise<void> {
+    const direct = readDirectRooms(this.#client)
+    if (direct[userId]?.includes(roomId)) return
+    await this.#client.setAccountData(EventType.Direct, {
+      ...direct,
+      [userId]: [...(direct[userId] ?? []), roomId]
+    })
+  }
+
   saveInviteAnswer(
     roomId: string,
     accept: boolean
   ): Promise<Result<RoomManagementError>> {
-    return attempt(() =>
-      accept ? this.#client.joinRoom(roomId) : this.#client.leave(roomId)
-    )
+    if (!accept) return attempt(() => this.#client.leave(roomId))
+    // An invitation to a direct room: the invitee writes m.direct too, as the
+    // inviter did, or the room reads as a group of two
+    const invite = this.#client.getRoom(roomId)?.getMember(this.#userId())
+      ?.events.member
+    const inviterId =
+      invite?.getContent().is_direct === true ? invite.getSender() : undefined
+    return attempt(async () => {
+      await this.#client.joinRoom(roomId)
+      // Joined all the same: the list only shows it as a group
+      if (inviterId)
+        await this.#rememberDirect(inviterId, roomId).catch(() => undefined)
+    })
   }
 
   async saveJoin(roomIdOrAlias: string): Promise<Result<RoomManagementError>> {

@@ -299,3 +299,55 @@ describe('transfer of ownership (D95)', () => {
     )
   })
 })
+
+describe('MatrixRoomManagement.saveInviteAnswer', () => {
+  const client = (
+    isDirect: boolean,
+    direct: Record<string, string[]>
+  ): {
+    join: jest.SpyInstance
+    save: jest.SpyInstance
+    rooms: MatrixRoomManagement
+  } => {
+    const fake = createClient({
+      baseUrl: 'https://matrix.twake.app',
+      userId: '@alice:t'
+    })
+    const invite = {
+      getContent: () => ({ membership: 'invite', is_direct: isDirect }),
+      getSender: () => '@bob:t'
+    }
+    jest.spyOn(fake, 'getRoom').mockReturnValue({
+      getMember: () => ({ events: { member: invite } })
+    } as never)
+    jest.spyOn(fake, 'getAccountData').mockReturnValue({
+      getContent: () => direct
+    } as never)
+    const join = jest.spyOn(fake, 'joinRoom').mockResolvedValue({} as never)
+    const save = jest.spyOn(fake, 'setAccountData').mockResolvedValue({})
+    return { join, save, rooms: new MatrixRoomManagement(fake) }
+  }
+
+  it('writes m.direct when it accepts an invitation to a direct room', async () => {
+    const { join, save, rooms } = client(true, { '@carol:t': ['!c'] })
+
+    await expect(rooms.saveInviteAnswer('!r', true)).resolves.toEqual({
+      ok: true
+    })
+    expect(join).toHaveBeenCalledWith('!r')
+    expect(save).toHaveBeenCalledWith('m.direct', {
+      '@carol:t': ['!c'],
+      '@bob:t': ['!r']
+    })
+  })
+
+  it('leaves m.direct alone for a group, or a room it already lists', async () => {
+    const group = client(false, {})
+    await group.rooms.saveInviteAnswer('!r', true)
+    expect(group.save).not.toHaveBeenCalled()
+
+    const known = client(true, { '@bob:t': ['!r'] })
+    await known.rooms.saveInviteAnswer('!r', true)
+    expect(known.save).not.toHaveBeenCalled()
+  })
+})
