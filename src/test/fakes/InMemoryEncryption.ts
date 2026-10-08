@@ -9,6 +9,7 @@ import {
   type VerificationError,
   type VerifyDeviceError
 } from '@/application/ports/Encryption'
+import { type Verification } from '@/application/ports/Verification'
 import {
   type Device,
   type DeviceSecurity,
@@ -16,7 +17,7 @@ import {
 } from '@/domain/encryption'
 import { type Result } from '@/domain/result'
 
-export class InMemoryEncryption implements Encryption {
+export class InMemoryEncryption implements Encryption, Verification {
   readonly submittedKeys: string[] = []
   restoreCount = 0
   /** Backups made for an account whose setup was cut short. */

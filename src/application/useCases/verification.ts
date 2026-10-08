@@ -3,10 +3,8 @@ import {
   type InputMethod
 } from '@/application/analytics/events'
 import { type Analytics } from '@/application/ports/Analytics'
-import {
-  type Encryption,
-  type VerificationError
-} from '@/application/ports/Encryption'
+import { type VerificationError } from '@/application/ports/Encryption'
+import { type Verification as VerificationPort } from '@/application/ports/Verification'
 import { type DeviceVerification } from '@/domain/encryption'
 import { type Result } from '@/domain/result'
 
@@ -45,29 +43,18 @@ export interface Verification {
  * other scans, or both compare emojis.
  */
 export function makeVerification(deps: {
-  encryption: Pick<
-    Encryption,
-    | 'fetchVerification'
-    | 'saveEmojiComparison'
-    | 'saveEmojiStart'
-    | 'saveScanConfirmation'
-    | 'saveScannedCode'
-    | 'saveVerificationAccept'
-    | 'saveVerificationCancel'
-    | 'saveVerificationRequest'
-    | 'subscribeVerification'
-  >
+  verification: VerificationPort
   analytics: Analytics
 }): Verification {
-  const { encryption, analytics } = deps
+  const { verification, analytics } = deps
   const failed = (errorCode: string): AnalyticsEvent => ({
     name: 'verification_failed',
     errorCode
   })
 
   return {
-    fetch: () => encryption.fetchVerification(),
-    subscribe: listener => encryption.subscribeVerification(listener),
+    fetch: () => verification.fetchVerification(),
+    subscribe: listener => verification.subscribeVerification(listener),
     request: (deviceId, input) =>
       tracked(
         analytics,
@@ -76,47 +63,47 @@ export function makeVerification(deps: {
           input,
           target: deviceId === null ? 'this_device' : 'other_device'
         },
-        () => encryption.saveVerificationRequest(deviceId),
+        () => verification.saveVerificationRequest(deviceId),
         failed
       ),
     accept: input =>
       tracked(
         analytics,
         { name: 'verification_accepted', input },
-        () => encryption.saveVerificationAccept(),
+        () => verification.saveVerificationAccept(),
         failed
       ),
     compare: (isSame, input) =>
       tracked(
         analytics,
         { name: 'verification_compared', input, isSame },
-        () => encryption.saveEmojiComparison(isSame),
+        () => verification.saveEmojiComparison(isSame),
         failed
       ),
     useEmojis: input =>
       tracked(
         analytics,
         { name: 'verification_emojis_chosen', input },
-        () => encryption.saveEmojiStart(),
+        () => verification.saveEmojiStart(),
         failed
       ),
     confirmScan: (isOk, input) =>
       tracked(
         analytics,
         { name: 'verification_scan_confirmed', input, isOk },
-        () => encryption.saveScanConfirmation(isOk),
+        () => verification.saveScanConfirmation(isOk),
         failed
       ),
     scan: (code, input) =>
       tracked(
         analytics,
         { name: 'verification_qr_scanned', input },
-        () => encryption.saveScannedCode(code),
+        () => verification.saveScannedCode(code),
         failed
       ),
     cancel: input => {
       analytics.track({ name: 'verification_cancelled', input })
-      return encryption.saveVerificationCancel()
+      return verification.saveVerificationCancel()
     }
   }
 }

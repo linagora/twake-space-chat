@@ -81,6 +81,7 @@ export async function startUser(
     chatRepository: chat.repository,
     roomManagement: chat.roomManagement,
     encryption: chat.encryption,
+    verification: chat.verification,
     analytics: new InMemoryAnalytics(),
     searchIndex
   })

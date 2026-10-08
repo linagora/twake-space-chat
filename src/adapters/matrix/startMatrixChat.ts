@@ -8,6 +8,7 @@ import { MatrixChatRepository } from './MatrixChatRepository'
 import { MatrixEncryption, RecoveryKeyHolder } from './MatrixEncryption'
 import { ROOM_LIST } from './MatrixRoomListReader'
 import { MatrixRoomManagement } from './MatrixRoomManagement'
+import { MatrixVerification } from './MatrixVerification'
 import { type MatrixCredentials } from './matrixLogin'
 
 /**
@@ -54,6 +55,7 @@ export interface MatrixChat {
   repository: MatrixChatRepository
   roomManagement: MatrixRoomManagement
   encryption: MatrixEncryption
+  verification: MatrixVerification
   client: MatrixClient
   /** Stops the sync; the session stays valid. */
   stop: () => void
@@ -126,6 +128,12 @@ export async function startMatrixChat(
       recoveryKey,
       options.reauthenticate
     ),
+    verification: new MatrixVerification(client, async () => {
+      // Verified by another device: it sends the secrets; then the history
+      const crypto = client.getCrypto()
+      await crypto?.checkKeyBackupAndEnable().catch(() => null)
+      crypto?.restoreKeyBackup().catch(() => undefined)
+    }),
     client,
     stop: () => {
       client.stopClient()

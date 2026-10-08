@@ -27,6 +27,7 @@ import { type RoomManagement } from '@/application/ports/RoomManagement'
 import { type Scribe } from '@/application/ports/Scribe'
 import { type SearchIndex } from '@/application/ports/SearchIndex'
 import { type UserSettings } from '@/application/ports/UserSettings'
+import { type Verification } from '@/application/ports/Verification'
 import {
   makeAnalyticsConsent,
   makeTrackPage,
@@ -200,6 +201,7 @@ export function createChatApp(deps: {
   chatRepository: ChatRepository
   roomManagement: RoomManagement
   encryption: Encryption
+  verification: Verification
   analytics: Analytics
   /** Absent without a ToM server. */
   directory?: Directory
@@ -249,6 +251,7 @@ export function createChatApp(deps: {
     chatRepository,
     roomManagement,
     encryption,
+    verification,
     analytics,
     directory,
     botProvisioning,
@@ -482,7 +485,7 @@ export function createChatApp(deps: {
     fetchAttachmentPreview: makeFetchAttachmentPreview({ chatRepository }),
     fetchSharedContent: makeFetchSharedContent({ chatRepository }),
     fetchDeviceSecurity: makeFetchDeviceSecurity({ encryption }),
-    verification: makeVerification({ encryption, analytics }),
+    verification: makeVerification({ verification, analytics }),
     fetchDevices: makeFetchDevices({ encryption }),
     removeDevice: makeRemoveDevice({ encryption, analytics }),
     renameDevice: makeRenameDevice({ encryption, analytics }),

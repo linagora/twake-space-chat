@@ -62,6 +62,7 @@ function renderHost(composer: MailComposer): InMemoryAnalytics {
     chatRepository: new InMemoryChatRepository({}),
     roomManagement: new InMemoryRoomManagement(),
     encryption: new InMemoryEncryption({ validKey: 'k' }),
+    verification: new InMemoryEncryption({ validKey: 'k' }),
     analytics,
     mailComposer: composer
   })

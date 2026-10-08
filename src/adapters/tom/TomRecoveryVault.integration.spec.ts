@@ -44,6 +44,7 @@ async function startDevice(user: string = USER): Promise<{
     chatRepository: chat.repository,
     roomManagement: chat.roomManagement,
     encryption: chat.encryption,
+    verification: chat.verification,
     analytics: new InMemoryAnalytics(),
     recoveryVault: vault
   })

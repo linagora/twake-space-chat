@@ -42,6 +42,7 @@ function renderBadges(chatRepository: InMemoryChatRepository): () => number {
     chatRepository,
     roomManagement: new InMemoryRoomManagement(),
     encryption: new InMemoryEncryption({ validKey: 'k' }),
+    verification: new InMemoryEncryption({ validKey: 'k' }),
     analytics: new InMemoryAnalytics()
   })
   const queryClient = new QueryClient({

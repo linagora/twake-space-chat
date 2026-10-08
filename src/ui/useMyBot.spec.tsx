@@ -63,6 +63,7 @@ function renderRoom(): {
     chatRepository,
     roomManagement: new InMemoryRoomManagement(),
     encryption: new InMemoryEncryption({ validKey: 'k' }),
+    verification: new InMemoryEncryption({ validKey: 'k' }),
     analytics: new InMemoryAnalytics(),
     botProvisioning: new TomBotProvisioning('https://tom', () => 'Bearer t')
   })

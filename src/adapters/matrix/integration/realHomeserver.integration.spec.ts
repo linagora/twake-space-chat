@@ -111,6 +111,7 @@ describe('a real Synapse', () => {
       chatRepository: repository,
       roomManagement: bobChat.roomManagement,
       encryption: bobChat.encryption,
+      verification: bobChat.verification,
       analytics
     })
   }, 90_000)

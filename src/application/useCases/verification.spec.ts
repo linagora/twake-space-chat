@@ -7,7 +7,10 @@ describe('verification', () => {
   it('verifies the device once the user says the emojis are the same', async () => {
     const encryption = new InMemoryEncryption({ validKey: 'k' })
     const analytics = new InMemoryAnalytics()
-    const verification = makeVerification({ encryption, analytics })
+    const verification = makeVerification({
+      verification: encryption,
+      analytics
+    })
 
     await verification.request(null, 'pointer')
     encryption.verification = {
@@ -33,7 +36,10 @@ describe('verification', () => {
   it('verifies the device once the user confirms that the other one scanned the code', async () => {
     const encryption = new InMemoryEncryption({ validKey: 'k' })
     const analytics = new InMemoryAnalytics()
-    const verification = makeVerification({ encryption, analytics })
+    const verification = makeVerification({
+      verification: encryption,
+      analytics
+    })
     encryption.verification = {
       phase: 'qr_scanned',
       emojis: [],
@@ -52,7 +58,10 @@ describe('verification', () => {
   it('hands the code this device scanned to the encryption, then the other device confirms', async () => {
     const encryption = new InMemoryEncryption({ validKey: 'k' })
     const analytics = new InMemoryAnalytics()
-    const verification = makeVerification({ encryption, analytics })
+    const verification = makeVerification({
+      verification: encryption,
+      analytics
+    })
     encryption.verification = { phase: 'choosing', emojis: [], qrCode: null }
 
     const result = await verification.scan(new Uint8Array([7, 8, 9]), 'pointer')
@@ -68,7 +77,10 @@ describe('verification', () => {
   it('lets the user prefer the emojis to the code', async () => {
     const encryption = new InMemoryEncryption({ validKey: 'k' })
     const analytics = new InMemoryAnalytics()
-    const verification = makeVerification({ encryption, analytics })
+    const verification = makeVerification({
+      verification: encryption,
+      analytics
+    })
     encryption.verification = {
       phase: 'showing_qr',
       emojis: [],
@@ -87,7 +99,7 @@ describe('verification', () => {
     const encryption = new InMemoryEncryption({ validKey: 'k' })
     encryption.verification = { phase: 'comparing', emojis: [], qrCode: null }
     const verification = makeVerification({
-      encryption,
+      verification: encryption,
       analytics: new InMemoryAnalytics()
     })
 
@@ -102,7 +114,7 @@ describe('verification', () => {
   it('reports an action without a verification in progress', async () => {
     const analytics = new InMemoryAnalytics()
     const verification = makeVerification({
-      encryption: new InMemoryEncryption({ validKey: 'k' }),
+      verification: new InMemoryEncryption({ validKey: 'k' }),
       analytics
     })
 
