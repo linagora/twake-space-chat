@@ -21,6 +21,7 @@ export function useConversationUploads({
   report,
   isReady,
   draft,
+  reply,
   onSending
 }: {
   roomId: string
@@ -30,6 +31,8 @@ export function useConversationUploads({
   isReady: boolean
   /** The composer of the conversation, whose text starts the caption. */
   draft: { key: string; clear: () => void }
+  /** The message being answered: the next file answers it too. */
+  reply?: { id: string | null; clear: () => void }
   /** Files are about to go out. */
   onSending?: () => void
 }): {
@@ -41,7 +44,13 @@ export function useConversationUploads({
   dialogs: ReactElement
 } {
   const { t } = useI18n()
-  const attachments = useAttachmentSender(roomId, threadId, report, draft)
+  const attachments = useAttachmentSender(
+    roomId,
+    threadId,
+    report,
+    draft,
+    reply
+  )
   const gif = useGifPicker(roomId, threadId, report)
   const attach = (files: readonly File[]): void => {
     onSending?.()

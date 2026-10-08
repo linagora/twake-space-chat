@@ -92,7 +92,9 @@ export function useAttachmentSender(
   threadId: string | null,
   report: (problem: string | null) => void,
   /** The composer: its text goes into the caption, then it is emptied. */
-  draft: { key: string; clear: () => void }
+  draft: { key: string; clear: () => void },
+  /** The reply in progress: the file answers it, then the reply ends. */
+  reply?: { id: string | null; clear: () => void }
 ): {
   send: (files: readonly File[]) => void
   isSending: boolean
@@ -122,7 +124,8 @@ export function useAttachmentSender(
   const sendOne = async (
     file: File,
     caption: string,
-    captionMentions: Mention[]
+    captionMentions: Mention[],
+    replyToId: string | null
   ): Promise<void> => {
     setProgress(null)
     const result = await app.sendAttachment(
@@ -138,6 +141,7 @@ export function useAttachmentSender(
       {
         input: 'pointer',
         threadId,
+        replyToId,
         onProgress: ({ loaded, total }) => {
           setProgress(total > 0 ? Math.round((loaded / total) * 100) : null)
         }
@@ -176,12 +180,15 @@ export function useAttachmentSender(
   ): void => {
     if (!current) return
     if (current.draftText) draft.clear()
+    // Taken now: the reply may end before the upload starts
+    const replyToId = reply?.id ?? null
+    if (replyToId) reply?.clear()
     setStaged(next)
     setPending(count => count + 1)
     lastUpload.current = lastUpload.current
       .then(() => {
         setOutgoingUrl(current.previewUrl)
-        return sendOne(current.file, caption, pickedMentions(picked))
+        return sendOne(current.file, caption, pickedMentions(picked), replyToId)
       })
       .catch(() => undefined)
       .finally(() => {

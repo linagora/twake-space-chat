@@ -28,7 +28,7 @@ describe('sendAttachment', () => {
 
     expect(result).toEqual({ ok: true })
     expect(chatRepository.sentAttachments).toEqual([
-      { roomId: '!a', file: FILE, threadId: null }
+      { roomId: '!a', file: FILE, threadId: null, replyToId: null }
     ])
     expect(analytics.events).toEqual([
       {
@@ -82,6 +82,17 @@ describe('sendAttachment', () => {
 
     expect(result).toEqual({ ok: false, error: 'too_large' })
     expect(chatRepository.sentAttachments).toEqual([])
+  })
+
+  it('sends a file as a reply to a message', async () => {
+    const chatRepository = new InMemoryChatRepository({})
+
+    await makeSendAttachment({
+      chatRepository,
+      analytics: new InMemoryAnalytics()
+    })('!a', FILE, { input: 'pointer', replyToId: '$quoted' })
+
+    expect(chatRepository.sentAttachments[0]?.replyToId).toBe('$quoted')
   })
 
   it('sends a file in a thread', async () => {

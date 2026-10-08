@@ -85,6 +85,7 @@ export class InMemoryChatRepository
     roomId: string
     file: AttachmentUpload
     threadId: string | null
+    replyToId: string | null
   }[] = []
   /** Bytes served for a message id. */
   readonly attachmentContents = new Map<string, Uint8Array>()
@@ -305,9 +306,10 @@ export class InMemoryChatRepository
     roomId: string,
     file: AttachmentUpload,
     threadId: string | null,
+    replyToId: string | null,
     onProgress?: (progress: UploadProgress) => void
   ): Promise<Result<SendAttachmentError>> {
-    this.sentAttachments.push({ roomId, file, threadId })
+    this.sentAttachments.push({ roomId, file, threadId, replyToId })
     onProgress?.({ loaded: file.data.length, total: file.data.length })
     this.notifyChange()
     return Promise.resolve({ ok: true })
