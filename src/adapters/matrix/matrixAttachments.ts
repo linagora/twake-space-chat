@@ -96,6 +96,36 @@ export function readCaption(
   return body !== attachment.name ? body : ''
 }
 
+// ponytail: one ceiling for the whole body, a file that takes longer than this
+// to arrive is given up; a per-chunk idle timeout if that bites
+const DOWNLOAD_TIMEOUT_MS = 5 * 60_000
+
+/**
+ * Authenticated media: the access token goes in a header, so an <img> cannot
+ * load it by itself. Null when the client has no HTTP URL for it; the caller
+ * decides what a failed answer means. `size` asks for a cropped thumbnail.
+ */
+export async function fetchAuthenticatedMedia(
+  client: MatrixClient,
+  mxcUrl: string,
+  size?: number
+): Promise<Response | null> {
+  const url = client.mxcUrlToHttp(
+    mxcUrl,
+    size,
+    size,
+    size === undefined ? undefined : 'crop',
+    false,
+    true,
+    true
+  )
+  if (!url) return null
+  return fetch(url, {
+    headers: { Authorization: `Bearer ${client.getAccessToken() ?? ''}` },
+    signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS)
+  })
+}
+
 /**
  * Uploads the file and sends it as a message. In an encrypted room the file is
  * encrypted before the upload: the server must never see it, and an
@@ -183,20 +213,8 @@ export async function downloadAttachment(
   const mxcUrl = encryptedFile?.url ?? plainUrl
   if (typeof mxcUrl !== 'string') return null
 
-  // Authenticated media: the access token goes in the header
-  const httpUrl = client.mxcUrlToHttp(
-    mxcUrl,
-    undefined,
-    undefined,
-    undefined,
-    false,
-    true,
-    true
-  )
-  if (!httpUrl) return null
-  const response = await fetch(httpUrl, {
-    headers: { Authorization: `Bearer ${client.getAccessToken() ?? ''}` }
-  })
+  const response = await fetchAuthenticatedMedia(client, mxcUrl)
+  if (!response) return null
   if (!response.ok)
     throw new Error(`Download failed: ${String(response.status)}`)
   const bytes = new Uint8Array(await response.arrayBuffer())

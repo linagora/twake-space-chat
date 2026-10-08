@@ -15,6 +15,7 @@ import {
   MatrixRTCSessionManagerEvents
 } from 'matrix-js-sdk/lib/matrixrtc'
 
+import { REQUEST_TIMEOUT_MS } from '@/adapters/http'
 import {
   type CallServerResult,
   type Calls,
@@ -172,7 +173,8 @@ export class MatrixCalls implements Calls {
           room: roomId,
           openid_token: openidToken,
           device_id: this.#client.getDeviceId()
-        })
+        }),
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
       })
       if (!response.ok) return { ok: false, error: 'token_failed' }
       const body = (await response.json()) as { url?: unknown; jwt?: unknown }
