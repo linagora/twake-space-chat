@@ -126,6 +126,30 @@ test('the assistant listens to a new space and a channel of it, and its switch r
   await browser.unroute(WELL_KNOWN)
 })
 
+test('a new group outside any space gets the listener too (D102)', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Loose ${String(Date.now())}`
+  await nameListener(fixtures)
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  await screen.getByTestId('create-room').click()
+  await screen.getByTestId('create-group').click()
+  await screen.getByTestId('create-name').fill(name)
+  await screen.getByTestId('create-submit').click()
+  await expect(screen.getByRole('heading', { level: 1, name })).toBeVisible({
+    timeout: 30_000
+  })
+  await showRoomInfo(fixtures)
+
+  await expect(
+    screen.getByTestId('member').filter({ hasText: LISTENER })
+  ).toContainText('Invited', { timeout: 30_000 })
+  await expect(screen.getByTestId('channel-suggestions')).toBeChecked()
+
+  await browser.unroute(WELL_KNOWN)
+})
+
 test('an encrypted room of a space has no section about the assistant, and the invitation is not sent', async fixtures => {
   const { screen, browser } = fixtures
   const name = `Secret ${String(Date.now())}`

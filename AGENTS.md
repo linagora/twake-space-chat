@@ -112,8 +112,8 @@ point) are in `DECISION.md`: read it first.
   it expires or 24 h went by. A click sends the answer as a typed message
   would go (« yes » / « no » outside French).
   The listener of the suggestions (D74, `suggestions_user_id` of the
-  well-known, `ChatApp.rooms.channelSuggestions`) is invited to the spaces and
-  rooms of a space the app creates; its membership is the per-channel switch
+  well-known, `ChatApp.rooms.channelSuggestions`) is invited to every room
+  the app creates, in a space or not (D102); its membership is the per-channel switch
   (`ui/RoomSuggestionsSection`), never offered for a direct or encrypted room.
 - **Broadcasts** (DECISION.md D90): a room typed `app.twake.chat.page` in
   its `m.room.create` (`Room.isPage`), listed under « Broadcasts » of the
