@@ -89,6 +89,10 @@ test('Twake Space frames the chat of a space: messages, composer, info panel', a
   // Above the conversation, the side pane button alone: Twake Space has its
   // own call button (D119)
   await expect(chat.getByTestId('info-toggle')).toBeVisible()
+  // No band: the button floats over the conversation (D135)
+  const toggleBox = await chat.getByTestId('info-toggle').boundingBox()
+  const timelineBox = await chat.getByTestId('timeline').boundingBox()
+  expect(timelineBox?.y ?? Infinity).toBeLessThanOrEqual(toggleBox?.y ?? 0)
   await expect(chat.getByTestId('start-call')).toHaveCount(0)
   await expect(chat.getByTestId('header-favourite')).toHaveCount(0)
   // A part of Space: no wallpaper of Twake Chat behind the messages (D99)

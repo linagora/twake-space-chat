@@ -2756,3 +2756,10 @@ dialog, the banner during another call and the notification of the system
 keeps « Pierre is calling you ». The ring waits for the members of the call
 not to ring twice; without a known caller it says the room as before. The
 closed-tab push already names the sender in the room (D22).
+
+## D135. Inside Twake Space, no band above the conversation (asked by Clément, 2026-10-09; updates D119)
+
+The side pane button of D119 still sat in a band of its own above the
+conversation. The band goes: the button floats at the top right of the
+conversation, under the pinned message and call bars
+(`PaneHeader isFloating`). The heading stays, for screen readers only.
