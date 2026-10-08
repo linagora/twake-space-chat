@@ -125,6 +125,11 @@ export function isSameDay(a: number, b: number): boolean {
   return new Date(a).toDateString() === new Date(b).toDateString()
 }
 
+/** A message on the server and not deleted can be ticked in selection mode. */
+export function isSelectable(message: Message): boolean {
+  return message.sendStatus === 'sent' && message.notice !== 'deleted'
+}
+
 /** A new author, or this long a pause, starts a group of messages. */
 const GROUP_GAP_MS = 5 * 60_000
 

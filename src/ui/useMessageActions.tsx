@@ -15,7 +15,7 @@ import {
 
 import { findLocalCommand } from '@/domain/botCommand'
 import { type Mention } from '@/domain/mention'
-import { isEditable, type Message } from '@/domain/message'
+import { isEditable, isSelectable, type Message } from '@/domain/message'
 import { type Result } from '@/domain/result'
 import {
   type ComposerContext,
@@ -41,6 +41,8 @@ export interface MessageActions {
   /** A message of the user that failed to go out. */
   onRetry: () => void
   onDiscard: () => void
+  /** Starts the selection mode with this message ticked. */
+  onSelect?: () => void
   /** Under « More actions ». */
   onForward?: () => void
   /** Absent without an assistant, and in its own room (D74). */
@@ -82,6 +84,14 @@ export function useMessageActions(
     /** ↑ in an empty composer: corrects the last text of the user, if any. */
     editLatest: (messages: readonly Message[]) => boolean
   }
+  /** Selection mode: `ids` is null when it is off. */
+  selection: {
+    ids: ReadonlySet<string> | null
+    /** `ordered`: the ids that can be ticked, in timeline order. */
+    toggle: (id: string, isRange: boolean, ordered: readonly string[]) => void
+    stop: () => void
+    notify: (text: string) => void
+  }
   dialog: ReactElement
 } {
   const { t } = useI18n()
@@ -107,6 +117,8 @@ export function useMessageActions(
   const [editing, setEditing] = useState<Message | null>(null)
   const [deleting, setDeleting] = useState<Message | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [selected, setSelected] = useState<ReadonlySet<string> | null>(null)
+  const [anchorId, setAnchorId] = useState<string | null>(null)
 
   const reportFailure = useCallback(
     (result: Result<string>): void => {
@@ -185,6 +197,12 @@ export function useMessageActions(
         onCopyLink: () => {
           void copyLink(message.id)
         },
+        onSelect: isSelectable(message)
+          ? () => {
+              setSelected(new Set([message.id]))
+              setAnchorId(message.id)
+            }
+          : undefined,
         onForward:
           message.undecryptable || message.notice
             ? undefined
@@ -327,6 +345,29 @@ export function useMessageActions(
 
   return {
     actionsFor,
+    selection: {
+      ids: selected,
+      toggle: (id, isRange, ordered) => {
+        const next = new Set(selected ?? [])
+        const from = anchorId === null ? -1 : ordered.indexOf(anchorId)
+        const to = ordered.indexOf(id)
+        if (isRange && from >= 0 && to >= 0) {
+          for (const between of ordered.slice(
+            Math.min(from, to),
+            Math.max(from, to) + 1
+          )) {
+            next.add(between)
+          }
+        } else if (!next.delete(id)) next.add(id)
+        setSelected(next)
+        setAnchorId(id)
+      },
+      stop: () => {
+        setSelected(null)
+        setAnchorId(null)
+      },
+      notify: setNotice
+    },
     composer: {
       // A new key starts the composer from the text being corrected
       key: editing ? `edit:${editing.id}` : 'new',

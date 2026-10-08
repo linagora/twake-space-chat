@@ -3,6 +3,7 @@
 // message of a group, light blue for the user. Candidate for twake-ui.
 import { Children, type ReactElement, type ReactNode } from 'react'
 
+import { Check, Icon } from '@linagora/twake-icons'
 import {
   Box,
   ButtonBase,
@@ -70,6 +71,11 @@ export interface MessageBubbleProps {
   children?: ReactNode
   /** Compact layout: less space around and inside the bubble. */
   isDense?: boolean
+  /**
+   * Selection mode: the message is a checkbox, a press or Space ticks it
+   * (`isRange`: with Shift), its own buttons and links are off.
+   */
+  selection?: { isChecked: boolean; onToggle: (isRange: boolean) => void }
   'data-testid'?: string
 }
 
@@ -166,6 +172,7 @@ export function MessageBubble({
   footer,
   children,
   isDense = false,
+  selection,
   'data-testid': testId
 }: MessageBubbleProps): ReactElement {
   const theme = useTheme()
@@ -201,10 +208,39 @@ export function MessageBubble({
       // One message at a time for the keyboard: the timeline moves the
       // focus between them with the arrows
       data-message
-      role="article"
+      role={selection ? 'checkbox' : 'article'}
+      aria-checked={selection?.isChecked}
       aria-label={`${author}, ${time}`}
       tabIndex={-1}
+      data-selected={selection?.isChecked ? true : undefined}
+      // Capture: a link or a button inside ticks the message, nothing else
+      onClickCapture={
+        selection
+          ? event => {
+              event.preventDefault()
+              event.stopPropagation()
+              selection.onToggle(event.shiftKey)
+            }
+          : undefined
+      }
+      onKeyDown={
+        selection
+          ? event => {
+              if (event.key === ' ' && event.target === event.currentTarget) {
+                event.preventDefault()
+                selection.onToggle(event.shiftKey)
+              }
+            }
+          : undefined
+      }
       sx={{
+        ...(selection && {
+          cursor: 'pointer',
+          '& [data-message-hover]': { userSelect: 'none' },
+          ...(selection.isChecked && {
+            backgroundColor: theme.alpha(palette.primary.main, 0.08)
+          })
+        }),
         position: 'relative',
         '&:focus-visible': {
           outline: 2,
@@ -262,6 +298,8 @@ export function MessageBubble({
       <Box
         data-message-hover
         data-testid="message-hover"
+        // A checkbox holds no control: links and buttons are off
+        inert={selection ? true : undefined}
         sx={{
           display: 'flex',
           gap: 1,
@@ -280,6 +318,31 @@ export function MessageBubble({
           borderRadius: '16px'
         }}
       >
+        {selection ? (
+          <Box
+            component="span"
+            aria-hidden
+            data-testid="message-check"
+            sx={{
+              alignSelf: 'center',
+              flexShrink: 0,
+              width: 20,
+              height: 20,
+              borderRadius: '50%',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              border: 2,
+              borderColor: selection.isChecked
+                ? 'primary.main'
+                : 'text.secondary',
+              color: 'primary.contrastText',
+              backgroundColor: selection.isChecked ? 'primary.main' : undefined
+            }}
+          >
+            {selection.isChecked ? <Icon icon={Check} size={14} /> : null}
+          </Box>
+        ) : null}
         {onRight ? null : showsAuthor ? (
           <AuthorButton
             onClick={onAuthorClick}

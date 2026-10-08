@@ -22,6 +22,7 @@ import { TypingIndicator } from '@/ds/TypingIndicator/TypingIndicator'
 import { BackToList, ListFoldButton } from './BackToList'
 import { ConversationComposer } from './ConversationComposer'
 import { MessageRun } from './MessageRun'
+import { MessageSelectionBar } from './MessageSelectionBar'
 import { PersonAvatar } from './PersonAvatar'
 import { PinnedBar } from './PinnedBar'
 import { PollDialog } from './PollDialog'
@@ -422,6 +423,7 @@ export function ChatPane({
             focusEventId={focusEventId}
             onOpenThread={onOpenThread}
             onOpenProfile={onOpenProfile}
+            selection={messageActions.selection}
           />
           {attachments.outgoing}
         </Timeline>
@@ -460,7 +462,15 @@ export function ChatPane({
             {problem}
           </Alert>
         ) : null}
-        {mayPost && voice.recorder ? (
+        {messageActions.selection.ids ? (
+          <MessageSelectionBar
+            roomId={roomId}
+            messages={messages}
+            ids={messageActions.selection.ids}
+            onDone={messageActions.selection.stop}
+            notify={messageActions.selection.notify}
+          />
+        ) : mayPost && voice.recorder ? (
           voice.recorder
         ) : mayPost ? (
           <ConversationComposer
