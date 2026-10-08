@@ -24,7 +24,11 @@ import {
   type SlidingSyncRoomSnapshot
 } from './normalizeSlidingSyncRoom'
 import { readMainState } from './readMainState'
-import { findLastMessage, readRoomPreview } from './readMessages'
+import {
+  findLastMessage,
+  readRoomAvatar,
+  readRoomPreview
+} from './readMessages'
 import { readThreadStates } from './readThreadStates'
 import {
   MARKED_UNREAD_TYPES,
@@ -103,6 +107,7 @@ export class MatrixRoomListReader {
               ...snapshot.room,
               // m.direct, the account data every Matrix client writes for a DM
               kind: directRoomIds.has(roomId) ? 'direct' : snapshot.room.kind,
+              avatarUrl: room ? readRoomAvatar(room) : null,
               parentSpaceIds: getParentSpaceIds(this.#snapshots, roomId)
             },
             lastActivityAt: room?.getLastActiveTimestamp() ?? 0,

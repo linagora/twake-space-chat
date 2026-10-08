@@ -20,6 +20,8 @@ export interface Room {
    * from its row of the list. Absent from a list kept by an older session.
    */
   isVoice?: boolean
+  /** `mxc://` URI of its picture; absent from a list kept by an older session. */
+  avatarUrl?: string | null
   /** Its canonical alias, e.g. `#general:twake.app`; absent when it has none. */
   alias?: string
   /** Its messages are encrypted end to end (`m.room.encryption`). */
