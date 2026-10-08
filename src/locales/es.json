@@ -210,7 +210,14 @@
     "phoneCopy": "Copiar el número",
     "previousImage": "Imagen anterior",
     "nextImage": "Imagen siguiente",
-    "imagePosition": "%{index} de %{count}"
+    "imagePosition": "%{index} de %{count}",
+    "inviteAssistant": "Invitar al asistente",
+    "assistantPrivacy": {
+      "title": "Tu asistente y esta conversación",
+      "encrypted": "Esta conversación está cifrada de extremo a extremo: solo sus miembros pueden leerla. Tu asistente nunca se añade a ella y no lee nada por sí mismo.",
+      "ask": "Para que te ayude con un mensaje, abre el menú de ese mensaje y elige « %{action} ». Solo ese mensaje va a tu conversación con tu asistente, citado con su autor.",
+      "close": "Entendido"
+    }
   },
   "info": {
     "title": "Información de la sala",

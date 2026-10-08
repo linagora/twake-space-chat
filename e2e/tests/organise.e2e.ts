@@ -60,24 +60,21 @@ test('a user leaves an open room from the options of its row, after confirming',
   await expect(screen.getByTestId('timeline')).toHaveCount(0)
 })
 
-test('a user puts the open conversation in favourites from its header', async fixtures => {
+test('the header of a conversation has no star: the options of its row do', async fixtures => {
   const { screen } = fixtures
   const name = `Star ${String(Date.now())}`
   await createRoom(name, 'hello star')
   await signIn(fixtures)
   await openRoom(fixtures, name)
-  const star = screen.getByTestId('header-favourite')
-  await expect(star).toHaveAttribute('aria-pressed', 'false')
-  await star.click()
-  await expect(star).toHaveAttribute('aria-pressed', 'true')
+  await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
+  await expect(screen.getByTestId('header-favourite')).toHaveCount(0)
 
-  await screen.getByTestId('room-view-favourites').click()
   const row = screen.getByTestId('room-row').filter({ hasText: name })
+  await row.hover()
+  await screen.getByRole('button', { name: `Options of ${name}` }).click()
+  await screen.getByTestId('toggle-favourite').click()
+  await screen.getByTestId('room-view-favourites').click()
   await expect(row).toBeVisible()
-
-  await star.click()
-  await expect(star).toHaveAttribute('aria-pressed', 'false')
-  await expect(row).toHaveCount(0)
 })
 
 test('the Unread filter keeps the open room while it is read', async fixtures => {
