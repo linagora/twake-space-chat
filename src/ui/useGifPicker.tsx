@@ -56,6 +56,8 @@ export function useGifPicker(
     }
   }, [query])
 
+  // The language is fixed for the session: no refetch when it changes
+  // eslint-disable-next-line @tanstack/query/exhaustive-deps
   const pages = useInfiniteQuery({
     queryKey: ['gifs', accountKey, search],
     // The trending page is asked before the first opening: the picker opens on it

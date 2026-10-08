@@ -344,6 +344,8 @@ function RecoveryKeyRow({
   const fetchRecoveryKey = app.fetchRecoveryKey
   const [isWarning, setIsWarning] = useState(false)
   const { isCopied, copy: copyText } = useCopy()
+  // fetchRecoveryKey comes from app, which accountKey already names
+  // eslint-disable-next-line @tanstack/query/exhaustive-deps
   const { data: hasKey = false } = useQuery({
     queryKey: ['recovery-key-kept', accountKey],
     queryFn: async () =>

@@ -19,6 +19,8 @@ export function useAttachmentPreview(
   const isImage =
     attachment !== null &&
     (isPreviewable(attachment) || attachment.voice !== undefined)
+  // The type of the file of a message never changes
+  // eslint-disable-next-line @tanstack/query/exhaustive-deps
   const { data, isError } = useQuery({
     // Under « media »: live updates do not refetch it (LiveUpdates)
     queryKey: ['media', accountKey, 'attachment', roomId, messageId],
