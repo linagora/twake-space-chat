@@ -1,4 +1,10 @@
-import { EventTimeline, EventType, MatrixEvent, type Room } from 'matrix-js-sdk'
+import {
+  EventTimeline,
+  EventType,
+  MatrixEvent,
+  type Room,
+  type RoomMember
+} from 'matrix-js-sdk'
 
 import { type RoomPreview } from '@/domain/roomPreview'
 
@@ -393,6 +399,9 @@ describe('readRoomPreview', () => {
 
     expect(previewOf(room)?.tick).toBe('sent')
 
+    jest
+      .spyOn(room, 'getJoinedMembers')
+      .mockReturnValue([ME, PIERRE].map(userId => ({ userId }) as RoomMember))
     room.addReceipt(
       new MatrixEvent({
         type: EventType.Receipt,
@@ -536,6 +545,42 @@ describe('readRoomInfo', () => {
 
     state?.setStateEvents([tombstone({ replacement_room: 'garbage' })])
     expect(readRoomInfo(room, 'all').replacedBy).toBe(null)
+  })
+
+  it('shows the picture of the other person in a room without a name or picture', () => {
+    const room = makeRoom()
+    const state = (
+      type: string,
+      stateKey: string,
+      content: object
+    ): MatrixEvent =>
+      new MatrixEvent({
+        type,
+        state_key: stateKey,
+        sender: stateKey || ME,
+        event_id: `$${type}${stateKey}`,
+        room_id: ROOM_ID,
+        content
+      })
+    const live = room.getLiveTimeline().getState(EventTimeline.FORWARDS)
+    live?.setStateEvents([
+      state('m.room.member', ME, { membership: 'join' }),
+      state('m.room.member', PIERRE, {
+        membership: 'join',
+        avatar_url: 'mxc://twake.app/pierre'
+      })
+    ])
+
+    expect(readRoomInfo(room, 'all').avatarUrl).toBe('mxc://twake.app/pierre')
+
+    // A named room is not a person
+    live?.setStateEvents([state('m.room.name', '', { name: 'Feedback' })])
+    expect(readRoomInfo(room, 'all').avatarUrl).toBe(null)
+
+    live?.setStateEvents([
+      state('m.room.avatar', '', { url: 'mxc://twake.app/room' })
+    ])
+    expect(readRoomInfo(room, 'all').avatarUrl).toBe('mxc://twake.app/room')
   })
 
   it('reads the name, the topic and the member count', () => {

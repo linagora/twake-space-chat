@@ -2,6 +2,7 @@
 import { createClient } from 'matrix-js-sdk'
 import { CryptoEvent } from 'matrix-js-sdk/lib/crypto-api'
 
+import { chatPorts } from '@/adapters/matrix/integration/chatPorts'
 import { waitFor } from '@/adapters/matrix/integration/chatUsers'
 import { registerUser } from '@/adapters/matrix/integration/registerUser'
 import { type MatrixCredentials } from '@/adapters/matrix/matrixLogin'
@@ -41,9 +42,10 @@ async function startDevice(user: string = USER): Promise<{
     () => `Bearer ${credentials.accessToken}`
   )
   const app = createChatApp({
-    chatRepository: chat.repository,
+    ...chatPorts(chat.repository),
     roomManagement: chat.roomManagement,
     encryption: chat.encryption,
+    verification: chat.verification,
     analytics: new InMemoryAnalytics(),
     recoveryVault: vault
   })

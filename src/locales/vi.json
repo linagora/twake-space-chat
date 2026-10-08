@@ -83,8 +83,11 @@
     "composer": "Tin nhắn văn bản",
     "attach": "Thêm",
     "attachComputer": "Thêm từ máy tính này",
+    "newBelow": "%{smart_count} tin nhắn mới, cuộn xuống",
     "older": "Tải tin nhắn cũ hơn",
     "noMessages": "Chưa có tin nhắn",
+    "channelCreated": "Kênh \"%{name}\" đã được tạo",
+    "inviteFollowers": "Mời người theo dõi",
     "undecryptable": "Chưa thể đọc tin nhắn này trên thiết bị này.",
     "undecryptableHelp": "Hãy xác minh thiết bị này bằng khóa khôi phục để đọc.",
     "notice": {
@@ -197,7 +200,12 @@
     "deleteOthersTitle": "Xóa tin nhắn này của người khác?",
     "deleteOthersText": "Tin nhắn sẽ bị xóa với mọi người trong cuộc trò chuyện, với tư cách người điều hành.",
     "deleteReason": "Lý do (không bắt buộc)",
-    "bulkDeleteOthersText": "Tin nhắn của bạn và, với tư cách người điều hành, của người khác sẽ bị xóa với mọi người trong cuộc trò chuyện."
+    "bulkDeleteOthersText": "Tin nhắn của bạn và, với tư cách người điều hành, của người khác sẽ bị xóa với mọi người trong cuộc trò chuyện.",
+    "phoneCall": "Gọi %{number}",
+    "phoneCopy": "Sao chép số",
+    "previousImage": "Ảnh trước",
+    "nextImage": "Ảnh tiếp theo",
+    "imagePosition": "%{index} / %{count}"
   },
   "info": {
     "title": "Thông tin phòng",
@@ -244,6 +252,11 @@
     "more": "Tùy chọn khác",
     "message": "Tin nhắn",
     "noDescription": "Không có mô tả",
+    "suggestions": {
+      "title": "Gợi ý của trợ lý",
+      "on": "Trợ lý Twake đọc tin nhắn của kênh này để đề xuất hành động (cuộc họp…). Trợ lý không bao giờ viết ở đây.",
+      "off": "Trợ lý Twake không đọc tin nhắn của kênh này."
+    },
     "membersTab": "Thành viên",
     "report": "Báo cáo phòng",
     "reportTitle": "Báo cáo phòng này",
@@ -268,12 +281,21 @@
   },
   "emoji": {
     "smileys": "Biểu cảm",
-    "gestures": "Cử chỉ",
     "symbols": "Biểu tượng",
     "insert": "Chèn biểu tượng cảm xúc",
     "insertOne": "Chèn %{emoji}",
     "picker": "Biểu tượng cảm xúc",
-    "recent": "Gần đây"
+    "recent": "Gần đây",
+    "people": "Con người",
+    "animals": "Động vật và thiên nhiên",
+    "food": "Đồ ăn và thức uống",
+    "travel": "Du lịch và địa điểm",
+    "activities": "Hoạt động",
+    "objects": "Đồ vật",
+    "flags": "Cờ",
+    "search": "Tìm biểu tượng cảm xúc",
+    "results": "Kết quả",
+    "none": "Không tìm thấy biểu tượng nào"
   },
   "create": {
     "title": "Cuộc trò chuyện mới",
@@ -292,7 +314,19 @@
       "group": "Nhóm trò chuyện mới",
       "feed": "Bảng tin mới",
       "space": "Không gian mới",
-      "voice": "Phòng thoại mới"
+      "voice": "Phòng thoại mới",
+      "page": "Kênh phát mới"
+    },
+    "page": {
+      "access": "Ai có thể theo dõi",
+      "open": "Mọi người, kèm trang web công khai",
+      "invite": "Chỉ người tôi mời",
+      "approval": "Mọi người, sau khi quản trị viên duyệt",
+      "address": "Địa chỉ trang công khai",
+      "addressHelp": "Chữ thường, số và dấu gạch ngang",
+      "reactions": "Người theo dõi có thể bày tỏ cảm xúc",
+      "invalidAddress": "Địa chỉ chỉ gồm chữ thường, số và dấu gạch ngang.",
+      "addressTaken": "Địa chỉ này đã được dùng: hãy chọn địa chỉ khác."
     }
   },
   "people": {
@@ -347,7 +381,9 @@
     "failed": "Chưa lưu. %{reason}",
     "help": "Trợ giúp và hỗ trợ",
     "privateReceipts": "Xác nhận đã đọc riêng tư",
-    "privateReceiptsHelp": "Người khác không còn thấy khi bạn đã đọc tin nhắn của họ."
+    "privateReceiptsHelp": "Người khác không còn thấy khi bạn đã đọc tin nhắn của họ.",
+    "contactSupport": "Liên hệ hỗ trợ",
+    "contactSupportFailed": "Không thể liên hệ hỗ trợ. Hãy thử lại."
   },
   "space": {
     "channels": "Các kênh của không gian",
@@ -434,6 +470,13 @@
     "failed": "Thao tác không thành công. %{reason}",
     "signOutTitle": "Đăng xuất %{name}?",
     "signOutText": "Thiết bị này sẽ phải đăng nhập lại và được xác minh để đọc tin nhắn mã hóa.",
+    "block": "Chặn",
+    "unblock": "Bỏ chặn",
+    "blocked": "Đã chặn",
+    "blockTitle": "Chặn %{name}?",
+    "blockText": "Trình duyệt này sẽ ngừng gửi khóa tin nhắn cho thiết bị này: từ giờ thiết bị sẽ không đọc được các tin nhắn bạn gửi từ đây. Chỉ trình duyệt này bị ảnh hưởng, các thiết bị khác của bạn vẫn chia sẻ khóa. Bạn có thể bỏ chặn bất cứ lúc nào.",
+    "unblockTitle": "Bỏ chặn %{name}?",
+    "unblockText": "Trình duyệt này sẽ gửi lại khóa tin nhắn cho thiết bị này đối với các tin nhắn bạn gửi từ bây giờ.",
     "resetTitle": "Đặt lại danh tính",
     "resetExplain": "Chỉ khi không thiết bị nào khác và không khóa khôi phục nào mở được tài khoản này.",
     "reset": "Đặt lại",
@@ -472,7 +515,12 @@
     "closedTab": {
       "on": "Thông báo vẫn đến khi Twake Chat đã đóng. Tin nhắn được mã hóa hiển thị không kèm nội dung.",
       "off": "Thông báo chỉ đến khi Twake Chat đang mở."
-    }
+    },
+    "events": "Thông báo cho tôi về",
+    "mentionsOfMe": "Nhắc đến tên hoặc tên người dùng của tôi",
+    "invitations": "Lời mời vào phòng",
+    "memberEvents": "Sự kiện thành viên (tham gia, rời đi)",
+    "notices": "Thông báo từ bot"
   },
   "activity": {
     "title": "Hoạt động",
@@ -545,7 +593,8 @@
     "help": "Trợ giúp",
     "apps": "Ứng dụng Twake",
     "account": "Tài khoản của tôi",
-    "myProfile": "Hồ sơ của tôi"
+    "myProfile": "Hồ sơ của tôi",
+    "broadcasts": "Kênh phát"
   },
   "analytics": {
     "title": "Giúp cải thiện Twake Chat?",
@@ -790,7 +839,9 @@
     "connection_failed": "Không thể kết nối máy chủ, hãy kiểm tra kết nối.",
     "not_an_image": "Tệp này không phải là hình ảnh.",
     "not_encrypted": "Cuộc trò chuyện này không được mã hóa.",
-    "unknown_command": "Lệnh này không tồn tại. Bắt đầu bằng « // » để gửi văn bản bắt đầu bằng « / »."
+    "unknown_command": "Lệnh này không tồn tại. Bắt đầu bằng « // » để gửi văn bản bắt đầu bằng « / ».",
+    "address_taken": "địa chỉ này đã được dùng",
+    "invalid_color": "màu này không hợp lệ"
   },
   "archive": {
     "title": "Lưu trữ",
@@ -799,5 +850,27 @@
     "rejoin": "Tham gia lại",
     "forget": "Quên",
     "needInvitation": "Bạn cần một lời mời mới để quay lại phòng này."
+  },
+  "broadcasts": {
+    "search": "Tìm kênh phát",
+    "following": "Đang theo dõi",
+    "noneFollowed": "Bạn chưa theo dõi kênh phát nào.",
+    "discover": "Khám phá",
+    "followers": "%{smart_count} người theo dõi |||| %{smart_count} người theo dõi",
+    "follow": "Theo dõi",
+    "ask": "Xin theo dõi",
+    "asked": "Đã gửi yêu cầu",
+    "followFailed": "Không thể theo dõi: %{reason}",
+    "none": "Chọn một kênh phát hoặc tạo kênh của bạn."
+  },
+  "page": {
+    "title": "Trang công khai",
+    "copyLink": "Sao chép liên kết",
+    "noPublicPage": "Chỉ kênh phát mở cho mọi người mới có trang web công khai.",
+    "cover": "Đổi ảnh bìa",
+    "color": "Màu của trang",
+    "requests": "Yêu cầu theo dõi",
+    "approve": "Duyệt",
+    "refuse": "Từ chối"
   }
 }

@@ -25,7 +25,7 @@ import {
   bobShowsHisEmail,
   bobTypes,
   createRoom,
-  endAliceSessions,
+  endAliceSession,
   newAliceDevice
 } from './rooms'
 
@@ -130,6 +130,28 @@ test('what shows up now and then arrives with a short motion', async fixtures =>
   await screen.getByTestId('message-reply').click()
   await expect(screen.getByTestId('composer-context')).toBeVisible()
   expect(await arrival('[data-testid="composer-context"]')).toBe('0.125s')
+  // The banner sits inside the field, within its border, under the tab
+  const layout = await browser.evaluate(() => {
+    const box = (query: string): DOMRect => {
+      const element = document.querySelector(query)
+      if (!element) throw new Error(`no ${query}`)
+      return element.getBoundingClientRect()
+    }
+    const banner = box('[data-testid="composer-context"]')
+    const field = document
+      .querySelector('[data-testid="composer-context"]')
+      ?.parentElement?.getBoundingClientRect()
+    if (!field) throw new Error('no field')
+    const tab = box('[data-testid="composer-formatting-toggle"]')
+    return {
+      isInside:
+        banner.top > field.top &&
+        banner.left > field.left &&
+        banner.right < field.right,
+      isUnderTab: tab.bottom <= banner.top
+    }
+  })
+  expect(layout).toEqual({ isInside: true, isUnderTab: true })
 
   // What is used all day does not move: a message, a row of the list
   expect(await arrival('[data-testid="message"]')).toBe('none')
@@ -287,6 +309,69 @@ test('a long conversation opens at its last message, and a reader at the bottom 
     if (timeline) timeline.scrollTop = timeline.scrollHeight
   })
   expect(await fromBottom()).toBe(0)
+})
+
+test('a new message shows to a reader at the bottom; one who went up is told how many came', async fixtures => {
+  const { browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const roomId = await createRoom(`Follow ${stamp}`, 'first')
+  for (let index = 0; index < 20; index += 1)
+    await bobSays(roomId, `line ${String(index)}\ntwo\nthree\nfour`)
+  await signIn(fixtures)
+  await openRoom(fixtures, `Follow ${stamp}`)
+  const timeline = screen.getByTestId('timeline')
+  await expect(timeline).toContainText('line 19')
+
+  const fromBottom = async (): Promise<number> => {
+    await new Promise(resolve => setTimeout(resolve, 500))
+    return browser.evaluate(() => {
+      const element = document.querySelector('[data-testid="timeline"]')
+      if (!element) throw new Error('no timeline')
+      return Math.round(
+        element.scrollHeight - element.scrollTop - element.clientHeight
+      )
+    })
+  }
+  const scrollTo = (fromEnd: number): Promise<void> =>
+    browser.evaluate(px => {
+      const element = document.querySelector('[data-testid="timeline"]')
+      if (element)
+        element.scrollTop = element.scrollHeight - element.clientHeight - px
+    }, fromEnd)
+  const jump = screen.getByTestId('jump-to-latest')
+
+  // At the bottom: the message of someone else and one of the user show whole
+  await bobSays(roomId, `arrived\ntwo\nthree\nfour`)
+  await expect(timeline).toContainText('arrived')
+  expect(await fromBottom()).toBe(0)
+  const input = screen.getByTestId('composer-input')
+  await input.fill(`sent ${stamp}`)
+  await input.press('Enter')
+  await expect(timeline).toContainText(`sent ${stamp}`)
+  expect(await fromBottom()).toBe(0)
+  await expect(jump).toHaveCount(0)
+
+  // A little way up, reading: a new message leaves the reader there
+  await scrollTo(60)
+  expect(await fromBottom()).toBe(60)
+  await bobSays(roomId, 'while reading')
+  await expect(timeline).toContainText('while reading')
+  const stayed = await fromBottom()
+  expect(stayed).toBeGreaterThan(60)
+  await expect(jump).toBeVisible()
+  await expect(jump).toHaveAccessibleName('1 new message, go down to it')
+
+  // Further up: the count grows, the reader stays
+  await scrollTo(1500)
+  await bobSays(roomId, 'while away')
+  await expect(timeline).toContainText('while away')
+  expect(await fromBottom()).toBeGreaterThan(1500)
+  await expect(jump).toHaveAccessibleName('2 new messages, go down to them')
+
+  // The button goes down to them, and goes away
+  await jump.click()
+  expect(await fromBottom()).toBe(0)
+  await expect(jump).toHaveCount(0)
 })
 
 test(
@@ -470,45 +555,24 @@ test('a user sends a video and sees it play in place, with its length', async fi
   await expect(screen.getByTestId('upload-progress')).toBeHidden()
 })
 
-test('a user sees who is typing, without the timeline moving', async fixtures => {
+test('a user sees who is typing in the header, in place of the members', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
   const roomId = await createRoom(`Typing ${stamp}`, 'Are you there?')
   await signIn(fixtures)
   await openRoom(fixtures, `Typing ${stamp}`)
   await expect(screen.getByTestId('timeline')).toContainText('Are you there?')
-  // Laid over the bottom of the timeline, taking no room: nothing moves when
-  // it fills, and no empty band sits above the composer
-  await expect(screen.getByTestId('typing-indicator')).toBeAttached()
-  await expect(screen.getByTestId('typing-indicator')).toHaveText('')
+  const subtitle = screen
+    .getByTestId('pane-header')
+    .filter({ hasText: `Typing ${stamp}` })
+    .getByTestId('pane-subtitle')
+  await expect(subtitle).toHaveText(/members?/)
 
   await bobTypes(roomId)
 
-  await expect(screen.getByTestId('typing-indicator')).toContainText(
-    'bob is typing',
-    { timeout: 30_000 }
-  )
-  // On the edge of the field, behind the tab of the formats: its text starts
-  // after the tab
-  const place = await fixtures.browser.evaluate(() => {
-    const box = (testId: string): DOMRect | undefined =>
-      document
-        .querySelector(`[data-testid="${testId}"]`)
-        ?.getBoundingClientRect()
-    const bar = box('typing-indicator')
-    const tab = box('composer-formatting-toggle')
-    const text = document.querySelector(
-      '[data-testid="typing-indicator"]'
-    )?.firstChild
-    if (!bar || !tab || !text) throw new Error('no bar or tab')
-    const range = document.createRange()
-    range.selectNodeContents(text)
-    return {
-      sameEdge: Math.round(bar.bottom) === Math.round(tab.bottom),
-      textAfterTab: range.getBoundingClientRect().left >= tab.right
-    }
-  })
-  expect(place).toEqual({ sameEdge: true, textAfterTab: true })
+  await expect(subtitle).toHaveText('bob is typing…', { timeout: 30_000 })
+  // No band over the composer any more
+  await expect(screen.getByTestId('typing-indicator')).toHaveCount(0)
 })
 
 test('a user mentions someone picked from the « @ » list', async fixtures => {
@@ -680,8 +744,34 @@ test('a user picks emojis to react and to write', async fixtures => {
   await input.fill('Yes ')
   await screen.getByTestId('composer-emoji').click()
   await screen.getByRole('button', { name: 'Insert 😀' }).press('ArrowRight')
-  await screen.getByRole('button', { name: 'Insert 😁' }).press('Enter')
-  await expect(input).toHaveValue('Yes 😁')
+  await screen.getByRole('button', { name: 'Insert 😃' }).press('Enter')
+  await expect(input).toHaveValue('Yes 😃')
+})
+
+test('a user finds an emoji by its name in the full picker', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Emoji search ${stamp}`, 'Search tonight')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Emoji search ${stamp}`)
+
+  const input = screen.getByTestId('composer-input')
+  await screen.getByTestId('composer-emoji').click()
+  // The full set, not 64 emojis
+  await expect(screen.getByTestId('emoji').nth(500)).toBeAttached({
+    timeout: 15_000
+  })
+  const search = screen.getByTestId('emoji-search').getByRole('textbox')
+  await search.fill('croissant')
+  await expect(screen.getByRole('button', { name: 'Insert 🥐' })).toBeVisible()
+  // Down from the field enters the results; Enter inserts the first
+  await search.press('ArrowDown')
+  await screen.getByRole('button', { name: 'Insert 🥐' }).press('Enter')
+  await expect(input).toHaveValue('🥐')
+
+  await screen.getByTestId('composer-emoji').click()
+  await screen.getByTestId('emoji-search').getByRole('textbox').fill('qqqzzz')
+  await expect(screen.getByTestId('emoji-empty')).toBeVisible()
 })
 
 test('a user picks a bot command from the « / » menu, as in Telegram', async fixtures => {
@@ -872,7 +962,7 @@ test('a session ended on the server sends the user back to sign in, saying why',
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
-  await endAliceSessions()
+  await endAliceSession(await browserDeviceId(fixtures.browser))
 
   await expect(screen.getByTestId('sign-in')).toBeVisible({ timeout: 60_000 })
   await expect(screen.getByRole('alert')).toContainText('session has ended')
@@ -1037,6 +1127,47 @@ test('a link from Twake Space opens the message after the sign-in, far back in t
   await expect(linked).toHaveAttribute('data-highlighted', 'true')
   // No arrow back to Twake Space: its own frame is the way back
   await expect(screen.getByTestId('back-to-space')).toHaveCount(0)
+})
+
+test('after a jump to a linked message, a new message is followed, not the link again', async fixtures => {
+  const { app, browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const roomId = await createRoom(`Jump ${stamp}`, 'Start of the story')
+  const eventId = await bobSays(roomId, `the jumped-to message ${stamp}`)
+  for (let index = 0; index < 25; index += 1) {
+    await bobSays(roomId, `after ${String(index)}`)
+  }
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  // Whether the message holding this text is on the screen
+  const onScreen = (text: string) => () =>
+    browser.evaluate((wanted: string) => {
+      const message = [
+        ...document.querySelectorAll('[data-testid="message"]')
+      ].find(element => element.textContent?.includes(wanted))
+      if (!message) return false
+      const box = message.getBoundingClientRect()
+      return box.bottom > 0 && box.top < window.innerHeight
+    }, text)
+
+  await app.open(
+    `/rooms/${encodeURIComponent(roomId)}?event=${encodeURIComponent(eventId)}`
+  )
+  await expect
+    .poll(onScreen(`the jumped-to message ${stamp}`), { timeout: 30_000 })
+    .toBe(true)
+
+  // The reader goes back down, then bob writes: the view stays at the bottom
+  await browser.evaluate(() => {
+    const messages = document.querySelectorAll('[data-testid="message"]')
+    messages[messages.length - 1]?.scrollIntoView({ block: 'end' })
+  })
+  await bobSays(roomId, `news ${stamp}`)
+  await bobSays(roomId, `more news ${stamp}`)
+  await expect
+    .poll(onScreen(`more news ${stamp}`), { timeout: 30_000 })
+    .toBe(true)
+  expect(await onScreen(`the jumped-to message ${stamp}`)()).toBe(false)
 })
 
 test('scrolling up the history loads the older messages without a click', async fixtures => {

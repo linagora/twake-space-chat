@@ -8,6 +8,7 @@ import {
   InMemoryMeetingActions
 } from '@/test/fakes/InMemoryCalls'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import { chatPorts } from '@/test/fakes/chatPorts'
 
 import { makeCallControls } from './calls'
 
@@ -58,7 +59,7 @@ const setup = (
     controls: makeCallControls({
       calls,
       callMedia,
-      chatRepository,
+      ...chatPorts(chatRepository),
       analytics,
       ...(meet !== 'none' && {
         meetingActions,

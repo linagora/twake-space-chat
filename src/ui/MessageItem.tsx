@@ -21,10 +21,8 @@ import { fitPreview, formatDuration } from '@/domain/format'
 import { openStreetMapUrl } from '@/domain/location'
 import { type Message } from '@/domain/message'
 import { parsePermalink, type ParsedPermalink } from '@/domain/permalink'
-import { EmojiPicker } from '@/ds/EmojiPicker/EmojiPicker'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { ImagePreview } from '@/ds/ImagePreview/ImagePreview'
-import { ImageViewer } from '@/ds/ImageViewer/ImageViewer'
 import { MessageBubble } from '@/ds/MessageBubble/MessageBubble'
 import {
   MessageToolbar,
@@ -41,13 +39,15 @@ import { ThreadCard } from '@/ds/ThreadCard/ThreadCard'
 import { VideoPreview } from '@/ds/VideoPreview/VideoPreview'
 import { VoicePlayer } from '@/ds/VoicePlayer/VoicePlayer'
 
+import { EmojiPickerPanel } from './EmojiPickerPanel'
 import { LinkPreview } from './LinkPreview'
 import { PersonAvatar } from './PersonAvatar'
 import { PollMessage } from './PollMessage'
 import { QuestionAnswers } from './QuestionAnswers'
+import { RoomImageViewer } from './RoomImageViewer'
 import { useChatApp } from './chatAppContext'
 import { useDisplayPreferences } from './displayPreferences'
-import { emojiCategories } from './emojis'
+import { downloadAttachment } from './downloadAttachment'
 import { formatAge, formatTime } from './format'
 import { roomListQuery } from './queries'
 import { quickReactions, readRecentEmojis, rememberEmoji } from './recentEmojis'
@@ -56,7 +56,7 @@ import { useI18n } from './useI18n'
 import { type MessageActions } from './useMessageActions'
 import { useIsMyAssistant } from './useMyBot'
 
-const AVATAR_SIZE = 40
+export const AVATAR_SIZE = 40
 
 /** The largest side of an image in the timeline, in pixels. */
 const PREVIEW_SIDE = 320
@@ -73,7 +73,7 @@ const voiceBars = (waveform: readonly number[]): number[] =>
         value => value / MAX_WAVEFORM_VALUE
       )
 
-function MessageToolbarFor({
+export function MessageToolbarFor({
   actions,
   onStartThread
 }: {
@@ -260,15 +260,15 @@ function MessageToolbarFor({
       <Popover
         anchorEl={menuAnchor}
         open={menuAnchor !== null}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+        anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'bottom', horizontal: 'right' }}
         onClose={() => {
           setMenuAnchor(null)
         }}
       >
-        <EmojiPicker
+        <EmojiPickerPanel
           label={t('chat.moreReactions')}
-          categories={emojiCategories(t, recent)}
+          recent={recent}
           labelFor={emoji => t('chat.react', { emoji })}
           onPick={emoji => {
             setMenuAnchor(null)
@@ -326,17 +326,9 @@ function MessageItemView({
   const [isViewerOpen, setIsViewerOpen] = useState(false)
 
   const download = async (): Promise<void> => {
-    if (!attachment) return
-    const result = await app.openAttachment(roomId, message.id, 'pointer')
-    if (!result.ok) return
-    const url = URL.createObjectURL(
-      new Blob([new Uint8Array(result.data)], { type: attachment.mimeType })
-    )
-    const link = document.createElement('a')
-    link.href = url
-    link.download = attachment.name
-    link.click()
-    URL.revokeObjectURL(url)
+    if (attachment) {
+      await downloadAttachment(app, roomId, message.id, attachment)
+    }
   }
 
   return (
@@ -373,6 +365,18 @@ function MessageItemView({
             text={message.text}
             renderLinkPreview={href => <LinkPreview href={href} />}
             parseLink={parseLink}
+            phone={{
+              callLabel: number => t('chat.phoneCall', { number }),
+              copyLabel: t('chat.phoneCopy'),
+              onAction: action => {
+                app.trackUiAction({
+                  name: 'phone_number_used',
+                  roomId,
+                  action,
+                  input: 'pointer'
+                })
+              }
+            }}
             onUserLinkClick={
               onOpenProfile
                 ? userId => {
@@ -568,15 +572,10 @@ function MessageItemView({
         </Tooltip>
       ) : null}
       {attachment && preview && isViewerOpen ? (
-        <ImageViewer
-          src={preview}
+        <RoomImageViewer
+          roomId={roomId}
+          start={{ messageId: message.id, attachment }}
           alt={message.text || attachment.name}
-          title={attachment.name}
-          downloadLabel={t('chat.download', { name: attachment.name })}
-          closeLabel={t('common.close')}
-          onDownload={() => {
-            void download()
-          }}
           onClose={() => {
             setIsViewerOpen(false)
           }}

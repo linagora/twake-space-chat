@@ -22,6 +22,7 @@ import { isInMainTimeline, isMessage, isShownMessage } from './isShownMessage'
 import { liveState } from './liveState'
 import { readAttachment, readCaption } from './matrixAttachments'
 import { displayNameOf } from './members'
+import { readersOf } from './messageReaders'
 import { isPollStart, readPoll, readPollStart } from './polls'
 import { readBody } from './readBody'
 import { readThreadSummaries } from './readThreadSummaries'
@@ -282,9 +283,7 @@ export function toMessage(
     attachment,
     sentAt: event.getTs(),
     isOwn: senderId === userId,
-    isReadByOthers: room
-      .getUsersReadUpTo(event)
-      .some(readerId => readerId !== userId),
+    isReadByOthers: readersOf(room, event, userId).length > 0,
     thread,
     replyTo: readQuote(event, room),
     isEdited: event.replacingEventId() !== undefined,
@@ -351,7 +350,7 @@ export function readRoomPreview(
     sentAt: event.getTs(),
     // Receipts are read only for a message of the user
     tick: isSentByMe
-      ? room.getUsersReadUpTo(event).some(readerId => readerId !== userId)
+      ? readersOf(room, event, userId).length > 0
         ? 'read'
         : 'sent'
       : null
@@ -419,6 +418,20 @@ function readReplacementRoom(room: Room): string | null {
     : null
 }
 
+/**
+ * The picture of the room; a room without its own and without a name (a
+ * conversation with one person) shows the picture of that person.
+ */
+export function readRoomAvatar(room: Room): string | null {
+  const own = room.getMxcAvatarUrl()
+  if (own) return own
+  const name: unknown = liveState(room)
+    ?.getStateEvents('m.room.name', '')
+    ?.getContent().name
+  if (typeof name === 'string' && name !== '') return null
+  return room.getAvatarFallbackMember()?.getMxcAvatarUrl() ?? null
+}
+
 export function readRoomInfo(
   room: Room,
   notificationLevel: NotificationLevel
@@ -429,7 +442,7 @@ export function readRoomInfo(
   return {
     roomId: room.roomId,
     name: room.name,
-    avatarUrl: room.getMxcAvatarUrl(),
+    avatarUrl: readRoomAvatar(room),
     memberCount: room.getJoinedMemberCount(),
     description: typeof topic === 'string' && topic !== '' ? topic : null,
     shareAlias: room.getCanonicalAlias(),

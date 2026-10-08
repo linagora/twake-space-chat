@@ -555,7 +555,12 @@ export async function aliceDirectRoomWith(
   return direct[userId]?.[0] ?? null
 }
 
-export async function endAliceSessions(): Promise<void> {
+/**
+ * Ends the session of one device of alice on the server, as an admin would.
+ * One device only: every other test of alice runs on its own device, and
+ * ending them all signed out the tests running alongside.
+ */
+export async function endAliceSession(deviceId: string): Promise<void> {
   const admin = (
     await call('POST', '/_matrix/client/v3/login', null, {
       type: 'm.login.password',
@@ -564,13 +569,8 @@ export async function endAliceSessions(): Promise<void> {
     })
   ).access_token as string
   const user = encodeURIComponent('@alice:localhost')
-  const { devices } = (await call(
-    'GET',
-    `/_synapse/admin/v2/users/${user}/devices`,
-    admin
-  )) as unknown as { devices: { device_id: string }[] }
   await call('POST', `/_synapse/admin/v2/users/${user}/delete_devices`, admin, {
-    devices: devices.map(device => device.device_id)
+    devices: [deviceId]
   })
 }
 
@@ -672,6 +672,71 @@ export async function createRoomWithStranger(
   name: string,
   text: string
 ): Promise<{ roomId: string; strangerId: string }> {
+  const { strangerId, stranger } = await registerStranger()
+  const alice = await login('alice')
+  const roomId = (
+    await call('POST', '/_matrix/client/v3/createRoom', alice, {
+      name,
+      invite: [strangerId]
+    })
+  ).room_id as string
+  await call(
+    'POST',
+    `/_matrix/client/v3/join/${encodeURIComponent(roomId)}`,
+    stranger,
+    {}
+  )
+  await send(stranger, roomId, text)
+  return { roomId, strangerId }
+}
+
+/**
+ * A room of alice and a new user with a picture, given no name: the
+ * conversation of two people a client made without m.direct. Answers the
+ * name of the new user.
+ */
+export async function namelessRoomWithPicturedStranger(): Promise<string> {
+  const { strangerId, stranger } = await registerStranger()
+  // A 1×1 PNG
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==',
+    'base64'
+  )
+  const upload = await fetch(`${HOMESERVER}/_matrix/media/v3/upload`, {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${stranger}`,
+      'content-type': 'image/png'
+    },
+    body: png
+  })
+  const { content_uri } = (await upload.json()) as { content_uri: string }
+  await call(
+    'PUT',
+    `/_matrix/client/v3/profile/${encodeURIComponent(strangerId)}/avatar_url`,
+    stranger,
+    { avatar_url: content_uri }
+  )
+  const alice = await login('alice')
+  const roomId = (
+    await call('POST', '/_matrix/client/v3/createRoom', alice, {
+      invite: [strangerId]
+    })
+  ).room_id as string
+  await call(
+    'POST',
+    `/_matrix/client/v3/join/${encodeURIComponent(roomId)}`,
+    stranger,
+    {}
+  )
+  await send(stranger, roomId, 'Hello')
+  return strangerId.slice(1).split(':')[0] ?? ''
+}
+
+async function registerStranger(): Promise<{
+  strangerId: string
+  stranger: string
+}> {
   const { createHmac } = await import('node:crypto')
   const username = `stranger${String(Date.now())}`
   const registerUrl = `${HOMESERVER}/_synapse/admin/v1/register`
@@ -688,23 +753,10 @@ export async function createRoomWithStranger(
     admin: false,
     mac
   })
-  const strangerId = `@${username}:localhost`
-  const alice = await login('alice')
-  const stranger = await login(username)
-  const roomId = (
-    await call('POST', '/_matrix/client/v3/createRoom', alice, {
-      name,
-      invite: [strangerId]
-    })
-  ).room_id as string
-  await call(
-    'POST',
-    `/_matrix/client/v3/join/${encodeURIComponent(roomId)}`,
-    stranger,
-    {}
-  )
-  await send(stranger, roomId, text)
-  return { roomId, strangerId }
+  return {
+    strangerId: `@${username}:localhost`,
+    stranger: await login(username)
+  }
 }
 
 /**

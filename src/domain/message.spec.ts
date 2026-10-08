@@ -2,12 +2,14 @@ import { aMessage } from '@/test/builders'
 
 import {
   findFirstUnreadId,
+  groupAlbums,
   isEditable,
   isSameDay,
   startsDay,
   startsGroup,
   type Message
 } from './message'
+import { type Poll } from './poll'
 
 const makeMessage = (overrides: Partial<Message>): Message =>
   aMessage({ text: '', ...overrides })
@@ -84,6 +86,103 @@ describe('isEditable', () => {
     expect(isEditable(makeMessage({ isOwn: false }))).toBe(false)
     expect(isEditable(makeMessage({ isOwn: true, notice: 'deleted' }))).toBe(
       false
+    )
+  })
+
+  it('is not a poll', () => {
+    const poll: Poll = {
+      question: 'Lunch?',
+      answers: [],
+      maxSelections: 1,
+      isDisclosed: true,
+      endedAt: null,
+      votes: {},
+      totalVotes: 0,
+      ownAnswerId: null,
+      canVote: true,
+      canEnd: true
+    }
+    expect(isEditable(makeMessage({ isOwn: true, poll }))).toBe(false)
+  })
+})
+
+describe('isEditable, files', () => {
+  const attachment = {
+    kind: 'image',
+    name: 'photo.png',
+    mimeType: 'image/png',
+    size: 3,
+    isEncrypted: false,
+    dimensions: null,
+    duration: null
+  } as const
+
+  it('is the caption of a file, not a voice message', () => {
+    expect(isEditable(makeMessage({ isOwn: true, attachment }))).toBe(true)
+    expect(
+      isEditable(
+        makeMessage({
+          isOwn: true,
+          attachment: { ...attachment, voice: { waveform: [] } }
+        })
+      )
+    ).toBe(false)
+  })
+})
+
+describe('groupAlbums', () => {
+  const T = at('2026-10-05T10:00:00')
+  const image = (id: string, overrides: Partial<Message> = {}): Message =>
+    makeMessage({
+      id,
+      sentAt: T,
+      attachment: {
+        kind: 'image',
+        name: `${id}.png`,
+        mimeType: 'image/png',
+        size: null,
+        isEncrypted: false,
+        dimensions: null,
+        duration: null
+      },
+      ...overrides
+    })
+  const ids = (runs: Message[][]): string[][] =>
+    runs.map(run => run.map(message => message.id))
+
+  it('joins the images one person sent together', () => {
+    expect(
+      ids(
+        groupAlbums([
+          image('a'),
+          image('b', { sentAt: T + 30_000 }),
+          image('c', { sentAt: T + 60_000 })
+        ])
+      )
+    ).toEqual([['a', 'b', 'c']])
+  })
+
+  it('keeps apart a caption, another author, a pause, a text', () => {
+    expect(
+      ids(
+        groupAlbums([
+          image('a'),
+          image('caption', { text: 'Look' }),
+          image('bob', { senderId: '@bob:twake.app' }),
+          image('late', { senderId: '@bob:twake.app', sentAt: T + 61_000 }),
+          makeMessage({ id: 'text', sentAt: T + 61_000 })
+        ])
+      )
+    ).toEqual([['a'], ['caption'], ['bob'], ['late'], ['text']])
+  })
+
+  it('starts again at the first unread and after ten images', () => {
+    const many = Array.from({ length: 12 }, (_, index) =>
+      image(`i${String(index)}`)
+    )
+    expect(groupAlbums(many).map(run => run.length)).toEqual([10, 2])
+    expect(ids(groupAlbums([image('a'), image('b'), image('c')], 'b'))).toEqual(
+      [['a'], ['b', 'c']]
     )
   })
 })

@@ -4,6 +4,7 @@ import {
   type ChatRepository,
   type SyncState
 } from '@/application/ports/ChatRepository'
+import { type RoomList } from '@/application/ports/RoomList'
 
 export type OpenRoom = (roomId: string, input: InputMethod) => Promise<void>
 
@@ -22,12 +23,12 @@ export type LoadMoreRooms = () => Promise<boolean>
 
 /** The user scrolled to the end of the room list. */
 export function makeLoadMoreRooms(deps: {
-  chatRepository: Pick<ChatRepository, 'saveMoreRooms'>
+  roomList: Pick<RoomList, 'saveMoreRooms'>
   analytics: Analytics
 }): LoadMoreRooms {
   return async () => {
     deps.analytics.track({ name: 'more_rooms_requested' })
-    return deps.chatRepository.saveMoreRooms()
+    return deps.roomList.saveMoreRooms()
   }
 }
 

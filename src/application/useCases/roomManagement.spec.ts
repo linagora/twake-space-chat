@@ -11,6 +11,7 @@ import {
   makeInviteMember,
   makeSaveRoomAvatar,
   makeSaveRoomSettings,
+  makeSetChannelSuggestions,
   makeStartDirectChat
 } from './roomManagement'
 
@@ -205,5 +206,86 @@ describe('forgetRoom', () => {
       'room_forgotten',
       'room_forget_failed'
     ])
+  })
+})
+
+describe('suggestions of a channel (D74)', () => {
+  const listener = '@twake-assistant:example.com'
+
+  it('invites the listener to a space and to a room of a space, not to a loose room', async () => {
+    const deps = { ...setup(), suggestionsUserId: listener }
+    const create = makeCreateRoom(deps)
+
+    await create(
+      { name: 'Team', topic: '', kind: 'space', parentSpaceId: null },
+      'pointer'
+    )
+    await create(
+      { name: 'Dev', topic: '', kind: 'discussion', parentSpaceId: '!s' },
+      'pointer'
+    )
+    await create(
+      { name: 'Loose', topic: '', kind: 'discussion', parentSpaceId: null },
+      'pointer'
+    )
+
+    expect(deps.roomManagement.invited).toEqual([
+      { roomId: '!new1', userId: listener },
+      { roomId: '!new2', userId: listener }
+    ])
+  })
+
+  it('invites nobody without a listener, nor for a direct chat, nor when the creation fails', async () => {
+    const none = setup()
+    await makeCreateRoom(none)(
+      { name: 'Team', topic: '', kind: 'space', parentSpaceId: null },
+      'pointer'
+    )
+    expect(none.roomManagement.invited).toEqual([])
+
+    const direct = { ...setup(), suggestionsUserId: listener }
+    await makeStartDirectChat(direct)('@bob:example.com', 'pointer')
+    expect(direct.roomManagement.invited).toEqual([])
+
+    const failing = { ...setup(), suggestionsUserId: listener }
+    failing.roomManagement.failWith('forbidden')
+    await makeCreateRoom(failing)(
+      { name: 'Team', topic: '', kind: 'space', parentSpaceId: null },
+      'pointer'
+    )
+    expect(failing.roomManagement.invited).toEqual([])
+  })
+
+  it('turns the listener on by an invitation and off by a removal', async () => {
+    const deps = { ...setup(), suggestionsUserId: listener }
+    const set = makeSetChannelSuggestions(deps)
+
+    await set('!r', true, 'pointer')
+    await set('!r', false, 'keyboard')
+
+    expect(deps.roomManagement.invited).toEqual([
+      { roomId: '!r', userId: listener }
+    ])
+    expect(deps.roomManagement.removed).toEqual([
+      { roomId: '!r', userId: listener }
+    ])
+    expect(deps.analytics.events).toEqual([
+      { name: 'channel_suggestions_enabled', roomId: '!r', input: 'pointer' },
+      { name: 'channel_suggestions_disabled', roomId: '!r', input: 'keyboard' }
+    ])
+  })
+
+  it('tracks a switch that fails', async () => {
+    const deps = { ...setup(), suggestionsUserId: listener }
+    deps.roomManagement.failWith('forbidden')
+
+    const result = await makeSetChannelSuggestions(deps)('!r', false, 'pointer')
+
+    expect(result).toEqual({ ok: false, error: 'forbidden' })
+    expect(deps.analytics.events.at(-1)).toEqual({
+      name: 'channel_suggestions_toggle_failed',
+      roomId: '!r',
+      errorCode: 'forbidden'
+    })
   })
 })

@@ -17,7 +17,7 @@ info of the room, opened by its header in place of the conversation
 description, share link with copy, Members / Media / Links / Files tabs). Light and dark
 themes. Around them, Chat always draws its own frame, whatever
 `TWAKE_SPACE_URL` says (DECISION.md D29): the app bar (logo; help, Twake
-apps, account menu) and the rail (Contacts, Discussions, Settings, the
+apps, account menu) and the rail (Contacts, Discussions, Broadcasts, Settings, the
 account at the bottom), built in `src/ds/AppBar` and `src/ds/NavRail`, wired
 in `src/ui/AppFrame.tsx`. A button without an action is shown disabled. With
 a Twake platform (`TWAKE_DRIVE_URL`, `SSO_URL`, `SSO_CLIENT_ID`), the app
@@ -26,8 +26,10 @@ the session signs in at the Twake SSO once per page load, standalone only.
 
 Inside Twake Space (DECISION.md D39, ADR 010 of Twake Space), the Chat tab
 frames `/embed/rooms/:roomId` (the Matrix space of the Twake Space space):
-the room alone, without that frame or the room list. Its call covers the
-whole page of Twake Space (`fillPage` of `@linagora/twake-embed`, D47). It is a route,
+the room alone, without that frame or the room list. Its call asks for the
+page of Twake Space (`fillPage` of `@linagora/twake-embed`, D47), which draws
+it in a call window; below 769 px the call shows alone, and `?call=start`
+opens the screen before the call (D91). It is a route,
 never a condition on `TWAKE_SPACE_URL`. The frame never navigates for the
 SSO: `src/app/embedSignIn.ts` signs in in a hidden frame, then a popup.
 Only `/embed/` may be framed (`docker/nginx/embed-headers.conf`), and
@@ -36,8 +38,8 @@ history, the login request and the overlay page (`/embed/overlay.html`) come
 from `@linagora/twake-embed` through `src/app/twakeSpace.ts` (D43). Voice
 messages need `allow="microphone"` on the frame of Twake Space (D54). The
 unread messages of each space go to its tab in Twake Space (`reportBadges`,
-`src/ui/EmbedBadges.tsx`, D66); the theme of Space's page applies at once
-(`twake-space:theme`, `src/ui/EmbedTheme.tsx`, D69).
+`src/ui/EmbedBadges.tsx`, D66); the theme follows the common settings, Space
+sends none (D94).
 
 ## Decisions
 
@@ -97,19 +99,32 @@ point) are in `DECISION.md`: read it first.
   it; the commands of a bot are offered to its owner only.
   « Ask my assistant » (message menu, D74) sends one message to that room as a
   quote marked with its author and room (`makeAskAssistant`), never as words
-  of the owner. A yes/no question of the assistant, or of the creator of the
+  of the owner.
+  A yes/no question of the assistant, or of the creator of the
   platform (`ASSISTANT_CREATOR_USER_ID`), marked in its content
   (`app.twake.assistant.question`: `id`, `expires_ts`) gets « Oui » /
-  « Non » under it (D79, `findOpenQuestion`): the newest of the main
+  « Non » under it (D95, `findOpenQuestion`): the newest of the main
   timeline only, until the user writes after it, in the room or a thread,
   it expires or 24 h went by. A click sends the answer as a typed message
   would go (« yes » / « no » outside French).
+  The listener of the suggestions (D74, `suggestions_user_id` of the
+  well-known, `ChatApp.channelSuggestions`) is invited to the spaces and
+  rooms of a space the app creates; its membership is the per-channel switch
+  (`ui/RoomSuggestionsSection`), never offered for a direct or encrypted room.
+- **Broadcasts** (DECISION.md D90): a room typed `app.twake.chat.page` in
+  its `m.room.create` (`Room.isPage`), listed under « Broadcasts » of the
+  rail, never with the discussions. An open one has an address `#slug` and a
+  public web page, served by the separate service `broadcast-pages/`
+  (`/b/<slug>`, server-side HTML, read only, `PUBLIC_PAGES_URL`): it serves
+  only an open Broadcast with a `world_readable` history, escapes every text
+  and serves only the media the page shows.
 - **Voice, polls, status** (DECISION.md D54): a voice message is `m.audio`
   with MSC3245 and its waveform (`adapters/matrix/matrixAttachments.ts`);
   polls are MSC3381, read under both names, sent under the unstable ones
   (`adapters/matrix/polls.ts`); the status is the `status_msg` of presence,
-  kept live by a second `/sync` limited to presence (`MatrixPresence`),
-  paused while the tab is hidden; votes are sent in the clear in an
+  read where a person is shown and read again every 15 s while the tab is
+  visible, which also keeps the user online (`MatrixPresence`); never a
+  second `/sync`: it would take the to-device messages of the sliding sync; votes are sent in the clear in an
   encrypted room.
 - **GIFs** (DECISION.md D63): through twake-common-proxy (`TWAKE_PROXY_URL`,
   `TwakeProxyGifs`), which calls Klipy: the browser never calls Klipy. The

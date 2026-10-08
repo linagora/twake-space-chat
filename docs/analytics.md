@@ -98,10 +98,12 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `space_folded` | The rooms under a space folded or shown again, in the room list | `isFolded`: boolean, `input` |
 | `room_section_folded` | A section of the room list folded or shown again by its title | `section`: `invites`, `spaces`, `directs`, `low_priority`, `isFolded`: boolean, `input` |
 | `info_panel_toggled` | The info panel is shown or hidden | `roomId`, `isOpen`: boolean, `input` |
+| `latest_messages_shown` | The button over the messages that takes a reader who went up down to the new ones | `roomId`, `count`: messages of others that came below, `input` |
 | `thread_window_minimized` | The window of a thread is folded down to its header, or brought back | `roomId`, `isMinimized`: boolean, `input` |
 | `room_list_folded` | The room list is put away or brought back, on a large screen (it folds by itself during a call) | `roomId`, `isFolded`: boolean, `input` |
 | `shared_tab_opened` | A tab of the info panel is chosen | `roomId`, `tab`: `members`, `media`, `links`, `files`, `input` |
-| `shared_media_opened` | A picture or a video of the Media tab of the info opens its message | `roomId`, `input` |
+| `phone_number_used` | A phone number of a received message is called (tel: link) or copied from its menu | `roomId`, `action`: `call`, `copy`, `input` |
+| `shared_media_opened` | A picture (in the viewer) or a video (its message) of the Media tab of the info is opened | `roomId`, `input` |
 | `settings_opened` | The settings screen (from the rail) or one of its sections | `what`: `screen`, `account`, `notifications`, `appearance`, `archive`, `analytics`, `security`, `about`, `input` |
 | `display_setting_changed` | A display setting of this device: the clock, the reduced view | `setting`: `clock`, `density`, `room_order` (the order of the room list), `text_size` (`small`, `normal`, `large`), `bubble_align` (`own-right`, `left`), `language`, `do_not_disturb` (no window for an incoming call), `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`, `category`, `recent`, a language code, `true`, `false`), `input` |
 | `drive_picker_opened` | The Twake Drive button of the composer (the first time in a page, it goes through the Twake SSO) | `roomId`, `input` |
@@ -115,10 +117,14 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_list_view_chosen` | A quick filter of the room list: all, unread, favourites, direct messages | `view`: `all`, `unread`, `favourites`, `directs`, `input` |
 | `theme_changed` | A theme is chosen | `mode`: `light`, `dark`, `system`, `input` |
 | `help_opened` | The help page of the deployment (`support_url`), from About | `input` |
+| `support_opened` | The direct room with the support contact of the well-known (`support_contact`, D12) is opened, from About | `input` |
+| `support_open_failed` | | `errorCode` |
 | `user_id_copied` | The Matrix id of the user is copied, from the profile of the settings | `input` |
 | `common_settings_opened` | The link to the common settings, where the shared theme and language, the profile and the account are changed (D38, D67) | `input` |
-| `app_frame_used` | A button of the app bar or the rail: Discussions, Contacts, or the account menu (Settings sends `settings_opened`) | `target`: `discussions`, `contacts`, `account`, `input` |
+| `app_frame_used` | A button of the app bar or the rail: Discussions, Broadcasts (D90), Contacts, or the account menu (Settings sends `settings_opened`) | `target`: `discussions`, `broadcasts`, `contacts`, `account`, `input` |
+| `page_link_copied` | The link of the public page of a Broadcast is copied from its info (D90) | `roomId`, `input` |
 | `attachment_viewed` | The image of a message is opened large | `roomId`, `input` |
+| `attachment_stepped` | The viewer of an image moves to the previous (older) or next (newer) image of the room, by its arrows or the keys ← → | `roomId`, `direction`: `previous`, `next`, `input` |
 | `saved_message_opened` | A message opened from the saved messages of the activity view | `roomId`, `input` |
 | `pinned_message_opened` | A pinned message shown from the banner or the info panel | `roomId`, `input` |
 | `room_date_jumped` | « Go to a date » in a conversation | `roomId`, `input` |
@@ -220,7 +226,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_notifications_changed` | The notification level of a room | `roomId`, `level`: `all`, `mentions`, `none`, `input` |
 | `room_notifications_succeeded` | | `roomId` |
 | `room_notifications_failed` | | `roomId`, `errorCode` |
-| `notification_settings_changed` | The account-wide levels | `directMessages`: `all`, `mentions`, `groups`: `all`, `mentions`, `input` |
+| `notification_settings_changed` | The account-wide levels | `directMessages`: `all`, `mentions`, `groups`: `all`, `mentions`, `mentionsOfMe`: boolean, `invitations`: boolean, `memberEvents`: boolean, `notices`: boolean, `input` |
 | `notification_settings_failed` | | `errorCode` |
 | `private_receipts_changed` | The switch of private read receipts in the security settings | `isPrivate`, `input` |
 | `private_receipts_failed` | | `errorCode` |
@@ -234,7 +240,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `status_set_failed` | | `errorCode` |
 | `contacts_visibility_changed` | The user chooses who sees their e-mail and phone in ToM, from the profile of the settings (D78) | `visibility`: `private`, `contacts`, `public`, `input` |
 | `contacts_visibility_failed` | | `errorCode` |
-| `room_created` | A conversation, channel or space is created | `kind`: `discussion`, `broadcast`, `space`, `voice`, `isInSpace`: boolean, `isPublic`: boolean (in the public directory, D56), `input` |
+| `room_created` | A conversation, channel, space or Broadcast is created | `kind`: `discussion`, `broadcast`, `space`, `voice`, `page` (a Broadcast, D90), `isInSpace`: boolean, `isPublic`: boolean (in the public directory, D56; an open Broadcast is), `access`: for a Broadcast, `open`, `invite` or `approval`, `input` |
 | `room_create_failed` | | `errorCode` |
 | `direct_room_created` | A direct conversation is started | `input` |
 | `direct_room_create_failed` | | `errorCode` |
@@ -254,6 +260,9 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_forget_failed` | | `roomId`, `errorCode` |
 | `member_invited` | Someone is invited | `roomId`, `input` |
 | `member_invite_failed` | | `roomId`, `errorCode` |
+| `channel_suggestions_enabled` | The assistant is invited to listen to a channel | `roomId`, `input` |
+| `channel_suggestions_disabled` | The assistant is removed from a channel | `roomId`, `input` |
+| `channel_suggestions_toggle_failed` | | `roomId`, `errorCode` |
 | `member_removed` | Someone is removed | `roomId`, `input` |
 | `member_remove_failed` | | `roomId`, `errorCode` |
 | `room_reported` | A room reported to the administrators of the homeserver; never the reason | `roomId`, `hasReason`: boolean, `input` |
@@ -268,6 +277,12 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `member_role_change_failed` | | `roomId`, `errorCode` |
 | `room_settings_saved` | The name, topic or picture of a room | `roomId`, `field`: `name`, `topic`, `avatar`, `input` |
 | `room_settings_save_failed` | | `roomId`, `errorCode` |
+| `page_followed` | A Broadcast of the directory is followed (joined), or asked for when it is on approval (knock, D90) | `access`: `open`, `approval`, `input` |
+| `page_follow_failed` | | `errorCode` |
+| `follow_request_answered` | An administrator approves (invitation) or refuses (kick) a request to follow a Broadcast (D90) | `roomId`, `accept`: boolean, `input` |
+| `follow_request_answer_failed` | | `roomId`, `errorCode` |
+| `page_style_saved` | The cover or the colour of the public page of a Broadcast is changed (D90) | `roomId`, `field`: `cover`, `accent_color`, `input` |
+| `page_style_save_failed` | | `roomId`, `errorCode`: `not_an_image`, `invalid_color`, … |
 | `public_rooms_searched` | The public directory of the homeserver is searched from Spotchat (D42), never the text | `resultCount`: number |
 | `contacts_searched` | A search of contacts through ToM | `input`, `resultCount`: number |
 | `invitation_sent` | An invitation by e-mail or phone through ToM | `medium`: `email`, `msisdn`, `unknown` (neither), `input` |
@@ -322,6 +337,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `device_removed` | Other devices are signed out: one, or all of them | `count`, `input` |
 | `device_renamed` | A device of the user is renamed | `input` |
 | `device_rename_failed` | | `errorCode` |
+| `device_block_changed` | A device of the user is blocked or unblocked: it gets no message keys from this browser | `isBlocked`: boolean, `input` |
+| `device_block_failed` | | `errorCode` |
 | `device_remove_failed` | | `errorCode` |
 | `recovery_key_copied` | The recovery key ToM keeps is copied, after the warning | `input` |
 | `room_session_discarded` | « /discardsession »: the next message to the room goes out with a new encryption session | `roomId`, `input` |

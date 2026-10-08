@@ -1,12 +1,21 @@
 import { useRef, useState, type ReactElement } from 'react'
 
 import { type AttachmentUpload } from '@/domain/attachment'
+import { type Mention } from '@/domain/mention'
 import { AttachmentDialog } from '@/ds/AttachmentDialog/AttachmentDialog'
+import {
+  type ComposerSuggestion,
+  type ComposerTrigger
+} from '@/ds/Composer/Composer'
+import { findMentionQuery } from '@/ds/Composer/findMentionQuery'
 import { OutgoingImage } from '@/ds/OutgoingImage/OutgoingImage'
 
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
+import { readDraft } from './drafts'
+import { pickedMentions } from './pickedMentions'
 import { useI18n } from './useI18n'
+import { useMemberSuggestions } from './useMemberSuggestions'
 
 type MediaInfo = Pick<AttachmentUpload, 'dimensions' | 'duration'>
 
@@ -62,6 +71,8 @@ interface StagedFile {
   file: File
   /** Of an image, to show it in the dialog. */
   previewUrl: string | null
+  /** What the user had typed in the composer: it starts the caption. */
+  draftText: string
 }
 
 function release(staged: StagedFile): void {
@@ -79,7 +90,11 @@ function release(staged: StagedFile): void {
 export function useAttachmentSender(
   roomId: string,
   threadId: string | null,
-  report: (problem: string | null) => void
+  report: (problem: string | null) => void,
+  /** The composer: its text goes into the caption, then it is emptied. */
+  draft: { key: string; clear: () => void },
+  /** The reply in progress: the file answers it, then the reply ends. */
+  reply?: { id: string | null; clear: () => void }
 ): {
   send: (files: readonly File[]) => void
   isSending: boolean
@@ -89,6 +104,15 @@ export function useAttachmentSender(
 } {
   const { t } = useI18n()
   const { app } = useChatApp()
+  const suggestMembers = useMemberSuggestions(roomId)
+  const triggers: ComposerTrigger[] = [
+    {
+      kind: 'mention',
+      find: findMentionQuery,
+      suggest: suggestMembers,
+      label: t('chat.mentionSuggestions')
+    }
+  ]
   const [staged, setStaged] = useState<readonly StagedFile[]>([])
   const [pending, setPending] = useState(0)
   const [progress, setProgress] = useState<number | null>(null)
@@ -97,7 +121,12 @@ export function useAttachmentSender(
   // Uploads go one at a time: they share the progress bar
   const lastUpload = useRef<Promise<void>>(Promise.resolve())
 
-  const sendOne = async (file: File, caption: string): Promise<void> => {
+  const sendOne = async (
+    file: File,
+    caption: string,
+    captionMentions: Mention[],
+    replyToId: string | null
+  ): Promise<void> => {
     setProgress(null)
     const result = await app.sendAttachment(
       roomId,
@@ -106,11 +135,13 @@ export function useAttachmentSender(
         mimeType: file.type || 'application/octet-stream',
         data: new Uint8Array(await file.arrayBuffer()),
         caption,
+        captionMentions,
         ...(await readMediaInfo(file))
       },
       {
         input: 'pointer',
         threadId,
+        replyToId,
         onProgress: ({ loaded, total }) => {
           setProgress(total > 0 ? Math.round((loaded / total) * 100) : null)
         }
@@ -129,25 +160,35 @@ export function useAttachmentSender(
   const send = (files: readonly File[]): void => {
     if (files.length === 0) return
     report(null)
-    const added = files.map(file => ({
+    // The first file of a batch takes the text typed before it
+    const typed = staged.length === 0 ? readDraft(draft.key).trim() : ''
+    const added = files.map((file, index) => ({
       file,
       previewUrl: file.type.startsWith('image/')
         ? URL.createObjectURL(file)
-        : null
+        : null,
+      draftText: index === 0 ? typed : ''
     }))
     setStaged(current => [...current, ...added])
   }
 
   const [current, ...next] = staged
 
-  const confirm = (caption: string): void => {
+  const confirm = (
+    caption: string,
+    picked: readonly ComposerSuggestion[]
+  ): void => {
     if (!current) return
+    if (current.draftText) draft.clear()
+    // Taken now: the reply may end before the upload starts
+    const replyToId = reply?.id ?? null
+    if (replyToId) reply?.clear()
     setStaged(next)
     setPending(count => count + 1)
     lastUpload.current = lastUpload.current
       .then(() => {
         setOutgoingUrl(current.previewUrl)
-        return sendOne(current.file, caption)
+        return sendOne(current.file, caption, pickedMentions(picked), replyToId)
       })
       .catch(() => undefined)
       .finally(() => {
@@ -182,6 +223,8 @@ export function useAttachmentSender(
         captionLabel={t('chat.caption')}
         cancelLabel={t('common.cancel')}
         sendLabel={t('common.send')}
+        initialCaption={current.draftText}
+        triggers={triggers}
         onSend={confirm}
         onCancel={cancel}
       />

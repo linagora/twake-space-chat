@@ -40,9 +40,21 @@ async function expectAssistantEntry({ browser }: Fixtures): Promise<void> {
 }
 const READY_WAIT_MS = 240_000
 
+// A skipped test (no assistant) opens no page: nothing for axe to check
+let hasAssistant = true
+
 afterEach(async ({ browser }) => {
-  await expectNoAxeViolations(browser)
+  if (hasAssistant) await expectNoAxeViolations(browser)
 })
+
+/** Skips the test, and its axe check, when the stack runs no assistant. */
+function skipUnlessAssistant(bot: unknown): void {
+  hasAssistant = Boolean(bot)
+  test.skip(
+    !hasAssistant,
+    'No assistants on the stack (OPENROUTER_API_KEY unset)'
+  )
+}
 
 interface MyBot {
   userId: string
@@ -90,12 +102,8 @@ async function myBot(): Promise<MyBot | null> {
 test('a user opens the encrypted conversation with their assistant, verified by Twake', async fixtures => {
   const { screen } = fixtures
   const bot = await myBot()
-  if (!bot) {
-    console.warn(
-      'No assistants on the stack (OPENROUTER_API_KEY unset): skipped'
-    )
-    return
-  }
+  skipUnlessAssistant(bot)
+  if (!bot) return
   expect(bot.userId).toBe('@bot_alice:localhost')
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
@@ -190,12 +198,8 @@ test('a user opens the encrypted conversation with their assistant, verified by 
 test('the owner of a room invites their assistant; a guest cannot', async fixtures => {
   const { screen } = fixtures
   const bot = await myBot()
-  if (!bot) {
-    console.warn(
-      'No assistants on the stack (OPENROUTER_API_KEY unset): skipped'
-    )
-    return
-  }
+  skipUnlessAssistant(bot)
+  if (!bot) return
   const ownRoom = await createRoom(`Assistant room ${String(Date.now())}`, 'hi')
   const guestRoom = await bobInvitesAlice(`Guest room ${String(Date.now())}`)
   await signIn(fixtures)
@@ -309,12 +313,8 @@ test('an assistant whose identity the agent lost is recovered from the room list
 test('a user sends one message to their assistant, quoted as data, from the menu of the message', async fixtures => {
   const { screen } = fixtures
   const bot = await myBot()
-  if (!bot) {
-    console.warn(
-      'No assistants on the stack (OPENROUTER_API_KEY unset): skipped'
-    )
-    return
-  }
+  skipUnlessAssistant(bot)
+  if (!bot) return
   const stamp = String(Date.now())
   const name = `Ask ${stamp}`
   await createRoom(name, `/shrug lunch at noon ${stamp}`)

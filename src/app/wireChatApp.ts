@@ -47,8 +47,14 @@ export function wireChatApp(
   const pushSubscriber = new BrowserPushSubscriber()
   const app = createChatApp({
     chatRepository: matrix.chatRepository,
+    timelines: matrix.timelines,
+    messageSender: matrix.messageSender,
+    notificationRules: matrix.notificationRules,
+    accountPrefs: matrix.accountPrefs,
+    roomList: matrix.roomList,
     roomManagement: matrix.roomManagement,
     encryption: matrix.encryption,
+    verification: matrix.verification,
     // Nothing leaves the browser without an analytics endpoint (§12)
     analytics: analyticsUrl
       ? new HttpAnalytics({
@@ -64,6 +70,7 @@ export function wireChatApp(
     botProvisioning: tomUrl
       ? new TomBotProvisioning(tomUrl, getAuthorizationHeader)
       : undefined,
+    suggestionsUserId: services.suggestionsUserId,
     // An OpenID token, never the access token: the proxy is another service
     gifs: config.twakeProxyUrl
       ? new TwakeProxyGifs(config.twakeProxyUrl, () =>
@@ -117,6 +124,7 @@ export function wireChatApp(
       ? new MeetActions(services.meet.baseUrl)
       : undefined,
     meetFeatures: services.meet?.features ?? null,
+    supportContact: services.supportContact,
     presence: pausedWhileHidden(matrix.presence),
     polls: matrix.polls,
     drivePicker: workplace ? new TwakeDrivePicker(workplace) : undefined,

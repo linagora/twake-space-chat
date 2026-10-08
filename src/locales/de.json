@@ -83,8 +83,11 @@
     "composer": "Textnachricht",
     "attach": "Hinzufügen",
     "attachComputer": "Von diesem Computer hinzufügen",
+    "newBelow": "%{smart_count} neue Nachricht, nach unten gehen |||| %{smart_count} neue Nachrichten, nach unten gehen",
     "older": "Ältere Nachrichten laden",
     "noMessages": "Noch keine Nachricht",
+    "channelCreated": "Der Kanal „%{name}“ wurde erstellt",
+    "inviteFollowers": "Follower einladen",
     "undecryptable": "Diese Nachricht kann auf diesem Gerät noch nicht gelesen werden.",
     "undecryptableHelp": "Verifizieren Sie dieses Gerät mit Ihrem Wiederherstellungsschlüssel, um sie zu lesen.",
     "notice": {
@@ -197,7 +200,12 @@
     "deleteOthersTitle": "Diese Nachricht einer anderen Person löschen?",
     "deleteOthersText": "Sie wird als Moderator für alle in der Unterhaltung entfernt.",
     "deleteReason": "Grund (optional)",
-    "bulkDeleteOthersText": "Ihre eigenen Nachrichten und, als Moderator, die anderer werden für alle in der Unterhaltung gelöscht."
+    "bulkDeleteOthersText": "Ihre eigenen Nachrichten und, als Moderator, die anderer werden für alle in der Unterhaltung gelöscht.",
+    "phoneCall": "%{number} anrufen",
+    "phoneCopy": "Nummer kopieren",
+    "previousImage": "Vorheriges Bild",
+    "nextImage": "Nächstes Bild",
+    "imagePosition": "%{index} von %{count}"
   },
   "info": {
     "title": "Rauminfo",
@@ -244,6 +252,11 @@
     "more": "Weitere Optionen",
     "message": "Nachricht",
     "noDescription": "Keine Beschreibung",
+    "suggestions": {
+      "title": "Vorschläge des Assistenten",
+      "on": "Der Twake-Assistent liest die Nachrichten dieses Kanals, um Aktionen vorzuschlagen (Besprechungen…). Er schreibt hier nie.",
+      "off": "Der Twake-Assistent liest die Nachrichten dieses Kanals nicht."
+    },
     "membersTab": "Mitglieder",
     "report": "Raum melden",
     "reportTitle": "Diesen Raum melden",
@@ -268,12 +281,21 @@
   },
   "emoji": {
     "smileys": "Smileys",
-    "gestures": "Gesten",
     "symbols": "Symbole",
     "insert": "Emoji einfügen",
     "insertOne": "%{emoji} einfügen",
     "picker": "Emojis",
-    "recent": "Zuletzt verwendet"
+    "recent": "Zuletzt verwendet",
+    "people": "Menschen",
+    "animals": "Tiere & Natur",
+    "food": "Essen & Trinken",
+    "travel": "Reisen & Orte",
+    "activities": "Aktivitäten",
+    "objects": "Objekte",
+    "flags": "Flaggen",
+    "search": "Emojis suchen",
+    "results": "Ergebnisse",
+    "none": "Kein Emoji gefunden"
   },
   "create": {
     "title": "Neue Unterhaltung",
@@ -292,7 +314,19 @@
       "group": "Neuer Gruppenchat",
       "feed": "Neuer Feed",
       "space": "Neuer Space",
-      "voice": "Neuer Sprachraum"
+      "voice": "Neuer Sprachraum",
+      "page": "Neuer Broadcast"
+    },
+    "page": {
+      "access": "Wer folgen kann",
+      "open": "Alle, mit einer öffentlichen Webseite",
+      "invite": "Nur eingeladene Personen",
+      "approval": "Alle, nach Freigabe durch einen Administrator",
+      "address": "Adresse der öffentlichen Seite",
+      "addressHelp": "Kleinbuchstaben, Ziffern und Bindestriche",
+      "reactions": "Follower können auf Beiträge reagieren",
+      "invalidAddress": "Die Adresse darf nur Kleinbuchstaben, Ziffern und Bindestriche enthalten.",
+      "addressTaken": "Diese Adresse ist vergeben: Wählen Sie eine andere."
     }
   },
   "people": {
@@ -347,7 +381,9 @@
     "failed": "Nicht gespeichert. %{reason}",
     "help": "Hilfe und Support",
     "privateReceipts": "Private Lesebestätigungen",
-    "privateReceiptsHelp": "Andere sehen nicht mehr, wann Sie ihre Nachrichten gelesen haben."
+    "privateReceiptsHelp": "Andere sehen nicht mehr, wann Sie ihre Nachrichten gelesen haben.",
+    "contactSupport": "Support kontaktieren",
+    "contactSupportFailed": "Der Support war nicht erreichbar. Versuchen Sie es erneut."
   },
   "space": {
     "channels": "Kanäle des Bereichs",
@@ -434,6 +470,13 @@
     "failed": "Die Aktion ist fehlgeschlagen. %{reason}",
     "signOutTitle": "%{name} abmelden?",
     "signOutText": "Dieses Gerät muss sich erneut anmelden und verifizieren, um verschlüsselte Nachrichten zu lesen.",
+    "block": "Blockieren",
+    "unblock": "Entsperren",
+    "blocked": "Blockiert",
+    "blockTitle": "%{name} blockieren?",
+    "blockText": "Dieser Browser sendet keine Nachrichtenschlüssel mehr an dieses Gerät: Es kann die Nachrichten, die Sie ab jetzt von hier senden, nicht mehr lesen. Nur dieser Browser ist betroffen, Ihre anderen Geräte teilen weiterhin Schlüssel. Sie können die Sperre jederzeit aufheben.",
+    "unblockTitle": "%{name} entsperren?",
+    "unblockText": "Dieser Browser sendet für Nachrichten, die Sie ab jetzt senden, wieder Nachrichtenschlüssel an dieses Gerät.",
     "resetTitle": "Identität zurücksetzen",
     "resetExplain": "Nur wenn kein anderes Gerät und kein Wiederherstellungsschlüssel dieses Konto entsperren kann.",
     "reset": "Zurücksetzen",
@@ -472,7 +515,12 @@
     "closedTab": {
       "on": "Benachrichtigungen kommen auch an, wenn Twake Chat geschlossen ist. Verschlüsselte Nachrichten erscheinen ohne Text.",
       "off": "Benachrichtigungen kommen nur an, solange Twake Chat geöffnet ist."
-    }
+    },
+    "events": "Benachrichtige mich über",
+    "mentionsOfMe": "Erwähnungen meines Namens oder Benutzernamens",
+    "invitations": "Einladungen zu Räumen",
+    "memberEvents": "Mitgliederereignisse (Beitritte, Austritte)",
+    "notices": "Hinweise von Bots"
   },
   "activity": {
     "title": "Aktivität",
@@ -545,7 +593,8 @@
     "help": "Hilfe",
     "apps": "Twake-Apps",
     "account": "Mein Konto",
-    "myProfile": "Mein Profil"
+    "myProfile": "Mein Profil",
+    "broadcasts": "Broadcasts"
   },
   "analytics": {
     "title": "Twake Chat verbessern helfen?",
@@ -790,7 +839,9 @@
     "connection_failed": "Der Server ist nicht erreichbar, prüfen Sie Ihre Verbindung.",
     "not_an_image": "Diese Datei ist kein Bild.",
     "not_encrypted": "Diese Unterhaltung ist nicht verschlüsselt.",
-    "unknown_command": "Diesen Befehl gibt es nicht. Beginnen Sie mit « // », um einen Text zu senden, der mit « / » beginnt."
+    "unknown_command": "Diesen Befehl gibt es nicht. Beginnen Sie mit « // », um einen Text zu senden, der mit « / » beginnt.",
+    "address_taken": "diese Adresse ist vergeben",
+    "invalid_color": "diese Farbe ist ungültig"
   },
   "archive": {
     "title": "Archiv",
@@ -799,5 +850,27 @@
     "rejoin": "Wieder beitreten",
     "forget": "Vergessen",
     "needInvitation": "Sie brauchen eine neue Einladung, um in diesen Raum zurückzukehren."
+  },
+  "broadcasts": {
+    "search": "Broadcasts suchen",
+    "following": "Abonniert",
+    "noneFollowed": "Sie folgen noch keinem Broadcast.",
+    "discover": "Entdecken",
+    "followers": "%{smart_count} Follower |||| %{smart_count} Follower",
+    "follow": "Folgen",
+    "ask": "Folgen anfragen",
+    "asked": "Angefragt",
+    "followFailed": "Folgen nicht möglich: %{reason}",
+    "none": "Wählen Sie einen Broadcast oder erstellen Sie Ihren eigenen."
+  },
+  "page": {
+    "title": "Öffentliche Seite",
+    "copyLink": "Link kopieren",
+    "noPublicPage": "Nur ein für alle offener Broadcast hat eine öffentliche Webseite.",
+    "cover": "Titelbild ändern",
+    "color": "Farbe der Seite",
+    "requests": "Anfragen zum Folgen",
+    "approve": "Annehmen",
+    "refuse": "Ablehnen"
   }
 }

@@ -83,8 +83,11 @@
     "composer": "Text message",
     "attach": "Add",
     "attachComputer": "Add from this computer",
+    "newBelow": "%{smart_count} new message, go down to it |||| %{smart_count} new messages, go down to them",
     "older": "Load earlier messages",
     "noMessages": "No message yet",
+    "channelCreated": "Channel \"%{name}\" is created",
+    "inviteFollowers": "Invite followers",
     "undecryptable": "This message cannot be read on this device yet.",
     "undecryptableHelp": "Verify this device with your recovery key to read it.",
     "notice": {
@@ -197,7 +200,12 @@
     "deleteOthersTitle": "Delete this message of someone else?",
     "deleteOthersText": "It will be removed for everyone in the conversation, as a moderator.",
     "deleteReason": "Reason (optional)",
-    "bulkDeleteOthersText": "Your own messages and, as a moderator, those of others are deleted, for everyone in the conversation."
+    "bulkDeleteOthersText": "Your own messages and, as a moderator, those of others are deleted, for everyone in the conversation.",
+    "phoneCall": "Call %{number}",
+    "phoneCopy": "Copy the number",
+    "previousImage": "Previous image",
+    "nextImage": "Next image",
+    "imagePosition": "%{index} of %{count}"
   },
   "info": {
     "title": "Room info",
@@ -244,6 +252,11 @@
     "more": "More options",
     "message": "Message",
     "noDescription": "No description",
+    "suggestions": {
+      "title": "Assistant suggestions",
+      "on": "The Twake assistant reads the messages of this channel to suggest actions (meetings…). It never writes here.",
+      "off": "The Twake assistant does not read the messages of this channel."
+    },
     "membersTab": "Members",
     "report": "Report room",
     "reportTitle": "Report this room",
@@ -268,12 +281,21 @@
   },
   "emoji": {
     "smileys": "Smileys",
-    "gestures": "Gestures",
     "symbols": "Symbols",
     "insert": "Insert an emoji",
     "insertOne": "Insert %{emoji}",
     "picker": "Emojis",
-    "recent": "Recent"
+    "recent": "Recent",
+    "people": "People",
+    "animals": "Animals & nature",
+    "food": "Food & drink",
+    "travel": "Travel & places",
+    "activities": "Activities",
+    "objects": "Objects",
+    "flags": "Flags",
+    "search": "Search emojis",
+    "results": "Results",
+    "none": "No emoji found"
   },
   "create": {
     "title": "New conversation",
@@ -292,7 +314,19 @@
       "group": "New group chat",
       "feed": "New feed",
       "space": "New Space",
-      "voice": "New voice room"
+      "voice": "New voice room",
+      "page": "New broadcast"
+    },
+    "page": {
+      "access": "Who can follow",
+      "open": "Anyone, with a public web page",
+      "invite": "Only people I invite",
+      "approval": "Anyone, after an administrator approves",
+      "address": "Address of the public page",
+      "addressHelp": "Lowercase letters, digits and dashes",
+      "reactions": "Followers can react to posts",
+      "invalidAddress": "The address takes lowercase letters, digits and dashes only.",
+      "addressTaken": "This address is taken: choose another one."
     }
   },
   "people": {
@@ -347,7 +381,9 @@
     "failed": "Not saved. %{reason}",
     "help": "Help and support",
     "privateReceipts": "Private read receipts",
-    "privateReceiptsHelp": "Others no longer see when you have read their messages."
+    "privateReceiptsHelp": "Others no longer see when you have read their messages.",
+    "contactSupport": "Contact support",
+    "contactSupportFailed": "Support could not be reached. Try again."
   },
   "space": {
     "channels": "Channels of the space",
@@ -434,6 +470,13 @@
     "failed": "The action failed. %{reason}",
     "signOutTitle": "Sign %{name} out?",
     "signOutText": "This device will have to sign in again, and verify itself to read the encrypted messages.",
+    "block": "Block",
+    "unblock": "Unblock",
+    "blocked": "Blocked",
+    "blockTitle": "Block %{name}?",
+    "blockText": "This browser will stop sending message keys to this device: it will not be able to read the messages you send from here from now on. Only this browser is affected, your other devices keep sharing keys. You can unblock it at any time.",
+    "unblockTitle": "Unblock %{name}?",
+    "unblockText": "This browser will send message keys to this device again for the messages you send from now on.",
     "resetTitle": "Reset your identity",
     "resetExplain": "Only when no other device and no recovery key can unlock this account.",
     "reset": "Reset",
@@ -472,7 +515,12 @@
     "closedTab": {
       "on": "Notifications also arrive when Twake Chat is closed. Encrypted messages show without their text.",
       "off": "Notifications arrive only while Twake Chat is open."
-    }
+    },
+    "events": "Notify me about",
+    "mentionsOfMe": "Mentions of my name or user name",
+    "invitations": "Room invitations",
+    "memberEvents": "Member events (joins, leaves)",
+    "notices": "Notices from bots"
   },
   "activity": {
     "title": "Activity",
@@ -545,7 +593,8 @@
     "help": "Help",
     "apps": "Twake apps",
     "account": "My account",
-    "myProfile": "My profile"
+    "myProfile": "My profile",
+    "broadcasts": "Broadcasts"
   },
   "analytics": {
     "title": "Help improve Twake Chat?",
@@ -790,7 +839,9 @@
     "connection_failed": "The server cannot be reached, check your connection.",
     "not_an_image": "This file is not an image.",
     "not_encrypted": "This conversation is not encrypted.",
-    "unknown_command": "This command does not exist. Start with « // » to send a text that starts with « / »."
+    "unknown_command": "This command does not exist. Start with « // » to send a text that starts with « / ».",
+    "address_taken": "this address is taken",
+    "invalid_color": "this colour is not valid"
   },
   "archive": {
     "title": "Archive",
@@ -799,5 +850,27 @@
     "rejoin": "Rejoin",
     "forget": "Forget",
     "needInvitation": "You need a new invitation to come back to this room."
+  },
+  "broadcasts": {
+    "search": "Search broadcasts",
+    "following": "Following",
+    "noneFollowed": "You follow no broadcast yet.",
+    "discover": "Discover",
+    "followers": "%{smart_count} follower |||| %{smart_count} followers",
+    "follow": "Follow",
+    "ask": "Ask to follow",
+    "asked": "Requested",
+    "followFailed": "Could not follow: %{reason}",
+    "none": "Pick a broadcast, or create your own."
+  },
+  "page": {
+    "title": "Public page",
+    "copyLink": "Copy the link",
+    "noPublicPage": "Only a broadcast open to anyone has a public web page.",
+    "cover": "Change the cover image",
+    "color": "Colour of the page",
+    "requests": "Requests to follow",
+    "approve": "Approve",
+    "refuse": "Refuse"
   }
 }

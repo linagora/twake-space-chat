@@ -1255,15 +1255,14 @@ client has the first two; Element reads all three.
   start.
 - **Status** (NOT-04): one line of text a person writes about themself,
   through the presence API (`PUT/GET /presence/{userId}/status`,
-  `status_msg`), with no end date. It is continuous: next to sliding sync
-  (which carries no presence) the app runs a second `/sync` limited to
-  presence (a filter with no room and no account data, `MatrixPresence`),
-  long-polled while someone is listening and **paused while the tab is
-  hidden**. Each presence event updates the status in the screens at once.
-  A first read (`GET /presence/{userId}/status`) fills what the sync has not
-  said yet. It shows in the profile panel and in the header of a direct
+  `status_msg`), with no end date. Sliding sync carries no presence: the
+  app reads the status where a person is shown (`GET
+  /presence/{userId}/status`), then reads the people shown again every 15 s
+  while someone is listening, **paused while the tab is hidden**, and says
+  the user online every 30 s (`MatrixPresence`). A change shows within 15 s,
+  not at once (D80). It shows in the profile panel and in the header of a direct
   room. The profile panel also says « Online » or « Last seen … » (or
-  « Offline » when no date is known), from the same events; nothing when the
+  « Offline » when no date is known), from the same reads; nothing when the
   server hides the presence. The header of a direct
   room shows it under the name when the person has no status. The account menu of the frame sets
   it; `/embed/` has no frame, so no entry there.
@@ -1516,7 +1515,7 @@ drawn by Chat. Twake Mail serves a Cozy intent, `CREATE io.cozy.mails`
   without the stack or without `TWAKE_MAIL_URL`; when the intent fails, a
   snackbar with a link to Twake Mail.
 - Chat allows the origin of `TWAKE_MAIL_URL` in `frame-src`, the origin of
-  the `mail.service-url` flag of the stack. Mail lets any page frame
+  the `mailng.embedded-app-url` flag of the stack. Mail lets any page frame
   `/intents` and checks the client itself: the handshake with the origin the
   stack gives and, once linagora/cozy-stack#4978 (open) is merged, the
   `frameAncestors` of the intent; the `frame-ancestors 'none'` of Chat keeps
@@ -1587,7 +1586,7 @@ without a reload.
   streaming it, or the bridge writing the settings to the account data of
   the user. Not built.
 
-## D69. The theme of Twake Space, in its frame (decided, 2026-10-08; completes D68)
+## D69. The theme of Twake Space, in its frame (decided, 2026-10-08; completes D68; withdrawn by D94)
 
 In the frame of Twake Space (D39), Chat shows the theme of Space's page.
 
@@ -1681,7 +1680,7 @@ translation of phase 11). `Room.isEncrypted` comes from `m.room.encryption`
 in the sliding sync state. Other encrypted rooms keep it.
 
 
-## D74. The assistant suggests from what it may read, never from a private encrypted room (decided by Clément, 2026-10-08; completes D27 and D73)
+## D74. The assistant suggests from what it may read, never from an encrypted room (decided by Clément, 2026-10-08; completes D27 and D73)
 
 The assistant of each user (D27) offers actions from the conversations,
 such as « you are free from 9:30 to 9:45 on Monday, create the meeting? »
@@ -1689,13 +1688,22 @@ after « ok, let's talk on Monday ». What it reads follows D73: the AI never
 reads a private encrypted conversation on its own.
 
 - **Channels that are not encrypted** (a space and the rooms inside it):
-  on by default for everyone. Twake Harness reads them from Synapse; a cheap
-  filter (dates, meeting verbs, French and English) decides whether a message
-  goes to the model, with two messages of context at most. The model runs in
-  our infrastructure.
-- **Private encrypted conversations**: on request only. « Ask my assistant »
-  on a message sends that message to the encrypted room of the assistant, as
-  a quote marked with its author and its room, never as words of the owner.
+  on by default for everyone. Twake Harness reads them from Synapse through
+  one visible member, the « Twake Assistant » listener (`suggestions_user_id`
+  of the `app.twake.chat` well-known). Chat invites it when it creates a
+  space or a room of a space; it never reads a direct conversation nor an
+  encrypted room, not even their metadata, and never writes in a channel.
+  Its membership is both the indicator and the switch of the channel: the
+  info of the room says so (« Assistant suggestions »), and whoever may
+  invite and remove members turns it on (invitation) or off (removal). A
+  cheap filter (dates, meeting verbs, French and English) decides whether a
+  message goes to the model, with two messages of context at most. The model
+  runs in our infrastructure.
+- **Encrypted rooms** (direct conversations and encrypted channels alike):
+  on request only, one message at a time, never automatic or systematic.
+  « Ask my assistant » on a message sends that message to the encrypted room
+  of the assistant, as a quote marked with its author and its room, never as
+  words of the owner.
 - **The suggestion** shows to its user only, in the notifications of Twake
   Space, with « Create the meeting », « Another time » and « Not useful ». One
   click confirms that one call: the button calls a route of the harness with
@@ -1712,9 +1720,10 @@ shows it, and the organisation, the user, the channel and any member can turn
 it off for their messages.
 
 Before the pilot: review by the DPO and a data protection impact assessment
+([draft](docs/dpia-assistant-suggestions.md))
 (the other members of a channel are data subjects). A browser-side detector
-that sends only the intent, on click, may later bring suggestions to private
-encrypted conversations.
+that sends only the intent, on click, may later bring suggestions to encrypted
+rooms.
 
 ## D75. The info of a room takes the place of its conversation (decided by Clément, 2026-10-08; updates D34)
 
@@ -1786,8 +1795,249 @@ the call (`GET`/`POST /_twake/v1/user_info/{id}/visibility`, `visibility` of
 - Events: `contacts_visibility_changed` (`visibility`) and
   `contacts_visibility_failed`.
 
+## D79. The search of contacts leaves the assistants out (decided by Clément, 2026-10-08; completes D27)
 
-## D79. « Oui » / « Non » under a yes/no question of the assistant (decided, 2026-10-08; completes D27 and D74)
+ToM's `/lookup/match` also answers the assistants it provisions
+(`@bot_bob` for « bob »). The client drops every id that names a bot
+(`@bot_`, `@hermes_`, `BOT_ID_PATTERN`) from the matches
+(`parseContactMatches`): one invites a person, not their assistant, which
+its owner reaches by « My assistant ». The address book is not filtered.
+
+## D80. The status is read again, never by a second `/sync` (decided by Clément, 2026-10-08; updates D54)
+
+The second `/sync` of D54 ran on the device of the sliding sync: it took
+the to-device messages (verification steps, room keys) away from the
+sliding sync, and the verification by QR code failed at random. The app
+now reads the presence of the people shown every 15 s while the tab is
+visible (`MatrixPresence`, at most the last 20 people shown) and puts the
+user online every 30 s with their status as it is. A status shows within
+15 s instead of at once. Never run a second `/sync` on the device.
+
+## D81. The model of the end-to-end tests (decided by Clément, 2026-10-08; completes D9 and D27)
+
+The steps judged by an agent, the demo bot (Hermes) and the assistants that
+ToM provisions on the e2e stack use `kimi-k3` on
+`https://ai-api.linagora.com/v1` (OpenAI-compatible), with the key in
+`e2e/.env` (`OPENROUTER_API_KEY`, a historical name), overridable by
+`OPENROUTER_BASE_URL` and `E2E_AGENT_MODEL`. ToM writes `base_url` and the
+key in the profile of each bot (`bots.model.base_url`). Production does not
+use them: its assistants run on Twake Harness.
+
+
+## D82. An empty broadcast channel invites its followers (decided by Clément, 2026-10-08)
+
+Asked by Clément: under the mascot of a broadcast channel without any message
+yet, the day it was made, `dd/mm/yy` (the `origin_server_ts` of its
+`m.room.create`, `Room.createdAt`), then « Channel "name" is created », then
+« Invite followers ».
+
+- The button opens the dialog of Add members; it is shown only to who may
+  invite. The other rooms keep their empty state.
+- No new event: the invitation already has its own.
+
+## D83. The conversation follows new messages only at its bottom (decided by Clément, 2026-10-08)
+
+A reader at the bottom of a conversation (16 px) sees each new message,
+received or sent, whole, without scrolling. A reader who scrolled up is
+never brought back down by a message of someone else: a button at the
+bottom right of the messages shows how many came below (a badge, « 1 »,
+« 2 »…) and goes down to them. Sending a message goes down to it. The
+window of a thread follows the same rule, without the button.
+
+## D84. The « … » of a message stands at the foot of its bubble (decided by Clément, 2026-10-08)
+
+The avatar and the « … » of a message line up with the bottom of its
+bubble, never with its reactions under it. The « … » sits beside the
+bubble, on the side of the middle of the pane, inside the grey highlight
+of the message under the pointer; its place is kept while it is hidden, so
+the bubble never moves when it comes. Its menu, and the emoji picker that
+takes its place, open above it.
+
+## D85. Switches for mentions, invitations, member events and notices (decided 2026-10-08; completes D22)
+
+- Settings > Notifications shows the four switches of the Flutter client,
+  each one writing the default push rules of its kind
+  (`EVENT_RULES`, `roomFlags.ts`): mentions of my name or user name
+  (`.m.rule.is_user_mention`, `.m.rule.contains_display_name`,
+  `.m.rule.contains_user_name`), room invitations (`.m.rule.invite_for_me`),
+  member events (`.m.rule.member_event`) and notices
+  (`.m.rule.suppress_notices`). A switch is on when one of its rules notifies;
+  a rule the server lacks is skipped, and without any the default of the
+  spec applies (mentions and invitations on, member events and notices off).
+- The rooms keep their level (D22): a room at « nothing » stays silent, as
+  its override rule comes first.
+- Analytics: `notification_settings_changed` carries the four switches.
+
+## D86. The kind of a conversation shows on its avatar (decided by Clément, 2026-10-08; completes D61 and D75)
+
+Initials avatars look alike, and the people icon on every channel made a
+channel read as a group of people. The small round badge in the corner of the
+avatar now tells the kind (`RoomRow` `kind`, `data-kind` on
+`room-kind-badge`): a grid for a space, « # » for a channel, a megaphone for
+a broadcast channel, one person for a direct message, a microphone for a
+voice room. The assistant has none: its shimmering border already marks it.
+The badge stays decorative (`aria-hidden`); the name and the list give the
+rest.
+
+## D87. A device of the user can be blocked from this browser, through a patch of matrix-js-sdk (decided by Clément, 2026-10-08)
+
+Settings › Security and devices offers Block / Unblock on the other devices
+of the user that have encryption keys, with a « Blocked » badge and a
+confirmation. A blocked device gets no message keys from this browser; the
+choice is local to it (nothing is sent, the other devices of the user keep
+sharing keys). The Rust crypto does it (`LocalTrust.BlackListed`) but the
+public `CryptoApi` of matrix-js-sdk 43 does not expose it. The change is
+proposed upstream (matrix-org/matrix-js-sdk#5613: `setDeviceBlocked`,
+`DeviceVerificationStatus.blocked`) and applied meanwhile by
+`patches/matrix-js-sdk+43.0.0.patch` (`patch-package`, `postinstall`; the
+Dockerfile installs with `--ignore-scripts` and runs `patch-package` itself).
+Drop the patch once a release holds the PR. A device has one local trust
+state: blocking replaces a local verification and `setDeviceVerified`
+replaces a block.
+Events: `device_block_changed`, `device_block_failed`.
+
+## D88. An attachment sent during a reply answers the quoted message (decided by Clément, 2026-10-08)
+
+Asked by Clément: with a message quoted in the composer, a photo or a file
+went out alone and the quote was lost.
+
+- The file sent while a reply is in progress carries the same relation as a
+  text reply (`m.in_reply_to` in its content, `replyToId` of `saveAttachment`).
+  The id is taken when the user confirms the file, and the reply ends then,
+  as after a text.
+- A quoted message still on its way has a local id: it waits for its server
+  id (`sentEventId`), as the other relations do.
+- In a thread nothing changes: replies there have no quote, the file goes
+  into the thread.
+
+## D89. Images sent together show as one album (decided by Clément, 2026-10-08)
+
+Asked by Clément, as Telegram draws it: several images in one bubble, as a
+grid. Matrix has no album (each image stays its own `m.image`), so the client
+groups them when it draws the timeline (`groupAlbums`); other clients show
+the images one by one.
+
+- Joined: images of one person, one after the other, without caption, reply
+  or thread, at most a minute apart and the same day. Ten at most; the
+  first unread starts a new album.
+- Two columns of square tiles, the last of an odd count across both
+  (`ds/AlbumGrid`). The bubble has the author of the first and the time and
+  ticks of the last.
+- Each tile stays a message: its « … » menu (on hover and keyboard focus),
+  its reactions, its anchor for a link, its viewer. Starting a thread from
+  a tile is not offered: a thread starts from an image alone.
+- While messages are being ticked, the images show one by one.
+- The « … » of a tile stands over its top right corner: D84 places that of
+  a bubble, and a tile has no bubble of its own.
+- Ceilings: a tile with reactions makes its row taller than its neighbour;
+  the rows are a little further apart than the columns (the margin of
+  `ImagePreview`).
+- The file picker of the composer takes several files at once; each is
+  confirmed in its dialog, as before.
+- No new event: opening a tile sends `attachment_viewed`.
+
+## D90. Broadcasts: pages people follow, with a public web page (decided by Clément, 2026-10-08)
+
+Asked by Clément, from the review of the product team: Discussions keep the
+channels, the direct messages and the spaces; a separate entity of the rail,
+« Broadcasts » (the name may change), is for publishing to followers, as a
+personal or branded page, with a real public web page that search engines
+index. No load test (Clément).
+
+- **What it is**: a room whose `m.room.create` has the type
+  `app.twake.chat.page` (`Room.isPage`), as a voice room (D61). In the code a
+  *page*, in the screens a Broadcast. Never in a space. A feed (D75) stays a
+  channel of the discussions.
+- **Rail**: « Broadcasts » between Discussions and Settings (`/broadcasts`):
+  the ones the user follows, then « Discover », the Broadcasts of the public
+  directory of the homeserver (`room_types` filter, D42). A Broadcast opens
+  beside that list, never in the room list of the discussions.
+- **Who follows**, chosen at creation, not changed afterwards (v1):
+  - open: `public_chat`, in the directory, history `world_readable`, an
+    address `#slug` (lowercase letters, digits, dashes), and so a public page;
+  - on invitation: private, out of the directory;
+  - on approval: join rule `knock`, in the directory; « Ask to follow »
+    knocks, and the administrators approve (an invitation) or refuse (a kick)
+    from the info of the Broadcast.
+- **Roles**: the ones of the app (administrator 100, moderator 50, member 0;
+  the creator above every level in a room v12). Only moderators and
+  administrators post (`events_default` 50). Owner, editor and the rest wait
+  for the role model the product team is still discussing.
+- **Interactions**: reactions on or off at creation (`m.reaction` at 0 or
+  left to `events_default`), enforced by the homeserver. No comments in v1:
+  an answer in a thread is an `m.room.message`, which power levels cannot
+  tell from a post, so letting followers comment lets them post; a switch per
+  post would bind this client only.
+- **Look**: name, description (topic) and picture (avatar) of the room;
+  cover and colour in its state `app.twake.chat.page_style` (`cover_url`,
+  `accent_color`), changed from its info. The info shows and copies the link
+  of the public page (`PUBLIC_PAGES_URL`).
+- **Public page**: `broadcast-pages/`, a Node service without dependency, in
+  its own container. `/b/<slug>` only for a room of that type, join rule
+  `public` and history `world_readable`, else 404. It reads the homeserver
+  as a service account (it joins a room only if the homeserver refuses to
+  let it read), at most once a minute per page. Rendered on the server for
+  search engines: canonical link, Open Graph, JSON-LD (`ProfilePage`),
+  `/sitemap.xml` (the open Broadcasts of the directory) and `/robots.txt`.
+  The text of a post is escaped, its HTML never used; no script; a CSP. Its
+  media go through the service, only the ones the page shows (images,
+  sound, video, never SVG). Read only: following and reacting happen in
+  the app.
+- Not done: changing the access of a Broadcast, comments, more roles,
+  reporting a post from the public page, polls and voice messages on it, a
+  domain of its own.
+
+## D91. Meetings of Twake Space: a call started on request, in a small window (decided, 2026-10-08; ADR 012 of Twake Space)
+
+[ADR 012](https://github.com/linagora/twake-space-architecture/pull/12)
+starts an instant meeting from Twake Space, in the Matrix space of the
+space, and draws the frame of Chat in a floating call window. Completes D47.
+
+- Twake Space asks for a call with `twake-embed:navigate` (or the first
+  path of the frame) on `?call=start`. The room opens the screen before the
+  call, as its call button does, and drops the query; the user still joins
+  with a click (D47). Already in the call of the room: the query is dropped,
+  nothing opens.
+- Chat keeps asking for the page (`fillPage`) during the call; Twake Space
+  decides what it draws: a window of about 400 by 300, which may be
+  maximized.
+- Inside Twake Space, a call in a frame narrower than the `md` breakpoint of
+  the theme (769 px) shows alone: no header, no conversation (both stay
+  mounted), the controls wrapping in rows. From 769 px, the call and the
+  conversation side by side, as on a large screen. Chat on its own keeps
+  the call above the conversation on a phone.
+
+## D92. A conversation is put in favourites from its header (decided by Clément, 2026-10-08)
+
+Testers looked for the star in the conversation, not in the menu of the room
+list.
+
+- The header of a conversation has a star next to search and call: filled
+  when the conversation is a favourite, outlined otherwise, `aria-pressed`
+  reflecting it. It uses the same use case as the room list menu
+  (`setRoomTag`, same analytics event).
+- Inside Twake Space the header shows it too, as long as the room is in the
+  list of the account.
+
+## D93. The caption of an attachment can be edited (decided by Clément, 2026-10-08)
+
+The user corrects the caption of their own image or file as they correct a
+text: « … », Modifier, and the composer opens with the caption (empty if
+there is none). Sending an `m.replace` whose `m.new_content` is the whole
+content of the file with the new caption as body (Matrix 1.10: the name stays
+in `filename`); with an empty caption the body is the name again and
+`filename` goes. The file is not sent again, encrypted rooms keep their
+`file`. Voice messages, polls and places stay as they are.
+
+## D94. No theme message from Twake Space (decided by Clément, 2026-10-08; withdraws D69)
+
+Twake Space no longer sends `twake-space:theme` (linagora/twake-space#272),
+and `@linagora/twake-embed` 3 drops it. In its frame, Chat follows the
+common settings of Twake Workplace, as everywhere (D68), or the system.
+Chat moves to `@linagora/twake-embed` 3.1 and drops its listener
+(`EmbedTheme`).
+
+## D95. « Oui » / « Non » under a yes/no question of the assistant (decided, 2026-10-08; completes D27 and D74)
 
 The harness of the assistant (D27, D74) asks some things as yes/no
 questions and takes a typed « oui » or « non » as the answer. It marks such

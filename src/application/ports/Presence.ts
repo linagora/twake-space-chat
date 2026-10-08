@@ -25,8 +25,9 @@ export interface Presence {
   /** Online state and last activity; null when the server hides them. */
   fetchPresence(userId: string): Promise<PresenceState | null>
   /**
-   * Calls the listener at each status change; runs a presence-only sync
-   * while someone listens and the tab is visible. Returns the unsubscribe.
+   * Calls the listener when the status or the online state of someone read
+   * before changes; reads them again, and keeps the user online, while
+   * someone listens and the tab is visible. Returns the unsubscribe.
    */
   subscribe(listener: StatusListener): () => void
   /** The status of the user; null clears it. */

@@ -9,6 +9,7 @@ import { createChatApp } from '@/app/createChatApp'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
+import { chatPorts } from '@/test/fakes/chatPorts'
 
 import { LiveUpdates } from './LiveUpdates'
 import { ChatAppProvider } from './chatAppContext'
@@ -60,9 +61,10 @@ function renderRoom(): {
 } {
   const chatRepository = new InMemoryChatRepository({})
   const app = createChatApp({
-    chatRepository,
+    ...chatPorts(chatRepository),
     roomManagement: new InMemoryRoomManagement(),
     encryption: new InMemoryEncryption({ validKey: 'k' }),
+    verification: new InMemoryEncryption({ validKey: 'k' }),
     analytics: new InMemoryAnalytics(),
     botProvisioning: new TomBotProvisioning('https://tom', () => 'Bearer t')
   })

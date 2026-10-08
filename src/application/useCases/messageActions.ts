@@ -1,10 +1,10 @@
 import { type InputMethod } from '@/application/analytics/events'
 import { type Analytics } from '@/application/ports/Analytics'
 import {
-  type ChatRepository,
   type RoomRequestError,
   type SendMessageError
 } from '@/application/ports/ChatRepository'
+import { type MessageSender } from '@/application/ports/MessageSender'
 import { type Reaction } from '@/domain/message'
 import { type Result } from '@/domain/result'
 import { nonBlank } from '@/domain/text'
@@ -17,24 +17,26 @@ export type EditMessage = (
   roomId: string,
   messageId: string,
   text: string,
-  input: InputMethod
+  input: InputMethod,
+  // The caption of an attachment may be emptied
+  allowEmpty?: boolean
 ) => Promise<Result<EditMessageError>>
 
 export function makeEditMessage(deps: {
-  chatRepository: Pick<ChatRepository, 'saveEdit'>
+  messageSender: Pick<MessageSender, 'saveEdit'>
   analytics: Analytics
 }): EditMessage {
-  const { chatRepository, analytics } = deps
+  const { messageSender, analytics } = deps
 
-  return (roomId, messageId, text, input) =>
+  return (roomId, messageId, text, input, allowEmpty = false) =>
     tracked(
       analytics,
       { name: 'message_edited', roomId, input },
       async (): Promise<Result<EditMessageError>> => {
         const normalized = nonBlank(text)
-        return normalized === null
+        return normalized === null && !allowEmpty
           ? { ok: false, error: 'empty_message' }
-          : chatRepository.saveEdit(roomId, messageId, normalized)
+          : messageSender.saveEdit(roomId, messageId, normalized ?? '')
       },
       errorCode => ({ name: 'message_edit_failed', roomId, errorCode }),
       () => ({ name: 'message_edit_succeeded', roomId })
@@ -49,15 +51,15 @@ export type RetryMessage = (
 
 /** A message that failed: send it again. */
 export function makeRetryMessage(deps: {
-  chatRepository: Pick<ChatRepository, 'saveResend'>
+  messageSender: Pick<MessageSender, 'saveResend'>
   analytics: Analytics
 }): RetryMessage {
-  const { chatRepository, analytics } = deps
+  const { messageSender, analytics } = deps
   return (roomId, messageId, input) =>
     tracked(
       analytics,
       { name: 'message_retried', roomId, input },
-      () => chatRepository.saveResend(roomId, messageId),
+      () => messageSender.saveResend(roomId, messageId),
       errorCode => ({ name: 'message_send_failed', roomId, errorCode }),
       () => ({ name: 'message_send_succeeded', roomId })
     )
@@ -65,15 +67,15 @@ export function makeRetryMessage(deps: {
 
 /** A message that failed: give it up, it was never sent. */
 export function makeDiscardMessage(deps: {
-  chatRepository: Pick<ChatRepository, 'saveDiscard'>
+  messageSender: Pick<MessageSender, 'saveDiscard'>
   analytics: Analytics
 }): RetryMessage {
-  const { chatRepository, analytics } = deps
+  const { messageSender, analytics } = deps
   return (roomId, messageId, input) =>
     tracked(
       analytics,
       { name: 'message_discarded', roomId, input },
-      () => chatRepository.saveDiscard(roomId, messageId),
+      () => messageSender.saveDiscard(roomId, messageId),
       errorCode => ({ name: 'message_discard_failed', roomId, errorCode })
     )
 }
@@ -87,16 +89,16 @@ export type DeleteMessage = (
 ) => Promise<Result<RoomRequestError>>
 
 export function makeDeleteMessage(deps: {
-  chatRepository: Pick<ChatRepository, 'saveRedaction'>
+  messageSender: Pick<MessageSender, 'saveRedaction'>
   analytics: Analytics
 }): DeleteMessage {
-  const { chatRepository, analytics } = deps
+  const { messageSender, analytics } = deps
 
   return (roomId, messageId, input, { own = true, reason } = {}) =>
     tracked(
       analytics,
       { name: 'message_deleted', roomId, own, input },
-      () => chatRepository.saveRedaction(roomId, messageId, reason),
+      () => messageSender.saveRedaction(roomId, messageId, reason),
       errorCode => ({ name: 'message_delete_failed', roomId, errorCode }),
       () => ({ name: 'message_delete_succeeded', roomId })
     )
@@ -115,10 +117,10 @@ export type ToggleReaction = (
 ) => Promise<Result<SendMessageError>>
 
 export function makeToggleReaction(deps: {
-  chatRepository: Pick<ChatRepository, 'saveReaction' | 'saveRedaction'>
+  messageSender: Pick<MessageSender, 'saveReaction' | 'saveRedaction'>
   analytics: Analytics
 }): ToggleReaction {
-  const { chatRepository, analytics } = deps
+  const { messageSender, analytics } = deps
 
   return (roomId, messageId, key, current, input) => {
     const ownReactionId =
@@ -133,8 +135,8 @@ export function makeToggleReaction(deps: {
       },
       () =>
         ownReactionId
-          ? chatRepository.saveRedaction(roomId, ownReactionId)
-          : chatRepository.saveReaction(roomId, messageId, key),
+          ? messageSender.saveRedaction(roomId, ownReactionId)
+          : messageSender.saveReaction(roomId, messageId, key),
       errorCode => ({ name: 'reaction_toggle_failed', roomId, errorCode }),
       () => ({ name: 'reaction_toggle_succeeded', roomId })
     )

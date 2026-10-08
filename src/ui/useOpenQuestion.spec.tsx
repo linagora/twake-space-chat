@@ -11,6 +11,7 @@ import { aMessage, aThread } from '@/test/builders'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
+import { chatPorts } from '@/test/fakes/chatPorts'
 
 import { ChatAppProvider } from './chatAppContext'
 import { useOpenQuestion } from './useOpenQuestion'
@@ -47,11 +48,14 @@ function renderRoom(
   threads: readonly ThreadSummary[] = []
 ): { show: (messages: readonly Message[]) => void } {
   const app = createChatApp({
-    chatRepository: new InMemoryChatRepository({
-      threads: { [ROOM]: threads }
-    }),
+    ...chatPorts(
+      new InMemoryChatRepository({
+        threads: { [ROOM]: threads }
+      })
+    ),
     roomManagement: new InMemoryRoomManagement(),
     encryption: new InMemoryEncryption({ validKey: 'k' }),
+    verification: new InMemoryEncryption({ validKey: 'k' }),
     analytics: new InMemoryAnalytics()
   })
   const queryClient = new QueryClient()

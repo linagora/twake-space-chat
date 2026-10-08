@@ -1,9 +1,7 @@
 /** @jest-environment jsdom */
 import {
   connectTwakeSpace,
-  getSpaceTheme,
   getTwakeSpace,
-  subscribeSpaceTheme,
   syncEmbedHistory
 } from './twakeSpace'
 
@@ -150,33 +148,6 @@ describe('the contract with Twake Space', () => {
     const length = window.history.length
     window.history.pushState(null, '', '/embed/rooms/!a%3At?thread=1')
     expect(window.history.length).toBe(length)
-    stop()
-  })
-
-  it('keeps the theme of Twake Space, from the parent only', () => {
-    connectTwakeSpace()
-    const listener = jest.fn()
-    const stop = subscribeSpaceTheme(listener)
-    const theme = (value: string, source: Window = parent): void => {
-      window.dispatchEvent(
-        new MessageEvent('message', {
-          origin: SPACE,
-          source,
-          data: { type: 'twake-space:theme', theme: value }
-        })
-      )
-    }
-    greet(parent)
-    theme('dark')
-    expect(getSpaceTheme()).toBe('dark')
-    theme('dark')
-    theme('light', window)
-    theme('blue')
-    expect(getSpaceTheme()).toBe('dark')
-    expect(listener).toHaveBeenCalledTimes(1)
-
-    theme('light')
-    expect(getSpaceTheme()).toBe('light')
     stop()
   })
 

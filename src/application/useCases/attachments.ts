@@ -5,11 +5,14 @@ import {
   type ChatRepository,
   type SendAttachmentError
 } from '@/application/ports/ChatRepository'
+import { type MessageSender } from '@/application/ports/MessageSender'
+import { type Timelines } from '@/application/ports/Timelines'
 import {
   computeAttachmentKind,
   type AttachmentUpload,
   type UploadProgress
 } from '@/domain/attachment'
+import { keepPresentMentions } from '@/domain/mention'
 import { type Result } from '@/domain/result'
 import {
   computeSharedContent,
@@ -26,6 +29,8 @@ export interface SendAttachmentOptions {
   input: InputMethod
   /** Sent in that thread; null in the main timeline. */
   threadId?: string | null
+  /** Answers that message (quoted); null for none. */
+  replyToId?: string | null
   onProgress?: (progress: UploadProgress) => void
 }
 
@@ -36,12 +41,17 @@ export type SendAttachment = (
 ) => Promise<Result<SendAttachmentUseCaseError>>
 
 export function makeSendAttachment(deps: {
-  chatRepository: Pick<ChatRepository, 'fetchMaxUploadSize' | 'saveAttachment'>
+  chatRepository: Pick<ChatRepository, 'fetchMaxUploadSize'>
+  messageSender: Pick<MessageSender, 'saveAttachment'>
   analytics: Analytics
 }): SendAttachment {
-  const { chatRepository, analytics } = deps
+  const { chatRepository, messageSender, analytics } = deps
 
-  return (roomId, file, { input, threadId = null, onProgress }) => {
+  return (
+    roomId,
+    file,
+    { input, threadId = null, replyToId = null, onProgress }
+  ) => {
     // Kind only: a file name is personal data
     const kind = computeAttachmentKind(file.mimeType)
     return tracked(
@@ -59,7 +69,21 @@ export function makeSendAttachment(deps: {
           ? { ok: false, error: 'empty_file' }
           : maxSize !== null && file.data.length > maxSize
             ? { ok: false, error: 'too_large' }
-            : chatRepository.saveAttachment(roomId, file, threadId, onProgress)
+            : messageSender.saveAttachment(
+                roomId,
+                file.captionMentions
+                  ? {
+                      ...file,
+                      captionMentions: keepPresentMentions(
+                        file.caption ?? '',
+                        file.captionMentions
+                      )
+                    }
+                  : file,
+                threadId,
+                replyToId,
+                onProgress
+              )
       },
       errorCode => ({ name: 'attachment_send_failed', roomId, errorCode }),
       () => ({ name: 'attachment_send_succeeded', roomId, kind })
@@ -109,8 +133,8 @@ export type FetchSharedContent = (roomId: string) => Promise<SharedContent>
 
 /** The Media, Links and Files tabs of the info panel. */
 export function makeFetchSharedContent(deps: {
-  chatRepository: Pick<ChatRepository, 'fetchRoomMessages'>
+  timelines: Pick<Timelines, 'fetchRoomMessages'>
 }): FetchSharedContent {
   return async roomId =>
-    computeSharedContent(await deps.chatRepository.fetchRoomMessages(roomId))
+    computeSharedContent(await deps.timelines.fetchRoomMessages(roomId))
 }

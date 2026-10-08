@@ -79,8 +79,14 @@ export async function startUser(
   )
   const app = createChatApp({
     chatRepository: chat.repository,
+    timelines: chat.timelines,
+    messageSender: chat.messageSender,
+    notificationRules: chat.notificationRules,
+    accountPrefs: chat.accountPrefs,
+    roomList: chat.roomList,
     roomManagement: chat.roomManagement,
     encryption: chat.encryption,
+    verification: chat.verification,
     analytics: new InMemoryAnalytics(),
     searchIndex
   })

@@ -83,8 +83,9 @@ Goal: the app holds on a real account, and a reload is instant. Addresses C5.
 Goal: nothing a Slack user expects is missing in a conversation. Addresses C7, C10.
 
 Done: everything below except what « Left » lists, each with its e2e test.
-Left, small and not blocking: a searchable full emoji set (the picker has
-64 common ones), a formatting toolbar in the composer. Video preview and
+Left, small and not blocking: a formatting toolbar in the composer. The
+picker has the full emoji set (emojibase-data, names and tags in the language
+of the user, search field, lazy-loaded). Video preview and
 real upload progress: done, 2026-10-06.
 
 - Thread panel: opens from the card in place of the info panel (D3), reply in
@@ -347,9 +348,8 @@ Chosen by Clément on 2026-10-08 from
   [CMP-03].
 - Links: the preview drawn inside the message, not on hover, and the author
   can remove it [CMP-09].
-- Media: clicking an image opens a viewer that moves through the images of
-  this room only, back from the latest one; the info panel tabs Media /
-  Links / Files open in it [MED-01, MED-02]; PDF preview [MED-03].
+- Media: PDF preview [MED-03]. (The viewer moving through the images of the
+  room, from the timeline and the Media tab, is done [MED-01, MED-02].)
 - Do not disturb [NOT-03]: a banner at the top of the app while it is on,
   with a text button « Turn off Do not disturb » on its right.
 - Status [NOT-04]: shown on the avatar of the author in the timeline, at the
@@ -415,25 +415,16 @@ that can change the plan.
 ## 8. Code quality backlog
 
 The audit of 2026-10-08 (simplification, duplication, architecture) was
-applied in PRs #114 to #143. Left on purpose, to do only when the zone is
-touched for another reason:
+applied in PRs #114 to #143, then #164 (integration tests on `main`), #167
+(`Verification` port), #168 (flaky e2e, no second `/sync`, D80) and #183
+(`ChatRepository` split into `Timelines`, `MessageSender`,
+`NotificationRules`, `AccountPrefs` and `RoomList`). Left on purpose:
 
 - **`ChatApp` namespaces** (`app.messages.send`…): a rename across every
-  screen, little gain now that `ChatApp` is inferred from `createChatApp`.
-- **Split of the `ChatRepository` and `Encryption` ports**: use cases already
-  take `Pick<>` of them; a real split means splitting the Matrix and in-memory
-  implementations too. `MatrixEncryption` keeps eight one-line delegations to
-  `MatrixVerification` until then.
-- **`useCallUpdates`**: the call state still re-renders its users on every
-  track change; measure with the profiler before changing it.
+  screen, little gain now that `ChatApp` is inferred from `createChatApp`,
+  and it would conflict with every open PR on `src/ui/`.
 - **Shared debounce hook**: the Spotchat and GIF picker delays differ (250 and
   300 ms) and Spotchat resets its term on opening.
-- **Tests that fail on `main`** (not caused by the audit): integration —
-  encryption « refuses a recovery key… », messageActions « removes a deleted
-  message… », roomManagement « creates a space and a broadcast channel… »,
-  TomDirectory « finds a person of the LDAP directory… »; flaky e2e — the two
-  QR verifications of `chat.e2e.ts`, « the status of bob… », « creates a
-  space… invites a contact », and under the load of the whole suite « the
-  assistant of a new user shows up… » and « a channel is public only when its
-  creator asks » (both pass alone). The whole suite on a fresh stack gave 142
-  of 149 on 2026-10-08, the 4 perf tests skipped without the large seed.
+- **Flaky e2e left**: the GIF search (« cat » searched twice) and the tooltip
+  of the keyboard test. The integration suite needs `--forceExit`: timers of
+  the SDK keep Jest alive.

@@ -148,10 +148,17 @@ export function ThreadPanel({
     queryFn: () => app.fetchThreadMessages(roomId, threadId)
   })
 
+  // A reply of the user brings the thread down; one of others, only a
+  // reader who is at the bottom
+  const atBottom = useRef(true)
   const lastId = messages?.at(-1)?.id
+  const isLastOwn = messages?.at(-1)?.isOwn ?? false
   useEffect(() => {
     const element = scroller.current
-    if (element) element.scrollTop = element.scrollHeight
+    if (element && (atBottom.current || isLastOwn)) {
+      atBottom.current = true
+      element.scrollTop = element.scrollHeight
+    }
   }, [lastId])
 
   // Replies of a thread follow each other: no quote inside it
@@ -180,7 +187,11 @@ export function ThreadPanel({
     roomId,
     threadId,
     report: setProblem,
-    isReady: messages !== undefined
+    isReady: messages !== undefined,
+    draft: {
+      key: draftKey(roomId, threadId),
+      clear: messageActions.composer.clearDraft
+    }
   })
   const { attachments } = uploads
 
@@ -251,7 +262,11 @@ export function ThreadPanel({
       />
       <DropZone label={t('chat.dropToSend')} onDrop={uploads.attach}>
         <Stack grow>
-          <Timeline label={t('chat.threadTimeline')} scroller={scroller}>
+          <Timeline
+            label={t('chat.threadTimeline')}
+            scroller={scroller}
+            atBottom={atBottom}
+          >
             {messages === undefined ? (
               <Loading label={t('common.loading')} />
             ) : null}

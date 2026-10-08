@@ -1,4 +1,9 @@
-import { applyFormat, formatOfKey, type TextFormat } from './applyFormat'
+import {
+  applyFormat,
+  formatOfKey,
+  pasteLink,
+  type TextFormat
+} from './applyFormat'
 
 /** The text after the change, with « [ » and « ] » around the selection. */
 const run = (marked: string, format: TextFormat): string => {
@@ -86,5 +91,23 @@ describe('formatOfKey', () => {
   it('leaves other keys alone', () => {
     expect(formatOfKey(press('KeyB'), true)).toBeNull()
     expect(formatOfKey(press('KeyZ', { metaKey: true }), true)).toBeNull()
+  })
+})
+
+describe('pasteLink', () => {
+  it('turns the selection into a link to the pasted address', () => {
+    expect(pasteLink('see docs now', 4, 8, ' https://a.b/c\n')).toEqual({
+      from: 4,
+      to: 8,
+      insert: '[docs](https://a.b/c)',
+      selection: [25, 25]
+    })
+  })
+
+  it('leaves any other paste alone', () => {
+    expect(pasteLink('see docs', 4, 4, 'https://a.b')).toBeNull()
+    expect(pasteLink('see docs', 4, 8, 'read https://a.b')).toBeNull()
+    expect(pasteLink('see docs', 4, 8, 'https://a.b https://c.d')).toBeNull()
+    expect(pasteLink('see docs', 4, 8, 'javascript:alert(1)')).toBeNull()
   })
 })

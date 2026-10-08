@@ -38,12 +38,14 @@ import { Stack } from '@/ds/Stack/Stack'
 import { MoreVert, NotificationsOff } from '@/ds/icons'
 
 import { JumpToDate } from './JumpToDate'
+import { PageSettings } from './PageSettings'
 import { PersonAvatar } from './PersonAvatar'
 import { PinnedMessages } from './PinnedMessages'
 import { ReasonDialog } from './ReasonDialog'
 import { RoomMembers } from './RoomMembers'
 import { RoomSearch } from './RoomSearch'
 import { RoomSettings } from './RoomSettings'
+import { useSuggestionsSection } from './RoomSuggestionsSection'
 import { SharedContent } from './SharedContent'
 import { SpaceChannels } from './SpaceChannels'
 import { useChatApp } from './chatAppContext'
@@ -96,8 +98,8 @@ export function InfoPanel({
   const queryClient = useQueryClient()
   const { data: view } = useQuery(chatViewQuery(app, accountKey, roomId))
   const { data: rooms } = useQuery(roomListQuery(app, accountKey))
-  const isSpace =
-    rooms?.find(entry => entry.room.id === roomId)?.room.isSpace ?? false
+  const listedRoom = rooms?.find(entry => entry.room.id === roomId)?.room
+  const isSpace = listedRoom?.isSpace ?? false
   const [tab, setTab] = useState<InfoTab>('members')
   const [isSearching, setIsSearching] = useState(startsSearching)
   const { isCopied, copy } = useCopy()
@@ -107,6 +109,7 @@ export function InfoPanel({
   const [notice, setNotice] = useState<string | null>(null)
   const [dateAnchor, setDateAnchor] = useState<HTMLElement | null>(null)
   const myBot = useMyBot()
+  const suggestionsSection = useSuggestionsSection(roomId)
   const { data: permissions } = useQuery(
     permissionsQuery(app, accountKey, roomId)
   )
@@ -197,9 +200,12 @@ export function InfoPanel({
             <Typography variant="h4" component="h2">
               {info.name}
             </Typography>
-            <Typography variant="body1" color="text.secondary">
-              {t('info.members', { smart_count: info.memberCount })}
-            </Typography>
+            {/* Between two people, no count: it is a direct message */}
+            {listedRoom?.kind === 'direct' ? null : (
+              <Typography variant="body1" color="text.secondary">
+                {t('info.members', { smart_count: info.memberCount })}
+              </Typography>
+            )}
           </Stack>
         </Stack>
         <PanelTiles>
@@ -270,7 +276,8 @@ export function InfoPanel({
                     )
                   }
                 ]
-              : [])
+              : []),
+            ...(suggestionsSection ? [suggestionsSection] : [])
           ]}
         />
       </DetailHero>
@@ -313,6 +320,7 @@ export function InfoPanel({
           <SharedContent roomId={roomId} tab={tab} onShown={onClose} />
         )}
       </div>
+      <PageSettings roomId={roomId} />
       <RoomSettings
         key={`${info.name}|${info.description ?? ''}`}
         info={info}

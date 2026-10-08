@@ -4,10 +4,16 @@ import { SlidingSync } from 'matrix-js-sdk/lib/sliding-sync'
 
 import { type SearchIndex } from '@/application/ports/SearchIndex'
 
+import { type MatrixAccountPrefs } from './MatrixAccountPrefs'
 import { MatrixChatRepository } from './MatrixChatRepository'
 import { MatrixEncryption, RecoveryKeyHolder } from './MatrixEncryption'
+import { type MatrixMessageSender } from './MatrixMessageSender'
+import { type MatrixNotificationSettings } from './MatrixNotificationSettings'
+import { type MatrixRoomListReader } from './MatrixRoomListReader'
 import { ROOM_LIST } from './MatrixRoomListReader'
 import { MatrixRoomManagement } from './MatrixRoomManagement'
+import { type MatrixTimelines } from './MatrixTimelines'
+import { MatrixVerification } from './MatrixVerification'
 import { type MatrixCredentials } from './matrixLogin'
 
 /**
@@ -34,6 +40,8 @@ const REQUIRED_STATE = [
   // The space a room names as its parent: a new channel shows under it at
   // once, before the space lists it
   ['m.space.parent', '*'],
+  // How the page of a Broadcast looks (D90): its settings read it
+  ['app.twake.chat.page_style', ''],
   // The commands the bots of the room announce (MSC4332, phase bots)
   ['org.matrix.msc4332.commands', '*'],
   ['m.bot.commands', '*'],
@@ -54,6 +62,12 @@ export interface MatrixChat {
   repository: MatrixChatRepository
   roomManagement: MatrixRoomManagement
   encryption: MatrixEncryption
+  verification: MatrixVerification
+  timelines: MatrixTimelines
+  messageSender: MatrixMessageSender
+  notificationRules: MatrixNotificationSettings
+  accountPrefs: MatrixAccountPrefs
+  roomList: MatrixRoomListReader
   client: MatrixClient
   /** Stops the sync; the session stays valid. */
   stop: () => void
@@ -120,12 +134,23 @@ export async function startMatrixChat(
   await client.startClient({ slidingSync, threadSupport: true })
   return {
     repository,
+    timelines: repository.timelines,
+    messageSender: repository.messageSender,
+    notificationRules: repository.notificationRules,
+    accountPrefs: repository.accountPrefs,
+    roomList: repository.roomList,
     roomManagement,
     encryption: new MatrixEncryption(
       client,
       recoveryKey,
       options.reauthenticate
     ),
+    verification: new MatrixVerification(client, async () => {
+      // Verified by another device: it sends the secrets; then the history
+      const crypto = client.getCrypto()
+      await crypto?.checkKeyBackupAndEnable().catch(() => null)
+      crypto?.restoreKeyBackup().catch(() => undefined)
+    }),
     client,
     stop: () => {
       client.stopClient()

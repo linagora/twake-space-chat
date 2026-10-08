@@ -33,6 +33,8 @@ describe('MatrixPresence on a real Synapse', () => {
     const stop = bob.presence.subscribe((userId, text) => {
       if (userId === '@alice:localhost') heard.push(text)
     })
+    // Alice is on the screen of bob: her status is read again from now on
+    await bob.presence.fetchStatus('@alice:localhost')
 
     try {
       // Synapse limits presence updates per user unless the stack lifts it
@@ -48,11 +50,12 @@ describe('MatrixPresence on a real Synapse', () => {
     } finally {
       stop()
     }
-  })
+    // Two waits of the rate limit, two of the reading again
+  }, 90_000)
 })
 
 async function waitFor(condition: () => boolean): Promise<void> {
-  for (let attempt = 0; attempt < 40 && !condition(); attempt += 1) {
+  for (let attempt = 0; attempt < 80 && !condition(); attempt += 1) {
     await pause(500)
   }
   expect(condition()).toBe(true)

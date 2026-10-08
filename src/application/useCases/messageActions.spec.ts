@@ -1,5 +1,6 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import { chatPorts, type ChatPorts } from '@/test/fakes/chatPorts'
 
 import {
   makeDeleteMessage,
@@ -9,11 +10,10 @@ import {
   makeToggleReaction
 } from './messageActions'
 
-const setup = (): {
-  chatRepository: InMemoryChatRepository
+const setup = (): ChatPorts<InMemoryChatRepository> & {
   analytics: InMemoryAnalytics
 } => ({
-  chatRepository: new InMemoryChatRepository({}),
+  ...chatPorts(new InMemoryChatRepository({})),
   analytics: new InMemoryAnalytics()
 })
 

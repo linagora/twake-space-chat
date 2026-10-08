@@ -21,7 +21,8 @@ test(
   async fixtures => {
     const { app, screen } = fixtures
     const name = `Lounge ${String(Date.now())}`
-    await signIn(fixtures)
+    // Its rings are under test: no « Do not disturb »
+    await signIn(fixtures, 'alice', { rings: true })
 
     // Created from the list, as a type of its own
     await screen.getByTestId('create-room').click()

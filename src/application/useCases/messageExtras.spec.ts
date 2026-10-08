@@ -2,6 +2,7 @@ import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { type Message } from '@/domain/message'
 import { aMessage } from '@/test/builders'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import { chatPorts, type ChatPorts } from '@/test/fakes/chatPorts'
 
 import {
   makeFetchMessageReaders,
@@ -18,15 +19,16 @@ import {
 const makeMessage = (id: string, senderId: string): Message =>
   aMessage({ id, senderId, senderName: senderId, text: `text of ${id}` })
 
-const setup = (): {
-  chatRepository: InMemoryChatRepository
+const setup = (): ChatPorts<InMemoryChatRepository> & {
   analytics: InMemoryAnalytics
 } => ({
-  chatRepository: new InMemoryChatRepository({
-    messages: {
-      '!a': [makeMessage('$1', '@pierre:t'), makeMessage('$2', '@marie:t')]
-    }
-  }),
+  ...chatPorts(
+    new InMemoryChatRepository({
+      messages: {
+        '!a': [makeMessage('$1', '@pierre:t'), makeMessage('$2', '@marie:t')]
+      }
+    })
+  ),
   analytics: new InMemoryAnalytics()
 })
 

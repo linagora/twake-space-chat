@@ -1,4 +1,10 @@
-import { formatAge, formatDay, formatListTime, formatTime } from './format'
+import {
+  formatAge,
+  formatDay,
+  formatListTime,
+  formatShortDate,
+  formatTime
+} from './format'
 
 describe('formatTime', () => {
   it('gives hours and minutes in UTC, as the tests run', () => {
@@ -9,6 +15,12 @@ describe('formatTime', () => {
     const at = Date.UTC(2026, 9, 5, 14, 32)
     expect(formatTime(at, 'en', '24h')).toBe('14:32')
     expect(formatTime(at, 'fr', '12h')).toMatch(/02:32\s?PM/i)
+  })
+})
+
+describe('formatShortDate', () => {
+  it('gives dd/mm/yy', () => {
+    expect(formatShortDate(Date.UTC(2026, 9, 8, 12, 0))).toBe('08/10/26')
   })
 })
 

@@ -18,7 +18,11 @@ import {
 } from '@linagora/twake-mui'
 
 import { isEmbedded } from '@/app/embedSignIn'
-import { type NewRoomKind } from '@/domain/roomManagement'
+import {
+  suggestSlug,
+  type NewRoomKind,
+  type PageAccess
+} from '@/domain/roomManagement'
 import { ChatShell } from '@/ds/ChatShell/ChatShell'
 import { DetailPage } from '@/ds/DetailPage/DetailPage'
 import { FlatFields } from '@/ds/FlatDialog/FlatDialog'
@@ -27,6 +31,7 @@ import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { FramedShell } from './AppFrame'
+import { BroadcastList } from './BroadcastList'
 import { PeoplePicker, type PickedPerson } from './PeoplePicker'
 import { RoomList } from './RoomList'
 import { SecurityBanner } from './SecurityBanner'
@@ -37,6 +42,8 @@ import { permissionsQuery, roomListQuery } from './queries'
 import { useI18n } from './useI18n'
 
 const NO_PARENT = ''
+
+const PAGE_ACCESSES: readonly PageAccess[] = ['open', 'invite', 'approval']
 
 function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
   const { t } = useI18n()
@@ -60,6 +67,12 @@ function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
   const [isPublic, setIsPublic] = useState(false)
   const [parent, setParent] = useState(searchParams.get('parent') ?? NO_PARENT)
   const [person, setPerson] = useState<PickedPerson | null>(null)
+  // A Broadcast (D90): who follows it, its address, whether followers react
+  const [access, setAccess] = useState<PageAccess>('open')
+  const [typedSlug, setTypedSlug] = useState<string | null>(null)
+  const slug = typedSlug ?? suggestSlug(name)
+  const [allowsReactions, setAllowsReactions] = useState(true)
+  const isPage = kind === 'page'
   const [problem, setProblem] = useState<string | null>(null)
   const prefix = isEmbedded(useLocation().pathname) ? '/embed' : ''
 
@@ -72,9 +85,13 @@ function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
   const describe = (error: string): string =>
     error === 'empty_name'
       ? t('create.nameRequired')
-      : error === 'forbidden'
-        ? t('create.forbidden')
-        : t('create.failed', { reason: describeError(t, error) })
+      : error === 'invalid_address'
+        ? t('create.page.invalidAddress')
+        : error === 'address_taken'
+          ? t('create.page.addressTaken')
+          : error === 'forbidden'
+            ? t('create.forbidden')
+            : t('create.failed', { reason: describeError(t, error) })
 
   const create = useMutation({
     mutationFn: async () => {
@@ -89,8 +106,9 @@ function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
           name,
           topic,
           kind: roomKind,
-          parentSpaceId: parent === NO_PARENT ? null : parent,
-          isPublic
+          parentSpaceId: parent === NO_PARENT || isPage ? null : parent,
+          isPublic: isPublic && !isPage,
+          ...(isPage ? { page: { access, allowsReactions, slug } } : {})
         },
         'pointer'
       )
@@ -163,33 +181,95 @@ function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
                     setTopic(event.target.value)
                   }}
                 />
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={isPublic}
-                      onChange={event => {
-                        setIsPublic(event.target.checked)
+                {isPage ? (
+                  <>
+                    <TextField
+                      select
+                      label={t('create.page.access')}
+                      value={access}
+                      slotProps={{
+                        htmlInput: { 'data-testid': 'create-page-access' }
                       }}
+                      onChange={event => {
+                        setAccess(event.target.value as PageAccess)
+                      }}
+                    >
+                      {PAGE_ACCESSES.map(each => (
+                        <MenuItem
+                          key={each}
+                          value={each}
+                          data-testid={`page-access-${each}`}
+                        >
+                          {t(`create.page.${each}`)}
+                        </MenuItem>
+                      ))}
+                    </TextField>
+                    {access === 'open' ? (
+                      <TextField
+                        label={t('create.page.address')}
+                        value={slug}
+                        required
+                        helperText={t('create.page.addressHelp')}
+                        slotProps={{
+                          htmlInput: { 'data-testid': 'create-page-address' }
+                        }}
+                        onChange={event => {
+                          setTypedSlug(event.target.value.toLowerCase())
+                        }}
+                      />
+                    ) : null}
+                    <FormControlLabel
+                      control={
+                        <Checkbox
+                          checked={allowsReactions}
+                          slotProps={{
+                            input: {
+                              'data-testid': 'create-page-reactions'
+                            } as object
+                          }}
+                          onChange={event => {
+                            setAllowsReactions(event.target.checked)
+                          }}
+                        />
+                      }
+                      label={t('create.page.reactions')}
                     />
-                  }
-                  label={t('create.public')}
-                />
-                <TextField
-                  select
-                  label={t('create.inSpace')}
-                  value={parent}
-                  slotProps={{ htmlInput: { 'data-testid': 'create-parent' } }}
-                  onChange={event => {
-                    setParent(event.target.value)
-                  }}
-                >
-                  <MenuItem value={NO_PARENT}>{t('create.noSpace')}</MenuItem>
-                  {spaces.map(entry => (
-                    <MenuItem key={entry.room.id} value={entry.room.id}>
-                      {entry.room.name}
-                    </MenuItem>
-                  ))}
-                </TextField>
+                  </>
+                ) : (
+                  <>
+                    <FormControlLabel
+                      control={
+                        <Checkbox
+                          checked={isPublic}
+                          onChange={event => {
+                            setIsPublic(event.target.checked)
+                          }}
+                        />
+                      }
+                      label={t('create.public')}
+                    />
+                    <TextField
+                      select
+                      label={t('create.inSpace')}
+                      value={parent}
+                      slotProps={{
+                        htmlInput: { 'data-testid': 'create-parent' }
+                      }}
+                      onChange={event => {
+                        setParent(event.target.value)
+                      }}
+                    >
+                      <MenuItem value={NO_PARENT}>
+                        {t('create.noSpace')}
+                      </MenuItem>
+                      {spaces.map(entry => (
+                        <MenuItem key={entry.room.id} value={entry.room.id}>
+                          {entry.room.name}
+                        </MenuItem>
+                      ))}
+                    </TextField>
+                  </>
+                )}
               </>
             )}
             {problem ? (
@@ -237,7 +317,7 @@ export function CreateRoomScreen({
       labels={labels}
       narrowPane="main"
       banner={<SecurityBanner />}
-      start={<RoomList />}
+      start={shown === 'page' ? <BroadcastList /> : <RoomList />}
       main={view}
     />
   )

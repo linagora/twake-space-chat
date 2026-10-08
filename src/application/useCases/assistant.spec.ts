@@ -5,6 +5,7 @@ import { InMemoryBotProvisioning } from '@/test/fakes/InMemoryBotProvisioning'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
+import { chatPorts } from '@/test/fakes/chatPorts'
 
 import {
   makeAskAssistant,
@@ -286,10 +287,10 @@ describe('ask my assistant', () => {
     })
     return {
       analytics,
-      chatRepository,
+      ...chatPorts(chatRepository),
       ask: makeAskAssistant({
         openMyAssistant: open,
-        chatRepository,
+        ...chatPorts(chatRepository),
         analytics
       })
     }

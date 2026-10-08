@@ -3,7 +3,23 @@
  * a broadcast channel where only moderators post, a voice room whose call is
  * always open (D61), or a space that holds channels (and is a channel itself, DECISION.md D2).
  */
-export type NewRoomKind = 'discussion' | 'broadcast' | 'space' | 'voice'
+export type NewRoomKind =
+  'discussion' | 'broadcast' | 'space' | 'voice' | 'page'
+
+/**
+ * Who may follow a Broadcast (D90): anyone (with its public web page), on
+ * invitation, or after an administrator approves the request (knock).
+ */
+export type PageAccess = 'open' | 'invite' | 'approval'
+
+/** What a new Broadcast adds to a room (D90). */
+export interface NewPage {
+  access: PageAccess
+  /** Followers react to its posts (`m.reaction` at level 0). */
+  allowsReactions: boolean
+  /** Its address, `#slug` and the public page `/b/slug`; open ones only. */
+  slug: string
+}
 
 export interface NewRoom {
   name: string
@@ -16,6 +32,8 @@ export interface NewRoom {
    * and may join it. Off unless the user asks (D42).
    */
   isPublic?: boolean
+  /** Set for a Broadcast (`kind: 'page'`), never in a space. */
+  page?: NewPage
 }
 
 /** Power level of a moderator, the level to post in a broadcast channel. */
@@ -175,6 +193,51 @@ export interface PublicRoom {
   name: string
   topic: string | null
   memberCount: number
+}
+
+/** A Broadcast of the public directory: open, or followed on approval. */
+export interface PublicPage extends PublicRoom {
+  avatarUrl: string | null
+  access: 'open' | 'approval'
+}
+
+/** Someone who asks to follow a Broadcast on approval (knock). */
+export interface FollowRequest {
+  userId: string
+  name: string
+  avatarUrl: string | null
+}
+
+/**
+ * How the public page of a Broadcast looks (D90), in its state
+ * `app.twake.chat.page_style`. Its picture is the avatar of the room and its
+ * description the topic.
+ */
+export interface PageStyle {
+  /** `mxc://` URI of the cover image. */
+  coverUrl: string | null
+  /** `#rrggbb`. */
+  accentColor: string | null
+}
+
+/** The address of a public page: lowercase letters, digits and dashes. */
+export function isValidSlug(slug: string): boolean {
+  return /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/.test(slug)
+}
+
+/** An address made of a name: « Le Figaro ! » gives `le-figaro`. */
+export function suggestSlug(name: string): string {
+  return name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .slice(0, 64)
+    .replace(/^-+|-+$/g, '')
+}
+
+export function isValidColor(color: string): boolean {
+  return /^#[0-9a-f]{6}$/i.test(color)
 }
 
 /** `@name:server`, the id of a Matrix user typed by hand; null otherwise. */

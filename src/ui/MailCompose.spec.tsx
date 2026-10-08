@@ -11,6 +11,7 @@ import {
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
+import { chatPorts } from '@/test/fakes/chatPorts'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { MailComposeHost, composeMail } from './MailCompose'
@@ -59,9 +60,10 @@ function makeComposer(): MailComposer & {
 function renderHost(composer: MailComposer): InMemoryAnalytics {
   const analytics = new InMemoryAnalytics()
   const app = createChatApp({
-    chatRepository: new InMemoryChatRepository({}),
+    ...chatPorts(new InMemoryChatRepository({})),
     roomManagement: new InMemoryRoomManagement(),
     encryption: new InMemoryEncryption({ validKey: 'k' }),
+    verification: new InMemoryEncryption({ validKey: 'k' }),
     analytics,
     mailComposer: composer
   })

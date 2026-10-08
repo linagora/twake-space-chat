@@ -11,6 +11,7 @@ import {
   type FetchOlderMessagesError,
   type RoomRequestError
 } from '@/application/ports/ChatRepository'
+import { type Timelines } from '@/application/ports/Timelines'
 import { type BotCommand } from '@/domain/botCommand'
 import {
   type Message,
@@ -27,6 +28,7 @@ import { readRoomBotCommands } from './botCommands'
 import { decryptShown } from './decryptShown'
 import { liveState } from './liveState'
 import { displayNameOf } from './members'
+import { readersOf } from './messageReaders'
 import {
   readMessages,
   readRoomInfo,
@@ -39,7 +41,7 @@ import { readResolvedThreadIds, THREAD_RESOLVED } from './threadResolved'
 const HISTORY_PAGE_SIZE = 30
 
 /** What the rooms hold: messages, history, threads, members, typing. */
-export class MatrixTimelines {
+export class MatrixTimelines implements Timelines {
   readonly #client: MatrixClient
   readonly #prefs: MatrixAccountPrefs
   readonly #notifications: MatrixNotificationSettings
@@ -86,9 +88,13 @@ export class MatrixTimelines {
 
   fetchHasOlderMessages(roomId: string): Promise<boolean> {
     const timeline = this.#client.getRoom(roomId)?.getLiveTimeline()
+    if (!timeline) return Promise.resolve(false)
+    // A new room gets a pagination token from the sync, but its history
+    // starts at its creation, already in the timeline.
+    if (timeline.getEvents().some(event => event.getType() === 'm.room.create'))
+      return Promise.resolve(false)
     return Promise.resolve(
-      timeline?.getPaginationToken(Direction.Backward) !== null &&
-        timeline?.getPaginationToken(Direction.Backward) !== undefined
+      (timeline.getPaginationToken(Direction.Backward) ?? null) !== null
     )
   }
 
@@ -235,10 +241,10 @@ export class MatrixTimelines {
     const userId = this.#client.getUserId()
     if (!room || !event) return Promise.resolve([])
     return Promise.resolve(
-      room
-        .getUsersReadUpTo(event)
-        .filter(id => id !== userId && id !== event.getSender())
-        .map(id => ({ userId: id, name: displayNameOf(room, id) }))
+      readersOf(room, event, userId ?? null).map(id => ({
+        userId: id,
+        name: displayNameOf(room, id)
+      }))
     )
   }
 

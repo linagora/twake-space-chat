@@ -14,16 +14,22 @@ import {
   cryptoDatabasePrefix,
   startMatrixChat
 } from '@/adapters/matrix/startMatrixChat'
+import { type AccountPrefs } from '@/application/ports/AccountPrefs'
 import { type Calls } from '@/application/ports/Calls'
 import { type ChatRepository } from '@/application/ports/ChatRepository'
 import { type ConsentStore } from '@/application/ports/ConsentStore'
 import { type Encryption } from '@/application/ports/Encryption'
 import { type OpenIdToken } from '@/application/ports/Gifs'
+import { type MessageSender } from '@/application/ports/MessageSender'
+import { type NotificationRules } from '@/application/ports/NotificationRules'
 import { type Polls } from '@/application/ports/Polls'
 import { type Presence } from '@/application/ports/Presence'
 import { type PushPusher } from '@/application/ports/PushPusher'
+import { type RoomList } from '@/application/ports/RoomList'
 import { type RoomManagement } from '@/application/ports/RoomManagement'
 import { type SearchIndex } from '@/application/ports/SearchIndex'
+import { type Timelines } from '@/application/ports/Timelines'
+import { type Verification } from '@/application/ports/Verification'
 
 /**
  * Why the Matrix session ended: the user signed out (here or in another
@@ -46,8 +52,14 @@ interface MatrixSessionControl {
 /** What the Matrix client serves to the app, wherever it runs. */
 export interface MatrixServices {
   chatRepository: ChatRepository
+  timelines: Timelines
+  messageSender: MessageSender
+  notificationRules: NotificationRules
+  accountPrefs: AccountPrefs
+  roomList: RoomList
   roomManagement: RoomManagement
   encryption: Encryption
+  verification: Verification
   searchIndex: SearchIndex
   calls: Calls
   presence: Presence
@@ -150,8 +162,14 @@ export async function startMatrixServices(
   })
   return {
     chatRepository: chat.repository,
+    timelines: chat.timelines,
+    messageSender: chat.messageSender,
+    notificationRules: chat.notificationRules,
+    accountPrefs: chat.accountPrefs,
+    roomList: chat.roomList,
     roomManagement: chat.roomManagement,
     encryption: chat.encryption,
+    verification: chat.verification,
     searchIndex: options.searchIndex.index,
     calls: new MatrixCalls(chat.client, () =>
       Promise.resolve(options.liveKitUrl)

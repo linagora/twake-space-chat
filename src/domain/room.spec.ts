@@ -1,6 +1,6 @@
 import { aRoom } from '@/test/builders'
 
-import { canPost, computeRoomKind, type Room } from './room'
+import { canBeListenedTo, canPost, computeRoomKind, type Room } from './room'
 
 const makeRoom = (overrides: Partial<Room> = {}): Room =>
   aRoom({ parentSpaceIds: ['!space:twake.app'], ...overrides })
@@ -50,5 +50,20 @@ describe('canPost', () => {
 
   it('lets a member post in a space, whose timeline is its channel', () => {
     expect(canPost(makeRoom({ isSpace: true }), 0)).toBe(true)
+  })
+})
+
+describe('canBeListenedTo', () => {
+  it('is true for a space and a clear room of a space (D74)', () => {
+    expect(canBeListenedTo(makeRoom())).toBe(true)
+    expect(
+      canBeListenedTo(makeRoom({ isSpace: true, parentSpaceIds: [] }))
+    ).toBe(true)
+  })
+
+  it('is false for a direct chat, an encrypted room or a loose room', () => {
+    expect(canBeListenedTo(makeRoom({ kind: 'direct' }))).toBe(false)
+    expect(canBeListenedTo(makeRoom({ isEncrypted: true }))).toBe(false)
+    expect(canBeListenedTo(makeRoom({ parentSpaceIds: [] }))).toBe(false)
   })
 })

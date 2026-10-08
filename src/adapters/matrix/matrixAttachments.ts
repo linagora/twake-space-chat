@@ -13,6 +13,7 @@ import {
 } from '@/domain/attachment'
 import { isRecord } from '@/domain/json'
 
+import { buildTextContent } from './mentionContent'
 import { readBody } from './readBody'
 
 const ATTACHMENT_TYPES = ['m.image', 'm.video', 'm.audio', 'm.file']
@@ -96,6 +97,35 @@ export function readCaption(
   return body !== attachment.name ? body : ''
 }
 
+/**
+ * The `m.new_content` of an edit of the caption: the content of the message
+ * with its new caption. Without a caption the body is the name again.
+ */
+export function buildCaptionEdit(
+  content: Record<string, unknown>,
+  caption: string
+): Record<string, unknown> {
+  const {
+    body,
+    filename,
+    format: _format,
+    formatted_body: _formatted,
+    'm.mentions': _mentions,
+    'm.relates_to': _relatesTo,
+    'm.new_content': _newContent,
+    ...kept
+  } = content
+  const name =
+    typeof filename === 'string'
+      ? filename
+      : typeof body === 'string'
+        ? body
+        : ''
+  return caption
+    ? { ...kept, body: caption, filename: name }
+    : { ...kept, body: name }
+}
+
 // ponytail: one ceiling for the whole body, a file that takes longer than this
 // to arrive is given up; a per-chunk idle timeout if that bites
 const DOWNLOAD_TIMEOUT_MS = 5 * 60_000
@@ -152,8 +182,18 @@ function buildContent(file: AttachmentUpload): Record<string, unknown> {
       }
     })
   }
+  // Mentions in the caption: the same content as a text message
+  const mentions = file.captionMentions ?? []
+  const {
+    body: _body,
+    msgtype: _msgtype,
+    ...mentioned
+  } = file.caption && mentions.length > 0
+    ? buildTextContent(file.caption, mentions)
+    : ({} as Record<string, unknown>)
   return {
     msgtype: `m.${computeAttachmentKind(file.mimeType)}`,
+    ...mentioned,
     ...text,
     info
   }
@@ -170,9 +210,15 @@ export async function sendAttachment(
   file: AttachmentUpload,
   isRoomEncrypted: boolean,
   threadId: string | null = null,
+  replyToId: string | null = null,
   onProgress?: (progress: UploadProgress) => void
 ): Promise<void> {
-  const content = buildContent(file)
+  const content = {
+    ...buildContent(file),
+    ...(replyToId
+      ? { 'm.relates_to': { 'm.in_reply_to': { event_id: replyToId } } }
+      : {})
+  }
   // The server counts the bytes it receives: of the encrypted file in an
   // encrypted room, a few more than the file itself
   const progressHandler = (progress: UploadProgress): void => {

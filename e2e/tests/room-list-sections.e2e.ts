@@ -143,3 +143,33 @@ test('the list shows every room most recent first, then by category again', asyn
   await expect(screen.getByRole('heading', { name: 'Recent' })).toHaveCount(0)
   await expect.poll(() => isFirst(channel, room)).toBe(true)
 })
+
+test('a favourite space stays in the tree with its channel, and a favourite channel names its space', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const space = `Fav space ${stamp}`
+  const channel = `Fav leaf ${stamp}`
+  await createSpaceWithChannel(space, channel)
+  await signIn(fixtures)
+  const row = (name: string) =>
+    screen.getByTestId('room-row').filter({ hasText: name })
+  await expect(row(space)).toBeVisible({ timeout: 30_000 })
+
+  // Both favourite: each is in Favourites and the space keeps its channel
+  for (const name of [space, channel]) {
+    await screen
+      .getByRole('button', { name: `Options of ${name}` })
+      .first()
+      .click()
+    await screen.getByTestId('toggle-favourite').click()
+  }
+  const spaces = screen
+    .getByTestId('section-expander')
+    .filter({ hasText: 'Spaces' })
+  await expect(spaces).toBeVisible({ timeout: 30_000 })
+  // Favourites, then the tree: the space and its channel appear twice
+  await expect(row(space)).toHaveCount(2, { timeout: 30_000 })
+  await expect(row(channel)).toHaveCount(2)
+  // The favourite channel tells its space; the one in the tree does not
+  await expect(row(channel).filter({ hasText: space })).toHaveCount(1)
+})

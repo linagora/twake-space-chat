@@ -83,8 +83,11 @@
     "composer": "Message",
     "attach": "Ajouter",
     "attachComputer": "Ajouter depuis cet ordinateur",
+    "newBelow": "%{smart_count} nouveau message, descendre le lire |||| %{smart_count} nouveaux messages, descendre les lire",
     "older": "Charger les messages précédents",
     "noMessages": "Pas encore de message",
+    "channelCreated": "Le canal « %{name} » est créé",
+    "inviteFollowers": "Inviter des abonnés",
     "undecryptable": "Ce message n'est pas encore lisible sur cet appareil.",
     "undecryptableHelp": "Vérifiez cet appareil avec votre clé de récupération pour le lire.",
     "notice": {
@@ -197,7 +200,12 @@
     "deleteOthersTitle": "Supprimer ce message d'une autre personne ?",
     "deleteOthersText": "Il sera supprimé pour tout le monde dans la conversation, en tant que modérateur.",
     "deleteReason": "Motif (facultatif)",
-    "bulkDeleteOthersText": "Vos messages et, en tant que modérateur, ceux des autres sont supprimés, pour tout le monde dans la conversation."
+    "bulkDeleteOthersText": "Vos messages et, en tant que modérateur, ceux des autres sont supprimés, pour tout le monde dans la conversation.",
+    "phoneCall": "Appeler %{number}",
+    "phoneCopy": "Copier le numéro",
+    "previousImage": "Image précédente",
+    "nextImage": "Image suivante",
+    "imagePosition": "%{index} sur %{count}"
   },
   "info": {
     "title": "Infos de la conversation",
@@ -244,6 +252,11 @@
     "more": "Plus d'options",
     "message": "Message",
     "noDescription": "Pas de description",
+    "suggestions": {
+      "title": "Suggestions de l'assistant",
+      "on": "L'assistant Twake lit les messages de ce canal pour proposer des actions (réunions…). Il n'écrit jamais ici.",
+      "off": "L'assistant Twake ne lit pas les messages de ce canal."
+    },
     "membersTab": "Membres",
     "report": "Signaler le salon",
     "reportTitle": "Signaler ce salon",
@@ -268,12 +281,21 @@
   },
   "emoji": {
     "smileys": "Visages",
-    "gestures": "Gestes",
     "symbols": "Symboles",
     "insert": "Insérer un emoji",
     "insertOne": "Insérer %{emoji}",
     "picker": "Emojis",
-    "recent": "Récents"
+    "recent": "Récents",
+    "people": "Personnes",
+    "animals": "Animaux et nature",
+    "food": "Nourriture et boissons",
+    "travel": "Voyages et lieux",
+    "activities": "Activités",
+    "objects": "Objets",
+    "flags": "Drapeaux",
+    "search": "Rechercher un emoji",
+    "results": "Résultats",
+    "none": "Aucun emoji trouvé"
   },
   "create": {
     "title": "Nouvelle conversation",
@@ -292,7 +314,19 @@
       "group": "Nouveau groupe",
       "feed": "Nouveau fil",
       "space": "Nouvel espace",
-      "voice": "Nouveau salon vocal"
+      "voice": "Nouveau salon vocal",
+      "page": "Nouvelle diffusion"
+    },
+    "page": {
+      "access": "Qui peut s'abonner",
+      "open": "Tout le monde, avec une page web publique",
+      "invite": "Seulement les personnes que j'invite",
+      "approval": "Tout le monde, après accord d’un administrateur",
+      "address": "Adresse de la page publique",
+      "addressHelp": "Lettres minuscules, chiffres et tirets",
+      "reactions": "Les abonnés peuvent réagir aux publications",
+      "invalidAddress": "L'adresse ne prend que des lettres minuscules, des chiffres et des tirets.",
+      "addressTaken": "Cette adresse est déjà prise : choisissez-en une autre."
     }
   },
   "people": {
@@ -347,7 +381,9 @@
     "failed": "Non enregistré. %{reason}",
     "help": "Aide et assistance",
     "privateReceipts": "Accusés de lecture privés",
-    "privateReceiptsHelp": "Les autres ne voient plus quand vous avez lu leurs messages."
+    "privateReceiptsHelp": "Les autres ne voient plus quand vous avez lu leurs messages.",
+    "contactSupport": "Contacter le support",
+    "contactSupportFailed": "Le support est injoignable. Réessayez."
   },
   "space": {
     "channels": "Canaux de l’espace",
@@ -434,6 +470,13 @@
     "failed": "L’action a échoué. %{reason}",
     "signOutTitle": "Déconnecter %{name} ?",
     "signOutText": "Cet appareil devra se reconnecter, puis être vérifié pour lire les messages chiffrés.",
+    "block": "Bloquer",
+    "unblock": "Débloquer",
+    "blocked": "Bloqué",
+    "blockTitle": "Bloquer %{name} ?",
+    "blockText": "Ce navigateur cessera d'envoyer les clés des messages à cet appareil : il ne pourra plus lire les messages que vous envoyez d'ici, à partir de maintenant. Seul ce navigateur est concerné, vos autres appareils continuent de partager leurs clés. Vous pouvez le débloquer à tout moment.",
+    "unblockTitle": "Débloquer %{name} ?",
+    "unblockText": "Ce navigateur enverra de nouveau les clés des messages à cet appareil, pour les messages que vous enverrez à partir de maintenant.",
     "resetTitle": "Réinitialiser votre identité",
     "resetExplain": "Seulement si aucun autre appareil ni aucune clé de récupération ne peut déverrouiller ce compte.",
     "reset": "Réinitialiser",
@@ -472,7 +515,12 @@
     "closedTab": {
       "on": "Les notifications arrivent aussi quand Twake Chat est fermé. Un message chiffré s’affiche sans son texte.",
       "off": "Les notifications n'arrivent que lorsque Twake Chat est ouvert."
-    }
+    },
+    "events": "Me notifier pour",
+    "mentionsOfMe": "Mentions de mon nom ou de mon identifiant",
+    "invitations": "Invitations à des salons",
+    "memberEvents": "Événements de membres (arrivées, départs)",
+    "notices": "Notices des bots"
   },
   "activity": {
     "title": "Activité",
@@ -545,7 +593,8 @@
     "help": "Aide",
     "apps": "Applications Twake",
     "account": "Mon compte",
-    "myProfile": "Mon profil"
+    "myProfile": "Mon profil",
+    "broadcasts": "Diffusions"
   },
   "analytics": {
     "title": "Aider à améliorer Twake Chat ?",
@@ -790,7 +839,9 @@
     "connection_failed": "Le serveur est injoignable, vérifiez votre connexion.",
     "not_an_image": "Ce fichier n’est pas une image.",
     "not_encrypted": "Cette conversation n’est pas chiffrée.",
-    "unknown_command": "Cette commande n’existe pas. Commencez par « // » pour envoyer un texte qui commence par « / »."
+    "unknown_command": "Cette commande n’existe pas. Commencez par « // » pour envoyer un texte qui commence par « / ».",
+    "address_taken": "cette adresse est déjà prise",
+    "invalid_color": "cette couleur n'est pas valide"
   },
   "archive": {
     "title": "Archives",
@@ -799,5 +850,27 @@
     "rejoin": "Rejoindre",
     "forget": "Oublier",
     "needInvitation": "Il vous faut une nouvelle invitation pour revenir dans ce salon."
+  },
+  "broadcasts": {
+    "search": "Rechercher une diffusion",
+    "following": "Abonnements",
+    "noneFollowed": "Vous ne suivez encore aucune diffusion.",
+    "discover": "Découvrir",
+    "followers": "%{smart_count} abonné |||| %{smart_count} abonnés",
+    "follow": "S'abonner",
+    "ask": "Demander à s'abonner",
+    "asked": "Demande envoyée",
+    "followFailed": "Abonnement impossible : %{reason}",
+    "none": "Choisissez une diffusion, ou créez la vôtre."
+  },
+  "page": {
+    "title": "Page publique",
+    "copyLink": "Copier le lien",
+    "noPublicPage": "Seule une diffusion ouverte à tous a une page web publique.",
+    "cover": "Changer l'image de couverture",
+    "color": "Couleur de la page",
+    "requests": "Demandes d'abonnement",
+    "approve": "Accepter",
+    "refuse": "Refuser"
   }
 }

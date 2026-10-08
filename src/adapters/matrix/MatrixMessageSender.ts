@@ -18,12 +18,17 @@ import {
   type SendMessageError,
   type SendMessageResult
 } from '@/application/ports/ChatRepository'
+import { type MessageSender } from '@/application/ports/MessageSender'
 import { type AttachmentUpload, type UploadProgress } from '@/domain/attachment'
 import { type Result } from '@/domain/result'
 
 import { buildCommandContent } from './botCommands'
 import { liveState } from './liveState'
-import { sendAttachment } from './matrixAttachments'
+import {
+  buildCaptionEdit,
+  readAttachment,
+  sendAttachment
+} from './matrixAttachments'
 import { buildTextContent } from './mentionContent'
 import { toForwardedContent } from './readMessages'
 
@@ -31,7 +36,7 @@ import { toForwardedContent } from './readMessages'
 const ROOM_SYNC_WAIT_MS = 10_000
 
 /** What the user writes to a room: messages, replies, edits, reactions. */
-export class MatrixMessageSender {
+export class MatrixMessageSender implements MessageSender {
   readonly #client: MatrixClient
   readonly #notify: () => void
   /**
@@ -71,6 +76,7 @@ export class MatrixMessageSender {
     roomId: string,
     file: AttachmentUpload,
     threadId: string | null,
+    replyToId: string | null,
     onProgress?: (progress: UploadProgress) => void
   ): Promise<Result<SendAttachmentError>> {
     const room = await this.#roomWhenSynced(roomId)
@@ -85,6 +91,8 @@ export class MatrixMessageSender {
         file,
         room.hasEncryptionStateEvent(),
         threadId,
+        // A quoted message still on its way has a local id
+        replyToId ? await this.sentEventId(roomId, replyToId) : null,
         onProgress
       )
     } catch {
@@ -228,6 +236,22 @@ export class MatrixMessageSender {
     messageId: string,
     text: string
   ): Promise<Result<SendMessageError>> {
+    const original = this.#client.getRoom(roomId)?.findEventById(messageId)
+    if (original && readAttachment(original)) {
+      const content = buildCaptionEdit(original.getContent(), text)
+      return this.#send(roomId, async () =>
+        this.#client.sendMessage(roomId, {
+          msgtype: content.msgtype,
+          // What clients without edits show
+          body: `* ${String(content.body)}`,
+          'm.new_content': content,
+          'm.relates_to': {
+            rel_type: RelationType.Replace,
+            event_id: await this.sentEventId(roomId, messageId)
+          }
+        } as never)
+      )
+    }
     // The correction is formatted as a new message is (Markdown)
     const { 'm.mentions': _mentions, ...corrected } = buildTextContent(text, [])
     return this.#send(roomId, async () =>

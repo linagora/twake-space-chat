@@ -1,9 +1,7 @@
 import { type InputMethod } from '@/application/analytics/events'
 import { type Analytics } from '@/application/ports/Analytics'
-import {
-  type ChatRepository,
-  type SendMessageError
-} from '@/application/ports/ChatRepository'
+import { type SendMessageError } from '@/application/ports/ChatRepository'
+import { type MessageSender } from '@/application/ports/MessageSender'
 import { prepareOutgoing, type BotCommand } from '@/domain/botCommand'
 import { isRoomMention, type Mention } from '@/domain/mention'
 
@@ -32,10 +30,10 @@ export type SendMessage = (
 ) => Promise<SendMessageUseCaseResult>
 
 export function makeSendMessage(deps: {
-  chatRepository: Pick<ChatRepository, 'saveMessage'>
+  messageSender: Pick<MessageSender, 'saveMessage'>
   analytics: Analytics
 }): SendMessage {
-  const { chatRepository, analytics } = deps
+  const { messageSender, analytics } = deps
 
   return async (
     roomId,
@@ -54,7 +52,7 @@ export function makeSendMessage(deps: {
 
     const result: SendMessageUseCaseResult = outgoing.error
       ? { ok: false, error: outgoing.error }
-      : await chatRepository.saveMessage(roomId, outgoing.text, {
+      : await messageSender.saveMessage(roomId, outgoing.text, {
           replyToId,
           mentions: outgoing.mentions,
           command: outgoing.command,

@@ -28,6 +28,7 @@ import { ReasonDialog } from './ReasonDialog'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { readDraft, saveDraft } from './drafts'
+import { pickedMentions } from './pickedMentions'
 import { chatKeys, permissionsQuery, pinsQuery, savedQuery } from './queries'
 import { useI18n } from './useI18n'
 import { assistantRoomKey, useIsMyAssistant, useMyBot } from './useMyBot'
@@ -82,6 +83,10 @@ export function useMessageActions(
     initialText: string
     onSend: (text: string, picked: readonly ComposerSuggestion[]) => void
     onTextChange: (text: string) => void
+    /** Forgets the draft and empties the field: its text went into a caption. */
+    clearDraft: () => void
+    /** The message being answered, whose quote a file sent now takes along. */
+    reply: { id: string | null; clear: () => void }
     /** ↑ in an empty composer: corrects the last text of the user, if any. */
     editLatest: (messages: readonly Message[]) => boolean
   }
@@ -98,6 +103,7 @@ export function useMessageActions(
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const [replyTo, setReplyTo] = useState<Message | null>(null)
+  const [draftEpoch, setDraftEpoch] = useState(0)
   const [messageDialog, setMessageDialog] = useState<MessageDialog>(null)
   const { data: pins } = useQuery(pinsQuery(app, accountKey, roomId))
   const canPin = pins?.canChange ?? false
@@ -166,7 +172,7 @@ export function useMessageActions(
               setReplyTo(message)
             }
           : undefined,
-        // Only a text of the user can be corrected
+        // Only a text, or the caption of a file, of the user can be corrected
         onEdit: isEditable(message)
           ? () => {
               setReplyTo(null)
@@ -309,9 +315,10 @@ export function useMessageActions(
   const context: ComposerContext | null = editing
     ? {
         title: t('chat.editing'),
-        text: editing.text,
+        text: editing.text || (editing.attachment?.name ?? ''),
         cancelLabel: t('common.cancel'),
-        onCancel: cancel
+        onCancel: cancel,
+        allowEmpty: editing.attachment !== null
       }
     : replyTo
       ? {
@@ -330,7 +337,15 @@ export function useMessageActions(
     const answered = replyTo
     cancel()
     if (target) {
-      reportFailure(await app.editMessage(roomId, target.id, text, 'keyboard'))
+      reportFailure(
+        await app.editMessage(
+          roomId,
+          target.id,
+          text,
+          'keyboard',
+          target.attachment !== null
+        )
+      )
     } else if (findLocalCommand(text) === 'discardsession') {
       // Run here, never sent: the room only stops seeing the user type
       app.notifyTyping(roomId, false)
@@ -382,21 +397,24 @@ export function useMessageActions(
     },
     composer: {
       // A new key starts the composer from the text being corrected
-      key: editing ? `edit:${editing.id}` : 'new',
+      key: editing ? `edit:${editing.id}` : `new:${String(draftEpoch)}`,
       context,
       initialText: editing ? editing.text : readDraft(draft),
       // A suggestion of the composer is a member, its id the user id, or a
       // room, its id the alias or room id
       onSend: (text, picked) => {
         if (!editing) saveDraft(draft, '')
-        void submit(
-          text,
-          picked.map(suggestion => ({
-            userId: suggestion.id,
-            // A room is shown as inserted in the text, not as listed
-            name: (suggestion.insert ?? suggestion.label).trim()
-          }))
-        )
+        void submit(text, pickedMentions(picked))
+      },
+      clearDraft: () => {
+        saveDraft(draft, '')
+        setDraftEpoch(epoch => epoch + 1)
+      },
+      reply: {
+        id: replyTo?.id ?? null,
+        clear: () => {
+          setReplyTo(null)
+        }
       },
       // A correction is not a draft: the draft comes back after it
       onTextChange: text => {

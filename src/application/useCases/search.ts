@@ -1,7 +1,7 @@
 import { type InputMethod } from '@/application/analytics/events'
 import { type Analytics } from '@/application/ports/Analytics'
-import { type ChatRepository } from '@/application/ports/ChatRepository'
 import { type SearchIndex } from '@/application/ports/SearchIndex'
+import { type Timelines } from '@/application/ports/Timelines'
 import {
   isEmptyFilter,
   toIndexedMessage,
@@ -11,13 +11,13 @@ import {
 
 /** Adds the messages the repository holds now for these rooms to the index. */
 async function indexHeldMessages(
-  chatRepository: Pick<ChatRepository, 'fetchRoomMessages'>,
+  timelines: Pick<Timelines, 'fetchRoomMessages'>,
   searchIndex: SearchIndex,
   roomIds: readonly string[]
 ): Promise<void> {
   const held = await Promise.all(
     roomIds.map(async roomId =>
-      (await chatRepository.fetchRoomMessages(roomId))
+      (await timelines.fetchRoomMessages(roomId))
         .map(message => toIndexedMessage(roomId, message))
         .filter(entry => entry !== null)
     )
@@ -50,14 +50,11 @@ export type SearchMessages = (
  * read (fed by the repository), after adding what it holds now.
  */
 export function makeSearchMessages(deps: {
-  chatRepository: Pick<
-    ChatRepository,
-    'fetchHasOlderMessages' | 'fetchRoomMessages'
-  >
+  timelines: Pick<Timelines, 'fetchHasOlderMessages' | 'fetchRoomMessages'>
   searchIndex: SearchIndex
   analytics: Analytics
 }): SearchMessages {
-  const { chatRepository, searchIndex, analytics } = deps
+  const { timelines, searchIndex, analytics } = deps
 
   return async (roomId, filter, input) => {
     // The query is not tracked: it is what the user is looking for
@@ -78,9 +75,9 @@ export function makeSearchMessages(deps: {
       return { ok: false, error: 'empty_query' }
     }
 
-    await indexHeldMessages(chatRepository, searchIndex, [roomId])
+    await indexHeldMessages(timelines, searchIndex, [roomId])
     const messages = await searchIndex.fetchMatches(roomId, filter)
-    const isComplete = !(await chatRepository.fetchHasOlderMessages(roomId))
+    const isComplete = !(await timelines.fetchHasOlderMessages(roomId))
     analytics.track({
       name: 'room_search_completed',
       roomId,
@@ -105,16 +102,16 @@ export type SearchAllMessages = (
  * what the rooms given hold now (the first sync does not feed the index).
  */
 export function makeSearchAllMessages(deps: {
-  chatRepository: Pick<ChatRepository, 'fetchRoomMessages'>
+  timelines: Pick<Timelines, 'fetchRoomMessages'>
   searchIndex: SearchIndex
 }): SearchAllMessages {
-  const { chatRepository, searchIndex } = deps
+  const { timelines, searchIndex } = deps
   return async (query, roomIds) => {
     const filter = { query, senderId: null, since: null, hasFile: false }
     if (isEmptyFilter(filter)) return []
     // ponytail: reads every held timeline at each search; a "seen" set per
     // room if accounts of thousands of rooms make it slow
-    await indexHeldMessages(chatRepository, searchIndex, roomIds)
+    await indexHeldMessages(timelines, searchIndex, roomIds)
     const found = await searchIndex.fetchMatches(null, filter)
     return found.slice(0, SPOTCHAT_MESSAGE_LIMIT)
   }

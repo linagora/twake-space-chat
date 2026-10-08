@@ -1,37 +1,10 @@
+import {
+  buildEmojiCatalog,
+  type EmojiCatalog,
+  type RawEmoji
+} from '@/domain/emojiCatalog'
 import { matchEmojis } from '@/domain/emojiShortcode'
 import { type ComposerSuggestion } from '@/ds/Composer/Composer'
-import { type EmojiCategory } from '@/ds/EmojiPicker/EmojiPicker'
-
-import { type Translate } from './useI18n'
-
-// ponytail: 64 common emojis; a searchable full set (Unicode data) when users
-// ask for one
-// prettier-ignore
-const CATEGORIES: readonly { id: string; emojis: readonly string[] }[] = [
-  {
-    id: 'smileys',
-    emojis: [
-      '😀', '😁', '😂', '🤣', '😊', '😍', '😘', '😎',
-      '🤔', '🙄', '😅', '😉', '😮', '😢', '😭', '😡',
-      '🥳', '😴', '🤯', '😬', '🙃', '😇', '🤗', '🫡'
-    ]
-  },
-  {
-    id: 'gestures',
-    emojis: [
-      '👍', '👎', '👏', '🙌', '🙏', '💪', '👋', '🤝',
-      '✌️', '🤞', '👌', '👀', '🫶', '☝️', '🤷', '🙋'
-    ]
-  },
-  {
-    id: 'symbols',
-    emojis: [
-      '❤️', '🧡', '💛', '💚', '💙', '💜', '🔥', '✨',
-      '🎉', '✅', '❌', '⚠️', '💯', '⭐', '🚀', '💡',
-      '📌', '📎', '📅', '☕', '🍕', '🏆', '🐛', '🔒'
-    ]
-  }
-]
 
 /** The emojis offered after « :sm » in the composer: 😄 :smile:… */
 export function emojiSuggestions(query: string): ComposerSuggestion[] {
@@ -43,18 +16,32 @@ export function emojiSuggestions(query: string): ComposerSuggestion[] {
   }))
 }
 
-/** `recent`: the emojis used lately, shown first when there are some. */
-export function emojiCategories(
-  t: Translate,
-  recent: readonly string[] = []
-): EmojiCategory[] {
-  return [
-    ...(recent.length > 0
-      ? [{ label: t('emoji.recent'), emojis: recent }]
-      : []),
-    ...CATEGORIES.map(category => ({
-      label: t(`emoji.${category.id}`),
-      emojis: category.emojis
-    }))
-  ]
+// The names and tags of the emojis in each language of the app (emojibase,
+// CLDR): one chunk each, loaded when a picker opens first.
+const english = (): Promise<{ default: unknown }> =>
+  import('emojibase-data/en/compact.json')
+const DATA: Record<string, () => Promise<{ default: unknown }>> = {
+  en: english,
+  fr: () => import('emojibase-data/fr/compact.json'),
+  de: () => import('emojibase-data/de/compact.json'),
+  es: () => import('emojibase-data/es/compact.json'),
+  it: () => import('emojibase-data/it/compact.json'),
+  ru: () => import('emojibase-data/ru/compact.json'),
+  vi: () => import('emojibase-data/vi/compact.json')
+}
+
+const loaded = new Map<string, Promise<EmojiCatalog>>()
+
+/** The catalog of the language (`fr-FR`: `fr`; unknown: English). */
+export function loadEmojiCatalog(lang: string): Promise<EmojiCatalog> {
+  const code = lang.slice(0, 2).toLowerCase()
+  const key = code in DATA ? code : 'en'
+  let catalog = loaded.get(key)
+  if (!catalog) {
+    catalog = (DATA[key] ?? english)().then(module =>
+      buildEmojiCatalog(module.default as RawEmoji[])
+    )
+    loaded.set(key, catalog)
+  }
+  return catalog
 }

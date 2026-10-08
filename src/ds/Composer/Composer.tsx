@@ -23,7 +23,7 @@ import {
   type ScribeProps
 } from './FormatToolbar'
 import { SuggestionList } from './SuggestionList'
-import { type TextFormat } from './applyFormat'
+import { pasteLink, type TextFormat } from './applyFormat'
 import { isInCodeBlock } from './isInCodeBlock'
 import {
   closeCodeBlock,
@@ -35,8 +35,6 @@ import {
 import { type ComposerSuggestion, type ComposerTrigger } from './types'
 import { useFormatting } from './useFormatting'
 import { useSuggestions } from './useSuggestions'
-import { EmojiPicker, type EmojiCategory } from '../EmojiPicker/EmojiPicker'
-import { TypingIndicator } from '../TypingIndicator/TypingIndicator'
 import { Gif, Mic, Smiley } from '../icons'
 import { arriving } from '../motion'
 import { wallpaper } from '../wallpaper'
@@ -50,6 +48,8 @@ export interface ComposerContext {
   text: string
   cancelLabel: string
   onCancel: () => void
+  /** The caption of a file may be emptied: send stays enabled. */
+  allowEmpty?: boolean
 }
 
 export interface ComposerProps {
@@ -111,12 +111,9 @@ export interface ComposerProps {
   /** An emoji button in the pill that inserts at the caret; absent: none. */
   emoji?: {
     buttonLabel: string
-    pickerLabel: string
-    categories: readonly EmojiCategory[]
-    labelFor: (emoji: string) => string
+    /** The picker, to drop in the popover; `onPick` inserts the emoji. */
+    picker: (onPick: (emoji: string) => void) => ReactElement
   }
-  /** « Pierre is typing… » on the top edge of the field; null: nobody. */
-  typing?: string | null
   /**
    * The formatting toolbar over the text, as in Slack (bold, lists, code
    * blocks…), folded behind a tab at the top left of the field until the
@@ -160,7 +157,6 @@ export function Composer({
   voice,
   emoji,
   formatting,
-  typing = null,
   scribe,
   focusKey
 }: ComposerProps): ReactElement {
@@ -198,7 +194,8 @@ export function Composer({
   // of the theme; its tab takes the same
   const edge =
     'color-mix(in srgb, var(--twake-palette-text-secondary) 75%, transparent)'
-  const canSend = !disabled && message.trim() !== ''
+  const canSend =
+    !disabled && (message.trim() !== '' || context?.allowEmpty === true)
   const roundButton = {
     width: 48,
     height: 48,
@@ -377,50 +374,6 @@ export function Composer({
       sx={theme => ({ px: 2, py: 1, ...wallpaper(theme) })}
       data-testid="composer"
     >
-      {context ? (
-        <Box
-          data-testid="composer-context"
-          sx={{
-            // Used many times a day: barely a motion
-            ...arriving('translateY(4px)', 125),
-            display: 'flex',
-            alignItems: 'center',
-            gap: 1,
-            mb: 1,
-            pl: 1.5,
-            pr: 0.5,
-            py: 0.5,
-            borderLeft: 3,
-            borderColor: 'primary.main',
-            // A card over the wallpaper of the conversation, readable on it
-            borderRadius: '0 12px 12px 0',
-            backgroundColor: 'background.paper'
-          }}
-        >
-          <Box sx={{ flex: 1, minWidth: 0, typography: 'body2' }}>
-            <Box sx={{ fontWeight: 500, color: 'primary.main' }}>
-              {context.title}
-            </Box>
-            <Box
-              sx={{
-                color: 'text.secondary',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap'
-              }}
-            >
-              {context.text}
-            </Box>
-          </Box>
-          <IconAction
-            size="small"
-            label={context.cancelLabel}
-            onClick={context.onCancel}
-          >
-            <Icon icon={Cross} />
-          </IconAction>
-        </Box>
-      ) : null}
       <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1.5 }}>
         <Box
           sx={{
@@ -435,37 +388,57 @@ export function Composer({
             backgroundColor: 'background.paper'
           }}
         >
-          {/* On the edge of the field, behind the tab and after it; over the
-              end of the timeline, it lets the clicks through */}
-          <Box
-            sx={{
-              position: 'absolute',
-              bottom: '100%',
-              left: 0,
-              right: 0,
-              pointerEvents: 'none'
-            }}
-          >
-            <TypingIndicator
-              label={typing}
-              sx={{
-                left: 12,
-                right: 12,
-                height: 24,
-                py: 0,
-                pl: formatting ? '48px' : 1.5,
-                pr: 1.5,
-                lineHeight: '24px',
-                borderRadius: '8px 8px 0 0'
-              }}
-            />
-          </Box>
           {formatting ? (
             <FormatTab
               label={formatting.label}
               formatting={formats}
               edge={edge}
             />
+          ) : null}
+          {context ? (
+            <Box
+              data-testid="composer-context"
+              sx={{
+                // Used many times a day: barely a motion
+                ...arriving('translateY(4px)', 125),
+                display: 'flex',
+                alignItems: 'center',
+                gap: 1,
+                // Inside the field, 4 px from its edge: the field keeps its
+                // border all around and the formatting tab sits above both
+                m: '4px 4px 0',
+                pl: 1.5,
+                pr: 0.5,
+                py: 0.5,
+                borderLeft: 3,
+                borderColor: 'primary.main',
+                borderRadius: '0 8px 8px 0',
+                backgroundColor: 'action.hover'
+              }}
+            >
+              <Box sx={{ flex: 1, minWidth: 0, typography: 'body2' }}>
+                <Box sx={{ fontWeight: 500, color: 'primary.main' }}>
+                  {context.title}
+                </Box>
+                <Box
+                  sx={{
+                    color: 'text.secondary',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap'
+                  }}
+                >
+                  {context.text}
+                </Box>
+              </Box>
+              <IconAction
+                size="small"
+                label={context.cancelLabel}
+                onClick={context.onCancel}
+              >
+                <Icon icon={Cross} />
+              </IconAction>
+            </Box>
           ) : null}
           {suggestions.suggestions.length > 0 && suggestions.kind ? (
             <SuggestionList
@@ -588,6 +561,26 @@ export function Composer({
                       }
                     }}
                     onPaste={event => {
+                      const field = event.target as HTMLTextAreaElement
+                      const link =
+                        index === editing
+                          ? pasteLink(
+                              text,
+                              field.selectionStart,
+                              field.selectionEnd,
+                              event.clipboardData.getData('text/plain')
+                            )
+                          : null
+                      if (link) {
+                        event.preventDefault()
+                        changeText(
+                          text.slice(0, link.from) +
+                            link.insert +
+                            text.slice(link.to),
+                          link.selection[1]
+                        )
+                        return
+                      }
                       // A pasted file (a screenshot) is sent like an attached one
                       const files = [...event.clipboardData.files]
                       if (files.length === 0 || !onAttach) return
@@ -646,12 +639,7 @@ export function Composer({
                     setEmojiAnchor(null)
                   }}
                 >
-                  <EmojiPicker
-                    label={emoji.pickerLabel}
-                    categories={emoji.categories}
-                    labelFor={emoji.labelFor}
-                    onPick={insertEmoji}
-                  />
+                  {emoji.picker(insertEmoji)}
                 </Popover>
               </>
             ) : null}

@@ -2,6 +2,8 @@
 // of allowed tags before it is rendered.
 import DOMPurify from 'dompurify'
 
+import { splitLinks } from './linkify'
+
 const ALLOWED_TAGS = [
   'a',
   'b',
@@ -44,14 +46,47 @@ DOMPurify.addHook('afterSanitizeAttributes', node => {
   }
 })
 
+/** Bare web addresses in the text of the HTML become links, as in plain text. */
+function linkifyText(html: string): string {
+  const template = document.createElement('template')
+  template.innerHTML = html
+  const walker = document.createTreeWalker(
+    template.content,
+    NodeFilter.SHOW_TEXT
+  )
+  const texts: Text[] = []
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (!(node.parentElement?.closest('a, code, pre') ?? null)) {
+      texts.push(node as Text)
+    }
+  }
+  for (const node of texts) {
+    const parts = splitLinks(node.data)
+    if (parts.length === 1 && typeof parts[0] === 'string') continue
+    node.replaceWith(
+      ...parts.map(part => {
+        if (typeof part === 'string') return part
+        // Phone numbers are linked in plain text only
+        if ('phone' in part) return part.phone
+        const a = document.createElement('a')
+        a.setAttribute('href', part.href)
+        a.textContent = part.text
+        a.target = '_blank'
+        a.rel = 'noreferrer noopener'
+        return a
+      })
+    )
+  }
+  return template.innerHTML
+}
+
 /** The formatted body without the quote of a reply (`<mx-reply>`), sanitised. */
 export function sanitizeMessageHtml(html: string): string {
-  return DOMPurify.sanitize(
-    html.replace(/<mx-reply>[\s\S]*?<\/mx-reply>/g, ''),
-    {
+  return linkifyText(
+    DOMPurify.sanitize(html.replace(/<mx-reply>[\s\S]*?<\/mx-reply>/g, ''), {
       ALLOWED_TAGS,
       ALLOWED_ATTR,
       ALLOWED_URI_REGEXP: /^(?:https?|mailto):/i
-    }
+    })
   )
 }

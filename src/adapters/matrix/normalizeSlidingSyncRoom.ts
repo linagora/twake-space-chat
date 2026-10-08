@@ -4,7 +4,12 @@ import { type IStateEvent } from 'matrix-js-sdk/lib/sync-accumulator'
 
 import { isRecord } from '@/domain/json'
 import { type RoomReadState } from '@/domain/readState'
-import { computeRoomKind, VOICE_ROOM_TYPE, type Room } from '@/domain/room'
+import {
+  computeRoomKind,
+  PAGE_ROOM_TYPE,
+  VOICE_ROOM_TYPE,
+  type Room
+} from '@/domain/room'
 
 import { readEventPowerLevel, readPowerLevel } from './powerLevels'
 
@@ -46,6 +51,8 @@ export function normalizeSlidingSyncRoom(
 ): SlidingSyncRoomSnapshot {
   let isSpace = previous?.room.isSpace === true
   let isVoice = previous?.room.isVoice === true
+  let isPage = previous?.room.isPage === true
+  let createdAt = previous?.room.createdAt
   // Encryption cannot be turned off once on
   let isEncrypted = previous?.room.isEncrypted === true
   let alias = previous?.room.alias
@@ -61,6 +68,8 @@ export function normalizeSlidingSyncRoom(
     if (event.type === 'm.room.create') {
       isSpace = content.type === 'm.space'
       isVoice = content.type === VOICE_ROOM_TYPE
+      isPage = content.type === PAGE_ROOM_TYPE
+      createdAt = event.origin_server_ts
     } else if (event.type === 'm.room.encryption') {
       isEncrypted = true
     } else if (event.type === 'm.room.canonical_alias') {
@@ -107,6 +116,8 @@ export function normalizeSlidingSyncRoom(
       isSpace,
       ...(alias ? { alias } : {}),
       ...(isVoice ? { isVoice } : {}),
+      ...(isPage ? { isPage } : {}),
+      ...(createdAt !== undefined ? { createdAt } : {}),
       ...(isEncrypted ? { isEncrypted } : {}),
       kind: computeRoomKind({
         isDirect: data.is_dm ?? previous?.room.kind === 'direct',

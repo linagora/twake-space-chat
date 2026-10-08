@@ -1,4 +1,4 @@
-import { type ChatRepository } from '@/application/ports/ChatRepository'
+import { type Timelines } from '@/application/ports/Timelines'
 
 /** How long the server shows the user as typing after one notice. */
 export const TYPING_TIMEOUT_MS = 6000
@@ -8,9 +8,9 @@ export const TYPING_RESEND_MS = 4000
 export type FetchTypingNames = (roomId: string) => Promise<readonly string[]>
 
 export function makeFetchTypingNames(deps: {
-  chatRepository: Pick<ChatRepository, 'fetchTypingNames'>
+  timelines: Pick<Timelines, 'fetchTypingNames'>
 }): FetchTypingNames {
-  return roomId => deps.chatRepository.fetchTypingNames(roomId)
+  return roomId => deps.timelines.fetchTypingNames(roomId)
 }
 
 /**
@@ -24,10 +24,10 @@ export type NotifyTyping = (roomId: string, isTyping: boolean) => void
  * while the user types; « stopped » only after a « typing ».
  */
 export function makeNotifyTyping(deps: {
-  chatRepository: Pick<ChatRepository, 'saveTyping'>
+  timelines: Pick<Timelines, 'saveTyping'>
   now: () => number
 }): NotifyTyping {
-  const { chatRepository, now } = deps
+  const { timelines, now } = deps
   const lastSentAt = new Map<string, number>()
 
   return (roomId, isTyping) => {
@@ -39,6 +39,6 @@ export function makeNotifyTyping(deps: {
       if (last === undefined) return
       lastSentAt.delete(roomId)
     }
-    void chatRepository.saveTyping(roomId, isTyping, TYPING_TIMEOUT_MS)
+    void timelines.saveTyping(roomId, isTyping, TYPING_TIMEOUT_MS)
   }
 }

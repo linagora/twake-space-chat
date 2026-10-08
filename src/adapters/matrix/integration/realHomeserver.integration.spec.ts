@@ -18,6 +18,7 @@ import { makeFetchSpaceRoomSummaries } from '@/application/useCases/fetchSpaceRo
 import { makeMarkRoomAsRead } from '@/application/useCases/markRoomAsRead'
 import { makeSendMessage } from '@/application/useCases/sendMessage'
 
+import { chatPorts } from './chatPorts'
 import { waitFor } from './chatUsers'
 import { signInThroughSso } from './ssoSignIn'
 
@@ -108,9 +109,10 @@ describe('a real Synapse', () => {
     )
     repository = bobChat.repository
     app = createChatApp({
-      chatRepository: repository,
+      ...chatPorts(repository),
       roomManagement: bobChat.roomManagement,
       encryption: bobChat.encryption,
+      verification: bobChat.verification,
       analytics
     })
   }, 90_000)
@@ -135,7 +137,7 @@ describe('a real Synapse', () => {
 
   it('lists the space and the channel inside it', async () => {
     const rooms = await waitFor(async () => {
-      const found = await repository.fetchSpaceRooms(spaceId)
+      const found = await repository.roomList.fetchSpaceRooms(spaceId)
       return found.length > 0 && found
     })
 
@@ -146,7 +148,7 @@ describe('a real Synapse', () => {
   })
 
   it('shows the messages of the channel with the card of the thread', async () => {
-    const fetchChatView = makeFetchChatView({ chatRepository: repository })
+    const fetchChatView = makeFetchChatView({ ...chatPorts(repository) })
 
     const view = await waitFor(async () => {
       const current = await fetchChatView(roomId)
@@ -175,10 +177,10 @@ describe('a real Synapse', () => {
   it('makes the room unread for a reply in a thread, then reads it all', async () => {
     const analytics = new InMemoryAnalytics()
     const fetchSummaries = makeFetchSpaceRoomSummaries({
-      chatRepository: repository
+      ...chatPorts(repository)
     })
     const markRoomAsRead = makeMarkRoomAsRead({
-      chatRepository: repository,
+      ...chatPorts(repository),
       analytics
     })
 
@@ -201,7 +203,7 @@ describe('a real Synapse', () => {
 
   it('sends a message that the other user receives', async () => {
     const sendMessage = makeSendMessage({
-      chatRepository: repository,
+      ...chatPorts(repository),
       analytics: new InMemoryAnalytics()
     })
 

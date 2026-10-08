@@ -1,5 +1,6 @@
 import { InMemoryNotifier } from '@/adapters/memory/InMemoryNotifier'
 import { InMemorySearchIndex } from '@/adapters/memory/InMemorySearchIndex'
+import { type AccountPrefs } from '@/application/ports/AccountPrefs'
 import { type Analytics } from '@/application/ports/Analytics'
 import { type BotProvisioning } from '@/application/ports/BotProvisioning'
 import { type CallMedia } from '@/application/ports/CallMedia'
@@ -13,6 +14,8 @@ import { type Encryption } from '@/application/ports/Encryption'
 import { type Gifs } from '@/application/ports/Gifs'
 import { type MailComposer } from '@/application/ports/MailComposer'
 import { type MeetingActions } from '@/application/ports/MeetingActions'
+import { type MessageSender } from '@/application/ports/MessageSender'
+import { type NotificationRules } from '@/application/ports/NotificationRules'
 import { type Notifier } from '@/application/ports/Notifier'
 import { type Polls } from '@/application/ports/Polls'
 import {
@@ -22,11 +25,14 @@ import {
 import { type PushPusher } from '@/application/ports/PushPusher'
 import { type PushSubscriber } from '@/application/ports/PushSubscriber'
 import { type RecoveryVault } from '@/application/ports/RecoveryVault'
+import { type RoomList } from '@/application/ports/RoomList'
 import { type RoomListCache } from '@/application/ports/RoomListCache'
 import { type RoomManagement } from '@/application/ports/RoomManagement'
 import { type Scribe } from '@/application/ports/Scribe'
 import { type SearchIndex } from '@/application/ports/SearchIndex'
+import { type Timelines } from '@/application/ports/Timelines'
 import { type UserSettings } from '@/application/ports/UserSettings'
+import { type Verification } from '@/application/ports/Verification'
 import {
   makeAnalyticsConsent,
   makeTrackPage,
@@ -62,6 +68,7 @@ import {
   makeVerifyDevice
 } from '@/application/useCases/deviceSecurity'
 import {
+  makeBlockDevice,
   makeFetchDevices,
   makeRemoveDevice,
   makeRenameDevice,
@@ -123,6 +130,14 @@ import {
   makeWatchNotifications
 } from '@/application/useCases/notifications'
 import {
+  makeAnswerFollowRequest,
+  makeFetchFollowRequests,
+  makeFetchPageStyle,
+  makeFetchPublicPages,
+  makeFollowPage,
+  makeSavePageStyle
+} from '@/application/useCases/pages'
+import {
   makeCreatePoll,
   makeEndPoll,
   makeVotePoll
@@ -144,6 +159,7 @@ import {
 import {
   makeAnswerInvite,
   makeCreateRoom,
+  makeSetChannelSuggestions,
   makeFetchArchive,
   makeFetchInvites,
   makeForgetRoom,
@@ -175,6 +191,7 @@ import {
   makeFetchStatus,
   makeSetStatus
 } from '@/application/useCases/status'
+import { makeOpenSupport } from '@/application/useCases/support'
 import {
   makeFetchThreadMessages,
   makeFetchThreadFollow,
@@ -198,12 +215,20 @@ import { type WebPushConfig } from '@/domain/webPush'
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type -- its return type is ChatApp
 export function createChatApp(deps: {
   chatRepository: ChatRepository
+  timelines: Timelines
+  messageSender: MessageSender
+  notificationRules: NotificationRules
+  accountPrefs: AccountPrefs
+  roomList: RoomList
   roomManagement: RoomManagement
   encryption: Encryption
+  verification: Verification
   analytics: Analytics
   /** Absent without a ToM server. */
   directory?: Directory
   botProvisioning?: BotProvisioning
+  /** The listener of the suggestions (D74); absent without one in the well-known. */
+  suggestionsUserId?: string | null
   /** Absent without a ToM server. */
   recoveryVault?: RecoveryVault
   /** Absent without ToM or without common settings (D38). */
@@ -233,6 +258,8 @@ export function createChatApp(deps: {
   /** Absent without Meet behind the calls (D30). */
   meetingActions?: MeetingActions
   meetFeatures?: MeetFeatures | null
+  /** The Matrix id of the support contact; absent: no « Contact support » (D12). */
+  supportContact?: string | null
   /** Absent without Twake Drive and the Twake SSO (D36). */
   drivePicker?: DrivePicker
   /** Absent without the stack of the workplace and the Twake SSO (D53). */
@@ -247,11 +274,18 @@ export function createChatApp(deps: {
 }) {
   const {
     chatRepository,
+    timelines,
+    messageSender,
+    notificationRules,
+    accountPrefs,
+    roomList,
     roomManagement,
     encryption,
+    verification,
     analytics,
     directory,
     botProvisioning,
+    suggestionsUserId = null,
     recoveryVault,
     userSettings,
     contactsVisibility,
@@ -264,6 +298,7 @@ export function createChatApp(deps: {
     callMedia,
     meetingActions,
     meetFeatures,
+    supportContact,
     drivePicker,
     scribe,
     mailComposer,
@@ -272,9 +307,17 @@ export function createChatApp(deps: {
     gifs,
     notifier = new InMemoryNotifier()
   } = deps
-  const markRoomAsRead = makeMarkRoomAsRead({ chatRepository, analytics })
+  const markRoomAsRead = makeMarkRoomAsRead({
+    chatRepository,
+    roomList,
+    analytics
+  })
   const manage = { roomManagement, analytics }
-  const sendAttachment = makeSendAttachment({ chatRepository, analytics })
+  const sendAttachment = makeSendAttachment({
+    chatRepository,
+    messageSender,
+    analytics
+  })
   // Without an index of the device, what this page has read
   const searchIndex = deps.searchIndex ?? new InMemorySearchIndex()
   const openMyAssistant = botProvisioning
@@ -307,13 +350,20 @@ export function createChatApp(deps: {
         ? makeCallControls({
             calls,
             callMedia,
-            chatRepository,
+            roomList,
             analytics,
             meetingActions,
             meetFeatures
           })
         : null,
-    createRoom: makeCreateRoom(manage),
+    createRoom: makeCreateRoom({ ...manage, suggestionsUserId }),
+    /** Null without a listener in the well-known (D74): no section. */
+    channelSuggestions: suggestionsUserId
+      ? {
+          userId: suggestionsUserId,
+          set: makeSetChannelSuggestions({ ...manage, suggestionsUserId })
+        }
+      : null,
     startDirectChat: makeStartDirectChat(manage),
     fetchInvites: makeFetchInvites(manage),
     answerInvite: makeAnswerInvite(manage),
@@ -342,40 +392,50 @@ export function createChatApp(deps: {
     saveRoomAvatar: makeSaveRoomAvatar(manage),
     fetchSpaceChildren: makeFetchSpaceChildren(manage),
     fetchPublicRooms: makeFetchPublicRooms(manage),
+    fetchPublicPages: makeFetchPublicPages(manage),
+    followPage: makeFollowPage(manage),
+    fetchFollowRequests: makeFetchFollowRequests(manage),
+    answerFollowRequest: makeAnswerFollowRequest(manage),
+    fetchPageStyle: makeFetchPageStyle(manage),
+    savePageStyle: makeSavePageStyle(manage),
     markSpaceAsRead: makeMarkSpaceAsRead({
-      chatRepository,
+      roomList,
       analytics,
       markRoomAsRead
     }),
-    fetchRoomList: makeFetchRoomList({ chatRepository, roomListCache }),
+    fetchRoomList: makeFetchRoomList({
+      chatRepository,
+      roomList,
+      roomListCache
+    }),
     fetchSyncState: makeFetchSyncState({ chatRepository }),
     openRoom: makeOpenRoom({ chatRepository, analytics }),
-    loadMoreRooms: makeLoadMoreRooms({ chatRepository, analytics }),
-    fetchChatView: makeFetchChatView({ chatRepository }),
-    fetchThreadMessages: makeFetchThreadMessages({ chatRepository }),
+    loadMoreRooms: makeLoadMoreRooms({ roomList, analytics }),
+    fetchChatView: makeFetchChatView({ timelines }),
+    fetchThreadMessages: makeFetchThreadMessages({ timelines }),
     trackThreadOpened: makeTrackThreadOpened({ analytics }),
-    replyInThread: makeReplyInThread({ chatRepository, analytics }),
-    fetchThreadResolution: makeFetchThreadResolution({ chatRepository }),
-    saveThreadResolved: makeSaveThreadResolved({ chatRepository, analytics }),
-    fetchThreadFollow: makeFetchThreadFollow({ chatRepository }),
-    saveThreadPref: makeSaveThreadPref({ chatRepository, analytics }),
+    replyInThread: makeReplyInThread({ messageSender, analytics }),
+    fetchThreadResolution: makeFetchThreadResolution({ timelines }),
+    saveThreadResolved: makeSaveThreadResolved({ timelines, analytics }),
+    fetchThreadFollow: makeFetchThreadFollow({ accountPrefs }),
+    saveThreadPref: makeSaveThreadPref({ accountPrefs, analytics }),
     fetchMedia: makeFetchMedia({ chatRepository }),
     fetchLinkPreview: makeFetchLinkPreview({ chatRepository }),
     fetchChannelThreads: makeFetchChannelThreads({ chatRepository }),
-    fetchSpaceRoomSummaries: makeFetchSpaceRoomSummaries({ chatRepository }),
-    sendMessage: makeSendMessage({ chatRepository, analytics }),
-    editMessage: makeEditMessage({ chatRepository, analytics }),
-    deleteMessage: makeDeleteMessage({ chatRepository, analytics }),
-    retryMessage: makeRetryMessage({ chatRepository, analytics }),
-    discardMessage: makeDiscardMessage({ chatRepository, analytics }),
-    toggleReaction: makeToggleReaction({ chatRepository, analytics }),
+    fetchSpaceRoomSummaries: makeFetchSpaceRoomSummaries({ roomList }),
+    sendMessage: makeSendMessage({ messageSender, analytics }),
+    editMessage: makeEditMessage({ messageSender, analytics }),
+    deleteMessage: makeDeleteMessage({ messageSender, analytics }),
+    retryMessage: makeRetryMessage({ messageSender, analytics }),
+    discardMessage: makeDiscardMessage({ messageSender, analytics }),
+    toggleReaction: makeToggleReaction({ messageSender, analytics }),
     copyMessageLink: makeCopyMessageLink({
       analytics,
       writeText: text => navigator.clipboard.writeText(text)
     }),
     discardRoomSession: makeDiscardRoomSession({ encryption, analytics }),
-    fetchTypingNames: makeFetchTypingNames({ chatRepository }),
-    fetchBotCommands: makeFetchBotCommands({ chatRepository }),
+    fetchTypingNames: makeFetchTypingNames({ timelines }),
+    fetchBotCommands: makeFetchBotCommands({ timelines }),
     /** The assistant of the user (D27); null without ToM. */
     fetchMyBot: botProvisioning ? makeFetchMyBot({ botProvisioning }) : null,
     /** Asks for the identity of the assistant back (D27); null without ToM. */
@@ -396,9 +456,18 @@ export function createChatApp(deps: {
     /** Where the user changes the common settings; null without the page. */
     commonSettingsUrl,
     openMyAssistant,
+    /** Null without a support contact in the well-known. */
+    openSupport: supportContact
+      ? makeOpenSupport({ supportContact, roomManagement, analytics })
+      : null,
     /** Sends a message to the assistant, on request only (D74). */
     askAssistant: openMyAssistant
-      ? makeAskAssistant({ openMyAssistant, chatRepository, analytics })
+      ? makeAskAssistant({
+          openMyAssistant,
+          timelines,
+          messageSender,
+          analytics
+        })
       : null,
     /** Trusts the assistant again on new keys (D27); null without ToM. */
     watchMyAssistantKeys: botProvisioning
@@ -407,12 +476,17 @@ export function createChatApp(deps: {
     inviteMyAssistant: botProvisioning
       ? makeInviteMyAssistant({ botProvisioning, roomManagement, analytics })
       : null,
-    notifyTyping: makeNotifyTyping({ chatRepository, now: Date.now }),
+    notifyTyping: makeNotifyTyping({ timelines, now: Date.now }),
     markRoomAsRead,
-    markRoomAsUnread: makeMarkRoomAsUnread({ chatRepository, analytics }),
-    loadOlderMessages: makeLoadOlderMessages({ chatRepository, analytics }),
+    markRoomAsUnread: makeMarkRoomAsUnread({ roomList, analytics }),
+    loadOlderMessages: makeLoadOlderMessages({ timelines, analytics }),
     sendAttachment,
-    watchNotifications: makeWatchNotifications({ chatRepository, notifier }),
+    watchNotifications: makeWatchNotifications({
+      chatRepository,
+      notificationRules,
+      roomList,
+      notifier
+    }),
     fetchActivity: makeFetchActivity({ chatRepository }),
     fetchNotificationDevice: makeFetchNotificationDevice({ notifier }),
     saveNotificationDevice: makeSaveNotificationDevice({
@@ -422,33 +496,33 @@ export function createChatApp(deps: {
     /** Null without a push gateway: notifications need the tab open. */
     syncWebPush: webPush ? makeSyncWebPush({ ...webPush, notifier }) : null,
     setNotificationLevel: makeSetNotificationLevel({
-      chatRepository,
+      notificationRules,
       analytics
     }),
-    setRoomTag: makeSetRoomTag({ chatRepository, analytics }),
-    ignorePerson: makeIgnorePerson({ chatRepository, analytics }),
-    fetchIgnoredUsers: makeFetchIgnoredUsers({ chatRepository }),
-    reportMessage: makeReportMessage({ chatRepository, analytics }),
-    forwardMessage: makeForwardMessage({ chatRepository, analytics }),
+    setRoomTag: makeSetRoomTag({ roomList, analytics }),
+    ignorePerson: makeIgnorePerson({ timelines, analytics }),
+    fetchIgnoredUsers: makeFetchIgnoredUsers({ timelines }),
+    reportMessage: makeReportMessage({ messageSender, analytics }),
+    forwardMessage: makeForwardMessage({ messageSender, analytics }),
     fetchPins: makeFetchPins({ chatRepository }),
     setPinned: makeSetPinned({ chatRepository, analytics }),
-    fetchSavedMessages: makeFetchSavedMessages({ chatRepository }),
-    setSaved: makeSetSaved({ chatRepository, analytics }),
+    fetchSavedMessages: makeFetchSavedMessages({ accountPrefs }),
+    setSaved: makeSetSaved({ accountPrefs, analytics }),
     fetchMessageVersions: makeFetchMessageVersions({
-      chatRepository,
+      timelines,
       analytics
     }),
-    fetchMessageReaders: makeFetchMessageReaders({ chatRepository, analytics }),
+    fetchMessageReaders: makeFetchMessageReaders({ timelines, analytics }),
     fetchNotificationSettings: makeFetchNotificationSettings({
-      chatRepository
+      notificationRules
     }),
     saveNotificationSettings: makeSaveNotificationSettings({
-      chatRepository,
+      notificationRules,
       analytics
     }),
-    fetchPrivateReceipts: makeFetchPrivateReceipts({ chatRepository }),
+    fetchPrivateReceipts: makeFetchPrivateReceipts({ accountPrefs }),
     savePrivateReceipts: makeSavePrivateReceipts({
-      chatRepository,
+      accountPrefs,
       analytics
     }),
     /** Null when the homeserver has no ToM server: the screens hide contacts. */
@@ -469,23 +543,24 @@ export function createChatApp(deps: {
       ? makeInviteContact({ directory, analytics })
       : null,
     searchMessages: makeSearchMessages({
-      chatRepository,
+      timelines,
       analytics,
       searchIndex
     }),
     /** Spotchat: the messages of every room this device has read. */
     searchAllMessages: makeSearchAllMessages({
-      chatRepository,
+      timelines,
       searchIndex
     }),
     openAttachment: makeOpenAttachment({ chatRepository, analytics }),
     fetchAttachmentPreview: makeFetchAttachmentPreview({ chatRepository }),
-    fetchSharedContent: makeFetchSharedContent({ chatRepository }),
+    fetchSharedContent: makeFetchSharedContent({ timelines }),
     fetchDeviceSecurity: makeFetchDeviceSecurity({ encryption }),
-    verification: makeVerification({ encryption, analytics }),
+    verification: makeVerification({ verification, analytics }),
     fetchDevices: makeFetchDevices({ encryption }),
     removeDevice: makeRemoveDevice({ encryption, analytics }),
     renameDevice: makeRenameDevice({ encryption, analytics }),
+    blockDevice: makeBlockDevice({ encryption, analytics }),
     /** The public key of this device, to compare it with what another client shows. */
     fetchOwnDeviceKey: () => encryption.fetchOwnDeviceKey(),
     resetIdentity: makeResetIdentity({ encryption, analytics, recoveryVault }),

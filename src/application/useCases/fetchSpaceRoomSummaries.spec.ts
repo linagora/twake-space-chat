@@ -2,6 +2,7 @@ import { type RoomReadState } from '@/domain/readState'
 import { type Room } from '@/domain/room'
 import { aRoom } from '@/test/builders'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import { chatPorts } from '@/test/fakes/chatPorts'
 
 import { makeFetchSpaceRoomSummaries } from './fetchSpaceRoomSummaries'
 
@@ -34,7 +35,7 @@ describe('fetchSpaceRoomSummaries', () => {
       rooms: [makeRoom('!a'), makeRoom('!b', ['!other']), makeRoom('!c', [])]
     })
     const fetchSpaceRoomSummaries = makeFetchSpaceRoomSummaries({
-      chatRepository
+      ...chatPorts(chatRepository)
     })
 
     const { rooms } = await fetchSpaceRoomSummaries(SPACE_ID)
@@ -48,7 +49,7 @@ describe('fetchSpaceRoomSummaries', () => {
       readStates: [makeReadState('!a', 0, 1), makeReadState('!b', 2)]
     })
     const fetchSpaceRoomSummaries = makeFetchSpaceRoomSummaries({
-      chatRepository
+      ...chatPorts(chatRepository)
     })
 
     const summaries = await fetchSpaceRoomSummaries(SPACE_ID)
@@ -64,7 +65,7 @@ describe('fetchSpaceRoomSummaries', () => {
       rooms: [makeRoom('!a')]
     })
     const fetchSpaceRoomSummaries = makeFetchSpaceRoomSummaries({
-      chatRepository
+      ...chatPorts(chatRepository)
     })
 
     const summaries = await fetchSpaceRoomSummaries(SPACE_ID)

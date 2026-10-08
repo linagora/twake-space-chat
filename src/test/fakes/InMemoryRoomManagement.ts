@@ -8,7 +8,10 @@ import { type ArchivedRoom } from '@/domain/roomArchive'
 import {
   NO_PERMISSIONS,
   type CreateRoomResult,
+  type FollowRequest,
   type NewRoom,
+  type PageStyle,
+  type PublicPage,
   type PublicRoom,
   type RoomInvite,
   type RoomMemberDetail,
@@ -34,6 +37,10 @@ export class InMemoryRoomManagement implements RoomManagement {
   permissions = new Map<string, RoomPermissions>()
   spaceChildren = new Map<string, SpaceChild[]>()
   publicRooms: PublicRoom[] = []
+  publicPages: PublicPage[] = []
+  readonly knocked: string[] = []
+  followRequests = new Map<string, FollowRequest[]>()
+  readonly pageStyles = new Map<string, PageStyle>()
   #error: RoomManagementError | null = null
 
   /** Makes every following write fail with this error. */
@@ -188,5 +195,38 @@ export class InMemoryRoomManagement implements RoomManagement {
     return Promise.resolve(
       this.publicRooms.filter(room => room.name.toLowerCase().includes(needle))
     )
+  }
+
+  fetchPublicPages(): Promise<readonly PublicPage[]> {
+    return Promise.resolve(this.publicPages)
+  }
+
+  saveKnock(roomIdOrAlias: string): Promise<Result<RoomManagementError>> {
+    return this.#write(() => this.knocked.push(roomIdOrAlias))
+  }
+
+  fetchFollowRequests(roomId: string): Promise<readonly FollowRequest[]> {
+    return Promise.resolve(this.followRequests.get(roomId) ?? [])
+  }
+
+  fetchPageStyle(roomId: string): Promise<PageStyle> {
+    return Promise.resolve(
+      this.pageStyles.get(roomId) ?? { coverUrl: null, accentColor: null }
+    )
+  }
+
+  savePageStyle(
+    roomId: string,
+    change: { cover?: AttachmentUpload; accentColor?: string }
+  ): Promise<Result<RoomManagementError>> {
+    return this.#write(() => {
+      const style = this.pageStyles.get(roomId)
+      this.pageStyles.set(roomId, {
+        coverUrl: change.cover
+          ? `mxc://test/${change.cover.name}`
+          : (style?.coverUrl ?? null),
+        accentColor: change.accentColor ?? style?.accentColor ?? null
+      })
+    })
   }
 }

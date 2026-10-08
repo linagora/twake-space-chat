@@ -12,7 +12,7 @@ import {
   useState
 } from 'react'
 
-import { Box, Popper } from '@linagora/twake-mui'
+import { Box, Menu, MenuItem, Popper } from '@linagora/twake-mui'
 
 import { splitLinks } from './linkify'
 import { sanitizeMessageHtml } from './sanitizeMessageHtml'
@@ -37,6 +37,65 @@ export interface RichTextProps {
    * keyboard focus, without following it. No preview when absent.
    */
   renderLinkPreview?: (href: string) => ReactNode
+  /**
+   * Phone numbers of a plain text become tel: links with a menu (right click
+   * or Shift+F10) to call or copy; plain text when absent.
+   */
+  phone?: {
+    callLabel: (number: string) => string
+    copyLabel: string
+    onAction?: (action: 'call' | 'copy') => void
+  }
+}
+
+/** A phone number: a tel: link, and a menu to call or copy it. */
+function PhoneLink({
+  number,
+  phone
+}: {
+  number: string
+  phone: NonNullable<RichTextProps['phone']>
+}): ReactElement {
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+  const href = `tel:${number.replace(/[^\d+]/g, '')}`
+  const close = (): void => {
+    setAnchor(null)
+  }
+  return (
+    <>
+      <a
+        href={href}
+        onClick={() => phone.onAction?.('call')}
+        onContextMenu={event => {
+          event.preventDefault()
+          setAnchor(event.currentTarget)
+        }}
+      >
+        {number}
+      </a>
+      <Menu open={anchor !== null} anchorEl={anchor} onClose={close}>
+        <MenuItem
+          component="a"
+          href={href}
+          onClick={() => {
+            phone.onAction?.('call')
+            close()
+          }}
+        >
+          {phone.callLabel(number)}
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            void navigator.clipboard.writeText(number).catch(() => undefined)
+            phone.onAction?.('copy')
+            close()
+          }}
+        >
+          {phone.copyLabel}
+        </MenuItem>
+      </Menu>
+    </>
+  )
 }
 
 /** Before a preview opens: a pointer passing by does not ask for one. */
@@ -145,7 +204,8 @@ export function RichText({
   onUserLinkClick,
   onRoomLinkClick,
   parseLink,
-  renderLinkPreview
+  renderLinkPreview,
+  phone
 }: RichTextProps): ReactElement {
   const preview = useLinkPreview(renderLinkPreview !== undefined)
   // A link to a person, a room or a message opens here, not matrix.to
@@ -193,6 +253,12 @@ export function RichText({
         {splitLinks(text).map((part, index) =>
           typeof part === 'string' ? (
             part
+          ) : 'phone' in part ? (
+            phone ? (
+              <PhoneLink key={index} number={part.phone} phone={phone} />
+            ) : (
+              part.phone
+            )
           ) : (
             // As the links of a formatted message: outside the app, without
             // handing it to the target
@@ -202,7 +268,7 @@ export function RichText({
               target="_blank"
               rel="noreferrer noopener"
             >
-              {part.href}
+              {part.text}
             </a>
           )
         )}

@@ -12,9 +12,10 @@ import { findMentionQuery } from '@/ds/Composer/findMentionQuery'
 import { findRoomQuery } from '@/ds/Composer/findRoomQuery'
 import { isInCodeBlock } from '@/ds/Composer/isInCodeBlock'
 
+import { EmojiPickerPanel } from './EmojiPickerPanel'
 import { useChatApp } from './chatAppContext'
 import { composerFormatting } from './composerFormatting'
-import { emojiCategories, emojiSuggestions } from './emojis'
+import { emojiSuggestions } from './emojis'
 import { type useCommandSuggestions } from './useCommandSuggestions'
 import { type useConversationUploads } from './useConversationUploads'
 import { useI18n } from './useI18n'
@@ -27,7 +28,7 @@ import { useScribe } from './useScribe'
  * The composer of a conversation, in the room or in a thread: the same
  * suggestions (people, commands of the assistant, emojis), formatting,
  * Scribe, emoji picker and sources of files. The pane keeps what is its own:
- * the voice message, the poll, the typing state.
+ * the voice message, the poll.
  */
 export function ConversationComposer({
   roomId,
@@ -56,7 +57,7 @@ export function ConversationComposer({
   onTextChange?: (text: string) => void
 } & Pick<
   ComposerProps,
-  'insertion' | 'typing' | 'focusKey' | 'voice' | 'poll'
+  'insertion' | 'focusKey' | 'voice' | 'poll'
 >): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()
@@ -116,9 +117,13 @@ export function ConversationComposer({
       scribe={hasScribe ? scribe : undefined}
       emoji={{
         buttonLabel: t('emoji.insert'),
-        pickerLabel: t('emoji.picker'),
-        categories: emojiCategories(t),
-        labelFor: emoji => t('emoji.insertOne', { emoji })
+        picker: onPick => (
+          <EmojiPickerPanel
+            label={t('emoji.picker')}
+            labelFor={emoji => t('emoji.insertOne', { emoji })}
+            onPick={onPick}
+          />
+        )
       }}
       onTextChange={text => {
         composer.onTextChange(text)

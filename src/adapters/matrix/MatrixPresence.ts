@@ -1,4 +1,4 @@
-import { MatrixError, Method, type MatrixClient } from 'matrix-js-sdk'
+import { MatrixError, type MatrixClient } from 'matrix-js-sdk'
 
 import { wait } from '@/adapters/http'
 import {
@@ -11,38 +11,30 @@ import { type Result } from '@/domain/result'
 
 import { matrixRetryAfterMs } from './retryAfter'
 
-// Sliding sync carries no presence: a second /sync, with no room and no
-// account data, brings the presence events only (D54)
-const PRESENCE_FILTER = JSON.stringify({
-  room: { rooms: [] },
-  account_data: { not_types: ['*'] },
-  presence: {}
-})
-const LONG_POLL_MS = 30_000
-const RETRY_MS = 5_000
+// Sliding sync carries no presence, and a second /sync on the device would
+// take its to-device messages (verification, room keys) away from the
+// sliding sync: the people shown are read again instead
+const POLL_MS = 15_000
+// The user is said online every other reading: Synapse keeps it a minute
+const KEEP_ONLINE_EVERY = 2
+// ponytail: the people shown last; a long session shows many more
+const MAX_WATCHED = 20
 const MAX_RETRY_WAIT_MS = 10_000
 
-interface PresenceSyncResponse {
-  next_batch: string
-  presence?: {
-    events?: {
-      sender?: string
-      content?: {
-        status_msg?: unknown
-        presence?: unknown
-        currently_active?: unknown
-        last_active_ago?: unknown
-      }
-    }[]
-  }
-}
-
-// `last_active_ago` is relative to the answer: fixed to a date on receipt
-function toPresenceState(content: {
+interface PresenceContent {
+  status_msg?: unknown
   presence?: unknown
   currently_active?: unknown
   last_active_ago?: unknown
-}): PresenceState {
+}
+
+function toStatus(content: PresenceContent): string | null {
+  const status = content.status_msg
+  return typeof status === 'string' && status.trim() !== '' ? status : null
+}
+
+// `last_active_ago` is relative to the answer: fixed to a date on receipt
+function toPresenceState(content: PresenceContent): PresenceState {
   return {
     isOnline:
       content.presence === 'online' || content.currently_active === true,
@@ -51,6 +43,12 @@ function toPresenceState(content: {
         ? Date.now() - content.last_active_ago
         : null
   }
+}
+
+/** What was last read of a person shown: a change of either is told. */
+interface Seen {
+  status: string | null
+  isOnline: boolean
 }
 
 /**
@@ -65,6 +63,8 @@ export class MatrixPresence implements Presence {
   }
 
   readonly #listeners = new Set<StatusListener>()
+  /** The people read where they are shown: the last shown last. */
+  readonly #watched = new Map<string, Seen>()
   #abort: AbortController | null = null
 
   // The page pauses it while hidden (`pausedWhileHidden`): it may run in the
@@ -85,59 +85,72 @@ export class MatrixPresence implements Presence {
   }
 
   async #run(signal: AbortSignal): Promise<void> {
-    let since: string | undefined
-    const isAborted = (): boolean => signal.aborted
-    while (!isAborted()) {
-      try {
-        const response =
-          await this.#client.http.authedRequest<PresenceSyncResponse>(
-            Method.Get,
-            '/sync',
-            {
-              filter: PRESENCE_FILTER,
-              timeout: String(since ? LONG_POLL_MS : 0),
-              ...(since ? { since } : {})
-            },
-            undefined,
-            { abortSignal: signal, localTimeoutMs: LONG_POLL_MS + 10_000 }
-          )
-        since = response.next_batch
-        for (const event of response.presence?.events ?? []) {
-          const status = event.content?.status_msg
-          if (event.sender === undefined) continue
-          for (const listener of this.#listeners) {
-            listener(
-              event.sender,
-              typeof status === 'string' && status.trim() !== ''
-                ? status
-                : null,
-              toPresenceState(event.content ?? {})
-            )
-          }
+    for (let tick = 0; !signal.aborted; tick += 1) {
+      // Online while a tab is visible, as the /sync of other clients says
+      if (tick % KEEP_ONLINE_EVERY === 0) await this.#keepOnline()
+      await wait(POLL_MS)
+      for (const userId of [...this.#watched.keys()]) {
+        const content = await this.#read(userId)
+        const known = this.#watched.get(userId)
+        if (!content || !known) continue
+        const state = toPresenceState(content)
+        const status = toStatus(content)
+        if (status === known.status && state.isOnline === known.isOnline) {
+          continue
         }
-      } catch {
-        if (isAborted()) return
-        await wait(RETRY_MS)
+        this.#watched.set(userId, { status, isOnline: state.isOnline })
+        for (const listener of this.#listeners) {
+          listener(userId, status, state)
+        }
       }
     }
   }
 
-  async fetchStatus(userId: string): Promise<string | null> {
+  /** Online again, with the status as it is: a PUT without it clears it. */
+  async #keepOnline(): Promise<void> {
+    const userId = this.#client.getUserId()
+    if (userId === null) return
+    // ponytail: a status saved between the read and the PUT is put back to
+    // the old one; a status kept by this class if users ever see it
+    const content = await this.#read(userId)
+    if (!content) return
+    await this.#client
+      .setPresence({ presence: 'online', status_msg: toStatus(content) ?? '' })
+      .catch(() => undefined)
+  }
+
+  async #read(userId: string): Promise<PresenceContent | null> {
     try {
-      const { status_msg: status } = await this.#client.getPresence(userId)
-      return typeof status === 'string' && status.trim() !== '' ? status : null
+      return await this.#client.getPresence(userId)
     } catch {
-      // Presence off on the server, or a person it does not share: no status
+      // Presence off on the server, or a person it does not share
       return null
     }
   }
 
-  async fetchPresence(userId: string): Promise<PresenceState | null> {
-    try {
-      return toPresenceState(await this.#client.getPresence(userId))
-    } catch {
-      return null
+  /** Read where the person is shown: read again from now on, while listened to. */
+  async #readShown(userId: string): Promise<PresenceContent | null> {
+    const content = await this.#read(userId)
+    this.#watched.delete(userId)
+    this.#watched.set(userId, {
+      status: content ? toStatus(content) : null,
+      isOnline: content ? toPresenceState(content).isOnline : false
+    })
+    const [oldest] = this.#watched.keys()
+    if (this.#watched.size > MAX_WATCHED && oldest !== undefined) {
+      this.#watched.delete(oldest)
     }
+    return content
+  }
+
+  async fetchStatus(userId: string): Promise<string | null> {
+    const content = await this.#readShown(userId)
+    return content ? toStatus(content) : null
+  }
+
+  async fetchPresence(userId: string): Promise<PresenceState | null> {
+    const content = await this.#readShown(userId)
+    return content ? toPresenceState(content) : null
   }
 
   async saveStatus(text: string | null): Promise<Result<SaveStatusError>> {

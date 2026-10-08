@@ -19,14 +19,8 @@ import {
   type VerificationError,
   type VerifyDeviceError
 } from '@/application/ports/Encryption'
-import {
-  type Device,
-  type DeviceSecurity,
-  type DeviceVerification
-} from '@/domain/encryption'
+import { type Device, type DeviceSecurity } from '@/domain/encryption'
 import { type Result } from '@/domain/result'
-
-import { MatrixVerification } from './MatrixVerification'
 
 /**
  * Holds the recovery key for the time of one verification: the SDK asks for
@@ -63,7 +57,6 @@ export class MatrixEncryption implements Encryption {
   readonly #client: MatrixClient
   readonly #recoveryKey: RecoveryKeyHolder
   readonly #reauthenticate: UIAuthCallback<void> | undefined
-  readonly #verification: MatrixVerification
 
   constructor(
     client: MatrixClient,
@@ -74,46 +67,6 @@ export class MatrixEncryption implements Encryption {
     this.#client = client
     this.#recoveryKey = recoveryKey
     this.#reauthenticate = reauthenticate
-    this.#verification = new MatrixVerification(client, async () => {
-      // Verified by another device: it sends the secrets; then the history
-      const crypto = client.getCrypto()
-      await crypto?.checkKeyBackupAndEnable().catch(() => null)
-      crypto?.restoreKeyBackup().catch(() => undefined)
-    })
-  }
-
-  fetchVerification(): Promise<DeviceVerification | null> {
-    return Promise.resolve(this.#verification.fetch())
-  }
-
-  subscribeVerification(listener: () => void): () => void {
-    return this.#verification.subscribe(listener)
-  }
-
-  saveVerificationRequest(
-    deviceId: string | null
-  ): Promise<Result<VerificationError>> {
-    return this.#verification.request(deviceId)
-  }
-
-  saveVerificationAccept(): Promise<Result<VerificationError>> {
-    return this.#verification.accept()
-  }
-
-  saveEmojiComparison(isSame: boolean): Promise<Result<VerificationError>> {
-    return this.#verification.compare(isSame)
-  }
-
-  saveEmojiStart(): Promise<Result<VerificationError>> {
-    return this.#verification.useEmojis()
-  }
-
-  saveScanConfirmation(isOk: boolean): Promise<Result<VerificationError>> {
-    return this.#verification.confirmScan(isOk)
-  }
-
-  saveScannedCode(code: Uint8Array): Promise<Result<VerificationError>> {
-    return this.#verification.scan(code)
   }
 
   async fetchIdentityNeedsApproval(userId: string): Promise<boolean> {
@@ -148,10 +101,6 @@ export class MatrixEncryption implements Encryption {
       this.#client.off(CryptoEvent.UserTrustStatusChanged, onIdentity)
       this.#client.off(CryptoEvent.DevicesUpdated, onDevices)
     }
-  }
-
-  saveVerificationCancel(): Promise<void> {
-    return this.#verification.cancel()
   }
 
   async fetchOwnDeviceKey(): Promise<string | null> {
@@ -381,7 +330,8 @@ export class MatrixEncryption implements Encryption {
           lastSeenAt: device.last_seen_ts ?? null,
           isCurrent: device.device_id === currentId,
           isVerified: status?.crossSigningVerified ?? false,
-          hasEncryption: withKeys?.has(device.device_id) ?? false
+          hasEncryption: withKeys?.has(device.device_id) ?? false,
+          isBlocked: status?.blocked ?? false
         }
       })
     )
@@ -414,6 +364,21 @@ export class MatrixEncryption implements Encryption {
   ): Promise<Result<'request_failed'>> {
     try {
       await this.#client.setDeviceDetails(deviceId, { display_name: name })
+      return { ok: true }
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+  }
+
+  async saveDeviceBlock(
+    deviceId: string,
+    isBlocked: boolean
+  ): Promise<Result<'request_failed'>> {
+    const userId = this.#client.getUserId()
+    const crypto = this.#client.getCrypto()
+    if (!userId || !crypto) return { ok: false, error: 'request_failed' }
+    try {
+      await crypto.setDeviceBlocked(userId, deviceId, isBlocked)
       return { ok: true }
     } catch {
       return { ok: false, error: 'request_failed' }

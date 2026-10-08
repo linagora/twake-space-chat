@@ -152,6 +152,53 @@ export function startsGroup(
   )
 }
 
+/** Images sent at most this far apart show as one album. */
+const ALBUM_GAP_MS = 60_000
+/** ponytail: ten tiles at most, as Telegram; the rest starts another album. */
+const ALBUM_MAX = 10
+
+/** An image without caption, reply nor thread: it may join an album. */
+function isAlbumImage(message: Message): boolean {
+  return (
+    message.attachment?.kind === 'image' &&
+    message.text === '' &&
+    message.replyTo === null &&
+    message.thread === null &&
+    message.notice === null &&
+    message.undecryptable === null &&
+    message.sendStatus === 'sent'
+  )
+}
+
+/**
+ * The messages in runs: the images one person sent together (no caption,
+ * within a minute, the same day) make one run, an album; any other message
+ * is a run of its own. `breakBefore` starts a new run, as the first unread.
+ */
+export function groupAlbums(
+  messages: readonly Message[],
+  breakBefore: string | null = null
+): Message[][] {
+  const runs: Message[][] = []
+  messages.forEach((message, index) => {
+    const run = runs.at(-1)
+    const previous = run?.at(-1)
+    const joins =
+      run !== undefined &&
+      previous !== undefined &&
+      run.length < ALBUM_MAX &&
+      message.id !== breakBefore &&
+      isAlbumImage(previous) &&
+      isAlbumImage(message) &&
+      previous.senderId === message.senderId &&
+      message.sentAt - previous.sentAt <= ALBUM_GAP_MS &&
+      !startsDay(messages, index)
+    if (joins) run.push(message)
+    else runs.push([message])
+  })
+  return runs
+}
+
 /** The first message of a day: a day divider goes above it. */
 export function startsDay(
   messages: readonly Message[],
@@ -165,11 +212,13 @@ export function startsDay(
   )
 }
 
-/** A text of the user that can still be corrected. */
+/** A text, or the caption of a file, of the user that can still be corrected. */
 export function isEditable(message: Message): boolean {
   return (
     message.isOwn &&
-    !message.attachment &&
+    !message.attachment?.voice &&
+    !message.location &&
+    !message.poll &&
     !message.undecryptable &&
     !message.notice
   )

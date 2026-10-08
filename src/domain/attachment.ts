@@ -1,3 +1,5 @@
+import { type Mention } from './mention'
+
 export type AttachmentKind = 'image' | 'video' | 'audio' | 'file'
 
 export interface Attachment {
@@ -74,6 +76,8 @@ export interface AttachmentUpload {
   duration?: number | null
   /** What the user wrote under the file; empty or absent: none. */
   caption?: string
+  /** The people picked while writing the caption; only those it still names are notified. */
+  captionMentions?: readonly Mention[]
   /** Sends the file as a voice message (D54). */
   voice?: VoiceInfo
 }

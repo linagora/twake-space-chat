@@ -5,6 +5,7 @@ import {
   type RoomListItem,
   type RoomRequestError
 } from '@/application/ports/ChatRepository'
+import { type RoomList } from '@/application/ports/RoomList'
 import {
   type RoomFlags,
   type RoomReadState,
@@ -24,7 +25,11 @@ import {
   type SlidingSyncRoomSnapshot
 } from './normalizeSlidingSyncRoom'
 import { readMainState } from './readMainState'
-import { findLastMessage, readRoomPreview } from './readMessages'
+import {
+  findLastMessage,
+  readRoomAvatar,
+  readRoomPreview
+} from './readMessages'
 import { readThreadStates } from './readThreadStates'
 import {
   MARKED_UNREAD_TYPES,
@@ -39,7 +44,7 @@ export const ROOM_LIST = 'all'
 const ROOM_LIST_STEP = 100
 
 /** The rooms the sync brought: list, spaces, flags and read state. */
-export class MatrixRoomListReader {
+export class MatrixRoomListReader implements RoomList {
   readonly #client: MatrixClient
   readonly #slidingSync: SlidingSync
   readonly #snapshots: ReadonlyMap<string, SlidingSyncRoomSnapshot>
@@ -103,6 +108,7 @@ export class MatrixRoomListReader {
               ...snapshot.room,
               // m.direct, the account data every Matrix client writes for a DM
               kind: directRoomIds.has(roomId) ? 'direct' : snapshot.room.kind,
+              avatarUrl: room ? readRoomAvatar(room) : null,
               parentSpaceIds: getParentSpaceIds(this.#snapshots, roomId)
             },
             lastActivityAt: room?.getLastActiveTimestamp() ?? 0,

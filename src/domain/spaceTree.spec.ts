@@ -1,7 +1,12 @@
 import { aRoom } from '@/test/builders'
 
 import { type Room } from './room'
-import { arrangeRooms, type SpaceNode } from './spaceTree'
+import {
+  arrangeRooms,
+  parentSpaceOf,
+  staysInTree,
+  type SpaceNode
+} from './spaceTree'
 
 const room = (
   id: string,
@@ -63,5 +68,37 @@ describe('arrangeRooms', () => {
     ])
 
     expect(shape(arranged.spaces)).toBe('A[B]')
+  })
+})
+
+describe('staysInTree', () => {
+  const tagged = (
+    tag: string,
+    options: Partial<Pick<Room, 'isSpace' | 'parentSpaceIds'>> = {}
+  ): { room: Room; tag: string } => ({ ...room('r', options), tag })
+
+  it('keeps a favourite or low priority space, so its channels keep their space', () => {
+    expect(staysInTree(tagged('favourite', { isSpace: true }))).toBe(true)
+    expect(staysInTree(tagged('low_priority', { isSpace: true }))).toBe(true)
+  })
+
+  it('keeps a favourite channel of a space, not a loose one nor a low priority one', () => {
+    expect(staysInTree(tagged('favourite', { parentSpaceIds: ['S'] }))).toBe(
+      true
+    )
+    expect(staysInTree(tagged('favourite'))).toBe(false)
+    expect(staysInTree(tagged('low_priority', { parentSpaceIds: ['S'] }))).toBe(
+      false
+    )
+  })
+})
+
+describe('parentSpaceOf', () => {
+  it('names the space of a channel, nothing for a loose one', () => {
+    const general = room('General', { parentSpaceIds: ['Space A'] })
+    const loose = room('Loose')
+    const items = [room('Space A', { isSpace: true }), general, loose]
+    expect(parentSpaceOf(general, items)?.room.id).toBe('Space A')
+    expect(parentSpaceOf(loose, items)).toBeUndefined()
   })
 })

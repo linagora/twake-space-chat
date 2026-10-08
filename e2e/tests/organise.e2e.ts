@@ -41,6 +41,26 @@ test('a user files a room among the favourites, then low priority', async fixtur
     .toBe(true)
 })
 
+test('a user puts the open conversation in favourites from its header', async fixtures => {
+  const { screen } = fixtures
+  const name = `Star ${String(Date.now())}`
+  await createRoom(name, 'hello star')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const star = screen.getByTestId('header-favourite')
+  await expect(star).toHaveAttribute('aria-pressed', 'false')
+  await star.click()
+  await expect(star).toHaveAttribute('aria-pressed', 'true')
+
+  await screen.getByTestId('room-view-favourites').click()
+  const row = screen.getByTestId('room-row').filter({ hasText: name })
+  await expect(row).toBeVisible()
+
+  await star.click()
+  await expect(star).toHaveAttribute('aria-pressed', 'false')
+  await expect(row).toHaveCount(0)
+})
+
 test('the Unread filter keeps the open room while it is read', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
@@ -216,6 +236,11 @@ test('a channel is public only when its creator asks', async fixtures => {
     await expect(
       screen.getByTestId('room-row').filter({ hasText: name })
     ).toBeVisible({ timeout: 30_000 })
+    // The new room is open: the screen of the room list it was created from
+    // is gone, and the next « New conversation » opens on the one that stays
+    await expect(screen.getByRole('heading', { level: 1, name })).toBeVisible({
+      timeout: 30_000
+    })
   }
 
   await create(`Open ${stamp}`, true)

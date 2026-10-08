@@ -62,6 +62,18 @@ describe('parseContactMatches', () => {
     ])
   })
 
+  it('leaves the assistants out', () => {
+    const matches = parseContactMatches({
+      matches: [
+        BOB,
+        { uid: '@bot_bob:localhost' },
+        { uid: '@hermes_x:localhost' }
+      ]
+    })
+
+    expect(matches.map(contact => contact.userId)).toEqual(['@bob:localhost'])
+  })
+
   it('is empty for an answer it does not understand', () => {
     expect(parseContactMatches(null)).toEqual([])
     expect(parseContactMatches({ matches: 'x' })).toEqual([])

@@ -11,6 +11,7 @@ import {
 } from 'matrix-js-sdk/lib/crypto-api'
 
 import { type VerificationError } from '@/application/ports/Encryption'
+import { type Verification } from '@/application/ports/Verification'
 import { type DeviceVerification } from '@/domain/encryption'
 import { type Result } from '@/domain/result'
 
@@ -23,7 +24,7 @@ const QR_SHOW = 'm.qr_code.show.v1'
  * shows a QR code the other scans, or both compare emojis (SAS). One at a
  * time: a second request while one runs is ignored, as other clients do.
  */
-export class MatrixVerification {
+export class MatrixVerification implements Verification {
   readonly #client: MatrixClient
   readonly #listeners = new Set<() => void>()
   #request: VerificationRequest | null = null
@@ -127,14 +128,18 @@ export class MatrixVerification {
     this.#notify()
   }
 
-  subscribe(listener: () => void): () => void {
+  subscribeVerification(listener: () => void): () => void {
     this.#listeners.add(listener)
     return () => {
       this.#listeners.delete(listener)
     }
   }
 
-  fetch(): DeviceVerification | null {
+  fetchVerification(): Promise<DeviceVerification | null> {
+    return Promise.resolve(this.#currentVerification())
+  }
+
+  #currentVerification(): DeviceVerification | null {
     const request = this.#request
     if (!request) return null
     const idle = { emojis: [], qrCode: null } as const
@@ -176,7 +181,9 @@ export class MatrixVerification {
     }
   }
 
-  async request(deviceId: string | null): Promise<Result<VerificationError>> {
+  async saveVerificationRequest(
+    deviceId: string | null
+  ): Promise<Result<VerificationError>> {
     const crypto = this.#client.getCrypto()
     const userId = this.#client.getUserId()
     if (!crypto || !userId) return { ok: false, error: 'request_failed' }
@@ -192,7 +199,7 @@ export class MatrixVerification {
     }
   }
 
-  async accept(): Promise<Result<VerificationError>> {
+  async saveVerificationAccept(): Promise<Result<VerificationError>> {
     if (!this.#request) return { ok: false, error: 'no_verification' }
     try {
       await this.#request.accept()
@@ -202,7 +209,7 @@ export class MatrixVerification {
     }
   }
 
-  async useEmojis(): Promise<Result<VerificationError>> {
+  async saveEmojiStart(): Promise<Result<VerificationError>> {
     const request = this.#request
     if (request?.phase !== VerificationPhase.Ready) {
       return { ok: false, error: 'no_verification' }
@@ -215,7 +222,9 @@ export class MatrixVerification {
     }
   }
 
-  async compare(isSame: boolean): Promise<Result<VerificationError>> {
+  async saveEmojiComparison(
+    isSame: boolean
+  ): Promise<Result<VerificationError>> {
     const sas = this.#sas
     if (!sas) return { ok: false, error: 'no_verification' }
     if (!isSame) {
@@ -231,7 +240,7 @@ export class MatrixVerification {
     }
   }
 
-  confirmScan(isOk: boolean): Promise<Result<VerificationError>> {
+  saveScanConfirmation(isOk: boolean): Promise<Result<VerificationError>> {
     const callbacks = this.#reciprocate
     if (!callbacks) {
       return Promise.resolve({ ok: false, error: 'no_verification' })
@@ -246,7 +255,7 @@ export class MatrixVerification {
    * The camera read the code of the other device: its bytes go to the SDK,
    * which checks the keys they carry; the other device then confirms.
    */
-  async scan(code: Uint8Array): Promise<Result<VerificationError>> {
+  async saveScannedCode(code: Uint8Array): Promise<Result<VerificationError>> {
     const request = this.#request
     if (request?.phase !== VerificationPhase.Ready || this.#verifier) {
       return { ok: false, error: 'no_verification' }
@@ -263,7 +272,7 @@ export class MatrixVerification {
     }
   }
 
-  async cancel(): Promise<void> {
+  async saveVerificationCancel(): Promise<void> {
     const request = this.#request
     if (request && this.#isRunning()) {
       await request.cancel().catch(() => undefined)

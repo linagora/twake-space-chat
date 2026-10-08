@@ -10,7 +10,7 @@ import {
 
 /**
  * How long Twake Mail has to show its composer (`readyToUse`): without the
- * `mail.service-url` flag, or when its page fails, it never does
+ * `mailng.embedded-app-url` flag, or when its page fails, it never does
  */
 export const READY_TIMEOUT_MS = 30_000
 

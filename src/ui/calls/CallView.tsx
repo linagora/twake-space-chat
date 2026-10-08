@@ -128,14 +128,15 @@ function TileVideo({
 
 /**
  * The call of the room, when the user is in it. `fills`: the call takes the
- * place it is given (beside the conversation, on a large screen).
+ * place it is given (beside the conversation, on a large screen; `always`:
+ * alone in a small frame too).
  */
 export function CallView({
   roomId,
   fills = false
 }: {
   roomId: string
-  fills?: boolean
+  fills?: boolean | 'always'
 }): ReactElement | null {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()

@@ -59,6 +59,27 @@ export function makeRenameDevice(deps: {
     )
 }
 
+export type BlockDevice = (
+  deviceId: string,
+  isBlocked: boolean,
+  input: InputMethod
+) => Promise<Result<'request_failed'>>
+
+/** Stops (or resumes) sending message keys to a device of the user (D87). */
+export function makeBlockDevice(deps: {
+  encryption: Pick<Encryption, 'saveDeviceBlock'>
+  analytics: Analytics
+}): BlockDevice {
+  const { encryption, analytics } = deps
+  return (deviceId, isBlocked, input) =>
+    tracked(
+      analytics,
+      { name: 'device_block_changed', isBlocked, input },
+      () => encryption.saveDeviceBlock(deviceId, isBlocked),
+      errorCode => ({ name: 'device_block_failed', errorCode })
+    )
+}
+
 /**
  * `keySaved`: the vault (ToM, D14) keeps the new key; otherwise the user
  * must keep `recoveryKey`, or lose it with this device.

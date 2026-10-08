@@ -311,3 +311,56 @@ test('a new channel greets with the mascot, and a press on it puts the caret in 
   await empty.click()
   await expect(screen.getByTestId('composer-input')).toBeFocused()
 })
+
+test('the avatar and the « … » stand at the foot of the bubble, the menu above', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Foot ${String(Date.now())}`
+  await createRoom(name, 'liked words')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const message = screen.getByTestId('message').filter({
+    hasText: 'liked words'
+  })
+  await expect(message).toBeVisible({ timeout: 30_000 })
+  await message.getByTestId('message-hover').hover()
+  await message.getByTestId('message-more').click()
+  await screen.getByRole('button', { name: /👍/ }).click()
+  await expect(message.getByTestId('reaction')).toContainText('👍 1')
+
+  await message.getByTestId('message-hover').hover()
+  await message.getByTestId('message-more').click()
+  const place = await browser.evaluate(() => {
+    const more = document.querySelector(
+      '[data-testid="message-more"][aria-expanded="true"]'
+    )
+    const row = more?.closest('[data-testid="message"]')
+    if (!more || !row) throw new Error('no open menu')
+    const rect = (selector: string): DOMRect => {
+      const element = row.querySelector(selector)
+      if (!element) throw new Error(`no ${selector}`)
+      return element.getBoundingClientRect()
+    }
+    const bubble = rect('[data-testid="message-bubble"]')
+    const avatar = rect('[data-testid="message-author"]')
+    const dots = more.getBoundingClientRect()
+    const hover = rect('[data-testid="message-hover"]')
+    const menu = document
+      .querySelector('[data-testid="message-pin"]')
+      ?.closest('.MuiPaper-root')
+      ?.getBoundingClientRect()
+    return {
+      // Not on the reactions under the bubble
+      avatarAtFoot: Math.abs(avatar.bottom - bubble.bottom) <= 1,
+      dotsAtFoot:
+        dots.bottom <= bubble.bottom + 1 && dots.bottom > bubble.bottom - 12,
+      dotsInHighlight: dots.left >= hover.left && dots.right <= hover.right,
+      menuAbove: menu ? menu.bottom <= dots.top + 1 : false
+    }
+  })
+  expect(place).toEqual({
+    avatarAtFoot: true,
+    dotsAtFoot: true,
+    dotsInHighlight: true,
+    menuAbove: true
+  })
+})

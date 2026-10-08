@@ -195,6 +195,25 @@ services:
   # (@hermes_demo:localhost), in the network of Synapse. Its .env is written
   # by scripts/start.sh (token of the account, model key); the container is
   # started only when a model key is there. Data under .data/hermes.
+  # The public pages of the Broadcasts (D90): read only, as the account
+  # @pages:localhost, whose token start.sh writes in .data/pages.env
+  pages:
+    build: ../../broadcast-pages
+    # Absent until start.sh wrote it: the other services start before
+    env_file:
+      - path: ../.data/pages.env
+        required: false
+    environment:
+      HOMESERVER_URL: http://synapse:8008
+      SERVER_NAME: localhost
+      PUBLIC_URL: http://127.0.0.1:8095
+      CHAT_URL: http://127.0.0.1:3100
+    ports:
+      - '127.0.0.1:8095:8090'
+    depends_on:
+      synapse:
+        condition: service_healthy
+
   hermes:
     # v0.21.5: it serves a profile ToM writes within 30 s, with no restart
     image: nousresearch/hermes-agent@sha256:d4da4a40cd7a28aba983775d9fd31d94cbf153eeb0cb9e844d6d0f612b7c24db

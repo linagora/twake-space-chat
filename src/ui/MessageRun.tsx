@@ -2,6 +2,7 @@ import { Fragment, type ReactElement } from 'react'
 
 import { type OpenQuestion } from '@/domain/assistantQuestion'
 import {
+  groupAlbums,
   isSelectable,
   startsDay,
   startsGroup,
@@ -9,6 +10,7 @@ import {
 } from '@/domain/message'
 import { DayDivider, NewMessagesDivider } from '@/ds/Divider/Divider'
 
+import { ImageAlbum } from './ImageAlbum'
 import { MessageItem } from './MessageItem'
 import { formatDay } from './format'
 import { useI18n } from './useI18n'
@@ -16,7 +18,8 @@ import { type useMessageActions } from './useMessageActions'
 
 /**
  * The messages of a conversation one after the other, a divider at each new
- * day: the room and a thread draw them the same way.
+ * day: the room and a thread draw them the same way. Images sent together
+ * make one album (`groupAlbums`), except while messages are being ticked.
  */
 export function MessageRun({
   roomId,
@@ -45,46 +48,79 @@ export function MessageRun({
   openQuestion?: OpenQuestion | null
 }): ReactElement {
   const { t, lang } = useI18n()
+  const runs = selection?.ids
+    ? messages.map(message => [message])
+    : groupAlbums(messages, firstNewId)
+  let index = 0
   return (
     <>
-      {messages.map((message, index) => (
-        <Fragment key={message.id}>
-          {startsDay(messages, index) ? (
-            <DayDivider label={formatDay(message.sentAt, Date.now(), lang)} />
-          ) : null}
-          {message.id === firstNewId ? (
-            <NewMessagesDivider label={t('chat.newMessages')} />
-          ) : null}
-          <MessageItem
-            roomId={roomId}
-            message={message}
-            isFirstOfGroup={
-              message.id === firstNewId || startsGroup(messages, index)
-            }
-            onOpenThread={onOpenThread}
-            onOpenProfile={onOpenProfile}
-            isHighlighted={message.id === focusEventId}
-            actions={actionsFor(message)}
-            selection={
-              selection?.ids && isSelectable(message)
-                ? {
-                    isChecked: selection.ids.has(message.id),
-                    onToggle: isRange => {
-                      selection.toggle(
-                        message.id,
-                        isRange,
-                        messages.filter(isSelectable).map(m => m.id)
-                      )
-                    }
-                  }
-                : undefined
-            }
-            question={
-              openQuestion?.messageId === message.id ? openQuestion : null
-            }
-          />
-        </Fragment>
-      ))}
+      {runs.map(run => {
+        const start = index
+        index += run.length
+        return run.length > 1 ? (
+          <Fragment key={run[0]?.id}>
+            {startsDay(messages, start) && run[0] ? (
+              <DayDivider label={formatDay(run[0].sentAt, Date.now(), lang)} />
+            ) : null}
+            {run[0]?.id === firstNewId ? (
+              <NewMessagesDivider label={t('chat.newMessages')} />
+            ) : null}
+            <ImageAlbum
+              roomId={roomId}
+              messages={run}
+              isFirstOfGroup={
+                run[0]?.id === firstNewId || startsGroup(messages, start)
+              }
+              focusEventId={focusEventId}
+              actionsFor={actionsFor}
+              onOpenProfile={onOpenProfile}
+            />
+          </Fragment>
+        ) : (
+          run.map(message => renderOne(message, start))
+        )
+      })}
     </>
   )
+
+  function renderOne(message: Message, index: number): ReactElement {
+    return (
+      <Fragment key={message.id}>
+        {startsDay(messages, index) ? (
+          <DayDivider label={formatDay(message.sentAt, Date.now(), lang)} />
+        ) : null}
+        {message.id === firstNewId ? (
+          <NewMessagesDivider label={t('chat.newMessages')} />
+        ) : null}
+        <MessageItem
+          roomId={roomId}
+          message={message}
+          isFirstOfGroup={
+            message.id === firstNewId || startsGroup(messages, index)
+          }
+          onOpenThread={onOpenThread}
+          onOpenProfile={onOpenProfile}
+          isHighlighted={message.id === focusEventId}
+          actions={actionsFor(message)}
+          selection={
+            selection?.ids && isSelectable(message)
+              ? {
+                  isChecked: selection.ids.has(message.id),
+                  onToggle: isRange => {
+                    selection.toggle(
+                      message.id,
+                      isRange,
+                      messages.filter(isSelectable).map(m => m.id)
+                    )
+                  }
+                }
+              : undefined
+          }
+          question={
+            openQuestion?.messageId === message.id ? openQuestion : null
+          }
+        />
+      </Fragment>
+    )
+  }
 }

@@ -1,8 +1,8 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactElement } from 'react'
 import { useSearchParams } from 'react-router'
 
-import { Icon, Info, Magnifier } from '@linagora/twake-icons'
+import { Icon, Info, Magnifier, Star, StarOutline } from '@linagora/twake-icons'
 import { Alert, Button, Typography } from '@linagora/twake-mui'
 
 import { findFirstUnreadId } from '@/domain/message'
@@ -12,13 +12,14 @@ import { type ComposerSuggestion } from '@/ds/Composer/Composer'
 import { DropZone } from '@/ds/DropZone/DropZone'
 import { EmptyConversation } from '@/ds/EmptyConversation/EmptyConversation'
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { Loading } from '@/ds/Loading/Loading'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { SearchMatchBar } from '@/ds/SearchMatchBar/SearchMatchBar'
 import { Stack } from '@/ds/Stack/Stack'
 import { Timeline } from '@/ds/Timeline/Timeline'
-import { TypingIndicator } from '@/ds/TypingIndicator/TypingIndicator'
 
+import { AddMembersDialog } from './AddMembersDialog'
 import { BackToList, ListFoldButton } from './BackToList'
 import { ConversationComposer } from './ConversationComposer'
 import { MessageRun } from './MessageRun'
@@ -34,8 +35,9 @@ import { useFullPageCall, useIsInCall } from './calls/useCall'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { draftKey } from './drafts'
-import { describeTyping } from './format'
+import { describeTyping, formatShortDate } from './format'
 import {
+  chatKeys,
   chatViewQuery,
   membersQuery,
   permissionsQuery,
@@ -115,6 +117,7 @@ export function ChatPane({
   const { data: rooms } = useQuery(roomListQuery(app, accountKey))
   const listed = rooms?.find(entry => entry.room.id === roomId)
   const unread = listed?.unread.unreadCount ?? 0
+  const isFavourite = listed?.tag === 'favourite'
   // A broadcast room: only those of the level it asks may post, the others
   // get no field the server would refuse (403)
   const listedRoom = listed?.room
@@ -130,10 +133,14 @@ export function ChatPane({
       canPost(listedRoom, permissions.ownPowerLevel))
   // Between two people, the header says the status of the other (D54)
   const isDirect = listedRoom?.kind === 'direct'
+  // An empty broadcast channel invites its followers (members not offered)
+  const isBroadcast = listedRoom?.kind === 'broadcast'
   const { data: roomMembers = [] } = useQuery({
     ...membersQuery(app, accountKey, roomId),
-    enabled: isDirect
+    enabled: isDirect || isBroadcast
   })
+  const queryClient = useQueryClient()
+  const [isAddingFollowers, setIsAddingFollowers] = useState(false)
   const peerId = isDirect
     ? (roomMembers.find(
         member => member.userId !== ownUserId && !member.isInvited
@@ -147,6 +154,11 @@ export function ChatPane({
 
   const messages = view?.messages ?? []
   const openQuestion = useOpenQuestion(roomId, messages)
+  const focusComposer = (): void => {
+    document
+      .querySelector<HTMLElement>('[data-testid="composer-input"]')
+      ?.focus()
+  }
   const lastId = messages.at(-1)?.id ?? ''
   // What a screen reader says: a new last message of someone else, never
   // the room as it opens nor a page of older ones (they come before it)
@@ -237,6 +249,11 @@ export function ChatPane({
     threadId: null,
     report: setProblem,
     isReady: !isPending && view !== undefined,
+    draft: {
+      key: draftKey(roomId),
+      clear: messageActions.composer.clearDraft
+    },
+    reply: messageActions.composer.reply,
     onSending: history.stickToBottom
   })
   const { attachments } = uploads
@@ -267,8 +284,8 @@ export function ChatPane({
   const isPrivateEncrypted =
     listedRoom?.kind === 'direct' && listedRoom.isEncrypted === true
 
-  return (
-    <DropZone label={t('chat.dropToSend')} onDrop={uploads.attach}>
+  const header = (
+    <>
       <PaneHeader
         level={1}
         focusKey={roomId}
@@ -306,11 +323,16 @@ export function ChatPane({
         // The avatar, the name and the members open the info of the room
         onTitleClick={isEmbedded ? undefined : onToggleInfo}
         titleActionLabel={t('info.show')}
+        // « Pierre is typing… » in place of the members, as in the Flutter
+        // client; a direct message never counts its two members
         subtitle={
           view
-            ? (peerStatus ??
+            ? (typingLabel ??
+              peerStatus ??
               peerPresence ??
-              t('info.members', { smart_count: view.info.memberCount }))
+              (isDirect
+                ? undefined
+                : t('info.members', { smart_count: view.info.memberCount })))
             : undefined
         }
         actions={
@@ -324,6 +346,26 @@ export function ChatPane({
                 <Icon icon={Magnifier} />
               </IconAction>
             )}
+            {listed ? (
+              <IconAction
+                label={
+                  isFavourite
+                    ? t('rooms.removeFavourite')
+                    : t('rooms.addFavourite')
+                }
+                aria-pressed={isFavourite}
+                data-testid="header-favourite"
+                onClick={() => {
+                  void app.setRoomTag(
+                    roomId,
+                    isFavourite ? null : 'favourite',
+                    'pointer'
+                  )
+                }}
+              >
+                <Icon icon={isFavourite ? Star : StarOutline} />
+              </IconAction>
+            ) : null}
             {/* The assistant takes no call */}
             {assistant.isRoom(roomId) ? null : (
               <CallButton roomId={roomId} isDirect={isDirect} />
@@ -378,12 +420,39 @@ export function ChatPane({
           }}
         />
       ) : null}
-      <CallLayout isActive={isInCall} call={<CallView roomId={roomId} fills />}>
+    </>
+  )
+
+  return (
+    <DropZone label={t('chat.dropToSend')} onDrop={uploads.attach}>
+      <CallLayout
+        isActive={isInCall}
+        // Twake Space draws a call in a small window over its page (D91)
+        isAloneWhenNarrow={isEmbedded}
+        call={<CallView roomId={roomId} fills={isEmbedded ? 'always' : true} />}
+        above={header}
+      >
         <Timeline
           label={t('chat.timeline')}
           announcement={announcement}
           scroller={scroller}
+          atBottom={history.atBottom}
           onScroll={history.onScroll}
+          newBelow={{
+            count: history.newBelow,
+            label: t('chat.newBelow', { smart_count: history.newBelow }),
+            onClick: () => {
+              app.trackUiAction({
+                name: 'latest_messages_shown',
+                roomId,
+                count: history.newBelow,
+                input: 'pointer'
+              })
+              history.stickToBottom()
+              // The button goes away: the focus stays in the conversation
+              scroller.current?.focus()
+            }
+          }}
         >
           {view?.hasOlderMessages ? (
             <Stack align="center" paddingY={1}>
@@ -406,15 +475,34 @@ export function ChatPane({
           {isPending || (view === undefined && !isSettled) ? (
             <Loading label={t('common.loading')} />
           ) : null}
-          {view && messages.length === 0 ? (
+          {view && messages.length === 0 && listedRoom && isBroadcast ? (
+            <EmptyConversation
+              hint={
+                listedRoom.createdAt === undefined
+                  ? ''
+                  : formatShortDate(listedRoom.createdAt)
+              }
+              title={t('chat.channelCreated', { name: listedRoom.name })}
+              onClick={focusComposer}
+              action={
+                permissions?.canInvite ? (
+                  <Button
+                    variant="contained"
+                    data-testid="invite-followers"
+                    onClick={() => {
+                      setIsAddingFollowers(true)
+                    }}
+                  >
+                    {t('chat.inviteFollowers')}
+                  </Button>
+                ) : undefined
+              }
+            />
+          ) : view && messages.length === 0 ? (
             <EmptyConversation
               title={t('chat.noMessages')}
               hint={t('chat.noMessagesHint')}
-              onClick={() => {
-                document
-                  .querySelector<HTMLElement>('[data-testid="composer-input"]')
-                  ?.focus()
-              }}
+              onClick={focusComposer}
             />
           ) : null}
           <MessageRun
@@ -430,11 +518,23 @@ export function ChatPane({
           />
           {attachments.outgoing}
         </Timeline>
+        {isAddingFollowers ? (
+          <AddMembersDialog
+            roomId={roomId}
+            memberIds={new Set(roomMembers.map(member => member.userId))}
+            onClose={() => {
+              setIsAddingFollowers(false)
+            }}
+            onInvited={() => {
+              void queryClient.invalidateQueries({
+                queryKey: chatKeys.members(accountKey, roomId)
+              })
+            }}
+          />
+        ) : null}
         {uploads.progress}
-        {/* The composer shows it on its edge */}
-        {mayPost && !voice.recorder ? null : (
-          <TypingIndicator label={typingLabel} />
-        )}
+        {/* The header shows it; a screen reader hears it */}
+        <LiveStatus text={typingLabel ?? ''} />
         {identityWarnings.slice(0, 1).map(person => (
           <Alert
             key={person.userId}
@@ -486,7 +586,6 @@ export function ChatPane({
             report={setProblem}
             hasScribe={!isPrivateEncrypted}
             insertion={mentionInsertion}
-            typing={typingLabel}
             focusKey={roomId}
             onTextChange={text => {
               app.notifyTyping(roomId, text.trim() !== '')

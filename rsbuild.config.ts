@@ -40,6 +40,7 @@ export default defineConfig({
                 'PUSH_GATEWAY_URL',
                 'TWAKE_DRIVE_URL',
                 'TWAKE_MAIL_URL',
+                'PUBLIC_PAGES_URL',
                 'SSO_URL',
                 'SSO_CLIENT_ID',
                 'SENTRY_DSN',

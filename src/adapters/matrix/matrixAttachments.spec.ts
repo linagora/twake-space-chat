@@ -1,6 +1,10 @@
 import { createClient, MatrixEvent } from 'matrix-js-sdk'
 
-import { readAttachment, sendAttachment } from './matrixAttachments'
+import {
+  buildCaptionEdit,
+  readAttachment,
+  sendAttachment
+} from './matrixAttachments'
 
 const FILE = {
   name: 'photo.png',
@@ -10,7 +14,8 @@ const FILE = {
 
 /** What the room receives for a file sent without encryption. */
 const sendInClear = async (
-  file: Parameters<typeof sendAttachment>[2]
+  file: Parameters<typeof sendAttachment>[2],
+  replyToId: string | null = null
 ): Promise<unknown> => {
   const client = createClient({ baseUrl: 'http://localhost' })
   jest
@@ -20,12 +25,24 @@ const sendInClear = async (
     .spyOn(client, 'sendMessage')
     .mockResolvedValue({ event_id: '$sent' })
 
-  await sendAttachment(client, '!a', file, false)
+  await sendAttachment(client, '!a', file, false, null, replyToId)
 
   return sendMessage.mock.calls[0]?.[2]
 }
 
 describe('sendAttachment', () => {
+  it('answers the quoted message', async () => {
+    const content = await sendInClear(FILE, '$quoted')
+
+    expect(content).toMatchObject({
+      'm.relates_to': { 'm.in_reply_to': { event_id: '$quoted' } }
+    })
+  })
+
+  it('has no relation without a quoted message', async () => {
+    expect(await sendInClear(FILE)).not.toHaveProperty('m.relates_to')
+  })
+
   it('sends the name of the file as the body when there is no caption', async () => {
     const content = await sendInClear(FILE)
 
@@ -40,6 +57,23 @@ describe('sendAttachment', () => {
       msgtype: 'm.image',
       body: 'Our new office',
       filename: 'photo.png'
+    })
+  })
+
+  it('sends the people mentioned in the caption as real mentions', async () => {
+    const content = await sendInClear({
+      ...FILE,
+      caption: 'Look Alice',
+      captionMentions: [{ userId: '@alice:localhost', name: 'Alice' }]
+    })
+
+    expect(content).toMatchObject({
+      msgtype: 'm.image',
+      body: 'Look Alice',
+      filename: 'photo.png',
+      'm.mentions': { user_ids: ['@alice:localhost'] },
+      format: 'org.matrix.custom.html',
+      formatted_body: expect.stringContaining('matrix.to') as string
     })
   })
 
@@ -88,5 +122,36 @@ describe('readAttachment', () => {
 
   it('reads an audio file without the voice mark as a plain file', () => {
     expect(readAttachment(audio({}))?.voice).toBeUndefined()
+  })
+})
+
+describe('buildCaptionEdit', () => {
+  const content = {
+    msgtype: 'm.image',
+    body: 'photo.png',
+    url: 'mxc://x/y',
+    info: { mimetype: 'image/png', size: 3 }
+  }
+
+  it('puts the caption in the body and the name in filename', () => {
+    expect(buildCaptionEdit(content, 'New')).toEqual({
+      ...content,
+      body: 'New',
+      filename: 'photo.png'
+    })
+  })
+
+  it('goes back to the name as body when the caption is emptied', () => {
+    const captioned = { ...content, body: 'Old', filename: 'photo.png' }
+
+    expect(buildCaptionEdit(captioned, '')).toEqual(content)
+  })
+
+  it('keeps the encrypted file', () => {
+    const file = { url: 'mxc://x/z', key: {}, iv: 'a', hashes: {}, v: 'v2' }
+
+    expect(
+      buildCaptionEdit({ ...content, url: undefined, file }, 'C')
+    ).toMatchObject({ file, body: 'C' })
   })
 })

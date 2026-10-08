@@ -11,7 +11,9 @@ import { AppBar } from '@/ds/AppBar/AppBar'
 import { ChatShell, type ChatShellProps } from '@/ds/ChatShell/ChatShell'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { NavRail } from '@/ds/NavRail/NavRail'
+import { Campaign } from '@/ds/icons'
 
+import { useIsPage } from './BroadcastList'
 import { FeedbackButton } from './FeedbackButton'
 import { OfflineBanner } from './OfflineBanner'
 import { PersonAvatar } from './PersonAvatar'
@@ -76,6 +78,11 @@ export function FramedShell(
   // The settings are a screen of their own, beside the discussions
   const isSettings = useMatch('/settings/*') !== null
   const isContacts = useMatch('/contacts') !== null
+  // The Broadcasts (D90): their list, a new one, or one of them open
+  const isBroadcastList = useMatch('/broadcasts') !== null
+  const isNewPage = useMatch('/new/page') !== null
+  const isPageOpen = useIsPage(roomId)
+  const isBroadcasts = isBroadcastList || isNewPage || isPageOpen
   const [accountMenu, setAccountMenu] = useState<HTMLElement | null>(null)
   const [isStatusOpen, setIsStatusOpen] = useState(false)
   const { name, mxcUrl } = useOwnProfile()
@@ -147,7 +154,7 @@ export function FramedShell(
                 key: 'discussions',
                 icon: <Icon icon={Discuss} />,
                 label: t('frame.discussions'),
-                isSelected: !isSettings && !isContacts,
+                isSelected: !isSettings && !isContacts && !isBroadcasts,
                 'data-testid': 'rail-discussions',
                 onClick: () => {
                   app.trackUiAction({
@@ -156,6 +163,21 @@ export function FramedShell(
                     input: 'pointer'
                   })
                   void navigate('/')
+                }
+              },
+              {
+                key: 'broadcasts',
+                icon: <Icon icon={Campaign} />,
+                label: t('frame.broadcasts'),
+                isSelected: isBroadcasts,
+                'data-testid': 'rail-broadcasts',
+                onClick: () => {
+                  app.trackUiAction({
+                    name: 'app_frame_used',
+                    target: 'broadcasts',
+                    input: 'pointer'
+                  })
+                  void navigate('/broadcasts')
                 }
               },
               {

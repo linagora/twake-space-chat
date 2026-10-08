@@ -1,0 +1,66 @@
+/** @jest-environment jsdom */
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { screen } from '@testing-library/react'
+
+import { renderWithTheme } from '@/test/renderWithTheme'
+
+import { CallButton } from './CallEntry'
+
+// react-router 8 is ES modules only, which Jest cannot run as CommonJS: the
+// query of the page stands in for it
+let mockSearch = new URLSearchParams()
+let mockReplaced: boolean | undefined
+jest.mock('react-router', () => ({
+  useSearchParams: () => [
+    mockSearch,
+    (
+      change: (params: URLSearchParams) => URLSearchParams,
+      options?: { replace?: boolean }
+    ) => {
+      mockSearch = change(new URLSearchParams(mockSearch))
+      mockReplaced = options?.replace
+    }
+  ]
+}))
+let mockIsInCall = false
+jest.mock('./useCall', () => ({
+  useCall: () => ({ peopleCount: 0, isJoined: mockIsInCall }),
+  useIsInCall: () => mockIsInCall,
+  joinChoice: () => null,
+  describeCallError: () => ''
+}))
+jest.mock('../chatAppContext', () => ({
+  useChatApp: () => ({ app: { callControls: null } })
+}))
+jest.mock('../useI18n', () => ({
+  useI18n: () => ({ t: (key: string) => key })
+}))
+jest.mock('@linagora/twake-icons', () => ({ Cross: null, Icon: () => null }))
+
+function renderAsked(isInCall: boolean): void {
+  mockSearch = new URLSearchParams('call=start')
+  mockReplaced = undefined
+  mockIsInCall = isInCall
+  renderWithTheme(
+    <QueryClientProvider client={new QueryClient()}>
+      <CallButton roomId="!space:localhost" isDirect={false} />
+    </QueryClientProvider>
+  )
+}
+
+describe('CallButton on ?call=start', () => {
+  test('opens the screen before the call, never joins, and drops the query', () => {
+    renderAsked(false)
+
+    expect(screen.getByTestId('join-call')).toBeTruthy()
+    expect(mockSearch.has('call')).toBe(false)
+    expect(mockReplaced).toBe(true)
+  })
+
+  test('already in the call: only drops the query', () => {
+    renderAsked(true)
+
+    expect(screen.queryByTestId('join-call')).toBeNull()
+    expect(mockSearch.has('call')).toBe(false)
+  })
+})

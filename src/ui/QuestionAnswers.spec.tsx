@@ -8,6 +8,7 @@ import { type OpenQuestion } from '@/domain/assistantQuestion'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
+import { chatPorts } from '@/test/fakes/chatPorts'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { QuestionAnswers } from './QuestionAnswers'
@@ -51,9 +52,10 @@ function renderAnswers(): {
   const chatRepository = new InMemoryChatRepository({})
   const analytics = new InMemoryAnalytics()
   const app = createChatApp({
-    chatRepository,
+    ...chatPorts(chatRepository),
     roomManagement: new InMemoryRoomManagement(),
     encryption: new InMemoryEncryption({ validKey: 'k' }),
+    verification: new InMemoryEncryption({ validKey: 'k' }),
     analytics
   })
   renderWithTheme(

@@ -20,10 +20,20 @@ export interface Room {
    * from its row of the list. Absent from a list kept by an older session.
    */
   isVoice?: boolean
+  /**
+   * A Broadcast (DECISION.md D90): a page people follow, apart from the
+   * discussions, with a public web page when it is open to anyone. Absent
+   * from a list kept by an older session.
+   */
+  isPage?: boolean
+  /** `mxc://` URI of its picture; absent from a list kept by an older session. */
+  avatarUrl?: string | null
   /** Its canonical alias, e.g. `#general:twake.app`; absent when it has none. */
   alias?: string
   /** Its messages are encrypted end to end (`m.room.encryption`). */
   isEncrypted?: boolean
+  /** When it was made (its `m.room.create`); absent from an older list. */
+  createdAt?: number
   /** Power level a member needs to post a message. */
   postPowerLevel: number
   parentSpaceIds: readonly string[]
@@ -31,6 +41,21 @@ export interface Room {
 
 /** The `type` of the `m.room.create` of a voice room (D61). */
 export const VOICE_ROOM_TYPE = 'app.twake.chat.voice_room'
+
+/** The `type` of the `m.room.create` of a Broadcast (D90). */
+export const PAGE_ROOM_TYPE = 'app.twake.chat.page'
+
+/**
+ * The listener of the suggestions (D74) reads a space and the rooms of a
+ * space that are not encrypted; never a direct conversation.
+ */
+export function canBeListenedTo(room: Room): boolean {
+  return (
+    room.kind !== 'direct' &&
+    room.isEncrypted !== true &&
+    (room.isSpace || room.parentSpaceIds.length > 0)
+  )
+}
 
 export interface RoomKindInputs {
   isDirect: boolean

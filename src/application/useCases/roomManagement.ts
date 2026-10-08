@@ -8,6 +8,7 @@ import { type AttachmentUpload } from '@/domain/attachment'
 import { type Result } from '@/domain/result'
 import { type ArchivedRoom } from '@/domain/roomArchive'
 import {
+  isValidSlug,
   levelOfRole,
   parseMatrixUserId,
   type MemberRole,
@@ -28,7 +29,11 @@ interface Deps {
   analytics: Analytics
 }
 
-export type CreateRoomError = 'empty_name' | RoomManagementError
+export type CreateRoomError =
+  | 'empty_name'
+  /** The address of an open Broadcast (D90): letters, digits and dashes. */
+  | 'invalid_address'
+  | RoomManagementError
 
 export type CreateRoom = (
   room: NewRoom,
@@ -37,8 +42,9 @@ export type CreateRoom = (
 
 export function makeCreateRoom({
   roomManagement,
-  analytics
-}: Deps): CreateRoom {
+  analytics,
+  suggestionsUserId = null
+}: Deps & { suggestionsUserId?: string | null }): CreateRoom {
   return (room, input) =>
     tracked(
       analytics,
@@ -46,14 +52,39 @@ export function makeCreateRoom({
         name: 'room_created',
         kind: room.kind,
         isInSpace: room.parentSpaceId !== null,
-        isPublic: room.isPublic === true,
+        isPublic: room.isPublic === true || room.page?.access === 'open',
+        ...(room.page ? { access: room.page.access } : {}),
         input
       },
       async (): Promise<CreateRoomResult<CreateRoomError>> => {
         const name = nonBlank(room.name)
-        return name === null
-          ? { ok: false, error: 'empty_name' }
-          : roomManagement.saveRoom({ ...room, name, topic: room.topic.trim() })
+        if (name === null) return { ok: false, error: 'empty_name' }
+        const page = room.kind === 'page' ? room.page : undefined
+        if (page?.access === 'open' && !isValidSlug(page.slug)) {
+          return { ok: false, error: 'invalid_address' }
+        }
+        const created = await roomManagement.saveRoom({
+          ...room,
+          name,
+          topic: room.topic.trim(),
+          // A Broadcast is never in a space (D90)
+          ...(page ? { parentSpaceId: null } : {})
+        })
+        // On by default (D74): the app creates rooms in the clear only, so a
+        // space or a room of a space is one the listener may read. Removing
+        // it is the switch of the room; a failed invitation is that switch
+        // still off, never a failed creation
+        if (
+          created.ok &&
+          suggestionsUserId &&
+          (room.kind === 'space' || room.parentSpaceId !== null)
+        ) {
+          await roomManagement.saveMemberInvite(
+            created.roomId,
+            suggestionsUserId
+          )
+        }
+        return created
       },
       errorCode => ({ name: 'room_create_failed', errorCode })
     )
@@ -191,6 +222,39 @@ export function makeInviteMember({
           : roomManagement.saveMemberInvite(roomId, userId)
       },
       errorCode => ({ name: 'member_invite_failed', roomId, errorCode })
+    )
+}
+
+export type SetChannelSuggestions = (
+  roomId: string,
+  enabled: boolean,
+  input: InputMethod
+) => Promise<Result<RoomManagementError>>
+
+/**
+ * The switch of the suggestions of a channel (D74): the listener is a member
+ * of the room (invited) or it is not (removed).
+ */
+export function makeSetChannelSuggestions({
+  roomManagement,
+  analytics,
+  suggestionsUserId
+}: Deps & { suggestionsUserId: string }): SetChannelSuggestions {
+  return (roomId, enabled, input) =>
+    tracked(
+      analytics,
+      enabled
+        ? { name: 'channel_suggestions_enabled', roomId, input }
+        : { name: 'channel_suggestions_disabled', roomId, input },
+      () =>
+        enabled
+          ? roomManagement.saveMemberInvite(roomId, suggestionsUserId)
+          : roomManagement.saveMemberRemoval(roomId, suggestionsUserId),
+      errorCode => ({
+        name: 'channel_suggestions_toggle_failed',
+        roomId,
+        errorCode
+      })
     )
 }
 

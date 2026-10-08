@@ -34,7 +34,12 @@ import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { type NotificationLevel } from '@/domain/notifications'
 import { computeTotalUnread, isUnread } from '@/domain/readState'
 import { normalizeForSearch } from '@/domain/search'
-import { arrangeRooms, type SpaceNode } from '@/domain/spaceTree'
+import {
+  arrangeRooms,
+  parentSpaceOf,
+  staysInTree,
+  type SpaceNode
+} from '@/domain/spaceTree'
 import { FilterChips } from '@/ds/FilterChips/FilterChips'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
@@ -64,6 +69,7 @@ import { useDisplayPreferences } from './displayPreferences'
 import { draftKey, readDraft, useDraftsVersion } from './drafts'
 import { roomListQuery, syncStateQuery } from './queries'
 import { matchesRoom, roomLabel } from './rankRooms'
+import { roomBadgeKind } from './roomBadgeKind'
 import { describeLastMessage, describeTime } from './roomRowText'
 import { readStringList, writeStringList } from './storedList'
 import { useI18n } from './useI18n'
@@ -110,7 +116,8 @@ const CREATE_ICONS = {
   group: Peoples,
   feed: Campaign,
   space: Folder,
-  voice: Mic
+  voice: Mic,
+  page: Campaign
 } as const
 
 /** The name of the icon of a muted room; none when it is not. */
@@ -234,16 +241,14 @@ export function RoomList(): ReactElement {
     entry =>
       matches(entry) &&
       entry.room.id !== assistantRoomId &&
+      // The Broadcasts have their own list, apart from the discussions (D90)
+      entry.room.isPage !== true &&
       isInView(entry, view, selectedId)
   )
   // Favourites on top, low priority at the bottom; the rest by kind, each
   // channel and sub-space under its space (D2b). A favourite that lives in
   // a space stays in its space too: the space keeps all its channels
-  const filed = visible.filter(
-    entry =>
-      !entry.tag ||
-      (entry.tag === 'favourite' && entry.room.parentSpaceIds.length > 0)
-  )
+  const filed = visible.filter(staysInTree)
   const arranged = arrangeRooms(filed)
 
   const select = (roomId: string, isRange: boolean): void => {
@@ -278,7 +283,8 @@ export function RoomList(): ReactElement {
     lastAt: readonly boolean[],
     expander?: RoomRowProps['expander'],
     action?: ReactNode,
-    isAssistant = false
+    isAssistant = false,
+    parent?: RoomListEntry
   ): ReactElement => {
     // A voice room: its row joins and leaves the call, and shows who is in it
     const isVoice = entry.room.isVoice === true
@@ -299,15 +305,15 @@ export function RoomList(): ReactElement {
           smart_count: entry.unread.unreadCount
         })}
         isSelected={entry.room.id === selectedId}
-        isGroup={entry.room.kind !== 'direct' && !entry.room.isSpace}
+        kind={isAssistant ? undefined : roomBadgeKind(entry.room)}
         isShimmering={isAssistant}
         avatar={
-          isAssistant ? (
+          isAssistant || entry.room.avatarUrl ? (
             <PersonAvatar
               name={roomLabel(entry)}
-              mxcUrl={null}
-              size={32}
-              isAssistant
+              mxcUrl={entry.room.avatarUrl ?? null}
+              size={isDense && !isAssistant ? 28 : 32}
+              isAssistant={isAssistant}
             />
           ) : undefined
         }
@@ -329,7 +335,9 @@ export function RoomList(): ReactElement {
           select(entry.room.id, isRange)
         }}
         action={action}
-        detail={draftOf(entry.room.id)}
+        detail={
+          draftOf(entry.room.id) ?? (parent ? roomLabel(parent) : undefined)
+        }
         lastAt={lastAt}
         expander={expander}
         participants={
@@ -456,7 +464,16 @@ export function RoomList(): ReactElement {
             title: t('rooms.favourites'),
             rows: visible
               .filter(entry => entry.tag === 'favourite')
-              .map(entry => renderRow(entry, []))
+              .map(entry =>
+                renderRow(
+                  entry,
+                  [],
+                  undefined,
+                  undefined,
+                  false,
+                  parentSpaceOf(entry, entries)
+                )
+              )
           },
           {
             title: t('rooms.spaces'),
@@ -540,7 +557,8 @@ export function RoomList(): ReactElement {
             setCreateMenu(null)
           }}
         >
-          {CREATE_KINDS.map(kind => (
+          {/* A Broadcast is made from the Broadcasts of the rail (D90) */}
+          {CREATE_KINDS.filter(kind => kind !== 'page').map(kind => (
             <MenuItem
               key={kind}
               data-testid={`create-${kind}`}

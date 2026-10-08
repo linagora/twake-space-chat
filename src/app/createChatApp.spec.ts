@@ -2,6 +2,7 @@ import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
+import { chatPorts } from '@/test/fakes/chatPorts'
 
 import { createChatApp } from './createChatApp'
 
@@ -11,9 +12,10 @@ describe('createChatApp', () => {
     const analytics = new InMemoryAnalytics()
     const encryption = new InMemoryEncryption({ validKey: 'k' })
     const app = createChatApp({
-      chatRepository,
+      ...chatPorts(chatRepository),
       roomManagement: new InMemoryRoomManagement(),
       encryption,
+      verification: encryption,
       analytics
     })
 
@@ -38,9 +40,10 @@ describe('createChatApp', () => {
   it('verifies the device through the encryption port', async () => {
     const encryption = new InMemoryEncryption({ validKey: 'k' })
     const app = createChatApp({
-      chatRepository: new InMemoryChatRepository({}),
+      ...chatPorts(new InMemoryChatRepository({})),
       roomManagement: new InMemoryRoomManagement(),
       encryption,
+      verification: encryption,
       analytics: new InMemoryAnalytics()
     })
 
@@ -54,9 +57,10 @@ describe('createChatApp', () => {
   it('tells a subscriber about the changes, until it unsubscribes', async () => {
     const chatRepository = new InMemoryChatRepository({})
     const app = createChatApp({
-      chatRepository,
+      ...chatPorts(chatRepository),
       roomManagement: new InMemoryRoomManagement(),
       encryption: new InMemoryEncryption({ validKey: 'k' }),
+      verification: new InMemoryEncryption({ validKey: 'k' }),
       analytics: new InMemoryAnalytics()
     })
     const listener = jest.fn()
