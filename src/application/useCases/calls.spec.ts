@@ -136,6 +136,24 @@ describe('callControls.join', () => {
     expect(result).toEqual({ ok: false, error: 'no_permission' })
     expect(callMedia.connected).toBe(null)
   })
+
+  it('opens the thread of a call it starts in a channel, never of a direct one (D105)', async () => {
+    const { calls, controls } = setup()
+
+    await controls.join('!dm', CLEAR, true, 'pointer', 'Meeting')
+    await controls.join('!team', CLEAR, false, 'pointer', 'Meeting')
+
+    expect(calls.threadRoots).toEqual([{ roomId: '!team', text: 'Meeting' }])
+  })
+
+  it('opens no thread when it joins a call going on (D105)', async () => {
+    const { calls, controls } = setup()
+    calls.members.set('!team', [{ userId: '@bob:t', deviceId: 'B' }])
+
+    await controls.join('!team', CLEAR, false, 'pointer', 'Meeting')
+
+    expect(calls.threadRoots).toEqual([])
+  })
 })
 
 describe('callControls in an encrypted room', () => {

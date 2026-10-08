@@ -20,7 +20,7 @@ export interface NotificationRules {
   ): Promise<Result<RoomRequestError>>
   /**
    * Makes the homeserver push the ring of a call to the pushers of the
-   * user, whoever rings (D105). Kept once written; never throws.
+   * user, whoever rings (D106). Kept once written; never throws.
    */
   saveCallRingRule(): Promise<void>
 }

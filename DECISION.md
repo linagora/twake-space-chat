@@ -824,7 +824,7 @@ LiveKit token. `lk-jwt` goes away. The decisions:
   matrix-js-sdk when the call starts). Chat shows « X is calling you » to
   every member while the ring lasts (90 s). Synapse pushes a ring from a
   member without the power to mention the room only through a rule the app
-  writes (D105).
+  writes (D106).
 
 ## D31. What a row of the room list shows (decided, 2026-10-06)
 
@@ -2203,7 +2203,31 @@ The fields no longer sit under the tabs of the info, where no one found them;
 « Leave » stays there. A space of Twake Space keeps the name Space gives it:
 its bridge may write it again.
 
-## D105. A call notifies and rings, as a message does (decided by Clément, 2026-10-08; completes D-m and D22)
+## D105. The chat of a call in a channel is a thread of the channel (decided by Clément, 2026-10-08)
+
+During a call, the column beside it showed the channel: what was said in
+the call (« can you hear me? », links) drowned the discussion. The chat of
+a call in a channel now goes to a thread of its own, in the channel.
+
+- Whoever starts the call (no one in it yet) sends a message to the main
+  timeline, « Meeting started at 14:32 » in their language, marked
+  `app.twake.chat.call_thread` (`{}`): its thread is the chat of the call.
+  A call joined while it goes on sends nothing.
+- The client sends it, not ToM nor Synapse: it is encrypted in an encrypted
+  room, it is written by a person and not a service account, and nothing is
+  added on a server.
+- Every member finds the thread the same way (`findCallThread`): the newest
+  marked message of the main timeline; two sent within 30 s (two people
+  starting at once) give the first. One older than 12 h belongs to an
+  earlier call: none, and the column shows the channel, as before.
+- Direct conversations, voice rooms (D61) and channels where the user may
+  not post keep the channel beside the call.
+- A button above the column shows the channel, and the thread again
+  (`call_channel_shown`).
+- Known limit: a call started by another client (no marked message) within
+  12 h of an earlier one takes the thread of the earlier call.
+
+## D106. A call notifies and rings, as a message does (decided by Clément, 2026-10-08; completes D-m and D22)
 
 Asked by Clément: someone who calls sends a push notification, as a message
 does, and Chat plays a ringtone.

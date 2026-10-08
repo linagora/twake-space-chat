@@ -284,7 +284,7 @@ export function RoomsScreen(): ReactElement {
   // app, to answer in the thread (D3). One window: another thread replaces it.
   const [thread, setThread] = useState<OpenThread | null>(null)
   // An account rule: written from the frame of Twake Space too, so that the
-  // phone of whoever uses Chat only there rings (D105)
+  // phone of whoever uses Chat only there rings (D106)
   useEffect(() => {
     void app.notifications.saveCallRingRule()
   }, [app])

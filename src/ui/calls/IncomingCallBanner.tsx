@@ -67,7 +67,7 @@ export function IncomingCallBanner(): ReactElement | null {
   const name = rooms.find(entry => entry.room.id === roomId)?.room.name ?? ''
   const isInCall = (controls?.currentRoomId() ?? null) !== null
   // The ring, and a notification of the system when the app is not looked
-  // at (D105), until the call is answered, declined or over
+  // at (D106), until the call is answered, declined or over
   const ringingRoomId = controls && !doNotDisturb ? roomId : undefined
   const title = useRef(name)
   title.current = name

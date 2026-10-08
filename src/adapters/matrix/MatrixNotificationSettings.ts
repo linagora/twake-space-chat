@@ -186,5 +186,5 @@ export class MatrixNotificationSettings implements NotificationRules {
   }
 }
 
-/** The rule of the ring of a call, written by the app (D105). */
+/** The rule of the ring of a call, written by the app (D106). */
 const CALL_RING_RULE = 'app.twake.chat.call_ring'

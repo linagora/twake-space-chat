@@ -176,7 +176,7 @@ describe('RoomsScreen feedback button', () => {
 })
 
 describe('RoomsScreen and the ring of calls', () => {
-  it('writes the push rule of the ring inside Twake Space too (D105)', () => {
+  it('writes the push rule of the ring inside Twake Space too (D106)', () => {
     mockSaveCallRingRule.mockClear()
 
     renderAt('/embed/rooms/!room:localhost')

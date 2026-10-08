@@ -5,6 +5,7 @@ import { useSearchParams } from 'react-router'
 import { Icon, Magnifier, Star, StarOutline } from '@linagora/twake-icons'
 import { Alert, Button, Typography } from '@linagora/twake-mui'
 
+import { findCallThread } from '@/domain/call'
 import { findFirstUnreadId } from '@/domain/message'
 import { canPost } from '@/domain/room'
 import { CallLayout } from '@/ds/CallLayout/CallLayout'
@@ -30,6 +31,7 @@ import { PinnedBar } from './PinnedBar'
 import { PollDialog } from './PollDialog'
 import { RoomReplaced } from './RoomReplaced'
 import { RoomUnavailable } from './RoomUnavailable'
+import { ThreadConversation } from './ThreadConversation'
 import { CallButton, OngoingCallBanner } from './calls/CallEntry'
 import { CallView } from './calls/CallView'
 import { useFullPageCall, useIsInCall } from './calls/useCall'
@@ -154,6 +156,16 @@ export function ChatPane({
   const lastMarked = useRef<string>('')
 
   const messages = view?.messages ?? []
+  // In a call of a channel, its chat goes to a thread of its own (D105); the
+  // channel stays a press away
+  const callThreadId =
+    isInCall && !isDirect && listedRoom?.isVoice !== true && mayPost
+      ? findCallThread(messages, Date.now())
+      : null
+  const [channelShownFor, setChannelShownFor] = useState<string | null>(null)
+  const isCallThreadShown =
+    callThreadId !== null && channelShownFor !== callThreadId
+  const [threadProblem, setThreadProblem] = useState<string | null>(null)
   const openQuestion = useOpenQuestion(roomId, messages)
   const focusComposer = (): void => {
     document
@@ -434,185 +446,229 @@ export function ChatPane({
         call={<CallView roomId={roomId} fills={isEmbedded ? 'always' : true} />}
         above={header}
       >
-        <Timeline
-          label={t('chat.timeline')}
-          announcement={announcement}
-          scroller={scroller}
-          atBottom={history.atBottom}
-          onScroll={history.onScroll}
-          newBelow={{
-            count: history.newBelow,
-            label: t('chat.newBelow', { smart_count: history.newBelow }),
-            onClick: () => {
-              app.tracking.trackUiAction({
-                name: 'latest_messages_shown',
-                roomId,
+        {callThreadId ? (
+          <Stack
+            direction="row"
+            align="center"
+            justify={isCallThreadShown ? 'space-between' : 'end'}
+            paddingX={2}
+            paddingY={1}
+          >
+            {/* The channel is named by the header of the room */}
+            {isCallThreadShown ? (
+              <Typography variant="subtitle2" component="h2">
+                {t('call.thread')}
+              </Typography>
+            ) : null}
+            <Button
+              size="small"
+              data-testid="call-thread-toggle"
+              onClick={() => {
+                app.tracking.trackUiAction({
+                  name: 'call_channel_shown',
+                  roomId,
+                  isShown: isCallThreadShown,
+                  input: 'pointer'
+                })
+                setChannelShownFor(isCallThreadShown ? callThreadId : null)
+              }}
+            >
+              {isCallThreadShown ? t('call.showChannel') : t('call.showThread')}
+            </Button>
+          </Stack>
+        ) : null}
+        {isCallThreadShown ? (
+          <ThreadConversation
+            roomId={roomId}
+            threadId={callThreadId}
+            problem={threadProblem}
+            onProblem={setThreadProblem}
+            onOpenProfile={onOpenProfile}
+          />
+        ) : (
+          <>
+            <Timeline
+              label={t('chat.timeline')}
+              announcement={announcement}
+              scroller={scroller}
+              atBottom={history.atBottom}
+              onScroll={history.onScroll}
+              newBelow={{
                 count: history.newBelow,
-                input: 'pointer'
-              })
-              history.stickToBottom()
-              // The button goes away: the focus stays in the conversation
-              scroller.current?.focus()
-            }
-          }}
-        >
-          {view?.hasOlderMessages ? (
-            <Stack align="center" paddingY={1}>
-              <Button
-                size="small"
-                // Not `disabled`: the button pressed keeps the focus of the
-                // keyboard while the page loads (WCAG 2.4.3)
-                aria-disabled={history.loadOlder.isPending}
-                onClick={() => {
-                  if (!history.loadOlder.isPending) history.loadOlder.mutate()
-                }}
-              >
-                {t('chat.older')}
-              </Button>
-            </Stack>
-          ) : null}
-          {view === null && isSettled ? (
-            <RoomUnavailable roomId={roomId} />
-          ) : null}
-          {isPending || (view === undefined && !isSettled) ? (
-            <Loading label={t('common.loading')} />
-          ) : null}
-          {view && messages.length === 0 && listedRoom && isBroadcast ? (
-            <EmptyConversation
-              hint={
-                listedRoom.createdAt === undefined
-                  ? ''
-                  : formatShortDate(listedRoom.createdAt)
-              }
-              title={t('chat.channelCreated', { name: listedRoom.name })}
-              description={t('chat.broadcastExplainer')}
-              onClick={focusComposer}
-              action={
-                permissions?.canInvite ? (
+                label: t('chat.newBelow', { smart_count: history.newBelow }),
+                onClick: () => {
+                  app.tracking.trackUiAction({
+                    name: 'latest_messages_shown',
+                    roomId,
+                    count: history.newBelow,
+                    input: 'pointer'
+                  })
+                  history.stickToBottom()
+                  // The button goes away: the focus stays in the conversation
+                  scroller.current?.focus()
+                }
+              }}
+            >
+              {view?.hasOlderMessages ? (
+                <Stack align="center" paddingY={1}>
                   <Button
-                    variant="contained"
-                    data-testid="invite-followers"
+                    size="small"
+                    // Not `disabled`: the button pressed keeps the focus of the
+                    // keyboard while the page loads (WCAG 2.4.3)
+                    aria-disabled={history.loadOlder.isPending}
                     onClick={() => {
-                      setIsAddingFollowers(true)
+                      if (!history.loadOlder.isPending)
+                        history.loadOlder.mutate()
                     }}
                   >
-                    {t('chat.inviteFollowers')}
+                    {t('chat.older')}
                   </Button>
-                ) : undefined
-              }
-            />
-          ) : view && messages.length === 0 ? (
-            <EmptyConversation
-              title={t('chat.noMessages')}
-              hint={t('chat.noMessagesHint')}
-              onClick={focusComposer}
-            />
-          ) : null}
-          <MessageRun
-            roomId={roomId}
-            messages={messages}
-            actionsFor={messageActions.actionsFor}
-            firstNewId={firstNewId}
-            focusEventId={focusEventId}
-            onOpenThread={onOpenThread}
-            onOpenProfile={onOpenProfile}
-            selection={messageActions.selection}
-            openQuestion={openQuestion}
-          />
-          {attachments.outgoing}
-        </Timeline>
-        {isAddingFollowers ? (
-          <AddMembersDialog
-            roomId={roomId}
-            memberIds={new Set(roomMembers.map(member => member.userId))}
-            onClose={() => {
-              setIsAddingFollowers(false)
-            }}
-            onInvited={() => {
-              void queryClient.invalidateQueries({
-                queryKey: chatKeys.members(accountKey, roomId)
-              })
-            }}
-          />
-        ) : null}
-        {uploads.progress}
-        {/* The header shows it; a screen reader hears it */}
-        <LiveStatus text={typingLabel ?? ''} />
-        {identityWarnings.slice(0, 1).map(person => (
-          <Alert
-            key={person.userId}
-            severity="warning"
-            data-testid="identity-warning"
-            action={
-              <Button
-                size="small"
-                onClick={() => {
-                  onOpenProfile(person.userId, 'warning')
+                </Stack>
+              ) : null}
+              {view === null && isSettled ? (
+                <RoomUnavailable roomId={roomId} />
+              ) : null}
+              {isPending || (view === undefined && !isSettled) ? (
+                <Loading label={t('common.loading')} />
+              ) : null}
+              {view && messages.length === 0 && listedRoom && isBroadcast ? (
+                <EmptyConversation
+                  hint={
+                    listedRoom.createdAt === undefined
+                      ? ''
+                      : formatShortDate(listedRoom.createdAt)
+                  }
+                  title={t('chat.channelCreated', { name: listedRoom.name })}
+                  description={t('chat.broadcastExplainer')}
+                  onClick={focusComposer}
+                  action={
+                    permissions?.canInvite ? (
+                      <Button
+                        variant="contained"
+                        data-testid="invite-followers"
+                        onClick={() => {
+                          setIsAddingFollowers(true)
+                        }}
+                      >
+                        {t('chat.inviteFollowers')}
+                      </Button>
+                    ) : undefined
+                  }
+                />
+              ) : view && messages.length === 0 ? (
+                <EmptyConversation
+                  title={t('chat.noMessages')}
+                  hint={t('chat.noMessagesHint')}
+                  onClick={focusComposer}
+                />
+              ) : null}
+              <MessageRun
+                roomId={roomId}
+                messages={messages}
+                actionsFor={messageActions.actionsFor}
+                firstNewId={firstNewId}
+                focusEventId={focusEventId}
+                onOpenThread={onOpenThread}
+                onOpenProfile={onOpenProfile}
+                selection={messageActions.selection}
+                openQuestion={openQuestion}
+              />
+              {attachments.outgoing}
+            </Timeline>
+            {isAddingFollowers ? (
+              <AddMembersDialog
+                roomId={roomId}
+                memberIds={new Set(roomMembers.map(member => member.userId))}
+                onClose={() => {
+                  setIsAddingFollowers(false)
+                }}
+                onInvited={() => {
+                  void queryClient.invalidateQueries({
+                    queryKey: chatKeys.members(accountKey, roomId)
+                  })
+                }}
+              />
+            ) : null}
+            {uploads.progress}
+            {/* The header shows it; a screen reader hears it */}
+            <LiveStatus text={typingLabel ?? ''} />
+            {identityWarnings.slice(0, 1).map(person => (
+              <Alert
+                key={person.userId}
+                severity="warning"
+                data-testid="identity-warning"
+                action={
+                  <Button
+                    size="small"
+                    onClick={() => {
+                      onOpenProfile(person.userId, 'warning')
+                    }}
+                  >
+                    {t('profile.show')}
+                  </Button>
+                }
+              >
+                {t('profile.identityChanged', { name: person.name })}
+              </Alert>
+            ))}
+            {problem ? (
+              <Alert
+                severity="warning"
+                role="alert"
+                onClose={() => {
+                  setProblem(null)
                 }}
               >
-                {t('profile.show')}
-              </Button>
-            }
-          >
-            {t('profile.identityChanged', { name: person.name })}
-          </Alert>
-        ))}
-        {problem ? (
-          <Alert
-            severity="warning"
-            role="alert"
-            onClose={() => {
-              setProblem(null)
-            }}
-          >
-            {problem}
-          </Alert>
-        ) : null}
-        {messageActions.selection.ids ? (
-          <MessageSelectionBar
-            roomId={roomId}
-            messages={messages}
-            ids={messageActions.selection.ids}
-            onDone={messageActions.selection.stop}
-            notify={messageActions.selection.notify}
-          />
-        ) : mayPost && voice.recorder ? (
-          voice.recorder
-        ) : mayPost ? (
-          <ConversationComposer
-            roomId={roomId}
-            placeholder={t('chat.composer')}
-            messageActions={messageActions}
-            uploads={uploads}
-            botCommands={botCommands}
-            messages={messages}
-            report={setProblem}
-            hasScribe={!isPrivateEncrypted}
-            insertion={mentionInsertion}
-            focusKey={roomId}
-            onTextChange={text => {
-              app.messages.notifyTyping(roomId, text.trim() !== '')
-            }}
-            voice={voice.button}
-            poll={
-              app.messages.createPoll
-                ? {
-                    label: t('poll.create'),
-                    onClick: () => {
-                      setIsPollOpen(true)
-                    }
-                  }
-                : undefined
-            }
-          />
-        ) : replacedBy ? (
-          <RoomReplaced roomId={roomId} replacedBy={replacedBy} />
-        ) : (
-          <Stack paddingX={3} paddingY={2} data-testid="cannot-post">
-            <Typography variant="body2" color="text.secondary">
-              {t('chat.cannotPost')}
-            </Typography>
-          </Stack>
+                {problem}
+              </Alert>
+            ) : null}
+            {messageActions.selection.ids ? (
+              <MessageSelectionBar
+                roomId={roomId}
+                messages={messages}
+                ids={messageActions.selection.ids}
+                onDone={messageActions.selection.stop}
+                notify={messageActions.selection.notify}
+              />
+            ) : mayPost && voice.recorder ? (
+              voice.recorder
+            ) : mayPost ? (
+              <ConversationComposer
+                roomId={roomId}
+                placeholder={t('chat.composer')}
+                messageActions={messageActions}
+                uploads={uploads}
+                botCommands={botCommands}
+                messages={messages}
+                report={setProblem}
+                hasScribe={!isPrivateEncrypted}
+                insertion={mentionInsertion}
+                focusKey={roomId}
+                onTextChange={text => {
+                  app.messages.notifyTyping(roomId, text.trim() !== '')
+                }}
+                voice={voice.button}
+                poll={
+                  app.messages.createPoll
+                    ? {
+                        label: t('poll.create'),
+                        onClick: () => {
+                          setIsPollOpen(true)
+                        }
+                      }
+                    : undefined
+                }
+              />
+            ) : replacedBy ? (
+              <RoomReplaced roomId={roomId} replacedBy={replacedBy} />
+            ) : (
+              <Stack paddingX={3} paddingY={2} data-testid="cannot-post">
+                <Typography variant="body2" color="text.secondary">
+                  {t('chat.cannotPost')}
+                </Typography>
+              </Stack>
+            )}
+          </>
         )}
       </CallLayout>
       {messageActions.dialog}

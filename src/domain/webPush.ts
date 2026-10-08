@@ -23,7 +23,7 @@ export interface WebPushContent {
   inRoom: string
   /** The body of an encrypted message: the worker has no keys to read it. */
   encryptedBody: string
-  /** « is calling you », after the name of whoever calls (D105). */
+  /** « is calling you », after the name of whoever calls (D106). */
   callBody: string
 }
 

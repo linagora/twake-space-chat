@@ -32,7 +32,7 @@ self.addEventListener('push', event => {
   // A count-only update (nothing new to tell)
   if (!eventId) return
 
-  // A call has the tag of its room, as the tab that rings shows it (D105)
+  // A call has the tag of its room, as the tab that rings shows it (D106)
   const isCall = notification.type === self.RING_TYPE
   const tag = isCall ? `call:${roomId}` : eventId
 

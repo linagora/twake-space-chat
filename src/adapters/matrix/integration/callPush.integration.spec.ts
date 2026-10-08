@@ -1,5 +1,5 @@
 // Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
-// The ring of a call reaches the pushers of the others (D105): what
+// The ring of a call reaches the pushers of the others (D106): what
 // Synapse records in `/notifications` is what it sends to the push gateway.
 import { EventType, Method } from 'matrix-js-sdk'
 

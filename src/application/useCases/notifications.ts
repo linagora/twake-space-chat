@@ -70,7 +70,7 @@ export function makeWatchNotifications(deps: {
 }
 
 /**
- * A call rings the user (D105): a notification of the system unless they look
+ * A call rings the user (D106): a notification of the system unless they look
  * at the app, its ring unless they are in another call. The same tag as the
  * push worker's, so that one shows. Returns what stops both, when the ring
  * ends (answered, declined, or the call is over).

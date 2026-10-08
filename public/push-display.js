@@ -5,7 +5,7 @@
  * and `show_text` come from the default_payload, in the language and the
  * choice of the account.
  */
-/** The ring of a call (MSC4075), as matrix-js-sdk sends it (D105). */
+/** The ring of a call (MSC4075), as matrix-js-sdk sends it (D106). */
 const RING_TYPE = 'org.matrix.msc4075.rtc.notification'
 /** A ring lasts its lifetime, never more than this. */
 const MAX_RING_MS = 90000
