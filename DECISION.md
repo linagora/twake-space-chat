@@ -2534,7 +2534,7 @@ shows its banner. Chat on its own keeps all its buttons.
 - In a direct room, the profile of the other person offers no « Send a
   message »: the user is already writing to them.
 
-## D120. No « Message » tile in the info of a room (asked by Clément, 2026-10-08; updates D75)
+## D121. No « Message » tile in the info of a room (asked by Clément, 2026-10-08; updates D75)
 
 Asked by Clément: the info of a room showed a « Message » tile beside
 Notifications and Search. It only closed the info to reach the composer, which
