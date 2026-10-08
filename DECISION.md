@@ -2694,3 +2694,20 @@ of the cluster.
   its own in calls it is not in (`MatrixCalls`). Those of other devices end
   when they start again, or within seconds once the homeserver has
   `max_event_delay_duration`, which stays the fix of the server side.
+
+## D132. A shared screen takes the stage of the call, the people a row under it (asked by Clément, 2026-10-09; completes D30)
+
+When someone shares a screen, the call shows it as large as the room above
+a row of the other tiles (200 px wide at most, narrower when many), as Meet
+and Zoom do. A shared screen is shown whole (`object-fit: contain`), never
+cropped, in the grid too. A second screen waits in the row. Above the
+conversation (a phone, the call not filling), the screen stays one tile of
+the list. Not the full screen of the browser: the call already takes its
+frame; a button for it is for later.
+
+The tiles of a filling call (« as large as they fit », 2026-10-08)
+were never sized by the measure: the sx of MUI writes the nested rule
+`& > li` of the base after its media queries, so the 160 to 480 px rule of a
+call above the conversation won, four tiles on one line (seen on the dev
+cluster, 2026-10-09). That rule now applies only where the call does not
+fill; the e2e checks the tiles take the measured size.

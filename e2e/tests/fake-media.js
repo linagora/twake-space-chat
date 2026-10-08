@@ -32,4 +32,16 @@
     }
     return Promise.resolve(stream)
   }
+  // A shared screen: a wide drawn picture, as if the user picked a screen
+  devices.getDisplayMedia = () => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 1280
+    canvas.height = 720
+    const context = canvas.getContext('2d')
+    setInterval(() => {
+      context.fillStyle = `hsl(${String(Date.now() % 360)}, 40%, 40%)`
+      context.fillRect(0, 0, canvas.width, canvas.height)
+    }, 100)
+    return Promise.resolve(canvas.captureStream(10))
+  }
 })()

@@ -24,6 +24,8 @@ export interface CallStageTile {
   statusLabel: string | null
   /** A mark on the tile (a raised hand); its meaning is in `statusLabel`. */
   mark?: ReactNode
+  /** A shared screen: shown whole, never cropped, and on the stage. */
+  isScreen?: boolean
 }
 
 export interface CallStageControl {
@@ -41,6 +43,8 @@ export interface CallStageControl {
 
 /** The gap between two tiles, in px (`gap: 1` of the theme). */
 const TILE_GAP = 8
+/** The width of a tile in the row under a shared screen, in px. */
+const STRIP_TILE_WIDTH = 200
 
 /**
  * The width of the largest 16:9 tiles that fit `count` tiles in a box of
@@ -99,6 +103,14 @@ export function CallStage({
       : fills
         ? { [theme.breakpoints.up('md')]: style }
         : {}
+  // Its reverse. The sx of MUI writes a nested rule (`& > li`) after the
+  // media queries: one written at the root would win over a filling one
+  const notFilling = (style: object): object =>
+    fills === 'always'
+      ? {}
+      : fills
+        ? { [theme.breakpoints.down('md')]: style }
+        : style
   // The size of the grid, to give the tiles the largest size that fits
   const grid = useRef<HTMLUListElement>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
@@ -113,6 +125,9 @@ export function CallStage({
       observer.disconnect()
     }
   }, [])
+  // A shared screen takes the stage, the people a row under it
+  const stage = tiles.find(tile => tile.isScreen)
+  const shown = stage ? [stage, ...tiles.filter(tile => tile !== stage)] : tiles
   return (
     <Box
       component="section"
@@ -133,8 +148,9 @@ export function CallStage({
     >
       {banner}
       {/* The tiles wrap on as many rows as it takes. Filling, they take
-          the largest size at which they all fit; otherwise the list
-          scrolls. Reached by the keyboard, to scroll it (WCAG 2.1.1) */}
+          the largest size at which they all fit, or a shared screen all
+          the room above a row of the others; otherwise the list scrolls.
+          Reached by the keyboard, to scroll it (WCAG 2.1.1) */}
       <Box
         component="ul"
         ref={grid}
@@ -154,29 +170,58 @@ export function CallStage({
           overflowY: 'auto',
           // Above the conversation: never more than half the screen
           maxHeight: '50vh',
-          '& > li': { flex: '1 0 160px', maxWidth: 480 },
+          ...notFilling({ '& > li': { flex: '1 0 160px', maxWidth: 480 } }),
           '&:focus-visible': { outline: 2, outlineOffset: 2 },
-          ...filling({
-            flex: 1,
-            minHeight: 0,
-            maxHeight: 'none',
-            // Not measured yet (or no ResizeObserver): wide tiles that wrap
-            '& > li':
-              size.width > 0
-                ? {
-                    flex: 'none',
-                    width: tileWidth(tiles.length, size.width, size.height),
-                    maxWidth: 'none'
+          // ponytail: above the conversation (a phone), a shared screen
+          // stays one tile of the list
+          ...filling(
+            stage
+              ? {
+                  flex: 1,
+                  minHeight: 0,
+                  maxHeight: 'none',
+                  display: 'grid',
+                  gridTemplateRows: 'minmax(0, 1fr) auto',
+                  gridTemplateColumns: `repeat(${String(Math.max(tiles.length - 1, 1))}, minmax(0, ${String(STRIP_TILE_WIDTH)}px))`,
+                  justifyContent: 'center',
+                  '& > li': { gridRow: 2, maxWidth: 'none' },
+                  '& > li[data-stage]': {
+                    gridRow: 1,
+                    gridColumn: '1 / -1',
+                    width: '100%',
+                    height: '100%',
+                    minHeight: 0,
+                    aspectRatio: 'auto'
                   }
-                : { flex: '1 0 280px', maxWidth: 'none' }
-          })
+                }
+              : {
+                  flex: 1,
+                  minHeight: 0,
+                  maxHeight: 'none',
+                  // Not measured yet (or no ResizeObserver): wide tiles that
+                  // wrap
+                  '& > li':
+                    size.width > 0
+                      ? {
+                          flex: 'none',
+                          width: tileWidth(
+                            tiles.length,
+                            size.width,
+                            size.height
+                          ),
+                          maxWidth: 'none'
+                        }
+                      : { flex: '1 0 280px', maxWidth: 'none' }
+                }
+          )
         }}
       >
-        {tiles.map(tile => (
+        {shown.map(tile => (
           <Box
             component="li"
             key={tile.id}
             data-testid="call-tile"
+            data-stage={tile === stage ? '' : undefined}
             sx={{
               position: 'relative',
               aspectRatio: '16 / 9',
@@ -189,7 +234,11 @@ export function CallStage({
               outline: tile.isSpeaking
                 ? `3px solid ${theme.palette.success.light}`
                 : 'none',
-              '& video': { width: '100%', height: '100%', objectFit: 'cover' }
+              '& video': {
+                width: '100%',
+                height: '100%',
+                objectFit: tile.isScreen ? 'contain' : 'cover'
+              }
             }}
           >
             {tile.video ?? tile.avatar}

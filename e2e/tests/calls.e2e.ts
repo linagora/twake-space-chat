@@ -277,11 +277,45 @@ describe('calls', { serial: true }, () => {
                   !!grid &&
                   grid.scrollHeight <= grid.clientHeight &&
                   grid.scrollWidth <= grid.clientWidth,
-                wide: (grid?.firstElementChild?.clientWidth ?? 0) > 280
+                wide: (grid?.firstElementChild?.clientWidth ?? 0) > 280,
+                // Sized from the measure of the grid, never the base rule
+                // of a call above the conversation
+                measured:
+                  !!grid?.firstElementChild &&
+                  getComputedStyle(grid.firstElementChild).flexGrow === '0'
               }
             })
           )
-          .toEqual({ fits: true, wide: true })
+          .toEqual({ fits: true, wide: true, measured: true })
+        // A shared screen takes the stage, the people a row under it
+        await screen.getByTestId('call-share').click()
+        await expect(screen.getByTestId('call-tile')).toHaveCount(3, {
+          timeout: 30_000
+        })
+        await expect
+          .poll(() =>
+            browser.evaluate(() => {
+              const [stage, ...people] = [
+                ...document.querySelectorAll('[data-testid="call-tile"]')
+              ].map(tile => ({
+                isStage: tile.hasAttribute('data-stage'),
+                box: tile.getBoundingClientRect()
+              }))
+              return (
+                !!stage?.isStage &&
+                people.every(
+                  person =>
+                    person.box.top >= stage.box.bottom &&
+                    stage.box.width > 2 * person.box.width
+                )
+              )
+            })
+          )
+          .toBe(true)
+        await screen.getByTestId('call-share').click()
+        await expect(screen.getByTestId('call-tile')).toHaveCount(2, {
+          timeout: 30_000
+        })
         // The list comes back on demand, and goes again
         await screen.getByTestId('fold-list').click()
         await expect(screen.getByTestId('room-list')).toBeVisible()

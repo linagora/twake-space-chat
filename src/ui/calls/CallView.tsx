@@ -250,6 +250,7 @@ export function CallView({
           />
         ),
         isSpeaking: tile.isSpeaking,
+        isScreen: tile.isScreen,
         statusLabel:
           [
             tile.isMuted && !tile.isScreen ? t('call.muted') : null,
