@@ -8,21 +8,10 @@ import {
   type ReactNode
 } from 'react'
 
-import { createSdk, type Sdk } from '@linagora/twake-sdk'
+import { type Sdk } from '@linagora/twake-sdk'
 
-import { HttpAnalytics } from '@/adapters/analytics/HttpAnalytics'
-import { TwakeScribe } from '@/adapters/assistant/TwakeScribe'
-import { BrowserNotifier } from '@/adapters/browser/BrowserNotifier'
-import { BrowserPushSubscriber } from '@/adapters/browser/BrowserPushSubscriber'
-import {
-  clearRoomListCaches,
-  StorageRoomListCache
-} from '@/adapters/browser/StorageRoomListCache'
-import { pausedWhileHidden } from '@/adapters/browser/pausedWhileHidden'
-import { TwakeDrivePicker } from '@/adapters/drive/TwakeDrivePicker'
-import { driveUrlOf, WorkplaceStack } from '@/adapters/drive/WorkplaceStack'
-import { lazyCallMedia } from '@/adapters/livekit/lazyCallMedia'
-import { TwakeMailComposer } from '@/adapters/mail/TwakeMailComposer'
+import { clearRoomListCaches } from '@/adapters/browser/StorageRoomListCache'
+import { WorkplaceStack } from '@/adapters/drive/WorkplaceStack'
 import {
   buildSsoLoginUrl,
   deviceIdStorageKey,
@@ -40,32 +29,13 @@ import {
   isSessionValid,
   readRetryAfterSeconds
 } from '@/adapters/matrix/sessionStore'
-import { MeetActions } from '@/adapters/meet/MeetActions'
-import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
-import {
-  createTwakeOidcSession,
-  type TwakeOidcSession
-} from '@/adapters/oidc/TwakeOidcSession'
-import { TwakeProxyGifs } from '@/adapters/proxy/TwakeProxyGifs'
-import { TomBotProvisioning } from '@/adapters/tom/TomBotProvisioning'
-import { TomDirectory } from '@/adapters/tom/TomDirectory'
-import { TomRecoveryVault } from '@/adapters/tom/TomRecoveryVault'
-import { TomUserSettings } from '@/adapters/tom/TomUserSettings'
 import { discoverTwakeServices } from '@/adapters/tom/discoverTwakeServices'
-import {
-  commonSettingsUrlFor,
-  type TwakeServices
-} from '@/domain/twakeServices'
+import { type TwakeServices } from '@/domain/twakeServices'
 import { clearDrafts } from '@/ui/drafts'
 
-import { APP_VERSION, type AppConfig } from './config'
-import { createChatApp, type ChatApp } from './createChatApp'
-import {
-  isEmbedded,
-  signInInPopup,
-  signInSilently,
-  signInWithPopup
-} from './embedSignIn'
+import { type AppConfig } from './config'
+import { type ChatApp } from './createChatApp'
+import { isEmbedded, signInSilently, signInWithPopup } from './embedSignIn'
 import { type MatrixServices } from './matrixSession'
 import { type SharedSessionEvent } from './matrixWorker'
 import { toLocalPath } from './returnTo'
@@ -73,6 +43,13 @@ import { connectSharedSession } from './sharedSession'
 import { openSsoFallbackWindow } from './ssoFallbackWindow'
 import { holdStoreLock } from './storeLock'
 import { getTwakeSpace } from './twakeSpace'
+import {
+  completeTwakeSso,
+  platformOf,
+  signInTwakeSso,
+  twakeSsoOf
+} from './twakeSso'
+import { wireChatApp } from './wireChatApp'
 
 const RETURN_TO_KEY = 'twake-chat.return-to'
 // Set at sign-out: the page must not sign back in by itself
@@ -110,74 +87,6 @@ interface SessionApi {
 const SessionContext = createContext<SessionApi | null>(null)
 
 let stopChat: (() => Promise<void>) | null = null
-
-// The Twake SSO, apart from the Matrix one (D4): only Drive asks for it
-// (D36), on demand; its tokens live in this page's memory
-const TWAKE_SSO_CALLBACK_PATH = '/oidc/callback'
-let twakeSso: TwakeOidcSession | null = null
-function twakeSsoOf(config: AppConfig): TwakeOidcSession | null {
-  if (!config.sso) return null
-  twakeSso ??= createTwakeOidcSession(
-    {
-      ssoUrl: config.sso.url,
-      clientId: config.sso.clientId,
-      // `workplaceFqdn` names the platform of the user, for its bar (D64)
-      scope: 'openid email profile workplaceFqdn',
-      redirectUri: `${window.location.origin}${TWAKE_SSO_CALLBACK_PATH}`,
-      postLogoutRedirectUri: window.location.origin,
-      apiUrl: window.location.origin
-    },
-    // Inside Twake Space, the frame never leaves for the SSO (D39)
-    isEmbedded() ? signInInPopup : undefined
-  )
-  return twakeSso
-}
-
-// Set when this tab left for the Twake SSO: a sign-in that fails never
-// sends it there again
-const TWAKE_SSO_TRIED_KEY = 'twake-chat.twake-sso-tried'
-
-/**
- * The platform bar (D64) needs the id token of the Twake SSO, which lives
- * in memory: the page goes there once per load, silently while the session
- * of the identity provider lasts. Standalone only: the frame of Twake Space
- * may not leave (D39), and draws no bar. True when the page left.
- */
-async function signInTwakeSso(config: AppConfig): Promise<boolean> {
-  const sso = twakeSsoOf(config)
-  if (
-    !sso ||
-    !config.twakeDriveUrl ||
-    isEmbedded() ||
-    sso.isAuthenticated() ||
-    sessionStorage.getItem(TWAKE_SSO_TRIED_KEY) !== null
-  ) {
-    return false
-  }
-  sessionStorage.setItem(TWAKE_SSO_TRIED_KEY, '1')
-  try {
-    await sso.startLogin()
-    return true
-  } catch {
-    // The SSO is out of reach: the local app bar does
-    return false
-  }
-}
-
-/** The client of the platform of the user, once the Twake SSO named it. */
-function platformOf(config: AppConfig, localpart: string): Sdk | null {
-  const sso = twakeSsoOf(config)
-  const idToken = sso?.getIdToken()
-  const workplaceFqdn = sso?.getWorkplaceFqdn()
-  if (!sso || !config.twakeDriveUrl || !idToken || !workplaceFqdn) return null
-  return createSdk({
-    platformURL: driveUrlOf(config.twakeDriveUrl, {
-      email: sso.getEmail() ?? `${localpart}@`,
-      workplaceFqdn
-    }),
-    idToken
-  })
-}
 
 const TAKE_OVER_KEY = 'twake-chat.take-over'
 
@@ -308,13 +217,6 @@ function startSession(
   matrix: MatrixServices,
   services: TwakeServices
 ): SessionState {
-  const getAuthorizationHeader = (): string =>
-    `Bearer ${credentials.accessToken}`
-  const tomUrl = services.tomServerUrl
-  // The events go to ToM, which publishes them (D26); ANALYTICS_URL overrides
-  const analyticsUrl =
-    config.analyticsUrl ?? (tomUrl ? `${tomUrl}/_twake/v1/analytics` : null)
-  const pushSubscriber = new BrowserPushSubscriber()
   const localpart = credentials.userId.replace(/^@/, '').split(':')[0] ?? ''
   // One token of the stack for Drive, the scribe and Twake Mail
   const sso = twakeSsoOf(config)
@@ -322,86 +224,14 @@ function startSession(
     config.twakeDriveUrl && sso
       ? new WorkplaceStack(config.twakeDriveUrl, sso, localpart)
       : null
-  const app = createChatApp({
-    chatRepository: matrix.chatRepository,
-    roomManagement: matrix.roomManagement,
-    encryption: matrix.encryption,
-    // Nothing leaves the browser without an analytics endpoint (§12)
-    analytics: analyticsUrl
-      ? new HttpAnalytics({
-          url: analyticsUrl,
-          app: 'twake-chat',
-          version: APP_VERSION,
-          getAccessToken: () => credentials.accessToken
-        })
-      : new InMemoryAnalytics(),
-    directory: tomUrl
-      ? new TomDirectory(tomUrl, getAuthorizationHeader)
-      : undefined,
-    botProvisioning: tomUrl
-      ? new TomBotProvisioning(tomUrl, getAuthorizationHeader)
-      : undefined,
-    // An OpenID token, never the access token: the proxy is another service
-    gifs: config.twakeProxyUrl
-      ? new TwakeProxyGifs(config.twakeProxyUrl, () =>
-          matrix.session.getOpenIdToken()
-        )
-      : undefined,
-    recoveryVault: tomUrl
-      ? new TomRecoveryVault(tomUrl, getAuthorizationHeader)
-      : undefined,
-    // The theme of the common settings, shared by the Twake apps (D38)
-    userSettings:
-      tomUrl && services.commonSettings
-        ? new TomUserSettings(
-            tomUrl,
-            credentials.userId,
-            getAuthorizationHeader
-          )
-        : undefined,
-    commonSettingsUrl: services.commonSettings
-      ? commonSettingsUrlFor(services.commonSettings, credentials.userId)
-      : null,
-    roomListCache: new StorageRoomListCache(localStorage, credentials.userId),
-    notifier: new BrowserNotifier(localStorage),
-    searchIndex: matrix.searchIndex,
-    // The one choice covers the analytics and the error reports (D40)
-    consentStore:
-      analyticsUrl || config.sentry ? matrix.consentStore : undefined,
-    consentScope: analyticsUrl
-      ? config.sentry
-        ? 'both'
-        : 'analytics'
-      : 'errors',
-    webPush: config.webPush
-      ? {
-          config: config.webPush,
-          subscriber: pushSubscriber,
-          pusher: matrix.pushPusher
-        }
-      : undefined,
-    calls: matrix.calls,
-    callMedia: lazyCallMedia(),
-    // What Meet does in a call beyond the media (D30), when it is there
-    meetingActions: services.meet
-      ? new MeetActions(services.meet.baseUrl)
-      : undefined,
-    meetFeatures: services.meet?.features ?? null,
-    presence: pausedWhileHidden(matrix.presence),
-    polls: matrix.polls,
-    drivePicker: workplace ? new TwakeDrivePicker(workplace) : undefined,
-    // The stack of the workplace that serves Drive serves the assistant too
-    scribe: workplace ? new TwakeScribe(workplace) : undefined,
-    // and sends the intent of the composer to Twake Mail (D65)
-    mailComposer: workplace ? new TwakeMailComposer(workplace) : undefined
-  })
-  stopChat = async () => {
-    app.analyticsConsent?.end()
-    await app.callControls?.leave('pointer')
-    // This browser stops receiving: Synapse drops the pusher with the device
-    await pushSubscriber.unsubscribe().catch(() => undefined)
-    await matrix.session.signOut()
-  }
+  const { app, stop } = wireChatApp(
+    config,
+    credentials,
+    matrix,
+    services,
+    workplace
+  )
+  stopChat = stop
   return {
     status: 'ready',
     app,
@@ -466,18 +296,9 @@ let bootstrapPromise: Promise<SessionState> | null = null
 function bootstrap(config: AppConfig): Promise<SessionState> {
   bootstrapPromise ??= (async (): Promise<SessionState> => {
     const url = new URL(window.location.href)
-    // Back from the Twake SSO (Drive, D36): its tokens, then the Matrix
-    // session of the tab as on a reload
-    const sso = twakeSsoOf(config)
-    if (url.pathname === TWAKE_SSO_CALLBACK_PATH && sso) {
-      const signedIn = await sso.completeLogin().catch(() => null)
-      if (signedIn) sessionStorage.removeItem(TWAKE_SSO_TRIED_KEY)
-      window.history.replaceState(
-        null,
-        '',
-        toLocalPath(signedIn?.returnTo ?? '/')
-      )
-    }
+    // Back from the Twake SSO: its tokens, then the Matrix session of the
+    // tab as on a reload
+    await completeTwakeSso(config, url)
     if (url.pathname === CALLBACK_PATH) {
       const returnTo = toLocalPath(sessionStorage.getItem(RETURN_TO_KEY))
       window.history.replaceState(null, '', returnTo)

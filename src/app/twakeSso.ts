@@ -1,0 +1,91 @@
+import { createSdk, type Sdk } from '@linagora/twake-sdk'
+
+import { driveUrlOf } from '@/adapters/drive/WorkplaceStack'
+import {
+  createTwakeOidcSession,
+  type TwakeOidcSession
+} from '@/adapters/oidc/TwakeOidcSession'
+
+import { type AppConfig } from './config'
+import { isEmbedded, signInInPopup } from './embedSignIn'
+import { toLocalPath } from './returnTo'
+
+// The Twake SSO, apart from the Matrix one (D4): only Drive asks for it
+// (D36), on demand; its tokens live in this page's memory
+const TWAKE_SSO_CALLBACK_PATH = '/oidc/callback'
+let twakeSso: TwakeOidcSession | null = null
+export function twakeSsoOf(config: AppConfig): TwakeOidcSession | null {
+  if (!config.sso) return null
+  twakeSso ??= createTwakeOidcSession(
+    {
+      ssoUrl: config.sso.url,
+      clientId: config.sso.clientId,
+      // `workplaceFqdn` names the platform of the user, for its bar (D64)
+      scope: 'openid email profile workplaceFqdn',
+      redirectUri: `${window.location.origin}${TWAKE_SSO_CALLBACK_PATH}`,
+      postLogoutRedirectUri: window.location.origin,
+      apiUrl: window.location.origin
+    },
+    // Inside Twake Space, the frame never leaves for the SSO (D39)
+    isEmbedded() ? signInInPopup : undefined
+  )
+  return twakeSso
+}
+
+// Set when this tab left for the Twake SSO: a sign-in that fails never
+// sends it there again
+const TWAKE_SSO_TRIED_KEY = 'twake-chat.twake-sso-tried'
+
+/**
+ * The platform bar (D64) needs the id token of the Twake SSO, which lives
+ * in memory: the page goes there once per load, silently while the session
+ * of the identity provider lasts. Standalone only: the frame of Twake Space
+ * may not leave (D39), and draws no bar. True when the page left.
+ */
+export async function signInTwakeSso(config: AppConfig): Promise<boolean> {
+  const sso = twakeSsoOf(config)
+  if (
+    !sso ||
+    !config.twakeDriveUrl ||
+    isEmbedded() ||
+    sso.isAuthenticated() ||
+    sessionStorage.getItem(TWAKE_SSO_TRIED_KEY) !== null
+  ) {
+    return false
+  }
+  sessionStorage.setItem(TWAKE_SSO_TRIED_KEY, '1')
+  try {
+    await sso.startLogin()
+    return true
+  } catch {
+    // The SSO is out of reach: the local app bar does
+    return false
+  }
+}
+
+/** The client of the platform of the user, once the Twake SSO named it. */
+export function platformOf(config: AppConfig, localpart: string): Sdk | null {
+  const sso = twakeSsoOf(config)
+  const idToken = sso?.getIdToken()
+  const workplaceFqdn = sso?.getWorkplaceFqdn()
+  if (!sso || !config.twakeDriveUrl || !idToken || !workplaceFqdn) return null
+  return createSdk({
+    platformURL: driveUrlOf(config.twakeDriveUrl, {
+      email: sso.getEmail() ?? `${localpart}@`,
+      workplaceFqdn
+    }),
+    idToken
+  })
+}
+
+/** Back from the Twake SSO (Drive, D36): its tokens, then the page it left. */
+export async function completeTwakeSso(
+  config: AppConfig,
+  url: URL
+): Promise<void> {
+  const sso = twakeSsoOf(config)
+  if (url.pathname !== TWAKE_SSO_CALLBACK_PATH || !sso) return
+  const signedIn = await sso.completeLogin().catch(() => null)
+  if (signedIn) sessionStorage.removeItem(TWAKE_SSO_TRIED_KEY)
+  window.history.replaceState(null, '', toLocalPath(signedIn?.returnTo ?? '/'))
+}
