@@ -162,18 +162,35 @@ describe('groupAlbums', () => {
     ).toEqual([['a', 'b', 'c']])
   })
 
+  it('lets the first image answer a message and the last carry the caption', () => {
+    const quote = { messageId: '$q', senderName: 'Bob', text: 'Photos?' }
+    expect(
+      ids(
+        groupAlbums([
+          image('reply', { replyTo: quote }),
+          image('b'),
+          image('caption', { text: 'Our trip' }),
+          image('after')
+        ])
+      )
+    ).toEqual([['reply', 'b', 'caption'], ['after']])
+    expect(
+      ids(groupAlbums([image('a'), image('late reply', { replyTo: quote })]))
+    ).toEqual([['a'], ['late reply']])
+  })
+
   it('keeps apart a caption, another author, a pause, a text', () => {
     expect(
       ids(
         groupAlbums([
-          image('a'),
           image('caption', { text: 'Look' }),
+          image('a'),
           image('bob', { senderId: '@bob:twake.app' }),
           image('late', { senderId: '@bob:twake.app', sentAt: T + 61_000 }),
           makeMessage({ id: 'text', sentAt: T + 61_000 })
         ])
       )
-    ).toEqual([['a'], ['caption'], ['bob'], ['late'], ['text']])
+    ).toEqual([['caption'], ['a'], ['bob'], ['late'], ['text']])
   })
 
   it('starts again at the first unread and after ten images', () => {

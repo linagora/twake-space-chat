@@ -74,6 +74,7 @@ export function MessageRun({
               focusEventId={focusEventId}
               actionsFor={actionsFor}
               onOpenProfile={onOpenProfile}
+              onOpenThread={onOpenThread}
             />
           </Fragment>
         ) : (

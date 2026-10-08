@@ -99,6 +99,7 @@
     "download": "Descargar %{name}",
     "openImage": "Abrir %{name}",
     "sendFileTitle": "Enviar %{name}",
+    "sendFilesTitle": "Enviar %{smart_count} archivo |||| Enviar %{smart_count} archivos",
     "caption": "Leyenda (opcional)",
     "video": "Vídeo %{name}",
     "sendFailed": "El mensaje no se ha enviado. %{reason}",

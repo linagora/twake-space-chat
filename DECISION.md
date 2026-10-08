@@ -1917,23 +1917,25 @@ grid. Matrix has no album (each image stays its own `m.image`), so the client
 groups them when it draws the timeline (`groupAlbums`); other clients show
 the images one by one.
 
-- Joined: images of one person, one after the other, without caption, reply
-  or thread, at most a minute apart and the same day. Ten at most; the
-  first unread starts a new album.
+- Joined: images of one person, one after the other, without a thread, at
+  most a minute apart and the same day. Only the first may answer a message
+  (its quote heads the bubble) and only the last may carry a caption (shown
+  under the grid). Ten at most; the first unread starts a new album.
 - Two columns of square tiles, the last of an odd count across both
   (`ds/AlbumGrid`). The bubble has the author of the first and the time and
   ticks of the last.
 - Each tile stays a message: its « … » menu (on hover and keyboard focus),
-  its reactions, its anchor for a link, its viewer. Starting a thread from
-  a tile is not offered: a thread starts from an image alone.
+  its reactions, its anchor for a link, its viewer. A thread may start from
+  a tile; the image then leaves the album, under its thread card.
 - While messages are being ticked, the images show one by one.
 - The « … » of a tile stands over its top right corner: D84 places that of
   a bubble, and a tile has no bubble of its own.
-- Ceilings: a tile with reactions makes its row taller than its neighbour;
-  the rows are a little further apart than the columns (the margin of
-  `ImagePreview`).
-- The file picker of the composer takes several files at once; each is
-  confirmed in its dialog, as before.
+- The reactions of a tile lie over the foot of its image: every row keeps
+  its height. Rows and columns are 4 px apart.
+- The file picker of the composer takes several files at once. Files picked
+  or dropped together are confirmed in one dialog (« Send 3 files », their
+  thumbnails) with one caption, which goes with the last file; a reply in
+  progress is answered by the first.
 - No new event: opening a tile sends `attachment_viewed`.
 
 ## D90. Broadcasts: pages people follow, with a public web page (decided by Clément, 2026-10-08)

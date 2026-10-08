@@ -99,6 +99,7 @@
     "download": "Download %{name}",
     "openImage": "Open %{name}",
     "sendFileTitle": "Send %{name}",
+    "sendFilesTitle": "Send %{smart_count} file |||| Send %{smart_count} files",
     "caption": "Caption (optional)",
     "video": "Video %{name}",
     "sendFailed": "The message was not sent. %{reason}",
