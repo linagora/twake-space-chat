@@ -1696,11 +1696,11 @@ such as « you are free from 9:30 to 9:45 on Monday, create the meeting? »
 after « ok, let's talk on Monday ». What it reads follows D73: the AI never
 reads a private encrypted conversation on its own.
 
-- **Channels that are not encrypted** (a space and the rooms inside it):
+- **Rooms that are not encrypted** (in a space or not, D102):
   on by default for everyone. Twake Harness reads them from Synapse through
   one visible member, the « Twake Assistant » listener (`suggestions_user_id`
-  of the `app.twake.chat` well-known). Chat invites it when it creates a
-  space or a room of a space; it never reads a direct conversation nor an
+  of the `app.twake.chat` well-known). Chat invites it to every room it
+  creates; it never reads a direct conversation nor an
   encrypted room, not even their metadata, and never writes in a channel.
   Its membership is both the indicator and the switch of the channel: the
   info of the room says so (« Assistant suggestions »), and whoever may
@@ -2170,3 +2170,12 @@ ordered and dated by its last message, else by its creation
 the 20 events of the sync are read; a message behind more state events
 dates the room at its creation until it is opened (upgrade: the
 `bump_stamp` of MSC4186).
+
+## D102. The assistant reads every room in the clear (decided by Clément, 2026-10-08; updates D74)
+
+The listener of the suggestions reads continuously every room that is not
+encrypted, in a space or not, for as long as it is a member. It no longer
+joins a room outside a space only to leave it. Chat invites it to every room
+it creates; the info of any such room shows the switch. Direct conversations
+and encrypted rooms stay out: the listener declines them without joining,
+and leaves a room that turns encrypted.

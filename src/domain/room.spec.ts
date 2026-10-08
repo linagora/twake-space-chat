@@ -54,16 +54,16 @@ describe('canPost', () => {
 })
 
 describe('canBeListenedTo', () => {
-  it('is true for a space and a clear room of a space (D74)', () => {
+  it('is true for any clear room, in a space or not (D74, D102)', () => {
     expect(canBeListenedTo(makeRoom())).toBe(true)
     expect(
       canBeListenedTo(makeRoom({ isSpace: true, parentSpaceIds: [] }))
     ).toBe(true)
+    expect(canBeListenedTo(makeRoom({ parentSpaceIds: [] }))).toBe(true)
   })
 
-  it('is false for a direct chat, an encrypted room or a loose room', () => {
+  it('is false for a direct chat or an encrypted room', () => {
     expect(canBeListenedTo(makeRoom({ kind: 'direct' }))).toBe(false)
     expect(canBeListenedTo(makeRoom({ isEncrypted: true }))).toBe(false)
-    expect(canBeListenedTo(makeRoom({ parentSpaceIds: [] }))).toBe(false)
   })
 })
