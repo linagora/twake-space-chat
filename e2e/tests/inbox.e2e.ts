@@ -28,6 +28,21 @@ test('the inbox groups unread rooms; marking one read removes it', async fixture
   await expect(rowB).toBeVisible()
   await expect(rowB).toContainText(`Second ${stamp}`)
 
+  // The check of a row shows on its hover only, not on every row
+  const checkOpacity = (name: string): Promise<string> =>
+    fixtures.browser.evaluate(
+      text =>
+        getComputedStyle(
+          [...document.querySelectorAll('[data-testid="inbox-room"]')]
+            .find(row => row.textContent.includes(text))!
+            .querySelector('.MuiListItemSecondaryAction-root')!
+        ).opacity,
+      name
+    )
+  await rowA.hover()
+  expect(await checkOpacity(first)).toBe('1')
+  expect(await checkOpacity(second)).toBe('0')
+
   await rowA.getByTestId('inbox-mark-read').click()
   await expect(rowA).toHaveCount(0)
   await expect(rowB).toBeVisible()

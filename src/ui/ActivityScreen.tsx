@@ -13,6 +13,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { isUnread } from '@/domain/readState'
+import { HoverActionItem } from '@/ds/HoverActionItem/HoverActionItem'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { SectionTitle } from '@/ds/SectionTitle/SectionTitle'
@@ -78,11 +79,10 @@ export function ActivityScreen(): ReactElement {
             </Typography>
           ) : null}
           {inbox.map(({ room, unread, lastMessage }) => (
-            <ListItem
+            <HoverActionItem
               key={room.id}
-              disablePadding
               data-testid="inbox-room"
-              secondaryAction={
+              action={
                 <IconAction
                   label={t('activity.markRoomRead', { name: room.name })}
                   data-testid="inbox-mark-read"
@@ -110,7 +110,7 @@ export function ActivityScreen(): ReactElement {
                   slotProps={{ primary: { noWrap: true } }}
                 />
               </ListItemButton>
-            </ListItem>
+            </HoverActionItem>
           ))}
         </List>
         <SectionTitle>{t('activity.saved')}</SectionTitle>
@@ -121,11 +121,10 @@ export function ActivityScreen(): ReactElement {
             </Typography>
           ) : null}
           {saved.map(({ roomId, roomName, eventId, savedAt, message }) => (
-            <ListItem
+            <HoverActionItem
               key={`${roomId}${eventId}`}
-              disablePadding
               data-testid="saved-message"
-              secondaryAction={
+              action={
                 <IconAction
                   label={t('chat.unsave')}
                   data-testid="saved-unsave"
@@ -166,7 +165,7 @@ export function ActivityScreen(): ReactElement {
                   slotProps={{ primary: { noWrap: true } }}
                 />
               </ListItemButton>
-            </ListItem>
+            </HoverActionItem>
           ))}
         </List>
         <SectionTitle>{t('activity.mentions')}</SectionTitle>
