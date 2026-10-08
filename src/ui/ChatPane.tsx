@@ -47,6 +47,7 @@ import { useConversationUploads } from './useConversationUploads'
 import { useI18n } from './useI18n'
 import { useMessageActions } from './useMessageActions'
 import { useIsMyAssistant } from './useMyBot'
+import { useOpenQuestion } from './useOpenQuestion'
 import { usePresenceText, useStatus } from './useStatus'
 import { useTimelineHistory } from './useTimelineHistory'
 import { useVoiceMessage } from './useVoiceMessage'
@@ -145,6 +146,7 @@ export function ChatPane({
   const lastMarked = useRef<string>('')
 
   const messages = view?.messages ?? []
+  const openQuestion = useOpenQuestion(messages)
   const lastId = messages.at(-1)?.id ?? ''
   // What a screen reader says: a new last message of someone else, never
   // the room as it opens nor a page of older ones (they come before it)
@@ -424,6 +426,7 @@ export function ChatPane({
             onOpenThread={onOpenThread}
             onOpenProfile={onOpenProfile}
             selection={messageActions.selection}
+            openQuestion={openQuestion}
           />
           {attachments.outgoing}
         </Timeline>

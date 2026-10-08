@@ -15,6 +15,7 @@ import {
 } from '@linagora/twake-icons'
 import { Button, Chip, Popover, Tooltip, Typography } from '@linagora/twake-mui'
 
+import { type OpenQuestion } from '@/domain/assistantQuestion'
 import { computeWaveform, MAX_WAVEFORM_VALUE } from '@/domain/attachment'
 import { fitPreview, formatDuration } from '@/domain/format'
 import { openStreetMapUrl } from '@/domain/location'
@@ -43,6 +44,7 @@ import { VoicePlayer } from '@/ds/VoicePlayer/VoicePlayer'
 import { LinkPreview } from './LinkPreview'
 import { PersonAvatar } from './PersonAvatar'
 import { PollMessage } from './PollMessage'
+import { QuestionAnswers } from './QuestionAnswers'
 import { useChatApp } from './chatAppContext'
 import { useDisplayPreferences } from './displayPreferences'
 import { emojiCategories } from './emojis'
@@ -286,11 +288,14 @@ function MessageItemView({
   onOpenProfile,
   isHighlighted = false,
   actions,
-  selection
+  selection,
+  question
 }: {
   roomId: string
   message: Message
   isFirstOfGroup: boolean
+  /** The open yes/no question this message asks: answered from buttons. */
+  question?: OpenQuestion
   /** Absent inside a thread: its messages carry no thread card. */
   onOpenThread?: (threadId: string) => void
   actions?: MessageActions
@@ -500,6 +505,9 @@ function MessageItemView({
           poll={message.poll}
           isSent={message.sendStatus === 'sent'}
         />
+      ) : null}
+      {question ? (
+        <QuestionAnswers roomId={roomId} question={question} />
       ) : null}
       {attachment?.voice && preview !== null ? (
         <VoicePlayer

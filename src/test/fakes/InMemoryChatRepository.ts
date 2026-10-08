@@ -130,8 +130,8 @@ export class InMemoryChatRepository implements ChatRepository {
     })
   }
 
-  /** Makes every following `saveMessage` fail with this error. */
-  failSendingWith(error: SendMessageError): void {
+  /** Makes every following `saveMessage` fail with this error; null: no more. */
+  failSendingWith(error: SendMessageError | null): void {
     this.#sendError = error
   }
 

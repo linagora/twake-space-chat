@@ -609,7 +609,11 @@
     "invite": "Meinen Assistenten einladen",
     "verifiedByTwake": "Von Twake verifiziert",
     "recover": "Meinen Assistenten wiederherstellen",
-    "recoverFailed": "Mein Assistent konnte nicht wiederhergestellt werden, erneut versuchen"
+    "recoverFailed": "Mein Assistent konnte nicht wiederhergestellt werden, erneut versuchen",
+    "answers": "Frage beantworten",
+    "answerYes": "Ja",
+    "answerNo": "Nein",
+    "answerNotSent": "Die Antwort wurde nicht gesendet."
   },
   "switcher": {
     "title": "Spotchat",

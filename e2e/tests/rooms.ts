@@ -344,6 +344,25 @@ export async function bobStartsPoll(
   })
 }
 
+/**
+ * Bob asks a yes/no question, marked as the harness of the assistant marks
+ * it (`app.twake.assistant.question`), open until `expiresTs`; its id.
+ */
+export async function bobAsks(
+  roomId: string,
+  text: string,
+  expiresTs = Date.now() + 60 * 60 * 1000
+): Promise<string> {
+  return bobSends(roomId, 'm.room.message', {
+    msgtype: 'm.text',
+    body: text,
+    'app.twake.assistant.question': {
+      id: `question${String(Date.now())}`,
+      expires_ts: expiresTs
+    }
+  })
+}
+
 /** The last poll of the room, as bob reads it: its id and its answer ids. */
 export async function bobReadsLastPoll(
   roomId: string

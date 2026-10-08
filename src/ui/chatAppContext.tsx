@@ -18,6 +18,11 @@ interface ChatAppContextValue {
   supportUrl?: string | null
   /** Twake Mail, for « Send an e-mail » of a profile; absent or null: none. */
   twakeMailUrl?: string | null
+  /**
+   * The creator of the platform, whose yes/no questions get buttons as those
+   * of the assistant do; absent or null: only the assistant.
+   */
+  assistantCreatorId?: string | null
   /** The Twake platform of the user, whose bar frames Chat (D64); none: the local bar. */
   platform?: Sdk | null
 }
