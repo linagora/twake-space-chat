@@ -206,13 +206,13 @@ goes through the real ToM of the stack, built from the clone `../ToM-Server`
 profiles ToM writes (`gateway.multiplex_profiles`) within 30 s, without a
 restart; until then `bots/me` answers 503 and the client tries again. The
 page reads the assistant with `GET bots/me` (D98), which ToM-Server PR 13
-adds: until it is merged, point `TOM_SRC` at a clone of that branch, or the
-assistant stays hidden. `@bot_bob` is activated from the room list, then
-taken away by moving the `.env` of its profile aside, which ToM reads as no
-bot (as after /delete). The next run puts it back as ToM creates the bot:
-made a second time, a bot never gets ready on the stack (the new login of
-ToM stops the agent of the former one, and its device keys are gone).
-Without the key the bot tests skip.
+added to its branch `feat/twake-chat-calls`: point `TOM_SRC` at a clone of
+that branch, or the assistant stays hidden. `@bot_bob` is activated from the
+room list, then taken away by moving the `.env` of its profile aside, which
+ToM reads as no bot (as after /delete). The next run puts it back as ToM
+creates the bot: made a second time, a bot never gets ready on the stack
+(the new login of ToM stops the agent of the former one, and its device
+keys are gone). Without the key the bot tests skip.
 
 ## Encryption
 
