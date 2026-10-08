@@ -43,7 +43,14 @@ export function makeSendGif(deps: {
   return async (roomId, gif, input, threadId = null, onProgress) => {
     analytics.track({ name: 'gif_sent', roomId, input })
     const downloaded = await gifs.fetchFile(gif.url)
-    if (!downloaded.ok) return downloaded
+    if (!downloaded.ok) {
+      analytics.track({
+        name: 'gif_download_failed',
+        roomId,
+        errorCode: downloaded.error
+      })
+      return downloaded
+    }
     const { data, mimeType } = downloaded.file
     return sendAttachment(
       roomId,

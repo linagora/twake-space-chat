@@ -1,5 +1,5 @@
 import { type Message } from './message'
-import { sortThreadsByActivity, type ThreadSummary } from './thread'
+import { type ThreadSummary } from './thread'
 
 export interface ActivityMention {
   roomId: string
@@ -44,14 +44,15 @@ export function buildActivity(
   reactions: readonly ActivityReaction[] = []
 ): Activity {
   const followed = threads.filter(entry => entry.thread.isParticipating)
-  const order = sortThreadsByActivity(followed.map(entry => entry.thread))
   return {
     mentions: [...mentions]
       .sort((a, b) => b.message.sentAt - a.message.sentAt)
       .slice(0, ACTIVITY_LIMIT),
-    threads: order
-      .map(thread => followed.find(entry => entry.thread === thread))
-      .filter((entry): entry is ActivityThread => entry !== undefined)
+    threads: followed
+      .sort(
+        (a, b) =>
+          (b.thread.lastReply?.sentAt ?? 0) - (a.thread.lastReply?.sentAt ?? 0)
+      )
       .slice(0, ACTIVITY_LIMIT),
     reactions: [...reactions]
       .sort((a, b) => b.reactedAt - a.reactedAt)

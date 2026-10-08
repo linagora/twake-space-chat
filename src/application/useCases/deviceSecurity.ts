@@ -9,10 +9,12 @@ import {
 import { normalizeRecoveryKey, type DeviceSecurity } from '@/domain/encryption'
 import { type Result } from '@/domain/result'
 
+import { tracked } from './tracked'
+
 export type FetchDeviceSecurity = () => Promise<DeviceSecurity>
 
 export function makeFetchDeviceSecurity(deps: {
-  encryption: Encryption
+  encryption: Pick<Encryption, 'fetchDeviceSecurity'>
 }): FetchDeviceSecurity {
   return () => deps.encryption.fetchDeviceSecurity()
 }
@@ -29,31 +31,25 @@ export type VerifyDevice = (
  * the encryption did not confirm.
  */
 export function makeVerifyDevice(deps: {
-  encryption: Encryption
+  encryption: Pick<Encryption, 'saveDeviceVerification'>
   analytics: Analytics
 }): VerifyDevice {
   const { encryption, analytics } = deps
 
-  return async (recoveryKey, input) => {
+  return (recoveryKey, input) => {
     const method = 'recovery_key'
-    analytics.track({ name: 'device_verification_submitted', method, input })
-
-    const key = normalizeRecoveryKey(recoveryKey)
-    const result: Result<VerifyDeviceUseCaseError> =
-      key === null
-        ? { ok: false, error: 'empty_key' }
-        : await encryption.saveDeviceVerification(key)
-
-    analytics.track(
-      result.ok
-        ? { name: 'device_verification_succeeded', method }
-        : {
-            name: 'device_verification_failed',
-            method,
-            errorCode: result.error
-          }
+    return tracked(
+      analytics,
+      { name: 'device_verification_submitted', method, input },
+      async (): Promise<Result<VerifyDeviceUseCaseError>> => {
+        const key = normalizeRecoveryKey(recoveryKey)
+        return key === null
+          ? { ok: false, error: 'empty_key' }
+          : encryption.saveDeviceVerification(key)
+      },
+      errorCode => ({ name: 'device_verification_failed', method, errorCode }),
+      () => ({ name: 'device_verification_succeeded', method })
     )
-    return result
   }
 }
 
@@ -63,42 +59,37 @@ export type RestoreHistory = (
 
 /** The « ask for the key again » button of a message that cannot be read. */
 export function makeRestoreHistory(deps: {
-  encryption: Encryption
+  encryption: Pick<Encryption, 'saveHistoryRestore'>
   analytics: Analytics
 }): RestoreHistory {
   const { encryption, analytics } = deps
 
-  return async input => {
-    analytics.track({ name: 'history_restore_requested', input })
-    const result = await encryption.saveHistoryRestore()
-    analytics.track(
-      result.ok
-        ? { name: 'history_restore_succeeded' }
-        : { name: 'history_restore_failed', errorCode: result.error }
+  return input =>
+    tracked(
+      analytics,
+      { name: 'history_restore_requested', input },
+      () => encryption.saveHistoryRestore(),
+      errorCode => ({ name: 'history_restore_failed', errorCode }),
+      () => ({ name: 'history_restore_succeeded' })
     )
-    return result
-  }
 }
 
 export type SetUpRecovery = (input: InputMethod) => Promise<SetUpRecoveryResult>
 
 /** Gives a new account its recovery key, so that its history is never lost. */
 export function makeSetUpRecovery(deps: {
-  encryption: Encryption
+  encryption: Pick<Encryption, 'createRecoveryKey' | 'saveRecoverySetup'>
   analytics: Analytics
 }): SetUpRecovery {
   const { encryption, analytics } = deps
 
-  return async input => {
-    analytics.track({ name: 'recovery_setup_requested', input })
-    const result = await encryption.saveRecoverySetup(
-      await encryption.createRecoveryKey()
+  return input =>
+    tracked(
+      analytics,
+      { name: 'recovery_setup_requested', input },
+      async () =>
+        encryption.saveRecoverySetup(await encryption.createRecoveryKey()),
+      errorCode => ({ name: 'recovery_setup_failed', errorCode }),
+      () => ({ name: 'recovery_setup_succeeded' })
     )
-    analytics.track(
-      result.ok
-        ? { name: 'recovery_setup_succeeded' }
-        : { name: 'recovery_setup_failed', errorCode: result.error }
-    )
-    return result
-  }
 }

@@ -74,6 +74,11 @@ export interface RoomPermissions {
   ownPowerLevel: number
 }
 
+/** The owner of a room: may invite, at the top power level. */
+export function isRoomOwner(permissions: RoomPermissions): boolean {
+  return permissions.canInvite && permissions.ownPowerLevel >= ADMIN_LEVEL
+}
+
 export const NO_PERMISSIONS: RoomPermissions = {
   canInvite: false,
   canRemove: false,
@@ -104,10 +109,4 @@ export interface PublicRoom {
 export function parseMatrixUserId(text: string): string | null {
   const trimmed = text.trim()
   return /^@[^:\s]+:[^\s:]+(?::\d+)?$/.test(trimmed) ? trimmed : null
-}
-
-/** The name of a new room: trimmed, null when empty. */
-export function normalizeRoomName(name: string): string | null {
-  const trimmed = name.trim()
-  return trimmed === '' ? null : trimmed
 }

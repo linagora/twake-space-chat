@@ -1,26 +1,12 @@
 import { type ChatRepository } from '@/application/ports/ChatRepository'
-import { type RoomListCache } from '@/application/ports/RoomListCache'
-import { type NotificationLevel } from '@/domain/notifications'
 import {
-  computeRoomUnread,
-  emptyReadState,
-  type RoomTag,
-  type UnreadCount
-} from '@/domain/readState'
-import { type Room } from '@/domain/room'
-import { type RoomPreview } from '@/domain/roomPreview'
+  type RoomListCache,
+  type RoomListEntry
+} from '@/application/ports/RoomListCache'
 
-export interface RoomListEntry {
-  room: Room
-  unread: UnreadCount
-  lastActivityAt: number
-  /** The line under the name of the room; null when none is held. */
-  lastMessage: RoomPreview | null
-  /** Muted (`mentions`, `none`): the list shows it beside the name. */
-  notificationLevel: NotificationLevel
-  /** Favourite or low priority; absent in a list kept by an older version. */
-  tag?: RoomTag | null
-}
+import { readRoomUnread } from './readRoomUnread'
+
+export type { RoomListEntry }
 
 export type FetchRoomList = () => Promise<readonly RoomListEntry[]>
 
@@ -29,7 +15,10 @@ export type FetchRoomList = () => Promise<readonly RoomListEntry[]>
  * the first sync answers, the list kept by the last session (if any).
  */
 export function makeFetchRoomList(deps: {
-  chatRepository: ChatRepository
+  chatRepository: Pick<
+    ChatRepository,
+    'fetchRoomFlags' | 'fetchRoomList' | 'fetchRoomReadState' | 'fetchSyncState'
+  >
   roomListCache?: RoomListCache
 }): FetchRoomList {
   const { chatRepository, roomListCache } = deps
@@ -50,23 +39,22 @@ export function makeFetchRoomList(deps: {
 }
 
 async function readRoomList(
-  chatRepository: ChatRepository
+  chatRepository: Pick<
+    ChatRepository,
+    'fetchRoomList' | 'fetchRoomReadState' | 'fetchRoomFlags'
+  >
 ): Promise<RoomListEntry[]> {
   const items = await chatRepository.fetchRoomList()
   const entries = await Promise.all(
     items.map(async (item): Promise<RoomListEntry> => {
       const { room, lastActivityAt, lastMessage } = item
-      const [readState, flags] = await Promise.all([
-        chatRepository.fetchRoomReadState(room.id),
-        chatRepository.fetchRoomFlags(room.id)
-      ])
+      const { unread, flags } = await readRoomUnread(chatRepository, room.id)
       return {
         room,
         lastActivityAt,
         lastMessage,
         notificationLevel: flags.notificationLevel,
-        // Marked unread counts even before the sync brings the read state
-        unread: computeRoomUnread(readState ?? emptyReadState(room.id), flags),
+        unread,
         tag: flags.tag
       }
     })

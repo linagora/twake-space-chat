@@ -1,8 +1,4 @@
-import {
-  computeRole,
-  normalizeRoomName,
-  parseMatrixUserId
-} from './roomManagement'
+import { computeRole, isRoomOwner, parseMatrixUserId } from './roomManagement'
 
 describe('parseMatrixUserId', () => {
   it('reads a Matrix id typed by hand, port included', () => {
@@ -25,9 +21,18 @@ describe('computeRole', () => {
   })
 })
 
-describe('normalizeRoomName', () => {
-  it('trims, and refuses an empty name', () => {
-    expect(normalizeRoomName('  Design  ')).toBe('Design')
-    expect(normalizeRoomName('   ')).toBe(null)
+describe('isRoomOwner', () => {
+  const permissions = {
+    canInvite: true,
+    canRemove: true,
+    canEditSettings: true,
+    canAddChildren: true,
+    ownPowerLevel: 100
+  }
+
+  it('is the member at the top level who may invite', () => {
+    expect(isRoomOwner(permissions)).toBe(true)
+    expect(isRoomOwner({ ...permissions, ownPowerLevel: 50 })).toBe(false)
+    expect(isRoomOwner({ ...permissions, canInvite: false })).toBe(false)
   })
 })

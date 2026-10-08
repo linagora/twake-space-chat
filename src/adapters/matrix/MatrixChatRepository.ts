@@ -40,8 +40,7 @@ import {
   type SyncState,
   type SendAttachmentError,
   type SaveReadReceiptsError,
-  type SaveRedactionError,
-  type SaveRoomMuteError,
+  type RoomRequestError,
   type SendMessageError
 } from '@/application/ports/ChatRepository'
 import { type SearchIndex } from '@/application/ports/SearchIndex'
@@ -395,7 +394,7 @@ export class MatrixChatRepository implements ChatRepository {
   async saveNotificationLevel(
     roomId: string,
     level: NotificationLevel
-  ): Promise<Result<SaveRoomMuteError>> {
+  ): Promise<Result<RoomRequestError>> {
     if (!this.#client.getRoom(roomId)) {
       return { ok: false, error: 'room_not_found' }
     }
@@ -442,7 +441,7 @@ export class MatrixChatRepository implements ChatRepository {
 
   async saveNotificationSettings(
     settings: NotificationSettings
-  ): Promise<Result<SaveRoomMuteError>> {
+  ): Promise<Result<RoomRequestError>> {
     const actionsFor = (level: 'all' | 'mentions'): PushRuleAction[] =>
       level === 'all'
         ? [
@@ -748,7 +747,7 @@ export class MatrixChatRepository implements ChatRepository {
   async saveRedaction(
     roomId: string,
     eventId: string
-  ): Promise<Result<SaveRedactionError>> {
+  ): Promise<Result<RoomRequestError>> {
     if (!this.#client.getRoom(roomId)) {
       return { ok: false, error: 'room_not_found' }
     }
@@ -803,7 +802,7 @@ export class MatrixChatRepository implements ChatRepository {
     roomId: string,
     messageId: string,
     reason: string
-  ): Promise<Result<SaveRedactionError>> {
+  ): Promise<Result<RoomRequestError>> {
     if (!this.#client.getRoom(roomId)) {
       return { ok: false, error: 'room_not_found' }
     }
@@ -899,7 +898,7 @@ export class MatrixChatRepository implements ChatRepository {
     roomId: string,
     messageId: string,
     isPinned: boolean
-  ): Promise<Result<SaveRedactionError>> {
+  ): Promise<Result<RoomRequestError>> {
     const room = this.#client.getRoom(roomId)
     if (!room) return { ok: false, error: 'room_not_found' }
     try {
@@ -942,7 +941,7 @@ export class MatrixChatRepository implements ChatRepository {
     roomId: string,
     threadId: string,
     isResolved: boolean
-  ): Promise<Result<SaveRedactionError>> {
+  ): Promise<Result<RoomRequestError>> {
     try {
       // A state event is never encrypted: only the id of the root leaks
       await this.#client.sendStateEvent(
@@ -1206,7 +1205,7 @@ export class MatrixChatRepository implements ChatRepository {
   async saveRoomTag(
     roomId: string,
     tag: RoomTag | null
-  ): Promise<Result<SaveRoomMuteError>> {
+  ): Promise<Result<RoomRequestError>> {
     const wanted = tag === null ? null : MATRIX_TAGS[tag]
     try {
       // A room is in one place of the list: the other tag goes
@@ -1228,7 +1227,7 @@ export class MatrixChatRepository implements ChatRepository {
   async saveMarkedUnread(
     roomId: string,
     isMarkedUnread: boolean
-  ): Promise<Result<SaveRoomMuteError>> {
+  ): Promise<Result<RoomRequestError>> {
     // No need of the room on this device: a row of the cached list, before
     // the sync brought its room, can be marked too
     try {
@@ -1333,7 +1332,7 @@ export class MatrixChatRepository implements ChatRepository {
     roomId: string,
     threadId: string,
     pref: ThreadPref
-  ): Promise<Result<SaveRedactionError>> {
+  ): Promise<Result<RoomRequestError>> {
     const entries = withThreadPref(this.#prefEntries(), roomId, threadId, pref)
     // The mute is a push rule of its own, so that the server and the other
     // clients stay silent too; the rule is the id of the thread root
@@ -1403,7 +1402,7 @@ export class MatrixChatRepository implements ChatRepository {
     roomId: string,
     messageId: string,
     isSaved: boolean
-  ): Promise<Result<SaveRedactionError>> {
+  ): Promise<Result<RoomRequestError>> {
     const refs = withSaved(
       this.#savedRefs(),
       roomId,
@@ -1533,7 +1532,7 @@ export class MatrixChatRepository implements ChatRepository {
 
   async savePrivateReceipts(
     isPrivate: boolean
-  ): Promise<Result<SaveRoomMuteError>> {
+  ): Promise<Result<RoomRequestError>> {
     try {
       await this.#client.setAccountData(
         PRIVATE_RECEIPTS_TYPE as never,

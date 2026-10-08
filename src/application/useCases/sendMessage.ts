@@ -4,9 +4,8 @@ import {
   type ChatRepository,
   type SendMessageError
 } from '@/application/ports/ChatRepository'
-import { prepareCommandText, type BotCommand } from '@/domain/botCommand'
-import { keepPresentMentions, type Mention } from '@/domain/mention'
-import { normalizeMessageText } from '@/domain/message'
+import { prepareOutgoing, type BotCommand } from '@/domain/botCommand'
+import { type Mention } from '@/domain/mention'
 import { type Result } from '@/domain/result'
 
 export type SendMessageUseCaseError =
@@ -28,7 +27,7 @@ export type SendMessage = (
 ) => Promise<Result<SendMessageUseCaseError>>
 
 export function makeSendMessage(deps: {
-  chatRepository: ChatRepository
+  chatRepository: Pick<ChatRepository, 'saveMessage'>
   analytics: Analytics
 }): SendMessage {
   const { chatRepository, analytics } = deps
@@ -41,31 +40,26 @@ export function makeSendMessage(deps: {
     mentions = [],
     commands = []
   ) => {
-    const trimmed = normalizeMessageText(text)
-    const prepared = prepareCommandText(trimmed ?? '', commands)
-    const named = keepPresentMentions(prepared.text, mentions)
+    const outgoing = prepareOutgoing(text, mentions, commands)
     analytics.track({
       name: 'message_sent',
       roomId,
       input,
       isReply: replyToId !== null,
-      mentionCount: named.length,
-      isBotCommand: prepared.command !== null
+      mentionCount: outgoing.mentions.length,
+      isBotCommand: outgoing.command !== null
     })
 
-    const result: Result<SendMessageUseCaseError> =
-      trimmed === null
-        ? { ok: false, error: 'empty_message' }
-        : prepared.unknownCommand !== null
-          ? { ok: false, error: 'unknown_command' }
-          : await chatRepository.saveMessage(
-              roomId,
-              prepared.text,
-              replyToId,
-              named,
-              prepared.command,
-              prepared.isEmote
-            )
+    const result: Result<SendMessageUseCaseError> = outgoing.error
+      ? { ok: false, error: outgoing.error }
+      : await chatRepository.saveMessage(
+          roomId,
+          outgoing.text,
+          replyToId,
+          outgoing.mentions,
+          outgoing.command,
+          outgoing.isEmote
+        )
 
     analytics.track(
       result.ok

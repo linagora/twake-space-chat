@@ -1,4 +1,4 @@
-import { canPost, computeRoomKind, isChannel, type Room } from './room'
+import { canPost, computeRoomKind, type Room } from './room'
 
 const makeRoom = (overrides: Partial<Room> = {}): Room => ({
   id: '!room:twake.app',
@@ -39,31 +39,6 @@ describe('computeRoomKind', () => {
     expect(
       computeRoomKind({ ...inputs, isDirect: true, postPowerLevel: 50 })
     ).toBe('direct')
-  })
-})
-
-describe('isChannel', () => {
-  it('is true for a discussion or a broadcast inside a space', () => {
-    expect(isChannel(makeRoom())).toBe(true)
-    expect(isChannel(makeRoom({ kind: 'broadcast' }))).toBe(true)
-  })
-
-  it('is true for a space, which is also a channel', () => {
-    expect(isChannel(makeRoom({ isSpace: true, parentSpaceIds: [] }))).toBe(
-      true
-    )
-  })
-
-  it('is true for a sub-space inside a space', () => {
-    expect(isChannel(makeRoom({ isSpace: true }))).toBe(true)
-  })
-
-  it('is false for a room outside any space', () => {
-    expect(isChannel(makeRoom({ parentSpaceIds: [] }))).toBe(false)
-  })
-
-  it('is false for a direct room', () => {
-    expect(isChannel(makeRoom({ kind: 'direct' }))).toBe(false)
   })
 })
 

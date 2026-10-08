@@ -9,13 +9,12 @@ import {
   isRinging,
   type CallChoice,
   type CallError,
+  type CallMediaKind,
   type CallMember,
   type MeetActionError
 } from '@/domain/call'
 import { type Result } from '@/domain/result'
 import { type MeetFeatures } from '@/domain/twakeServices'
-
-export type CallMediaKind = 'microphone' | 'camera' | 'screen'
 
 export interface CallView {
   members: readonly CallMember[]
@@ -89,7 +88,7 @@ export interface CallControls {
 export function makeCallControls(deps: {
   calls: Calls
   callMedia: CallMedia
-  chatRepository: ChatRepository
+  chatRepository: Pick<ChatRepository, 'fetchRoomList'>
   analytics: Analytics
   /** Absent without Meet behind the calls. */
   meetingActions?: MeetingActions
@@ -97,16 +96,20 @@ export function makeCallControls(deps: {
 }): CallControls {
   const { calls, callMedia, chatRepository, analytics, meetingActions } = deps
   const features = deps.meetFeatures ?? null
-  let current: string | null = null
+  /** The call the user is in, from this device; null when in none. */
+  let session: {
+    roomId: string
+    /** Meet knows the call by it. */
+    token: string
+    isEncrypted: boolean
+    isCaptioning: boolean
+    hasStartedSubtitles: boolean
+    isTranscribing: boolean
+  } | null = null
   // The calls the user was in: one left while others stay does not ring
   // again; forgotten once it ends
   const attended = new Set<string>()
-  /** The token of the current call: Meet knows the call by it. */
-  let token: string | null = null
-  let isEncrypted = false
-  let isCaptioning = false
-  let hasStartedSubtitles = false
-  let isTranscribing = false
+  // Set while joining, before there is a session: the keys come first
   let stopKeys: (() => void) | null = null
   const listeners = new Set<() => void>()
   const notify = (): void => {
@@ -125,7 +128,8 @@ export function makeCallControls(deps: {
    * need it, the raised hand.
    */
   const meet = (): MeetView | null => {
-    if (!meetingActions || !features || !current) return null
+    if (!meetingActions || !features || !session) return null
+    const { isEncrypted, isCaptioning, isTranscribing } = session
     return {
       canRecord: features.recording && !isEncrypted,
       canCaption: features.subtitles && !isEncrypted,
@@ -141,15 +145,15 @@ export function makeCallControls(deps: {
     action: 'recording' | 'subtitles' | 'transcription' | 'hand',
     run: (
       actions: MeetingActions,
-      call: { token: string },
-      roomId: string
+      call: NonNullable<typeof session>
     ) => Promise<Result<MeetActionError>>
   ): Promise<Result<MeetActionError>> => {
-    const roomId = current
-    if (!meetingActions || !roomId || !token || !meet()) {
+    const call = session
+    if (!meetingActions || !call || !meet()) {
       return { ok: false, error: 'meet_failed' }
     }
-    const result = await run(meetingActions, { token }, roomId)
+    const { roomId } = call
+    const result = await run(meetingActions, call)
     if (!result.ok) {
       analytics.track({
         name: 'call_meet_action_failed',
@@ -170,7 +174,7 @@ export function makeCallControls(deps: {
         isVideo: choice.withCamera,
         input
       })
-      if (current) await callMedia.disconnect()
+      if (session) await callMedia.disconnect()
       const focusUrl = await calls.fetchFocusUrl()
       if (!focusUrl) return fail(roomId, 'no_focus')
       const server = await calls.fetchCallServer(roomId, focusUrl)
@@ -205,22 +209,23 @@ export function makeCallControls(deps: {
         await callMedia.disconnect()
         return fail(roomId, joined.error)
       }
-      current = roomId
+      session = {
+        roomId,
+        token: server.server.token,
+        isEncrypted: encrypted,
+        isCaptioning: false,
+        hasStartedSubtitles: false,
+        isTranscribing: false
+      }
       attended.add(roomId)
-      token = server.server.token
-      isEncrypted = encrypted
-      isCaptioning = false
-      hasStartedSubtitles = false
-      isTranscribing = false
       analytics.track({ name: 'call_joined', roomId })
       notify()
       return { ok: true }
     },
     leave: async input => {
-      const roomId = current
+      const roomId = session?.roomId
       if (!roomId) return
-      current = null
-      token = null
+      session = null
       stopKeys?.()
       stopKeys = null
       analytics.track({ name: 'call_left', roomId, input })
@@ -229,7 +234,7 @@ export function makeCallControls(deps: {
       notify()
     },
     toggle: async (kind, isOn, input) => {
-      const roomId = current
+      const roomId = session?.roomId
       if (!roomId) return false
       analytics.track({
         name: 'call_media_toggled',
@@ -247,7 +252,7 @@ export function makeCallControls(deps: {
       return {
         members,
         peopleCount: countCallPeople(members),
-        isJoined: current === roomId
+        isJoined: session?.roomId === roomId
       }
     },
     fetchIncomingCalls: async ownUserId => {
@@ -271,7 +276,7 @@ export function makeCallControls(deps: {
             await calls.fetchCallMembers(roomId),
             ownUserId,
             directIds.has(roomId) || rungIds.has(roomId),
-            current === roomId
+            session?.roomId === roomId
           )
             ? roomId
             : null
@@ -279,50 +284,64 @@ export function makeCallControls(deps: {
       )
       return ringing.filter((roomId): roomId is string => roomId !== null)
     },
-    currentRoomId: () => current,
-    isEncrypted: () => current !== null && isEncrypted,
+    currentRoomId: () => session?.roomId ?? null,
+    isEncrypted: () => session?.isEncrypted ?? false,
     meet,
     toggleRecording: input =>
-      act('recording', (actions, call, roomId) => {
+      act('recording', (actions, call) => {
         const isOn = !callMedia.isRecording()
-        analytics.track({ name: 'call_recording_toggled', roomId, isOn, input })
+        analytics.track({
+          name: 'call_recording_toggled',
+          roomId: call.roomId,
+          isOn,
+          input
+        })
         return isOn ? actions.startRecording(call) : actions.stopRecording(call)
       }),
     toggleSubtitles: input =>
-      act('subtitles', async (actions, call, roomId) => {
-        if (isCaptioning || hasStartedSubtitles) {
-          isCaptioning = !isCaptioning
+      act('subtitles', async (actions, call) => {
+        if (call.isCaptioning || call.hasStartedSubtitles) {
+          call.isCaptioning = !call.isCaptioning
           return { ok: true }
         }
-        analytics.track({ name: 'call_subtitles_started', roomId, input })
+        analytics.track({
+          name: 'call_subtitles_started',
+          roomId: call.roomId,
+          input
+        })
         const result = await actions.startSubtitles(call)
         if (result.ok) {
-          hasStartedSubtitles = true
-          isCaptioning = true
+          call.hasStartedSubtitles = true
+          call.isCaptioning = true
         }
         return result
       }),
     toggleTranscription: input =>
-      act('transcription', async (actions, call, roomId) => {
-        const isOn = !isTranscribing
+      act('transcription', async (actions, call) => {
+        const isOn = !call.isTranscribing
         analytics.track({
           name: 'call_transcription_toggled',
-          roomId,
+          roomId: call.roomId,
           isOn,
           input
         })
         const result = isOn
           ? await actions.startTranscription(call)
           : await actions.stopTranscription(call)
-        if (result.ok) isTranscribing = isOn
+        if (result.ok) call.isTranscribing = isOn
         return result
       }),
     toggleHand: input =>
-      act('hand', (actions, call, roomId) => {
+      act('hand', (actions, call) => {
         const isRaised = !callMedia
           .tiles()
           .some(tile => tile.isLocal && !tile.isScreen && tile.hasHandRaised)
-        analytics.track({ name: 'call_hand_toggled', roomId, isRaised, input })
+        analytics.track({
+          name: 'call_hand_toggled',
+          roomId: call.roomId,
+          isRaised,
+          input
+        })
         return actions.setHandRaised(call, isRaised)
       }),
     media: callMedia,

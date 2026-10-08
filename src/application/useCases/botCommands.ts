@@ -7,7 +7,7 @@ export type FetchBotCommands = (
 ) => Promise<readonly BotCommand[]>
 
 export function makeFetchBotCommands(deps: {
-  chatRepository: ChatRepository
+  chatRepository: Pick<ChatRepository, 'fetchBotCommands'>
 }): FetchBotCommands {
   return roomId => deps.chatRepository.fetchBotCommands(roomId)
 }

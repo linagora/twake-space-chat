@@ -12,7 +12,10 @@ export interface ChatView {
 export type FetchChatView = (roomId: string) => Promise<ChatView | null>
 
 export function makeFetchChatView(deps: {
-  chatRepository: ChatRepository
+  chatRepository: Pick<
+    ChatRepository,
+    'fetchHasOlderMessages' | 'fetchRoomInfo' | 'fetchRoomMessages'
+  >
 }): FetchChatView {
   const { chatRepository } = deps
 

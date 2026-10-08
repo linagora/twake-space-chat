@@ -9,7 +9,7 @@ export type OpenRoom = (roomId: string, input: InputMethod) => Promise<void>
 
 /** The user opens a conversation: it is synced in full from now on. */
 export function makeOpenRoom(deps: {
-  chatRepository: ChatRepository
+  chatRepository: Pick<ChatRepository, 'saveOpenRoom'>
   analytics: Analytics
 }): OpenRoom {
   return async (roomId, input) => {
@@ -22,7 +22,7 @@ export type LoadMoreRooms = () => Promise<boolean>
 
 /** The user scrolled to the end of the room list. */
 export function makeLoadMoreRooms(deps: {
-  chatRepository: ChatRepository
+  chatRepository: Pick<ChatRepository, 'saveMoreRooms'>
   analytics: Analytics
 }): LoadMoreRooms {
   return async () => {
@@ -34,7 +34,7 @@ export function makeLoadMoreRooms(deps: {
 export type FetchSyncState = () => Promise<SyncState>
 
 export function makeFetchSyncState(deps: {
-  chatRepository: ChatRepository
+  chatRepository: Pick<ChatRepository, 'fetchSyncState'>
 }): FetchSyncState {
   return () => deps.chatRepository.fetchSyncState()
 }

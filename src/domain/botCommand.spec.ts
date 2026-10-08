@@ -2,6 +2,7 @@ import {
   findCommandQuery,
   matchCommands,
   prepareCommandText,
+  prepareOutgoing,
   type BotCommand
 } from './botCommand'
 
@@ -79,5 +80,30 @@ describe('prepareCommandText', () => {
       text: '/foo bar',
       unknownCommand: null
     })
+  })
+})
+
+describe('prepareOutgoing', () => {
+  const bob = { userId: '@bob:t', name: 'Bob' }
+
+  it('trims, reads the command and keeps the mentions the text names', () => {
+    expect(
+      prepareOutgoing(
+        '  /gif cats @Bob ',
+        [bob, { ...bob, name: 'Al' }],
+        COMMANDS
+      )
+    ).toEqual({
+      error: null,
+      text: '!gif cats @Bob',
+      mentions: [bob],
+      command: COMMANDS[1],
+      isEmote: false
+    })
+  })
+
+  it('refuses an empty text and an unknown command', () => {
+    expect(prepareOutgoing('  ', [], COMMANDS).error).toBe('empty_message')
+    expect(prepareOutgoing('/nope', [], COMMANDS).error).toBe('unknown_command')
   })
 })

@@ -26,6 +26,9 @@ export type TrustDeviceError = 'identity_mismatch' | 'request_failed'
 export type SetUpRecoveryError =
   'already_set_up' | 'reauthentication_failed' | 'request_failed'
 
+/** `reauthentication_failed`: as for `SetUpRecoveryError`. */
+export type RemoveDeviceError = 'reauthentication_failed' | 'request_failed'
+
 export type SetUpRecoveryResult =
   { ok: true; recoveryKey: string } | { ok: false; error: SetUpRecoveryError }
 
@@ -88,7 +91,7 @@ export interface Encryption {
    */
   saveDeviceRemoval(
     deviceIds: readonly string[]
-  ): Promise<Result<SetUpRecoveryError>>
+  ): Promise<Result<RemoveDeviceError>>
   /** The name of a device of the user, seen by them only. */
   saveDeviceName(
     deviceId: string,

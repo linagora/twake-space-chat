@@ -1,0 +1,81 @@
+import { type Attachment } from './attachment'
+import { type Message } from './message'
+import { computeSharedContent, extractLinks } from './sharedContent'
+
+const makeMessage = (
+  id: string,
+  overrides: Partial<Message> = {}
+): Message => ({
+  id,
+  senderId: '@a:t',
+  senderName: 'A',
+  senderAvatarUrl: null,
+  isFromBot: false,
+  text: '',
+  html: null,
+  undecryptable: null,
+  notice: null,
+  attachment: null,
+  sentAt: Number(id.slice(1)),
+  isOwn: false,
+  isReadByOthers: false,
+  thread: null,
+  replyTo: null,
+  isEdited: false,
+  reactions: [],
+  sendStatus: 'sent',
+  ...overrides
+})
+
+const makeAttachment = (
+  kind: Attachment['kind'],
+  name: string
+): Attachment => ({
+  kind,
+  name,
+  mimeType: 'x/y',
+  size: 1,
+  isEncrypted: true,
+  dimensions: null,
+  duration: null
+})
+
+describe('extractLinks', () => {
+  it('finds links and drops the punctuation that ends a sentence', () => {
+    expect(
+      extractLinks('see https://twake.app/docs, and (http://a.b/c?d=1). Bye')
+    ).toEqual(['https://twake.app/docs', 'http://a.b/c?d=1'])
+  })
+
+  it('finds nothing in a text without link', () => {
+    expect(extractLinks('no link here, www.example.com is not one')).toEqual([])
+  })
+})
+
+describe('computeSharedContent', () => {
+  it('sorts the messages into media, links and files, newest first', () => {
+    const content = computeSharedContent([
+      makeMessage('$1', { attachment: makeAttachment('image', 'a.png') }),
+      makeMessage('$2', { attachment: makeAttachment('file', 'b.pdf') }),
+      makeMessage('$3', {
+        text: 'read https://twake.app and https://twake.app'
+      }),
+      makeMessage('$4', { attachment: makeAttachment('video', 'c.mp4') })
+    ])
+
+    expect(content.media.map(item => item.attachment.name)).toEqual([
+      'c.mp4',
+      'a.png'
+    ])
+    expect(content.files.map(item => item.attachment.name)).toEqual(['b.pdf'])
+    expect(content.links.map(link => link.url)).toEqual(['https://twake.app'])
+  })
+
+  it('is empty for a room without any of them', () => {
+    expect(computeSharedContent([makeMessage('$1', { text: 'hi' })])).toEqual({
+      media: [],
+      links: [],
+      files: []
+    })
+  })
+})

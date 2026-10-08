@@ -20,17 +20,23 @@ export type UnlockDeviceOutcome =
 
 export type UnlockDevice = () => Promise<UnlockDeviceOutcome>
 
+/** How long a device waits for the key another device is about to keep. */
+const VAULT_WAIT_MS = 20_000
+const VAULT_POLL_MS = 1000
+
 /**
  * Makes a device able to read the encrypted history without asking the user
  * anything, the way Twake Chat does: the recovery key lives in the vault.
  * Runs once after sign-in; it is not a user action, so it tracks nothing.
  */
-/** How long a device waits for the key another device is about to keep. */
-const VAULT_WAIT_MS = 20_000
-const VAULT_POLL_MS = 1000
-
 export function makeUnlockDevice(deps: {
-  encryption: Encryption
+  encryption: Pick<
+    Encryption,
+    | 'createRecoveryKey'
+    | 'fetchDeviceSecurity'
+    | 'saveDeviceVerification'
+    | 'saveRecoverySetup'
+  >
   recoveryVault: RecoveryVault
   /** Injected by the tests; the clock otherwise. */
   wait?: (ms: number) => Promise<void>
@@ -43,24 +49,34 @@ export function makeUnlockDevice(deps: {
     deps.wait ?? (ms => new Promise(resolve => setTimeout(resolve, ms)))
 
   /**
+   * Tries again, once a poll, until `attempt` answers (not null) or the wait
+   * is over; null then. `waited`: the milliseconds spent so far.
+   */
+  const poll = async <T>(
+    attempt: (waited: number) => Promise<T | null>
+  ): Promise<T | null> => {
+    for (let waited = 0; ; waited += VAULT_POLL_MS) {
+      const value = await attempt(waited)
+      if (value !== null || waited >= VAULT_WAIT_MS) return value
+      await wait(VAULT_POLL_MS)
+    }
+  }
+
+  /**
    * Verifies with the key of the vault. Anything but a wrong key may mean
    * that the device that kept it is still finishing: try again for a while.
    * Past that, the other device died before its backup key was kept (a tab
    * closed): this one makes the backup, since the key opens the storage.
    */
-  const verifyWith = async (key: string): Promise<UnlockDeviceOutcome> => {
-    for (let waited = 0; ; waited += VAULT_POLL_MS) {
+  const verifyWith = async (key: string): Promise<UnlockDeviceOutcome> =>
+    (await poll<UnlockDeviceOutcome>(async waited => {
       const verified = await encryption.saveDeviceVerification(key, {
         createMissingBackup: waited >= VAULT_WAIT_MS
       })
       step('verify', verified.ok ? 'ok' : verified.error)
       if (verified.ok) return { status: 'verified_from_vault' }
-      if (verified.error === 'invalid_key' || waited >= VAULT_WAIT_MS) {
-        return { status: 'needs_key' }
-      }
-      await wait(VAULT_POLL_MS)
-    }
-  }
+      return verified.error === 'invalid_key' ? { status: 'needs_key' } : null
+    })) ?? { status: 'needs_key' }
 
   /** The key of the vault; `undefined` when the vault cannot answer. */
   const readVault = (): Promise<string | null | undefined> =>
@@ -121,12 +137,11 @@ export function makeUnlockDevice(deps: {
     // The other device reserved its key a moment ago, or set the account up
     // (another client) and is about to keep its key: wait for it before
     // asking the user for a key nobody has yet
-    for (let waited = 0; ; waited += VAULT_POLL_MS) {
-      const key = await readVault()
-      if (key) return verifyWith(key)
-      if (waited >= VAULT_WAIT_MS) break
-      await wait(VAULT_POLL_MS)
-    }
-    return { status: 'needs_key' }
+    return (
+      (await poll(async () => {
+        const key = await readVault()
+        return key ? verifyWith(key) : null
+      })) ?? { status: 'needs_key' }
+    )
   }
 }

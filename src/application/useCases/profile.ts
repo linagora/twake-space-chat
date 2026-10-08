@@ -7,6 +7,8 @@ import {
 import { type RoomManagement } from '@/application/ports/RoomManagement'
 import { type Result } from '@/domain/result'
 
+import { tracked } from './tracked'
+
 export type TrackProfileOpened = (
   roomId: string,
   source: 'author' | 'mention' | 'warning' | 'account_menu',
@@ -25,7 +27,7 @@ export function makeTrackProfileOpened(deps: {
 export type FetchIdentityNeedsApproval = (userId: string) => Promise<boolean>
 
 export function makeFetchIdentityNeedsApproval(deps: {
-  encryption: Encryption
+  encryption: Pick<Encryption, 'fetchIdentityNeedsApproval'>
 }): FetchIdentityNeedsApproval {
   return userId => deps.encryption.fetchIdentityNeedsApproval(userId)
 }
@@ -37,13 +39,16 @@ export type ApproveIdentity = (
 
 /** The user accepts the new identity of a person: messages flow again. */
 export function makeApproveIdentity(deps: {
-  encryption: Encryption
+  encryption: Pick<Encryption, 'saveIdentityApproval'>
   analytics: Analytics
 }): ApproveIdentity {
-  return (userId, input) => {
-    deps.analytics.track({ name: 'identity_change_approved', input })
-    return deps.encryption.saveIdentityApproval(userId)
-  }
+  return (userId, input) =>
+    tracked(
+      deps.analytics,
+      { name: 'identity_change_approved', input },
+      () => deps.encryption.saveIdentityApproval(userId),
+      errorCode => ({ name: 'identity_change_approve_failed', errorCode })
+    )
 }
 
 /** Beyond this many members, a room shows no identity warning. */
@@ -60,7 +65,7 @@ export type FetchIdentityWarnings = (
  */
 export function makeFetchIdentityWarnings(deps: {
   roomManagement: RoomManagement
-  encryption: Encryption
+  encryption: Pick<Encryption, 'fetchIdentityNeedsApproval'>
 }): FetchIdentityWarnings {
   return async roomId => {
     const members = await deps.roomManagement.fetchMembers(roomId)

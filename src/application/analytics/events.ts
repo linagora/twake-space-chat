@@ -1,5 +1,12 @@
+import { type AttachmentKind } from '@/domain/attachment'
+import { type CallMediaKind } from '@/domain/call'
+import { type InvitationMedium } from '@/domain/contact'
+import { type NotificationLevel } from '@/domain/notifications'
+import { type RoomTag } from '@/domain/readState'
+import { type MemberRole, type NewRoomKind } from '@/domain/roomManagement'
 import { type ScribePrompt } from '@/domain/scribe'
 import { type TextFormat } from '@/domain/textFormat'
+import { type ThreadPref } from '@/domain/threadFollow'
 
 /** How the user triggered the action. */
 export type InputMethod = 'pointer' | 'keyboard' | 'touch'
@@ -180,7 +187,7 @@ export type AnalyticsEvent =
   | {
       name: 'call_media_toggled'
       roomId: string
-      kind: 'microphone' | 'camera' | 'screen'
+      kind: CallMediaKind
       isOn: boolean
       input: InputMethod
     }
@@ -217,13 +224,13 @@ export type AnalyticsEvent =
   | {
       name: 'room_tag_changed'
       roomId: string
-      tag: 'favourite' | 'low_priority' | 'none'
+      tag: RoomTag | 'none'
       input: InputMethod
     }
   | { name: 'room_tag_failed'; roomId: string; errorCode: string }
   | {
       name: 'room_created'
-      kind: 'discussion' | 'broadcast' | 'space' | 'voice'
+      kind: NewRoomKind
       isInSpace: boolean
       /** Listed in the public directory (D42). */
       isPublic: boolean
@@ -273,6 +280,7 @@ export type AnalyticsEvent =
     }
   | { name: 'message_retried'; roomId: string; input: InputMethod }
   | { name: 'message_discarded'; roomId: string; input: InputMethod }
+  | { name: 'message_discard_failed'; roomId: string; errorCode: string }
   | { name: 'message_edited'; roomId: string; input: InputMethod }
   | { name: 'message_edit_succeeded'; roomId: string }
   | { name: 'message_edit_failed'; roomId: string; errorCode: string }
@@ -366,8 +374,10 @@ export type AnalyticsEvent =
   | { name: 'verification_cancelled'; input: InputMethod }
   | { name: 'verification_failed'; errorCode: string }
   | { name: 'identity_change_approved'; input: InputMethod }
+  | { name: 'identity_change_approve_failed'; errorCode: string }
   | { name: 'device_removed'; count: number; input: InputMethod }
   | { name: 'device_renamed'; input: InputMethod }
+  | { name: 'device_rename_failed'; errorCode: string }
   | { name: 'device_remove_failed'; errorCode: string }
   | { name: 'identity_reset_requested'; input: InputMethod }
   | { name: 'identity_reset_failed'; errorCode: string }
@@ -381,21 +391,21 @@ export type AnalyticsEvent =
   | {
       name: 'member_role_changed'
       roomId: string
-      role: 'member' | 'moderator' | 'admin'
+      role: MemberRole
       input: InputMethod
     }
   | { name: 'member_role_change_failed'; roomId: string; errorCode: string }
   | {
       name: 'attachment_sent'
       roomId: string
-      kind: 'image' | 'video' | 'audio' | 'file'
+      kind: AttachmentKind
       hasCaption: boolean
       input: InputMethod
     }
   | {
       name: 'attachment_send_succeeded'
       roomId: string
-      kind: 'image' | 'video' | 'audio' | 'file'
+      kind: AttachmentKind
     }
   | { name: 'attachment_send_failed'; roomId: string; errorCode: string }
   | { name: 'attachment_opened'; roomId: string; input: InputMethod }
@@ -403,7 +413,7 @@ export type AnalyticsEvent =
   | {
       name: 'room_notifications_changed'
       roomId: string
-      level: 'all' | 'mentions' | 'none'
+      level: NotificationLevel
       input: InputMethod
     }
   | { name: 'room_notifications_succeeded'; roomId: string }
@@ -445,10 +455,10 @@ export type AnalyticsEvent =
   | {
       name: 'invitation_sent'
       /** `unknown`: what was typed is neither an address nor a number */
-      medium: 'email' | 'msisdn' | 'unknown'
+      medium: InvitationMedium | 'unknown'
       input: InputMethod
     }
-  | { name: 'invitation_succeeded'; medium: 'email' | 'msisdn' }
+  | { name: 'invitation_succeeded'; medium: InvitationMedium }
   | { name: 'invitation_failed'; errorCode: string }
   | { name: 'room_opened'; roomId: string; input: InputMethod }
   | { name: 'more_rooms_requested' }
@@ -471,7 +481,7 @@ export type AnalyticsEvent =
   | {
       name: 'thread_follow_changed'
       roomId: string
-      pref: 'follow' | 'unfollow' | 'mute'
+      pref: ThreadPref
       input: InputMethod
     }
   | { name: 'thread_follow_failed'; roomId: string; errorCode: string }
@@ -491,3 +501,4 @@ export type AnalyticsEvent =
   | { name: 'poll_end_failed'; roomId: string; errorCode: string }
   // Never what was searched: it reaches Klipy through ToM, not us (D63)
   | { name: 'gif_sent'; roomId: string; input: InputMethod }
+  | { name: 'gif_download_failed'; roomId: string; errorCode: string }

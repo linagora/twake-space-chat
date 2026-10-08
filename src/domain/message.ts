@@ -102,12 +102,6 @@ export function findFirstUnreadId(
   return fromOthers.at(-Math.min(unreadCount, fromOthers.length))?.id ?? null
 }
 
-/** What the user can send: the trimmed text, or null when it is empty. */
-export function normalizeMessageText(text: string): string | null {
-  const trimmed = text.trim()
-  return trimmed === '' ? null : trimmed
-}
-
 export interface RoomInfo {
   roomId: string
   name: string
@@ -127,17 +121,4 @@ export function normalizeForSearch(text: string): string {
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase()
-}
-
-/**
- * Every word of the query is in the text of the message or in the name of
- * its file. An empty query matches nothing.
- */
-export function matchesQuery(message: Message, query: string): boolean {
-  const words = normalizeForSearch(query).split(/\s+/).filter(Boolean)
-  if (words.length === 0) return false
-  const haystack = normalizeForSearch(
-    `${message.text} ${message.attachment?.name ?? ''}`
-  )
-  return words.every(word => haystack.includes(word))
 }

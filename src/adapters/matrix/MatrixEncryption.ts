@@ -10,7 +10,7 @@ import { type UIAuthCallback } from 'matrix-js-sdk/lib/interactive-auth'
 import {
   type Encryption,
   type RestoreHistoryError,
-  type SetUpRecoveryError,
+  type RemoveDeviceError,
   type SetUpRecoveryResult,
   type TrustDeviceError,
   type VerificationError,
@@ -350,7 +350,7 @@ export class MatrixEncryption implements Encryption {
 
   async saveDeviceRemoval(
     deviceIds: readonly string[]
-  ): Promise<Result<SetUpRecoveryError>> {
+  ): Promise<Result<RemoveDeviceError>> {
     try {
       await this.#authenticate(async auth => {
         await this.#client.deleteMultipleDevices(
