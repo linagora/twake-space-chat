@@ -2526,3 +2526,10 @@ the info of the room beside it (D103). No favourite and no call button in
 the frame: Twake Space has its own call button, which opens the screen
 before the call through `?call=start` (D91); a call already running still
 shows its banner. Chat on its own keeps all its buttons.
+
+## D120. The profile of a person: the icon of Twake Mail, no « Send a message » in a direct room (asked by Clément, 2026-10-08)
+
+- « Send an e-mail » shows the icon of the Twake Mail app (`Mail` of
+  twake-icons), as « Send a message » shows that of Twake Chat.
+- In a direct room, the profile of the other person offers no « Send a
+  message »: the user is already writing to them.
