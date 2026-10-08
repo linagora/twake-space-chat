@@ -65,17 +65,23 @@ export function findOpenQuestion(
       else if (failedAnswerId === null && isAnswer(message))
         failedAnswerId = message.id
     } else if (askerIds.includes(message.senderId)) {
-      if (message.question) {
+      const { question } = message
+      // It may ask a newer question: an answer would go to the wrong one
+      if (
+        question === 'malformed' ||
+        message.undecryptable ||
+        message.notice === 'deleted'
+      )
+        return null
+      if (question) {
         const closesAt = Math.min(
-          message.question.expiresAt,
+          question.expiresAt,
           message.sentAt + QUESTION_MAX_AGE_MS
         )
         return now < closesAt
           ? { messageId: message.id, closesAt, isAnswering, failedAnswerId }
           : null
       }
-      // It may ask a newer question: an answer would go to the wrong one
-      if (message.undecryptable || message.notice === 'deleted') return null
     }
   }
   return null

@@ -133,9 +133,13 @@ describe('findOpenQuestion', () => {
       notice: 'deleted'
     })
     const plain = makeMessage({ id: '$plain', senderId: ASSISTANT, text: 'Ok' })
+    const malformed = question('$malformed', { question: 'malformed' })
 
     expect(
       findOpenQuestion([question('$q'), unreadable], [ASSISTANT], NOW)
+    ).toBe(null)
+    expect(
+      findOpenQuestion([question('$q'), malformed], [ASSISTANT], NOW)
     ).toBe(null)
     expect(findOpenQuestion([question('$q'), deleted], [ASSISTANT], NOW)).toBe(
       null

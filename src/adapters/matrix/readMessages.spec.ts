@@ -162,7 +162,7 @@ describe('readMessages', () => {
     expect(readMessages(room, ME)[0]?.thread).toBe(null)
   })
 
-  it('reads the yes/no question marked in a message, ignoring a broken mark', async () => {
+  it('reads the yes/no question marked in a message, and tells a broken mark from none', async () => {
     const room = makeRoom()
     const marked = (eventId: string, mark: unknown): MatrixEvent =>
       new MatrixEvent({
@@ -182,6 +182,7 @@ describe('readMessages', () => {
         marked('$asked', { id: 'q1', expires_ts: 1_760_000_000_000 }),
         marked('$no-expiry', { id: 'q2' }),
         marked('$no-id', { id: '', expires_ts: 1_760_000_000_000 }),
+        marked('$not-a-record', 'yes'),
         makeEvent('$plain', PIERRE, 'hello')
       ],
       { addToState: false }
@@ -191,8 +192,9 @@ describe('readMessages', () => {
       readMessages(room, ME).map(message => [message.id, message.question])
     ).toEqual([
       ['$asked', { id: 'q1', expiresAt: 1_760_000_000_000 }],
-      ['$no-expiry', undefined],
-      ['$no-id', undefined],
+      ['$no-expiry', 'malformed'],
+      ['$no-id', 'malformed'],
+      ['$not-a-record', 'malformed'],
       ['$plain', undefined]
     ])
   })

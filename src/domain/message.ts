@@ -34,8 +34,11 @@ export interface Message {
   location?: Location
   /** A poll (D54): `text` is then its question. Absent for any other message. */
   poll?: Poll
-  /** A yes/no question marked by its sender. Absent for any other message. */
-  question?: AssistantQuestion
+  /**
+   * A yes/no question marked by its sender; `malformed` for a mark that
+   * cannot be read. Absent for any other message.
+   */
+  question?: AssistantQuestion | 'malformed'
   /** Epoch milliseconds. */
   sentAt: number
   /** Written by the signed-in user: shown on the right. */
