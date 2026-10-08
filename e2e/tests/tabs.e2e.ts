@@ -77,7 +77,7 @@ test('a second tab opens signed in, and both tabs stay live', async fixtures => 
 })
 
 // The tabs of another build run another worker (its file is hashed): the
-// keys store it holds is taken without asking (D123)
+// keys store it holds is taken without asking (D124)
 test('a new build takes the keys store from the old one, without asking', async fixtures => {
   const { app, browser, screen } = fixtures
   await app.open('/')
