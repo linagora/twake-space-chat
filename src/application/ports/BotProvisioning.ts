@@ -2,7 +2,7 @@ import { type MyBotAnswer } from '@/domain/bot'
 
 /**
  * The assistant of the user, provisioned by the ToM server (DECISION.md
- * D27): created when the user activates it (D97), the same one afterwards.
+ * D27): created when the user activates it (D98), the same one afterwards.
  * Absent when the homeserver has no ToM.
  */
 export interface BotProvisioning {

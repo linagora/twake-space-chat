@@ -99,6 +99,7 @@
     "download": "Descargar %{name}",
     "openImage": "Abrir %{name}",
     "sendFileTitle": "Enviar %{name}",
+    "sendFilesTitle": "Enviar %{smart_count} archivo |||| Enviar %{smart_count} archivos",
     "caption": "Leyenda (opcional)",
     "video": "Vídeo %{name}",
     "sendFailed": "El mensaje no se ha enviado. %{reason}",
@@ -698,7 +699,14 @@
     "code": "Código",
     "code_block": "Bloque de código",
     "codeField": "Código",
-    "removeCode": "Volver a convertir el bloque de código en texto"
+    "removeCode": "Volver a convertir el bloque de código en texto",
+    "linkDialog": {
+      "title": "Añadir un enlace",
+      "text": "Texto",
+      "url": "Dirección",
+      "invalid": "No es una dirección web (http:// o https://)",
+      "confirm": "Añadir"
+    }
   },
   "voice": {
     "record": "Grabar un mensaje de voz",

@@ -99,6 +99,7 @@
     "download": "Tải xuống %{name}",
     "openImage": "Mở %{name}",
     "sendFileTitle": "Gửi %{name}",
+    "sendFilesTitle": "Gửi %{smart_count} tệp",
     "caption": "Chú thích (không bắt buộc)",
     "video": "Video %{name}",
     "sendFailed": "Tin nhắn chưa được gửi. %{reason}",
@@ -698,7 +699,14 @@
     "code": "Mã",
     "code_block": "Khối mã",
     "codeField": "Mã",
-    "removeCode": "Chuyển khối mã về văn bản"
+    "removeCode": "Chuyển khối mã về văn bản",
+    "linkDialog": {
+      "title": "Thêm liên kết",
+      "text": "Văn bản",
+      "url": "Địa chỉ",
+      "invalid": "Không phải địa chỉ web (http:// hoặc https://)",
+      "confirm": "Thêm"
+    }
   },
   "voice": {
     "record": "Ghi âm tin nhắn thoại",

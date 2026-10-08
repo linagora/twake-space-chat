@@ -14,7 +14,7 @@ import {
   login
 } from './rooms'
 
-// The assistant of the user (DECISION.md D27, D97), read and created by the
+// The assistant of the user (DECISION.md D27, D98), read and created by the
 // real ToM of the stack (`GET` and `POST /_twake/v1/bots/me`, the module
 // `bots` of ToM-Server): the account @bot_alice, its Hermes profile under
 // .data/hermes/profiles, its keys published by Hermes once it serves the new

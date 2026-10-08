@@ -642,7 +642,7 @@ Twake app passes.
   threw « Illegal invocation » in a timer: nothing was ever sent, silently.
   A unit test now calls it as the browser does.
 
-## D27. Bots: Matrix accounts, commands announced in the room (decided, 2026-10-06; updated by D97)
+## D27. Bots: Matrix accounts, commands announced in the room (decided, 2026-10-06; updated by D98)
 
 Asked by Clément: bots managed « like Telegram », via `/` in the composer,
 with Hermes as the agent behind them (`docs/research/bots-matrix.md`).
@@ -683,7 +683,7 @@ Decided with Clément (2026-10-06):
   Matrix token of the user, creates the account of the bot if needed, gives
   it a profile on the shared Hermes, and answers `{ userId, deviceId,
   masterKey }`; idempotent. The « My assistant » action of Chat calls it and
-  opens the encrypted direct room with the bot (since D97, Chat reads the bot
+  opens the encrypted direct room with the bot (since D98, Chat reads the bot
   with `GET` and calls the `POST` when the user activates their assistant).
   Without the endpoint the
   action is not shown (TODO.md, ToM team). Hermes (v0.21.5 on the stack) reads its
@@ -1919,23 +1919,25 @@ grid. Matrix has no album (each image stays its own `m.image`), so the client
 groups them when it draws the timeline (`groupAlbums`); other clients show
 the images one by one.
 
-- Joined: images of one person, one after the other, without caption, reply
-  or thread, at most a minute apart and the same day. Ten at most; the
-  first unread starts a new album.
+- Joined: images of one person, one after the other, without a thread, at
+  most a minute apart and the same day. Only the first may answer a message
+  (its quote heads the bubble) and only the last may carry a caption (shown
+  under the grid). Ten at most; the first unread starts a new album.
 - Two columns of square tiles, the last of an odd count across both
   (`ds/AlbumGrid`). The bubble has the author of the first and the time and
   ticks of the last.
 - Each tile stays a message: its « … » menu (on hover and keyboard focus),
-  its reactions, its anchor for a link, its viewer. Starting a thread from
-  a tile is not offered: a thread starts from an image alone.
+  its reactions, its anchor for a link, its viewer. A thread may start from
+  a tile; the image then leaves the album, under its thread card.
 - While messages are being ticked, the images show one by one.
 - The « … » of a tile stands over its top right corner: D84 places that of
   a bubble, and a tile has no bubble of its own.
-- Ceilings: a tile with reactions makes its row taller than its neighbour;
-  the rows are a little further apart than the columns (the margin of
-  `ImagePreview`).
-- The file picker of the composer takes several files at once; each is
-  confirmed in its dialog, as before.
+- The reactions of a tile lie over the foot of its image: every row keeps
+  its height. Rows and columns are 4 px apart.
+- The file picker of the composer takes several files at once. Files picked
+  or dropped together are confirmed in one dialog (« Send 3 files », their
+  thumbnails) with one caption, which goes with the last file; a reply in
+  progress is answered by the first.
 - No new event: opening a tile sends `attachment_viewed`.
 
 ## D90. Broadcasts: pages people follow, with a public web page (decided by Clément, 2026-10-08)
@@ -2083,8 +2085,26 @@ under it, so that one click answers.
   retry that sends the same message again, and « Oui » / « Non » wait for
   it, so as not to answer twice. A typed answer that fails keeps its own
   retry, in the timeline only.
+## D97. The Link button asks for the text and the address (decided by Clément, 2026-10-08; issue #166)
 
-## D97. The assistant is created on the user's request (decided, 2026-10-08; updates D27)
+Writing `[text](url)` by hand was too hard (Sentry feedback TWAKE-CHAT-9).
+The Link button and its shortcut (⌘⇧U, Ctrl⇧U) open an « Add a link » dialog
+with two fields, text and address, in place of writing `[selection](url)`.
+
+- The text starts as the selection. When the caret or the selection is in a
+  Markdown link `[t](u)` of the text, the dialog opens with its values and
+  the link is replaced; else the link is written over the selection.
+- The address must be a web one (http or https); `www.` gets `https://`.
+  Anything else shows an error and keeps « Add » disabled. An empty text
+  becomes the address.
+- Confirming writes `[text](address)` and puts the caret after it; cancel or
+  Escape puts the focus back in the composer.
+- Pasting an address over a selection still makes a link at once (the
+  `pasteLink` of the composer).
+- No new event: the Link button still sends `text_formatted`
+  (`format: link`), when the dialog opens.
+
+## D98. The assistant is created on the user's request (decided, 2026-10-08; updates D27)
 
 Opening Chat created the assistant of every user (the `POST` of D27): an
 account, a profile on the agent and its model, for people who never use

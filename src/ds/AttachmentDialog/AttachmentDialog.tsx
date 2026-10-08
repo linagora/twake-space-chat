@@ -1,5 +1,5 @@
-// Local design system: a file about to be sent, shown before it goes, with a
-// caption to write under it. Candidate for twake-ui.
+// Local design system: files about to be sent, shown before they go, with a
+// caption to write under them. Candidate for twake-ui.
 import {
   useId,
   useRef,
@@ -26,10 +26,10 @@ import {
 import { useSuggestions } from '../Composer/useSuggestions'
 
 export interface AttachmentDialogProps {
-  /** « Send photo.png ». */
+  /** « Send photo.png », « Send 3 files ». */
   title: string
-  /** The image about to be sent; null for any other file. */
-  imageSrc: string | null
+  /** The images about to be sent: one large, several as thumbnails. */
+  imageSrcs: readonly string[]
   captionLabel: string
   cancelLabel: string
   sendLabel: string
@@ -44,7 +44,7 @@ export interface AttachmentDialogProps {
 
 export function AttachmentDialog({
   title,
-  imageSrc,
+  imageSrcs,
   captionLabel,
   cancelLabel,
   sendLabel,
@@ -92,10 +92,37 @@ export function AttachmentDialog({
           {title}
         </DialogTitle>
         <DialogContent>
-          {imageSrc ? (
+          {imageSrcs.length > 1 ? (
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(88px, 1fr))',
+                gap: 1,
+                mb: 2
+              }}
+            >
+              {imageSrcs.map(src => (
+                <Box
+                  key={src}
+                  component="img"
+                  src={src}
+                  // The title counts them
+                  alt=""
+                  data-testid="attachment-image"
+                  sx={{
+                    display: 'block',
+                    width: '100%',
+                    aspectRatio: '1 / 1',
+                    objectFit: 'cover',
+                    borderRadius: 2
+                  }}
+                />
+              ))}
+            </Box>
+          ) : imageSrcs[0] ? (
             <Box
               component="img"
-              src={imageSrc}
+              src={imageSrcs[0]}
               // The title names it
               alt=""
               data-testid="attachment-image"

@@ -99,6 +99,7 @@
     "download": "Скачать %{name}",
     "openImage": "Открыть %{name}",
     "sendFileTitle": "Отправить %{name}",
+    "sendFilesTitle": "Отправить %{smart_count} файл |||| Отправить %{smart_count} файла |||| Отправить %{smart_count} файлов",
     "caption": "Подпись (необязательно)",
     "video": "Видео %{name}",
     "sendFailed": "Сообщение не отправлено. %{reason}",
@@ -698,7 +699,14 @@
     "code": "Код",
     "code_block": "Блок кода",
     "codeField": "Код",
-    "removeCode": "Превратить блок кода обратно в текст"
+    "removeCode": "Превратить блок кода обратно в текст",
+    "linkDialog": {
+      "title": "Добавить ссылку",
+      "text": "Текст",
+      "url": "Адрес",
+      "invalid": "Это не веб-адрес (http:// или https://)",
+      "confirm": "Добавить"
+    }
   },
   "voice": {
     "record": "Записать голосовое сообщение",

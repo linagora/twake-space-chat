@@ -246,7 +246,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `direct_room_create_failed` | | `errorCode` |
 | `assistant_opened` | The direct room with the assistant of the user is opened (D27) | `input` |
 | `assistant_open_failed` | | `errorCode`: `no_assistant`, `bot_identity_mismatch`, … |
-| `assistant_activated` | The user activates their assistant: ToM creates it, then its room opens (D97) | `input` |
+| `assistant_activated` | The user activates their assistant: ToM creates it, then its room opens (D98) | `input` |
 | `assistant_activate_failed` | | `errorCode`: `no_assistant`, `recovery_needed`, … |
 | `assistant_invited` | The assistant is invited to a room the user owns | `roomId`, `input` |
 | `assistant_invite_failed` | | `roomId`, `errorCode` |
