@@ -20,6 +20,8 @@ export interface Room {
    * from its row of the list. Absent from a list kept by an older session.
    */
   isVoice?: boolean
+  /** Its messages are encrypted end to end (`m.room.encryption`). */
+  isEncrypted?: boolean
   /** Power level a member needs to post a message. */
   postPowerLevel: number
   parentSpaceIds: readonly string[]

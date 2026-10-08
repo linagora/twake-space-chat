@@ -56,8 +56,8 @@ point) are in `DECISION.md`: read it first.
   receipt for the main timeline and for every unread thread.
 - **Sign-in**: the Matrix session comes from the SSO of Synapse (Synapse
   delegates to the Twake identity provider): `buildSsoLoginUrl`, then
-  `loginWithToken` on the `loginToken` of the callback. The session lives in
-  the `sessionStorage` of the tab (DECISION.md D16); the device id is kept so
+  `loginWithToken` on the `loginToken` of the callback. The session is
+  sealed in IndexedDB and outlives the tabs (DECISION.md D72); the device id is kept so
   that the next sign-in reuses the device and its end-to-end keys. `adapters/oidc/` (the Twake SSO
   itself) is for the identity of the user and the other Twake services.
 - **Calls**: MatrixRTC with LiveKit, own UI. No Element Call. `MatrixCalls`

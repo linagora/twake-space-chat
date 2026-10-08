@@ -3,7 +3,7 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, signIn } from './flows'
-import { createRoom } from './rooms'
+import { aliceMarksDirectWithBob, createRoom } from './rooms'
 import { routeTwakeServices } from './twakeServices'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
@@ -44,4 +44,21 @@ test('a user corrects their message with the Scribe of Twake Assistant', async f
   expect(services.exchanged).toContain('"exchange_type":"app"')
   expect(services.asked).toContain('helo every one')
   expect(services.asked).toContain('Correct the grammar')
+})
+
+test('no Scribe in a private encrypted conversation', async fixtures => {
+  const { screen } = fixtures
+  await routeTwakeServices(fixtures.browser)
+  const name = `Scribe private ${String(Date.now())}`
+  const roomId = await createRoom(name, 'Just between us', [], {
+    encrypted: true
+  })
+  await aliceMarksDirectWithBob(roomId)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  await screen.getByTestId('composer-input').fill('helo')
+  await screen.getByTestId('composer-formatting-toggle').click()
+  await expect(screen.getByTestId('composer-formatting')).toBeVisible()
+  await expect(screen.getByTestId('scribe-toggle')).toHaveCount(0)
 })

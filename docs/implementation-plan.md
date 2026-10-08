@@ -337,8 +337,8 @@ Chosen by Clément on 2026-10-08 from
 - Translation by Scribe [MSG-15]: « Translate » with its icon in
   « More actions » of a message from someone else; the translation replaces
   the text in the bubble, in italics, between quotes, with a small
-  « TRANSLATED » label and a way back to the original. Open: the Scribe
-  endpoint, and whether an encrypted room may send its text to it.
+  « TRANSLATED » label and a way back to the original. Through the Scribe
+  of the composer (D53); never in a private encrypted conversation (D73).
 - Transcription of voice messages [MSG-13]: in unencrypted rooms only;
   encrypted rooms only if it runs on the device or on a service that never
   sees the clear audio.
@@ -357,8 +357,8 @@ Chosen by Clément on 2026-10-08 from
 - Calls: screen sharing with its sound [CAL-03].
 - Encryption: verify a device or a person by QR code, next to the emoji
   [SEC-02].
-- Session: it outlives the closing of the tab [SEC-14]. Contradicts D16: a
-  new decision first.
+- Session: it outlives the closing of the tab, shared by the tabs [SEC-14].
+  Done, 2026-10-08 (D72).
 - Display: text size and bubble alignment (mine on the right or all on the
   left) [UX-02]; keyboard shortcuts with their help on `?` [UX-05];
   resizable panes [UX-07].
@@ -401,8 +401,6 @@ that can change the plan.
 | 10 | Analytics endpoint to add in ToM: `POST /_twake/v1/analytics/events`, contract in `docs/analytics.md` (D26) | ToM team |
 | 11 | Is `meet.linagora.com` (`livekit_base_url` of the well-known) a MatrixRTC token service? Calls need one (D25) | Infra |
 | 12 | Who checks the call interoperability with the Flutter client (D25) | Mobile team |
-| 13 | Scribe for translation: its endpoint, and may an encrypted room send its text to it (phase 11) | Product owner |
-| 14 | A session that outlives the tab (phase 11) replaces D16: where the token lives | Product owner |
 
 ## 7. Risks
 

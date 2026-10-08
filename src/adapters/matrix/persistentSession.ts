@@ -1,0 +1,157 @@
+import { type MatrixCredentials } from './matrixLogin'
+
+/** Where the sealed session lives: IndexedDB in the app, a map in tests. */
+export interface SessionVault {
+  get: (key: string) => Promise<unknown>
+  set: (key: string, value: unknown) => Promise<void>
+  delete: (key: string) => Promise<void>
+}
+
+interface Sealed {
+  iv: Uint8Array<ArrayBuffer>
+  data: ArrayBuffer
+}
+
+const KEY_ID = 'key'
+
+function sessionId(homeserverUrl: string): string {
+  return `session:${homeserverUrl}`
+}
+
+function isCredentials(value: unknown): value is MatrixCredentials {
+  if (typeof value !== 'object' || value === null) return false
+  const record = value as Record<string, unknown>
+  return ['homeserverUrl', 'userId', 'deviceId', 'accessToken'].every(
+    key => typeof record[key] === 'string' && record[key] !== ''
+  )
+}
+
+function isSealed(value: unknown): value is Sealed {
+  if (typeof value !== 'object' || value === null) return false
+  const record = value as Record<string, unknown>
+  return record.iv instanceof Uint8Array && record.data instanceof ArrayBuffer
+}
+
+function isKey(value: unknown): value is CryptoKey {
+  return typeof value === 'object' && value !== null && 'algorithm' in value
+}
+
+/**
+ * The key of the browser: AES-GCM, not extractable, so that the page can use
+ * it and nothing can read it out of IndexedDB.
+ */
+async function keyOf(
+  vault: SessionVault,
+  create: boolean
+): Promise<CryptoKey | null> {
+  const existing = await vault.get(KEY_ID)
+  if (isKey(existing)) return existing
+  if (!create) return null
+  // ponytail: two tabs creating it at once keep the last; the other's session
+  // no longer opens and that tab signs in again through the SSO
+  const key = await crypto.subtle.generateKey(
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt']
+  )
+  await vault.set(KEY_ID, key)
+  return key
+}
+
+/**
+ * The Matrix session of this browser, kept when its tabs close (DECISION.md
+ * D72): sealed with the key of the browser, checked with `whoami` before use,
+ * removed at sign-out.
+ */
+export async function storePersistentSession(
+  vault: SessionVault,
+  credentials: MatrixCredentials
+): Promise<void> {
+  try {
+    const key = await keyOf(vault, true)
+    if (!key) return
+    const iv = crypto.getRandomValues(new Uint8Array(12))
+    const data = await crypto.subtle.encrypt(
+      { name: 'AES-GCM', iv },
+      key,
+      new TextEncoder().encode(JSON.stringify(credentials))
+    )
+    await vault.set(sessionId(credentials.homeserverUrl), { iv, data })
+  } catch {
+    // No storage (private window, a frame denied it): the session lives as
+    // long as the page, and the next one signs in again
+  }
+}
+
+export async function readPersistentSession(
+  vault: SessionVault,
+  homeserverUrl: string
+): Promise<MatrixCredentials | null> {
+  try {
+    const key = await keyOf(vault, false)
+    const sealed = await vault.get(sessionId(homeserverUrl))
+    if (!key || !isSealed(sealed)) return null
+    const plain = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: sealed.iv },
+      key,
+      sealed.data
+    )
+    const value: unknown = JSON.parse(new TextDecoder().decode(plain))
+    return isCredentials(value) && value.homeserverUrl === homeserverUrl
+      ? value
+      : null
+  } catch {
+    // Another key sealed it, or the storage is gone: sign in again
+    return null
+  }
+}
+
+export async function forgetPersistentSession(
+  vault: SessionVault,
+  homeserverUrl: string
+): Promise<void> {
+  await vault.delete(sessionId(homeserverUrl)).catch(() => undefined)
+}
+
+const DB_NAME = 'twake-chat-session'
+const STORE = 'session'
+
+function settle<T>(request: IDBRequest<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => {
+      resolve(request.result)
+    }
+    request.onerror = () => {
+      reject(request.error ?? new Error('IndexedDB request failed'))
+    }
+  })
+}
+
+/** The vault of the browser, shared by its tabs and its frames. */
+export function indexedDbSessionVault(): SessionVault {
+  let db: Promise<IDBDatabase> | null = null
+  const open = (): Promise<IDBDatabase> => {
+    db ??= (() => {
+      const request = indexedDB.open(DB_NAME, 1)
+      request.onupgradeneeded = () => {
+        request.result.createObjectStore(STORE)
+      }
+      return settle(request)
+    })()
+    return db
+  }
+  const run = async <T>(
+    mode: IDBTransactionMode,
+    action: (store: IDBObjectStore) => IDBRequest<T>
+  ): Promise<T> =>
+    settle(action((await open()).transaction(STORE, mode).objectStore(STORE)))
+  return {
+    get: key => run('readonly', store => store.get(key)),
+    set: async (key, value) => {
+      await run('readwrite', store => store.put(value, key))
+    },
+    delete: async key => {
+      await run('readwrite', store => store.delete(key))
+    }
+  }
+}

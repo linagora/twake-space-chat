@@ -459,7 +459,10 @@ export function ChatPane({
     attachments.send(files)
   }
   const drive = useDrivePicker(roomId, attach, !isPending && view !== undefined)
+  // The AI never reads a private encrypted conversation (Clément, 2026-10-08)
   const scribe = useScribe(roomId, setProblem)
+  const isPrivateEncrypted =
+    listedRoom?.kind === 'direct' && listedRoom.isEncrypted === true
 
   return (
     <DropZone label={t('chat.dropToSend')} onDrop={attach}>
@@ -743,7 +746,7 @@ export function ChatPane({
             emojisLabel={t('chat.emojiSuggestions')}
             formatting={composerFormatting(t, app, roomId)}
             typing={typingLabel}
-            scribe={scribe}
+            scribe={isPrivateEncrypted ? undefined : scribe}
             focusKey={roomId}
             emoji={{
               buttonLabel: t('emoji.insert'),
