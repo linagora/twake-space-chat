@@ -87,7 +87,6 @@ jest.mock('./chatAppContext', () => ({
     app: { trackUiAction: jest.fn() },
     accountKey: 'account',
     userId: '@alice:localhost',
-    twakeSpaceUrl: null,
     platform: null
   })
 }))
@@ -99,6 +98,7 @@ jest.mock('@/ds/AppBar/AppBar', () => ({ AppBar: () => null }))
 jest.mock('@/ds/NavRail/NavRail', () => ({ NavRail: () => null }))
 jest.mock('@/ds/IconAction/IconAction', () => ({ IconAction: () => null }))
 jest.mock('@tanstack/react-query', () => ({
+  queryOptions: (options: unknown) => options,
   useQuery: () => ({ data: null })
 }))
 jest.mock('./PersonAvatar', () => ({ PersonAvatar: () => null }))

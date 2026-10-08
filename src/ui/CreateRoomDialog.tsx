@@ -1,5 +1,5 @@
-import { useQueries, useQuery } from '@tanstack/react-query'
-import { useState, type ReactElement, type SubmitEvent } from 'react'
+import { useMutation, useQueries, useQuery } from '@tanstack/react-query'
+import { useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
 import {
@@ -27,10 +27,10 @@ import { Stack } from '@/ds/Stack/Stack'
 import { PeoplePicker, type PickedPerson } from './PeoplePicker'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
-import { roomListQuery } from './queries'
+import { permissionsQuery, roomListQuery } from './queries'
 import { useI18n } from './useI18n'
 
-export type CreateMode = 'direct' | 'channel' | 'space' | 'voice'
+type CreateMode = 'direct' | 'channel' | 'space' | 'voice'
 
 const NO_PARENT = ''
 
@@ -59,10 +59,9 @@ export function CreateRoomDialog({
   const allSpaces = rooms.filter(entry => entry.room.isSpace)
   // Only the spaces the user may add a room to (`m.space.child`)
   const permissions = useQueries({
-    queries: allSpaces.map(entry => ({
-      queryKey: ['permissions', accountKey, entry.room.id],
-      queryFn: () => app.fetchPermissions(entry.room.id)
-    }))
+    queries: allSpaces.map(entry =>
+      permissionsQuery(app, accountKey, entry.room.id)
+    )
   })
   const spaces = allSpaces.filter(
     (_, index) => permissions[index]?.data?.canAddChildren === true
@@ -76,7 +75,6 @@ export function CreateRoomDialog({
   const [parent, setParent] = useState(parentSpaceId ?? NO_PARENT)
   const [person, setPerson] = useState<PickedPerson | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
-  const [isBusy, setIsBusy] = useState(false)
 
   const done = (roomId: string): void => {
     onClose()
@@ -89,41 +87,41 @@ export function CreateRoomDialog({
         ? t('create.forbidden')
         : t('create.failed', { reason: describeError(t, error) })
 
-  const create = async (event: SubmitEvent): Promise<void> => {
-    event.preventDefault()
-    setIsBusy(true)
-    setProblem(null)
-    // A direct conversation starts on « Create », not on picking the person
-    if (mode === 'direct') {
-      if (!person) return
-      const direct = await app.startDirectChat(person.userId, 'pointer')
-      setIsBusy(false)
-      if (direct.ok) done(direct.roomId)
-      else setProblem(describe(direct.error))
-      return
+  const create = useMutation({
+    mutationFn: async () => {
+      // A direct conversation starts on « Create », not on picking the person
+      if (mode === 'direct') {
+        return person ? app.startDirectChat(person.userId, 'pointer') : null
+      }
+      const kind: NewRoomKind =
+        mode === 'space'
+          ? 'space'
+          : mode === 'voice'
+            ? 'voice'
+            : isBroadcast
+              ? 'broadcast'
+              : 'discussion'
+      return app.createRoom(
+        {
+          name,
+          topic,
+          kind,
+          parentSpaceId: parent === NO_PARENT ? null : parent,
+          isPublic
+        },
+        'pointer'
+      )
+    },
+    onMutate: () => {
+      setProblem(null)
+    },
+    onSuccess: result => {
+      if (!result) return
+      if (result.ok) done(result.roomId)
+      else setProblem(describe(result.error))
     }
-    const kind: NewRoomKind =
-      mode === 'space'
-        ? 'space'
-        : mode === 'voice'
-          ? 'voice'
-          : isBroadcast
-            ? 'broadcast'
-            : 'discussion'
-    const result = await app.createRoom(
-      {
-        name,
-        topic,
-        kind,
-        parentSpaceId: parent === NO_PARENT ? null : parent,
-        isPublic
-      },
-      'pointer'
-    )
-    setIsBusy(false)
-    if (result.ok) done(result.roomId)
-    else setProblem(describe(result.error))
-  }
+  })
+  const isBusy = create.isPending
 
   return (
     <FlatDialog
@@ -134,7 +132,8 @@ export function CreateRoomDialog({
     >
       <form
         onSubmit={event => {
-          void create(event)
+          event.preventDefault()
+          create.mutate()
         }}
       >
         <DialogTitle id="create-room-title">{t('create.title')}</DialogTitle>

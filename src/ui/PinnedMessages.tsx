@@ -12,6 +12,7 @@ import {
 import { SectionTitle } from '@/ds/SectionTitle/SectionTitle'
 
 import { useChatApp } from './chatAppContext'
+import { pinsQuery } from './queries'
 import { useI18n } from './useI18n'
 
 /** The pinned messages of a room, in its info panel; a click shows one. */
@@ -23,10 +24,7 @@ export function PinnedMessages({
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const [, setSearchParams] = useSearchParams()
-  const { data: pins } = useQuery({
-    queryKey: ['pins', accountKey, roomId],
-    queryFn: () => app.fetchPins(roomId)
-  })
+  const { data: pins } = useQuery(pinsQuery(app, accountKey, roomId))
   if (!pins || pins.messages.length === 0) return null
   return (
     <>

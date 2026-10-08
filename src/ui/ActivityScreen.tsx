@@ -24,7 +24,7 @@ import { BackToList } from './BackToList'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { formatAge } from './format'
-import { roomListQuery } from './queries'
+import { chatKeys, roomListQuery, savedQuery } from './queries'
 import { useI18n } from './useI18n'
 
 const roomPath = (roomId: string, query: string): string =>
@@ -40,10 +40,7 @@ export function ActivityScreen(): ReactElement {
     queryKey: ['activity', accountKey],
     queryFn: () => app.fetchActivity()
   })
-  const { data: saved = [] } = useQuery({
-    queryKey: ['saved', accountKey],
-    queryFn: () => app.fetchSavedMessages()
-  })
+  const { data: saved = [] } = useQuery(savedQuery(app, accountKey))
   const { data: rooms = [] } = useQuery(roomListQuery(app, accountKey))
   const inbox = rooms.filter(entry => isUnread(entry.unread))
   const now = Date.now()
@@ -133,7 +130,7 @@ export function ActivityScreen(): ReactElement {
                       .setSaved(roomId, eventId, false, 'pointer')
                       .then(() =>
                         queryClient.invalidateQueries({
-                          queryKey: ['saved', accountKey]
+                          queryKey: chatKeys.saved(accountKey)
                         })
                       )
                   }}

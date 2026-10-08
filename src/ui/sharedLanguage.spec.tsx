@@ -36,8 +36,7 @@ function renderWith(language: string | null | (() => string | null)): void {
         value={{
           app,
           accountKey: '@alice:localhost',
-          userId: '@alice:localhost',
-          twakeSpaceUrl: null
+          userId: '@alice:localhost'
         }}
       >
         <SharedLanguage />

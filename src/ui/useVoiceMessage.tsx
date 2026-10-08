@@ -12,6 +12,7 @@ import { IconAction } from '@/ds/IconAction/IconAction'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { useChatApp } from './chatAppContext'
+import { describeError } from './describeError'
 import { useI18n } from './useI18n'
 
 /**
@@ -174,7 +175,7 @@ export function useVoiceMessage(
         ? t('chat.tooLarge', { name })
         : result.error === 'room_not_ready'
           ? t('chat.notReady')
-          : t('chat.sendFailed', { reason: result.error })
+          : t('chat.sendFailed', { reason: describeError(t, result.error) })
     )
   }
 

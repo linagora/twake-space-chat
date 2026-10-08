@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactElement } from 'react'
+import { useCallback, useEffect, useState, type ReactElement } from 'react'
 import {
   Route,
   Routes,
@@ -8,6 +8,7 @@ import {
   useSearchParams
 } from 'react-router'
 
+import { isEmbedded } from '@/app/embedSignIn'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
 import { ChatShell } from '@/ds/ChatShell/ChatShell'
 import { type ComposerSuggestion } from '@/ds/Composer/Composer'
@@ -87,13 +88,21 @@ function RoomScreen({
     id: number
     suggestion: ComposerSuggestion
   } | null>(null)
-  const openProfile = (
-    userId: string,
-    source: 'author' | 'mention' | 'warning'
-  ): void => {
-    app.trackProfileOpened(id, source, 'pointer')
-    setSearchParams({ user: userId })
-  }
+  // Stable: a new function would render every message again
+  const openProfile = useCallback(
+    (userId: string, source: 'author' | 'mention' | 'warning'): void => {
+      app.trackProfileOpened(id, source, 'pointer')
+      setSearchParams({ user: userId })
+    },
+    [app, id, setSearchParams]
+  )
+  const openThread = useCallback(
+    (nextThreadId: string): void => {
+      app.trackThreadOpened(id, 'pointer')
+      setSearchParams({ thread: nextThreadId })
+    },
+    [app, id, setSearchParams]
+  )
   const closeProfile = (): void => {
     setSearchParams(params => {
       params.delete('user')
@@ -140,10 +149,7 @@ function RoomScreen({
           onSearch={() => {
             setInfoPanel('search')
           }}
-          onOpenThread={nextThreadId => {
-            app.trackThreadOpened(id, 'pointer')
-            setSearchParams({ thread: nextThreadId })
-          }}
+          onOpenThread={openThread}
           onOpenProfile={openProfile}
           mentionInsertion={mention}
           focusEventId={focusEventId}
@@ -229,7 +235,7 @@ export function RoomsScreen(): ReactElement {
   // Inside Twake Space, the room alone: its own call shows in its banner,
   // the rings of the other rooms stay with Chat on its own; a frame of
   // another origin may not ask for notifications
-  const isEmbedded = useLocation().pathname.startsWith('/embed/')
+  const isInEmbed = isEmbedded(useLocation().pathname)
   const { app } = useChatApp()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -238,7 +244,7 @@ export function RoomsScreen(): ReactElement {
   const [thread, setThread] = useState<OpenThread | null>(null)
   return (
     <>
-      {isEmbedded ? null : (
+      {isInEmbed ? null : (
         <>
           <NotificationsWatcher />
           <IncomingCallBanner />
@@ -289,9 +295,7 @@ export function RoomsScreen(): ReactElement {
             // The profile shows beside the room of the thread
             const room = encodeURIComponent(thread.roomId)
             const query = new URLSearchParams({ user: userId }).toString()
-            void navigate(
-              `${isEmbedded ? '/embed' : ''}/rooms/${room}?${query}`
-            )
+            void navigate(`${isInEmbed ? '/embed' : ''}/rooms/${room}?${query}`)
           }}
         />
       ) : null}

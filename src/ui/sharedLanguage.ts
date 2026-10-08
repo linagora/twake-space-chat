@@ -1,5 +1,3 @@
-import { useEffect } from 'react'
-
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '@/app/languages'
 
 import {
@@ -7,6 +5,7 @@ import {
   saveDisplayPreferences,
   type DisplayPreferences
 } from './displayPreferences'
+import { useSharedOverride } from './useSharedOverride'
 import { useSharedSettings } from './useThemeMode'
 
 /** The choice of this device, set aside while the shared language wins. */
@@ -35,25 +34,16 @@ function toLanguage(value: string | null): DisplayPreferences['language'] {
  */
 export function SharedLanguage(): null {
   const shared = useSharedLanguage()
-  useEffect(() => {
-    // ToM has not answered: the language in place stays
-    if (shared === undefined) return
-    try {
-      const local = localStorage.getItem(LOCAL_LANGUAGE_STORAGE_KEY)
-      if (shared && local === null) {
-        localStorage.setItem(
-          LOCAL_LANGUAGE_STORAGE_KEY,
-          readDisplayPreferences().language
-        )
-      }
-      if (!shared && local !== null) {
-        localStorage.removeItem(LOCAL_LANGUAGE_STORAGE_KEY)
-        saveDisplayPreferences({ language: toLanguage(local) })
-      }
-    } catch {
-      // Storage blocked: nothing is set aside, the shared language still applies
+  useSharedOverride({
+    shared,
+    stashKey: LOCAL_LANGUAGE_STORAGE_KEY,
+    readCurrent: () => readDisplayPreferences().language,
+    restore: local => {
+      saveDisplayPreferences({ language: toLanguage(local) })
+    },
+    apply: language => {
+      saveDisplayPreferences({ language })
     }
-    if (shared) saveDisplayPreferences({ language: shared })
-  }, [shared])
+  })
   return null
 }

@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect } from 'react'
 
 import { useColorScheme } from '@linagora/twake-mui'
 
 import { type SharedSettings } from '@/domain/twakeServices'
 
 import { useChatApp } from './chatAppContext'
+import { useSharedOverride } from './useSharedOverride'
 
 export type ThemeMode = 'light' | 'dark' | 'system'
 
@@ -59,7 +59,7 @@ export function useSharedSettings(): SharedSettings | undefined {
  * The theme of the common settings (D38); null when the user chose none
  * there, undefined while ToM has not told.
  */
-export function useSharedTheme(): ThemeMode | null | undefined {
+function useSharedTheme(): ThemeMode | null | undefined {
   const theme = useSharedSettings()?.theme
   // `auto` of the common settings is the theme of the system
   return theme === 'auto' ? 'system' : theme
@@ -73,26 +73,15 @@ export function useSharedTheme(): ThemeMode | null | undefined {
 export function SharedTheme(): null {
   const shared = useSharedTheme()
   const { setMode } = useColorScheme()
-  useEffect(() => {
-    // ToM has not answered: the theme in place stays
-    if (shared === undefined) return
-    try {
-      const local = localStorage.getItem(LOCAL_MODE_STORAGE_KEY)
-      if (shared && local === null) {
-        localStorage.setItem(
-          LOCAL_MODE_STORAGE_KEY,
-          toThemeMode(localStorage.getItem(MODE_STORAGE_KEY))
-        )
-      }
-      if (!shared && local !== null) {
-        localStorage.removeItem(LOCAL_MODE_STORAGE_KEY)
-        setMode(toThemeMode(local))
-      }
-    } catch {
-      // Storage blocked: nothing is kept, the shared theme still applies
-    }
-    if (shared) setMode(shared)
-  }, [shared, setMode])
+  useSharedOverride({
+    shared,
+    stashKey: LOCAL_MODE_STORAGE_KEY,
+    readCurrent: () => toThemeMode(localStorage.getItem(MODE_STORAGE_KEY)),
+    restore: local => {
+      setMode(toThemeMode(local))
+    },
+    apply: setMode
+  })
   return null
 }
 

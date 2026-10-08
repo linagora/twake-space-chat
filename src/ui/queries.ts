@@ -1,4 +1,8 @@
-import { queryOptions, replaceEqualDeep } from '@tanstack/react-query'
+import {
+  queryOptions,
+  replaceEqualDeep,
+  type QueryClient
+} from '@tanstack/react-query'
 
 import { type ChatApp } from '@/app/createChatApp'
 import { type ChatView } from '@/application/useCases/fetchChatView'
@@ -6,7 +10,6 @@ import { computeSpaceBadges } from '@/domain/spaceBadges'
 
 // Keys start with the feature, then the account (twake-react-app section 4)
 export const chatKeys = {
-  all: (accountKey: string) => ['chat', accountKey] as const,
   rooms: (accountKey: string) => ['rooms', accountKey] as const,
   chatView: (accountKey: string, roomId: string) =>
     ['chat-view', accountKey, roomId] as const,
@@ -16,7 +19,48 @@ export const chatKeys = {
   sync: (accountKey: string) => ['sync', accountKey] as const,
   spaceBadges: (accountKey: string) => ['space-badges', accountKey] as const,
   threads: (accountKey: string, roomId: string) =>
-    ['threads', accountKey, roomId] as const
+    ['threads', accountKey, roomId] as const,
+  permissions: (accountKey: string, roomId: string) =>
+    ['permissions', accountKey, roomId] as const,
+  // The people of a room as the composer and the calls name them
+  members: (accountKey: string, roomId: string) =>
+    ['members', accountKey, roomId] as const,
+  // The same people with their power level, for the lists that manage them
+  memberDetails: (accountKey: string, roomId: string) =>
+    ['roomMembers', accountKey, roomId] as const,
+  person: (accountKey: string, userId: string) =>
+    ['person', accountKey, userId] as const,
+  pins: (accountKey: string, roomId: string) =>
+    ['pins', accountKey, roomId] as const,
+  saved: (accountKey: string) => ['saved', accountKey] as const,
+  ignoredUsers: (accountKey: string) => ['ignoredUsers', accountKey] as const
+}
+
+// The status (D54) is fetched each time a person is shown, not at each sync,
+// and the assistant (D27) once per page: each refetch would ask ToM again
+const NOT_FROM_SYNC = [
+  'media',
+  'contacts',
+  'person',
+  'sharedSettings',
+  'status',
+  'myBot'
+]
+
+/**
+ * Refetches what the account shows. Pictures do not change with a message,
+ * and the contacts, the common settings and the assistant of ToM do not come
+ * from the sync: they stay cached.
+ */
+export function refreshAccount(
+  queryClient: QueryClient,
+  accountKey: string
+): Promise<void> {
+  return queryClient.invalidateQueries({
+    predicate: query =>
+      query.queryKey[1] === accountKey &&
+      !NOT_FROM_SYNC.includes(String(query.queryKey[0]))
+  })
 }
 
 export const roomListQuery = (app: ChatApp, accountKey: string) =>
@@ -120,4 +164,60 @@ export const syncStateQuery = (app: ChatApp, accountKey: string) =>
   queryOptions({
     queryKey: chatKeys.sync(accountKey),
     queryFn: () => app.fetchSyncState()
+  })
+
+export const permissionsQuery = (
+  app: ChatApp,
+  accountKey: string,
+  roomId: string
+) =>
+  queryOptions({
+    queryKey: chatKeys.permissions(accountKey, roomId),
+    queryFn: () => app.fetchPermissions(roomId)
+  })
+
+export const membersQuery = (
+  app: ChatApp,
+  accountKey: string,
+  roomId: string
+) =>
+  queryOptions({
+    queryKey: chatKeys.members(accountKey, roomId),
+    queryFn: () => app.fetchRoomMembers(roomId)
+  })
+
+export const memberDetailsQuery = (
+  app: ChatApp,
+  accountKey: string,
+  roomId: string
+) =>
+  queryOptions({
+    queryKey: chatKeys.memberDetails(accountKey, roomId),
+    queryFn: () => app.fetchMembers(roomId)
+  })
+
+export const personQuery = (app: ChatApp, accountKey: string, userId: string) =>
+  queryOptions({
+    queryKey: chatKeys.person(accountKey, userId),
+    enabled: app.fetchPerson !== null,
+    staleTime: Infinity,
+    queryFn: () => app.fetchPerson?.(userId) ?? null
+  })
+
+export const pinsQuery = (app: ChatApp, accountKey: string, roomId: string) =>
+  queryOptions({
+    queryKey: chatKeys.pins(accountKey, roomId),
+    queryFn: () => app.fetchPins(roomId)
+  })
+
+export const savedQuery = (app: ChatApp, accountKey: string) =>
+  queryOptions({
+    queryKey: chatKeys.saved(accountKey),
+    queryFn: () => app.fetchSavedMessages()
+  })
+
+export const ignoredUsersQuery = (app: ChatApp, accountKey: string) =>
+  queryOptions({
+    queryKey: chatKeys.ignoredUsers(accountKey),
+    queryFn: () => app.fetchIgnoredUsers()
   })

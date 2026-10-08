@@ -6,7 +6,6 @@ declare global {
     HOMESERVER_URL?: string
     SSO_IDP_ID?: string
     ANALYTICS_URL?: string
-    TWAKE_SPACE_URL?: string
     PUSH_GATEWAY_URL?: string
     TWAKE_DRIVE_URL?: string
     TWAKE_PROXY_URL?: string
@@ -28,8 +27,6 @@ export interface AppConfig {
   ssoIdpId: string | undefined
   /** Overrides where the events go (default: ToM, D26). */
   analyticsUrl: string | null
-  /** Twake Space, which links to Chat (D15): the way back; null alone. */
-  twakeSpaceUrl: string | null
   /** Notifications with the tab closed (D22); null when off or without key. */
   webPush: WebPushConfig | null
   /**
@@ -119,7 +116,6 @@ export function readConfig(
     ssoIdpId: source.SSO_IDP_ID,
     analyticsUrl:
       readHttpsUrl(source.ANALYTICS_URL)?.replace(/\/+$/, '') ?? null,
-    twakeSpaceUrl: readHttpsUrl(source.TWAKE_SPACE_URL),
     supportUrl: readHttpsUrl(clientConfig.supportUrl ?? undefined),
     // A template: its braces are not a URL yet
     twakeDriveUrl: /^https?:\/\//.test(source.TWAKE_DRIVE_URL ?? '')

@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 
 import {
@@ -15,7 +15,7 @@ import {
 import { Stack } from '@/ds/Stack/Stack'
 
 import { useChatApp } from './chatAppContext'
-import { chatKeys } from './queries'
+import { chatKeys, refreshAccount } from './queries'
 import { useI18n } from './useI18n'
 
 export function VerifyDeviceDialog({
@@ -30,35 +30,30 @@ export function VerifyDeviceDialog({
   const queryClient = useQueryClient()
   const [key, setKey] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const [isBusy, setIsBusy] = useState(false)
-
-  const submit = async (event: {
-    preventDefault: () => void
-  }): Promise<void> => {
-    event.preventDefault()
-    setIsBusy(true)
-    setError(null)
-    const result = await app.verifyDevice(key, 'keyboard')
-    setIsBusy(false)
-    if (result.ok) {
-      // The key is never kept
-      setKey('')
-      onClose()
-      await queryClient.invalidateQueries({
-        queryKey: chatKeys.security(accountKey)
-      })
-      await queryClient.invalidateQueries({
-        predicate: query =>
-          query.queryKey[1] === accountKey && query.queryKey[0] !== 'media'
-      })
-      return
+  const verify = useMutation({
+    mutationFn: () => app.verifyDevice(key, 'keyboard'),
+    onMutate: () => {
+      setError(null)
+    },
+    onSuccess: async result => {
+      if (result.ok) {
+        // The key is never kept
+        setKey('')
+        onClose()
+        await queryClient.invalidateQueries({
+          queryKey: chatKeys.security(accountKey)
+        })
+        await refreshAccount(queryClient, accountKey)
+        return
+      }
+      setError(
+        result.error === 'invalid_key' || result.error === 'empty_key'
+          ? t('security.invalid')
+          : t('security.failed')
+      )
     }
-    setError(
-      result.error === 'invalid_key' || result.error === 'empty_key'
-        ? t('security.invalid')
-        : t('security.failed')
-    )
-  }
+  })
+  const isBusy = verify.isPending
 
   return (
     <Dialog
@@ -69,7 +64,8 @@ export function VerifyDeviceDialog({
     >
       <form
         onSubmit={event => {
-          void submit(event)
+          event.preventDefault()
+          verify.mutate()
         }}
       >
         <DialogTitle id="verify-title">{t('security.title')}</DialogTitle>

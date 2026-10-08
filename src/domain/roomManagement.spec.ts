@@ -1,4 +1,11 @@
-import { computeRole, isRoomOwner, parseMatrixUserId } from './roomManagement'
+import {
+  canManageMember,
+  computeRole,
+  isRoomOwner,
+  NO_PERMISSIONS,
+  parseMatrixUserId,
+  type RoomMemberDetail
+} from './roomManagement'
 
 describe('parseMatrixUserId', () => {
   it('reads a Matrix id typed by hand, port included', () => {
@@ -34,5 +41,28 @@ describe('isRoomOwner', () => {
     expect(isRoomOwner(permissions)).toBe(true)
     expect(isRoomOwner({ ...permissions, ownPowerLevel: 50 })).toBe(false)
     expect(isRoomOwner({ ...permissions, canInvite: false })).toBe(false)
+  })
+})
+
+describe('canManageMember', () => {
+  const member = (powerLevel: number): RoomMemberDetail => ({
+    userId: '@bob:t',
+    name: 'Bob',
+    avatarUrl: null,
+    powerLevel,
+    role: computeRole(powerLevel),
+    isInvited: false
+  })
+  const moderator = { ...NO_PERMISSIONS, canRemove: true, ownPowerLevel: 50 }
+
+  it('is a member of a lower level, never oneself', () => {
+    expect(canManageMember(member(0), moderator, false)).toBe(true)
+    expect(canManageMember(member(0), moderator, true)).toBe(false)
+  })
+
+  it('refuses the same level, a higher one and a user who cannot remove', () => {
+    expect(canManageMember(member(50), moderator, false)).toBe(false)
+    expect(canManageMember(member(100), moderator, false)).toBe(false)
+    expect(canManageMember(member(0), NO_PERMISSIONS, false)).toBe(false)
   })
 })

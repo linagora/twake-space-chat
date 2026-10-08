@@ -3,15 +3,9 @@ import { Fragment, useEffect, useRef, useState, type ReactElement } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { Icon, Info, Magnifier } from '@linagora/twake-icons'
-import {
-  Alert,
-  Button,
-  CircularProgress,
-  LinearProgress,
-  Typography
-} from '@linagora/twake-mui'
+import { Alert, Button, LinearProgress, Typography } from '@linagora/twake-mui'
 
-import { findFirstUnreadId } from '@/domain/message'
+import { findFirstUnreadId, startsDay, startsGroup } from '@/domain/message'
 import { canPost } from '@/domain/room'
 import { CallLayout } from '@/ds/CallLayout/CallLayout'
 import { Composer, type ComposerSuggestion } from '@/ds/Composer/Composer'
@@ -20,6 +14,7 @@ import { DropZone } from '@/ds/DropZone/DropZone'
 import { EmptyConversation } from '@/ds/EmptyConversation/EmptyConversation'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
+import { Loading } from '@/ds/Loading/Loading'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { PinnedBanner } from '@/ds/PinnedBanner/PinnedBanner'
 import { SearchMatchBar } from '@/ds/SearchMatchBar/SearchMatchBar'
@@ -35,7 +30,7 @@ import {
   useFullPageCall,
   useIsInCall
 } from './Calls'
-import { MessageItem, startsDay, startsGroup } from './MessageItem'
+import { MessageItem } from './MessageItem'
 import { PersonAvatar } from './PersonAvatar'
 import { PollDialog } from './PollDialog'
 import { useChatApp } from './chatAppContext'
@@ -44,7 +39,15 @@ import { describeError } from './describeError'
 import { draftKey } from './drafts'
 import { emojiCategories, emojiSuggestions } from './emojis'
 import { formatDay } from './format'
-import { chatKeys, chatViewQuery, roomListQuery } from './queries'
+import {
+  chatKeys,
+  chatViewQuery,
+  membersQuery,
+  permissionsQuery,
+  pinsQuery,
+  refreshAccount,
+  roomListQuery
+} from './queries'
 import { setRoomSearchMatches, useRoomSearchMatches } from './roomSearchMatches'
 import { useAttachmentSender } from './useAttachmentSender'
 import { useCommandSuggestions } from './useCommandSuggestions'
@@ -58,7 +61,6 @@ import { useScribe } from './useScribe'
 import { useStatus } from './useStatus'
 import { useVoiceMessage } from './useVoiceMessage'
 
-/** The size of an image file, null for any other file or one the browser cannot read. */
 /** « Pierre is typing… », two names, then « Several people… ». */
 function describeTyping(names: readonly string[], t: Translate): string | null {
   const [first, second] = names
@@ -102,11 +104,7 @@ function RoomUnavailable({ roomId }: { roomId: string }): ReactElement {
   const join = useMutation({
     mutationFn: () => app.joinRoom(roomId, 'pointer'),
     onSuccess: result =>
-      result.ok
-        ? queryClient.invalidateQueries({
-            predicate: query => query.queryKey[1] === accountKey
-          })
-        : undefined
+      result.ok ? refreshAccount(queryClient, accountKey) : undefined
   })
   return (
     <Stack
@@ -193,15 +191,14 @@ export function ChatPane({
     chatViewQuery(app, accountKey, roomId)
   )
   const { data: rooms } = useQuery(roomListQuery(app, accountKey))
-  const unread =
-    rooms?.find(entry => entry.room.id === roomId)?.unread.unreadCount ?? 0
+  const listed = rooms?.find(entry => entry.room.id === roomId)
+  const unread = listed?.unread.unreadCount ?? 0
   // A broadcast room: only those of the level it asks may post, the others
   // get no field the server would refuse (403)
-  const listedRoom = rooms?.find(entry => entry.room.id === roomId)?.room
-  const { data: permissions } = useQuery({
-    queryKey: ['permissions', accountKey, roomId],
-    queryFn: () => app.fetchPermissions(roomId)
-  })
+  const listedRoom = listed?.room
+  const { data: permissions } = useQuery(
+    permissionsQuery(app, accountKey, roomId)
+  )
   const mayPost =
     !listedRoom ||
     !permissions ||
@@ -209,9 +206,8 @@ export function ChatPane({
   // Between two people, the header says the status of the other (D54)
   const isDirect = listedRoom?.kind === 'direct'
   const { data: roomMembers = [] } = useQuery({
-    queryKey: ['members', accountKey, roomId],
-    enabled: isDirect,
-    queryFn: () => app.fetchRoomMembers(roomId)
+    ...membersQuery(app, accountKey, roomId),
+    enabled: isDirect
   })
   const peerStatus = useStatus(
     isDirect
@@ -426,10 +422,7 @@ export function ChatPane({
       view.messages.at(-1)
     setSearchParams(target ? { event: target.id } : {}, { replace: true })
   }, [focusDate, view, loadOlder, setSearchParams])
-  const { data: pins } = useQuery({
-    queryKey: ['pins', accountKey, roomId],
-    queryFn: () => app.fetchPins(roomId)
-  })
+  const { data: pins } = useQuery(pinsQuery(app, accountKey, roomId))
   // Each click shows the next pinned message, from the last pinned
   const [pinIndex, setPinIndex] = useState(0)
   const pinned = pins?.messages ?? []
@@ -519,13 +512,7 @@ export function ChatPane({
             )}
             {/* The assistant takes no call */}
             {assistant.isRoom(roomId) ? null : (
-              <CallButton
-                roomId={roomId}
-                isDirect={
-                  rooms?.find(entry => entry.room.id === roomId)?.room.kind ===
-                  'direct'
-                }
-              />
+              <CallButton roomId={roomId} isDirect={isDirect} />
             )}
             <IconAction
               label={isInfoOpen ? t('info.hide') : t('info.show')}
@@ -556,12 +543,7 @@ export function ChatPane({
           }}
         />
       ) : null}
-      <OngoingCallBanner
-        roomId={roomId}
-        isDirect={
-          rooms?.find(entry => entry.room.id === roomId)?.room.kind === 'direct'
-        }
-      />
+      <OngoingCallBanner roomId={roomId} isDirect={isDirect} />
       {searchMatches ? (
         <SearchMatchBar
           query={searchMatches.query}
@@ -638,9 +620,7 @@ export function ChatPane({
             <RoomUnavailable roomId={roomId} />
           ) : null}
           {isPending || (view === undefined && !isSettled) ? (
-            <Stack align="center" padding={3}>
-              <CircularProgress aria-label={t('common.loading')} />
-            </Stack>
+            <Loading label={t('common.loading')} />
           ) : null}
           {view && messages.length === 0 ? (
             <EmptyConversation

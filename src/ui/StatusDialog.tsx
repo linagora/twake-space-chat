@@ -1,5 +1,5 @@
-import { useQueryClient } from '@tanstack/react-query'
-import { useState, type ReactElement } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useId, useState, type ReactElement } from 'react'
 
 import {
   Button,
@@ -12,6 +12,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { useChatApp } from './chatAppContext'
+import { describeError } from './describeError'
 import { useI18n } from './useI18n'
 import { useStatus } from './useStatus'
 
@@ -28,27 +29,30 @@ export function StatusDialog({
   // The field starts from the saved status once it is read
   const [text, setText] = useState<string | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
-  const [isSaving, setIsSaving] = useState(false)
+  const titleId = useId()
   const value = text ?? current ?? ''
 
-  const save = async (next: string | null): Promise<void> => {
-    if (!app.setStatus) return
-    setIsSaving(true)
-    const result = await app.setStatus(next, 'pointer')
-    setIsSaving(false)
-    if (!result.ok) {
-      setProblem(t('status.failed', { reason: result.error }))
-      return
+  const save = useMutation({
+    mutationFn: async (next: string | null) => app.setStatus?.(next, 'pointer'),
+    onSuccess: async result => {
+      if (!result) return
+      if (!result.ok) {
+        setProblem(
+          t('status.failed', { reason: describeError(t, result.error) })
+        )
+        return
+      }
+      await queryClient.invalidateQueries({
+        queryKey: ['status', accountKey, userId]
+      })
+      onClose()
     }
-    await queryClient.invalidateQueries({
-      queryKey: ['status', accountKey, userId]
-    })
-    onClose()
-  }
+  })
+  const isSaving = save.isPending
 
   return (
-    <Dialog open size="small" aria-labelledby="status-title" onClose={onClose}>
-      <DialogTitle id="status-title">{t('status.title')}</DialogTitle>
+    <Dialog open size="small" aria-labelledby={titleId} onClose={onClose}>
+      <DialogTitle id={titleId}>{t('status.title')}</DialogTitle>
       <DialogContent>
         <TextField
           fullWidth
@@ -62,7 +66,7 @@ export function StatusDialog({
             setText(event.target.value)
           }}
           onKeyDown={event => {
-            if (event.key === 'Enter') void save(value)
+            if (event.key === 'Enter') save.mutate(value)
           }}
         />
         {problem ? (
@@ -76,7 +80,7 @@ export function StatusDialog({
           data-testid="status-clear"
           disabled={isSaving || current === null}
           onClick={() => {
-            void save(null)
+            save.mutate(null)
           }}
         >
           {t('status.clear')}
@@ -87,7 +91,7 @@ export function StatusDialog({
           data-testid="status-save"
           disabled={isSaving}
           onClick={() => {
-            void save(value)
+            save.mutate(value)
           }}
         >
           {t('status.save')}

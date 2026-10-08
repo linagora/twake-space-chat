@@ -2,12 +2,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Fragment, useEffect, useRef, useState, type ReactElement } from 'react'
 
 import { CheckCircle, Cross, Dash, Dots, Icon, Up } from '@linagora/twake-icons'
-import {
-  CircularProgress,
-  LinearProgress,
-  Typography
-} from '@linagora/twake-mui'
+import { LinearProgress, Typography } from '@linagora/twake-mui'
 
+import { startsDay, startsGroup } from '@/domain/message'
 import { type ThreadPref } from '@/domain/threadFollow'
 import { Composer } from '@/ds/Composer/Composer'
 import { DayDivider } from '@/ds/Divider/Divider'
@@ -15,6 +12,7 @@ import { DropZone } from '@/ds/DropZone/DropZone'
 import { FloatingWindow } from '@/ds/FloatingWindow/FloatingWindow'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
+import { Loading } from '@/ds/Loading/Loading'
 import {
   MessageToolbarMenu,
   type MessageToolbarMenuItem
@@ -24,7 +22,7 @@ import { ResolvedMark } from '@/ds/ResolvedMark/ResolvedMark'
 import { Stack } from '@/ds/Stack/Stack'
 import { Timeline } from '@/ds/Timeline/Timeline'
 
-import { MessageItem, startsDay, startsGroup } from './MessageItem'
+import { MessageItem } from './MessageItem'
 import { useChatApp } from './chatAppContext'
 import { composerFormatting } from './composerFormatting'
 import { describeError } from './describeError'
@@ -281,9 +279,7 @@ export function ThreadPanel({
             onScroll={() => undefined}
           >
             {messages === undefined ? (
-              <Stack align="center" padding={3}>
-                <CircularProgress aria-label={t('common.loading')} />
-              </Stack>
+              <Loading label={t('common.loading')} />
             ) : null}
             {messages?.map((message, index) => (
               <Fragment key={message.id}>

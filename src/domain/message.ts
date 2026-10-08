@@ -122,3 +122,47 @@ export function normalizeForSearch(text: string): string {
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase()
 }
+
+/** The two moments fall on the same day, in the time zone of the user. */
+export function isSameDay(a: number, b: number): boolean {
+  return new Date(a).toDateString() === new Date(b).toDateString()
+}
+
+/** A new author, or this long a pause, starts a group of messages. */
+const GROUP_GAP_MS = 5 * 60_000
+
+export function startsGroup(
+  messages: readonly Message[],
+  index: number
+): boolean {
+  const previous = messages[index - 1]
+  const current = messages[index]
+  if (!current || previous?.senderId !== current.senderId) return true
+  return (
+    current.sentAt - previous.sentAt > GROUP_GAP_MS ||
+    startsDay(messages, index)
+  )
+}
+
+/** The first message of a day: a day divider goes above it. */
+export function startsDay(
+  messages: readonly Message[],
+  index: number
+): boolean {
+  const previous = messages[index - 1]
+  const current = messages[index]
+  return (
+    current !== undefined &&
+    (previous === undefined || !isSameDay(previous.sentAt, current.sentAt))
+  )
+}
+
+/** A text of the user that can still be corrected. */
+export function isEditable(message: Message): boolean {
+  return (
+    message.isOwn &&
+    !message.attachment &&
+    !message.undecryptable &&
+    !message.notice
+  )
+}

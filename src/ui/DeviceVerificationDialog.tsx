@@ -4,7 +4,6 @@ import { useEffect, useState, type ReactElement } from 'react'
 import { Check, Icon } from '@linagora/twake-icons'
 import {
   Button,
-  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
@@ -17,10 +16,12 @@ import { type DeviceVerification } from '@/domain/encryption'
 import { Arriving } from '@/ds/Arriving/Arriving'
 import { CameraScanner } from '@/ds/CameraScanner/CameraScanner'
 import { EmojiComparison } from '@/ds/EmojiComparison/EmojiComparison'
+import { Loading } from '@/ds/Loading/Loading'
 import { QrCode } from '@/ds/QrCode/QrCode'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { useChatApp } from './chatAppContext'
+import { refreshAccount } from './queries'
 import { useI18n } from './useI18n'
 
 /**
@@ -58,9 +59,11 @@ export function DeviceVerificationDialog(): ReactElement | null {
         previous = next?.phase ?? null
         setVerification(next)
         if (next?.phase === 'done') {
-          // The banner and every lock icon follow the new trust
+          // The banner and every lock icon follow the new trust, and an
+          // encrypted picture may be readable now
+          void refreshAccount(queryClient, accountKey)
           void queryClient.invalidateQueries({
-            predicate: query => query.queryKey[1] === accountKey
+            queryKey: ['media', accountKey]
           })
         }
         return next
@@ -141,9 +144,7 @@ export function DeviceVerificationDialog(): ReactElement | null {
             phase === 'choosing' ||
             phase === 'scanned') &&
           !isScanning ? (
-            <Stack align="center">
-              <CircularProgress aria-label={t('common.loading')} />
-            </Stack>
+            <Loading label={t('common.loading')} padding={0} />
           ) : null}
         </Stack>
       </DialogContent>

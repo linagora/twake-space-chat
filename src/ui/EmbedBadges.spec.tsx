@@ -59,8 +59,8 @@ function renderBadges(chatRepository: InMemoryChatRepository): () => number {
         value={{
           app,
           accountKey: ACCOUNT,
-          userId: ACCOUNT,
-          twakeSpaceUrl: null
+          userId: ACCOUNT
+
         }}
       >
         <LiveUpdates />

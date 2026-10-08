@@ -79,6 +79,19 @@ export function isRoomOwner(permissions: RoomPermissions): boolean {
   return permissions.canInvite && permissions.ownPowerLevel >= ADMIN_LEVEL
 }
 
+/** The user may remove this member: someone else, of a lower level. */
+export function canManageMember(
+  member: RoomMemberDetail,
+  permissions: RoomPermissions,
+  isSelf: boolean
+): boolean {
+  return (
+    !isSelf &&
+    permissions.canRemove &&
+    member.powerLevel < permissions.ownPowerLevel
+  )
+}
+
 export const NO_PERMISSIONS: RoomPermissions = {
   canInvite: false,
   canRemove: false,
