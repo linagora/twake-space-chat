@@ -275,6 +275,13 @@ export type AnalyticsEvent =
   | { name: 'member_invite_failed'; roomId: string; errorCode: string }
   | { name: 'member_removed'; roomId: string; input: InputMethod }
   | { name: 'member_remove_failed'; roomId: string; errorCode: string }
+  | {
+      name: 'room_reported'
+      roomId: string
+      hasReason: boolean
+      input: InputMethod
+    }
+  | { name: 'room_report_failed'; roomId: string; errorCode: string }
   | { name: 'member_banned'; roomId: string; input: InputMethod }
   | { name: 'member_ban_failed'; roomId: string; errorCode: string }
   | { name: 'member_unbanned'; roomId: string; input: InputMethod }

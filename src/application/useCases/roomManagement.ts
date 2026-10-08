@@ -186,6 +186,32 @@ export function makeRemoveMember({
     )
 }
 
+export type ReportRoom = (
+  roomId: string,
+  reason: string,
+  input: InputMethod
+) => Promise<Result<RoomManagementError>>
+
+/** Sends a room to the administrators of the homeserver, with a reason. */
+export function makeReportRoom({
+  roomManagement,
+  analytics
+}: Deps): ReportRoom {
+  // The reason is content: only whether there is one
+  return (roomId, reason, input) =>
+    tracked(
+      analytics,
+      {
+        name: 'room_reported',
+        roomId,
+        hasReason: reason.trim() !== '',
+        input
+      },
+      () => roomManagement.saveRoomReport(roomId, reason.trim()),
+      errorCode => ({ name: 'room_report_failed', roomId, errorCode })
+    )
+}
+
 export type BanMember = (
   roomId: string,
   userId: string,

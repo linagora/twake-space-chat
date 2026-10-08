@@ -326,6 +326,13 @@ export class MatrixRoomManagement implements RoomManagement {
     return attempt(() => this.#client.kick(roomId, userId))
   }
 
+  saveRoomReport(
+    roomId: string,
+    reason: string
+  ): Promise<Result<RoomManagementError>> {
+    return attempt(() => this.#client.reportRoom(roomId, reason))
+  }
+
   saveMemberBan(
     roomId: string,
     userId: string,

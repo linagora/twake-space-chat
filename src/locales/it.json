@@ -232,7 +232,11 @@
     "more": "Altre opzioni",
     "message": "Messaggio",
     "noDescription": "Nessuna descrizione",
-    "membersTab": "Membri"
+    "membersTab": "Membri",
+    "report": "Segnala la stanza",
+    "reportTitle": "Segnala questa stanza",
+    "reportText": "Gli amministratori del tuo server ricevono la stanza e il tuo motivo.",
+    "reported": "Stanza segnalata"
   },
   "security": {
     "banner": "Questo dispositivo non è verificato: alcuni messaggi non sono leggibili.",

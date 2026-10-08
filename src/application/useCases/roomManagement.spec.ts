@@ -4,6 +4,7 @@ import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 import {
   makeAnswerInvite,
   makeBanMember,
+  makeReportRoom,
   makeSetMemberReadOnly,
   makeCreateRoom,
   makeInviteMember,
@@ -168,5 +169,20 @@ describe('moderation', () => {
     await makeSetMemberReadOnly(deps)('!r', '@bob:t', false, levels, 'pointer')
 
     expect(deps.roomManagement.levels.map(l => l.powerLevel)).toEqual([-1, 0])
+  })
+})
+
+describe('reportRoom', () => {
+  it('sends the trimmed reason and tracks only whether there is one', async () => {
+    const deps = setup()
+
+    await makeReportRoom(deps)('!r', ' spam ', 'pointer')
+
+    expect(deps.roomManagement.reports).toEqual([
+      { roomId: '!r', reason: 'spam' }
+    ])
+    expect(deps.analytics.events).toEqual([
+      { name: 'room_reported', roomId: '!r', hasReason: true, input: 'pointer' }
+    ])
   })
 })

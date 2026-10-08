@@ -108,6 +108,15 @@ export class InMemoryRoomManagement implements RoomManagement {
   readonly unbanned: { roomId: string; userId: string }[] = []
   bannedMembers = new Map<string, RoomMemberDetail[]>()
 
+  readonly reports: { roomId: string; reason: string }[] = []
+
+  saveRoomReport(
+    roomId: string,
+    reason: string
+  ): Promise<Result<RoomManagementError>> {
+    return this.#write(() => this.reports.push({ roomId, reason }))
+  }
+
   saveMemberBan(
     roomId: string,
     userId: string,

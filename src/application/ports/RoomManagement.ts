@@ -39,6 +39,11 @@ export interface RoomManagement {
     roomId: string,
     userId: string
   ): Promise<Result<RoomManagementError>>
+  /** Reports the room to the administrators of the homeserver. */
+  saveRoomReport(
+    roomId: string,
+    reason: string
+  ): Promise<Result<RoomManagementError>>
   saveMemberBan(
     roomId: string,
     userId: string,

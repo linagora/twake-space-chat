@@ -232,7 +232,11 @@
     "more": "Weitere Optionen",
     "message": "Nachricht",
     "noDescription": "Keine Beschreibung",
-    "membersTab": "Mitglieder"
+    "membersTab": "Mitglieder",
+    "report": "Raum melden",
+    "reportTitle": "Diesen Raum melden",
+    "reportText": "Die Administratoren Ihres Servers erhalten den Raum und Ihren Grund.",
+    "reported": "Raum gemeldet"
   },
   "security": {
     "banner": "Dieses Gerät ist nicht verifiziert: Einige Nachrichten sind nicht lesbar.",

@@ -8,6 +8,7 @@ import {
   Chat,
   Check,
   Copy,
+  Flag,
   Icon,
   Magnifier,
   Previous
@@ -15,6 +16,7 @@ import {
 import {
   Menu,
   MenuItem,
+  Snackbar,
   ListItemIcon,
   ListItemText,
   Tab,
@@ -38,12 +40,14 @@ import { MoreVert, NotificationsOff } from '@/ds/icons'
 import { JumpToDate } from './JumpToDate'
 import { PersonAvatar } from './PersonAvatar'
 import { PinnedMessages } from './PinnedMessages'
+import { ReasonDialog } from './ReasonDialog'
 import { RoomMembers } from './RoomMembers'
 import { RoomSearch } from './RoomSearch'
 import { RoomSettings } from './RoomSettings'
 import { SharedContent } from './SharedContent'
 import { SpaceChannels } from './SpaceChannels'
 import { useChatApp } from './chatAppContext'
+import { describeError } from './describeError'
 import {
   chatKeys,
   chatViewQuery,
@@ -99,6 +103,8 @@ export function InfoPanel({
   const { isCopied, copy } = useCopy()
   const [levelMenu, setLevelMenu] = useState<HTMLElement | null>(null)
   const [moreMenu, setMoreMenu] = useState<HTMLElement | null>(null)
+  const [isReporting, setIsReporting] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
   const [dateAnchor, setDateAnchor] = useState<HTMLElement | null>(null)
   const myBot = useMyBot()
   const { data: permissions } = useQuery(
@@ -374,7 +380,52 @@ export function InfoPanel({
             <ListItemText primary={t('assistant.invite')} />
           </MenuItem>
         ) : null}
+        <MenuItem
+          data-testid="report-room"
+          onClick={() => {
+            setMoreMenu(null)
+            setIsReporting(true)
+          }}
+        >
+          <ListItemIcon>
+            <Icon icon={Flag} />
+          </ListItemIcon>
+          <ListItemText primary={t('info.report')} />
+        </MenuItem>
       </Menu>
+      {isReporting ? (
+        <ReasonDialog
+          title={t('info.reportTitle')}
+          text={t('info.reportText')}
+          label={t('chat.reportReason')}
+          confirmLabel={t('chat.report')}
+          onClose={() => {
+            setIsReporting(false)
+          }}
+          onConfirm={reason => {
+            void app.reportRoom(roomId, reason, 'pointer').then(result => {
+              setNotice(
+                result.ok
+                  ? t('info.reported')
+                  : t('chat.actionFailed', {
+                      reason: describeError(t, result.error)
+                    })
+              )
+              return result
+            })
+          }}
+        />
+      ) : null}
+      <Snackbar
+        open={notice !== null}
+        message={notice}
+        data-testid="room-report-notice"
+        // Time to read it, closed at will (WCAG 2.2.1)
+        autoHideDuration={10_000}
+        onClose={() => {
+          setNotice(null)
+        }}
+      />
       <JumpToDate
         roomId={roomId}
         anchor={dateAnchor}

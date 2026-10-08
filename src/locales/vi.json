@@ -232,7 +232,11 @@
     "more": "Tùy chọn khác",
     "message": "Tin nhắn",
     "noDescription": "Không có mô tả",
-    "membersTab": "Thành viên"
+    "membersTab": "Thành viên",
+    "report": "Báo cáo phòng",
+    "reportTitle": "Báo cáo phòng này",
+    "reportText": "Quản trị viên máy chủ của bạn nhận được phòng và lý do của bạn.",
+    "reported": "Đã báo cáo phòng"
   },
   "security": {
     "banner": "Thiết bị này chưa được xác minh: một số tin nhắn không đọc được.",
