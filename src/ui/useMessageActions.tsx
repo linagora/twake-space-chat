@@ -28,6 +28,7 @@ import { ReasonDialog } from './ReasonDialog'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { readDraft, saveDraft } from './drafts'
+import { pickedMentions } from './pickedMentions'
 import { chatKeys, permissionsQuery, pinsQuery, savedQuery } from './queries'
 import { useI18n } from './useI18n'
 import { assistantRoomKey, useIsMyAssistant, useMyBot } from './useMyBot'
@@ -82,6 +83,8 @@ export function useMessageActions(
     initialText: string
     onSend: (text: string, picked: readonly ComposerSuggestion[]) => void
     onTextChange: (text: string) => void
+    /** Forgets the draft and empties the field: its text went into a caption. */
+    clearDraft: () => void
     /** ↑ in an empty composer: corrects the last text of the user, if any. */
     editLatest: (messages: readonly Message[]) => boolean
   }
@@ -98,6 +101,7 @@ export function useMessageActions(
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const [replyTo, setReplyTo] = useState<Message | null>(null)
+  const [draftEpoch, setDraftEpoch] = useState(0)
   const [messageDialog, setMessageDialog] = useState<MessageDialog>(null)
   const { data: pins } = useQuery(pinsQuery(app, accountKey, roomId))
   const canPin = pins?.canChange ?? false
@@ -382,21 +386,18 @@ export function useMessageActions(
     },
     composer: {
       // A new key starts the composer from the text being corrected
-      key: editing ? `edit:${editing.id}` : 'new',
+      key: editing ? `edit:${editing.id}` : `new:${String(draftEpoch)}`,
       context,
       initialText: editing ? editing.text : readDraft(draft),
       // A suggestion of the composer is a member, its id the user id, or a
       // room, its id the alias or room id
       onSend: (text, picked) => {
         if (!editing) saveDraft(draft, '')
-        void submit(
-          text,
-          picked.map(suggestion => ({
-            userId: suggestion.id,
-            // A room is shown as inserted in the text, not as listed
-            name: (suggestion.insert ?? suggestion.label).trim()
-          }))
-        )
+        void submit(text, pickedMentions(picked))
+      },
+      clearDraft: () => {
+        saveDraft(draft, '')
+        setDraftEpoch(epoch => epoch + 1)
       },
       // A correction is not a draft: the draft comes back after it
       onTextChange: text => {
