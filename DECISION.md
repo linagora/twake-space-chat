@@ -2533,3 +2533,10 @@ shows its banner. Chat on its own keeps all its buttons.
   twake-icons), as « Send a message » shows that of Twake Chat.
 - In a direct room, the profile of the other person offers no « Send a
   message »: the user is already writing to them.
+
+## D120. No « Message » tile in the info of a room (asked by Clément, 2026-10-08; updates D75)
+
+Asked by Clément: the info of a room showed a « Message » tile beside
+Notifications and Search. It only closed the info to reach the composer, which
+the back arrow of the info already does. The tiles are now Notifications and
+Search, in Chat as inside Twake Space (D103).
