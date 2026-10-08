@@ -5,7 +5,6 @@ import {
   Ai,
   Bell,
   CalendarToday,
-  Chat,
   Check,
   Copy,
   Cross,
@@ -84,9 +83,9 @@ function focusLater(selector: string): void {
 
 /**
  * The info of a room, in place of its conversation (as the Flutter Twake
- * Chat): its avatar and name, Message / Sound / Search, its description, then
+ * Chat): its avatar and name, Sound / Search, its description, then
  * its members and what was shared in it. Inside Twake Space, beside the
- * conversation (`isSide`, D103): a cross closes it, and no Message tile.
+ * conversation (`isSide`, D103): a cross closes it.
  */
 export function InfoPanel({
   roomId,
@@ -255,18 +254,6 @@ export function InfoPanel({
           </Stack>
         </Stack>
         <PanelTiles>
-          {/* Beside the conversation, the composer is already there */}
-          {isSide ? null : (
-            <PanelTile
-              data-testid="info-message"
-              icon={<Icon icon={Chat} />}
-              label={t('info.message')}
-              onClick={() => {
-                onClose()
-                focusLater('[data-testid="composer-input"]')
-              }}
-            />
-          )}
           <PanelTile
             data-testid="notifications"
             icon={<Icon icon={isMuted ? NotificationsOff : Bell} />}

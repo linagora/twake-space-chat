@@ -1231,16 +1231,10 @@ test('a user chooses what a room and the account tell them', async fixtures => {
   await openRoom(fixtures, `Quiet ${stamp}`)
   await showRoomInfo(fixtures)
 
-  // Three tiles a row, as the Flutter Twake Chat: Message, Sound, Search
-  const tops = await fixtures.browser.evaluate(() =>
-    ['info-message', 'notifications'].map(id =>
-      Math.round(
-        document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect()
-          .top ?? -1
-      )
-    )
-  )
-  expect(tops[1]).toBe(tops[0])
+  // Sound and Search in a row; no Message tile: the conversation is a
+  // press away (D116)
+  await expect(screen.getByTestId('notifications')).toBeVisible()
+  await expect(screen.getByTestId('info-message')).toHaveCount(0)
 
   await screen.getByTestId('notifications').click()
   await screen.getByTestId('level-mentions').click()
