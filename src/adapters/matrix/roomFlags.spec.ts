@@ -1,4 +1,7 @@
+import { type MatrixClient } from 'matrix-js-sdk'
+
 import {
+  readDirectRooms,
   readNotificationLevel,
   readNotificationSettings,
   readRoomTag
@@ -92,5 +95,23 @@ describe('readRoomTag', () => {
     expect(
       readRoomTag({ tags: { 'm.lowpriority': {}, 'm.favourite': {} } })
     ).toBe('favourite')
+  })
+})
+
+describe('readDirectRooms', () => {
+  const clientWith = (content: unknown): MatrixClient =>
+    ({ getAccountData: () => ({ getContent: () => content }) }) as never
+
+  it('reads the rooms by user', () => {
+    expect(readDirectRooms(clientWith({ '@a:t': ['!1:t', '!2:t'] }))).toEqual({
+      '@a:t': ['!1:t', '!2:t']
+    })
+  })
+
+  it('keeps only lists of strings, whatever another client wrote', () => {
+    expect(
+      readDirectRooms(clientWith({ '@a:t': 'oops', '@b:t': ['!1:t', 3] }))
+    ).toEqual({ '@a:t': [], '@b:t': ['!1:t'] })
+    expect(readDirectRooms(clientWith(undefined))).toEqual({})
   })
 })
