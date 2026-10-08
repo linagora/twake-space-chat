@@ -104,6 +104,19 @@ export async function createRoom(
   return roomId
 }
 
+/** A room of alice alone, where she said `text`: anyone may be added. */
+export async function createRoomAlone(
+  name: string,
+  text: string
+): Promise<string> {
+  const alice = await login('alice')
+  const roomId = (
+    await call('POST', '/_matrix/client/v3/createRoom', alice, { name })
+  ).room_id as string
+  await send(alice, roomId, text)
+  return roomId
+}
+
 /**
  * A channel of bob in the public directory of the homeserver, that alice
  * has not joined: Spotchat offers it (D42).

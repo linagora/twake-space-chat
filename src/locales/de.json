@@ -291,10 +291,13 @@
     "removeConfirm": "Entfernen",
     "failed": "Die Aktion ist fehlgeschlagen. %{reason}",
     "role": {
-      "admin": "Admin",
+      "admin": "Eigentümer",
       "moderator": "Moderator",
       "member": "Mitglied"
-    }
+    },
+    "add": "Mitglieder hinzufügen",
+    "searchContacts": "Kontakte suchen",
+    "addSubmit": "Hinzufügen"
   },
   "settings": {
     "appearance": "Darstellung",

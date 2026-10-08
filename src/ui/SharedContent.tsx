@@ -1,0 +1,141 @@
+import { useQuery } from '@tanstack/react-query'
+import { type ReactElement } from 'react'
+import { useSearchParams } from 'react-router'
+
+import { File, Icon } from '@linagora/twake-icons'
+import { List, ListItem, ListItemText, Typography } from '@linagora/twake-mui'
+
+import { type SharedItem, type SharedLink } from '@/domain/sharedContent'
+import { LinkList, LinkRow } from '@/ds/LinkRow/LinkRow'
+import { MediaGrid, MediaTile } from '@/ds/MediaGrid/MediaGrid'
+import { Stack } from '@/ds/Stack/Stack'
+
+import { useLinkPreview } from './LinkPreview'
+import { useChatApp } from './chatAppContext'
+import { sharedContentQuery } from './queries'
+import { useAttachmentPreview } from './useAttachmentPreview'
+import { useI18n } from './useI18n'
+import { useMediaUrl } from './useMediaUrl'
+
+export type SharedTab = 'media' | 'links' | 'files'
+
+/** Shown at most: each tile and each link asks the homeserver once. */
+// ponytail: a « show more » when rooms share hundreds of links or pictures
+const SHOWN = 60
+
+function MediaCell({
+  roomId,
+  item,
+  onOpen
+}: {
+  roomId: string
+  item: SharedItem
+  onOpen: (messageId: string) => void
+}): ReactElement {
+  // A video shows its play mark: never downloaded to draw a tile
+  const isImage = item.attachment.kind === 'image'
+  const src = useAttachmentPreview(
+    roomId,
+    item.messageId,
+    isImage ? item.attachment : null
+  )
+  return (
+    <MediaTile
+      label={item.attachment.name}
+      src={src ?? null}
+      isVideo={!isImage}
+      onClick={() => {
+        onOpen(item.messageId)
+      }}
+    />
+  )
+}
+
+function SharedLinkRow({ link }: { link: SharedLink }): ReactElement {
+  const { data } = useLinkPreview(link.url)
+  const imageSrc = useMediaUrl(data?.imageMxc ?? null, 96)
+  return (
+    <LinkRow
+      href={link.url}
+      title={data?.title ?? null}
+      description={data?.description ?? null}
+      imageSrc={imageSrc}
+    />
+  )
+}
+
+/**
+ * The media (a grid), links (with their preview) and files of a room, in its
+ * info. A media opens its message in the conversation.
+ */
+export function SharedContent({
+  roomId,
+  tab,
+  onShown
+}: {
+  roomId: string
+  tab: SharedTab
+  /** A message opened: the info gives way to the conversation. */
+  onShown: () => void
+}): ReactElement {
+  const { t } = useI18n()
+  const { app, accountKey } = useChatApp()
+  const [, setSearchParams] = useSearchParams()
+  const { data } = useQuery(sharedContentQuery(app, accountKey, roomId))
+  const items = data?.[tab] ?? []
+
+  if (items.length === 0) {
+    return (
+      <Stack padding={2}>
+        <Typography variant="body2" color="text.secondary">
+          {t('info.nothing')}
+        </Typography>
+      </Stack>
+    )
+  }
+  if (tab === 'media') {
+    return (
+      <MediaGrid data-testid="shared-media">
+        {(data?.media ?? []).slice(0, SHOWN).map(item => (
+          <MediaCell
+            key={item.messageId}
+            roomId={roomId}
+            item={item}
+            onOpen={messageId => {
+              setSearchParams({ event: messageId })
+              app.trackUiAction({
+                name: 'shared_media_opened',
+                roomId,
+                input: 'pointer'
+              })
+              onShown()
+            }}
+          />
+        ))}
+      </MediaGrid>
+    )
+  }
+  if (tab === 'links') {
+    return (
+      <LinkList data-testid="shared-links">
+        {(data?.links ?? []).slice(0, SHOWN).map(link => (
+          <SharedLinkRow key={`${link.messageId}${link.url}`} link={link} />
+        ))}
+      </LinkList>
+    )
+  }
+  return (
+    <List dense data-testid="shared-files">
+      {(data?.files ?? []).map(item => (
+        <ListItem key={item.messageId} size="small" ellipsis>
+          <Icon icon={File} size={16} />
+          <ListItemText
+            ellipsis
+            primary={item.attachment.name}
+            slotProps={{ primary: { variant: 'body2', noWrap: true } }}
+          />
+        </ListItem>
+      ))}
+    </List>
+  )
+}

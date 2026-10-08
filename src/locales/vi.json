@@ -291,10 +291,13 @@
     "removeConfirm": "Xóa",
     "failed": "Thao tác không thành công. %{reason}",
     "role": {
-      "admin": "Quản trị",
+      "admin": "Chủ sở hữu",
       "moderator": "Kiểm duyệt",
       "member": "Thành viên"
-    }
+    },
+    "add": "Thêm thành viên",
+    "searchContacts": "Tìm liên hệ",
+    "addSubmit": "Thêm"
   },
   "settings": {
     "appearance": "Giao diện",

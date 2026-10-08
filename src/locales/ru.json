@@ -291,10 +291,13 @@
     "removeConfirm": "Удалить",
     "failed": "Не удалось. %{reason}",
     "role": {
-      "admin": "Админ",
+      "admin": "Владелец",
       "moderator": "Модератор",
       "member": "Участник"
-    }
+    },
+    "add": "Добавить участников",
+    "searchContacts": "Поиск контактов",
+    "addSubmit": "Добавить"
   },
   "settings": {
     "appearance": "Оформление",

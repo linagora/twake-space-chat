@@ -1,0 +1,135 @@
+// The tabs of the info of a room, as the Flutter Twake Chat (D75): its
+// members with « Add members », its media in a grid, its links with their
+// preview.
+import { afterEach, test } from '@e2e-dev/web'
+import { expect } from 'e2e'
+
+import { expectNoAxeViolations } from './a11y'
+import { openRoom, showRoomInfo, signIn } from './flows'
+import { createRoom, createRoomAlone } from './rooms'
+
+afterEach(async ({ browser }) => {
+  await expectNoAxeViolations(browser)
+})
+
+const cors = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-headers': 'authorization, content-type',
+  'access-control-allow-methods': 'GET'
+}
+
+test('a user adds members to a room from its info, checking them in a list', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Add members ${String(Date.now())}`
+  await createRoomAlone(name, 'Who joins us?')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await showRoomInfo(fixtures)
+
+  // Members first: each one with their Matrix id and their role
+  const panel = screen.getByTestId('info-panel')
+  await expect(panel.getByTestId('info-tab-members')).toHaveAttribute(
+    'aria-selected',
+    'true'
+  )
+  const alice = panel.getByTestId('member').filter({ hasText: 'alice' })
+  await expect(alice).toContainText('@alice:localhost')
+  await expect(alice).toContainText('Owner')
+
+  // « Add members »: nothing to add until someone is checked
+  await panel.getByTestId('invite-member').click()
+  const submit = screen.getByTestId('add-members-submit')
+  await expect(submit).toBeDisabled()
+  await screen.getByPlaceholder('Search contacts').fill('bob')
+  const bob = screen
+    .getByTestId('add-member-option')
+    .filter({ hasText: '@bob:localhost' })
+  await expect(bob).toBeVisible({ timeout: 30_000 })
+  await expectNoAxeViolations(browser)
+  await bob.click()
+  await expect(bob.getByRole('checkbox')).toBeChecked()
+  await expect(submit).toBeEnabled()
+  await submit.click()
+
+  await expect(submit).toHaveCount(0)
+  await expect(
+    panel.getByTestId('member').filter({ hasText: '@bob:localhost' })
+  ).toContainText('Invited', { timeout: 30_000 })
+})
+
+test('a user finds the pictures of a room in a grid and opens one in the conversation', async fixtures => {
+  const { screen } = fixtures
+  const name = `Media grid ${String(Date.now())}`
+  await createRoom(name, 'Here is the plan')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await screen
+    .getByTestId('composer-file')
+    .setInputFiles(new URL('../fixtures/photo.png', import.meta.url).pathname)
+  await screen.getByTestId('attachment-send').click()
+  await expect(screen.getByTestId('image-preview')).toBeVisible({
+    timeout: 30_000
+  })
+
+  await showRoomInfo(fixtures)
+  await screen.getByTestId('info-tab-media').click()
+  const tile = screen.getByRole('button', { name: 'photo.png' })
+  await expect(tile).toBeVisible()
+  // The picture itself, decoded from the bytes of the server; its name is
+  // that of the tile
+  await expect
+    .poll(
+      () =>
+        fixtures.browser.evaluate(
+          () =>
+            document.querySelector<HTMLImageElement>(
+              '[data-testid="media-tile"] img'
+            )?.naturalWidth ?? 0
+        ),
+      { timeout: 30_000 }
+    )
+    .toBeGreaterThan(0)
+
+  // A press shows the picture in the conversation, in place of the info
+  await tile.click()
+  await expect(screen.getByTestId('info-panel')).toHaveCount(0)
+  await expect(
+    screen
+      .getByTestId('message')
+      .filter({ has: screen.getByTestId('image-preview') })
+  ).toHaveAttribute('data-highlighted', 'true')
+})
+
+test('a user reads the links of a room with their title and description', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Links tab ${String(Date.now())}`
+  const page = 'https://example.org/twake'
+  await createRoom(name, `Read ${page}`)
+  // The client in the page: the routes of the page do not see the requests
+  // of a shared worker (D19)
+  await browser.addInitScript('delete window.SharedWorker')
+  await browser.route('**/preview_url?**', route => {
+    if (route.request.method === 'OPTIONS')
+      return route.fulfill({ status: 204, headers: cors })
+    return route.fulfill({
+      status: 200,
+      headers: cors,
+      json: {
+        'og:title': 'Twake Workplace',
+        'og:description': 'The open source workplace.'
+      }
+    })
+  })
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await showRoomInfo(fixtures)
+  await screen.getByTestId('info-tab-links').click()
+
+  const row = screen.getByTestId('link-row')
+  await expect(row).toContainText('Twake Workplace', { timeout: 30_000 })
+  await expect(row).toContainText('The open source workplace.')
+  await expect(row.getByRole('link', { name: page })).toHaveAttribute(
+    'href',
+    page
+  )
+})

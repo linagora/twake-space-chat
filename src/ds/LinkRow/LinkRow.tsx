@@ -1,0 +1,118 @@
+// Local design system: a link shared in a room, as the Flutter Twake Chat
+// lists them: its picture (or the first letter of its site), its title, its
+// description, the link itself. Candidate for twake-ui.
+import { type ReactElement } from 'react'
+
+import { Box, Link, Typography } from '@linagora/twake-mui'
+
+const THUMBNAIL = 56
+
+export function LinkRow({
+  href,
+  title,
+  description,
+  imageSrc
+}: {
+  href: string
+  title: string | null
+  description: string | null
+  imageSrc: string | null
+}): ReactElement {
+  let host = href
+  try {
+    host = new URL(href).hostname
+  } catch {
+    // Not a URL the browser reads: its first letter
+  }
+  const letter = host
+    .replace(/^www\./, '')
+    .charAt(0)
+    .toUpperCase()
+  return (
+    <Box
+      component="li"
+      data-testid="link-row"
+      sx={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 2,
+        px: 2,
+        py: 1.5,
+        borderBottom: 1,
+        borderColor: 'divider'
+      }}
+    >
+      {imageSrc ? (
+        <Box
+          component="img"
+          src={imageSrc}
+          alt=""
+          sx={{
+            width: THUMBNAIL,
+            height: THUMBNAIL,
+            flexShrink: 0,
+            borderRadius: '8px',
+            objectFit: 'cover'
+          }}
+        />
+      ) : (
+        <Box
+          aria-hidden
+          sx={{
+            width: THUMBNAIL,
+            height: THUMBNAIL,
+            flexShrink: 0,
+            borderRadius: '8px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            typography: 'h4',
+            color: 'primary.contrastText',
+            backgroundColor: 'primary.main'
+          }}
+        >
+          {letter}
+        </Box>
+      )}
+      <Box sx={{ minWidth: 0, flex: 1 }}>
+        <Typography variant="body1" noWrap>
+          {title ?? href}
+        </Typography>
+        {description ? (
+          <Typography variant="body2" color="text.secondary" noWrap>
+            {description}
+          </Typography>
+        ) : null}
+        <Link
+          href={href}
+          target="_blank"
+          rel="noreferrer noopener"
+          variant="body2"
+          noWrap
+          sx={{ display: 'block' }}
+        >
+          {href}
+        </Link>
+      </Box>
+    </Box>
+  )
+}
+
+/** The links of a room, one under the other. */
+export function LinkList({
+  children,
+  'data-testid': testId
+}: {
+  children: ReactElement[]
+  'data-testid'?: string
+}): ReactElement {
+  return (
+    <Box
+      component="ul"
+      data-testid={testId}
+      sx={{ m: 0, p: 0, listStyle: 'none' }}
+    >
+      {children}
+    </Box>
+  )
+}
