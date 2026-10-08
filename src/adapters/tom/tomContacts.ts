@@ -1,3 +1,4 @@
+import { BOT_ID_PATTERN } from '@/domain/botCommand'
 import {
   type Contact,
   type InvitationStatus,
@@ -44,14 +45,20 @@ export function parseContact(raw: unknown): Contact | null {
   return toContact(raw, userId, { name: null, email: null, phone: null })
 }
 
-/** The people of a `/lookup/match` answer: active users first. */
+/**
+ * The people of a `/lookup/match` answer: active users first, without the
+ * assistants (DECISION.md D79).
+ */
 export function parseContactMatches(raw: unknown): Contact[] {
   if (!isRecord(raw)) return []
   const list = (key: string): unknown[] =>
     Array.isArray(raw[key]) ? (raw[key] as unknown[]) : []
   return [...list('matches'), ...list('inactive_matches')]
     .map(parseContact)
-    .filter((contact): contact is Contact => contact !== null)
+    .filter(
+      (contact): contact is Contact =>
+        contact !== null && !BOT_ID_PATTERN.test(contact.userId)
+    )
 }
 
 /**

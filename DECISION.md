@@ -1255,15 +1255,14 @@ client has the first two; Element reads all three.
   start.
 - **Status** (NOT-04): one line of text a person writes about themself,
   through the presence API (`PUT/GET /presence/{userId}/status`,
-  `status_msg`), with no end date. It is continuous: next to sliding sync
-  (which carries no presence) the app runs a second `/sync` limited to
-  presence (a filter with no room and no account data, `MatrixPresence`),
-  long-polled while someone is listening and **paused while the tab is
-  hidden**. Each presence event updates the status in the screens at once.
-  A first read (`GET /presence/{userId}/status`) fills what the sync has not
-  said yet. It shows in the profile panel and in the header of a direct
+  `status_msg`), with no end date. Sliding sync carries no presence: the
+  app reads the status where a person is shown (`GET
+  /presence/{userId}/status`), then reads the people shown again every 15 s
+  while someone is listening, **paused while the tab is hidden**, and says
+  the user online every 30 s (`MatrixPresence`). A change shows within 15 s,
+  not at once (D80). It shows in the profile panel and in the header of a direct
   room. The profile panel also says « Online » or « Last seen … » (or
-  « Offline » when no date is known), from the same events; nothing when the
+  « Offline » when no date is known), from the same reads; nothing when the
   server hides the presence. The header of a direct
   room shows it under the name when the person has no status. The account menu of the frame sets
   it; `/embed/` has no frame, so no entry there.
@@ -1794,3 +1793,31 @@ the call (`GET`/`POST /_twake/v1/user_info/{id}/visibility`, `visibility` of
   radios are not shown (`ContactsVisibilityStore`, `TomContactsVisibility`).
 - Events: `contacts_visibility_changed` (`visibility`) and
   `contacts_visibility_failed`.
+
+## D79. The search of contacts leaves the assistants out (decided by Clément, 2026-10-08; completes D27)
+
+ToM's `/lookup/match` also answers the assistants it provisions
+(`@bot_bob` for « bob »). The client drops every id that names a bot
+(`@bot_`, `@hermes_`, `BOT_ID_PATTERN`) from the matches
+(`parseContactMatches`): one invites a person, not their assistant, which
+its owner reaches by « My assistant ». The address book is not filtered.
+
+## D80. The status is read again, never by a second `/sync` (decided by Clément, 2026-10-08; updates D54)
+
+The second `/sync` of D54 ran on the device of the sliding sync: it took
+the to-device messages (verification steps, room keys) away from the
+sliding sync, and the verification by QR code failed at random. The app
+now reads the presence of the people shown every 15 s while the tab is
+visible (`MatrixPresence`, at most the last 20 people shown) and puts the
+user online every 30 s with their status as it is. A status shows within
+15 s instead of at once. Never run a second `/sync` on the device.
+
+## D81. The model of the end-to-end tests (decided by Clément, 2026-10-08; completes D9 and D27)
+
+The steps judged by an agent, the demo bot (Hermes) and the assistants that
+ToM provisions on the e2e stack use `kimi-k3` on
+`https://ai-api.linagora.com/v1` (OpenAI-compatible), with the key in
+`e2e/.env` (`OPENROUTER_API_KEY`, a historical name), overridable by
+`OPENROUTER_BASE_URL` and `E2E_AGENT_MODEL`. ToM writes `base_url` and the
+key in the profile of each bot (`bots.model.base_url`). Production does not
+use them: its assistants run on Twake Harness.
