@@ -620,6 +620,8 @@ addEventListener('message', event => {
 
       await chat.getByTestId('leave-call').click()
       await expect(chat.getByTestId('call-stage')).toHaveCount(0)
+      // The client, in the shared worker, knows the user left (D19)
+      await expect(chat.getByTestId('start-call')).toBeVisible()
 
       // Asked again while the room shows: the same screen
       await browser.evaluate(
