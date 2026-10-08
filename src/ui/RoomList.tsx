@@ -333,6 +333,9 @@ export function RoomList(): ReactElement {
               onSelect={() => {
                 select(entry.room.id, false)
               }}
+              onLeft={() => {
+                if (selectedId === entry.room.id) void navigate('/')
+              }}
             />
           )
         }
@@ -581,25 +584,28 @@ export function RoomList(): ReactElement {
             setCreateMenu(null)
           }}
         >
-          {/* A Broadcast is made from the Broadcasts of the rail (D90) */}
-          {CREATE_KINDS.filter(kind => kind !== 'page').map(kind => (
-            <MenuItem
-              key={kind}
-              data-testid={`create-${kind}`}
-              onClick={() => {
-                setCreateMenu(null)
-                startCreating(kind)
-              }}
-            >
-              <ListItemIcon>
-                <Icon icon={CREATE_ICONS[kind]} color="primary" />
-              </ListItemIcon>
-              <ListItemText
-                primary={t(`create.new.${kind}`)}
-                slotProps={{ primary: { color: 'primary' } }}
-              />
-            </MenuItem>
-          ))}
+          {/* A Broadcast is made from the Broadcasts of the rail (D90); no voice
+              room from here (D107) */}
+          {CREATE_KINDS.filter(kind => kind !== 'page' && kind !== 'voice').map(
+            kind => (
+              <MenuItem
+                key={kind}
+                data-testid={`create-${kind}`}
+                onClick={() => {
+                  setCreateMenu(null)
+                  startCreating(kind)
+                }}
+              >
+                <ListItemIcon>
+                  <Icon icon={CREATE_ICONS[kind]} color="primary" />
+                </ListItemIcon>
+                <ListItemText
+                  primary={t(`create.new.${kind}`)}
+                  slotProps={{ primary: { color: 'primary' } }}
+                />
+              </MenuItem>
+            )
+          )}
         </Menu>
       </Stack>
       {/* ToM takes about 20 s to make a new assistant */}

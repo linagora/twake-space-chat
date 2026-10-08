@@ -2257,3 +2257,14 @@ does, and Chat plays a ringtone.
   on the page once; two open tabs both ring. Inside Twake Space the frame
   neither rings nor notifies (D39, D47): only the push rule applies there.
 - Analytics: none (no new user action).
+
+## D107. Message and room list menus (decided by Clément, 2026-10-08)
+
+- « Invite my assistant » is not offered in an encrypted room: there the
+  assistant reads one message on request only (D74).
+- On hover, a blue assistant icon sits over the « … » of a message: « Ask my
+  assistant » in one click. The menu keeps its entry.
+- « Edit » and « Delete » of the message menu have an icon.
+- The « New » menu of the room list no longer offers a voice room; the page
+  `/new/voice` stays.
+- The « … » of a row of the room list offers « Leave », after a confirmation.
