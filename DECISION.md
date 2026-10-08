@@ -2789,7 +2789,15 @@ in the composer; Shift+Enter goes to a new line.
   visible, each notifies once. Follow-up in linagora/twake-space-chat#276.
 - Analytics: none.
 
-## D138. Each user turns the suggestions of the assistant off in the Settings (asked by Clément, 2026-10-09; completes D74)
+## D138. A click on the quote of a reply goes to the message answered (asked by Clément, 2026-10-09)
+
+« Quand on clique sur une réponse à un message ça devrait nous emmener sur le message auquel le user a répondu. »
+
+The quote above a reply is a button: it opens the room on that message
+(`?event=`), as a link or a pinned message does, loading older history when
+needed, and highlights it. Analytics: `quoted_message_opened`.
+
+## D139. Each user turns the suggestions of the assistant off in the Settings (asked by Clément, 2026-10-09; completes D74)
 
 D74 promised that the user can turn the analysis off for their messages;
 only the harness offered it (`/v1/suggestions/settings`), with a token Chat

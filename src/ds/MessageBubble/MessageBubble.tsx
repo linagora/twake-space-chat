@@ -59,8 +59,8 @@ export interface MessageBubbleProps {
   botLabel?: string | null
   /** First message of a run by the same author: shows name and avatar. */
   isFirstOfGroup?: boolean
-  /** The message this one answers, shown above the text. */
-  quote?: { author: string; text: string } | null
+  /** The message this one answers, shown above the text; a click goes to it. */
+  quote?: { author: string; text: string; onClick?: () => void } | null
   /** « edited », after the time. */
   editedLabel?: string | null
   /**
@@ -418,7 +418,13 @@ export function MessageBubble({
               {quote ? (
                 <Box
                   data-testid="message-quote"
+                  {...(quote.onClick
+                    ? { component: ButtonBase, onClick: quote.onClick }
+                    : {})}
                   sx={{
+                    display: 'block',
+                    width: '100%',
+                    textAlign: 'start',
                     mb: 0.5,
                     pl: 1,
                     borderLeft: 3,

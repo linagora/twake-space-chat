@@ -128,6 +128,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `attachment_stepped` | The viewer of an image moves to the previous (older) or next (newer) image of the room, by its arrows or the keys ← → | `roomId`, `direction`: `previous`, `next`, `input` |
 | `saved_message_opened` | A message opened from the saved messages of the activity view | `roomId`, `input` |
 | `pinned_message_opened` | A pinned message shown from the banner or the info panel | `roomId`, `input` |
+| `quoted_message_opened` | The message a reply answers, shown from its quote | `roomId`, `input` |
 | `assistant_privacy_opened` | « Invite the assistant » in an encrypted direct conversation opens the warning before the request to the other member (D128, D132) | `roomId`, `input` |
 | `room_date_jumped` | « Go to a date » in a conversation | `roomId`, `input` |
 | `profile_email_opened` | « Send an e-mail » on a profile: a new message to that person | `hasTwakeMail`: in Twake Mail (`TWAKE_MAIL_URL`) rather than the mail app of the device, `isInWindow`: in the composer of Twake Mail in a dialog of Chat (D65) rather than a tab, `input` |
@@ -259,7 +260,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `assistant_answer_failed` | | `roomId`, `errorCode` |
 | `assistant_removed` | Either member takes the assistant out of an encrypted direct conversation; it comes back only through a new request and a new yes (D132) | `roomId`, `input` |
 | `assistant_remove_failed` | | `roomId`, `errorCode` |
-| `assistant_suggestions_changed` | The user turns the suggestions of the assistant on or off in the settings; off, it reads none of their messages in channels and offers them nothing (D138) | `enabled`: boolean, `input` |
+| `assistant_suggestions_changed` | The user turns the suggestions of the assistant on or off in the settings; off, it reads none of their messages in channels and offers them nothing (D139) | `enabled`: boolean, `input` |
 | `assistant_suggestions_failed` | | `errorCode` |
 | `assistant_recovery_asked` | The identity of the assistant is asked back, after the agent lost it | |
 | `assistant_recovery_failed` | | |
