@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { memo, useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
@@ -16,8 +17,9 @@ import { Button, Chip, Popover, Tooltip, Typography } from '@linagora/twake-mui'
 
 import { computeWaveform, MAX_WAVEFORM_VALUE } from '@/domain/attachment'
 import { fitPreview, formatDuration } from '@/domain/format'
+import { openStreetMapUrl } from '@/domain/location'
 import { type Message } from '@/domain/message'
-import { parsePermalink } from '@/domain/permalink'
+import { parsePermalink, type ParsedPermalink } from '@/domain/permalink'
 import { EmojiPicker } from '@/ds/EmojiPicker/EmojiPicker'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { ImagePreview } from '@/ds/ImagePreview/ImagePreview'
@@ -45,6 +47,7 @@ import { useChatApp } from './chatAppContext'
 import { useDisplayPreferences } from './displayPreferences'
 import { emojiCategories } from './emojis'
 import { formatAge, formatTime } from './format'
+import { roomListQuery } from './queries'
 import { quickReactions, readRecentEmojis, rememberEmoji } from './recentEmojis'
 import { useAttachmentPreview } from './useAttachmentPreview'
 import { useI18n } from './useI18n'
@@ -279,7 +282,17 @@ function MessageItemView({
 }): ReactElement {
   const assistant = useIsMyAssistant()
   const { t, lang } = useI18n()
-  const { app } = useChatApp()
+  const { app, accountKey } = useChatApp()
+  const queryClient = useQueryClient()
+  // A link by alias opens a room of the list; an unknown one stays a link
+  const parseLink = (href: string): ParsedPermalink | null => {
+    const link = parsePermalink(href)
+    if (link?.kind !== 'room' || !link.roomId.startsWith('#')) return link
+    const room = queryClient
+      .getQueryData(roomListQuery(app, accountKey).queryKey)
+      ?.find(entry => entry.room.alias === link.roomId)?.room
+    return room ? { ...link, roomId: room.id } : null
+  }
   const navigate = useNavigate()
   const display = useDisplayPreferences()
   const { attachment, thread, replyTo } = message
@@ -332,7 +345,7 @@ function MessageItemView({
             html={message.html}
             text={message.text}
             renderLinkPreview={href => <LinkPreview href={href} />}
-            parseLink={parsePermalink}
+            parseLink={parseLink}
             onUserLinkClick={
               onOpenProfile
                 ? userId => {
@@ -444,6 +457,18 @@ function MessageItemView({
           title={t(`chat.notice.${message.notice}`)}
           testId={`notice-${message.notice}`}
         />
+      ) : null}
+      {message.location ? (
+        <Button
+          size="small"
+          component="a"
+          href={openStreetMapUrl(message.location)}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-testid="message-location"
+        >
+          {t('chat.openInOpenStreetMap')}
+        </Button>
       ) : null}
       {message.poll ? (
         <PollMessage

@@ -9,6 +9,7 @@ import {
   type ComposerTrigger
 } from '@/ds/Composer/Composer'
 import { findMentionQuery } from '@/ds/Composer/findMentionQuery'
+import { findRoomQuery } from '@/ds/Composer/findRoomQuery'
 import { isInCodeBlock } from '@/ds/Composer/isInCodeBlock'
 
 import { useChatApp } from './chatAppContext'
@@ -19,6 +20,7 @@ import { type useConversationUploads } from './useConversationUploads'
 import { useI18n } from './useI18n'
 import { useMemberSuggestions } from './useMemberSuggestions'
 import { type useMessageActions } from './useMessageActions'
+import { useRoomSuggestions } from './useRoomSuggestions'
 import { useScribe } from './useScribe'
 
 /**
@@ -59,6 +61,7 @@ export function ConversationComposer({
   const { t } = useI18n()
   const { app } = useChatApp()
   const suggestMembers = useMemberSuggestions(roomId)
+  const suggestRooms = useRoomSuggestions()
   const scribe = useScribe(roomId, report)
   const { composer } = messageActions
   // Asked in order: a command only at the start, an emoji outside code
@@ -85,6 +88,16 @@ export function ConversationComposer({
       find: findMentionQuery,
       suggest: suggestMembers,
       label: t('chat.mentionSuggestions')
+    },
+    {
+      kind: 'room',
+      find: (text, caret) =>
+        isInCodeBlock(text, caret) ? null : findRoomQuery(text, caret),
+      suggest: suggestRooms,
+      label: t('chat.roomSuggestions'),
+      onPicked: (_suggestion, input) => {
+        app.trackUiAction({ name: 'room_mention_inserted', roomId, input })
+      }
     }
   ]
   return (

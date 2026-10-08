@@ -34,4 +34,17 @@ describe('buildTextContent', () => {
     expect(content.body).toBe('**Jean** ok')
     expect(buildTextContent('*hi*', []).formatted_body).toBe('<em>hi</em>')
   })
+
+  it('links a room by its alias or id without notifying anybody', () => {
+    const content = buildTextContent('see #general:t and #Lobby', [
+      { userId: '#general:t', name: '#general:t' },
+      { userId: '!lobby:t', name: '#Lobby' }
+    ])
+
+    expect(content['m.mentions']).toEqual({})
+    expect(content.formatted_body).toBe(
+      'see <a href="https://matrix.to/#/%23general%3At">#general:t</a> and ' +
+        '<a href="https://matrix.to/#/!lobby%3At">#Lobby</a>'
+    )
+  })
 })

@@ -1,6 +1,9 @@
 import { normalizeForSearch } from './search'
 
-/** A person named in a message, so that they are notified. */
+/**
+ * A person named in a message, so that they are notified, or a room linked
+ * in it (`userId` is then its alias or id, see `isRoomMention`).
+ */
 export interface Mention {
   userId: string
   /** As written in the text. */
@@ -58,4 +61,57 @@ export function keepPresentMentions(
     }
   }
   return [...kept.values()]
+}
+
+/** A room the user may link, as the composer offers it. */
+export interface LinkableRoom {
+  id: string
+  name: string
+  /** The canonical alias, e.g. `#general:twake.app`. */
+  alias?: string | null
+}
+
+/**
+ * The rooms the user may mean by `#query`, best first: a word of the name or
+ * of the alias that starts with the query, then one that contains it.
+ */
+export function matchRooms<T extends LinkableRoom>(
+  rooms: readonly T[],
+  query: string,
+  limit = 6
+): T[] {
+  const wanted = normalizeForSearch(query)
+  return rooms
+    .map(room => {
+      const words = normalizeForSearch(
+        `${room.name} ${room.alias?.slice(1) ?? ''}`
+      ).split(/[\s:._-]+/)
+      const score = words.some(word => word.startsWith(wanted))
+        ? 0
+        : words.some(word => word.includes(wanted))
+          ? 1
+          : null
+      return { room, score }
+    })
+    .filter(
+      (entry): entry is { room: T; score: number } => entry.score !== null
+    )
+    .sort((a, b) => a.score - b.score || a.room.name.localeCompare(b.room.name))
+    .slice(0, limit)
+    .map(entry => entry.room)
+}
+
+/** A room is linked by its alias when it has one, else by its id. */
+export function roomMentionRef(room: LinkableRoom): string {
+  return room.alias ?? room.id
+}
+
+/** What the text shows for a linked room: its alias, else « # » and its name. */
+export function roomMentionText(room: LinkableRoom): string {
+  return room.alias ?? `#${room.name}`
+}
+
+/** The mention names a room (its alias or id) rather than a person. */
+export function isRoomMention(mention: Mention): boolean {
+  return mention.userId.startsWith('#') || mention.userId.startsWith('!')
 }

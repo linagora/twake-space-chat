@@ -27,8 +27,20 @@ describe('permalink', () => {
     })
   })
 
-  it('leaves aliases and other links alone', () => {
-    expect(parsePermalink('https://matrix.to/#/#room:t')).toBeNull()
+  it('leaves other links alone', () => {
     expect(parsePermalink('https://example.org/')).toBeNull()
+  })
+})
+
+describe('parsePermalink, a room alias', () => {
+  it('reads an alias, raw or encoded', () => {
+    expect(parsePermalink('https://matrix.to/#/#general:t')).toEqual({
+      kind: 'room',
+      roomId: '#general:t',
+      eventId: null
+    })
+    expect(parsePermalink('https://matrix.to/#/%23general%3At')).toMatchObject({
+      roomId: '#general:t'
+    })
   })
 })

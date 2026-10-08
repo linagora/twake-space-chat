@@ -1,0 +1,100 @@
+// Parity with the Flutter client: a place shared by another client, a room
+// linked after « # » in the composer, and a room that was upgraded.
+import { afterEach, test } from '@e2e-dev/web'
+import { expect } from 'e2e'
+
+import { expectNoAxeViolations } from './a11y'
+import { openRoom, signIn } from './flows'
+import {
+  aliceUpgradesRoom,
+  bobReadsLastContent,
+  bobSharesLocation,
+  createRoom
+} from './rooms'
+
+afterEach(async ({ browser }) => {
+  await expectNoAxeViolations(browser)
+})
+
+test('a place shared by another client links to OpenStreetMap', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Place ${stamp}`
+  const roomId = await createRoom(name, 'Where are we meeting?')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  await bobSharesLocation(roomId, `Eiffel Tower ${stamp}`, 'geo:48.8584,2.2945')
+
+  const place = screen
+    .getByTestId('message')
+    .filter({ hasText: `Eiffel Tower ${stamp}` })
+  await expect(place.getByTestId('message-location')).toHaveAttribute(
+    'href',
+    'https://www.openstreetmap.org/?mlat=48.8584&mlon=2.2945#map=16/48.8584/2.2945'
+  )
+  await expect(place.getByTestId('message-location')).toHaveText(
+    'Open in OpenStreetMap'
+  )
+})
+
+test('a room picked after « # » is linked and opens in the app', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const alias = `target${stamp}`
+  await createRoom(`Target ${stamp}`, `Root of the target ${stamp}`, [], {
+    alias
+  })
+  const roomId = await createRoom(`Linker ${stamp}`, 'Which room?')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Linker ${stamp}`)
+  const input = screen.getByTestId('composer-input')
+
+  await input.fill(`#target${stamp}`)
+  await expect(screen.getByTestId('room-suggestion')).toContainText(
+    `Target ${stamp}`
+  )
+  await input.press('Enter')
+  await expect(input).toHaveValue(`#${alias}:localhost `)
+  await input.fill(`see #${alias}:localhost ${stamp}`)
+  await screen.getByTestId('composer-send').click()
+
+  const sent = screen.getByTestId('message').filter({ hasText: stamp })
+  const link = sent.getByRole('link', { name: `#${alias}:localhost` })
+  await expect(link).toHaveAttribute(
+    'href',
+    `https://matrix.to/#/%23${alias}%3Alocalhost`
+  )
+  // Other clients get the same link, and nobody is notified
+  const content = await bobReadsLastContent(roomId)
+  expect(content['m.mentions']).toEqual({})
+  expect(String(content.formatted_body)).toContain(
+    `https://matrix.to/#/%23${alias}%3Alocalhost`
+  )
+
+  await link.click()
+  await expect(screen.getByTestId('timeline')).toContainText(
+    `Root of the target ${stamp}`
+  )
+})
+
+test('an upgraded room gives its composer to a button to the new room', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Upgrade ${stamp}`
+  const roomId = await createRoom(name, `Old root ${stamp}`)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await expect(screen.getByTestId('composer-input')).toBeVisible()
+
+  await aliceUpgradesRoom(roomId)
+
+  const notice = screen.getByTestId('room-replaced')
+  await expect(notice).toContainText('This room has been replaced.')
+  await expect(screen.getByTestId('composer-input')).toHaveCount(0)
+
+  await notice.getByRole('button', { name: 'Open the new room' }).click()
+  // The new room carries the name and the creation of the old one
+  await expect(screen.getByTestId('room-replaced')).toHaveCount(0)
+  await expect(screen.getByTestId('composer-input')).toBeVisible()
+})

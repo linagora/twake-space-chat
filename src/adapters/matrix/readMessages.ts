@@ -9,6 +9,7 @@ import { DecryptionFailureCode } from 'matrix-js-sdk/lib/crypto-api'
 
 import { type UndecryptableReason } from '@/domain/encryption'
 import { isRecord } from '@/domain/json'
+import { parseGeoUri, type Location } from '@/domain/location'
 import { type Message, type Reaction, type RoomInfo } from '@/domain/message'
 import { type NotificationLevel } from '@/domain/notifications'
 import { toPreviewText, type RoomPreview } from '@/domain/roomPreview'
@@ -232,6 +233,16 @@ function readNotice(
     : 'unsupported'
 }
 
+/** The place of an `m.location`, from `geo_uri` or its MSC3488 form. */
+function readLocation(event: MatrixEvent): Location | null {
+  const content = event.getContent()
+  if (content.msgtype !== 'm.location') return null
+  const unstable: unknown = content['org.matrix.msc3488.location']
+  return parseGeoUri(
+    content.geo_uri ?? (isRecord(unstable) ? unstable.uri : undefined)
+  )
+}
+
 /** One message as the screens show it. */
 export function toMessage(
   event: MatrixEvent,
@@ -244,6 +255,7 @@ export function toMessage(
   const notice = readNotice(event, undecryptable)
   const attachment = undecryptable || notice ? null : readAttachment(event)
   const poll = undecryptable || notice ? null : readPoll(event, room, userId)
+  const location = undecryptable || notice ? null : readLocation(event)
   return {
     id: event.getId() ?? '',
     senderId,
@@ -260,6 +272,7 @@ export function toMessage(
             ? readCaption(event, attachment)
             : readText(event),
     ...(poll ? { poll } : {}),
+    ...(location ? { location } : {}),
     html: undecryptable || notice || attachment ? null : readHtml(event),
     undecryptable,
     notice,
@@ -393,6 +406,16 @@ export function readThreadMessages(
   )
 }
 
+/** The room that replaces this one (`m.room.tombstone`), null if it was not upgraded. */
+function readReplacementRoom(room: Room): string | null {
+  const replacement: unknown = liveState(room)
+    ?.getStateEvents('m.room.tombstone', '')
+    ?.getContent().replacement_room
+  return typeof replacement === 'string' && replacement.startsWith('!')
+    ? replacement
+    : null
+}
+
 export function readRoomInfo(
   room: Room,
   notificationLevel: NotificationLevel
@@ -407,6 +430,7 @@ export function readRoomInfo(
     memberCount: room.getJoinedMemberCount(),
     description: typeof topic === 'string' && topic !== '' ? topic : null,
     shareAlias: room.getCanonicalAlias(),
-    notificationLevel
+    notificationLevel,
+    replacedBy: readReplacementRoom(room)
   }
 }

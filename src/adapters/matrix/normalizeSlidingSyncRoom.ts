@@ -48,6 +48,7 @@ export function normalizeSlidingSyncRoom(
   let isVoice = previous?.room.isVoice === true
   // Encryption cannot be turned off once on
   let isEncrypted = previous?.room.isEncrypted === true
+  let alias = previous?.room.alias
   let postPowerLevel = previous?.room.postPowerLevel ?? 0
   let defaultUserPowerLevel = previous?.defaultUserPowerLevel ?? 0
   const childRoomIds = new Set(previous?.childRoomIds)
@@ -62,6 +63,11 @@ export function normalizeSlidingSyncRoom(
       isVoice = content.type === VOICE_ROOM_TYPE
     } else if (event.type === 'm.room.encryption') {
       isEncrypted = true
+    } else if (event.type === 'm.room.canonical_alias') {
+      alias =
+        nonEmpty(
+          typeof content.alias === 'string' ? content.alias : undefined
+        ) ?? undefined
     } else if (event.type === 'm.room.power_levels') {
       postPowerLevel = readEventPowerLevel(content, 'm.room.message')
       defaultUserPowerLevel = readPowerLevel(content, 'users_default')
@@ -99,6 +105,7 @@ export function normalizeSlidingSyncRoom(
         previous?.room.name ??
         '',
       isSpace,
+      ...(alias ? { alias } : {}),
       ...(isVoice ? { isVoice } : {}),
       ...(isEncrypted ? { isEncrypted } : {}),
       kind: computeRoomKind({

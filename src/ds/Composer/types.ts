@@ -1,6 +1,6 @@
 import { type ReactNode } from 'react'
 
-/** A person, a command or an emoji offered while writing. */
+/** A person, a room, a command or an emoji offered while writing. */
 export interface ComposerSuggestion {
   id: string
   /** Inserted in the text. */
@@ -19,10 +19,15 @@ export interface ComposerSuggestion {
  */
 export interface ComposerTrigger {
   /** Names the list in tests (`mention-suggestions`) and decides the insert. */
-  kind: 'command' | 'emoji' | 'mention'
+  kind: 'command' | 'emoji' | 'mention' | 'room'
   /** The query before the caret, and where it starts; null: not in one. */
   find: (text: string, caret: number) => { start: number; query: string } | null
   suggest: (query: string) => readonly ComposerSuggestion[]
   /** Names the list of suggestions for screen readers. */
   label: string
+  /** Told when one of the suggestions is chosen, and how. */
+  onPicked?: (
+    suggestion: ComposerSuggestion,
+    input: 'keyboard' | 'pointer'
+  ) => void
 }

@@ -296,14 +296,16 @@ export function useMessageActions(
       key: editing ? `edit:${editing.id}` : 'new',
       context,
       initialText: editing ? editing.text : readDraft(draft),
-      // A suggestion of the composer is a member: its id is the user id
+      // A suggestion of the composer is a member, its id the user id, or a
+      // room, its id the alias or room id
       onSend: (text, picked) => {
         if (!editing) saveDraft(draft, '')
         void submit(
           text,
           picked.map(suggestion => ({
             userId: suggestion.id,
-            name: suggestion.label
+            // A room is shown as inserted in the text, not as listed
+            name: (suggestion.insert ?? suggestion.label).trim()
           }))
         )
       },
