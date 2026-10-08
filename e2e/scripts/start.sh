@@ -111,14 +111,6 @@ curl -fsS -X POST http://127.0.0.1:8008/_matrix/client/v3/login \
 node scripts/seed.mjs
 node scripts/seed-encryption.mjs
 
-# The public pages of the Broadcasts (D90), as the account @pages:localhost
-register_user pages pages-password --no-admin
-PAGES_TOKEN=$(curl -fsS -X POST http://127.0.0.1:8008/_matrix/client/v3/login \
-  -H 'Content-Type: application/json' \
-  -d '{"type":"m.login.password","identifier":{"type":"m.id.user","user":"pages"},"password":"pages-password","device_id":"PAGES"}' \
-  | sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p')
-printf 'ACCESS_TOKEN=%s\n' "$PAGES_TOKEN" >.data/pages.env
-docker compose -f docker/docker-compose.yaml up -d --build pages
 # The large account of the perf tests (300 rooms, 5 000 messages) takes a
 # few minutes: only on demand
 if [ -n "${SEED_LARGE:-}" ]; then
@@ -146,4 +138,4 @@ if [ -n "$OPENROUTER_API_KEY" ]; then
   node scripts/hermes-identity.mjs .data/hermes >.data/hermes-identity.log 2>&1 &
   echo "Bot @hermes_demo:localhost: Hermes gateway started"
 fi
-echo "Synapse :8008, ToM :3001, Meet :8071, public pages :8095, Dex dex.localhost:5556, mails :8025: ready"
+echo "Synapse :8008, ToM :3001, Meet :8071, Dex dex.localhost:5556, mails :8025: ready"

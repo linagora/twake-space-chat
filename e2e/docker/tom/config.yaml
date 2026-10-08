@@ -70,3 +70,10 @@ urls:
   chat: http://127.0.0.1:3000/chat
   auth: http://127.0.0.1:3000/auth
   invitation_redirect: http://127.0.0.1:3000/invitation
+
+# The public pages of the rooms read by anyone (D112), on the port of ToM
+public_pages:
+  enabled: true
+  public_url: http://127.0.0.1:3001
+  chat_url: http://127.0.0.1:3100
+  lang: en

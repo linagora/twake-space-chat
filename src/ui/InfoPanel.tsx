@@ -11,6 +11,7 @@ import {
   Cross,
   Flag,
   Icon,
+  Link,
   Magnifier,
   Pen,
   Previous
@@ -63,6 +64,7 @@ import {
 import { useCopy } from './useCopy'
 import { useI18n } from './useI18n'
 import { useMyBot, useIsMyAssistant } from './useMyBot'
+import { usePublicLink } from './usePublicLink'
 
 type InfoTab = 'members' | 'media' | 'links' | 'files'
 const INFO_TABS: readonly InfoTab[] = ['members', 'media', 'links', 'files']
@@ -109,6 +111,7 @@ export function InfoPanel({
   const [tab, setTab] = useState<InfoTab>('members')
   const [isSearching, setIsSearching] = useState(startsSearching)
   const { isCopied, copy } = useCopy()
+  const publicLink = usePublicLink(roomId)
   const [levelMenu, setLevelMenu] = useState<HTMLElement | null>(null)
   const [moreMenu, setMoreMenu] = useState<HTMLElement | null>(null)
   const [isReporting, setIsReporting] = useState(false)
@@ -281,6 +284,17 @@ export function InfoPanel({
               setIsSearching(open => !open)
             }}
           />
+          {/* The page of the room for people without an account (D112) */}
+          {publicLink.link ? (
+            <PanelTile
+              data-testid="info-public-link"
+              icon={<Icon icon={publicLink.isCopied ? Check : Link} />}
+              label={
+                publicLink.isCopied ? t('info.copied') : t('info.publicLink')
+              }
+              onClick={publicLink.copy}
+            />
+          ) : null}
         </PanelTiles>
         {isSearching ? (
           <Stack paddingX={2}>

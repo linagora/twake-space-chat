@@ -2378,3 +2378,27 @@ of Twake Space): `/embed/overlay.html`, the frame Twake Space names
   to what had it in the frame, not to where its own code sends it (the
   link dialog sends it to the composer while Twake Space still holds the
   frame inert).
+
+## D112. The public link of a channel, served by ToM (decided by Clément, 2026-10-08; updates D90)
+
+Asked by Clément: « Copier le lien public » beside « Inviter des abonnés » in
+the empty broadcast channel, and beside « Rechercher » in its info. The
+public link is the web page of the room for people without a Twake Chat
+account, and ToM serves it.
+
+- **Only a room already public has one** (Clément's choice): its history is
+  `world_readable`, it is not encrypted and not a space. The button never
+  changes the room; a channel kept to its members shows none. No setting
+  makes a channel `world_readable` yet.
+- **ToM serves the pages**: the module `public-pages` of ToM-Server replaces
+  the service `broadcast-pages/` of D90, which is gone with its container of
+  the e2e stack (Clément's choice). ToM reads the room with the admin API of
+  Synapse and checks the history itself: it is the only gate between a
+  private room and the web.
+- **The address**: `/b/<slug>` for a room with an address (`#slug`), else
+  `/b/<room id>`, encoded. `PUBLIC_PAGES_URL` is now the public base of
+  ToM.
+- Every page of D90 keeps its behaviour, a broadcast channel too: escaped
+  text, only the media the page shows, sitemap and robots.
+- Analytics: `page_link_copied` counts the three buttons (empty channel,
+  info, settings of a Broadcast).

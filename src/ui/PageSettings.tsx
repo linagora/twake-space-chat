@@ -11,11 +11,7 @@ import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { chatKeys, permissionsQuery, roomListQuery } from './queries'
 import { useI18n } from './useI18n'
-
-/** `#le-figaro:twake.app` gives `le-figaro`, the address of its public page. */
-function slugOf(alias: string): string {
-  return alias.slice(1, alias.indexOf(':'))
-}
+import { usePublicLink } from './usePublicLink'
 
 /** The room is a Broadcast (D90). */
 function useIsPage(roomId: string): boolean {
@@ -42,13 +38,11 @@ export function PageSettings({
 
 function PageSettingsView({ roomId }: { roomId: string }): ReactElement {
   const { t } = useI18n()
-  const { app, accountKey, publicPagesUrl = null } = useChatApp()
+  const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
   const coverInput = useRef<HTMLInputElement>(null)
   const [problem, setProblem] = useState<string | null>(null)
-  const [isCopied, setIsCopied] = useState(false)
-  const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
-  const alias = entries.find(entry => entry.room.id === roomId)?.room.alias
+  const { link, isCopied, copy } = usePublicLink(roomId)
   const { data: permissions } = useQuery(
     permissionsQuery(app, accountKey, roomId)
   )
@@ -97,9 +91,6 @@ function PageSettingsView({ roomId }: { roomId: string }): ReactElement {
         })
       ])
   })
-  // Only an open Broadcast has an address, and so a public page
-  const link =
-    alias && publicPagesUrl ? `${publicPagesUrl}/b/${slugOf(alias)}` : null
 
   return (
     <Stack data-testid="page-settings">
@@ -120,21 +111,7 @@ function PageSettingsView({ roomId }: { roomId: string }): ReactElement {
                 {link}
               </Typography>
             </Stack>
-            <Button
-              size="small"
-              data-testid="page-link-copy"
-              onClick={() => {
-                void navigator.clipboard.writeText(link).then(() => {
-                  setIsCopied(true)
-                  app.tracking.trackUiAction({
-                    name: 'page_link_copied',
-                    roomId,
-                    input: 'pointer'
-                  })
-                  return undefined
-                })
-              }}
-            >
+            <Button size="small" data-testid="page-link-copy" onClick={copy}>
               {isCopied ? t('info.copied') : t('page.copyLink')}
             </Button>
           </Stack>
