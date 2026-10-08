@@ -51,7 +51,8 @@ export function NotificationSettings(): ReactElement {
       const isOn = await app.syncWebPush?.({
         lang,
         body: t('notifications.pushBody'),
-        inRoom: t('notifications.pushInRoom')
+        inRoom: t('notifications.pushInRoom'),
+        encryptedBody: t('notifications.pushEncryptedBody')
       })
       queryClient.setQueryData(webPushKey, isOn ?? false)
       return saved
@@ -65,10 +66,15 @@ export function NotificationSettings(): ReactElement {
       (await app.syncWebPush?.({
         lang,
         body: t('notifications.pushBody'),
-        inRoom: t('notifications.pushInRoom')
+        inRoom: t('notifications.pushInRoom'),
+        encryptedBody: t('notifications.pushEncryptedBody')
       })) ?? false,
     enabled: app.syncWebPush !== null
   })
+
+  // On by default (D71), but nothing shows before the browser allows it
+  const isBrowserOn =
+    device.preferences.browser && device.permission === 'granted'
 
   const choice = (kind: Kind): ReactElement => (
     <FormControl disabled={!settings || save.isPending}>
@@ -119,7 +125,7 @@ export function NotificationSettings(): ReactElement {
         <FormControlLabel
           control={
             <Switch
-              checked={device.preferences.browser}
+              checked={isBrowserOn}
               disabled={
                 saveDevice.isPending || device.permission === 'unsupported'
               }
@@ -142,7 +148,7 @@ export function NotificationSettings(): ReactElement {
             {t(`notifications.permission.${device.permission}`)}
           </Typography>
         ) : null}
-        {app.syncWebPush && device.preferences.browser ? (
+        {app.syncWebPush && isBrowserOn ? (
           <Typography
             variant="caption"
             color="text.secondary"
@@ -175,7 +181,7 @@ export function NotificationSettings(): ReactElement {
           control={
             <Switch
               checked={device.preferences.showText}
-              disabled={saveDevice.isPending || !device.preferences.browser}
+              disabled={saveDevice.isPending || !isBrowserOn}
               slotProps={{
                 input: { 'data-testid': 'notification-text' } as object
               }}

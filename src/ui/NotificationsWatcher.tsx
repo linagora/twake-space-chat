@@ -73,13 +73,37 @@ export function NotificationsWatcher(): null {
     [app, navigate]
   )
 
-  // Notifications with the tab closed follow this device; kept in line at start
+  // Notifications with the tab closed follow this device; kept in line at
+  // start. On by default (D71): the browser asks its permission at the first
+  // click or key of the user, as it refuses to ask at load
   useEffect(() => {
-    void app.syncWebPush?.({
-      lang,
-      body: t('notifications.pushBody'),
-      inRoom: t('notifications.pushInRoom')
-    })
+    const syncWebPush = (): void => {
+      void app.syncWebPush?.({
+        lang,
+        body: t('notifications.pushBody'),
+        inRoom: t('notifications.pushInRoom'),
+        encryptedBody: t('notifications.pushEncryptedBody')
+      })
+    }
+    syncWebPush()
+    const { preferences, permission } = app.fetchNotificationDevice()
+    if (!preferences.browser || permission !== 'default') return undefined
+    const ask = (event: Event): void => {
+      stop()
+      void app
+        .saveNotificationDevice(
+          preferences,
+          event.type === 'keydown' ? 'keyboard' : 'pointer'
+        )
+        .then(syncWebPush)
+    }
+    const stop = (): void => {
+      document.removeEventListener('click', ask, true)
+      document.removeEventListener('keydown', ask, true)
+    }
+    document.addEventListener('click', ask, true)
+    document.addEventListener('keydown', ask, true)
+    return stop
   }, [app, lang, t])
 
   const unreadRooms = (rooms ?? []).filter(entry =>

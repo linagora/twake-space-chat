@@ -11,7 +11,12 @@ const CONFIG = {
   gatewayUrl: 'https://push.test/notify',
   appId: 'app.test'
 }
-const CONTENT = { lang: 'en', body: 'New message', inRoom: 'in' }
+const CONTENT = {
+  lang: 'en',
+  body: 'New message',
+  inRoom: 'in',
+  encryptedBody: 'You have an encrypted message'
+}
 
 const setup = (): {
   notifier: InMemoryNotifier
@@ -51,6 +56,24 @@ describe('syncWebPush', () => {
     await sync()
 
     expect([...pusher.pushers.values()][0]?.showText).toBe(false)
+  })
+
+  it('ends switched off when the user switches off during a sync', async () => {
+    const { notifier, subscriber, pusher, sync } = setup()
+    // The homeserver answers late, as it does over the network
+    const save = pusher.save.bind(pusher)
+    pusher.save = async (...args) => {
+      await new Promise(resolve => setTimeout(resolve, 10))
+      await save(...args)
+    }
+
+    const opening = sync()
+    notifier.preferences = { browser: false, sound: false, showText: true }
+    const switchedOff = sync()
+
+    await Promise.all([opening, switchedOff])
+    expect(subscriber.subscription).toBeNull()
+    expect(pusher.pushers.size).toBe(0)
   })
 
   it('removes both when the user switches them off', async () => {

@@ -60,7 +60,7 @@ async function keyOf(
 
 /**
  * The Matrix session of this browser, kept when its tabs close (DECISION.md
- * D71): sealed with the key of the browser, checked with `whoami` before use,
+ * D72): sealed with the key of the browser, checked with `whoami` before use,
  * removed at sign-out.
  */
 export async function storePersistentSession(

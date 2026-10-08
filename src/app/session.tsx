@@ -78,7 +78,7 @@ const CALLBACK_PATH = '/callback'
 // Set when the server ended the session: the sign-in screen says why
 const SESSION_ENDED_KEY = 'twake-chat.session-ended'
 
-// The Matrix session outlives the tabs, sealed in IndexedDB (D71)
+// The Matrix session outlives the tabs, sealed in IndexedDB (D72)
 const sessionVault = indexedDbSessionVault()
 
 export type SessionState =

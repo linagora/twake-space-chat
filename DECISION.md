@@ -383,7 +383,7 @@ The key lives in `e2e/.env` (`OPENROUTER_API_KEY`), untracked and readable by
 its owner only, or in the environment (CI secret). Model:
 `anthropic/claude-sonnet-5.5`.
 
-## D16. The Matrix session lives as long as the tab (decided, 2026-10-05; replaced by D71)
+## D16. The Matrix session lives as long as the tab (decided, 2026-10-05; replaced by D72)
 
 Deviates from `twake-react-app` section 8 (tokens in memory only) for the
 Matrix access token, not for the SSO tokens. With the token in memory, every
@@ -1026,7 +1026,7 @@ condition on `TWAKE_SPACE_URL`.
   its confirmation page (not framable) stops the silent sign-in; the page
   where a new account picks its name or consents is not framable either:
   the popup covers it.
-- The session is the one of the browser (D71): the frames of Twake Space share
+- The session is the one of the browser (D72): the frames of Twake Space share
   it, so another space boots without signing in again. A new frame waits up
   to 5 s for the lock of the old one (D19) before saying another tab holds
   the session.
@@ -1597,7 +1597,7 @@ In the frame of Twake Space (D39), Chat shows the theme of Space's page.
   from the theme shown: a choice of the system stays one.
 - The language has no such message: it still follows D68.
 
-## D70. Closed-tab push reaches the user whatever is open (decided, 2026-10-08; updates D22 and D62)
+## D70. Closed-tab push reaches the user whatever is open (decided, 2026-10-08; updates D22 and D62; completed by D71)
 
 - Bug: the worker kept quiet as soon as any window of the app existed. The
   frame of Twake Space (`/embed/`, which never notifies, D39) and a hidden tab
@@ -1627,7 +1627,23 @@ In the frame of Twake Space (D39), Chat shows the theme of Space's page.
   not there anyway.
 - Analytics: none (no new user action).
 
-## D71. The Matrix session outlives the tabs, sealed (decided by Clément, 2026-10-08; replaces D16)
+## D71. Notifications on by default; an encrypted push says so (decided, 2026-10-08, Clément; updates D22 and D70)
+
+- Browser notifications, and so web push, are on by default, as in the
+  Flutter client. A browser refuses to ask its permission at load: the first
+  click or key of the user in the app asks it (`NotificationsWatcher`), then
+  the pusher is set. Refused, they stay off (the device saves the choice).
+  The switch of the settings shows on only once the browser allows it. A
+  device that saved `browser: false` before keeps it.
+- With the tab closed, an encrypted message shows « You have an encrypted
+  message » (`encrypted_body` in the `default_payload`, in the language of
+  the account). No decryption in the worker (D70).
+- `syncWebPush` runs one at a time: a sync started when the settings open
+  could set the pusher after the user switched it off.
+- Analytics: the answer to the permission is `notification_device_changed`,
+  as when the user flips the switch.
+
+## D72. The Matrix session outlives the tabs, sealed (decided by Clément, 2026-10-08; replaces D16)
 
 Asked by Clément: closing every tab must not sign the user out, and several
 tabs share one session.
@@ -1654,7 +1670,7 @@ tabs share one session.
   the session sealed under the lost one no longer opens and that tab goes
   through the SSO again.
 
-## D72. No Scribe in a private encrypted conversation (decided by Clément, 2026-10-08; completes D53)
+## D73. No Scribe in a private encrypted conversation (decided by Clément, 2026-10-08; completes D53)
 
 The AI of Twake Assistant reads the text it rewrites or translates: a direct
 room that is encrypted never offers the Scribe (composer chip, and the
