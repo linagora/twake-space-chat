@@ -1720,6 +1720,7 @@ shows it, and the organisation, the user, the channel and any member can turn
 it off for their messages.
 
 Before the pilot: review by the DPO and a data protection impact assessment
+([draft](docs/dpia-assistant-suggestions.md))
 (the other members of a channel are data subjects). A browser-side detector
 that sends only the intent, on click, may later bring suggestions to encrypted
 rooms.
