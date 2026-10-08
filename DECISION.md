@@ -1221,7 +1221,7 @@ frames (twake-space#227, #238); the contract comes from the published
   button, which opens the popup of D39.
 - `/embed/overlay.html` is an empty page of Chat's origin, which Twake Space
   frames next to the frame of the app (nginx serves the file, not the app).
-  The dialogs do not use it yet: portalling them into it is for later.
+  The dialogs render into it (D111).
 - To decide: a link to another room leaves `/embed/rooms/<id>`, so Twake
   Space sees another resource and brings the frame back. D39 said such links
   open the full Chat inside the frame; in embed mode that is an open
@@ -2342,3 +2342,39 @@ page of Space, without leaving the space.
   browser partitions them otherwise). With the page of Space hidden, the
   push worker and, later, Space may both notify.
 - Analytics: none; the answer is `call_joined`, as before.
+
+## D111. The dialogs of the Chat tab cover the whole page of Twake Space (decided, 2026-10-08; completes D43)
+
+Asked by Quentin: inside Twake Space the image viewer, and every other
+dialog of Chat, opened centred in the frame of the tab, while those of Mail
+and Tasks cover the whole page. Chat now draws them on its overlay (ADR 010
+of Twake Space): `/embed/overlay.html`, the frame Twake Space names
+`<name of the frame>:overlay`, shown within the region the app reports
+(`twake-embed:overlay-region`).
+
+- The overlay is the reference one of `@linagora/twake-mui` (`SpaceOverlay`,
+  from 10.4.0; Chat takes 12, with its peer `cozy-intent`, and a size
+  budget raised to 880 kB gzip for its index, which keeps every component).
+  On the embed route, `connectChatOverlay` (`src/app/twakeSpace.ts`) connects it
+  with `reportOverlayRegion` of `@linagora/twake-embed`, and its
+  `overlayThemeOptions` give every `Dialog` the body of the overlay as its
+  container. It copies the styles of the app there and gives the focus back
+  to the frame when a dialog closes. Off Twake Space, or in a frame Twake
+  Space gives no overlay, nothing changes: the dialogs stay in the page.
+- Two dialogs stay in the frame: the picker of Drive (`IntentDialog`, the
+  iframe of the service talks to the window of its parent, and
+  cozy-interapp listens on the window of the app) and the verification of a
+  device (`DeviceVerificationDialog`, the camera that scans the QR code is
+  the one Twake Space gives the frame of Chat). Menus and popovers stay in
+  the frame too, unless opened from a dialog.
+- During a call the frame of Chat floats over the page of Twake Space
+  (D47), above the overlay: a dialog opened then stays in the frame
+  (`claimPage`). The call itself keeps its frame, unchanged.
+- What a dialog listens to is its own element, not the window of the app:
+  the keys of the image viewer go to the overlay.
+- Known limits, as for Mail and Tasks: a dialog goes full screen on the
+  width of the frame of Chat, not of the page (`useBreakpoints` of
+  twake-mui reads the window of the app); closed, it gives the focus back
+  to what had it in the frame, not to where its own code sends it (the
+  link dialog sends it to the composer while Twake Space still holds the
+  frame inert).

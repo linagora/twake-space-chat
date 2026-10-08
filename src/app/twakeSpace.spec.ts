@@ -1,8 +1,12 @@
 /** @jest-environment jsdom */
+import { type SpaceOverlay } from '@linagora/twake-mui'
+
 import {
   claimPage,
+  connectChatOverlay,
   connectTwakeSpace,
   getTwakeSpace,
+  offTheCall,
   syncEmbedHistory
 } from './twakeSpace'
 
@@ -162,6 +166,32 @@ describe('the contract with Twake Space', () => {
       { type: 'twake-embed:login-required' },
       SPACE
     )
+  })
+
+  it('has no overlay when the app is not framed', () => {
+    Object.defineProperty(window, 'parent', {
+      value: window,
+      configurable: true
+    })
+    connectTwakeSpace()
+    expect(connectChatOverlay()).toBeNull()
+  })
+
+  it('keeps the dialogs in the frame while a call takes the page', () => {
+    connectTwakeSpace()
+    greet(parent)
+    const body = document.createElement('body')
+    const overlay: SpaceOverlay = {
+      getStatus: () => 'connected',
+      getBody: () => body,
+      subscribe: () => () => undefined
+    }
+    const dialogs = offTheCall(overlay)
+    expect(dialogs.getBody()).toBe(body)
+    const release = claimPage()
+    expect(dialogs.getBody()).toBeNull()
+    release()
+    expect(dialogs.getBody()).toBe(body)
   })
 
   it('keeps the whole page of Twake Space while a ring or a call asks for it', () => {

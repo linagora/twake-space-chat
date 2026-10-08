@@ -4,7 +4,7 @@ import { credentials, expect } from 'e2e'
 import { expectNoAxeViolations } from './a11y'
 import { signIn } from './flows'
 import { createRoom } from './rooms'
-import { FRAME, SPACE_PAGE, spacePage } from './space'
+import { FRAME, OVERLAY, SPACE_PAGE, spacePage } from './space'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
@@ -120,6 +120,87 @@ test('Twake Space frames the chat of a space: messages, composer, info panel', a
   await expect(chat.getByTestId('info-panel')).toHaveCount(0)
   // The page of Twake Space never moved: the frame did it all
   expect(await browser.url()).toContain(SPACE_PAGE)
+})
+
+test('in Twake Space, the dialogs and the image viewer cover its whole page', async fixtures => {
+  const { app, browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const roomId = await createRoom(`Overlay ${stamp}`, `overlay ${stamp}`)
+  await browser.route(`**${SPACE_PAGE}`, route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      body: spacePage(roomId)
+    })
+  )
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  await app.open(SPACE_PAGE)
+  const chat = browser.frameLocator('iframe[title="Chat"]')
+  const overlay = browser.frameLocator(`iframe[name="${OVERLAY}"]`)
+  await expect(chat.getByTestId('timeline')).toContainText(`overlay ${stamp}`, {
+    timeout: 30_000
+  })
+
+  // The dialog of an attachment opens on the overlay, not in the frame
+  for (const caption of ['First photo', 'Second photo']) {
+    await chat
+      .getByTestId('composer-file')
+      .setInputFiles(new URL('../fixtures/photo.png', import.meta.url).pathname)
+    await expect(chat.getByTestId('attachment-caption')).toHaveCount(0)
+    await overlay.getByTestId('attachment-caption').fill(caption)
+    await overlay.getByTestId('attachment-send').click()
+    await expect(
+      chat.getByTestId('image-preview').getByRole('img', { name: caption })
+    ).toBeVisible({ timeout: 30_000 })
+  }
+
+  await chat.getByTestId('image-preview').last().click()
+  const viewer = overlay.getByTestId('image-viewer')
+  await expect(viewer.getByRole('img', { name: 'Second photo' })).toBeVisible()
+  await expect(chat.getByTestId('image-viewer')).toHaveCount(0)
+  // Twake Space shows the whole overlay, and its backdrop dims the page,
+  // taller than the frame of Chat
+  await expect
+    .poll(() =>
+      browser.evaluate(() =>
+        (window as unknown as { regions: unknown[] }).regions.at(-1)
+      )
+    )
+    .toBe('full')
+  // The overlay is of the same origin as the page of the tests: read inside it
+  expect(
+    await browser.evaluate(() => {
+      const frame = document.querySelector<HTMLIFrameElement>(
+        'iframe[title="Chat overlay"]'
+      )
+      const backdrop =
+        frame?.contentDocument?.querySelector('.MuiBackdrop-root')
+      return backdrop
+        ? backdrop.getBoundingClientRect().height === window.innerHeight
+        : 'no backdrop'
+    })
+  ).toBe(true)
+  // Its keys reach it there
+  await browser.keyboard.press('ArrowLeft')
+  await expect(viewer).toContainText('2 of 2')
+  await viewer.getByLabel('Close').click()
+  await expect(viewer).toBeHidden()
+
+  // Closed, the overlay shows nothing again and the frame takes the clicks
+  await expect
+    .poll(() =>
+      browser.evaluate(() =>
+        (window as unknown as { regions: unknown[] }).regions.at(-1)
+      )
+    )
+    .toEqual([])
+  await chat.getByTestId('composer-input').fill(`after the viewer ${stamp}`)
+  await chat.getByTestId('composer-send').click()
+  await expect(chat.getByTestId('timeline')).toContainText(
+    `after the viewer ${stamp}`
+  )
 })
 
 test('the frame reports its path and never adds a history entry', async fixtures => {

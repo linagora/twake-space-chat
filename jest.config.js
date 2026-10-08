@@ -37,6 +37,9 @@ export default {
       '<rootDir>/node_modules/@linagora/twake-oidc/dist/index.js',
     '^@linagora/twake-mui$':
       '<rootDir>/node_modules/@linagora/twake-mui/dist/index.js',
+    // The Markdown of twake-mui, which Chat does not use, on the whole
+    // unified ecosystem, published as ES modules only
+    '^(react-markdown|remark-gfm)$': '<rootDir>/src/test/esmStub.cjs',
     '^@/(.*)$': '<rootDir>/src/$1'
   }
 }

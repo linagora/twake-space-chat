@@ -3,6 +3,7 @@ import {
   embedRoute,
   type TwakeSpaceConnection
 } from '@linagora/twake-embed'
+import { connectSpaceOverlay, type SpaceOverlay } from '@linagora/twake-mui'
 
 /**
  * The contract between Twake Space and the app it frames (ADR 010,
@@ -65,4 +66,24 @@ export function syncEmbedHistory(
   const show = (roomId: string, path: string): void | Promise<void> =>
     navigate(embedRoute(EMBED_ROOMS_PREFIX, roomId) + path, { replace: true })
   return space.syncHistory({ onLoad: show, onNavigate: show })
+}
+
+/**
+ * The overlay of Twake Space (D111), on which the dialogs cover its whole
+ * page: null off Twake Space, or when it frames no overlay. Its body is null
+ * while a call or a ring takes the page (`claimPage`), so that a dialog
+ * opened then stays in the frame.
+ */
+export function connectChatOverlay(): SpaceOverlay | null {
+  const space = connection
+  if (space === null) return null
+  const overlay = connectSpaceOverlay(space.reportOverlayRegion)
+  return overlay === null ? null : offTheCall(overlay)
+}
+
+export function offTheCall(overlay: SpaceOverlay): SpaceOverlay {
+  return {
+    ...overlay,
+    getBody: () => (pageClaims > 0 ? null : overlay.getBody())
+  }
 }

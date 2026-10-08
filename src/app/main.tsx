@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode, useEffect, type ReactElement } from 'react'
 import { createRoot } from 'react-dom/client'
 
-import { TwakeMuiThemeProvider } from '@linagora/twake-mui'
+import { overlayThemeOptions, TwakeMuiThemeProvider } from '@linagora/twake-mui'
 
 import { App } from '@/ui/App'
 import { useDisplayPreferences } from '@/ui/displayPreferences'
@@ -17,8 +17,8 @@ import { startErrorReporting } from './errorReporting'
 import { I18nProvider } from './i18n'
 import { findPreferredLanguage } from './languages'
 import { SessionProvider } from './session'
-import { ACCESSIBLE_THEME } from './theme'
-import { connectTwakeSpace } from './twakeSpace'
+import { ACCESSIBLE_THEME, withThemeOptions } from './theme'
+import { connectChatOverlay, connectTwakeSpace } from './twakeSpace'
 
 // The popup or hidden frame of a sign-in in Twake Space hands its answer
 // over, and the app does not start in it.
@@ -32,6 +32,12 @@ const config = await loadConfig()
 connectTwakeSpace()
 // The room is a part of Space there: no wallpaper of Twake Chat (D99)
 if (isEmbedded()) document.documentElement.dataset.embedded = ''
+// Its dialogs cover the page of Twake Space, on the overlay it frames (D111)
+const overlay = isEmbedded() ? connectChatOverlay() : null
+const theme =
+  overlay === null
+    ? ACCESSIBLE_THEME
+    : withThemeOptions(ACCESSIBLE_THEME, overlayThemeOptions(overlay))
 const errorHandlers = await startErrorReporting(config.sentry)
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } }
@@ -46,7 +52,7 @@ function Root(): ReactElement {
     document.documentElement.lang = lang
   }, [lang])
   return (
-    <TwakeMuiThemeProvider themeOptions={ACCESSIBLE_THEME}>
+    <TwakeMuiThemeProvider themeOptions={theme}>
       <I18nProvider lang={lang}>
         <QueryClientProvider client={queryClient}>
           <SessionProvider config={config}>
