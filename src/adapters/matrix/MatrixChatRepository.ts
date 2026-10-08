@@ -6,10 +6,7 @@ import {
   MatrixEventEvent,
   MsgType,
   ConditionKind,
-  PushRuleActionName,
   PushRuleKind,
-  TweakName,
-  type PushRuleAction,
   RelationType,
   THREAD_RELATION_TYPE,
   ReceiptType,
@@ -44,7 +41,6 @@ import {
   type SendMessageError
 } from '@/application/ports/ChatRepository'
 import { type SearchIndex } from '@/application/ports/SearchIndex'
-import {} from '@/domain/activity'
 import { type AttachmentUpload, type UploadProgress } from '@/domain/attachment'
 import { type BotCommand } from '@/domain/botCommand'
 import { type Mention, type RoomMember } from '@/domain/mention'
@@ -86,6 +82,7 @@ import {
   type ThreadPrefEntry
 } from '@/domain/threadFollow'
 
+import { MatrixNotificationSettings } from './MatrixNotificationSettings'
 import {
   buildCommandContent,
   isBotMember,
@@ -125,13 +122,10 @@ import {
 } from './readMessages'
 import { readThreadStates } from './readThreadStates'
 import {
-  DIRECT_RULES,
-  GROUP_RULES,
   MARKED_UNREAD_TYPES,
   MATRIX_TAGS,
   readNotificationLevel,
   readDirectRooms,
-  readNotificationSettings,
   readRoomTag
 } from './roomFlags'
 import { readResolvedThreadIds, THREAD_RESOLVED } from './threadResolved'
@@ -160,6 +154,7 @@ export class MatrixChatRepository implements ChatRepository {
   readonly #client: MatrixClient
   readonly #snapshots = new Map<string, SlidingSyncRoomSnapshot>()
   readonly #slidingSync: SlidingSync
+  readonly #notifications: MatrixNotificationSettings
   #syncState: SyncState = 'initial'
   readonly #listeners = new Set<() => void>()
   /** By room, then by thread (`main` included): the receipts this device sent. */
@@ -180,6 +175,7 @@ export class MatrixChatRepository implements ChatRepository {
   ) {
     this.#client = client
     this.#slidingSync = slidingSync
+    this.#notifications = new MatrixNotificationSettings(client)
     if (searchIndex) this.#feed(searchIndex)
     slidingSync.on(SlidingSyncEvent.Lifecycle, state => {
       if (
@@ -385,95 +381,21 @@ export class MatrixChatRepository implements ChatRepository {
     return { ok: true }
   }
 
-  /** The push rules of the user, as sliding sync brings them. */
-  #pushRules(): unknown {
-    return this.#client.getAccountData(EventType.PushRules)?.getContent()
-  }
-
-  /**
-   * Writes the rules of the level through the push rules API: the client
-   * never loads them (loaded at start, they broke device verification,
-   * DECISION.md); the new rules come back with the sync.
-   */
-  async saveNotificationLevel(
+  saveNotificationLevel(
     roomId: string,
     level: NotificationLevel
   ): Promise<Result<RoomRequestError>> {
-    if (!this.#client.getRoom(roomId)) {
-      return { ok: false, error: 'room_not_found' }
-    }
-    const remove = (kind: PushRuleKind): Promise<unknown> =>
-      // Absent: nothing to remove
-      this.#client.deletePushRule('global', kind, roomId).catch(() => undefined)
-    try {
-      await remove(PushRuleKind.Override)
-      await remove(PushRuleKind.RoomSpecific)
-      if (level === 'none') {
-        await this.#client.addPushRule(
-          'global',
-          PushRuleKind.Override,
-          roomId,
-          {
-            actions: [],
-            conditions: [
-              {
-                kind: ConditionKind.EventMatch,
-                key: 'room_id',
-                pattern: roomId
-              }
-            ]
-          }
-        )
-      }
-      if (level === 'mentions') {
-        await this.#client.addPushRule(
-          'global',
-          PushRuleKind.RoomSpecific,
-          roomId,
-          { actions: [] }
-        )
-      }
-    } catch {
-      return { ok: false, error: 'request_failed' }
-    }
-    return { ok: true }
+    return this.#notifications.saveNotificationLevel(roomId, level)
   }
 
   fetchNotificationSettings(): Promise<NotificationSettings> {
-    return Promise.resolve(readNotificationSettings(this.#pushRules()))
+    return this.#notifications.fetchNotificationSettings()
   }
 
-  async saveNotificationSettings(
+  saveNotificationSettings(
     settings: NotificationSettings
   ): Promise<Result<RoomRequestError>> {
-    const actionsFor = (level: 'all' | 'mentions'): PushRuleAction[] =>
-      level === 'all'
-        ? [
-            PushRuleActionName.Notify,
-            { set_tweak: TweakName.Sound, value: 'default' }
-          ]
-        : []
-    try {
-      for (const ruleId of DIRECT_RULES) {
-        await this.#client.setPushRuleActions(
-          'global',
-          PushRuleKind.Underride,
-          ruleId,
-          actionsFor(settings.directMessages)
-        )
-      }
-      for (const ruleId of GROUP_RULES) {
-        await this.#client.setPushRuleActions(
-          'global',
-          PushRuleKind.Underride,
-          ruleId,
-          actionsFor(settings.groups)
-        )
-      }
-    } catch {
-      return { ok: false, error: 'request_failed' }
-    }
-    return { ok: true }
+    return this.#notifications.saveNotificationSettings(settings)
   }
 
   #maxUploadSize: Promise<number | null> | null = null
@@ -551,7 +473,10 @@ export class MatrixChatRepository implements ChatRepository {
     const room = this.#client.getRoom(roomId)
     return Promise.resolve(
       room
-        ? readRoomInfo(room, readNotificationLevel(this.#pushRules(), roomId))
+        ? readRoomInfo(
+            room,
+            readNotificationLevel(this.#notifications.pushRules(), roomId)
+          )
         : null
     )
   }
@@ -1171,7 +1096,10 @@ export class MatrixChatRepository implements ChatRepository {
     const tag = localEcho(this.#tags.get(roomId), syncedTag)
     if (tag.isEchoed) this.#tags.delete(roomId)
     return Promise.resolve({
-      notificationLevel: readNotificationLevel(this.#pushRules(), roomId),
+      notificationLevel: readNotificationLevel(
+        this.#notifications.pushRules(),
+        roomId
+      ),
       isMarkedUnread: markedUnread.value,
       tag: tag.value
     })
