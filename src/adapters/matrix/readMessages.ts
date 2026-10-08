@@ -1,7 +1,11 @@
 import {
+  Direction,
   EventStatus,
   EventType,
+  Filter,
   RelationType,
+  type EventTimeline,
+  type MatrixClient,
   type MatrixEvent,
   type Room
 } from 'matrix-js-sdk'
@@ -23,7 +27,7 @@ import { liveState } from './liveState'
 import { readAttachment, readCaption } from './matrixAttachments'
 import { displayNameOf } from './members'
 import { readersOf } from './messageReaders'
-import { isPollStart, readPoll, readPollStart } from './polls'
+import { START_TYPES, isPollStart, readPoll, readPollStart } from './polls'
 import { readBody } from './readBody'
 import { readThreadSummaries } from './readThreadSummaries'
 
@@ -292,16 +296,49 @@ export function toMessage(
   }
 }
 
+const isListedMessage = (event: MatrixEvent): boolean =>
+  (isShownMessage(event) || isDeletedMessage(event)) && isInMainTimeline(event)
+
 /** The last message of the main timeline, deleted ones included. */
 export function findLastMessage(room: Room): MatrixEvent | undefined {
-  return room
-    .getLiveTimeline()
-    .getEvents()
-    .findLast(
-      event =>
-        (isShownMessage(event) || isDeletedMessage(event)) &&
-        isInMainTimeline(event)
-    )
+  return room.getLiveTimeline().getEvents().findLast(isListedMessage)
+}
+
+/** Events older than the timeline still wait on the server. */
+export function hasHistoryBeyond(timeline: EventTimeline): boolean {
+  // A new room gets a pagination token from the sync, but its history
+  // starts at its creation, already in the timeline.
+  if (timeline.getEvents().some(event => event.getType() === 'm.room.create'))
+    return false
+  return (timeline.getPaginationToken(Direction.Backward) ?? null) !== null
+}
+
+const MESSAGE_TYPES = [
+  EventType.RoomMessage,
+  EventType.RoomMessageEncrypted,
+  ...START_TYPES
+]
+// Edits and thread replies share these types: a few, to reach a message
+const BEYOND_SYNC_PAGE = 10
+
+/**
+ * The last message the server holds, for a room whose sync window has none:
+ * what the Flutter client asks too (`/messages` filtered on message types).
+ */
+export async function fetchLastMessage(
+  client: MatrixClient,
+  roomId: string
+): Promise<MatrixEvent | undefined> {
+  const filter = new Filter(client.getUserId())
+  filter.setDefinition({ room: { timeline: { types: MESSAGE_TYPES } } })
+  const response = await client.createMessagesRequest(
+    roomId,
+    null,
+    BEYOND_SYNC_PAGE,
+    Direction.Backward,
+    filter
+  )
+  return response.chunk.map(client.getEventMapper()).find(isListedMessage)
 }
 
 /**

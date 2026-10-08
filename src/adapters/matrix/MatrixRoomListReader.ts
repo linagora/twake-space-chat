@@ -1,4 +1,9 @@
-import { EventType, type MatrixClient } from 'matrix-js-sdk'
+import {
+  EventType,
+  type MatrixClient,
+  type MatrixEvent,
+  type Room as ClientRoom
+} from 'matrix-js-sdk'
 import { type SlidingSync } from 'matrix-js-sdk/lib/sliding-sync'
 
 import {
@@ -26,7 +31,9 @@ import {
 } from './normalizeSlidingSyncRoom'
 import { readMainState } from './readMainState'
 import {
+  fetchLastMessage,
   findLastMessage,
+  hasHistoryBeyond,
   readRoomAvatar,
   readRoomPreview
 } from './readMessages'
@@ -57,6 +64,10 @@ export class MatrixRoomListReader implements RoomList {
   readonly #tags = new Map<string, RoomTag | null>()
   /** « Mark as unread » chosen here, shown before the sync confirms it. */
   readonly #markedUnread = new Map<string, boolean>()
+  /** By room, the last message past the sync window: null while asked or none. */
+  readonly #lastBeyondSync = new Map<string, MatrixEvent | null>()
+  /** One request at a time: a large account would send them all at once. */
+  #lastBeyondSyncQueue = Promise.resolve()
 
   constructor(
     client: MatrixClient,
@@ -99,7 +110,12 @@ export class MatrixRoomListReader implements RoomList {
         })
         .map(([roomId, snapshot]) => {
           const room = this.#client.getRoom(roomId)
-          const lastEvent = room ? findLastMessage(room) : undefined
+          const lastEvent = room
+            ? (findLastMessage(room) ??
+              (snapshot.room.isSpace
+                ? undefined
+                : this.#lastMessageBeyondSync(room)))
+            : undefined
           // The SDK decrypts the last event of a room, which may turn out to
           // be a reaction: the message before it is asked for here
           if (lastEvent) decryptShown(this.#client, [lastEvent])
@@ -112,9 +128,7 @@ export class MatrixRoomListReader implements RoomList {
               parentSpaceIds: getParentSpaceIds(this.#snapshots, roomId)
             },
             // The last message, else the creation: never a state event, which
-            // a bridge rewrites in bursts and would reorder the list for nothing.
-            // ponytail: sees the 20 events of the sync only; sort on
-            // room.getBumpStamp() (MSC4186) if a message hides behind more
+            // a bridge rewrites in bursts and would reorder the list for nothing
             lastActivityAt: lastEvent?.getTs() ?? snapshot.room.createdAt ?? 0,
             // The line under the name of the room in the list
             lastMessage:
@@ -124,6 +138,32 @@ export class MatrixRoomListReader implements RoomList {
           }
         })
     )
+  }
+
+  /**
+   * A bridge can push the last message out of the 20 events of the sync: it
+   * is asked once to the server, and the list refreshes when it comes.
+   */
+  #lastMessageBeyondSync(room: ClientRoom): MatrixEvent | undefined {
+    const known = this.#lastBeyondSync.get(room.roomId)
+    if (known !== undefined) return known ?? undefined
+    if (!hasHistoryBeyond(room.getLiveTimeline())) return undefined
+    this.#lastBeyondSync.set(room.roomId, null)
+    this.#lastBeyondSyncQueue = this.#lastBeyondSyncQueue.then(() =>
+      this.#askLastMessage(room.roomId)
+    )
+    return undefined
+  }
+
+  async #askLastMessage(roomId: string): Promise<void> {
+    try {
+      const event = await fetchLastMessage(this.#client, roomId)
+      if (!event) return
+      this.#lastBeyondSync.set(roomId, event)
+      this.#notify()
+    } catch {
+      // ponytail: not asked again this session; the room keeps its creation
+    }
   }
 
   directRoomIds(): Set<string> {

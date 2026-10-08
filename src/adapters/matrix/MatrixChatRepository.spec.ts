@@ -212,6 +212,63 @@ describe('MatrixChatRepository', () => {
     ])
   })
 
+  it('asks the server for a last message the sync window no longer holds', async () => {
+    const { repository, receive, client } = setup()
+    const room = new Room(ROOM_ID, client, '@alice:twake.app')
+    room.updateMyMembership('join')
+    const timeline = room.getLiveTimeline()
+    timeline.initialiseState([])
+    timeline.setPaginationToken('p1', Direction.Backward)
+    await room.addLiveEvents(
+      [
+        new MatrixEvent({
+          event_id: '$levels',
+          room_id: ROOM_ID,
+          sender: '@bridge:twake.app',
+          type: EventType.RoomPowerLevels,
+          state_key: '',
+          origin_server_ts: 20,
+          content: {}
+        })
+      ],
+      { addToState: false }
+    )
+    client.store.storeRoom(room)
+    const ask = jest.spyOn(client, 'createMessagesRequest').mockResolvedValue({
+      start: 's',
+      chunk: [
+        {
+          event_id: '$message',
+          room_id: ROOM_ID,
+          sender: '@bob:twake.app',
+          type: EventType.RoomMessage,
+          origin_server_ts: 10,
+          content: { msgtype: 'm.text', body: 'hello' }
+        }
+      ]
+    })
+    receive(ROOM_ID, {
+      name: 'General',
+      required_state: [stateEvent('m.room.create', {})],
+      timeline: []
+    })
+    // The notice of the sync goes first
+    await Promise.resolve()
+    const refreshed = new Promise<void>(resolve => {
+      repository.subscribe(resolve)
+    })
+
+    const before = await repository.roomList.fetchRoomList()
+    await refreshed
+    const after = await repository.roomList.fetchRoomList()
+    await repository.roomList.fetchRoomList()
+
+    expect(before[0]?.lastActivityAt).toBe(0)
+    expect(after[0]?.lastActivityAt).toBe(10)
+    expect(after[0]?.lastMessage?.text).toBe('hello')
+    expect(ask).toHaveBeenCalledTimes(1)
+  })
+
   it('knows nothing of a room the sync did not send', async () => {
     const { repository } = setup()
 
