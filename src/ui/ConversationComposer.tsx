@@ -27,7 +27,7 @@ import { useScribe } from './useScribe'
  * The composer of a conversation, in the room or in a thread: the same
  * suggestions (people, commands of the assistant, emojis), formatting,
  * Scribe, emoji picker and sources of files. The pane keeps what is its own:
- * the voice message, the poll, the typing state.
+ * the voice message, the poll.
  */
 export function ConversationComposer({
   roomId,
@@ -56,7 +56,7 @@ export function ConversationComposer({
   onTextChange?: (text: string) => void
 } & Pick<
   ComposerProps,
-  'insertion' | 'typing' | 'focusKey' | 'voice' | 'poll'
+  'insertion' | 'focusKey' | 'voice' | 'poll'
 >): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()

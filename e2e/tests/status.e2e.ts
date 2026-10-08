@@ -4,7 +4,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, signIn } from './flows'
+import { openRoom, showRoomInfo, signIn } from './flows'
 import { bobReadsStatusOf, bobSetsStatus, createRoom } from './rooms'
 
 afterEach(async ({ browser }) => {
@@ -32,6 +32,12 @@ test('the status of bob shows in his profile and in the direct room', async fixt
   await expect(screen.getByText(status, { exact: true }).first()).toBeVisible({
     timeout: 30_000
   })
+  // A direct message, never « 2 members »
+  await expect(
+    screen.getByRole('main').getByTestId('pane-header')
+  ).not.toContainText('members')
+  await showRoomInfo(fixtures)
+  await expect(screen.getByTestId('info-panel')).not.toContainText('2 members')
 })
 
 test('a user sets their status, then clears it', async fixtures => {

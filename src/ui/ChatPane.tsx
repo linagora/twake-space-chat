@@ -12,12 +12,12 @@ import { type ComposerSuggestion } from '@/ds/Composer/Composer'
 import { DropZone } from '@/ds/DropZone/DropZone'
 import { EmptyConversation } from '@/ds/EmptyConversation/EmptyConversation'
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { Loading } from '@/ds/Loading/Loading'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { SearchMatchBar } from '@/ds/SearchMatchBar/SearchMatchBar'
 import { Stack } from '@/ds/Stack/Stack'
 import { Timeline } from '@/ds/Timeline/Timeline'
-import { TypingIndicator } from '@/ds/TypingIndicator/TypingIndicator'
 
 import { BackToList, ListFoldButton } from './BackToList'
 import { ConversationComposer } from './ConversationComposer'
@@ -304,11 +304,16 @@ export function ChatPane({
         // The avatar, the name and the members open the info of the room
         onTitleClick={isEmbedded ? undefined : onToggleInfo}
         titleActionLabel={t('info.show')}
+        // « Pierre is typing… » in place of the members, as in the Flutter
+        // client; a direct message never counts its two members
         subtitle={
           view
-            ? (peerStatus ??
+            ? (typingLabel ??
+              peerStatus ??
               peerPresence ??
-              t('info.members', { smart_count: view.info.memberCount }))
+              (isDirect
+                ? undefined
+                : t('info.members', { smart_count: view.info.memberCount })))
             : undefined
         }
         actions={
@@ -428,10 +433,8 @@ export function ChatPane({
           {attachments.outgoing}
         </Timeline>
         {uploads.progress}
-        {/* The composer shows it on its edge */}
-        {mayPost && !voice.recorder ? null : (
-          <TypingIndicator label={typingLabel} />
-        )}
+        {/* The header shows it; a screen reader hears it */}
+        <LiveStatus text={typingLabel ?? ''} />
         {identityWarnings.slice(0, 1).map(person => (
           <Alert
             key={person.userId}
@@ -483,7 +486,6 @@ export function ChatPane({
             report={setProblem}
             hasScribe={!isPrivateEncrypted}
             insertion={mentionInsertion}
-            typing={typingLabel}
             focusKey={roomId}
             onTextChange={text => {
               app.notifyTyping(roomId, text.trim() !== '')

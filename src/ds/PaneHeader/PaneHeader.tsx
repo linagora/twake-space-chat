@@ -163,6 +163,7 @@ export function PaneHeader({
               color="text.secondary"
               component="p"
               noWrap
+              data-testid="pane-subtitle"
             >
               {subtitle}
             </Typography>

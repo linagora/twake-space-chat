@@ -97,8 +97,8 @@ export function InfoPanel({
   const queryClient = useQueryClient()
   const { data: view } = useQuery(chatViewQuery(app, accountKey, roomId))
   const { data: rooms } = useQuery(roomListQuery(app, accountKey))
-  const isSpace =
-    rooms?.find(entry => entry.room.id === roomId)?.room.isSpace ?? false
+  const listedRoom = rooms?.find(entry => entry.room.id === roomId)?.room
+  const isSpace = listedRoom?.isSpace ?? false
   const [tab, setTab] = useState<InfoTab>('members')
   const [isSearching, setIsSearching] = useState(startsSearching)
   const { isCopied, copy } = useCopy()
@@ -199,9 +199,12 @@ export function InfoPanel({
             <Typography variant="h4" component="h2">
               {info.name}
             </Typography>
-            <Typography variant="body1" color="text.secondary">
-              {t('info.members', { smart_count: info.memberCount })}
-            </Typography>
+            {/* Between two people, no count: it is a direct message */}
+            {listedRoom?.kind === 'direct' ? null : (
+              <Typography variant="body1" color="text.secondary">
+                {t('info.members', { smart_count: info.memberCount })}
+              </Typography>
+            )}
           </Stack>
         </Stack>
         <PanelTiles>

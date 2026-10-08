@@ -464,45 +464,24 @@ test('a user sends a video and sees it play in place, with its length', async fi
   await expect(screen.getByTestId('upload-progress')).toBeHidden()
 })
 
-test('a user sees who is typing, without the timeline moving', async fixtures => {
+test('a user sees who is typing in the header, in place of the members', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
   const roomId = await createRoom(`Typing ${stamp}`, 'Are you there?')
   await signIn(fixtures)
   await openRoom(fixtures, `Typing ${stamp}`)
   await expect(screen.getByTestId('timeline')).toContainText('Are you there?')
-  // Laid over the bottom of the timeline, taking no room: nothing moves when
-  // it fills, and no empty band sits above the composer
-  await expect(screen.getByTestId('typing-indicator')).toBeAttached()
-  await expect(screen.getByTestId('typing-indicator')).toHaveText('')
+  const subtitle = screen
+    .getByTestId('pane-header')
+    .filter({ hasText: `Typing ${stamp}` })
+    .getByTestId('pane-subtitle')
+  await expect(subtitle).toHaveText(/members?/)
 
   await bobTypes(roomId)
 
-  await expect(screen.getByTestId('typing-indicator')).toContainText(
-    'bob is typing',
-    { timeout: 30_000 }
-  )
-  // On the edge of the field, behind the tab of the formats: its text starts
-  // after the tab
-  const place = await fixtures.browser.evaluate(() => {
-    const box = (testId: string): DOMRect | undefined =>
-      document
-        .querySelector(`[data-testid="${testId}"]`)
-        ?.getBoundingClientRect()
-    const bar = box('typing-indicator')
-    const tab = box('composer-formatting-toggle')
-    const text = document.querySelector(
-      '[data-testid="typing-indicator"]'
-    )?.firstChild
-    if (!bar || !tab || !text) throw new Error('no bar or tab')
-    const range = document.createRange()
-    range.selectNodeContents(text)
-    return {
-      sameEdge: Math.round(bar.bottom) === Math.round(tab.bottom),
-      textAfterTab: range.getBoundingClientRect().left >= tab.right
-    }
-  })
-  expect(place).toEqual({ sameEdge: true, textAfterTab: true })
+  await expect(subtitle).toHaveText('bob is typing…', { timeout: 30_000 })
+  // No band over the composer any more
+  await expect(screen.getByTestId('typing-indicator')).toHaveCount(0)
 })
 
 test('a user mentions someone picked from the « @ » list', async fixtures => {
