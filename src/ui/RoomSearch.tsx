@@ -55,7 +55,7 @@ export function RoomSearch({
   const { data: members = [] } = useQuery(membersQuery(app, accountKey, roomId))
   const search = useMutation({
     mutationFn: () =>
-      app.searchMessages(
+      app.messages.searchMessages(
         roomId,
         {
           query,
@@ -119,7 +119,7 @@ export function RoomSearch({
           data-testid="search-advanced"
           onClick={() => {
             setIsAdvanced(!isAdvanced)
-            app.trackUiAction({
+            app.tracking.trackUiAction({
               name: 'room_search_advanced_toggled',
               roomId,
               isOpen: !isAdvanced,
@@ -212,7 +212,7 @@ export function RoomSearch({
                   data-testid="search-result"
                   onClick={() => {
                     show(message.messageId)
-                    app.trackUiAction({
+                    app.tracking.trackUiAction({
                       name: 'search_result_opened',
                       roomId,
                       input: 'pointer'

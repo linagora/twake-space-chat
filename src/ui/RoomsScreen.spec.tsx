@@ -84,7 +84,7 @@ jest.mock('./useI18n', () => ({
 }))
 jest.mock('./chatAppContext', () => ({
   useChatApp: () => ({
-    app: { trackUiAction: jest.fn() },
+    app: { tracking: { trackUiAction: jest.fn() }, contacts: {}, profile: {} },
     accountKey: 'account',
     userId: '@alice:localhost',
     platform: null

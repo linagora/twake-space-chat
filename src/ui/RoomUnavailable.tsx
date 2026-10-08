@@ -15,7 +15,7 @@ export function RoomUnavailable({ roomId }: { roomId: string }): ReactElement {
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
   const join = useMutation({
-    mutationFn: () => app.joinRoom(roomId, 'pointer'),
+    mutationFn: () => app.rooms.joinRoom(roomId, 'pointer'),
     onSuccess: result =>
       result.ok ? refreshAccount(queryClient, accountKey) : undefined
   })

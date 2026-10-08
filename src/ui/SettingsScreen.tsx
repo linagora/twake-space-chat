@@ -72,7 +72,7 @@ export function SettingsScreen(): ReactElement {
   // The direct room with the support contact of the well-known (D12)
   const contactSupport = useMutation({
     mutationFn: async () => {
-      const result = await app.openSupport?.('pointer')
+      const result = await app.settings.openSupport?.('pointer')
       if (!result?.ok) throw new Error(result?.error ?? 'no_support')
       return result.roomId
     },
@@ -161,14 +161,17 @@ export function SettingsScreen(): ReactElement {
                 rel="noreferrer noopener"
                 data-testid="help-link"
                 onClick={() => {
-                  app.trackUiAction({ name: 'help_opened', input: 'pointer' })
+                  app.tracking.trackUiAction({
+                    name: 'help_opened',
+                    input: 'pointer'
+                  })
                 }}
               >
                 {t('settings.help')}
               </Link>
             </Typography>
           ) : null}
-          {app.openSupport ? (
+          {app.settings.openSupport ? (
             <Typography>
               <Link
                 component="button"
@@ -240,7 +243,7 @@ export function SettingsScreen(): ReactElement {
           onSelect={id => {
             const section = sections.find(found => found.id === id)
             if (!section) return
-            app.trackUiAction({
+            app.tracking.trackUiAction({
               name: 'settings_opened',
               what: section.id,
               input: 'pointer'

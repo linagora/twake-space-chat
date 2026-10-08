@@ -79,7 +79,7 @@ export function ProfilePanel({
   const person = usePerson(userId)
   const { data: needsApproval = false } = useQuery({
     queryKey: ['identity', accountKey, userId],
-    queryFn: () => app.fetchIdentityNeedsApproval(userId)
+    queryFn: () => app.encryption.fetchIdentityNeedsApproval(userId)
   })
 
   const status = useStatus(userId)
@@ -90,7 +90,7 @@ export function ProfilePanel({
   const name = member?.name ?? person?.displayName ?? userId
   // The listener of the suggestions is a bot to the eye, though no command says so (D74)
   const isBot =
-    (member?.isBot ?? false) || userId === app.channelSuggestions?.userId
+    (member?.isBot ?? false) || userId === app.rooms.channelSuggestions?.userId
   const isSelf = userId === ownUserId
   // Only on someone below the user: Matrix refuses the rest anyway
   const canManage =
@@ -110,7 +110,7 @@ export function ProfilePanel({
   }
 
   const message = useMutation({
-    mutationFn: () => app.startDirectChat(userId, 'pointer'),
+    mutationFn: () => app.rooms.startDirectChat(userId, 'pointer'),
     onSuccess: result => {
       if (result.ok) {
         void navigate(`/rooms/${encodeURIComponent(result.roomId)}`)
@@ -119,7 +119,7 @@ export function ProfilePanel({
   })
   const changeRole = useMutation({
     mutationFn: (role: MemberRole) =>
-      app.setMemberRole(roomId, userId, role, 'pointer'),
+      app.members.setMemberRole(roomId, userId, role, 'pointer'),
     onSuccess: result => {
       if (result.ok) void refresh()
       else report(result.error)
@@ -131,7 +131,8 @@ export function ProfilePanel({
   const isIgnored = ignoredUsers.includes(userId)
   const [isIgnoring, setIsIgnoring] = useState(false)
   const ignore = useMutation({
-    mutationFn: (next: boolean) => app.ignorePerson(userId, next, 'pointer'),
+    mutationFn: (next: boolean) =>
+      app.members.ignorePerson(userId, next, 'pointer'),
     onSuccess: result => {
       if (result.ok) void refresh()
       else report(result.error)
@@ -146,9 +147,12 @@ export function ProfilePanel({
   const changeContact = useMutation({
     mutationFn: () =>
       contactId
-        ? (app.removeContact?.(contactId, 'pointer') ?? Promise.resolve(null))
-        : (app.addContact?.({ userId, displayName: name }, 'pointer') ??
-          Promise.resolve(null)),
+        ? (app.contacts.removeContact?.(contactId, 'pointer') ??
+          Promise.resolve(null))
+        : (app.contacts.addContact?.(
+            { userId, displayName: name },
+            'pointer'
+          ) ?? Promise.resolve(null)),
     onSuccess: result => {
       if (result?.ok === false) report(result.error)
       else {
@@ -159,7 +163,7 @@ export function ProfilePanel({
     }
   })
   const approve = useMutation({
-    mutationFn: () => app.approveIdentity(userId, 'pointer'),
+    mutationFn: () => app.encryption.approveIdentity(userId, 'pointer'),
     onSuccess: () => refresh()
   })
 
@@ -245,7 +249,7 @@ export function ProfilePanel({
                   canCompose: app.mailComposer?.isSignedIn() ?? false,
                   isEmbedded: isEmbedded()
                 })
-                app.trackUiAction({
+                app.tracking.trackUiAction({
                   name: 'profile_email_opened',
                   hasTwakeMail:
                     twakeMailUrl !== null && twakeMailUrl !== undefined,
@@ -255,7 +259,7 @@ export function ProfilePanel({
               }}
             />
           ) : null}
-          {app.addContact ? (
+          {app.contacts.addContact ? (
             <PanelTile
               data-testid="profile-contact"
               icon={<Icon icon={contactId ? Trash : PersonAdd} />}
@@ -355,13 +359,15 @@ export function ProfilePanel({
             }}
             onConfirm={() => {
               setIsRemoving(false)
-              void app.removeMember(roomId, userId, 'pointer').then(result => {
-                if (result.ok) {
-                  void refresh()
-                  onClose()
-                } else report(result.error)
-                return result
-              })
+              void app.members
+                .removeMember(roomId, userId, 'pointer')
+                .then(result => {
+                  if (result.ok) {
+                    void refresh()
+                    onClose()
+                  } else report(result.error)
+                  return result
+                })
             }}
           />
         </Stack>

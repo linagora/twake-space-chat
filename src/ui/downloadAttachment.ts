@@ -8,7 +8,11 @@ export async function downloadAttachment(
   messageId: string,
   attachment: Attachment
 ): Promise<void> {
-  const result = await app.openAttachment(roomId, messageId, 'pointer')
+  const result = await app.attachments.openAttachment(
+    roomId,
+    messageId,
+    'pointer'
+  )
   if (!result.ok) return
   const url = URL.createObjectURL(
     new Blob([new Uint8Array(result.data)], { type: attachment.mimeType })

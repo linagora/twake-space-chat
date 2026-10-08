@@ -54,7 +54,7 @@ export function ContactsScreen(): ReactElement {
   const { data: sent = [] } = useQuery(sentInvitationsQuery(app, accountKey))
   const open = useMutation({
     mutationFn: async (userId: string) => {
-      const result = await app.startDirectChat(userId, 'pointer')
+      const result = await app.rooms.startDirectChat(userId, 'pointer')
       if (!result.ok) throw new Error(result.error)
       return result.roomId
     },
@@ -68,8 +68,11 @@ export function ContactsScreen(): ReactElement {
   const invitation = parseInvitationTarget(query)
   const invite = useMutation({
     mutationFn: async () => {
-      if (!invitation || !app.inviteContact) return
-      const result = await app.inviteContact(invitation.contact, 'pointer')
+      if (!invitation || !app.contacts.inviteContact) return
+      const result = await app.contacts.inviteContact(
+        invitation.contact,
+        'pointer'
+      )
       if (!result.ok) throw new Error(result.error)
     },
     onSuccess: () => {
@@ -91,7 +94,9 @@ export function ContactsScreen(): ReactElement {
     .toLowerCase()
   const shown = contacts.filter(contact => matches(contact, needle))
   const canInvite =
-    invitation !== null && app.inviteContact !== null && shown.length === 0
+    invitation !== null &&
+    app.contacts.inviteContact !== null &&
+    shown.length === 0
 
   return (
     <FramedShell
@@ -152,7 +157,8 @@ export function ContactsScreen(): ReactElement {
                 </ListItem>
               </List>
             ) : null}
-            {isPending && app.fetchAddressBook ? null : shown.length === 0 &&
+            {isPending &&
+            app.contacts.fetchAddressBook ? null : shown.length === 0 &&
               !canInvite ? (
               <Stack padding={3} textAlign="center">
                 <Typography variant="body2" color="text.secondary">

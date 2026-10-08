@@ -38,7 +38,7 @@ export function ActivityScreen(): ReactElement {
   const queryClient = useQueryClient()
   const { data: activity } = useQuery({
     queryKey: ['activity', accountKey],
-    queryFn: () => app.fetchActivity()
+    queryFn: () => app.notifications.fetchActivity()
   })
   const { data: saved = [] } = useQuery(savedQuery(app, accountKey))
   const { data: rooms = [] } = useQuery(roomListQuery(app, accountKey))
@@ -59,7 +59,7 @@ export function ActivityScreen(): ReactElement {
             disabled={inbox.length === 0}
             onClick={() => {
               inbox.forEach(({ room }) => {
-                void app.markRoomAsRead(room.id, 'pointer')
+                void app.rooms.markRoomAsRead(room.id, 'pointer')
               })
             }}
           >
@@ -84,7 +84,7 @@ export function ActivityScreen(): ReactElement {
                   label={t('activity.markRoomRead', { name: room.name })}
                   data-testid="inbox-mark-read"
                   onClick={() => {
-                    void app.markRoomAsRead(room.id, 'pointer')
+                    void app.rooms.markRoomAsRead(room.id, 'pointer')
                   }}
                 >
                   <Icon icon={CheckCircle} size={20} />
@@ -93,7 +93,7 @@ export function ActivityScreen(): ReactElement {
             >
               <ListItemButton
                 onClick={() => {
-                  app.trackUiAction({
+                  app.tracking.trackUiAction({
                     name: 'inbox_room_opened',
                     roomId: room.id,
                     input: 'pointer'
@@ -126,7 +126,7 @@ export function ActivityScreen(): ReactElement {
                   label={t('chat.unsave')}
                   data-testid="saved-unsave"
                   onClick={() => {
-                    void app
+                    void app.messages
                       .setSaved(roomId, eventId, false, 'pointer')
                       .then(() =>
                         queryClient.invalidateQueries({
@@ -141,7 +141,7 @@ export function ActivityScreen(): ReactElement {
             >
               <ListItemButton
                 onClick={() => {
-                  app.trackUiAction({
+                  app.tracking.trackUiAction({
                     name: 'saved_message_opened',
                     roomId,
                     input: 'pointer'
@@ -209,7 +209,7 @@ export function ActivityScreen(): ReactElement {
                 <ListItemButton
                   data-testid="activity-reaction"
                   onClick={() => {
-                    app.trackUiAction({
+                    app.tracking.trackUiAction({
                       name: 'activity_reaction_opened',
                       roomId,
                       input: 'pointer'

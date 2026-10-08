@@ -97,7 +97,11 @@ export function ConversationComposer({
       suggest: suggestRooms,
       label: t('chat.roomSuggestions'),
       onPicked: (_suggestion, input) => {
-        app.trackUiAction({ name: 'room_mention_inserted', roomId, input })
+        app.tracking.trackUiAction({
+          name: 'room_mention_inserted',
+          roomId,
+          input
+        })
       }
     }
   ]

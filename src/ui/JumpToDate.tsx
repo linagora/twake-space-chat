@@ -61,7 +61,7 @@ export function JumpToDate({
           onClick={event => {
             event.preventDefault()
             onClose()
-            app.trackUiAction({
+            app.tracking.trackUiAction({
               name: 'room_date_jumped',
               roomId,
               input: 'pointer'

@@ -53,7 +53,7 @@ export function RoomSelectionBar({
     action: BulkAction,
     each: (roomId: string) => Promise<Result<string>>
   ): void => {
-    app.trackUiAction({
+    app.tracking.trackUiAction({
       name: 'room_list_bulk_action',
       action,
       count,
@@ -95,7 +95,7 @@ export function RoomSelectionBar({
             disabled={count === 0}
             data-testid="bulk-mark-read"
             onClick={() => {
-              run('mark_read', id => app.markRoomAsRead(id, 'pointer'))
+              run('mark_read', id => app.rooms.markRoomAsRead(id, 'pointer'))
             }}
           >
             {t('rooms.markRead')}
@@ -105,7 +105,9 @@ export function RoomSelectionBar({
             disabled={count === 0}
             data-testid="bulk-mute"
             onClick={() => {
-              run('mute', id => app.setNotificationLevel(id, 'none', 'pointer'))
+              run('mute', id =>
+                app.rooms.setNotificationLevel(id, 'none', 'pointer')
+              )
             }}
           >
             {t('rooms.bulkMute')}
@@ -115,7 +117,9 @@ export function RoomSelectionBar({
             disabled={count === 0}
             data-testid="bulk-favourite"
             onClick={() => {
-              run('favourite', id => app.setRoomTag(id, 'favourite', 'pointer'))
+              run('favourite', id =>
+                app.rooms.setRoomTag(id, 'favourite', 'pointer')
+              )
             }}
           >
             {t('rooms.bulkFavourite')}
@@ -145,7 +149,7 @@ export function RoomSelectionBar({
           setIsLeaving(false)
         }}
         onConfirm={() => {
-          run('leave', id => app.leaveRoom(id, 'pointer'))
+          run('leave', id => app.rooms.leaveRoom(id, 'pointer'))
         }}
       />
       <Snackbar

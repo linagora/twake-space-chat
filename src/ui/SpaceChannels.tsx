@@ -21,7 +21,7 @@ export function SpaceChannels({ spaceId }: { spaceId: string }): ReactElement {
   const { pathname } = useLocation()
   const { data: children = [] } = useQuery({
     queryKey: ['spaceChildren', accountKey, spaceId],
-    queryFn: () => app.fetchSpaceChildren(spaceId)
+    queryFn: () => app.rooms.fetchSpaceChildren(spaceId)
   })
   const { data: permissions } = useQuery(
     permissionsQuery(app, accountKey, spaceId)
@@ -39,7 +39,7 @@ export function SpaceChannels({ spaceId }: { spaceId: string }): ReactElement {
           size="small"
           data-testid="space-mark-read"
           onClick={() => {
-            void app.markSpaceAsRead(spaceId, 'pointer')
+            void app.rooms.markSpaceAsRead(spaceId, 'pointer')
           }}
         >
           {t('space.markRead')}
@@ -79,15 +79,17 @@ export function SpaceChannels({ spaceId }: { spaceId: string }): ReactElement {
                   variant="text"
                   data-testid="space-join"
                   onClick={() => {
-                    void app.joinRoom(child.roomId, 'pointer').then(result => {
-                      if (result.ok) {
-                        void queryClient.invalidateQueries({
-                          queryKey: ['spaceChildren', accountKey, spaceId]
-                        })
-                        open(child.roomId)
-                      }
-                      return result
-                    })
+                    void app.rooms
+                      .joinRoom(child.roomId, 'pointer')
+                      .then(result => {
+                        if (result.ok) {
+                          void queryClient.invalidateQueries({
+                            queryKey: ['spaceChildren', accountKey, spaceId]
+                          })
+                          open(child.roomId)
+                        }
+                        return result
+                      })
                   }}
                 >
                   {t('space.join')}

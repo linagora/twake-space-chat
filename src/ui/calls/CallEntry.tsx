@@ -153,7 +153,7 @@ function PreCallDialog({
   const titleId = useId()
   const joinCall = useMutation({
     mutationFn: async (isEncrypted: boolean) =>
-      app.callControls?.join(
+      app.calls.callControls?.join(
         roomId,
         joinChoice(isEncrypted),
         isDirect,

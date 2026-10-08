@@ -55,18 +55,23 @@ export function ThreadPanel({
   const resolutionKey = ['thread-resolution', accountKey, roomId, threadId]
   const { data: resolution } = useQuery({
     queryKey: resolutionKey,
-    queryFn: () => app.fetchThreadResolution(roomId, threadId)
+    queryFn: () => app.threads.fetchThreadResolution(roomId, threadId)
   })
   const isResolved = resolution?.isResolved ?? false
   const followKey = ['thread-follow', accountKey, roomId, threadId]
   const { data: follow } = useQuery({
     queryKey: followKey,
-    queryFn: () => app.fetchThreadFollow(roomId, threadId)
+    queryFn: () => app.threads.fetchThreadFollow(roomId, threadId)
   })
   const choose = (pref: ThreadPref): void => {
     setMenu(null)
     void (async () => {
-      const result = await app.saveThreadPref(roomId, threadId, pref, 'pointer')
+      const result = await app.threads.saveThreadPref(
+        roomId,
+        threadId,
+        pref,
+        'pointer'
+      )
       if (!result.ok) {
         setProblem(t('chat.threadFollowFailed'))
         return
@@ -85,7 +90,7 @@ export function ThreadPanel({
   }
   const toggleResolved = (): void => {
     void (async () => {
-      const result = await app.saveThreadResolved(
+      const result = await app.threads.saveThreadResolved(
         roomId,
         threadId,
         !isResolved,
@@ -145,7 +150,7 @@ export function ThreadPanel({
   ]
   const { data: messages } = useQuery({
     queryKey: ['thread', accountKey, roomId, threadId],
-    queryFn: () => app.fetchThreadMessages(roomId, threadId)
+    queryFn: () => app.threads.fetchThreadMessages(roomId, threadId)
   })
 
   // A reply of the user brings the thread down; one of others, only a
@@ -168,7 +173,7 @@ export function ThreadPanel({
     setProblem,
     async (text, _replyToId, mentions) => {
       setProblem(null)
-      const result = await app.replyInThread(roomId, threadId, text, {
+      const result = await app.threads.replyInThread(roomId, threadId, text, {
         input: 'keyboard',
         mentions,
         commands: botCommands.commands
@@ -234,7 +239,7 @@ export function ThreadPanel({
                 }
                 data-testid="thread-minimize"
                 onClick={() => {
-                  app.trackUiAction({
+                  app.tracking.trackUiAction({
                     name: 'thread_window_minimized',
                     roomId,
                     isMinimized: !isMinimized,

@@ -49,14 +49,14 @@ const LANGUAGE_NAMES: Record<SupportedLanguage, string> = {
 function CommonSettingsLink(): ReactElement | null {
   const { t } = useI18n()
   const { app } = useChatApp()
-  if (!app.commonSettingsUrl) return null
+  if (!app.settings.commonSettingsUrl) return null
   return (
     <Link
-      href={app.commonSettingsUrl}
+      href={app.settings.commonSettingsUrl}
       target="_blank"
       rel="noreferrer noopener"
       onClick={() => {
-        app.trackUiAction({
+        app.tracking.trackUiAction({
           name: 'common_settings_opened',
           input: 'pointer'
         })
@@ -87,7 +87,11 @@ export function AppearanceSettings({ label }: { label: string }): ReactElement {
         onChange={(_event, value) => {
           const mode = THEME_MODES.find(choice => choice === value)
           if (!mode) return
-          app.trackUiAction({ name: 'theme_changed', mode, input: 'pointer' })
+          app.tracking.trackUiAction({
+            name: 'theme_changed',
+            mode,
+            input: 'pointer'
+          })
           themeMode.setMode(mode)
         }}
       >
@@ -126,7 +130,7 @@ export function AppearanceSettings({ label }: { label: string }): ReactElement {
             const language =
               SUPPORTED_LANGUAGES.find(lang => lang === value) ?? 'auto'
             saveDisplayPreferences({ language })
-            app.trackUiAction({
+            app.tracking.trackUiAction({
               name: 'display_setting_changed',
               setting: 'language',
               value: language,
@@ -156,7 +160,7 @@ export function AppearanceSettings({ label }: { label: string }): ReactElement {
             onChange={(_event, checked) => {
               const density = checked ? 'compact' : 'comfortable'
               saveDisplayPreferences({ density })
-              app.trackUiAction({
+              app.tracking.trackUiAction({
                 name: 'display_setting_changed',
                 setting: 'density',
                 value: density,
@@ -178,7 +182,7 @@ export function AppearanceSettings({ label }: { label: string }): ReactElement {
             onChange={(_event, checked) => {
               const roomOrder = checked ? 'recent' : 'category'
               saveDisplayPreferences({ roomOrder })
-              app.trackUiAction({
+              app.tracking.trackUiAction({
                 name: 'display_setting_changed',
                 setting: 'room_order',
                 value: roomOrder,
@@ -199,7 +203,7 @@ export function AppearanceSettings({ label }: { label: string }): ReactElement {
           const textSize = TEXT_SIZES.find(choice => choice === value)
           if (!textSize) return
           saveDisplayPreferences({ textSize })
-          app.trackUiAction({
+          app.tracking.trackUiAction({
             name: 'display_setting_changed',
             setting: 'text_size',
             value: textSize,
@@ -232,7 +236,7 @@ export function AppearanceSettings({ label }: { label: string }): ReactElement {
           const bubbleAlign = ALIGNS.find(choice => choice === value)
           if (!bubbleAlign) return
           saveDisplayPreferences({ bubbleAlign })
-          app.trackUiAction({
+          app.tracking.trackUiAction({
             name: 'display_setting_changed',
             setting: 'bubble_align',
             value: bubbleAlign,
@@ -269,7 +273,7 @@ export function AppearanceSettings({ label }: { label: string }): ReactElement {
           const clock = CLOCKS.find(choice => choice === value)
           if (!clock) return
           saveDisplayPreferences({ clock })
-          app.trackUiAction({
+          app.tracking.trackUiAction({
             name: 'display_setting_changed',
             setting: 'clock',
             value: clock,

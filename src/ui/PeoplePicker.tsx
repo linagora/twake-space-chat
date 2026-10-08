@@ -47,8 +47,8 @@ export function PeoplePicker({
   const typed = parseMatrixUserId(query)
   const { data: contacts = [], isFetching } = useQuery({
     queryKey: ['contacts', accountKey, query.trim()],
-    enabled: app.searchContacts !== null && query.trim().length >= 2,
-    queryFn: () => app.searchContacts?.(query, 'keyboard') ?? []
+    enabled: app.contacts.searchContacts !== null && query.trim().length >= 2,
+    queryFn: () => app.contacts.searchContacts?.(query, 'keyboard') ?? []
   })
   const options: Option[] = [
     ...(typed && !contacts.some(contact => contact.userId === typed)

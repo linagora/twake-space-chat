@@ -10,7 +10,7 @@ const phaseOf = async (
   phase: DeviceVerification['phase']
 ): Promise<DeviceVerification> =>
   waitFor(async () => {
-    const verification = await user.app.verification.fetch()
+    const verification = await user.app.encryption.verification.fetch()
     return verification?.phase === phase ? verification : null
   })
 
@@ -21,7 +21,7 @@ describe('verification of a new device by another one, on a real Synapse', () =>
   beforeAll(async () => {
     first = await startUser(`verify${RUN}`)
     // The first device creates the identity of the account
-    const setUp = await first.app.setUpRecovery('pointer')
+    const setUp = await first.app.encryption.setUpRecovery('pointer')
     if (!setUp.ok) throw new Error(setUp.error)
     second = await startUser(`verify${RUN}`, { isNewDevice: true })
   }, 120_000)
@@ -32,26 +32,26 @@ describe('verification of a new device by another one, on a real Synapse', () =>
   })
 
   it('shows the same emojis on both devices, and verifies the new one once both confirm', async () => {
-    expect((await second.app.fetchDeviceSecurity()).isDeviceVerified).toBe(
-      false
-    )
+    expect(
+      (await second.app.encryption.fetchDeviceSecurity()).isDeviceVerified
+    ).toBe(false)
 
-    await second.app.verification.request(null, 'pointer')
+    await second.app.encryption.verification.request(null, 'pointer')
     await phaseOf(first, 'incoming')
-    await first.app.verification.accept('pointer')
+    await first.app.encryption.verification.accept('pointer')
     // The first device shows a code; the user prefers the emojis
     const shown = await phaseOf(first, 'showing_qr')
     expect(shown.qrCode).not.toBeNull()
-    await first.app.verification.useEmojis('pointer')
+    await first.app.encryption.verification.useEmojis('pointer')
     const onFirst = await phaseOf(first, 'comparing')
     const onSecond = await phaseOf(second, 'comparing')
     await Promise.all([
-      first.app.verification.compare(true, 'pointer'),
-      second.app.verification.compare(true, 'pointer')
+      first.app.encryption.verification.compare(true, 'pointer'),
+      second.app.encryption.verification.compare(true, 'pointer')
     ])
     await phaseOf(second, 'done')
     const security = await waitFor(async () => {
-      const current = await second.app.fetchDeviceSecurity()
+      const current = await second.app.encryption.fetchDeviceSecurity()
       return current.isDeviceVerified ? current : null
     })
 
@@ -67,7 +67,7 @@ describe('verification of a new device that scans the code of another one', () =
 
   beforeAll(async () => {
     first = await startUser(`scanner${RUN}`)
-    const setUp = await first.app.setUpRecovery('pointer')
+    const setUp = await first.app.encryption.setUpRecovery('pointer')
     if (!setUp.ok) throw new Error(setUp.error)
     second = await startUser(`scanner${RUN}`, { isNewDevice: true })
   }, 120_000)
@@ -78,22 +78,27 @@ describe('verification of a new device that scans the code of another one', () =
   })
 
   it('verifies the new device once it scanned the code and the other device confirmed', async () => {
-    await second.app.verification.request(null, 'pointer')
+    await second.app.encryption.verification.request(null, 'pointer')
     await phaseOf(first, 'incoming')
-    await first.app.verification.accept('pointer')
+    await first.app.encryption.verification.accept('pointer')
     const shown = await phaseOf(first, 'showing_qr')
     if (!shown.qrCode) throw new Error('No code shown')
 
     // The camera of the new device read the code of the first one
-    const scanned = await second.app.verification.scan(shown.qrCode, 'pointer')
+    const scanned = await second.app.encryption.verification.scan(
+      shown.qrCode,
+      'pointer'
+    )
     expect(scanned).toEqual({ ok: true })
-    expect((await second.app.verification.fetch())?.phase).toBe('scanned')
+    expect((await second.app.encryption.verification.fetch())?.phase).toBe(
+      'scanned'
+    )
 
     await phaseOf(first, 'qr_scanned')
-    await first.app.verification.confirmScan(true, 'pointer')
+    await first.app.encryption.verification.confirmScan(true, 'pointer')
     await phaseOf(second, 'done')
     const security = await waitFor(async () => {
-      const current = await second.app.fetchDeviceSecurity()
+      const current = await second.app.encryption.fetchDeviceSecurity()
       return current.isDeviceVerified ? current : null
     })
 
@@ -107,7 +112,7 @@ describe('verification of a new device by scanning the code of another one', () 
 
   beforeAll(async () => {
     first = await startUser(`scan${RUN}`)
-    const setUp = await first.app.setUpRecovery('pointer')
+    const setUp = await first.app.encryption.setUpRecovery('pointer')
     if (!setUp.ok) throw new Error(setUp.error)
     second = await startUser(`scan${RUN}`, { isNewDevice: true })
   }, 120_000)
@@ -118,9 +123,9 @@ describe('verification of a new device by scanning the code of another one', () 
   })
 
   it('verifies the new device once the user confirms that it scanned the code', async () => {
-    await second.app.verification.request(null, 'pointer')
+    await second.app.encryption.verification.request(null, 'pointer')
     await phaseOf(first, 'incoming')
-    await first.app.verification.accept('pointer')
+    await first.app.encryption.verification.accept('pointer')
     const shown = await phaseOf(first, 'showing_qr')
     if (!shown.qrCode) throw new Error('No code shown')
 
@@ -137,10 +142,10 @@ describe('verification of a new device by scanning the code of another one', () 
     void verifier.verify()
 
     await phaseOf(first, 'qr_scanned')
-    await first.app.verification.confirmScan(true, 'pointer')
+    await first.app.encryption.verification.confirmScan(true, 'pointer')
     await phaseOf(second, 'done')
     const security = await waitFor(async () => {
-      const current = await second.app.fetchDeviceSecurity()
+      const current = await second.app.encryption.fetchDeviceSecurity()
       return current.isDeviceVerified ? current : null
     })
 

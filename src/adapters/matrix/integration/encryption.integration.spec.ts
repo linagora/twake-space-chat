@@ -64,12 +64,12 @@ describe('end-to-end encryption on a real Synapse', () => {
       verification: firstDevice.verification,
       analytics
     })
-    const setUp = await firstApp.setUpRecovery('pointer')
+    const setUp = await firstApp.encryption.setUpRecovery('pointer')
     if (!setUp.ok) throw new Error(`Recovery setup failed: ${setUp.error}`)
     recoveryKey = setUp.recoveryKey
     // Seen before this device stops, as the later tests do not touch it
-    securityAfterSetUp = await firstApp.fetchDeviceSecurity()
-    secondSetUp = await firstApp.setUpRecovery('pointer')
+    securityAfterSetUp = await firstApp.encryption.fetchDeviceSecurity()
+    secondSetUp = await firstApp.encryption.setUpRecovery('pointer')
 
     // An encrypted room, and a message written before the second device exists
     roomId = (
@@ -153,7 +153,7 @@ describe('end-to-end encryption on a real Synapse', () => {
 
   it('shows a message it cannot read, with the reason', async () => {
     const view = await waitFor(async () => {
-      const current = await app.fetchChatView(roomId)
+      const current = await app.messages.fetchChatView(roomId)
       return current?.messages.length ? current : false
     })
 
@@ -161,7 +161,7 @@ describe('end-to-end encryption on a real Synapse', () => {
       text: '',
       undecryptable: 'missing_keys'
     })
-    expect(await app.fetchDeviceSecurity()).toEqual({
+    expect(await app.encryption.fetchDeviceSecurity()).toEqual({
       isDeviceVerified: false,
       hasKeyBackup: true
     })
@@ -172,13 +172,13 @@ describe('end-to-end encryption on a real Synapse', () => {
       .getCrypto()
       ?.createRecoveryKeyFromPassphrase()
 
-    const result = await app.verifyDevice(
+    const result = await app.encryption.verifyDevice(
       other?.encodedPrivateKey ?? '',
       'keyboard'
     )
 
     expect(result).toEqual({ ok: false, error: 'invalid_key' })
-    expect(await app.fetchDeviceSecurity()).toMatchObject({
+    expect(await app.encryption.fetchDeviceSecurity()).toMatchObject({
       isDeviceVerified: false
     })
   })
@@ -186,16 +186,16 @@ describe('end-to-end encryption on a real Synapse', () => {
   it('verifies the device with the recovery key and reads the history', async () => {
     const formatted = recoveryKey.replace(/(.{4})/g, '$1 ')
 
-    const result = await app.verifyDevice(formatted, 'keyboard')
+    const result = await app.encryption.verifyDevice(formatted, 'keyboard')
     const view = await waitFor(async () => {
-      const current = await app.fetchChatView(roomId)
+      const current = await app.messages.fetchChatView(roomId)
       return current?.messages[0]?.text === 'secret history' && current
     })
 
     expect(result).toEqual({ ok: true })
     // The signature of this device comes back from the server with the sync
     const security = await waitFor(async () => {
-      const current = await app.fetchDeviceSecurity()
+      const current = await app.encryption.fetchDeviceSecurity()
       return current.isDeviceVerified && current
     })
     expect(security).toMatchObject({ isDeviceVerified: true })

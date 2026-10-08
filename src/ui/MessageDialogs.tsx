@@ -88,7 +88,8 @@ function ReportDialog({
   const [reason, setReason] = useState('')
   const titleId = useId()
   const send = useMutation({
-    mutationFn: () => app.reportMessage(roomId, message.id, reason, 'pointer'),
+    mutationFn: () =>
+      app.messages.reportMessage(roomId, message.id, reason, 'pointer'),
     onSuccess: result => {
       onClose()
       onDone(
@@ -160,7 +161,7 @@ export function ForwardDialog({
     mutationFn: async ({ toRoomId }: { toRoomId: string; name: string }) => {
       // In order, so that they arrive in the order of the timeline
       for (const message of messages) {
-        const result = await app.forwardMessage(
+        const result = await app.messages.forwardMessage(
           roomId,
           message.id,
           toRoomId,
@@ -231,7 +232,8 @@ function VersionsDialog({
   const titleId = useId()
   const { data: versions } = useQuery({
     queryKey: ['messageVersions', accountKey, roomId, message.id],
-    queryFn: () => app.fetchMessageVersions(roomId, message.id, 'pointer')
+    queryFn: () =>
+      app.messages.fetchMessageVersions(roomId, message.id, 'pointer')
   })
   return (
     <Dialog open size="small" aria-labelledby={titleId} onClose={onClose}>
@@ -267,7 +269,8 @@ function ReadersDialog({
   const titleId = useId()
   const { data: readers } = useQuery({
     queryKey: ['messageReaders', accountKey, roomId, message.id],
-    queryFn: () => app.fetchMessageReaders(roomId, message.id, 'pointer')
+    queryFn: () =>
+      app.messages.fetchMessageReaders(roomId, message.id, 'pointer')
   })
   return (
     <Dialog open size="small" aria-labelledby={titleId} onClose={onClose}>

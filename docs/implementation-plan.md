@@ -420,9 +420,6 @@ applied in PRs #114 to #143, then #164 (integration tests on `main`), #167
 (`ChatRepository` split into `Timelines`, `MessageSender`,
 `NotificationRules`, `AccountPrefs` and `RoomList`). Left on purpose:
 
-- **`ChatApp` namespaces** (`app.messages.send`…): a rename across every
-  screen, little gain now that `ChatApp` is inferred from `createChatApp`,
-  and it would conflict with every open PR on `src/ui/`.
 - **Shared debounce hook**: the Spotchat and GIF picker delays differ (250 and
   300 ms) and Spotchat resets its term on opening.
 - **Flaky e2e left**: the GIF search (« cat » searched twice) and the tooltip

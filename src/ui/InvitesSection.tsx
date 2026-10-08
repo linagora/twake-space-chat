@@ -28,7 +28,7 @@ export function InvitesSection({
   const navigate = useNavigate()
   const { data: invites = [] } = useQuery({
     queryKey: ['invites', accountKey],
-    queryFn: () => app.fetchInvites()
+    queryFn: () => app.rooms.fetchInvites()
   })
   if (invites.length === 0) return null
 
@@ -58,7 +58,7 @@ export function InvitesSection({
                 acceptLabel={t('invites.accept')}
                 declineLabel={t('invites.decline')}
                 onAccept={() => {
-                  void app
+                  void app.rooms
                     .answerInvite(invite.roomId, true, 'pointer')
                     .then(result => {
                       if (result.ok) {
@@ -70,7 +70,7 @@ export function InvitesSection({
                     })
                 }}
                 onDecline={() => {
-                  void app.answerInvite(invite.roomId, false, 'pointer')
+                  void app.rooms.answerInvite(invite.roomId, false, 'pointer')
                 }}
               />
             ))}

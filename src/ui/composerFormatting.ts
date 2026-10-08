@@ -6,7 +6,7 @@ import { type Translate } from './useI18n'
 /** The formatting toolbar of a composer, in a room or a thread. */
 export function composerFormatting(
   t: Translate,
-  app: Pick<ChatApp, 'trackUiAction'>,
+  app: { tracking: Pick<ChatApp['tracking'], 'trackUiAction'> },
   roomId: string
 ): NonNullable<ComposerProps['formatting']> {
   return {
@@ -24,7 +24,12 @@ export function composerFormatting(
       cancelLabel: t('common.cancel')
     },
     onFormat: (format, input) => {
-      app.trackUiAction({ name: 'text_formatted', roomId, format, input })
+      app.tracking.trackUiAction({
+        name: 'text_formatted',
+        roomId,
+        format,
+        input
+      })
     }
   }
 }

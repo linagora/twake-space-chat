@@ -99,7 +99,7 @@ export function MailComposeHost(): ReactElement | null {
         if (!isCurrent) return result
         setComposingTo(null)
         setOutcome(result === 'cancelled' ? null : result)
-        app.trackUiAction({
+        app.tracking.trackUiAction({
           name: 'profile_email_closed',
           outcome: result
         })

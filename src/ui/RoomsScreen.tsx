@@ -99,14 +99,14 @@ function RoomScreen({
   // Stable: a new function would render every message again
   const openProfile = useCallback(
     (userId: string, source: 'author' | 'mention' | 'warning'): void => {
-      app.trackProfileOpened(id, source, 'pointer')
+      app.profile.trackProfileOpened(id, source, 'pointer')
       setSearchParams({ user: userId })
     },
     [app, id, setSearchParams]
   )
   const openThread = useCallback(
     (nextThreadId: string): void => {
-      app.trackThreadOpened(id, 'pointer')
+      app.threads.trackThreadOpened(id, 'pointer')
       setSearchParams({ thread: nextThreadId })
     },
     [app, id, setSearchParams]
@@ -153,7 +153,7 @@ function RoomScreen({
               isEmbedded={isEmbedded}
               isInfoOpen={isInfoOpen}
               onToggleInfo={() => {
-                app.trackUiAction({
+                app.tracking.trackUiAction({
                   name: 'info_panel_toggled',
                   roomId: id,
                   isOpen: !isInfoOpen,
@@ -170,7 +170,7 @@ function RoomScreen({
               focusEventId={focusEventId}
               isListFolded={isListFolded}
               onToggleList={() => {
-                app.trackUiAction({
+                app.tracking.trackUiAction({
                   name: 'room_list_folded',
                   roomId: id,
                   isFolded: !isListFolded,
@@ -337,7 +337,7 @@ export function RoomsScreen(): ReactElement {
             }
           }}
           onOpenProfile={(userId, source) => {
-            app.trackProfileOpened(thread.roomId, source, 'pointer')
+            app.profile.trackProfileOpened(thread.roomId, source, 'pointer')
             // The profile shows beside the room of the thread
             const room = encodeURIComponent(thread.roomId)
             const query = new URLSearchParams({ user: userId }).toString()

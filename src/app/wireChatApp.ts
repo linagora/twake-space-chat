@@ -134,8 +134,8 @@ export function wireChatApp(
     mailComposer: workplace ? new TwakeMailComposer(workplace) : undefined
   })
   const stop = async (): Promise<void> => {
-    app.analyticsConsent?.end()
-    await app.callControls?.leave('pointer')
+    app.settings.analyticsConsent?.end()
+    await app.calls.callControls?.leave('pointer')
     // This browser stops receiving: Synapse drops the pusher with the device
     await pushSubscriber.unsubscribe().catch(() => undefined)
     await matrix.session.signOut()

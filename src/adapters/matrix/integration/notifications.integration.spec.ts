@@ -15,8 +15,9 @@ describe('notifications on a real Synapse', () => {
   let roomId: string
 
   const unreadOn = async (user: ChatUser): Promise<number> =>
-    (await user.app.fetchRoomList()).find(entry => entry.room.id === roomId)
-      ?.unread.unreadCount ?? -1
+    (await user.app.rooms.fetchRoomList()).find(
+      entry => entry.room.id === roomId
+    )?.unread.unreadCount ?? -1
 
   beforeAll(async () => {
     author = await startUser(`nauthor${RUN}`)
@@ -33,13 +34,13 @@ describe('notifications on a real Synapse', () => {
   })
 
   it('clears the badge on one device when the other reads', async () => {
-    await author.app.sendMessage(roomId, 'read me anywhere', {
+    await author.app.messages.sendMessage(roomId, 'read me anywhere', {
       input: 'keyboard'
     })
     await waitFor(async () => ((await unreadOn(laptop)) === 1 ? true : null))
     await waitFor(async () => ((await unreadOn(phone)) === 1 ? true : null))
 
-    await phone.app.markRoomAsRead(roomId, 'pointer')
+    await phone.app.rooms.markRoomAsRead(roomId, 'pointer')
 
     await waitFor(async () => ((await unreadOn(laptop)) === 0 ? true : null))
     expect(await unreadOn(laptop)).toBe(0)
@@ -55,14 +56,14 @@ describe('notifications on a real Synapse', () => {
       analytics: new InMemoryAnalytics(),
       notifier
     })
-    await laptop.app.setNotificationLevel(roomId, 'mentions', 'pointer')
+    await laptop.app.rooms.setNotificationLevel(roomId, 'mentions', 'pointer')
     await waitFor(async () =>
       (await laptop.chat.repository.roomList.fetchRoomFlags(roomId))
         .notificationLevel === 'mentions'
         ? true
         : null
     )
-    const stop = watching.watchNotifications({
+    const stop = watching.notifications.watchNotifications({
       isRoomOnScreen: () => false,
       onOpen: () => undefined
     })
@@ -70,8 +71,10 @@ describe('notifications on a real Synapse', () => {
     const name =
       laptop.chat.client.getRoom(roomId)?.getMember(laptopId)?.name ?? laptopId
 
-    await author.app.sendMessage(roomId, 'just chatting', { input: 'keyboard' })
-    await author.app.sendMessage(roomId, `${name} please look`, {
+    await author.app.messages.sendMessage(roomId, 'just chatting', {
+      input: 'keyboard'
+    })
+    await author.app.messages.sendMessage(roomId, `${name} please look`, {
       input: 'keyboard',
       mentions: [{ userId: laptopId, name }]
     })

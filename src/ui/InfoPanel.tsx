@@ -117,13 +117,13 @@ export function InfoPanel({
   // The owner of the room invites their assistant (D27); once in, no entry
   const canInviteAssistant =
     myBot !== null &&
-    app.inviteMyAssistant !== null &&
+    app.assistant.inviteMyAssistant !== null &&
     permissions !== undefined &&
     isRoomOwner(permissions) &&
     !members.some(member => member.userId === myBot.userId)
   const inviteAssistant = useMutation({
     mutationFn: async () => {
-      const result = await app.inviteMyAssistant?.(roomId, 'pointer')
+      const result = await app.assistant.inviteMyAssistant?.(roomId, 'pointer')
       if (!result?.ok) throw new Error(result?.error ?? 'no_assistant')
     },
     onSuccess: () =>
@@ -133,7 +133,7 @@ export function InfoPanel({
   })
   const setLevel = useMutation({
     mutationFn: (level: NotificationLevel) =>
-      app.setNotificationLevel(roomId, level, 'pointer'),
+      app.rooms.setNotificationLevel(roomId, level, 'pointer'),
     onSuccess: () =>
       queryClient.invalidateQueries({
         queryKey: chatKeys.chatView(accountKey, roomId)
@@ -288,7 +288,7 @@ export function InfoPanel({
         variant="fullWidth"
         narrowed
         onChange={(_event, next: InfoTab) => {
-          app.trackUiAction({
+          app.tracking.trackUiAction({
             name: 'shared_tab_opened',
             roomId,
             tab: next,
@@ -411,16 +411,18 @@ export function InfoPanel({
             setIsReporting(false)
           }}
           onConfirm={reason => {
-            void app.reportRoom(roomId, reason, 'pointer').then(result => {
-              setNotice(
-                result.ok
-                  ? t('info.reported')
-                  : t('chat.actionFailed', {
-                      reason: describeError(t, result.error)
-                    })
-              )
-              return result
-            })
+            void app.rooms
+              .reportRoom(roomId, reason, 'pointer')
+              .then(result => {
+                setNotice(
+                  result.ok
+                    ? t('info.reported')
+                    : t('chat.actionFailed', {
+                        reason: describeError(t, result.error)
+                      })
+                )
+                return result
+              })
           }}
         />
       ) : null}

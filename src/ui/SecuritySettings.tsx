@@ -52,15 +52,16 @@ export function SecuritySettings(): ReactElement {
 
   const { data: devices = [] } = useQuery({
     queryKey: ['devices', accountKey],
-    queryFn: () => app.fetchDevices()
+    queryFn: () => app.encryption.fetchDevices()
   })
   const receiptsKey = ['privateReceipts', accountKey]
   const { data: isPrivate = false } = useQuery({
     queryKey: receiptsKey,
-    queryFn: () => app.fetchPrivateReceipts()
+    queryFn: () => app.notifications.fetchPrivateReceipts()
   })
   const saveReceipts = useMutation({
-    mutationFn: (value: boolean) => app.savePrivateReceipts(value, 'pointer'),
+    mutationFn: (value: boolean) =>
+      app.notifications.savePrivateReceipts(value, 'pointer'),
     onSuccess: result => {
       if (result.ok)
         void queryClient.invalidateQueries({ queryKey: receiptsKey })
@@ -72,7 +73,8 @@ export function SecuritySettings(): ReactElement {
   })
   const refresh = (): Promise<void> => refreshAccount(queryClient, accountKey)
   const remove = useMutation({
-    mutationFn: (deviceIds: string[]) => app.removeDevice(deviceIds, 'pointer'),
+    mutationFn: (deviceIds: string[]) =>
+      app.encryption.removeDevice(deviceIds, 'pointer'),
     onSuccess: result => {
       if (result.ok) void refresh()
       else
@@ -83,7 +85,7 @@ export function SecuritySettings(): ReactElement {
   })
   const rename = useMutation({
     mutationFn: ({ id, name }: { id: string; name: string }) =>
-      app.renameDevice(id, name, 'pointer'),
+      app.encryption.renameDevice(id, name, 'pointer'),
     onSuccess: result => {
       if (result.ok) void refresh()
       else
@@ -94,7 +96,7 @@ export function SecuritySettings(): ReactElement {
   })
   const block = useMutation({
     mutationFn: ({ id, isBlocked }: { id: string; isBlocked: boolean }) =>
-      app.blockDevice(id, isBlocked, 'pointer'),
+      app.encryption.blockDevice(id, isBlocked, 'pointer'),
     onSuccess: result => {
       if (result.ok) void refresh()
       else
@@ -105,7 +107,7 @@ export function SecuritySettings(): ReactElement {
   })
   const others = devices.filter(device => !device.isCurrent)
   const reset = useMutation({
-    mutationFn: () => app.resetIdentity('pointer'),
+    mutationFn: () => app.encryption.resetIdentity('pointer'),
     onSuccess: result => {
       if (!result.ok) {
         setProblem(
@@ -122,7 +124,10 @@ export function SecuritySettings(): ReactElement {
   const label = (device: Device): string => device.name ?? device.id
   // The dialog of the verification takes over once the request is sent
   const askVerification = async (deviceId: string | null): Promise<void> => {
-    const result = await app.verification.request(deviceId, 'pointer')
+    const result = await app.encryption.verification.request(
+      deviceId,
+      'pointer'
+    )
     if (!result.ok)
       setProblem(
         t('devices.failed', { reason: describeError(t, result.error) })
@@ -398,7 +403,7 @@ function RecoveryKeyRow({
 }): ReactElement | null {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
-  const fetchRecoveryKey = app.fetchRecoveryKey
+  const fetchRecoveryKey = app.encryption.fetchRecoveryKey
   const [isWarning, setIsWarning] = useState(false)
   const { isCopied, copy: copyText } = useCopy()
   // eslint-disable-next-line @tanstack/query/exhaustive-deps -- fetchRecoveryKey comes from app, which accountKey already names
@@ -414,7 +419,10 @@ function RecoveryKeyRow({
     try {
       const key = await fetchRecoveryKey()
       if (key !== null && (await copyText(key))) {
-        app.trackUiAction({ name: 'recovery_key_copied', input: 'pointer' })
+        app.tracking.trackUiAction({
+          name: 'recovery_key_copied',
+          input: 'pointer'
+        })
         return
       }
     } catch {
@@ -525,7 +533,8 @@ function IgnoredPeople({
   const queryClient = useQueryClient()
   const { data: ignored = [] } = useQuery(ignoredUsersQuery(app, accountKey))
   const unignore = useMutation({
-    mutationFn: (userId: string) => app.ignorePerson(userId, false, 'pointer'),
+    mutationFn: (userId: string) =>
+      app.members.ignorePerson(userId, false, 'pointer'),
     onSuccess: result => {
       if (result.ok)
         void queryClient.invalidateQueries({
@@ -585,7 +594,7 @@ function OwnDeviceKey(): ReactElement | null {
   const { isCopied, copy } = useCopy()
   const { data: key = null } = useQuery({
     queryKey: ['own-device-key', accountKey],
-    queryFn: () => app.fetchOwnDeviceKey(),
+    queryFn: () => app.encryption.fetchOwnDeviceKey(),
     staleTime: Infinity
   })
   if (!key) return null

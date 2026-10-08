@@ -63,17 +63,17 @@ export function PollMessage({
         }
         endedLabel={isEnded ? t('poll.ended') : null}
         isVotingClosed={
-          isEnded || !poll.canVote || !isSent || app.votePoll === null
+          isEnded || !poll.canVote || !isSent || app.messages.votePoll === null
         }
         note={!isEnded && !poll.canVote ? t('poll.cannotVote') : problem}
         onVote={answerId => {
           if (answerId === poll.ownAnswerId) return
-          void app
+          void app.messages
             .votePoll?.(roomId, messageId, answerId, 'pointer')
             .then(report)
         }}
         end={
-          poll.canEnd && isSent && app.endPoll
+          poll.canEnd && isSent && app.messages.endPoll
             ? {
                 label: t('poll.end'),
                 onClick: () => {
@@ -90,7 +90,9 @@ export function PollMessage({
           text={t('poll.endText')}
           confirmLabel={t('poll.end')}
           onConfirm={() => {
-            void app.endPoll?.(roomId, messageId, 'pointer').then(report)
+            void app.messages
+              .endPoll?.(roomId, messageId, 'pointer')
+              .then(report)
           }}
           onClose={() => {
             setIsEnding(false)

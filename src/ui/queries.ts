@@ -76,7 +76,7 @@ export function refreshAccount(
 export const roomListQuery = (app: ChatApp, accountKey: string) =>
   queryOptions({
     queryKey: chatKeys.rooms(accountKey),
-    queryFn: () => app.fetchRoomList()
+    queryFn: () => app.rooms.fetchRoomList()
   })
 
 /** What `@linagora/twake-embed` takes in one message. */
@@ -94,10 +94,10 @@ export const spaceBadgesQuery = (app: ChatApp, accountKey: string) =>
   queryOptions({
     queryKey: chatKeys.spaceBadges(accountKey),
     queryFn: async () => {
-      if ((await app.fetchSyncState()) !== 'ready') return null
+      if ((await app.rooms.fetchSyncState()) !== 'ready') return null
       // A space with no unread messages is left out: Twake Space shows
       // nothing for it, and the room of a message goes to the unread ones
-      return computeSpaceBadges(await app.fetchRoomList())
+      return computeSpaceBadges(await app.rooms.fetchRoomList())
         .filter(({ count }) => count > 0)
         .slice(0, MAX_BADGES)
         .map(({ spaceId, count }) => ({
@@ -114,7 +114,7 @@ export const chatViewQuery = (
 ) =>
   queryOptions({
     queryKey: chatKeys.chatView(accountKey, roomId),
-    queryFn: () => app.fetchChatView(roomId),
+    queryFn: () => app.messages.fetchChatView(roomId),
     structuralSharing: keepUnchangedMessages
   })
 
@@ -161,19 +161,19 @@ export const sharedContentQuery = (
 ) =>
   queryOptions({
     queryKey: chatKeys.shared(accountKey, roomId),
-    queryFn: () => app.fetchSharedContent(roomId)
+    queryFn: () => app.attachments.fetchSharedContent(roomId)
   })
 
 export const deviceSecurityQuery = (app: ChatApp, accountKey: string) =>
   queryOptions({
     queryKey: chatKeys.security(accountKey),
-    queryFn: () => app.fetchDeviceSecurity()
+    queryFn: () => app.encryption.fetchDeviceSecurity()
   })
 
 export const syncStateQuery = (app: ChatApp, accountKey: string) =>
   queryOptions({
     queryKey: chatKeys.sync(accountKey),
-    queryFn: () => app.fetchSyncState()
+    queryFn: () => app.rooms.fetchSyncState()
   })
 
 export const permissionsQuery = (
@@ -183,15 +183,15 @@ export const permissionsQuery = (
 ) =>
   queryOptions({
     queryKey: chatKeys.permissions(accountKey, roomId),
-    queryFn: () => app.fetchPermissions(roomId)
+    queryFn: () => app.rooms.fetchPermissions(roomId)
   })
 
 export const callQuery = (app: ChatApp, accountKey: string, roomId: string) =>
   queryOptions({
     queryKey: chatKeys.call(accountKey, roomId),
-    enabled: app.callControls !== null,
+    enabled: app.calls.callControls !== null,
     queryFn: (): Promise<CallView> | CallView =>
-      app.callControls?.fetchCall(roomId) ?? {
+      app.calls.callControls?.fetchCall(roomId) ?? {
         members: [],
         peopleCount: 0,
         isJoined: false
@@ -205,53 +205,53 @@ export const membersQuery = (
 ) =>
   queryOptions({
     queryKey: chatKeys.members(accountKey, roomId),
-    queryFn: () => app.fetchMembers(roomId)
+    queryFn: () => app.members.fetchMembers(roomId)
   })
 
 export const bannedQuery = (app: ChatApp, accountKey: string, roomId: string) =>
   queryOptions({
     queryKey: chatKeys.banned(accountKey, roomId),
-    queryFn: () => app.fetchBannedMembers(roomId)
+    queryFn: () => app.members.fetchBannedMembers(roomId)
   })
 
 /** The address book at ToM; empty without ToM. */
 export const addressBookQuery = (app: ChatApp, accountKey: string) =>
   queryOptions({
     queryKey: ['addressBook', accountKey],
-    enabled: app.fetchAddressBook !== null,
-    queryFn: () => app.fetchAddressBook?.() ?? Promise.resolve([])
+    enabled: app.contacts.fetchAddressBook !== null,
+    queryFn: () => app.contacts.fetchAddressBook?.() ?? Promise.resolve([])
   })
 
 /** The invitations the user sent; empty without ToM. */
 export const sentInvitationsQuery = (app: ChatApp, accountKey: string) =>
   queryOptions({
     queryKey: ['sentInvitations', accountKey],
-    enabled: app.fetchSentInvitations !== null,
-    queryFn: () => app.fetchSentInvitations?.() ?? Promise.resolve([])
+    enabled: app.contacts.fetchSentInvitations !== null,
+    queryFn: () => app.contacts.fetchSentInvitations?.() ?? Promise.resolve([])
   })
 
 export const personQuery = (app: ChatApp, accountKey: string, userId: string) =>
   queryOptions({
     queryKey: chatKeys.person(accountKey, userId),
-    enabled: app.fetchPerson !== null,
+    enabled: app.contacts.fetchPerson !== null,
     staleTime: Infinity,
-    queryFn: () => app.fetchPerson?.(userId) ?? null
+    queryFn: () => app.contacts.fetchPerson?.(userId) ?? null
   })
 
 export const pinsQuery = (app: ChatApp, accountKey: string, roomId: string) =>
   queryOptions({
     queryKey: chatKeys.pins(accountKey, roomId),
-    queryFn: () => app.fetchPins(roomId)
+    queryFn: () => app.messages.fetchPins(roomId)
   })
 
 export const savedQuery = (app: ChatApp, accountKey: string) =>
   queryOptions({
     queryKey: chatKeys.saved(accountKey),
-    queryFn: () => app.fetchSavedMessages()
+    queryFn: () => app.messages.fetchSavedMessages()
   })
 
 export const ignoredUsersQuery = (app: ChatApp, accountKey: string) =>
   queryOptions({
     queryKey: chatKeys.ignoredUsers(accountKey),
-    queryFn: () => app.fetchIgnoredUsers()
+    queryFn: () => app.members.fetchIgnoredUsers()
   })

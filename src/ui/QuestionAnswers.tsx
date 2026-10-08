@@ -41,7 +41,9 @@ function AnswerButtons({ roomId }: { roomId: string }): ReactElement {
   const send = async (answer: YesOrNo): Promise<void> => {
     setAnswering({ step: 'sending' })
     const text = answerWord(answer, findPreferredLanguage(lang))
-    const result = await app.sendMessage(roomId, text, { input: 'pointer' })
+    const result = await app.messages.sendMessage(roomId, text, {
+      input: 'pointer'
+    })
     if (!result.ok) {
       setAnswering({
         step: 'failed',
@@ -61,7 +63,7 @@ function AnswerButtons({ roomId }: { roomId: string }): ReactElement {
       return
     }
     setAnswering({ step: 'sending' })
-    const result = await app.retryMessage(roomId, unsentId, 'pointer')
+    const result = await app.messages.retryMessage(roomId, unsentId, 'pointer')
     if (result.ok) return
     setAnswering(
       // Sent or dropped from the timeline meanwhile: the buttons are free

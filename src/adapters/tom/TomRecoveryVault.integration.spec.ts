@@ -59,7 +59,7 @@ describe('the recovery key kept by a real ToM server', () => {
     // First device of a new account: sets encryption up, ToM keeps the key
     const first = await startDevice()
     expect(await first.vault.fetchRecoveryKey()).toBe(null)
-    const firstOutcome = await first.app.unlockDevice?.()
+    const firstOutcome = await first.app.encryption.unlockDevice?.()
     const storedKey = await first.vault.fetchRecoveryKey()
 
     const roomId = (
@@ -90,16 +90,16 @@ describe('the recovery key kept by a real ToM server', () => {
     // Several messages: with sliding sync the SDK reads only the last one
     // by itself, the screen must get the others read too
     for (const text of ['secret history 1', 'secret history 2', 'secret 3']) {
-      await first.app.sendMessage(roomId, text, { input: 'keyboard' })
+      await first.app.messages.sendMessage(roomId, text, { input: 'keyboard' })
     }
     await backedUp
     first.chat.stop()
 
     // Second device: nobody types the key
     const second = await startDevice()
-    const secondOutcome = await second.app.unlockDevice?.()
+    const secondOutcome = await second.app.encryption.unlockDevice?.()
     const view = await waitFor(async () => {
-      const current = await second.app.fetchChatView(roomId)
+      const current = await second.app.messages.fetchChatView(roomId)
       return current?.messages.every(message => message.undecryptable === null)
         ? current
         : false
@@ -145,8 +145,8 @@ describe('the recovery key kept by a real ToM server', () => {
       unlock('two', two)()
     ])
     const securities = await Promise.all([
-      one.app.fetchDeviceSecurity(),
-      two.app.fetchDeviceSecurity()
+      one.app.encryption.fetchDeviceSecurity(),
+      two.app.encryption.fetchDeviceSecurity()
     ])
     const storedKey = await one.vault.fetchRecoveryKey()
     one.chat.stop()
@@ -166,7 +166,7 @@ describe('the recovery key kept by a real ToM server', () => {
     const user = `gus${String(Date.now())}`
     await registerUser(HOMESERVER, user, PASSWORD)
     const first = await startDevice(user)
-    expect((await first.app.unlockDevice?.())?.status).toBe('set_up')
+    expect((await first.app.encryption.unlockDevice?.())?.status).toBe('set_up')
     // The first device dies before its backup key reaches the secret
     // storage: the backup is gone, the storage has no key for it
     const crypto = first.chat.client.getCrypto()
@@ -182,7 +182,7 @@ describe('the recovery key kept by a real ToM server', () => {
       recoveryVault: second.vault,
       wait: () => Promise.resolve()
     })()
-    const security = await second.app.fetchDeviceSecurity()
+    const security = await second.app.encryption.fetchDeviceSecurity()
     const backup = await second.chat.client.getCrypto()?.getKeyBackupInfo()
     second.chat.stop()
 
@@ -204,7 +204,7 @@ describe('the recovery key kept by a real ToM server', () => {
       recoveryVault: device.vault,
       wait: () => Promise.resolve()
     })()
-    const security = await device.app.fetchDeviceSecurity()
+    const security = await device.app.encryption.fetchDeviceSecurity()
     const kept = await device.vault.fetchRecoveryKey()
     device.chat.stop()
 

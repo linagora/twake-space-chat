@@ -369,7 +369,7 @@ function MessageItemView({
               callLabel: number => t('chat.phoneCall', { number }),
               copyLabel: t('chat.phoneCopy'),
               onAction: action => {
-                app.trackUiAction({
+                app.tracking.trackUiAction({
                   name: 'phone_number_used',
                   roomId,
                   action,
@@ -523,7 +523,7 @@ function MessageItemView({
           positionLabel={t('voice.position')}
           formatTime={formatDuration}
           onPlay={() => {
-            app.trackUiAction({
+            app.tracking.trackUiAction({
               name: 'voice_message_played',
               roomId,
               input: 'pointer'
@@ -550,7 +550,7 @@ function MessageItemView({
           onClick={() => {
             if (!preview) return
             setIsViewerOpen(true)
-            app.trackUiAction({
+            app.tracking.trackUiAction({
               name: 'attachment_viewed',
               roomId,
               input: 'pointer'

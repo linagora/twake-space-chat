@@ -46,7 +46,8 @@ export function useSharedSettings(): SharedSettings | undefined {
   const { data } = useQuery({
     queryKey: ['sharedSettings', accountKey],
     queryFn: () =>
-      app.fetchSharedSettings?.() ?? Promise.resolve(NO_SHARED_SETTINGS),
+      app.settings.fetchSharedSettings?.() ??
+      Promise.resolve(NO_SHARED_SETTINGS),
     staleTime: Number.POSITIVE_INFINITY,
     refetchOnWindowFocus: 'always',
     refetchOnReconnect: 'always',

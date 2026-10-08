@@ -35,7 +35,7 @@ function saveDeclined(roomIds: readonly string[]): void {
 export function IncomingCallBanner(): ReactElement | null {
   const { t } = useI18n()
   const { app, accountKey, userId } = useChatApp()
-  const controls = app.callControls
+  const controls = app.calls.callControls
   const navigate = useNavigate()
   useCallUpdates(controls)
   const [declined, setDeclined] = useState<readonly string[]>(readDeclined)

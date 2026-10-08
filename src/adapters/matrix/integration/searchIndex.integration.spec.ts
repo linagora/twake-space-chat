@@ -21,7 +21,7 @@ describe('the search index of an encrypted room, on a real Synapse', () => {
   })
 
   it('indexes what the reader decrypts, follows an edit and a deletion, and finds by author', async () => {
-    await author.app.sendMessage(roomId, 'the secret budget', {
+    await author.app.messages.sendMessage(roomId, 'the secret budget', {
       input: 'keyboard'
     })
     const indexed = await waitFor(() =>
@@ -32,13 +32,13 @@ describe('the search index of an encrypted room, on a real Synapse', () => {
       )
     )
     // The server holds ciphertext only: the reader found it decrypted
-    const byAuthor = await reader.app.searchMessages(
+    const byAuthor = await reader.app.messages.searchMessages(
       roomId,
       { ...ANY, query: 'budget', senderId: author.chat.client.getUserId() },
       'keyboard'
     )
 
-    await author.app.editMessage(
+    await author.app.messages.editMessage(
       roomId,
       indexed.messageId,
       'the secret plan',
@@ -50,7 +50,11 @@ describe('the search index of an encrypted room, on a real Synapse', () => {
           'the secret plan'
       )
     )
-    await author.app.deleteMessage(roomId, indexed.messageId, 'pointer')
+    await author.app.messages.deleteMessage(
+      roomId,
+      indexed.messageId,
+      'pointer'
+    )
     await waitFor(() =>
       Promise.resolve(!reader.searchIndex.entries.has(indexed.messageId))
     )

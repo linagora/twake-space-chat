@@ -9,7 +9,7 @@ describe('devices and identity reset on a real Synapse', () => {
 
   beforeAll(async () => {
     first = await startUser(`devices${RUN}`)
-    const setUp = await first.app.setUpRecovery('pointer')
+    const setUp = await first.app.encryption.setUpRecovery('pointer')
     if (!setUp.ok) throw new Error(setUp.error)
     second = await startUser(`devices${RUN}`, { isNewDevice: true })
   }, 120_000)
@@ -20,7 +20,7 @@ describe('devices and identity reset on a real Synapse', () => {
   })
 
   it('lists the devices, this one first and verified, then signs the other out', async () => {
-    const devices = await first.app.fetchDevices()
+    const devices = await first.app.encryption.fetchDevices()
     const secondId = second.chat.client.getDeviceId() ?? ''
 
     expect(devices[0]).toMatchObject({ isCurrent: true, isVerified: true })
@@ -29,21 +29,26 @@ describe('devices and identity reset on a real Synapse', () => {
       isVerified: false
     })
 
-    const removed = await first.app.removeDevice([secondId], 'pointer')
+    const removed = await first.app.encryption.removeDevice(
+      [secondId],
+      'pointer'
+    )
 
     expect(removed).toEqual({ ok: true })
     expect(
-      (await first.app.fetchDevices()).map(device => device.id)
+      (await first.app.encryption.fetchDevices()).map(device => device.id)
     ).not.toContain(secondId)
   })
 
   it('resets the identity: a new recovery key, and this device still verified', async () => {
-    const result = await first.app.resetIdentity('pointer')
+    const result = await first.app.encryption.resetIdentity('pointer')
 
     expect(result).toMatchObject({ ok: true, keySaved: false })
     expect(result.ok && !result.keySaved ? result.recoveryKey : '').toMatch(
       /^Es/
     )
-    expect((await first.app.fetchDeviceSecurity()).isDeviceVerified).toBe(true)
+    expect(
+      (await first.app.encryption.fetchDeviceSecurity()).isDeviceVerified
+    ).toBe(true)
   })
 })

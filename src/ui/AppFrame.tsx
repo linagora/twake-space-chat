@@ -90,7 +90,7 @@ export function FramedShell(
     <PersonAvatar name={name} mxcUrl={mxcUrl} size={size} inButton />
   )
   const openAccount = (anchor: HTMLElement): void => {
-    app.trackUiAction({
+    app.tracking.trackUiAction({
       name: 'app_frame_used',
       target: 'account',
       input: 'pointer'
@@ -142,7 +142,7 @@ export function FramedShell(
                 isSelected: isContacts,
                 'data-testid': 'rail-contacts',
                 onClick: () => {
-                  app.trackUiAction({
+                  app.tracking.trackUiAction({
                     name: 'app_frame_used',
                     target: 'contacts',
                     input: 'pointer'
@@ -157,7 +157,7 @@ export function FramedShell(
                 isSelected: !isSettings && !isContacts && !isBroadcasts,
                 'data-testid': 'rail-discussions',
                 onClick: () => {
-                  app.trackUiAction({
+                  app.tracking.trackUiAction({
                     name: 'app_frame_used',
                     target: 'discussions',
                     input: 'pointer'
@@ -172,7 +172,7 @@ export function FramedShell(
                 isSelected: isBroadcasts,
                 'data-testid': 'rail-broadcasts',
                 onClick: () => {
-                  app.trackUiAction({
+                  app.tracking.trackUiAction({
                     name: 'app_frame_used',
                     target: 'broadcasts',
                     input: 'pointer'
@@ -187,7 +187,7 @@ export function FramedShell(
                 isSelected: isSettings,
                 'data-testid': 'open-settings',
                 onClick: () => {
-                  app.trackUiAction({
+                  app.tracking.trackUiAction({
                     name: 'settings_opened',
                     what: 'screen',
                     input: 'pointer'
@@ -234,13 +234,13 @@ export function FramedShell(
           onClick={() => {
             setAccountMenu(null)
             if (roomId === null) return
-            app.trackProfileOpened(roomId, 'account_menu', 'pointer')
+            app.profile.trackProfileOpened(roomId, 'account_menu', 'pointer')
             setSearchParams({ user: userId })
           }}
         >
           {t('frame.myProfile')}
         </MenuItem>
-        {app.setStatus ? (
+        {app.profile.setStatus ? (
           <MenuItem
             data-testid="set-my-status"
             onClick={() => {

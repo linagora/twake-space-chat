@@ -29,14 +29,14 @@ export function ArchiveSettings(): ReactElement {
   const [problem, setProblem] = useState<string | null>(null)
   const { data: rooms = [] } = useQuery({
     queryKey,
-    queryFn: () => app.fetchArchive()
+    queryFn: () => app.rooms.fetchArchive()
   })
   const refresh = (): Promise<void> =>
     queryClient.invalidateQueries({ queryKey })
 
   const rejoin = useMutation({
     mutationFn: async (roomId: string) => {
-      const result = await app.joinRoom(roomId, 'pointer')
+      const result = await app.rooms.joinRoom(roomId, 'pointer')
       if (result.ok) {
         setProblem(null)
         await refresh()
@@ -53,7 +53,7 @@ export function ArchiveSettings(): ReactElement {
   })
   const forget = useMutation({
     mutationFn: async (roomId: string) => {
-      const result = await app.forgetRoom(roomId, 'pointer')
+      const result = await app.rooms.forgetRoom(roomId, 'pointer')
       setProblem(result.ok ? null : describeError(t, result.error))
       await refresh()
     }

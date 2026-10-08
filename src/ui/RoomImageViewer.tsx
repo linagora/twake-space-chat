@@ -56,7 +56,7 @@ export function RoomImageViewer({
   const step = (to: number, direction: 'previous' | 'next') => {
     return (input: 'pointer' | 'keyboard') => {
       setCurrentId(images[to]?.messageId ?? start.messageId)
-      app.trackUiAction({
+      app.tracking.trackUiAction({
         name: 'attachment_stepped',
         roomId,
         direction,

@@ -29,7 +29,10 @@ export function useAttachmentPreview(
     // eviction if memory grows with long sessions
     gcTime: Infinity,
     queryFn: async () => {
-      const result = await app.fetchAttachmentPreview(roomId, messageId)
+      const result = await app.attachments.fetchAttachmentPreview(
+        roomId,
+        messageId
+      )
       return result.ok
         ? URL.createObjectURL(
             new Blob([new Uint8Array(result.data)], {

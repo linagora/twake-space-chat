@@ -20,7 +20,7 @@ export function useCommandSuggestions(roomId: string): {
   const myBot = useMyBot()
   const { data: announced = [] } = useQuery({
     queryKey: ['botCommands', accountKey, roomId],
-    queryFn: () => app.fetchBotCommands(roomId)
+    queryFn: () => app.messages.fetchBotCommands(roomId)
   })
   const commands = announced.filter(command =>
     ownsBot(userId, command.botUserId, myBot?.userId ?? null)

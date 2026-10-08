@@ -19,7 +19,7 @@ export function useVoiceCalls(
   roomIds: readonly string[]
 ): ReadonlyMap<string, CallView> {
   const { app, accountKey } = useChatApp()
-  const controls = app.callControls
+  const controls = app.calls.callControls
   useCallUpdates(controls)
   // The key of `useCall`: one fetch, invalidated when someone joins or leaves
   const results = useQueries({
@@ -46,9 +46,9 @@ export function useToggleVoiceRoom(): {
   const navigate = useNavigate()
   const [error, setError] = useState<CallError | null>(null)
   const toggle = (roomId: string, isJoined: boolean): void => {
-    const controls = app.callControls
+    const controls = app.calls.callControls
     if (!controls) return
-    app.trackUiAction({
+    app.tracking.trackUiAction({
       name: 'voice_room_toggled',
       roomId,
       isJoining: !isJoined,

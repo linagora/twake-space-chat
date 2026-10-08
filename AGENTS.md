@@ -50,7 +50,9 @@ point) are in `DECISION.md`: read it first.
 - **SDK**: `matrix-js-sdk` (Rust crypto). Protocol types stay in
   `src/adapters/matrix/`, the only folder that may import it (ESLint).
 - **Layers**: the screens call the use cases of `ChatApp`
-  (`src/app/createChatApp.ts`), never an adapter (ESLint). The exception:
+  (`src/app/createChatApp.ts`), grouped by topic (`app.rooms`, `app.messages`,
+  `app.threads`, `app.encryption`…, each function keeps its name), never an
+  adapter (ESLint). The exception:
   `drivePicker`, `scribe`, `mailComposer` and `gifs` reach the screens as
   bare ports, since a use case would only pass the call on.
 - **Sync**: Simplified Sliding Sync (MSC4186). Homeserver target: Synapse.
@@ -110,7 +112,7 @@ point) are in `DECISION.md`: read it first.
   it expires or 24 h went by. A click sends the answer as a typed message
   would go (« yes » / « no » outside French).
   The listener of the suggestions (D74, `suggestions_user_id` of the
-  well-known, `ChatApp.channelSuggestions`) is invited to the spaces and
+  well-known, `ChatApp.rooms.channelSuggestions`) is invited to the spaces and
   rooms of a space the app creates; its membership is the per-channel switch
   (`ui/RoomSuggestionsSection`), never offered for a direct or encrypted room.
 - **Broadcasts** (DECISION.md D90): a room typed `app.twake.chat.page` in

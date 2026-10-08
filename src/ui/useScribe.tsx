@@ -29,7 +29,7 @@ export function useScribe(
     onPick: async (name, text) => {
       // One of the options above
       const prompt = name as ScribePrompt
-      app.trackUiAction({
+      app.tracking.trackUiAction({
         name: 'scribe_used',
         roomId,
         prompt,
