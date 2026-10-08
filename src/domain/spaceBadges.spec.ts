@@ -30,11 +30,35 @@ describe('roomBadgeCount', () => {
 })
 
 describe('computeSpaceBadges', () => {
-  it('counts the timeline of each space, not its rooms (D117)', () => {
+  const general = (
+    id: string,
+    spaceId: string,
+    unread: Partial<UnreadCount>
+  ): { room: Room; unread: UnreadCount } => ({
+    room: aRoom({
+      id,
+      name: 'General',
+      alias: `#twake-space-${spaceId}-general:localhost`,
+      parentSpaceIds: [spaceId]
+    }),
+    unread: { unreadCount: 0, mentionCount: 0, ...unread }
+  })
+
+  it('counts the General room of a space, its Chat tab, alone (D129)', () => {
     expect(
       computeSpaceBadges([
         space('!design', { unreadCount: 1 }),
-        entry('!general', { unreadCount: 5 }, { parentSpaceIds: ['!design'] }),
+        general('!general', '!design', { unreadCount: 2 }),
+        entry('!other', { unreadCount: 5 }, { parentSpaceIds: ['!design'] })
+      ])
+    ).toEqual([{ spaceId: '!design', count: 2 }])
+  })
+
+  it('counts the timeline of a space without General, not its rooms', () => {
+    expect(
+      computeSpaceBadges([
+        space('!design', { unreadCount: 1 }),
+        entry('!room', { unreadCount: 5 }, { parentSpaceIds: ['!design'] }),
         space('!sub', { mentionCount: 2 }, ['!design']),
         space('!ops')
       ])
@@ -43,6 +67,16 @@ describe('computeSpaceBadges', () => {
       { spaceId: '!sub', count: 2 },
       { spaceId: '!ops', count: 0 }
     ])
+  })
+
+  it('takes the General of its own space only', () => {
+    expect(
+      computeSpaceBadges([
+        space('!a'),
+        general('!general-b', '!b', { unreadCount: 4 }),
+        entry('!aliased', { unreadCount: 3 }, { parentSpaceIds: ['!a'] })
+      ])
+    ).toEqual([{ spaceId: '!a', count: 0 }])
   })
 
   it('leaves out rooms and direct rooms', () => {
