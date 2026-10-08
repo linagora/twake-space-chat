@@ -179,7 +179,7 @@ export function RoomList(): ReactElement {
       void navigate(`/rooms/${encodeURIComponent(roomId)}`)
     }
   })
-  // The user has no assistant yet: created on their request only (D91)
+  // The user has no assistant yet: created on their request only (D94)
   const activateAssistant = useActivateMyAssistant(roomId => {
     void navigate(`/rooms/${encodeURIComponent(roomId)}`)
   })

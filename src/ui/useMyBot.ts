@@ -35,7 +35,7 @@ export const assistantRoomKey = (accountKey: string): string[] => [
 ]
 
 /**
- * Activates the assistant of the user, on their request (D91): ToM creates
+ * Activates the assistant of the user, on their request (D94): ToM creates
  * it, then its room opens and goes to `onOpened`. A failure keeps the answer
  * `not_activated`, so the user may try again.
  */

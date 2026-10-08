@@ -26,8 +26,10 @@ the session signs in at the Twake SSO once per page load, standalone only.
 
 Inside Twake Space (DECISION.md D39, ADR 010 of Twake Space), the Chat tab
 frames `/embed/rooms/:roomId` (the Matrix space of the Twake Space space):
-the room alone, without that frame or the room list. Its call covers the
-whole page of Twake Space (`fillPage` of `@linagora/twake-embed`, D47). It is a route,
+the room alone, without that frame or the room list. Its call asks for the
+page of Twake Space (`fillPage` of `@linagora/twake-embed`, D47), which draws
+it in a call window; below 769 px the call shows alone, and `?call=start`
+opens the screen before the call (D91). It is a route,
 never a condition on `TWAKE_SPACE_URL`. The frame never navigates for the
 SSO: `src/app/embedSignIn.ts` signs in in a hidden frame, then a popup.
 Only `/embed/` may be framed (`docker/nginx/embed-headers.conf`), and
@@ -88,7 +90,7 @@ point) are in `DECISION.md`: read it first.
   new encryption session, as the assistant asks when it no longer accepts
   the keys of a message. Rooms created by the app let any
   member write that state. Each user has one assistant, provisioned by ToM
-  (`TomBotProvisioning`) on their request only (D91): the page reads it
+  (`TomBotProvisioning`) on their request only (D94): the page reads it
   (`GET /_twake/v1/bots/me`, 404 `M_BOT_NOT_FOUND` while there is none) and
   « Activate my assistant » creates it (`POST`, with the timezone of the
   browser, which ToM writes in the profile of the bot). « My assistant » opens
@@ -196,7 +198,7 @@ goes through the real ToM of the stack, built from the clone `../ToM-Server`
 (branch `feat/bots`, D27): it provisions `@bot_alice`, and Hermes serves the
 profiles ToM writes (`gateway.multiplex_profiles`) within 30 s, without a
 restart; until then `bots/me` answers 503 and the client tries again. The
-page reads the assistant with `GET bots/me` (D91), which ToM-Server PR 13
+page reads the assistant with `GET bots/me` (D94), which ToM-Server PR 13
 adds: until it is merged, point `TOM_SRC` at a clone of that branch, or the
 assistant stays hidden. `@bot_bob` is activated from the room list, then
 taken away by moving the `.env` of its profile aside, which ToM reads as no

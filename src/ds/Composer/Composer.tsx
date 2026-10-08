@@ -48,6 +48,8 @@ export interface ComposerContext {
   text: string
   cancelLabel: string
   onCancel: () => void
+  /** The caption of a file may be emptied: send stays enabled. */
+  allowEmpty?: boolean
 }
 
 export interface ComposerProps {
@@ -192,7 +194,8 @@ export function Composer({
   // of the theme; its tab takes the same
   const edge =
     'color-mix(in srgb, var(--twake-palette-text-secondary) 75%, transparent)'
-  const canSend = !disabled && message.trim() !== ''
+  const canSend =
+    !disabled && (message.trim() !== '' || context?.allowEmpty === true)
   const roundButton = {
     width: 48,
     height: 48,

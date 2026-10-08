@@ -206,11 +206,12 @@ export function startsDay(
   )
 }
 
-/** A text of the user that can still be corrected. */
+/** A text, or the caption of a file, of the user that can still be corrected. */
 export function isEditable(message: Message): boolean {
   return (
     message.isOwn &&
-    !message.attachment &&
+    !message.attachment?.voice &&
+    !message.location &&
     !message.poll &&
     !message.undecryptable &&
     !message.notice

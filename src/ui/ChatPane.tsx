@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactElement } from 'react'
 import { useSearchParams } from 'react-router'
 
-import { Icon, Info, Magnifier } from '@linagora/twake-icons'
+import { Icon, Info, Magnifier, Star, StarOutline } from '@linagora/twake-icons'
 import { Alert, Button, Typography } from '@linagora/twake-mui'
 
 import { findFirstUnreadId } from '@/domain/message'
@@ -116,6 +116,7 @@ export function ChatPane({
   const { data: rooms } = useQuery(roomListQuery(app, accountKey))
   const listed = rooms?.find(entry => entry.room.id === roomId)
   const unread = listed?.unread.unreadCount ?? 0
+  const isFavourite = listed?.tag === 'favourite'
   // A broadcast room: only those of the level it asks may post, the others
   // get no field the server would refuse (403)
   const listedRoom = listed?.room
@@ -281,8 +282,8 @@ export function ChatPane({
   const isPrivateEncrypted =
     listedRoom?.kind === 'direct' && listedRoom.isEncrypted === true
 
-  return (
-    <DropZone label={t('chat.dropToSend')} onDrop={uploads.attach}>
+  const header = (
+    <>
       <PaneHeader
         level={1}
         focusKey={roomId}
@@ -343,6 +344,26 @@ export function ChatPane({
                 <Icon icon={Magnifier} />
               </IconAction>
             )}
+            {listed ? (
+              <IconAction
+                label={
+                  isFavourite
+                    ? t('rooms.removeFavourite')
+                    : t('rooms.addFavourite')
+                }
+                aria-pressed={isFavourite}
+                data-testid="header-favourite"
+                onClick={() => {
+                  void app.setRoomTag(
+                    roomId,
+                    isFavourite ? null : 'favourite',
+                    'pointer'
+                  )
+                }}
+              >
+                <Icon icon={isFavourite ? Star : StarOutline} />
+              </IconAction>
+            ) : null}
             {/* The assistant takes no call */}
             {assistant.isRoom(roomId) ? null : (
               <CallButton roomId={roomId} isDirect={isDirect} />
@@ -397,7 +418,18 @@ export function ChatPane({
           }}
         />
       ) : null}
-      <CallLayout isActive={isInCall} call={<CallView roomId={roomId} fills />}>
+    </>
+  )
+
+  return (
+    <DropZone label={t('chat.dropToSend')} onDrop={uploads.attach}>
+      <CallLayout
+        isActive={isInCall}
+        // Twake Space draws a call in a small window over its page (D91)
+        isAloneWhenNarrow={isEmbedded}
+        call={<CallView roomId={roomId} fills={isEmbedded ? 'always' : true} />}
+        above={header}
+      >
         <Timeline
           label={t('chat.timeline')}
           announcement={announcement}

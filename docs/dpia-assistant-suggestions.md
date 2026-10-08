@@ -1,0 +1,86 @@
+# Data protection impact assessment: assistant suggestions (draft)
+
+Draft for the DPO, to review before the pilot (DECISION.md D74, GDPR art. 35).
+It describes the processing as built; the DPO completes the legal parts.
+
+## 1. The processing
+
+- **Purpose**: offer a user an action from what is said in a channel, such
+  as a meeting after « ok, let's talk on Monday ». The user confirms or
+  dismisses it; nothing is done without that click.
+- **Controller**: the organisation that runs Twake Workplace. Linagora acts as
+  processor when it hosts the service.
+- **Data subjects**: the members of the channels the « Twake Assistant »
+  member was invited to; the users who receive suggestions.
+- **Data**: the text of a channel message and of the message before it, their
+  authors and the room; the free/busy of the user and of the people of the
+  meeting (never the details of their events); the suggestion (day, time,
+  title, attendees).
+- **Out of scope by design**: direct conversations and encrypted rooms. The
+  listener refuses them and leaves a room that turns encrypted; the harness
+  receives no event of them, not even metadata. A room that is neither a
+  space nor in one is left right after the listener reads its state; nothing
+  of it is analysed. There the assistant only sees
+  one message the user sends to it on purpose (« Ask my assistant »).
+
+## 2. Flow
+
+1. Synapse pushes the events of the channels where the « Twake Assistant »
+   listener is a member to Twake Harness (application service).
+2. A filter without AI (dates and meeting verbs, French and English) drops
+   almost all messages; nothing of them is kept.
+3. For a message that passes, the model of our infrastructure receives that
+   message and the one before, marked as data from other people, never as
+   instructions, with two calendar tools.
+4. A prepared meeting waits as a pending call. Twake Space shows the
+   suggestion to that user only; the user's assistant room in Chat gets it
+   too.
+5. « Create the meeting » runs the call with the user's rights; « Another
+   time » and « Not useful » refuse it.
+
+## 3. Necessity and proportionality
+
+- **Legal basis** (to confirm by the DPO): legitimate interest of the
+  organisation (art. 6.1.f) in a productivity tool, for channels whose members
+  are informed. Consent is not the basis: the other members do not consent
+  for the user who gets the suggestion.
+- **Minimisation**: two messages at most go to the model, only after the
+  filter; no direct or encrypted conversation; free/busy only for others.
+- **Retention**: the quoted messages live in memory (15 min) and in the job
+  payload, deleted when the model has answered or after 10 min; never in
+  history, memory or logs. A suggestion stays until the user closes it.
+- **Logs**: metadata only at `info`. Content is logged only at `debug`,
+  which stays off in production.
+- **No training** on messages.
+- **Model location**: in our infrastructure, no transfer outside the EU (to
+  confirm per deployment).
+
+## 4. Rights and information
+
+- **Information** (art. 13-14): the « Twake Assistant » shows in the member
+  list of every analysed channel, and the room info says what it does.
+- **Objection** (art. 21): a room admin removes the listener from the
+  channel; any user turns suggestions off for themselves or mutes a channel
+  (`/v1/suggestions/settings`); the organisation turns the feature off
+  (`SUGGESTIONS_ENABLED=false`).
+- **Access and erasure**: suggestions are Twake Space notifications of the
+  user; pending calls expire after one day.
+
+## 5. Risks and measures
+
+| Risk                                                      | Measure                                                                                |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Reading private or encrypted conversations                | Listener refuses DMs and encrypted rooms, leaves on encryption; no rooms namespace     |
+| A member did not know their messages are analysed         | Visible member in the channel, text in the room info                                   |
+| Prompt injection by another member (« cancel all meetings ») | Quoted as data; tools limited to slots and meeting creation; every write waits for a click |
+| Leak of the user's calendar to the channel                | The suggestion shows to its user only; nothing is posted in the channel                |
+| Content in logs                                           | Content only at `debug`, off in production                                             |
+| Compromise of the harness                                 | It reads only channels where its member was invited; no key of any encrypted room      |
+| Notification fatigue, false positives                     | Filter, 3 suggestions per user per day, 1 per channel per 12 h, « Not useful » mutes 7 days |
+
+## 6. Open points for the DPO
+
+- Confirm the legal basis and the balancing test for channels on by default.
+- Check the wording shown in the room info as the art. 13 information.
+- Decide whether the works council must be consulted before the pilot.
+- Confirm the model location for each hosting offer.

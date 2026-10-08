@@ -642,7 +642,7 @@ Twake app passes.
   threw « Illegal invocation » in a timer: nothing was ever sent, silently.
   A unit test now calls it as the browser does.
 
-## D27. Bots: Matrix accounts, commands announced in the room (decided, 2026-10-06; updated by D91)
+## D27. Bots: Matrix accounts, commands announced in the room (decided, 2026-10-06; updated by D94)
 
 Asked by Clément: bots managed « like Telegram », via `/` in the composer,
 with Hermes as the agent behind them (`docs/research/bots-matrix.md`).
@@ -683,7 +683,7 @@ Decided with Clément (2026-10-06):
   Matrix token of the user, creates the account of the bot if needed, gives
   it a profile on the shared Hermes, and answers `{ userId, deviceId,
   masterKey }`; idempotent. The « My assistant » action of Chat calls it and
-  opens the encrypted direct room with the bot (since D91, Chat reads the bot
+  opens the encrypted direct room with the bot (since D94, Chat reads the bot
   with `GET` and calls the `POST` when the user activates their assistant).
   Without the endpoint the
   action is not shown (TODO.md, ToM team). Hermes (v0.21.5 on the stack) reads its
@@ -1722,6 +1722,7 @@ shows it, and the organisation, the user, the channel and any member can turn
 it off for their messages.
 
 Before the pilot: review by the DPO and a data protection impact assessment
+([draft](docs/dpia-assistant-suggestions.md))
 (the other members of a channel are data subjects). A browser-side detector
 that sends only the intent, on click, may later bring suggestions to encrypted
 rooms.
@@ -1988,7 +1989,49 @@ index. No load test (Clément).
   reporting a post from the public page, polls and voice messages on it, a
   domain of its own.
 
-## D91. The assistant is created on the user's request (decided, 2026-10-08; updates D27)
+## D91. Meetings of Twake Space: a call started on request, in a small window (decided, 2026-10-08; ADR 012 of Twake Space)
+
+[ADR 012](https://github.com/linagora/twake-space-architecture/pull/12)
+starts an instant meeting from Twake Space, in the Matrix space of the
+space, and draws the frame of Chat in a floating call window. Completes D47.
+
+- Twake Space asks for a call with `twake-embed:navigate` (or the first
+  path of the frame) on `?call=start`. The room opens the screen before the
+  call, as its call button does, and drops the query; the user still joins
+  with a click (D47). Already in the call of the room: the query is dropped,
+  nothing opens.
+- Chat keeps asking for the page (`fillPage`) during the call; Twake Space
+  decides what it draws: a window of about 400 by 300, which may be
+  maximized.
+- Inside Twake Space, a call in a frame narrower than the `md` breakpoint of
+  the theme (769 px) shows alone: no header, no conversation (both stay
+  mounted), the controls wrapping in rows. From 769 px, the call and the
+  conversation side by side, as on a large screen. Chat on its own keeps
+  the call above the conversation on a phone.
+
+## D92. A conversation is put in favourites from its header (decided by Clément, 2026-10-08)
+
+Testers looked for the star in the conversation, not in the menu of the room
+list.
+
+- The header of a conversation has a star next to search and call: filled
+  when the conversation is a favourite, outlined otherwise, `aria-pressed`
+  reflecting it. It uses the same use case as the room list menu
+  (`setRoomTag`, same analytics event).
+- Inside Twake Space the header shows it too, as long as the room is in the
+  list of the account.
+
+## D93. The caption of an attachment can be edited (decided by Clément, 2026-10-08)
+
+The user corrects the caption of their own image or file as they correct a
+text: « … », Modifier, and the composer opens with the caption (empty if
+there is none). Sending an `m.replace` whose `m.new_content` is the whole
+content of the file with the new caption as body (Matrix 1.10: the name stays
+in `filename`); with an empty caption the body is the name again and
+`filename` goes. The file is not sent again, encrypted rooms keep their
+`file`. Voice messages, polls and places stay as they are.
+
+## D94. The assistant is created on the user's request (decided, 2026-10-08; updates D27)
 
 Opening Chat created the assistant of every user (the `POST` of D27): an
 account, a profile on the agent and its model, for people who never use

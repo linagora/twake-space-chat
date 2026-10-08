@@ -97,6 +97,35 @@ export function readCaption(
   return body !== attachment.name ? body : ''
 }
 
+/**
+ * The `m.new_content` of an edit of the caption: the content of the message
+ * with its new caption. Without a caption the body is the name again.
+ */
+export function buildCaptionEdit(
+  content: Record<string, unknown>,
+  caption: string
+): Record<string, unknown> {
+  const {
+    body,
+    filename,
+    format: _format,
+    formatted_body: _formatted,
+    'm.mentions': _mentions,
+    'm.relates_to': _relatesTo,
+    'm.new_content': _newContent,
+    ...kept
+  } = content
+  const name =
+    typeof filename === 'string'
+      ? filename
+      : typeof body === 'string'
+        ? body
+        : ''
+  return caption
+    ? { ...kept, body: caption, filename: name }
+    : { ...kept, body: name }
+}
+
 // ponytail: one ceiling for the whole body, a file that takes longer than this
 // to arrive is given up; a per-chunk idle timeout if that bites
 const DOWNLOAD_TIMEOUT_MS = 5 * 60_000

@@ -461,7 +461,7 @@ export function createChatApp(deps: {
     openSupport: supportContact
       ? makeOpenSupport({ supportContact, roomManagement, analytics })
       : null,
-    /** Creates the assistant on request, then opens its room (D91). */
+    /** Creates the assistant on request, then opens its room (D94). */
     activateMyAssistant:
       botProvisioning && openMyAssistant
         ? makeActivateMyAssistant({
