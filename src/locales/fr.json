@@ -193,7 +193,11 @@
     "copiedMessages": "Messages copiés",
     "bulkDeleteTitle": "Supprimer %{smart_count} message ? |||| Supprimer %{smart_count} messages ?",
     "bulkDeleteText": "Seuls vos propres messages sont supprimés, pour tous les membres de la conversation.",
-    "copyRefused": "Le navigateur a refusé de copier."
+    "copyRefused": "Le navigateur a refusé de copier.",
+    "deleteOthersTitle": "Supprimer ce message d'une autre personne ?",
+    "deleteOthersText": "Il sera supprimé pour tout le monde dans la conversation, en tant que modérateur.",
+    "deleteReason": "Motif (facultatif)",
+    "bulkDeleteOthersText": "Vos messages et, en tant que modérateur, ceux des autres sont supprimés, pour tout le monde dans la conversation."
   },
   "info": {
     "title": "Infos de la conversation",

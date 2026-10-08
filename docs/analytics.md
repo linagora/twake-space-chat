@@ -149,7 +149,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `message_edited` | A message is corrected | `roomId`, `input` |
 | `message_edit_succeeded` | | `roomId` |
 | `message_edit_failed` | | `roomId`, `errorCode` |
-| `message_deleted` | A message is deleted | `roomId`, `input` |
+| `message_deleted` | A message is deleted; `own` false: the message of someone else, deleted as a moderator | `roomId`, `own`: boolean, `input` |
 | `message_delete_succeeded` | | `roomId` |
 | `message_delete_failed` | | `roomId`, `errorCode` |
 | `person_ignored` | A person ignored (their messages hidden) or shown again, from their profile; never who | `isIgnored`: boolean, `input` |

@@ -496,6 +496,7 @@ export class MatrixRoomManagement implements RoomManagement {
       canBan:
         !isManagedBySpace && state.hasSufficientPowerLevelFor('ban', level),
       canSetLevels: state.maySendStateEvent(EventType.RoomPowerLevels, userId),
+      canRedact: state.hasSufficientPowerLevelFor('redact', level),
       readOnlyLevel: readPowerLevel(powerLevelsOf(room), 'events_default') - 1,
       defaultLevel: readPowerLevel(powerLevelsOf(room), 'users_default'),
       canEditSettings: state.maySendStateEvent(EventType.RoomName, userId),

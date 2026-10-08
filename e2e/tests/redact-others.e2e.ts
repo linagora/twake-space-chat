@@ -1,0 +1,49 @@
+// A moderator deletes the messages of others (DECISION.md D77): alice, admin of
+// her room, deletes one message of bob with a reason, then two more in a bulk.
+import { afterEach, test } from '@e2e-dev/web'
+import { expect } from 'e2e'
+
+import { expectNoAxeViolations } from './a11y'
+import { openRoom, signIn } from './flows'
+import { bobReads, bobSays, createRoom } from './rooms'
+
+afterEach(async ({ browser }) => {
+  await expectNoAxeViolations(browser)
+})
+
+test('an admin deletes a message of someone else, then two more in one go', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Redact others ${stamp}`
+  const roomId = await createRoom(name, `Spam ${stamp}`)
+  await bobSays(roomId, `Rude ${stamp}`)
+  await bobSays(roomId, `Rude again ${stamp}`)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const message = (text: string) =>
+    screen.getByTestId('message').filter({ hasText: `${text} ${stamp}` })
+  await expect(message('Rude again')).toBeVisible({ timeout: 30_000 })
+
+  // One message of bob: the confirmation says it is someone else's
+  await message('Spam').getByTestId('message-hover').hover()
+  await message('Spam').getByTestId('message-more').click()
+  await screen.getByTestId('message-delete').click()
+  await expect(screen.getByRole('dialog')).toContainText('someone else')
+  await screen.getByTestId('reason').fill('Off topic')
+  await expectNoAxeViolations(fixtures.browser)
+  await screen.getByTestId('confirm').click()
+  await expect(message('Spam')).toHaveCount(0, { timeout: 30_000 })
+
+  // Two more, from the multi-select
+  await message('Rude').first().getByTestId('message-hover').hover()
+  await message('Rude').first().getByTestId('message-more').click()
+  await screen.getByTestId('message-select').click()
+  await message('Rude again').click()
+  await screen.getByTestId('bulk-delete').click()
+  await screen.getByTestId('confirm').click()
+  await expect(message('Rude')).toHaveCount(0, { timeout: 30_000 })
+
+  // Gone for bob too
+  const seen = await bobReads(roomId)
+  expect(seen.some(body => body.includes(stamp))).toBe(false)
+})

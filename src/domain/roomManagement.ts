@@ -81,6 +81,8 @@ export interface RoomPermissions {
   readOnlyLevel: number
   /** The level of a member who posts, set back by « Allow to post ». */
   defaultLevel: number
+  /** Delete the messages of others (`redact`, 50 unless the room says so). */
+  canRedact: boolean
   /** Name, topic and avatar. */
   canEditSettings: boolean
   /** Add rooms to it, when it is a space. */
@@ -144,6 +146,7 @@ export const NO_PERMISSIONS: RoomPermissions = {
   canRemove: false,
   canBan: false,
   canSetLevels: false,
+  canRedact: false,
   readOnlyLevel: -1,
   defaultLevel: 0,
   canEditSettings: false,

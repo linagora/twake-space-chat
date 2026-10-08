@@ -60,6 +60,27 @@ describe('deleteMessage', () => {
   })
 })
 
+describe('deleteMessage of someone else', () => {
+  it('passes the reason on and tracks that it is not the own message', async () => {
+    const deps = setup()
+
+    await makeDeleteMessage(deps)('!a', '$m', 'pointer', {
+      own: false,
+      reason: 'spam'
+    })
+
+    expect(deps.chatRepository.redactions).toEqual([
+      { roomId: '!a', eventId: '$m', reason: 'spam' }
+    ])
+    expect(deps.analytics.events[0]).toEqual({
+      name: 'message_deleted',
+      roomId: '!a',
+      own: false,
+      input: 'pointer'
+    })
+  })
+})
+
 describe('toggleReaction', () => {
   it('adds a reaction the user has not given', async () => {
     const deps = setup()
