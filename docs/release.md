@@ -10,12 +10,16 @@ One number per release, `MAJOR.MINOR.PATCH` (semantic versioning), kept in
    production image, size budgets).
 2. Bump the version: `npm version minor` (or `patch`, `major`). It commits
    `package.json` and tags `vX.Y.Z`.
-3. Notes: the Conventional Commits since the last tag,
-   `git log --oneline vPREVIOUS..HEAD`, grouped by `feat`, `fix`, the rest
-   left out unless it changes how the image is run.
-4. Image: `docker buildx build --platform linux/amd64 -t
-   <registry>/twake-chat:X.Y.Z -t <registry>/twake-chat:latest --push .`
-5. Deploy the tag, not `latest`; `docs/deploy.md` lists the environment.
+3. Push the tag: `git push origin main vX.Y.Z`. The `Release` workflow
+   checks that the tag is on `main`, above the last release and equal to
+   `package.json`, runs the checks, pushes the image `twake-space-chat:X.Y.Z`
+   and `:latest` to GHCR and Harbor, and writes the GitHub release from the
+   Conventional Commits since the last tag. A tag with a suffix
+   (`v1.2.0-rc.1`) makes a pre-release, and leaves `:latest` alone.
+4. Deploy the tag, not `latest`; `docs/deploy.md` lists the environment.
+
+Every push to `main` also publishes `twake-space-chat:latest` to both
+registries.
 
 ## What bumps what
 

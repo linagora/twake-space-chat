@@ -1,0 +1,24 @@
+name: PR
+
+on:
+  pull_request:
+  merge_group:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/reusable-check.yml
+
+  image:
+    uses: ./.github/workflows/reusable-image.yml
+
+  e2e:
+    uses: ./.github/workflows/e2e.yml
+    secrets: inherit
