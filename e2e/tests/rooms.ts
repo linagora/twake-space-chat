@@ -758,7 +758,7 @@ export async function namelessRoomWithPicturedStranger(): Promise<string> {
   return strangerId.slice(1).split(':')[0] ?? ''
 }
 
-async function registerStranger(): Promise<{
+export async function registerStranger(): Promise<{
   strangerId: string
   stranger: string
 }> {

@@ -213,10 +213,11 @@
     "imagePosition": "%{index} of %{count}",
     "inviteAssistant": "Invite the assistant",
     "assistantPrivacy": {
-      "title": "Your assistant and this conversation",
-      "encrypted": "This conversation is encrypted end to end: only its members can read it. Your assistant is never added to it and reads nothing of it on its own.",
-      "ask": "To get its help on a message, open the menu of that message and choose « %{action} ». Only that message goes to your conversation with your assistant, quoted with its author.",
-      "close": "Got it"
+      "title": "Invite your assistant into this conversation?",
+      "reads": "This conversation is encrypted end to end. Your assistant would become one of its members: it would read the messages sent from now on, to propose actions to you alone, such as a meeting. It never writes here.",
+      "visible": "The other person sees it among the members, and either of you can remove it at any time.",
+      "alternative": "Without it, « %{action} » in the menu of a message sends only that message to your assistant.",
+      "invite": "Invite"
     }
   },
   "info": {

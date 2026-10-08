@@ -128,7 +128,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `attachment_stepped` | The viewer of an image moves to the previous (older) or next (newer) image of the room, by its arrows or the keys ← → | `roomId`, `direction`: `previous`, `next`, `input` |
 | `saved_message_opened` | A message opened from the saved messages of the activity view | `roomId`, `input` |
 | `pinned_message_opened` | A pinned message shown from the banner or the info panel | `roomId`, `input` |
-| `assistant_privacy_opened` | « Invite the assistant » in an encrypted direct conversation opens what the assistant may do there (D125) | `roomId`, `input` |
+| `assistant_privacy_opened` | « Invite the assistant » in an encrypted direct conversation opens the warning before the invitation, which `assistant_invited` follows once confirmed (D128) | `roomId`, `input` |
 | `room_date_jumped` | « Go to a date » in a conversation | `roomId`, `input` |
 | `profile_email_opened` | « Send an e-mail » on a profile: a new message to that person | `hasTwakeMail`: in Twake Mail (`TWAKE_MAIL_URL`) rather than the mail app of the device, `isInWindow`: in the composer of Twake Mail in a dialog of Chat (D65) rather than a tab, `input` |
 | `profile_email_closed` | The composer of Twake Mail in Chat (D65) closed | `outcome`: `sent`, `draft` (kept in the drafts of Twake Mail) or `cancelled` (closed in Twake Mail: no `input`) |

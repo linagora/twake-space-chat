@@ -213,10 +213,11 @@
     "imagePosition": "%{index} sur %{count}",
     "inviteAssistant": "Inviter l'assistant",
     "assistantPrivacy": {
-      "title": "Votre assistant et cette conversation",
-      "encrypted": "Cette conversation est chiffrée de bout en bout : seuls ses membres peuvent la lire. Votre assistant n'y est jamais ajouté et n'en lit rien de lui-même.",
-      "ask": "Pour qu'il vous aide sur un message, ouvrez le menu de ce message et choisissez « %{action} ». Seul ce message part dans votre conversation avec votre assistant, cité avec son auteur.",
-      "close": "Compris"
+      "title": "Inviter votre assistant dans cette conversation ?",
+      "reads": "Cette conversation est chiffrée de bout en bout. Votre assistant en deviendrait membre : il lirait les messages envoyés à partir de maintenant, pour vous proposer à vous seul des actions, comme une réunion. Il n'écrit jamais ici.",
+      "visible": "L'autre personne le voit parmi les membres, et chacun de vous peut le retirer à tout moment.",
+      "alternative": "Sans lui, « %{action} » dans le menu d'un message envoie ce seul message à votre assistant.",
+      "invite": "Inviter"
     }
   },
   "info": {
