@@ -179,3 +179,36 @@ test('a user picks a GIF from the trending ones, searches, and sends it', async 
   // Synapse prefixes its access tokens, not its OpenID tokens
   expect(openId).not.toMatch(/^Bearer syt_/)
 })
+
+test('a GIF sent during a reply answers the quoted message', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const quoted = `Send me a GIF ${stamp}`
+  const name = `Reply gif ${stamp}`
+  await createRoom(name, quoted)
+  await answerAsProxy(fixtures, {
+    queries: [],
+    tokens: new Set(),
+    servers: new Set()
+  })
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  const message = screen.getByTestId('message').filter({ hasText: quoted })
+  await message.getByTestId('message-hover').hover()
+  await message.getByTestId('message-more').click()
+  await screen.getByTestId('message-reply').click()
+  await expect(screen.getByTestId('composer-context')).toBeVisible()
+
+  await screen.getByTestId('composer-gif').click()
+  await screen.getByRole('button', { name: 'First' }).click()
+
+  // The reply ends at once; the GIF shows the quote
+  await expect(screen.getByTestId('composer-context')).toBeHidden()
+  const sent = screen
+    .getByTestId('message')
+    .filter({ has: screen.getByTestId('image-preview') })
+  await expect(sent.getByTestId('message-quote')).toContainText(quoted, {
+    timeout: 30_000
+  })
+})

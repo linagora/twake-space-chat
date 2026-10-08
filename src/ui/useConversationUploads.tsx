@@ -31,7 +31,7 @@ export function useConversationUploads({
   isReady: boolean
   /** The composer of the conversation, whose text starts the caption. */
   draft: { key: string; clear: () => void }
-  /** The message being answered: the next file answers it too. */
+  /** The message being answered: the next file or GIF answers it too. */
   reply?: { id: string | null; clear: () => void }
   /** Files are about to go out. */
   onSending?: () => void
@@ -51,7 +51,7 @@ export function useConversationUploads({
     draft,
     reply
   )
-  const gif = useGifPicker(roomId, threadId, report)
+  const gif = useGifPicker(roomId, threadId, report, reply)
   const attach = (files: readonly File[]): void => {
     onSending?.()
     attachments.send(files)
