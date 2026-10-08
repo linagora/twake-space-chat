@@ -36,6 +36,10 @@ test('a user turns the suggestions of the assistant off, then on', async fixture
   })
   await signIn(fixtures)
   await screen.getByTestId('open-settings').click()
+  // The section shows once ToM has answered
+  await expect(screen.getByTestId('open-assistant')).toBeVisible({
+    timeout: 30_000
+  })
   await screen.getByTestId('open-assistant').click()
   const toggle = screen.getByTestId('toggle-suggestions')
   await expect(toggle).toBeChecked({ timeout: 30_000 })
