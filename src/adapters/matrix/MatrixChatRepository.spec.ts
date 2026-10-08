@@ -130,8 +130,8 @@ describe('MatrixChatRepository', () => {
       notification_count: 2
     })
 
-    const rooms = await repository.fetchSpaceRooms(SPACE_ID)
-    const readState = await repository.fetchRoomReadState(ROOM_ID)
+    const rooms = await repository.roomList.fetchSpaceRooms(SPACE_ID)
+    const readState = await repository.roomList.fetchRoomReadState(ROOM_ID)
 
     expect(rooms).toEqual([
       aRoom({ id: ROOM_ID, createdAt: 0, parentSpaceIds: [SPACE_ID] })
@@ -149,7 +149,7 @@ describe('MatrixChatRepository', () => {
     })
     addThreadReply(ROOM_ID)
 
-    const readState = await repository.fetchRoomReadState(ROOM_ID)
+    const readState = await repository.roomList.fetchRoomReadState(ROOM_ID)
 
     expect(readState?.main.unreadCount).toBe(0)
     expect(readState && isUnread(computeRoomUnread(readState))).toBe(true)
@@ -158,8 +158,8 @@ describe('MatrixChatRepository', () => {
   it('knows nothing of a room the sync did not send', async () => {
     const { repository } = setup()
 
-    expect(await repository.fetchRoomReadState(ROOM_ID)).toBeNull()
-    expect(await repository.fetchSpaceRooms(SPACE_ID)).toEqual([])
+    expect(await repository.roomList.fetchRoomReadState(ROOM_ID)).toBeNull()
+    expect(await repository.roomList.fetchSpaceRooms(SPACE_ID)).toEqual([])
   })
 
   it('cannot send a receipt for an event the client does not have', async () => {
@@ -185,19 +185,25 @@ describe('MatrixChatRepository', () => {
     it('has none when the timeline starts at the creation of the room', async () => {
       const repository = await withTimeline(EventType.RoomCreate, 'p1')
 
-      expect(await repository.fetchHasOlderMessages(ROOM_ID)).toBe(false)
+      expect(await repository.timelines.fetchHasOlderMessages(ROOM_ID)).toBe(
+        false
+      )
     })
 
     it('has some when the timeline stops before the creation and a token is left', async () => {
       const repository = await withTimeline(EventType.RoomMessage, 'p1')
 
-      expect(await repository.fetchHasOlderMessages(ROOM_ID)).toBe(true)
+      expect(await repository.timelines.fetchHasOlderMessages(ROOM_ID)).toBe(
+        true
+      )
     })
 
     it('has none without a token', async () => {
       const repository = await withTimeline(EventType.RoomMessage, null)
 
-      expect(await repository.fetchHasOlderMessages(ROOM_ID)).toBe(false)
+      expect(await repository.timelines.fetchHasOlderMessages(ROOM_ID)).toBe(
+        false
+      )
     })
   })
 })

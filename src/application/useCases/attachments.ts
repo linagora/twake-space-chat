@@ -5,6 +5,8 @@ import {
   type ChatRepository,
   type SendAttachmentError
 } from '@/application/ports/ChatRepository'
+import { type MessageSender } from '@/application/ports/MessageSender'
+import { type Timelines } from '@/application/ports/Timelines'
 import {
   computeAttachmentKind,
   type AttachmentUpload,
@@ -37,10 +39,11 @@ export type SendAttachment = (
 ) => Promise<Result<SendAttachmentUseCaseError>>
 
 export function makeSendAttachment(deps: {
-  chatRepository: Pick<ChatRepository, 'fetchMaxUploadSize' | 'saveAttachment'>
+  chatRepository: Pick<ChatRepository, 'fetchMaxUploadSize'>
+  messageSender: Pick<MessageSender, 'saveAttachment'>
   analytics: Analytics
 }): SendAttachment {
-  const { chatRepository, analytics } = deps
+  const { chatRepository, messageSender, analytics } = deps
 
   return (roomId, file, { input, threadId = null, onProgress }) => {
     // Kind only: a file name is personal data
@@ -60,7 +63,7 @@ export function makeSendAttachment(deps: {
           ? { ok: false, error: 'empty_file' }
           : maxSize !== null && file.data.length > maxSize
             ? { ok: false, error: 'too_large' }
-            : chatRepository.saveAttachment(
+            : messageSender.saveAttachment(
                 roomId,
                 file.captionMentions
                   ? {
@@ -123,8 +126,8 @@ export type FetchSharedContent = (roomId: string) => Promise<SharedContent>
 
 /** The Media, Links and Files tabs of the info panel. */
 export function makeFetchSharedContent(deps: {
-  chatRepository: Pick<ChatRepository, 'fetchRoomMessages'>
+  timelines: Pick<Timelines, 'fetchRoomMessages'>
 }): FetchSharedContent {
   return async roomId =>
-    computeSharedContent(await deps.chatRepository.fetchRoomMessages(roomId))
+    computeSharedContent(await deps.timelines.fetchRoomMessages(roomId))
 }

@@ -17,43 +17,18 @@ import {
 import {
   type ChatRepository,
   type AttachmentContentResult,
-  type FetchOlderMessagesError,
   type LinkPreview,
   type MediaContent,
-  type RoomListItem,
   type SyncState,
-  type SendAttachmentError,
   type SaveReadReceiptsError,
-  type RoomRequestError,
-  type OutgoingMessageOptions,
-  type SendMessageError
+  type RoomRequestError
 } from '@/application/ports/ChatRepository'
 import { type SearchIndex } from '@/application/ports/SearchIndex'
-import { type AttachmentUpload, type UploadProgress } from '@/domain/attachment'
-import { type BotCommand } from '@/domain/botCommand'
-import {
-  type Message,
-  type MessageReader,
-  type MessageVersion,
-  type RoomInfo,
-  type RoomPins
-} from '@/domain/message'
-import {
-  type IncomingNotice,
-  type NotificationLevel,
-  type NotificationSettings
-} from '@/domain/notifications'
-import {
-  type ReceiptTarget,
-  type RoomFlags,
-  type RoomReadState,
-  type RoomTag
-} from '@/domain/readState'
+import { type RoomPins } from '@/domain/message'
+import { type IncomingNotice } from '@/domain/notifications'
+import { type ReceiptTarget } from '@/domain/readState'
 import { type Result } from '@/domain/result'
-import { type Room } from '@/domain/room'
-import { type SavedMessage } from '@/domain/savedMessages'
-import { type ThreadResolution, type ThreadSummary } from '@/domain/thread'
-import { type ThreadFollow, type ThreadPref } from '@/domain/threadFollow'
+import { type ThreadSummary } from '@/domain/thread'
 
 import { MatrixAccountPrefs } from './MatrixAccountPrefs'
 import { MatrixMessageSender } from './MatrixMessageSender'
@@ -83,12 +58,12 @@ export class MatrixChatRepository implements ChatRepository {
   readonly #client: MatrixClient
   readonly #snapshots = new Map<string, SlidingSyncRoomSnapshot>()
   readonly #slidingSync: SlidingSync
-  readonly #notifications: MatrixNotificationSettings
-  readonly #sender: MatrixMessageSender
-  readonly #prefs: MatrixAccountPrefs
-  readonly #timelines: MatrixTimelines
+  readonly notificationRules: MatrixNotificationSettings
+  readonly messageSender: MatrixMessageSender
+  readonly accountPrefs: MatrixAccountPrefs
+  readonly timelines: MatrixTimelines
   readonly #pins: MatrixPins
-  readonly #roomList: MatrixRoomListReader
+  readonly roomList: MatrixRoomListReader
   #syncState: SyncState = 'initial'
   readonly #listeners = new Set<() => void>()
   /** By room, then by thread (`main` included): the receipts this device sent. */
@@ -103,31 +78,31 @@ export class MatrixChatRepository implements ChatRepository {
   ) {
     this.#client = client
     this.#slidingSync = slidingSync
-    this.#notifications = new MatrixNotificationSettings(client)
-    this.#sender = new MatrixMessageSender(client, () => {
+    this.notificationRules = new MatrixNotificationSettings(client)
+    this.messageSender = new MatrixMessageSender(client, () => {
       this.#scheduleNotify()
     })
-    this.#prefs = new MatrixAccountPrefs(client, () => {
+    this.accountPrefs = new MatrixAccountPrefs(client, () => {
       this.#scheduleNotify()
     })
-    this.#timelines = new MatrixTimelines(
+    this.timelines = new MatrixTimelines(
       client,
-      this.#prefs,
-      this.#notifications,
+      this.accountPrefs,
+      this.notificationRules,
       () => {
         this.#scheduleNotify()
       }
     )
-    this.#pins = new MatrixPins(client, this.#sender, () => {
+    this.#pins = new MatrixPins(client, this.messageSender, () => {
       this.#scheduleNotify()
     })
-    this.#roomList = new MatrixRoomListReader(
+    this.roomList = new MatrixRoomListReader(
       client,
       slidingSync,
       this.#snapshots,
-      this.#notifications,
+      this.notificationRules,
       this.#readMarks,
-      roomId => this.#prefs.threadPrefs(roomId),
+      roomId => this.accountPrefs.threadPrefs(roomId),
       () => {
         this.#scheduleNotify()
       }
@@ -165,7 +140,7 @@ export class MatrixChatRepository implements ChatRepository {
     client.on(RoomEvent.LocalEchoUpdated, (event, _room, oldEventId) => {
       const eventId = event.getId()
       if (oldEventId && eventId && oldEventId !== eventId) {
-        this.#sender.recordServerId(oldEventId, eventId)
+        this.messageSender.recordServerId(oldEventId, eventId)
       }
       this.#scheduleNotify()
     })
@@ -181,7 +156,7 @@ export class MatrixChatRepository implements ChatRepository {
   subscribeToIncoming(listener: (notice: IncomingNotice) => void): () => void {
     return subscribeToIncoming(
       this.#client,
-      () => this.#roomList.directRoomIds(),
+      () => this.roomList.directRoomIds(),
       listener
     )
   }
@@ -203,35 +178,6 @@ export class MatrixChatRepository implements ChatRepository {
         listener()
       })
     })
-  }
-
-  fetchRoomMessages(roomId: string): Promise<readonly Message[]> {
-    return this.#timelines.fetchRoomMessages(roomId)
-  }
-
-  fetchHasOlderMessages(roomId: string): Promise<boolean> {
-    return this.#timelines.fetchHasOlderMessages(roomId)
-  }
-
-  saveOlderMessages(roomId: string): Promise<Result<FetchOlderMessagesError>> {
-    return this.#timelines.saveOlderMessages(roomId)
-  }
-
-  saveNotificationLevel(
-    roomId: string,
-    level: NotificationLevel
-  ): Promise<Result<RoomRequestError>> {
-    return this.#notifications.saveNotificationLevel(roomId, level)
-  }
-
-  fetchNotificationSettings(): Promise<NotificationSettings> {
-    return this.#notifications.fetchNotificationSettings()
-  }
-
-  saveNotificationSettings(
-    settings: NotificationSettings
-  ): Promise<Result<RoomRequestError>> {
-    return this.#notifications.saveNotificationSettings(settings)
   }
 
   #maxUploadSize: Promise<number | null> | null = null
@@ -262,33 +208,6 @@ export class MatrixChatRepository implements ChatRepository {
     }
   }
 
-  fetchRoomInfo(roomId: string): Promise<RoomInfo | null> {
-    return this.#timelines.fetchRoomInfo(roomId)
-  }
-
-  fetchTypingNames(roomId: string): Promise<readonly string[]> {
-    return this.#timelines.fetchTypingNames(roomId)
-  }
-
-  saveTyping(
-    roomId: string,
-    isTyping: boolean,
-    timeoutMs: number
-  ): Promise<void> {
-    return this.#timelines.saveTyping(roomId, isTyping, timeoutMs)
-  }
-
-  fetchIgnoredUsers(): Promise<readonly string[]> {
-    return this.#timelines.fetchIgnoredUsers()
-  }
-
-  saveIgnoredUser(
-    userId: string,
-    isIgnored: boolean
-  ): Promise<Result<'request_failed'>> {
-    return this.#timelines.saveIgnoredUser(userId, isIgnored)
-  }
-
   fetchPins(roomId: string): Promise<RoomPins> {
     return this.#pins.fetchPins(roomId)
   }
@@ -299,126 +218,6 @@ export class MatrixChatRepository implements ChatRepository {
     isPinned: boolean
   ): Promise<Result<RoomRequestError>> {
     return this.#pins.savePinned(roomId, messageId, isPinned)
-  }
-
-  fetchThreadResolution(
-    roomId: string,
-    threadId: string
-  ): Promise<ThreadResolution> {
-    return this.#timelines.fetchThreadResolution(roomId, threadId)
-  }
-
-  saveThreadResolved(
-    roomId: string,
-    threadId: string,
-    isResolved: boolean
-  ): Promise<Result<RoomRequestError>> {
-    return this.#timelines.saveThreadResolved(roomId, threadId, isResolved)
-  }
-
-  fetchMessageVersions(
-    roomId: string,
-    messageId: string
-  ): Promise<readonly MessageVersion[]> {
-    return this.#timelines.fetchMessageVersions(roomId, messageId)
-  }
-
-  fetchMessageReaders(
-    roomId: string,
-    messageId: string
-  ): Promise<readonly MessageReader[]> {
-    return this.#timelines.fetchMessageReaders(roomId, messageId)
-  }
-
-  fetchThreadMessages(
-    roomId: string,
-    threadId: string
-  ): Promise<readonly Message[] | null> {
-    return this.#timelines.fetchThreadMessages(roomId, threadId)
-  }
-
-  saveAttachment(
-    roomId: string,
-    file: AttachmentUpload,
-    threadId: string | null,
-    onProgress?: (progress: UploadProgress) => void
-  ): Promise<Result<SendAttachmentError>> {
-    return this.#sender.saveAttachment(roomId, file, threadId, onProgress)
-  }
-
-  saveMessage(
-    roomId: string,
-    text: string,
-    options?: OutgoingMessageOptions
-  ): Promise<Result<SendMessageError>> {
-    return this.#sender.saveMessage(roomId, text, options)
-  }
-
-  saveThreadReply(
-    roomId: string,
-    threadId: string,
-    text: string,
-    options?: Omit<OutgoingMessageOptions, 'replyToId'>
-  ): Promise<Result<SendMessageError>> {
-    return this.#sender.saveThreadReply(roomId, threadId, text, options)
-  }
-
-  saveResend(
-    roomId: string,
-    messageId: string
-  ): Promise<Result<SendMessageError>> {
-    return this.#sender.saveResend(roomId, messageId)
-  }
-
-  saveDiscard(
-    roomId: string,
-    messageId: string
-  ): Promise<Result<SendMessageError>> {
-    return this.#sender.saveDiscard(roomId, messageId)
-  }
-
-  saveEdit(
-    roomId: string,
-    messageId: string,
-    text: string
-  ): Promise<Result<SendMessageError>> {
-    return this.#sender.saveEdit(roomId, messageId, text)
-  }
-
-  saveReaction(
-    roomId: string,
-    messageId: string,
-    key: string
-  ): Promise<Result<SendMessageError>> {
-    return this.#sender.saveReaction(roomId, messageId, key)
-  }
-
-  saveRedaction(
-    roomId: string,
-    eventId: string,
-    reason?: string
-  ): Promise<Result<RoomRequestError>> {
-    return this.#sender.saveRedaction(roomId, eventId, reason)
-  }
-
-  saveReport(
-    roomId: string,
-    messageId: string,
-    reason: string
-  ): Promise<Result<RoomRequestError>> {
-    return this.#sender.saveReport(roomId, messageId, reason)
-  }
-
-  saveForward(
-    fromRoomId: string,
-    messageId: string,
-    toRoomId: string
-  ): Promise<Result<SendMessageError>> {
-    return this.#sender.saveForward(fromRoomId, messageId, toRoomId)
-  }
-
-  fetchBotCommands(roomId: string): Promise<readonly BotCommand[]> {
-    return this.#timelines.fetchBotCommands(roomId)
   }
 
   async fetchMedia(mxcUrl: string, size: number): Promise<MediaContent | null> {
@@ -457,82 +256,22 @@ export class MatrixChatRepository implements ChatRepository {
     return Promise.resolve()
   }
 
-  saveMoreRooms(): Promise<boolean> {
-    return this.#roomList.saveMoreRooms()
-  }
-
-  fetchRoomList(): Promise<readonly RoomListItem[]> {
-    return this.#roomList.fetchRoomList()
-  }
-
-  fetchSpaceRooms(spaceId: string): Promise<readonly Room[]> {
-    return this.#roomList.fetchSpaceRooms(spaceId)
-  }
-
-  fetchRoomFlags(roomId: string): Promise<RoomFlags> {
-    return this.#roomList.fetchRoomFlags(roomId)
-  }
-
-  saveRoomTag(
-    roomId: string,
-    tag: RoomTag | null
-  ): Promise<Result<RoomRequestError>> {
-    return this.#roomList.saveRoomTag(roomId, tag)
-  }
-
-  saveMarkedUnread(
-    roomId: string,
-    isMarkedUnread: boolean
-  ): Promise<Result<RoomRequestError>> {
-    return this.#roomList.saveMarkedUnread(roomId, isMarkedUnread)
-  }
-
-  fetchRoomReadState(roomId: string): Promise<RoomReadState | null> {
-    return this.#roomList.fetchRoomReadState(roomId)
-  }
-
-  fetchThreadFollow(roomId: string, threadId: string): Promise<ThreadFollow> {
-    return this.#prefs.fetchThreadFollow(roomId, threadId)
-  }
-
-  saveThreadPref(
-    roomId: string,
-    threadId: string,
-    pref: ThreadPref
-  ): Promise<Result<RoomRequestError>> {
-    return this.#prefs.saveThreadPref(roomId, threadId, pref)
-  }
-
-  fetchSavedMessages(): Promise<readonly SavedMessage[]> {
-    return this.#prefs.fetchSavedMessages()
-  }
-
-  saveSavedMessage(
-    roomId: string,
-    messageId: string,
-    isSaved: boolean
-  ): Promise<Result<RoomRequestError>> {
-    return this.#prefs.saveSavedMessage(roomId, messageId, isSaved)
-  }
-
   fetchActivity(): Promise<Activity> {
     return Promise.resolve(
-      readActivity(this.#client, roomId => this.#prefs.threadPrefs(roomId))
+      readActivity(this.#client, roomId =>
+        this.accountPrefs.threadPrefs(roomId)
+      )
     )
   }
 
   fetchRoomThreads(roomId: string): Promise<readonly ThreadSummary[]> {
     return Promise.resolve(
-      readRoomThreads(this.#client, roomId, this.#prefs.threadPrefs(roomId))
+      readRoomThreads(
+        this.#client,
+        roomId,
+        this.accountPrefs.threadPrefs(roomId)
+      )
     )
-  }
-
-  fetchPrivateReceipts(): Promise<boolean> {
-    return this.#prefs.fetchPrivateReceipts()
-  }
-
-  savePrivateReceipts(isPrivate: boolean): Promise<Result<RoomRequestError>> {
-    return this.#prefs.savePrivateReceipts(isPrivate)
   }
 
   async saveReadReceipts(
@@ -548,7 +287,7 @@ export class MatrixChatRepository implements ChatRepository {
         if (!event) return { ok: false, error: 'event_not_found' }
         await this.#client.sendReadReceipt(
           event,
-          this.#prefs.isPrivateReceipts()
+          this.accountPrefs.isPrivateReceipts()
             ? ReceiptType.ReadPrivate
             : ReceiptType.Read
         )

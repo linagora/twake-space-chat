@@ -1,5 +1,7 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
+import { DEFAULT_SETTINGS } from '@/domain/notifications'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import { chatPorts } from '@/test/fakes/chatPorts'
 
 import {
   makeSaveNotificationSettings,
@@ -26,7 +28,7 @@ describe('setNotificationLevel', () => {
     const analytics = new InMemoryAnalytics()
 
     const result = await makeSetNotificationLevel({
-      chatRepository,
+      ...chatPorts(chatRepository),
       analytics
     })('!a', 'mentions', 'pointer')
 
@@ -47,7 +49,7 @@ describe('setNotificationLevel', () => {
 
   it('fails for a room it does not know', async () => {
     const result = await makeSetNotificationLevel({
-      chatRepository: new InMemoryChatRepository({}),
+      ...chatPorts(new InMemoryChatRepository({})),
       analytics: new InMemoryAnalytics()
     })('!x', 'none', 'pointer')
 
@@ -59,7 +61,10 @@ describe('setRoomTag', () => {
   it('files a room among the favourites, then back by its kind, tracking both', async () => {
     const chatRepository = new InMemoryChatRepository({})
     const analytics = new InMemoryAnalytics()
-    const setRoomTag = makeSetRoomTag({ chatRepository, analytics })
+    const setRoomTag = makeSetRoomTag({
+      ...chatPorts(chatRepository),
+      analytics
+    })
 
     expect(await setRoomTag('!a', 'favourite', 'pointer')).toEqual({ ok: true })
     expect((await chatRepository.fetchRoomFlags('!a')).tag).toBe('favourite')
@@ -82,17 +87,22 @@ describe('saveNotificationSettings', () => {
   it('saves the defaults of the account and tracks them', async () => {
     const chatRepository = new InMemoryChatRepository({})
     const analytics = new InMemoryAnalytics()
-    const settings = { directMessages: 'all', groups: 'mentions' } as const
+    const settings = {
+      ...DEFAULT_SETTINGS,
+      groups: 'mentions',
+      notices: true
+    } as const
 
-    await makeSaveNotificationSettings({ chatRepository, analytics })(
-      settings,
-      'pointer'
-    )
+    await makeSaveNotificationSettings({
+      ...chatPorts(chatRepository),
+      analytics
+    })(settings, 'pointer')
 
     expect(await chatRepository.fetchNotificationSettings()).toEqual(settings)
     expect(analytics.events[0]).toMatchObject({
       name: 'notification_settings_changed',
-      groups: 'mentions'
+      groups: 'mentions',
+      notices: true
     })
   })
 })
@@ -102,7 +112,7 @@ describe('savePrivateReceipts', () => {
     const chatRepository = new InMemoryChatRepository({})
     const analytics = new InMemoryAnalytics()
 
-    await makeSavePrivateReceipts({ chatRepository, analytics })(
+    await makeSavePrivateReceipts({ ...chatPorts(chatRepository), analytics })(
       true,
       'pointer'
     )

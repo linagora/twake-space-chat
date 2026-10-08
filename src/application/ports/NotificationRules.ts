@@ -1,0 +1,21 @@
+import {
+  type NotificationLevel,
+  type NotificationSettings
+} from '@/domain/notifications'
+import { type Result } from '@/domain/result'
+
+import { type RoomRequestError } from './ChatRepository'
+
+/** The push rules of the account: one room, or the defaults of direct and group rooms. */
+export interface NotificationRules {
+  /** Writes the push rules of the room for this level. */
+  saveNotificationLevel(
+    roomId: string,
+    level: NotificationLevel
+  ): Promise<Result<RoomRequestError>>
+  /** The defaults of the account for direct and group rooms. */
+  fetchNotificationSettings(): Promise<NotificationSettings>
+  saveNotificationSettings(
+    settings: NotificationSettings
+  ): Promise<Result<RoomRequestError>>
+}

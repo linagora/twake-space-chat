@@ -2,6 +2,7 @@ import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { computeRoomUnread, type RoomReadState } from '@/domain/readState'
 import { aRoom } from '@/test/builders'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import { chatPorts } from '@/test/fakes/chatPorts'
 
 import {
   makeMarkRoomAsRead,
@@ -35,8 +36,11 @@ interface Setup {
 const setup = (readStates: RoomReadState[] = [UNREAD_STATE]): Setup => {
   const chatRepository = new InMemoryChatRepository({ readStates })
   const analytics = new InMemoryAnalytics()
-  const markRoomAsRead = makeMarkRoomAsRead({ chatRepository, analytics })
-  return { chatRepository, analytics, markRoomAsRead }
+  const markRoomAsRead = makeMarkRoomAsRead({
+    ...chatPorts(chatRepository),
+    analytics
+  })
+  return { ...chatPorts(chatRepository), analytics, markRoomAsRead }
 }
 
 describe('markRoomAsRead', () => {
@@ -131,7 +135,10 @@ describe('markRoomAsRead', () => {
 describe('markRoomAsUnread', () => {
   it('marks the room unread until it is read again', async () => {
     const { chatRepository, analytics, markRoomAsRead } = setup()
-    const markRoomAsUnread = makeMarkRoomAsUnread({ chatRepository, analytics })
+    const markRoomAsUnread = makeMarkRoomAsUnread({
+      ...chatPorts(chatRepository),
+      analytics
+    })
 
     await markRoomAsUnread(ROOM_ID, 'pointer')
     const marked = await chatRepository.fetchRoomFlags(ROOM_ID)
@@ -161,12 +168,16 @@ describe('markSpaceAsRead', () => {
       ]
     })
     const analytics = new InMemoryAnalytics()
-    const markRoomAsRead = makeMarkRoomAsRead({ chatRepository, analytics })
+    const markRoomAsRead = makeMarkRoomAsRead({
+      ...chatPorts(chatRepository),
+      analytics
+    })
 
-    await makeMarkSpaceAsRead({ chatRepository, analytics, markRoomAsRead })(
-      '!s',
-      'pointer'
-    )
+    await makeMarkSpaceAsRead({
+      ...chatPorts(chatRepository),
+      analytics,
+      markRoomAsRead
+    })('!s', 'pointer')
 
     expect(chatRepository.savedReadReceipts.map(saved => saved.roomId)).toEqual(
       ['!c']

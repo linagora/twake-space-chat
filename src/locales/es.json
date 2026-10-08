@@ -489,7 +489,12 @@
     "closedTab": {
       "on": "Las notificaciones también llegan con Twake Chat cerrado. Un mensaje cifrado se muestra sin su texto.",
       "off": "Las notificaciones solo llegan mientras Twake Chat está abierto."
-    }
+    },
+    "events": "Notificarme de",
+    "mentionsOfMe": "Menciones de mi nombre o nombre de usuario",
+    "invitations": "Invitaciones a salas",
+    "memberEvents": "Eventos de miembros (entradas, salidas)",
+    "notices": "Avisos de bots"
   },
   "activity": {
     "title": "Actividad",

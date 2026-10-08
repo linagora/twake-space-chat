@@ -4,10 +4,15 @@ import { SlidingSync } from 'matrix-js-sdk/lib/sliding-sync'
 
 import { type SearchIndex } from '@/application/ports/SearchIndex'
 
+import { type MatrixAccountPrefs } from './MatrixAccountPrefs'
 import { MatrixChatRepository } from './MatrixChatRepository'
 import { MatrixEncryption, RecoveryKeyHolder } from './MatrixEncryption'
+import { type MatrixMessageSender } from './MatrixMessageSender'
+import { type MatrixNotificationSettings } from './MatrixNotificationSettings'
+import { type MatrixRoomListReader } from './MatrixRoomListReader'
 import { ROOM_LIST } from './MatrixRoomListReader'
 import { MatrixRoomManagement } from './MatrixRoomManagement'
+import { type MatrixTimelines } from './MatrixTimelines'
 import { MatrixVerification } from './MatrixVerification'
 import { type MatrixCredentials } from './matrixLogin'
 
@@ -56,6 +61,11 @@ export interface MatrixChat {
   roomManagement: MatrixRoomManagement
   encryption: MatrixEncryption
   verification: MatrixVerification
+  timelines: MatrixTimelines
+  messageSender: MatrixMessageSender
+  notificationRules: MatrixNotificationSettings
+  accountPrefs: MatrixAccountPrefs
+  roomList: MatrixRoomListReader
   client: MatrixClient
   /** Stops the sync; the session stays valid. */
   stop: () => void
@@ -122,6 +132,11 @@ export async function startMatrixChat(
   await client.startClient({ slidingSync, threadSupport: true })
   return {
     repository,
+    timelines: repository.timelines,
+    messageSender: repository.messageSender,
+    notificationRules: repository.notificationRules,
+    accountPrefs: repository.accountPrefs,
+    roomList: repository.roomList,
     roomManagement,
     encryption: new MatrixEncryption(
       client,

@@ -1,9 +1,9 @@
 import { type InputMethod } from '@/application/analytics/events'
+import { type AccountPrefs } from '@/application/ports/AccountPrefs'
 import { type Analytics } from '@/application/ports/Analytics'
-import {
-  type ChatRepository,
-  type RoomRequestError
-} from '@/application/ports/ChatRepository'
+import { type RoomRequestError } from '@/application/ports/ChatRepository'
+import { type NotificationRules } from '@/application/ports/NotificationRules'
+import { type RoomList } from '@/application/ports/RoomList'
 import {
   type NotificationLevel,
   type NotificationSettings
@@ -23,16 +23,16 @@ export type SetNotificationLevel = (
 
 /** The notifications of a room: every message, mentions only, or nothing. */
 export function makeSetNotificationLevel(deps: {
-  chatRepository: Pick<ChatRepository, 'saveNotificationLevel'>
+  notificationRules: Pick<NotificationRules, 'saveNotificationLevel'>
   analytics: Analytics
 }): SetNotificationLevel {
-  const { chatRepository, analytics } = deps
+  const { notificationRules, analytics } = deps
 
   return (roomId, level, input) =>
     tracked(
       analytics,
       { name: 'room_notifications_changed', roomId, level, input },
-      () => chatRepository.saveNotificationLevel(roomId, level),
+      () => notificationRules.saveNotificationLevel(roomId, level),
       errorCode => ({ name: 'room_notifications_failed', roomId, errorCode }),
       () => ({ name: 'room_notifications_succeeded', roomId })
     )
@@ -46,10 +46,10 @@ export type SetRoomTag = (
 
 /** Files a room among the favourites, at the bottom (low priority), or back by its kind. */
 export function makeSetRoomTag(deps: {
-  chatRepository: Pick<ChatRepository, 'saveRoomTag'>
+  roomList: Pick<RoomList, 'saveRoomTag'>
   analytics: Analytics
 }): SetRoomTag {
-  const { chatRepository, analytics } = deps
+  const { roomList, analytics } = deps
   return (roomId, tag, input) =>
     tracked(
       analytics,
@@ -59,7 +59,7 @@ export function makeSetRoomTag(deps: {
         tag: tag ?? 'none',
         input
       },
-      () => chatRepository.saveRoomTag(roomId, tag),
+      () => roomList.saveRoomTag(roomId, tag),
       errorCode => ({
         name: 'room_tag_failed',
         roomId,
@@ -71,9 +71,9 @@ export function makeSetRoomTag(deps: {
 export type FetchNotificationSettings = () => Promise<NotificationSettings>
 
 export function makeFetchNotificationSettings(deps: {
-  chatRepository: Pick<ChatRepository, 'fetchNotificationSettings'>
+  notificationRules: Pick<NotificationRules, 'fetchNotificationSettings'>
 }): FetchNotificationSettings {
-  return () => deps.chatRepository.fetchNotificationSettings()
+  return () => deps.notificationRules.fetchNotificationSettings()
 }
 
 export type SaveNotificationSettings = (
@@ -83,10 +83,10 @@ export type SaveNotificationSettings = (
 
 /** The defaults of the account: direct and group rooms. */
 export function makeSaveNotificationSettings(deps: {
-  chatRepository: Pick<ChatRepository, 'saveNotificationSettings'>
+  notificationRules: Pick<NotificationRules, 'saveNotificationSettings'>
   analytics: Analytics
 }): SaveNotificationSettings {
-  const { chatRepository, analytics } = deps
+  const { notificationRules, analytics } = deps
   return (settings, input) =>
     tracked(
       analytics,
@@ -94,9 +94,13 @@ export function makeSaveNotificationSettings(deps: {
         name: 'notification_settings_changed',
         directMessages: settings.directMessages,
         groups: settings.groups,
+        mentionsOfMe: settings.mentionsOfMe,
+        invitations: settings.invitations,
+        memberEvents: settings.memberEvents,
+        notices: settings.notices,
         input
       },
-      () => chatRepository.saveNotificationSettings(settings),
+      () => notificationRules.saveNotificationSettings(settings),
       errorCode => ({
         name: 'notification_settings_failed',
         errorCode
@@ -107,9 +111,9 @@ export function makeSaveNotificationSettings(deps: {
 export type FetchPrivateReceipts = () => Promise<boolean>
 
 export function makeFetchPrivateReceipts(deps: {
-  chatRepository: Pick<ChatRepository, 'fetchPrivateReceipts'>
+  accountPrefs: Pick<AccountPrefs, 'fetchPrivateReceipts'>
 }): FetchPrivateReceipts {
-  return () => deps.chatRepository.fetchPrivateReceipts()
+  return () => deps.accountPrefs.fetchPrivateReceipts()
 }
 
 export type SavePrivateReceipts = (
@@ -118,15 +122,15 @@ export type SavePrivateReceipts = (
 ) => Promise<Result<RoomRequestError>>
 
 export function makeSavePrivateReceipts(deps: {
-  chatRepository: Pick<ChatRepository, 'savePrivateReceipts'>
+  accountPrefs: Pick<AccountPrefs, 'savePrivateReceipts'>
   analytics: Analytics
 }): SavePrivateReceipts {
-  const { chatRepository, analytics } = deps
+  const { accountPrefs, analytics } = deps
   return (isPrivate, input) =>
     tracked(
       analytics,
       { name: 'private_receipts_changed', isPrivate, input },
-      () => chatRepository.savePrivateReceipts(isPrivate),
+      () => accountPrefs.savePrivateReceipts(isPrivate),
       errorCode => ({
         name: 'private_receipts_failed',
         errorCode

@@ -6,6 +6,7 @@ import { type RoomMessageEventContent } from 'matrix-js-sdk/lib/@types/events'
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { makeMarkRoomAsRead } from '@/application/useCases/markRoomAsRead'
 
+import { chatPorts } from './chatPorts'
 import { makeSharedRoom, startUser, waitFor } from './chatUsers'
 
 describe('a room with more history than the sync window', () => {
@@ -38,17 +39,19 @@ describe('a room with more history than the sync window', () => {
     // A new device of the reader: the sync brings the last 20 messages only
     const again = await startUser(readerName, { isNewDevice: true })
     const before = await waitFor(async () => {
-      const state = await again.chat.repository.fetchRoomReadState(roomId)
+      const state =
+        await again.chat.repository.roomList.fetchRoomReadState(roomId)
       return state && state.main.latestEventId === ids[39] ? state : null
     })
     const markRoomAsRead = makeMarkRoomAsRead({
-      chatRepository: again.chat.repository,
+      ...chatPorts(again.chat.repository),
       analytics: new InMemoryAnalytics()
     })
     const result = await markRoomAsRead(roomId, 'pointer')
     // At once: the SDK drops the local echo of a receipt it cannot order
     // against one outside the window, and the sync may be slow to echo it
-    const after = await again.chat.repository.fetchRoomReadState(roomId)
+    const after =
+      await again.chat.repository.roomList.fetchRoomReadState(roomId)
     owner.chat.stop()
     again.chat.stop()
 
@@ -107,16 +110,18 @@ describe('a room with more history than the sync window', () => {
 
     const again = await startUser(readerName, { isNewDevice: true })
     const before = await waitFor(async () => {
-      const state = await again.chat.repository.fetchRoomReadState(roomId)
+      const state =
+        await again.chat.repository.roomList.fetchRoomReadState(roomId)
       const thread = state?.threads.find(t => t.threadId === rootId)
       return thread && thread.unreadCount > 0 ? state : null
     })
     const markRoomAsRead = makeMarkRoomAsRead({
-      chatRepository: again.chat.repository,
+      ...chatPorts(again.chat.repository),
       analytics: new InMemoryAnalytics()
     })
     const result = await markRoomAsRead(roomId, 'pointer')
-    const after = await again.chat.repository.fetchRoomReadState(roomId)
+    const after =
+      await again.chat.repository.roomList.fetchRoomReadState(roomId)
     owner.chat.stop()
     again.chat.stop()
 

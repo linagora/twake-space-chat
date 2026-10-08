@@ -113,7 +113,7 @@ describe('MatrixChatRepository.saveMessage', () => {
   it('sends a text message to the room with the access token', async () => {
     homeserver = await startFakeHomeserver(200)
 
-    const result = await makeRepository(homeserver).saveMessage(
+    const result = await makeRepository(homeserver).messageSender.saveMessage(
       ROOM_ID,
       'hello'
     )
@@ -134,10 +134,10 @@ describe('MatrixChatRepository.saveMessage', () => {
     // It waits a few seconds for the room to sync, then gives up
     jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] })
 
-    const sending = makeRepository(homeserver, 'absent').saveMessage(
-      ROOM_ID,
-      'hello'
-    )
+    const sending = makeRepository(
+      homeserver,
+      'absent'
+    ).messageSender.saveMessage(ROOM_ID, 'hello')
     await jest.advanceTimersByTimeAsync(10_000)
     const result = await sending
     jest.useRealTimers()
@@ -150,10 +150,10 @@ describe('MatrixChatRepository.saveMessage', () => {
     homeserver = await startFakeHomeserver(200)
     jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] })
 
-    const sending = makeRepository(homeserver, 'without-state').saveMessage(
-      ROOM_ID,
-      'hello'
-    )
+    const sending = makeRepository(
+      homeserver,
+      'without-state'
+    ).messageSender.saveMessage(ROOM_ID, 'hello')
     await jest.advanceTimersByTimeAsync(10_000)
     const result = await sending
     jest.useRealTimers()
@@ -165,7 +165,7 @@ describe('MatrixChatRepository.saveMessage', () => {
   it('reports a refusal of the homeserver', async () => {
     homeserver = await startFakeHomeserver(403)
 
-    const result = await makeRepository(homeserver).saveMessage(
+    const result = await makeRepository(homeserver).messageSender.saveMessage(
       ROOM_ID,
       'hello'
     )
@@ -176,7 +176,7 @@ describe('MatrixChatRepository.saveMessage', () => {
   it('sends a reply with the id of the answered message', async () => {
     homeserver = await startFakeHomeserver(200)
 
-    await makeRepository(homeserver).saveMessage(ROOM_ID, 'yes', {
+    await makeRepository(homeserver).messageSender.saveMessage(ROOM_ID, 'yes', {
       replyToId: '$question'
     })
 
@@ -199,7 +199,7 @@ describe('MatrixChatRepository message actions', () => {
   it('sends an edit as a replacement of the message', async () => {
     homeserver = await startFakeHomeserver(200)
 
-    const result = await makeRepository(homeserver).saveEdit(
+    const result = await makeRepository(homeserver).messageSender.saveEdit(
       ROOM_ID,
       '$m',
       'fixed'
@@ -217,7 +217,11 @@ describe('MatrixChatRepository message actions', () => {
   it('sends a reaction as an annotation', async () => {
     homeserver = await startFakeHomeserver(200)
 
-    await makeRepository(homeserver).saveReaction(ROOM_ID, '$m', '👍')
+    await makeRepository(homeserver).messageSender.saveReaction(
+      ROOM_ID,
+      '$m',
+      '👍'
+    )
 
     expect(homeserver.sent[0]?.path).toContain('/send/m.reaction/')
     expect(homeserver.sent[0]?.body).toEqual({
@@ -228,7 +232,10 @@ describe('MatrixChatRepository message actions', () => {
   it('redacts an event', async () => {
     homeserver = await startFakeHomeserver(200)
 
-    const result = await makeRepository(homeserver).saveRedaction(ROOM_ID, '$m')
+    const result = await makeRepository(homeserver).messageSender.saveRedaction(
+      ROOM_ID,
+      '$m'
+    )
 
     expect(result).toEqual({ ok: true })
     expect(homeserver.sent[0]?.path).toContain('/redact/%24m/')
@@ -246,10 +253,13 @@ describe('MatrixChatRepository local echo', () => {
     homeserver = await startFakeHomeserver(403)
     const repository = makeRepository(homeserver)
 
-    await repository.saveMessage(ROOM_ID, 'lost')
-    const [failed] = await repository.fetchRoomMessages(ROOM_ID)
-    const discarded = await repository.saveDiscard(ROOM_ID, failed?.id ?? '')
-    const after = await repository.fetchRoomMessages(ROOM_ID)
+    await repository.messageSender.saveMessage(ROOM_ID, 'lost')
+    const [failed] = await repository.timelines.fetchRoomMessages(ROOM_ID)
+    const discarded = await repository.messageSender.saveDiscard(
+      ROOM_ID,
+      failed?.id ?? ''
+    )
+    const after = await repository.timelines.fetchRoomMessages(ROOM_ID)
 
     expect(failed).toMatchObject({ text: 'lost', sendStatus: 'failed' })
     expect(discarded).toEqual({ ok: true })

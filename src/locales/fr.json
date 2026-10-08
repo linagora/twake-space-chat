@@ -489,7 +489,12 @@
     "closedTab": {
       "on": "Les notifications arrivent aussi quand Twake Chat est fermé. Un message chiffré s’affiche sans son texte.",
       "off": "Les notifications n'arrivent que lorsque Twake Chat est ouvert."
-    }
+    },
+    "events": "Me notifier pour",
+    "mentionsOfMe": "Mentions de mon nom ou de mon identifiant",
+    "invitations": "Invitations à des salons",
+    "memberEvents": "Événements de membres (arrivées, départs)",
+    "notices": "Notices des bots"
   },
   "activity": {
     "title": "Activité",

@@ -505,6 +505,10 @@ export type AnalyticsEvent =
       name: 'notification_settings_changed'
       directMessages: 'all' | 'mentions'
       groups: 'all' | 'mentions'
+      mentionsOfMe: boolean
+      invitations: boolean
+      memberEvents: boolean
+      notices: boolean
       input: InputMethod
     }
   | { name: 'notification_settings_failed'; errorCode: string }

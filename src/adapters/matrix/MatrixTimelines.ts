@@ -11,6 +11,7 @@ import {
   type FetchOlderMessagesError,
   type RoomRequestError
 } from '@/application/ports/ChatRepository'
+import { type Timelines } from '@/application/ports/Timelines'
 import { type BotCommand } from '@/domain/botCommand'
 import {
   type Message,
@@ -40,7 +41,7 @@ import { readResolvedThreadIds, THREAD_RESOLVED } from './threadResolved'
 const HISTORY_PAGE_SIZE = 30
 
 /** What the rooms hold: messages, history, threads, members, typing. */
-export class MatrixTimelines {
+export class MatrixTimelines implements Timelines {
   readonly #client: MatrixClient
   readonly #prefs: MatrixAccountPrefs
   readonly #notifications: MatrixNotificationSettings

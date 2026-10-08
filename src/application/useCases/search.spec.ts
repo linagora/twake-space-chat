@@ -4,6 +4,7 @@ import { type Message } from '@/domain/message'
 import { type IndexedMessage, type SearchFilter } from '@/domain/search'
 import { aMessage } from '@/test/builders'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import { chatPorts } from '@/test/fakes/chatPorts'
 
 import { makeSearchAllMessages, makeSearchMessages } from './search'
 
@@ -30,7 +31,11 @@ describe('searchMessages', () => {
     const analytics = new InMemoryAnalytics()
     const searchIndex = new InMemorySearchIndex()
     return {
-      search: makeSearchMessages({ chatRepository, analytics, searchIndex }),
+      search: makeSearchMessages({
+        ...chatPorts(chatRepository),
+        analytics,
+        searchIndex
+      }),
       analytics,
       searchIndex
     }
@@ -106,7 +111,10 @@ describe('searchAllMessages', () => {
     const chatRepository = new InMemoryChatRepository({
       messages: { '!c': [makeMessage('$9', 'quantum leap')] }
     })
-    const search = makeSearchAllMessages({ chatRepository, searchIndex })
+    const search = makeSearchAllMessages({
+      ...chatPorts(chatRepository),
+      searchIndex
+    })
 
     const found = await search('quantum', ['!c'])
     expect(found.map(message => message.messageId)).toEqual(['$9', '$2', '$1'])

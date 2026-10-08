@@ -1,4 +1,4 @@
-import { type ChatRepository } from '@/application/ports/ChatRepository'
+import { type Timelines } from '@/application/ports/Timelines'
 import { type BotCommand } from '@/domain/botCommand'
 
 /** The commands the bots of a room announce (MSC4332), for the « / » menu. */
@@ -7,7 +7,7 @@ export type FetchBotCommands = (
 ) => Promise<readonly BotCommand[]>
 
 export function makeFetchBotCommands(deps: {
-  chatRepository: Pick<ChatRepository, 'fetchBotCommands'>
+  timelines: Pick<Timelines, 'fetchBotCommands'>
 }): FetchBotCommands {
-  return roomId => deps.chatRepository.fetchBotCommands(roomId)
+  return roomId => deps.timelines.fetchBotCommands(roomId)
 }

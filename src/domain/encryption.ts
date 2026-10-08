@@ -76,6 +76,6 @@ export interface Device {
   isVerified: boolean
   /** It published encryption keys: it can be verified, and read messages. */
   hasEncryption: boolean
-  /** Blocked on this browser: it gets no message keys from here (D84). */
+  /** Blocked on this browser: it gets no message keys from here (D86). */
   isBlocked: boolean
 }

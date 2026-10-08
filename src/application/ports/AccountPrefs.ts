@@ -1,0 +1,29 @@
+import { type Result } from '@/domain/result'
+import { type SavedMessage } from '@/domain/savedMessages'
+import { type ThreadFollow, type ThreadPref } from '@/domain/threadFollow'
+
+import { type RoomRequestError } from './ChatRepository'
+
+/** What the user keeps in the account data: threads followed, saved messages, private receipts. */
+export interface AccountPrefs {
+  /** Whether the user follows a thread, and whether it is muted (D60). */
+  fetchThreadFollow(roomId: string, threadId: string): Promise<ThreadFollow>
+  saveThreadPref(
+    roomId: string,
+    threadId: string,
+    pref: ThreadPref
+  ): Promise<Result<RoomRequestError>>
+  /**
+   * The messages the user saved (account data, ids only), newest first, each
+   * with the message when the history held here has it (D59).
+   */
+  fetchSavedMessages(): Promise<readonly SavedMessage[]>
+  saveSavedMessage(
+    roomId: string,
+    messageId: string,
+    isSaved: boolean
+  ): Promise<Result<RoomRequestError>>
+  /** Read receipts sent as private (`m.read.private`): nobody sees them. */
+  fetchPrivateReceipts(): Promise<boolean>
+  savePrivateReceipts(isPrivate: boolean): Promise<Result<RoomRequestError>>
+}

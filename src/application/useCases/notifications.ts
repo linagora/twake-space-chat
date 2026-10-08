@@ -1,7 +1,9 @@
 import { type InputMethod } from '@/application/analytics/events'
 import { type Analytics } from '@/application/ports/Analytics'
 import { type ChatRepository } from '@/application/ports/ChatRepository'
+import { type NotificationRules } from '@/application/ports/NotificationRules'
 import { type Notifier } from '@/application/ports/Notifier'
+import { type RoomList } from '@/application/ports/RoomList'
 import { buildActivity, type Activity } from '@/domain/activity'
 import {
   shouldNotify,
@@ -21,13 +23,12 @@ export type WatchNotifications = (screen: {
 }) => () => void
 
 export function makeWatchNotifications(deps: {
-  chatRepository: Pick<
-    ChatRepository,
-    'fetchNotificationSettings' | 'fetchRoomFlags' | 'subscribeToIncoming'
-  >
+  chatRepository: Pick<ChatRepository, 'subscribeToIncoming'>
+  roomList: Pick<RoomList, 'fetchRoomFlags'>
+  notificationRules: Pick<NotificationRules, 'fetchNotificationSettings'>
   notifier: Notifier
 }): WatchNotifications {
-  const { chatRepository, notifier } = deps
+  const { chatRepository, roomList, notificationRules, notifier } = deps
 
   const tell = async (
     notice: IncomingNotice,
@@ -35,8 +36,8 @@ export function makeWatchNotifications(deps: {
   ): Promise<void> => {
     if (screen.isRoomOnScreen(notice.roomId)) return
     const [flags, settings] = await Promise.all([
-      chatRepository.fetchRoomFlags(notice.roomId),
-      chatRepository.fetchNotificationSettings()
+      roomList.fetchRoomFlags(notice.roomId),
+      notificationRules.fetchNotificationSettings()
     ])
     if (!shouldNotify(notice, flags.notificationLevel, settings)) return
     const preferences = notifier.fetchPreferences()
