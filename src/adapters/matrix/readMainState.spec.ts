@@ -107,6 +107,33 @@ describe('readMainState', () => {
     expect(readMainState(room, ME).unreadCount).toBe(0)
   })
 
+  it('follows a receipt another client put on a reaction', async () => {
+    const room = await makeRoom([
+      makeMessage('$1', ALICE, { 'm.mentions': { user_ids: [ME] } }),
+      new MatrixEvent({
+        event_id: '$like',
+        room_id: ROOM_ID,
+        sender: ALICE,
+        type: EventType.Reaction,
+        origin_server_ts: 1,
+        content: {
+          'm.relates_to': {
+            rel_type: 'm.annotation',
+            event_id: '$1',
+            key: '👍'
+          }
+        }
+      }),
+      makeMessage('$2', ALICE)
+    ])
+    room.addReceipt(makeReceipt('$like'))
+
+    expect(readMainState(room, ME)).toMatchObject({
+      unreadCount: 1,
+      mentionCount: 0
+    })
+  })
+
   it('considers everything before the own last message as read', async () => {
     const room = await makeRoom([
       makeMessage('$1', ALICE),

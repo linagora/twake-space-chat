@@ -31,22 +31,25 @@ export function readMainState(
   /** What this device read a moment ago, whatever the SDK kept (see below). */
   markedEventId: string | null = null
 ): TimelineReadState {
-  const messages = room.getLiveTimeline().getEvents().filter(isMessage)
+  const events = room.getLiveTimeline().getEvents()
+  const messages = events.filter(isMessage)
   const lastReadEventId = ownReadEventId(room, userId)
-  const lastOwnIndex = messages.findLastIndex(
-    event => event.getSender() === userId
+  const lastOwnIndex = events.findLastIndex(
+    event => isMessage(event) && event.getSender() === userId
   )
   // The SDK drops the local echo of a receipt it cannot order against the
   // one it holds (an older event outside the loaded window, stamped later
   // by another client), and the server may echo the receipt late: the
-  // receipt this device sent counts, whichever is further
+  // receipt this device sent counts, whichever is further. Searched among
+  // every event: another client may put it on a reaction or an edit, and
+  // the whole window, old mentions too, would count as unread
   const receiptIndex = Math.max(
-    messages.findIndex(event => event.getId() === lastReadEventId),
-    messages.findIndex(event => event.getId() === markedEventId)
+    events.findIndex(event => event.getId() === lastReadEventId),
+    events.findIndex(event => event.getId() === markedEventId)
   )
-  const unread = messages
+  const unread = events
     .slice(Math.max(lastOwnIndex, receiptIndex) + 1)
-    .filter(event => event.getSender() !== userId)
+    .filter(event => isMessage(event) && event.getSender() !== userId)
 
   return {
     unreadCount: unread.length,
