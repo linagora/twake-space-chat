@@ -1,5 +1,5 @@
 // Moderating the members of a room as the Flutter Twake Chat: ban with a
-// reason and unban, read-only members.
+// reason and unban, read-only members, transfer of ownership (below room v12).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -56,4 +56,42 @@ test('an owner makes a member read-only, then lets them post again', async fixtu
   )
   await screen.getByTestId('member-read-only').click()
   await expect(bob).not.toContainText('Read-only', { timeout: 30_000 })
+})
+
+test('the owner of a room below v12 hands it over to a member', async fixtures => {
+  const { screen } = fixtures
+  const name = `Transfer ${String(Date.now())}`
+  await createRoom(name, 'Hello', [], { roomVersion: '10' })
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await showRoomInfo(fixtures)
+
+  const panel = screen.getByTestId('info-panel')
+  const bob = panel.getByTestId('member').filter({ hasText: '@bob:localhost' })
+  const alice = panel
+    .getByTestId('member')
+    .filter({ hasText: '@alice:localhost' })
+  await bob.getByTestId('member-menu').click()
+  await screen.getByTestId('member-transfer').click()
+  await screen.getByTestId('confirm').click()
+
+  await expect(bob).toContainText('Owner', { timeout: 30_000 })
+  await expect(alice).toContainText('Moderator', { timeout: 30_000 })
+  // Alice is no longer the owner: nothing to hand over
+  await expect(bob.getByTestId('member-menu')).toHaveCount(0)
+})
+
+test('a room v12 has no transfer of ownership: its creators cannot be demoted', async fixtures => {
+  const { screen } = fixtures
+  const name = `No transfer ${String(Date.now())}`
+  await createRoom(name, 'Hello', [], { roomVersion: '12' })
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await showRoomInfo(fixtures)
+
+  const panel = screen.getByTestId('info-panel')
+  const bob = panel.getByTestId('member').filter({ hasText: '@bob:localhost' })
+  await bob.getByTestId('member-menu').click()
+  await expect(screen.getByTestId('member-ban')).toBeVisible()
+  await expect(screen.getByTestId('member-transfer')).toHaveCount(0)
 })

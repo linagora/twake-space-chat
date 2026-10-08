@@ -1,4 +1,5 @@
 import { type ClientConfig, parseClientConfig } from '@/domain/clientConfig'
+import { parseMatrixUserId } from '@/domain/roomManagement'
 import { type WebPushConfig } from '@/domain/webPush'
 
 declare global {
@@ -16,6 +17,7 @@ declare global {
     SENTRY_DSN?: string
     SENTRY_ENVIRONMENT?: string
     SENTRY_FEEDBACK_ENABLED?: string
+    ASSISTANT_CREATOR_USER_ID?: string
   }
 }
 
@@ -47,6 +49,11 @@ export interface AppConfig {
   sentry: SentryConfig | null
   /** Help, from `support_url` of `config.json` (as Flutter); null: none. */
   supportUrl: string | null
+  /**
+   * The Matrix id of the creator of the platform: « Oui » / « Non » answer
+   * its yes/no questions too. Null: only those of the assistant.
+   */
+  assistantCreatorId: string | null
 }
 
 export interface SentryConfig {
@@ -80,6 +87,22 @@ function readHttpsUrl(value: string | undefined): string | null {
 /** An http(s) URL without its trailing slashes, or null. */
 function readBaseUrl(value: string | undefined): string | null {
   return readHttpsUrl(value)?.replace(/\/+$/, '') ?? null
+}
+
+/**
+ * The creator of the platform (`@name:server`), or null. A value that is no
+ * Matrix id is said in the console and left out: only the assistant asks.
+ */
+function readAssistantCreatorId(value: string | undefined): string | null {
+  if (!value?.trim()) return null
+  const userId = parseMatrixUserId(value)
+  if (userId === null) {
+    console.warn(
+      '[config] ASSISTANT_CREATOR_USER_ID is not a Matrix user id (@name:server), left out:',
+      value
+    )
+  }
+  return userId
 }
 
 const DEFAULT_HOMESERVER_URL = 'https://matrix.linagora.com'
@@ -130,6 +153,9 @@ export function readConfig(
         ? { url: ssoUrl, clientId: source.SSO_CLIENT_ID }
         : null,
     sentry: readSentry(source),
+    assistantCreatorId: readAssistantCreatorId(
+      source.ASSISTANT_CREATOR_USER_ID
+    ),
     webPush:
       clientConfig.webPushEnabled && clientConfig.vapidPublicKey
         ? {

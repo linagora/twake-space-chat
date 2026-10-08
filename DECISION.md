@@ -642,7 +642,7 @@ Twake app passes.
   threw « Illegal invocation » in a timer: nothing was ever sent, silently.
   A unit test now calls it as the browser does.
 
-## D27. Bots: Matrix accounts, commands announced in the room (decided, 2026-10-06; updated by D94)
+## D27. Bots: Matrix accounts, commands announced in the room (decided, 2026-10-06; updated by D97)
 
 Asked by Clément: bots managed « like Telegram », via `/` in the composer,
 with Hermes as the agent behind them (`docs/research/bots-matrix.md`).
@@ -683,7 +683,7 @@ Decided with Clément (2026-10-06):
   Matrix token of the user, creates the account of the bot if needed, gives
   it a profile on the shared Hermes, and answers `{ userId, deviceId,
   masterKey }`; idempotent. The « My assistant » action of Chat calls it and
-  opens the encrypted direct room with the bot (since D94, Chat reads the bot
+  opens the encrypted direct room with the bot (since D97, Chat reads the bot
   with `GET` and calls the `POST` when the user activates their assistant).
   Without the endpoint the
   action is not shown (TODO.md, ToM team). Hermes (v0.21.5 on the stack) reads its
@@ -1588,7 +1588,7 @@ without a reload.
   streaming it, or the bridge writing the settings to the account data of
   the user. Not built.
 
-## D69. The theme of Twake Space, in its frame (decided, 2026-10-08; completes D68)
+## D69. The theme of Twake Space, in its frame (decided, 2026-10-08; completes D68; withdrawn by D94)
 
 In the frame of Twake Space (D39), Chat shows the theme of Space's page.
 
@@ -2031,7 +2031,60 @@ in `filename`); with an empty caption the body is the name again and
 `filename` goes. The file is not sent again, encrypted rooms keep their
 `file`. Voice messages, polls and places stay as they are.
 
-## D94. The assistant is created on the user's request (decided, 2026-10-08; updates D27)
+## D94. No theme message from Twake Space (decided by Clément, 2026-10-08; withdraws D69)
+
+Twake Space no longer sends `twake-space:theme` (linagora/twake-space#272),
+and `@linagora/twake-embed` 3 drops it. In its frame, Chat follows the
+common settings of Twake Workplace, as everywhere (D68), or the system.
+Chat moves to `@linagora/twake-embed` 3.1 and drops its listener
+(`EmbedTheme`).
+
+## D95. Transfer of ownership, only below room v12 (decided by Clément, 2026-10-08)
+
+Flutter lets the owner of a room hand it to a member. Chat offers it in the
+menu of a member (« Transfer ownership »), with a confirmation, and sends one
+`m.room.power_levels` event that sets the member to 100 and the owner to 50:
+a single state event, so the room never has two owners nor none. Only the sole
+owner of a room whose `room_version` is below 12 sees it. From room v12
+(MSC4289, the default of Synapse 1.162) the creators have unbounded power and
+cannot be demoted, so there is nothing to transfer: the action is absent
+there, not disabled. Rooms below v12 are those made by Flutter or by older
+servers. Only the new owner can give ownership back.
+
+## D96. « Oui » / « Non » under a yes/no question of the assistant (decided, 2026-10-08; completes D27 and D74)
+
+The harness of the assistant (D27, D74) asks some things as yes/no
+questions and takes a typed « oui » or « non » as the answer. It marks such
+a question in the content of its message: `app.twake.assistant.question`,
+`{ id, expires_ts }` (epoch milliseconds). Chat puts « Oui » and « Non »
+under it, so that one click answers.
+
+- **Who asks**: the assistant of the user, as ToM names it (`bots/me`), and
+  the creator of the platform as a second asker, named by the environment
+  of the app (`ASSISTANT_CREATOR_USER_ID`, a Matrix id; anything else is
+  left out, with a warning in the console). The marked question of anybody
+  else gets no buttons and hides nothing.
+- **Which question**: the newest one of the main timeline, under its
+  message; the harness never asks in a thread. A newer message of an asker
+  that cannot be read (not decrypted, deleted, or a mark that cannot be
+  read) stops the search: it may ask a newer question, and an answer would
+  go to the wrong one.
+- **Until when**: until the user writes after it, in the room or in any of
+  its threads (the harness takes a reply in a thread as an answer too),
+  until `expires_ts`, and 24 h after its message at the latest, whatever the
+  mark says. A message of the user that has not gone out closes nothing.
+- **What a click sends**: what the user would type, « oui » or « non » when
+  the app is in French, « yes » or « no » in any other language, by the path
+  of a typed message, so encrypted in an encrypted room. No analytics event
+  of its own: `message_sent` with the input `pointer`, then
+  `message_retried` for its retry.
+- **A failure**: the buttons wait while the answer goes (`aria-disabled`, so
+  the focus stays on the button pressed); if it fails, a line says so with a
+  retry that sends the same message again, and « Oui » / « Non » wait for
+  it, so as not to answer twice. A typed answer that fails keeps its own
+  retry, in the timeline only.
+
+## D97. The assistant is created on the user's request (decided, 2026-10-08; updates D27)
 
 Opening Chat created the assistant of every user (the `POST` of D27): an
 account, a profile on the agent and its model, for people who never use

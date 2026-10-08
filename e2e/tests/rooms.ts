@@ -61,7 +61,7 @@ export async function createRoom(
   name: string,
   rootText: string,
   replies: readonly string[] = [],
-  options: { encrypted?: boolean; alias?: string } = {}
+  options: { encrypted?: boolean; alias?: string; roomVersion?: string } = {}
 ): Promise<string> {
   const alice = await login('alice')
   const bob = await login('bob')
@@ -70,6 +70,7 @@ export async function createRoom(
       name,
       invite: ['@bob:localhost'],
       ...(options.alias && { room_alias_name: options.alias }),
+      ...(options.roomVersion && { room_version: options.roomVersion }),
       // As the app creates rooms: everyone may join a call (phase 7), and a
       // bot may announce its commands (MSC4332)
       power_level_content_override: {
@@ -341,6 +342,25 @@ export async function bobStartsPoll(
       }))
     },
     'org.matrix.msc1767.text': question
+  })
+}
+
+/**
+ * Bob asks a yes/no question, marked as the harness of the assistant marks
+ * it (`app.twake.assistant.question`), open until `expiresTs`; its id.
+ */
+export async function bobAsks(
+  roomId: string,
+  text: string,
+  expiresTs = Date.now() + 60 * 60 * 1000
+): Promise<string> {
+  return bobSends(roomId, 'm.room.message', {
+    msgtype: 'm.text',
+    body: text,
+    'app.twake.assistant.question': {
+      id: `question${String(Date.now())}`,
+      expires_ts: expiresTs
+    }
   })
 }
 

@@ -176,6 +176,7 @@ import {
   makeRemoveMember,
   makeReportRoom,
   makeSetMemberReadOnly,
+  makeTransferOwnership,
   makeUnbanMember,
   makeSetMemberRole,
   makeSaveRoomAvatar,
@@ -377,6 +378,7 @@ export function createChatApp(deps: {
     reportRoom: makeReportRoom(manage),
     banMember: makeBanMember(manage),
     unbanMember: makeUnbanMember(manage),
+    transferOwnership: makeTransferOwnership(manage),
     setMemberReadOnly: makeSetMemberReadOnly(manage),
     fetchBannedMembers: makeFetchBannedMembers(manage),
     setMemberRole: makeSetMemberRole(manage),
@@ -461,7 +463,7 @@ export function createChatApp(deps: {
     openSupport: supportContact
       ? makeOpenSupport({ supportContact, roomManagement, analytics })
       : null,
-    /** Creates the assistant on request, then opens its room (D94). */
+    /** Creates the assistant on request, then opens its room (D97). */
     activateMyAssistant:
       botProvisioning && openMyAssistant
         ? makeActivateMyAssistant({

@@ -367,7 +367,11 @@
     "banReason": "Reason (optional)",
     "banned": "Banned",
     "unban": "Unban",
-    "unbanName": "Unban %{name}"
+    "unbanName": "Unban %{name}",
+    "transferOwnership": "Transfer ownership",
+    "transferTitle": "Make %{name} the owner?",
+    "transferText": "You become a moderator and %{name} becomes the owner. You cannot undo this yourself: only %{name} can give ownership back.",
+    "transferConfirm": "Transfer"
   },
   "settings": {
     "appearance": "Appearance",
@@ -661,7 +665,11 @@
     "recoverFailed": "My assistant could not be recovered, try again",
     "activate": "Activate my assistant",
     "activating": "Activating my assistant…",
-    "activateFailed": "My assistant could not be activated, try again"
+    "activateFailed": "My assistant could not be activated, try again",
+    "answersLabel": "Answer the question",
+    "answerYes": "Yes",
+    "answerNo": "No",
+    "answerNotSent": "The answer was not sent."
   },
   "switcher": {
     "title": "Spotchat",

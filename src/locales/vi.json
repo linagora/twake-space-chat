@@ -367,7 +367,11 @@
     "banReason": "Lý do (tùy chọn)",
     "banned": "Đã bị cấm",
     "unban": "Bỏ cấm",
-    "unbanName": "Bỏ cấm %{name}"
+    "unbanName": "Bỏ cấm %{name}",
+    "transferOwnership": "Chuyển quyền sở hữu",
+    "transferTitle": "Đặt %{name} làm chủ sở hữu?",
+    "transferText": "Bạn sẽ thành người điều hành và %{name} thành chủ sở hữu. Bạn không thể tự hoàn tác: chỉ %{name} mới trả lại quyền sở hữu cho bạn.",
+    "transferConfirm": "Chuyển"
   },
   "settings": {
     "appearance": "Giao diện",
@@ -661,7 +665,11 @@
     "recoverFailed": "Không thể khôi phục trợ lý của tôi, hãy thử lại",
     "activate": "Kích hoạt trợ lý của tôi",
     "activating": "Đang kích hoạt trợ lý của tôi…",
-    "activateFailed": "Không thể kích hoạt trợ lý của tôi, hãy thử lại"
+    "activateFailed": "Không thể kích hoạt trợ lý của tôi, hãy thử lại",
+    "answersLabel": "Trả lời câu hỏi",
+    "answerYes": "Có",
+    "answerNo": "Không",
+    "answerNotSent": "Câu trả lời chưa được gửi."
   },
   "switcher": {
     "title": "Spotchat",

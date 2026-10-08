@@ -246,7 +246,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `direct_room_create_failed` | | `errorCode` |
 | `assistant_opened` | The direct room with the assistant of the user is opened (D27) | `input` |
 | `assistant_open_failed` | | `errorCode`: `no_assistant`, `bot_identity_mismatch`, … |
-| `assistant_activated` | The user activates their assistant: ToM creates it, then its room opens (D94) | `input` |
+| `assistant_activated` | The user activates their assistant: ToM creates it, then its room opens (D97) | `input` |
 | `assistant_activate_failed` | | `errorCode`: `no_assistant`, `recovery_needed`, … |
 | `assistant_invited` | The assistant is invited to a room the user owns | `roomId`, `input` |
 | `assistant_invite_failed` | | `roomId`, `errorCode` |
@@ -277,6 +277,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `member_read_only_change_failed` | | `roomId`, `errorCode` |
 | `member_role_changed` | The role of a member changes | `roomId`, `role`: `member`, `moderator`, `admin`, `input` |
 | `member_role_change_failed` | | `roomId`, `errorCode` |
+| `ownership_transferred` | The owner hands the room over to a member (rooms below v12, D95) | `roomId`, `input` |
+| `ownership_transfer_failed` | | `roomId`, `errorCode` |
 | `room_settings_saved` | The name, topic or picture of a room | `roomId`, `field`: `name`, `topic`, `avatar`, `input` |
 | `room_settings_save_failed` | | `roomId`, `errorCode` |
 | `page_followed` | A Broadcast of the directory is followed (joined), or asked for when it is on approval (knock, D90) | `access`: `open`, `approval`, `input` |

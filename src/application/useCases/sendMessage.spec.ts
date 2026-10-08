@@ -109,13 +109,17 @@ describe('sendMessage', () => {
     })
   })
 
-  it('reports a failure of the server and tracks its code', async () => {
+  it('reports a failure of the server, the message kept to send again, and tracks its code', async () => {
     const { chatRepository, analytics, sendMessage } = setup()
-    chatRepository.failSendingWith('request_failed')
+    chatRepository.failSendingWith('request_failed', '~unsent')
 
     const result = await sendMessage('!a', 'hello', { input: 'pointer' })
 
-    expect(result).toEqual({ ok: false, error: 'request_failed' })
+    expect(result).toEqual({
+      ok: false,
+      error: 'request_failed',
+      unsentId: '~unsent'
+    })
     expect(analytics.events.at(-1)).toEqual({
       name: 'message_send_failed',
       roomId: '!a',

@@ -4,10 +4,14 @@ import { type SendMessageError } from '@/application/ports/ChatRepository'
 import { type MessageSender } from '@/application/ports/MessageSender'
 import { prepareOutgoing, type BotCommand } from '@/domain/botCommand'
 import { isRoomMention, type Mention } from '@/domain/mention'
-import { type Result } from '@/domain/result'
 
 export type SendMessageUseCaseError =
   'empty_message' | 'unknown_command' | SendMessageError
+
+/** `unsentId`: the message the timeline keeps as not sent, to send again. */
+export type SendMessageUseCaseResult =
+  | { ok: true }
+  | { ok: false; error: SendMessageUseCaseError; unsentId?: string }
 
 export interface SendMessageOptions {
   input: InputMethod
@@ -23,7 +27,7 @@ export type SendMessage = (
   roomId: string,
   text: string,
   options: SendMessageOptions
-) => Promise<Result<SendMessageUseCaseError>>
+) => Promise<SendMessageUseCaseResult>
 
 export function makeSendMessage(deps: {
   messageSender: Pick<MessageSender, 'saveMessage'>
@@ -46,7 +50,7 @@ export function makeSendMessage(deps: {
       isBotCommand: outgoing.command !== null
     })
 
-    const result: Result<SendMessageUseCaseError> = outgoing.error
+    const result: SendMessageUseCaseResult = outgoing.error
       ? { ok: false, error: outgoing.error }
       : await messageSender.saveMessage(roomId, outgoing.text, {
           replyToId,

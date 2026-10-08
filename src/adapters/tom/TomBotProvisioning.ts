@@ -47,7 +47,7 @@ type Attempt<T> = Answered<T> | Retry
 type Sent = Response | 'timed_out' | 'failed'
 
 /**
- * The assistant of the user from ToM (DECISION.md D27, D94), with the Matrix
+ * The assistant of the user from ToM (DECISION.md D27, D97), with the Matrix
  * access token: `GET /_twake/v1/bots/me` reads the bot and `POST` creates it
  * if needed, both answering `{ userId, deviceId, masterKey }`. The read
  * answers 404 `M_BOT_NOT_FOUND` while the user has none (`not_activated`).

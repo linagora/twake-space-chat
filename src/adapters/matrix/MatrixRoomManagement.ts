@@ -26,6 +26,7 @@ import {
 } from '@/domain/roomArchive'
 import {
   computeRole,
+  ADMIN_LEVEL,
   MODERATOR_LEVEL,
   NO_PERMISSIONS,
   type CreateRoomResult,
@@ -64,12 +65,45 @@ function powerLevelsOf(room: Room): Record<string, unknown> {
   )
 }
 
+/** The `room_version` of `m.room.create`, « 1 » when it has none. */
+function roomVersionOf(room: Room): string {
+  const content = liveState(room)
+    ?.getStateEvents(EventType.RoomCreate, '')
+    ?.getContent()
+  return String(content?.room_version ?? '1')
+}
+
+/** Room v12 (MSC4289) and later: the creators have unbounded power. */
+export function hasCreators(version: string): boolean {
+  return Number.parseInt(version, 10) >= 12 || version.includes('hydra')
+}
+
+/**
+ * The levels after a transfer of ownership (D95): one `m.room.power_levels`
+ * content that gives the target 100 and the owner 50, so the room never has
+ * two owners nor none.
+ */
+export function ownershipTransferContent(
+  content: Record<string, unknown>,
+  ownerId: string,
+  targetId: string
+): Record<string, unknown> {
+  const users: unknown = content.users
+  return {
+    ...content,
+    users: {
+      ...(typeof users === 'object' && users !== null ? users : {}),
+      [targetId]: ADMIN_LEVEL,
+      [ownerId]: MODERATOR_LEVEL
+    }
+  }
+}
+
 /** Creators of a room v12: they sit above every power level and are never banned. */
 function creatorsOf(room: Room): Set<string> {
   const create = liveState(room)?.getStateEvents(EventType.RoomCreate, '')
   const content = create?.getContent()
-  const version = String(content?.room_version ?? '1')
-  const isV12 = Number.parseInt(version, 10) >= 12 || version.includes('hydra')
+  const isV12 = hasCreators(roomVersionOf(room))
   const extra: unknown = content?.additional_creators
   const sender = create?.getSender()
   return new Set(
@@ -473,6 +507,22 @@ export class MatrixRoomManagement implements RoomManagement {
     return attempt(() => this.#client.setPowerLevel(roomId, userId, powerLevel))
   }
 
+  saveOwnershipTransfer(
+    roomId: string,
+    userId: string
+  ): Promise<Result<RoomManagementError>> {
+    const room = this.#client.getRoom(roomId)
+    if (!room) return Promise.resolve({ ok: false, error: 'not_found' })
+    return attempt(() =>
+      this.#client.sendStateEvent(
+        roomId,
+        EventType.RoomPowerLevels,
+        ownershipTransferContent(powerLevelsOf(room), this.#userId(), userId),
+        ''
+      )
+    )
+  }
+
   async fetchMembers(roomId: string): Promise<readonly RoomMemberDetail[]> {
     const room = this.#client.getRoom(roomId)
     if (!room) return []
@@ -546,7 +596,18 @@ export class MatrixRoomManagement implements RoomManagement {
         room.isSpaceRoom() &&
         state.maySendStateEvent(EventType.SpaceChild, userId),
       ownPowerLevel: level,
-      isManagedBySpace
+      isManagedBySpace,
+      canTransferOwnership:
+        !isManagedBySpace &&
+        !hasCreators(roomVersionOf(room)) &&
+        level >= ADMIN_LEVEL &&
+        room
+          .getMembers()
+          .filter(
+            member =>
+              member.membership === KnownMembership.Join &&
+              member.powerLevel >= ADMIN_LEVEL
+          ).length === 1
     })
   }
 

@@ -367,7 +367,11 @@
     "banReason": "Grund (optional)",
     "banned": "Gesperrt",
     "unban": "Sperre aufheben",
-    "unbanName": "Sperre von %{name} aufheben"
+    "unbanName": "Sperre von %{name} aufheben",
+    "transferOwnership": "Eigentum übertragen",
+    "transferTitle": "%{name} zum Eigentümer machen?",
+    "transferText": "Sie werden Moderator und %{name} wird Eigentümer. Das können Sie nicht selbst rückgängig machen: Nur %{name} kann das Eigentum zurückgeben.",
+    "transferConfirm": "Übertragen"
   },
   "settings": {
     "appearance": "Darstellung",
@@ -661,7 +665,11 @@
     "recoverFailed": "Mein Assistent konnte nicht wiederhergestellt werden, erneut versuchen",
     "activate": "Meinen Assistenten aktivieren",
     "activating": "Mein Assistent wird aktiviert…",
-    "activateFailed": "Mein Assistent konnte nicht aktiviert werden, erneut versuchen"
+    "activateFailed": "Mein Assistent konnte nicht aktiviert werden, erneut versuchen",
+    "answersLabel": "Frage beantworten",
+    "answerYes": "Ja",
+    "answerNo": "Nein",
+    "answerNotSent": "Die Antwort wurde nicht gesendet."
   },
   "switcher": {
     "title": "Spotchat",

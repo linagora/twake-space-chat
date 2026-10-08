@@ -168,6 +168,43 @@ describe('readMessages', () => {
     expect(readMessages(room, ME)[0]?.thread).toBe(null)
   })
 
+  it('reads the yes/no question marked in a message, and tells a broken mark from none', async () => {
+    const room = makeRoom()
+    const marked = (eventId: string, mark: unknown): MatrixEvent =>
+      new MatrixEvent({
+        event_id: eventId,
+        room_id: ROOM_ID,
+        sender: PIERRE,
+        type: EventType.RoomMessage,
+        origin_server_ts: 1,
+        content: {
+          msgtype: 'm.text',
+          body: 'Shall I send it?',
+          'app.twake.assistant.question': mark
+        }
+      })
+    await room.addLiveEvents(
+      [
+        marked('$asked', { id: 'q1', expires_ts: 1_760_000_000_000 }),
+        marked('$no-expiry', { id: 'q2' }),
+        marked('$no-id', { id: '', expires_ts: 1_760_000_000_000 }),
+        marked('$not-a-record', 'yes'),
+        makeEvent('$plain', PIERRE, 'hello')
+      ],
+      { addToState: false }
+    )
+
+    expect(
+      readMessages(room, ME).map(message => [message.id, message.question])
+    ).toEqual([
+      ['$asked', { id: 'q1', expiresAt: 1_760_000_000_000 }],
+      ['$no-expiry', 'malformed'],
+      ['$no-id', 'malformed'],
+      ['$not-a-record', 'malformed'],
+      ['$plain', undefined]
+    ])
+  })
+
   it('keeps a line for a deleted message, a broken poll, a sticker and an empty one, and draws a poll', async () => {
     const room = makeRoom()
     const event = (

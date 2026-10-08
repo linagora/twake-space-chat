@@ -38,8 +38,8 @@ history, the login request and the overlay page (`/embed/overlay.html`) come
 from `@linagora/twake-embed` through `src/app/twakeSpace.ts` (D43). Voice
 messages need `allow="microphone"` on the frame of Twake Space (D54). The
 unread messages of each space go to its tab in Twake Space (`reportBadges`,
-`src/ui/EmbedBadges.tsx`, D66); the theme of Space's page applies at once
-(`twake-space:theme`, `src/ui/EmbedTheme.tsx`, D69).
+`src/ui/EmbedBadges.tsx`, D66); the theme follows the common settings, Space
+sends none (D94).
 
 ## Decisions
 
@@ -90,7 +90,7 @@ point) are in `DECISION.md`: read it first.
   new encryption session, as the assistant asks when it no longer accepts
   the keys of a message. Rooms created by the app let any
   member write that state. Each user has one assistant, provisioned by ToM
-  (`TomBotProvisioning`) on their request only (D94): the page reads it
+  (`TomBotProvisioning`) on their request only (D97): the page reads it
   (`GET /_twake/v1/bots/me`, 404 `M_BOT_NOT_FOUND` while there is none) and
   « Activate my assistant » creates it (`POST`, with the timezone of the
   browser, which ToM writes in the profile of the bot). « My assistant » opens
@@ -102,6 +102,13 @@ point) are in `DECISION.md`: read it first.
   « Ask my assistant » (message menu, D74) sends one message to that room as a
   quote marked with its author and room (`makeAskAssistant`), never as words
   of the owner.
+  A yes/no question of the assistant, or of the creator of the
+  platform (`ASSISTANT_CREATOR_USER_ID`), marked in its content
+  (`app.twake.assistant.question`: `id`, `expires_ts`) gets « Oui » /
+  « Non » under it (D96, `findOpenQuestion`): the newest of the main
+  timeline only, until the user writes after it, in the room or a thread,
+  it expires or 24 h went by. A click sends the answer as a typed message
+  would go (« yes » / « no » outside French).
   The listener of the suggestions (D74, `suggestions_user_id` of the
   well-known, `ChatApp.channelSuggestions`) is invited to the spaces and
   rooms of a space the app creates; its membership is the per-channel switch
@@ -198,7 +205,7 @@ goes through the real ToM of the stack, built from the clone `../ToM-Server`
 (branch `feat/bots`, D27): it provisions `@bot_alice`, and Hermes serves the
 profiles ToM writes (`gateway.multiplex_profiles`) within 30 s, without a
 restart; until then `bots/me` answers 503 and the client tries again. The
-page reads the assistant with `GET bots/me` (D94), which ToM-Server PR 13
+page reads the assistant with `GET bots/me` (D97), which ToM-Server PR 13
 adds: until it is merged, point `TOM_SRC` at a clone of that branch, or the
 assistant stays hidden. `@bot_bob` is activated from the room list, then
 taken away by moving the `.env` of its profile aside, which ToM reads as no
