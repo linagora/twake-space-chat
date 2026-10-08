@@ -400,6 +400,8 @@ function MessageItemView({
       }
       time={formatTime(message.sentAt, lang, display.clock)}
       isDense={display.density === 'compact'}
+      isAllLeft={display.bubbleAlign === 'left'}
+      textSize={display.textSize}
       status={
         message.sendStatus === 'sending' ? (
           <span data-testid="message-sending">{t('chat.sending')}</span>

@@ -460,6 +460,17 @@
       "compact": "Compacta",
       "comfortable": "Cómoda"
     },
+    "textSize": "Tamaño del texto",
+    "textSizeChoice": {
+      "small": "Pequeño",
+      "normal": "Normal",
+      "large": "Grande"
+    },
+    "align": "Mensajes",
+    "alignChoice": {
+      "ownRight": "Los míos a la derecha",
+      "left": "Todos a la izquierda"
+    },
     "title": "Visualización",
     "clock": "Hora",
     "clockChoice": {
@@ -472,6 +483,7 @@
     "languageShared": "Tu idioma viene de los ajustes de Twake, comunes a todas las aplicaciones Twake."
   },
   "frame": {
+    "offline": "Estás sin conexión. El chat se actualizará cuando vuelva la conexión.",
     "skip": "Ir a la conversación",
     "rail": "Secciones",
     "contacts": "Contactos",

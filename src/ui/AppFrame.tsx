@@ -13,6 +13,7 @@ import { IconAction } from '@/ds/IconAction/IconAction'
 import { NavRail } from '@/ds/NavRail/NavRail'
 
 import { FeedbackButton } from './FeedbackButton'
+import { OfflineBanner } from './OfflineBanner'
 import { PersonAvatar } from './PersonAvatar'
 import { StatusDialog } from './StatusDialog'
 import { useChatApp } from './chatAppContext'
@@ -95,6 +96,12 @@ export function FramedShell(
       <FeedbackButton />
       <ChatShell
         {...props}
+        banner={
+          <>
+            <OfflineBanner />
+            {props.banner}
+          </>
+        }
         labels={{
           ...props.labels,
           rail: t('frame.rail'),

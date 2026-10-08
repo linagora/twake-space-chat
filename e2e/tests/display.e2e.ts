@@ -3,7 +3,7 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, showRoomInfo, signIn } from './flows'
-import { createRoom, createRoomWithStranger } from './rooms'
+import { aliceSays, createRoom, createRoomWithStranger } from './rooms'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
@@ -95,4 +95,77 @@ test('a user ignores someone, then sees their messages again', async fixtures =>
   )
   await screen.getByTestId('profile-ignore').click()
   await expect(timeline).toContainText('unwanted words')
+})
+
+test('a user picks a large text and every message on the left', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Align ${String(Date.now())}`
+  const roomId = await createRoom(name, 'bob words')
+  await aliceSays(roomId, 'alice words')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const own = screen.getByTestId('message').filter({ hasText: 'alice words' })
+  await expect(own).toBeVisible()
+  const centre = (testId: string): Promise<{ x: number; width: number }> =>
+    browser.evaluate((id: string) => {
+      const rect = Array.from(
+        document.querySelectorAll(`[data-testid="${id}"]`)
+      )
+        .find(el => el.textContent.includes('alice words'))
+        ?.querySelector('[data-testid="message-hover"]')
+        ?.getBoundingClientRect()
+      const pane = document.querySelector('[data-testid="timeline"]')
+      const box = pane?.getBoundingClientRect()
+      return rect && box
+        ? { x: rect.left + rect.width / 2, width: box.left + box.width / 2 }
+        : { x: 0, width: 0 }
+    }, testId)
+  const right = await centre('message')
+  expect(right.x).toBeGreaterThan(right.width)
+
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+  await screen.getByTestId('text-size-large').click()
+  await screen.getByTestId('align-left').click()
+  await screen.getByTestId('rail-discussions').click()
+  await openRoom(fixtures, name)
+  await expect(own).toBeVisible()
+  const left = await centre('message')
+  expect(left.x).toBeLessThan(left.width)
+  const size = await browser.evaluate(() => {
+    const el = Array.from(
+      document.querySelectorAll('[data-testid="message"] *')
+    ).find(e => e.children.length === 0 && e.textContent === 'alice words')
+    return el ? getComputedStyle(el).fontSize : ''
+  })
+  expect(size).toBe('18px')
+
+  // Back to the defaults for the tests that follow in this browser
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+  await screen.getByTestId('text-size-normal').click()
+  await screen.getByTestId('align-own-right').click()
+})
+
+test('a banner tells the user the browser is offline, then goes away', async fixtures => {
+  const { screen, browser } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await expect(screen.getByTestId('offline-banner')).toBeHidden()
+
+  const setOnline = (isOnline: boolean): Promise<void> =>
+    browser.evaluate((online: boolean) => {
+      Object.defineProperty(navigator, 'onLine', {
+        configurable: true,
+        get: () => online
+      })
+      window.dispatchEvent(new Event(online ? 'online' : 'offline'))
+    }, isOnline)
+  await setOnline(false)
+  await expect(screen.getByTestId('offline-banner')).toBeVisible()
+  await expect(
+    screen.getByRole('status').filter({ hasText: 'offline' })
+  ).toBeVisible()
+  await setOnline(true)
+  await expect(screen.getByTestId('offline-banner')).toBeHidden()
 })

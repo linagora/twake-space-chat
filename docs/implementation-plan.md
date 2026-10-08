@@ -359,9 +359,9 @@ Chosen by Clément on 2026-10-08 from
   [SEC-02].
 - Session: it outlives the closing of the tab, shared by the tabs [SEC-14].
   Done, 2026-10-08 (D72).
-- Display: text size and bubble alignment (mine on the right or all on the
-  left) [UX-02]; keyboard shortcuts with their help on `?` [UX-05];
-  resizable panes [UX-07].
+- Display: keyboard shortcuts with their help on `?` [UX-05]; resizable panes
+  [UX-07]. Text size and bubble alignment [UX-02] and the offline banner:
+  done, 2026-10-08.
 - Performance [PERF-01 to 03]: instant opening, the history at once on a
   new device, low memory and CPU; budgets in `docs/performance.md`.
 - Accessibility [A11Y-01 to 04]: accessibility settings in one place,
