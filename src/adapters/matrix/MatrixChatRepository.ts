@@ -5,10 +5,7 @@ import {
   EventType,
   MatrixEventEvent,
   MsgType,
-  ConditionKind,
-  PushRuleKind,
   RelationType,
-  THREAD_RELATION_TYPE,
   ReceiptType,
   Direction,
   type MatrixClient,
@@ -64,23 +61,12 @@ import {
 } from '@/domain/readState'
 import { type Result } from '@/domain/result'
 import { type Room } from '@/domain/room'
-import {
-  readSavedRefs,
-  type SavedMessage,
-  type SavedRef,
-  withSaved
-} from '@/domain/savedMessages'
+import { type SavedMessage } from '@/domain/savedMessages'
 import { toIndexedMessage } from '@/domain/search'
 import { type ThreadResolution, type ThreadSummary } from '@/domain/thread'
-import {
-  readThreadPrefs,
-  resolveThreadFollow,
-  withThreadPref,
-  type ThreadFollow,
-  type ThreadPref,
-  type ThreadPrefEntry
-} from '@/domain/threadFollow'
+import { type ThreadFollow, type ThreadPref } from '@/domain/threadFollow'
 
+import { MatrixAccountPrefs } from './MatrixAccountPrefs'
 import { MatrixNotificationSettings } from './MatrixNotificationSettings'
 import { MatrixRoomListReader } from './MatrixRoomListReader'
 import {
@@ -116,17 +102,10 @@ import {
   toForwardedContent,
   toMessage
 } from './readMessages'
-import { readThreadStates } from './readThreadStates'
 import { readNotificationLevel } from './roomFlags'
 import { readResolvedThreadIds, THREAD_RESOLVED } from './threadResolved'
 
 /** How old a live message may be and still be news (clock skew). */
-/** Whether the receipts of the user are private (`enabled`, D55). */
-const PRIVATE_RECEIPTS_TYPE = 'app.twake.chat.private_receipts'
-/** The messages the user saved, ids only (`messages`, D59). */
-const SAVED_MESSAGES_TYPE = 'app.twake.chat.saved_messages'
-/** What the user chose for threads: follow, unfollow, mute (D60). */
-const THREAD_PREFS_TYPE = 'app.twake.chat.thread_prefs'
 const INCOMING_GRACE_MS = 10_000
 const HISTORY_PAGE_SIZE = 30
 // How long a message sent just after a reload waits for its room to sync
@@ -142,6 +121,7 @@ export class MatrixChatRepository implements ChatRepository {
   readonly #snapshots = new Map<string, SlidingSyncRoomSnapshot>()
   readonly #slidingSync: SlidingSync
   readonly #notifications: MatrixNotificationSettings
+  readonly #prefs: MatrixAccountPrefs
   readonly #roomList: MatrixRoomListReader
   #syncState: SyncState = 'initial'
   readonly #listeners = new Set<() => void>()
@@ -164,13 +144,16 @@ export class MatrixChatRepository implements ChatRepository {
     this.#client = client
     this.#slidingSync = slidingSync
     this.#notifications = new MatrixNotificationSettings(client)
+    this.#prefs = new MatrixAccountPrefs(client, () => {
+      this.#scheduleNotify()
+    })
     this.#roomList = new MatrixRoomListReader(
       client,
       slidingSync,
       this.#snapshots,
       this.#notifications,
       this.#readMarks,
-      roomId => this.#threadPrefs(roomId),
+      roomId => this.#prefs.threadPrefs(roomId),
       () => {
         this.#scheduleNotify()
       }
@@ -337,8 +320,8 @@ export class MatrixChatRepository implements ChatRepository {
     if (!room || !userId) return Promise.resolve([])
     decryptShown(this.#client, room.getLiveTimeline().getEvents())
     return Promise.resolve(
-      readMessages(room, userId, this.#threadPrefs(roomId)).filter(
-        message => !this.#isIgnored(message.senderId)
+      readMessages(room, userId, this.#prefs.threadPrefs(roomId)).filter(
+        message => !this.#prefs.isIgnored(message.senderId)
       )
     )
   }
@@ -672,40 +655,15 @@ export class MatrixChatRepository implements ChatRepository {
     return { ok: true }
   }
 
-  /** The list chosen here, shown before the sync brings it back. */
-  #ignored: readonly string[] | undefined
-
   fetchIgnoredUsers(): Promise<readonly string[]> {
-    const synced = this.#client.getIgnoredUsers()
-    // Compared without order
-    const { value, isEchoed } = localEcho<readonly string[]>(
-      this.#ignored,
-      synced,
-      (a, b) => a.length === b.length && a.every(id => b.includes(id))
-    )
-    if (isEchoed) this.#ignored = undefined
-    return Promise.resolve(value)
+    return this.#prefs.fetchIgnoredUsers()
   }
 
-  #isIgnored(userId: string): boolean {
-    return (this.#ignored ?? this.#client.getIgnoredUsers()).includes(userId)
-  }
-
-  async saveIgnoredUser(
+  saveIgnoredUser(
     userId: string,
     isIgnored: boolean
   ): Promise<Result<'request_failed'>> {
-    const others = (await this.fetchIgnoredUsers()).filter(id => id !== userId)
-    const next = isIgnored ? [...others, userId] : others
-    try {
-      // The server stops sending their events; those held are hidden here
-      await this.#client.setIgnoredUsers(next)
-    } catch {
-      return { ok: false, error: 'request_failed' }
-    }
-    this.#ignored = next
-    this.#scheduleNotify()
-    return { ok: true }
+    return this.#prefs.saveIgnoredUser(userId, isIgnored)
   }
 
   async saveReport(
@@ -951,7 +909,7 @@ export class MatrixChatRepository implements ChatRepository {
     if (thread) decryptShown(this.#client, thread.liveTimeline.getEvents())
     return (
       readThreadMessages(room, threadId, userId)?.filter(
-        message => !this.#isIgnored(message.senderId)
+        message => !this.#prefs.isIgnored(message.senderId)
       ) ?? null
     )
   }
@@ -1048,190 +1006,48 @@ export class MatrixChatRepository implements ChatRepository {
     return this.#roomList.fetchRoomReadState(roomId)
   }
 
-  /** What was just saved here, shown before the sync echoes it. */
-  #savedHere: SavedRef[] | undefined
-
-  #savedRefs(): SavedRef[] {
-    const synced = readSavedRefs(
-      this.#client.getAccountData(SAVED_MESSAGES_TYPE as never)?.getContent()
-    )
-    const { value, isEchoed } = localEcho(this.#savedHere, synced, sameJson)
-    if (isEchoed) this.#savedHere = undefined
-    return value
-  }
-
-  /** What was just chosen here, shown before the sync echoes it. */
-  #prefsHere: ThreadPrefEntry[] | undefined
-
-  #prefEntries(): ThreadPrefEntry[] {
-    const synced = readThreadPrefs(
-      this.#client.getAccountData(THREAD_PREFS_TYPE as never)?.getContent()
-    )
-    const { value, isEchoed } = localEcho(this.#prefsHere, synced, sameJson)
-    if (isEchoed) this.#prefsHere = undefined
-    return value
-  }
-
-  #threadPrefs(roomId: string): Map<string, ThreadPref> {
-    return new Map(
-      this.#prefEntries()
-        .filter(entry => entry.roomId === roomId)
-        .map(entry => [entry.threadId, entry.pref])
-    )
-  }
-
   fetchThreadFollow(roomId: string, threadId: string): Promise<ThreadFollow> {
-    const room = this.#client.getRoom(roomId)
-    const userId = this.#client.getUserId()
-    const prefs = this.#threadPrefs(roomId)
-    const state =
-      room && userId
-        ? readThreadStates(room, userId, undefined, prefs).find(
-            thread => thread.threadId === threadId
-          )
-        : undefined
-    return Promise.resolve(
-      // A thread the SDK does not hold yet: the choice, or not followed
-      state
-        ? {
-            isFollowing: state.isParticipating,
-            isMuted: state.isMuted ?? false
-          }
-        : resolveThreadFollow(false, prefs.get(threadId))
-    )
+    return this.#prefs.fetchThreadFollow(roomId, threadId)
   }
 
-  async saveThreadPref(
+  saveThreadPref(
     roomId: string,
     threadId: string,
     pref: ThreadPref
   ): Promise<Result<RoomRequestError>> {
-    const entries = withThreadPref(this.#prefEntries(), roomId, threadId, pref)
-    // The mute is a push rule of its own, so that the server and the other
-    // clients stay silent too; the rule is the id of the thread root
-    const ruleId = `app.twake.chat.thread.${threadId}`
-    try {
-      await this.#client
-        .deletePushRule('global', PushRuleKind.Override, ruleId)
-        .catch(() => undefined)
-      if (pref === 'mute') {
-        await this.#client.addPushRule(
-          'global',
-          PushRuleKind.Override,
-          ruleId,
-          {
-            actions: [],
-            conditions: [
-              {
-                kind: ConditionKind.EventMatch,
-                key: 'room_id',
-                pattern: roomId
-              },
-              {
-                kind: ConditionKind.EventPropertyIs,
-                key: 'content.m\\.relates_to.rel_type',
-                value: THREAD_RELATION_TYPE.name
-              },
-              {
-                kind: ConditionKind.EventPropertyIs,
-                key: 'content.m\\.relates_to.event_id',
-                value: threadId
-              }
-            ]
-          }
-        )
-      }
-      await this.#client.setAccountData(
-        THREAD_PREFS_TYPE as never,
-        { threads: entries } as never
-      )
-    } catch {
-      return { ok: false, error: 'request_failed' }
-    }
-    this.#prefsHere = entries
-    this.#scheduleNotify()
-    return { ok: true }
+    return this.#prefs.saveThreadPref(roomId, threadId, pref)
   }
 
   fetchSavedMessages(): Promise<readonly SavedMessage[]> {
-    const userId = this.#client.getUserId() ?? ''
-    return Promise.resolve(
-      this.#savedRefs().map(ref => {
-        const room = this.#client.getRoom(ref.roomId)
-        const event = room?.findEventById(ref.eventId)
-        return {
-          ...ref,
-          roomName: room?.name ?? '',
-          message:
-            room && event && isShownMessage(event)
-              ? toMessage(event, room, userId, null)
-              : null
-        }
-      })
-    )
+    return this.#prefs.fetchSavedMessages()
   }
 
-  async saveSavedMessage(
+  saveSavedMessage(
     roomId: string,
     messageId: string,
     isSaved: boolean
   ): Promise<Result<RoomRequestError>> {
-    const refs = withSaved(
-      this.#savedRefs(),
-      roomId,
-      messageId,
-      isSaved,
-      Date.now()
-    )
-    try {
-      await this.#client.setAccountData(
-        SAVED_MESSAGES_TYPE as never,
-        { messages: refs } as never
-      )
-    } catch {
-      return { ok: false, error: 'request_failed' }
-    }
-    this.#savedHere = refs
-    this.#scheduleNotify()
-    return { ok: true }
+    return this.#prefs.saveSavedMessage(roomId, messageId, isSaved)
   }
 
   fetchActivity(): Promise<Activity> {
     return Promise.resolve(
-      readActivity(this.#client, roomId => this.#threadPrefs(roomId))
+      readActivity(this.#client, roomId => this.#prefs.threadPrefs(roomId))
     )
   }
 
   fetchRoomThreads(roomId: string): Promise<readonly ThreadSummary[]> {
     return Promise.resolve(
-      readRoomThreads(this.#client, roomId, this.#threadPrefs(roomId))
+      readRoomThreads(this.#client, roomId, this.#prefs.threadPrefs(roomId))
     )
   }
 
-  /** In the account data, so that it follows the user from device to device. */
   fetchPrivateReceipts(): Promise<boolean> {
-    return Promise.resolve(this.#isPrivateReceipts())
+    return this.#prefs.fetchPrivateReceipts()
   }
 
-  #isPrivateReceipts(): boolean {
-    return (
-      this.#client.getAccountData(PRIVATE_RECEIPTS_TYPE as never)?.getContent()
-        .enabled === true
-    )
-  }
-
-  async savePrivateReceipts(
-    isPrivate: boolean
-  ): Promise<Result<RoomRequestError>> {
-    try {
-      await this.#client.setAccountData(
-        PRIVATE_RECEIPTS_TYPE as never,
-        { enabled: isPrivate } as never
-      )
-    } catch {
-      return { ok: false, error: 'request_failed' }
-    }
-    return { ok: true }
+  savePrivateReceipts(isPrivate: boolean): Promise<Result<RoomRequestError>> {
+    return this.#prefs.savePrivateReceipts(isPrivate)
   }
 
   async saveReadReceipts(
@@ -1247,7 +1063,9 @@ export class MatrixChatRepository implements ChatRepository {
         if (!event) return { ok: false, error: 'event_not_found' }
         await this.#client.sendReadReceipt(
           event,
-          this.#isPrivateReceipts() ? ReceiptType.ReadPrivate : ReceiptType.Read
+          this.#prefs.isPrivateReceipts()
+            ? ReceiptType.ReadPrivate
+            : ReceiptType.Read
         )
         // Remembered here: the SDK may drop its local echo, and the server
         // may be slow to echo it (readMainState)
