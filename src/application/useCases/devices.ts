@@ -65,7 +65,7 @@ export type BlockDevice = (
   input: InputMethod
 ) => Promise<Result<'request_failed'>>
 
-/** Stops (or resumes) sending message keys to a device of the user (D86). */
+/** Stops (or resumes) sending message keys to a device of the user (D87). */
 export function makeBlockDevice(deps: {
   encryption: Pick<Encryption, 'saveDeviceBlock'>
   analytics: Analytics

@@ -15,6 +15,7 @@ import { useChatApp } from './chatAppContext'
 import { createPath } from './createPath'
 import { roomListQuery } from './queries'
 import { rankRooms, roomLabel } from './rankRooms'
+import { roomBadgeKind } from './roomBadgeKind'
 import { describeLastMessage, describeTime } from './roomRowText'
 import { useI18n } from './useI18n'
 
@@ -185,7 +186,7 @@ export function QuickSwitcher(): ReactElement | null {
           previewQuery={query}
           time={new Date(message.sentAt).toLocaleDateString(lang)}
           preview={`${message.senderName}: ${message.text}`}
-          isGroup
+          kind="channel"
           unreadCount={0}
           hasMention={false}
           unreadLabel=""
@@ -202,7 +203,7 @@ export function QuickSwitcher(): ReactElement | null {
           name={room.name}
           query={query}
           preview={room.topic ? `${members} · ${room.topic}` : members}
-          isGroup
+          kind="channel"
           unreadCount={0}
           hasMention={false}
           unreadLabel=""
@@ -218,7 +219,7 @@ export function QuickSwitcher(): ReactElement | null {
         query={query}
         time={describeTime(entry, lang)}
         {...describeLastMessage(entry, t)}
-        isGroup={entry.room.kind !== 'direct' && !entry.room.isSpace}
+        kind={roomBadgeKind(entry.room)}
         unreadCount={entry.unread.unreadCount}
         hasMention={entry.unread.mentionCount > 0}
         unreadLabel={t('rooms.unread', {

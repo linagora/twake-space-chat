@@ -4,7 +4,7 @@
 // time. Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
-import { Check, Icon, People } from '@linagora/twake-icons'
+import { Apps, Check, FromUser, Icon } from '@linagora/twake-icons'
 import { Box, ListItemButton, Typography, useTheme } from '@linagora/twake-mui'
 
 import { Highlight } from '@/ds/Highlight/Highlight'
@@ -12,7 +12,22 @@ import { IconAction } from '@/ds/IconAction/IconAction'
 import { InlineMarkdown } from '@/ds/InlineMarkdown/InlineMarkdown'
 import { NameAvatar } from '@/ds/NameAvatar/NameAvatar'
 import { ReadTicks } from '@/ds/ReadTicks/ReadTicks'
-import { ExpandMore, VolumeOff } from '@/ds/icons'
+import { Campaign, ExpandMore, Mic, VolumeOff } from '@/ds/icons'
+
+export type RoomKindBadge =
+  'space' | 'channel' | 'broadcast' | 'direct' | 'voice'
+
+const KIND_ICONS = {
+  space: <Icon icon={Apps} size={10} />,
+  channel: (
+    <Box component="span" sx={{ fontSize: 11, fontWeight: 700, lineHeight: 1 }}>
+      #
+    </Box>
+  ),
+  broadcast: <Icon icon={Campaign} size={10} />,
+  direct: <Icon icon={FromUser} size={10} />,
+  voice: <Icon icon={Mic} size={10} />
+} satisfies Record<RoomKindBadge, ReactElement>
 
 export interface RoomRowProps {
   name: string
@@ -53,8 +68,8 @@ export interface RoomRowProps {
   menu?: ReactNode
   /** A button left of the menu, shown with it (« + » of a space). */
   action?: ReactNode
-  /** A group (not a direct conversation): a people badge on the avatar. */
-  isGroup?: boolean
+  /** What the conversation is: a small badge on the avatar tells it. */
+  kind?: RoomKindBadge
   /**
    * The conversation with the assistant: a shimmering border around the row
    * (still when the reader asks for less motion).
@@ -209,7 +224,7 @@ export function RoomRow({
   unreadLabel,
   menu,
   action,
-  isGroup = false,
+  kind,
   isShimmering = false,
   lastAt = [],
   expander,
@@ -329,11 +344,12 @@ export function RoomRow({
       ) : null}
       <Box sx={{ position: 'relative', flexShrink: 0, display: 'flex' }}>
         {avatar ?? <NameAvatar size={isDense ? 28 : 32} name={name} />}
-        {isGroup ? (
-          // A group, at a glance: people in the bottom-right corner
+        {kind ? (
+          // The kind, at a glance, in the bottom-right corner
           <Box
             aria-hidden
-            data-testid="room-group-badge"
+            data-testid="room-kind-badge"
+            data-kind={kind}
             sx={{
               position: 'absolute',
               right: -3,
@@ -350,7 +366,7 @@ export function RoomRow({
               borderColor: 'background.paper'
             }}
           >
-            <Icon icon={People} size={10} />
+            {KIND_ICONS[kind]}
           </Box>
         ) : null}
       </Box>
