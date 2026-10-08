@@ -60,16 +60,17 @@ describe('pushDisplay', () => {
     expect(pushDisplay(push).body).toBe('Nouveau message')
   })
 
-  it('shows the generic body for an encrypted event, never its ciphertext', () => {
+  it('tells an encrypted message, never its ciphertext', () => {
     expect(
       pushDisplay({
         sender_display_name: 'Alice',
         type: 'm.room.encrypted',
         body: 'Nouveau message',
+        encrypted_body: 'Vous avez un message chiffré',
         show_text: true,
         content: { algorithm: 'm.megolm.v1.aes-sha2', ciphertext: 'AwgA' }
       }).body
-    ).toBe('Nouveau message')
+    ).toBe('Vous avez un message chiffré')
   })
 
   it('falls back to the title of the pusher without a sender', () => {

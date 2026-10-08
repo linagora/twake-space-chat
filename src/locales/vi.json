@@ -413,8 +413,9 @@
     "showText": "Hiển thị nội dung tin nhắn",
     "pushBody": "Tin nhắn mới",
     "pushInRoom": "trong",
+    "pushEncryptedBody": "Bạn có một tin nhắn được mã hóa",
     "closedTab": {
-      "on": "Thông báo vẫn đến khi Twake Chat đã đóng, không kèm nội dung tin nhắn.",
+      "on": "Thông báo vẫn đến khi Twake Chat đã đóng. Tin nhắn được mã hóa hiển thị không kèm nội dung.",
       "off": "Thông báo chỉ đến khi Twake Chat đang mở."
     }
   },

@@ -11,7 +11,13 @@ describe('MatrixPushPusher', () => {
     await new MatrixPushPusher(client).save(
       { endpoint: 'https://push.test/e', p256dh: 'key', auth: 'secret' },
       { vapidPublicKey: 'v', gatewayUrl: 'https://push.test/n', appId: 'app' },
-      { lang: 'fr', body: 'Nouveau message', inRoom: 'dans', showText: false }
+      {
+        lang: 'fr',
+        body: 'Nouveau message',
+        inRoom: 'dans',
+        encryptedBody: 'Vous avez un message chiffré',
+        showText: false
+      }
     )
 
     const [pusher] = setPusher.mock.calls[0] as [
@@ -28,6 +34,7 @@ describe('MatrixPushPusher', () => {
       title: 'Twake Chat',
       body: 'Nouveau message',
       in_room: 'dans',
+      encrypted_body: 'Vous avez un message chiffré',
       show_text: false
     })
   })

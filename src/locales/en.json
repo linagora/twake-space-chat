@@ -413,8 +413,9 @@
     "showText": "Show the text of the message",
     "pushBody": "New message",
     "pushInRoom": "in",
+    "pushEncryptedBody": "You have an encrypted message",
     "closedTab": {
-      "on": "Notifications also arrive when Twake Chat is closed, without the message text.",
+      "on": "Notifications also arrive when Twake Chat is closed. Encrypted messages show without their text.",
       "off": "Notifications arrive only while Twake Chat is open."
     }
   },

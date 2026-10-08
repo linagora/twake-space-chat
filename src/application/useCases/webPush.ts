@@ -19,7 +19,7 @@ export function makeSyncWebPush(deps: {
 }): SyncWebPush {
   const { config, notifier, subscriber, pusher } = deps
 
-  return async content => {
+  const sync = async (content: WebPushContent): Promise<boolean> => {
     try {
       const preferences = notifier.fetchPreferences()
       const isWanted =
@@ -42,4 +42,9 @@ export function makeSyncWebPush(deps: {
     }
     return false
   }
+
+  // One at a time, each reading the choice anew: a sync still setting the
+  // pusher must not land after the user switched it off
+  let queue = Promise.resolve(false)
+  return content => (queue = queue.then(() => sync(content)))
 }

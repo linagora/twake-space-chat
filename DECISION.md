@@ -1597,7 +1597,7 @@ In the frame of Twake Space (D39), Chat shows the theme of Space's page.
   from the theme shown: a choice of the system stays one.
 - The language has no such message: it still follows D68.
 
-## D70. Closed-tab push reaches the user whatever is open (decided, 2026-10-08; updates D22 and D62)
+## D70. Closed-tab push reaches the user whatever is open (decided, 2026-10-08; updates D22 and D62; completed by D71)
 
 - Bug: the worker kept quiet as soon as any window of the app existed. The
   frame of Twake Space (`/embed/`, which never notifies, D39) and a hidden tab
@@ -1626,3 +1626,19 @@ In the frame of Twake Space (D39), Chat shows the theme of Space's page.
   the one of the tabs, and keys that arrived while the tab was closed are
   not there anyway.
 - Analytics: none (no new user action).
+
+## D71. Notifications on by default; an encrypted push says so (decided, 2026-10-08, Clément; updates D22 and D70)
+
+- Browser notifications, and so web push, are on by default, as in the
+  Flutter client. A browser refuses to ask its permission at load: the first
+  click or key of the user in the app asks it (`NotificationsWatcher`), then
+  the pusher is set. Refused, they stay off (the device saves the choice).
+  The switch of the settings shows on only once the browser allows it. A
+  device that saved `browser: false` before keeps it.
+- With the tab closed, an encrypted message shows « You have an encrypted
+  message » (`encrypted_body` in the `default_payload`, in the language of
+  the account). No decryption in the worker (D70).
+- `syncWebPush` runs one at a time: a sync started when the settings open
+  could set the pusher after the user switched it off.
+- Analytics: the answer to the permission is `notification_device_changed`,
+  as when the user flips the switch.

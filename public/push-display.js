@@ -1,8 +1,9 @@
 /* Twake Chat: what a closed-tab notification shows, and whether a window of
  * the app tells it already (D22, D62, D70), apart from push-sw.js so that a
  * spec can load it. The pusher is `full`: Sygnal passes the sender, the room
- * name and the content of the event. `in_room`, `body` and `show_text` come
- * from the default_payload, in the language and the choice of the account.
+ * name and the content of the event. `in_room`, `body`, `encrypted_body`
+ * and `show_text` come from the default_payload, in the language and the
+ * choice of the account.
  */
 function pushDisplay(n) {
   const sender = n.sender_display_name || n.sender
@@ -13,15 +14,14 @@ function pushDisplay(n) {
       ? `${sender} ${n.in_room || 'in'} ${room}`
       : sender
     : n.title || 'Twake Chat'
-  // The text of a message in the clear, when the user shows it. An encrypted
-  // event carries ciphertext only: this worker has no keys (D16)
+  // An encrypted event carries ciphertext only: this worker has no keys (D16)
+  if (n.type === 'm.room.encrypted') {
+    return { title, body: n.encrypted_body || 'You have an encrypted message' }
+  }
+  // The text of a message in the clear, when the user shows it
   const content = n.content || {}
   const text =
-    n.show_text === true &&
-    n.type !== 'm.room.encrypted' &&
-    typeof content.body === 'string'
-      ? content.body
-      : ''
+    n.show_text === true && typeof content.body === 'string' ? content.body : ''
   return { title, body: text || n.body || 'New message' }
 }
 

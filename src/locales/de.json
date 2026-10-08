@@ -413,8 +413,9 @@
     "showText": "Text der Nachricht anzeigen",
     "pushBody": "Neue Nachricht",
     "pushInRoom": "in",
+    "pushEncryptedBody": "Sie haben eine verschlüsselte Nachricht",
     "closedTab": {
-      "on": "Benachrichtigungen kommen auch an, wenn Twake Chat geschlossen ist, ohne den Nachrichtentext.",
+      "on": "Benachrichtigungen kommen auch an, wenn Twake Chat geschlossen ist. Verschlüsselte Nachrichten erscheinen ohne Text.",
       "off": "Benachrichtigungen kommen nur an, solange Twake Chat geöffnet ist."
     }
   },

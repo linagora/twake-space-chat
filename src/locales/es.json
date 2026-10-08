@@ -413,8 +413,9 @@
     "showText": "Mostrar el texto del mensaje",
     "pushBody": "Mensaje nuevo",
     "pushInRoom": "en",
+    "pushEncryptedBody": "Tienes un mensaje cifrado",
     "closedTab": {
-      "on": "Las notificaciones también llegan con Twake Chat cerrado, sin el texto del mensaje.",
+      "on": "Las notificaciones también llegan con Twake Chat cerrado. Un mensaje cifrado se muestra sin su texto.",
       "off": "Las notificaciones solo llegan mientras Twake Chat está abierto."
     }
   },

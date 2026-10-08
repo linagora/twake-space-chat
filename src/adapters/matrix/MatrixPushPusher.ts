@@ -37,6 +37,7 @@ export class MatrixPushPusher implements PushPusher {
         title: 'Twake Chat',
         body: content.body,
         in_room: content.inRoom,
+        encrypted_body: content.encryptedBody,
         // The worker shows the text of a message in the clear, or not (D70)
         show_text: content.showText
       }
