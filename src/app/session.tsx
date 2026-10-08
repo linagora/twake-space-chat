@@ -149,16 +149,14 @@ async function startOwnedSession(
   if (shared) {
     const started = await shared.control.start(credentials, {
       liveKitUrl: services.liveKitUrl,
-      steal,
       ...(isEmbedded() && { waitMs: EMBED_LOCK_WAIT_MS })
     })
-    if (!started.ok) return { status: 'other-tab' }
     // The session another tab started, when one runs
-    await storePersistentSession(sessionVault, started.credentials)
+    await storePersistentSession(sessionVault, started)
     shared.control.subscribeEvents(event => {
       void onSessionEvent(config, event)
     })
-    return startSession(config, started.credentials, shared.services, services)
+    return startSession(config, started, shared.services, services)
   }
   const isOwner = await holdTabLock(config.homeserverUrl, steal)
   if (!isOwner) return { status: 'other-tab' }

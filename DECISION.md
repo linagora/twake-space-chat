@@ -462,9 +462,9 @@ worker (`src/app/matrixWorker.ts`); every tab is a view on it, through
 `src/app/rpc.ts`. The first tab signs in and starts it; the next ones find it
 running and open signed in, without the SSO (`SharedSessionControl.current`).
 
-- The worker holds the Web Lock of the keys store, not the tab. A tab of an
-  older build has another worker: it still says « another tab » and « Use it
-  here » takes the store over, the old tabs reload.
+- The worker holds the Web Lock of the keys store, not the tab. A tab of
+  another build has another worker: it takes the store over by itself and
+  the old tabs reload (D124).
 - The ports cross as they are: every method answers a promise, the
   `subscribe…` ones their unsubscribe at once. An error keeps its name,
   message and cloneable fields, not its class: the `instanceof` stay in the
@@ -2573,3 +2573,13 @@ themselves, rather than one row that scrolls sideways.
   people on a wide screen make two rows of two.
 - **Above the conversation** (narrow screen): tiles of 160 to 480 px wrap,
   the grid never more than half the screen, and scrolls beyond.
+
+## D124. A new build takes the keys store without asking (asked by Clément, 2026-10-08; updates D19)
+
+Each deployment gives the shared worker a new URL (hashed file), so a tab
+opened after it got a worker of its own, found the keys store held by the
+worker of the tabs left open, and asked to « Use it here ». The tabs never
+have to choose: the worker waits for the store as before (up to 5 s in
+Twake Space), then takes it; the worker that loses it stops its client and
+its tabs reload into the new build. « Use it here » stays only for a
+browser without shared workers, where each tab runs its own client.

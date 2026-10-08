@@ -15,6 +15,7 @@ afterEach(async ({ browser }) => {
 declare global {
   interface Window {
     secondTab?: Window | null
+    HOMESERVER_URL?: string
   }
 }
 
@@ -72,6 +73,37 @@ test('a second tab opens signed in, and both tabs stay live', async fixtures => 
   await expect(
     screen.getByTestId('room-row').filter({ hasText: after })
   ).toBeVisible({ timeout: 30_000 })
+  await expect(screen.getByTestId('other-tab')).toHaveCount(0)
+})
+
+// The tabs of another build run another worker (its file is hashed): the
+// keys store it holds is taken without asking (D124)
+test('a new build takes the keys store from the old one, without asking', async fixtures => {
+  const { app, browser, screen } = fixtures
+  await app.open('/')
+  // A tab left open holds the lock of the keys store, as the worker of the
+  // build before the deployment does
+  await browser.evaluate(() => {
+    window.secondTab = window.open('/', '_blank')
+  })
+  await expect
+    .poll(() =>
+      browser.evaluate(
+        () => window.secondTab?.document.readyState === 'complete'
+      )
+    )
+    .toBe(true)
+  await browser.evaluate(() => {
+    void window.secondTab?.navigator.locks
+      .request(
+        `twake-chat:${window.HOMESERVER_URL ?? ''}`,
+        () => new Promise(() => undefined)
+      )
+      .catch(() => undefined)
+  })
+
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await expect(screen.getByTestId('other-tab')).toHaveCount(0)
 })
 
