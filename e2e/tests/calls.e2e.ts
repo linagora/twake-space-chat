@@ -622,6 +622,85 @@ addEventListener('message', event => {
     }
   )
   test(
+    'inside Twake Space, a call of another room rings, and is answered in place (D110)',
+    { timeout: 300_000 },
+    async fixtures => {
+      const { app, browser } = fixtures
+      const stamp = String(Date.now())
+      const shownId = await createRoom(`Space room ${stamp}`, 'Shown in Space')
+      const callingId = await createRoom(`Other room ${stamp}`, 'Bob calls')
+      // A Twake Space that grows the frame as asked (D47)
+      await browser.route('**/twake-space-e2e/ring', route =>
+        route.fulfill({
+          status: 200,
+          contentType: 'text/html',
+          body: `<!doctype html><html lang="en"><title>Twake Space</title>
+<script>
+const hello = target => target.postMessage({ type: 'twake-embed:hello' }, location.origin)
+addEventListener('message', event => {
+  if (event.origin === location.origin && event.data?.type === 'twake-embed:ready' && event.source) hello(event.source)
+})
+</script>
+<body style="margin:0"><main><h1>Space</h1>
+<iframe title="Chat" style="border:0;width:50vw;height:50vh"
+  sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-downloads"
+  allow="clipboard-read; clipboard-write; camera; microphone; display-capture; autoplay"
+  onload="hello(this.contentWindow)"
+  src="/embed/rooms/${encodeURIComponent(shownId)}"></iframe></main>
+<script>
+addEventListener('message', event => {
+  if (event.data?.type !== 'twake-embed:fill-page') return
+  const frame = document.querySelector('iframe')
+  frame.dataset.fullscreen = String(event.data.fill)
+  frame.style.cssText = event.data.fill
+    ? 'border:0;position:fixed;inset:0;width:100vw;height:100vh'
+    : 'border:0;width:50vw;height:50vh'
+})
+</script></body></html>`
+        })
+      )
+      await aliceSignedIn(fixtures)
+      await app.open('/twake-space-e2e/ring')
+      const frame = browser.locator('iframe[title="Chat"]')
+      const chat = browser.frameLocator('iframe[title="Chat"]')
+      await expect(chat.getByTestId('start-call')).toBeVisible({
+        timeout: 30_000
+      })
+      const bob = await bobJoinsTheCall(app.baseUrl ?? '', callingId)
+      try {
+        // The call of another room rings in the frame, over the page of Space
+        await expect(chat.getByTestId('incoming-call')).toContainText(
+          `Other room ${stamp}`,
+          { timeout: 30_000 }
+        )
+        await expect(frame).toHaveAttribute('data-fullscreen', 'true')
+
+        // Answered in place: the room shown stays, the call covers it
+        await chat.getByTestId('answer-call').click()
+        await expect(chat.getByTestId('embed-call')).toBeVisible({
+          timeout: 30_000
+        })
+        await expect(
+          chat.getByTestId('embed-call').getByTestId('call-stage')
+        ).toBeVisible({ timeout: 30_000 })
+        expect(
+          await browser.evaluate(
+            () =>
+              document.querySelector('iframe')?.contentWindow?.location
+                .pathname ?? ''
+          )
+        ).toBe(`/embed/rooms/${encodeURIComponent(shownId)}`)
+        await expect(frame).toHaveAttribute('data-fullscreen', 'true')
+
+        await chat.getByTestId('leave-call').click()
+        await expect(chat.getByTestId('embed-call')).toHaveCount(0)
+        await expect(frame).toHaveAttribute('data-fullscreen', 'false')
+      } finally {
+        bob.stop()
+      }
+    }
+  )
+  test(
     'Twake Space starts a call in a small window, the call alone until it grows',
     { timeout: 300_000 },
     async fixtures => {

@@ -2,9 +2,9 @@
 import { type SpaceOverlay } from '@linagora/twake-mui'
 
 import {
+  claimPage,
   connectChatOverlay,
   connectTwakeSpace,
-  fillSpacePage,
   getTwakeSpace,
   offTheCall,
   syncEmbedHistory
@@ -178,7 +178,7 @@ describe('the contract with Twake Space', () => {
   })
 
   it('keeps the dialogs in the frame while a call takes the page', () => {
-    const space = connected(connectTwakeSpace())
+    connectTwakeSpace()
     greet(parent)
     const body = document.createElement('body')
     const overlay: SpaceOverlay = {
@@ -188,13 +188,29 @@ describe('the contract with Twake Space', () => {
     }
     const dialogs = offTheCall(overlay)
     expect(dialogs.getBody()).toBe(body)
-    fillSpacePage(space, true)
-    expect(post).toHaveBeenCalledWith(
-      { type: 'twake-embed:fill-page', fill: true },
-      SPACE
-    )
+    const release = claimPage()
     expect(dialogs.getBody()).toBeNull()
-    fillSpacePage(space, false)
+    release()
     expect(dialogs.getBody()).toBe(body)
+  })
+
+  it('keeps the whole page of Twake Space while a ring or a call asks for it', () => {
+    connectTwakeSpace()
+    greet(parent)
+    const fills = (): boolean[] =>
+      (post.mock.calls as [{ type: string; fill?: boolean }, string][])
+        .filter(([message]) => message.type === 'twake-embed:fill-page')
+        .map(([message]) => message.fill === true)
+
+    const releaseRing = claimPage()
+    const releaseCall = claimPage()
+    releaseRing()
+    releaseRing()
+
+    expect(fills()).toEqual([true])
+
+    releaseCall()
+
+    expect(fills()).toEqual([true, false])
   })
 })

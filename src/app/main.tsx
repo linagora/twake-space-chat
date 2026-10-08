@@ -32,7 +32,7 @@ const config = await loadConfig()
 connectTwakeSpace()
 // The room is a part of Space there: no wallpaper of Twake Chat (D99)
 if (isEmbedded()) document.documentElement.dataset.embedded = ''
-// Its dialogs cover the page of Twake Space, on the overlay it frames (D110)
+// Its dialogs cover the page of Twake Space, on the overlay it frames (D111)
 const overlay = isEmbedded() ? connectChatOverlay() : null
 const theme =
   overlay === null

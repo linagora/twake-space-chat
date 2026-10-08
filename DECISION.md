@@ -1155,8 +1155,8 @@ whole page of Twake Space, not only the tab. Replaces, in D39, « no call
 button or call banner ».
 
 - The embed route shows the call button and the banner of the room's own
-  call, as Chat on its own does. The rings of the other rooms stay out
-  (`IncomingCallBanner`): the frame is one room.
+  call, as Chat on its own does. The calls of the other rooms ring there
+  too since D110.
 - While the user is in the call, Chat asks Twake Space for its whole page
   (`connection.fillPage(true)` of `@linagora/twake-embed`, the message
   `twake-embed:fill-page { fill: true }`), and gives it back when the call
@@ -1221,7 +1221,7 @@ frames (twake-space#227, #238); the contract comes from the published
   button, which opens the popup of D39.
 - `/embed/overlay.html` is an empty page of Chat's origin, which Twake Space
   frames next to the frame of the app (nginx serves the file, not the app).
-  The dialogs render into it (D110).
+  The dialogs render into it (D111).
 - To decide: a link to another room leaves `/embed/rooms/<id>`, so Twake
   Space sees another resource and brings the frame back. D39 said such links
   open the full Chat inside the frame; in embed mode that is an open
@@ -2254,8 +2254,7 @@ does, and Chat plays a ringtone.
   it. During another call there is only the banner, with no ring. One tab
   rings, the others wait (D108). Limit: the browser keeps the sound
   suspended until the user has clicked or typed on the page once. Inside
-  Twake Space the frame neither rings nor notifies (D39, D47): only the
-  push rule applies there.
+  Twake Space, see D110.
 - Analytics: none (no new user action).
 
 ## D107. Message and room list menus (decided by Clément, 2026-10-08)
@@ -2315,7 +2314,36 @@ a room's type is fixed at its creation.
 - Analytics: `app_frame_used` loses the target `broadcasts`;
   `room_list_view_chosen` gains the view `broadcasts`.
 
-## D110. The dialogs of the Chat tab cover the whole page of Twake Space (decided, 2026-10-08; completes D43)
+## D110. Inside Twake Space, every call rings and is answered in place (decided by Clément, 2026-10-08; updates D47 and D106)
+
+Asked by Clément: the ring and the notification of a call in Twake Space
+too. He chose: every call rings there, the rooms of the space shown and the
+others, direct conversations included; « Answer » holds the call over the
+page of Space, without leaving the space.
+
+- The frame mounts `EmbedCall` beside its routes: the dialog of D30 for
+  the call of any room, its ring (D106, D108), and the page of Space asked
+  with `fillPage` while a ring or a call lasts. One owner of the page
+  (`claimPage`): a ring and a call may ask at once, the page goes back once
+  neither does, and a room changed by Space no longer gives it back
+  mid-call. Replaces, in D47, « the rings of the other rooms stay out ».
+- « Answer » joins in place: the room shown stays, the call of another room
+  covers the frame (`CallCover`, `embed-call`). Space floats a hidden
+  Chat frame over any tab while it fills the page, so the dialog shows
+  wherever the user is in Space.
+- The ring sounds once the user has clicked in the frame, or, with
+  `allow="autoplay"` on the frame, in Space. A frame of another origin is
+  refused notifications by the browser, even when Chat has them (checked in
+  Chrome): the notification of the system comes from the page of Space,
+  through `@linagora/twake-embed` (to come). Meanwhile, the push worker
+  leaves a call to any frame of a visible Twake Space (`isToldByWindow`).
+- Limits: the lock of the ring (D108) and the declined calls are shared by
+  the frame and a tab of Chat only when both are of the same site (the
+  browser partitions them otherwise). With the page of Space hidden, the
+  push worker and, later, Space may both notify.
+- Analytics: none; the answer is `call_joined`, as before.
+
+## D111. The dialogs of the Chat tab cover the whole page of Twake Space (decided, 2026-10-08; completes D43)
 
 Asked by Quentin: inside Twake Space the image viewer, and every other
 dialog of Chat, opened centred in the frame of the tab, while those of Mail
@@ -2341,7 +2369,7 @@ of Twake Space): `/embed/overlay.html`, the frame Twake Space names
   the frame too, unless opened from a dialog.
 - During a call the frame of Chat floats over the page of Twake Space
   (D47), above the overlay: a dialog opened then stays in the frame
-  (`fillSpacePage`). The call itself keeps its frame, unchanged.
+  (`claimPage`). The call itself keeps its frame, unchanged.
 - What a dialog listens to is its own element, not the window of the app:
   the keys of the image viewer go to the overlay.
 - Known limits, as for Mail and Tasks: a dialog goes full screen on the

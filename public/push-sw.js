@@ -52,7 +52,8 @@ self.addEventListener('push', event => {
             : hasTab
           : true
       )
-      if (self.isToldByWindow(windows, roomId) || isShown) return undefined
+      if (self.isToldByWindow(windows, roomId, isCall) || isShown)
+        return undefined
       const display = self.pushDisplay(notification)
       if (!display) return undefined
       return self.registration.showNotification(display.title, {

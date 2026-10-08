@@ -13,7 +13,6 @@ import { connectSpaceOverlay, type SpaceOverlay } from '@linagora/twake-mui'
 const EMBED_ROOMS_PREFIX = '/embed/rooms/'
 
 let connection: TwakeSpaceConnection | null = null
-let fillsPage = false
 
 /**
  * Connects once, at boot. Null when the app is not framed: it then runs on
@@ -35,6 +34,27 @@ export function getTwakeSpace(): TwakeSpaceConnection | null {
   return connection
 }
 
+let pageClaims = 0
+
+/**
+ * Asks Twake Space for its whole page (`fillPage`, D47) until the function
+ * it returns is called. A ring and a call may ask at once: the page goes
+ * back once neither does. Nothing off Twake Space.
+ */
+export function claimPage(): () => void {
+  const space = connection
+  if (space === null) return () => undefined
+  pageClaims += 1
+  if (pageClaims === 1) space.fillPage(true)
+  let isReleased = false
+  return () => {
+    if (isReleased) return
+    isReleased = true
+    pageClaims -= 1
+    if (pageClaims === 0) space.fillPage(false)
+  }
+}
+
 /**
  * Leaves the history to Twake Space: `load` and `navigate` show a room in
  * place, with a replace. Returns the function that stops it.
@@ -49,23 +69,10 @@ export function syncEmbedHistory(
 }
 
 /**
- * Asks Twake Space for its whole page during a call, or gives it back (D47).
- * The dialogs stay in the frame meanwhile: the call window of Twake Space
- * stands over the overlay.
- */
-export function fillSpacePage(
-  space: TwakeSpaceConnection,
-  fill: boolean
-): void {
-  fillsPage = fill
-  space.fillPage(fill)
-}
-
-/**
- * The overlay of Twake Space (D110), on which the dialogs cover its whole
+ * The overlay of Twake Space (D111), on which the dialogs cover its whole
  * page: null off Twake Space, or when it frames no overlay. Its body is null
- * while a call takes the page, so that a dialog opened then stays in the
- * frame of the call.
+ * while a call or a ring takes the page (`claimPage`), so that a dialog
+ * opened then stays in the frame.
  */
 export function connectChatOverlay(): SpaceOverlay | null {
   const space = connection
@@ -77,6 +84,6 @@ export function connectChatOverlay(): SpaceOverlay | null {
 export function offTheCall(overlay: SpaceOverlay): SpaceOverlay {
   return {
     ...overlay,
-    getBody: () => (fillsPage ? null : overlay.getBody())
+    getBody: () => (pageClaims > 0 ? null : overlay.getBody())
   }
 }

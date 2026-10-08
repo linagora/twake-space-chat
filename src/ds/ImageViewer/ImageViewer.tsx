@@ -44,7 +44,7 @@ export function ImageViewer({
   const onPrevious = steps?.onPrevious
   const onNext = steps?.onNext
   // On the document of the dialog, not of the app: inside Twake Space it is
-  // drawn on the overlay (D110), whose keys the app never gets
+  // drawn on the overlay (D111), whose keys the app never gets
   const [root, setRoot] = useState<HTMLDivElement | null>(null)
   useEffect(() => {
     const doc = root?.ownerDocument
