@@ -53,3 +53,23 @@ describe('RichText link preview', () => {
     expect(screen.queryByRole('tooltip')).toBeNull()
   })
 })
+
+describe('RichText links', () => {
+  it('opens a plain-text link in a new tab, without opener', () => {
+    render(<RichText html={null} text="go www.example.org" />)
+    const link = screen.getByRole('link')
+    expect(link.getAttribute('href')).toBe('https://www.example.org')
+    expect(link.textContent).toBe('www.example.org')
+    expect(link.getAttribute('target')).toBe('_blank')
+    expect(link.getAttribute('rel')).toBe('noreferrer noopener')
+  })
+
+  it('links a bare address in a formatted message', () => {
+    render(
+      <RichText html="<p>see https://a.b/c</p>" text="see https://a.b/c" />
+    )
+    const link = screen.getByRole('link')
+    expect(link.getAttribute('href')).toBe('https://a.b/c')
+    expect(link.getAttribute('target')).toBe('_blank')
+  })
+})

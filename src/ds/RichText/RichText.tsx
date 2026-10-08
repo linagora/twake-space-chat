@@ -202,7 +202,7 @@ export function RichText({
               target="_blank"
               rel="noreferrer noopener"
             >
-              {part.href}
+              {part.text}
             </a>
           )
         )}
