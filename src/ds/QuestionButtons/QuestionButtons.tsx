@@ -17,7 +17,7 @@ export function QuestionButtons({
   label: string
   yesLabel: string
   noLabel: string
-  /** An answer is on its way. */
+  /** An answer is on its way, or failed and waits for its retry. */
   isDisabled: boolean
   /** The answer did not go out: what to say, and how to send it again. */
   failure: { text: string; retryLabel: string; onRetry: () => void } | null

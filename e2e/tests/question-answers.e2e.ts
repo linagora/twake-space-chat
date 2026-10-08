@@ -74,6 +74,9 @@ test('« Oui » answers the newest question of the assistant, encrypted, sent ag
   release()
   const failed = asked.getByTestId('question-failed')
   await expect(failed).toContainText("La réponse n'a pas été envoyée.")
+  // Only its retry: another answer would go as well
+  await expect(answers.getByRole('button', { name: 'Oui' })).toBeDisabled()
+  await expect(answers.getByRole('button', { name: 'Non' })).toBeDisabled()
 
   // Sent again, the same message: the buttons go, the room holds « oui »,
   // encrypted

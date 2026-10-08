@@ -51,16 +51,17 @@ export function QuestionAnswers({
     setIsSending(false)
   }
 
-  const isDisabled = isSending || question.isAnswering
+  const isWaiting = isSending || question.isAnswering
   const hasFailed = question.failedAnswerId !== null || unsent !== null
   return (
     <QuestionButtons
       label={t('assistant.answersLabel')}
       yesLabel={t('assistant.answerYes')}
       noLabel={t('assistant.answerNo')}
-      isDisabled={isDisabled}
+      // A failed answer leaves its retry only: another would go as well
+      isDisabled={isWaiting || hasFailed}
       failure={
-        hasFailed && !isDisabled
+        hasFailed && !isWaiting
           ? {
               text: t('assistant.answerNotSent'),
               retryLabel: t('common.retry'),

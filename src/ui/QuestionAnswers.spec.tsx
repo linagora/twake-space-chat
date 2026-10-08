@@ -96,6 +96,9 @@ describe('QuestionAnswers', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(
       'assistant.answerNotSent'
     )
+    // Only the retry: another answer would go as well
+    expect(button('assistant.answerYes')).toHaveProperty('disabled', true)
+    expect(button('assistant.answerNo')).toHaveProperty('disabled', true)
     chatRepository.failSendingWith(null)
     fireEvent.click(button('common.retry'))
     await waitFor(() => {
@@ -110,6 +113,8 @@ describe('QuestionAnswers', () => {
     expect(screen.getByRole('alert').textContent).toBe(
       'assistant.answerNotSent'
     )
+    expect(button('assistant.answerYes')).toHaveProperty('disabled', true)
+    expect(button('assistant.answerNo')).toHaveProperty('disabled', true)
     fireEvent.click(button('common.retry'))
 
     await waitFor(() => {
