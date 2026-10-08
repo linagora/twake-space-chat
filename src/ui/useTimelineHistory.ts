@@ -1,0 +1,196 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useRef, type RefObject } from 'react'
+import { useSearchParams } from 'react-router'
+
+import { type ChatView } from '@/application/useCases/fetchChatView'
+
+import { useChatApp } from './chatAppContext'
+import { chatKeys } from './queries'
+
+/** Pages of history read back at most to reach a linked message. */
+const MAX_FOCUS_PAGES = 10
+// Share of the history scrolled up past which the next page loads
+const OLDER_AT_SCROLLED = 0.8
+// A scroll this soon after the wheel, a touch, a key or the scroll bar is
+// the reader's own
+const READER_SCROLL_MS = 1000
+const SCROLL_KEYS = new Set([
+  'ArrowUp',
+  'ArrowDown',
+  'PageUp',
+  'PageDown',
+  'Home',
+  'End',
+  ' '
+])
+/**
+ * Pages read back to reach a date (`?date=`), 30 messages each.
+ * ponytail: the live timeline paged back; a timeline around the event of
+ * `/timestamp_to_event` if users jump further than 600 messages
+ */
+const MAX_DATE_PAGES = 20
+
+/**
+ * The scroll of the message list: stays at the bottom while messages
+ * arrive, reads older pages back (by the button, by the reader scrolling up,
+ * to reach a linked message or a date) and keeps the reader where they were.
+ */
+export function useTimelineHistory({
+  roomId,
+  view,
+  focusEventId,
+  scroller
+}: {
+  roomId: string
+  view: ChatView | null | undefined
+  /** The message a link points to (`?event=`): scrolled to. */
+  focusEventId: string | null
+  scroller: RefObject<HTMLDivElement | null>
+}): {
+  loadOlder: { isPending: boolean; mutate: () => void }
+  /** The next message to arrive is shown, whatever the reader scrolled. */
+  stickToBottom: () => void
+  onScroll: (isNearBottom: boolean) => void
+} {
+  const { app, accountKey } = useChatApp()
+  const queryClient = useQueryClient()
+  const [, setSearchParams] = useSearchParams()
+  const wasNearBottom = useRef(true)
+  // When the reader last moved the page themself: only their own scrolling
+  // asks for older messages, never the reader put back where they were
+  // after a page (which moved the timeline again, D19)
+  const movedByReaderAt = useRef(0)
+  useEffect(() => {
+    const mark = (event: Event): void => {
+      if (event instanceof KeyboardEvent && !SCROLL_KEYS.has(event.key)) return
+      // The scroll bar is the timeline itself; a button in it is not
+      if (
+        event instanceof PointerEvent &&
+        (event.buttons === 0 || event.target !== scroller.current)
+      )
+        return
+      movedByReaderAt.current = Date.now()
+    }
+    const types = [
+      'wheel',
+      'touchmove',
+      'keydown',
+      'pointermove',
+      'pointerdown'
+    ]
+    for (const type of types) {
+      window.addEventListener(type, mark, { capture: true, passive: true })
+    }
+    return () => {
+      for (const type of types) {
+        window.removeEventListener(type, mark, { capture: true })
+      }
+    }
+  }, [scroller])
+
+  const messages = view?.messages ?? []
+  const lastId = messages.at(-1)?.id ?? ''
+  // Stay at the bottom while new messages arrive, unless the user scrolled up
+  useEffect(() => {
+    const element = scroller.current
+    if (element && wasNearBottom.current)
+      element.scrollTop = element.scrollHeight
+  }, [messages.length, lastId])
+
+  const loadOlder = useMutation({
+    mutationFn: async () => {
+      const element = scroller.current
+      const before = element?.scrollHeight ?? 0
+      wasNearBottom.current = false
+      await app.loadOlderMessages(roomId, 'pointer')
+      await queryClient.invalidateQueries({
+        queryKey: chatKeys.chatView(accountKey, roomId)
+      })
+      // Keep the reader where they were
+      requestAnimationFrame(() => {
+        if (element) element.scrollTop = element.scrollHeight - before
+      })
+    }
+  })
+
+  // A linked message out of what is loaded: read the history back to it
+  const focusTries = useRef(0)
+  const isFocusLoaded = focusEventId
+    ? messages.some(message => message.id === focusEventId)
+    : false
+  useEffect(() => {
+    if (!focusEventId) return
+    if (isFocusLoaded) {
+      wasNearBottom.current = false
+      document
+        .getElementById(`message-${focusEventId}`)
+        ?.scrollIntoView({ block: 'center' })
+      return
+    }
+    if (
+      view?.hasOlderMessages &&
+      !loadOlder.isPending &&
+      focusTries.current < MAX_FOCUS_PAGES
+    ) {
+      focusTries.current += 1
+      loadOlder.mutate()
+    }
+  }, [
+    focusEventId,
+    isFocusLoaded,
+    view?.hasOlderMessages,
+    loadOlder.isPending,
+    loadOlder.mutate
+  ])
+
+  // « Go to a date »: read the history back to that day, then show its
+  // first message as a linked one (`?event=`)
+  const [searchParams] = useSearchParams()
+  const focusDate = searchParams.get('date')
+  const dateTries = useRef(0)
+  useEffect(() => {
+    if (!focusDate || !view) return
+    const start = new Date(`${focusDate}T00:00:00`).getTime()
+    const oldest = view.messages[0]
+    if (
+      oldest &&
+      oldest.sentAt > start &&
+      view.hasOlderMessages &&
+      dateTries.current < MAX_DATE_PAGES
+    ) {
+      if (!loadOlder.isPending) {
+        dateTries.current += 1
+        loadOlder.mutate()
+      }
+      return
+    }
+    dateTries.current = 0
+    const target =
+      view.messages.find(message => message.sentAt >= start) ??
+      view.messages.at(-1)
+    setSearchParams(target ? { event: target.id } : {}, { replace: true })
+  }, [focusDate, view, loadOlder.isPending, loadOlder.mutate, setSearchParams])
+
+  return {
+    loadOlder,
+    stickToBottom: () => {
+      wasNearBottom.current = true
+    },
+    onScroll: isNearBottom => {
+      wasNearBottom.current = isNearBottom
+      // Read 80 % of the way up: the next page comes before the top
+      const element = scroller.current
+      if (
+        element &&
+        Date.now() - movedByReaderAt.current < READER_SCROLL_MS &&
+        view?.hasOlderMessages &&
+        !loadOlder.isPending &&
+        element.scrollTop <
+          (element.scrollHeight - element.clientHeight) *
+            (1 - OLDER_AT_SCROLLED)
+      ) {
+        loadOlder.mutate()
+      }
+    }
+  }
+}

@@ -45,6 +45,7 @@ export function IncomingCallBanner(): ReactElement | null {
   )
   // Read again once synced: the calls read before say nothing (the news of
   // the sync and of the calls may come in any order, D19)
+  // eslint-disable-next-line @tanstack/query/exhaustive-deps -- controls comes from app, which accountKey already names; userId is the account's
   const { data: ringing = [], isSuccess } = useQuery({
     queryKey: chatKeys.incomingCalls(accountKey, syncState === 'ready'),
     enabled: controls !== null,
