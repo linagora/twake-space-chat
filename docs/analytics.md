@@ -174,6 +174,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `message_save_failed` | | `roomId`, `errorCode` |
 | `message_history_opened` | The earlier versions of a corrected message | `roomId`, `versionCount`: number, `input` |
 | `message_readers_opened` | Who has read a message | `roomId`, `readerCount`: number, `input` |
+| `message_copied` | The text of a message is copied, from its menu | `roomId`, `input` |
 | `message_link_copied` | The link of a message is copied | `roomId`, `input` |
 | `message_link_copy_failed` | The clipboard refused | `roomId`, `errorCode` |
 | `reaction_toggled` | A reaction is added or taken back | `roomId`, `input`, `isAdded`: boolean |

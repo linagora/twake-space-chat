@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router'
 import {
   Assistant,
   Comment,
+  Copy,
   Dots,
   Download,
   Flag,
@@ -99,6 +100,16 @@ export function MessageToolbarFor({
             icon: <Icon icon={Pen} size={16} />,
             'data-testid': 'message-edit',
             onClick: actions.onEdit
+          }
+        ]
+      : []),
+    ...(actions.onCopy
+      ? [
+          {
+            label: t('chat.copyMessage'),
+            icon: <Icon icon={Copy} size={16} />,
+            'data-testid': 'message-copy',
+            onClick: actions.onCopy
           }
         ]
       : []),

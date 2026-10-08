@@ -169,6 +169,7 @@ export type UiActionEvent =
   | { name: 'common_settings_opened'; input: InputMethod }
   | { name: 'recovery_key_copied'; input: InputMethod }
   | { name: 'user_id_copied'; input: InputMethod }
+  | { name: 'message_copied'; roomId: string; input: InputMethod }
   | { name: 'help_opened'; input: InputMethod }
   | { name: 'support_opened'; input: InputMethod }
   | { name: 'support_open_failed'; errorCode: string }

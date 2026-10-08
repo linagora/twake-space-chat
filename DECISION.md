@@ -2665,3 +2665,11 @@ reaches the other channels of the space; Twake Space does not.
   while the bridge has not made one. The URL keeps the id of the space.
 - The badge of the space counts General only (or the space without it):
   the other channels, reached from Chat, count in none.
+
+## D130. « Copy message » in the menu of a message (asked by Clément, 2026-10-08)
+
+The menu of a message offers « Copy message », with the copy icon, before
+« Copy link »: it puts the text of the message in the clipboard and says so
+(`message_copied`), or says the browser refused. A message without text (a
+file alone, an undecryptable one) has no such entry. Several messages at
+once are still copied from the selection mode, with author and time.
