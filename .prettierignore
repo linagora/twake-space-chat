@@ -4,3 +4,4 @@ package-lock.json
 *.md
 e2e/.e2e/
 e2e/.data/
+.claude/

@@ -88,7 +88,7 @@ const FORBIDDEN_SYNTAX = [
 ]
 
 export default defineConfig(
-  { ignores: ['dist/', 'coverage/', 'node_modules/', 'e2e/'] },
+  { ignores: ['dist/', 'coverage/', 'node_modules/', 'e2e/', '.claude/'] },
 
   ...cozyBasics,
 
