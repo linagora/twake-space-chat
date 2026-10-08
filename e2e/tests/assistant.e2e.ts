@@ -294,7 +294,8 @@ test('the owner of a room invites their assistant; a guest cannot', async fixtur
   await expect(screen.getByTestId('invite-assistant')).toHaveCount(0)
   await fixtures.browser.keyboard.press('Escape')
 
-  // Not in an encrypted room, even of its owner (D74)
+  // Not in an encrypted channel, even of its owner (D74): this room is not
+  // in m.direct, so no direct conversation, whose header invites (D128)
   await fixtures.app.open(`/rooms/${encodeURIComponent(secretRoom)}`)
   await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
   await showRoomInfo(fixtures)

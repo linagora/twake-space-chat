@@ -213,10 +213,11 @@
     "imagePosition": "%{index} von %{count}",
     "inviteAssistant": "Assistenten einladen",
     "assistantPrivacy": {
-      "title": "Ihr Assistent und diese Unterhaltung",
-      "encrypted": "Diese Unterhaltung ist Ende-zu-Ende-verschlüsselt: Nur ihre Mitglieder können sie lesen. Ihr Assistent wird nie hinzugefügt und liest nichts davon von sich aus.",
-      "ask": "Für Hilfe zu einer Nachricht öffnen Sie deren Menü und wählen « %{action} ». Nur diese Nachricht geht an Ihre Unterhaltung mit dem Assistenten, zitiert mit ihrem Autor.",
-      "close": "Verstanden"
+      "title": "Ihren Assistenten in diese Unterhaltung einladen?",
+      "reads": "Diese Unterhaltung ist Ende-zu-Ende-verschlüsselt. Ihr Assistent würde Mitglied: Er läse die ab jetzt gesendeten Nachrichten, um nur Ihnen Aktionen vorzuschlagen, etwa ein Meeting. Er schreibt hier nie.",
+      "visible": "Die andere Person sieht ihn unter den Mitgliedern, und jeder von Ihnen kann ihn jederzeit entfernen.",
+      "alternative": "Ohne ihn sendet « %{action} » im Menü einer Nachricht nur diese Nachricht an Ihren Assistenten.",
+      "invite": "Einladen"
     }
   },
   "info": {

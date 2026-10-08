@@ -213,10 +213,11 @@
     "imagePosition": "%{index} / %{count}",
     "inviteAssistant": "Mời trợ lý",
     "assistantPrivacy": {
-      "title": "Trợ lý của bạn và cuộc trò chuyện này",
-      "encrypted": "Cuộc trò chuyện này được mã hóa đầu cuối: chỉ thành viên mới đọc được. Trợ lý của bạn không bao giờ được thêm vào và không tự đọc nội dung nào.",
-      "ask": "Để trợ lý giúp với một tin nhắn, hãy mở menu của tin nhắn đó và chọn « %{action} ». Chỉ tin nhắn đó được gửi tới cuộc trò chuyện của bạn với trợ lý, kèm tên tác giả.",
-      "close": "Đã hiểu"
+      "title": "Mời trợ lý của bạn vào cuộc trò chuyện này?",
+      "reads": "Cuộc trò chuyện này được mã hóa đầu cuối. Trợ lý sẽ trở thành thành viên: nó sẽ đọc các tin nhắn gửi từ bây giờ để chỉ đề xuất cho bạn các hành động, như một cuộc họp. Nó không bao giờ viết ở đây.",
+      "visible": "Người kia thấy nó trong danh sách thành viên, và mỗi người có thể xóa nó bất cứ lúc nào.",
+      "alternative": "Nếu không mời, « %{action} » trong menu của một tin nhắn chỉ gửi tin nhắn đó tới trợ lý của bạn.",
+      "invite": "Mời"
     }
   },
   "info": {

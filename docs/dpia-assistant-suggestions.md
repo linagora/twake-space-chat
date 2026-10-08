@@ -22,7 +22,11 @@ It describes the processing as built; the DPO completes the legal parts.
   listener refuses them and leaves a room that turns encrypted; the harness
   receives no event of them, not even metadata. Every other room the listener
   is in, in a space or not, is read continuously until it is removed. In
-  direct and encrypted rooms the assistant only sees one message the user sends to it on purpose (« Ask my assistant »).
+  direct and encrypted rooms the assistant only sees one message the user sends to it on purpose (« Ask my assistant »),
+  unless a member of an encrypted direct conversation invites their own
+  assistant into it, warned first (D128): it is then a visible member that
+  reads the messages sent from then on, for its owner alone, until either
+  member removes it.
 
 ## 2. Flow
 
@@ -82,6 +86,7 @@ It describes the processing as built; the DPO completes the legal parts.
 
 ## 6. Open points for the DPO
 
+- The other member of an encrypted direct conversation into which one invites their assistant (D128): they see it among the members and may remove it, but are not asked before; decide whether they must agree first.
 - Confirm the legal basis and the balancing test for channels on by default.
 - Check the wording shown in the room info as the art. 13 information.
 - Approve the migration before it runs anywhere: it invites the listener

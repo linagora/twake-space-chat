@@ -2626,3 +2626,30 @@ another tab or frame of Space took the ring over. Now:
 - **Answer at once**: the ring stops on the click and the dialog says
   « Connecting… » with its answer button disabled, while the media connects
   (seconds); a failure is said in its place.
+
+## D128. The owner of an encrypted direct conversation invites their assistant into it, warned first (decided by Clément, 2026-10-08; updates D74 and D125)
+
+« Invite the assistant » in the header of an encrypted direct conversation
+(D125) now invites, for real, the assistant of the user who clicks it: in
+an encrypted room, the assistant reads on its own only by the choice of a
+member, visible to both, and either can take it back.
+
+- The button shows when the user has an assistant, may invite (owner of
+  the room, as both are in a direct conversation of Chat) and the assistant
+  is not a member yet. It opens a warning: the assistant would read the
+  messages sent from now on (Chat shares no key of the history), to propose
+  actions to its owner alone, such as a meeting; it never writes there; the
+  other person sees it among the members and either can remove it;
+  « Ask my assistant » remains the way without it. « Invite » sends the
+  invitation (`inviteMyAssistant`, `assistant_invited`).
+- The client of the other person shares its keys with the device of the
+  assistant as with any member: it reads both sides. The DPIA asks the DPO
+  whether that person must agree first.
+- Channels keep D74: no invitation of the assistant into an encrypted
+  channel; the listener of D113 never enters an encrypted room.
+- **Harness first**: the harness of today joins, sees a third member, and
+  leaves with its notice « direct rooms only », which the other person reads.
+  The listening mode of the assistant (join an encrypted room with others
+  on its owner's invitation, never answer in it, propose to its owner alone)
+  is twake-harness work; this Chat is not deployed on an organisation whose
+  harness still declines.

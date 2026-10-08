@@ -1,3 +1,4 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useId, type ReactElement } from 'react'
 
 import {
@@ -6,43 +7,77 @@ import {
   DialogActions,
   DialogContent,
   DialogContentText,
-  DialogTitle
+  DialogTitle,
+  Typography
 } from '@linagora/twake-mui'
 
+import { useChatApp } from './chatAppContext'
+import { describeError } from './describeError'
+import { chatKeys } from './queries'
 import { useI18n } from './useI18n'
 
 /**
- * What the assistant may do in an encrypted direct conversation (D74,
- * D125): never invited nor reading on its own, one message at a time on
- * request only.
+ * Before the owner of an encrypted direct conversation invites their
+ * assistant into it (D128): what it will read, who sees it, how it leaves,
+ * and the way without it.
  */
 export function AssistantPrivacyDialog({
+  roomId,
   onClose
 }: {
+  roomId: string
   onClose: () => void
 }): ReactElement {
   const { t } = useI18n()
+  const { app, accountKey } = useChatApp()
+  const queryClient = useQueryClient()
   const titleId = useId()
+  const invite = useMutation({
+    mutationFn: async () => {
+      const result = await app.assistant.inviteMyAssistant?.(roomId, 'pointer')
+      if (!result?.ok) throw new Error(result?.error ?? 'no_assistant')
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: chatKeys.members(accountKey, roomId)
+      })
+      onClose()
+    }
+  })
   return (
     <Dialog open size="small" aria-labelledby={titleId} onClose={onClose}>
       <DialogTitle id={titleId}>{t('chat.assistantPrivacy.title')}</DialogTitle>
       <DialogContent>
         <DialogContentText gutterBottom>
-          {t('chat.assistantPrivacy.encrypted')}
+          {t('chat.assistantPrivacy.reads')}
+        </DialogContentText>
+        <DialogContentText gutterBottom>
+          {t('chat.assistantPrivacy.visible')}
         </DialogContentText>
         <DialogContentText>
-          {t('chat.assistantPrivacy.ask', {
+          {t('chat.assistantPrivacy.alternative', {
             action: t('chat.askAssistant')
           })}
         </DialogContentText>
+        {invite.isError ? (
+          <Typography variant="body2" color="error" role="alert">
+            {t('chat.actionFailed', {
+              reason: describeError(t, invite.error.message)
+            })}
+          </Typography>
+        ) : null}
       </DialogContent>
       <DialogActions>
+        <Button onClick={onClose}>{t('common.cancel')}</Button>
         <Button
           variant="contained"
-          data-testid="assistant-privacy-close"
-          onClick={onClose}
+          data-testid="assistant-privacy-invite"
+          disabled={invite.isPending}
+          onClick={() => {
+            invite.mutate()
+          }}
         >
-          {t('chat.assistantPrivacy.close')}
+          {t('chat.assistantPrivacy.invite')}
         </Button>
       </DialogActions>
     </Dialog>

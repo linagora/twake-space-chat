@@ -213,10 +213,11 @@
     "imagePosition": "%{index} de %{count}",
     "inviteAssistant": "Invitar al asistente",
     "assistantPrivacy": {
-      "title": "Tu asistente y esta conversación",
-      "encrypted": "Esta conversación está cifrada de extremo a extremo: solo sus miembros pueden leerla. Tu asistente nunca se añade a ella y no lee nada por sí mismo.",
-      "ask": "Para que te ayude con un mensaje, abre el menú de ese mensaje y elige « %{action} ». Solo ese mensaje va a tu conversación con tu asistente, citado con su autor.",
-      "close": "Entendido"
+      "title": "¿Invitar a tu asistente a esta conversación?",
+      "reads": "Esta conversación está cifrada de extremo a extremo. Tu asistente pasaría a ser miembro: leería los mensajes enviados a partir de ahora para proponerte solo a ti acciones, como una reunión. Nunca escribe aquí.",
+      "visible": "La otra persona lo ve entre los miembros, y cualquiera de los dos puede quitarlo en todo momento.",
+      "alternative": "Sin él, « %{action} » en el menú de un mensaje envía solo ese mensaje a tu asistente.",
+      "invite": "Invitar"
     }
   },
   "info": {

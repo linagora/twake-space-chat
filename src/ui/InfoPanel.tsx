@@ -124,7 +124,8 @@ export function InfoPanel({
   )
   const { data: members = [] } = useQuery(membersQuery(app, accountKey, roomId))
   // The owner of the room invites their assistant (D27); once in, no entry.
-  // Never in an encrypted room: there it reads one message on request (D74)
+  // Never in an encrypted channel: there it reads one message on request
+  // (D74); an encrypted direct conversation invites it from its header (D128)
   const canInviteAssistant =
     myBot !== null &&
     listedRoom !== undefined &&

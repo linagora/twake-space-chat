@@ -8,6 +8,7 @@ import { Alert, Button, Typography } from '@linagora/twake-mui'
 import { findCallThread } from '@/domain/call'
 import { findFirstUnreadId } from '@/domain/message'
 import { canPost } from '@/domain/room'
+import { isRoomOwner } from '@/domain/roomManagement'
 import { CallLayout } from '@/ds/CallLayout/CallLayout'
 import { type ComposerSuggestion } from '@/ds/Composer/Composer'
 import { DropZone } from '@/ds/DropZone/DropZone'
@@ -52,7 +53,7 @@ import { useCommandSuggestions } from './useCommandSuggestions'
 import { useConversationUploads } from './useConversationUploads'
 import { useI18n } from './useI18n'
 import { useMessageActions } from './useMessageActions'
-import { useIsMyAssistant, useMyBotAnswer } from './useMyBot'
+import { useIsMyAssistant, useMyBot } from './useMyBot'
 import { useOpenQuestion } from './useOpenQuestion'
 import { usePublicLink } from './usePublicLink'
 import { usePresenceText, useStatus } from './useStatus'
@@ -307,8 +308,14 @@ export function ChatPane({
   // The AI never reads a private encrypted conversation (Clément, 2026-10-08)
   const isPrivateEncrypted =
     listedRoom?.kind === 'direct' && listedRoom.isEncrypted === true
-  // With assistants on the deployment, activated or not
-  const hasAssistant = useMyBotAnswer() !== null
+  // Its owner may invite their assistant, warned first (D128)
+  const myBot = useMyBot()
+  const canInviteAssistant =
+    isPrivateEncrypted &&
+    myBot !== null &&
+    permissions !== undefined &&
+    isRoomOwner(permissions) &&
+    !roomMembers.some(member => member.userId === myBot.userId)
   const [isAssistantPrivacyOpen, setIsAssistantPrivacyOpen] = useState(false)
 
   const header = (
@@ -373,8 +380,8 @@ export function ChatPane({
                 <Icon icon={Magnifier} />
               </IconAction>
             )}
-            {/* What the assistant may do here, never invited (D125) */}
-            {isPrivateEncrypted && hasAssistant ? (
+            {/* Invited by choice, after a warning (D128) */}
+            {canInviteAssistant ? (
               <Button
                 size="small"
                 startIcon={<Icon icon={Assistant} />}
@@ -415,6 +422,7 @@ export function ChatPane({
       />
       {isAssistantPrivacyOpen ? (
         <AssistantPrivacyDialog
+          roomId={roomId}
           onClose={() => {
             setIsAssistantPrivacyOpen(false)
           }}
