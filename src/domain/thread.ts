@@ -23,6 +23,8 @@ export interface ThreadSummary {
   isMuted?: boolean
   /** Marked resolved by someone of the room (DECISION.md D56). */
   isResolved?: boolean
+  /** Epoch milliseconds of the last reply of the user that went out, if any. */
+  lastOwnReplyAt?: number
 }
 
 /** Whether a thread is resolved, and whether the user may change that. */

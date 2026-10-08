@@ -662,7 +662,11 @@
     "invite": "Пригласить моего ассистента",
     "verifiedByTwake": "Проверено Twake",
     "recover": "Восстановить моего ассистента",
-    "recoverFailed": "Не удалось восстановить ассистента, попробуйте ещё раз"
+    "recoverFailed": "Не удалось восстановить ассистента, попробуйте ещё раз",
+    "answersLabel": "Ответить на вопрос",
+    "answerYes": "Да",
+    "answerNo": "Нет",
+    "answerNotSent": "Ответ не отправлен."
   },
   "switcher": {
     "title": "Spotchat",

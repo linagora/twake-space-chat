@@ -662,7 +662,11 @@
     "invite": "Invite my assistant",
     "verifiedByTwake": "Verified by Twake",
     "recover": "Recover my assistant",
-    "recoverFailed": "My assistant could not be recovered, try again"
+    "recoverFailed": "My assistant could not be recovered, try again",
+    "answersLabel": "Answer the question",
+    "answerYes": "Yes",
+    "answerNo": "No",
+    "answerNotSent": "The answer was not sent."
   },
   "switcher": {
     "title": "Spotchat",

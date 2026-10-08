@@ -20,7 +20,8 @@ export function App({ config }: { config: AppConfig }): ReactElement | null {
   const { state, takeOver } = useSession()
   const { t } = useI18n()
   const ready = state.status === 'ready' ? state : null
-  const { supportUrl, twakeMailUrl, publicPagesUrl } = config
+  const { supportUrl, twakeMailUrl, publicPagesUrl, assistantCreatorId } =
+    config
   // One value while nothing changed: a new one wakes every useChatApp()
   const value = useMemo(
     () =>
@@ -31,9 +32,10 @@ export function App({ config }: { config: AppConfig }): ReactElement | null {
         supportUrl,
         twakeMailUrl,
         publicPagesUrl,
+        assistantCreatorId,
         platform: ready.platform
       },
-    [ready, supportUrl, twakeMailUrl, publicPagesUrl]
+    [ready, supportUrl, twakeMailUrl, publicPagesUrl, assistantCreatorId]
   )
 
   if (state.status === 'loading') {

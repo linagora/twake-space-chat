@@ -100,6 +100,13 @@ point) are in `DECISION.md`: read it first.
   « Ask my assistant » (message menu, D74) sends one message to that room as a
   quote marked with its author and room (`makeAskAssistant`), never as words
   of the owner.
+  A yes/no question of the assistant, or of the creator of the
+  platform (`ASSISTANT_CREATOR_USER_ID`), marked in its content
+  (`app.twake.assistant.question`: `id`, `expires_ts`) gets « Oui » /
+  « Non » under it (D96, `findOpenQuestion`): the newest of the main
+  timeline only, until the user writes after it, in the room or a thread,
+  it expires or 24 h went by. A click sends the answer as a typed message
+  would go (« yes » / « no » outside French).
   The listener of the suggestions (D74, `suggestions_user_id` of the
   well-known, `ChatApp.channelSuggestions`) is invited to the spaces and
   rooms of a space the app creates; its membership is the per-channel switch

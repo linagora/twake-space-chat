@@ -20,6 +20,11 @@ interface ChatAppContextValue {
   twakeMailUrl?: string | null
   /** The public pages of the Broadcasts (D90); absent or null: no link. */
   publicPagesUrl?: string | null
+  /**
+   * The creator of the platform, whose yes/no questions get buttons as those
+   * of the assistant do; absent or null: only the assistant.
+   */
+  assistantCreatorId?: string | null
   /** The Twake platform of the user, whose bar frames Chat (D64); none: the local bar. */
   platform?: Sdk | null
 }

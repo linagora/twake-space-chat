@@ -5,7 +5,8 @@ import {
   type OutgoingMessageOptions,
   type RoomRequestError,
   type SendAttachmentError,
-  type SendMessageError
+  type SendMessageError,
+  type SendMessageResult
 } from './ChatRepository'
 
 /** Everything the user sends or does to a message: text, files, edits, reactions, forwards. */
@@ -27,7 +28,7 @@ export interface MessageSender {
     roomId: string,
     text: string,
     options?: OutgoingMessageOptions
-  ): Promise<Result<SendMessageError>>
+  ): Promise<SendMessageResult>
   saveThreadReply(
     roomId: string,
     threadId: string,

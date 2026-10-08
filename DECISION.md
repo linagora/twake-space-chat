@@ -2048,3 +2048,36 @@ owner of a room whose `room_version` is below 12 sees it. From room v12
 cannot be demoted, so there is nothing to transfer: the action is absent
 there, not disabled. Rooms below v12 are those made by Flutter or by older
 servers. Only the new owner can give ownership back.
+
+## D96. « Oui » / « Non » under a yes/no question of the assistant (decided, 2026-10-08; completes D27 and D74)
+
+The harness of the assistant (D27, D74) asks some things as yes/no
+questions and takes a typed « oui » or « non » as the answer. It marks such
+a question in the content of its message: `app.twake.assistant.question`,
+`{ id, expires_ts }` (epoch milliseconds). Chat puts « Oui » and « Non »
+under it, so that one click answers.
+
+- **Who asks**: the assistant of the user, as ToM names it (`bots/me`), and
+  the creator of the platform as a second asker, named by the environment
+  of the app (`ASSISTANT_CREATOR_USER_ID`, a Matrix id; anything else is
+  left out, with a warning in the console). The marked question of anybody
+  else gets no buttons and hides nothing.
+- **Which question**: the newest one of the main timeline, under its
+  message; the harness never asks in a thread. A newer message of an asker
+  that cannot be read (not decrypted, deleted, or a mark that cannot be
+  read) stops the search: it may ask a newer question, and an answer would
+  go to the wrong one.
+- **Until when**: until the user writes after it, in the room or in any of
+  its threads (the harness takes a reply in a thread as an answer too),
+  until `expires_ts`, and 24 h after its message at the latest, whatever the
+  mark says. A message of the user that has not gone out closes nothing.
+- **What a click sends**: what the user would type, « oui » or « non » when
+  the app is in French, « yes » or « no » in any other language, by the path
+  of a typed message, so encrypted in an encrypted room. No analytics event
+  of its own: `message_sent` with the input `pointer`, then
+  `message_retried` for its retry.
+- **A failure**: the buttons wait while the answer goes (`aria-disabled`, so
+  the focus stays on the button pressed); if it fails, a line says so with a
+  retry that sends the same message again, and « Oui » / « Non » wait for
+  it, so as not to answer twice. A typed answer that fails keeps its own
+  retry, in the timeline only.

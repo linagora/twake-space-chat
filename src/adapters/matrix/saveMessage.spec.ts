@@ -162,15 +162,19 @@ describe('MatrixChatRepository.saveMessage', () => {
     expect(homeserver.sent).toEqual([])
   })
 
-  it('reports a refusal of the homeserver', async () => {
+  it('reports a refusal of the homeserver, and the message kept as not sent', async () => {
     homeserver = await startFakeHomeserver(403)
+    const repository = makeRepository(homeserver)
 
-    const result = await makeRepository(homeserver).messageSender.saveMessage(
-      ROOM_ID,
-      'hello'
-    )
+    const result = await repository.messageSender.saveMessage(ROOM_ID, 'hello')
+    const [unsent] = await repository.timelines.fetchRoomMessages(ROOM_ID)
 
-    expect(result).toEqual({ ok: false, error: 'request_failed' })
+    expect(unsent).toMatchObject({ text: 'hello', sendStatus: 'failed' })
+    expect(result).toEqual({
+      ok: false,
+      error: 'request_failed',
+      unsentId: unsent?.id
+    })
   })
 
   it('sends a reply with the id of the answered message', async () => {
