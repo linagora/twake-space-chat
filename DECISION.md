@@ -2132,3 +2132,12 @@ activates their assistant after a failed first try, then the `.env` of its
 Hermes profile is moved aside, which ToM reads as no bot, as after /delete:
 the next load offers the activation again.
 Events: `assistant_activated`, `assistant_activate_failed`.
+
+## D99. No wallpaper of Twake Chat inside Twake Space (decided, 2026-10-08; completes D39)
+
+Asked by the team: « remove background twake chat when in space. Cause we
+are in space no twake chat ». Under `/embed/` the timeline and the composer
+take the plain background of the theme, without the paper and drawings of
+Twake Chat (`src/ds/wallpaper.ts`). The page marks its root
+(`data-embedded`, `src/app/main.tsx`) once, as being framed is known when
+the page loads. The standalone app keeps its wallpaper.

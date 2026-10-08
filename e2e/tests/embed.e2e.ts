@@ -80,6 +80,12 @@ test('Twake Space frames the chat of a space: messages, composer, info panel', a
     chat.getByRole('navigation', { name: 'Conversations' })
   ).toHaveCount(0)
   await expect(chat.getByTestId('header-search')).toHaveCount(0)
+  // A part of Space: no wallpaper of Twake Chat behind the messages (D99)
+  expect(
+    await chat
+      .getByTestId('timeline')
+      .evaluate(element => getComputedStyle(element).backgroundImage)
+  ).toBe('none')
   // Twake Space shows the name; screen readers still read it
   await expect(chat.getByRole('heading', { level: 1, name })).toBeAttached()
 

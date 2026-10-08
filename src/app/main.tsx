@@ -12,7 +12,7 @@ import { useDisplayPreferences } from '@/ui/displayPreferences'
 import { followSystemByDefault } from '@/ui/useThemeMode'
 
 import { loadConfig } from './config'
-import { relayEmbedCallback } from './embedSignIn'
+import { isEmbedded, relayEmbedCallback } from './embedSignIn'
 import { startErrorReporting } from './errorReporting'
 import { I18nProvider } from './i18n'
 import { findPreferredLanguage } from './languages'
@@ -30,6 +30,8 @@ followSystemByDefault()
 const config = await loadConfig()
 // Framed by Twake Space: the contract of ADR 010 (history, sign-in, overlay)
 connectTwakeSpace()
+// The room is a part of Space there: no wallpaper of Twake Chat (D99)
+if (isEmbedded()) document.documentElement.dataset.embedded = ''
 const errorHandlers = await startErrorReporting(config.sentry)
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } }
