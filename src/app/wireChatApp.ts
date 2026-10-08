@@ -124,6 +124,7 @@ export function wireChatApp(
       ? new MeetActions(services.meet.baseUrl)
       : undefined,
     meetFeatures: services.meet?.features ?? null,
+    supportContact: services.supportContact,
     presence: pausedWhileHidden(matrix.presence),
     polls: matrix.polls,
     drivePicker: workplace ? new TwakeDrivePicker(workplace) : undefined,

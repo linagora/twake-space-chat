@@ -357,7 +357,9 @@
     "failed": "Chưa lưu. %{reason}",
     "help": "Trợ giúp và hỗ trợ",
     "privateReceipts": "Xác nhận đã đọc riêng tư",
-    "privateReceiptsHelp": "Người khác không còn thấy khi bạn đã đọc tin nhắn của họ."
+    "privateReceiptsHelp": "Người khác không còn thấy khi bạn đã đọc tin nhắn của họ.",
+    "contactSupport": "Liên hệ hỗ trợ",
+    "contactSupportFailed": "Không thể liên hệ hỗ trợ. Hãy thử lại."
   },
   "space": {
     "channels": "Các kênh của không gian",

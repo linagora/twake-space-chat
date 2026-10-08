@@ -182,6 +182,7 @@ import {
   makeFetchStatus,
   makeSetStatus
 } from '@/application/useCases/status'
+import { makeOpenSupport } from '@/application/useCases/support'
 import {
   makeFetchThreadMessages,
   makeFetchThreadFollow,
@@ -248,6 +249,8 @@ export function createChatApp(deps: {
   /** Absent without Meet behind the calls (D30). */
   meetingActions?: MeetingActions
   meetFeatures?: MeetFeatures | null
+  /** The Matrix id of the support contact; absent: no « Contact support » (D12). */
+  supportContact?: string | null
   /** Absent without Twake Drive and the Twake SSO (D36). */
   drivePicker?: DrivePicker
   /** Absent without the stack of the workplace and the Twake SSO (D53). */
@@ -286,6 +289,7 @@ export function createChatApp(deps: {
     callMedia,
     meetingActions,
     meetFeatures,
+    supportContact,
     drivePicker,
     scribe,
     mailComposer,
@@ -437,6 +441,10 @@ export function createChatApp(deps: {
     /** Where the user changes the common settings; null without the page. */
     commonSettingsUrl,
     openMyAssistant,
+    /** Null without a support contact in the well-known. */
+    openSupport: supportContact
+      ? makeOpenSupport({ supportContact, roomManagement, analytics })
+      : null,
     /** Sends a message to the assistant, on request only (D74). */
     askAssistant: openMyAssistant
       ? makeAskAssistant({

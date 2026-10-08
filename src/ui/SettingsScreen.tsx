@@ -1,3 +1,4 @@
+import { useMutation } from '@tanstack/react-query'
 import { type ReactElement, type ReactNode } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router'
 
@@ -68,6 +69,17 @@ export function SettingsScreen(): ReactElement {
   const isNarrow = useMediaQuery(useTheme().breakpoints.down('md'))
   const analyticsConsent = useAnalyticsConsent()
   const profile = useOwnProfile()
+  // The direct room with the support contact of the well-known (D12)
+  const contactSupport = useMutation({
+    mutationFn: async () => {
+      const result = await app.openSupport?.('pointer')
+      if (!result?.ok) throw new Error(result?.error ?? 'no_support')
+      return result.roomId
+    },
+    onSuccess: roomId => {
+      void navigate(`/rooms/${encodeURIComponent(roomId)}`)
+    }
+  })
 
   const sections: {
     id: SectionId
@@ -154,6 +166,26 @@ export function SettingsScreen(): ReactElement {
               >
                 {t('settings.help')}
               </Link>
+            </Typography>
+          ) : null}
+          {app.openSupport ? (
+            <Typography>
+              <Link
+                component="button"
+                type="button"
+                data-testid="contact-support"
+                onClick={() => {
+                  contactSupport.mutate()
+                }}
+              >
+                {t('settings.contactSupport')}
+              </Link>
+              {contactSupport.isError ? (
+                <Typography role="alert" color="error" component="span">
+                  {' '}
+                  {t('settings.contactSupportFailed')}
+                </Typography>
+              ) : null}
             </Typography>
           ) : null}
         </>

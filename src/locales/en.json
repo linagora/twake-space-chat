@@ -357,7 +357,9 @@
     "failed": "Not saved. %{reason}",
     "help": "Help and support",
     "privateReceipts": "Private read receipts",
-    "privateReceiptsHelp": "Others no longer see when you have read their messages."
+    "privateReceiptsHelp": "Others no longer see when you have read their messages.",
+    "contactSupport": "Contact support",
+    "contactSupportFailed": "Support could not be reached. Try again."
   },
   "space": {
     "channels": "Channels of the space",
