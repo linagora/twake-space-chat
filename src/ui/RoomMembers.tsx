@@ -22,7 +22,7 @@ import { PeoplePicker } from './PeoplePicker'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
-import { chatKeys, memberDetailsQuery, permissionsQuery } from './queries'
+import { chatKeys, membersQuery, permissionsQuery } from './queries'
 import { useI18n } from './useI18n'
 import { useIsMyAssistant } from './useMyBot'
 import { usePerson } from './usePerson'
@@ -62,15 +62,13 @@ export function RoomMembers({ roomId }: { roomId: string }): ReactElement {
   const queryClient = useQueryClient()
   const [removing, setRemoving] = useState<RoomMemberDetail | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
-  const { data: members = [] } = useQuery(
-    memberDetailsQuery(app, accountKey, roomId)
-  )
+  const { data: members = [] } = useQuery(membersQuery(app, accountKey, roomId))
   const { data: permissions } = useQuery(
     permissionsQuery(app, accountKey, roomId)
   )
   const refresh = (): void => {
     void queryClient.invalidateQueries({
-      queryKey: chatKeys.memberDetails(accountKey, roomId)
+      queryKey: chatKeys.members(accountKey, roomId)
     })
   }
   const report = (result: { ok: boolean; error?: string }): void => {

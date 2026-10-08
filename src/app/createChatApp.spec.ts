@@ -17,7 +17,7 @@ describe('createChatApp', () => {
       analytics
     })
 
-    await app.sendMessage('!a', 'hello', 'keyboard')
+    await app.sendMessage('!a', 'hello', { input: 'keyboard' })
 
     expect(chatRepository.sentMessages).toEqual([
       {
@@ -62,9 +62,9 @@ describe('createChatApp', () => {
     const listener = jest.fn()
 
     const unsubscribe = app.subscribe(listener)
-    await app.sendMessage('!a', 'one', 'pointer')
+    await app.sendMessage('!a', 'one', { input: 'pointer' })
     unsubscribe()
-    await app.sendMessage('!a', 'two', 'pointer')
+    await app.sendMessage('!a', 'two', { input: 'pointer' })
 
     expect(listener).toHaveBeenCalledTimes(1)
   })

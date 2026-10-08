@@ -36,7 +36,7 @@ describe('sendGif', () => {
       gifs: makeGifs({ ok: true, file: { data, mimeType: 'image/gif' } }),
       sendAttachment,
       analytics
-    })('!room', gif, 'pointer', '$thread', onProgress)
+    })('!room', gif, { input: 'pointer', threadId: '$thread', onProgress })
 
     expect(result).toEqual({ ok: true })
     expect(sent).toEqual([
@@ -48,10 +48,8 @@ describe('sendGif', () => {
           data,
           dimensions: { width: 200, height: 100 }
         },
-        'pointer',
-        '$thread',
         // The progress bar of the composer follows the upload
-        onProgress
+        { input: 'pointer', threadId: '$thread', onProgress }
       ]
     ])
     expect(analytics.events).toEqual([
@@ -68,7 +66,7 @@ describe('sendGif', () => {
       gifs: makeGifs({ ok: false, error: 'expired' }),
       sendAttachment,
       analytics
-    })('!room', gif, 'pointer')
+    })('!room', gif, { input: 'pointer' })
 
     expect(result).toEqual({ ok: false, error: 'expired' })
     expect(analytics.events[1]).toEqual({

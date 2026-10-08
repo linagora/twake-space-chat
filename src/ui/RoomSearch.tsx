@@ -24,7 +24,7 @@ import { Stack } from '@/ds/Stack/Stack'
 import { EASE_OUT } from '@/ds/motion'
 
 import { useChatApp } from './chatAppContext'
-import { memberDetailsQuery } from './queries'
+import { membersQuery } from './queries'
 import { setRoomSearchMatches } from './roomSearchMatches'
 import { useI18n } from './useI18n'
 
@@ -45,9 +45,7 @@ export function RoomSearch({ roomId }: { roomId: string }): ReactElement {
   const [hasFile, setHasFile] = useState(false)
   const [isAdvanced, setIsAdvanced] = useState(false)
   const [result, setResult] = useState<SearchMessagesResult | null>(null)
-  const { data: members = [] } = useQuery(
-    memberDetailsQuery(app, accountKey, roomId)
-  )
+  const { data: members = [] } = useQuery(membersQuery(app, accountKey, roomId))
   const search = useMutation({
     mutationFn: () =>
       app.searchMessages(

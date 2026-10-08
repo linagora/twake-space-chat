@@ -62,7 +62,7 @@ async function attempt(
   }
 }
 
-import { BOT_COMMANDS_TYPES } from './botCommands'
+import { BOT_COMMANDS_TYPES, isBotMember } from './botCommands'
 import { liveState } from './liveState'
 import { displayNameOf, roomLabel, toPerson } from './members'
 import { POLL_RESPONSE } from './polls'
@@ -306,6 +306,7 @@ export class MatrixRoomManagement implements RoomManagement {
   async fetchMembers(roomId: string): Promise<readonly RoomMemberDetail[]> {
     const room = this.#client.getRoom(roomId)
     if (!room) return []
+    // Sliding sync loads members lazily: the list needs the full one
     await room.loadMembersIfNeeded().catch(() => undefined)
     return room
       .getMembers()
@@ -318,7 +319,8 @@ export class MatrixRoomManagement implements RoomManagement {
         ...toPerson(member),
         powerLevel: member.powerLevel,
         role: computeRole(member.powerLevel),
-        isInvited: member.membership === KnownMembership.Invite
+        isInvited: member.membership === KnownMembership.Invite,
+        isBot: isBotMember(room, member.userId)
       }))
       .sort(
         (a, b) => b.powerLevel - a.powerLevel || a.name.localeCompare(b.name)

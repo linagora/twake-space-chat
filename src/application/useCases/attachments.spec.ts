@@ -22,7 +22,7 @@ describe('sendAttachment', () => {
     const result = await makeSendAttachment({ chatRepository, analytics })(
       '!a',
       FILE,
-      'pointer'
+      { input: 'pointer' }
     )
 
     expect(result).toEqual({ ok: true })
@@ -49,7 +49,10 @@ describe('sendAttachment', () => {
     await makeSendAttachment({
       chatRepository,
       analytics: new InMemoryAnalytics()
-    })('!a', FILE, 'pointer', null, step => progress.push(step))
+    })('!a', FILE, {
+      input: 'pointer',
+      onProgress: step => progress.push(step)
+    })
 
     expect(progress).toEqual([{ loaded: 3, total: 3 }])
   })
@@ -61,7 +64,7 @@ describe('sendAttachment', () => {
     const result = await makeSendAttachment({ chatRepository, analytics })(
       '!a',
       { ...FILE, data: new Uint8Array() },
-      'pointer'
+      { input: 'pointer' }
     )
 
     expect(result).toEqual({ ok: false, error: 'empty_file' })
@@ -75,7 +78,7 @@ describe('sendAttachment', () => {
     const result = await makeSendAttachment({
       chatRepository,
       analytics: new InMemoryAnalytics()
-    })('!a', FILE, 'pointer')
+    })('!a', FILE, { input: 'pointer' })
 
     expect(result).toEqual({ ok: false, error: 'too_large' })
     expect(chatRepository.sentAttachments).toEqual([])
@@ -87,7 +90,7 @@ describe('sendAttachment', () => {
     await makeSendAttachment({
       chatRepository,
       analytics: new InMemoryAnalytics()
-    })('!a', FILE, 'pointer', '$root')
+    })('!a', FILE, { input: 'pointer', threadId: '$root' })
 
     expect(chatRepository.sentAttachments[0]?.threadId).toBe('$root')
   })

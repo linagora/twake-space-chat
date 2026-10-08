@@ -1,11 +1,9 @@
-import { keepPresentMentions, matchMembers, type RoomMember } from './mention'
+import { keepPresentMentions, matchMembers } from './mention'
 
-const member = (userId: string, name: string): RoomMember => ({
-  userId,
-  name,
-  avatarUrl: null,
-  isBot: false
-})
+const member = (
+  userId: string,
+  name: string
+): { userId: string; name: string } => ({ userId, name })
 
 const MEMBERS = [
   member('@me:t', 'Clément Guyon'),

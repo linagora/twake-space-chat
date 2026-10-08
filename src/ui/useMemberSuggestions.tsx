@@ -13,8 +13,13 @@ export function useMemberSuggestions(
 ): (query: string) => ComposerSuggestion[] {
   const { app, accountKey, userId } = useChatApp()
   const { data: members = [] } = useQuery(membersQuery(app, accountKey, roomId))
+  // Someone invited is not in the room yet
   return query =>
-    matchMembers(members, query, userId).map(member => ({
+    matchMembers(
+      members.filter(member => !member.isInvited),
+      query,
+      userId
+    ).map(member => ({
       id: member.userId,
       label: member.name,
       detail: member.userId,

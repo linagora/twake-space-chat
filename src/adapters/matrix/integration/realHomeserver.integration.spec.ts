@@ -226,7 +226,9 @@ describe('a real Synapse', () => {
       analytics: new InMemoryAnalytics()
     })
 
-    const result = await sendMessage(roomId, '  from Bob  ', 'keyboard')
+    const result = await sendMessage(roomId, '  from Bob  ', {
+      input: 'keyboard'
+    })
     // Alice reads the history from the server, not from a sync
     const history = await alice.createMessagesRequest(
       roomId,

@@ -12,7 +12,6 @@ import {
   type RoomRequestError
 } from '@/application/ports/ChatRepository'
 import { type BotCommand } from '@/domain/botCommand'
-import { type RoomMember } from '@/domain/mention'
 import {
   type Message,
   type MessageReader,
@@ -24,10 +23,10 @@ import { type ThreadResolution } from '@/domain/thread'
 
 import { type MatrixAccountPrefs } from './MatrixAccountPrefs'
 import { type MatrixNotificationSettings } from './MatrixNotificationSettings'
-import { isBotMember, readRoomBotCommands } from './botCommands'
+import { readRoomBotCommands } from './botCommands'
 import { decryptShown } from './decryptShown'
 import { liveState } from './liveState'
-import { displayNameOf, toPerson } from './members'
+import { displayNameOf } from './members'
 import {
   readMessages,
   readRoomInfo,
@@ -119,17 +118,6 @@ export class MatrixTimelines {
           )
         : null
     )
-  }
-
-  async fetchRoomMembers(roomId: string): Promise<readonly RoomMember[]> {
-    const room = this.#client.getRoom(roomId)
-    if (!room) return []
-    // Sliding sync loads members lazily: the list needs the full one
-    await room.loadMembersIfNeeded().catch(() => undefined)
-    return room.getJoinedMembers().map(member => ({
-      ...toPerson(member),
-      isBot: isBotMember(room, member.userId)
-    }))
   }
 
   fetchTypingNames(roomId: string): Promise<readonly string[]> {

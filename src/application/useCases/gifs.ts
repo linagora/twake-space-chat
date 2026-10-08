@@ -1,12 +1,11 @@
-import { type InputMethod } from '@/application/analytics/events'
 import { type Analytics } from '@/application/ports/Analytics'
 import { type Gifs } from '@/application/ports/Gifs'
-import { type UploadProgress } from '@/domain/attachment'
 import { type Gif } from '@/domain/gif'
 import { type Result } from '@/domain/result'
 
 import {
   type SendAttachment,
+  type SendAttachmentOptions,
   type SendAttachmentUseCaseError
 } from './attachments'
 
@@ -16,9 +15,7 @@ export type SendGifError =
 export type SendGif = (
   roomId: string,
   gif: Gif,
-  input: InputMethod,
-  threadId?: string | null,
-  onProgress?: (progress: UploadProgress) => void
+  options: SendAttachmentOptions
 ) => Promise<Result<SendGifError>>
 
 const EXTENSIONS: Record<string, string> = {
@@ -40,8 +37,8 @@ export function makeSendGif(deps: {
 }): SendGif {
   const { gifs, sendAttachment, analytics } = deps
 
-  return async (roomId, gif, input, threadId = null, onProgress) => {
-    analytics.track({ name: 'gif_sent', roomId, input })
+  return async (roomId, gif, options) => {
+    analytics.track({ name: 'gif_sent', roomId, input: options.input })
     const downloaded = await gifs.fetchFile(gif.url)
     if (!downloaded.ok) {
       analytics.track({
@@ -63,9 +60,7 @@ export function makeSendGif(deps: {
             ? { width: gif.width, height: gif.height }
             : null
       },
-      input,
-      threadId,
-      onProgress
+      options
     )
   }
 }

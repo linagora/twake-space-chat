@@ -29,7 +29,7 @@ describe('message actions in an encrypted room of a real Synapse', () => {
   })
 
   it('shows an edit to the other user in place of the first text', async () => {
-    await author.app.sendMessage(roomId, 'helo', 'keyboard')
+    await author.app.sendMessage(roomId, 'helo', { input: 'keyboard' })
     const sent = await readerSees(message => message.text === 'helo')
 
     const result = await author.app.editMessage(
@@ -90,7 +90,10 @@ describe('message actions in an encrypted room of a real Synapse', () => {
   it('quotes the answered message in a reply', async () => {
     const question = await readerSees(message => message.text === 'hello')
 
-    await reader.app.sendMessage(roomId, 'hi!', 'keyboard', question.id)
+    await reader.app.sendMessage(roomId, 'hi!', {
+      input: 'keyboard',
+      replyToId: question.id
+    })
     const answer = await waitFor(async () => {
       const view = await author.app.fetchChatView(roomId)
       return view?.messages.find(message => message.text === 'hi!')
@@ -103,7 +106,7 @@ describe('message actions in an encrypted room of a real Synapse', () => {
   })
 
   it('reacts to a message sent a moment ago, before the server confirmed it', async () => {
-    void author.app.sendMessage(roomId, 'just sent', 'keyboard')
+    void author.app.sendMessage(roomId, 'just sent', { input: 'keyboard' })
     const pending = await waitFor(async () => {
       const view = await author.app.fetchChatView(roomId)
       return view?.messages.find(message => message.text === 'just sent')
@@ -142,15 +145,16 @@ describe('message actions in an encrypted room of a real Synapse', () => {
 
   it('mentions a member found in the list: the other user counts a mention', async () => {
     const readerId = reader.chat.client.getUserId() ?? ''
-    const members = await author.app.fetchRoomMembers(roomId)
+    const members = await author.app.fetchMembers(roomId)
     const target = members.find(member => member.userId === readerId)
 
     await author.app.sendMessage(
       roomId,
       `${target?.name ?? ''} can you check?`,
-      'keyboard',
-      null,
-      target ? [{ userId: target.userId, name: target.name }] : []
+      {
+        input: 'keyboard',
+        mentions: target ? [{ userId: target.userId, name: target.name }] : []
+      }
     )
     const room = await waitFor(async () =>
       (await reader.app.fetchRoomList()).find(
@@ -181,7 +185,9 @@ describe('message actions in an encrypted room of a real Synapse', () => {
         ? true
         : null
     )
-    await author.app.sendMessage(roomId, 'nobody named here', 'keyboard')
+    await author.app.sendMessage(roomId, 'nobody named here', {
+      input: 'keyboard'
+    })
     await readerSees(message => message.text === 'nobody named here')
 
     expect(await unreadOf()).toBe(0)
@@ -190,10 +196,12 @@ describe('message actions in an encrypted room of a real Synapse', () => {
 
   it('mentions someone in a thread: they count a mention there', async () => {
     const readerId = reader.chat.client.getUserId() ?? ''
-    const target = (await author.app.fetchRoomMembers(roomId)).find(
+    const target = (await author.app.fetchMembers(roomId)).find(
       member => member.userId === readerId
     )
-    await author.app.sendMessage(roomId, 'thread root for mentions', 'keyboard')
+    await author.app.sendMessage(roomId, 'thread root for mentions', {
+      input: 'keyboard'
+    })
     const root = await readerSees(
       message => message.text === 'thread root for mentions'
     )
@@ -203,8 +211,10 @@ describe('message actions in an encrypted room of a real Synapse', () => {
       roomId,
       root.id,
       `${target?.name ?? ''} please review`,
-      'keyboard',
-      target ? [{ userId: target.userId, name: target.name }] : []
+      {
+        input: 'keyboard',
+        mentions: target ? [{ userId: target.userId, name: target.name }] : []
+      }
     )
     const room = await waitFor(async () =>
       (await reader.app.fetchRoomList()).find(
@@ -238,9 +248,10 @@ describe('message actions in an encrypted room of a real Synapse', () => {
   it('lists a mention of an encrypted room in the activity, readable', async () => {
     const readerId = reader.chat.client.getUserId() ?? ''
 
-    await author.app.sendMessage(roomId, 'activity check', 'keyboard', null, [
-      { userId: readerId, name: 'activity' }
-    ])
+    await author.app.sendMessage(roomId, 'activity check', {
+      input: 'keyboard',
+      mentions: [{ userId: readerId, name: 'activity' }]
+    })
     const activity = await waitFor(async () => {
       const found = await reader.app.fetchActivity()
       return found.mentions.some(

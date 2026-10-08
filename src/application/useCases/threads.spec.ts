@@ -60,7 +60,7 @@ describe('threads', () => {
       '!a',
       '$root',
       '  shipping Friday  ',
-      'keyboard'
+      { input: 'keyboard' }
     )
 
     expect(result).toEqual({ ok: true })
@@ -86,7 +86,7 @@ describe('threads', () => {
     const result = await makeReplyInThread({
       chatRepository,
       analytics: new InMemoryAnalytics()
-    })('!a', '$root', '   ', 'keyboard')
+    })('!a', '$root', '   ', { input: 'keyboard' })
 
     expect(result).toEqual({ ok: false, error: 'empty_message' })
     expect(chatRepository.threadReplies).toEqual([])

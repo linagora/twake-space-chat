@@ -52,7 +52,7 @@ describe('a Hermes bot on the real stack', () => {
     expect(invited).toEqual({ ok: true })
 
     const member = await waitFor(async () =>
-      (await alice.app.fetchRoomMembers(roomId)).find(m => m.userId === BOT)
+      (await alice.app.fetchMembers(roomId)).find(m => m.userId === BOT)
     )
     expect(member.isBot).toBe(true)
 
@@ -62,14 +62,10 @@ describe('a Hermes bot on the real stack', () => {
     })
     expect(commands.map(command => command.name)).toContain('help')
 
-    const sent = await alice.app.sendMessage(
-      roomId,
-      '/help',
-      'keyboard',
-      null,
-      [],
+    const sent = await alice.app.sendMessage(roomId, '/help', {
+      input: 'keyboard',
       commands
-    )
+    })
     expect(sent).toEqual({ ok: true })
     const answer = await waitFor(async () => {
       const view = await alice.app.fetchChatView(roomId)
@@ -144,11 +140,9 @@ describe('the assistant of a user on the real stack', () => {
             ?.getMember(owner.chat.client.getUserId() ?? '')
       )
     )
-    const sent = await owner.app.sendMessage(
-      roomId,
-      'hello assistant',
-      'keyboard'
-    )
+    const sent = await owner.app.sendMessage(roomId, 'hello assistant', {
+      input: 'keyboard'
+    })
     expect(sent).toEqual({ ok: true })
 
     const read = await waitFor(async () => {

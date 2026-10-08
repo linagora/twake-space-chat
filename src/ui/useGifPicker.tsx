@@ -134,15 +134,13 @@ export function useGifPicker(
           report(null)
           setSending(count => count + 1)
           setProgress(null)
-          void sendGif(
-            roomId,
-            gif,
-            'pointer',
+          void sendGif(roomId, gif, {
+            input: 'pointer',
             threadId,
-            ({ loaded, total }) => {
+            onProgress: ({ loaded, total }) => {
               setProgress(total > 0 ? Math.round((loaded / total) * 100) : null)
             }
-          ).then(result => {
+          }).then(result => {
             setSending(count => count - 1)
             if (result.ok) return result
             if (result.error === 'expired') {

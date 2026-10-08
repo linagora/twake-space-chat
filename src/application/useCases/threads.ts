@@ -4,14 +4,16 @@ import {
   type ChatRepository,
   type RoomRequestError
 } from '@/application/ports/ChatRepository'
-import { prepareOutgoing, type BotCommand } from '@/domain/botCommand'
-import { type Mention } from '@/domain/mention'
+import { prepareOutgoing } from '@/domain/botCommand'
 import { type Message } from '@/domain/message'
 import { type Result } from '@/domain/result'
 import { type ThreadResolution } from '@/domain/thread'
 import { type ThreadFollow, type ThreadPref } from '@/domain/threadFollow'
 
-import { type SendMessageUseCaseError } from './sendMessage'
+import {
+  type SendMessageOptions,
+  type SendMessageUseCaseError
+} from './sendMessage'
 import { tracked } from './tracked'
 
 export type FetchThreadMessages = (
@@ -110,13 +112,12 @@ export function makeSaveThreadPref(deps: {
     )
 }
 
+/** `mentions` and `commands`: as in `SendMessage`. */
 export type ReplyInThread = (
   roomId: string,
   threadId: string,
   text: string,
-  input: InputMethod,
-  mentions?: readonly Mention[],
-  commands?: readonly BotCommand[]
+  options: Omit<SendMessageOptions, 'replyToId'>
 ) => Promise<Result<SendMessageUseCaseError>>
 
 export function makeReplyInThread(deps: {
@@ -129,9 +130,7 @@ export function makeReplyInThread(deps: {
     roomId,
     threadId,
     text,
-    input,
-    mentions = [],
-    commands = []
+    { input, mentions = [], commands = [] }
   ) => {
     const outgoing = prepareOutgoing(text, mentions, commands)
     analytics.track({
@@ -143,14 +142,11 @@ export function makeReplyInThread(deps: {
     })
     const result: Result<SendMessageUseCaseError> = outgoing.error
       ? { ok: false, error: outgoing.error }
-      : await chatRepository.saveThreadReply(
-          roomId,
-          threadId,
-          outgoing.text,
-          outgoing.mentions,
-          outgoing.command,
-          outgoing.isEmote
-        )
+      : await chatRepository.saveThreadReply(roomId, threadId, outgoing.text, {
+          mentions: outgoing.mentions,
+          command: outgoing.command,
+          isEmote: outgoing.isEmote
+        })
     analytics.track(
       result.ok
         ? { name: 'thread_reply_succeeded', roomId }

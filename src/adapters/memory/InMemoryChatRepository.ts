@@ -9,6 +9,7 @@ import {
   type RoomRequestError,
   type SendAttachmentError,
   type SaveReadReceiptsError,
+  type OutgoingMessageOptions,
   type SendMessageError
 } from '@/application/ports/ChatRepository'
 import {
@@ -18,7 +19,7 @@ import {
 } from '@/domain/activity'
 import { type AttachmentUpload, type UploadProgress } from '@/domain/attachment'
 import { type BotCommand } from '@/domain/botCommand'
-import { type Mention, type RoomMember } from '@/domain/mention'
+import { type Mention } from '@/domain/mention'
 import {
   type Message,
   type MessageReader,
@@ -373,10 +374,12 @@ export class InMemoryChatRepository implements ChatRepository {
   saveMessage(
     roomId: string,
     text: string,
-    replyToId: string | null,
-    mentions: readonly Mention[],
-    command: BotCommand | null = null,
-    isEmote = false
+    {
+      replyToId = null,
+      mentions = [],
+      command = null,
+      isEmote = false
+    }: OutgoingMessageOptions = {}
   ): Promise<Result<SendMessageError>> {
     return this.#send(() => {
       this.sentMessages.push({
@@ -395,13 +398,6 @@ export class InMemoryChatRepository implements ChatRepository {
 
   fetchBotCommands(roomId: string): Promise<readonly BotCommand[]> {
     return Promise.resolve(this.botCommands.get(roomId) ?? [])
-  }
-
-  /** Members per room: set by the tests. */
-  readonly members = new Map<string, readonly RoomMember[]>()
-
-  fetchRoomMembers(roomId: string): Promise<readonly RoomMember[]> {
-    return Promise.resolve(this.members.get(roomId) ?? [])
   }
 
   readonly resent: string[] = []
@@ -513,9 +509,11 @@ export class InMemoryChatRepository implements ChatRepository {
     roomId: string,
     threadId: string,
     text: string,
-    mentions: readonly Mention[],
-    command: BotCommand | null = null,
-    isEmote = false
+    {
+      mentions = [],
+      command = null,
+      isEmote = false
+    }: Omit<OutgoingMessageOptions, 'replyToId'> = {}
   ): Promise<Result<SendMessageError>> {
     if (this.#sendError) {
       return Promise.resolve({ ok: false, error: this.#sendError })

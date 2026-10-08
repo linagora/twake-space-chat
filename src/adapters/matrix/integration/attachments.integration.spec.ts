@@ -28,7 +28,7 @@ describe('attachments on a real Synapse', () => {
     const result = await sender.app.sendAttachment(
       encryptedRoomId,
       { name: 'secret.txt', mimeType: 'text/plain', data: TEXT_BYTES },
-      'pointer'
+      { input: 'pointer' }
     )
     const message = await waitFor(async () => {
       const view = await receiver.app.fetchChatView(encryptedRoomId)
@@ -95,7 +95,7 @@ describe('attachments on a real Synapse', () => {
         data: IMAGE_BYTES,
         dimensions: { width: 64, height: 48 }
       },
-      'pointer'
+      { input: 'pointer' }
     )
     const message = await waitFor(async () => {
       const view = await receiver.app.fetchChatView(plainRoomId)

@@ -23,12 +23,10 @@ export const chatKeys = {
     ['threads', accountKey, roomId] as const,
   permissions: (accountKey: string, roomId: string) =>
     ['permissions', accountKey, roomId] as const,
-  // The people of a room as the composer and the calls name them
+  // The people of a room: named by the composer and the calls, managed by
+  // the lists (power level)
   members: (accountKey: string, roomId: string) =>
     ['members', accountKey, roomId] as const,
-  // The same people with their power level, for the lists that manage them
-  memberDetails: (accountKey: string, roomId: string) =>
-    ['roomMembers', accountKey, roomId] as const,
   person: (accountKey: string, userId: string) =>
     ['person', accountKey, userId] as const,
   pins: (accountKey: string, roomId: string) =>
@@ -183,16 +181,6 @@ export const permissionsQuery = (
     queryFn: () => app.fetchPermissions(roomId)
   })
 
-export const membersQuery = (
-  app: ChatApp,
-  accountKey: string,
-  roomId: string
-) =>
-  queryOptions({
-    queryKey: chatKeys.members(accountKey, roomId),
-    queryFn: () => app.fetchRoomMembers(roomId)
-  })
-
 export const callQuery = (app: ChatApp, accountKey: string, roomId: string) =>
   queryOptions({
     queryKey: chatKeys.call(accountKey, roomId),
@@ -205,13 +193,13 @@ export const callQuery = (app: ChatApp, accountKey: string, roomId: string) =>
       }
   })
 
-export const memberDetailsQuery = (
+export const membersQuery = (
   app: ChatApp,
   accountKey: string,
   roomId: string
 ) =>
   queryOptions({
-    queryKey: chatKeys.memberDetails(accountKey, roomId),
+    queryKey: chatKeys.members(accountKey, roomId),
     queryFn: () => app.fetchMembers(roomId)
   })
 

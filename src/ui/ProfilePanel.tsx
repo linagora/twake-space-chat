@@ -27,7 +27,6 @@ import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import {
   ignoredUsersQuery,
-  memberDetailsQuery,
   membersQuery,
   permissionsQuery,
   refreshAccount
@@ -66,13 +65,7 @@ export function ProfilePanel({
   const [problem, setProblem] = useState<string | null>(null)
   const [isRemoving, setIsRemoving] = useState(false)
 
-  const { data: members = [] } = useQuery(
-    memberDetailsQuery(app, accountKey, roomId)
-  )
-  // The members as the composer knows them: which ones are bots
-  const { data: roomMembers = [] } = useQuery(
-    membersQuery(app, accountKey, roomId)
-  )
+  const { data: members = [] } = useQuery(membersQuery(app, accountKey, roomId))
   const { data: permissions } = useQuery(
     permissionsQuery(app, accountKey, roomId)
   )
@@ -88,9 +81,7 @@ export function ProfilePanel({
 
   const member = members.find(candidate => candidate.userId === userId)
   const name = member?.name ?? person?.displayName ?? userId
-  const isBot = roomMembers.some(
-    candidate => candidate.userId === userId && candidate.isBot
-  )
+  const isBot = member?.isBot ?? false
   const isSelf = userId === ownUserId
   // Only on someone below the user: Matrix refuses the rest anyway
   const canManage =

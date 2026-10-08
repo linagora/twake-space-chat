@@ -116,7 +116,7 @@ describe('room management on a real Synapse', () => {
       const found = await owner.app.fetchBotCommands(channelId)
       return found.length > 0 ? found : null
     })
-    const members = await owner.app.fetchRoomMembers(channelId)
+    const members = await owner.app.fetchMembers(channelId)
 
     expect(commands[0]).toMatchObject({
       botUserId: guestId,
