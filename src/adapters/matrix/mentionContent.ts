@@ -1,4 +1,5 @@
 import { type Mention } from '@/domain/mention'
+import { userPermalink } from '@/domain/permalink'
 
 import { escapeHtml, markdownToHtml } from './markdown'
 
@@ -52,7 +53,7 @@ export function buildTextContent(
   // ponytail: names are linked in the HTML, code and links included
   const html = formatted.replace(pattern, name => {
     const userId = byName.get(name) ?? ''
-    return `<a href="https://matrix.to/#/${encodeURIComponent(userId)}">${name}</a>`
+    return `<a href="${userPermalink(userId)}">${name}</a>`
   })
   return {
     ...content,

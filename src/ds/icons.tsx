@@ -30,11 +30,6 @@ export const Gif = icon(
   'M11.5 9H13v6h-1.5zM9 9H6c-.6 0-1 .4-1 1v4c0 .6.4 1 1 1h3c.6 0 1-.4 1-1v-2H8.5v1.5h-2v-3H10V10c0-.6-.4-1-1-1zm10 1.5V9h-4.5v6H16v-2h2v-1.5h-2v-1z'
 )
 
-/** A filled speech bubble: the conversations. */
-export const ChatBubble = icon(
-  'M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z'
-)
-
 /** One tick: the server has the message. */
 export const Done = icon('M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z')
 
@@ -119,9 +114,6 @@ export const PlayArrow = icon('M8 5v14l11-7z')
 
 /** Two bars: pause. */
 export const Pause = icon('M6 19h4V5H6v14zm8-14v14h4V5h-4z')
-
-/** A square: stop and send the recording. */
-export const Stop = icon('M6 6h12v12H6z')
 
 /** Three bars in a box: a poll. */
 export const Poll = icon(

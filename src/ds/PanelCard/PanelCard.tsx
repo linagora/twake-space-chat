@@ -3,7 +3,7 @@
 // twake-ui.
 import { Fragment, type ReactElement, type ReactNode } from 'react'
 
-import { Box, Divider, Typography, useTheme } from '@linagora/twake-mui'
+import { Box, Divider, Typography } from '@linagora/twake-mui'
 
 export interface PanelSection {
   title: string
@@ -17,9 +17,6 @@ export function PanelCard({
 }: {
   sections: PanelSection[]
 }): ReactElement | null {
-  const theme = useTheme()
-  // CSS variables: the colours follow the light or dark scheme
-  const palette = theme.vars.palette
   if (sections.length === 0) return null
   return (
     <Box
@@ -27,7 +24,7 @@ export function PanelCard({
         mx: 2,
         px: 2,
         borderRadius: 2,
-        backgroundColor: palette.background.paper
+        backgroundColor: 'background.paper'
       }}
     >
       {sections.map((section, index) => (

@@ -8,7 +8,7 @@ import {
 import { Button, Snackbar } from '@linagora/twake-mui'
 
 import { type MailComposeOutcome } from '@/application/ports/MailComposer'
-import { DriveDialog } from '@/ds/DriveDialog/DriveDialog'
+import { IntentDialog } from '@/ds/IntentDialog/IntentDialog'
 
 import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
@@ -121,7 +121,7 @@ export function MailComposeHost(): ReactElement | null {
     outcome === null || outcome === 'cancelled' ? null : OUTCOME_KEYS[outcome]
   return (
     <>
-      <DriveDialog
+      <IntentDialog
         open={to !== null}
         name="mail-compose"
         title={t('profile.mailWindow')}

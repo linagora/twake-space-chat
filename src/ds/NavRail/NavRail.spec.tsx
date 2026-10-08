@@ -1,39 +1,32 @@
 /** @jest-environment jsdom */
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 
-import { createTheme, ThemeProvider } from '@linagora/twake-mui'
+import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { NavRail } from './NavRail'
-
-const theme = createTheme({
-  cssVariables: true,
-  colorSchemes: { light: true, dark: true }
-})
 
 describe('NavRail', () => {
   it('marks the current item, wires the others, and disables an item without an action', () => {
     const onSettings = jest.fn()
-    render(
-      <ThemeProvider theme={theme}>
-        <NavRail
-          items={[
-            { key: 'contacts', icon: null, label: 'Contacts' },
-            {
-              key: 'discussions',
-              icon: null,
-              label: 'Discussions',
-              isSelected: true,
-              onClick: jest.fn()
-            },
-            {
-              key: 'settings',
-              icon: null,
-              label: 'Settings',
-              onClick: onSettings
-            }
-          ]}
-        />
-      </ThemeProvider>
+    renderWithTheme(
+      <NavRail
+        items={[
+          { key: 'contacts', icon: null, label: 'Contacts' },
+          {
+            key: 'discussions',
+            icon: null,
+            label: 'Discussions',
+            isSelected: true,
+            onClick: jest.fn()
+          },
+          {
+            key: 'settings',
+            icon: null,
+            label: 'Settings',
+            onClick: onSettings
+          }
+        ]}
+      />
     )
 
     const contacts = screen.getByRole('button', { name: 'Contacts' })

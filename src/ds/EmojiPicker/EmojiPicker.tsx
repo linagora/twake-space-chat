@@ -72,13 +72,7 @@ export function EmojiPicker({
               index += 1
               const position = index
               return (
-                <Tooltip
-                  key={emoji}
-                  title={labelFor(emoji)}
-                  describeChild
-                  // No fade: half-faded, it fails the contrast (AA)
-                  slotProps={{ transition: { timeout: 0 } }}
-                >
+                <Tooltip key={emoji} title={labelFor(emoji)} describeChild>
                   <ButtonBase
                     ref={element => {
                       buttons.current[position] = element

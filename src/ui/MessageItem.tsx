@@ -21,6 +21,7 @@ import {
   MAX_WAVEFORM_VALUE
 } from '@/domain/attachment'
 import { type Message } from '@/domain/message'
+import { parsePermalink } from '@/domain/permalink'
 import { EmojiPicker } from '@/ds/EmojiPicker/EmojiPicker'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { ImagePreview } from '@/ds/ImagePreview/ImagePreview'
@@ -335,6 +336,7 @@ function MessageItemView({
             html={message.html}
             text={message.text}
             renderLinkPreview={href => <LinkPreview href={href} />}
+            parseLink={parsePermalink}
             onUserLinkClick={
               onOpenProfile
                 ? userId => {
@@ -436,6 +438,7 @@ function MessageItemView({
         <Notice
           title={t('chat.undecryptable')}
           help={t('chat.undecryptableHelp')}
+          testId="undecryptable"
         />
       ) : null}
       {message.notice ? (
@@ -500,8 +503,6 @@ function MessageItemView({
         <Tooltip
           title={t('chat.download', { name: attachment.name })}
           describeChild
-          // No fade: half-faded, it fails the contrast (AA)
-          slotProps={{ transition: { timeout: 0 } }}
         >
           <Chip
             icon={<Icon icon={Download} size={14} />}

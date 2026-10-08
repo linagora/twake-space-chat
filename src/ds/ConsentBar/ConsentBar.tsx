@@ -28,7 +28,7 @@ export function ConsentBar({
         position: 'fixed',
         insetInline: 16,
         bottom: 16,
-        zIndex: 1300,
+        zIndex: 'modal',
         maxWidth: 640,
         mx: 'auto',
         p: 2,

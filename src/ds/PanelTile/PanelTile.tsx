@@ -2,7 +2,7 @@
 // label, as in the mockups (Mute, Search). Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
-import { Box, ButtonBase, Typography, useTheme } from '@linagora/twake-mui'
+import { Box, ButtonBase, Typography } from '@linagora/twake-mui'
 
 export interface PanelTileProps {
   icon: ReactNode
@@ -25,9 +25,6 @@ export function PanelTile({
   hasMenu = false,
   'data-testid': testId
 }: PanelTileProps): ReactElement {
-  const theme = useTheme()
-  // CSS variables: the colours follow the light or dark scheme
-  const palette = theme.vars.palette
   return (
     <ButtonBase
       onClick={event => {
@@ -45,15 +42,13 @@ export function PanelTile({
         borderRadius: 3,
         // A white card on the grey of the panel, a blue icon, a dark label
         // (Twake Chat mockup)
-        color: palette.primary.main,
-        backgroundColor: isActive
-          ? palette.action.selected
-          : palette.background.paper,
-        '&:hover': { backgroundColor: palette.action.hover }
+        color: 'primary.main',
+        backgroundColor: isActive ? 'action.selected' : 'background.paper',
+        '&:hover': { backgroundColor: 'action.hover' }
       }}
     >
       {icon}
-      <Typography variant="caption" sx={{ color: palette.text.primary }}>
+      <Typography variant="caption" color="text.primary">
         {label}
       </Typography>
     </ButtonBase>

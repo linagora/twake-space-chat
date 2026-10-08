@@ -1,10 +1,7 @@
 import { type ReactElement } from 'react'
 
-import { Avatar, nameToColor } from '@linagora/twake-mui'
-
 import { AssistantAvatar } from '@/ds/AssistantAvatar/AssistantAvatar'
-import { AvatarInitials } from '@/ds/AvatarInitials/AvatarInitials'
-import { getInitials } from '@/ds/AvatarInitials/initials'
+import { NameAvatar } from '@/ds/NameAvatar/NameAvatar'
 
 import { useMediaUrl } from './useMediaUrl'
 
@@ -27,14 +24,16 @@ export function PersonAvatar({
    */
   isAssistant?: boolean
 }): ReactElement {
-  const initials = getInitials(name)
   const src = useMediaUrl(isAssistant ? null : mxcUrl, size * 2)
   if (isAssistant) {
     return <AssistantAvatar size={size} />
   }
   return (
-    <Avatar size={size} color={nameToColor(name)} src={src ?? undefined} alt="">
-      {inButton ? <AvatarInitials initials={initials} /> : initials}
-    </Avatar>
+    <NameAvatar
+      name={name}
+      size={size}
+      src={src ?? undefined}
+      inButton={inButton}
+    />
   )
 }

@@ -25,12 +25,7 @@ export function ImagePreview({
   onClick
 }: ImagePreviewProps): ReactElement {
   return (
-    <Tooltip
-      title={label}
-      describeChild
-      // No fade: half-faded, it fails the contrast (AA)
-      slotProps={{ transition: { timeout: 0 } }}
-    >
+    <Tooltip title={label} describeChild>
       <ButtonBase
         data-testid="image-preview"
         aria-label={label}

@@ -11,6 +11,7 @@ import {
   ListItemText
 } from '@linagora/twake-mui'
 
+import { userPermalink } from '@/domain/permalink'
 import { type RoomMemberDetail } from '@/domain/roomManagement'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { SectionTitle } from '@/ds/SectionTitle/SectionTitle'
@@ -48,9 +49,7 @@ function MemberName({ member }: { member: RoomMemberDetail }): ReactElement {
     <ContactPopover name={member.name} email={email}>
       <ContactPopover.Actions>
         <ContactPopover.EmailAction url={`mailto:${email}`} />
-        <ContactPopover.ChatAction
-          url={`https://matrix.to/#/${encodeURIComponent(member.userId)}`}
-        />
+        <ContactPopover.ChatAction url={userPermalink(member.userId)} />
       </ContactPopover.Actions>
       {text}
     </ContactPopover>

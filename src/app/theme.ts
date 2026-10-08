@@ -102,6 +102,8 @@ export const ACCESSIBLE_THEME: Partial<ThemeOptions> = {
     // of twake-mui is a function, which deepmerge would replace whole
     MuiTooltip: {
       defaultProps: {
+        // No fade: half-faded, a tip fails the contrast (AA)
+        slotProps: { transition: { timeout: 0 } },
         placement: 'top',
         enterDelay: 1000,
         enterNextDelay: 1000

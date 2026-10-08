@@ -1,14 +1,7 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
+import { eventPermalink } from '@/domain/permalink'
 
-import { buildMessageLink, makeCopyMessageLink } from './copyMessageLink'
-
-describe('buildMessageLink', () => {
-  it('builds a matrix.to link with the room and the message escaped', () => {
-    expect(buildMessageLink('!a:twake.app', '$b/c')).toBe(
-      'https://matrix.to/#/!a%3Atwake.app/%24b%2Fc'
-    )
-  })
-})
+import { makeCopyMessageLink } from './copyMessageLink'
 
 describe('copyMessageLink', () => {
   it('writes the link and tracks it, never the link itself', async () => {
@@ -41,7 +34,7 @@ describe('copyMessageLink', () => {
     expect(result).toEqual({
       ok: false,
       error: 'clipboard_refused',
-      link: buildMessageLink('!a:t', '$m')
+      link: eventPermalink('!a:t', '$m')
     })
     expect(analytics.events[0]).toMatchObject({
       name: 'message_link_copy_failed'

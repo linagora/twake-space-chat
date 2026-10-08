@@ -31,8 +31,6 @@ export function IconAction({
       // The button has its name: the tip describes, it does not name the
       // box around it
       describeChild
-      // No fade: half-faded, it fails the contrast (AA)
-      slotProps={{ transition: { timeout: 0 } }}
     >
       {/* Always in a box: a disabled button gets no pointer event, and a
           box added only then would make a new button and lose the focus */}

@@ -7,11 +7,11 @@ import { Typography } from '@linagora/twake-mui'
 export function Notice({
   title,
   help,
-  testId = 'undecryptable'
+  testId
 }: {
   title: string
   help?: string
-  testId?: string
+  testId: string
 }): ReactElement {
   return (
     <div data-testid={testId}>

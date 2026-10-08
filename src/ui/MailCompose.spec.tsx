@@ -1,7 +1,5 @@
 /** @jest-environment jsdom */
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-
-import { createTheme, ThemeProvider } from '@linagora/twake-mui'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { InMemoryChatRepository } from '@/adapters/memory/InMemoryChatRepository'
@@ -13,6 +11,7 @@ import {
   type MailComposeOutcome,
   type MailComposer
 } from '@/application/ports/MailComposer'
+import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { MailComposeHost, composeMail } from './MailCompose'
 import { ChatAppProvider } from './chatAppContext'
@@ -22,8 +21,6 @@ jest.mock('./useI18n', () => ({
 }))
 
 const MAIL = 'https://mail.twake.test'
-const theme = createTheme({ cssVariables: true })
-
 /** The composer of Twake Mail, as the port shows it: settled by the test. */
 function makeComposer(): MailComposer & {
   compose: jest.Mock
@@ -68,20 +65,18 @@ function renderHost(composer: MailComposer): InMemoryAnalytics {
     analytics,
     mailComposer: composer
   })
-  render(
-    <ThemeProvider theme={theme}>
-      <ChatAppProvider
-        value={{
-          app,
-          accountKey: '@alice:localhost',
-          userId: '@alice:localhost',
-          twakeSpaceUrl: null,
-          twakeMailUrl: MAIL
-        }}
-      >
-        <MailComposeHost />
-      </ChatAppProvider>
-    </ThemeProvider>
+  renderWithTheme(
+    <ChatAppProvider
+      value={{
+        app,
+        accountKey: '@alice:localhost',
+        userId: '@alice:localhost',
+        twakeSpaceUrl: null,
+        twakeMailUrl: MAIL
+      }}
+    >
+      <MailComposeHost />
+    </ChatAppProvider>
   )
   return analytics
 }

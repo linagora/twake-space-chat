@@ -32,7 +32,7 @@ export function VideoPreview({
         mt: 0.5,
         borderRadius: 2,
         overflow: 'hidden',
-        bgcolor: 'var(--mui-palette-action-hover)'
+        bgcolor: 'action.hover'
       }}
     >
       <Box sx={{ aspectRatio: `${String(width)} / ${String(height)}` }}>

@@ -1,40 +1,33 @@
 /** @jest-environment jsdom */
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 
-import { createTheme, ThemeProvider } from '@linagora/twake-mui'
+import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { SettingsList } from './SettingsList'
-
-const theme = createTheme({
-  cssVariables: true,
-  colorSchemes: { light: true, dark: true }
-})
 
 describe('SettingsList', () => {
   it('marks the section on screen, opens another, and signs out', () => {
     const onSelect = jest.fn()
     const onSignOut = jest.fn()
-    render(
-      <ThemeProvider theme={theme}>
-        <SettingsList
-          title="Settings"
-          profile={{ avatar: null, name: 'Alice', id: '@alice:localhost' }}
-          sections={[
-            {
-              id: 'notifications',
-              label: 'Notifications',
-              icon: null,
-              'data-testid': 'open-notifications'
-            },
-            { id: 'about', label: 'About', icon: null }
-          ]}
-          selectedId="notifications"
-          onSelect={onSelect}
-          signOutLabel="Sign out"
-          signOutIcon={null}
-          onSignOut={onSignOut}
-        />
-      </ThemeProvider>
+    renderWithTheme(
+      <SettingsList
+        title="Settings"
+        profile={{ avatar: null, name: 'Alice', id: '@alice:localhost' }}
+        sections={[
+          {
+            id: 'notifications',
+            label: 'Notifications',
+            icon: null,
+            'data-testid': 'open-notifications'
+          },
+          { id: 'about', label: 'About', icon: null }
+        ]}
+        selectedId="notifications"
+        onSelect={onSelect}
+        signOutLabel="Sign out"
+        signOutIcon={null}
+        onSignOut={onSignOut}
+      />
     )
 
     expect(screen.getByText('@alice:localhost')).toBeTruthy()
