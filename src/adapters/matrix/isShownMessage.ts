@@ -20,3 +20,23 @@ export function isShownMessage(event: MatrixEvent): boolean {
     !event.isRelation(RelationType.Reference)
   )
 }
+
+// A thread reply belongs to its thread, not to the main timeline; the root of
+// a thread stays in it (the SDK gives it its own id as root)
+export const isInMainTimeline = (event: MatrixEvent): boolean =>
+  event.threadRootId === undefined || event.threadRootId === event.getId()
+
+export function isMessage(event: MatrixEvent): boolean {
+  return isShownMessage(event) && isInMainTimeline(event)
+}
+
+/** The user is named in the message, or the whole room is (`@room`). */
+export function isMention(event: MatrixEvent, userId: string): boolean {
+  const mentions: unknown = event.getContent()['m.mentions']
+  if (typeof mentions !== 'object' || mentions === null) return false
+  const { user_ids: userIds, room } = mentions as {
+    user_ids?: unknown
+    room?: unknown
+  }
+  return room === true || (Array.isArray(userIds) && userIds.includes(userId))
+}

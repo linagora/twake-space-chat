@@ -4,8 +4,8 @@ import { type ThreadReadState } from '@/domain/readState'
 import { resolveThreadFollow, type ThreadPref } from '@/domain/threadFollow'
 
 import { isShownMessage } from './isShownMessage'
+import { isMention } from './isShownMessage'
 import { ownReadEventId } from './ownReadReceipt'
-import { isMention } from './readMainState'
 
 function readThread(
   room: Room,
