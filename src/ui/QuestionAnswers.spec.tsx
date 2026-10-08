@@ -85,7 +85,7 @@ describe('QuestionAnswers', () => {
   })
 
   it('sends « yes » or « no » as a message the user types', async () => {
-    const { chatRepository } = renderAnswers()
+    const { chatRepository, analytics } = renderAnswers()
 
     fireEvent.click(button('assistant.answerYes'))
 
@@ -93,6 +93,15 @@ describe('QuestionAnswers', () => {
       expect(chatRepository.sentMessages).toMatchObject([
         { roomId: ROOM, text: 'yes', replyToId: null }
       ])
+    })
+    // No event of its own: a message sent with the pointer
+    expect(analytics.events[0]).toEqual({
+      name: 'message_sent',
+      roomId: ROOM,
+      input: 'pointer',
+      isReply: false,
+      mentionCount: 0,
+      isBotCommand: false
     })
   })
 
@@ -140,7 +149,7 @@ describe('QuestionAnswers', () => {
   })
 
   it('sends again the message the timeline kept, not a second answer', async () => {
-    const { chatRepository } = renderAnswers()
+    const { chatRepository, analytics } = renderAnswers()
     chatRepository.failSendingWith('request_failed', '~unsent')
     fireEvent.click(button('assistant.answerNo'))
     await screen.findByRole('alert')
@@ -153,6 +162,11 @@ describe('QuestionAnswers', () => {
     })
     expect(chatRepository.sentMessages).toEqual([])
     expect(screen.queryByRole('alert')).toBe(null)
+    expect(analytics.events).toContainEqual({
+      name: 'message_retried',
+      roomId: ROOM,
+      input: 'pointer'
+    })
   })
 
   it('frees the buttons once the kept message left the timeline', async () => {
