@@ -1,8 +1,6 @@
-import { TomUserSettings } from './TomUserSettings'
+import { answer } from '@/test/http'
 
-function answer(status: number, body: unknown = {}): Response {
-  return new Response(JSON.stringify(body), { status })
-}
+import { TomUserSettings } from './TomUserSettings'
 
 describe('TomUserSettings', () => {
   const realFetch = global.fetch

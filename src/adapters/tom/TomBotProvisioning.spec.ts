@@ -1,3 +1,5 @@
+import { answer } from '@/test/http'
+
 import { TomBotProvisioning } from './TomBotProvisioning'
 
 const BOT = {
@@ -8,18 +10,6 @@ const BOT = {
 const HOME_URL = 'https://tom/_twake/v1/bots/me/home'
 const ROOM_ID = '!dm:localhost'
 const TIMING = { requestTimeoutMs: 50, retryDelayMs: 10, maxAttempts: 4 }
-
-function answer(
-  status: number,
-  body: unknown = {},
-  headers: Record<string, string> = {}
-): Response {
-  // A 204 has no body
-  return new Response(status === 204 ? null : JSON.stringify(body), {
-    status,
-    headers
-  })
-}
 
 /** A request that only ends when its signal aborts it, as `fetch` does. */
 function hang(_url: unknown, init?: RequestInit): Promise<Response> {
