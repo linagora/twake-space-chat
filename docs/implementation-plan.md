@@ -320,6 +320,57 @@ Goal: what the Flutter client and Element users expect beyond text.
 Done when: `voice-message`, `polls` and `status` e2e pass on the stack, the
 voice upload and the presence round trip pass in integration.
 
+### Phase 11. What other messengers taught us, second pick (L)
+
+Chosen by Clément on 2026-10-08 from
+`docs/research/bonnes-idees-messageries.md` (ids in brackets).
+
+- Room list: multiple selection (mark read, mute, favourite, leave)
+  [ORG-15].
+- Messages: a view of the saved messages, reachable from the rail or the
+  account menu [ORG-12]; the rooms in common on the profile of a person
+  [ORG-16]; the typing line names who types [MSG-11]; checklists next to
+  polls [THR-11].
+- Translation by Scribe [MSG-15]: « Translate » with its icon in
+  « More actions » of a message from someone else; the translation replaces
+  the text in the bubble, in italics, between quotes, with a small
+  « TRANSLATED » label and a way back to the original. Open: the Scribe
+  endpoint, and whether an encrypted room may send its text to it.
+- Transcription of voice messages [MSG-13]: in unencrypted rooms only;
+  encrypted rooms only if it runs on the device or on a service that never
+  sees the clear audio.
+- Composer: spoiler in the formatting bar (the timeline already renders
+  `data-mx-spoiler`) [MSG-23]; scheduled sending, editable until it leaves
+  [CMP-03].
+- Links: the preview drawn inside the message, not on hover, and the author
+  can remove it [CMP-09].
+- Media: clicking an image opens a viewer that moves through the images of
+  this room only, back from the latest one; the info panel tabs Media /
+  Links / Files open in it [MED-01, MED-02]; PDF preview [MED-03].
+- Do not disturb [NOT-03]: a banner at the top of the app while it is on,
+  with a text button « Turn off Do not disturb » on its right.
+- Status [NOT-04]: shown on the avatar of the author in the timeline, at the
+  bottom right.
+- Calls: screen sharing with its sound [CAL-03].
+- Encryption: verify a device or a person by QR code, next to the emoji
+  [SEC-02].
+- Session: it outlives the closing of the tab [SEC-14]. Contradicts D16: a
+  new decision first.
+- Display: text size and bubble alignment (mine on the right or all on the
+  left) [UX-02]; keyboard shortcuts with their help on `?` [UX-05];
+  resizable panes [UX-07].
+- Performance [PERF-01 to 03]: instant opening, the history at once on a
+  new device, low memory and CPU; budgets in `docs/performance.md`.
+- Accessibility [A11Y-01 to 04]: accessibility settings in one place,
+  subtitles of calls and voice messages, alternative text on sent images.
+- Already there, nothing to do: search in encrypted rooms on the web (local
+  index, D21), accent-insensitive search (`normalizeForSearch`), web push
+  (phase 6), emoji verification (phase 4), themes, compact layout and
+  12/24-hour clock (phase 2b), keyboard navigation by region (phase 8).
+- Not done: broadcast lists [MSG-29]. A broadcast channel is not one: it is
+  one room where only some post; a broadcast list sends the message into
+  each direct room, and the answers come back there.
+
 ## 5. Order and dependencies
 
 ```
@@ -347,6 +398,8 @@ that can change the plan.
 | 10 | Analytics endpoint to add in ToM: `POST /_twake/v1/analytics/events`, contract in `docs/analytics.md` (D26) | ToM team |
 | 11 | Is `meet.linagora.com` (`livekit_base_url` of the well-known) a MatrixRTC token service? Calls need one (D25) | Infra |
 | 12 | Who checks the call interoperability with the Flutter client (D25) | Mobile team |
+| 13 | Scribe for translation: its endpoint, and may an encrypted room send its text to it (phase 11) | Product owner |
+| 14 | A session that outlives the tab (phase 11) replaces D16: where the token lives | Product owner |
 
 ## 7. Risks
 
