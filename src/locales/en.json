@@ -636,7 +636,10 @@
     "invite": "Invite my assistant",
     "verifiedByTwake": "Verified by Twake",
     "recover": "Recover my assistant",
-    "recoverFailed": "My assistant could not be recovered, try again"
+    "recoverFailed": "My assistant could not be recovered, try again",
+    "activate": "Activate my assistant",
+    "activating": "Activating my assistant…",
+    "activateFailed": "My assistant could not be activated, try again"
   },
   "switcher": {
     "title": "Spotchat",

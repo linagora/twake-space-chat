@@ -20,6 +20,8 @@ import {
 } from '@linagora/twake-icons'
 import {
   Alert,
+  Button,
+  CircularProgress,
   Collapse,
   List,
   ListItemIcon,
@@ -31,6 +33,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
+import { botOf } from '@/domain/bot'
 import { type NotificationLevel } from '@/domain/notifications'
 import { computeTotalUnread, isUnread } from '@/domain/readState'
 import { normalizeForSearch } from '@/domain/search'
@@ -76,6 +79,7 @@ import { useI18n } from './useI18n'
 import {
   assistantRoomKey,
   myBotKey,
+  useActivateMyAssistant,
   useMyAssistantRoomId,
   useMyBotAnswer
 } from './useMyBot'
@@ -158,7 +162,7 @@ export function RoomList(): ReactElement {
   const { app, accountKey } = useChatApp()
   const navigate = useNavigate()
   const myBotAnswer = useMyBotAnswer()
-  const myBot = myBotAnswer === 'recovery_needed' ? null : myBotAnswer
+  const myBot = botOf(myBotAnswer)
   const queryClient = useQueryClient()
   // The direct room with the assistant: kept at the top of the list (D27)
   const assistantRoomId = useMyAssistantRoomId()
@@ -173,6 +177,10 @@ export function RoomList(): ReactElement {
       queryClient.setQueryData(assistantRoomKey(accountKey), roomId)
       void navigate(`/rooms/${encodeURIComponent(roomId)}`)
     }
+  })
+  // The user has no assistant yet: created on their request only (D88)
+  const activateAssistant = useActivateMyAssistant(roomId => {
+    void navigate(`/rooms/${encodeURIComponent(roomId)}`)
   })
   // The agent lost the identity of the assistant: only its owner asks it back
   const recoverAssistant = useMutation({
@@ -519,6 +527,19 @@ export function RoomList(): ReactElement {
             <Icon icon={Ai} size={32} />
           </IconAction>
         ) : null}
+        {myBotAnswer === 'not_activated' && app.activateMyAssistant ? (
+          <IconAction
+            size="xsmall"
+            label={t('assistant.activate')}
+            data-testid="activate-assistant"
+            disabled={activateAssistant.isPending}
+            onClick={() => {
+              activateAssistant.mutate()
+            }}
+          >
+            <Icon icon={Ai} size={32} />
+          </IconAction>
+        ) : null}
         {myBotAnswer === 'recovery_needed' && app.recoverMyAssistant ? (
           <IconAction
             size="xsmall"
@@ -574,6 +595,37 @@ export function RoomList(): ReactElement {
           ))}
         </Menu>
       </Stack>
+      {/* ToM takes about 20 s to make a new assistant */}
+      {activateAssistant.isPending ? (
+        <Alert
+          severity="info"
+          role="status"
+          icon={<CircularProgress size={20} color="inherit" aria-hidden />}
+          data-testid="assistant-activating"
+        >
+          {t('assistant.activating')}
+        </Alert>
+      ) : null}
+      {activateAssistant.isError && myBotAnswer === 'not_activated' ? (
+        <Alert
+          severity="error"
+          role="alert"
+          data-testid="assistant-activate-error"
+          action={
+            <Button
+              color="inherit"
+              size="small"
+              onClick={() => {
+                activateAssistant.mutate()
+              }}
+            >
+              {t('common.retry')}
+            </Button>
+          }
+        >
+          {t('assistant.activateFailed')}
+        </Alert>
+      ) : null}
       <Stack paddingX={2} paddingY={0.5}>
         <SearchField
           size="small"
