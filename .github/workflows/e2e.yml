@@ -1,58 +1,51 @@
-name: CI
+name: End to end
 
+# Called by the PR, push and release workflows, so that nothing is published
+# without it. No concurrency group here: a called workflow shares the caller's
+# context, so its group would cancel the caller.
 on:
-  push:
-    branches: [main]
-  pull_request:
-
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  workflow_call:
+    secrets:
+      OPENROUTER_API_KEY:
+        required: false
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  checks:
-    name: Lint, format, types, unit tests
-    # The self-hosted runners of linagora, as twake-workplace-private
-    runs-on: self-hosted
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run format:check
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
-      - name: Size budgets of the first page
-        run: npm run budget
-
   stack:
     name: Integration and end-to-end tests on the Docker stack
-    needs: checks
     # Docker, docker compose and sudo (playwright --with-deps) are there
-    runs-on: self-hosted
+    runs-on: linagora
     timeout-minutes: 60
     env:
-      # Absent on forks: the one test that asks an agent is then skipped
+      # Absent on forks: the tests that ask an agent are then skipped
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      TOM_SRC: ${{ github.workspace }}/e2e/.deps/ToM-Server
+      MEET_SRC: ${{ github.workspace }}/e2e/.deps/meet
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      # The stack builds ToM and Meet from their branches, until they are merged
+      - uses: actions/checkout@v7
+        with:
+          repository: linagora/ToM-Server
+          ref: feat/twake-chat-calls
+          path: e2e/.deps/ToM-Server
+      - uses: actions/checkout@v7
+        with:
+          repository: linto-ai/meet
+          ref: linto
+          path: e2e/.deps/meet
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: |
             package-lock.json
             e2e/package-lock.json
-      - run: npm ci
-      - run: npm ci --prefix e2e
+      - run: npm ci --no-fund
+      - run: npm ci --no-fund --prefix e2e
       - name: Install Chromium for the e2e tests
         run: npx --prefix e2e playwright-core install --with-deps chromium
       - name: Start Synapse, Dex, LDAP, ToM and the mail catcher
@@ -66,7 +59,7 @@ jobs:
         run: scripts/e2e-image.sh --reporter list
       - name: Keep the e2e artifacts of a failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: e2e-artifacts
           path: e2e/.e2e/
