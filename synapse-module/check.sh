@@ -20,6 +20,16 @@ rc_room_creation: { per_second: 1000, burst_count: 1000 }
 rc_invites:
   per_room: { per_second: 1000, burst_count: 1000 }
   per_user: { per_second: 1000, burst_count: 1000 }
+app_service_config_files: [/data/bridge.yaml]
+EOF
+# A bridge, as ToM-Bridge makes the rooms of Twake Space
+cat >"$data/bridge.yaml" <<'EOF'
+id: bridge
+url: null
+as_token: bridge-as-token
+hs_token: bridge-hs-token
+sender_localpart: bridge
+namespaces: { users: [{ exclusive: true, regex: '@bridge:localtest' }], rooms: [], aliases: [] }
 EOF
 
 start() {
@@ -70,6 +80,8 @@ off=$(room "$alice" '{"invite":["@bob:localtest","@carol:localtest","@twake-assi
 join "$bob" "$off"; join "$carol" "$off"
 api "$alice" POST "/_matrix/client/v3/rooms/$off/kick" '{"user_id":"@twake-assistant:localtest"}' >/dev/null
 space=$(room "$alice" '{"creation_content":{"type":"m.space"}}')
+bridged=$(room bridge-as-token '{"preset":"public_chat","invite":["@alice:localtest","@bob:localtest","@carol:localtest"]}')
+join "$alice" "$bridged"; join "$bob" "$bridged"; join "$carol" "$bridged"
 
 env SYNAPSE_URL=$url ADMIN_TOKEN="$admin" LISTENER=@twake-assistant:localtest \
   node "$here/invite-listener.mjs" | tail -1
@@ -77,11 +89,12 @@ expect 'dry run invites nobody' "$channel" none
 devices() { api "$alice" GET /_matrix/client/v3/devices | jq '.devices | length'; }
 before=$(devices)
 env SYNAPSE_URL=$url ADMIN_TOKEN="$admin" LISTENER=@twake-assistant:localtest \
-  node "$here/invite-listener.mjs" --apply | tail -1
+  AS_TOKENS={\"@bridge:localtest\":\"bridge-as-token\"} node "$here/invite-listener.mjs" --apply | tail -1
 [ "$(devices)" = "$before" ] && echo '✓ no device left to the inviter' ||
   { echo '✗ the inviter got a device'; exit 1; }
 expect 'channel of three' "$channel" invite
 expect 'space' "$space" invite
+expect 'room of a bridge' "$bridged" invite
 expect 'direct' "$direct" none
 expect 'encrypted' "$secret" none
 expect 'two people outside a space' "$pair" none
