@@ -1,8 +1,6 @@
-import {
-  type OpenIdToken,
-  parseGifPage,
-  TwakeProxyGifs
-} from './TwakeProxyGifs'
+import { type OpenIdToken } from '@/application/ports/Gifs'
+
+import { parseGifPage, TwakeProxyGifs } from './TwakeProxyGifs'
 
 const PROXY = 'https://proxy.example'
 

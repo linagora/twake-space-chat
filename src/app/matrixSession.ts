@@ -14,11 +14,11 @@ import {
   cryptoDatabasePrefix,
   startMatrixChat
 } from '@/adapters/matrix/startMatrixChat'
-import { type OpenIdToken } from '@/adapters/proxy/TwakeProxyGifs'
 import { type Calls } from '@/application/ports/Calls'
 import { type ChatRepository } from '@/application/ports/ChatRepository'
 import { type ConsentStore } from '@/application/ports/ConsentStore'
 import { type Encryption } from '@/application/ports/Encryption'
+import { type OpenIdToken } from '@/application/ports/Gifs'
 import { type Polls } from '@/application/ports/Polls'
 import { type Presence } from '@/application/ports/Presence'
 import { type PushPusher } from '@/application/ports/PushPusher'
