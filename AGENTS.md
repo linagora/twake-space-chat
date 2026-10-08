@@ -36,7 +36,9 @@ SSO: `src/app/embedSignIn.ts` signs in in a hidden frame, then a popup.
 Only `/embed/` may be framed (`docker/nginx/embed-headers.conf`), and
 `/oidc/callback`, whose popup Twake Space sandboxes: no COOP there. The
 history, the login request and the overlay page (`/embed/overlay.html`) come
-from `@linagora/twake-embed` through `src/app/twakeSpace.ts` (D43). Voice
+from `@linagora/twake-embed` through `src/app/twakeSpace.ts` (D43); the
+dialogs render on that overlay, over the whole page of Twake Space, through
+`SpaceOverlay` of twake-mui (D108). Voice
 messages need `allow="microphone"` on the frame of Twake Space (D54). The
 unread messages of each space go to its tab in Twake Space (`reportBadges`,
 `src/ui/EmbedBadges.tsx`, D66); the theme follows the common settings, Space

@@ -158,3 +158,14 @@ export const ACCESSIBLE_THEME: Partial<ThemeOptions> = {
     }
   }
 }
+
+/**
+ * A theme with more options on top, component by component: those of a
+ * component that both set are taken from `more`.
+ */
+export function withThemeOptions(
+  theme: Partial<ThemeOptions>,
+  more: ThemeOptions
+): Partial<ThemeOptions> {
+  return { ...theme, components: { ...theme.components, ...more.components } }
+}

@@ -59,6 +59,10 @@ export function IntentDialog({
       aria-label={title}
       // The focus goes into the iframe of Drive: the trap would take it back
       disableEnforceFocus
+      // Never on the overlay of Twake Space (D108): the iframe of the
+      // service talks to the window of its parent, and cozy-interapp listens
+      // on the window of the app
+      container={() => document.body}
       data-testid={`${name}-dialog`}
     >
       {error ? (

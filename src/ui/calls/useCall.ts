@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useReducer, useSyncExternalStore } from 'react'
 
-import { getTwakeSpace } from '@/app/twakeSpace'
+import { fillSpacePage, getTwakeSpace } from '@/app/twakeSpace'
 import { type CallControls } from '@/application/useCases/calls'
 import {
   DEFAULT_CALL_CHOICE,
@@ -66,9 +66,9 @@ export function useFullPageCall(isInCall: boolean, isEmbedded: boolean): void {
   useEffect(() => {
     const space = getTwakeSpace()
     if (!isEmbedded || !isInCall || space === null) return
-    space.fillPage(true)
+    fillSpacePage(space, true)
     return () => {
-      space.fillPage(false)
+      fillSpacePage(space, false)
     }
   }, [isEmbedded, isInCall])
 }
