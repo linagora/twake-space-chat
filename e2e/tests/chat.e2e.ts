@@ -1232,7 +1232,7 @@ test('a user chooses what a room and the account tell them', async fixtures => {
   await showRoomInfo(fixtures)
 
   // Sound and Search in a row; no Message tile: the conversation is a
-  // press away (D116)
+  // press away (D121)
   await expect(screen.getByTestId('notifications')).toBeVisible()
   await expect(screen.getByTestId('info-message')).toHaveCount(0)
 
