@@ -80,7 +80,12 @@ function callMembersOf(room: Room, now: number): CallMember[] {
 function liveMemberEvents(
   room: Room,
   now: number
-): { userId: string; deviceId: string; content: Record<string, unknown> }[] {
+): {
+  userId: string
+  deviceId: string
+  stateKey: string
+  content: Record<string, unknown>
+}[] {
   const state = liveState(room)
   const events = state?.getStateEvents(EventType.GroupCallMemberPrefix) ?? []
   return events.flatMap(event => {
@@ -101,6 +106,7 @@ function liveMemberEvents(
       {
         userId,
         deviceId: content.device_id,
+        stateKey: event.getStateKey() ?? '',
         content: event.getContent<Record<string, unknown>>()
       }
     ]
@@ -154,14 +160,45 @@ export class MatrixCalls implements Calls {
       if (event.getType() === CALL_MEMBER_TYPE) notify()
     })
     client.on(ClientEvent.Sync, (state: SyncState) => {
-      if (state === SyncState.Prepared) notify()
+      if (state !== SyncState.Prepared) return
+      notify()
+      void this.#leaveVanishedCalls()
     })
+    if (client.isInitialSyncComplete()) void this.#leaveVanishedCalls()
     client.matrixRTC.on(MatrixRTCSessionManagerEvents.SessionStarted, notify)
     client.matrixRTC.on(MatrixRTCSessionManagerEvents.SessionEnded, notify)
   }
 
   fetchFocusUrl(): Promise<string | null> {
     return this.#focusUrl()
+  }
+
+  /**
+   * At start, this device is in no call: a membership of it left by a page
+   * that closed or crashed mid-call would keep the call going for hours on
+   * a homeserver without delayed events (MSC4140), so that no new call of
+   * the room rings. Its device ends it.
+   */
+  // ponytail: other devices' leftovers stay until they start again; the
+  // delayed events of the homeserver end them all within seconds
+  async #leaveVanishedCalls(): Promise<void> {
+    const userId = this.#client.getUserId()
+    const deviceId = this.#client.getDeviceId()
+    const now = Date.now()
+    for (const room of this.#client.getRooms()) {
+      if (this.#client.matrixRTC.getRoomSession(room).isJoined()) continue
+      for (const member of liveMemberEvents(room, now)) {
+        if (member.userId !== userId || member.deviceId !== deviceId) continue
+        await this.#client
+          .sendStateEvent(
+            room.roomId,
+            CALL_MEMBER_TYPE as never,
+            {} as never,
+            member.stateKey
+          )
+          .catch(() => undefined)
+      }
+    }
   }
 
   async fetchCallServer(
@@ -285,6 +322,13 @@ export class MatrixCalls implements Calls {
     return () => {
       session.off(MatrixRTCSessionEvent.EncryptionKeyChanged, onKey)
     }
+  }
+
+  fetchIsJoined(roomId: string): Promise<boolean> {
+    const room = this.#client.getRoom(roomId)
+    return Promise.resolve(
+      room ? this.#client.matrixRTC.getRoomSession(room).isJoined() : false
+    )
   }
 
   async saveLeave(roomId: string): Promise<void> {

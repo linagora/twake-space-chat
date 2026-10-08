@@ -214,6 +214,10 @@ export function makeCallControls(deps: {
         isVideo: choice.withCamera,
         input
       })
+      // Held by another tab of this device: joining here would drop it
+      if (session?.roomId !== roomId && (await calls.fetchIsJoined(roomId))) {
+        return fail(roomId, 'joined_elsewhere')
+      }
       if (session) await callMedia.disconnect()
       const media = await connectMedia(roomId, choice)
       if (!media.ok) return fail(roomId, media.error)

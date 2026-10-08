@@ -2673,3 +2673,24 @@ The menu of a message offers « Copy message », with the copy icon, before
 (`message_copied`), or says the browser refused. A message without text (a
 file alone, an undecryptable one) has no such entry. Several messages at
 once are still copied from the selection mode, with author and time.
+
+## D131. A call is held by one page of a device, and a vanished page leaves its call (asked by Clément, 2026-10-09; completes D25, D127)
+
+Seen on the dev cluster (2026-10-08, « Product launch »): rings went on after
+the call, and a click on the camera of a room whose call had just ended
+started a new encrypted call that rang twelve people. The Synapse of the
+dev cluster has no delayed events (MSC4140, `docs/deploy-calls.md`): the
+membership of a page that closes or crashes mid-call stays up to 4 h, and
+no new call of that room rings. Clément: only lasting fixes, no hand patch
+of the cluster.
+
+- **Answer**: a call that ended before the click is not joined (answering
+  would start one of its own, encrypted, ringing everyone); the ring goes.
+- **One page per device**: every tab and frame of a device shares one
+  Matrix client and one LiveKit identity, and LiveKit drops the older
+  connection. Joining a call this device holds from another page is refused
+  (`joined_elsewhere`), the first page stays in the call.
+- **Left-over membership**: at start, the device ends the memberships of
+  its own in calls it is not in (`MatrixCalls`). Those of other devices end
+  when they start again, or within seconds once the homeserver has
+  `max_event_delay_duration`, which stays the fix of the server side.

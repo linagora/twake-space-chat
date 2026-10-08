@@ -17,6 +17,8 @@ export type CallError =
   | 'token_failed'
   | 'media_failed'
   | 'connection_failed'
+  /** This device is in the call from another tab or frame. */
+  | 'joined_elsewhere'
 
 export type CallMediaKind = 'microphone' | 'camera' | 'screen'
 

@@ -668,6 +668,7 @@
       "token_failed": "Il server delle chiamate ha rifiutato la chiamata. Riprova tra un momento.",
       "media_failed": "Impossibile aprire il microfono o la fotocamera. Controlla i permessi del browser.",
       "connection_failed": "Il server delle chiamate non è raggiungibile.",
+      "joined_elsewhere": "Sei già in questa chiamata in un’altra scheda.",
       "meet_failed": "Il servizio di chiamata non è riuscito a farlo. Riprova tra un istante.",
       "meet_forbidden": "Il servizio di chiamata non lo ha consentito."
     },
