@@ -185,19 +185,25 @@ describe('MatrixChatRepository', () => {
     it('has none when the timeline starts at the creation of the room', async () => {
       const repository = await withTimeline(EventType.RoomCreate, 'p1')
 
-      expect(await repository.fetchHasOlderMessages(ROOM_ID)).toBe(false)
+      expect(await repository.timelines.fetchHasOlderMessages(ROOM_ID)).toBe(
+        false
+      )
     })
 
     it('has some when the timeline stops before the creation and a token is left', async () => {
       const repository = await withTimeline(EventType.RoomMessage, 'p1')
 
-      expect(await repository.fetchHasOlderMessages(ROOM_ID)).toBe(true)
+      expect(await repository.timelines.fetchHasOlderMessages(ROOM_ID)).toBe(
+        true
+      )
     })
 
     it('has none without a token', async () => {
       const repository = await withTimeline(EventType.RoomMessage, null)
 
-      expect(await repository.fetchHasOlderMessages(ROOM_ID)).toBe(false)
+      expect(await repository.timelines.fetchHasOlderMessages(ROOM_ID)).toBe(
+        false
+      )
     })
   })
 })
