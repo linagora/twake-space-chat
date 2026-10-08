@@ -460,6 +460,17 @@
       "compact": "Kompakt",
       "comfortable": "Komfortabel"
     },
+    "textSize": "Textgröße",
+    "textSizeChoice": {
+      "small": "Klein",
+      "normal": "Normal",
+      "large": "Groß"
+    },
+    "align": "Nachrichten",
+    "alignChoice": {
+      "ownRight": "Meine rechts",
+      "left": "Alle links"
+    },
     "title": "Anzeige",
     "clock": "Uhrzeit",
     "clockChoice": {
@@ -472,6 +483,7 @@
     "languageShared": "Ihre Sprache kommt aus den Twake-Einstellungen, die alle Twake-Apps teilen."
   },
   "frame": {
+    "offline": "Sie sind offline. Der Chat wird aktualisiert, sobald die Verbindung wieder da ist.",
     "skip": "Zur Unterhaltung springen",
     "rail": "Bereiche",
     "contacts": "Kontakte",
