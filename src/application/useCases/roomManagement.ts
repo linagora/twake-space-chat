@@ -186,6 +186,83 @@ export function makeRemoveMember({
     )
 }
 
+export type BanMember = (
+  roomId: string,
+  userId: string,
+  reason: string,
+  input: InputMethod
+) => Promise<Result<RoomManagementError>>
+
+export function makeBanMember({ roomManagement, analytics }: Deps): BanMember {
+  return (roomId, userId, reason, input) =>
+    tracked(
+      analytics,
+      { name: 'member_banned', roomId, input },
+      () => roomManagement.saveMemberBan(roomId, userId, nonBlank(reason)),
+      errorCode => ({ name: 'member_ban_failed', roomId, errorCode })
+    )
+}
+
+export type UnbanMember = (
+  roomId: string,
+  userId: string,
+  input: InputMethod
+) => Promise<Result<RoomManagementError>>
+
+export function makeUnbanMember({
+  roomManagement,
+  analytics
+}: Deps): UnbanMember {
+  return (roomId, userId, input) =>
+    tracked(
+      analytics,
+      { name: 'member_unbanned', roomId, input },
+      () => roomManagement.saveMemberUnban(roomId, userId),
+      errorCode => ({ name: 'member_unban_failed', roomId, errorCode })
+    )
+}
+
+/** Read-only: the level just below the one that posts; back: the default. */
+export type SetMemberReadOnly = (
+  roomId: string,
+  userId: string,
+  readOnly: boolean,
+  permissions: Pick<RoomPermissions, 'readOnlyLevel' | 'defaultLevel'>,
+  input: InputMethod
+) => Promise<Result<RoomManagementError>>
+
+export function makeSetMemberReadOnly({
+  roomManagement,
+  analytics
+}: Deps): SetMemberReadOnly {
+  return (roomId, userId, readOnly, permissions, input) =>
+    tracked(
+      analytics,
+      { name: 'member_read_only_changed', roomId, readOnly, input },
+      () =>
+        roomManagement.saveMemberLevel(
+          roomId,
+          userId,
+          readOnly ? permissions.readOnlyLevel : permissions.defaultLevel
+        ),
+      errorCode => ({
+        name: 'member_read_only_change_failed',
+        roomId,
+        errorCode
+      })
+    )
+}
+
+export type FetchBannedMembers = (
+  roomId: string
+) => Promise<readonly RoomMemberDetail[]>
+
+export function makeFetchBannedMembers({
+  roomManagement
+}: Pick<Deps, 'roomManagement'>): FetchBannedMembers {
+  return roomId => roomManagement.fetchBannedMembers(roomId)
+}
+
 export type SetMemberRole = (
   roomId: string,
   userId: string,

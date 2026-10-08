@@ -4,26 +4,41 @@ import { useState, type ReactElement } from 'react'
 import { Cross, Icon, PersonAdd } from '@linagora/twake-icons'
 import {
   Alert,
+  Button,
   ContactPopover,
   List,
   ListItem,
   ListItemButton,
   ListItemIcon,
   ListItemText,
+  Menu,
+  MenuItem,
   Typography
 } from '@linagora/twake-mui'
 
 import { userPermalink } from '@/domain/permalink'
-import { canManageMember, type RoomMemberDetail } from '@/domain/roomManagement'
+import {
+  canBanMember,
+  canManageMember,
+  canSetReadOnly,
+  type RoomMemberDetail
+} from '@/domain/roomManagement'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { Stack } from '@/ds/Stack/Stack'
+import { MoreVert } from '@/ds/icons'
 
 import { AddMembersDialog } from './AddMembersDialog'
 import { ConfirmDialog } from './ConfirmDialog'
 import { PersonAvatar } from './PersonAvatar'
+import { ReasonDialog } from './ReasonDialog'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
-import { chatKeys, membersQuery, permissionsQuery } from './queries'
+import {
+  bannedQuery,
+  chatKeys,
+  membersQuery,
+  permissionsQuery
+} from './queries'
 import { useI18n } from './useI18n'
 import { useIsMyAssistant } from './useMyBot'
 import { usePerson } from './usePerson'
@@ -69,9 +84,15 @@ export function RoomMembers({ roomId }: { roomId: string }): ReactElement {
   const { app, accountKey, userId } = useChatApp()
   const queryClient = useQueryClient()
   const [removing, setRemoving] = useState<RoomMemberDetail | null>(null)
+  const [banning, setBanning] = useState<RoomMemberDetail | null>(null)
+  const [menu, setMenu] = useState<{
+    anchor: HTMLElement
+    member: RoomMemberDetail
+  } | null>(null)
   const [isAdding, setIsAdding] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const { data: members = [] } = useQuery(membersQuery(app, accountKey, roomId))
+  const { data: banned = [] } = useQuery(bannedQuery(app, accountKey, roomId))
   const { data: permissions } = useQuery(
     permissionsQuery(app, accountKey, roomId)
   )
@@ -128,17 +149,45 @@ export function RoomMembers({ roomId }: { roomId: string }): ReactElement {
             data-testid="member"
             divider
             secondaryAction={
-              permissions &&
-              canManageMember(member, permissions, member.userId === userId) ? (
-                <IconAction
-                  size="small"
-                  label={t('members.remove', { name: member.name })}
-                  onClick={() => {
-                    setRemoving(member)
-                  }}
-                >
-                  <Icon icon={Cross} size={14} />
-                </IconAction>
+              permissions ? (
+                <Stack direction="row" align="center">
+                  {canBanMember(
+                    member,
+                    permissions,
+                    member.userId === userId
+                  ) ||
+                  canSetReadOnly(
+                    member,
+                    permissions,
+                    member.userId === userId
+                  ) ? (
+                    <IconAction
+                      size="small"
+                      label={t('members.moreFor', { name: member.name })}
+                      data-testid="member-menu"
+                      onClick={event => {
+                        setMenu({ anchor: event.currentTarget, member })
+                      }}
+                    >
+                      <Icon icon={MoreVert} size={14} />
+                    </IconAction>
+                  ) : null}
+                  {canManageMember(
+                    member,
+                    permissions,
+                    member.userId === userId
+                  ) ? (
+                    <IconAction
+                      size="small"
+                      label={t('members.remove', { name: member.name })}
+                      onClick={() => {
+                        setRemoving(member)
+                      }}
+                    >
+                      <Icon icon={Cross} size={14} />
+                    </IconAction>
+                  ) : null}
+                </Stack>
               ) : null
             }
           >
@@ -152,17 +201,131 @@ export function RoomMembers({ roomId }: { roomId: string }): ReactElement {
               <Stack grow>
                 <MemberName member={member} />
               </Stack>
-              {member.role === 'member' && !member.isInvited ? null : (
+              {member.role === 'member' &&
+              !member.isInvited &&
+              !member.isReadOnly ? null : (
                 <Typography variant="body2" color="text.secondary">
                   {member.isInvited
                     ? t('members.invited')
-                    : t(`members.role.${member.role}`)}
+                    : member.isReadOnly
+                      ? t('members.readOnly')
+                      : t(`members.role.${member.role}`)}
                 </Typography>
               )}
             </Stack>
           </ListItem>
         ))}
       </List>
+      {banned.length > 0 ? (
+        <Stack data-testid="banned-members">
+          <Stack paddingX={2} paddingY={1}>
+            <Typography variant="subtitle2" component="h3">
+              {t('members.banned')}
+            </Typography>
+          </Stack>
+          <List>
+            {banned.map(member => (
+              <ListItem
+                key={member.userId}
+                data-testid="banned-member"
+                divider
+                secondaryAction={
+                  permissions?.canBan ? (
+                    <Button
+                      size="small"
+                      aria-label={t('members.unbanName', { name: member.name })}
+                      onClick={() => {
+                        setProblem(null)
+                        void app
+                          .unbanMember(roomId, member.userId, 'pointer')
+                          .then(report)
+                      }}
+                    >
+                      {t('members.unban')}
+                    </Button>
+                  ) : null
+                }
+              >
+                <Stack direction="row" align="center" gap={2} grow>
+                  <PersonAvatar
+                    name={member.name}
+                    mxcUrl={member.avatarUrl}
+                    size={48}
+                  />
+                  <Stack grow>
+                    <MemberName member={member} />
+                  </Stack>
+                </Stack>
+              </ListItem>
+            ))}
+          </List>
+        </Stack>
+      ) : null}
+      <Menu
+        anchorEl={menu?.anchor}
+        open={menu !== null}
+        onClose={() => {
+          setMenu(null)
+        }}
+      >
+        {menu && permissions && canSetReadOnly(menu.member, permissions, false)
+          ? [
+              <MenuItem
+                key="read-only"
+                data-testid="member-read-only"
+                onClick={() => {
+                  const target = menu.member
+                  setMenu(null)
+                  setProblem(null)
+                  void app
+                    .setMemberReadOnly(
+                      roomId,
+                      target.userId,
+                      !target.isReadOnly,
+                      permissions,
+                      'pointer'
+                    )
+                    .then(report)
+                }}
+              >
+                {menu.member.isReadOnly
+                  ? t('members.allowToPost')
+                  : t('members.makeReadOnly')}
+              </MenuItem>
+            ]
+          : null}
+        {menu && permissions && canBanMember(menu.member, permissions, false)
+          ? [
+              <MenuItem
+                key="ban"
+                data-testid="member-ban"
+                onClick={() => {
+                  setBanning(menu.member)
+                  setMenu(null)
+                }}
+              >
+                {t('members.ban')}
+              </MenuItem>
+            ]
+          : null}
+      </Menu>
+      {banning ? (
+        <ReasonDialog
+          title={t('members.banTitle', { name: banning.name })}
+          text={t('members.banText')}
+          label={t('members.banReason')}
+          confirmLabel={t('members.ban')}
+          onClose={() => {
+            setBanning(null)
+          }}
+          onConfirm={reason => {
+            setProblem(null)
+            void app
+              .banMember(roomId, banning.userId, reason, 'pointer')
+              .then(report)
+          }}
+        />
+      ) : null}
       {isAdding ? (
         <AddMembersDialog
           roomId={roomId}

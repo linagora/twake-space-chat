@@ -304,7 +304,18 @@
     },
     "add": "Thêm thành viên",
     "searchContacts": "Tìm liên hệ",
-    "addSubmit": "Thêm"
+    "addSubmit": "Thêm",
+    "moreFor": "Thao tác cho %{name}",
+    "readOnly": "Chỉ đọc",
+    "makeReadOnly": "Đặt chỉ đọc",
+    "allowToPost": "Cho phép nhắn",
+    "ban": "Cấm",
+    "banTitle": "Cấm %{name}?",
+    "banText": "Họ rời phòng và không thể tham gia lại cho đến khi bỏ cấm.",
+    "banReason": "Lý do (tùy chọn)",
+    "banned": "Đã bị cấm",
+    "unban": "Bỏ cấm",
+    "unbanName": "Bỏ cấm %{name}"
   },
   "settings": {
     "appearance": "Giao diện",

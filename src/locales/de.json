@@ -304,7 +304,18 @@
     },
     "add": "Mitglieder hinzufügen",
     "searchContacts": "Kontakte suchen",
-    "addSubmit": "Hinzufügen"
+    "addSubmit": "Hinzufügen",
+    "moreFor": "Aktionen für %{name}",
+    "readOnly": "Nur lesen",
+    "makeReadOnly": "Auf Nur-Lesen setzen",
+    "allowToPost": "Schreiben erlauben",
+    "ban": "Sperren",
+    "banTitle": "%{name} sperren?",
+    "banText": "Die Person verlässt den Raum und kann nicht beitreten, bis die Sperre aufgehoben wird.",
+    "banReason": "Grund (optional)",
+    "banned": "Gesperrt",
+    "unban": "Sperre aufheben",
+    "unbanName": "Sperre von %{name} aufheben"
   },
   "settings": {
     "appearance": "Darstellung",

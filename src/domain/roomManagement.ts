@@ -47,6 +47,10 @@ export interface RoomMemberDetail {
   isInvited: boolean
   /** Announces commands in the room (MSC4332), or its id says so. */
   isBot: boolean
+  /** Below the level that posts: reads, never writes. */
+  isReadOnly: boolean
+  /** Creator of the room (room v12): never banned, above every level. */
+  isCreator: boolean
 }
 
 /** The power level that gives a role. */
@@ -69,6 +73,14 @@ export interface RoomPermissions {
   canInvite: boolean
   /** Remove a member of a lower level. */
   canRemove: boolean
+  /** Ban a member of a lower level. */
+  canBan: boolean
+  /** Change the power level of a member of a lower level. */
+  canSetLevels: boolean
+  /** The level of a read-only member: just below the one that posts. */
+  readOnlyLevel: number
+  /** The level of a member who posts, set back by « Allow to post ». */
+  defaultLevel: number
   /** Name, topic and avatar. */
   canEditSettings: boolean
   /** Add rooms to it, when it is a space. */
@@ -99,9 +111,41 @@ export function canManageMember(
   )
 }
 
+/** The user may ban this member: someone else, of a lower level, not a creator. */
+export function canBanMember(
+  member: RoomMemberDetail,
+  permissions: RoomPermissions,
+  isSelf: boolean
+): boolean {
+  return (
+    !isSelf &&
+    permissions.canBan &&
+    !member.isCreator &&
+    member.powerLevel < permissions.ownPowerLevel
+  )
+}
+
+/** The user may make this member read-only, or let them post again. */
+export function canSetReadOnly(
+  member: RoomMemberDetail,
+  permissions: RoomPermissions,
+  isSelf: boolean
+): boolean {
+  return (
+    !isSelf &&
+    permissions.canSetLevels &&
+    !member.isCreator &&
+    member.powerLevel < permissions.ownPowerLevel
+  )
+}
+
 export const NO_PERMISSIONS: RoomPermissions = {
   canInvite: false,
   canRemove: false,
+  canBan: false,
+  canSetLevels: false,
+  readOnlyLevel: -1,
+  defaultLevel: 0,
   canEditSettings: false,
   canAddChildren: false,
   ownPowerLevel: 0,

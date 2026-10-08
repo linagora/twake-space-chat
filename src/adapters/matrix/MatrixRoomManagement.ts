@@ -6,7 +6,8 @@ import {
   RoomType,
   Visibility,
   type ICreateRoomOpts,
-  type MatrixClient
+  type MatrixClient,
+  type Room
 } from 'matrix-js-sdk'
 
 import {
@@ -38,6 +39,35 @@ const ENCRYPTION_STATE = {
 /** Rooms of the public directory shown for one search. */
 const PUBLIC_ROOMS_LIMIT = 20
 
+/** The content of `m.room.power_levels`, empty when the room has none. */
+function powerLevelsOf(room: Room): Record<string, unknown> {
+  return (
+    liveState(room)
+      ?.getStateEvents(EventType.RoomPowerLevels, '')
+      ?.getContent() ?? {}
+  )
+}
+
+/** Creators of a room v12: they sit above every power level and are never banned. */
+function creatorsOf(room: Room): Set<string> {
+  const create = liveState(room)?.getStateEvents(EventType.RoomCreate, '')
+  const content = create?.getContent()
+  const version = String(content?.room_version ?? '1')
+  const isV12 = Number.parseInt(version, 10) >= 12 || version.includes('hydra')
+  const extra: unknown = content?.additional_creators
+  const sender = create?.getSender()
+  return new Set(
+    isV12
+      ? [
+          ...(sender ? [sender] : []),
+          ...(Array.isArray(extra)
+            ? extra.filter((id): id is string => typeof id === 'string')
+            : [])
+        ]
+      : []
+  )
+}
+
 /** The server part of a room id, for `via` when joining through a space. */
 function serverOf(id: string): string {
   return id.slice(id.indexOf(':') + 1)
@@ -66,6 +96,7 @@ import { BOT_COMMANDS_TYPES, isBotMember } from './botCommands'
 import { liveState } from './liveState'
 import { displayNameOf, roomLabel, toPerson } from './members'
 import { POLL_RESPONSE } from './polls'
+import { readPowerLevel } from './powerLevels'
 import { readDirectRooms } from './roomFlags'
 import { THREAD_RESOLVED } from './threadResolved'
 
@@ -295,6 +326,21 @@ export class MatrixRoomManagement implements RoomManagement {
     return attempt(() => this.#client.kick(roomId, userId))
   }
 
+  saveMemberBan(
+    roomId: string,
+    userId: string,
+    reason: string | null
+  ): Promise<Result<RoomManagementError>> {
+    return attempt(() => this.#client.ban(roomId, userId, reason ?? undefined))
+  }
+
+  saveMemberUnban(
+    roomId: string,
+    userId: string
+  ): Promise<Result<RoomManagementError>> {
+    return attempt(() => this.#client.unban(roomId, userId))
+  }
+
   saveMemberLevel(
     roomId: string,
     userId: string,
@@ -308,6 +354,8 @@ export class MatrixRoomManagement implements RoomManagement {
     if (!room) return []
     // Sliding sync loads members lazily: the list needs the full one
     await room.loadMembersIfNeeded().catch(() => undefined)
+    const eventsDefault = readPowerLevel(powerLevelsOf(room), 'events_default')
+    const creators = creatorsOf(room)
     return room
       .getMembers()
       .filter(
@@ -320,11 +368,36 @@ export class MatrixRoomManagement implements RoomManagement {
         powerLevel: member.powerLevel,
         role: computeRole(member.powerLevel),
         isInvited: member.membership === KnownMembership.Invite,
-        isBot: isBotMember(room, member.userId)
+        isBot: isBotMember(room, member.userId),
+        isReadOnly: member.powerLevel < eventsDefault,
+        isCreator: creators.has(member.userId)
       }))
       .sort(
         (a, b) => b.powerLevel - a.powerLevel || a.name.localeCompare(b.name)
       )
+  }
+
+  async fetchBannedMembers(
+    roomId: string
+  ): Promise<readonly RoomMemberDetail[]> {
+    const room = this.#client.getRoom(roomId)
+    if (!room) return []
+    await room.loadMembersIfNeeded().catch(() => undefined)
+    const eventsDefault = readPowerLevel(powerLevelsOf(room), 'events_default')
+    const creators = creatorsOf(room)
+    return room
+      .getMembers()
+      .filter(member => member.membership === KnownMembership.Ban)
+      .map(member => ({
+        ...toPerson(member),
+        powerLevel: member.powerLevel,
+        role: computeRole(member.powerLevel),
+        isInvited: false,
+        isBot: false,
+        isReadOnly: member.powerLevel < eventsDefault,
+        isCreator: creators.has(member.userId)
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name))
   }
 
   fetchPermissions(roomId: string): Promise<RoomPermissions> {
@@ -338,6 +411,11 @@ export class MatrixRoomManagement implements RoomManagement {
       canInvite: !isManagedBySpace && room.canInvite(userId),
       canRemove:
         !isManagedBySpace && state.hasSufficientPowerLevelFor('kick', level),
+      canBan:
+        !isManagedBySpace && state.hasSufficientPowerLevelFor('ban', level),
+      canSetLevels: state.maySendStateEvent(EventType.RoomPowerLevels, userId),
+      readOnlyLevel: readPowerLevel(powerLevelsOf(room), 'events_default') - 1,
+      defaultLevel: readPowerLevel(powerLevelsOf(room), 'users_default'),
       canEditSettings: state.maySendStateEvent(EventType.RoomName, userId),
       canAddChildren:
         room.isSpaceRoom() &&

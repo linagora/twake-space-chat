@@ -304,7 +304,18 @@
     },
     "add": "Ajouter des membres",
     "searchContacts": "Rechercher des contacts",
-    "addSubmit": "Ajouter"
+    "addSubmit": "Ajouter",
+    "moreFor": "Actions pour %{name}",
+    "readOnly": "Lecture seule",
+    "makeReadOnly": "Passer en lecture seule",
+    "allowToPost": "Autoriser à écrire",
+    "ban": "Bannir",
+    "banTitle": "Bannir %{name} ?",
+    "banText": "Cette personne quitte le salon et ne peut pas le rejoindre tant que le bannissement n'est pas levé.",
+    "banReason": "Motif (facultatif)",
+    "banned": "Bannis",
+    "unban": "Débannir",
+    "unbanName": "Débannir %{name}"
   },
   "settings": {
     "appearance": "Apparence",

@@ -103,6 +103,30 @@ export class InMemoryRoomManagement implements RoomManagement {
     return this.#write(() => this.removed.push({ roomId, userId }))
   }
 
+  readonly banned: { roomId: string; userId: string; reason: string | null }[] =
+    []
+  readonly unbanned: { roomId: string; userId: string }[] = []
+  bannedMembers = new Map<string, RoomMemberDetail[]>()
+
+  saveMemberBan(
+    roomId: string,
+    userId: string,
+    reason: string | null
+  ): Promise<Result<RoomManagementError>> {
+    return this.#write(() => this.banned.push({ roomId, userId, reason }))
+  }
+
+  saveMemberUnban(
+    roomId: string,
+    userId: string
+  ): Promise<Result<RoomManagementError>> {
+    return this.#write(() => this.unbanned.push({ roomId, userId }))
+  }
+
+  fetchBannedMembers(roomId: string): Promise<readonly RoomMemberDetail[]> {
+    return Promise.resolve(this.bannedMembers.get(roomId) ?? [])
+  }
+
   readonly levels: { roomId: string; userId: string; powerLevel: number }[] = []
 
   saveMemberLevel(

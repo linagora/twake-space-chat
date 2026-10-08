@@ -304,7 +304,18 @@
     },
     "add": "Aggiungi membri",
     "searchContacts": "Cerca contatti",
-    "addSubmit": "Aggiungi"
+    "addSubmit": "Aggiungi",
+    "moreFor": "Azioni per %{name}",
+    "readOnly": "Sola lettura",
+    "makeReadOnly": "Imposta come sola lettura",
+    "allowToPost": "Consenti di scrivere",
+    "ban": "Bandisci",
+    "banTitle": "Bandire %{name}?",
+    "banText": "Lascia la stanza e non può rientrare finché il ban non viene revocato.",
+    "banReason": "Motivo (facoltativo)",
+    "banned": "Bannati",
+    "unban": "Revoca il ban",
+    "unbanName": "Revoca il ban di %{name}"
   },
   "settings": {
     "appearance": "Aspetto",

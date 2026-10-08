@@ -39,6 +39,15 @@ export interface RoomManagement {
     roomId: string,
     userId: string
   ): Promise<Result<RoomManagementError>>
+  saveMemberBan(
+    roomId: string,
+    userId: string,
+    reason: string | null
+  ): Promise<Result<RoomManagementError>>
+  saveMemberUnban(
+    roomId: string,
+    userId: string
+  ): Promise<Result<RoomManagementError>>
   saveMemberLevel(
     roomId: string,
     userId: string,
@@ -46,6 +55,8 @@ export interface RoomManagement {
   ): Promise<Result<RoomManagementError>>
   /** Joined and invited members, highest level first. */
   fetchMembers(roomId: string): Promise<readonly RoomMemberDetail[]>
+  /** The members banned from the room. */
+  fetchBannedMembers(roomId: string): Promise<readonly RoomMemberDetail[]>
   fetchPermissions(roomId: string): Promise<RoomPermissions>
   saveRoomSettings(
     roomId: string,
