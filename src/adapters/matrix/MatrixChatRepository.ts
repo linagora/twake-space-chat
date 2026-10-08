@@ -18,7 +18,7 @@ import {
   EventTimeline,
   type MatrixClient,
   MatrixError,
-  MatrixEvent,
+  type MatrixEvent,
   type Room as ClientRoom,
   RoomEvent,
   RoomMemberEvent,
@@ -133,6 +133,7 @@ import {
   MARKED_UNREAD_TYPES,
   MATRIX_TAGS,
   readNotificationLevel,
+  readDirectRooms,
   readNotificationSettings,
   readRoomTag
 } from './roomFlags'
@@ -846,14 +847,16 @@ export class MatrixChatRepository implements ChatRepository {
   readonly #fetchedEvents = new Map<string, MatrixEvent>()
 
   async #findEvent(
-    room: ClientRoom,
+    roomId: string,
     eventId: string
   ): Promise<MatrixEvent | null> {
-    const held = room.findEventById(eventId) ?? this.#fetchedEvents.get(eventId)
+    const held =
+      this.#client.getRoom(roomId)?.findEventById(eventId) ??
+      this.#fetchedEvents.get(eventId)
     if (held) return held
     try {
       const event = this.#client.getEventMapper()(
-        await this.#client.fetchRoomEvent(room.roomId, eventId)
+        await this.#client.fetchRoomEvent(roomId, eventId)
       )
       await this.#client.decryptEventIfNeeded(event)
       this.#fetchedEvents.set(eventId, event)
@@ -887,7 +890,7 @@ export class MatrixChatRepository implements ChatRepository {
     const ids = this.#pinnedIds(room)
     // The last pinned is the last of the list (as Element writes it)
     const events = await Promise.all(
-      ids.toReversed().map(id => this.#findEvent(room, id))
+      ids.toReversed().map(id => this.#findEvent(room.roomId, id))
     )
     return {
       messages: events
@@ -1152,16 +1155,7 @@ export class MatrixChatRepository implements ChatRepository {
   }
 
   #directRoomIds(): Set<string> {
-    const content: unknown = this.#client
-      .getAccountData(EventType.Direct)
-      ?.getContent()
-    return new Set(
-      typeof content === 'object' && content !== null
-        ? Object.values(content)
-            .flat()
-            .filter((id): id is string => typeof id === 'string')
-        : []
-    )
+    return new Set(Object.values(readDirectRooms(this.#client)).flat())
   }
 
   fetchSpaceRooms(spaceId: string): Promise<readonly Room[]> {
@@ -1496,18 +1490,6 @@ export class MatrixChatRepository implements ChatRepository {
     )
   }
 
-  /** An event the server has and the client has not loaded; null if none. */
-  async #fetchEvent(
-    roomId: string,
-    eventId: string
-  ): Promise<MatrixEvent | null> {
-    try {
-      return new MatrixEvent(await this.#client.fetchRoomEvent(roomId, eventId))
-    } catch {
-      return null
-    }
-  }
-
   /** In the account data, so that it follows the user from device to device. */
   fetchPrivateReceipts(): Promise<boolean> {
     return Promise.resolve(this.#isPrivateReceipts())
@@ -1538,15 +1520,12 @@ export class MatrixChatRepository implements ChatRepository {
     roomId: string,
     targets: readonly ReceiptTarget[]
   ): Promise<Result<SaveReadReceiptsError>> {
-    const room = this.#client.getRoom(roomId)
     try {
       for (const target of targets) {
         // The SDK derives the thread of the receipt from the event itself.
         // The last reply of a thread may be known from its summary only
         // (the thread not loaded yet): the event is then fetched
-        const event =
-          room?.findEventById(target.eventId) ??
-          (await this.#fetchEvent(roomId, target.eventId))
+        const event = await this.#findEvent(roomId, target.eventId)
         if (!event) return { ok: false, error: 'event_not_found' }
         await this.#client.sendReadReceipt(
           event,
