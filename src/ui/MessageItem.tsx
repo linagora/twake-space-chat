@@ -54,7 +54,7 @@ import { useI18n } from './useI18n'
 import { type MessageActions } from './useMessageActions'
 import { useIsMyAssistant } from './useMyBot'
 
-const AVATAR_SIZE = 40
+export const AVATAR_SIZE = 40
 
 /** The largest side of an image in the timeline, in pixels. */
 const PREVIEW_SIDE = 320
@@ -71,7 +71,7 @@ const voiceBars = (waveform: readonly number[]): number[] =>
         value => value / MAX_WAVEFORM_VALUE
       )
 
-function MessageToolbarFor({
+export function MessageToolbarFor({
   actions,
   onStartThread
 }: {
