@@ -46,10 +46,6 @@ import { useI18n } from './useI18n'
 import { useIsMyAssistant } from './useMyBot'
 import { usePerson } from './usePerson'
 
-/** Shown at most: a large channel lists its first members. */
-// ponytail: a « show all » with paging when channels of thousands appear
-const SHOWN_MEMBERS = 50
-
 const ROLE_ACTION = {
   admin: 'members.makeAdmin',
   moderator: 'members.makeModerator',
@@ -155,7 +151,7 @@ export function RoomMembers({ roomId }: { roomId: string }): ReactElement {
             </ListItemButton>
           </ListItem>
         ) : null}
-        {members.slice(0, SHOWN_MEMBERS).map(member => (
+        {members.map(member => (
           <ListItem
             key={member.userId}
             data-testid="member"

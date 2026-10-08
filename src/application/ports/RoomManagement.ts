@@ -21,6 +21,9 @@ export type RoomManagementError =
   | 'request_failed'
   /** The address of a new Broadcast is another room's (D90). */
   | 'address_taken'
+  /** An invitee banned from the room, or already in it. */
+  | 'banned'
+  | 'already_member'
 
 /**
  * Creating, joining, leaving rooms and managing their members and settings:

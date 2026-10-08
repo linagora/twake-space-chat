@@ -867,6 +867,8 @@
     "forbidden": "Non hai il permesso di farlo qui.",
     "no_permission": "Non hai il permesso di farlo qui.",
     "not_found": "Non esiste più.",
+    "banned": "Questa persona è bandita dalla conversazione.",
+    "already_member": "Questa persona è già membro.",
     "event_not_found": "Questo messaggio non esiste più.",
     "invalid_user": "Questo utente non esiste.",
     "invalid_contact": "Questo indirizzo o numero non è valido.",
