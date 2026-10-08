@@ -2158,3 +2158,15 @@ Asked by Clément: the empty state of a broadcast channel explains, under its
 name, that it shares news with its followers and that only the owner and
 moderators post in it (`chat.broadcastExplainer`). The button that invites
 followers stays its call to action, shown to whoever may invite.
+
+## D101. The room list follows the last message, not the last event (decided by Clément, 2026-10-08)
+
+Reported by Clément: rooms swapped places in a loop while nobody wrote. The
+bridge of Twake Space (`@cs-bridge-bot`) rewrites the members and power
+levels of the rooms of a space in bursts, and the list was ordered and
+dated by the last event of the timeline, whatever its type. A room is now
+ordered and dated by its last message, else by its creation
+(`MatrixRoomListReader.fetchRoomList`): a state event never moves it. Only
+the 20 events of the sync are read; a message behind more state events
+dates the room at its creation until it is opened (upgrade: the
+`bump_stamp` of MSC4186).
