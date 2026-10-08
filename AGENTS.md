@@ -156,6 +156,11 @@ of alice and slows down: judge a failing test on a fresh stack
 (`tests/perf-large.e2e.ts`, tag `perf`) need `scripts/seed-large.mjs` and
 `scripts/seed-large-encrypted.mjs` once (`SEED_LARGE=1 scripts/start.sh`) and
 skip themselves without them; see `docs/performance.md`.
+The CI runs `e2e/scripts/pull-from-mirror.sh` before `start.sh`: it takes the
+Docker Hub images of the stack and of the builds from mirror.gcr.io, as
+anonymous pulls from Docker Hub hit its rate limit (429) on the runners. An
+image added to the stack is found by it; a new base of a build goes in its
+list.
 
 With `OPENROUTER_API_KEY` in `e2e/.env`, the stack also runs a bot: a Hermes
 profile on `@hermes_demo:localhost` (`e2e/docker/docker-compose.yaml`,
