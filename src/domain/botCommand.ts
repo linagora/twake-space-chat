@@ -57,11 +57,27 @@ export interface PreparedText {
 const SHRUG = '¯\\_(ツ)_/¯'
 
 /**
+ * A command of the client that sends nothing: it runs on this device.
+ * `discardsession` drops the encryption session of the room, which the
+ * assistant asks for when it no longer accepts the keys of a message.
+ */
+export type LocalCommand = 'discardsession'
+
+/** The command of the client the text is, whatever follows its name. */
+export function findLocalCommand(text: string): LocalCommand | null {
+  const match = /^\/([^\s/]+)(?:\s|$)/.exec(text.trim())
+  return match?.[1]?.toLowerCase() === 'discardsession'
+    ? 'discardsession'
+    : null
+}
+
+/**
  * The text as it goes out. Matrix clients keep « / » for their own commands,
  * so bots listen to « ! » (Hermes does): a text that starts with a known
  * command of a bot goes out with « ! », and names the command (MSC4332) so the
- * bot needs no parsing. `/me` and `/shrug` are those of the client; any other
- * « /word » is a mistake, not sent. « // » sends the text with one « / ».
+ * bot needs no parsing. `/me` and `/shrug` are those of the client, as is
+ * a `LocalCommand`, run before; any other « /word » is a mistake, not sent.
+ * « // » sends the text with one « / ».
  */
 export function prepareCommandText(
   text: string,

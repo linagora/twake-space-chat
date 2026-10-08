@@ -118,6 +118,7 @@
     "newMessages": "Tin nhắn mới",
     "copyLink": "Sao chép liên kết",
     "linkCopied": "Đã sao chép liên kết",
+    "sessionDiscarded": "Tin nhắn tiếp theo của bạn trong cuộc trò chuyện này sẽ dùng khóa mới.",
     "linkToCopy": "Hãy sao chép liên kết này: %{link}",
     "sending": "Đang gửi…",
     "notSent": "Chưa gửi được.",
@@ -703,6 +704,7 @@
     "invitations_disabled": "Lời mời đã bị tắt trên máy chủ này.",
     "connection_failed": "Không thể kết nối máy chủ, hãy kiểm tra kết nối.",
     "not_an_image": "Tệp này không phải là hình ảnh.",
+    "not_encrypted": "Cuộc trò chuyện này không được mã hóa.",
     "unknown_command": "Lệnh này không tồn tại. Bắt đầu bằng « // » để gửi văn bản bắt đầu bằng « / »."
   }
 }

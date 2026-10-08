@@ -1,4 +1,5 @@
 import {
+  type DiscardSessionError,
   type Encryption,
   type RestoreHistoryError,
   type RemoveDeviceError,
@@ -279,6 +280,18 @@ export class InMemoryEncryption implements Encryption {
       device => device.userId === userId && device.deviceId === deviceId
     )
     if (!isTrusted) this.trustedDevices.push({ userId, deviceId })
+    return Promise.resolve({ ok: true })
+  }
+
+  /** The encrypted rooms, as set by the tests, and the sessions dropped. */
+  readonly encryptedRooms = new Set<string>()
+  readonly discardedSessions: string[] = []
+
+  saveSessionDiscard(roomId: string): Promise<Result<DiscardSessionError>> {
+    if (!this.encryptedRooms.has(roomId)) {
+      return Promise.resolve({ ok: false, error: 'not_encrypted' })
+    }
+    this.discardedSessions.push(roomId)
     return Promise.resolve({ ok: true })
   }
 }

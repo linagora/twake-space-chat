@@ -382,6 +382,8 @@ export type AnalyticsEvent =
   | { name: 'identity_reset_requested'; input: InputMethod }
   | { name: 'identity_reset_failed'; errorCode: string }
   | { name: 'identity_reset_succeeded'; keySaved: boolean }
+  | { name: 'room_session_discarded'; roomId: string; input: InputMethod }
+  | { name: 'room_session_discard_failed'; roomId: string; errorCode: string }
   | {
       name: 'profile_opened'
       roomId: string

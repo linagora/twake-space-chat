@@ -12,6 +12,7 @@ import {
   Snackbar
 } from '@linagora/twake-mui'
 
+import { findLocalCommand } from '@/domain/botCommand'
 import { type Mention } from '@/domain/mention'
 import { type Message } from '@/domain/message'
 import { type Result } from '@/domain/result'
@@ -284,6 +285,12 @@ export function useMessageActions(
     cancel()
     if (target) {
       reportFailure(await app.editMessage(roomId, target.id, text, 'keyboard'))
+    } else if (findLocalCommand(text) === 'discardsession') {
+      // Run here, never sent: the room only stops seeing the user type
+      app.notifyTyping(roomId, false)
+      const result = await app.discardRoomSession(roomId, 'keyboard')
+      if (result.ok) setNotice(t('chat.sessionDiscarded'))
+      else reportFailure(result)
     } else {
       await send(text, answered?.id ?? null, mentions)
     }

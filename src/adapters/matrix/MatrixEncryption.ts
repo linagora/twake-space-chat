@@ -8,6 +8,7 @@ import {
 import { type UIAuthCallback } from 'matrix-js-sdk/lib/interactive-auth'
 
 import {
+  type DiscardSessionError,
   type Encryption,
   type RestoreHistoryError,
   type RemoveDeviceError,
@@ -304,6 +305,23 @@ export class MatrixEncryption implements Encryption {
       const status = await crypto.getDeviceVerificationStatus(userId, deviceId)
       if (status?.isVerified()) return { ok: true }
       await crypto.setDeviceVerified(userId, deviceId, true)
+      return { ok: true }
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+  }
+
+  async saveSessionDiscard(
+    roomId: string
+  ): Promise<Result<DiscardSessionError>> {
+    const crypto = this.#client.getCrypto()
+    if (!crypto) return { ok: false, error: 'request_failed' }
+    try {
+      // The SDK does nothing in a room without encryption: say so
+      if (!(await crypto.isEncryptionEnabledInRoom(roomId))) {
+        return { ok: false, error: 'not_encrypted' }
+      }
+      await crypto.forceDiscardSession(roomId)
       return { ok: true }
     } catch {
       return { ok: false, error: 'request_failed' }

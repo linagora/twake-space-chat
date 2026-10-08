@@ -301,6 +301,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `device_rename_failed` | | `errorCode` |
 | `device_remove_failed` | | `errorCode` |
 | `recovery_key_copied` | The recovery key ToM keeps is copied, after the warning | `input` |
+| `room_session_discarded` | « /discardsession »: the next message to the room goes out with a new encryption session | `roomId`, `input` |
+| `room_session_discard_failed` | | `roomId`, `errorCode` |
 
 ## Not tracked, on purpose
 

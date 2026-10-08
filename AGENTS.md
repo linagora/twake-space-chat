@@ -78,7 +78,10 @@ point) are in `DECISION.md`: read it first.
   `@hermes_`. The composer offers them after « / » and sends a known one as
   `!command` with the MSC4332 content; `/me` and `/shrug` are those of the
   client, any other `/word` is refused and `//` sends one « / »
-  (`prepareCommandText`). Rooms created by the app let any
+  (`prepareCommandText`). `/discardsession` runs on the device and sends
+  nothing (`findLocalCommand`): the next message to the room goes out with a
+  new encryption session, as the assistant asks when it no longer accepts
+  the keys of a message. Rooms created by the app let any
   member write that state. Each user has one assistant, provisioned by ToM
   (`TomBotProvisioning`, `POST /_twake/v1/bots/me`, with the timezone of the
   browser, which ToM writes in the profile of the bot): « My assistant » opens
