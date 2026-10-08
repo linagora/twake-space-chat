@@ -373,50 +373,6 @@ export function Composer({
       sx={theme => ({ px: 2, py: 1, ...wallpaper(theme) })}
       data-testid="composer"
     >
-      {context ? (
-        <Box
-          data-testid="composer-context"
-          sx={{
-            // Used many times a day: barely a motion
-            ...arriving('translateY(4px)', 125),
-            display: 'flex',
-            alignItems: 'center',
-            gap: 1,
-            mb: 1,
-            pl: 1.5,
-            pr: 0.5,
-            py: 0.5,
-            borderLeft: 3,
-            borderColor: 'primary.main',
-            // A card over the wallpaper of the conversation, readable on it
-            borderRadius: '0 12px 12px 0',
-            backgroundColor: 'background.paper'
-          }}
-        >
-          <Box sx={{ flex: 1, minWidth: 0, typography: 'body2' }}>
-            <Box sx={{ fontWeight: 500, color: 'primary.main' }}>
-              {context.title}
-            </Box>
-            <Box
-              sx={{
-                color: 'text.secondary',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap'
-              }}
-            >
-              {context.text}
-            </Box>
-          </Box>
-          <IconAction
-            size="small"
-            label={context.cancelLabel}
-            onClick={context.onCancel}
-          >
-            <Icon icon={Cross} />
-          </IconAction>
-        </Box>
-      ) : null}
       <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1.5 }}>
         <Box
           sx={{
@@ -437,6 +393,51 @@ export function Composer({
               formatting={formats}
               edge={edge}
             />
+          ) : null}
+          {context ? (
+            <Box
+              data-testid="composer-context"
+              sx={{
+                // Used many times a day: barely a motion
+                ...arriving('translateY(4px)', 125),
+                display: 'flex',
+                alignItems: 'center',
+                gap: 1,
+                // Inside the field, 4 px from its edge: the field keeps its
+                // border all around and the formatting tab sits above both
+                m: '4px 4px 0',
+                pl: 1.5,
+                pr: 0.5,
+                py: 0.5,
+                borderLeft: 3,
+                borderColor: 'primary.main',
+                borderRadius: '0 8px 8px 0',
+                backgroundColor: 'action.hover'
+              }}
+            >
+              <Box sx={{ flex: 1, minWidth: 0, typography: 'body2' }}>
+                <Box sx={{ fontWeight: 500, color: 'primary.main' }}>
+                  {context.title}
+                </Box>
+                <Box
+                  sx={{
+                    color: 'text.secondary',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap'
+                  }}
+                >
+                  {context.text}
+                </Box>
+              </Box>
+              <IconAction
+                size="small"
+                label={context.cancelLabel}
+                onClick={context.onCancel}
+              >
+                <Icon icon={Cross} />
+              </IconAction>
+            </Box>
           ) : null}
           {suggestions.suggestions.length > 0 && suggestions.kind ? (
             <SuggestionList

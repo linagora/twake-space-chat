@@ -124,6 +124,28 @@ test('what shows up now and then arrives with a short motion', async fixtures =>
   await screen.getByTestId('message-reply').click()
   await expect(screen.getByTestId('composer-context')).toBeVisible()
   expect(await arrival('[data-testid="composer-context"]')).toBe('0.125s')
+  // The banner sits inside the field, within its border, under the tab
+  const layout = await browser.evaluate(() => {
+    const box = (query: string): DOMRect => {
+      const element = document.querySelector(query)
+      if (!element) throw new Error(`no ${query}`)
+      return element.getBoundingClientRect()
+    }
+    const banner = box('[data-testid="composer-context"]')
+    const field = document
+      .querySelector('[data-testid="composer-context"]')
+      ?.parentElement?.getBoundingClientRect()
+    if (!field) throw new Error('no field')
+    const tab = box('[data-testid="composer-formatting-toggle"]')
+    return {
+      isInside:
+        banner.top > field.top &&
+        banner.left > field.left &&
+        banner.right < field.right,
+      isUnderTab: tab.bottom <= banner.top
+    }
+  })
+  expect(layout).toEqual({ isInside: true, isUnderTab: true })
 
   // What is used all day does not move: a message, a row of the list
   expect(await arrival('[data-testid="message"]')).toBe('none')
