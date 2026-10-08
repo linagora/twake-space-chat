@@ -45,7 +45,11 @@ point) are in `DECISION.md`: read it first.
 
 
 - **SDK**: `matrix-js-sdk` (Rust crypto). Protocol types stay in
-  `src/adapters/matrix/`.
+  `src/adapters/matrix/`, the only folder that may import it (ESLint).
+- **Layers**: the screens call the use cases of `ChatApp`
+  (`src/app/createChatApp.ts`), never an adapter (ESLint). The exception:
+  `drivePicker`, `scribe`, `mailComposer` and `gifs` reach the screens as
+  bare ports, since a use case would only pass the call on.
 - **Sync**: Simplified Sliding Sync (MSC4186). Homeserver target: Synapse.
 - **Channels**: a space, or a room inside one. `Room.isSpace` says it contains
   rooms, `Room.kind` (`discussion`, `broadcast`, `direct`) says who can post. A

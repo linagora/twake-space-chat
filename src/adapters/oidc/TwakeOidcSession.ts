@@ -11,9 +11,14 @@ import {
   type AuthConfig
 } from '@linagora/twake-oidc'
 
-import { type AuthSession } from '@/application/ports/AuthSession'
-
-export interface TwakeOidcSession extends AuthSession {
+export interface TwakeOidcSession {
+  /** Value of the `Authorization` header, null when signed out. */
+  getAuthorizationHeader: () => Promise<string | null>
+  /**
+   * Called when the server answers 401: false, the user was sent back to
+   * sign in (nothing renews the tokens).
+   */
+  onUnauthorized: () => Promise<boolean>
   /**
    * Sends the user to the SSO; they come back on the redirect URI. With
    * `signInInPopup`, the SSO opens in a popup and this resolves signed in.
