@@ -266,6 +266,22 @@ describe('calls', { serial: true }, () => {
           2 * (await widthOf('call-conversation'))
         )
         await expect(screen.getByTestId('composer')).toBeVisible()
+        // The tiles take the largest size at which they all fit: nothing to
+        // scroll, and wider than the old row of 280 px
+        await expect
+          .poll(() =>
+            browser.evaluate(() => {
+              const grid = document.querySelector('[data-testid="call-grid"]')
+              return {
+                fits:
+                  !!grid &&
+                  grid.scrollHeight <= grid.clientHeight &&
+                  grid.scrollWidth <= grid.clientWidth,
+                wide: (grid?.firstElementChild?.clientWidth ?? 0) > 280
+              }
+            })
+          )
+          .toEqual({ fits: true, wide: true })
         // The list comes back on demand, and goes again
         await screen.getByTestId('fold-list').click()
         await expect(screen.getByTestId('room-list')).toBeVisible()

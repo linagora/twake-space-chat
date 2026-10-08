@@ -1,6 +1,12 @@
 // Local design system: a call in a conversation: the grid of the people and
 // shared screens, and the controls under it. Candidate for twake-ui.
-import { type ReactElement, type ReactNode } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ReactElement,
+  type ReactNode
+} from 'react'
 
 import { alpha, Box, Typography, useTheme } from '@linagora/twake-mui'
 
@@ -31,6 +37,33 @@ export interface CallStageControl {
   isBusy?: boolean
   onClick: () => void
   'data-testid'?: string
+}
+
+/** The gap between two tiles, in px (`gap: 1` of the theme). */
+const TILE_GAP = 8
+
+/**
+ * The width of the largest 16:9 tiles that fit `count` tiles in a box of
+ * `width` × `height`, trying every number of columns.
+ */
+export function tileWidth(
+  count: number,
+  width: number,
+  height: number,
+  gap = TILE_GAP
+): number {
+  let best = 0
+  for (let columns = 1; columns <= Math.max(count, 1); columns++) {
+    const rows = Math.ceil(count / columns)
+    best = Math.max(
+      best,
+      Math.min(
+        (width - gap * (columns - 1)) / columns,
+        ((height - gap * (rows - 1)) / rows) * (16 / 9)
+      )
+    )
+  }
+  return Math.max(Math.floor(best), 0)
 }
 
 export function CallStage({
@@ -66,6 +99,20 @@ export function CallStage({
       : fills
         ? { [theme.breakpoints.up('md')]: style }
         : {}
+  // The size of the grid, to give the tiles the largest size that fits
+  const grid = useRef<HTMLUListElement>(null)
+  const [size, setSize] = useState({ width: 0, height: 0 })
+  useEffect(() => {
+    const element = grid.current
+    if (!element || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => {
+      setSize({ width: element.clientWidth, height: element.clientHeight })
+    })
+    observer.observe(element)
+    return () => {
+      observer.disconnect()
+    }
+  }, [])
   return (
     <Box
       component="section"
@@ -85,11 +132,13 @@ export function CallStage({
       }}
     >
       {banner}
-      {/* One row, whatever the number of people: it scrolls sideways
-          rather than growing into a grid of small tiles. Reached by the
-          keyboard, to scroll it (WCAG 2.1.1) */}
+      {/* The tiles wrap on as many rows as it takes. Filling, they take
+          the largest size at which they all fit; otherwise the list
+          scrolls. Reached by the keyboard, to scroll it (WCAG 2.1.1) */}
       <Box
         component="ul"
+        ref={grid}
+        data-testid="call-grid"
         tabIndex={0}
         aria-label={label}
         sx={{
@@ -97,21 +146,29 @@ export function CallStage({
           m: 0,
           p: 0,
           display: 'flex',
-          gap: 1,
-          overflowX: 'auto',
-          overflowY: 'hidden',
+          flexWrap: 'wrap',
+          justifyContent: 'center',
+          alignContent: 'center',
+          gap: `${String(TILE_GAP)}px`,
+          overflowX: 'hidden',
+          overflowY: 'auto',
+          // Above the conversation: never more than half the screen
+          maxHeight: '50vh',
           '& > li': { flex: '1 0 160px', maxWidth: 480 },
           '&:focus-visible': { outline: 2, outlineOffset: 2 },
           ...filling({
             flex: 1,
             minHeight: 0,
-            alignItems: 'center',
-            // As large as the height lets it: the video is cropped, never the row
-            '& > li': {
-              flex: '1 0 280px',
-              maxWidth: 'none',
-              maxHeight: '100%'
-            }
+            maxHeight: 'none',
+            // Not measured yet (or no ResizeObserver): wide tiles that wrap
+            '& > li':
+              size.width > 0
+                ? {
+                    flex: 'none',
+                    width: tileWidth(tiles.length, size.width, size.height),
+                    maxWidth: 'none'
+                  }
+                : { flex: '1 0 280px', maxWidth: 'none' }
           })
         }}
       >
