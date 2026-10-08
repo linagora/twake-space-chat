@@ -304,7 +304,18 @@
     },
     "add": "Add members",
     "searchContacts": "Search contacts",
-    "addSubmit": "Add"
+    "addSubmit": "Add",
+    "moreFor": "Actions for %{name}",
+    "readOnly": "Read-only",
+    "makeReadOnly": "Make read-only",
+    "allowToPost": "Allow to post",
+    "ban": "Ban",
+    "banTitle": "Ban %{name}?",
+    "banText": "They leave the room and cannot join it again until the ban is lifted.",
+    "banReason": "Reason (optional)",
+    "banned": "Banned",
+    "unban": "Unban",
+    "unbanName": "Unban %{name}"
   },
   "settings": {
     "appearance": "Appearance",

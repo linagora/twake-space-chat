@@ -251,6 +251,12 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `member_invite_failed` | | `roomId`, `errorCode` |
 | `member_removed` | Someone is removed | `roomId`, `input` |
 | `member_remove_failed` | | `roomId`, `errorCode` |
+| `member_banned` | Someone is banned (the reason is never sent) | `roomId`, `input` |
+| `member_ban_failed` | | `roomId`, `errorCode` |
+| `member_unbanned` | A ban is lifted | `roomId`, `input` |
+| `member_unban_failed` | | `roomId`, `errorCode` |
+| `member_read_only_changed` | A member becomes read-only, or may post again | `roomId`, `readOnly`: boolean, `input` |
+| `member_read_only_change_failed` | | `roomId`, `errorCode` |
 | `member_role_changed` | The role of a member changes | `roomId`, `role`: `member`, `moderator`, `admin`, `input` |
 | `member_role_change_failed` | | `roomId`, `errorCode` |
 | `room_settings_saved` | The name, topic or picture of a room | `roomId`, `field`: `name`, `topic`, `avatar`, `input` |

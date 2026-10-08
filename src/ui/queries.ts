@@ -27,6 +27,8 @@ export const chatKeys = {
   // the lists (power level)
   members: (accountKey: string, roomId: string) =>
     ['members', accountKey, roomId] as const,
+  banned: (accountKey: string, roomId: string) =>
+    ['members', accountKey, roomId, 'banned'] as const,
   person: (accountKey: string, userId: string) =>
     ['person', accountKey, userId] as const,
   pins: (accountKey: string, roomId: string) =>
@@ -201,6 +203,12 @@ export const membersQuery = (
   queryOptions({
     queryKey: chatKeys.members(accountKey, roomId),
     queryFn: () => app.fetchMembers(roomId)
+  })
+
+export const bannedQuery = (app: ChatApp, accountKey: string, roomId: string) =>
+  queryOptions({
+    queryKey: chatKeys.banned(accountKey, roomId),
+    queryFn: () => app.fetchBannedMembers(roomId)
   })
 
 export const personQuery = (app: ChatApp, accountKey: string, userId: string) =>

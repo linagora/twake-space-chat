@@ -304,7 +304,18 @@
     },
     "add": "Añadir miembros",
     "searchContacts": "Buscar contactos",
-    "addSubmit": "Añadir"
+    "addSubmit": "Añadir",
+    "moreFor": "Acciones para %{name}",
+    "readOnly": "Solo lectura",
+    "makeReadOnly": "Pasar a solo lectura",
+    "allowToPost": "Permitir escribir",
+    "ban": "Expulsar y vetar",
+    "banTitle": "¿Vetar a %{name}?",
+    "banText": "Sale de la sala y no puede volver a entrar hasta que se levante el veto.",
+    "banReason": "Motivo (opcional)",
+    "banned": "Vetados",
+    "unban": "Levantar veto",
+    "unbanName": "Levantar el veto de %{name}"
   },
   "settings": {
     "appearance": "Apariencia",

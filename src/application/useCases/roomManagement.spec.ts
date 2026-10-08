@@ -3,6 +3,8 @@ import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 
 import {
   makeAnswerInvite,
+  makeBanMember,
+  makeSetMemberReadOnly,
   makeCreateRoom,
   makeInviteMember,
   makeSaveRoomAvatar,
@@ -137,5 +139,34 @@ describe('saveRoomSettings and saveRoomAvatar', () => {
     ])
     expect(empty).toEqual({ ok: false, error: 'empty_name' })
     expect(avatar).toEqual({ ok: false, error: 'not_an_image' })
+  })
+})
+
+describe('moderation', () => {
+  it('bans with a trimmed reason, none when blank', async () => {
+    const deps = setup()
+
+    await makeBanMember(deps)('!r', '@bob:t', '  spam ', 'pointer')
+    await makeBanMember(deps)('!r', '@eve:t', ' ', 'pointer')
+
+    expect(deps.roomManagement.banned).toEqual([
+      { roomId: '!r', userId: '@bob:t', reason: 'spam' },
+      { roomId: '!r', userId: '@eve:t', reason: null }
+    ])
+    expect(deps.analytics.events[0]).toEqual({
+      name: 'member_banned',
+      roomId: '!r',
+      input: 'pointer'
+    })
+  })
+
+  it('sets the level just below the one that posts, then the default', async () => {
+    const deps = setup()
+    const levels = { readOnlyLevel: -1, defaultLevel: 0 }
+
+    await makeSetMemberReadOnly(deps)('!r', '@bob:t', true, levels, 'pointer')
+    await makeSetMemberReadOnly(deps)('!r', '@bob:t', false, levels, 'pointer')
+
+    expect(deps.roomManagement.levels.map(l => l.powerLevel)).toEqual([-1, 0])
   })
 })

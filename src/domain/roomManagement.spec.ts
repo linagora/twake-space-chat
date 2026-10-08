@@ -32,6 +32,10 @@ describe('isRoomOwner', () => {
   const permissions = {
     canInvite: true,
     canRemove: true,
+    canBan: true,
+    canSetLevels: true,
+    readOnlyLevel: -1,
+    defaultLevel: 0,
     canEditSettings: true,
     canAddChildren: true,
     ownPowerLevel: 100,
@@ -53,7 +57,9 @@ describe('canManageMember', () => {
     powerLevel,
     role: computeRole(powerLevel),
     isInvited: false,
-    isBot: false
+    isBot: false,
+    isReadOnly: false,
+    isCreator: false
   })
   const moderator = { ...NO_PERMISSIONS, canRemove: true, ownPowerLevel: 50 }
 
