@@ -1,8 +1,8 @@
 // The Broadcasts (DECISION.md D90): pages people follow, with a public web
 // page when they are open to anyone; listed with the discussions, under
 // their filter « Broadcasts » (D109). The
-// public pages are the service of broadcast-pages/, on port 8095 of the
-// stack (docker/docker-compose.yaml).
+// public pages are served by ToM (D112), on port 3001 of the stack
+// (docker/docker-compose.yaml).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -17,7 +17,7 @@ import {
 } from './rooms'
 
 const HOMESERVER = 'http://127.0.0.1:8008'
-const PAGES = 'http://127.0.0.1:8095'
+const PAGES = 'http://127.0.0.1:3001'
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
@@ -94,13 +94,18 @@ test(
     await screen.getByTestId('room-view-all').click()
     await expect(rowOf(plain)).toBeVisible()
 
-    // Its info gives the link of its public page
+    // Empty, it offers to copy the link of its public page (D112)
     await fixtures.app.open(`/rooms/${encodeURIComponent(roomId)}`)
+    await expect(screen.getByTestId('empty-public-link')).toBeVisible({
+      timeout: 30_000
+    })
+    // Its info gives the link, beside the search too
     await showRoomInfo(fixtures)
     await expect(screen.getByTestId('page-link')).toHaveText(
       `${PAGES}/b/${slug}`,
       { timeout: 30_000 }
     )
+    await expect(screen.getByTestId('info-public-link')).toBeVisible()
 
     await aliceSays(roomId, post)
     // The page is read at most once a minute: the post may wait for it
@@ -122,6 +127,30 @@ test(
     await browser.goto(`${PAGES}/b/${slug}`)
     await expect(screen.getByRole('heading', { name, level: 1 })).toBeVisible()
     await expect(screen.getByText(post)).toBeVisible()
+
+    // A channel kept to its members has no link; read by anyone, it has
+    // one at its id, as it has no address
+    const channelId = await findRoomId(channel)
+    await fixtures.app.open(`/rooms/${encodeURIComponent(channelId)}`)
+    await showRoomInfo(fixtures)
+    await expect(screen.getByTestId('notifications')).toBeVisible({
+      timeout: 30_000
+    })
+    await expect(screen.getByTestId('info-public-link')).toHaveCount(0)
+    await matrix(
+      'PUT',
+      `/_matrix/client/v3/rooms/${encodeURIComponent(channelId)}/state/m.room.history_visibility`,
+      await login('alice'),
+      { history_visibility: 'world_readable' }
+    )
+    await expect(screen.getByTestId('info-public-link')).toBeVisible({
+      timeout: 30_000
+    })
+    const channelPage = await fetch(
+      `${PAGES}/b/${encodeURIComponent(channelId)}`
+    )
+    expect(channelPage.status).toBe(200)
+    expect(await channelPage.text()).toContain(channel)
   }
 )
 

@@ -56,6 +56,7 @@ export function normalizeSlidingSyncRoom(
   // Encryption cannot be turned off once on
   let isEncrypted = previous?.room.isEncrypted === true
   let alias = previous?.room.alias
+  let isWorldReadable = previous?.room.isWorldReadable === true
   let postPowerLevel = previous?.room.postPowerLevel ?? 0
   let defaultUserPowerLevel = previous?.defaultUserPowerLevel ?? 0
   const childRoomIds = new Set(previous?.childRoomIds)
@@ -72,6 +73,8 @@ export function normalizeSlidingSyncRoom(
       createdAt = event.origin_server_ts
     } else if (event.type === 'm.room.encryption') {
       isEncrypted = true
+    } else if (event.type === 'm.room.history_visibility') {
+      isWorldReadable = content.history_visibility === 'world_readable'
     } else if (event.type === 'm.room.canonical_alias') {
       alias =
         nonEmpty(
@@ -119,6 +122,7 @@ export function normalizeSlidingSyncRoom(
       ...(isPage ? { isPage } : {}),
       ...(createdAt !== undefined ? { createdAt } : {}),
       ...(isEncrypted ? { isEncrypted } : {}),
+      ...(isWorldReadable ? { isWorldReadable } : {}),
       kind: computeRoomKind({
         isDirect: data.is_dm ?? previous?.room.kind === 'direct',
         postPowerLevel,

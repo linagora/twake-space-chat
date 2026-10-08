@@ -1,3 +1,5 @@
+import type { Room } from './room'
+
 /**
  * What the user creates from the room list: a channel where everyone posts,
  * a broadcast channel where only moderators post, a voice room whose call is
@@ -270,6 +272,18 @@ export interface PageStyle {
 /** The address of a public page: lowercase letters, digits and dashes. */
 export function isValidSlug(slug: string): boolean {
   return /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/.test(slug)
+}
+
+/**
+ * The path of the public page of a room on ToM (DECISION.md D112): `/b/<slug>`
+ * for a room with an address, `/b/<room id>` otherwise. Null when ToM serves
+ * none: a room only its members read, an encrypted one or a space.
+ */
+export function publicPagePath(room: Room): string | null {
+  if (room.isWorldReadable !== true || room.isEncrypted === true) return null
+  if (room.isSpace) return null
+  const slug = room.alias?.slice(1, room.alias.indexOf(':'))
+  return `/b/${slug !== undefined && isValidSlug(slug) ? slug : encodeURIComponent(room.id)}`
 }
 
 /** An address made of a name: « Le Figaro ! » gives `le-figaro`. */

@@ -9,6 +9,7 @@ import {
   NO_PERMISSIONS,
   suggestSlug,
   parseMatrixUserId,
+  publicPagePath,
   type RoomMemberDetail
 } from './roomManagement'
 
@@ -178,5 +179,30 @@ describe('the address of a Broadcast (D90)', () => {
     expect(isValidSlug('Figaro')).toBe(false)
     expect(isValidSlug('a/b')).toBe(false)
     expect(isValidSlug('a'.repeat(65))).toBe(false)
+  })
+})
+
+describe('the public page of a room (D112)', () => {
+  const room = {
+    id: '!abc:twake.app',
+    name: 'News',
+    kind: 'broadcast' as const,
+    isSpace: false,
+    postPowerLevel: 50,
+    parentSpaceIds: [],
+    isWorldReadable: true
+  }
+
+  it('is at its address, or at its id without one', () => {
+    expect(publicPagePath({ ...room, alias: '#news:twake.app' })).toBe(
+      '/b/news'
+    )
+    expect(publicPagePath(room)).toBe('/b/!abc%3Atwake.app')
+  })
+
+  it('is none for a history kept to members, an encrypted room or a space', () => {
+    expect(publicPagePath({ ...room, isWorldReadable: false })).toBeNull()
+    expect(publicPagePath({ ...room, isEncrypted: true })).toBeNull()
+    expect(publicPagePath({ ...room, isSpace: true })).toBeNull()
   })
 })

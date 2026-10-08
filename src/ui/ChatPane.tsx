@@ -53,6 +53,7 @@ import { useI18n } from './useI18n'
 import { useMessageActions } from './useMessageActions'
 import { useIsMyAssistant } from './useMyBot'
 import { useOpenQuestion } from './useOpenQuestion'
+import { usePublicLink } from './usePublicLink'
 import { usePresenceText, useStatus } from './useStatus'
 import { useTimelineHistory } from './useTimelineHistory'
 import { useVoiceMessage } from './useVoiceMessage'
@@ -137,6 +138,7 @@ export function ChatPane({
   const isDirect = listedRoom?.kind === 'direct'
   // An empty broadcast channel invites its followers (members not offered)
   const isBroadcast = listedRoom?.kind === 'broadcast'
+  const publicLink = usePublicLink(roomId)
   const { data: roomMembers = [] } = useQuery({
     ...membersQuery(app, accountKey, roomId),
     enabled: isDirect || isBroadcast
@@ -541,16 +543,32 @@ export function ChatPane({
                   description={t('chat.broadcastExplainer')}
                   onClick={focusComposer}
                   action={
-                    permissions?.canInvite ? (
-                      <Button
-                        variant="contained"
-                        data-testid="invite-followers"
-                        onClick={() => {
-                          setIsAddingFollowers(true)
-                        }}
-                      >
-                        {t('chat.inviteFollowers')}
-                      </Button>
+                    permissions?.canInvite || publicLink.link ? (
+                      <Stack direction="row" gap={1} justify="center" wrap>
+                        {permissions?.canInvite ? (
+                          <Button
+                            variant="contained"
+                            data-testid="invite-followers"
+                            onClick={() => {
+                              setIsAddingFollowers(true)
+                            }}
+                          >
+                            {t('chat.inviteFollowers')}
+                          </Button>
+                        ) : null}
+                        {/* The page of the channel for people without an account (D112) */}
+                        {publicLink.link ? (
+                          <Button
+                            variant="outlined"
+                            data-testid="empty-public-link"
+                            onClick={publicLink.copy}
+                          >
+                            {publicLink.isCopied
+                              ? t('info.copied')
+                              : t('chat.copyPublicLink')}
+                          </Button>
+                        ) : null}
+                      </Stack>
                     ) : undefined
                   }
                 />

@@ -32,6 +32,8 @@ export interface Room {
   alias?: string
   /** Its messages are encrypted end to end (`m.room.encryption`). */
   isEncrypted?: boolean
+  /** Anyone may read its history, without joining (`world_readable`). */
+  isWorldReadable?: boolean
   /** When it was made (its `m.room.create`); absent from an older list. */
   createdAt?: number
   /** Power level a member needs to post a message. */

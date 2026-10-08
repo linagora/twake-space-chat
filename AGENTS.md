@@ -124,11 +124,12 @@ point) are in `DECISION.md`: read it first.
 - **Broadcasts** (DECISION.md D90): a room typed `app.twake.chat.page` in
   its `m.room.create` (`Room.isPage`), listed with the discussions, under
   their filter « Broadcasts » with the channels where only moderators post
-  (D109). An open one has an address `#slug` and a
-  public web page, served by the separate service `broadcast-pages/`
-  (`/b/<slug>`, server-side HTML, read only, `PUBLIC_PAGES_URL`): it serves
-  only an open Broadcast with a `world_readable` history, escapes every text
-  and serves only the media the page shows.
+  (D109). An open one has an address `#slug`. Any room whose history is
+  `world_readable` (not encrypted) has a public web page, served by ToM
+  (D112, module `public-pages`: `/b/<slug>` or `/b/<room id>`, server-side
+  HTML, read only, `PUBLIC_PAGES_URL`); `usePublicLink` gives its link to
+  the empty broadcast channel, the info and the settings of a Broadcast.
+  ToM escapes every text and serves only the media the page shows.
 - **Voice, polls, status** (DECISION.md D54): a voice message is `m.audio`
   with MSC3245 and its waveform (`adapters/matrix/matrixAttachments.ts`);
   polls are MSC3381, read under both names, sent under the unstable ones
