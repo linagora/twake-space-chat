@@ -228,6 +228,27 @@ function link(text: string, start: number, end: number): FormatChange {
   }
 }
 
+/**
+ * A single web address pasted over a selection makes it a link, as in Slack;
+ * null for any other paste, which stays a plain one.
+ */
+export function pasteLink(
+  text: string,
+  start: number,
+  end: number,
+  pasted: string
+): FormatChange | null {
+  const url = pasted.trim()
+  if (start === end || !/^https?:\/\/\S+$/.test(url)) return null
+  const insert = `[${text.slice(start, end)}](${url})`
+  return {
+    from: start,
+    to: end,
+    insert,
+    selection: [start + insert.length, start + insert.length]
+  }
+}
+
 /** What the format does to the text selected from `start` to `end`. */
 export function applyFormat(
   text: string,
