@@ -63,7 +63,10 @@ export interface MessageBubbleProps {
   quote?: { author: string; text: string } | null
   /** « edited », after the time. */
   editedLabel?: string | null
-  /** Actions shown while the pointer is on the message or focus is in it. */
+  /**
+   * Actions shown while the pointer is on the message or focus is in it.
+   * Null keeps their place: the bubble does not move once they come.
+   */
   toolbar?: ReactNode
   /** Reactions, under the bubble. */
   footer?: ReactNode
@@ -80,6 +83,8 @@ export interface MessageBubbleProps {
 }
 
 const AVATAR_SIZE = 40
+/** The place of the « … » beside the bubble. */
+const TOOLBAR_SIZE = 32
 
 /** The avatar or the name as a button, when the author can be opened. */
 function AuthorButton({
@@ -272,8 +277,8 @@ export function MessageBubble({
         // timeline stays fluid without windowing (native, no dependency)
         contentVisibility: 'auto',
         containIntrinsicSize: 'auto 64px',
-        // Containment clips what overflows: the « … » shows beside the
-        // bubble, so the message is fully visible while it has it
+        // Containment clips what overflows: the message is fully visible
+        // while it has the pointer or the focus
         // A menu of the toolbar takes the focus out of the message: the
         // toolbar stays while it is open (its button is expanded)
         [`&:has(${HOVER}), &:focus-visible, &:has(:focus-visible), &:has(${EXPANDED})`]:
@@ -306,9 +311,9 @@ export function MessageBubble({
           alignItems: 'flex-end',
           flexDirection: onRight ? 'row-reverse' : 'row',
           minWidth: 0,
-          // The avatar, the bubble and its reactions, with a margin that
-          // leaves the layout as it is
-          maxWidth: `calc(min(75%, 520px) + ${String(AVATAR_SIZE + 32)}px)`,
+          // The avatar, the bubble, its « … » and its reactions, with a
+          // margin that leaves the layout as it is
+          maxWidth: `calc(min(75%, 520px) + ${String(AVATAR_SIZE + TOOLBAR_SIZE + 40)}px)`,
           // Wide on the sides, short above and below: never over the message
           // before it (4 px apart inside a group)
           px: 1.5,
@@ -343,18 +348,6 @@ export function MessageBubble({
             {selection.isChecked ? <Icon icon={Check} size={14} /> : null}
           </Box>
         ) : null}
-        {onRight ? null : showsAuthor ? (
-          <AuthorButton
-            onClick={onAuthorClick}
-            label={authorLabel}
-            isRound
-            isPointerOnly
-          >
-            {avatar ?? <NameAvatar size={AVATAR_SIZE} name={author} />}
-          </AuthorButton>
-        ) : (
-          <Box sx={{ width: AVATAR_SIZE, flexShrink: 0 }} />
-        )}
         <Box
           sx={{
             maxWidth: '100%',
@@ -365,160 +358,191 @@ export function MessageBubble({
             gap: 0.5
           }}
         >
+          {/* The avatar and the « … » stand at the foot of the bubble, never
+            of its reactions */}
           <Box
             sx={{
-              position: 'relative',
+              display: 'flex',
+              gap: 1,
+              alignItems: 'flex-end',
+              flexDirection: onRight ? 'row-reverse' : 'row',
               maxWidth: '100%',
-              minWidth: 0,
-              // The compact layout tightens the space between messages, not
-              // inside them: the text keeps its margin in the bubble
-              px: 1.5,
-              py: isDense ? 0.75 : 1,
-              borderRadius: '12px',
-              // Opaque: the light blue of own messages, whatever lies behind
-              backgroundColor: isOwn
-                ? `color-mix(in srgb, ${palette.primary.main} 12%, ${palette.background.paper})`
-                : palette.background.paper,
-              boxShadow: '0 1px 1px rgba(0, 0, 0, 0.1)'
+              minWidth: 0
             }}
           >
-            {toolbar ? (
-              // Beside the bubble, on the side of the middle of the pane:
-              // never over the message, never out of the pane
+            {onRight ? null : showsAuthor ? (
+              <AuthorButton
+                onClick={onAuthorClick}
+                label={authorLabel}
+                isRound
+                isPointerOnly
+              >
+                {avatar ?? <NameAvatar size={AVATAR_SIZE} name={author} />}
+              </AuthorButton>
+            ) : (
+              <Box sx={{ width: AVATAR_SIZE, flexShrink: 0 }} />
+            )}
+            <Box
+              data-testid="message-bubble"
+              sx={{
+                position: 'relative',
+                maxWidth: '100%',
+                minWidth: 0,
+                // The compact layout tightens the space between messages, not
+                // inside them: the text keeps its margin in the bubble
+                px: 1.5,
+                py: isDense ? 0.75 : 1,
+                borderRadius: '12px',
+                // Opaque: the light blue of own messages, whatever lies behind
+                backgroundColor: isOwn
+                  ? `color-mix(in srgb, ${palette.primary.main} 12%, ${palette.background.paper})`
+                  : palette.background.paper,
+                boxShadow: '0 1px 1px rgba(0, 0, 0, 0.1)'
+              }}
+            >
+              {showsAuthor ? (
+                <Box sx={{ display: 'flex', alignItems: 'center', mb: 0.25 }}>
+                  <AuthorButton onClick={onAuthorClick} label={authorLabel}>
+                    <Typography
+                      variant="caption"
+                      color="primary.dark"
+                      component="div"
+                      sx={{ fontWeight: 500 }}
+                    >
+                      {author}
+                    </Typography>
+                  </AuthorButton>
+                  {botLabel ? <BotBadge label={botLabel} /> : null}
+                </Box>
+              ) : null}
+              {quote ? (
+                <Box
+                  data-testid="message-quote"
+                  sx={{
+                    mb: 0.5,
+                    pl: 1,
+                    borderLeft: 3,
+                    borderColor: 'primary.main',
+                    color: 'text.secondary',
+                    typography: 'body2'
+                  }}
+                >
+                  <Box sx={{ fontWeight: 500 }}>{quote.author}</Box>
+                  <Box
+                    sx={{
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap'
+                    }}
+                  >
+                    {quote.text}
+                  </Box>
+                </Box>
+              ) : null}
+              <Box
+                sx={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'flex-end',
+                  columnGap: 1.5
+                }}
+              >
+                <Box
+                  sx={{
+                    typography: 'body1',
+                    ...TEXT_SIZES[textSize],
+                    '& h1, & h2, & h3, & h4, & h5, & h6': {
+                      fontSize: '1em',
+                      m: 0
+                    },
+                    overflowWrap: 'anywhere',
+                    flex: '1 1 auto',
+                    minWidth: 0,
+                    '& p': { m: 0 },
+                    '& blockquote': {
+                      m: 0,
+                      pl: 1.5,
+                      borderLeft: 3,
+                      borderColor: 'divider',
+                      color: 'text.secondary'
+                    },
+                    // Past three levels a quote no longer moves right: 120
+                    // nested ones would push the text out of the bubble
+                    '& blockquote blockquote blockquote blockquote': {
+                      pl: 0,
+                      borderLeft: 0
+                    },
+                    // Code as in Slack: a bordered grey block that keeps every
+                    // space and scrolls sideways, never wraps
+                    '& pre, & code': {
+                      fontFamily:
+                        'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
+                      fontSize: '0.875em',
+                      backgroundColor: theme.alpha(palette.text.primary, 0.06),
+                      border: 1,
+                      borderColor: 'divider',
+                      borderRadius: 1
+                    },
+                    '& pre': {
+                      my: 0.5,
+                      px: 1.5,
+                      py: 1,
+                      lineHeight: 1.5,
+                      overflowX: 'auto',
+                      whiteSpace: 'pre',
+                      overflowWrap: 'normal',
+                      tabSize: 4
+                    },
+                    '& code': { px: 0.5, py: '1px' },
+                    '& pre code': {
+                      p: 0,
+                      border: 0,
+                      fontSize: 'inherit',
+                      backgroundColor: 'transparent'
+                    },
+                    '& ul, & ol': { my: 0.5, pl: 3 },
+                    // dark: links stay readable on the blue of own bubbles (AA)
+                    '& a': { color: 'primary.dark' }
+                  }}
+                >
+                  {content}
+                </Box>
+                {hasChildren ? null : meta}
+              </Box>
+              {children}
+              {hasChildren ? (
+                <Box sx={{ display: 'flex', mt: 0.5 }}>{meta}</Box>
+              ) : null}
+            </Box>
+            {toolbar === undefined ? null : (
+              // At the foot of the bubble, on the side of the middle of the
+              // pane, inside the highlight of the message
               <Box
                 data-message-toolbar
                 data-testid="message-toolbar"
                 sx={{
-                  position: 'absolute',
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  zIndex: 1,
-                  // Padding, not margin: the gap to the bubble and a margin
-                  // around the buttons belong to the target of the pointer
-                  py: 0.5,
-                  ...(onRight
-                    ? { right: '100%', pl: 2, pr: 0.5 }
-                    : { left: '100%', pl: 0.5, pr: 2 })
+                  flexShrink: 0,
+                  width: TOOLBAR_SIZE,
+                  display: 'flex',
+                  justifyContent: 'center'
                 }}
               >
                 {toolbar}
               </Box>
-            ) : null}
-            {showsAuthor ? (
-              <Box sx={{ display: 'flex', alignItems: 'center', mb: 0.25 }}>
-                <AuthorButton onClick={onAuthorClick} label={authorLabel}>
-                  <Typography
-                    variant="caption"
-                    color="primary.dark"
-                    component="div"
-                    sx={{ fontWeight: 500 }}
-                  >
-                    {author}
-                  </Typography>
-                </AuthorButton>
-                {botLabel ? <BotBadge label={botLabel} /> : null}
-              </Box>
-            ) : null}
-            {quote ? (
-              <Box
-                data-testid="message-quote"
-                sx={{
-                  mb: 0.5,
-                  pl: 1,
-                  borderLeft: 3,
-                  borderColor: 'primary.main',
-                  color: 'text.secondary',
-                  typography: 'body2'
-                }}
-              >
-                <Box sx={{ fontWeight: 500 }}>{quote.author}</Box>
-                <Box
-                  sx={{
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap'
-                  }}
-                >
-                  {quote.text}
-                </Box>
-              </Box>
-            ) : null}
+            )}
+          </Box>
+          {footer ? (
             <Box
               sx={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                alignItems: 'flex-end',
-                columnGap: 1.5
+                // Under the bubble, past the place of the avatar
+                ml: onRight ? 0 : `${String(AVATAR_SIZE + 8)}px`,
+                // No reaction: no box, no gap
+                '&:empty': { display: 'none' }
               }}
             >
-              <Box
-                sx={{
-                  typography: 'body1',
-                  ...TEXT_SIZES[textSize],
-                  '& h1, & h2, & h3, & h4, & h5, & h6': {
-                    fontSize: '1em',
-                    m: 0
-                  },
-                  overflowWrap: 'anywhere',
-                  flex: '1 1 auto',
-                  minWidth: 0,
-                  '& p': { m: 0 },
-                  '& blockquote': {
-                    m: 0,
-                    pl: 1.5,
-                    borderLeft: 3,
-                    borderColor: 'divider',
-                    color: 'text.secondary'
-                  },
-                  // Past three levels a quote no longer moves right: 120
-                  // nested ones would push the text out of the bubble
-                  '& blockquote blockquote blockquote blockquote': {
-                    pl: 0,
-                    borderLeft: 0
-                  },
-                  // Code as in Slack: a bordered grey block that keeps every
-                  // space and scrolls sideways, never wraps
-                  '& pre, & code': {
-                    fontFamily:
-                      'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
-                    fontSize: '0.875em',
-                    backgroundColor: theme.alpha(palette.text.primary, 0.06),
-                    border: 1,
-                    borderColor: 'divider',
-                    borderRadius: 1
-                  },
-                  '& pre': {
-                    my: 0.5,
-                    px: 1.5,
-                    py: 1,
-                    lineHeight: 1.5,
-                    overflowX: 'auto',
-                    whiteSpace: 'pre',
-                    overflowWrap: 'normal',
-                    tabSize: 4
-                  },
-                  '& code': { px: 0.5, py: '1px' },
-                  '& pre code': {
-                    p: 0,
-                    border: 0,
-                    fontSize: 'inherit',
-                    backgroundColor: 'transparent'
-                  },
-                  '& ul, & ol': { my: 0.5, pl: 3 },
-                  // dark: links stay readable on the blue of own bubbles (AA)
-                  '& a': { color: 'primary.dark' }
-                }}
-              >
-                {content}
-              </Box>
-              {hasChildren ? null : meta}
+              {footer}
             </Box>
-            {children}
-            {hasChildren ? (
-              <Box sx={{ display: 'flex', mt: 0.5 }}>{meta}</Box>
-            ) : null}
-          </Box>
-          {footer}
+          ) : null}
         </Box>
       </Box>
     </Box>

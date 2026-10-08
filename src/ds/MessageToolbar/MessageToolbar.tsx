@@ -137,10 +137,11 @@ export function MessageToolbarMenu({
       anchorEl={anchor}
       open={anchor !== null}
       onClose={onClose}
-      anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-      transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+      // Above the « … », which stands at the foot of the message
+      anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+      transformOrigin={{ vertical: 'bottom', horizontal: 'right' }}
       slotProps={{
-        paper: { elevation: 2, sx: { ...SURFACE, mt: 0.5, minWidth: 200 } }
+        paper: { elevation: 2, sx: { ...SURFACE, mb: 0.5, minWidth: 200 } }
       }}
     >
       {header}
