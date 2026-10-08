@@ -167,5 +167,8 @@ describe('calls on a real Synapse with MatrixRTC and the token service of ToM', 
     expect(first.media.connected?.server.isEncrypted).toBe(true)
     await first.controls.leave('pointer')
     await second.controls.leave('pointer')
+    // The SDK rotates the key of a call someone left and waits a second
+    // (`useKeyDelay`) before using it: let that end before the client stops
+    await new Promise(resolve => setTimeout(resolve, 2000))
   }, 90_000)
 })
