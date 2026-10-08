@@ -1,14 +1,10 @@
-import {
-  EventTimeline,
-  EventType,
-  Method,
-  type MatrixClient
-} from 'matrix-js-sdk'
+import { EventType, Method, type MatrixClient } from 'matrix-js-sdk'
 
 import { type Polls, type SavePollError } from '@/application/ports/Polls'
 import { isRecord } from '@/domain/json'
 import { type Result } from '@/domain/result'
 
+import { liveState } from './liveState'
 import {
   buildPollEnd,
   buildPollResponse,
@@ -52,7 +48,7 @@ export class MatrixPolls implements Polls {
   async #openVotes(roomId: string): Promise<void> {
     const room = this.#client.getRoom(roomId)
     const userId = this.#client.getUserId()
-    const state = room?.getLiveTimeline().getState(EventTimeline.FORWARDS)
+    const state = liveState(room)
     const levels = state?.getStateEvents(EventType.RoomPowerLevels, '')
     if (!room || !userId || !levels) return
     const content = levels.getContent<Record<string, unknown>>()

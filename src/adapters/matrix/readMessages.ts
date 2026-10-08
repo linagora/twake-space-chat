@@ -1,6 +1,5 @@
 import {
   EventStatus,
-  EventTimeline,
   EventType,
   RelationType,
   type MatrixEvent,
@@ -18,6 +17,7 @@ import { type ThreadPref } from '@/domain/threadFollow'
 
 import { isBotMember } from './botCommands'
 import { isInMainTimeline, isMessage, isShownMessage } from './isShownMessage'
+import { liveState } from './liveState'
 import { readAttachment, readCaption } from './matrixAttachments'
 import { isPollStart, readPoll, readPollStart } from './polls'
 import { readBody } from './readBody'
@@ -396,9 +396,7 @@ export function readRoomInfo(
   room: Room,
   notificationLevel: NotificationLevel
 ): RoomInfo {
-  const topic: unknown = room
-    .getLiveTimeline()
-    .getState(EventTimeline.FORWARDS)
+  const topic: unknown = liveState(room)
     ?.getStateEvents('m.room.topic', '')
     ?.getContent().topic
   return {

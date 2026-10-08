@@ -1,6 +1,8 @@
-import { EventTimeline, type Room } from 'matrix-js-sdk'
+import { type Room } from 'matrix-js-sdk'
 
 import { isRecord } from '@/domain/json'
+
+import { liveState } from './liveState'
 
 /**
  * A resolved thread (DECISION.md D56): a state event of the room whose state
@@ -16,11 +18,7 @@ function isResolvedContent(content: unknown): boolean {
 
 /** The threads of the room marked resolved. */
 export function readResolvedThreadIds(room: Room): ReadonlySet<string> {
-  const events =
-    room
-      .getLiveTimeline()
-      .getState(EventTimeline.FORWARDS)
-      ?.getStateEvents(THREAD_RESOLVED) ?? []
+  const events = liveState(room)?.getStateEvents(THREAD_RESOLVED) ?? []
   return new Set(
     events
       .filter(event => isResolvedContent(event.getContent()))

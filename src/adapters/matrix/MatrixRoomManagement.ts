@@ -1,5 +1,4 @@
 import {
-  EventTimeline,
   EventType,
   KnownMembership,
   MatrixError,
@@ -64,6 +63,7 @@ async function attempt(
 }
 
 import { BOT_COMMANDS_TYPES } from './botCommands'
+import { liveState } from './liveState'
 import { POLL_RESPONSE } from './polls'
 import { readDirectRooms } from './roomFlags'
 import { THREAD_RESOLVED } from './threadResolved'
@@ -317,7 +317,7 @@ export class MatrixRoomManagement implements RoomManagement {
 
   fetchPermissions(roomId: string): Promise<RoomPermissions> {
     const room = this.#client.getRoom(roomId)
-    const state = room?.getLiveTimeline().getState(EventTimeline.FORWARDS)
+    const state = liveState(room)
     if (!room || !state) return Promise.resolve(NO_PERMISSIONS)
     const userId = this.#userId()
     const level = room.getMember(userId)?.powerLevel ?? 0

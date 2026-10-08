@@ -15,7 +15,6 @@ import {
   THREAD_RELATION_TYPE,
   ReceiptType,
   Direction,
-  EventTimeline,
   type MatrixClient,
   MatrixError,
   type MatrixEvent,
@@ -100,6 +99,7 @@ import {
 import { isShownMessage } from './isShownMessage'
 import { isMention } from './isShownMessage'
 import { readLinkPreview } from './linkPreview'
+import { liveState } from './liveState'
 import {
   downloadAttachment,
   fetchAuthenticatedMedia,
@@ -560,10 +560,7 @@ export class MatrixChatRepository implements ChatRepository {
   }
 
   #isStateLoaded(room: ClientRoom): boolean {
-    const create = room
-      .getLiveTimeline()
-      .getState(EventTimeline.FORWARDS)
-      ?.getStateEvents('m.room.create', '')
+    const create = liveState(room)?.getStateEvents('m.room.create', '')
     return create !== null && create !== undefined
   }
 
@@ -871,9 +868,7 @@ export class MatrixChatRepository implements ChatRepository {
 
   #pinnedIds(room: ClientRoom): readonly string[] {
     const synced = readPinnedIds(
-      room
-        .getLiveTimeline()
-        .getState(EventTimeline.FORWARDS)
+      liveState(room)
         ?.getStateEvents(EventType.RoomPinnedEvents, '')
         ?.getContent()
     )
@@ -886,7 +881,7 @@ export class MatrixChatRepository implements ChatRepository {
     const room = this.#client.getRoom(roomId)
     const userId = this.#client.getUserId()
     if (!room || !userId) return { messages: [], canChange: false }
-    const state = room.getLiveTimeline().getState(EventTimeline.FORWARDS)
+    const state = liveState(room)
     const ids = this.#pinnedIds(room)
     // The last pinned is the last of the list (as Element writes it)
     const events = await Promise.all(
@@ -939,7 +934,7 @@ export class MatrixChatRepository implements ChatRepository {
     if (!room || !userId) {
       return Promise.resolve({ isResolved: false, canChange: false })
     }
-    const state = room.getLiveTimeline().getState(EventTimeline.FORWARDS)
+    const state = liveState(room)
     return Promise.resolve({
       isResolved: readResolvedThreadIds(room).has(threadId),
       canChange: state?.maySendStateEvent(THREAD_RESOLVED, userId) ?? false

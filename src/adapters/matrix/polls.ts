@@ -1,12 +1,9 @@
-import {
-  EventTimeline,
-  RelationType,
-  type MatrixEvent,
-  type Room
-} from 'matrix-js-sdk'
+import { RelationType, type MatrixEvent, type Room } from 'matrix-js-sdk'
 
 import { isRecord } from '@/domain/json'
 import { tallyPoll, type Poll, type PollAnswer } from '@/domain/poll'
+
+import { liveState } from './liveState'
 
 // MSC3381 (DECISION.md D54): read under both names, sent under the unstable
 // ones, which Element reads. Raw content, not the extensible events of the
@@ -87,10 +84,7 @@ export function readPollAnswers(content: Record<string, unknown>): string[] {
 function mayEnd(room: Room, start: MatrixEvent, userId: string): boolean {
   return (
     start.getSender() === userId ||
-    room
-      .getLiveTimeline()
-      .getState(EventTimeline.FORWARDS)
-      ?.maySendRedactionForEvent(start, userId) === true
+    liveState(room)?.maySendRedactionForEvent(start, userId) === true
   )
 }
 
@@ -140,10 +134,7 @@ export function readPoll(
     // Votes go out unencrypted, so the level of the response decides (D54)
     canVote:
       endedAt === null &&
-      room
-        .getLiveTimeline()
-        .getState(EventTimeline.FORWARDS)
-        ?.maySendEvent(POLL_RESPONSE, userId) === true,
+      liveState(room)?.maySendEvent(POLL_RESPONSE, userId) === true,
     canEnd: endedAt === null && mayEnd(room, event, userId)
   }
 }
