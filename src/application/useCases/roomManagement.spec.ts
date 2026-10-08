@@ -7,6 +7,7 @@ import {
   makeReportRoom,
   makeSetMemberReadOnly,
   makeCreateRoom,
+  makeForgetRoom,
   makeInviteMember,
   makeSaveRoomAvatar,
   makeSaveRoomSettings,
@@ -183,6 +184,26 @@ describe('reportRoom', () => {
     ])
     expect(deps.analytics.events).toEqual([
       { name: 'room_reported', roomId: '!r', hasReason: true, input: 'pointer' }
+    ])
+  })
+})
+
+describe('forgetRoom', () => {
+  it('forgets the room and tracks it, or tracks the failure', async () => {
+    const deps = setup()
+
+    expect(await makeForgetRoom(deps)('!old', 'pointer')).toEqual({ ok: true })
+    deps.roomManagement.failWith('forbidden')
+    expect(await makeForgetRoom(deps)('!old', 'pointer')).toEqual({
+      ok: false,
+      error: 'forbidden'
+    })
+
+    expect(deps.roomManagement.forgotten).toEqual(['!old'])
+    expect(deps.analytics.events.map(event => event.name)).toEqual([
+      'room_forgotten',
+      'room_forgotten',
+      'room_forget_failed'
     ])
   })
 })

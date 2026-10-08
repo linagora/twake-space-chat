@@ -33,6 +33,7 @@ export const chatKeys = {
     ['person', accountKey, userId] as const,
   pins: (accountKey: string, roomId: string) =>
     ['pins', accountKey, roomId] as const,
+  archive: (accountKey: string) => ['archive', accountKey] as const,
   saved: (accountKey: string) => ['saved', accountKey] as const,
   ignoredUsers: (accountKey: string) => ['ignoredUsers', accountKey] as const,
   // Every query of the calls: invalidated when someone joins or leaves one

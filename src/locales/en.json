@@ -776,5 +776,13 @@
     "not_an_image": "This file is not an image.",
     "not_encrypted": "This conversation is not encrypted.",
     "unknown_command": "This command does not exist. Start with « // » to send a text that starts with « / »."
+  },
+  "archive": {
+    "title": "Archive",
+    "help": "The rooms you left. Rejoin one, or forget it to remove it for good.",
+    "empty": "No room left.",
+    "rejoin": "Rejoin",
+    "forget": "Forget",
+    "needInvitation": "You need a new invitation to come back to this room."
   }
 }

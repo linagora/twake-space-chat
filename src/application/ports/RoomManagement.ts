@@ -1,5 +1,6 @@
 import { type AttachmentUpload } from '@/domain/attachment'
 import { type Result } from '@/domain/result'
+import { type ArchivedRoom } from '@/domain/roomArchive'
 import {
   type CreateRoomResult,
   type NewRoom,
@@ -31,6 +32,10 @@ export interface RoomManagement {
   /** Joins a room by id or alias (a channel found in a space). */
   saveJoin(roomIdOrAlias: string): Promise<Result<RoomManagementError>>
   saveLeave(roomId: string): Promise<Result<RoomManagementError>>
+  /** The rooms the user left, newest first (D76). */
+  fetchArchive(): Promise<readonly ArchivedRoom[]>
+  /** Forgets a left room: the homeserver drops it, so does the archive. */
+  saveForget(roomId: string): Promise<Result<RoomManagementError>>
   saveMemberInvite(
     roomId: string,
     userId: string

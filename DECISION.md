@@ -1737,3 +1737,23 @@ the detail pane, never a dialog: the pen of the room list opens a « New »
 menu (direct message, group chat, feed, space, voice room), each entry
 `/new/<kind>` (`?parent=` a space, `?name=` from Spotchat; `/embed/new/`
 inside Twake Space). A feed is a broadcast room, a group chat a discussion.
+
+
+## D76. An archive of the rooms the user left, in the account data (decided by Clément, 2026-10-08; completes D17 and D32)
+
+Asked by Clément, for parity with the Flutter client (« Archive »): rejoin a
+room one left, or forget it.
+
+- Sliding sync does not list the left rooms (D17: they leave the room list),
+  and the homeserver has no call for them. The app keeps the list itself:
+  account data `app.twake.chat.archived_rooms`, `{ rooms: [{ roomId, name,
+  isDirect, leftAt }] }`, newest first, 200 at most. It follows the user to
+  their other devices and clients, and holds no content of the rooms.
+- A room is added when the user leaves through the app (`saveLeave`, so the
+  bulk leave of the room list too) and when the sync reports the own
+  membership going from `join` to `leave` or `ban` (kicked, banned). Joining
+  a room again drops it from the list.
+- The view is a section of the Settings (D32), « Archive ». Rejoin joins the
+  room by its id; a refusal says a new invitation is needed. Forget calls
+  `POST /rooms/{id}/forget` and drops the room from the list. The events
+  are `room_joined` (Rejoin) and `room_forgotten`.

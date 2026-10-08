@@ -776,5 +776,13 @@
     "not_an_image": "Ce fichier n’est pas une image.",
     "not_encrypted": "Cette conversation n’est pas chiffrée.",
     "unknown_command": "Cette commande n’existe pas. Commencez par « // » pour envoyer un texte qui commence par « / »."
+  },
+  "archive": {
+    "title": "Archives",
+    "help": "Les salons que vous avez quittés. Rejoignez-en un, ou oubliez-le pour le retirer définitivement.",
+    "empty": "Aucun salon quitté.",
+    "rejoin": "Rejoindre",
+    "forget": "Oublier",
+    "needInvitation": "Il vous faut une nouvelle invitation pour revenir dans ce salon."
   }
 }

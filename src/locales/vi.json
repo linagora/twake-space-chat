@@ -776,5 +776,13 @@
     "not_an_image": "Tệp này không phải là hình ảnh.",
     "not_encrypted": "Cuộc trò chuyện này không được mã hóa.",
     "unknown_command": "Lệnh này không tồn tại. Bắt đầu bằng « // » để gửi văn bản bắt đầu bằng « / »."
+  },
+  "archive": {
+    "title": "Lưu trữ",
+    "help": "Các phòng bạn đã rời. Tham gia lại một phòng, hoặc quên phòng đó để xóa hẳn.",
+    "empty": "Chưa rời phòng nào.",
+    "rejoin": "Tham gia lại",
+    "forget": "Quên",
+    "needInvitation": "Bạn cần một lời mời mới để quay lại phòng này."
   }
 }

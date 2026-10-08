@@ -776,5 +776,13 @@
     "not_an_image": "Diese Datei ist kein Bild.",
     "not_encrypted": "Diese Unterhaltung ist nicht verschlüsselt.",
     "unknown_command": "Diesen Befehl gibt es nicht. Beginnen Sie mit « // », um einen Text zu senden, der mit « / » beginnt."
+  },
+  "archive": {
+    "title": "Archiv",
+    "help": "Die Räume, die Sie verlassen haben. Treten Sie einem erneut bei oder vergessen Sie ihn, um ihn endgültig zu entfernen.",
+    "empty": "Kein verlassener Raum.",
+    "rejoin": "Wieder beitreten",
+    "forget": "Vergessen",
+    "needInvitation": "Sie brauchen eine neue Einladung, um in diesen Raum zurückzukehren."
   }
 }

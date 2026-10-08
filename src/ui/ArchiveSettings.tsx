@@ -1,0 +1,108 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState, type ReactElement } from 'react'
+import { useNavigate } from 'react-router'
+
+import {
+  Alert,
+  Button,
+  List,
+  ListItem,
+  ListItemText,
+  Typography
+} from '@linagora/twake-mui'
+
+import { useChatApp } from './chatAppContext'
+import { describeError } from './describeError'
+import { chatKeys } from './queries'
+import { useI18n } from './useI18n'
+
+/**
+ * The rooms the user left (D76): rejoin one, or forget it. The homeserver
+ * does not list them, the app keeps the list in the account data.
+ */
+export function ArchiveSettings(): ReactElement {
+  const { t } = useI18n()
+  const { app, accountKey } = useChatApp()
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const queryKey = chatKeys.archive(accountKey)
+  const [problem, setProblem] = useState<string | null>(null)
+  const { data: rooms = [] } = useQuery({
+    queryKey,
+    queryFn: () => app.fetchArchive()
+  })
+  const refresh = (): Promise<void> =>
+    queryClient.invalidateQueries({ queryKey })
+
+  const rejoin = useMutation({
+    mutationFn: async (roomId: string) => {
+      const result = await app.joinRoom(roomId, 'pointer')
+      if (result.ok) {
+        setProblem(null)
+        await refresh()
+        void navigate(`/rooms/${encodeURIComponent(roomId)}`)
+      } else {
+        // Closed to the public: only a new invitation lets the user back in
+        setProblem(
+          result.error === 'forbidden' || result.error === 'not_found'
+            ? t('archive.needInvitation')
+            : describeError(t, result.error)
+        )
+      }
+    }
+  })
+  const forget = useMutation({
+    mutationFn: async (roomId: string) => {
+      const result = await app.forgetRoom(roomId, 'pointer')
+      setProblem(result.ok ? null : describeError(t, result.error))
+      await refresh()
+    }
+  })
+
+  return (
+    <>
+      <Typography color="text.secondary">{t('archive.help')}</Typography>
+      {problem ? (
+        <Alert severity="error" role="alert">
+          {problem}
+        </Alert>
+      ) : null}
+      <List data-testid="archive-list">
+        {rooms.length === 0 ? (
+          <Typography color="text.secondary" component="li">
+            {t('archive.empty')}
+          </Typography>
+        ) : null}
+        {rooms.map(({ roomId, name }) => (
+          <ListItem
+            key={roomId}
+            data-testid="archived-room"
+            secondaryAction={
+              <>
+                <Button
+                  data-testid="archive-rejoin"
+                  onClick={() => {
+                    rejoin.mutate(roomId)
+                  }}
+                >
+                  {t('archive.rejoin')}
+                </Button>
+                <Button
+                  color="error"
+                  data-testid="archive-forget"
+                  onClick={() => {
+                    forget.mutate(roomId)
+                  }}
+                >
+                  {t('archive.forget')}
+                </Button>
+              </>
+            }
+          >
+            <ListItemText primary={name || roomId} />
+          </ListItem>
+        ))}
+      </List>
+    </>
+  )
+}

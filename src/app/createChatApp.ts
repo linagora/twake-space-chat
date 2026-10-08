@@ -139,7 +139,9 @@ import {
 import {
   makeAnswerInvite,
   makeCreateRoom,
+  makeFetchArchive,
   makeFetchInvites,
+  makeForgetRoom,
   makeFetchMembers,
   makeFetchPermissions,
   makeFetchPublicRooms,
@@ -309,6 +311,8 @@ export function createChatApp(deps: {
     answerInvite: makeAnswerInvite(manage),
     joinRoom: makeJoinRoom(manage),
     leaveRoom: makeLeaveRoom(manage),
+    fetchArchive: makeFetchArchive(manage),
+    forgetRoom: makeForgetRoom(manage),
     inviteMember: makeInviteMember(manage),
     removeMember: makeRemoveMember(manage),
     reportRoom: makeReportRoom(manage),

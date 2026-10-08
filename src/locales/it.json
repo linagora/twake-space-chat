@@ -776,5 +776,13 @@
     "not_an_image": "Questo file non è un’immagine.",
     "not_encrypted": "Questa conversazione non è cifrata.",
     "unknown_command": "Questo comando non esiste. Inizia con « // » per inviare un testo che inizia con « / »."
+  },
+  "archive": {
+    "title": "Archivio",
+    "help": "Le stanze che hai lasciato. Rientra in una, oppure dimenticala per rimuoverla definitivamente.",
+    "empty": "Nessuna stanza lasciata.",
+    "rejoin": "Rientra",
+    "forget": "Dimentica",
+    "needInvitation": "Ti serve un nuovo invito per tornare in questa stanza."
   }
 }

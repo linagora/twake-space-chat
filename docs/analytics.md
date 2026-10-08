@@ -102,7 +102,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_list_folded` | The room list is put away or brought back, on a large screen (it folds by itself during a call) | `roomId`, `isFolded`: boolean, `input` |
 | `shared_tab_opened` | A tab of the info panel is chosen | `roomId`, `tab`: `members`, `media`, `links`, `files`, `input` |
 | `shared_media_opened` | A picture or a video of the Media tab of the info opens its message | `roomId`, `input` |
-| `settings_opened` | The settings screen (from the rail) or one of its sections | `what`: `screen`, `account`, `notifications`, `appearance`, `analytics`, `security`, `about`, `input` |
+| `settings_opened` | The settings screen (from the rail) or one of its sections | `what`: `screen`, `account`, `notifications`, `appearance`, `archive`, `analytics`, `security`, `about`, `input` |
 | `display_setting_changed` | A display setting of this device: the clock, the reduced view | `setting`: `clock`, `density`, `room_order` (the order of the room list), `text_size` (`small`, `normal`, `large`), `bubble_align` (`own-right`, `left`), `language`, `do_not_disturb` (no window for an incoming call), `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`, `category`, `recent`, a language code, `true`, `false`), `input` |
 | `drive_picker_opened` | The Twake Drive button of the composer (the first time in a page, it goes through the Twake SSO) | `roomId`, `input` |
 | `drive_files_picked` | Files picked in Twake Drive, sent as attachments | `roomId`, `count`: number, `input` |
@@ -248,6 +248,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_join_failed` | | `errorCode` |
 | `room_left` | A room is left | `roomId`, `input` |
 | `room_leave_failed` | | `roomId`, `errorCode` |
+| `room_forgotten` | A left room is forgotten, from the archive | `roomId`, `input` |
+| `room_forget_failed` | | `roomId`, `errorCode` |
 | `member_invited` | Someone is invited | `roomId`, `input` |
 | `member_invite_failed` | | `roomId`, `errorCode` |
 | `member_removed` | Someone is removed | `roomId`, `input` |
