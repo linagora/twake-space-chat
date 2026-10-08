@@ -131,7 +131,7 @@ describe('the badges of Chat in Twake Space', () => {
     const reads = renderBadges(
       new InMemoryChatRepository({
         rooms: ROOMS,
-        readStates: [unread('!logo', 3), unread('!dm', 7)]
+        readStates: [unread('!design', 3), unread('!logo', 4), unread('!dm', 7)]
       })
     )
     await waitFor(() => {
@@ -154,7 +154,7 @@ describe('the badges of Chat in Twake Space', () => {
   it('sends again only when a count changes', async () => {
     const chatRepository = new InMemoryChatRepository({
       rooms: ROOMS,
-      readStates: [unread('!logo', 3), unread('!dm', 7)]
+      readStates: [unread('!design', 3), unread('!dm', 7)]
     })
     connectTwakeSpace()
     act(greet)
@@ -164,7 +164,7 @@ describe('the badges of Chat in Twake Space', () => {
     })
 
     await readAgain(reads, () =>
-      chatRepository.saveReadReceipts('!logo', [
+      chatRepository.saveReadReceipts('!design', [
         { threadId: 'main', eventId: '$last' }
       ])
     )
@@ -186,7 +186,7 @@ describe('the badges of Chat in Twake Space', () => {
   it('sends nothing from the list of the last session, before the first sync', async () => {
     const chatRepository = new InMemoryChatRepository({
       rooms: ROOMS,
-      readStates: [unread('!logo', 3)]
+      readStates: [unread('!design', 3)]
     })
     chatRepository.syncState = 'initial'
     connectTwakeSpace()
@@ -202,7 +202,7 @@ describe('the badges of Chat in Twake Space', () => {
   it('counts from the list read once the first sync is done', async () => {
     const chatRepository = new InMemoryChatRepository({
       rooms: ROOMS,
-      readStates: [unread('!logo', 3)]
+      readStates: [unread('!design', 3)]
     })
     chatRepository.syncState = 'initial'
     connectTwakeSpace()
@@ -223,7 +223,7 @@ describe('the badges of Chat in Twake Space', () => {
     // The first sync brings the room read elsewhere
     await readAgain(reads, async () => {
       chatRepository.syncState = 'ready'
-      await chatRepository.saveReadReceipts('!logo', [
+      await chatRepository.saveReadReceipts('!design', [
         { threadId: 'main', eventId: '$last' }
       ])
     })
@@ -246,7 +246,7 @@ describe('the badges of Chat in Twake Space', () => {
     const reads = renderBadges(
       new InMemoryChatRepository({
         rooms: ROOMS,
-        readStates: [unread('!logo', 3)]
+        readStates: [unread('!design', 3)]
       })
     )
 

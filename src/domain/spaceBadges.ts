@@ -17,39 +17,17 @@ export function roomBadgeCount(unread: UnreadCount): number {
 }
 
 /**
- * One badge per space of the user: the unread messages of the space itself
- * (a space is also a channel, D2) and of every room and sub-space under it.
- * A room in two spaces counts in both; direct rooms count in none.
+ * One badge per space of the user: the unread messages of its own timeline
+ * (a space is also a channel, D2), what the Chat tab of Twake Space shows
+ * (D117). Its rooms and sub-spaces count in their own badge only.
  */
 export function computeSpaceBadges(
   entries: readonly { room: Room; unread: UnreadCount }[]
 ): SpaceBadge[] {
-  const spaces = new Map(
-    entries
-      .filter(entry => entry.room.isSpace && entry.room.kind !== 'direct')
-      .map(entry => [entry.room.id, entry.room])
-  )
-  // The spaces of the user above a room, each once, whatever the loops
-  const spacesAbove = (room: Room): Set<string> => {
-    const found = new Set<string>()
-    const pending = [...room.parentSpaceIds]
-    for (let id = pending.pop(); id !== undefined; id = pending.pop()) {
-      const space = spaces.get(id)
-      if (space === undefined || found.has(id)) continue
-      found.add(id)
-      pending.push(...space.parentSpaceIds)
-    }
-    found.delete(room.id)
-    return found
-  }
-  const counts = new Map([...spaces.keys()].map(id => [id, 0]))
-  for (const { room, unread } of entries) {
-    if (room.kind === 'direct') continue
-    const count = roomBadgeCount(unread)
-    if (count === 0) continue
-    const targets = spacesAbove(room)
-    if (spaces.has(room.id)) targets.add(room.id)
-    for (const id of targets) counts.set(id, (counts.get(id) ?? 0) + count)
-  }
-  return [...counts].map(([spaceId, count]) => ({ spaceId, count }))
+  return entries
+    .filter(({ room }) => room.isSpace && room.kind !== 'direct')
+    .map(({ room, unread }) => ({
+      spaceId: room.id,
+      count: roomBadgeCount(unread)
+    }))
 }

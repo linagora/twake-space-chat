@@ -30,66 +30,28 @@ describe('roomBadgeCount', () => {
 })
 
 describe('computeSpaceBadges', () => {
-  it('adds up the space itself and its rooms, one badge per space', () => {
+  it('counts the timeline of each space, not its rooms (D117)', () => {
     expect(
       computeSpaceBadges([
         space('!design', { unreadCount: 1 }),
-        entry('!logo', { unreadCount: 3 }, { parentSpaceIds: ['!design'] }),
-        entry('!muted', { mentionCount: 1 }, { parentSpaceIds: ['!design'] }),
+        entry('!general', { unreadCount: 5 }, { parentSpaceIds: ['!design'] }),
+        space('!sub', { mentionCount: 2 }, ['!design']),
         space('!ops')
       ])
     ).toEqual([
-      { spaceId: '!design', count: 5 },
+      { spaceId: '!design', count: 1 },
+      { spaceId: '!sub', count: 2 },
       { spaceId: '!ops', count: 0 }
     ])
   })
 
-  it('counts a sub-space and its rooms in every space above it', () => {
-    expect(
-      computeSpaceBadges([
-        space('!top'),
-        space('!sub', { unreadCount: 1 }, ['!top']),
-        entry('!room', { unreadCount: 2 }, { parentSpaceIds: ['!sub'] })
-      ])
-    ).toEqual([
-      { spaceId: '!top', count: 3 },
-      { spaceId: '!sub', count: 3 }
-    ])
-  })
-
-  it('counts a room in each of its spaces', () => {
+  it('leaves out rooms and direct rooms', () => {
     expect(
       computeSpaceBadges([
         space('!a'),
-        space('!b'),
-        entry('!shared', { unreadCount: 2 }, { parentSpaceIds: ['!a', '!b'] })
-      ])
-    ).toEqual([
-      { spaceId: '!a', count: 2 },
-      { spaceId: '!b', count: 2 }
-    ])
-  })
-
-  it('leaves out direct rooms and spaces the user is not in', () => {
-    expect(
-      computeSpaceBadges([
-        space('!a'),
-        entry('!dm', { unreadCount: 5 }, { kind: 'direct' }),
-        entry('!elsewhere', { unreadCount: 1 }, { parentSpaceIds: ['!gone'] })
+        entry('!room', { unreadCount: 3 }),
+        entry('!dm', { unreadCount: 5 }, { kind: 'direct', isSpace: true })
       ])
     ).toEqual([{ spaceId: '!a', count: 0 }])
-  })
-
-  it('counts each room once when spaces hold each other', () => {
-    expect(
-      computeSpaceBadges([
-        space('!a', {}, ['!b']),
-        space('!b', {}, ['!a']),
-        entry('!room', { unreadCount: 1 }, { parentSpaceIds: ['!a'] })
-      ])
-    ).toEqual([
-      { spaceId: '!a', count: 1 },
-      { spaceId: '!b', count: 1 }
-    ])
   })
 })
