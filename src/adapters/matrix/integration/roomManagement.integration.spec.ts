@@ -196,6 +196,42 @@ describe('room management on a real Synapse', () => {
     expect(invite.isDirect).toBe(true)
   })
 
+  it('lists a member who wrote nothing in the last page, on a new device', async () => {
+    const guestId = guest.chat.client.getUserId() ?? ''
+    const created = await owner.app.rooms.createRoom(
+      { name: 'Quiet', topic: '', kind: 'discussion', parentSpaceId: null },
+      'pointer'
+    )
+    if (!created.ok) throw new Error(created.error)
+    const { roomId } = created
+    await owner.app.members.inviteMember(roomId, guestId, 'pointer')
+    await waitFor(async () =>
+      (await guest.app.rooms.fetchInvites()).find(
+        entry => entry.roomId === roomId
+      )
+    )
+    expect(await guest.app.rooms.joinRoom(roomId, 'pointer')).toEqual({
+      ok: true
+    })
+    // Sliding sync sends only the members of the messages it sends: the
+    // join of the guest falls out of a page of 20
+    for (let index = 0; index < 25; index += 1)
+      await owner.app.messages.sendMessage(roomId, `news ${String(index)}`, {
+        input: 'keyboard'
+      })
+    const later = await startUser(`owner${RUN}`, { isNewDevice: true })
+    try {
+      await waitFor(async () =>
+        Promise.resolve(later.chat.client.getRoom(roomId))
+      )
+      const members = await later.app.members.fetchMembers(roomId)
+
+      expect(members.map(member => member.userId)).toContain(guestId)
+    } finally {
+      later.chat.stop()
+    }
+  })
+
   it('opens the existing direct conversation instead of a second one', async () => {
     const guestId = guest.chat.client.getUserId() ?? ''
     const first = await owner.app.rooms.startDirectChat(guestId, 'pointer')
