@@ -114,7 +114,10 @@ describe('end-to-end encryption on a real Synapse', () => {
     })
   }, 120_000)
 
-  afterAll(() => {
+  afterAll(async () => {
+    // The verification restores the whole backup in the background, which
+    // nothing awaits: let it end before the client stops
+    await new Promise(resolve => setTimeout(resolve, 2000))
     secondDevice.stop()
   })
 
