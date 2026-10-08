@@ -2,6 +2,7 @@ import {
   ClientEvent,
   EventType,
   MatrixEventEvent,
+  MsgType,
   RoomEvent,
   RoomStateEvent,
   SyncState,
@@ -23,6 +24,7 @@ import {
 import { type CallError, type CallMember } from '@/domain/call'
 import { type Result } from '@/domain/result'
 
+import { CALL_THREAD_KEY } from './callThread'
 import { liveState } from './liveState'
 
 /** A ring lasts at most this long, whatever the sender says (MSC4075). */
@@ -276,6 +278,15 @@ export class MatrixCalls implements Calls {
       .getRoomSession(room)
       .leaveRoomSession()
       .catch(() => undefined)
+  }
+
+  async saveCallThreadRoot(roomId: string, text: string): Promise<void> {
+    // The SDK types no content of its own beside a message
+    await this.#client.sendEvent(roomId, EventType.RoomMessage, {
+      msgtype: MsgType.Text,
+      body: text,
+      [CALL_THREAD_KEY]: {}
+    } as never)
   }
 
   fetchCallMembers(roomId: string): Promise<readonly CallMember[]> {

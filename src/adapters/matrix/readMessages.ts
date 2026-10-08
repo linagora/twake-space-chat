@@ -22,6 +22,7 @@ import { type ThreadPref } from '@/domain/threadFollow'
 
 import { readAssistantQuestion } from './assistantQuestion'
 import { isBotMember } from './botCommands'
+import { isCallThreadRoot } from './callThread'
 import { isInMainTimeline, isMessage, isShownMessage } from './isShownMessage'
 import { liveState } from './liveState'
 import { readAttachment, readCaption } from './matrixAttachments'
@@ -281,6 +282,9 @@ export function toMessage(
     ...(poll ? { poll } : {}),
     ...(location ? { location } : {}),
     ...(question ? { question } : {}),
+    ...(!undecryptable && !notice && isCallThreadRoot(event)
+      ? { isCallThreadRoot: true }
+      : {}),
     html: undecryptable || notice || attachment ? null : readHtml(event),
     undecryptable,
     notice,

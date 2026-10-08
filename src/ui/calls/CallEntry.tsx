@@ -18,6 +18,7 @@ import { Stack } from '@/ds/Stack/Stack'
 import { Videocam } from '@/ds/icons'
 
 import { useChatApp } from '../chatAppContext'
+import { formatTime } from '../format'
 import { useI18n } from '../useI18n'
 import { describeCallError, joinChoice, useCall, useIsInCall } from './useCall'
 
@@ -147,7 +148,7 @@ function PreCallDialog({
   isOngoing: boolean
   onClose: () => void
 }): ReactElement {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const { app } = useChatApp()
   const [error, setError] = useState<string | null>(null)
   const titleId = useId()
@@ -157,7 +158,9 @@ function PreCallDialog({
         roomId,
         joinChoice(isEncrypted),
         isDirect,
-        'pointer'
+        'pointer',
+        // Opens the thread of a call it starts in a channel (D105)
+        t('call.threadRoot', { time: formatTime(Date.now(), lang) })
       ),
     onMutate: () => {
       setError(null)

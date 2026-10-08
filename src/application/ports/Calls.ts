@@ -41,6 +41,11 @@ export interface Calls {
    */
   fetchCallEncryption(roomId: string): Promise<boolean | null>
   saveLeave(roomId: string): Promise<void>
+  /**
+   * Sends the message that opens the thread of the call (D105): marked, so
+   * that every member finds it; its replies are the chat of the call.
+   */
+  saveCallThreadRoot(roomId: string, text: string): Promise<void>
   /** The devices in the call of the room now, the user's included. */
   fetchCallMembers(roomId: string): Promise<readonly CallMember[]>
   /** The rooms where a call is going on. */

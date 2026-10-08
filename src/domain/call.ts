@@ -1,3 +1,5 @@
+import { type Message } from './message'
+
 /**
  * Calls (phase 7): MatrixRTC for who is in the call, LiveKit for the media.
  *
@@ -101,5 +103,36 @@ export function isRinging(
 ): boolean {
   return (
     isDirect && !isJoined && members.some(member => member.userId !== ownUserId)
+  )
+}
+
+/** A root older than this opened the thread of an earlier call (D105). */
+const CALL_THREAD_MAX_AGE_MS = 12 * 60 * 60 * 1000
+/** Roots this close were sent by two people starting the call at once. */
+const CALL_THREAD_RACE_MS = 30_000
+
+/**
+ * The thread of the call going on in a channel (D105): the newest root of the
+ * main timeline; when two people started the call at once, the first of
+ * their roots. Null without one: the call then chats in the channel.
+ */
+// ponytail: a call has no start time that outlives its starter (who may
+// leave first): a call started without a root (another client) takes the
+// thread of an earlier call of the last 12 h; a start time kept in a state
+// event of the room if that bites
+export function findCallThread(
+  messages: readonly Pick<Message, 'id' | 'sentAt' | 'isCallThreadRoot'>[],
+  now: number
+): string | null {
+  const roots = messages.filter(
+    message =>
+      message.isCallThreadRoot === true &&
+      now - message.sentAt < CALL_THREAD_MAX_AGE_MS
+  )
+  const newest = roots.at(-1)
+  if (!newest) return null
+  return (
+    roots.find(root => newest.sentAt - root.sentAt <= CALL_THREAD_RACE_MS)
+      ?.id ?? newest.id
   )
 }

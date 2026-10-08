@@ -32,6 +32,8 @@ export class InMemoryCalls implements Calls {
     isEncrypted: boolean
   }[] = []
   readonly left: string[] = []
+  /** The messages that opened the thread of a call (D105). */
+  readonly threadRoots: { roomId: string; text: string }[] = []
   readonly encryptedRooms = new Set<string>()
   /** The rooms where someone else just started a call and rang (MSC4075). */
   readonly rung = new Set<string>()
@@ -52,6 +54,11 @@ export class InMemoryCalls implements Calls {
     return () => undefined
   }
   readonly #listeners = new Set<() => void>()
+
+  saveCallThreadRoot(roomId: string, text: string): Promise<void> {
+    this.threadRoots.push({ roomId, text })
+    return Promise.resolve()
+  }
 
   fetchFocusUrl(): Promise<string | null> {
     return Promise.resolve(this.focusUrl)

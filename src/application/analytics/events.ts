@@ -44,6 +44,13 @@ export type UiActionEvent =
       input: InputMethod
     }
   | {
+      name: 'call_channel_shown'
+      roomId: string
+      /** The channel in place of the thread of the call; false: back to it. */
+      isShown: boolean
+      input: InputMethod
+    }
+  | {
       name: 'thread_window_minimized'
       roomId: string
       isMinimized: boolean
