@@ -40,7 +40,8 @@ async function aliceSignedIn(fixtures: Fixtures): Promise<void> {
         .isVisible()
         .catch(() => false)
     ) {
-      await signIn(fixtures)
+      // Rings are under test here: no « Do not disturb »
+      await signIn(fixtures, 'alice', { rings: true })
       break
     }
     await new Promise(resolve => setTimeout(resolve, 500))

@@ -102,8 +102,9 @@ point) are in `DECISION.md`: read it first.
   with MSC3245 and its waveform (`adapters/matrix/matrixAttachments.ts`);
   polls are MSC3381, read under both names, sent under the unstable ones
   (`adapters/matrix/polls.ts`); the status is the `status_msg` of presence,
-  kept live by a second `/sync` limited to presence (`MatrixPresence`),
-  paused while the tab is hidden; votes are sent in the clear in an
+  read where a person is shown and read again every 15 s while the tab is
+  visible, which also keeps the user online (`MatrixPresence`); never a
+  second `/sync`: it would take the to-device messages of the sliding sync; votes are sent in the clear in an
   encrypted room.
 - **GIFs** (DECISION.md D63): through twake-common-proxy (`TWAKE_PROXY_URL`,
   `TwakeProxyGifs`), which calls Klipy: the browser never calls Klipy. The

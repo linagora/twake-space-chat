@@ -7,11 +7,24 @@ type Fixtures = Parameters<Parameters<typeof test>[1]>[0]
 
 // Needs the stack of docker/ (scripts/start.sh) and its demo data
 export async function signIn(
-  { app, screen }: Fixtures,
-  user = 'alice'
+  { app, screen, browser }: Fixtures,
+  user = 'alice',
+  { rings = false }: { rings?: boolean } = {}
 ): Promise<void> {
   const account = credentials.user(user)
   await app.open('/')
+  // A call of another test rings every device of the account, and its
+  // window covers the screen: « Do not disturb » on this device, unless
+  // the test is about rings. Read when the page loads, after the SSO.
+  if (!rings) {
+    await browser.evaluate(() => {
+      localStorage.setItem(
+        'twake-chat.display',
+        JSON.stringify({ doNotDisturb: true })
+      )
+      return true
+    })
+  }
   await screen.getByTestId('sign-in').click()
   await screen.getByLabel('Email Address').fill(account.username)
   await screen.getByLabel('Password').fill(account.password)
