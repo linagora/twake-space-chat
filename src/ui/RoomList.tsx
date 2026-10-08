@@ -69,6 +69,7 @@ import { useDisplayPreferences } from './displayPreferences'
 import { draftKey, readDraft, useDraftsVersion } from './drafts'
 import { roomListQuery, syncStateQuery } from './queries'
 import { matchesRoom, roomLabel } from './rankRooms'
+import { roomBadgeKind } from './roomBadgeKind'
 import { describeLastMessage, describeTime } from './roomRowText'
 import { readStringList, writeStringList } from './storedList'
 import { useI18n } from './useI18n'
@@ -301,7 +302,7 @@ export function RoomList(): ReactElement {
           smart_count: entry.unread.unreadCount
         })}
         isSelected={entry.room.id === selectedId}
-        isGroup={entry.room.kind !== 'direct' && !entry.room.isSpace}
+        kind={isAssistant ? undefined : roomBadgeKind(entry.room)}
         isShimmering={isAssistant}
         avatar={
           isAssistant || entry.room.avatarUrl ? (

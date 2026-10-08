@@ -1866,3 +1866,14 @@ takes its place, open above it.
 - The rooms keep their level (D22): a room at « nothing » stays silent, as
   its override rule comes first.
 - Analytics: `notification_settings_changed` carries the four switches.
+
+## D85. The kind of a conversation shows on its avatar (decided by Clément, 2026-10-08; completes D61 and D75)
+
+Initials avatars look alike, and the people icon on every channel made a
+channel read as a group of people. The small round badge in the corner of the
+avatar now tells the kind (`RoomRow` `kind`, `data-kind` on
+`room-kind-badge`): a grid for a space, « # » for a channel, a megaphone for
+a broadcast channel, one person for a direct message, a microphone for a
+voice room. The assistant has none: its shimmering border already marks it.
+The badge stays decorative (`aria-hidden`); the name and the list give the
+rest.

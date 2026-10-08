@@ -22,8 +22,15 @@ test('the channels of a space show under it, fold, and a subspace is added from 
   const spaceRow = screen.getByTestId('room-row').filter({ hasText: space })
   const channelRow = screen.getByTestId('room-row').filter({ hasText: channel })
   await expect(channelRow).toBeVisible({ timeout: 30_000 })
-  // A channel is a group: a people badge on its avatar
-  await expect(channelRow.getByTestId('room-group-badge')).toBeAttached()
+  // The kind shows on the avatar: a channel and a space tell apart
+  await expect(channelRow.getByTestId('room-kind-badge')).toHaveAttribute(
+    'data-kind',
+    'channel'
+  )
+  await expect(spaceRow.getByTestId('room-kind-badge')).toHaveAttribute(
+    'data-kind',
+    'space'
+  )
 
   // Under its space, not among the channels without a space
   await expect

@@ -33,6 +33,13 @@ test('a user picks a person, sees what they typed in bold, and starts the conver
   await expect(screen.getByTestId('composer-input')).toBeVisible({
     timeout: 30_000
   })
+  // A direct conversation shows its kind on the avatar
+  await expect(
+    screen
+      .getByTestId('room-list')
+      .locator('[data-testid="room-kind-badge"][data-kind="direct"]')
+      .first()
+  ).toBeAttached()
 })
 
 test('starting a conversation with someone twice opens the same room', async fixtures => {
