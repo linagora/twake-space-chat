@@ -17,6 +17,7 @@ import { KeptPane } from '@/ds/DetailPage/DetailPage'
 import { ActivityScreen } from './ActivityScreen'
 import { AnalyticsConsentBar, PageViews } from './AnalyticsConsentBar'
 import { FramedShell } from './AppFrame'
+import { BroadcastList, useIsPage } from './BroadcastList'
 import { ChatPane } from './ChatPane'
 import { ContactsScreen } from './ContactsScreen'
 import { CreateRoomScreen } from './CreateRoomScreen'
@@ -125,6 +126,8 @@ function RoomScreen({
   }, [id, threadId, onThread])
 
   const Shell = isEmbedded ? ChatShell : FramedShell
+  // A Broadcast opens beside the other Broadcasts (D88)
+  const isPage = useIsPage(id)
 
   return (
     <Shell
@@ -138,7 +141,7 @@ function RoomScreen({
           <DeviceVerificationDialog />
         </>
       }
-      start={isEmbedded ? undefined : <RoomList />}
+      start={isEmbedded ? undefined : isPage ? <BroadcastList /> : <RoomList />}
       main={
         <>
           {/* The info takes the place of the conversation (as the Flutter
@@ -227,6 +230,20 @@ function ActivityRoute(): ReactElement {
   )
 }
 
+function BroadcastsRoute(): ReactElement {
+  const { t } = useI18n()
+  const labels = useShellLabels()
+  return (
+    <FramedShell
+      labels={labels}
+      narrowPane="start"
+      banner={<SecurityBanner />}
+      start={<BroadcastList />}
+      main={<CenteredState text={t('broadcasts.none')} />}
+    />
+  )
+}
+
 function CreateRoute(): ReactElement {
   return <CreateRoomScreen labels={useShellLabels()} />
 }
@@ -301,6 +318,7 @@ export function RoomsScreen(): ReactElement {
           }
         />
         <Route path="/activity" element={<ActivityRoute />} />
+        <Route path="/broadcasts" element={<BroadcastsRoute />} />
         <Route path="/contacts" element={<ContactsScreen />} />
         <Route path="/settings" element={<SettingsScreen />} />
         <Route path="/settings/:section" element={<SettingsScreen />} />

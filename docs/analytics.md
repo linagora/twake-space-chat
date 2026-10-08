@@ -121,7 +121,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `support_open_failed` | | `errorCode` |
 | `user_id_copied` | The Matrix id of the user is copied, from the profile of the settings | `input` |
 | `common_settings_opened` | The link to the common settings, where the shared theme and language, the profile and the account are changed (D38, D67) | `input` |
-| `app_frame_used` | A button of the app bar or the rail: Discussions, Contacts, or the account menu (Settings sends `settings_opened`) | `target`: `discussions`, `contacts`, `account`, `input` |
+| `app_frame_used` | A button of the app bar or the rail: Discussions, Broadcasts (D88), Contacts, or the account menu (Settings sends `settings_opened`) | `target`: `discussions`, `broadcasts`, `contacts`, `account`, `input` |
+| `page_link_copied` | The link of the public page of a Broadcast is copied from its info (D88) | `roomId`, `input` |
 | `attachment_viewed` | The image of a message is opened large | `roomId`, `input` |
 | `attachment_stepped` | The viewer of an image moves to the previous (older) or next (newer) image of the room, by its arrows or the keys ← → | `roomId`, `direction`: `previous`, `next`, `input` |
 | `saved_message_opened` | A message opened from the saved messages of the activity view | `roomId`, `input` |
@@ -239,7 +240,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `status_set_failed` | | `errorCode` |
 | `contacts_visibility_changed` | The user chooses who sees their e-mail and phone in ToM, from the profile of the settings (D78) | `visibility`: `private`, `contacts`, `public`, `input` |
 | `contacts_visibility_failed` | | `errorCode` |
-| `room_created` | A conversation, channel or space is created | `kind`: `discussion`, `broadcast`, `space`, `voice`, `isInSpace`: boolean, `isPublic`: boolean (in the public directory, D56), `input` |
+| `room_created` | A conversation, channel, space or Broadcast is created | `kind`: `discussion`, `broadcast`, `space`, `voice`, `page` (a Broadcast, D88), `isInSpace`: boolean, `isPublic`: boolean (in the public directory, D56; an open Broadcast is), `access`: for a Broadcast, `open`, `invite` or `approval`, `input` |
 | `room_create_failed` | | `errorCode` |
 | `direct_room_created` | A direct conversation is started | `input` |
 | `direct_room_create_failed` | | `errorCode` |
@@ -276,6 +277,12 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `member_role_change_failed` | | `roomId`, `errorCode` |
 | `room_settings_saved` | The name, topic or picture of a room | `roomId`, `field`: `name`, `topic`, `avatar`, `input` |
 | `room_settings_save_failed` | | `roomId`, `errorCode` |
+| `page_followed` | A Broadcast of the directory is followed (joined), or asked for when it is on approval (knock, D88) | `access`: `open`, `approval`, `input` |
+| `page_follow_failed` | | `errorCode` |
+| `follow_request_answered` | An administrator approves (invitation) or refuses (kick) a request to follow a Broadcast (D88) | `roomId`, `accept`: boolean, `input` |
+| `follow_request_answer_failed` | | `roomId`, `errorCode` |
+| `page_style_saved` | The cover or the colour of the public page of a Broadcast is changed (D88) | `roomId`, `field`: `cover`, `accent_color`, `input` |
+| `page_style_save_failed` | | `roomId`, `errorCode`: `not_an_image`, `invalid_color`, … |
 | `public_rooms_searched` | The public directory of the homeserver is searched from Spotchat (D42), never the text | `resultCount`: number |
 | `contacts_searched` | A search of contacts through ToM | `input`, `resultCount`: number |
 | `invitation_sent` | An invitation by e-mail or phone through ToM | `medium`: `email`, `msisdn`, `unknown` (neither), `input` |

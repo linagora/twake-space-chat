@@ -17,7 +17,7 @@ info of the room, opened by its header in place of the conversation
 description, share link with copy, Members / Media / Links / Files tabs). Light and dark
 themes. Around them, Chat always draws its own frame, whatever
 `TWAKE_SPACE_URL` says (DECISION.md D29): the app bar (logo; help, Twake
-apps, account menu) and the rail (Contacts, Discussions, Settings, the
+apps, account menu) and the rail (Contacts, Discussions, Broadcasts, Settings, the
 account at the bottom), built in `src/ds/AppBar` and `src/ds/NavRail`, wired
 in `src/ui/AppFrame.tsx`. A button without an action is shown disabled. With
 a Twake platform (`TWAKE_DRIVE_URL`, `SSO_URL`, `SSO_CLIENT_ID`), the app
@@ -102,6 +102,13 @@ point) are in `DECISION.md`: read it first.
   well-known, `ChatApp.channelSuggestions`) is invited to the spaces and
   rooms of a space the app creates; its membership is the per-channel switch
   (`ui/RoomSuggestionsSection`), never offered for a direct or encrypted room.
+- **Broadcasts** (DECISION.md D88): a room typed `app.twake.chat.page` in
+  its `m.room.create` (`Room.isPage`), listed under « Broadcasts » of the
+  rail, never with the discussions. An open one has an address `#slug` and a
+  public web page, served by the separate service `broadcast-pages/`
+  (`/b/<slug>`, server-side HTML, read only, `PUBLIC_PAGES_URL`): it serves
+  only an open Broadcast with a `world_readable` history, escapes every text
+  and serves only the media the page shows.
 - **Voice, polls, status** (DECISION.md D54): a voice message is `m.audio`
   with MSC3245 and its waveform (`adapters/matrix/matrixAttachments.ts`);
   polls are MSC3381, read under both names, sent under the unstable ones

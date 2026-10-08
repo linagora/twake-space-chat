@@ -10,6 +10,7 @@ declare global {
     TWAKE_DRIVE_URL?: string
     TWAKE_PROXY_URL?: string
     TWAKE_MAIL_URL?: string
+    PUBLIC_PAGES_URL?: string
     SSO_URL?: string
     SSO_CLIENT_ID?: string
     SENTRY_DSN?: string
@@ -38,6 +39,8 @@ export interface AppConfig {
   twakeProxyUrl: string | null
   /** Twake Mail, where « Send an e-mail » of a profile opens; null: none. */
   twakeMailUrl: string | null
+  /** The service of the public pages of the Broadcasts (D88); null: no link. */
+  publicPagesUrl: string | null
   /** The Twake SSO, for the services that want its token (Drive); null: none. */
   sso: { url: string; clientId: string } | null
   /** Errors and user feedback in Sentry (D40); null without a DSN: no Sentry. */
@@ -121,6 +124,7 @@ export function readConfig(
       : null,
     twakeProxyUrl: readBaseUrl(source.TWAKE_PROXY_URL),
     twakeMailUrl: readBaseUrl(source.TWAKE_MAIL_URL),
+    publicPagesUrl: readBaseUrl(source.PUBLIC_PAGES_URL),
     sso:
       ssoUrl && source.SSO_CLIENT_ID
         ? { url: ssoUrl, clientId: source.SSO_CLIENT_ID }

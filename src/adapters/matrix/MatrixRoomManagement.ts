@@ -1,5 +1,6 @@
 import {
   EventType,
+  JoinRule,
   KnownMembership,
   MatrixError,
   Preset,
@@ -17,7 +18,7 @@ import {
 } from '@/application/ports/RoomManagement'
 import { type AttachmentUpload } from '@/domain/attachment'
 import { type Result } from '@/domain/result'
-import { VOICE_ROOM_TYPE } from '@/domain/room'
+import { PAGE_ROOM_TYPE, VOICE_ROOM_TYPE } from '@/domain/room'
 import {
   readArchive,
   withArchived,
@@ -28,7 +29,10 @@ import {
   MODERATOR_LEVEL,
   NO_PERMISSIONS,
   type CreateRoomResult,
+  type FollowRequest,
   type NewRoom,
+  type PageStyle,
+  type PublicPage,
   type PublicRoom,
   type RoomInvite,
   type RoomMemberDetail,
@@ -44,6 +48,9 @@ const ENCRYPTION_STATE = {
   state_key: '',
   content: { algorithm: 'm.megolm.v1.aes-sha2' }
 }
+
+/** How the public page of a Broadcast looks (D88). */
+export const PAGE_STYLE_TYPE = 'app.twake.chat.page_style'
 
 /** Rooms of the public directory shown for one search. */
 const PUBLIC_ROOMS_LIMIT = 20
@@ -84,6 +91,8 @@ function serverOf(id: string): string {
 
 function toError(error: unknown): RoomManagementError {
   if (error instanceof MatrixError) {
+    // The address of a new Broadcast belongs to another room
+    if (error.errcode === 'M_ROOM_IN_USE') return 'address_taken'
     if (error.httpStatus === 403) return 'forbidden'
     if (error.httpStatus === 404) return 'not_found'
   }
@@ -128,21 +137,32 @@ const CALL_MEMBER_TYPE = 'org.matrix.msc3401.call.member'
  * and a space are in the clear (a direct conversation is encrypted, apart).
  */
 export function buildCreateRoomOptions(room: NewRoom): ICreateRoomOpts {
-  const parent = room.parentSpaceId
-  const isPublic = room.isPublic === true
+  // A Broadcast is never in a space (D88)
+  const page = room.kind === 'page' ? room.page : undefined
+  const parent = page ? null : room.parentSpaceId
+  const isOpenPage = page?.access === 'open'
+  const isPublic = room.isPublic === true || isOpenPage
+  // A Broadcast on approval is in the directory too: found, then asked for
+  const isListed = isPublic || page?.access === 'approval'
   return {
     name: room.name,
     ...(room.topic === '' ? {} : { topic: room.topic }),
     // Public: anyone may join, and the directory lists it (D42)
     preset: isPublic ? Preset.PublicChat : Preset.PrivateChat,
-    ...(isPublic ? { visibility: Visibility.Public } : {}),
+    ...(isListed ? { visibility: Visibility.Public } : {}),
+    // The address of its public page, `/b/<slug>` (D88)
+    ...(isOpenPage ? { room_alias_name: page.slug } : {}),
     ...(room.kind === 'space'
       ? { creation_content: { type: RoomType.Space } }
       : room.kind === 'voice'
         ? { creation_content: { type: VOICE_ROOM_TYPE } }
-        : {}),
+        : page
+          ? { creation_content: { type: PAGE_ROOM_TYPE } }
+          : {}),
     power_level_content_override: {
-      ...(room.kind === 'broadcast' ? { events_default: MODERATOR_LEVEL } : {}),
+      ...(room.kind === 'broadcast' || page
+        ? { events_default: MODERATOR_LEVEL }
+        : {}),
       // Everyone may join a call: the call membership is a state event,
       // which the default power levels keep to moderators (phase 7). A bot
       // invited to the room announces its commands the same way (MSC4332)
@@ -154,10 +174,32 @@ export function buildCreateRoomOptions(room: NewRoom): ICreateRoomOpts {
         [POLL_RESPONSE]: 0,
         'm.poll.response': 0,
         // Any member marks a thread resolved (D56)
-        [THREAD_RESOLVED]: 0
+        [THREAD_RESOLVED]: 0,
+        // Followers react when the Broadcast lets them (D88)
+        ...(page?.allowsReactions ? { [EventType.Reaction]: 0 } : {})
       }
     },
     initial_state: [
+      // Its history is read by anyone, the public page too (D88); never
+      // for a channel, which `public_chat` leaves to its members
+      ...(isOpenPage
+        ? [
+            {
+              type: EventType.RoomHistoryVisibility,
+              state_key: '',
+              content: { history_visibility: 'world_readable' }
+            }
+          ]
+        : []),
+      ...(page?.access === 'approval'
+        ? [
+            {
+              type: EventType.RoomJoinRules,
+              state_key: '',
+              content: { join_rule: 'knock' }
+            }
+          ]
+        : []),
       ...(parent
         ? [
             {
@@ -538,6 +580,99 @@ export class MatrixRoomManagement implements RoomManagement {
         ''
       )
     })
+  }
+
+  saveKnock(roomIdOrAlias: string): Promise<Result<RoomManagementError>> {
+    return attempt(() =>
+      this.#client.knockRoom(roomIdOrAlias, {
+        viaServers: [serverOf(roomIdOrAlias)]
+      })
+    )
+  }
+
+  async fetchFollowRequests(roomId: string): Promise<readonly FollowRequest[]> {
+    const room = this.#client.getRoom(roomId)
+    if (!room) return []
+    await room.loadMembersIfNeeded().catch(() => undefined)
+    return room
+      .getMembers()
+      .filter(member => member.membership === KnownMembership.Knock)
+      .map(member => {
+        const person = toPerson(member)
+        return {
+          userId: person.userId,
+          name: person.name,
+          avatarUrl: person.avatarUrl
+        }
+      })
+  }
+
+  fetchPageStyle(roomId: string): Promise<PageStyle> {
+    const content: Record<string, unknown> =
+      liveState(this.#client.getRoom(roomId))
+        ?.getStateEvents(PAGE_STYLE_TYPE, '')
+        ?.getContent() ?? {}
+    return Promise.resolve({
+      coverUrl:
+        typeof content.cover_url === 'string' ? content.cover_url : null,
+      accentColor:
+        typeof content.accent_color === 'string' ? content.accent_color : null
+    })
+  }
+
+  savePageStyle(
+    roomId: string,
+    change: { cover?: AttachmentUpload; accentColor?: string }
+  ): Promise<Result<RoomManagementError>> {
+    return attempt(async () => {
+      const style = await this.fetchPageStyle(roomId)
+      const coverUrl = change.cover
+        ? (
+            await this.#client.uploadContent(
+              new Blob([new Uint8Array(change.cover.data)], {
+                type: change.cover.mimeType
+              }),
+              { type: change.cover.mimeType, name: change.cover.name }
+            )
+          ).content_uri
+        : style.coverUrl
+      await this.#client.sendStateEvent(
+        roomId,
+        PAGE_STYLE_TYPE as never,
+        {
+          ...(coverUrl ? { cover_url: coverUrl } : {}),
+          ...((change.accentColor ?? style.accentColor)
+            ? { accent_color: change.accentColor ?? style.accentColor }
+            : {})
+        } as never,
+        ''
+      )
+    })
+  }
+
+  async fetchPublicPages(term: string): Promise<readonly PublicPage[]> {
+    try {
+      const { chunk } = await this.#client.publicRooms({
+        limit: PUBLIC_ROOMS_LIMIT,
+        filter: {
+          generic_search_term: term,
+          // A type of the app: not one of the SDK
+          room_types: [PAGE_ROOM_TYPE as never]
+        }
+      })
+      return chunk
+        .filter(room => String(room.room_type) === PAGE_ROOM_TYPE)
+        .map(room => ({
+          roomId: room.room_id,
+          name: roomLabel(room),
+          topic: room.topic ?? null,
+          memberCount: room.num_joined_members,
+          avatarUrl: room.avatar_url ?? null,
+          access: room.join_rule === JoinRule.Knock ? 'approval' : 'open'
+        }))
+    } catch {
+      return []
+    }
   }
 
   async fetchSpaceChildren(spaceId: string): Promise<readonly SpaceChild[]> {

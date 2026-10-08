@@ -8,6 +8,7 @@ import { type AttachmentUpload } from '@/domain/attachment'
 import { type Result } from '@/domain/result'
 import { type ArchivedRoom } from '@/domain/roomArchive'
 import {
+  isValidSlug,
   levelOfRole,
   parseMatrixUserId,
   type MemberRole,
@@ -28,7 +29,11 @@ interface Deps {
   analytics: Analytics
 }
 
-export type CreateRoomError = 'empty_name' | RoomManagementError
+export type CreateRoomError =
+  | 'empty_name'
+  /** The address of an open Broadcast (D88): letters, digits and dashes. */
+  | 'invalid_address'
+  | RoomManagementError
 
 export type CreateRoom = (
   room: NewRoom,
@@ -47,16 +52,23 @@ export function makeCreateRoom({
         name: 'room_created',
         kind: room.kind,
         isInSpace: room.parentSpaceId !== null,
-        isPublic: room.isPublic === true,
+        isPublic: room.isPublic === true || room.page?.access === 'open',
+        ...(room.page ? { access: room.page.access } : {}),
         input
       },
       async (): Promise<CreateRoomResult<CreateRoomError>> => {
         const name = nonBlank(room.name)
         if (name === null) return { ok: false, error: 'empty_name' }
+        const page = room.kind === 'page' ? room.page : undefined
+        if (page?.access === 'open' && !isValidSlug(page.slug)) {
+          return { ok: false, error: 'invalid_address' }
+        }
         const created = await roomManagement.saveRoom({
           ...room,
           name,
-          topic: room.topic.trim()
+          topic: room.topic.trim(),
+          // A Broadcast is never in a space (D88)
+          ...(page ? { parentSpaceId: null } : {})
         })
         // On by default (D74): the app creates rooms in the clear only, so a
         // space or a room of a space is one the listener may read. Removing

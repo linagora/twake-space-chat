@@ -25,6 +25,88 @@ const stateOf = (
 ): ICreateRoomStateEvent[] => options.initial_state ?? []
 
 describe('buildCreateRoomOptions (DECISION.md D17)', () => {
+  it('makes an open Broadcast public, readable by anyone, at its address (D88)', () => {
+    const options = buildCreateRoomOptions({
+      name: 'Le Figaro',
+      topic: '',
+      kind: 'page',
+      // Never in a space, whatever is asked
+      parentSpaceId: '!space:twake.app',
+      page: { access: 'open', allowsReactions: true, slug: 'le-figaro' }
+    })
+
+    expect(options.creation_content).toEqual({ type: 'app.twake.chat.page' })
+    expect(String(options.preset)).toBe('public_chat')
+    expect(String(options.visibility)).toBe('public')
+    expect(options.room_alias_name).toBe('le-figaro')
+    expect(stateOf(options)).toEqual([
+      {
+        type: 'm.room.history_visibility',
+        state_key: '',
+        content: { history_visibility: 'world_readable' }
+      }
+    ])
+    const levels = options.power_level_content_override as {
+      events_default?: number
+      events?: Record<string, number>
+    }
+    expect(levels.events_default).toBe(50)
+    expect(levels.events?.['m.reaction']).toBe(0)
+  })
+
+  it('makes a Broadcast on approval a knock room of the directory, without address nor public history', () => {
+    const options = buildCreateRoomOptions({
+      name: 'Club',
+      topic: '',
+      kind: 'page',
+      parentSpaceId: null,
+      page: { access: 'approval', allowsReactions: false, slug: 'club' }
+    })
+
+    expect(String(options.preset)).toBe('private_chat')
+    expect(String(options.visibility)).toBe('public')
+    expect(options.room_alias_name).toBeUndefined()
+    expect(stateOf(options)).toEqual([
+      {
+        type: 'm.room.join_rules',
+        state_key: '',
+        content: { join_rule: 'knock' }
+      }
+    ])
+    const levels = options.power_level_content_override as {
+      events?: Record<string, number>
+    }
+    expect(levels.events?.['m.reaction']).toBeUndefined()
+  })
+
+  it('makes a Broadcast on invitation private and out of the directory', () => {
+    const options = buildCreateRoomOptions({
+      name: 'Board',
+      topic: '',
+      kind: 'page',
+      parentSpaceId: null,
+      page: { access: 'invite', allowsReactions: true, slug: 'board' }
+    })
+
+    expect(String(options.preset)).toBe('private_chat')
+    expect(options.visibility).toBeUndefined()
+    expect(stateOf(options)).toEqual([])
+  })
+
+  it('never makes the history of a public channel readable by anyone', () => {
+    const options = buildCreateRoomOptions({
+      name: 'Open',
+      topic: '',
+      kind: 'discussion',
+      parentSpaceId: null,
+      isPublic: true
+    })
+
+    expect(
+      stateOf(options).some(event => event.type === 'm.room.history_visibility')
+    ).toBe(false)
+  })
+
   it('makes a channel in the clear, restricted to the members of its space', () => {
     const options = buildCreateRoomOptions({
       name: 'Dev',

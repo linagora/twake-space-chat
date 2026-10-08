@@ -314,7 +314,19 @@
       "group": "Nhóm trò chuyện mới",
       "feed": "Bảng tin mới",
       "space": "Không gian mới",
-      "voice": "Phòng thoại mới"
+      "voice": "Phòng thoại mới",
+      "page": "Kênh phát mới"
+    },
+    "page": {
+      "access": "Ai có thể theo dõi",
+      "open": "Mọi người, kèm trang web công khai",
+      "invite": "Chỉ người tôi mời",
+      "approval": "Mọi người, sau khi quản trị viên duyệt",
+      "address": "Địa chỉ trang công khai",
+      "addressHelp": "Chữ thường, số và dấu gạch ngang",
+      "reactions": "Người theo dõi có thể bày tỏ cảm xúc",
+      "invalidAddress": "Địa chỉ chỉ gồm chữ thường, số và dấu gạch ngang.",
+      "addressTaken": "Địa chỉ này đã được dùng: hãy chọn địa chỉ khác."
     }
   },
   "people": {
@@ -581,7 +593,8 @@
     "help": "Trợ giúp",
     "apps": "Ứng dụng Twake",
     "account": "Tài khoản của tôi",
-    "myProfile": "Hồ sơ của tôi"
+    "myProfile": "Hồ sơ của tôi",
+    "broadcasts": "Kênh phát"
   },
   "analytics": {
     "title": "Giúp cải thiện Twake Chat?",
@@ -822,7 +835,9 @@
     "connection_failed": "Không thể kết nối máy chủ, hãy kiểm tra kết nối.",
     "not_an_image": "Tệp này không phải là hình ảnh.",
     "not_encrypted": "Cuộc trò chuyện này không được mã hóa.",
-    "unknown_command": "Lệnh này không tồn tại. Bắt đầu bằng « // » để gửi văn bản bắt đầu bằng « / »."
+    "unknown_command": "Lệnh này không tồn tại. Bắt đầu bằng « // » để gửi văn bản bắt đầu bằng « / ».",
+    "address_taken": "địa chỉ này đã được dùng",
+    "invalid_color": "màu này không hợp lệ"
   },
   "archive": {
     "title": "Lưu trữ",
@@ -831,5 +846,27 @@
     "rejoin": "Tham gia lại",
     "forget": "Quên",
     "needInvitation": "Bạn cần một lời mời mới để quay lại phòng này."
+  },
+  "broadcasts": {
+    "search": "Tìm kênh phát",
+    "following": "Đang theo dõi",
+    "noneFollowed": "Bạn chưa theo dõi kênh phát nào.",
+    "discover": "Khám phá",
+    "followers": "%{smart_count} người theo dõi |||| %{smart_count} người theo dõi",
+    "follow": "Theo dõi",
+    "ask": "Xin theo dõi",
+    "asked": "Đã gửi yêu cầu",
+    "followFailed": "Không thể theo dõi: %{reason}",
+    "none": "Chọn một kênh phát hoặc tạo kênh của bạn."
+  },
+  "page": {
+    "title": "Trang công khai",
+    "copyLink": "Sao chép liên kết",
+    "noPublicPage": "Chỉ kênh phát mở cho mọi người mới có trang web công khai.",
+    "cover": "Đổi ảnh bìa",
+    "color": "Màu của trang",
+    "requests": "Yêu cầu theo dõi",
+    "approve": "Duyệt",
+    "refuse": "Từ chối"
   }
 }
