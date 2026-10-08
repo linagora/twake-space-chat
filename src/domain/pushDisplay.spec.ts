@@ -12,7 +12,11 @@ interface WindowClient {
 const { pushDisplay, isToldByWindow, windowToOpen } =
   globalThis as typeof globalThis & {
     pushDisplay: (n: Record<string, unknown>, now?: number) => Display | null
-    isToldByWindow: (windows: WindowClient[], roomId: string) => boolean
+    isToldByWindow: (
+      windows: WindowClient[],
+      roomId: string,
+      isCall?: boolean
+    ) => boolean
     windowToOpen: (windows: WindowClient[]) => WindowClient | null
   }
 
@@ -116,6 +120,14 @@ describe('pushDisplay', () => {
 })
 
 describe('isToldByWindow', () => {
+  it('leaves a call to a visible Twake Space, whose frame rings it (D110)', () => {
+    const frame = tab('/embed/rooms/%21space%3Ax', 'visible')
+    expect(isToldByWindow([frame], '!a', true)).toBe(true)
+    expect(
+      isToldByWindow([tab('/embed/rooms/%21space%3Ax', 'hidden')], '!a', true)
+    ).toBe(false)
+  })
+
   it('leaves the push to the worker with every tab closed', () => {
     expect(isToldByWindow([], '!a')).toBe(false)
   })

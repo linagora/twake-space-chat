@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useReducer, useSyncExternalStore } from 'react'
 
-import { getTwakeSpace } from '@/app/twakeSpace'
+import { claimPage } from '@/app/twakeSpace'
 import { type CallControls } from '@/application/useCases/calls'
 import {
   DEFAULT_CALL_CHOICE,
@@ -58,19 +58,21 @@ export function useIsInCall(roomId: string): boolean {
 }
 
 /**
- * Inside Twake Space (D47), the call takes its whole page: Chat asks it to
- * grow the frame while the user is in the call (`fillPage` of
- * `@linagora/twake-embed`), and gives the page back after.
+ * Inside Twake Space (D47), a call or a ring takes its whole page: Chat asks
+ * it to grow the frame while `isWanted`, and gives the page back after.
  */
-export function useFullPageCall(isInCall: boolean, isEmbedded: boolean): void {
-  useEffect(() => {
-    const space = getTwakeSpace()
-    if (!isEmbedded || !isInCall || space === null) return
-    space.fillPage(true)
-    return () => {
-      space.fillPage(false)
-    }
-  }, [isEmbedded, isInCall])
+export function useFullPage(isWanted: boolean): void {
+  useEffect(() => (isWanted ? claimPage() : undefined), [isWanted])
+}
+
+/** The room of the call the user is in, null outside a call. */
+export function useCallRoomId(): string | null {
+  const { app } = useChatApp()
+  const controls = app.calls.callControls
+  return useSyncExternalStore(
+    controls?.subscribe ?? noSubscription,
+    () => controls?.currentRoomId() ?? null
+  )
 }
 
 export function useCall(roomId: string): {

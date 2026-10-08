@@ -31,6 +31,7 @@ import { RoomList } from './RoomList'
 import { SecurityBanner } from './SecurityBanner'
 import { SettingsScreen } from './SettingsScreen'
 import { ThreadPanel } from './ThreadPanel'
+import { EmbedCall } from './calls/EmbedCall'
 import { IncomingCallBanner } from './calls/IncomingCallBanner'
 import { useIsInCall } from './calls/useCall'
 import { useChatApp } from './chatAppContext'
@@ -255,9 +256,8 @@ function NoRoomScreen(): ReactElement {
 }
 
 export function RoomsScreen(): ReactElement {
-  // Inside Twake Space, the room alone: its own call shows in its banner,
-  // the rings of the other rooms stay with Chat on its own; a frame of
-  // another origin may not ask for notifications
+  // Inside Twake Space, the room alone, and the calls of every room (D110);
+  // a frame of another origin may not ask for notifications
   const isInEmbed = isEmbedded(useLocation().pathname)
   const { app } = useChatApp()
   const navigate = useNavigate()
@@ -272,7 +272,9 @@ export function RoomsScreen(): ReactElement {
   }, [app])
   return (
     <>
-      {isInEmbed ? null : (
+      {isInEmbed ? (
+        <EmbedCall />
+      ) : (
         <>
           <NotificationsWatcher />
           <IncomingCallBanner />

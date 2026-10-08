@@ -12,7 +12,7 @@ import { useDisplayPreferences } from '../displayPreferences'
 import { chatKeys, roomListQuery, syncStateQuery } from '../queries'
 import { readStringList, writeStringList } from '../storedList'
 import { useI18n } from '../useI18n'
-import { joinChoice, useCallUpdates } from './useCall'
+import { joinChoice, useCallUpdates, useFullPage } from './useCall'
 
 const DECLINED_KEY = 'twake-chat.declined-calls'
 
@@ -32,7 +32,15 @@ function saveDeclined(roomIds: readonly string[]): void {
  * during another call is a banner, never a dialog over the call. In « Do
  * not disturb », nothing: the room still says a call goes on.
  */
-export function IncomingCallBanner(): ReactElement | null {
+export function IncomingCallBanner({
+  isEmbedded = false
+}: {
+  /**
+   * In the frame of Twake Space (D110): the ring takes the page of Space,
+   * and the call is answered in place, the room shown stays.
+   */
+  isEmbedded?: boolean
+} = {}): ReactElement | null {
   const { t } = useI18n()
   const { app, accountKey, userId } = useChatApp()
   const controls = app.calls.callControls
@@ -81,10 +89,11 @@ export function IncomingCallBanner(): ReactElement | null {
       isInCall
     })
   }, [app, ringingRoomId, isInCall, t])
+  useFullPage(isEmbedded && ringingRoomId !== undefined)
   if (!controls || !roomId || doNotDisturb) return null
 
   const answer = (): void => {
-    void navigate(`/rooms/${encodeURIComponent(roomId)}`)
+    if (!isEmbedded) void navigate(`/rooms/${encodeURIComponent(roomId)}`)
     void controls.join(roomId, joinChoice(true), true, 'pointer')
   }
   const decline = (): void => {

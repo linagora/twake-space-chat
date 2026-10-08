@@ -33,6 +33,27 @@ export function getTwakeSpace(): TwakeSpaceConnection | null {
   return connection
 }
 
+let pageClaims = 0
+
+/**
+ * Asks Twake Space for its whole page (`fillPage`, D47) until the function
+ * it returns is called. A ring and a call may ask at once: the page goes
+ * back once neither does. Nothing off Twake Space.
+ */
+export function claimPage(): () => void {
+  const space = connection
+  if (space === null) return () => undefined
+  pageClaims += 1
+  if (pageClaims === 1) space.fillPage(true)
+  let isReleased = false
+  return () => {
+    if (isReleased) return
+    isReleased = true
+    pageClaims -= 1
+    if (pageClaims === 0) space.fillPage(false)
+  }
+}
+
 /**
  * Leaves the history to Twake Space: `load` and `navigate` show a room in
  * place, with a replace. Returns the function that stops it.
