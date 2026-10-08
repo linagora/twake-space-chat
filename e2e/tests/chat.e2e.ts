@@ -1319,17 +1319,13 @@ test('a reload keeps the session of the tab, without signing in again', async fi
   await expect(screen.getByTestId('sign-in')).toBeHidden()
 })
 
-/** The device of this browser, as the app keeps its session (D16). */
+/** The device of this browser, kept for the next sign-in. */
 function browserDeviceId(browser: Browser): Promise<string> {
   return browser.evaluate(
     () =>
-      (
-        JSON.parse(
-          sessionStorage.getItem(
-            'twake-chat.matrix.session:http://127.0.0.1:8008'
-          ) ?? '{}'
-        ) as { deviceId?: string }
-      ).deviceId ?? ''
+      localStorage.getItem(
+        'twake-chat.matrix.device-id:http://127.0.0.1:8008'
+      ) ?? ''
   )
 }
 
