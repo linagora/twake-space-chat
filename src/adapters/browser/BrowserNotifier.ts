@@ -7,8 +7,10 @@ import {
 const PREFERENCES_KEY = 'twake-chat.notifications'
 /** What `public/push-sw.js` sends a tab on a click: open this room. */
 const OPEN_ROOM = 'twake-chat.open-room'
+// On by default, as the Flutter client: the permission is asked at the first
+// action of the user (NotificationsWatcher, D71)
 const DEFAULT_PREFERENCES: NotificationPreferences = {
-  browser: false,
+  browser: true,
   sound: false,
   showText: true
 }

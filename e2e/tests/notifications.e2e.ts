@@ -18,7 +18,7 @@ interface Pusher {
     format?: string
     endpoint?: string
     events_only?: boolean
-    default_payload?: { show_text?: boolean }
+    default_payload?: { show_text?: boolean; encrypted_body?: string }
   }
 }
 
@@ -44,21 +44,17 @@ async function webPushers(token: string): Promise<Pusher[]> {
   return pushers.filter(pusher => pusher.app_id === APP_ID)
 }
 
-test('a user switches browser notifications on and the device is set up for push with the tab closed', async fixtures => {
+test('browser notifications are on by default: the first click asks the permission and sets push up for the tab closed', async fixtures => {
   const { browser, screen } = fixtures
   const token = await aliceToken()
   try {
-    await signIn(fixtures)
-    await expect(screen.getByTestId('room-list')).toBeVisible({
-      timeout: 30_000
-    })
-
-    // No push service in the test browser: a fake subscription, and the
-    // permission granted without a prompt
-    await browser.evaluate(() => {
+    // No push service in the test browser: a fake subscription, and a
+    // permission that waits for the question, as on a first visit
+    await browser.addInitScript(() => {
       const key = (text: string): ArrayBuffer =>
         new TextEncoder().encode(text).buffer
       let subscribed = false
+      let permission: NotificationPermission = 'default'
       const subscription = {
         endpoint: 'https://push.example.test/e2e-subscription',
         getKey: (name: string) =>
@@ -80,20 +76,33 @@ test('a user switches browser notifications on and the device is set up for push
         }
       })
       Object.defineProperty(Notification, 'permission', {
-        get: () => 'granted'
+        get: () => permission
       })
-      Notification.requestPermission = () => Promise.resolve('granted')
+      Notification.requestPermission = () => {
+        permission = 'granted'
+        sessionStorage.setItem('e2e-permission-asked', 'yes')
+        return Promise.resolve(permission)
+      }
     })
+    await signIn(fixtures)
+    await expect(screen.getByTestId('room-list')).toBeVisible({
+      timeout: 30_000
+    })
+    expect(await webPushers(token)).toHaveLength(0)
 
+    // Any first action of the user: the browser may ask then, not at load
     await screen.getByTestId('open-settings').click()
-    await screen.getByTestId('open-notifications').click()
-    await screen.getByTestId('browser-notifications').click()
+    await expect
+      .poll(
+        () =>
+          browser.evaluate(() =>
+            sessionStorage.getItem('e2e-permission-asked')
+          ),
+        { timeout: 15_000 }
+      )
+      .toBe('yes')
 
-    await expect(screen.getByTestId('closed-tab-notifications')).toContainText(
-      'also arrive when Twake Chat is closed',
-      { timeout: 30_000 }
-    )
-    // The homeserver now calls the gateway for this device, with ids only
+    // The homeserver now calls the gateway for this device
     await expect
       .poll(async () => (await webPushers(token)).length, { timeout: 30_000 })
       .toBeGreaterThan(0)
@@ -103,10 +112,21 @@ test('a user switches browser notifications on and the device is set up for push
       'https://push.example.test/e2e-subscription'
     )
     expect(pusher?.data.events_only).toBe(true)
-    // The worker shows the text of a message in the clear, as the tab does
+    // The worker shows the text of a message in the clear, as the tab does,
+    // and « You have an encrypted message » for an encrypted one
     expect(pusher?.data.default_payload?.show_text).toBe(true)
+    expect(pusher?.data.default_payload?.encrypted_body).toBe(
+      'You have an encrypted message'
+    )
 
-    // Off again: the pusher goes
+    await screen.getByTestId('open-notifications').click()
+    await expect(screen.getByTestId('browser-notifications')).toBeChecked()
+    await expect(screen.getByTestId('closed-tab-notifications')).toContainText(
+      'also arrive when Twake Chat is closed',
+      { timeout: 30_000 }
+    )
+
+    // Off: the pusher goes
     await screen.getByTestId('browser-notifications').click()
     await expect
       .poll(async () => (await webPushers(token)).length, { timeout: 30_000 })

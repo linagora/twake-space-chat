@@ -21,6 +21,8 @@ export interface WebPushContent {
   body: string
   /** « in », as in « Alice in Project X »: the worker has no i18n. */
   inRoom: string
+  /** The body of an encrypted message: the worker has no keys to read it. */
+  encryptedBody: string
 }
 
 /** What the pusher carries: the content, and the choice of this device. */
