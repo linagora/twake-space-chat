@@ -6,8 +6,18 @@ import {
 
 import {
   buildCreateRoomOptions,
+  isSpaceManaged,
   MatrixRoomManagement
 } from './MatrixRoomManagement'
+
+describe('isSpaceManaged', () => {
+  it('knows the rooms of the bridge of Twake Space by their alias', () => {
+    expect(isSpaceManaged('#twake-space-0f3a:twake.app')).toBe(true)
+    expect(isSpaceManaged('#twake-space-0f3a-general:twake.app')).toBe(true)
+    expect(isSpaceManaged('#design:twake.app')).toBe(false)
+    expect(isSpaceManaged(null)).toBe(false)
+  })
+})
 
 /** The state events of a new room; the SDK types them loosely. */
 const stateOf = (

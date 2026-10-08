@@ -272,6 +272,7 @@
   },
   "members": {
     "title": "%{smart_count} membro |||| %{smart_count} membri",
+    "fromSpace": "I membri di questo spazio si gestiscono in Twake Space.",
     "invite": "Invita qualcuno",
     "invited": "Invitato",
     "remove": "Rimuovi %{name}",

@@ -72,6 +72,11 @@ export interface RoomPermissions {
   /** Add rooms to it, when it is a space. */
   canAddChildren: boolean
   ownPowerLevel: number
+  /**
+   * The Matrix space of a Twake Space space, or its General room: its
+   * members follow those of Twake Space, never added or removed here.
+   */
+  isManagedBySpace: boolean
 }
 
 /** The owner of a room: may invite, at the top power level. */
@@ -97,7 +102,8 @@ export const NO_PERMISSIONS: RoomPermissions = {
   canRemove: false,
   canEditSettings: false,
   canAddChildren: false,
-  ownPowerLevel: 0
+  ownPowerLevel: 0,
+  isManagedBySpace: false
 }
 
 /** A room listed in a space, joined or not (the space hierarchy). */

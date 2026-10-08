@@ -34,7 +34,8 @@ describe('isRoomOwner', () => {
     canRemove: true,
     canEditSettings: true,
     canAddChildren: true,
-    ownPowerLevel: 100
+    ownPowerLevel: 100,
+    isManagedBySpace: false
   }
 
   it('is the member at the top level who may invite', () => {

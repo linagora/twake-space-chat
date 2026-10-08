@@ -272,6 +272,7 @@
   },
   "members": {
     "title": "%{smart_count} thành viên",
+    "fromSpace": "Thành viên của không gian này được quản lý trong Twake Space.",
     "invite": "Mời ai đó",
     "invited": "Đã mời",
     "remove": "Xóa %{name}",
