@@ -14,8 +14,6 @@ interface ChatAppContextValue {
   /** One per account: the first part of every query key after the feature. */
   accountKey: string
   userId: string
-  /** Where « back to Twake Space » goes; null when Chat runs alone. */
-  twakeSpaceUrl: string | null
   /** The help page of the deployment; absent or null: no link. */
   supportUrl?: string | null
   /** Twake Mail, for « Send an e-mail » of a profile; absent or null: none. */

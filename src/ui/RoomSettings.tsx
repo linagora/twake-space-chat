@@ -11,6 +11,7 @@ import { Stack } from '@/ds/Stack/Stack'
 import { ConfirmDialog } from './ConfirmDialog'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
+import { permissionsQuery } from './queries'
 import { useI18n } from './useI18n'
 
 /** Name, topic and avatar for who may change them; leaving for everyone. */
@@ -23,10 +24,9 @@ export function RoomSettings({ info }: { info: RoomInfo }): ReactElement {
   const [topic, setTopic] = useState(info.description ?? '')
   const [isLeaving, setIsLeaving] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
-  const { data: permissions } = useQuery({
-    queryKey: ['permissions', accountKey, info.roomId],
-    queryFn: () => app.fetchPermissions(info.roomId)
-  })
+  const { data: permissions } = useQuery(
+    permissionsQuery(app, accountKey, info.roomId)
+  )
   const report = (result: { ok: boolean; error?: string }): void => {
     setProblem(
       result.ok

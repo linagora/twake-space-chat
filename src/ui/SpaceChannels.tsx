@@ -9,6 +9,7 @@ import { Stack } from '@/ds/Stack/Stack'
 
 import { CreateRoomDialog } from './CreateRoomDialog'
 import { useChatApp } from './chatAppContext'
+import { permissionsQuery } from './queries'
 import { useI18n } from './useI18n'
 
 /** The channels of a space: open, join, create one, read them all. */
@@ -22,10 +23,9 @@ export function SpaceChannels({ spaceId }: { spaceId: string }): ReactElement {
     queryKey: ['spaceChildren', accountKey, spaceId],
     queryFn: () => app.fetchSpaceChildren(spaceId)
   })
-  const { data: permissions } = useQuery({
-    queryKey: ['permissions', accountKey, spaceId],
-    queryFn: () => app.fetchPermissions(spaceId)
-  })
+  const { data: permissions } = useQuery(
+    permissionsQuery(app, accountKey, spaceId)
+  )
   const open = (roomId: string): void => {
     void navigate(`/rooms/${encodeURIComponent(roomId)}`)
   }

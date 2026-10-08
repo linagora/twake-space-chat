@@ -91,10 +91,10 @@ export function VoiceParticipants({
   userIds: readonly string[]
 }): ReactElement {
   const { t } = useI18n()
-  const { app } = useChatApp()
+  const { app, accountKey } = useChatApp()
   const { data: members = [] } = useQuery({
     // Read again when someone new is in: a member may have joined since
-    queryKey: ['call', 'names', roomId, ...new Set(userIds)],
+    queryKey: ['call', accountKey, 'names', roomId, ...new Set(userIds)],
     queryFn: () => app.fetchRoomMembers(roomId)
   })
   const people = [...new Set(userIds)].map(userId => {

@@ -33,7 +33,7 @@ function mailtoUrlOf(mailUrl: string, to: string): string {
 }
 
 /** A new message in Twake Mail, in a tab; without it, the mail app of the device */
-export function openMailInTab(mailUrl: string | null, to: string): void {
+function openMailInTab(mailUrl: string | null, to: string): void {
   window.open(
     mailUrl ? mailtoUrlOf(mailUrl, to) : `mailto:${to}`,
     '_blank',

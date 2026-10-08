@@ -12,7 +12,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { isEmbedded } from '@/app/embedSignIn'
-import { type MemberRole } from '@/domain/roomManagement'
+import { canManageMember, type MemberRole } from '@/domain/roomManagement'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { BotBadge } from '@/ds/MessageBubble/MessageBubble'
 import { PanelCard } from '@/ds/PanelCard/PanelCard'
@@ -24,8 +24,16 @@ import { composeMail } from './MailCompose'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
+import {
+  ignoredUsersQuery,
+  memberDetailsQuery,
+  membersQuery,
+  permissionsQuery,
+  refreshAccount
+} from './queries'
 import { useI18n } from './useI18n'
 import { useMyBot, useIsMyAssistant } from './useMyBot'
+import { usePerson } from './usePerson'
 import { useSidePaneLevel } from './useSidePaneLevel'
 import { useStatus } from './useStatus'
 
@@ -57,26 +65,18 @@ export function ProfilePanel({
   const [problem, setProblem] = useState<string | null>(null)
   const [isRemoving, setIsRemoving] = useState(false)
 
-  const { data: members = [] } = useQuery({
-    queryKey: ['roomMembers', accountKey, roomId],
-    queryFn: () => app.fetchMembers(roomId)
-  })
+  const { data: members = [] } = useQuery(
+    memberDetailsQuery(app, accountKey, roomId)
+  )
   // The members as the composer knows them: which ones are bots
-  const { data: roomMembers = [] } = useQuery({
-    queryKey: ['members', accountKey, roomId],
-    queryFn: () => app.fetchRoomMembers(roomId)
-  })
-  const { data: permissions } = useQuery({
-    queryKey: ['permissions', accountKey, roomId],
-    queryFn: () => app.fetchPermissions(roomId)
-  })
+  const { data: roomMembers = [] } = useQuery(
+    membersQuery(app, accountKey, roomId)
+  )
+  const { data: permissions } = useQuery(
+    permissionsQuery(app, accountKey, roomId)
+  )
   // ToM knows the e-mail and the phone; Matrix does not
-  const { data: person } = useQuery({
-    queryKey: ['person', accountKey, userId],
-    enabled: app.fetchPerson !== null,
-    staleTime: Infinity,
-    queryFn: () => app.fetchPerson?.(userId) ?? null
-  })
+  const person = usePerson(userId)
   const { data: needsApproval = false } = useQuery({
     queryKey: ['identity', accountKey, userId],
     queryFn: () => app.fetchIdentityNeedsApproval(userId)
@@ -97,13 +97,9 @@ export function ProfilePanel({
     member !== undefined &&
     !member.isInvited &&
     permissions !== undefined &&
-    permissions.canRemove &&
-    member.powerLevel < permissions.ownPowerLevel
+    canManageMember(member, permissions, isSelf)
 
-  const refresh = (): Promise<void> =>
-    queryClient.invalidateQueries({
-      predicate: query => query.queryKey[1] === accountKey
-    })
+  const refresh = (): Promise<void> => refreshAccount(queryClient, accountKey)
   const report = (error: string | undefined): void => {
     setProblem(t('chat.actionFailed', { reason: describeError(t, error) }))
   }
@@ -124,10 +120,9 @@ export function ProfilePanel({
       else report(result.error)
     }
   })
-  const { data: ignoredUsers = [] } = useQuery({
-    queryKey: ['ignoredUsers', accountKey],
-    queryFn: () => app.fetchIgnoredUsers()
-  })
+  const { data: ignoredUsers = [] } = useQuery(
+    ignoredUsersQuery(app, accountKey)
+  )
   const isIgnored = ignoredUsers.includes(userId)
   const [isIgnoring, setIsIgnoring] = useState(false)
   const ignore = useMutation({

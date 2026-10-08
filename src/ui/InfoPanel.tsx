@@ -15,7 +15,6 @@ import {
 import {
   Button,
   Checkbox,
-  CircularProgress,
   Collapse,
   FormControlLabel,
   Link,
@@ -31,12 +30,14 @@ import {
   Typography
 } from '@linagora/twake-mui'
 
-import { type SearchMessagesResult } from '@/application/useCases/roomActions'
+import { type SearchMessagesResult } from '@/application/useCases/search'
 import { type NotificationLevel } from '@/domain/notifications'
+import { isRoomOwner } from '@/domain/roomManagement'
 import { Arriving } from '@/ds/Arriving/Arriving'
 import { Highlight } from '@/ds/Highlight/Highlight'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
+import { Loading } from '@/ds/Loading/Loading'
 import { PanelCard } from '@/ds/PanelCard/PanelCard'
 import { PanelTile, PanelTiles } from '@/ds/PanelTile/PanelTile'
 import { SearchField } from '@/ds/SearchField/SearchField'
@@ -53,10 +54,13 @@ import { useChatApp } from './chatAppContext'
 import {
   chatKeys,
   chatViewQuery,
+  memberDetailsQuery,
+  permissionsQuery,
   roomListQuery,
   sharedContentQuery
 } from './queries'
 import { setRoomSearchMatches } from './roomSearchMatches'
+import { useCopy } from './useCopy'
 import { useI18n } from './useI18n'
 import { useMyBot, useIsMyAssistant } from './useMyBot'
 import { useSidePaneLevel } from './useSidePaneLevel'
@@ -136,10 +140,9 @@ function RoomSearch({ roomId }: { roomId: string }): ReactElement {
   const [hasFile, setHasFile] = useState(false)
   const [isAdvanced, setIsAdvanced] = useState(false)
   const [result, setResult] = useState<SearchMessagesResult | null>(null)
-  const { data: members = [] } = useQuery({
-    queryKey: ['roomMembers', accountKey, roomId],
-    queryFn: () => app.fetchMembers(roomId)
-  })
+  const { data: members = [] } = useQuery(
+    memberDetailsQuery(app, accountKey, roomId)
+  )
   const search = useMutation({
     mutationFn: () =>
       app.searchMessages(
@@ -348,24 +351,21 @@ export function InfoPanel({
     rooms?.find(entry => entry.room.id === roomId)?.room.isSpace ?? false
   const [tab, setTab] = useState<SharedTab>('media')
   const [isSearching, setIsSearching] = useState(startsSearching)
-  const [isCopied, setIsCopied] = useState(false)
+  const { isCopied, copy } = useCopy()
   const [levelMenu, setLevelMenu] = useState<HTMLElement | null>(null)
   const myBot = useMyBot()
-  const { data: permissions } = useQuery({
-    queryKey: ['permissions', accountKey, roomId],
-    queryFn: () => app.fetchPermissions(roomId)
-  })
-  const { data: members = [] } = useQuery({
-    queryKey: ['members', accountKey, roomId],
-    queryFn: () => app.fetchMembers(roomId)
-  })
+  const { data: permissions } = useQuery(
+    permissionsQuery(app, accountKey, roomId)
+  )
+  const { data: members = [] } = useQuery(
+    memberDetailsQuery(app, accountKey, roomId)
+  )
   // The owner of the room invites their assistant (D27); once in, no tile
   const canInviteAssistant =
     myBot !== null &&
     app.inviteMyAssistant !== null &&
     permissions !== undefined &&
-    permissions.canInvite &&
-    permissions.ownPowerLevel >= 100 &&
+    isRoomOwner(permissions) &&
     !members.some(member => member.userId === myBot.userId)
   const inviteAssistant = useMutation({
     mutationFn: async () => {
@@ -374,7 +374,7 @@ export function InfoPanel({
     },
     onSuccess: () =>
       queryClient.invalidateQueries({
-        queryKey: ['members', accountKey, roomId]
+        queryKey: chatKeys.memberDetails(accountKey, roomId)
       })
   })
   const setLevel = useMutation({
@@ -391,19 +391,10 @@ export function InfoPanel({
   // alone and must not show an empty pane
   if (!info) {
     return (
-      <Stack data-testid="info-panel" align="center" padding={3}>
-        <CircularProgress aria-label={t('common.loading')} />
-      </Stack>
+      <div data-testid="info-panel">
+        <Loading label={t('common.loading')} />
+      </div>
     )
-  }
-
-  const copyAlias = async (alias: string): Promise<void> => {
-    await navigator.clipboard.writeText(alias)
-    setIsCopied(true)
-    // The tick answers the click, then the button offers to copy again
-    setTimeout(() => {
-      setIsCopied(false)
-    }, 2000)
   }
 
   return (
@@ -510,7 +501,7 @@ export function InfoPanel({
                         size="small"
                         label={isCopied ? t('info.copied') : t('info.copy')}
                         onClick={() => {
-                          void copyAlias(info.shareAlias ?? '')
+                          void copy(info.shareAlias ?? '')
                         }}
                       >
                         {/* A new element at each change: the icon pops in */}

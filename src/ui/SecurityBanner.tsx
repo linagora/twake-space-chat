@@ -7,7 +7,7 @@ import { type UnlockDeviceOutcome } from '@/application/useCases/unlockDevice'
 
 import { VerifyDeviceDialog } from './VerifyDeviceDialog'
 import { useChatApp } from './chatAppContext'
-import { deviceSecurityQuery } from './queries'
+import { deviceSecurityQuery, refreshAccount } from './queries'
 import { useI18n } from './useI18n'
 
 // One unlock per account and page: React StrictMode runs effects twice
@@ -42,10 +42,7 @@ export function SecurityBanner(): ReactElement | null {
       setOutcome(result ?? null)
       setIsUnlocking(false)
       // The messages can be read now: show them
-      await queryClient.invalidateQueries({
-        predicate: query =>
-          query.queryKey[1] === accountKey && query.queryKey[0] !== 'media'
-      })
+      await refreshAccount(queryClient, accountKey)
     }
     void run()
     return () => {

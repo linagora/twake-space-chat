@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 import { useMatch, useNavigate, useSearchParams } from 'react-router'
 
@@ -18,18 +17,14 @@ import { PersonAvatar } from './PersonAvatar'
 import { StatusDialog } from './StatusDialog'
 import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
+import { usePerson } from './usePerson'
 
 /** The name and the picture of the user, as the frame and the settings show them. */
 export function useOwnProfile(): { name: string; mxcUrl: string | null } {
-  const { app, accountKey, userId } = useChatApp()
+  const { userId } = useChatApp()
   // ToM knows the name and the picture; without it, the initials of the id
   // ponytail: no Matrix profile lookup; add one if accounts without ToM matter
-  const { data: person } = useQuery({
-    queryKey: ['person', accountKey, userId],
-    enabled: app.fetchPerson !== null,
-    staleTime: Infinity,
-    queryFn: () => app.fetchPerson?.(userId) ?? null
-  })
+  const person = usePerson(userId)
   return {
     name: person?.displayName ?? userId,
     mxcUrl: person?.avatarUrl ?? null

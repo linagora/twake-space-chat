@@ -17,7 +17,8 @@ import {
   Typography
 } from '@linagora/twake-mui'
 
-import { type RoomListEntry } from '@/application/useCases/fetchRoomList'
+import { type RoomListEntry } from '@/application/ports/RoomListCache'
+import { normalizeForSearch } from '@/domain/message'
 import { type NotificationLevel } from '@/domain/notifications'
 import { computeTotalUnread, isUnread } from '@/domain/readState'
 import { arrangeRooms, type SpaceNode } from '@/domain/spaceTree'
@@ -47,7 +48,9 @@ import { useChatApp } from './chatAppContext'
 import { useDisplayPreferences } from './displayPreferences'
 import { draftKey, readDraft, useDraftsVersion } from './drafts'
 import { roomListQuery, syncStateQuery } from './queries'
+import { matchesRoom, roomLabel } from './rankRooms'
 import { describeLastMessage, describeTime } from './roomRowText'
+import { readStringList, writeStringList } from './storedList'
 import { useI18n } from './useI18n'
 import {
   assistantRoomKey,
@@ -108,27 +111,14 @@ type FoldableSection = 'invites' | 'spaces' | 'directs' | 'low_priority'
 function useFolded(
   key: 'twake-chat.folded-spaces' | 'twake-chat.folded-sections'
 ): [ReadonlySet<string>, (id: string) => void] {
-  const [folded, setFolded] = useState<ReadonlySet<string>>(() => {
-    try {
-      const stored: unknown = JSON.parse(localStorage.getItem(key) ?? '[]')
-      return new Set(
-        Array.isArray(stored)
-          ? stored.filter((id): id is string => typeof id === 'string')
-          : []
-      )
-    } catch {
-      return new Set()
-    }
-  })
+  const [folded, setFolded] = useState<ReadonlySet<string>>(
+    () => new Set(readStringList(localStorage, key))
+  )
   const toggle = (id: string): void => {
     const next = new Set(folded)
     if (!next.delete(id)) next.add(id)
     setFolded(next)
-    try {
-      localStorage.setItem(key, JSON.stringify([...next]))
-    } catch {
-      // Kept for this page only
-    }
+    writeStringList(localStorage, key, [...next])
   }
   return [folded, toggle]
 }
@@ -204,9 +194,8 @@ export function RoomList(): ReactElement {
   )
   const isSyncing = syncState === 'initial'
 
-  const needle = filter.trim().toLowerCase()
-  const matches = (entry: RoomListEntry): boolean =>
-    (entry.room.name || entry.room.id).toLowerCase().includes(needle)
+  const needle = normalizeForSearch(filter.trim())
+  const matches = (entry: RoomListEntry): boolean => matchesRoom(entry, needle)
   const assistantEntry = entries.find(
     entry => entry.room.id === assistantRoomId && matches(entry)
   )
@@ -246,7 +235,7 @@ export function RoomList(): ReactElement {
       <RoomRow
         key={entry.room.id}
         data-testid="room-row"
-        name={entry.room.name || entry.room.id}
+        name={roomLabel(entry)}
         query={filter}
         time={describeTime(entry, lang)}
         isDense={isDense}
@@ -263,7 +252,7 @@ export function RoomList(): ReactElement {
         avatar={
           isAssistant ? (
             <PersonAvatar
-              name={entry.room.name || entry.room.id}
+              name={roomLabel(entry)}
               mxcUrl={null}
               size={32}
               isAssistant

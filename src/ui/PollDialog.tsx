@@ -1,4 +1,5 @@
-import { useRef, useState, type ReactElement } from 'react'
+import { useMutation } from '@tanstack/react-query'
+import { useId, useRef, useState, type ReactElement } from 'react'
 
 import { Cross, Icon, Plus } from '@linagora/twake-icons'
 import {
@@ -16,6 +17,7 @@ import { IconAction } from '@/ds/IconAction/IconAction'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { useChatApp } from './chatAppContext'
+import { describeError } from './describeError'
 import { useI18n } from './useI18n'
 
 /** One field of an answer; `key` keeps its place when another is removed. */
@@ -42,26 +44,24 @@ export function PollDialog({
   const [answers, setAnswers] = useState<AnswerField[]>(() =>
     Array.from({ length: MIN_POLL_ANSWERS }, (_, key) => ({ key, text: '' }))
   )
-  const [isSending, setIsSending] = useState(false)
   const texts = answers.map(answer => answer.text)
   const isValid = readNewPoll(question, texts) !== null
 
-  const send = async (): Promise<void> => {
-    if (!app.createPoll) return
-    setIsSending(true)
-    const result = await app.createPoll(roomId, question, texts, 'pointer')
-    onClose()
-    if (!result.ok) onFailed(t('poll.failed', { reason: result.error }))
-  }
+  const titleId = useId()
+  const send = useMutation({
+    mutationFn: async () =>
+      app.createPoll?.(roomId, question, texts, 'pointer'),
+    onSuccess: result => {
+      if (!result) return
+      onClose()
+      if (!result.ok)
+        onFailed(t('poll.failed', { reason: describeError(t, result.error) }))
+    }
+  })
 
   return (
-    <FlatDialog
-      open
-      size="small"
-      aria-labelledby="poll-title"
-      onClose={onClose}
-    >
-      <DialogTitle id="poll-title">{t('poll.title')}</DialogTitle>
+    <FlatDialog open size="small" aria-labelledby={titleId} onClose={onClose}>
+      <DialogTitle id={titleId}>{t('poll.title')}</DialogTitle>
       <DialogContent>
         <TextField
           fullWidth
@@ -131,9 +131,9 @@ export function PollDialog({
         <Button
           variant="contained"
           data-testid="poll-submit"
-          disabled={!isValid || isSending}
+          disabled={!isValid || send.isPending}
           onClick={() => {
-            void send()
+            send.mutate()
           }}
         >
           {t('poll.submit')}

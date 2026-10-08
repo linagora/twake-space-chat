@@ -6,6 +6,7 @@ import { type AppConfig } from '@/app/config'
 import { useSession } from '@/app/session'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
 
+import { describeError } from './describeError'
 import { useI18n } from './useI18n'
 
 export function LoginScreen({
@@ -31,7 +32,7 @@ export function LoginScreen({
             ? t('login.sessionEnded')
             : error.startsWith('rate-limited:')
               ? t('login.rateLimited', { seconds: error.split(':')[1] })
-              : t('login.failed', { reason: error })}
+              : t('login.failed', { reason: describeError(t, error) })}
         </Typography>
       ) : null}
       <Button

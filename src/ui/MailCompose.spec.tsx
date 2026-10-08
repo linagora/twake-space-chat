@@ -71,7 +71,6 @@ function renderHost(composer: MailComposer): InMemoryAnalytics {
         app,
         accountKey: '@alice:localhost',
         userId: '@alice:localhost',
-        twakeSpaceUrl: null,
         twakeMailUrl: MAIL
       }}
     >

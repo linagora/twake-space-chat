@@ -48,7 +48,7 @@ import { PollMessage } from './PollMessage'
 import { useChatApp } from './chatAppContext'
 import { useDisplayPreferences } from './displayPreferences'
 import { emojiCategories } from './emojis'
-import { formatAge, formatTime, isSameDay } from './format'
+import { formatAge, formatTime } from './format'
 import { quickReactions, readRecentEmojis, rememberEmoji } from './recentEmojis'
 import { useAttachmentPreview } from './useAttachmentPreview'
 import { useI18n } from './useI18n'
@@ -552,35 +552,6 @@ function MessageItemView({
         />
       ) : null}
     </MessageBubble>
-  )
-}
-
-/** A new author, or this long a pause, starts a group of messages. */
-const GROUP_GAP_MS = 5 * 60_000
-
-export function startsGroup(
-  messages: readonly Message[],
-  index: number
-): boolean {
-  const previous = messages[index - 1]
-  const current = messages[index]
-  if (!current || previous?.senderId !== current.senderId) return true
-  return (
-    current.sentAt - previous.sentAt > GROUP_GAP_MS ||
-    startsDay(messages, index)
-  )
-}
-
-/** The first message of a day: a day divider goes above it. */
-export function startsDay(
-  messages: readonly Message[],
-  index: number
-): boolean {
-  const previous = messages[index - 1]
-  const current = messages[index]
-  return (
-    current !== undefined &&
-    (previous === undefined || !isSameDay(previous.sentAt, current.sentAt))
   )
 }
 

@@ -8,6 +8,7 @@ import { useEffect, useState, type ReactElement } from 'react'
 import { GifPicker } from '@/ds/GifPicker/GifPicker'
 
 import { useChatApp } from './chatAppContext'
+import { describeError } from './describeError'
 import { useI18n } from './useI18n'
 
 const SEARCH_DELAY_MS = 300
@@ -148,7 +149,9 @@ export function useGifPicker(
               void pages.refetch()
               report(t('gif.expired'))
             } else {
-              report(t('gif.failed', { reason: result.error }))
+              report(
+                t('gif.failed', { reason: describeError(t, result.error) })
+              )
             }
             return result
           })

@@ -12,7 +12,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { userPermalink } from '@/domain/permalink'
-import { type RoomMemberDetail } from '@/domain/roomManagement'
+import { canManageMember, type RoomMemberDetail } from '@/domain/roomManagement'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { SectionTitle } from '@/ds/SectionTitle/SectionTitle'
 import { Stack } from '@/ds/Stack/Stack'
@@ -22,22 +22,18 @@ import { PeoplePicker } from './PeoplePicker'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
+import { chatKeys, memberDetailsQuery, permissionsQuery } from './queries'
 import { useI18n } from './useI18n'
 import { useIsMyAssistant } from './useMyBot'
+import { usePerson } from './usePerson'
 
 /** Shown at most: a large channel lists its first members. */
 // ponytail: a « show all » with paging when channels of thousands appear
 const SHOWN_MEMBERS = 50
 
 function MemberName({ member }: { member: RoomMemberDetail }): ReactElement {
-  const { app, accountKey } = useChatApp()
   // The person card needs an e-mail: ToM knows it, Matrix does not
-  const { data: person } = useQuery({
-    queryKey: ['person', accountKey, member.userId],
-    enabled: app.fetchPerson !== null,
-    staleTime: Infinity,
-    queryFn: () => app.fetchPerson?.(member.userId) ?? null
-  })
+  const person = usePerson(member.userId)
   const email = person?.emails[0]
   const text = (
     <ListItemText
@@ -66,17 +62,15 @@ export function RoomMembers({ roomId }: { roomId: string }): ReactElement {
   const queryClient = useQueryClient()
   const [removing, setRemoving] = useState<RoomMemberDetail | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
-  const { data: members = [] } = useQuery({
-    queryKey: ['roomMembers', accountKey, roomId],
-    queryFn: () => app.fetchMembers(roomId)
-  })
-  const { data: permissions } = useQuery({
-    queryKey: ['permissions', accountKey, roomId],
-    queryFn: () => app.fetchPermissions(roomId)
-  })
+  const { data: members = [] } = useQuery(
+    memberDetailsQuery(app, accountKey, roomId)
+  )
+  const { data: permissions } = useQuery(
+    permissionsQuery(app, accountKey, roomId)
+  )
   const refresh = (): void => {
     void queryClient.invalidateQueries({
-      queryKey: ['roomMembers', accountKey, roomId]
+      queryKey: chatKeys.memberDetails(accountKey, roomId)
     })
   }
   const report = (result: { ok: boolean; error?: string }): void => {
@@ -121,9 +115,8 @@ export function RoomMembers({ roomId }: { roomId: string }): ReactElement {
             key={member.userId}
             data-testid="member"
             secondaryAction={
-              permissions?.canRemove &&
-              member.userId !== userId &&
-              member.powerLevel < permissions.ownPowerLevel ? (
+              permissions &&
+              canManageMember(member, permissions, member.userId === userId) ? (
                 <IconAction
                   size="small"
                   label={t('members.remove', { name: member.name })}

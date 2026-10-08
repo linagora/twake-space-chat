@@ -22,11 +22,6 @@ const startOfDay = (epochMs: number): number => {
   return date.getTime()
 }
 
-/** The two moments fall on the same day, in the time zone of the user. */
-export function isSameDay(a: number, b: number): boolean {
-  return startOfDay(a) === startOfDay(b)
-}
-
 /**
  * « Today », « Yesterday », then « Monday 5 October » (the year when it is
  * not this one), in the language of the interface.

@@ -1,5 +1,5 @@
-import { useQuery } from '@tanstack/react-query'
-import { useState, type ReactElement } from 'react'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { useId, useState, type ReactElement } from 'react'
 
 import {
   Button,
@@ -20,9 +20,10 @@ import { normalizeForSearch, type Message } from '@/domain/message'
 
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
-import { readDisplayPreferences } from './displayPreferences'
+import { useDisplayPreferences } from './displayPreferences'
 import { formatDay, formatTime } from './format'
 import { roomListQuery } from './queries'
+import { matchesRoom, roomLabel } from './rankRooms'
 import { useI18n } from './useI18n'
 
 /** What a message dialog is about; null: none open. */
@@ -77,25 +78,21 @@ function ReportDialog({
   const { t } = useI18n()
   const { app } = useChatApp()
   const [reason, setReason] = useState('')
-  const [isSending, setIsSending] = useState(false)
-  const send = async (): Promise<void> => {
-    setIsSending(true)
-    const result = await app.reportMessage(
-      roomId,
-      message.id,
-      reason,
-      'pointer'
-    )
-    onClose()
-    onDone(
-      result.ok
-        ? t('chat.reported')
-        : t('chat.actionFailed', { reason: describeError(t, result.error) })
-    )
-  }
+  const titleId = useId()
+  const send = useMutation({
+    mutationFn: () => app.reportMessage(roomId, message.id, reason, 'pointer'),
+    onSuccess: result => {
+      onClose()
+      onDone(
+        result.ok
+          ? t('chat.reported')
+          : t('chat.actionFailed', { reason: describeError(t, result.error) })
+      )
+    }
+  })
   return (
-    <Dialog open size="small" aria-labelledby="report-title" onClose={onClose}>
-      <DialogTitle id="report-title">{t('chat.reportTitle')}</DialogTitle>
+    <Dialog open size="small" aria-labelledby={titleId} onClose={onClose}>
+      <DialogTitle id={titleId}>{t('chat.reportTitle')}</DialogTitle>
       <DialogContent>
         <DialogContentText>{t('chat.reportText')}</DialogContentText>
         <TextField
@@ -117,9 +114,9 @@ function ReportDialog({
           variant="contained"
           color="error"
           data-testid="confirm-report"
-          disabled={isSending}
+          disabled={send.isPending}
           onClick={() => {
-            void send()
+            send.mutate()
           }}
         >
           {t('chat.report')}
@@ -139,32 +136,27 @@ function ForwardDialog({
   const { app, accountKey } = useChatApp()
   const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
   const [filter, setFilter] = useState('')
-  const [isSending, setIsSending] = useState(false)
+  const titleId = useId()
   const needle = normalizeForSearch(filter.trim())
   const rooms = entries
-    .filter(entry =>
-      normalizeForSearch(entry.room.name || entry.room.id).includes(needle)
-    )
+    .filter(entry => matchesRoom(entry, needle))
     // ponytail: the 50 first matches; type to narrow a long list
     .slice(0, 50)
-  const forward = async (toRoomId: string, name: string): Promise<void> => {
-    setIsSending(true)
-    const result = await app.forwardMessage(
-      roomId,
-      message.id,
-      toRoomId,
-      'pointer'
-    )
-    onClose()
-    onDone(
-      result.ok
-        ? t('chat.forwarded', { name })
-        : t('chat.actionFailed', { reason: describeError(t, result.error) })
-    )
-  }
+  const forward = useMutation({
+    mutationFn: ({ toRoomId }: { toRoomId: string; name: string }) =>
+      app.forwardMessage(roomId, message.id, toRoomId, 'pointer'),
+    onSuccess: (result, { name }) => {
+      onClose()
+      onDone(
+        result.ok
+          ? t('chat.forwarded', { name })
+          : t('chat.actionFailed', { reason: describeError(t, result.error) })
+      )
+    }
+  })
   return (
-    <Dialog open size="small" aria-labelledby="forward-title" onClose={onClose}>
-      <DialogTitle id="forward-title">{t('chat.forwardTitle')}</DialogTitle>
+    <Dialog open size="small" aria-labelledby={titleId} onClose={onClose}>
+      <DialogTitle id={titleId}>{t('chat.forwardTitle')}</DialogTitle>
       <DialogContent>
         <TextField
           fullWidth
@@ -179,14 +171,14 @@ function ForwardDialog({
         />
         <List dense data-testid="forward-rooms">
           {rooms.map(entry => {
-            const name = entry.room.name || entry.room.id
+            const name = roomLabel(entry)
             return (
               <ListItem key={entry.room.id} disablePadding>
                 <ListItemButton
-                  disabled={isSending}
+                  disabled={forward.isPending}
                   data-testid="forward-room"
                   onClick={() => {
-                    void forward(entry.room.id, name)
+                    forward.mutate({ toRoomId: entry.room.id, name })
                   }}
                 >
                   <ListItemText primary={name} />
@@ -210,25 +202,22 @@ function VersionsDialog({
 }: DialogProps): ReactElement {
   const { t, lang } = useI18n()
   const { app, accountKey } = useChatApp()
+  const { clock } = useDisplayPreferences()
+  const titleId = useId()
   const { data: versions } = useQuery({
     queryKey: ['messageVersions', accountKey, roomId, message.id],
     queryFn: () => app.fetchMessageVersions(roomId, message.id, 'pointer')
   })
   return (
-    <Dialog
-      open
-      size="small"
-      aria-labelledby="versions-title"
-      onClose={onClose}
-    >
-      <DialogTitle id="versions-title">{t('chat.versionsTitle')}</DialogTitle>
+    <Dialog open size="small" aria-labelledby={titleId} onClose={onClose}>
+      <DialogTitle id={titleId}>{t('chat.versionsTitle')}</DialogTitle>
       <DialogContent>
         <List data-testid="message-versions">
           {(versions ?? []).toReversed().map((version, index) => (
             <ListItem key={`${String(version.sentAt)}-${String(index)}`}>
               <ListItemText
                 primary={version.text}
-                secondary={`${formatDay(version.sentAt, Date.now(), lang)} ${formatTime(version.sentAt, lang, readDisplayPreferences().clock)}${
+                secondary={`${formatDay(version.sentAt, Date.now(), lang)} ${formatTime(version.sentAt, lang, clock)}${
                   index === 0 ? ` · ${t('chat.currentVersion')}` : ''
                 }`}
               />
@@ -250,13 +239,14 @@ function ReadersDialog({
 }: DialogProps): ReactElement {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
+  const titleId = useId()
   const { data: readers } = useQuery({
     queryKey: ['messageReaders', accountKey, roomId, message.id],
     queryFn: () => app.fetchMessageReaders(roomId, message.id, 'pointer')
   })
   return (
-    <Dialog open size="small" aria-labelledby="readers-title" onClose={onClose}>
-      <DialogTitle id="readers-title">{t('chat.readersTitle')}</DialogTitle>
+    <Dialog open size="small" aria-labelledby={titleId} onClose={onClose}>
+      <DialogTitle id={titleId}>{t('chat.readersTitle')}</DialogTitle>
       <DialogContent>
         {readers?.length === 0 ? (
           <Typography variant="body2" color="text.secondary">

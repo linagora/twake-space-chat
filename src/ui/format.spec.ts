@@ -1,10 +1,4 @@
-import {
-  formatAge,
-  formatDay,
-  formatListTime,
-  formatTime,
-  isSameDay
-} from './format'
+import { formatAge, formatDay, formatListTime, formatTime } from './format'
 
 describe('formatTime', () => {
   it('gives hours and minutes in UTC, as the tests run', () => {
@@ -53,16 +47,5 @@ describe('formatListTime', () => {
     expect(formatListTime(at('2026-09-28T08:05:00'), NOW, 'en')).toBe('Sep 28')
     expect(formatListTime(at('2026-07-28T08:05:00'), NOW, 'en')).toBe('Jul 28')
     expect(formatListTime(at('2025-07-28T08:05:00'), NOW, 'en')).toContain('25')
-  })
-})
-
-describe('isSameDay', () => {
-  it('compares calendar days, not 24 hours', () => {
-    expect(
-      isSameDay(at('2026-10-05T00:10:00'), at('2026-10-05T23:50:00'))
-    ).toBe(true)
-    expect(
-      isSameDay(at('2026-10-04T23:50:00'), at('2026-10-05T00:10:00'))
-    ).toBe(false)
   })
 })

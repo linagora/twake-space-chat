@@ -28,6 +28,8 @@ import { ConfirmDialog } from './ConfirmDialog'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { formatAge } from './format'
+import { chatKeys, ignoredUsersQuery, refreshAccount } from './queries'
+import { useCopy } from './useCopy'
 import { useI18n } from './useI18n'
 
 /** The devices of the user, their trust, and the reset of the identity. */
@@ -60,13 +62,13 @@ export function SecuritySettings(): ReactElement {
     onSuccess: result => {
       if (result.ok)
         void queryClient.invalidateQueries({ queryKey: receiptsKey })
-      else setProblem(t('settings.failed', { reason: result.error }))
+      else
+        setProblem(
+          t('settings.failed', { reason: describeError(t, result.error) })
+        )
     }
   })
-  const refresh = (): Promise<void> =>
-    queryClient.invalidateQueries({
-      predicate: query => query.queryKey[1] === accountKey
-    })
+  const refresh = (): Promise<void> => refreshAccount(queryClient, accountKey)
   const remove = useMutation({
     mutationFn: (deviceIds: string[]) => app.removeDevice(deviceIds, 'pointer'),
     onSuccess: result => {
@@ -341,7 +343,7 @@ function RecoveryKeyRow({
   const { app, accountKey } = useChatApp()
   const fetchRecoveryKey = app.fetchRecoveryKey
   const [isWarning, setIsWarning] = useState(false)
-  const [isCopied, setIsCopied] = useState(false)
+  const { isCopied, copy: copyText } = useCopy()
   const { data: hasKey = false } = useQuery({
     queryKey: ['recovery-key-kept', accountKey],
     queryFn: async () =>
@@ -353,13 +355,14 @@ function RecoveryKeyRow({
   const copy = async (): Promise<void> => {
     try {
       const key = await fetchRecoveryKey()
-      if (key === null) throw new Error('no key')
-      await navigator.clipboard.writeText(key)
-      app.trackUiAction({ name: 'recovery_key_copied', input: 'pointer' })
-      setIsCopied(true)
+      if (key !== null && (await copyText(key))) {
+        app.trackUiAction({ name: 'recovery_key_copied', input: 'pointer' })
+        return
+      }
     } catch {
-      onProblem(t('recoveryKey.failed'))
+      // Told below
     }
+    onProblem(t('recoveryKey.failed'))
   }
 
   return (
@@ -462,16 +465,13 @@ function IgnoredPeople({
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
-  const { data: ignored = [] } = useQuery({
-    queryKey: ['ignoredUsers', accountKey],
-    queryFn: () => app.fetchIgnoredUsers()
-  })
+  const { data: ignored = [] } = useQuery(ignoredUsersQuery(app, accountKey))
   const unignore = useMutation({
     mutationFn: (userId: string) => app.ignorePerson(userId, false, 'pointer'),
     onSuccess: result => {
       if (result.ok)
         void queryClient.invalidateQueries({
-          queryKey: ['ignoredUsers', accountKey]
+          queryKey: chatKeys.ignoredUsers(accountKey)
         })
       else
         onProblem(
@@ -523,7 +523,8 @@ function IgnoredPeople({
 function OwnDeviceKey(): ReactElement | null {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
-  const [isCopied, setIsCopied] = useState(false)
+  // Refused clipboard: the key is on the screen to copy by hand
+  const { isCopied, copy } = useCopy()
   const { data: key = null } = useQuery({
     queryKey: ['own-device-key', accountKey],
     queryFn: () => app.fetchOwnDeviceKey(),
@@ -547,14 +548,7 @@ function OwnDeviceKey(): ReactElement | null {
           size="small"
           label={isCopied ? t('info.copied') : t('devices.copyPublicKey')}
           onClick={() => {
-            void (async () => {
-              try {
-                await navigator.clipboard.writeText(key)
-                setIsCopied(true)
-              } catch {
-                // Refused clipboard: the key is on the screen to copy by hand
-              }
-            })()
+            void copy(key)
           }}
         >
           <Icon icon={isCopied ? Check : Copy} />

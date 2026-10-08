@@ -14,7 +14,7 @@ import {
 
 import { findLocalCommand } from '@/domain/botCommand'
 import { type Mention } from '@/domain/mention'
-import { type Message } from '@/domain/message'
+import { isEditable, type Message } from '@/domain/message'
 import { type Result } from '@/domain/result'
 import {
   type ComposerContext,
@@ -26,6 +26,7 @@ import { MessageDialogs, type MessageDialog } from './MessageDialogs'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { readDraft, saveDraft } from './drafts'
+import { chatKeys, pinsQuery, savedQuery } from './queries'
 import { useI18n } from './useI18n'
 
 /** What a message lets the user do; an absent handler hides its button. */
@@ -48,16 +49,6 @@ export interface MessageActions {
   pin?: { isPinned: boolean; onToggle: () => void }
   /** Saved for the user alone (D59). */
   save: { isSaved: boolean; onToggle: () => void }
-}
-
-/** A text of the user that can still be corrected. */
-function isEditable(message: Message): boolean {
-  return (
-    message.isOwn &&
-    !message.attachment &&
-    !message.undecryptable &&
-    !message.notice
-  )
 }
 
 /**
@@ -93,16 +84,10 @@ export function useMessageActions(
   const { app, accountKey } = useChatApp()
   const [replyTo, setReplyTo] = useState<Message | null>(null)
   const [messageDialog, setMessageDialog] = useState<MessageDialog>(null)
-  const { data: pins } = useQuery({
-    queryKey: ['pins', accountKey, roomId],
-    queryFn: () => app.fetchPins(roomId)
-  })
+  const { data: pins } = useQuery(pinsQuery(app, accountKey, roomId))
   const canPin = pins?.canChange ?? false
   const queryClient = useQueryClient()
-  const { data: saved } = useQuery({
-    queryKey: ['saved', accountKey],
-    queryFn: () => app.fetchSavedMessages()
-  })
+  const { data: saved } = useQuery(savedQuery(app, accountKey))
   // A string: the memo below changes only when the saved messages do
   const savedKey = (saved ?? [])
     .filter(entry => entry.roomId === roomId)
@@ -223,7 +208,7 @@ export function useMessageActions(
               .then(result => {
                 reportFailure(result)
                 return queryClient.invalidateQueries({
-                  queryKey: ['saved', accountKey]
+                  queryKey: chatKeys.saved(accountKey)
                 })
               })
           }

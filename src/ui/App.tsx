@@ -1,4 +1,4 @@
-import { type ReactElement } from 'react'
+import { useMemo, type ReactElement } from 'react'
 import { BrowserRouter } from 'react-router'
 
 import { Button, CircularProgress } from '@linagora/twake-mui'
@@ -16,9 +16,24 @@ import { SharedLanguage } from './sharedLanguage'
 import { useI18n } from './useI18n'
 import { SharedTheme } from './useThemeMode'
 
-export function App({ config }: { config: AppConfig }): ReactElement {
+export function App({ config }: { config: AppConfig }): ReactElement | null {
   const { state, takeOver } = useSession()
   const { t } = useI18n()
+  const ready = state.status === 'ready' ? state : null
+  const { supportUrl, twakeMailUrl } = config
+  // One value while nothing changed: a new one wakes every useChatApp()
+  const value = useMemo(
+    () =>
+      ready && {
+        app: ready.app,
+        accountKey: ready.accountKey,
+        userId: ready.userId,
+        supportUrl,
+        twakeMailUrl,
+        platform: ready.platform
+      },
+    [ready, supportUrl, twakeMailUrl]
+  )
 
   if (state.status === 'loading') {
     return (
@@ -47,18 +62,9 @@ export function App({ config }: { config: AppConfig }): ReactElement {
   if (state.status === 'signed-out') {
     return <LoginScreen config={config} error={state.error} />
   }
+  if (!value) return null
   return (
-    <ChatAppProvider
-      value={{
-        app: state.app,
-        accountKey: state.accountKey,
-        userId: state.userId,
-        twakeSpaceUrl: config.twakeSpaceUrl,
-        supportUrl: config.supportUrl,
-        twakeMailUrl: config.twakeMailUrl,
-        platform: state.platform
-      }}
-    >
+    <ChatAppProvider value={value}>
       <LiveUpdates />
       <ErrorReportingConsent />
       <SharedTheme />

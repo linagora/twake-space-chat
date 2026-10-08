@@ -4,9 +4,9 @@ import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '@/app/languages'
 
 /** `auto`: as the language of the interface writes the time. */
 export type ClockFormat = 'auto' | '12h' | '24h'
-export type Density = 'comfortable' | 'compact'
+type Density = 'comfortable' | 'compact'
 /** The room list: by kind under titles, or every room by its last activity. */
-export type RoomOrder = 'category' | 'recent'
+type RoomOrder = 'category' | 'recent'
 
 export interface DisplayPreferences {
   clock: ClockFormat

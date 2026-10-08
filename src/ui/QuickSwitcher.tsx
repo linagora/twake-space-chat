@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router'
 
 import { Alert, Box, Button } from '@linagora/twake-mui'
 
-import { type RoomListEntry } from '@/application/useCases/fetchRoomList'
+import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { type PublicRoom } from '@/domain/roomManagement'
 import { type IndexedMessage } from '@/domain/search'
 import { RoomRow } from '@/ds/RoomRow/RoomRow'
@@ -14,7 +14,7 @@ import { Stack } from '@/ds/Stack/Stack'
 import { CreateRoomDialog } from './CreateRoomDialog'
 import { useChatApp } from './chatAppContext'
 import { roomListQuery } from './queries'
-import { rankRooms } from './rankRooms'
+import { rankRooms, roomLabel } from './rankRooms'
 import { describeLastMessage, describeTime } from './roomRowText'
 import { useI18n } from './useI18n'
 
@@ -135,7 +135,7 @@ export function QuickSwitcher(): ReactElement | null {
             message
           }))
   const roomNames = new Map(
-    entries.map(entry => [entry.room.id, entry.room.name || entry.room.id])
+    entries.map(entry => [entry.room.id, roomLabel(entry)])
   )
   const options = [...joined, ...directory, ...messages]
   // Nothing to open by that name: offer to create it, once the directory
@@ -225,7 +225,7 @@ export function QuickSwitcher(): ReactElement | null {
       <RoomRow
         key={option.roomId}
         {...shared}
-        name={entry.room.name || entry.room.id}
+        name={roomLabel(entry)}
         query={query}
         time={describeTime(entry, lang)}
         {...describeLastMessage(entry, t)}

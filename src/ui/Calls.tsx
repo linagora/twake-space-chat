@@ -1,6 +1,7 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   useEffect,
+  useId,
   useReducer,
   useRef,
   useState,
@@ -49,7 +50,8 @@ import {
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { useDisplayPreferences } from './displayPreferences'
-import { syncStateQuery } from './queries'
+import { membersQuery, roomListQuery, syncStateQuery } from './queries'
+import { readStringList, writeStringList } from './storedList'
 import { useI18n, type Translate } from './useI18n'
 
 /**
@@ -317,28 +319,33 @@ function PreCallDialog({
   const { t } = useI18n()
   const { app } = useChatApp()
   const [error, setError] = useState<string | null>(null)
-  const [isJoining, setIsJoining] = useState(false)
-
-  const join = async (isEncrypted: boolean): Promise<void> => {
-    const controls = app.callControls
-    if (!controls) return
-    setIsJoining(true)
-    setError(null)
-    const result = await controls.join(
-      roomId,
-      joinChoice(isEncrypted),
-      isDirect,
-      'pointer'
-    )
-    setIsJoining(false)
-    if (result.ok) onClose()
-    else setError(describeError(result.error, t))
+  const titleId = useId()
+  const joinCall = useMutation({
+    mutationFn: async (isEncrypted: boolean) =>
+      app.callControls?.join(
+        roomId,
+        joinChoice(isEncrypted),
+        isDirect,
+        'pointer'
+      ),
+    onMutate: () => {
+      setError(null)
+    },
+    onSuccess: result => {
+      if (!result) return
+      if (result.ok) onClose()
+      else setError(describeError(result.error, t))
+    }
+  })
+  const isJoining = joinCall.isPending
+  const join = (isEncrypted: boolean): void => {
+    joinCall.mutate(isEncrypted)
   }
 
   return (
-    <Dialog open size="small" onClose={onClose} aria-labelledby="call-title">
+    <Dialog open size="small" onClose={onClose} aria-labelledby={titleId}>
       <Stack direction="row" align="center" justify="space-between">
-        <DialogTitle id="call-title">
+        <DialogTitle id={titleId}>
           {isOngoing ? t('call.joinTitle') : t('call.prepare')}
         </DialogTitle>
         <Stack paddingX={1.5}>
@@ -373,7 +380,7 @@ function PreCallDialog({
             disabled={isJoining}
             data-testid="call-encrypt"
             onClick={() => {
-              void join(true)
+              join(true)
             }}
           >
             {t('call.encrypt')}
@@ -385,7 +392,7 @@ function PreCallDialog({
           data-testid="join-call"
           onClick={() => {
             // Joining a call going on follows its choice, whatever this says
-            void join(false)
+            join(false)
           }}
         >
           {t('call.joinTitle')}
@@ -431,13 +438,10 @@ export function CallView({
   fills?: boolean
 }): ReactElement | null {
   const { t } = useI18n()
-  const { app } = useChatApp()
+  const { app, accountKey } = useChatApp()
   const controls = app.callControls
   useCallUpdates(controls)
-  const { data: members = [] } = useQuery({
-    queryKey: ['call', 'names', roomId],
-    queryFn: () => app.fetchRoomMembers(roomId)
-  })
+  const { data: members = [] } = useQuery(membersQuery(app, accountKey, roomId))
   const [callError, setCallError] = useState<string | null>(null)
   // The controls that wait for the browser or the call server
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set())
@@ -620,24 +624,12 @@ const DECLINED_KEY = 'twake-chat.declined-calls'
 
 /** The rooms whose ring the user declined, kept in the tab until the call ends. */
 function readDeclined(): string[] {
-  try {
-    const stored: unknown = JSON.parse(
-      sessionStorage.getItem(DECLINED_KEY) ?? '[]'
-    )
-    return Array.isArray(stored)
-      ? stored.filter((id): id is string => typeof id === 'string')
-      : []
-  } catch {
-    return []
-  }
+  return readStringList(sessionStorage, DECLINED_KEY)
 }
 
+// Not kept when the storage is blocked: a reload rings again
 function saveDeclined(roomIds: readonly string[]): void {
-  try {
-    sessionStorage.setItem(DECLINED_KEY, JSON.stringify(roomIds))
-  } catch {
-    // Kept for this page only: a reload rings again
-  }
+  writeStringList(sessionStorage, DECLINED_KEY, roomIds)
 }
 
 /**
@@ -665,10 +657,7 @@ export function IncomingCallBanner(): ReactElement | null {
     queryFn: () => controls?.fetchIncomingCalls(userId) ?? []
   })
   const { doNotDisturb } = useDisplayPreferences()
-  const { data: rooms = [] } = useQuery({
-    queryKey: ['call', accountKey, 'rooms'],
-    queryFn: () => app.fetchRoomList()
-  })
+  const { data: rooms = [] } = useQuery(roomListQuery(app, accountKey))
   // A call that stopped ringing is forgotten: the next one rings again
   const stillRinging = declined.filter(id => ringing.includes(id))
   const isStale =

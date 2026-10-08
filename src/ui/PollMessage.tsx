@@ -6,6 +6,7 @@ import { PollCard } from '@/ds/PollCard/PollCard'
 
 import { ConfirmDialog } from './ConfirmDialog'
 import { useChatApp } from './chatAppContext'
+import { describeError } from './describeError'
 import { useI18n } from './useI18n'
 
 /**
@@ -31,7 +32,11 @@ export function PollMessage({
   const isEnded = poll.endedAt !== null
   const showsResults = poll.isDisclosed || isEnded
   const report = (result: Result<string>): void => {
-    setProblem(result.ok ? null : t('poll.failed', { reason: result.error }))
+    setProblem(
+      result.ok
+        ? null
+        : t('poll.failed', { reason: describeError(t, result.error) })
+    )
   }
 
   return (

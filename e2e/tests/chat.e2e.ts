@@ -687,6 +687,19 @@ test('a user picks a bot command from the « / » menu, as in Telegram', async f
   await expect(
     screen.getByTestId('message').filter({ hasText: 'Ask me anything' })
   ).toContainText('Bot')
+  // The info panel reads the members too, with their levels: the profile of
+  // Bob still knows he is a bot (each shape of members has its own cache key)
+  await showRoomInfo(fixtures)
+  await expect(screen.getByTestId('info-panel')).toContainText('2 members')
+  await screen
+    .getByTestId('message')
+    .filter({ hasText: 'Ask me anything' })
+    .getByTestId('message-author')
+    .first()
+    .click()
+  await expect(
+    screen.getByTestId('profile-panel').getByTestId('bot-badge').first()
+  ).toContainText('Bot')
 
   const input = screen.getByTestId('composer-input')
   await input.fill('/le')

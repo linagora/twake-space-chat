@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from 'react'
+import { type ReactElement } from 'react'
 
 import { Check, Copy, Icon } from '@linagora/twake-icons'
 import { Link, Typography } from '@linagora/twake-mui'
@@ -10,6 +10,7 @@ import { Stack } from '@/ds/Stack/Stack'
 import { useOwnProfile } from './AppFrame'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
+import { useCopy } from './useCopy'
 import { useI18n } from './useI18n'
 
 /**
@@ -21,23 +22,14 @@ export function ProfileSettings(): ReactElement {
   const { t } = useI18n()
   const { app, userId } = useChatApp()
   const profile = useOwnProfile()
-  const [isCopied, setIsCopied] = useState(false)
-  const [isRefused, setIsRefused] = useState(false)
+  // Refused clipboard (no https, no permission): the id is there to copy
+  const { isCopied, isRefused, copy } = useCopy()
   const url = app.commonSettingsUrl
 
   const copyId = async (): Promise<void> => {
-    try {
-      await navigator.clipboard.writeText(userId)
-    } catch {
-      // Refused clipboard (no https, no permission): the id is there to copy
-      setIsRefused(true)
-      return
+    if (await copy(userId)) {
+      app.trackUiAction({ name: 'user_id_copied', input: 'pointer' })
     }
-    app.trackUiAction({ name: 'user_id_copied', input: 'pointer' })
-    setIsCopied(true)
-    setTimeout(() => {
-      setIsCopied(false)
-    }, 2000)
   }
   const openCommonSettings = (): void => {
     app.trackUiAction({ name: 'common_settings_opened', input: 'pointer' })
