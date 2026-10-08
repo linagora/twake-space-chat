@@ -1757,3 +1757,16 @@ room one left, or forget it.
   room by its id; a refusal says a new invitation is needed. Forget calls
   `POST /rooms/{id}/forget` and drops the room from the list. The events
   are `room_joined` (Rejoin) and `room_forgotten`.
+
+
+## D77. A moderator deletes the messages of others (decided by Clément, 2026-10-08; completes D59)
+
+Asked by Clément, for parity with the Flutter client: Delete is offered on a
+message of someone else when the power levels of the room allow `redact`
+(`m.room.power_levels`, 50 unless the room says otherwise:
+`RoomPermissions.canRedact`).
+
+- The confirmation says it removes the message of someone else, for everyone,
+  and takes an optional reason (the `reason` of the redaction).
+- The Delete of the message multi-select includes them; one reason for all.
+- `message_deleted` has `own`: false for these.

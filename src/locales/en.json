@@ -193,7 +193,11 @@
     "copiedMessages": "Messages copied",
     "bulkDeleteTitle": "Delete %{smart_count} message? |||| Delete %{smart_count} messages?",
     "bulkDeleteText": "Only your own messages are deleted, for everyone in the conversation.",
-    "copyRefused": "The browser refused to copy."
+    "copyRefused": "The browser refused to copy.",
+    "deleteOthersTitle": "Delete this message of someone else?",
+    "deleteOthersText": "It will be removed for everyone in the conversation, as a moderator.",
+    "deleteReason": "Reason (optional)",
+    "bulkDeleteOthersText": "Your own messages and, as a moderator, those of others are deleted, for everyone in the conversation."
   },
   "info": {
     "title": "Room info",

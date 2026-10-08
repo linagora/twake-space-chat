@@ -24,10 +24,11 @@ import {
 import { IconAction } from '@/ds/IconAction/IconAction'
 
 import { MessageDialogs, type MessageDialog } from './MessageDialogs'
+import { ReasonDialog } from './ReasonDialog'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { readDraft, saveDraft } from './drafts'
-import { chatKeys, pinsQuery, savedQuery } from './queries'
+import { chatKeys, permissionsQuery, pinsQuery, savedQuery } from './queries'
 import { useI18n } from './useI18n'
 import { assistantRoomKey, useIsMyAssistant, useMyBot } from './useMyBot'
 
@@ -100,6 +101,10 @@ export function useMessageActions(
   const [messageDialog, setMessageDialog] = useState<MessageDialog>(null)
   const { data: pins } = useQuery(pinsQuery(app, accountKey, roomId))
   const canPin = pins?.canChange ?? false
+  const { data: permissions } = useQuery(
+    permissionsQuery(app, accountKey, roomId)
+  )
+  const canRedact = permissions?.canRedact ?? false
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const hasAssistant = useMyBot() !== null
@@ -168,11 +173,12 @@ export function useMessageActions(
               setEditing(message)
             }
           : undefined,
-        onDelete: message.isOwn
-          ? () => {
-              setDeleting(message)
-            }
-          : undefined,
+        onDelete:
+          message.isOwn || canRedact
+            ? () => {
+                setDeleting(message)
+              }
+            : undefined,
         onRetry: () => {
           void app
             .retryMessage(roomId, message.id, 'pointer')
@@ -290,6 +296,7 @@ export function useMessageActions(
     canReply,
     askAssistant,
     canPin,
+    canRedact,
     copyLink,
     navigate,
     pinnedKey,
@@ -335,11 +342,16 @@ export function useMessageActions(
     }
   }
 
-  const confirmDelete = async (): Promise<void> => {
+  const confirmDelete = async (reason?: string): Promise<void> => {
     const target = deleting
     setDeleting(null)
     if (target) {
-      reportFailure(await app.deleteMessage(roomId, target.id, 'pointer'))
+      reportFailure(
+        await app.deleteMessage(roomId, target.id, 'pointer', {
+          own: target.isOwn,
+          reason
+        })
+      )
     }
   }
 
@@ -433,8 +445,23 @@ export function useMessageActions(
             setNotice(null)
           }}
         />
+        {/* A moderator removing the message of someone else may say why */}
+        {deleting && !deleting.isOwn ? (
+          <ReasonDialog
+            title={t('chat.deleteOthersTitle')}
+            text={t('chat.deleteOthersText')}
+            label={t('chat.deleteReason')}
+            confirmLabel={t('chat.delete')}
+            onClose={() => {
+              setDeleting(null)
+            }}
+            onConfirm={reason => {
+              void confirmDelete(reason.trim() || undefined)
+            }}
+          />
+        ) : null}
         <Dialog
-          open={deleting !== null}
+          open={deleting?.isOwn === true}
           size="small"
           aria-labelledby="delete-title"
           onClose={() => {

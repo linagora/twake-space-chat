@@ -78,10 +78,12 @@ export function makeDiscardMessage(deps: {
     )
 }
 
+/** `own: false`: the message of someone else, deleted as a moderator. */
 export type DeleteMessage = (
   roomId: string,
   messageId: string,
-  input: InputMethod
+  input: InputMethod,
+  options?: { own?: boolean; reason?: string }
 ) => Promise<Result<RoomRequestError>>
 
 export function makeDeleteMessage(deps: {
@@ -90,11 +92,11 @@ export function makeDeleteMessage(deps: {
 }): DeleteMessage {
   const { chatRepository, analytics } = deps
 
-  return (roomId, messageId, input) =>
+  return (roomId, messageId, input, { own = true, reason } = {}) =>
     tracked(
       analytics,
-      { name: 'message_deleted', roomId, input },
-      () => chatRepository.saveRedaction(roomId, messageId),
+      { name: 'message_deleted', roomId, own, input },
+      () => chatRepository.saveRedaction(roomId, messageId, reason),
       errorCode => ({ name: 'message_delete_failed', roomId, errorCode }),
       () => ({ name: 'message_delete_succeeded', roomId })
     )

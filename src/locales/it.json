@@ -193,7 +193,11 @@
     "copiedMessages": "Messaggi copiati",
     "bulkDeleteTitle": "Eliminare %{smart_count} messaggio? |||| Eliminare %{smart_count} messaggi?",
     "bulkDeleteText": "Vengono eliminati solo i tuoi messaggi, per tutti nella conversazione.",
-    "copyRefused": "Il browser ha rifiutato la copia."
+    "copyRefused": "Il browser ha rifiutato la copia.",
+    "deleteOthersTitle": "Eliminare questo messaggio di un'altra persona?",
+    "deleteOthersText": "Sarà rimosso per tutti nella conversazione, come moderatore.",
+    "deleteReason": "Motivo (facoltativo)",
+    "bulkDeleteOthersText": "Vengono eliminati i tuoi messaggi e, come moderatore, quelli degli altri, per tutti nella conversazione."
   },
   "info": {
     "title": "Informazioni sulla stanza",

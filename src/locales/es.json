@@ -193,7 +193,11 @@
     "copiedMessages": "Mensajes copiados",
     "bulkDeleteTitle": "¿Eliminar %{smart_count} mensaje? |||| ¿Eliminar %{smart_count} mensajes?",
     "bulkDeleteText": "Solo se eliminan tus propios mensajes, para todos en la conversación.",
-    "copyRefused": "El navegador rechazó la copia."
+    "copyRefused": "El navegador rechazó la copia.",
+    "deleteOthersTitle": "¿Eliminar este mensaje de otra persona?",
+    "deleteOthersText": "Se eliminará para todos en la conversación, como moderador.",
+    "deleteReason": "Motivo (opcional)",
+    "bulkDeleteOthersText": "Se eliminan sus mensajes y, como moderador, los de otros, para todos en la conversación."
   },
   "info": {
     "title": "Información de la sala",

@@ -250,7 +250,8 @@ export class MatrixMessageSender {
 
   async saveRedaction(
     roomId: string,
-    eventId: string
+    eventId: string,
+    reason?: string
   ): Promise<Result<RoomRequestError>> {
     if (!this.#client.getRoom(roomId)) {
       return { ok: false, error: 'room_not_found' }
@@ -258,7 +259,9 @@ export class MatrixMessageSender {
     try {
       await this.#client.redactEvent(
         roomId,
-        await this.sentEventId(roomId, eventId)
+        await this.sentEventId(roomId, eventId),
+        undefined,
+        reason ? { reason } : undefined
       )
     } catch {
       return { ok: false, error: 'request_failed' }

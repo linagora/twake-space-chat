@@ -34,6 +34,7 @@ describe('isRoomOwner', () => {
     canRemove: true,
     canBan: true,
     canSetLevels: true,
+    canRedact: true,
     readOnlyLevel: -1,
     defaultLevel: 0,
     canEditSettings: true,

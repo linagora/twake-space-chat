@@ -436,7 +436,8 @@ export class InMemoryChatRepository implements ChatRepository {
 
   readonly edits: { roomId: string; messageId: string; text: string }[] = []
   readonly reactions: { roomId: string; messageId: string; key: string }[] = []
-  readonly redactions: { roomId: string; eventId: string }[] = []
+  readonly redactions: { roomId: string; eventId: string; reason?: string }[] =
+    []
 
   saveEdit(
     roomId: string,
@@ -460,12 +461,13 @@ export class InMemoryChatRepository implements ChatRepository {
 
   saveRedaction(
     roomId: string,
-    eventId: string
+    eventId: string,
+    reason?: string
   ): Promise<Result<RoomRequestError>> {
     if (this.#sendError) {
       return Promise.resolve({ ok: false, error: 'request_failed' })
     }
-    this.redactions.push({ roomId, eventId })
+    this.redactions.push({ roomId, eventId, ...(reason && { reason }) })
     this.notifyChange()
     return Promise.resolve({ ok: true })
   }

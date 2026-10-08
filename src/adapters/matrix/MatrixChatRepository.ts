@@ -395,9 +395,10 @@ export class MatrixChatRepository implements ChatRepository {
 
   saveRedaction(
     roomId: string,
-    eventId: string
+    eventId: string,
+    reason?: string
   ): Promise<Result<RoomRequestError>> {
-    return this.#sender.saveRedaction(roomId, eventId)
+    return this.#sender.saveRedaction(roomId, eventId, reason)
   }
 
   saveReport(

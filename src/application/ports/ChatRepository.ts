@@ -206,10 +206,14 @@ export interface ChatRepository {
     isTyping: boolean,
     timeoutMs: number
   ): Promise<void>
-  /** Deletes the content of a message or a reaction, for everyone. */
+  /**
+   * Deletes the content of a message or a reaction, for everyone: the one of
+   * someone else when the power levels allow it, with an optional reason.
+   */
   saveRedaction(
     roomId: string,
-    eventId: string
+    eventId: string,
+    reason?: string
   ): Promise<Result<RoomRequestError>>
   /** The rooms and sub-spaces that are direct children of the space. */
   fetchSpaceRooms(spaceId: string): Promise<readonly Room[]>
