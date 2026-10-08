@@ -2583,3 +2583,17 @@ have to choose: the worker waits for the store as before (up to 5 s in
 Twake Space), then takes it; the worker that loses it stops its client and
 its tabs reload into the new build. « Use it here » stays only for a
 browser without shared workers, where each tab runs its own client.
+
+## D125. No star in the header of a conversation; an encrypted direct conversation says what the assistant may do there (asked by Clément, 2026-10-08; completes D74)
+
+- The header of a conversation loses its star: a room goes to the
+  favourites from the « … » of its row in the list, as before.
+- In an encrypted direct conversation, with assistants on the deployment
+  (activated or not), the header shows « Invite the assistant » (icon and
+  text). It invites no one: it opens a dialog that says the conversation is
+  encrypted end to end, that the assistant is never added to it nor reads
+  it on its own, and that « Ask my assistant », in the menu of a message,
+  sends that message alone to the conversation with the assistant, quoted
+  with its author (D74). The other end of the conversation never sees the
+  assistant.
+- Analytics: `assistant_privacy_opened`.
