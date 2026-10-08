@@ -67,6 +67,10 @@ done
 # The configuration of ToM, with the assistants (D27) when a model key is
 # there: ToM writes their Hermes profiles under .data/hermes/profiles
 OPENROUTER_API_KEY="${OPENROUTER_API_KEY:-$(grep -s '^OPENROUTER_API_KEY=' .env | cut -d= -f2- || true)}"
+OPENROUTER_BASE_URL="${OPENROUTER_BASE_URL:-$(grep -s '^OPENROUTER_BASE_URL=' .env | cut -d= -f2- || true)}"
+OPENROUTER_BASE_URL="${OPENROUTER_BASE_URL:-https://ai-api.linagora.com/v1}"
+E2E_AGENT_MODEL="${E2E_AGENT_MODEL:-$(grep -s '^E2E_AGENT_MODEL=' .env | cut -d= -f2- || true)}"
+E2E_AGENT_MODEL="${E2E_AGENT_MODEL:-kimi-k3}"
 mkdir -p .data/tom .data/hermes/profiles
 cp docker/tom/config.yaml .data/tom/config.yaml
 if [ -n "$OPENROUTER_API_KEY" ]; then
@@ -77,8 +81,9 @@ bots:
   hermes_profiles_dir: /data/hermes/profiles
   hermes_homeserver_url: http://127.0.0.1:8008
   model:
-    provider: openrouter
-    name: anthropic/claude-haiku-4.5
+    provider: custom
+    name: $E2E_AGENT_MODEL
+    base_url: $OPENROUTER_BASE_URL
     api_key: $OPENROUTER_API_KEY
   publish_interval_ms: 5000
 TOM_BOTS
@@ -120,7 +125,8 @@ if [ -n "$OPENROUTER_API_KEY" ]; then
     register_new_matrix_user -u hermes_demo -p hermes-demo-password --no-admin \
     -c /data/homeserver.yaml http://localhost:8008 >/dev/null 2>&1 || true
   mkdir -p .data/hermes
-  OPENROUTER_API_KEY="$OPENROUTER_API_KEY" node scripts/hermes-env.mjs .data/hermes
+  OPENROUTER_API_KEY="$OPENROUTER_API_KEY" OPENROUTER_BASE_URL="$OPENROUTER_BASE_URL" \
+    E2E_AGENT_MODEL="$E2E_AGENT_MODEL" node scripts/hermes-env.mjs .data/hermes
   docker compose -f docker/docker-compose.yaml --profile bots up -d hermes
   # The bot announces its commands in every room it is in (MSC4332); Hermes
   # does not do it itself
