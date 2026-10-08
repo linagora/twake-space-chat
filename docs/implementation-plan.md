@@ -150,7 +150,7 @@ found through ToM, and both exchange messages (e2e on the Docker stack).
 **Closed 2026-10-05.** The e2e « a new user creates a space and a channel,
 invites a contact found through ToM, and they talk » passes. Left aside: an
 account profile screen (none exists, so nothing to hide yet, D18); paging of
-the member list past 50; reusing an existing DM instead of creating one.
+the member list past 50.
 
 ### Phase 4. Encryption, complete (L)
 
