@@ -579,6 +579,7 @@ test('a user sees where the new messages start, after reading them', async fixtu
 
   const divider = screen.getByTestId('new-messages')
   await expect(divider).toContainText('New messages')
+  await expect(divider).toHaveAttribute('role', 'separator')
   // Still there once the room is read: it marks what was new at opening
   const row = screen.getByTestId('room-row').filter({ hasText: `New ${stamp}` })
   await expect(row.getByTestId('unread-badge')).toHaveCount(0)

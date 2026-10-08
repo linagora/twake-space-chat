@@ -25,6 +25,13 @@ export interface RichTextProps {
   onUserLinkClick?: (userId: string) => void
   /** A click on a link to a room or a message, with their Matrix ids. */
   onRoomLinkClick?: (roomId: string, eventId: string | null) => void
+  /** What a href points at, ids decoded; no link opens here when absent. */
+  parseLink?: (
+    href: string
+  ) =>
+    | { kind: 'user'; userId: string }
+    | { kind: 'room'; roomId: string; eventId: string | null }
+    | null
   /**
    * What a web link leads to, shown over it after a short hover or on
    * keyboard focus, without following it. No preview when absent.
@@ -132,16 +139,12 @@ function useLinkPreview(isEnabled: boolean): {
   }
 }
 
-const USER_LINK = /^https:\/\/matrix\.to\/#\/(@[^/?]+)/
-// ponytail: room ids only; an alias (#room:server) still opens matrix.to
-const ROOM_LINK =
-  /^https:\/\/matrix\.to\/#\/((?:!|%21)[^/?]+)(?:\/((?:\$|%24)[^/?]+))?/
-
 export function RichText({
   html,
   text,
   onUserLinkClick,
   onRoomLinkClick,
+  parseLink,
   renderLinkPreview
 }: RichTextProps): ReactElement {
   const preview = useLinkPreview(renderLinkPreview !== undefined)
@@ -155,19 +158,13 @@ export function RichText({
     }
     const href =
       (event.target as Element).closest('a')?.getAttribute('href') ?? ''
-    const userId = USER_LINK.exec(href)?.[1]
-    if (userId && onUserLinkClick) {
+    const link = parseLink?.(href)
+    if (link?.kind === 'user' && onUserLinkClick) {
       event.preventDefault()
-      onUserLinkClick(decodeURIComponent(userId))
-      return
-    }
-    const [, roomId, eventId] = ROOM_LINK.exec(href) ?? []
-    if (roomId && onRoomLinkClick) {
+      onUserLinkClick(link.userId)
+    } else if (link?.kind === 'room' && onRoomLinkClick) {
       event.preventDefault()
-      onRoomLinkClick(
-        decodeURIComponent(roomId),
-        eventId ? decodeURIComponent(eventId) : null
-      )
+      onRoomLinkClick(link.roomId, link.eventId)
     }
   }
   const popper =

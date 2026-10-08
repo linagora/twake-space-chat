@@ -1,26 +1,19 @@
 /** @jest-environment jsdom */
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 
-import { createTheme, ThemeProvider } from '@linagora/twake-mui'
+import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { AppBar } from './AppBar'
-
-const theme = createTheme({
-  cssVariables: true,
-  colorSchemes: { light: true, dark: true }
-})
 
 describe('AppBar', () => {
   it('shows the logo and disables the buttons that have no action', () => {
     const onAccount = jest.fn()
-    render(
-      <ThemeProvider theme={theme}>
-        <AppBar
-          labels={{ help: 'Help', apps: 'Twake apps', account: 'My account' }}
-          avatar={<span>A</span>}
-          onAccount={onAccount}
-        />
-      </ThemeProvider>
+    renderWithTheme(
+      <AppBar
+        labels={{ help: 'Help', apps: 'Twake apps', account: 'My account' }}
+        avatar={<span>A</span>}
+        onAccount={onAccount}
+      />
     )
 
     expect(screen.getByRole('img', { name: 'Twake Chat' })).not.toBeNull()

@@ -29,13 +29,7 @@ export function ReactionChips({
       sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}
     >
       {reactions.map(reaction => (
-        <Tooltip
-          key={reaction.key}
-          title={reaction.names ?? ''}
-          describeChild
-          // No fade: half-faded, it fails the contrast (AA)
-          slotProps={{ transition: { timeout: 0 } }}
-        >
+        <Tooltip key={reaction.key} title={reaction.names ?? ''} describeChild>
           <Chip
             size="small"
             data-testid="reaction"

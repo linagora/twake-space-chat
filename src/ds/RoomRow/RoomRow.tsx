@@ -5,19 +5,12 @@
 import { type ReactElement, type ReactNode } from 'react'
 
 import { Icon, People } from '@linagora/twake-icons'
-import {
-  Avatar,
-  Box,
-  ListItemButton,
-  nameToColor,
-  Typography,
-  useTheme
-} from '@linagora/twake-mui'
+import { Box, ListItemButton, Typography, useTheme } from '@linagora/twake-mui'
 
-import { getInitials } from '@/ds/AvatarInitials/initials'
 import { Highlight } from '@/ds/Highlight/Highlight'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { InlineMarkdown } from '@/ds/InlineMarkdown/InlineMarkdown'
+import { NameAvatar } from '@/ds/NameAvatar/NameAvatar'
 import { ReadTicks } from '@/ds/ReadTicks/ReadTicks'
 import { ExpandMore, VolumeOff } from '@/ds/icons'
 
@@ -291,9 +284,7 @@ export function RoomRow({
     >
       {avatar ?? (
         <Box sx={{ position: 'relative', flexShrink: 0, display: 'flex' }}>
-          <Avatar size={isDense ? 28 : 32} color={nameToColor(name)}>
-            {getInitials(name)}
-          </Avatar>
+          <NameAvatar size={isDense ? 28 : 32} name={name} />
           {isGroup ? (
             // A group, at a glance: people in the bottom-right corner
             <Box

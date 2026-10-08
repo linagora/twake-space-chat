@@ -1,19 +1,9 @@
 /** @jest-environment jsdom */
-import { fireEvent, render, screen } from '@testing-library/react'
-import { type ReactElement, type ReactNode } from 'react'
+import { fireEvent, screen } from '@testing-library/react'
 
-import { createTheme, ThemeProvider } from '@linagora/twake-mui'
+import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { ChatShell } from './ChatShell'
-
-const theme = createTheme({
-  cssVariables: true,
-  colorSchemes: { light: true, dark: true }
-})
-
-function themed(children: ReactNode): ReactElement {
-  return <ThemeProvider theme={theme}>{children}</ThemeProvider>
-}
 
 const labels = {
   start: 'Conversations',
@@ -34,16 +24,14 @@ beforeAll(() => {
 
 describe('ChatShell', () => {
   it('gives the app bar the one banner and the rail a navigation of its own', () => {
-    render(
-      themed(
-        <ChatShell
-          labels={labels}
-          appBar={<header>bar</header>}
-          rail={<span>rail</span>}
-          start={<span>list</span>}
-          main={<span>chat</span>}
-        />
-      )
+    renderWithTheme(
+      <ChatShell
+        labels={labels}
+        appBar={<header>bar</header>}
+        rail={<span>rail</span>}
+        start={<span>list</span>}
+        main={<span>chat</span>}
+      />
     )
 
     expect(screen.getAllByRole('banner')).toHaveLength(1)
@@ -54,17 +42,15 @@ describe('ChatShell', () => {
   })
 
   it('moves with F6 through the app bar, the rail, the list, the conversation and the details', () => {
-    render(
-      themed(
-        <ChatShell
-          labels={labels}
-          appBar={<header>bar</header>}
-          rail={<span>rail</span>}
-          start={<span>list</span>}
-          main={<span>chat</span>}
-          end={<span>details</span>}
-        />
-      )
+    renderWithTheme(
+      <ChatShell
+        labels={labels}
+        appBar={<header>bar</header>}
+        rail={<span>rail</span>}
+        start={<span>list</span>}
+        main={<span>chat</span>}
+        end={<span>details</span>}
+      />
     )
     const order = [
       screen.getByTestId('app-bar-region'),
@@ -82,7 +68,7 @@ describe('ChatShell', () => {
   })
 
   it('draws neither the app bar nor the rail when it is given none', () => {
-    render(themed(<ChatShell labels={labels} main={<span>chat</span>} />))
+    renderWithTheme(<ChatShell labels={labels} main={<span>chat</span>} />)
 
     expect(screen.queryByRole('banner')).toBeNull()
     expect(screen.queryByRole('navigation', { name: 'Sections' })).toBeNull()

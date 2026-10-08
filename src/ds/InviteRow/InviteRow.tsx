@@ -3,15 +3,9 @@
 // invites, and « Join » / « Decline » under them. Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
-import {
-  Avatar,
-  Box,
-  Button,
-  nameToColor,
-  Typography
-} from '@linagora/twake-mui'
+import { Box, Button, Typography } from '@linagora/twake-mui'
 
-import { getInitials } from '@/ds/AvatarInitials/initials'
+import { NameAvatar } from '@/ds/NameAvatar/NameAvatar'
 
 export interface InviteRowProps {
   name: string
@@ -48,9 +42,7 @@ export function InviteRow({
         borderRadius: '12px'
       }}
     >
-      <Avatar size={32} color={nameToColor(name)}>
-        {getInitials(name)}
-      </Avatar>
+      <NameAvatar size={32} name={name} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography variant="subtitle2" component="div" noWrap>
           {name}

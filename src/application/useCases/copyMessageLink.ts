@@ -1,11 +1,7 @@
 import { type InputMethod } from '@/application/analytics/events'
 import { type Analytics } from '@/application/ports/Analytics'
+import { eventPermalink } from '@/domain/permalink'
 import { type Result } from '@/domain/result'
-
-/** A link any Matrix client opens at the message (matrix.to permalink). */
-export function buildMessageLink(roomId: string, messageId: string): string {
-  return `https://matrix.to/#/${encodeURIComponent(roomId)}/${encodeURIComponent(messageId)}`
-}
 
 /**
  * Copies the link of a message. `link` is given back in both cases: when the
@@ -24,7 +20,7 @@ export function makeCopyMessageLink(deps: {
   const { analytics, writeText } = deps
 
   return async (roomId, messageId, input) => {
-    const link = buildMessageLink(roomId, messageId)
+    const link = eventPermalink(roomId, messageId)
     try {
       await writeText(link)
     } catch {

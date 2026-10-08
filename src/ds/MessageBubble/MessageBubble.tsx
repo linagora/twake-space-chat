@@ -4,17 +4,15 @@
 import { Children, type ReactElement, type ReactNode } from 'react'
 
 import {
-  Avatar,
   Box,
   ButtonBase,
-  nameToColor,
   Tooltip,
   keyframes,
   Typography,
   useTheme
 } from '@linagora/twake-mui'
 
-import { getInitials } from '@/ds/AvatarInitials/initials'
+import { NameAvatar } from '@/ds/NameAvatar/NameAvatar'
 
 import { EASE_OUT } from '../motion'
 
@@ -87,12 +85,7 @@ function AuthorButton({
 }): ReactElement {
   if (!onClick) return <>{children}</>
   return (
-    <Tooltip
-      title={label}
-      describeChild
-      // No fade: half-faded, it fails the contrast (AA)
-      slotProps={{ transition: { timeout: 0 } }}
-    >
+    <Tooltip title={label} describeChild>
       <ButtonBase
         aria-label={isPointerOnly ? undefined : label}
         aria-hidden={isPointerOnly || undefined}
@@ -280,11 +273,7 @@ export function MessageBubble({
             isRound
             isPointerOnly
           >
-            {avatar ?? (
-              <Avatar size={AVATAR_SIZE} color={nameToColor(author)}>
-                {getInitials(author)}
-              </Avatar>
-            )}
+            {avatar ?? <NameAvatar size={AVATAR_SIZE} name={author} />}
           </AuthorButton>
         ) : (
           <Box sx={{ width: AVATAR_SIZE, flexShrink: 0 }} />

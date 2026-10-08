@@ -6,7 +6,7 @@ import { useEffect, useRef, type ReactElement } from 'react'
 
 import { Alert, Box, Dialog } from '@linagora/twake-mui'
 
-export interface DriveDialogProps {
+export interface IntentDialogProps {
   open: boolean
   /** Names the dialog and its iframe for screen readers. */
   title: string
@@ -24,7 +24,7 @@ export interface DriveDialogProps {
   isClosedByService?: boolean
 }
 
-export function DriveDialog({
+export function IntentDialog({
   open,
   title,
   error,
@@ -32,7 +32,7 @@ export function DriveDialog({
   onContainer,
   name = 'drive',
   isClosedByService = false
-}: DriveDialogProps): ReactElement {
+}: IntentDialogProps): ReactElement {
   const container = useRef<HTMLDivElement | null>(null)
   // The iframe comes without a title: screen readers get the dialog's
   useEffect(() => {

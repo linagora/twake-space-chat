@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactElement } from 'react'
 
 import { useTheme } from '@linagora/twake-mui'
 
-import { DriveDialog } from '@/ds/DriveDialog/DriveDialog'
+import { IntentDialog } from '@/ds/IntentDialog/IntentDialog'
 
 import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
@@ -106,7 +106,7 @@ export function useDrivePicker(
       }
     },
     dialog: (
-      <DriveDialog
+      <IntentDialog
         open={isOpen}
         title={t('drive.title')}
         error={error}

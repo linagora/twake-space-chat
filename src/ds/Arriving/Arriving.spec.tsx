@@ -1,26 +1,21 @@
 /** @jest-environment jsdom */
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 
-import { createTheme, ThemeProvider } from '@linagora/twake-mui'
+import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { Arriving } from './Arriving'
 
-const theme = createTheme({
-  cssVariables: true,
-  colorSchemes: { light: true, dark: true }
-})
-
 describe('Arriving', () => {
   it('plays an entrance of the given length on what it holds, inline or as a block', () => {
-    render(
-      <ThemeProvider theme={theme}>
+    renderWithTheme(
+      <>
         <Arriving from="scale(0.9)" ms={150} isInline data-testid="tick">
           copied
         </Arriving>
         <Arriving from="translateY(-100%)" ms={250} data-testid="banner">
           call
         </Arriving>
-      </ThemeProvider>
+      </>
     )
 
     const tick = screen.getByTestId('tick')

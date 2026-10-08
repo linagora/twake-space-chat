@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import {
   Children,
   createContext,
@@ -9,9 +9,8 @@ import {
   type ReactNode
 } from 'react'
 
-import { createTheme, ThemeProvider } from '@linagora/twake-mui'
-
 import { getFeedbackService } from '@/app/errorReporting'
+import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { RoomsScreen } from './RoomsScreen'
 
@@ -133,11 +132,6 @@ jest.mock('./SecurityBanner', () => ({ SecurityBanner: () => null }))
 jest.mock('./SettingsScreen', () => ({ SettingsScreen: () => null }))
 jest.mock('./ThreadPanel', () => ({ ThreadPanel: () => null }))
 
-const theme = createTheme({
-  cssVariables: true,
-  colorSchemes: { light: true, dark: true }
-})
-
 // jsdom lays nothing out: every element counts as shown
 beforeAll(() => {
   Object.defineProperty(HTMLElement.prototype, 'offsetParent', {
@@ -150,11 +144,7 @@ beforeAll(() => {
 
 function renderAt(path: string): void {
   mockPath = path
-  render(
-    <ThemeProvider theme={theme}>
-      <RoomsScreen />
-    </ThemeProvider>
-  )
+  renderWithTheme(<RoomsScreen />)
 }
 
 describe('RoomsScreen feedback button', () => {

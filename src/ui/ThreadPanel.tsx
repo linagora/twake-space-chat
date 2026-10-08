@@ -10,7 +10,7 @@ import {
 
 import { type ThreadPref } from '@/domain/threadFollow'
 import { Composer } from '@/ds/Composer/Composer'
-import { DayDivider } from '@/ds/DayDivider/DayDivider'
+import { DayDivider } from '@/ds/Divider/Divider'
 import { DropZone } from '@/ds/DropZone/DropZone'
 import { FloatingWindow } from '@/ds/FloatingWindow/FloatingWindow'
 import { IconAction } from '@/ds/IconAction/IconAction'
