@@ -222,7 +222,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_notifications_changed` | The notification level of a room | `roomId`, `level`: `all`, `mentions`, `none`, `input` |
 | `room_notifications_succeeded` | | `roomId` |
 | `room_notifications_failed` | | `roomId`, `errorCode` |
-| `notification_settings_changed` | The account-wide levels | `directMessages`: `all`, `mentions`, `groups`: `all`, `mentions`, `input` |
+| `notification_settings_changed` | The account-wide levels | `directMessages`: `all`, `mentions`, `groups`: `all`, `mentions`, `mentionsOfMe`: boolean, `invitations`: boolean, `memberEvents`: boolean, `notices`: boolean, `input` |
 | `notification_settings_failed` | | `errorCode` |
 | `private_receipts_changed` | The switch of private read receipts in the security settings | `isPrivate`, `input` |
 | `private_receipts_failed` | | `errorCode` |

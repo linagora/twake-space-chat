@@ -11,7 +11,7 @@ describe('shouldNotify', () => {
   })
 
   it('tells other messages by the level of the room, then by the account', () => {
-    const groupsQuiet = { directMessages: 'all', groups: 'mentions' } as const
+    const groupsQuiet = { ...DEFAULT_SETTINGS, groups: 'mentions' } as const
 
     expect(shouldNotify(message, 'all', DEFAULT_SETTINGS)).toBe(true)
     expect(shouldNotify(message, 'mentions', DEFAULT_SETTINGS)).toBe(false)

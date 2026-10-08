@@ -482,7 +482,12 @@
     "closedTab": {
       "on": "Thông báo vẫn đến khi Twake Chat đã đóng. Tin nhắn được mã hóa hiển thị không kèm nội dung.",
       "off": "Thông báo chỉ đến khi Twake Chat đang mở."
-    }
+    },
+    "events": "Thông báo cho tôi về",
+    "mentionsOfMe": "Nhắc đến tên hoặc tên người dùng của tôi",
+    "invitations": "Lời mời vào phòng",
+    "memberEvents": "Sự kiện thành viên (tham gia, rời đi)",
+    "notices": "Thông báo từ bot"
   },
   "activity": {
     "title": "Hoạt động",

@@ -2,6 +2,7 @@ import { EventType, type MatrixClient } from 'matrix-js-sdk'
 
 import { isRecord, readTexts } from '@/domain/json'
 import {
+  DEFAULT_SETTINGS,
   type NotificationLevel,
   type NotificationSettings
 } from '@/domain/notifications'
@@ -116,11 +117,50 @@ export const DIRECT_RULES = [
 ]
 export const GROUP_RULES = ['.m.rule.message', '.m.rule.encrypted']
 
+export type EventSwitch =
+  'mentionsOfMe' | 'invitations' | 'memberEvents' | 'notices'
+
+/**
+ * The rules behind each switch of the settings. Mentions: the intentional
+ * ones (MSC3952) and the legacy ones on the display name and the user name.
+ */
+export const EVENT_RULES: Record<
+  EventSwitch,
+  readonly { kind: 'override' | 'content'; id: string }[]
+> = {
+  mentionsOfMe: [
+    { kind: 'override', id: '.m.rule.is_user_mention' },
+    { kind: 'override', id: '.m.rule.contains_display_name' },
+    { kind: 'content', id: '.m.rule.contains_user_name' }
+  ],
+  invitations: [{ kind: 'override', id: '.m.rule.invite_for_me' }],
+  memberEvents: [{ kind: 'override', id: '.m.rule.member_event' }],
+  notices: [{ kind: 'override', id: '.m.rule.suppress_notices' }]
+}
+
 /** A kind of room notifies every message when its default rules notify. */
 export function readNotificationSettings(
   pushRules: unknown
 ): NotificationSettings {
   const { underrides } = rulesOf(pushRules)
+  const global =
+    isRecord(pushRules) && isRecord(pushRules.global) ? pushRules.global : {}
+  const switchOf = (key: EventSwitch): boolean => {
+    const rules = EVENT_RULES[key].flatMap(({ kind, id }) =>
+      (Array.isArray(global[kind]) ? (global[kind] as PushRule[]) : []).filter(
+        rule => rule.rule_id === id
+      )
+    )
+    // A server without these rules keeps the default of the spec
+    return rules.length === 0
+      ? DEFAULT_SETTINGS[key]
+      : rules.some(
+          rule =>
+            rule.enabled !== false &&
+            Array.isArray(rule.actions) &&
+            rule.actions.includes('notify')
+        )
+  }
   const levelOf = (ruleIds: readonly string[]): 'all' | 'mentions' => {
     const rules = underrides.filter(
       rule => typeof rule.rule_id === 'string' && ruleIds.includes(rule.rule_id)
@@ -138,6 +178,10 @@ export function readNotificationSettings(
   }
   return {
     directMessages: levelOf(DIRECT_RULES),
-    groups: levelOf(GROUP_RULES)
+    groups: levelOf(GROUP_RULES),
+    mentionsOfMe: switchOf('mentionsOfMe'),
+    invitations: switchOf('invitations'),
+    memberEvents: switchOf('memberEvents'),
+    notices: switchOf('notices')
   }
 }
