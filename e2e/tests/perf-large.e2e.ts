@@ -146,9 +146,10 @@ test(
     const { screen } = fixtures
     await signIn(fixtures, 'perf')
     await openRoom(fixtures, 'Perf 5000')
-    await showRoomInfo(fixtures)
+    await expect(screen.getByTestId('timeline')).toBeVisible({
+      timeout: 60_000
+    })
     const panel = screen.getByTestId('info-panel')
-    await expect(panel).toContainText('Perf 5000', { timeout: 60_000 })
     // The search covers what the device has read (D21): ten pages back, as
     // a reader looking for last week's message would. Each page is timed: a
     // page deep in the history must cost about what the first one did (the
@@ -167,6 +168,9 @@ test(
     console.log(
       `history pages: ${pagesMs.map(ms => String(ms)).join(' ')} ms (${String(await screen.getByTestId('message').count())} messages loaded)`
     )
+    // The info panel takes the place of the conversation, read meanwhile
+    await showRoomInfo(fixtures)
+    await expect(panel).toContainText('Perf 5000', { timeout: 60_000 })
     await panel.getByRole('button', { name: 'Search' }).first().click()
     await panel.getByTestId('room-search').fill('quarterly budget')
 

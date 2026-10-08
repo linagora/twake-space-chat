@@ -100,7 +100,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `info_panel_toggled` | The info panel is shown or hidden | `roomId`, `isOpen`: boolean, `input` |
 | `thread_window_minimized` | The window of a thread is folded down to its header, or brought back | `roomId`, `isMinimized`: boolean, `input` |
 | `room_list_folded` | The room list is put away or brought back, on a large screen (it folds by itself during a call) | `roomId`, `isFolded`: boolean, `input` |
-| `shared_tab_opened` | A tab of the shared content is chosen | `roomId`, `tab`: `media`, `links`, `files`, `input` |
+| `shared_tab_opened` | A tab of the info panel is chosen | `roomId`, `tab`: `members`, `media`, `links`, `files`, `input` |
 | `settings_opened` | The settings screen (from the rail) or one of its sections | `what`: `screen`, `account`, `notifications`, `appearance`, `analytics`, `security`, `about`, `input` |
 | `display_setting_changed` | A display setting of this device: the clock, the reduced view | `setting`: `clock`, `density`, `room_order` (the order of the room list), `language`, `do_not_disturb` (no window for an incoming call), `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`, `category`, `recent`, a language code, `true`, `false`), `input` |
 | `drive_picker_opened` | The Twake Drive button of the composer (the first time in a page, it goes through the Twake SSO) | `roomId`, `input` |

@@ -55,7 +55,7 @@ export function PanelTile({
   )
 }
 
-/** The tiles of the panel, two a row: a long label wraps, never squeezes. */
+/** The tiles of the panel, three a row: a long label wraps, never squeezes. */
 export function PanelTiles({
   children
 }: {
@@ -65,7 +65,7 @@ export function PanelTiles({
     <Box
       sx={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+        gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
         gap: 1,
         px: 2
       }}

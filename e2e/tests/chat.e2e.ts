@@ -66,9 +66,21 @@ test('a user reads a conversation, with its thread and its info panel', async fi
   await expect(screen.getByTestId('thread-card')).toContainText(
     'Release plan for the quantum module'
   )
-  // The room opens on its conversation alone
+  // The room opens on its conversation alone; its header opens its info,
+  // said so to a screen reader, with no « i » button (D74)
   await expect(screen.getByTestId('info-panel')).toHaveCount(0)
+  await expect(
+    screen.getByRole('button', { name: 'Child project 1' })
+  ).toBeVisible()
+  expect(
+    await fixtures.browser.evaluate(() => {
+      const button = document.querySelector('[data-testid="pane-title-button"]')
+      const id = button?.getAttribute('aria-describedby') ?? ''
+      return document.getElementById(id)?.textContent
+    })
+  ).toBe('Show room info')
   await showRoomInfo(fixtures)
+  await expect(screen.getByTestId('timeline')).toBeHidden()
   await expect(screen.getByTestId('info-panel')).toContainText(
     'Everything about project 1'
   )
@@ -97,10 +109,11 @@ test('what shows up now and then arrives with a short motion', async fixtures =>
       return style.animationName === 'none' ? 'none' : style.animationDuration
     }, selector)
 
-  // The side pane slides in (D34)
+  // The info panel slides in, in place of the conversation (D34)
   await showRoomInfo(fixtures)
   await expect(screen.getByTestId('info-panel')).toBeVisible()
-  expect(await arrival('[role="complementary"]')).toBe('0.2s')
+  expect(await arrival('[data-testid="info-panel"]')).toBe('0.2s')
+  await screen.getByTestId('info-back').click()
 
   // The banner of a reply, used all day: barely a motion
   const message = screen
@@ -698,6 +711,7 @@ test('a user picks a bot command from the « / » menu, as in Telegram', async f
   // « @ » list: the profile of Bob knows he is a bot
   await showRoomInfo(fixtures)
   await expect(screen.getByTestId('info-panel')).toContainText('2 members')
+  await screen.getByTestId('info-back').click()
   await screen
     .getByTestId('message')
     .filter({ hasText: 'Ask me anything' })
@@ -778,11 +792,12 @@ test('a new user creates a space and a channel, invites a contact found through 
   await screen.getByTestId('space-new-channel').click()
   await screen.getByTestId('create-name').fill(`Chan ${stamp}`)
   await screen.getByTestId('create-submit').click()
-  // The panel of the space is already there: wait for the channel's own
-  await expect(screen.getByTestId('info-panel')).toContainText(
-    `Chan ${stamp}`,
-    { timeout: 30_000 }
-  )
+  // The channel opens on its conversation; its info, from its header
+  await expect(
+    screen.getByRole('heading', { level: 1, name: `Chan ${stamp}` })
+  ).toBeVisible({ timeout: 30_000 })
+  await showRoomInfo(fixtures)
+  await expect(screen.getByTestId('info-panel')).toContainText(`Chan ${stamp}`)
 
   // Bob, found among the contacts of ToM
   await screen.getByTestId('invite-member').fill('bob')
@@ -795,6 +810,7 @@ test('a new user creates a space and a channel, invites a contact found through 
     screen.getByTestId('member').filter({ hasText: 'bob' })
   ).toContainText('Invited', { timeout: 30_000 })
   const roomId = await bobJoinsInvitedRoom(`Chan ${stamp}`)
+  await screen.getByTestId('info-back').click()
 
   await bobSays(roomId, `hi from bob ${stamp}`)
   await expect(screen.getByTestId('timeline')).toContainText(
@@ -1076,16 +1092,16 @@ test('a user chooses what a room and the account tell them', async fixtures => {
   await openRoom(fixtures, `Quiet ${stamp}`)
   await showRoomInfo(fixtures)
 
-  // Two tiles a row: Search beside Notifications, the date under them
+  // Three tiles a row, as the Flutter Twake Chat: Message, Sound, Search
   const tops = await fixtures.browser.evaluate(() =>
-    ['notifications', 'jump-to-date'].map(id =>
+    ['info-message', 'notifications'].map(id =>
       Math.round(
         document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect()
           .top ?? -1
       )
     )
   )
-  expect(tops[1]).toBeGreaterThan(tops[0] ?? 0)
+  expect(tops[1]).toBe(tops[0])
 
   await screen.getByTestId('notifications').click()
   await screen.getByTestId('level-mentions').click()

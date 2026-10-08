@@ -157,6 +157,7 @@ test('a user opens the encrypted conversation with their assistant, verified by 
       )
     )
   ).toEqual([true, true])
+  await screen.getByTestId('info-back').click()
 
   // The commands ToM announced for the bot are offered after « / », and the
   // bot answers
@@ -203,6 +204,8 @@ test('the owner of a room invites their assistant; a guest cannot', async fixtur
   await fixtures.app.open(`/rooms/${encodeURIComponent(ownRoom)}`)
   await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
   await showRoomInfo(fixtures)
+  // In the menu of the info panel
+  await screen.getByTestId('info-more').click()
   await screen.getByTestId('invite-assistant').click({ timeout: 30_000 })
   await expect(
     screen.getByTestId('member').filter({ hasText: 'alice — assistant' })
@@ -213,6 +216,8 @@ test('the owner of a room invites their assistant; a guest cannot', async fixtur
   await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
   await showRoomInfo(fixtures)
   await expect(screen.getByTestId('info-panel')).toContainText('Guest room')
+  await screen.getByTestId('info-more').click()
+  await expect(screen.getByTestId('jump-to-date')).toBeVisible()
   await expect(screen.getByTestId('invite-assistant')).toHaveCount(0)
 })
 

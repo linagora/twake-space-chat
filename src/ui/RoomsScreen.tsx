@@ -12,6 +12,7 @@ import { isEmbedded } from '@/app/embedSignIn'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
 import { ChatShell } from '@/ds/ChatShell/ChatShell'
 import { type ComposerSuggestion } from '@/ds/Composer/Composer'
+import { KeptPane } from '@/ds/DetailPage/DetailPage'
 
 import { ActivityScreen } from './ActivityScreen'
 import { AnalyticsConsentBar, PageViews } from './AnalyticsConsentBar'
@@ -70,6 +71,11 @@ function RoomScreen({
     'closed'
   )
   const isInfoOpen = infoPanel !== 'closed'
+  // The info takes the place of the conversation: another room opens on its
+  // conversation
+  useEffect(() => {
+    setInfoPanel('closed')
+  }, [id])
   const labels = useShellLabels()
   // The room list folds by itself during a call, and comes back after it;
   // what the user chose holds until the call starts or ends
@@ -122,7 +128,7 @@ function RoomScreen({
   return (
     <Shell
       labels={labels}
-      narrowPane={profileId || isInfoOpen ? 'end' : 'main'}
+      narrowPane={profileId ? 'end' : 'main'}
       isStartFolded={isListFolded}
       banner={
         <>
@@ -133,38 +139,55 @@ function RoomScreen({
       }
       start={isEmbedded ? undefined : <RoomList />}
       main={
-        <ChatPane
-          key={id}
-          roomId={id}
-          isEmbedded={isEmbedded}
-          isInfoOpen={isInfoOpen}
-          onToggleInfo={() => {
-            app.trackUiAction({
-              name: 'info_panel_toggled',
-              roomId: id,
-              isOpen: !isInfoOpen,
-              input: 'pointer'
-            })
-            setInfoPanel(isInfoOpen ? 'closed' : 'info')
-          }}
-          onSearch={() => {
-            setInfoPanel('search')
-          }}
-          onOpenThread={openThread}
-          onOpenProfile={openProfile}
-          mentionInsertion={mention}
-          focusEventId={focusEventId}
-          isListFolded={isListFolded}
-          onToggleList={() => {
-            app.trackUiAction({
-              name: 'room_list_folded',
-              roomId: id,
-              isFolded: !isListFolded,
-              input: 'pointer'
-            })
-            setFoldChoice({ isInCall, isFolded: !isListFolded })
-          }}
-        />
+        <>
+          {/* The info takes the place of the conversation (as the Flutter
+              Twake Chat); the conversation stays mounted under it: its call,
+              its scroll and its draft wait for the way back */}
+          <KeptPane isHidden={isInfoOpen}>
+            <ChatPane
+              key={id}
+              roomId={id}
+              isEmbedded={isEmbedded}
+              isInfoOpen={isInfoOpen}
+              onToggleInfo={() => {
+                app.trackUiAction({
+                  name: 'info_panel_toggled',
+                  roomId: id,
+                  isOpen: !isInfoOpen,
+                  input: 'pointer'
+                })
+                setInfoPanel(isInfoOpen ? 'closed' : 'info')
+              }}
+              onSearch={() => {
+                setInfoPanel('search')
+              }}
+              onOpenThread={openThread}
+              onOpenProfile={openProfile}
+              mentionInsertion={mention}
+              focusEventId={focusEventId}
+              isListFolded={isListFolded}
+              onToggleList={() => {
+                app.trackUiAction({
+                  name: 'room_list_folded',
+                  roomId: id,
+                  isFolded: !isListFolded,
+                  input: 'pointer'
+                })
+                setFoldChoice({ isInCall, isFolded: !isListFolded })
+              }}
+            />
+          </KeptPane>
+          {isInfoOpen ? (
+            <InfoPanel
+              key={`${id}:${infoPanel}`}
+              roomId={id}
+              startsSearching={infoPanel === 'search'}
+              onClose={() => {
+                setInfoPanel('closed')
+              }}
+            />
+          ) : null}
+        </>
       }
       end={
         profileId ? (
@@ -182,15 +205,6 @@ function RoomScreen({
                   detail: person.userId
                 }
               })
-            }}
-          />
-        ) : isInfoOpen ? (
-          <InfoPanel
-            key={`${id}:${infoPanel}`}
-            roomId={id}
-            startsSearching={infoPanel === 'search'}
-            onClose={() => {
-              setInfoPanel('closed')
             }}
           />
         ) : undefined

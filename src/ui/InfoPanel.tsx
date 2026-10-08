@@ -1,15 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
-import {} from 'react-router'
 
 import {
   Ai,
   Bell,
+  CalendarToday,
+  Chat,
   Check,
   Copy,
   File,
   Icon,
-  Magnifier
+  Magnifier,
+  Previous
 } from '@linagora/twake-icons'
 import {
   Link,
@@ -17,26 +19,25 @@ import {
   MenuItem,
   List,
   ListItem,
+  ListItemIcon,
   ListItemText,
   Tab,
   Tabs,
   Typography
 } from '@linagora/twake-mui'
 
-import {} from '@/application/useCases/search'
 import { type NotificationLevel } from '@/domain/notifications'
 import { isRoomOwner } from '@/domain/roomManagement'
 import { Arriving } from '@/ds/Arriving/Arriving'
-import {} from '@/ds/Highlight/Highlight'
+import { DetailHero, DetailPage } from '@/ds/DetailPage/DetailPage'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { Loading } from '@/ds/Loading/Loading'
+import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { PanelCard } from '@/ds/PanelCard/PanelCard'
-import { PanelHero } from '@/ds/PanelHero/PanelHero'
 import { PanelTile, PanelTiles } from '@/ds/PanelTile/PanelTile'
-import {} from '@/ds/SearchField/SearchField'
 import { Stack } from '@/ds/Stack/Stack'
-import {} from '@/ds/motion'
+import { MoreVert, NotificationsOff } from '@/ds/icons'
 
 import { JumpToDate } from './JumpToDate'
 import { PersonAvatar } from './PersonAvatar'
@@ -54,21 +55,19 @@ import {
   roomListQuery,
   sharedContentQuery
 } from './queries'
-import {} from './roomSearchMatches'
 import { useCopy } from './useCopy'
 import { useI18n } from './useI18n'
 import { useMyBot, useIsMyAssistant } from './useMyBot'
-import { useSidePaneLevel } from './useSidePaneLevel'
 
-type SharedTab = 'media' | 'links' | 'files'
-const SHARED_TABS: readonly SharedTab[] = ['media', 'links', 'files']
+type InfoTab = 'members' | 'media' | 'links' | 'files'
+const INFO_TABS: readonly InfoTab[] = ['members', 'media', 'links', 'files']
 
 function SharedList({
   roomId,
   tab
 }: {
   roomId: string
-  tab: SharedTab
+  tab: Exclude<InfoTab, 'members'>
 }): ReactElement {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
@@ -124,6 +123,18 @@ const NOTIFICATION_LEVELS: readonly NotificationLevel[] = [
   'none'
 ]
 
+/** After the panel closes, the focus goes back to the conversation. */
+function focusLater(selector: string): void {
+  requestAnimationFrame(() => {
+    document.querySelector<HTMLElement>(selector)?.focus()
+  })
+}
+
+/**
+ * The info of a room, in place of its conversation (as the Flutter Twake
+ * Chat): its avatar and name, Message / Sound / Search, its description, then
+ * its members and what was shared in it.
+ */
 export function InfoPanel({
   roomId,
   startsSearching = false,
@@ -135,7 +146,6 @@ export function InfoPanel({
   onClose: () => void
 }): ReactElement | null {
   const assistant = useIsMyAssistant()
-  const level = useSidePaneLevel()
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
@@ -143,16 +153,18 @@ export function InfoPanel({
   const { data: rooms } = useQuery(roomListQuery(app, accountKey))
   const isSpace =
     rooms?.find(entry => entry.room.id === roomId)?.room.isSpace ?? false
-  const [tab, setTab] = useState<SharedTab>('media')
+  const [tab, setTab] = useState<InfoTab>('members')
   const [isSearching, setIsSearching] = useState(startsSearching)
   const { isCopied, copy } = useCopy()
   const [levelMenu, setLevelMenu] = useState<HTMLElement | null>(null)
+  const [moreMenu, setMoreMenu] = useState<HTMLElement | null>(null)
+  const [dateAnchor, setDateAnchor] = useState<HTMLElement | null>(null)
   const myBot = useMyBot()
   const { data: permissions } = useQuery(
     permissionsQuery(app, accountKey, roomId)
   )
   const { data: members = [] } = useQuery(membersQuery(app, accountKey, roomId))
-  // The owner of the room invites their assistant (D27); once in, no tile
+  // The owner of the room invites their assistant (D27); once in, no entry
   const canInviteAssistant =
     myBot !== null &&
     app.inviteMyAssistant !== null &&
@@ -177,107 +189,113 @@ export function InfoPanel({
         queryKey: chatKeys.chatView(accountKey, roomId)
       })
   })
-
-  const info = view?.info
-  // The panel is there at once, even while the room loads: a phone shows it
-  // alone and must not show an empty pane
-  if (!info) {
-    return (
-      <div data-testid="info-panel">
-        <Loading label={t('common.loading')} />
-      </div>
-    )
+  /** Back to the conversation; a message opened from here shows in it. */
+  const showConversation = (): void => {
+    onClose()
+    focusLater('[data-testid="pane-title-button"]')
   }
 
+  const info = view?.info
+  const header = (
+    <PaneHeader
+      level={1}
+      focusKey={roomId}
+      title={t('info.title')}
+      navigation={
+        <IconAction
+          label={t('info.hide')}
+          data-testid="info-back"
+          onClick={showConversation}
+        >
+          <Icon icon={Previous} />
+        </IconAction>
+      }
+      actions={
+        <IconAction
+          label={t('info.more')}
+          data-testid="info-more"
+          aria-haspopup="menu"
+          onClick={event => {
+            setMoreMenu(event.currentTarget)
+          }}
+        >
+          <Icon icon={MoreVert} />
+        </IconAction>
+      }
+    />
+  )
+  // The panel is there at once, even while the room loads: it takes the
+  // place of the conversation and must not show an empty pane
+  if (!info) {
+    return (
+      <DetailPage data-testid="info-panel" header={header}>
+        <Loading label={t('common.loading')} />
+      </DetailPage>
+    )
+  }
+  const isMuted = info.notificationLevel !== 'all'
+
   return (
-    <Stack data-testid="info-panel">
-      <PanelHero
-        closeLabel={t('info.hide')}
-        onClose={onClose}
-        paddingY={3}
-        avatar={
+    <DetailPage data-testid="info-panel" header={header}>
+      {/* The grey of the frame behind the white tiles (Flutter mockup) */}
+      <DetailHero>
+        <Stack align="center" gap={1} paddingX={2}>
           <PersonAvatar
             name={info.name}
             mxcUrl={info.avatarUrl}
             size={112}
             isAssistant={assistant.isRoom(info.roomId)}
           />
-        }
-      >
-        <Stack>
-          <Typography variant="h4" component={level === 1 ? 'h1' : 'h2'}>
-            {info.name}
-          </Typography>
-          <Typography variant="body1" color="text.secondary">
-            {t('info.members', { smart_count: info.memberCount })}
-          </Typography>
+          <Stack align="center" textAlign="center">
+            <Typography variant="h4" component="h2">
+              {info.name}
+            </Typography>
+            <Typography variant="body1" color="text.secondary">
+              {t('info.members', { smart_count: info.memberCount })}
+            </Typography>
+          </Stack>
         </Stack>
-      </PanelHero>
-      <PanelTiles>
-        <PanelTile
-          data-testid="notifications"
-          icon={<Icon icon={Bell} />}
-          label={t(`info.level.${info.notificationLevel}`)}
-          isActive={info.notificationLevel !== 'all'}
-          disabled={setLevel.isPending}
-          hasMenu
-          onClick={setLevelMenu}
-        />
-        <Menu
-          anchorEl={levelMenu}
-          open={levelMenu !== null}
-          onClose={() => {
-            setLevelMenu(null)
-          }}
-        >
-          {NOTIFICATION_LEVELS.map(level => (
-            <MenuItem
-              key={level}
-              data-testid={`level-${level}`}
-              // One choice of three: said checked, not only drawn selected
-              role="menuitemradio"
-              aria-checked={level === info.notificationLevel}
-              selected={level === info.notificationLevel}
-              onClick={() => {
-                setLevelMenu(null)
-                setLevel.mutate(level)
-              }}
-            >
-              <ListItemText
-                primary={t(`info.levelChoice.${level}`)}
-                secondary={t(`info.levelHelp.${level}`)}
-              />
-            </MenuItem>
-          ))}
-        </Menu>
-        <PanelTile
-          icon={<Icon icon={Magnifier} />}
-          label={t('info.search')}
-          isActive={isSearching}
-          onClick={() => {
-            setIsSearching(open => !open)
-          }}
-        />
-        <JumpToDate roomId={roomId} />
-        {canInviteAssistant ? (
+        <PanelTiles>
           <PanelTile
-            data-testid="invite-assistant"
-            icon={<Icon icon={Ai} />}
-            label={t('assistant.invite')}
-            disabled={inviteAssistant.isPending}
+            data-testid="info-message"
+            icon={<Icon icon={Chat} />}
+            label={t('info.message')}
             onClick={() => {
-              inviteAssistant.mutate()
+              onClose()
+              focusLater('[data-testid="composer-input"]')
             }}
           />
+          <PanelTile
+            data-testid="notifications"
+            icon={<Icon icon={isMuted ? NotificationsOff : Bell} />}
+            label={t(`info.level.${info.notificationLevel}`)}
+            isActive={isMuted}
+            disabled={setLevel.isPending}
+            hasMenu
+            onClick={setLevelMenu}
+          />
+          <PanelTile
+            icon={<Icon icon={Magnifier} />}
+            label={t('info.search')}
+            isActive={isSearching}
+            onClick={() => {
+              setIsSearching(open => !open)
+            }}
+          />
+        </PanelTiles>
+        {isSearching ? (
+          <Stack paddingX={2}>
+            <RoomSearch roomId={roomId} onShown={onClose} />
+          </Stack>
         ) : null}
-      </PanelTiles>
-      {isSearching ? <RoomSearch roomId={roomId} /> : null}
-      <Stack paddingY={2}>
         <PanelCard
           sections={[
-            ...(info.description
-              ? [{ title: t('info.description'), content: info.description }]
-              : []),
+            {
+              title: t('info.description'),
+              // An empty topic says so, as an absent one
+              // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
+              content: info.description || t('info.noDescription')
+            },
             ...(info.shareAlias
               ? [
                   {
@@ -308,15 +326,14 @@ export function InfoPanel({
               : [])
           ]}
         />
-      </Stack>
-      <PinnedMessages roomId={roomId} />
+      </DetailHero>
+      <PinnedMessages roomId={roomId} onShown={onClose} />
       {isSpace ? <SpaceChannels spaceId={roomId} /> : null}
-      <RoomMembers roomId={roomId} />
       <Tabs
         value={tab}
         variant="fullWidth"
         narrowed
-        onChange={(_event, next: SharedTab) => {
+        onChange={(_event, next: InfoTab) => {
           app.trackUiAction({
             name: 'shared_tab_opened',
             roomId,
@@ -326,30 +343,105 @@ export function InfoPanel({
           setTab(next)
         }}
       >
-        {SHARED_TABS.map(each => (
+        {INFO_TABS.map(each => (
           <Tab
             key={each}
             value={each}
-            label={t(`info.${each}`)}
-            id={`shared-tab-${each}`}
-            aria-controls="shared-panel"
+            label={t(each === 'members' ? 'info.membersTab' : `info.${each}`)}
+            id={`info-tab-${each}`}
+            data-testid={`info-tab-${each}`}
+            aria-controls="info-tab-panel"
           />
         ))}
       </Tabs>
       {/* What the chosen tab shows, named by it (WAI-ARIA tabs) */}
       <div
         role="tabpanel"
-        id="shared-panel"
-        aria-labelledby={`shared-tab-${tab}`}
+        id="info-tab-panel"
+        aria-labelledby={`info-tab-${tab}`}
       >
-        <SharedList roomId={roomId} tab={tab} />
+        {tab === 'members' ? (
+          <RoomMembers roomId={roomId} />
+        ) : (
+          <SharedList roomId={roomId} tab={tab} />
+        )}
       </div>
-      {/* « Copied », said: the name of the button changes unheard */}
-      <LiveStatus text={isCopied ? t('info.copied') : ''} />
       <RoomSettings
         key={`${info.name}|${info.description ?? ''}`}
         info={info}
       />
-    </Stack>
+      {/* « Copied », said: the name of the button changes unheard */}
+      <LiveStatus text={isCopied ? t('info.copied') : ''} />
+      <Menu
+        anchorEl={levelMenu}
+        open={levelMenu !== null}
+        onClose={() => {
+          setLevelMenu(null)
+        }}
+      >
+        {NOTIFICATION_LEVELS.map(level => (
+          <MenuItem
+            key={level}
+            data-testid={`level-${level}`}
+            // One choice of three: said checked, not only drawn selected
+            role="menuitemradio"
+            aria-checked={level === info.notificationLevel}
+            selected={level === info.notificationLevel}
+            onClick={() => {
+              setLevelMenu(null)
+              setLevel.mutate(level)
+            }}
+          >
+            <ListItemText
+              primary={t(`info.levelChoice.${level}`)}
+              secondary={t(`info.levelHelp.${level}`)}
+            />
+          </MenuItem>
+        ))}
+      </Menu>
+      <Menu
+        anchorEl={moreMenu}
+        open={moreMenu !== null}
+        onClose={() => {
+          setMoreMenu(null)
+        }}
+      >
+        <MenuItem
+          data-testid="jump-to-date"
+          onClick={() => {
+            setDateAnchor(moreMenu)
+            setMoreMenu(null)
+          }}
+        >
+          <ListItemIcon>
+            <Icon icon={CalendarToday} />
+          </ListItemIcon>
+          <ListItemText primary={t('info.jumpToDate')} />
+        </MenuItem>
+        {canInviteAssistant ? (
+          <MenuItem
+            data-testid="invite-assistant"
+            disabled={inviteAssistant.isPending}
+            onClick={() => {
+              setMoreMenu(null)
+              inviteAssistant.mutate()
+            }}
+          >
+            <ListItemIcon>
+              <Icon icon={Ai} />
+            </ListItemIcon>
+            <ListItemText primary={t('assistant.invite')} />
+          </MenuItem>
+        ) : null}
+      </Menu>
+      <JumpToDate
+        roomId={roomId}
+        anchor={dateAnchor}
+        onClose={() => {
+          setDateAnchor(null)
+        }}
+        onJumped={onClose}
+      />
+    </DetailPage>
   )
 }

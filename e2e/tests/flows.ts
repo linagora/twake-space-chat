@@ -31,11 +31,12 @@ export async function openChildProject({
   await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
 }
 
-/** The info panel of the open room: it stays closed until its button. */
+/**
+ * The info of the open room: it stays closed until a press on the header
+ * (its avatar, its name), and takes the place of the conversation (D74).
+ */
 export async function showRoomInfo({ screen }: Fixtures): Promise<void> {
-  await screen
-    .getByRole('button', { name: 'Show room info' })
-    .click({ timeout: 30_000 })
+  await screen.getByTestId('pane-title-button').click({ timeout: 30_000 })
 }
 
 export async function openRoom(

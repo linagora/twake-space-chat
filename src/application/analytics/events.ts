@@ -47,7 +47,7 @@ export type UiActionEvent =
   | {
       name: 'shared_tab_opened'
       roomId: string
-      tab: 'media' | 'links' | 'files'
+      tab: 'members' | 'media' | 'links' | 'files'
       input: InputMethod
     }
   | { name: 'room_list_filtered'; input: InputMethod }

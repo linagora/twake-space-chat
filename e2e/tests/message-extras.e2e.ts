@@ -81,6 +81,7 @@ test('a user pins a message, finds it from the banner and the info panel, then u
   await expect(screen.getByTestId('pinned-messages')).toContainText(
     'remember this'
   )
+  await screen.getByTestId('info-back').click()
 
   await message.getByTestId('message-hover').hover()
   await message.getByTestId('message-more').click()
@@ -257,7 +258,7 @@ test('a search of a conversation shows the messages found one by one, from a bar
     panel.getByTestId('search-result').first().getByTestId('highlight')
   ).toHaveText(/coffee/i)
 
-  // The newest message found shows at once, the bar counts them
+  // The newest message found is shown at once, the bar counts them
   const newest = screen
     .getByTestId('message')
     .filter({ hasText: 'Then coffee again' })
@@ -265,19 +266,21 @@ test('a search of a conversation shows the messages found one by one, from a bar
     .getByTestId('message')
     .filter({ hasText: 'Coffee at nine?' })
   const position = screen.getByTestId('search-match-position')
-  await expect(position).toHaveText('1 of 2')
   await expect(newest).toHaveAttribute('data-highlighted', 'true')
-  await expect(screen.getByTestId('search-match-newer')).toBeDisabled()
 
-  // ↑ goes to the older one, ↓ back
-  await screen.getByTestId('search-match-older').click()
+  // A result of the list opens its message: the conversation takes the
+  // place of the info panel
+  await panel.getByTestId('search-result').last().click()
+  await expect(screen.getByTestId('info-panel')).toHaveCount(0)
   await expect(position).toHaveText('2 of 2')
   await expect(oldest).toHaveAttribute('data-highlighted', 'true')
+  await expect(screen.getByTestId('search-match-older')).toBeDisabled()
+
+  // ↓ goes to the newer one, ↑ back
   await screen.getByTestId('search-match-newer').click()
   await expect(position).toHaveText('1 of 2')
-
-  // A result of the list opens its message too
-  await panel.getByTestId('search-result').last().click()
+  await expect(newest).toHaveAttribute('data-highlighted', 'true')
+  await screen.getByTestId('search-match-older').click()
   await expect(position).toHaveText('2 of 2')
 
   await screen.getByTestId('search-match-close').click()

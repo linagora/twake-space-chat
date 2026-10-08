@@ -213,7 +213,11 @@
     "pinned": "Angeheftete Beiträge",
     "jumpToDate": "Zu einem Datum",
     "date": "Datum",
-    "go": "Los"
+    "go": "Los",
+    "more": "Weitere Optionen",
+    "message": "Nachricht",
+    "noDescription": "Keine Beschreibung",
+    "membersTab": "Mitglieder"
   },
   "security": {
     "banner": "Dieses Gerät ist nicht verifiziert: Einige Nachrichten sind nicht lesbar.",

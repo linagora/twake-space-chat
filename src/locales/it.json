@@ -213,7 +213,11 @@
     "pinned": "Messaggi fissati",
     "jumpToDate": "Vai a una data",
     "date": "Data",
-    "go": "Vai"
+    "go": "Vai",
+    "more": "Altre opzioni",
+    "message": "Messaggio",
+    "noDescription": "Nessuna descrizione",
+    "membersTab": "Membri"
   },
   "security": {
     "banner": "Questo dispositivo non è verificato: alcuni messaggi non sono leggibili.",

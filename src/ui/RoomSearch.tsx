@@ -28,11 +28,18 @@ import { membersQuery } from './queries'
 import { setRoomSearchMatches } from './roomSearchMatches'
 import { useI18n } from './useI18n'
 
-export function RoomSearch({ roomId }: { roomId: string }): ReactElement {
+export function RoomSearch({
+  roomId,
+  onShown
+}: {
+  roomId: string
+  /** A result opened: the info panel gives way to the conversation. */
+  onShown: () => void
+}): ReactElement {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const [, setSearchParams] = useSearchParams()
-  // A message found opens in the conversation, the side pane stays
+  // A message found opens in the conversation
   const show = (messageId: string): void => {
     setSearchParams(params => {
       params.set('event', messageId)
@@ -210,6 +217,7 @@ export function RoomSearch({ roomId }: { roomId: string }): ReactElement {
                       roomId,
                       input: 'pointer'
                     })
+                    onShown()
                   }}
                 >
                   <ListItemText
