@@ -126,21 +126,8 @@ export async function fetchAuthenticatedMedia(
   })
 }
 
-/**
- * Uploads the file and sends it as a message. In an encrypted room the file is
- * encrypted before the upload: the server must never see it, and an
- * attachment in clear text in such a room would be the same fault as a text.
- */
-export async function sendAttachment(
-  client: MatrixClient,
-  roomId: string,
-  file: AttachmentUpload,
-  isRoomEncrypted: boolean,
-  threadId: string | null = null,
-  onProgress?: (progress: UploadProgress) => void
-): Promise<void> {
-  const kind = computeAttachmentKind(file.mimeType)
-  const msgtype = `m.${kind}`
+/** The message of an attachment without its file: type, name or caption, info. */
+function buildContent(file: AttachmentUpload): Record<string, unknown> {
   const info = {
     mimetype: file.mimeType,
     size: file.data.length,
@@ -165,6 +152,27 @@ export async function sendAttachment(
       }
     })
   }
+  return {
+    msgtype: `m.${computeAttachmentKind(file.mimeType)}`,
+    ...text,
+    info
+  }
+}
+
+/**
+ * Uploads the file and sends it as a message. In an encrypted room the file is
+ * encrypted before the upload: the server must never see it, and an
+ * attachment in clear text in such a room would be the same fault as a text.
+ */
+export async function sendAttachment(
+  client: MatrixClient,
+  roomId: string,
+  file: AttachmentUpload,
+  isRoomEncrypted: boolean,
+  threadId: string | null = null,
+  onProgress?: (progress: UploadProgress) => void
+): Promise<void> {
+  const content = buildContent(file)
   // The server counts the bytes it receives: of the encrypted file in an
   // encrypted room, a few more than the file itself
   const progressHandler = (progress: UploadProgress): void => {
@@ -182,9 +190,7 @@ export async function sendAttachment(
     }
     const mediaInfo: unknown = JSON.parse(encrypted.mediaEncryptionInfo)
     await client.sendMessage(roomId, threadId, {
-      msgtype,
-      ...text,
-      info,
+      ...content,
       file: { ...(isRecord(mediaInfo) ? mediaInfo : {}), url }
     } as never)
     return
@@ -194,12 +200,7 @@ export async function sendAttachment(
     new Blob([new Uint8Array(file.data)]),
     { type: file.mimeType, name: file.name, progressHandler }
   )
-  await client.sendMessage(roomId, threadId, {
-    msgtype,
-    ...text,
-    info,
-    url
-  } as never)
+  await client.sendMessage(roomId, threadId, { ...content, url } as never)
 }
 
 /** The bytes of the file of a message, decrypted when it is encrypted. */
