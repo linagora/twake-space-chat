@@ -17,8 +17,7 @@ import { holdStoreLock } from './storeLock'
 /** Sent to the tabs: the session ended, or another owner took the keys. */
 export type SharedSessionEvent = SessionEnd | 'taken-over'
 
-export type StartResult =
-  { ok: true; credentials: MatrixCredentials } | { ok: false }
+type StartResult = { ok: true; credentials: MatrixCredentials } | { ok: false }
 
 /** What the worker serves to a tab under `control`. */
 export interface SharedSessionControl {

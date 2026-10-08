@@ -67,8 +67,9 @@ import {
   signInWithPopup
 } from './embedSignIn'
 import { type MatrixServices } from './matrixSession'
+import { type SharedSessionEvent } from './matrixWorker'
 import { toLocalPath } from './returnTo'
-import { connectSharedSession, type SessionEvent } from './sharedSession'
+import { connectSharedSession } from './sharedSession'
 import { openSsoFallbackWindow } from './ssoFallbackWindow'
 import { holdStoreLock } from './storeLock'
 import { getTwakeSpace } from './twakeSpace'
@@ -83,7 +84,7 @@ const SESSION_ENDED_KEY = 'twake-chat.session-ended'
 // The Matrix session outlives the tabs, sealed in IndexedDB (D72)
 const sessionVault = indexedDbSessionVault()
 
-export type SessionState =
+type SessionState =
   | { status: 'loading'; homeserverUrl: string }
   /** Another tab of this browser holds the session (its keys store). */
   | { status: 'other-tab' }
@@ -98,7 +99,7 @@ export type SessionState =
       platform: Sdk | null
     }
 
-export interface SessionApi {
+interface SessionApi {
   state: SessionState
   signIn: () => void
   signOut: () => Promise<void>
@@ -276,7 +277,7 @@ async function forgetTabSession(config: AppConfig): Promise<void> {
 /** The session ended, here or in another tab, or another owner took it. */
 async function onSessionEvent(
   config: AppConfig,
-  event: SessionEvent
+  event: SharedSessionEvent
 ): Promise<void> {
   switch (event) {
     case 'taken-over':
@@ -410,6 +411,12 @@ function startSession(
   }
 }
 
+/** The SSO of Synapse, back on `redirect`. */
+function ssoLoginUrl(config: AppConfig): (redirect: string) => string {
+  return redirect =>
+    buildSsoLoginUrl(config.homeserverUrl, redirect, config.ssoIdpId)
+}
+
 function redirectToSso(config: AppConfig): void {
   sessionStorage.setItem(
     RETURN_TO_KEY,
@@ -418,11 +425,7 @@ function redirectToSso(config: AppConfig): void {
       : window.location.pathname + window.location.search
   )
   window.location.assign(
-    buildSsoLoginUrl(
-      config.homeserverUrl,
-      `${window.location.origin}${CALLBACK_PATH}`,
-      config.ssoIdpId
-    )
+    ssoLoginUrl(config)(`${window.location.origin}${CALLBACK_PATH}`)
   )
 }
 
@@ -506,9 +509,9 @@ function bootstrap(config: AppConfig): Promise<SessionState> {
       if (sessionStorage.getItem(NO_AUTO_SIGN_IN_KEY) !== null) {
         return { status: 'signed-out', error: null }
       }
-      const callback = await signInSilently(redirect =>
-        buildSsoLoginUrl(config.homeserverUrl, redirect, config.ssoIdpId)
-      ).catch(() => null)
+      const callback = await signInSilently(ssoLoginUrl(config)).catch(
+        () => null
+      )
       if (callback) return signInWith(config, callback)
       // Not signed in at the SSO: Twake Space signs the user in again, and
       // the sign-in button opens a popup meanwhile
@@ -567,9 +570,7 @@ export function SessionProvider({
           return
         }
         // In Twake Space: a popup, opened from the click (D39)
-        signInWithPopup(redirect =>
-          buildSsoLoginUrl(config.homeserverUrl, redirect, config.ssoIdpId)
-        )
+        signInWithPopup(ssoLoginUrl(config))
           .then(callback => {
             setState({ status: 'loading', homeserverUrl: config.homeserverUrl })
             return signInWith(config, callback)

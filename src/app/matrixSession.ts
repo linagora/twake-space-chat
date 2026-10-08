@@ -34,7 +34,7 @@ import { type SearchIndex } from '@/application/ports/SearchIndex'
 export type SessionEnd = 'signed-out' | 'soft' | 'hard'
 
 /** The Matrix session itself, beside the ports it serves. */
-export interface MatrixSessionControl {
+interface MatrixSessionControl {
   /** For the services that take an OpenID token, never the access token. */
   getOpenIdToken(): Promise<OpenIdToken>
   /** Signs out on the server, then forgets the keys and the search index. */
@@ -60,7 +60,7 @@ export interface MatrixServices {
 }
 
 /** The search index of a device, and how to delete it with its key. */
-export interface DeviceSearchIndex {
+interface DeviceSearchIndex {
   index: SearchIndex
   delete(): Promise<void>
 }

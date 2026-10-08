@@ -1,3 +1,5 @@
+import { POPUP_FEATURES } from './embedSignIn'
+
 /**
  * Opens the SSO fallback page of Synapse in a popup and waits for it: the
  * page posts « authDone » to its opener once the user signed in again
@@ -5,11 +7,7 @@
  */
 export function openSsoFallbackWindow(url: string): Promise<void> {
   return new Promise((resolve, reject) => {
-    const popup = window.open(
-      url,
-      'twake-chat-reauth',
-      'popup,width=520,height=680'
-    )
+    const popup = window.open(url, 'twake-chat-reauth', POPUP_FEATURES)
     if (!popup) {
       reject(new Error('popup_blocked'))
       return

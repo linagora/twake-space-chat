@@ -11,7 +11,7 @@ import {
  * DECISION.md D43), from `@linagora/twake-embed`: the history, the sign-in
  * and the overlay.
  */
-export const EMBED_ROOMS_PREFIX = '/embed/rooms/'
+const EMBED_ROOMS_PREFIX = '/embed/rooms/'
 
 let connection: TwakeSpaceConnection | null = null
 
