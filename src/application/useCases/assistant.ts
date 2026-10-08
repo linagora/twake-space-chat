@@ -324,3 +324,106 @@ export function makeAskAssistant(deps: {
     return sent.ok ? assistant : sent
   }
 }
+
+export type RequestMyAssistant = (
+  roomId: string,
+  input: InputMethod
+) => Promise<Result<InviteMyAssistantError>>
+
+/**
+ * Asks the other member of an encrypted direct conversation to let the
+ * assistant of the user in (D132): nothing is invited before they accept.
+ */
+export function makeRequestMyAssistant(deps: {
+  botProvisioning: BotProvisioning
+  roomManagement: RoomManagement
+  analytics: Analytics
+}): RequestMyAssistant {
+  const { botProvisioning, roomManagement, analytics } = deps
+  return (roomId, input) =>
+    tracked(
+      analytics,
+      { name: 'assistant_requested', roomId, input },
+      async (): Promise<Result<InviteMyAssistantError>> => {
+        const bot = botOf(await botProvisioning.fetchMyBot())
+        if (!bot) return { ok: false, error: 'no_assistant' }
+        if (!isRoomOwner(await roomManagement.fetchPermissions(roomId))) {
+          return { ok: false, error: 'forbidden' }
+        }
+        return roomManagement.saveAssistantRequest(roomId, bot.userId, true)
+      },
+      errorCode => ({ name: 'assistant_request_failed', roomId, errorCode })
+    )
+}
+
+export type AnswerAssistantRequest = (
+  roomId: string,
+  assistantId: string,
+  accepted: boolean,
+  input: InputMethod
+) => Promise<Result<RoomManagementError>>
+
+/**
+ * The other member lets the assistant in or not (D132). A refusal also
+ * withdraws an invitation already sent, so that it never joins.
+ */
+export function makeAnswerAssistantRequest(deps: {
+  roomManagement: RoomManagement
+  analytics: Analytics
+}): AnswerAssistantRequest {
+  const { roomManagement, analytics } = deps
+  return (roomId, assistantId, accepted, input) =>
+    tracked(
+      analytics,
+      { name: 'assistant_request_answered', roomId, accepted, input },
+      async (): Promise<Result<RoomManagementError>> => {
+        const saved = await roomManagement.saveAssistantAnswer(
+          roomId,
+          assistantId,
+          accepted
+        )
+        if (!saved.ok || accepted) return saved
+        const members = await roomManagement.fetchMembers(roomId)
+        return members.some(member => member.userId === assistantId)
+          ? roomManagement.saveMemberRemoval(roomId, assistantId)
+          : saved
+      },
+      errorCode => ({ name: 'assistant_answer_failed', roomId, errorCode })
+    )
+}
+
+export type RemoveAssistant = (
+  roomId: string,
+  assistantId: string,
+  isOwn: boolean,
+  input: InputMethod
+) => Promise<Result<RoomManagementError>>
+
+/**
+ * Either member takes the assistant out (D132): its owner withdraws the
+ * request, the other member refuses it, so that it comes back only through
+ * a new request and a new yes.
+ */
+export function makeRemoveAssistant(deps: {
+  roomManagement: RoomManagement
+  analytics: Analytics
+}): RemoveAssistant {
+  const { roomManagement, analytics } = deps
+  return (roomId, assistantId, isOwn, input) =>
+    tracked(
+      analytics,
+      { name: 'assistant_removed', roomId, input },
+      async (): Promise<Result<RoomManagementError>> => {
+        const saved = isOwn
+          ? await roomManagement.saveAssistantRequest(
+              roomId,
+              assistantId,
+              false
+            )
+          : await roomManagement.saveAssistantAnswer(roomId, assistantId, false)
+        if (!saved.ok) return saved
+        return roomManagement.saveMemberRemoval(roomId, assistantId)
+      },
+      errorCode => ({ name: 'assistant_remove_failed', roomId, errorCode })
+    )
+}

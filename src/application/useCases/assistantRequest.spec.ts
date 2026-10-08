@@ -1,0 +1,72 @@
+import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
+import { type RoomMemberDetail } from '@/domain/roomManagement'
+import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
+
+import { makeAnswerAssistantRequest, makeRemoveAssistant } from './assistant'
+
+const ROOM = '!dm:localhost'
+const BOT = '@bot_alice:localhost'
+
+function member(userId: string, isInvited = false): RoomMemberDetail {
+  return {
+    userId,
+    name: userId,
+    avatarUrl: null,
+    powerLevel: 100,
+    role: 'admin',
+    isInvited,
+    isBot: false,
+    isReadOnly: false,
+    isCreator: false
+  }
+}
+
+function setup(): {
+  roomManagement: InMemoryRoomManagement
+  answer: ReturnType<typeof makeAnswerAssistantRequest>
+  remove: ReturnType<typeof makeRemoveAssistant>
+} {
+  const analytics = new InMemoryAnalytics()
+  const roomManagement = new InMemoryRoomManagement()
+  return {
+    roomManagement,
+    answer: makeAnswerAssistantRequest({ roomManagement, analytics }),
+    remove: makeRemoveAssistant({ roomManagement, analytics })
+  }
+}
+
+describe('the answer to a request for an assistant (D132)', () => {
+  it('records a yes and invites no one', async () => {
+    const { roomManagement, answer } = setup()
+    expect((await answer(ROOM, BOT, true, 'pointer')).ok).toBe(true)
+    expect(roomManagement.assistantAnswers).toEqual([
+      { roomId: ROOM, assistantId: BOT, accepted: true }
+    ])
+    expect(roomManagement.removed).toEqual([])
+  })
+
+  it('withdraws an invitation already sent on a no', async () => {
+    const { roomManagement, answer } = setup()
+    roomManagement.members.set(ROOM, [
+      member('@bob:localhost'),
+      member(BOT, true)
+    ])
+    await answer(ROOM, BOT, false, 'pointer')
+    expect(roomManagement.removed).toEqual([{ roomId: ROOM, userId: BOT }])
+  })
+})
+
+describe('removing the assistant (D132)', () => {
+  it('withdraws the request of its owner, refuses for the other member', async () => {
+    const { roomManagement, remove } = setup()
+    await remove(ROOM, BOT, true, 'pointer')
+    await remove(ROOM, BOT, false, 'pointer')
+    expect(roomManagement.assistantRequests).toEqual([
+      { roomId: ROOM, assistantId: BOT, requested: false }
+    ])
+    expect(roomManagement.assistantAnswers).toEqual([
+      { roomId: ROOM, assistantId: BOT, accepted: false }
+    ])
+    expect(roomManagement.removed).toHaveLength(2)
+  })
+})

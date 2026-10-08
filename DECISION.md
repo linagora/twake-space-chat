@@ -2694,3 +2694,38 @@ of the cluster.
   its own in calls it is not in (`MatrixCalls`). Those of other devices end
   when they start again, or within seconds once the homeserver has
   `max_event_delay_duration`, which stays the fix of the server side.
+
+## D132. The other member of an encrypted direct conversation accepts the assistant first, or it never comes (decided by Clément, 2026-10-09; updates D128)
+
+D128 let the owner invite their assistant after a warning, the other member
+seeing it and able to remove it. The other member now decides before: the
+assistant comes in only once they accepted, and never if they refuse.
+
+- « Invite the assistant » warns its owner, then writes a request:
+  `app.twake.chat.assistant_request`, keyed by the user who asks,
+  `{assistant_id, requested, ts}`. The header shows « Waiting for their
+  agreement ». No invitation goes out.
+- The other member sees, in the conversation, who asks, what the assistant
+  would read and for whom, with « Accept » and « Refuse ». Their answer is
+  `app.twake.chat.assistant_consent`, keyed by them, `{assistant_id,
+  accepted, ts}`. A key that is a user id is accepted by the homeserver
+  from that user only: no one answers in the name of another. `ts` makes
+  each one a new event, as the homeserver keeps the former one when the
+  content is the same.
+- The rule, the same in Chat and in the harness: the assistant may come in
+  only when every other member answered yes after the request
+  (`assistantConsentStatus`). An answer older than the request answered an
+  older one; the requester's own answer counts for nothing.
+- Once the other member accepted, the client of the owner invites the
+  assistant (a later opening of the conversation when the owner is away).
+  A refusal withdraws an invitation already sent. In the conversation, both
+  see that the assistant reads it, for whom, with « Remove »: its owner
+  withdraws the request, the other member refuses, so that it comes back
+  only through a new request and a new yes.
+- A direct conversation where the other member may not write that state (a
+  `private_chat` of another client, the invitee at level 0) keeps the
+  request waiting: the assistant never comes in.
+- The harness applies the same rule before it stays, and leaves once the
+  other member refuses (twake-harness #124).
+- Analytics: `assistant_requested`, `assistant_request_answered`,
+  `assistant_removed`, and their failures.

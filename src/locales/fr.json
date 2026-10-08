@@ -215,11 +215,22 @@
     "imagePosition": "%{index} sur %{count}",
     "inviteAssistant": "Inviter l'assistant",
     "assistantPrivacy": {
-      "title": "Inviter votre assistant dans cette conversation ?",
-      "reads": "Cette conversation est chiffrée de bout en bout. Votre assistant en deviendrait membre : il lirait les messages envoyés à partir de maintenant, pour vous proposer à vous seul des actions, comme une réunion. Il n'écrit jamais ici.",
+      "title": "Ajouter votre assistant à cette conversation ?",
+      "reads": "Cette conversation est chiffrée de bout en bout. Votre assistant en deviendrait membre : il lirait les messages envoyés après son arrivée, pour vous proposer à vous seul des actions, comme une réunion. Il n'écrit jamais ici.",
       "visible": "L'autre personne le voit parmi les membres, et chacun de vous peut le retirer à tout moment.",
+      "consent": "L'autre personne décide d'abord : l'assistant n'entre qu'après son accord, et jamais si elle refuse.",
       "alternative": "Sans lui, « %{action} » dans le menu d'un message envoie ce seul message à votre assistant.",
-      "invite": "Inviter"
+      "invite": "Demander son accord"
+    },
+    "assistantConsent": {
+      "pending": "En attente de son accord",
+      "asked": "%{name} souhaite ajouter son assistant à cette conversation. Il lirait les messages envoyés après son arrivée, pour proposer des actions à %{name} seul. Il n'écrit jamais ici.",
+      "accept": "Accepter",
+      "refuse": "Refuser",
+      "refused": "%{name} a refusé l'ajout de votre assistant à cette conversation.",
+      "present": "L'assistant de %{name} lit cette conversation pour lui proposer des actions. Chacun de vous peut le retirer.",
+      "presentOwn": "Votre assistant lit cette conversation pour vous proposer des actions. Chacun de vous peut le retirer.",
+      "remove": "Retirer"
     }
   },
   "info": {

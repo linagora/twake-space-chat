@@ -44,7 +44,10 @@ import {
   makeActivateMyAssistant,
   makeFetchMyBot,
   makeRecoverMyAssistant,
+  makeAnswerAssistantRequest,
   makeInviteMyAssistant,
+  makeRemoveAssistant,
+  makeRequestMyAssistant,
   makeAskAssistant,
   makeOpenMyAssistant,
   makeFetchMyAssistantRoomId,
@@ -557,7 +560,16 @@ export function createChatApp(deps: {
         : null,
       inviteMyAssistant: botProvisioning
         ? makeInviteMyAssistant({ botProvisioning, roomManagement, analytics })
-        : null
+        : null,
+      /** Asks the other member of an encrypted direct conversation first (D132). */
+      requestMyAssistant: botProvisioning
+        ? makeRequestMyAssistant({ botProvisioning, roomManagement, analytics })
+        : null,
+      answerAssistantRequest: makeAnswerAssistantRequest({
+        roomManagement,
+        analytics
+      }),
+      removeAssistant: makeRemoveAssistant({ roomManagement, analytics })
     },
     encryption: {
       fetchIdentityNeedsApproval: makeFetchIdentityNeedsApproval({

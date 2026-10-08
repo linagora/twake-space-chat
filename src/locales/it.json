@@ -215,11 +215,22 @@
     "imagePosition": "%{index} di %{count}",
     "inviteAssistant": "Invita l'assistente",
     "assistantPrivacy": {
-      "title": "Invitare il tuo assistente in questa conversazione?",
-      "reads": "Questa conversazione è cifrata end-to-end. Il tuo assistente ne diventerebbe membro: leggerebbe i messaggi inviati da ora in poi, per proporre solo a te delle azioni, come una riunione. Non scrive mai qui.",
+      "title": "Aggiungere il tuo assistente a questa conversazione?",
+      "reads": "Questa conversazione è cifrata end-to-end. Il tuo assistente ne diventerebbe membro: leggerebbe i messaggi inviati dopo il suo arrivo, per proporre solo a te delle azioni, come una riunione. Non scrive mai qui.",
       "visible": "L'altra persona lo vede tra i membri, e ognuno di voi può rimuoverlo in qualsiasi momento.",
+      "consent": "L'altra persona decide prima: l'assistente entra solo dopo il suo accordo, e mai se rifiuta.",
       "alternative": "Senza di lui, « %{action} » nel menu di un messaggio invia solo quel messaggio al tuo assistente.",
-      "invite": "Invita"
+      "invite": "Chiedi il suo accordo"
+    },
+    "assistantConsent": {
+      "pending": "In attesa del suo accordo",
+      "asked": "%{name} vorrebbe aggiungere il suo assistente a questa conversazione. Leggerebbe i messaggi inviati dopo il suo arrivo, per proporre azioni solo a %{name}. Non scrive mai qui.",
+      "accept": "Accetta",
+      "refuse": "Rifiuta",
+      "refused": "%{name} ha rifiutato l'aggiunta del tuo assistente a questa conversazione.",
+      "present": "L'assistente di %{name} legge questa conversazione per proporgli azioni. Ognuno di voi può rimuoverlo.",
+      "presentOwn": "Il tuo assistente legge questa conversazione per proporti azioni. Ognuno di voi può rimuoverlo.",
+      "remove": "Rimuovi"
     }
   },
   "info": {

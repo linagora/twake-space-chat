@@ -309,6 +309,17 @@ export type AnalyticsEvent =
   | { name: 'assistant_activated'; input: InputMethod }
   | { name: 'assistant_activate_failed'; errorCode: string }
   | { name: 'assistant_invited'; roomId: string; input: InputMethod }
+  | { name: 'assistant_requested'; roomId: string; input: InputMethod }
+  | { name: 'assistant_request_failed'; roomId: string; errorCode: string }
+  | {
+      name: 'assistant_request_answered'
+      roomId: string
+      accepted: boolean
+      input: InputMethod
+    }
+  | { name: 'assistant_answer_failed'; roomId: string; errorCode: string }
+  | { name: 'assistant_removed'; roomId: string; input: InputMethod }
+  | { name: 'assistant_remove_failed'; roomId: string; errorCode: string }
   | { name: 'assistant_invite_failed'; roomId: string; errorCode: string }
   | { name: 'assistant_recovery_asked' }
   | { name: 'assistant_recovery_failed' }

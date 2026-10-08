@@ -103,6 +103,18 @@ export interface RoomManagement {
   /** Who asks to join the room; approved by an invitation, refused by a kick. */
   fetchFollowRequests(roomId: string): Promise<readonly FollowRequest[]>
   fetchPageStyle(roomId: string): Promise<PageStyle>
+  /** Asks the other members to let this assistant in, or withdraws it (D132). */
+  saveAssistantRequest(
+    roomId: string,
+    assistantId: string,
+    requested: boolean
+  ): Promise<Result<RoomManagementError>>
+  /** The answer of the user to a request for this assistant (D132). */
+  saveAssistantAnswer(
+    roomId: string,
+    assistantId: string,
+    accepted: boolean
+  ): Promise<Result<RoomManagementError>>
   savePageStyle(
     roomId: string,
     change: { cover?: AttachmentUpload; accentColor?: string }

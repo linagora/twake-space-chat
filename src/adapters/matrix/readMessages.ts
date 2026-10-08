@@ -20,6 +20,7 @@ import { toPreviewText, type RoomPreview } from '@/domain/roomPreview'
 import { type ThreadSummary } from '@/domain/thread'
 import { type ThreadPref } from '@/domain/threadFollow'
 
+import { readAssistantConsent } from './assistantConsent'
 import { readAssistantQuestion } from './assistantQuestion'
 import { isBotMember } from './botCommands'
 import { isCallThreadRoot } from './callThread'
@@ -491,6 +492,7 @@ export function readRoomInfo(
     description: typeof topic === 'string' && topic !== '' ? topic : null,
     shareAlias: room.getCanonicalAlias(),
     notificationLevel,
-    replacedBy: readReplacementRoom(room)
+    replacedBy: readReplacementRoom(room),
+    assistantConsent: readAssistantConsent(room)
   }
 }
