@@ -55,6 +55,8 @@ jobs:
         with:
           name: e2e-artifacts
           path: e2e/.e2e/
+          # .e2e is a hidden folder, which the action leaves out by default
+          include-hidden-files: true
           retention-days: 7
       - if: always()
         run: e2e/scripts/stop.sh || true
