@@ -2561,3 +2561,15 @@ does, and the reactions of the members too.
 - **The page** shows the initials of a channel without a picture, as Chat,
   and speaks the language of `public_pages.lang`. It still runs no script:
   plain forms (`form-action 'self'`).
+
+## D123. The tiles of a call wrap on several rows (asked by Clément, 2026-10-08)
+
+Asked by Clément: the tiles of a call wrap on several rows and resize
+themselves, rather than one row that scrolls sideways.
+
+- **Filling** (a call beside the conversation, or alone): the grid tries every
+  number of columns and keeps the one that gives the largest 16:9 tiles
+  (`tileWidth` of `ds/CallStage`), measured with a `ResizeObserver`. Four
+  people on a wide screen make two rows of two.
+- **Above the conversation** (narrow screen): tiles of 160 to 480 px wrap,
+  the grid never more than half the screen, and scrolls beyond.
