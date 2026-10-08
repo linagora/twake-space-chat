@@ -6,7 +6,7 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, showRoomInfo, signIn } from './flows'
-import { createRoom } from './rooms'
+import { createRoom, spaceRoomAliceMember } from './rooms'
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
@@ -29,4 +29,24 @@ test('the members of a room of Twake Space are managed in Twake Space', async fi
   )
   await expect(screen.getByTestId('invite-member')).toHaveCount(0)
   await expect(screen.getByRole('button', { name: /^Remove / })).toHaveCount(0)
+})
+
+test('a member of a room of Twake Space joins its call', async fixtures => {
+  const { screen } = fixtures
+  const room = `Space call ${String(Date.now())}`
+  await spaceRoomAliceMember(room)
+  await signIn(fixtures)
+  await openRoom(fixtures, room)
+
+  await screen.getByTestId('start-call').click({ timeout: 30_000 })
+  await screen.getByTestId('join-call').click()
+
+  await expect(screen.getByTestId('call-stage')).toBeVisible({
+    timeout: 30_000
+  })
+  await expect(
+    screen.getByText('You may not join a call in this conversation.')
+  ).toHaveCount(0)
+  await screen.getByTestId('leave-call').click()
+  await expect(screen.getByTestId('call-stage')).toHaveCount(0)
 })
