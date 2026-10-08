@@ -153,9 +153,17 @@ describe('readMessages', () => {
         count: 2,
         ownReactionId: '$r2',
         // No member event in this room: the ids stand for the names
-        senderNames: [PIERRE, ME]
+        senders: [
+          { name: PIERRE, avatarUrl: null },
+          { name: ME, avatarUrl: null }
+        ]
       },
-      { key: '🎉', count: 1, ownReactionId: null, senderNames: [PIERRE] }
+      {
+        key: '🎉',
+        count: 1,
+        ownReactionId: null,
+        senders: [{ name: PIERRE, avatarUrl: null }]
+      }
     ])
   })
 

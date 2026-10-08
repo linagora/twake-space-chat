@@ -457,7 +457,16 @@ function MessageItemView({
                 emoji: reaction.key,
                 smart_count: reaction.count
               }),
-              names: reaction.senderNames.join(', ')
+              names: reaction.senders.map(sender => sender.name).join(', '),
+              avatars: reaction.senders.map((sender, index) => (
+                <PersonAvatar
+                  key={index}
+                  name={sender.name}
+                  mxcUrl={sender.avatarUrl}
+                  size={18}
+                  inButton
+                />
+              ))
             }))}
             onToggle={actions.onReact}
           />

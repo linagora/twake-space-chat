@@ -90,7 +90,7 @@ describe('message actions in an encrypted room of a real Synapse', () => {
     expect(reacted.reactions).toMatchObject([
       { key: '🎉', count: 1, ownReactionId: null }
     ])
-    expect(reacted.reactions[0]?.senderNames).toHaveLength(1)
+    expect(reacted.reactions[0]?.senders).toHaveLength(1)
     expect(cleared.reactions).toEqual([])
   })
 

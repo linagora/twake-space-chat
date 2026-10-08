@@ -77,7 +77,13 @@ export interface Reaction {
   /** The reaction of the user with this key, to take it back; null if none. */
   ownReactionId: string | null
   /** Who gave it, in the order they did; the user is among them. */
-  senderNames: readonly string[]
+  senders: readonly ReactionSender[]
+}
+
+export interface ReactionSender {
+  name: string
+  /** `mxc://` URI of their avatar. */
+  avatarUrl: string | null
 }
 
 /** A text a message had: the first one sent, then each correction. */
