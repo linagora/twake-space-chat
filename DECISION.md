@@ -1574,10 +1574,23 @@ without a reload.
   online, and every minute while the tab is visible. A hidden tab asks
   nothing.
 - In the frame of Twake Space (D39), the browser tab stays visible while the
-  user moves between the pages of Space: the change waits for the next
-  minute.
+  user moves between the pages of Space: the theme comes from Space at once
+  (D69), the language waits for the next minute.
 - A failed request keeps the theme and the language in place, as at start
   (D38).
 - A push needs a server channel: ToM consuming `user.settings.updated` and
   streaming it, or the bridge writing the settings to the account data of
   the user. Not built.
+
+## D69. The theme of Twake Space, in its frame (decided, 2026-10-08; completes D68)
+
+In the frame of Twake Space (D39), Chat shows the theme of Space's page.
+
+- Space sends it (`twake-space:theme` of `@linagora/twake-embed`, light or
+  dark) with each greeting and whenever it changes: a theme changed in the
+  common settings shows in Chat as soon as Space shows it, without waiting
+  for ToM to be asked again.
+- Chat keeps the last one from boot (`src/app/twakeSpace.ts`), from the
+  parent only, and sets it (`src/ui/EmbedTheme.tsx`) only when it differs
+  from the theme shown: a choice of the system stays one.
+- The language has no such message: it still follows D68.
