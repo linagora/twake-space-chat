@@ -1,10 +1,11 @@
 name: E2E
 
-# Only on pull requests labelled « e2e »: the suite needs the whole stack of
-# e2e/docker (Synapse, ToM, Meet, LiveKit)
+# Only on pull requests labelled « e2e », or by hand on a branch: the suite
+# needs the whole stack of e2e/docker (Synapse, ToM, Meet, LiveKit)
 on:
   pull_request:
     types: [labeled, synchronize]
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -15,7 +16,9 @@ permissions:
 
 jobs:
   e2e:
-    if: contains(github.event.pull_request.labels.*.name, 'e2e')
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      contains(github.event.pull_request.labels.*.name, 'e2e')
     runs-on: linagora
     timeout-minutes: 60
     env:
