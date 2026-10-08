@@ -100,9 +100,10 @@ point) are in `DECISION.md`: read it first.
   of the owner. A yes/no question of the assistant, or of the creator of the
   platform (`ASSISTANT_CREATOR_USER_ID`), marked in its content
   (`app.twake.assistant.question`: `id`, `expires_ts`) gets « Oui » /
-  « Non » under it (`findOpenQuestion`): the newest of the room only, until
-  the user writes after it, it expires or 24 h went by. A click sends the
-  answer as a typed message would go (« yes » / « no » outside French).
+  « Non » under it (D79, `findOpenQuestion`): the newest of the main
+  timeline only, until the user writes after it, in the room or a thread,
+  it expires or 24 h went by. A click sends the answer as a typed message
+  would go (« yes » / « no » outside French).
 - **Voice, polls, status** (DECISION.md D54): a voice message is `m.audio`
   with MSC3245 and its waveform (`adapters/matrix/matrixAttachments.ts`);
   polls are MSC3381, read under both names, sent under the unstable ones
