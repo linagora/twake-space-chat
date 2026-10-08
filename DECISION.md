@@ -2166,7 +2166,8 @@ bridge of Twake Space (`@cs-bridge-bot`) rewrites the members and power
 levels of the rooms of a space in bursts, and the list was ordered and
 dated by the last event of the timeline, whatever its type. A room is now
 ordered and dated by its last message, else by its creation
-(`MatrixRoomListReader.fetchRoomList`): a state event never moves it. Only
-the 20 events of the sync are read; a message behind more state events
-dates the room at its creation until it is opened (upgrade: the
-`bump_stamp` of MSC4186).
+(`MatrixRoomListReader.fetchRoomList`): a state event never moves it.
+When more than the 20 events of the sync hide the last message, it is asked
+once to the server (`/messages` backwards, filtered on message types), as
+the Flutter client does; the list refreshes when it comes. Not the
+`bump_stamp` of MSC4186: a stream position, it cannot give the time shown.

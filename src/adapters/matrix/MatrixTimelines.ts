@@ -30,6 +30,7 @@ import { liveState } from './liveState'
 import { displayNameOf } from './members'
 import { readersOf } from './messageReaders'
 import {
+  hasHistoryBeyond,
   readMessages,
   readRoomInfo,
   readThreadMessages,
@@ -88,14 +89,7 @@ export class MatrixTimelines implements Timelines {
 
   fetchHasOlderMessages(roomId: string): Promise<boolean> {
     const timeline = this.#client.getRoom(roomId)?.getLiveTimeline()
-    if (!timeline) return Promise.resolve(false)
-    // A new room gets a pagination token from the sync, but its history
-    // starts at its creation, already in the timeline.
-    if (timeline.getEvents().some(event => event.getType() === 'm.room.create'))
-      return Promise.resolve(false)
-    return Promise.resolve(
-      (timeline.getPaginationToken(Direction.Backward) ?? null) !== null
-    )
+    return Promise.resolve(timeline ? hasHistoryBeyond(timeline) : false)
   }
 
   async saveOlderMessages(
