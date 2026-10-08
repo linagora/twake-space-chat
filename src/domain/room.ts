@@ -53,6 +53,16 @@ export const PAGE_ROOM_TYPE = 'app.twake.chat.page'
  * The listener of the suggestions (D74, D102) reads any room that is not
  * encrypted, in a space or not; never a direct conversation.
  */
+/**
+ * The space a room belongs to, which Twake Space opens on a click on its
+ * notification (D114): the room itself for a space, else its first parent.
+ */
+export function spaceOfRoom(
+  room: Pick<Room, 'id' | 'isSpace' | 'parentSpaceIds'>
+): string | undefined {
+  return room.isSpace ? room.id : room.parentSpaceIds[0]
+}
+
 export function canBeListenedTo(room: Room): boolean {
   return room.kind !== 'direct' && room.isEncrypted !== true
 }

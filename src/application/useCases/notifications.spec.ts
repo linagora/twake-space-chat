@@ -60,6 +60,28 @@ describe('watchNotifications', () => {
     ])
   })
 
+  it('says the space of the room inside Twake Space (D114)', async () => {
+    const chatRepository = new InMemoryChatRepository({})
+    const notifier = new InMemoryNotifier()
+    makeWatchNotifications({ ...chatPorts(chatRepository), notifier })({
+      isRoomOnScreen: () => false,
+      onOpen: () => undefined,
+      spaceOf: roomId => (roomId === NOTICE.roomId ? '!space' : undefined)
+    })
+
+    chatRepository.emitIncoming(NOTICE)
+    await flush()
+
+    expect(notifier.shown).toEqual([
+      {
+        title: 'Bob · Release',
+        body: 'shipping Friday',
+        tag: '$1',
+        spaceId: '!space'
+      }
+    ])
+  })
+
   it('shows who wrote but not the text, when the user hides it', async () => {
     const { chatRepository, notifier, watch } = setup()
     notifier.preferences = { browser: true, sound: false, showText: false }
