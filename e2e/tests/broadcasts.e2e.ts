@@ -1,5 +1,6 @@
-// The Broadcasts (DECISION.md D90): pages people follow, apart from the
-// discussions, with a public web page when they are open to anyone. The
+// The Broadcasts (DECISION.md D90): pages people follow, with a public web
+// page when they are open to anyone; listed with the discussions, under
+// their filter « Broadcasts » (D109). The
 // public pages are the service of broadcast-pages/, on port 8095 of the
 // stack (docker/docker-compose.yaml).
 import { afterEach, test } from '@e2e-dev/web'
@@ -7,7 +8,13 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { showRoomInfo, signIn } from './flows'
-import { aliceSays, findRoomId, login } from './rooms'
+import {
+  aliceBroadcastBobJoined,
+  aliceSays,
+  createRoomAlone,
+  findRoomId,
+  login
+} from './rooms'
 
 const HOMESERVER = 'http://127.0.0.1:8008'
 const PAGES = 'http://127.0.0.1:8095'
@@ -55,13 +62,15 @@ test(
     const name = `Studio news ${stamp}`
     const slug = `studio-news-${stamp}`
     const post = `Shooting starts today ${stamp}`
+    // A channel where only moderators post, made before D90
+    const channel = `Announcements ${stamp}`
+    await aliceBroadcastBobJoined(channel)
+    const plain = `Plain talk ${stamp}`
+    await createRoomAlone(plain, 'Anyone posts here')
     await signIn(fixtures, 'alice')
 
-    // Its own entry of the rail, apart from the discussions
-    await screen.getByTestId('rail-broadcasts').click()
-    await expect(screen.getByTestId('broadcast-list')).toBeVisible({
-      timeout: 30_000
-    })
+    // The « New » menu of the room list makes it
+    await screen.getByTestId('create-room').click()
     await screen.getByTestId('create-page').click()
     await screen.getByTestId('create-name').fill(name)
     // The address follows the name; open to anyone by default
@@ -72,18 +81,18 @@ test(
     })
     const roomId = await findRoomId(name)
 
-    // Listed with the Broadcasts, never with the discussions
-    await expect(
-      screen
-        .getByTestId('page-row')
-        .filter({ has: screen.getByText(name, { exact: true }) })
-    ).toBeVisible({ timeout: 30_000 })
-    await expect(screen.getByTestId('room-list')).toHaveCount(0)
-    await screen.getByTestId('rail-discussions').click()
-    await expect(screen.getByTestId('room-list')).toBeVisible()
-    await expect(
-      screen.getByTestId('room-list').getByText(name, { exact: true })
-    ).toHaveCount(0)
+    // Listed with the discussions; the filter « Broadcasts » keeps it and
+    // the channel where only moderators post, not the other rooms
+    const rowOf = (text: string) =>
+      screen.getByTestId('room-row').filter({ hasText: text })
+    await expect(rowOf(name)).toBeVisible({ timeout: 30_000 })
+    await expect(rowOf(channel)).toBeVisible({ timeout: 30_000 })
+    await screen.getByTestId('room-view-broadcasts').click()
+    await expect(rowOf(name)).toBeVisible()
+    await expect(rowOf(channel)).toBeVisible()
+    await expect(rowOf(plain)).toHaveCount(0)
+    await screen.getByTestId('room-view-all').click()
+    await expect(rowOf(plain)).toBeVisible()
 
     // Its info gives the link of its public page
     await fixtures.app.open(`/rooms/${encodeURIComponent(roomId)}`)
@@ -125,7 +134,7 @@ test(
     const name = `Members club ${stamp}`
     await signIn(fixtures, 'alice')
 
-    await screen.getByTestId('rail-broadcasts').click()
+    await screen.getByTestId('create-room').click()
     await screen.getByTestId('create-page').click()
     await screen.getByTestId('create-name').fill(name)
     await screen.getByRole('combobox', { name: 'Who can follow' }).click()

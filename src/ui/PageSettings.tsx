@@ -7,7 +7,6 @@ import { InviteRow } from '@/ds/InviteRow/InviteRow'
 import { SectionTitle } from '@/ds/SectionTitle/SectionTitle'
 import { Stack } from '@/ds/Stack/Stack'
 
-import { useIsPage } from './BroadcastList'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { chatKeys, permissionsQuery, roomListQuery } from './queries'
@@ -16,6 +15,15 @@ import { useI18n } from './useI18n'
 /** `#le-figaro:twake.app` gives `le-figaro`, the address of its public page. */
 function slugOf(alias: string): string {
   return alias.slice(1, alias.indexOf(':'))
+}
+
+/** The room is a Broadcast (D90). */
+function useIsPage(roomId: string): boolean {
+  const { app, accountKey } = useChatApp()
+  const { data: entries } = useQuery(roomListQuery(app, accountKey))
+  return (entries ?? []).some(
+    entry => entry.room.id === roomId && entry.room.isPage === true
+  )
 }
 
 /**

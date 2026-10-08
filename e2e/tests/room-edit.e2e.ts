@@ -1,11 +1,17 @@
 // The pen of the info of a room (D104): its picture, name and description,
-// changed in one dialog by who may, absent for the others.
+// changed in one dialog by who may, absent for the others and in a direct
+// message, which is never left either (D109).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, showRoomInfo, signIn } from './flows'
-import { bobRoomAliceJoined, createRoomAlone } from './rooms'
+import {
+  aliceMarksDirectWithBob,
+  bobRoomAliceJoined,
+  createRoom,
+  createRoomAlone
+} from './rooms'
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
@@ -74,4 +80,22 @@ test('a member without the right to change a room sees no pen in its info', asyn
 
   await expect(screen.getByTestId('info-more')).toBeVisible()
   await expect(screen.getByTestId('info-edit')).toHaveCount(0)
+})
+
+test('a direct message has no pen and cannot be left', async fixtures => {
+  const { screen } = fixtures
+  const name = `Direct no leave ${String(Date.now())}`
+  await aliceMarksDirectWithBob(await createRoom(name, 'Hello Alice'))
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await showRoomInfo(fixtures)
+
+  await expect(screen.getByTestId('info-more')).toBeVisible()
+  await expect(screen.getByTestId('info-edit')).toHaveCount(0)
+  await expect(screen.getByTestId('leave-room')).toHaveCount(0)
+
+  // Nor among the rooms selected in the list
+  await screen.getByRole('button', { name: `Options of ${name}` }).click()
+  await screen.getByTestId('select-rooms').click()
+  await expect(screen.getByTestId('bulk-leave')).toBeDisabled()
 })

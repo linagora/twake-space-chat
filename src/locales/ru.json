@@ -72,6 +72,7 @@
     "viewUnread": "Непрочитанные",
     "viewFavourites": "Избранное",
     "viewDirects": "Личные",
+    "viewBroadcasts": "Трансляции",
     "emptyView": "Здесь ничего нет.",
     "draft": "Черновик: %{text}",
     "orderChoice": {
@@ -604,8 +605,7 @@
     "help": "Справка",
     "apps": "Приложения Twake",
     "account": "Моя учётная запись",
-    "myProfile": "Мой профиль",
-    "broadcasts": "Трансляции"
+    "myProfile": "Мой профиль"
   },
   "analytics": {
     "title": "Помочь улучшить Twake Chat?",
@@ -875,18 +875,6 @@
     "rejoin": "Вернуться",
     "forget": "Забыть",
     "needInvitation": "Чтобы вернуться в эту комнату, нужно новое приглашение."
-  },
-  "broadcasts": {
-    "search": "Поиск трансляций",
-    "following": "Подписки",
-    "noneFollowed": "Вы ещё не подписаны ни на одну трансляцию.",
-    "discover": "Обзор",
-    "followers": "%{smart_count} подписчик |||| %{smart_count} подписчиков",
-    "follow": "Подписаться",
-    "ask": "Запросить подписку",
-    "asked": "Запрос отправлен",
-    "followFailed": "Не удалось подписаться: %{reason}",
-    "none": "Выберите трансляцию или создайте свою."
   },
   "page": {
     "title": "Публичная страница",

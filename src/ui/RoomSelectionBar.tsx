@@ -19,10 +19,13 @@ type BulkAction = 'mark_read' | 'mute' | 'favourite' | 'leave'
  */
 export function RoomSelectionBar({
   roomIds,
+  canLeave,
   onDone,
   onLeft
 }: {
   roomIds: readonly string[]
+  /** False when a direct message is ticked: it is never left (D109). */
+  canLeave: boolean
   /** The mode ends: after an action, or Done, or Escape. */
   onDone: () => void
   /** Rooms the user left, so that the screen can move off one that is open. */
@@ -127,7 +130,7 @@ export function RoomSelectionBar({
           <Button
             size="small"
             color="error"
-            disabled={count === 0}
+            disabled={count === 0 || !canLeave}
             data-testid="bulk-leave"
             onClick={() => {
               setIsLeaving(true)

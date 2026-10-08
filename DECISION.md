@@ -2292,3 +2292,25 @@ you » with the tab closed, and two open tabs give one ring.
   instead of playing every missed note at once. With the tab closed, a web
   page cannot ring: the notification of the system sounds once.
 - Analytics: none (no new user action).
+
+## D109. No Broadcasts page: a filter of the room list; a direct message is never left (decided by Clément, 2026-10-08; updates D90 and D104)
+
+Asked by Clément: the Broadcasts page of the rail said « You follow no
+Broadcast yet » while he had broadcast channels. These channels were made
+before D90 (posting needs moderator), not typed `app.twake.chat.page`, and
+a room's type is fixed at its creation.
+
+- **No Broadcasts page**: the entry of the rail and `/broadcasts` are gone.
+  A Broadcast (`Room.isPage`) is listed with the discussions; the filters of
+  the room list (All, Unread, Favourites, Direct) gain « Broadcasts »: the
+  Broadcasts and the channels where only moderators post (`kind`
+  `broadcast`). « New Broadcast » is in the « New » menu of the room list.
+  « Discover » (the Broadcasts of the public directory) goes with the page:
+  `app.pages.fetchPublicPages` and `followPage` stay, unused by the screens.
+- **A direct message is never left**: no « Leave » in its info, and the
+  « Leave » of the selected rooms is disabled while one of them is a
+  direct message.
+- **A direct message keeps its picture and name**: no pen (D104) in its
+  info; it shows the other person.
+- Analytics: `app_frame_used` loses the target `broadcasts`;
+  `room_list_view_chosen` gains the view `broadcasts`.

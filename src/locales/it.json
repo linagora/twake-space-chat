@@ -72,6 +72,7 @@
     "viewUnread": "Non letti",
     "viewFavourites": "Preferiti",
     "viewDirects": "Diretti",
+    "viewBroadcasts": "Diffusioni",
     "emptyView": "Qui non c'è niente.",
     "draft": "Bozza: %{text}",
     "orderChoice": {
@@ -604,8 +605,7 @@
     "help": "Aiuto",
     "apps": "App Twake",
     "account": "Il mio account",
-    "myProfile": "Il mio profilo",
-    "broadcasts": "Diffusioni"
+    "myProfile": "Il mio profilo"
   },
   "analytics": {
     "title": "Aiutare a migliorare Twake Chat?",
@@ -875,18 +875,6 @@
     "rejoin": "Rientra",
     "forget": "Dimentica",
     "needInvitation": "Ti serve un nuovo invito per tornare in questa stanza."
-  },
-  "broadcasts": {
-    "search": "Cerca diffusioni",
-    "following": "Seguiti",
-    "noneFollowed": "Non segui ancora nessuna diffusione.",
-    "discover": "Scopri",
-    "followers": "%{smart_count} follower |||| %{smart_count} follower",
-    "follow": "Segui",
-    "ask": "Chiedi di seguire",
-    "asked": "Richiesto",
-    "followFailed": "Impossibile seguire: %{reason}",
-    "none": "Scegli una diffusione o creane una tua."
   },
   "page": {
     "title": "Pagina pubblica",
