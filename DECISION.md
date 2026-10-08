@@ -2517,3 +2517,12 @@ As in Telegram, a reaction given by three people or fewer shows their
 avatars after the emoji, in place of the count; beyond three, the count comes
 back. The names stay in the tooltip and in the name of the chip
 (`ds/ReactionChips`, `Reaction.senders`).
+
+## D119. Inside Twake Space, the side pane button alone above the conversation (decided by Clément, 2026-10-08; updates D103)
+
+Asked by Quentin with a mockup of the Chat tab of Twake Space: above the
+conversation, only the small side pane button at the top right, which opens
+the info of the room beside it (D103). No favourite and no call button in
+the frame: Twake Space has its own call button, which opens the screen
+before the call through `?call=start` (D91); a call already running still
+shows its banner. Chat on its own keeps all its buttons.

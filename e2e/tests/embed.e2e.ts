@@ -86,6 +86,11 @@ test('Twake Space frames the chat of a space: messages, composer, info panel', a
     chat.getByRole('navigation', { name: 'Conversations' })
   ).toHaveCount(0)
   await expect(chat.getByTestId('header-search')).toHaveCount(0)
+  // Above the conversation, the side pane button alone: Twake Space has its
+  // own call button (D119)
+  await expect(chat.getByTestId('info-toggle')).toBeVisible()
+  await expect(chat.getByTestId('start-call')).toHaveCount(0)
+  await expect(chat.getByTestId('header-favourite')).toHaveCount(0)
   // A part of Space: no wallpaper of Twake Chat behind the messages (D99)
   // The frame is of the same origin as the page of the tests: read inside it
   expect(
