@@ -23,7 +23,7 @@ import {
   type ScribeProps
 } from './FormatToolbar'
 import { SuggestionList } from './SuggestionList'
-import { type TextFormat } from './applyFormat'
+import { pasteLink, type TextFormat } from './applyFormat'
 import { isInCodeBlock } from './isInCodeBlock'
 import {
   closeCodeBlock,
@@ -560,6 +560,26 @@ export function Composer({
                       }
                     }}
                     onPaste={event => {
+                      const field = event.target as HTMLTextAreaElement
+                      const link =
+                        index === editing
+                          ? pasteLink(
+                              text,
+                              field.selectionStart,
+                              field.selectionEnd,
+                              event.clipboardData.getData('text/plain')
+                            )
+                          : null
+                      if (link) {
+                        event.preventDefault()
+                        changeText(
+                          text.slice(0, link.from) +
+                            link.insert +
+                            text.slice(link.to),
+                          link.selection[1]
+                        )
+                        return
+                      }
                       // A pasted file (a screenshot) is sent like an attached one
                       const files = [...event.clipboardData.files]
                       if (files.length === 0 || !onAttach) return

@@ -34,3 +34,30 @@ describe('sanitizeMessageHtml', () => {
     ).toBe('<span data-mx-spoiler="" tabindex="0">Bruce dies</span>')
   })
 })
+
+describe('sanitizeMessageHtml, bare addresses', () => {
+  it('links addresses written in the text, outside links and code', () => {
+    const html = sanitizeMessageHtml(
+      '<p>see https://a.b/x. and www.c.d</p><code>https://no.link</code><a href="https://e.f">https://e.f</a>'
+    )
+    const dom = new DOMParser().parseFromString(html, 'text/html')
+    const links = [...dom.querySelectorAll('a')]
+
+    expect(links.map(a => a.getAttribute('href'))).toEqual([
+      'https://a.b/x',
+      'https://www.c.d',
+      'https://e.f'
+    ])
+    for (const a of links) {
+      expect(a.getAttribute('target')).toBe('_blank')
+      expect(a.getAttribute('rel')).toBe('noreferrer noopener')
+    }
+    expect(dom.querySelector('code a')).toBeNull()
+  })
+
+  it('keeps links of a quoted reply body, an edit or a caption (same path)', () => {
+    expect(
+      sanitizeMessageHtml('<mx-reply>x</mx-reply>re: https://a.b')
+    ).toContain('<a href="https://a.b"')
+  })
+})
