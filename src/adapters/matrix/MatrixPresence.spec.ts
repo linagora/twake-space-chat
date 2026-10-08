@@ -34,3 +34,38 @@ describe('MatrixPresence.saveStatus', () => {
     expect(calls()).toBe(2)
   })
 })
+
+describe('MatrixPresence.subscribe', () => {
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  it('reads again the statuses shown, and tells only their changes, without a /sync', async () => {
+    jest.useFakeTimers()
+    const statuses = new Map([['@bob:localhost', 'Away']])
+    // A stub of getPresence alone: a second /sync would take the to-device
+    // messages of the sliding sync, so the stub has none
+    // eslint-disable-next-line no-restricted-syntax -- a stub of the one call used
+    const client = {
+      getUserId: () => null,
+      getPresence: (userId: string) =>
+        Promise.resolve({ status_msg: statuses.get(userId) ?? '' })
+    } as unknown as MatrixClient
+    const presence = new MatrixPresence(client)
+    const heard: unknown[][] = []
+    const stop = presence.subscribe((userId, status, state) => {
+      heard.push([userId, status, state])
+    })
+
+    expect(await presence.fetchStatus('@bob:localhost')).toBe('Away')
+    await jest.advanceTimersByTimeAsync(15_000)
+    expect(heard).toEqual([])
+
+    statuses.set('@bob:localhost', 'Back')
+    await jest.advanceTimersByTimeAsync(15_000)
+    expect(heard).toEqual([
+      ['@bob:localhost', 'Back', { isOnline: false, lastActiveAt: null }]
+    ])
+    stop()
+  })
+})
