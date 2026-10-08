@@ -17,8 +17,6 @@ import { holdStoreLock } from './storeLock'
 /** Sent to the tabs: the session ended, or another owner took the keys. */
 export type SharedSessionEvent = SessionEnd | 'taken-over'
 
-type StartResult = { ok: true; credentials: MatrixCredentials } | { ok: false }
-
 /** What the worker serves to a tab under `control`. */
 export interface SharedSessionControl {
   /**
@@ -29,22 +27,22 @@ export interface SharedSessionControl {
   /** The session running here; null before a tab signs in. */
   current(): Promise<MatrixCredentials | null>
   /**
-   * Starts the session, or answers the one already running. Not ok when the
-   * keys store belongs to another owner (an older version of the app).
+   * Starts the session, or answers the one already running. The keys store
+   * held by another owner (the worker of another build of the app) is taken
+   * from it: its tabs reload into this build (D124).
    */
   start(
     credentials: MatrixCredentials,
     options: StartOptions
-  ): Promise<StartResult>
+  ): Promise<MatrixCredentials>
   subscribeEvents(listener: (event: SharedSessionEvent) => void): () => void
 }
 
 export interface StartOptions {
   liveKitUrl: string | null
-  steal: boolean
   /**
    * How long to wait for the keys store while another owner holds it, in
-   * ms; without it, not at all. Twake Space replaces the frame of Chat when
+   * ms, before taking it; without it, not at all. Twake Space replaces the frame of Chat when
    * the user opens another space: the old one may still hold it a moment.
    */
   waitMs?: number
@@ -63,7 +61,7 @@ interface Running {
 
 // The session running, and the start under way
 let current: Running | null = null
-let starting: Promise<Running | null> | null = null
+let starting: Promise<Running> | null = null
 const eventListeners = new Set<(event: SharedSessionEvent) => void>()
 // The tab that called last: the one the user acts in, asked for the popup
 let lastTab: SharedSessionTab | null = null
@@ -75,22 +73,25 @@ function broadcast(event: SharedSessionEvent): void {
 async function startRunning(
   credentials: MatrixCredentials,
   options: StartOptions
-): Promise<Running | null> {
+): Promise<Running> {
   let services: MatrixServices | null = null
-  const lock = await holdStoreLock(
-    credentials.homeserverUrl,
-    options.steal
-      ? { steal: true }
-      : options.waitMs !== undefined
+  const onLost = (): void => {
+    services?.session.stop()
+    current = null
+    broadcast('taken-over')
+  }
+  // The tabs of one build share this worker: another owner is the worker of
+  // another build, whose tabs reload into this one once it is taken (D124)
+  const lock =
+    (await holdStoreLock(
+      credentials.homeserverUrl,
+      options.waitMs !== undefined
         ? { signal: AbortSignal.timeout(options.waitMs) }
         : { ifAvailable: true },
-    () => {
-      services?.session.stop()
-      current = null
-      broadcast('taken-over')
-    }
-  )
-  if (!lock) return null
+      onLost
+    )) ??
+    (await holdStoreLock(credentials.homeserverUrl, { steal: true }, onLost))
+  if (!lock) throw new Error('keys_store_unavailable')
   try {
     services = await startMatrixServices(credentials, {
       searchIndex: openDeviceSearchIndex(credentials),
@@ -162,15 +163,11 @@ function serveTab(port: MessagePort): void {
     },
     start: async (credentials, options) => {
       // Two tabs signing in at once start one session
-      if (!current) {
-        starting ??= startRunning(credentials, options).finally(() => {
-          starting = null
-        })
-      }
-      const started = current ?? (await starting)
-      return started
-        ? { ok: true, credentials: started.credentials }
-        : { ok: false }
+      if (current) return current.credentials
+      starting ??= startRunning(credentials, options).finally(() => {
+        starting = null
+      })
+      return (await starting).credentials
     },
     subscribeEvents: listener => {
       eventListeners.add(listener)
