@@ -202,7 +202,10 @@
     "deleteReason": "Grund (optional)",
     "bulkDeleteOthersText": "Ihre eigenen Nachrichten und, als Moderator, die anderer werden für alle in der Unterhaltung gelöscht.",
     "phoneCall": "%{number} anrufen",
-    "phoneCopy": "Nummer kopieren"
+    "phoneCopy": "Nummer kopieren",
+    "previousImage": "Vorheriges Bild",
+    "nextImage": "Nächstes Bild",
+    "imagePosition": "%{index} von %{count}"
   },
   "info": {
     "title": "Rauminfo",

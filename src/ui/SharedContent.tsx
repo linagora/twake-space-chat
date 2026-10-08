@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { type ReactElement } from 'react'
+import { useState, type ReactElement } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { File, Icon } from '@linagora/twake-icons'
@@ -11,6 +11,7 @@ import { MediaGrid, MediaTile } from '@/ds/MediaGrid/MediaGrid'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { useLinkPreview } from './LinkPreview'
+import { RoomImageViewer } from './RoomImageViewer'
 import { useChatApp } from './chatAppContext'
 import { sharedContentQuery } from './queries'
 import { useAttachmentPreview } from './useAttachmentPreview'
@@ -30,7 +31,7 @@ function MediaCell({
 }: {
   roomId: string
   item: SharedItem
-  onOpen: (messageId: string) => void
+  onOpen: (item: SharedItem) => void
 }): ReactElement {
   // A video shows its play mark: never downloaded to draw a tile
   const isImage = item.attachment.kind === 'image'
@@ -45,7 +46,7 @@ function MediaCell({
       src={src ?? null}
       isVideo={!isImage}
       onClick={() => {
-        onOpen(item.messageId)
+        onOpen(item)
       }}
     />
   )
@@ -66,7 +67,7 @@ function SharedLinkRow({ link }: { link: SharedLink }): ReactElement {
 
 /**
  * The media (a grid), links (with their preview) and files of a room, in its
- * info. A media opens its message in the conversation.
+ * info. A picture opens in the viewer, a video its message in the conversation.
  */
 export function SharedContent({
   roomId,
@@ -82,6 +83,7 @@ export function SharedContent({
   const { app, accountKey } = useChatApp()
   const [, setSearchParams] = useSearchParams()
   const { data } = useQuery(sharedContentQuery(app, accountKey, roomId))
+  const [viewed, setViewed] = useState<SharedItem | null>(null)
   const items = data?.[tab] ?? []
 
   if (items.length === 0) {
@@ -95,24 +97,40 @@ export function SharedContent({
   }
   if (tab === 'media') {
     return (
-      <MediaGrid data-testid="shared-media">
-        {(data?.media ?? []).slice(0, SHOWN).map(item => (
-          <MediaCell
-            key={item.messageId}
+      <>
+        <MediaGrid data-testid="shared-media">
+          {(data?.media ?? []).slice(0, SHOWN).map(item => (
+            <MediaCell
+              key={item.messageId}
+              roomId={roomId}
+              item={item}
+              onOpen={opened => {
+                app.trackUiAction({
+                  name: 'shared_media_opened',
+                  roomId,
+                  input: 'pointer'
+                })
+                // A picture opens in the viewer, a video in the conversation
+                if (opened.attachment.kind === 'image') {
+                  setViewed(opened)
+                  return
+                }
+                setSearchParams({ event: opened.messageId })
+                onShown()
+              }}
+            />
+          ))}
+        </MediaGrid>
+        {viewed ? (
+          <RoomImageViewer
             roomId={roomId}
-            item={item}
-            onOpen={messageId => {
-              setSearchParams({ event: messageId })
-              app.trackUiAction({
-                name: 'shared_media_opened',
-                roomId,
-                input: 'pointer'
-              })
-              onShown()
+            start={viewed}
+            onClose={() => {
+              setViewed(null)
             }}
           />
-        ))}
-      </MediaGrid>
+        ) : null}
+      </>
     )
   }
   if (tab === 'links') {

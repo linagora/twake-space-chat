@@ -202,7 +202,10 @@
     "deleteReason": "Motivo (facoltativo)",
     "bulkDeleteOthersText": "Vengono eliminati i tuoi messaggi e, come moderatore, quelli degli altri, per tutti nella conversazione.",
     "phoneCall": "Chiama %{number}",
-    "phoneCopy": "Copia il numero"
+    "phoneCopy": "Copia il numero",
+    "previousImage": "Immagine precedente",
+    "nextImage": "Immagine successiva",
+    "imagePosition": "%{index} di %{count}"
   },
   "info": {
     "title": "Informazioni sulla stanza",

@@ -202,7 +202,10 @@
     "deleteReason": "Motif (facultatif)",
     "bulkDeleteOthersText": "Vos messages et, en tant que modérateur, ceux des autres sont supprimés, pour tout le monde dans la conversation.",
     "phoneCall": "Appeler %{number}",
-    "phoneCopy": "Copier le numéro"
+    "phoneCopy": "Copier le numéro",
+    "previousImage": "Image précédente",
+    "nextImage": "Image suivante",
+    "imagePosition": "%{index} sur %{count}"
   },
   "info": {
     "title": "Infos de la conversation",

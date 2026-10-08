@@ -1,0 +1,21 @@
+import { type ChatApp } from '@/app/createChatApp'
+import { type Attachment } from '@/domain/attachment'
+
+/** Saves the file of a message on the device, decrypted if need be. */
+export async function downloadAttachment(
+  app: ChatApp,
+  roomId: string,
+  messageId: string,
+  attachment: Attachment
+): Promise<void> {
+  const result = await app.openAttachment(roomId, messageId, 'pointer')
+  if (!result.ok) return
+  const url = URL.createObjectURL(
+    new Blob([new Uint8Array(result.data)], { type: attachment.mimeType })
+  )
+  const link = document.createElement('a')
+  link.href = url
+  link.download = attachment.name
+  link.click()
+  URL.revokeObjectURL(url)
+}

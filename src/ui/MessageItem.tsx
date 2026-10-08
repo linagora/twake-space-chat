@@ -23,7 +23,6 @@ import { parsePermalink, type ParsedPermalink } from '@/domain/permalink'
 import { EmojiPicker } from '@/ds/EmojiPicker/EmojiPicker'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { ImagePreview } from '@/ds/ImagePreview/ImagePreview'
-import { ImageViewer } from '@/ds/ImageViewer/ImageViewer'
 import { MessageBubble } from '@/ds/MessageBubble/MessageBubble'
 import {
   MessageToolbar,
@@ -43,8 +42,10 @@ import { VoicePlayer } from '@/ds/VoicePlayer/VoicePlayer'
 import { LinkPreview } from './LinkPreview'
 import { PersonAvatar } from './PersonAvatar'
 import { PollMessage } from './PollMessage'
+import { RoomImageViewer } from './RoomImageViewer'
 import { useChatApp } from './chatAppContext'
 import { useDisplayPreferences } from './displayPreferences'
+import { downloadAttachment } from './downloadAttachment'
 import { emojiCategories } from './emojis'
 import { formatAge, formatTime } from './format'
 import { roomListQuery } from './queries'
@@ -321,17 +322,9 @@ function MessageItemView({
   const [isViewerOpen, setIsViewerOpen] = useState(false)
 
   const download = async (): Promise<void> => {
-    if (!attachment) return
-    const result = await app.openAttachment(roomId, message.id, 'pointer')
-    if (!result.ok) return
-    const url = URL.createObjectURL(
-      new Blob([new Uint8Array(result.data)], { type: attachment.mimeType })
-    )
-    const link = document.createElement('a')
-    link.href = url
-    link.download = attachment.name
-    link.click()
-    URL.revokeObjectURL(url)
+    if (attachment) {
+      await downloadAttachment(app, roomId, message.id, attachment)
+    }
   }
 
   return (
@@ -572,15 +565,10 @@ function MessageItemView({
         </Tooltip>
       ) : null}
       {attachment && preview && isViewerOpen ? (
-        <ImageViewer
-          src={preview}
+        <RoomImageViewer
+          roomId={roomId}
+          start={{ messageId: message.id, attachment }}
           alt={message.text || attachment.name}
-          title={attachment.name}
-          downloadLabel={t('chat.download', { name: attachment.name })}
-          closeLabel={t('common.close')}
-          onDownload={() => {
-            void download()
-          }}
           onClose={() => {
             setIsViewerOpen(false)
           }}

@@ -166,6 +166,12 @@ export type UiActionEvent =
       input: InputMethod
     }
   | { name: 'attachment_viewed'; roomId: string; input: InputMethod }
+  | {
+      name: 'attachment_stepped'
+      roomId: string
+      direction: 'previous' | 'next'
+      input: InputMethod
+    }
   | { name: 'pinned_message_opened'; roomId: string; input: InputMethod }
   | { name: 'saved_message_opened'; roomId: string; input: InputMethod }
   | { name: 'room_date_jumped'; roomId: string; input: InputMethod }
