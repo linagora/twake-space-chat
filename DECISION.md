@@ -1842,3 +1842,18 @@ never brought back down by a message of someone else: a button at the
 bottom right of the messages shows how many came below (a badge, « 1 »,
 « 2 »…) and goes down to them. Sending a message goes down to it. The
 window of a thread follows the same rule, without the button.
+
+## D84. Switches for mentions, invitations, member events and notices (decided 2026-10-08; completes D22)
+
+- Settings > Notifications shows the four switches of the Flutter client,
+  each one writing the default push rules of its kind
+  (`EVENT_RULES`, `roomFlags.ts`): mentions of my name or user name
+  (`.m.rule.is_user_mention`, `.m.rule.contains_display_name`,
+  `.m.rule.contains_user_name`), room invitations (`.m.rule.invite_for_me`),
+  member events (`.m.rule.member_event`) and notices
+  (`.m.rule.suppress_notices`). A switch is on when one of its rules notifies;
+  a rule the server lacks is skipped, and without any the default of the
+  spec applies (mentions and invitations on, member events and notices off).
+- The rooms keep their level (D22): a room at « nothing » stays silent, as
+  its override rule comes first.
+- Analytics: `notification_settings_changed` carries the four switches.

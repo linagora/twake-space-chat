@@ -1,5 +1,7 @@
 import { type MatrixClient } from 'matrix-js-sdk'
 
+import { DEFAULT_SETTINGS } from '@/domain/notifications'
+
 import {
   readDirectRooms,
   readNotificationLevel,
@@ -71,12 +73,45 @@ describe('readNotificationSettings', () => {
     }
 
     expect(readNotificationSettings(rules)).toEqual({
-      directMessages: 'all',
+      ...DEFAULT_SETTINGS,
       groups: 'mentions'
     })
-    expect(readNotificationSettings(undefined)).toEqual({
-      directMessages: 'all',
-      groups: 'all'
+    expect(readNotificationSettings(undefined)).toEqual(DEFAULT_SETTINGS)
+  })
+
+  it('reads the switches of mentions, invitations, members and notices', () => {
+    const rules = {
+      global: {
+        override: [
+          { rule_id: '.m.rule.is_user_mention', enabled: true, actions: [] },
+          { rule_id: '.m.rule.invite_for_me', enabled: true, actions: [] },
+          {
+            rule_id: '.m.rule.member_event',
+            enabled: true,
+            actions: ['notify']
+          },
+          {
+            rule_id: '.m.rule.suppress_notices',
+            enabled: true,
+            actions: ['notify']
+          }
+        ],
+        content: [
+          {
+            rule_id: '.m.rule.contains_user_name',
+            enabled: true,
+            actions: ['notify']
+          }
+        ]
+      }
+    }
+
+    expect(readNotificationSettings(rules)).toMatchObject({
+      // One legacy rule still notifies
+      mentionsOfMe: true,
+      invitations: false,
+      memberEvents: true,
+      notices: true
     })
   })
 })

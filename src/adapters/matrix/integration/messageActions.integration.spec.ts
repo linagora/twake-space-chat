@@ -1,5 +1,6 @@
 // Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
 import { type Message } from '@/domain/message'
+import { DEFAULT_SETTINGS } from '@/domain/notifications'
 
 import { makeSharedRoom, startUser, waitFor, type ChatUser } from './chatUsers'
 
@@ -226,7 +227,7 @@ describe('message actions in an encrypted room of a real Synapse', () => {
   })
 
   it('saves the notification defaults of the account in its push rules', async () => {
-    const quietGroups = { directMessages: 'all', groups: 'mentions' } as const
+    const quietGroups = { ...DEFAULT_SETTINGS, groups: 'mentions' } as const
 
     const saved = await reader.app.saveNotificationSettings(
       quietGroups,
@@ -236,10 +237,7 @@ describe('message actions in an encrypted room of a real Synapse', () => {
       const settings = await reader.app.fetchNotificationSettings()
       return settings.groups === 'mentions' ? settings : null
     })
-    await reader.app.saveNotificationSettings(
-      { directMessages: 'all', groups: 'all' },
-      'pointer'
-    )
+    await reader.app.saveNotificationSettings(DEFAULT_SETTINGS, 'pointer')
 
     expect(saved).toEqual({ ok: true })
     expect(read).toEqual(quietGroups)

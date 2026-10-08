@@ -94,6 +94,10 @@ export function makeSaveNotificationSettings(deps: {
         name: 'notification_settings_changed',
         directMessages: settings.directMessages,
         groups: settings.groups,
+        mentionsOfMe: settings.mentionsOfMe,
+        invitations: settings.invitations,
+        memberEvents: settings.memberEvents,
+        notices: settings.notices,
         input
       },
       () => chatRepository.saveNotificationSettings(settings),

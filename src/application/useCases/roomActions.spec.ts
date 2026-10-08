@@ -1,4 +1,5 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
+import { DEFAULT_SETTINGS } from '@/domain/notifications'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 
 import {
@@ -82,7 +83,11 @@ describe('saveNotificationSettings', () => {
   it('saves the defaults of the account and tracks them', async () => {
     const chatRepository = new InMemoryChatRepository({})
     const analytics = new InMemoryAnalytics()
-    const settings = { directMessages: 'all', groups: 'mentions' } as const
+    const settings = {
+      ...DEFAULT_SETTINGS,
+      groups: 'mentions',
+      notices: true
+    } as const
 
     await makeSaveNotificationSettings({ chatRepository, analytics })(
       settings,
@@ -92,7 +97,8 @@ describe('saveNotificationSettings', () => {
     expect(await chatRepository.fetchNotificationSettings()).toEqual(settings)
     expect(analytics.events[0]).toMatchObject({
       name: 'notification_settings_changed',
-      groups: 'mentions'
+      groups: 'mentions',
+      notices: true
     })
   })
 })

@@ -17,6 +17,8 @@ import { type Result } from '@/domain/result'
 
 import {
   DIRECT_RULES,
+  EVENT_RULES,
+  type EventSwitch,
   GROUP_RULES,
   readNotificationSettings
 } from './roomFlags'
@@ -113,6 +115,34 @@ export class MatrixNotificationSettings {
           ruleId,
           actionsFor(settings.groups)
         )
+      }
+      // Only the switches that changed; a rule the server lacks is skipped
+      const before = readNotificationSettings(this.pushRules())
+      for (const key of Object.keys(EVENT_RULES) as EventSwitch[]) {
+        if (settings[key] === before[key]) continue
+        for (const { kind, id } of EVENT_RULES[key]) {
+          await this.#client
+            .setPushRuleActions(
+              'global',
+              kind === 'content'
+                ? PushRuleKind.ContentSpecific
+                : PushRuleKind.Override,
+              id,
+              settings[key]
+                ? [
+                    ...actionsFor('all'),
+                    ...(key === 'mentionsOfMe'
+                      ? [{ set_tweak: TweakName.Highlight } as PushRuleAction]
+                      : [])
+                  ]
+                : []
+            )
+            .catch((error: unknown) => {
+              if ((error as { errcode?: string }).errcode !== 'M_NOT_FOUND') {
+                throw error
+              }
+            })
+        }
       }
     } catch {
       return { ok: false, error: 'request_failed' }
