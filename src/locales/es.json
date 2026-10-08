@@ -357,7 +357,9 @@
     "failed": "No guardado. %{reason}",
     "help": "Ayuda y soporte",
     "privateReceipts": "Confirmaciones de lectura privadas",
-    "privateReceiptsHelp": "Los demás ya no ven cuándo has leído sus mensajes."
+    "privateReceiptsHelp": "Los demás ya no ven cuándo has leído sus mensajes.",
+    "contactSupport": "Contactar con el soporte",
+    "contactSupportFailed": "No se pudo contactar con el soporte. Inténtelo de nuevo."
   },
   "space": {
     "channels": "Canales del espacio",

@@ -158,6 +158,8 @@ export type UiActionEvent =
   | { name: 'recovery_key_copied'; input: InputMethod }
   | { name: 'user_id_copied'; input: InputMethod }
   | { name: 'help_opened'; input: InputMethod }
+  | { name: 'support_opened'; input: InputMethod }
+  | { name: 'support_open_failed'; errorCode: string }
   | {
       name: 'app_frame_used'
       target: 'discussions' | 'contacts' | 'account'

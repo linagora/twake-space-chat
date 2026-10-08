@@ -357,7 +357,9 @@
     "failed": "Non enregistré. %{reason}",
     "help": "Aide et assistance",
     "privateReceipts": "Accusés de lecture privés",
-    "privateReceiptsHelp": "Les autres ne voient plus quand vous avez lu leurs messages."
+    "privateReceiptsHelp": "Les autres ne voient plus quand vous avez lu leurs messages.",
+    "contactSupport": "Contacter le support",
+    "contactSupportFailed": "Le support est injoignable. Réessayez."
   },
   "space": {
     "channels": "Canaux de l’espace",

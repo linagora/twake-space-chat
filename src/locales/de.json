@@ -357,7 +357,9 @@
     "failed": "Nicht gespeichert. %{reason}",
     "help": "Hilfe und Support",
     "privateReceipts": "Private Lesebestätigungen",
-    "privateReceiptsHelp": "Andere sehen nicht mehr, wann Sie ihre Nachrichten gelesen haben."
+    "privateReceiptsHelp": "Andere sehen nicht mehr, wann Sie ihre Nachrichten gelesen haben.",
+    "contactSupport": "Support kontaktieren",
+    "contactSupportFailed": "Der Support war nicht erreichbar. Versuchen Sie es erneut."
   },
   "space": {
     "channels": "Kanäle des Bereichs",
