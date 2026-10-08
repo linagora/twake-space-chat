@@ -1,7 +1,9 @@
-import { EventTimeline, type MatrixEvent, type Room } from 'matrix-js-sdk'
+import { type MatrixEvent, type Room } from 'matrix-js-sdk'
 
 import { BOT_ID_PATTERN, type BotCommand } from '@/domain/botCommand'
 import { isRecord } from '@/domain/json'
+
+import { liveState } from './liveState'
 
 /**
  * MSC4332 « In-room bot commands »: a state event per bot, its state key the
@@ -63,7 +65,7 @@ function readBotCommands(event: MatrixEvent): BotCommand[] {
 
 /** The commands of every bot joined to the room, as announced. */
 export function readRoomBotCommands(room: Room): BotCommand[] {
-  const state = room.getLiveTimeline().getState(EventTimeline.FORWARDS)
+  const state = liveState(room)
   if (!state) return []
   return BOT_COMMANDS_TYPES.flatMap(type =>
     state
@@ -78,7 +80,7 @@ export function readRoomBotCommands(room: Room): BotCommand[] {
 
 /** A member is a bot when it announces commands, or its id says so. */
 export function isBotMember(room: Room, userId: string): boolean {
-  const state = room.getLiveTimeline().getState(EventTimeline.FORWARDS)
+  const state = liveState(room)
   return (
     BOT_ID_PATTERN.test(userId) ||
     BOT_COMMANDS_TYPES.some(

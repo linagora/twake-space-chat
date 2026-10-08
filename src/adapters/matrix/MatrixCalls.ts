@@ -1,6 +1,5 @@
 import {
   ClientEvent,
-  EventTimeline,
   EventType,
   MatrixEventEvent,
   RoomEvent,
@@ -23,6 +22,8 @@ import {
 } from '@/application/ports/Calls'
 import { type CallError, type CallMember } from '@/domain/call'
 import { type Result } from '@/domain/result'
+
+import { liveState } from './liveState'
 
 /** A ring lasts at most this long, whatever the sender says (MSC4075). */
 const MAX_RING_MS = 120_000
@@ -77,7 +78,7 @@ function liveMemberEvents(
   room: Room,
   now: number
 ): { userId: string; deviceId: string; content: Record<string, unknown> }[] {
-  const state = room.getLiveTimeline().getState(EventTimeline.FORWARDS)
+  const state = liveState(room)
   const events = state?.getStateEvents(EventType.GroupCallMemberPrefix) ?? []
   return events.flatMap(event => {
     const content = event.getContent<{
@@ -206,7 +207,7 @@ export class MatrixCalls implements Calls {
       return Promise.resolve({ ok: false, error: 'room_not_found' })
     }
     // The membership is a state event: a room may keep it to moderators
-    const state = room.getLiveTimeline().getState(EventTimeline.FORWARDS)
+    const state = liveState(room)
     if (!state?.maySendStateEvent(EventType.GroupCallMemberPrefix, userId)) {
       return Promise.resolve({ ok: false, error: 'no_permission' })
     }
