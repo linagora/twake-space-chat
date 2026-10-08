@@ -97,6 +97,37 @@ export class LiveKitCallMedia implements CallMedia {
       void keyProvider?.setMatrixKey(key, index, participantId)
     }
     this.#pendingKeys = []
+    this.#listen(room)
+    try {
+      if (keyProvider) await room.setE2EEEnabled(true)
+      await room.connect(server.url, server.token)
+    } catch {
+      return { ok: false, error: 'connection_failed' }
+    }
+    this.#room = room
+    try {
+      if (choice.withMicrophone) {
+        await room.localParticipant.setMicrophoneEnabled(
+          true,
+          choice.audioInputId ? { deviceId: choice.audioInputId } : undefined
+        )
+      }
+      if (choice.withCamera) {
+        await room.localParticipant.setCameraEnabled(
+          true,
+          choice.videoInputId ? { deviceId: choice.videoInputId } : undefined
+        )
+      }
+    } catch {
+      await this.disconnect()
+      return { ok: false, error: 'media_failed' }
+    }
+    this.#notify()
+    return { ok: true }
+  }
+
+  /** Redraws on what happens in the room; plays the audio of the others. */
+  #listen(room: Room): void {
     const notify = (): void => {
       this.#notify()
     }
@@ -137,32 +168,6 @@ export class LiveKitCallMedia implements CallMedia {
       })
       this.#audio.delete(track.sid ?? '')
     })
-    try {
-      if (keyProvider) await room.setE2EEEnabled(true)
-      await room.connect(server.url, server.token)
-    } catch {
-      return { ok: false, error: 'connection_failed' }
-    }
-    this.#room = room
-    try {
-      if (choice.withMicrophone) {
-        await room.localParticipant.setMicrophoneEnabled(
-          true,
-          choice.audioInputId ? { deviceId: choice.audioInputId } : undefined
-        )
-      }
-      if (choice.withCamera) {
-        await room.localParticipant.setCameraEnabled(
-          true,
-          choice.videoInputId ? { deviceId: choice.videoInputId } : undefined
-        )
-      }
-    } catch {
-      await this.disconnect()
-      return { ok: false, error: 'media_failed' }
-    }
-    this.#notify()
-    return { ok: true }
   }
 
   async disconnect(): Promise<void> {

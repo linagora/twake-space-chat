@@ -1,6 +1,7 @@
 import { Method, type MatrixClient } from 'matrix-js-sdk'
 import {
   CryptoEvent,
+  type CryptoApi,
   decodeRecoveryKey,
   DecryptionKeyDoesNotMatchError,
   type GeneratedSecretStorageKey
@@ -194,35 +195,8 @@ export class MatrixEncryption implements Encryption {
       // The backup may have been created a moment ago by another device: the
       // crypto only learns of it by asking the server
       await crypto.checkKeyBackupAndEnable().catch(() => null)
-      // The first step reads the secret storage: it fails on a wrong key
-      try {
-        await crypto.loadSessionBackupPrivateKeyFromSecretStorage()
-      } catch (error) {
-        if (
-          options?.createMissingBackup &&
-          !(error instanceof DecryptionKeyDoesNotMatchError) &&
-          (await this.#hasIdentitySecrets())
-        ) {
-          // The device that set the account up died before its backup key
-          // reached the secret storage: this one, which opens the storage
-          // (the import of the identity proves it), makes a new backup
-          await crypto.bootstrapCrossSigning({})
-          await crypto.resetKeyBackup()
-          await crypto.loadSessionBackupPrivateKeyFromSecretStorage()
-        } else {
-          // A wrong key cannot open the secret storage. A right key while
-          // another device is still setting up finds no backup on the server
-          // yet, no backup key in the secret storage yet, or a secret storage
-          // half written: anything else than a wrong key is « not yet »
-          return {
-            ok: false,
-            error:
-              error instanceof DecryptionKeyDoesNotMatchError
-                ? 'invalid_key'
-                : 'backup_not_ready'
-          }
-        }
-      }
+      const opened = await this.#openBackupKey(crypto, options)
+      if (!opened.ok) return opened
       // The import checks the secrets against the public keys of the user: a
       // device that has not downloaded them yet (just started) would fail
       const userId = this.#client.getUserId()
@@ -245,6 +219,47 @@ export class MatrixEncryption implements Encryption {
     } finally {
       this.#recoveryKey.forget()
     }
+  }
+
+  /**
+   * Reads the backup key from the secret storage, which fails on a wrong key;
+   * a new backup is made when the account has none and `createMissingBackup`.
+   * Throws when the crypto fails otherwise.
+   */
+  async #openBackupKey(
+    crypto: CryptoApi,
+    options?: { createMissingBackup: boolean }
+  ): Promise<Result<VerifyDeviceError>> {
+    // The first step reads the secret storage: it fails on a wrong key
+    try {
+      await crypto.loadSessionBackupPrivateKeyFromSecretStorage()
+    } catch (error) {
+      if (
+        options?.createMissingBackup &&
+        !(error instanceof DecryptionKeyDoesNotMatchError) &&
+        (await this.#hasIdentitySecrets())
+      ) {
+        // The device that set the account up died before its backup key
+        // reached the secret storage: this one, which opens the storage
+        // (the import of the identity proves it), makes a new backup
+        await crypto.bootstrapCrossSigning({})
+        await crypto.resetKeyBackup()
+        await crypto.loadSessionBackupPrivateKeyFromSecretStorage()
+      } else {
+        // A wrong key cannot open the secret storage. A right key while
+        // another device is still setting up finds no backup on the server
+        // yet, no backup key in the secret storage yet, or a secret storage
+        // half written: anything else than a wrong key is « not yet »
+        return {
+          ok: false,
+          error:
+            error instanceof DecryptionKeyDoesNotMatchError
+              ? 'invalid_key'
+              : 'backup_not_ready'
+        }
+      }
+    }
+    return { ok: true }
   }
 
   /**

@@ -79,21 +79,9 @@ export function normalizeSlidingSyncRoom(
     }
   }
 
-  // A receipt on a thread reply only reads its thread: the main timeline
-  // needs its own latest event
-  const latestEvent = data.timeline?.findLast(
-    event => !isStateEvent(event) && !isThreadReply(event)
-  )
+  const latestEvent = latestMainEvent(data.timeline)
   const previousMain = previous?.readState.main
-  // Synapse sends `heroes` without `name` when a member joins a named room
-  // (the name did not change): the name the room has wins over its members
-  const givenName =
-    nonEmpty(data.name) ??
-    (stateName !== undefined
-      ? nonEmpty(stateName)
-      : previous?.hasName === true
-        ? previous.room.name
-        : null)
+  const givenName = readGivenName(data.name, stateName, previous)
 
   return {
     room: {
@@ -134,6 +122,38 @@ export function normalizeSlidingSyncRoom(
     defaultUserPowerLevel,
     hasName: givenName !== null
   }
+}
+
+/**
+ * A receipt on a thread reply only reads its thread: the main timeline needs
+ * its own latest event.
+ */
+function latestMainEvent(
+  timeline: Partial<MSC3575RoomData>['timeline']
+): { event_id?: string } | undefined {
+  return timeline?.findLast(
+    event => !isStateEvent(event) && !isThreadReply(event)
+  )
+}
+
+/**
+ * The name the room is given, null when it has none. Synapse sends `heroes`
+ * without `name` when a member joins a named room (the name did not change):
+ * the name the room has wins over its members.
+ */
+function readGivenName(
+  name: string | undefined,
+  stateName: string | undefined,
+  previous: SlidingSyncRoomSnapshot | undefined
+): string | null {
+  return (
+    nonEmpty(name) ??
+    (stateName !== undefined
+      ? nonEmpty(stateName)
+      : previous?.hasName === true
+        ? previous.room.name
+        : null)
+  )
 }
 
 /**
