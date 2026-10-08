@@ -65,8 +65,12 @@ test('a user goes to a date and lands on its first message', async fixtures => {
   await openRoom(fixtures, name)
   await showRoomInfo(fixtures)
 
+  // In the menu of the info panel
+  await screen.getByTestId('info-more').click()
   await screen.getByTestId('jump-to-date').click()
   await screen.getByTestId('jump-go').click()
+  // The conversation takes the place of the info again, on that day
+  await expect(screen.getByTestId('info-panel')).toHaveCount(0)
 
   await expect(
     screen.getByTestId('message').filter({ hasText: 'written today' })

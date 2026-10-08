@@ -1712,3 +1712,17 @@ Before the pilot: review by the DPO and a data protection impact assessment
 (the other members of a channel are data subjects). A browser-side detector
 that sends only the intent, on click, may later bring suggestions to private
 encrypted conversations.
+
+## D75. The info of a room takes the place of its conversation (decided by Clément, 2026-10-08; updates D34)
+
+As the Flutter Twake Chat: a press on the header of a room (its avatar, its
+name, its member count) opens its info in the detail pane, in place of the
+conversation, with a way back; no « i » button (inside Twake Space, where
+the header has no title, the button stays). The conversation stays mounted
+under it (`ds/DetailPage` `KeptPane`): its call, scroll and draft wait for
+the way back. A message opened from the info (a search result, a pinned
+message, a date) closes it. The info reads, top down: header « Room info »
+with back and a ⋮ menu (go to a date, invite the assistant), avatar, name,
+member count, three tiles Message / Sound / Search, the description card,
+then the tabs Members / Media / Links / Files, Members first. A profile
+(`?user=`) stays in the side pane.

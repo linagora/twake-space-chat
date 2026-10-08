@@ -43,6 +43,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await showRoomInfo(fixtures)
     await expect(screen.getByTestId('info-panel')).toBeVisible()
     await expectNoAxeViolations(browser)
+    await screen.getByTestId('info-back').click()
     await screen.getByTestId('thread-card').click()
     await expect(screen.getByTestId('thread-panel')).toBeVisible()
     await expectNoAxeViolations(browser)

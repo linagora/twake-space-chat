@@ -213,7 +213,11 @@
     "pinned": "Messages épinglés",
     "jumpToDate": "Aller à une date",
     "date": "Date",
-    "go": "Aller"
+    "go": "Aller",
+    "more": "Plus d'options",
+    "message": "Message",
+    "noDescription": "Pas de description",
+    "membersTab": "Membres"
   },
   "security": {
     "banner": "Cet appareil n'est pas vérifié : certains messages sont illisibles.",

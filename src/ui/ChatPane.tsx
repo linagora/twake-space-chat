@@ -302,6 +302,9 @@ export function ChatPane({
           [view?.info.name, listedRoom?.name].find(Boolean) ??
           t('common.loading')
         }
+        // The avatar, the name and the members open the info of the room
+        onTitleClick={isEmbedded ? undefined : onToggleInfo}
+        titleActionLabel={t('info.show')}
         subtitle={
           view
             ? (peerStatus ??
@@ -323,13 +326,16 @@ export function ChatPane({
             {assistant.isRoom(roomId) ? null : (
               <CallButton roomId={roomId} isDirect={isDirect} />
             )}
-            <IconAction
-              label={isInfoOpen ? t('info.hide') : t('info.show')}
-              aria-pressed={isInfoOpen}
-              onClick={onToggleInfo}
-            >
-              <Icon icon={Info} />
-            </IconAction>
+            {/* Inside Twake Space the header has no title to press */}
+            {isEmbedded ? (
+              <IconAction
+                label={isInfoOpen ? t('info.hide') : t('info.show')}
+                aria-pressed={isInfoOpen}
+                onClick={onToggleInfo}
+              >
+                <Icon icon={Info} />
+              </IconAction>
+            ) : null}
           </>
         }
       />

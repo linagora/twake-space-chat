@@ -89,9 +89,11 @@ test('Twake Space frames the chat of a space: messages, composer, info panel', a
     `from the space ${stamp}`
   )
 
-  // The info panel of the mockup, behind the button at the top right
+  // The info panel of the mockup, behind the button at the top right, in
+  // place of the conversation
   await chat.getByRole('button', { name: 'Show room info' }).click()
-  await expect(chat.getByRole('complementary')).toContainText(name)
+  await expect(chat.getByTestId('info-panel')).toContainText(name)
+  await expect(chat.getByTestId('timeline')).toBeHidden()
   // The page of Twake Space never moved: the frame did it all
   expect(await browser.url()).toContain(SPACE_PAGE)
 })

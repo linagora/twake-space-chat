@@ -1,6 +1,12 @@
 // Local design system: the header of a pane: avatar, title, subtitle,
 // actions. Candidate for twake-ui.
-import { useEffect, useRef, type ReactElement, type ReactNode } from 'react'
+import {
+  useEffect,
+  useId,
+  useRef,
+  type ReactElement,
+  type ReactNode
+} from 'react'
 
 import { Box, Typography } from '@linagora/twake-mui'
 
@@ -26,6 +32,12 @@ export interface PaneHeaderProps {
    * actions alone: inside a page that already names the view (Twake Space).
    */
   isTitleHidden?: boolean
+  /**
+   * The avatar, the title and the subtitle open the details of the view
+   * (the info of a room); `titleActionLabel` says what a press does.
+   */
+  onTitleClick?: () => void
+  titleActionLabel?: string
 }
 
 // Out of sight, still read and focusable
@@ -47,9 +59,12 @@ export function PaneHeader({
   level = 2,
   navigation,
   focusKey,
-  isTitleHidden = false
+  isTitleHidden = false,
+  onTitleClick,
+  titleActionLabel
 }: PaneHeaderProps): ReactElement {
   const heading = useRef<HTMLHeadingElement>(null)
+  const actionId = useId()
   useEffect(() => {
     if (focusKey !== undefined) heading.current?.focus({ preventScroll: true })
   }, [focusKey])
@@ -74,31 +89,90 @@ export function PaneHeader({
       }}
     >
       {navigation}
-      {avatar}
-      <Box sx={isTitleHidden ? VISUALLY_HIDDEN : { flex: 1, minWidth: 0 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-          {titleMark}
-          <Typography
-            variant="h5"
-            component={level === 1 ? 'h1' : 'h2'}
-            noWrap
-            ref={heading}
-            tabIndex={focusKey === undefined ? undefined : -1}
-            sx={{ '&:focus': { outline: 'none' }, minWidth: 0 }}
-          >
-            {title}
-          </Typography>
+      <Box
+        sx={{
+          flex: 1,
+          minWidth: 0,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 1,
+          ...(onTitleClick && {
+            // The button of the title covers the avatar and the subtitle too
+            position: 'relative',
+            mx: -1,
+            px: 1,
+            py: 0.5,
+            borderRadius: '12px',
+            cursor: 'pointer',
+            '&:hover': { backgroundColor: 'action.hover' },
+            '&:has(button:focus-visible)': { outline: 2, outlineOffset: -2 }
+          })
+        }}
+      >
+        {avatar}
+        <Box sx={isTitleHidden ? VISUALLY_HIDDEN : { flex: 1, minWidth: 0 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+            {titleMark}
+            <Typography
+              variant="h5"
+              component={level === 1 ? 'h1' : 'h2'}
+              noWrap
+              ref={heading}
+              tabIndex={focusKey === undefined ? undefined : -1}
+              sx={{ '&:focus': { outline: 'none' }, minWidth: 0 }}
+            >
+              {onTitleClick ? (
+                // A button in the heading, not around it: a heading may not
+                // sit in a button; its area stretches over the whole block
+                <Box
+                  component="button"
+                  type="button"
+                  data-testid="pane-title-button"
+                  // The name stays the title (that of the heading too); what a
+                  // press does is its description
+                  aria-describedby={titleActionLabel ? actionId : undefined}
+                  onClick={onTitleClick}
+                  sx={{
+                    all: 'unset',
+                    cursor: 'pointer',
+                    // A target of 24 px at least (WCAG 2.5.8)
+                    display: 'inline-block',
+                    minHeight: 24,
+                    lineHeight: '24px',
+                    maxWidth: '100%',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    verticalAlign: 'middle',
+                    '&::after': {
+                      content: '""',
+                      position: 'absolute',
+                      inset: 0
+                    }
+                  }}
+                >
+                  {title}
+                </Box>
+              ) : (
+                title
+              )}
+            </Typography>
+          </Box>
+          {subtitle ? (
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              component="p"
+              noWrap
+            >
+              {subtitle}
+            </Typography>
+          ) : null}
+          {onTitleClick && titleActionLabel ? (
+            <Box component="span" id={actionId} sx={VISUALLY_HIDDEN}>
+              {titleActionLabel}
+            </Box>
+          ) : null}
         </Box>
-        {subtitle ? (
-          <Typography
-            variant="caption"
-            color="text.secondary"
-            component="p"
-            noWrap
-          >
-            {subtitle}
-          </Typography>
-        ) : null}
       </Box>
       {actions}
     </Box>

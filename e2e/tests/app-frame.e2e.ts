@@ -55,13 +55,16 @@ test('the app bar and the rail frame the chat, their buttons wired or disabled',
     () => document.documentElement.scrollHeight - window.innerHeight
   )
   expect(overflow).toBe(0)
-  // A side pane taller than the window scrolls itself, not the page (the
-  // card once hid its overflow)
+  // The info panel, taller than the window, scrolls itself, not the page
+  // (the card once hid its overflow)
   await fixtures.browser.setViewport({ width: 1280, height: 480 })
   await showRoomInfo(fixtures)
   await expect(screen.getByTestId('info-panel')).toBeVisible()
   const pane = await fixtures.browser.evaluate(() => {
-    const side = document.querySelector<HTMLElement>('[role="complementary"]')
+    // Its body, under its header
+    const side = document.querySelector<HTMLElement>(
+      '[data-testid="info-panel"] > :last-child'
+    )
     if (!side) return null
     side.scrollTop = side.scrollHeight
     return {

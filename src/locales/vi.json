@@ -213,7 +213,11 @@
     "pinned": "Tin nhắn đã ghim",
     "jumpToDate": "Đến ngày",
     "date": "Ngày",
-    "go": "Đi"
+    "go": "Đi",
+    "more": "Tùy chọn khác",
+    "message": "Tin nhắn",
+    "noDescription": "Không có mô tả",
+    "membersTab": "Thành viên"
   },
   "security": {
     "banner": "Thiết bị này chưa được xác minh: một số tin nhắn không đọc được.",

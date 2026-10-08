@@ -37,7 +37,8 @@ for (const width of [320, 640]) {
     await expectNoAxeViolations(browser)
 
     // Its details, then back to the conversation and to the list
-    await screen.getByRole('button', { name: 'Show room info' }).click()
+    // A press on the header of the room
+    await screen.getByTestId('pane-title-button').click()
     // Shown at once, loading if the room is not there yet: never an empty pane
     await expect(screen.getByTestId('info-panel')).toBeVisible()
     await expect(screen.getByTestId('timeline')).toBeHidden()

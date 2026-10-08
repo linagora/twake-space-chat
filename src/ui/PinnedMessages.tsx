@@ -17,9 +17,12 @@ import { useI18n } from './useI18n'
 
 /** The pinned messages of a room, in its info panel; a click shows one. */
 export function PinnedMessages({
-  roomId
+  roomId,
+  onShown
 }: {
   roomId: string
+  /** A message opened: the info panel gives way to the conversation. */
+  onShown: () => void
 }): ReactElement | null {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
@@ -40,6 +43,7 @@ export function PinnedMessages({
                   roomId,
                   input: 'pointer'
                 })
+                onShown()
               }}
             >
               <ListItemText
