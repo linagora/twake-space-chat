@@ -41,28 +41,17 @@ function pushDisplay(n, now = Date.now()) {
   return { title, body: text || n.body || 'New message' }
 }
 
-/** The room a frame of Twake Space shows (`/embed/rooms/:roomId`), or null. */
-function embeddedRoomId(url) {
-  const match = /^\/embed\/rooms\/([^/?#]+)/.exec(new URL(url).pathname)
-  return match ? decodeURIComponent(match[1]) : null
-}
-
 const isEmbedded = url => new URL(url).pathname.startsWith('/embed/')
 
 /**
  * A window of the app tells this push itself: a visible tab notifies (or
- * shows the room). A hidden tab may be frozen by the browser, and a frame of
- * Twake Space never notifies (D39): they leave it to the worker, unless the
- * frame is focused on that very room.
+ * shows the room), and a frame of a visible Twake Space asks Space to show
+ * it, which opens the space on a click (D114); a call rings there too
+ * (D110). A hidden page may be frozen by the browser: it leaves it to the
+ * worker.
  */
-function isToldByWindow(windows, roomId, isCall = false) {
-  return windows.some(window =>
-    isEmbedded(window.url)
-      ? // A call rings in any frame of a visible Twake Space (D110)
-        (isCall && window.visibilityState === 'visible') ||
-        (window.focused && embeddedRoomId(window.url) === roomId)
-      : window.visibilityState === 'visible'
-  )
+function isToldByWindow(windows) {
+  return windows.some(window => window.visibilityState === 'visible')
 }
 
 /** The tab a click opens the room in: focused, else visible, else any. */

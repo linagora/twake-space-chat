@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router'
 
 import { Alert, Button } from '@linagora/twake-mui'
 
+import { spaceOfRoom } from '@/domain/room'
 import { CallInvite } from '@/ds/CallInvite/CallInvite'
 
 import { PersonAvatar } from '../PersonAvatar'
@@ -135,9 +136,7 @@ export function IncomingCallBanner({
   const name = isGroup ? (caller?.name ?? callerId ?? roomName) : roomName
   const inRoom = isGroup && name !== roomName
   // Its space, which Twake Space opens on a click on the notification
-  const spaceId = ringingRoom?.isSpace
-    ? ringingRoom.id
-    : ringingRoom?.parentSpaceIds[0]
+  const spaceId = ringingRoom ? spaceOfRoom(ringingRoom) : undefined
   // The ring, and a notification of the system when the app is not looked
   // at (D106), until the call is answered, declined or over
   // A group waits for its caller, not to ring twice

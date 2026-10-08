@@ -12,11 +12,7 @@ interface WindowClient {
 const { pushDisplay, isToldByWindow, windowToOpen } =
   globalThis as typeof globalThis & {
     pushDisplay: (n: Record<string, unknown>, now?: number) => Display | null
-    isToldByWindow: (
-      windows: WindowClient[],
-      roomId: string,
-      isCall?: boolean
-    ) => boolean
+    isToldByWindow: (windows: WindowClient[]) => boolean
     windowToOpen: (windows: WindowClient[]) => WindowClient | null
   }
 
@@ -120,37 +116,25 @@ describe('pushDisplay', () => {
 })
 
 describe('isToldByWindow', () => {
-  it('leaves a call to a visible Twake Space, whose frame rings it (D110)', () => {
-    const frame = tab('/embed/rooms/%21space%3Ax', 'visible')
-    expect(isToldByWindow([frame], '!a', true)).toBe(true)
-    expect(
-      isToldByWindow([tab('/embed/rooms/%21space%3Ax', 'hidden')], '!a', true)
-    ).toBe(false)
-  })
-
   it('leaves the push to the worker with every tab closed', () => {
-    expect(isToldByWindow([], '!a')).toBe(false)
+    expect(isToldByWindow([])).toBe(false)
   })
 
   it('leaves it to a visible tab, which notifies by itself', () => {
-    expect(isToldByWindow([tab('/rooms/x', 'visible')], '!a')).toBe(true)
+    expect(isToldByWindow([tab('/rooms/x', 'visible')])).toBe(true)
   })
 
   it('shows it for a hidden tab, which the browser may have frozen', () => {
-    expect(isToldByWindow([tab('/', 'hidden')], '!a')).toBe(false)
+    expect(isToldByWindow([tab('/', 'hidden')])).toBe(false)
   })
 
-  it('shows it while a frame of Twake Space is open, which never notifies', () => {
-    expect(
-      isToldByWindow([tab('/embed/rooms/%21space%3Ax', 'visible')], '!a')
-    ).toBe(false)
-    // Unless the user is in that very room, in the frame
-    expect(
-      isToldByWindow(
-        [tab('/embed/rooms/%21space%3Ax', 'visible', true)],
-        '!space:x'
-      )
-    ).toBe(true)
+  it('leaves it to a visible Twake Space, whose frame asks Space to show it (D114)', () => {
+    expect(isToldByWindow([tab('/embed/rooms/%21space%3Ax', 'visible')])).toBe(
+      true
+    )
+    expect(isToldByWindow([tab('/embed/rooms/%21space%3Ax', 'hidden')])).toBe(
+      false
+    )
   })
 })
 

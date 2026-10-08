@@ -3,7 +3,7 @@ import { credentials, expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { signIn } from './flows'
-import { createRoom, putInSpace } from './rooms'
+import { bobSays, createRoom, putInSpace } from './rooms'
 import { FRAME, OVERLAY, SPACE_PAGE, spacePage } from './space'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
@@ -446,4 +446,58 @@ test('the frame of Twake Space joins the client of an open tab of Chat', async f
     timeout: 30_000
   })
   await expect(chat.getByTestId('other-tab')).toHaveCount(0)
+})
+
+test('in Twake Space, a message elsewhere is notified by Space, which opens its space (D114)', async fixtures => {
+  const { app, browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const shownId = await createRoom(`Shown ${stamp}`, 'Shown in Space')
+  const otherId = await createRoom(`Elsewhere ${stamp}`, 'Not shown')
+  const otherSpaceId = await putInSpace(`Space of ${stamp}`, otherId)
+  // A Twake Space that writes on its page the notifications Chat asks for
+  await browser.route('**/twake-space-e2e/notify', route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      body: `<!doctype html><html lang="en"><title>Twake Space</title>
+<script>
+const hello = target => target.postMessage({ type: 'twake-embed:hello' }, location.origin)
+addEventListener('message', event => {
+  if (event.origin !== location.origin) return
+  if (event.data?.type === 'twake-embed:ready' && event.source) hello(event.source)
+  if (event.data?.type === 'twake-embed:notification') {
+    document.body.dataset.notification = event.data.title + ' - ' + event.data.body
+    document.body.dataset.resource = event.data.resourceId ?? ''
+  }
+})
+</script>
+<body style="margin:0"><main><h1>Space</h1>
+<iframe title="Chat" style="border:0;width:80vw;height:80vh"
+  sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-downloads"
+  onload="hello(this.contentWindow)"
+  src="/embed/rooms/${encodeURIComponent(shownId)}"></iframe></main></body></html>`
+    })
+  )
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  await app.open('/twake-space-e2e/notify')
+  const chat = browser.frameLocator('iframe[title="Chat"]')
+  await expect(chat.getByTestId('timeline')).toContainText('Shown in Space', {
+    timeout: 30_000
+  })
+  // The user works elsewhere in Space
+  await browser.locator('h1').click()
+  await bobSays(otherId, `news ${stamp}`)
+
+  // Space shows it, with the space of the room to open on a click
+  await expect(browser.locator('body')).toHaveAttribute(
+    'data-notification',
+    new RegExp(`Elsewhere ${stamp} - news ${stamp}$`),
+    { timeout: 30_000 }
+  )
+  await expect(browser.locator('body')).toHaveAttribute(
+    'data-resource',
+    otherSpaceId
+  )
 })
