@@ -483,6 +483,7 @@ export function ChatPane({
                   : formatShortDate(listedRoom.createdAt)
               }
               title={t('chat.channelCreated', { name: listedRoom.name })}
+              description={t('chat.broadcastExplainer')}
               onClick={focusComposer}
               action={
                 permissions?.canInvite ? (

@@ -2151,3 +2151,10 @@ take the plain background of the theme, without the paper and drawings of
 Twake Chat (`src/ds/wallpaper.ts`). The page marks its root
 (`data-embedded`, `src/app/main.tsx`) once, as being framed is known when
 the page loads. The standalone app keeps its wallpaper.
+
+## D100. The empty broadcast channel says what it is for (decided, 2026-10-08)
+
+Asked by Clément: the empty state of a broadcast channel explains, under its
+name, that it shares news with its followers and that only the owner and
+moderators post in it (`chat.broadcastExplainer`). The button that invites
+followers stays its call to action, shown to whoever may invite.

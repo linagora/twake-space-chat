@@ -88,6 +88,7 @@
     "noMessages": "Noch keine Nachricht",
     "channelCreated": "Der Kanal „%{name}“ wurde erstellt",
     "inviteFollowers": "Follower einladen",
+    "broadcastExplainer": "Ein Broadcast-Kanal teilt Neuigkeiten mit seinen Followern. Nur der Eigentümer und die Moderatoren schreiben darin; die Follower lesen die Nachrichten.",
     "undecryptable": "Diese Nachricht kann auf diesem Gerät noch nicht gelesen werden.",
     "undecryptableHelp": "Verifizieren Sie dieses Gerät mit Ihrem Wiederherstellungsschlüssel, um sie zu lesen.",
     "notice": {

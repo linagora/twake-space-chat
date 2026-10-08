@@ -23,6 +23,7 @@ const CARD_SX = {
 export function EmptyConversation({
   title,
   hint,
+  description,
   onClick,
   action
 }: {
@@ -30,6 +31,8 @@ export function EmptyConversation({
   title: string
   /** « Send a message or tap the greeting ». */
   hint: string
+  /** A paragraph under the title: what the conversation is for. */
+  description?: string
   onClick: () => void
   /**
    * A button under the title. The card then is no button itself: a button
@@ -54,6 +57,11 @@ export function EmptyConversation({
       <Typography variant="h4" component="p" sx={{ fontWeight: 700 }}>
         {title}
       </Typography>
+      {description ? (
+        <Typography variant="body2" color="text.secondary">
+          {description}
+        </Typography>
+      ) : null}
     </>
   )
   return (
