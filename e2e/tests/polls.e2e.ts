@@ -74,6 +74,23 @@ test('alice creates a poll, bob and alice vote, alice ends it', async fixtures =
   await expect(row.getByTestId('room-preview')).toHaveText(question)
 })
 
+test('a poll cannot be edited', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Poll edit ${stamp}`
+  const question = `Edit ${stamp}?`
+  await createRoom(name, 'Who is hungry')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  await createPoll(screen, question, ['Pizza', 'Sushi'])
+  const mine = screen.getByTestId('message').filter({ hasText: question })
+  await expect(mine.getByTestId('poll')).toBeVisible()
+  await mine.getByTestId('message-hover').hover()
+  await mine.getByTestId('message-more').click()
+  await expect(screen.getByTestId('message-edit')).toHaveCount(0)
+})
+
 test('a space takes a poll too: it is also a channel', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())

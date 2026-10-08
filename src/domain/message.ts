@@ -164,6 +164,7 @@ export function isEditable(message: Message): boolean {
   return (
     message.isOwn &&
     !message.attachment &&
+    !message.poll &&
     !message.undecryptable &&
     !message.notice
   )
