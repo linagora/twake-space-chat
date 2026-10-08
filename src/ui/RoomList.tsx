@@ -241,7 +241,7 @@ export function RoomList(): ReactElement {
     entry =>
       matches(entry) &&
       entry.room.id !== assistantRoomId &&
-      // The Broadcasts have their own list, apart from the discussions (D88)
+      // The Broadcasts have their own list, apart from the discussions (D89)
       entry.room.isPage !== true &&
       isInView(entry, view, selectedId)
   )
@@ -557,7 +557,7 @@ export function RoomList(): ReactElement {
             setCreateMenu(null)
           }}
         >
-          {/* A Broadcast is made from the Broadcasts of the rail (D88) */}
+          {/* A Broadcast is made from the Broadcasts of the rail (D89) */}
           {CREATE_KINDS.filter(kind => kind !== 'page').map(kind => (
             <MenuItem
               key={kind}

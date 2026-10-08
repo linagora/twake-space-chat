@@ -111,7 +111,7 @@ curl -fsS -X POST http://127.0.0.1:8008/_matrix/client/v3/login \
 node scripts/seed.mjs
 node scripts/seed-encryption.mjs
 
-# The public pages of the Broadcasts (D88), as the account @pages:localhost
+# The public pages of the Broadcasts (D89), as the account @pages:localhost
 register_user pages pages-password --no-admin
 PAGES_TOKEN=$(curl -fsS -X POST http://127.0.0.1:8008/_matrix/client/v3/login \
   -H 'Content-Type: application/json' \

@@ -102,7 +102,7 @@ point) are in `DECISION.md`: read it first.
   well-known, `ChatApp.channelSuggestions`) is invited to the spaces and
   rooms of a space the app creates; its membership is the per-channel switch
   (`ui/RoomSuggestionsSection`), never offered for a direct or encrypted room.
-- **Broadcasts** (DECISION.md D88): a room typed `app.twake.chat.page` in
+- **Broadcasts** (DECISION.md D89): a room typed `app.twake.chat.page` in
   its `m.room.create` (`Room.isPage`), listed under « Broadcasts » of the
   rail, never with the discussions. An open one has an address `#slug` and a
   public web page, served by the separate service `broadcast-pages/`

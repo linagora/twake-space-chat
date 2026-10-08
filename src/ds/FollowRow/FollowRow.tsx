@@ -1,6 +1,6 @@
 // Local design system: a page to follow in a list, at the measures of a room
 // row (32 px avatar, 56 px high, same margins and type): its picture, its
-// name, a line under it, and its action on the right (D88). Candidate for
+// name, a line under it, and its action on the right (D89). Candidate for
 // twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 

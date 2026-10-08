@@ -19,7 +19,7 @@ function slugOf(alias: string): string {
 }
 
 /**
- * What a Broadcast adds to the info of its room (DECISION.md D88): the link
+ * What a Broadcast adds to the info of its room (DECISION.md D89): the link
  * of its public page, its cover and colour, and the requests to follow it.
  * Null for any other room.
  */

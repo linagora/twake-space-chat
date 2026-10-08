@@ -25,7 +25,7 @@ const stateOf = (
 ): ICreateRoomStateEvent[] => options.initial_state ?? []
 
 describe('buildCreateRoomOptions (DECISION.md D17)', () => {
-  it('makes an open Broadcast public, readable by anyone, at its address (D88)', () => {
+  it('makes an open Broadcast public, readable by anyone, at its address (D89)', () => {
     const options = buildCreateRoomOptions({
       name: 'Le Figaro',
       topic: '',

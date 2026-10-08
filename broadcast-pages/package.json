@@ -1,7 +1,7 @@
 {
   "name": "broadcast-pages",
   "private": true,
-  "description": "The public web pages of the Broadcasts of Twake Chat (DECISION.md D88)",
+  "description": "The public web pages of the Broadcasts of Twake Chat (DECISION.md D89)",
   "type": "module",
   "engines": {
     "node": ">=20"

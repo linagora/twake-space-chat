@@ -49,7 +49,7 @@ export default {
                 TWAKE_SPACE_URL: 'http://127.0.0.1:3100/',
                 // « Send an e-mail » of a profile opens there (never loaded)
                 TWAKE_MAIL_URL: 'https://mail.twake.test',
-                // The public pages of the Broadcasts (D88), docker-compose.yaml
+                // The public pages of the Broadcasts (D89), docker-compose.yaml
                 PUBLIC_PAGES_URL: 'http://127.0.0.1:8095',
                 // Never the production gateway: nothing listens on port 9
                 PUSH_GATEWAY_URL: 'http://127.0.0.1:9/_matrix/push/v1/notify'

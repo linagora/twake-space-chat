@@ -104,7 +104,7 @@ describe('canSetReadOnly', () => {
   })
 })
 
-describe('the address of a Broadcast (D88)', () => {
+describe('the address of a Broadcast (D89)', () => {
   it('is made of its name, without accents nor signs', () => {
     expect(suggestSlug('Le Figaro !')).toBe('le-figaro')
     expect(suggestSlug('  Été à Paris  ')).toBe('ete-a-paris')

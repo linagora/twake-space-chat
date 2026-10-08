@@ -39,7 +39,7 @@ export interface AppConfig {
   twakeProxyUrl: string | null
   /** Twake Mail, where « Send an e-mail » of a profile opens; null: none. */
   twakeMailUrl: string | null
-  /** The service of the public pages of the Broadcasts (D88); null: no link. */
+  /** The service of the public pages of the Broadcasts (D89); null: no link. */
   publicPagesUrl: string | null
   /** The Twake SSO, for the services that want its token (Drive); null: none. */
   sso: { url: string; clientId: string } | null

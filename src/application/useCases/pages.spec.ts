@@ -16,7 +16,7 @@ const setup = (): {
   analytics: new InMemoryAnalytics()
 })
 
-describe('createRoom of a Broadcast (D88)', () => {
+describe('createRoom of a Broadcast (D89)', () => {
   it('refuses an open Broadcast whose address is not lowercase letters, digits and dashes', async () => {
     const deps = setup()
 

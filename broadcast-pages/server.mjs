@@ -1,4 +1,4 @@
-// The public web pages of the Broadcasts (DECISION.md D88): `/b/<slug>` for
+// The public web pages of the Broadcasts (DECISION.md D89): `/b/<slug>` for
 // an open Broadcast, its media, `/sitemap.xml` and `/robots.txt`. Read only:
 // following, posting and reacting happen in Twake Chat.
 import { createServer } from 'node:http'

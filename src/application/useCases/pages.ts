@@ -15,7 +15,7 @@ import {
 
 import { tracked } from './tracked'
 
-// The Broadcasts (DECISION.md D88): pages people follow, apart from the
+// The Broadcasts (DECISION.md D89): pages people follow, apart from the
 // discussions
 
 interface Deps {
