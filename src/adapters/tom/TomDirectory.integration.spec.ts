@@ -21,10 +21,13 @@ describe('TomDirectory on a real ToM server', () => {
   it('finds a person of the LDAP directory who has an account', async () => {
     const contacts = await (await makeDirectory()).fetchContacts('bob')
 
-    // Other accounts match too: @bot_bob, the assistant ToM gives bob (D27)
     expect(
       contacts.find(contact => contact.userId === '@bob:localhost')
     ).toMatchObject({ firstName: 'Bob', lastName: 'Durand' })
+    // ToM matches @bot_bob, the assistant of bob, too: left out (DECISION.md D79)
+    expect(contacts.some(contact => contact.userId.startsWith('@bot_'))).toBe(
+      false
+    )
   })
 
   it('finds nobody for a name nobody has', async () => {
