@@ -4,6 +4,7 @@ import { expect } from 'e2e'
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, showRoomInfo, signIn } from './flows'
 import {
+  alicePins,
   bobBroadcastAliceJoined,
   bobReads,
   bobReadsAll,
@@ -96,6 +97,58 @@ test('a user pins a message, finds it from the banner and the info panel, then u
   await message.getByTestId('message-more').click()
   await screen.getByTestId('message-pin').click()
   await expect(banner).toHaveCount(0)
+})
+
+test('a click on the pinned banner scrolls to a message far back, each time', async fixtures => {
+  const { browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Far pin ${stamp}`
+  const roomId = await createRoom(name, 'Start of the story')
+  const pinnedId = await bobSays(roomId, `the far pin ${stamp}`)
+  // Two pages of history after it: out of what the room first loads
+  for (let index = 0; index < 60; index += 1) {
+    await bobSays(roomId, `later ${String(index)}`)
+  }
+  await alicePins(roomId, [pinnedId])
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const banner = screen.getByTestId('pinned-banner')
+  await expect(banner).toContainText(`the far pin ${stamp}`, {
+    timeout: 30_000
+  })
+  // Whether the pinned message is inside the timeline, on the screen
+  const onScreen = (): Promise<boolean> =>
+    browser.evaluate((wanted: string) => {
+      const timeline = document.querySelector('[data-testid="timeline"]')
+      const message = [
+        ...document.querySelectorAll('[data-testid="message"]')
+      ].find(element => element.textContent?.includes(wanted))
+      if (!timeline || !message) return false
+      const box = message.getBoundingClientRect()
+      const view = timeline.getBoundingClientRect()
+      return box.bottom > view.top && box.top < view.bottom
+    }, `the far pin ${stamp}`)
+  // Read back while it loads, and still there once the pages settled
+  const staysOnScreen = async (): Promise<void> => {
+    await expect.poll(onScreen, { timeout: 30_000 }).toBe(true)
+    await browser.evaluate(
+      () => new Promise(resolve => setTimeout(() => resolve(true), 1500))
+    )
+    expect(await onScreen()).toBe(true)
+  }
+
+  await banner.click()
+  await staysOnScreen()
+
+  // The reader goes back down; the same pin brings them back to it
+  await browser.evaluate(() => {
+    const timeline = document.querySelector('[data-testid="timeline"]')
+    if (timeline) timeline.scrollTop = timeline.scrollHeight
+    return true
+  })
+  await expect.poll(onScreen).toBe(false)
+  await banner.click()
+  await staysOnScreen()
 })
 
 test('a user forwards a message to another conversation', async fixtures => {

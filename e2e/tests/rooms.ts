@@ -457,6 +457,19 @@ export async function aliceSays(roomId: string, text: string): Promise<string> {
   return send(await login('alice'), roomId, text)
 }
 
+/** Alice, who created the room, pins these messages. */
+export async function alicePins(
+  roomId: string,
+  eventIds: readonly string[]
+): Promise<void> {
+  await call(
+    'PUT',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/state/m.room.pinned_events/`,
+    await login('alice'),
+    { pinned: eventIds }
+  )
+}
+
 /** Bob reacts to a message with `key`. */
 export async function bobReacts(
   roomId: string,
