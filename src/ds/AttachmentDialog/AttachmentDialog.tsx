@@ -57,7 +57,7 @@ export function AttachmentDialog({
   const [caption, setCaption] = useState(initialCaption)
   const [caret, setCaret] = useState(initialCaption.length)
   const [picked, setPicked] = useState<ComposerSuggestion[]>([])
-  const input = useRef<HTMLInputElement>(null)
+  const input = useRef<HTMLTextAreaElement>(null)
   const suggestions = useSuggestions({
     triggers,
     text: caption,
@@ -155,11 +155,14 @@ export function AttachmentDialog({
               label={captionLabel}
               value={caption}
               fullWidth
+              // Grows with the caption, so the whole text shows (Quentin)
+              multiline
+              maxRows={8}
               // The dialog exists to write it: the caret goes there, after
               // what the composer held
               autoFocus
               margin="dense"
-              inputRef={(element: HTMLInputElement | null) => {
+              inputRef={(element: HTMLTextAreaElement | null) => {
                 if (element && !input.current) {
                   element.setSelectionRange(caption.length, caption.length)
                 }
@@ -175,15 +178,27 @@ export function AttachmentDialog({
                       'aria-activedescendant': `${suggestions.listId}-${String(suggestions.activeIndex)}`
                     })
                   }),
-                  onSelect: (event: SyntheticEvent<HTMLInputElement>) => {
-                    setCaret(event.currentTarget.selectionStart ?? 0)
+                  onSelect: (event: SyntheticEvent<HTMLTextAreaElement>) => {
+                    setCaret(event.currentTarget.selectionStart)
                   }
                 }
               }}
               onKeyDown={event => {
                 // Enter picks a suggestion before it sends the form, Escape
                 // closes the list and not the dialog
-                if (suggestions.handleKey(event)) event.stopPropagation()
+                if (suggestions.handleKey(event)) {
+                  event.stopPropagation()
+                  return
+                }
+                // Enter sends, as in the composer; Shift+Enter goes to a new line
+                if (
+                  event.key === 'Enter' &&
+                  !event.shiftKey &&
+                  !event.nativeEvent.isComposing
+                ) {
+                  event.preventDefault()
+                  event.currentTarget.closest('form')?.requestSubmit()
+                }
               }}
               onChange={event => {
                 setCaption(event.target.value)
