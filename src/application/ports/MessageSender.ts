@@ -13,12 +13,14 @@ export interface MessageSender {
   /**
    * Uploads the file, encrypted in an encrypted room, and sends it.
    * `threadId`: sent as a reply of that thread; null in the main timeline.
+   * `replyToId`: the message it answers (quoted); null for none.
    * `onProgress`: called as the bytes go up.
    */
   saveAttachment(
     roomId: string,
     file: AttachmentUpload,
     threadId: string | null,
+    replyToId: string | null,
     onProgress?: (progress: UploadProgress) => void
   ): Promise<Result<SendAttachmentError>>
   saveMessage(

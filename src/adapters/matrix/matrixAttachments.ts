@@ -181,9 +181,15 @@ export async function sendAttachment(
   file: AttachmentUpload,
   isRoomEncrypted: boolean,
   threadId: string | null = null,
+  replyToId: string | null = null,
   onProgress?: (progress: UploadProgress) => void
 ): Promise<void> {
-  const content = buildContent(file)
+  const content = {
+    ...buildContent(file),
+    ...(replyToId
+      ? { 'm.relates_to': { 'm.in_reply_to': { event_id: replyToId } } }
+      : {})
+  }
   // The server counts the bytes it receives: of the encrypted file in an
   // encrypted room, a few more than the file itself
   const progressHandler = (progress: UploadProgress): void => {

@@ -1894,3 +1894,17 @@ Drop the patch once a release holds the PR. A device has one local trust
 state: blocking replaces a local verification and `setDeviceVerified`
 replaces a block.
 Events: `device_block_changed`, `device_block_failed`.
+
+## D88. An attachment sent during a reply answers the quoted message (decided by Clément, 2026-10-08)
+
+Asked by Clément: with a message quoted in the composer, a photo or a file
+went out alone and the quote was lost.
+
+- The file sent while a reply is in progress carries the same relation as a
+  text reply (`m.in_reply_to` in its content, `replyToId` of `saveAttachment`).
+  The id is taken when the user confirms the file, and the reply ends then,
+  as after a text.
+- A quoted message still on its way has a local id: it waits for its server
+  id (`sentEventId`), as the other relations do.
+- In a thread nothing changes: replies there have no quote, the file goes
+  into the thread.
