@@ -1,5 +1,6 @@
 import {
   canManageMember,
+  canSetReadOnly,
   computeRole,
   isRoomOwner,
   NO_PERMISSIONS,
@@ -73,5 +74,30 @@ describe('canManageMember', () => {
     expect(canManageMember(member(50), moderator, false)).toBe(false)
     expect(canManageMember(member(100), moderator, false)).toBe(false)
     expect(canManageMember(member(0), NO_PERMISSIONS, false)).toBe(false)
+  })
+})
+
+describe('canSetReadOnly', () => {
+  const member: RoomMemberDetail = {
+    userId: '@bob:t',
+    name: 'Bob',
+    avatarUrl: null,
+    powerLevel: 0,
+    role: 'member',
+    isInvited: false,
+    isBot: false,
+    isReadOnly: false,
+    isCreator: false
+  }
+  const admin = { ...NO_PERMISSIONS, canSetLevels: true, ownPowerLevel: 100 }
+
+  it('is offered in a room where members post', () => {
+    expect(canSetReadOnly(member, admin, false)).toBe(true)
+  })
+
+  it('is not offered in a broadcast room, where members cannot post anyway', () => {
+    expect(canSetReadOnly(member, { ...admin, readOnlyLevel: 49 }, false)).toBe(
+      false
+    )
   })
 })

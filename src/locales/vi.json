@@ -748,6 +748,13 @@
     "copied": "Đã sao chép khóa khôi phục vào bộ nhớ tạm.",
     "failed": "Không thể sao chép khóa khôi phục."
   },
+  "contactsVisibility": {
+    "title": "Ai có thể xem e-mail và số điện thoại của tôi",
+    "private": "Không ai",
+    "contacts": "Danh bạ của tôi",
+    "public": "Mọi người",
+    "failed": "Không lưu được lựa chọn."
+  },
   "profileSettings": {
     "title": "Hồ sơ",
     "copyId": "Sao chép Matrix ID",

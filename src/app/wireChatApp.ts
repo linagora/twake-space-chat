@@ -13,6 +13,7 @@ import { MeetActions } from '@/adapters/meet/MeetActions'
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { TwakeProxyGifs } from '@/adapters/proxy/TwakeProxyGifs'
 import { TomBotProvisioning } from '@/adapters/tom/TomBotProvisioning'
+import { TomContactsVisibility } from '@/adapters/tom/TomContactsVisibility'
 import { TomDirectory } from '@/adapters/tom/TomDirectory'
 import { TomRecoveryVault } from '@/adapters/tom/TomRecoveryVault'
 import { TomUserSettings } from '@/adapters/tom/TomUserSettings'
@@ -81,6 +82,13 @@ export function wireChatApp(
             getAuthorizationHeader
           )
         : undefined,
+    contactsVisibility: tomUrl
+      ? new TomContactsVisibility(
+          tomUrl,
+          credentials.userId,
+          getAuthorizationHeader
+        )
+      : undefined,
     commonSettingsUrl: services.commonSettings
       ? commonSettingsUrlFor(services.commonSettings, credentials.userId)
       : null,

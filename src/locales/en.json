@@ -748,6 +748,13 @@
     "copied": "Recovery key copied to the clipboard.",
     "failed": "The recovery key could not be copied."
   },
+  "contactsVisibility": {
+    "title": "Who can see my e-mail and phone",
+    "private": "Nobody",
+    "contacts": "My contacts",
+    "public": "Everyone",
+    "failed": "The choice was not saved."
+  },
   "profileSettings": {
     "title": "Profile",
     "copyId": "Copy the Matrix id",
