@@ -1,0 +1,148 @@
+import { useQuery } from '@tanstack/react-query'
+import { useEffect, useRef, type ReactElement } from 'react'
+
+import { Typography } from '@linagora/twake-mui'
+
+import { DropZone } from '@/ds/DropZone/DropZone'
+import { Loading } from '@/ds/Loading/Loading'
+import { Stack } from '@/ds/Stack/Stack'
+import { Timeline } from '@/ds/Timeline/Timeline'
+
+import { ConversationComposer } from './ConversationComposer'
+import { MessageRun } from './MessageRun'
+import { MessageSelectionBar } from './MessageSelectionBar'
+import { useChatApp } from './chatAppContext'
+import { describeError } from './describeError'
+import { draftKey } from './drafts'
+import { useCommandSuggestions } from './useCommandSuggestions'
+import { useConversationUploads } from './useConversationUploads'
+import { useI18n } from './useI18n'
+import { useMessageActions } from './useMessageActions'
+
+/**
+ * The replies of a thread and its composer: in the window of a thread (D3),
+ * or beside the call it is the chat of (D105).
+ */
+export function ThreadConversation({
+  roomId,
+  threadId,
+  problem,
+  onProblem,
+  onOpenProfile
+}: {
+  roomId: string
+  threadId: string
+  problem: string | null
+  onProblem: (problem: string | null) => void
+  onOpenProfile: (userId: string, source: 'author' | 'mention') => void
+}): ReactElement {
+  const { t } = useI18n()
+  const { app, accountKey } = useChatApp()
+  const scroller = useRef<HTMLDivElement>(null)
+  const { data: messages } = useQuery({
+    queryKey: ['thread', accountKey, roomId, threadId],
+    queryFn: () => app.threads.fetchThreadMessages(roomId, threadId)
+  })
+
+  // A reply of the user brings the thread down; one of others, only a
+  // reader who is at the bottom
+  const atBottom = useRef(true)
+  const lastId = messages?.at(-1)?.id
+  const isLastOwn = messages?.at(-1)?.isOwn ?? false
+  useEffect(() => {
+    const element = scroller.current
+    if (element && (atBottom.current || isLastOwn)) {
+      atBottom.current = true
+      element.scrollTop = element.scrollHeight
+    }
+  }, [lastId])
+
+  // Replies of a thread follow each other: no quote inside it
+  const botCommands = useCommandSuggestions(roomId)
+  const messageActions = useMessageActions(
+    roomId,
+    onProblem,
+    async (text, _replyToId, mentions) => {
+      onProblem(null)
+      const result = await app.threads.replyInThread(roomId, threadId, text, {
+        input: 'keyboard',
+        mentions,
+        commands: botCommands.commands
+      })
+      if (!result.ok) {
+        onProblem(
+          t('chat.sendFailed', { reason: describeError(t, result.error) })
+        )
+      }
+    },
+    false,
+    draftKey(roomId, threadId)
+  )
+
+  const uploads = useConversationUploads({
+    roomId,
+    threadId,
+    report: onProblem,
+    isReady: messages !== undefined,
+    draft: {
+      key: draftKey(roomId, threadId),
+      clear: messageActions.composer.clearDraft
+    }
+  })
+  const { attachments } = uploads
+
+  return (
+    <DropZone label={t('chat.dropToSend')} onDrop={uploads.attach}>
+      <Stack grow>
+        <Timeline
+          label={t('chat.threadTimeline')}
+          scroller={scroller}
+          atBottom={atBottom}
+        >
+          {messages === undefined ? (
+            <Loading label={t('common.loading')} />
+          ) : null}
+          {messages ? (
+            <MessageRun
+              roomId={roomId}
+              messages={messages}
+              actionsFor={messageActions.actionsFor}
+              onOpenProfile={onOpenProfile}
+              selection={messageActions.selection}
+            />
+          ) : null}
+          {attachments.outgoing}
+        </Timeline>
+        {uploads.progress}
+        {problem ? (
+          <Stack paddingX={2}>
+            <Typography variant="body2" color="error" role="alert">
+              {problem}
+            </Typography>
+          </Stack>
+        ) : null}
+        {messageActions.selection.ids ? (
+          <MessageSelectionBar
+            roomId={roomId}
+            messages={messages ?? []}
+            ids={messageActions.selection.ids}
+            onDone={messageActions.selection.stop}
+            notify={messageActions.selection.notify}
+          />
+        ) : (
+          <ConversationComposer
+            roomId={roomId}
+            placeholder={t('chat.replyInThread')}
+            messageActions={messageActions}
+            uploads={uploads}
+            botCommands={botCommands}
+            messages={messages ?? []}
+            report={onProblem}
+          />
+        )}
+        {messageActions.dialog}
+        {uploads.dialogs}
+      </Stack>
+    </DropZone>
+  )
+}

@@ -39,6 +39,8 @@ export interface Message {
    * cannot be read. Absent for any other message.
    */
   question?: AssistantQuestion | 'malformed'
+  /** Opens the thread of a call in a channel (D105). Absent for any other message. */
+  isCallThreadRoot?: true
   /** Epoch milliseconds. */
   sentAt: number
   /** Written by the signed-in user: shown on the right. */

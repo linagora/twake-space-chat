@@ -82,6 +82,9 @@ point) are in `DECISION.md`: read it first.
   A voice room (D61) is typed in its `m.room.create` (`app.twake.chat.voice_room`,
   `Room.isVoice`): its row joins and leaves the call and shows who is in it;
   joining it never rings.
+  Whoever starts a call in a channel (not direct, not voice) sends a marked
+  root (`app.twake.chat.call_thread`): the column beside the call is its
+  thread, the channel a press away (D105, `findCallThread`).
 - **Bots** (DECISION.md D27): a bot is a Matrix account that announces its
   commands in the room (`org.matrix.msc4332.commands`, read by
   `adapters/matrix/botCommands.ts`) or whose id starts with `@bot_` /

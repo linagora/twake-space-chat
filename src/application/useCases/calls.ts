@@ -42,7 +42,12 @@ export interface CallControls {
     roomId: string,
     choice: CallChoice,
     isDirect: boolean,
-    input: InputMethod
+    input: InputMethod,
+    /**
+     * The text of the message that opens the thread of the call, sent when
+     * the user starts a call in a channel (D105).
+     */
+    threadRoot?: string
   ) => Promise<Result<CallError>>
   leave: (input: InputMethod) => Promise<void>
   /**
@@ -200,7 +205,7 @@ export function makeCallControls(deps: {
   }
 
   return {
-    join: async (roomId, choice, isDirect, input) => {
+    join: async (roomId, choice, isDirect, input, threadRoot) => {
       analytics.track({
         name: 'call_started',
         roomId,
@@ -217,6 +222,7 @@ export function makeCallControls(deps: {
       const isVoice = (await roomList.fetchRoomList()).some(
         item => item.room.id === roomId && item.room.isVoice === true
       )
+      const isStarting = (await calls.fetchCallMembers(roomId)).length === 0
       const joined = await calls.saveJoin(roomId, focusUrl, {
         isVideo: choice.withCamera,
         isRinging: !isVoice,
@@ -225,6 +231,13 @@ export function makeCallControls(deps: {
       if (!joined.ok) {
         await callMedia.disconnect()
         return fail(roomId, joined.error)
+      }
+      // The chat of a call in a channel goes to a thread of its own (D105);
+      // a call that does not start never opens one
+      if (threadRoot && isStarting && !isDirect && !isVoice) {
+        await calls
+          .saveCallThreadRoot(roomId, threadRoot)
+          .catch(() => undefined)
       }
       session = {
         roomId,

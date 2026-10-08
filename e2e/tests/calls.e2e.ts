@@ -484,6 +484,57 @@ describe('calls', { serial: true }, () => {
     }
   )
   test(
+    'the chat of a call in a channel goes to a thread of the channel (D105)',
+    { timeout: 300_000 },
+    async fixtures => {
+      const { app, browser, screen } = fixtures
+      const stamp = String(Date.now())
+      const roomId = await createRoom(`Standup ${stamp}`, 'Standup at ten')
+      await aliceSignedIn(fixtures)
+      await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+      // Alice starts the call: no one in it yet
+      await screen.getByTestId('start-call').click({ timeout: 30_000 })
+      await screen.getByTestId('join-call').click()
+      await expect(screen.getByTestId('call-stage')).toBeVisible({
+        timeout: 30_000
+      })
+      // The column beside the call is the thread of the call
+      const column = screen.getByTestId('call-conversation')
+      const toggle = screen.getByTestId('call-thread-toggle')
+      await expect(toggle).toHaveText('Show the channel', { timeout: 30_000 })
+      await expect(column).toContainText('Meeting thread')
+      const said = `Can you hear me ${stamp}`
+      const composer = column.getByTestId('composer-input')
+      await composer.fill(said)
+      await composer.press('Enter')
+      await expect(
+        column.getByTestId('message').filter({ hasText: said })
+      ).toBeVisible({ timeout: 30_000 })
+
+      await expectNoAxeViolations(browser)
+
+      // In the channel: the message that opens the thread, with its reply,
+      // never the reply itself
+      await toggle.click()
+      await expect(toggle).toHaveText('Back to the meeting thread')
+      const root = column
+        .getByTestId('message')
+        .filter({ hasText: 'Meeting started at' })
+      await expect(root).toBeVisible({ timeout: 30_000 })
+      // Only the card of the thread quotes the reply
+      const quoting = column.getByTestId('message').filter({ hasText: said })
+      await expect(quoting).toHaveCount(1)
+      await expect(quoting.getByTestId('thread-card')).toContainText(said)
+      await toggle.click()
+      await expect(toggle).toHaveText('Show the channel')
+
+      await screen.getByTestId('leave-call').click()
+      await expect(screen.getByTestId('call-stage')).toHaveCount(0)
+      // Without the call, the room shows the channel
+      await expect(screen.getByTestId('call-thread-toggle')).toHaveCount(0)
+    }
+  )
+  test(
     'inside Twake Space, the call covers its whole page while it lasts',
     { timeout: 300_000 },
     async fixtures => {
