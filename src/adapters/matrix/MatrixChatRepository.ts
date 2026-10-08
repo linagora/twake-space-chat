@@ -30,7 +30,7 @@ import {
 import { type SearchIndex } from '@/application/ports/SearchIndex'
 import { type AttachmentUpload, type UploadProgress } from '@/domain/attachment'
 import { type BotCommand } from '@/domain/botCommand'
-import { type Mention, type RoomMember } from '@/domain/mention'
+import { type Mention } from '@/domain/mention'
 import {
   type Message,
   type MessageReader,
@@ -264,10 +264,6 @@ export class MatrixChatRepository implements ChatRepository {
 
   fetchRoomInfo(roomId: string): Promise<RoomInfo | null> {
     return this.#timelines.fetchRoomInfo(roomId)
-  }
-
-  fetchRoomMembers(roomId: string): Promise<readonly RoomMember[]> {
-    return this.#timelines.fetchRoomMembers(roomId)
   }
 
   fetchTypingNames(roomId: string): Promise<readonly string[]> {

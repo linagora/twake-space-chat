@@ -142,7 +142,7 @@ describe('message actions in an encrypted room of a real Synapse', () => {
 
   it('mentions a member found in the list: the other user counts a mention', async () => {
     const readerId = reader.chat.client.getUserId() ?? ''
-    const members = await author.app.fetchRoomMembers(roomId)
+    const members = await author.app.fetchMembers(roomId)
     const target = members.find(member => member.userId === readerId)
 
     await author.app.sendMessage(
@@ -190,7 +190,7 @@ describe('message actions in an encrypted room of a real Synapse', () => {
 
   it('mentions someone in a thread: they count a mention there', async () => {
     const readerId = reader.chat.client.getUserId() ?? ''
-    const target = (await author.app.fetchRoomMembers(roomId)).find(
+    const target = (await author.app.fetchMembers(roomId)).find(
       member => member.userId === readerId
     )
     await author.app.sendMessage(roomId, 'thread root for mentions', 'keyboard')

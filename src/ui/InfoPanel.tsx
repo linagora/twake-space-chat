@@ -49,7 +49,7 @@ import { useChatApp } from './chatAppContext'
 import {
   chatKeys,
   chatViewQuery,
-  memberDetailsQuery,
+  membersQuery,
   permissionsQuery,
   roomListQuery,
   sharedContentQuery
@@ -151,9 +151,7 @@ export function InfoPanel({
   const { data: permissions } = useQuery(
     permissionsQuery(app, accountKey, roomId)
   )
-  const { data: members = [] } = useQuery(
-    memberDetailsQuery(app, accountKey, roomId)
-  )
+  const { data: members = [] } = useQuery(membersQuery(app, accountKey, roomId))
   // The owner of the room invites their assistant (D27); once in, no tile
   const canInviteAssistant =
     myBot !== null &&
@@ -168,7 +166,7 @@ export function InfoPanel({
     },
     onSuccess: () =>
       queryClient.invalidateQueries({
-        queryKey: chatKeys.memberDetails(accountKey, roomId)
+        queryKey: chatKeys.members(accountKey, roomId)
       })
   })
   const setLevel = useMutation({

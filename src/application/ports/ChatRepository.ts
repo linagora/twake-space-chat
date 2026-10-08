@@ -5,7 +5,7 @@ import {
 } from '@/domain/activity'
 import { type AttachmentUpload, type UploadProgress } from '@/domain/attachment'
 import { type BotCommand } from '@/domain/botCommand'
-import { type Mention, type RoomMember } from '@/domain/mention'
+import { type Mention } from '@/domain/mention'
 import {
   type Message,
   type MessageReader,
@@ -175,8 +175,6 @@ export interface ChatRepository {
   ): Promise<Result<SendMessageError>>
   /** The commands the bots of the room announce (MSC4332). */
   fetchBotCommands(roomId: string): Promise<readonly BotCommand[]>
-  /** The members of the room, all of them (loaded when needed). */
-  fetchRoomMembers(roomId: string): Promise<readonly RoomMember[]>
   /** Sends again a message of the user that failed. */
   saveResend(
     roomId: string,

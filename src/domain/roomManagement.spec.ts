@@ -52,7 +52,8 @@ describe('canManageMember', () => {
     avatarUrl: null,
     powerLevel,
     role: computeRole(powerLevel),
-    isInvited: false
+    isInvited: false,
+    isBot: false
   })
   const moderator = { ...NO_PERMISSIONS, canRemove: true, ownPowerLevel: 50 }
 

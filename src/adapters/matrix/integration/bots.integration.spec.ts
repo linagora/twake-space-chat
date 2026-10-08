@@ -52,7 +52,7 @@ describe('a Hermes bot on the real stack', () => {
     expect(invited).toEqual({ ok: true })
 
     const member = await waitFor(async () =>
-      (await alice.app.fetchRoomMembers(roomId)).find(m => m.userId === BOT)
+      (await alice.app.fetchMembers(roomId)).find(m => m.userId === BOT)
     )
     expect(member.isBot).toBe(true)
 

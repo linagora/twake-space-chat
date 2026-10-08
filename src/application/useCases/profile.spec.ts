@@ -21,7 +21,8 @@ describe('fetchIdentityWarnings', () => {
         avatarUrl: null,
         powerLevel: 0,
         role: 'member',
-        isInvited: false
+        isInvited: false,
+        isBot: false
       },
       {
         userId: '@zoe:t',
@@ -29,7 +30,8 @@ describe('fetchIdentityWarnings', () => {
         avatarUrl: null,
         powerLevel: 0,
         role: 'member',
-        isInvited: false
+        isInvited: false,
+        isBot: false
       }
     ])
 

@@ -1,14 +1,5 @@
 import { normalizeForSearch } from './search'
 
-export interface RoomMember {
-  userId: string
-  name: string
-  /** `mxc://` URI. */
-  avatarUrl: string | null
-  /** Announces commands in the room (MSC4332), or its id says so. */
-  isBot: boolean
-}
-
 /** A person named in a message, so that they are notified. */
 export interface Mention {
   userId: string
@@ -21,12 +12,12 @@ export interface Mention {
  * or the user id that starts with the query, then one that contains it. The
  * user is not offered to themselves.
  */
-export function matchMembers(
-  members: readonly RoomMember[],
+export function matchMembers<T extends { userId: string; name: string }>(
+  members: readonly T[],
   query: string,
   ownUserId: string,
   limit = 6
-): RoomMember[] {
+): T[] {
   const wanted = normalizeForSearch(query)
   const scored = members
     .filter(member => member.userId !== ownUserId)
@@ -42,8 +33,7 @@ export function matchMembers(
       return { member, score }
     })
     .filter(
-      (entry): entry is { member: RoomMember; score: number } =>
-        entry.score !== null
+      (entry): entry is { member: T; score: number } => entry.score !== null
     )
   return scored
     .sort(

@@ -131,8 +131,9 @@ export function ChatPane({
   })
   const peerStatus = useStatus(
     isDirect
-      ? (roomMembers.find(member => member.userId !== ownUserId)?.userId ??
-          null)
+      ? (roomMembers.find(
+          member => member.userId !== ownUserId && !member.isInvited
+        )?.userId ?? null)
       : null
   )
   const [problem, setProblem] = useState<string | null>(null)

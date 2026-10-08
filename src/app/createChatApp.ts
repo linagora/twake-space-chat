@@ -83,7 +83,6 @@ import {
   makeFetchLinkPreview,
   makeFetchMedia
 } from '@/application/useCases/media'
-import { makeFetchRoomMembers } from '@/application/useCases/members'
 import {
   makeDeleteMessage,
   makeDiscardMessage,
@@ -338,7 +337,6 @@ export function createChatApp(deps: {
     }),
     discardRoomSession: makeDiscardRoomSession({ encryption, analytics }),
     fetchTypingNames: makeFetchTypingNames({ chatRepository }),
-    fetchRoomMembers: makeFetchRoomMembers({ chatRepository }),
     fetchBotCommands: makeFetchBotCommands({ chatRepository }),
     /** The assistant of the user (D27); null without ToM. */
     fetchMyBot: botProvisioning ? makeFetchMyBot({ botProvisioning }) : null,

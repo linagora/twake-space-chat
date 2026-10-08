@@ -45,6 +45,8 @@ export interface RoomMemberDetail {
   role: MemberRole
   /** Invited, not joined yet. */
   isInvited: boolean
+  /** Announces commands in the room (MSC4332), or its id says so. */
+  isBot: boolean
 }
 
 /** The power level that gives a role. */
