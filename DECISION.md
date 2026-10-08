@@ -383,7 +383,7 @@ The key lives in `e2e/.env` (`OPENROUTER_API_KEY`), untracked and readable by
 its owner only, or in the environment (CI secret). Model:
 `anthropic/claude-sonnet-5.5`.
 
-## D16. The Matrix session lives as long as the tab (decided, 2026-10-05)
+## D16. The Matrix session lives as long as the tab (decided, 2026-10-05; replaced by D71)
 
 Deviates from `twake-react-app` section 8 (tokens in memory only) for the
 Matrix access token, not for the SSO tokens. With the token in memory, every
@@ -557,7 +557,7 @@ the browser-notification switch of the device: `syncWebPush` subscribes
 switch is on and the permission granted, removes both otherwise; it runs at
 start and after each save, never throws, and sign-out unsubscribes the
 browser (Synapse drops the pusher with the device). Pushers of other browsers
-are left alone. **Limit:** the session is in the tab (D16), so the worker has
+are left alone. **Limit:** the push worker has
 no token and no keys: a closed-tab notification names the sender and the
 room (« Alice in Project X », D62) but never shows the message text (generic
 body, none for an encrypted event), and a click opens the room. It is shown unless
@@ -1026,7 +1026,7 @@ condition on `TWAKE_SPACE_URL`.
   its confirmation page (not framable) stops the silent sign-in; the page
   where a new account picks its name or consents is not framable either:
   the popup covers it.
-- The session is the one of the tab (D16): the frames of Twake Space share
+- The session is the one of the browser (D71): the frames of Twake Space share
   it, so another space boots without signing in again. A new frame waits up
   to 5 s for the lock of the old one (D19) before saying another tab holds
   the session.
@@ -1626,3 +1626,35 @@ In the frame of Twake Space (D39), Chat shows the theme of Space's page.
   the one of the tabs, and keys that arrived while the tab was closed are
   not there anyway.
 - Analytics: none (no new user action).
+
+## D71. The Matrix session outlives the tabs, sealed (decided by Clément, 2026-10-08; replaces D16)
+
+Asked by Clément: closing every tab must not sign the user out, and several
+tabs share one session.
+
+- The credentials (homeserver, user, device, access token) are sealed with
+  AES-GCM in IndexedDB (`twake-chat-session`,
+  `adapters/matrix/persistentSession.ts`), under a key the browser made
+  non-extractable: the page can use it, nothing can read it out of the
+  storage or of a copy of the profile. As Element Web does with its pickle
+  key. A script running in the page can still use it: the CSP stays the
+  guard against that.
+- Read at boot after the session of the shared worker (D19), checked with
+  `whoami`, forgotten when invalid, at sign-out, at hard logout and at soft
+  logout. Several tabs: the shared worker serves them; without it, the lock
+  of D19 still holds (one tab owns the keys store).
+- The flags of one tab (no automatic sign-in after sign-out, return path,
+  take over) stay in its `sessionStorage`.
+- The frame of Twake Space reads the same store, partitioned by the browser
+  under the site of Twake Space.
+- Limit: two tabs signing in at the very same moment may each make a key;
+  the session sealed under the lost one no longer opens and that tab goes
+  through the SSO again.
+
+## D72. No Scribe in a private encrypted conversation (decided by Clément, 2026-10-08; completes D53)
+
+The AI of Twake Assistant reads the text it rewrites or translates: a direct
+room that is encrypted never offers the Scribe (composer chip, and the
+translation of phase 11). `Room.isEncrypted` comes from `m.room.encryption`
+in the sliding sync state. Other encrypted rooms keep it.
+

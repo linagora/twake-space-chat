@@ -471,6 +471,22 @@ export async function bobInvitesAlice(name: string): Promise<string> {
  * Ends every session of alice on the server, as an administrator removing
  * her devices would: the next request of the app gets M_UNKNOWN_TOKEN.
  */
+/**
+ * Alice counts the room as a direct one with bob, after the ones she had:
+ * her first direct room with him stays the same.
+ */
+export async function aliceMarksDirectWithBob(roomId: string): Promise<void> {
+  const alice = await login('alice')
+  const path =
+    '/_matrix/client/v3/user/%40alice%3Alocalhost/account_data/m.direct'
+  const direct = (await call('GET', path, alice).catch(() => ({}))) as Record<
+    string,
+    string[]
+  >
+  direct['@bob:localhost'] = [...(direct['@bob:localhost'] ?? []), roomId]
+  await call('PUT', path, alice, direct)
+}
+
 /** The direct room of alice with a user, from her `m.direct`; null if none. */
 export async function aliceDirectRoomWith(
   userId: string

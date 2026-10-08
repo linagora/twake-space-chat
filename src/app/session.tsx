@@ -30,11 +30,14 @@ import {
   type MatrixCredentials
 } from '@/adapters/matrix/matrixLogin'
 import {
-  forgetSession,
+  forgetPersistentSession,
+  indexedDbSessionVault,
+  readPersistentSession,
+  storePersistentSession
+} from '@/adapters/matrix/persistentSession'
+import {
   isSessionValid,
-  readRetryAfterSeconds,
-  readStoredSession,
-  storeSession
+  readRetryAfterSeconds
 } from '@/adapters/matrix/sessionStore'
 import { MeetActions } from '@/adapters/meet/MeetActions'
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
@@ -74,6 +77,9 @@ const NO_AUTO_SIGN_IN_KEY = 'twake-chat.no-auto-sign-in'
 const CALLBACK_PATH = '/callback'
 // Set when the server ended the session: the sign-in screen says why
 const SESSION_ENDED_KEY = 'twake-chat.session-ended'
+
+// The Matrix session outlives the tabs, sealed in IndexedDB (D71)
+const sessionVault = indexedDbSessionVault()
 
 export type SessionState =
   | { status: 'loading'; homeserverUrl: string }
@@ -239,9 +245,9 @@ async function startOwnedSession(
     })
     if (!started.ok) return { status: 'other-tab' }
     // The session another tab started, when one runs
-    storeSession(sessionStorage, started.credentials)
+    await storePersistentSession(sessionVault, started.credentials)
     shared.control.subscribeEvents(event => {
-      onSessionEvent(config, event)
+      void onSessionEvent(config, event)
     })
     return startSession(config, started.credentials, shared.services, services)
   }
@@ -256,14 +262,14 @@ async function startOwnedSession(
     liveKitUrl: services.liveKitUrl
   })
   matrix.session.subscribeEnd(event => {
-    onSessionEvent(config, event)
+    void onSessionEvent(config, event)
   })
   return startSession(config, credentials, matrix, services)
 }
 
-/** Forgets the session of this tab, at sign-out or when the server ended it. */
-function forgetTabSession(config: AppConfig): void {
-  forgetSession(sessionStorage, config.homeserverUrl)
+/** Forgets the session of this browser, at sign-out or when the server ended it. */
+async function forgetTabSession(config: AppConfig): Promise<void> {
+  await forgetPersistentSession(sessionVault, config.homeserverUrl)
   localStorage.removeItem(deviceIdStorageKey(config.homeserverUrl))
   clearRoomListCaches(localStorage)
   clearDrafts(sessionStorage)
@@ -271,7 +277,10 @@ function forgetTabSession(config: AppConfig): void {
 }
 
 /** The session ended, here or in another tab, or another owner took it. */
-function onSessionEvent(config: AppConfig, event: SessionEvent): void {
+async function onSessionEvent(
+  config: AppConfig,
+  event: SessionEvent
+): Promise<void> {
   switch (event) {
     case 'taken-over':
       // The keys store is another tab's now: this one says so
@@ -280,17 +289,17 @@ function onSessionEvent(config: AppConfig, event: SessionEvent): void {
     case 'soft':
       // Soft logout: the device and its keys stay; signing in again resumes
       // (in Twake Space, silently on the reload)
-      forgetSession(sessionStorage, config.homeserverUrl)
+      await forgetPersistentSession(sessionVault, config.homeserverUrl)
       if (isEmbedded()) window.location.reload()
       else redirectToSso(config)
       return
     case 'hard':
-      forgetTabSession(config)
+      await forgetTabSession(config)
       sessionStorage.setItem(SESSION_ENDED_KEY, '1')
       restart()
       return
     case 'signed-out':
-      forgetTabSession(config)
+      await forgetTabSession(config)
       restart()
   }
 }
@@ -442,7 +451,7 @@ async function signInWith(
       loginToken,
       localStorage
     )
-    storeSession(sessionStorage, credentials)
+    await storePersistentSession(sessionVault, credentials)
     return await startOwnedSession(config, credentials)
   } catch (error) {
     const retryAfter = readRetryAfterSeconds(error)
@@ -488,13 +497,17 @@ function bootstrap(config: AppConfig): Promise<SessionState> {
     if (running?.homeserverUrl === config.homeserverUrl) {
       return startOwnedSession(config, running)
     }
-    // A reload: the session of this tab, without signing in again
-    const stored = readStoredSession(sessionStorage, config.homeserverUrl)
+    // A reload, or a tab opened after the others closed: the session of
+    // this browser, without signing in again
+    const stored = await readPersistentSession(
+      sessionVault,
+      config.homeserverUrl
+    ).catch(() => null)
     if (stored) {
       if (await isSessionValid(stored)) {
         return startOwnedSession(config, stored)
       }
-      forgetSession(sessionStorage, config.homeserverUrl)
+      await forgetPersistentSession(sessionVault, config.homeserverUrl)
     }
     // In Twake Space, the frame signs in without leaving its page (D39)
     if (isEmbedded()) {
@@ -590,7 +603,7 @@ export function SessionProvider({
         } catch {
           // The session ends here whatever the server says
         }
-        forgetTabSession(config)
+        await forgetTabSession(config)
         restart()
       }
     }),

@@ -74,3 +74,60 @@ test('a second tab opens signed in, and both tabs stay live', async fixtures => 
   ).toBeVisible({ timeout: 30_000 })
   await expect(screen.getByTestId('other-tab')).toHaveCount(0)
 })
+
+/** What the browser keeps of the session: sealed, never the token in clear. */
+const readSealedSession = (
+  browser: Parameters<Parameters<typeof test>[1]>[0]['browser']
+) =>
+  browser.evaluate(
+    () =>
+      new Promise<{ sessions: number; clear: boolean }>((resolve, reject) => {
+        const open = indexedDB.open('twake-chat-session')
+        open.onerror = () => {
+          reject(new Error('no session store'))
+        }
+        open.onsuccess = () => {
+          const all = open.result
+            .transaction('session')
+            .objectStore('session')
+            .getAll()
+          all.onsuccess = () => {
+            const sealed = (all.result as { data?: ArrayBuffer }[]).filter(
+              value => value.data instanceof ArrayBuffer
+            )
+            resolve({
+              sessions: sealed.length,
+              clear: sealed.some(value =>
+                new TextDecoder().decode(value.data).includes('accessToken')
+              )
+            })
+          }
+        }
+      })
+  )
+
+test('the session outlives the tab, sealed, and goes at sign-out', async fixtures => {
+  const { browser, screen } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await expect
+    .poll(() => readSealedSession(browser), { timeout: 10_000 })
+    .toEqual({ sessions: 1, clear: false })
+
+  // What a closed tab loses: its session storage. The page opens signed in
+  await browser.evaluate(() => {
+    sessionStorage.clear()
+    window.location.reload()
+  })
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await expect(screen.getByTestId('sign-in')).toHaveCount(0)
+
+  // Signing out removes it: the next page asks to sign in
+  await screen.getByTestId('app-bar-account').click()
+  await screen.getByTestId('account-sign-out').click()
+  await expect(screen.getByTestId('sign-in')).toBeVisible({ timeout: 30_000 })
+  expect(await readSealedSession(browser)).toEqual({
+    sessions: 0,
+    clear: false
+  })
+})

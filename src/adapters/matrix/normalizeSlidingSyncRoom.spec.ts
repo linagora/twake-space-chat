@@ -115,6 +115,26 @@ describe('normalizeSlidingSyncRoom', () => {
     ).toBeUndefined()
   })
 
+  it('knows an encrypted room, and keeps it between responses', () => {
+    const first = normalizeSlidingSyncRoom(
+      ROOM_ID,
+      makeRoomData({
+        required_state: [
+          makeStateEvent('m.room.encryption', {
+            algorithm: 'm.megolm.v1.aes-sha2'
+          })
+        ]
+      })
+    )
+    const next = normalizeSlidingSyncRoom(ROOM_ID, { name: 'Secret' }, first)
+
+    expect(first.room.isEncrypted).toBe(true)
+    expect(next.room.isEncrypted).toBe(true)
+    expect(
+      normalizeSlidingSyncRoom(ROOM_ID, makeRoomData()).room.isEncrypted
+    ).toBeUndefined()
+  })
+
   it('maps a direct room and a space', () => {
     const direct = normalizeSlidingSyncRoom(
       ROOM_ID,
