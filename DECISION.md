@@ -2486,3 +2486,16 @@ history to its members, so D112 gave it no page.
 - ToM serves it (`public-pages`, ToM-Server #18: `join_rules` `public` passes
   its gate, for pages, media and sitemap); the client shows the two buttons
   of D112 for it (`Room.isOpenToAll`, `publicPagePath`).
+
+## D116. A link to a room of Meet opens in the call window of Twake Space (decided by Clément, 2026-10-08)
+
+Asked by Clément after the review of #237.
+
+- **In the frame of Twake Space, a link to a room of the Meet of this
+  deployment** (`app.meet` of the well-known), in a message or in the shared
+  links of a room, asks Space to open it in its floating call window
+  (`openPip` of `@linagora/twake-embed`), instead of a new tab.
+- **A click that asks for a new tab or window** (Ctrl, Cmd, Shift, Alt, a
+  button other than the left one) stays the browser's, as does the address of
+  Meet without a room. Off Twake Space, and for any other link, nothing
+  changes.
