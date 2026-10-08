@@ -49,6 +49,10 @@ Answer `200`:
   (`bot_identity_mismatch`), the room is left.
 - Errors: `401` without a valid token; `503` when Hermes cannot take a new
   profile. The client hides the action on `404` (ToM without the feature).
+- `GET /_twake/v1/bots/me` reads the bot without creating it: the same
+  answer, or `404` `M_BOT_NOT_FOUND` while the user has none. Chat reads it
+  on load and offers « Activate my assistant », which calls the `POST`
+  (DECISION.md D88).
 - Table `bots`: `userId` (owner, primary key), `botUserId`, `deviceId`,
   `masterKey`, `createdAt`. The access token of the bot is **not** stored in
   ToM: it goes to the Hermes profile (step 3).
@@ -137,6 +141,8 @@ agent, or a Hermes plugin, is enough.
 
 ## 6. Checklist before telling Chat it is there
 
+- [ ] `GET /_twake/v1/bots/me` before any `POST` → `404` `M_BOT_NOT_FOUND`,
+      and Chat shows « Activate my assistant ».
 - [ ] `POST /_twake/v1/bots/me` twice with the same token → same answer.
 - [ ] `/keys/query` for the bot shows `master_keys` and a device
       `HERMES<LOCALPART>` signed by it.

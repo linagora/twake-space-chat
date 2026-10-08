@@ -642,7 +642,7 @@ Twake app passes.
   threw « Illegal invocation » in a timer: nothing was ever sent, silently.
   A unit test now calls it as the browser does.
 
-## D27. Bots: Matrix accounts, commands announced in the room (decided, 2026-10-06)
+## D27. Bots: Matrix accounts, commands announced in the room (decided, 2026-10-06; updated by D88)
 
 Asked by Clément: bots managed « like Telegram », via `/` in the composer,
 with Hermes as the agent behind them (`docs/research/bots-matrix.md`).
@@ -683,7 +683,9 @@ Decided with Clément (2026-10-06):
   Matrix token of the user, creates the account of the bot if needed, gives
   it a profile on the shared Hermes, and answers `{ userId, deviceId,
   masterKey }`; idempotent. The « My assistant » action of Chat calls it and
-  opens the encrypted direct room with the bot. Without the endpoint the
+  opens the encrypted direct room with the bot (since D88, Chat reads the bot
+  with `GET` and calls the `POST` when the user activates their assistant).
+  Without the endpoint the
   action is not shown (TODO.md, ToM team). Hermes (v0.21.5 on the stack) reads its
   profiles every 30 s and serves a new one without a restart; until the
   keys of the bot are published ToM answers 503 (without Retry-After), and
@@ -1894,3 +1896,32 @@ Drop the patch once a release holds the PR. A device has one local trust
 state: blocking replaces a local verification and `setDeviceVerified`
 replaces a block.
 Events: `device_block_changed`, `device_block_failed`.
+
+## D88. The assistant is created on the user's request (decided, 2026-10-08; updates D27)
+
+Opening Chat created the assistant of every user (the `POST` of D27): an
+account, a profile on the agent and its model, for people who never use
+it. Chat now reads it on load (`GET /_twake/v1/bots/me`, which never
+creates): a 404 `M_BOT_NOT_FOUND` says the user has none, and « Activate my
+assistant » takes the place of « My assistant » in the room list. A click
+sends the `POST` with an indicator (about 20 s for a new bot), then opens
+its room as « My assistant » does, the home channel included. A failure
+shows a message and « Retry », and the action stays. The bot the `POST`
+gave is kept for the page: it is not read again.
+
+- The other answers of the read are those of D27: another 404 (no endpoint,
+  bots disabled) or a 422 hides the action, a 503 is tried again.
+- A 502 of the read (ToM could not reach the agent) is tried once more,
+  then the assistant stays hidden until the next load: offering to create a
+  bot that may exist would turn a failure of ToM into a creation.
+- A `POST` answering 422 `M_BOT_RECOVERY_NEEDED` (the bot exists, its
+  identity lost) offers the recovery, as the read does.
+- After /delete ToM reads no bot, so the next load offers the activation.
+- Until the assistant exists, the other screens offer nothing of it (ask it
+  about a message, invite it), as without ToM.
+
+Proven on the test stack (2026-10-08, `e2e/tests/assistant.e2e.ts`): bob
+activates their assistant after a failed first try, then the `.env` of its
+Hermes profile is removed, which ToM reads as no bot, as after /delete: the
+next load offers the activation again.
+Events: `assistant_activated`, `assistant_activate_failed`.
