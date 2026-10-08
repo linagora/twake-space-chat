@@ -41,14 +41,14 @@ describe('ImageViewer', () => {
     expect(screen.getByLabelText('Next image')).toHaveProperty('disabled', true)
     fireEvent.click(screen.getByLabelText('Previous image'))
     expect(onPrevious).toHaveBeenLastCalledWith('pointer')
-    fireEvent.keyDown(window, { key: 'ArrowLeft' })
+    fireEvent.keyDown(document.body, { key: 'ArrowLeft' })
     expect(onPrevious).toHaveBeenLastCalledWith('keyboard')
   })
 
   it('goes forward on the right key', () => {
     const onNext = jest.fn()
     renderWithTheme(<ImageViewer {...base} steps={steps(null, onNext)} />)
-    fireEvent.keyDown(window, { key: 'ArrowRight' })
+    fireEvent.keyDown(document.body, { key: 'ArrowRight' })
     expect(onNext).toHaveBeenCalledWith('keyboard')
   })
 })

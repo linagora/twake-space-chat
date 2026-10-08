@@ -1,6 +1,6 @@
 // Local design system: the image of a message shown large, over the screen,
 // with the way to download it. Candidate for twake-ui.
-import { useEffect, useId, type ReactElement } from 'react'
+import { useEffect, useId, useState, type ReactElement } from 'react'
 
 import { Cross, Download, Icon, Next, Previous } from '@linagora/twake-icons'
 import { Box, Dialog, Typography } from '@linagora/twake-mui'
@@ -43,19 +43,25 @@ export function ImageViewer({
   const titleId = useId()
   const onPrevious = steps?.onPrevious
   const onNext = steps?.onNext
+  // On the document of the dialog, not of the app: inside Twake Space it is
+  // drawn on the overlay (D108), whose keys the app never gets
+  const [root, setRoot] = useState<HTMLDivElement | null>(null)
   useEffect(() => {
+    const doc = root?.ownerDocument
+    if (!doc) return
     const onKey = (event: KeyboardEvent): void => {
       if (event.key === 'ArrowLeft') onPrevious?.('keyboard')
       if (event.key === 'ArrowRight') onNext?.('keyboard')
     }
-    window.addEventListener('keydown', onKey)
+    doc.addEventListener('keydown', onKey)
     return () => {
-      window.removeEventListener('keydown', onKey)
+      doc.removeEventListener('keydown', onKey)
     }
-  }, [onPrevious, onNext])
+  }, [root, onPrevious, onNext])
   return (
     <Dialog
       open
+      ref={setRoot}
       onClose={onClose}
       size="large"
       aria-labelledby={titleId}
