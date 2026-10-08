@@ -111,6 +111,11 @@ export interface RoomPermissions {
    * members follow those of Twake Space, never added or removed here.
    */
   isManagedBySpace: boolean
+  /**
+   * Hand the room over to another member (D95): only below room v12, where
+   * the creators cannot be demoted, and for the sole owner.
+   */
+  canTransferOwnership: boolean
 }
 
 /** The owner of a room: may invite, at the top power level. */
@@ -163,6 +168,15 @@ export function canSetReadOnly(
   )
 }
 
+/** The user may hand the room over to this member: someone else, joined. */
+export function canTransferTo(
+  member: RoomMemberDetail,
+  permissions: RoomPermissions,
+  isSelf: boolean
+): boolean {
+  return permissions.canTransferOwnership && !isSelf && !member.isInvited
+}
+
 export const NO_PERMISSIONS: RoomPermissions = {
   canInvite: false,
   canRemove: false,
@@ -174,7 +188,8 @@ export const NO_PERMISSIONS: RoomPermissions = {
   canEditSettings: false,
   canAddChildren: false,
   ownPowerLevel: 0,
-  isManagedBySpace: false
+  isManagedBySpace: false,
+  canTransferOwnership: false
 }
 
 /** A room listed in a space, joined or not (the space hierarchy). */

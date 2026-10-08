@@ -21,6 +21,7 @@ import {
   canBanMember,
   canManageMember,
   canSetReadOnly,
+  canTransferTo,
   type RoomMemberDetail
 } from '@/domain/roomManagement'
 import { IconAction } from '@/ds/IconAction/IconAction'
@@ -84,6 +85,9 @@ export function RoomMembers({ roomId }: { roomId: string }): ReactElement {
   const { app, accountKey, userId } = useChatApp()
   const queryClient = useQueryClient()
   const [removing, setRemoving] = useState<RoomMemberDetail | null>(null)
+  const [transferring, setTransferring] = useState<RoomMemberDetail | null>(
+    null
+  )
   const [banning, setBanning] = useState<RoomMemberDetail | null>(null)
   const [menu, setMenu] = useState<{
     anchor: HTMLElement
@@ -157,6 +161,11 @@ export function RoomMembers({ roomId }: { roomId: string }): ReactElement {
                     member.userId === userId
                   ) ||
                   canSetReadOnly(
+                    member,
+                    permissions,
+                    member.userId === userId
+                  ) ||
+                  canTransferTo(
                     member,
                     permissions,
                     member.userId === userId
@@ -308,6 +317,20 @@ export function RoomMembers({ roomId }: { roomId: string }): ReactElement {
               </MenuItem>
             ]
           : null}
+        {menu && permissions && canTransferTo(menu.member, permissions, false)
+          ? [
+              <MenuItem
+                key="transfer"
+                data-testid="member-transfer"
+                onClick={() => {
+                  setTransferring(menu.member)
+                  setMenu(null)
+                }}
+              >
+                {t('members.transferOwnership')}
+              </MenuItem>
+            ]
+          : null}
       </Menu>
       {banning ? (
         <ReasonDialog
@@ -336,6 +359,28 @@ export function RoomMembers({ roomId }: { roomId: string }): ReactElement {
           onInvited={refresh}
         />
       ) : null}
+      <ConfirmDialog
+        open={transferring !== null}
+        title={t('members.transferTitle', { name: transferring?.name ?? '' })}
+        text={t('members.transferText', { name: transferring?.name ?? '' })}
+        confirmLabel={t('members.transferConfirm')}
+        onClose={() => {
+          setTransferring(null)
+        }}
+        onConfirm={() => {
+          const target = transferring
+          if (!target) return
+          setProblem(null)
+          void app
+            .transferOwnership(roomId, target.userId, 'pointer')
+            .then(result => {
+              report(result)
+              return queryClient.invalidateQueries({
+                queryKey: chatKeys.permissions(accountKey, roomId)
+              })
+            })
+        }}
+      />
       <ConfirmDialog
         open={removing !== null}
         title={t('members.removeTitle', { name: removing?.name ?? '' })}
