@@ -111,7 +111,11 @@ export class MatrixRoomListReader implements RoomList {
               avatarUrl: room ? readRoomAvatar(room) : null,
               parentSpaceIds: getParentSpaceIds(this.#snapshots, roomId)
             },
-            lastActivityAt: room?.getLastActiveTimestamp() ?? 0,
+            // The last message, else the creation: never a state event, which
+            // a bridge rewrites in bursts and would reorder the list for nothing.
+            // ponytail: sees the 20 events of the sync only; sort on
+            // room.getBumpStamp() (MSC4186) if a message hides behind more
+            lastActivityAt: lastEvent?.getTs() ?? snapshot.room.createdAt ?? 0,
             // The line under the name of the room in the list
             lastMessage:
               room && lastEvent

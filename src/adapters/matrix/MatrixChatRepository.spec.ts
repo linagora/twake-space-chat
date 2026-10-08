@@ -2,6 +2,7 @@ import {
   createClient,
   Direction,
   EventType,
+  type MatrixClient,
   MatrixEvent,
   Room,
   SlidingSyncEvent
@@ -20,6 +21,7 @@ const SPACE_ID = '!space:twake.app'
 const ROOM_ID = '!room:twake.app'
 
 interface Setup {
+  client: MatrixClient
   addRoom: (firstEventType: EventType, token: string | null) => Promise<void>
   addThreadReply: (roomId: string) => void
   repository: MatrixChatRepository
@@ -56,6 +58,7 @@ const setup = (): Setup => {
       }
     })
   return {
+    client,
     addRoom: async (firstEventType, token) => {
       const room = new Room(ROOM_ID, client, '@alice:twake.app')
       const timeline = room.getLiveTimeline()
@@ -153,6 +156,60 @@ describe('MatrixChatRepository', () => {
 
     expect(readState?.main.unreadCount).toBe(0)
     expect(readState && isUnread(computeRoomUnread(readState))).toBe(true)
+  })
+
+  it('dates a room by its last message, never by a later state event', async () => {
+    const { repository, receive, client } = setup()
+    const room = new Room(ROOM_ID, client, '@alice:twake.app')
+    room.updateMyMembership('join')
+    room.getLiveTimeline().initialiseState([])
+    await room.addLiveEvents(
+      [
+        new MatrixEvent({
+          event_id: '$message',
+          room_id: ROOM_ID,
+          sender: '@bob:twake.app',
+          type: EventType.RoomMessage,
+          origin_server_ts: 10,
+          content: { msgtype: 'm.text', body: 'hello' }
+        }),
+        // What a bridge rewrites in bursts
+        new MatrixEvent({
+          event_id: '$levels',
+          room_id: ROOM_ID,
+          sender: '@bridge:twake.app',
+          type: EventType.RoomPowerLevels,
+          state_key: '',
+          origin_server_ts: 20,
+          content: {}
+        })
+      ],
+      { addToState: false }
+    )
+    client.store.storeRoom(room)
+    receive(ROOM_ID, {
+      name: 'General',
+      required_state: [stateEvent('m.room.create', {})],
+      timeline: []
+    })
+    // A room without a message: the day it was created
+    receive(SPACE_ID, {
+      name: 'Twake',
+      required_state: [
+        {
+          ...stateEvent('m.room.create', { type: 'm.space' }),
+          origin_server_ts: 5
+        }
+      ],
+      timeline: []
+    })
+
+    const items = await repository.roomList.fetchRoomList()
+
+    expect(items.map(item => [item.room.id, item.lastActivityAt])).toEqual([
+      [ROOM_ID, 10],
+      [SPACE_ID, 5]
+    ])
   })
 
   it('knows nothing of a room the sync did not send', async () => {
