@@ -351,3 +351,31 @@ describe('MatrixRoomManagement.saveInviteAnswer', () => {
     expect(known.save).not.toHaveBeenCalled()
   })
 })
+
+describe('MatrixRoomManagement.saveMemberInvite', () => {
+  const invite = (membership: string | undefined): Promise<unknown> => {
+    const fake = createClient({
+      baseUrl: 'https://matrix.twake.app',
+      userId: '@alice:t'
+    })
+    jest
+      .spyOn(fake, 'invite')
+      .mockRejectedValue(new MatrixError({ errcode: 'M_FORBIDDEN' }, 403))
+    jest.spyOn(fake, 'getRoom').mockReturnValue({
+      getMember: () => (membership ? { membership } : null)
+    } as never)
+    return new MatrixRoomManagement(fake).saveMemberInvite('!r', '@bob:t')
+  }
+
+  it('says the invitee is banned or already there, not forbidden', async () => {
+    await expect(invite('ban')).resolves.toEqual({ ok: false, error: 'banned' })
+    await expect(invite('join')).resolves.toEqual({
+      ok: false,
+      error: 'already_member'
+    })
+    await expect(invite(undefined)).resolves.toEqual({
+      ok: false,
+      error: 'forbidden'
+    })
+  })
+})

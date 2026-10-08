@@ -866,6 +866,8 @@
     "forbidden": "Bạn không được phép làm việc này ở đây.",
     "no_permission": "Bạn không được phép làm việc này ở đây.",
     "not_found": "Mục này không còn tồn tại.",
+    "banned": "Người này đã bị cấm khỏi cuộc trò chuyện.",
+    "already_member": "Người này đã là thành viên.",
     "event_not_found": "Tin nhắn này không còn tồn tại.",
     "invalid_user": "Người dùng này không tồn tại.",
     "invalid_contact": "Địa chỉ hoặc số này không hợp lệ.",

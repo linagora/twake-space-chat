@@ -866,6 +866,8 @@
     "forbidden": "Vous n’avez pas le droit de faire cela ici.",
     "no_permission": "Vous n’avez pas le droit de faire cela ici.",
     "not_found": "Cela n’existe plus.",
+    "banned": "Cette personne est bannie de la conversation.",
+    "already_member": "Cette personne est déjà membre.",
     "event_not_found": "Ce message n’existe plus.",
     "invalid_user": "Cet utilisateur n’existe pas.",
     "invalid_contact": "Cette adresse ou ce numéro n’est pas valide.",
