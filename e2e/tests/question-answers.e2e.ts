@@ -68,15 +68,19 @@ test('« Oui » answers the newest question of the assistant, encrypted, sent ag
     await held
     await route.abort()
   })
-  await answers.getByRole('button', { name: 'Oui' }).click()
-  await expect(answers.getByRole('button', { name: 'Oui' })).toBeDisabled()
-  await expect(answers.getByRole('button', { name: 'Non' })).toBeDisabled()
+  const yes = answers.getByRole('button', { name: 'Oui' })
+  const no = answers.getByRole('button', { name: 'Non' })
+  await yes.click()
+  // Waiting, « Oui » keeps the focus of the keyboard
+  await expect(yes).toHaveAttribute('aria-disabled', 'true')
+  await expect(no).toHaveAttribute('aria-disabled', 'true')
+  await expect(yes).toBeFocused()
   release()
   const failed = asked.getByTestId('question-failed')
   await expect(failed).toContainText("La réponse n'a pas été envoyée.")
   // Only its retry: another answer would go as well
-  await expect(answers.getByRole('button', { name: 'Oui' })).toBeDisabled()
-  await expect(answers.getByRole('button', { name: 'Non' })).toBeDisabled()
+  await expect(yes).toHaveAttribute('aria-disabled', 'true')
+  await expect(no).toHaveAttribute('aria-disabled', 'true')
 
   // Sent again, the same message: the buttons go, the room holds « oui »,
   // encrypted

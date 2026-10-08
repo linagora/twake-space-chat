@@ -41,10 +41,18 @@ export function QuestionButtons({
             // the background of a bubble
             color="inherit"
             size="small"
-            disabled={isDisabled}
+            // Not `disabled`: the button just pressed would lose the focus
+            // of the keyboard (WCAG 2.4.3); a press while it waits does
+            // nothing
+            aria-disabled={isDisabled}
             data-testid={`question-${answer}`}
             onClick={() => {
-              onAnswer(answer)
+              if (!isDisabled) onAnswer(answer)
+            }}
+            sx={{
+              '&[aria-disabled="true"]': {
+                opacity: theme => theme.palette.action.disabledOpacity
+              }
             }}
           >
             {answer === 'yes' ? yesLabel : noLabel}

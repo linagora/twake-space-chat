@@ -83,8 +83,12 @@ describe('QuestionAnswers', () => {
   it('waits while an answer is on its way', () => {
     renderAnswers(open({ isAnswering: true }))
 
-    expect(button('assistant.answerYes')).toHaveProperty('disabled', true)
-    expect(button('assistant.answerNo')).toHaveProperty('disabled', true)
+    expect(button('assistant.answerYes').getAttribute('aria-disabled')).toBe(
+      'true'
+    )
+    expect(button('assistant.answerNo').getAttribute('aria-disabled')).toBe(
+      'true'
+    )
   })
 
   it('says the answer did not go out, and sends it again', async () => {
@@ -97,8 +101,12 @@ describe('QuestionAnswers', () => {
       'assistant.answerNotSent'
     )
     // Only the retry: another answer would go as well
-    expect(button('assistant.answerYes')).toHaveProperty('disabled', true)
-    expect(button('assistant.answerNo')).toHaveProperty('disabled', true)
+    expect(button('assistant.answerYes').getAttribute('aria-disabled')).toBe(
+      'true'
+    )
+    expect(button('assistant.answerNo').getAttribute('aria-disabled')).toBe(
+      'true'
+    )
     chatRepository.failSendingWith(null)
     fireEvent.click(button('common.retry'))
     await waitFor(() => {
@@ -113,8 +121,12 @@ describe('QuestionAnswers', () => {
     expect(screen.getByRole('alert').textContent).toBe(
       'assistant.answerNotSent'
     )
-    expect(button('assistant.answerYes')).toHaveProperty('disabled', true)
-    expect(button('assistant.answerNo')).toHaveProperty('disabled', true)
+    expect(button('assistant.answerYes').getAttribute('aria-disabled')).toBe(
+      'true'
+    )
+    expect(button('assistant.answerNo').getAttribute('aria-disabled')).toBe(
+      'true'
+    )
     fireEvent.click(button('common.retry'))
 
     await waitFor(() => {
