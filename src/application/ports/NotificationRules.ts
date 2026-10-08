@@ -18,4 +18,9 @@ export interface NotificationRules {
   saveNotificationSettings(
     settings: NotificationSettings
   ): Promise<Result<RoomRequestError>>
+  /**
+   * Makes the homeserver push the ring of a call to the pushers of the
+   * user, whoever rings (D105). Kept once written; never throws.
+   */
+  saveCallRingRule(): Promise<void>
 }

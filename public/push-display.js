@@ -5,7 +5,12 @@
  * and `show_text` come from the default_payload, in the language and the
  * choice of the account.
  */
-function pushDisplay(n) {
+/** The ring of a call (MSC4075), as matrix-js-sdk sends it (D105). */
+const RING_TYPE = 'org.matrix.msc4075.rtc.notification'
+/** A ring lasts its lifetime, never more than this. */
+const MAX_RING_MS = 90000
+
+function pushDisplay(n, now = Date.now()) {
   const sender = n.sender_display_name || n.sender
   // A direct room has no name of its own: the sender is enough
   const room = n.room_name || n.room_alias
@@ -14,6 +19,17 @@ function pushDisplay(n) {
       ? `${sender} ${n.in_room || 'in'} ${room}`
       : sender
     : n.title || 'Twake Chat'
+  // A call rings while its ring lasts: a late push tells nothing
+  if (n.type === RING_TYPE) {
+    const ring = n.content || {}
+    if (ring.notification_type !== 'ring') return null
+    const sentAt = typeof ring.sender_ts === 'number' ? ring.sender_ts : now
+    const lifetime =
+      typeof ring.lifetime === 'number' ? ring.lifetime : MAX_RING_MS
+    const until = sentAt + Math.min(lifetime, MAX_RING_MS)
+    if (until <= now) return null
+    return { title, body: n.call_body || 'is calling you', until }
+  }
   // An encrypted event carries ciphertext only: this worker has no keys (D16)
   if (n.type === 'm.room.encrypted') {
     return { title, body: n.encrypted_body || 'You have an encrypted message' }
@@ -58,6 +74,7 @@ function windowToOpen(windows) {
   )
 }
 
+globalThis.RING_TYPE = RING_TYPE
 globalThis.pushDisplay = pushDisplay
 globalThis.isToldByWindow = isToldByWindow
 globalThis.windowToOpen = windowToOpen

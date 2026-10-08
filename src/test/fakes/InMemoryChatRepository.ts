@@ -378,6 +378,13 @@ export class InMemoryChatRepository
     return Promise.resolve({ ok: true })
   }
 
+  hasCallRingRule = false
+
+  saveCallRingRule(): Promise<void> {
+    this.hasCallRingRule = true
+    return Promise.resolve()
+  }
+
   privateReceipts = false
 
   fetchPrivateReceipts(): Promise<boolean> {

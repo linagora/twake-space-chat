@@ -38,6 +38,7 @@ export class MatrixPushPusher implements PushPusher {
         body: content.body,
         in_room: content.inRoom,
         encrypted_body: content.encryptedBody,
+        call_body: content.callBody,
         // The worker shows the text of a message in the clear, or not (D70)
         show_text: content.showText
       }

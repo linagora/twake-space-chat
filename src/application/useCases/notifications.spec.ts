@@ -8,6 +8,7 @@ import { chatPorts } from '@/test/fakes/chatPorts'
 import {
   makeFetchActivity,
   makeSaveNotificationDevice,
+  makeTellIncomingCall,
   makeWatchNotifications
 } from './notifications'
 
@@ -131,6 +132,65 @@ describe('watchNotifications', () => {
 
     expect(notifier.shown).toEqual([])
     expect(notifier.sounds).toBe(1)
+  })
+})
+
+describe('watchNotifications and calls', () => {
+  it('makes the homeserver push the ring of a call', () => {
+    const { chatRepository, watch } = setup()
+
+    watch()
+
+    expect(chatRepository.hasCallRingRule).toBe(true)
+  })
+})
+
+describe('tellIncomingCall', () => {
+  const CALL = {
+    roomId: '!a',
+    title: 'Bob',
+    body: 'is calling you',
+    isOnScreen: false,
+    isInCall: false
+  }
+
+  it('notifies and rings until the ring ends', () => {
+    const notifier = new InMemoryNotifier()
+    const stop = makeTellIncomingCall({ notifier })(CALL)
+
+    expect(notifier.shown).toEqual([
+      { title: 'Bob', body: 'is calling you', tag: 'call:!a' }
+    ])
+    expect(notifier.isRinging).toBe(true)
+
+    stop()
+
+    expect(notifier.shown).toEqual([])
+    expect(notifier.isRinging).toBe(false)
+  })
+
+  it('only rings on screen, and only notifies during another call', () => {
+    const notifier = new InMemoryNotifier()
+    const tell = makeTellIncomingCall({ notifier })
+
+    tell({ ...CALL, isOnScreen: true })
+    expect(notifier.shown).toEqual([])
+    expect(notifier.isRinging).toBe(true)
+
+    const other = new InMemoryNotifier()
+    makeTellIncomingCall({ notifier: other })({ ...CALL, isInCall: true })
+    expect(other.shown).toHaveLength(1)
+    expect(other.isRinging).toBe(false)
+  })
+
+  it('does not notify when browser notifications are off', () => {
+    const notifier = new InMemoryNotifier()
+    notifier.preferences = { ...notifier.preferences, browser: false }
+
+    makeTellIncomingCall({ notifier })(CALL)
+
+    expect(notifier.shown).toEqual([])
+    expect(notifier.isRinging).toBe(true)
   })
 })
 

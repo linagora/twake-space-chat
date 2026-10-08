@@ -128,6 +128,7 @@ import {
   makeFetchActivity,
   makeFetchNotificationDevice,
   makeSaveNotificationDevice,
+  makeTellIncomingCall,
   makeWatchNotifications
 } from '@/application/useCases/notifications'
 import {
@@ -594,6 +595,7 @@ export function createChatApp(deps: {
         notifier
       }),
       fetchActivity: makeFetchActivity({ chatRepository }),
+      tellIncomingCall: makeTellIncomingCall({ notifier }),
       fetchNotificationDevice: makeFetchNotificationDevice({ notifier }),
       saveNotificationDevice: makeSaveNotificationDevice({
         notifier,

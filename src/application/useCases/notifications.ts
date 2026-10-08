@@ -25,7 +25,10 @@ export type WatchNotifications = (screen: {
 export function makeWatchNotifications(deps: {
   chatRepository: Pick<ChatRepository, 'subscribeToIncoming'>
   roomList: Pick<RoomList, 'fetchRoomFlags'>
-  notificationRules: Pick<NotificationRules, 'fetchNotificationSettings'>
+  notificationRules: Pick<
+    NotificationRules,
+    'fetchNotificationSettings' | 'saveCallRingRule'
+  >
   notifier: Notifier
 }): WatchNotifications {
   const { chatRepository, roomList, notificationRules, notifier } = deps
@@ -57,6 +60,8 @@ export function makeWatchNotifications(deps: {
   }
 
   return screen => {
+    // The ring of a call reaches the other devices of the user too (D105)
+    void notificationRules.saveCallRingRule()
     const stopIncoming = chatRepository.subscribeToIncoming(notice => {
       void tell(notice, screen)
     })
@@ -65,6 +70,47 @@ export function makeWatchNotifications(deps: {
     return () => {
       stopIncoming()
       stopOpen()
+    }
+  }
+}
+
+/**
+ * A call rings the user (D105): a notification of the system unless they look
+ * at the app, its ring unless they are in another call. The same tag as the
+ * push worker's, so that one shows. Returns what stops both, when the ring
+ * ends (answered, declined, or the call is over).
+ */
+export type TellIncomingCall = (call: {
+  roomId: string
+  title: string
+  body: string
+  isOnScreen: boolean
+  isInCall: boolean
+}) => () => void
+
+/** The tag of the notification of a call, shared with `public/push-sw.js`. */
+export const callTag = (roomId: string): string => `call:${roomId}`
+
+export function makeTellIncomingCall(deps: {
+  notifier: Notifier
+}): TellIncomingCall {
+  const { notifier } = deps
+  return call => {
+    const tag = callTag(call.roomId)
+    if (!call.isOnScreen && notifier.fetchPreferences().browser) {
+      notifier.show({
+        title: call.title,
+        body: call.body,
+        tag,
+        roomId: call.roomId
+      })
+    }
+    // A phone rings whatever the sound of the messages: « Do not disturb »
+    // silences it, before this is called
+    const stopRing = call.isInCall ? () => undefined : notifier.startRing()
+    return () => {
+      stopRing()
+      notifier.close(tag)
     }
   }
 }

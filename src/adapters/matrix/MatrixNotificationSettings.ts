@@ -150,4 +150,41 @@ export class MatrixNotificationSettings implements NotificationRules {
     }
     return { ok: true }
   }
+
+  /**
+   * Synapse has no rule for the ring of MSC4075: only `.m.rule.is_room_mention`
+   * matches it, for a caller with the power to mention the room. An underride
+   * rule rings whoever calls, after the rules of the rooms: a room at
+   * « mentions » or « nothing » stays silent. An encrypted ring is told by
+   * `.m.rule.encrypted`, as a message.
+   */
+  async saveCallRingRule(): Promise<void> {
+    const rules = this.pushRules() as
+      { global?: { underride?: { rule_id: string }[] } } | undefined
+    if (rules?.global?.underride?.some(rule => rule.rule_id === CALL_RING_RULE))
+      return
+    await this.#client
+      .addPushRule('global', PushRuleKind.Underride, CALL_RING_RULE, {
+        actions: [
+          PushRuleActionName.Notify,
+          { set_tweak: TweakName.Sound, value: 'ring' }
+        ],
+        conditions: [
+          {
+            kind: ConditionKind.EventMatch,
+            key: 'type',
+            pattern: EventType.RTCNotification
+          },
+          {
+            kind: ConditionKind.EventMatch,
+            key: 'content.notification_type',
+            pattern: 'ring'
+          }
+        ]
+      })
+      .catch(() => undefined)
+  }
 }
+
+/** The rule of the ring of a call, written by the app (D105). */
+const CALL_RING_RULE = 'app.twake.chat.call_ring'
