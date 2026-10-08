@@ -1,4 +1,10 @@
-import { EventTimeline, EventType, MatrixEvent, type Room } from 'matrix-js-sdk'
+import {
+  EventTimeline,
+  EventType,
+  MatrixEvent,
+  type Room,
+  type RoomMember
+} from 'matrix-js-sdk'
 
 import { type RoomPreview } from '@/domain/roomPreview'
 
@@ -356,6 +362,9 @@ describe('readRoomPreview', () => {
 
     expect(previewOf(room)?.tick).toBe('sent')
 
+    jest
+      .spyOn(room, 'getJoinedMembers')
+      .mockReturnValue([ME, PIERRE].map(userId => ({ userId }) as RoomMember))
     room.addReceipt(
       new MatrixEvent({
         type: EventType.Receipt,
