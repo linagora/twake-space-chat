@@ -210,7 +210,14 @@
     "phoneCopy": "Sao chép số",
     "previousImage": "Ảnh trước",
     "nextImage": "Ảnh tiếp theo",
-    "imagePosition": "%{index} / %{count}"
+    "imagePosition": "%{index} / %{count}",
+    "inviteAssistant": "Mời trợ lý",
+    "assistantPrivacy": {
+      "title": "Trợ lý của bạn và cuộc trò chuyện này",
+      "encrypted": "Cuộc trò chuyện này được mã hóa đầu cuối: chỉ thành viên mới đọc được. Trợ lý của bạn không bao giờ được thêm vào và không tự đọc nội dung nào.",
+      "ask": "Để trợ lý giúp với một tin nhắn, hãy mở menu của tin nhắn đó và chọn « %{action} ». Chỉ tin nhắn đó được gửi tới cuộc trò chuyện của bạn với trợ lý, kèm tên tác giả.",
+      "close": "Đã hiểu"
+    }
   },
   "info": {
     "title": "Thông tin phòng",

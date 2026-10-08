@@ -2465,7 +2465,7 @@ creator invites it, whatever the client.
   space: a click opens that space, not the one the frame shows.
 - The contract goes into `@linagora/twake-embed` (`notify`,
   `closeNotification`, linagora/twake-libs#21, `resourceId` in #24): Chat
-  calls them from `@linagora/twake-embed` 3.5.0 (D125). Twake Space shows them with the
+  calls them from `@linagora/twake-embed` 3.5.0 (D126). Twake Space shows them with the
   Notification API, asks the permission at the next click once an app asked,
   and lets the Chat frame play sound (`allow="autoplay"`):
   linagora/twake-space, PR to come with this one.
@@ -2584,7 +2584,21 @@ Twake Space), then takes it; the worker that loses it stops its client and
 its tabs reload into the new build. « Use it here » stays only for a
 browser without shared workers, where each tab runs its own client.
 
-## D125. The notifications of the apps first, a notification center on top (decided by Clément, 2026-10-08; completes D114)
+## D125. No star in the header of a conversation; an encrypted direct conversation says what the assistant may do there (asked by Clément, 2026-10-08; completes D74)
+
+- The header of a conversation loses its star: a room goes to the
+  favourites from the « … » of its row in the list, as before.
+- In an encrypted direct conversation, with assistants on the deployment
+  (activated or not), the header shows « Invite the assistant » (icon and
+  text). It invites no one: it opens a dialog that says the conversation is
+  encrypted end to end, that the assistant is never added to it nor reads
+  it on its own, and that « Ask my assistant », in the menu of a message,
+  sends that message alone to the conversation with the assistant, quoted
+  with its author (D74). The other end of the conversation never sees the
+  assistant.
+- Analytics: `assistant_privacy_opened`.
+
+## D126. The notifications of the apps first, a notification center on top (decided by Clément, 2026-10-08; completes D114)
 
 Quentin asked for a notification center common to the apps of Twake Space
 before each app sends its own. Decided: the contract of D114 is its first

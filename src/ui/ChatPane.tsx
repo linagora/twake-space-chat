@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactElement } from 'react'
 import { useSearchParams } from 'react-router'
 
-import { Icon, Magnifier, Star, StarOutline } from '@linagora/twake-icons'
+import { Assistant, Icon, Magnifier } from '@linagora/twake-icons'
 import { Alert, Button, Typography } from '@linagora/twake-mui'
 
 import { findCallThread } from '@/domain/call'
@@ -22,6 +22,7 @@ import { Timeline } from '@/ds/Timeline/Timeline'
 import { SidePanel } from '@/ds/icons'
 
 import { AddMembersDialog } from './AddMembersDialog'
+import { AssistantPrivacyDialog } from './AssistantPrivacyDialog'
 import { BackToList, ListFoldButton } from './BackToList'
 import { ConversationComposer } from './ConversationComposer'
 import { MessageRun } from './MessageRun'
@@ -51,7 +52,7 @@ import { useCommandSuggestions } from './useCommandSuggestions'
 import { useConversationUploads } from './useConversationUploads'
 import { useI18n } from './useI18n'
 import { useMessageActions } from './useMessageActions'
-import { useIsMyAssistant } from './useMyBot'
+import { useIsMyAssistant, useMyBotAnswer } from './useMyBot'
 import { useOpenQuestion } from './useOpenQuestion'
 import { usePublicLink } from './usePublicLink'
 import { usePresenceText, useStatus } from './useStatus'
@@ -124,7 +125,6 @@ export function ChatPane({
   const { data: rooms } = useQuery(roomListQuery(app, accountKey))
   const listed = rooms?.find(entry => entry.room.id === roomId)
   const unread = listed?.unread.unreadCount ?? 0
-  const isFavourite = listed?.tag === 'favourite'
   // A broadcast room: only those of the level it asks may post, the others
   // get no field the server would refuse (403)
   const listedRoom = listed?.room
@@ -307,6 +307,9 @@ export function ChatPane({
   // The AI never reads a private encrypted conversation (Clément, 2026-10-08)
   const isPrivateEncrypted =
     listedRoom?.kind === 'direct' && listedRoom.isEncrypted === true
+  // With assistants on the deployment, activated or not
+  const hasAssistant = useMyBotAnswer() !== null
+  const [isAssistantPrivacyOpen, setIsAssistantPrivacyOpen] = useState(false)
 
   const header = (
     <>
@@ -370,26 +373,23 @@ export function ChatPane({
                 <Icon icon={Magnifier} />
               </IconAction>
             )}
-            {/* Inside Twake Space, the side pane button alone (D119) */}
-            {listed && !isEmbedded ? (
-              <IconAction
-                label={
-                  isFavourite
-                    ? t('rooms.removeFavourite')
-                    : t('rooms.addFavourite')
-                }
-                aria-pressed={isFavourite}
-                data-testid="header-favourite"
+            {/* What the assistant may do here, never invited (D125) */}
+            {isPrivateEncrypted && hasAssistant ? (
+              <Button
+                size="small"
+                startIcon={<Icon icon={Assistant} />}
+                data-testid="header-invite-assistant"
                 onClick={() => {
-                  void app.rooms.setRoomTag(
+                  app.tracking.trackUiAction({
+                    name: 'assistant_privacy_opened',
                     roomId,
-                    isFavourite ? null : 'favourite',
-                    'pointer'
-                  )
+                    input: 'pointer'
+                  })
+                  setIsAssistantPrivacyOpen(true)
                 }}
               >
-                <Icon icon={isFavourite ? Star : StarOutline} />
-              </IconAction>
+                {t('chat.inviteAssistant')}
+              </Button>
             ) : null}
             {/* The assistant takes no call */}
             {assistant.isRoom(roomId) ? null : (
@@ -413,6 +413,13 @@ export function ChatPane({
           </>
         }
       />
+      {isAssistantPrivacyOpen ? (
+        <AssistantPrivacyDialog
+          onClose={() => {
+            setIsAssistantPrivacyOpen(false)
+          }}
+        />
+      ) : null}
       <PinnedBar roomId={roomId} />
       <OngoingCallBanner roomId={roomId} isDirect={isDirect} />
       {searchMatches ? (
