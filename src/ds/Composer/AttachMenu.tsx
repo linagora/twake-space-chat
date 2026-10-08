@@ -35,10 +35,11 @@ export function AttachMenu({
         ref={fileInput}
         type="file"
         hidden
+        // Several images at once make an album (D83)
+        multiple
         data-testid="composer-file"
         onChange={event => {
-          const file = event.target.files?.[0]
-          if (file) onAttach?.(file)
+          for (const file of event.target.files ?? []) onAttach?.(file)
           event.target.value = ''
         }}
       />
