@@ -383,6 +383,16 @@ describe('callControls.leave and incoming calls', () => {
     expect(await controls.fetchIncomingCalls('@me:t')).toEqual(['!dm'])
   })
 
+  it('stops ringing once the user joined from another tab, frame or device', async () => {
+    const { calls, controls } = setup()
+    calls.members.set('!dm', [
+      { userId: '@bob:t', deviceId: 'B' },
+      { userId: '@me:t', deviceId: 'OTHER' }
+    ])
+
+    expect(await controls.fetchIncomingCalls('@me:t')).toEqual([])
+  })
+
   it('rings for a group while the ring of whoever started the call lasts', async () => {
     const { calls, controls } = setup()
     calls.members.set('!team', [{ userId: '@bob:t', deviceId: 'B' }])

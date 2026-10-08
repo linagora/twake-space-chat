@@ -12,18 +12,26 @@ import { useDisplayPreferences } from '../displayPreferences'
 import { chatKeys, roomListQuery, syncStateQuery } from '../queries'
 import { readStringList, writeStringList } from '../storedList'
 import { useI18n } from '../useI18n'
-import { joinChoice, useCallUpdates, useFullPage } from './useCall'
+import {
+  describeCallError,
+  joinChoice,
+  useCallUpdates,
+  useFullPage
+} from './useCall'
 
 const DECLINED_KEY = 'twake-chat.declined-calls'
 
-/** The rooms whose ring the user declined, kept in the tab until the call ends. */
+/**
+ * The rooms whose ring the user declined, until the call ends: shared by the
+ * tabs and the frames of Twake Space, which all stop ringing at once.
+ */
 function readDeclined(): string[] {
-  return readStringList(sessionStorage, DECLINED_KEY)
+  return readStringList(localStorage, DECLINED_KEY)
 }
 
 // Not kept when the storage is blocked: a reload rings again
 function saveDeclined(roomIds: readonly string[]): void {
-  writeStringList(sessionStorage, DECLINED_KEY, roomIds)
+  writeStringList(localStorage, DECLINED_KEY, roomIds)
 }
 
 /**
@@ -47,6 +55,16 @@ export function IncomingCallBanner({
   const navigate = useNavigate()
   useCallUpdates(controls)
   const [declined, setDeclined] = useState<readonly string[]>(readDeclined)
+  // Declined in another tab or frame
+  useEffect(() => {
+    const onStorage = (event: StorageEvent): void => {
+      if (event.key === DECLINED_KEY) setDeclined(readDeclined())
+    }
+    window.addEventListener('storage', onStorage)
+    return () => {
+      window.removeEventListener('storage', onStorage)
+    }
+  }, [])
   // Before the first sync no call is known yet: nothing is forgotten then
   const { data: syncState = 'initial' } = useQuery(
     syncStateQuery(app, accountKey)
@@ -61,8 +79,7 @@ export function IncomingCallBanner({
   })
   const { doNotDisturb } = useDisplayPreferences()
   const { data: rooms = [] } = useQuery(roomListQuery(app, accountKey))
-  // A call that stopped ringing is forgotten: the next one rings again. The
-  // storage follows at the next refusal.
+  // A call that stopped ringing is forgotten: the next one rings again
   const stillRinging = declined.filter(id => ringing.includes(id))
   if (
     isSuccess &&
@@ -70,18 +87,26 @@ export function IncomingCallBanner({
     stillRinging.length !== declined.length
   ) {
     setDeclined(stillRinging)
+    saveDeclined(stillRinging)
   }
-  const roomId = ringing.find(id => !declined.includes(id))
+  // Answered: the ring stops at once, the call takes seconds to connect
+  const [answering, setAnswering] = useState<string | null>(null)
+  const [answerError, setAnswerError] = useState<string | null>(null)
+  const isInCall = (controls?.currentRoomId() ?? null) !== null
+  // The call the user is in rings no more, before the sync says so
+  const roomId = ringing.find(
+    id => !declined.includes(id) && id !== controls?.currentRoomId()
+  )
   const ringingRoom = rooms.find(entry => entry.room.id === roomId)?.room
   const name = ringingRoom?.name ?? ''
   // Its space, which Twake Space opens on a click on the notification
   const spaceId = ringingRoom?.isSpace
     ? ringingRoom.id
     : ringingRoom?.parentSpaceIds[0]
-  const isInCall = (controls?.currentRoomId() ?? null) !== null
   // The ring, and a notification of the system when the app is not looked
   // at (D106), until the call is answered, declined or over
-  const ringingRoomId = controls && !doNotDisturb ? roomId : undefined
+  const ringingRoomId =
+    controls && !doNotDisturb && roomId !== answering ? roomId : undefined
   const title = useRef(name)
   title.current = name
   const space = useRef(spaceId)
@@ -101,11 +126,29 @@ export function IncomingCallBanner({
   if (!controls || !roomId || doNotDisturb) return null
 
   const answer = (): void => {
+    // The other tabs and frames go quiet first, or one of them takes the
+    // ring over while this one connects (D108)
+    saveDeclined([...declined, roomId])
     if (!isEmbedded) void navigate(`/rooms/${encodeURIComponent(roomId)}`)
-    void controls.join(roomId, joinChoice(true), true, 'pointer')
+    setAnswering(roomId)
+    setAnswerError(null)
+    void (async () => {
+      try {
+        const result = await controls.join(
+          roomId,
+          joinChoice(true),
+          true,
+          'pointer'
+        )
+        if (!result.ok) setAnswerError(describeCallError(result.error, t))
+      } finally {
+        setAnswering(null)
+      }
+    })()
   }
   const decline = (): void => {
     const next = [...declined, roomId]
+    setAnswerError(null)
     setDeclined(next)
     saveDeclined(next)
   }
@@ -146,7 +189,11 @@ export function IncomingCallBanner({
       declineTestId="decline-call"
       name={name}
       avatar={<PersonAvatar name={name} mxcUrl={null} size={96} />}
-      subtitle={t('call.isCalling')}
+      subtitle={
+        answerError ??
+        (roomId === answering ? t('call.connecting') : t('call.isCalling'))
+      }
+      isAnswering={roomId === answering}
       declineLabel={t('call.decline')}
       answerLabel={t('call.answer')}
       onDecline={decline}

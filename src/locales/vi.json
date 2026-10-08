@@ -669,6 +669,7 @@
       "meet_forbidden": "Dịch vụ cuộc gọi không cho phép thao tác này."
     },
     "isCalling": "đang gọi cho bạn",
+    "connecting": "Đang kết nối…",
     "decline": "Từ chối",
     "joinTitle": "Tham gia cuộc gọi",
     "followsChoice": "Cuộc gọi giữ nguyên như người bắt đầu đã chọn: mã hóa hoặc không.",

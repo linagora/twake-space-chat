@@ -669,6 +669,7 @@
       "meet_forbidden": "Le service d’appel ne l’a pas autorisé."
     },
     "isCalling": "vous appelle",
+    "connecting": "Connexion…",
     "decline": "Refuser",
     "joinTitle": "Rejoindre l’appel",
     "followsChoice": "L’appel reste tel que l’a choisi la personne qui l’a lancé : chiffré ou non.",

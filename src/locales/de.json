@@ -669,6 +669,7 @@
       "meet_forbidden": "Der Anrufdienst hat das nicht erlaubt."
     },
     "isCalling": "ruft Sie an",
+    "connecting": "Verbindung wird hergestellt…",
     "decline": "Ablehnen",
     "joinTitle": "Dem Anruf beitreten",
     "followsChoice": "Der Anruf bleibt so, wie die Person ihn gestartet hat: verschlüsselt oder nicht.",
