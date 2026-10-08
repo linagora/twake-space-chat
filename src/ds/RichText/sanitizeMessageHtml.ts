@@ -66,6 +66,8 @@ function linkifyText(html: string): string {
     node.replaceWith(
       ...parts.map(part => {
         if (typeof part === 'string') return part
+        // Phone numbers are linked in plain text only
+        if ('phone' in part) return part.phone
         const a = document.createElement('a')
         a.setAttribute('href', part.href)
         a.textContent = part.text

@@ -45,6 +45,12 @@ export type UiActionEvent =
       input: InputMethod
     }
   | {
+      name: 'phone_number_used'
+      roomId: string
+      action: 'call' | 'copy'
+      input: InputMethod
+    }
+  | {
       name: 'shared_media_opened'
       roomId: string
       input: InputMethod

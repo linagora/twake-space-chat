@@ -199,7 +199,9 @@
     "deleteOthersTitle": "¿Eliminar este mensaje de otra persona?",
     "deleteOthersText": "Se eliminará para todos en la conversación, como moderador.",
     "deleteReason": "Motivo (opcional)",
-    "bulkDeleteOthersText": "Se eliminan sus mensajes y, como moderador, los de otros, para todos en la conversación."
+    "bulkDeleteOthersText": "Se eliminan sus mensajes y, como moderador, los de otros, para todos en la conversación.",
+    "phoneCall": "Llamar al %{number}",
+    "phoneCopy": "Copiar el número"
   },
   "info": {
     "title": "Información de la sala",
