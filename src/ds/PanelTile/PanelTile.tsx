@@ -48,7 +48,7 @@ export function PanelTile({
       }}
     >
       {icon}
-      <Typography variant="caption" color="text.primary">
+      <Typography variant="caption" sx={{ color: 'text.primary' }}>
         {label}
       </Typography>
     </ButtonBase>
