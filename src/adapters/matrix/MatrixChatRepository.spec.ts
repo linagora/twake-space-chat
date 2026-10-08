@@ -1,5 +1,6 @@
 import {
   createClient,
+  Direction,
   EventType,
   MatrixEvent,
   Room,
@@ -19,6 +20,7 @@ const SPACE_ID = '!space:twake.app'
 const ROOM_ID = '!room:twake.app'
 
 interface Setup {
+  addRoom: (firstEventType: EventType, token: string | null) => Promise<void>
   addThreadReply: (roomId: string) => void
   repository: MatrixChatRepository
   receive: (roomId: string, data: Partial<MSC3575RoomData>) => void
@@ -54,6 +56,27 @@ const setup = (): Setup => {
       }
     })
   return {
+    addRoom: async (firstEventType, token) => {
+      const room = new Room(ROOM_ID, client, '@alice:twake.app')
+      const timeline = room.getLiveTimeline()
+      timeline.initialiseState([])
+      timeline.setPaginationToken(token, Direction.Backward)
+      await room.addLiveEvents(
+        [
+          new MatrixEvent({
+            event_id: '$first',
+            room_id: ROOM_ID,
+            sender: '@alice:twake.app',
+            type: firstEventType,
+            ...(firstEventType === EventType.RoomCreate && { state_key: '' }),
+            origin_server_ts: 1,
+            content: {}
+          })
+        ],
+        { addToState: false }
+      )
+      client.store.storeRoom(room)
+    },
     addThreadReply: roomId => {
       const room = new Room(roomId, client, '@alice:twake.app')
       const thread = room.createThread(
@@ -145,5 +168,34 @@ describe('MatrixChatRepository', () => {
     ])
 
     expect(result).toEqual({ ok: false, error: 'event_not_found' })
+  })
+
+  describe('fetchHasOlderMessages', () => {
+    const withTimeline = async (
+      type: EventType,
+      token: string | null
+    ): Promise<MatrixChatRepository> => {
+      const { repository, addRoom } = setup()
+      await addRoom(type, token)
+      return repository
+    }
+
+    it('has none when the timeline starts at the creation of the room', async () => {
+      const repository = await withTimeline(EventType.RoomCreate, 'p1')
+
+      expect(await repository.fetchHasOlderMessages(ROOM_ID)).toBe(false)
+    })
+
+    it('has some when the timeline stops before the creation and a token is left', async () => {
+      const repository = await withTimeline(EventType.RoomMessage, 'p1')
+
+      expect(await repository.fetchHasOlderMessages(ROOM_ID)).toBe(true)
+    })
+
+    it('has none without a token', async () => {
+      const repository = await withTimeline(EventType.RoomMessage, null)
+
+      expect(await repository.fetchHasOlderMessages(ROOM_ID)).toBe(false)
+    })
   })
 })

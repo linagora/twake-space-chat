@@ -86,9 +86,13 @@ export class MatrixTimelines {
 
   fetchHasOlderMessages(roomId: string): Promise<boolean> {
     const timeline = this.#client.getRoom(roomId)?.getLiveTimeline()
+    if (!timeline) return Promise.resolve(false)
+    // A new room gets a pagination token from the sync, but its history
+    // starts at its creation, already in the timeline.
+    if (timeline.getEvents().some(event => event.getType() === 'm.room.create'))
+      return Promise.resolve(false)
     return Promise.resolve(
-      timeline?.getPaginationToken(Direction.Backward) !== null &&
-        timeline?.getPaginationToken(Direction.Backward) !== undefined
+      (timeline.getPaginationToken(Direction.Backward) ?? null) !== null
     )
   }
 
