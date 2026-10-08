@@ -127,7 +127,7 @@ test('Twake Space frames the chat of a space: messages, composer, info panel', a
   expect(await browser.url()).toContain(SPACE_PAGE)
 })
 
-test('the Chat tab of a space of Twake Space shows its General room (D129)', async fixtures => {
+test('the Chat tab of a space of Twake Space shows its General room (D132)', async fixtures => {
   const { app, browser, screen } = fixtures
   const stamp = String(Date.now())
   // The General room ToM-Bridge makes in the Matrix space of a space

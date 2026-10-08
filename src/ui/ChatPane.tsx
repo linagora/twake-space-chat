@@ -5,6 +5,7 @@ import { useSearchParams } from 'react-router'
 import { Assistant, Icon, Magnifier } from '@linagora/twake-icons'
 import { Alert, Button, Typography } from '@linagora/twake-mui'
 
+import { assistantConsentStatus } from '@/domain/assistantConsent'
 import { findCallThread } from '@/domain/call'
 import { findFirstUnreadId } from '@/domain/message'
 import { canPost } from '@/domain/room'
@@ -23,6 +24,7 @@ import { Timeline } from '@/ds/Timeline/Timeline'
 import { SidePanel } from '@/ds/icons'
 
 import { AddMembersDialog } from './AddMembersDialog'
+import { AssistantConsentBanners } from './AssistantConsentBanners'
 import { AssistantPrivacyDialog } from './AssistantPrivacyDialog'
 import { BackToList, ListFoldButton } from './BackToList'
 import { ConversationComposer } from './ConversationComposer'
@@ -308,14 +310,30 @@ export function ChatPane({
   // The AI never reads a private encrypted conversation (Clément, 2026-10-08)
   const isPrivateEncrypted =
     listedRoom?.kind === 'direct' && listedRoom.isEncrypted === true
-  // Its owner may invite their assistant, warned first (D128)
+  // Its owner may ask to bring their assistant in, warned first; it comes
+  // in once the other member accepted (D128, D132)
   const myBot = useMyBot()
-  const canInviteAssistant =
+  const assistantConsent = view?.info.assistantConsent ?? {
+    requests: [],
+    answers: []
+  }
+  const ownRequest =
+    myBot === null
+      ? 'none'
+      : assistantConsentStatus(
+          assistantConsent,
+          myBot.userId,
+          roomMembers.map(member => member.userId)
+        ).kind
+  const mayAskForAssistant =
     isPrivateEncrypted &&
     myBot !== null &&
     permissions !== undefined &&
     isRoomOwner(permissions) &&
     !roomMembers.some(member => member.userId === myBot.userId)
+  const canInviteAssistant =
+    mayAskForAssistant && (ownRequest === 'none' || ownRequest === 'refused')
+  const isAssistantPending = mayAskForAssistant && ownRequest === 'pending'
   const [isAssistantPrivacyOpen, setIsAssistantPrivacyOpen] = useState(false)
 
   const header = (
@@ -398,6 +416,16 @@ export function ChatPane({
                 {t('chat.inviteAssistant')}
               </Button>
             ) : null}
+            {isAssistantPending ? (
+              <Button
+                size="small"
+                disabled
+                startIcon={<Icon icon={Assistant} />}
+                data-testid="header-assistant-pending"
+              >
+                {t('chat.assistantConsent.pending')}
+              </Button>
+            ) : null}
             {/* The assistant takes no call */}
             {assistant.isRoom(roomId) ? null : (
               <CallButton
@@ -426,6 +454,14 @@ export function ChatPane({
           onClose={() => {
             setIsAssistantPrivacyOpen(false)
           }}
+        />
+      ) : null}
+      {isPrivateEncrypted ? (
+        <AssistantConsentBanners
+          roomId={roomId}
+          consent={assistantConsent}
+          members={roomMembers}
+          myBotId={myBot?.userId ?? null}
         />
       ) : null}
       <PinnedBar roomId={roomId} />

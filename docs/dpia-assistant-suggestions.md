@@ -24,7 +24,8 @@ It describes the processing as built; the DPO completes the legal parts.
   is in, in a space or not, is read continuously until it is removed. In
   direct and encrypted rooms the assistant only sees one message the user sends to it on purpose (« Ask my assistant »),
   unless a member of an encrypted direct conversation invites their own
-  assistant into it, warned first (D128): it is then a visible member that
+  assistant into it, warned first (D128), once the other member accepted
+  (D132): it is then a visible member that
   reads the messages sent from then on, for its owner alone, until either
   member removes it.
 
@@ -80,13 +81,13 @@ It describes the processing as built; the DPO completes the legal parts.
 | Prompt injection by another member (« cancel all meetings ») | Quoted as data; tools limited to slots and meeting creation; every write waits for a click |
 | Leak of the user's calendar to the channel                | The suggestion shows to its user only; nothing is posted in the channel                |
 | Content in logs                                           | Content only at `debug`, off in production                                             |
+| The other member of an encrypted direct conversation did not want the assistant | It comes in only after their yes, given after the request (D132); a refusal withdraws an invitation; either member removes it at any time |
 | Rooms enrolled by the migration, nobody asked             | Channels only (3 members or in a space, no `m.direct`); the invitation shows in the room, from a member who may invite, with its reason; a room that removed the listener is skipped |
 | Compromise of the harness                                 | It reads only channels where its member was invited; no key of any encrypted room      |
 | Notification fatigue, false positives                     | Filter, 3 suggestions per user per day, 1 per channel per 12 h, « Not useful » mutes 7 days |
 
 ## 6. Open points for the DPO
 
-- The other member of an encrypted direct conversation into which one invites their assistant (D128): they see it among the members and may remove it, but are not asked before; decide whether they must agree first.
 - Confirm the legal basis and the balancing test for channels on by default.
 - Check the wording shown in the room info as the art. 13 information.
 - Approve the migration before it runs anywhere: it invites the listener

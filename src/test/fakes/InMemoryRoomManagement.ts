@@ -224,6 +224,37 @@ export class InMemoryRoomManagement implements RoomManagement {
     )
   }
 
+  readonly assistantRequests: {
+    roomId: string
+    assistantId: string
+    requested: boolean
+  }[] = []
+  readonly assistantAnswers: {
+    roomId: string
+    assistantId: string
+    accepted: boolean
+  }[] = []
+
+  saveAssistantRequest(
+    roomId: string,
+    assistantId: string,
+    requested: boolean
+  ): Promise<Result<RoomManagementError>> {
+    return this.#write(() =>
+      this.assistantRequests.push({ roomId, assistantId, requested })
+    )
+  }
+
+  saveAssistantAnswer(
+    roomId: string,
+    assistantId: string,
+    accepted: boolean
+  ): Promise<Result<RoomManagementError>> {
+    return this.#write(() =>
+      this.assistantAnswers.push({ roomId, assistantId, accepted })
+    )
+  }
+
   savePageStyle(
     roomId: string,
     change: { cover?: AttachmentUpload; accentColor?: string }

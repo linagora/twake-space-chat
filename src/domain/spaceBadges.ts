@@ -18,7 +18,7 @@ export function roomBadgeCount(unread: UnreadCount): number {
 
 /**
  * One badge per space of the user: the unread messages of the room its Chat
- * tab shows in Twake Space, its General room (D129), or its own timeline
+ * tab shows in Twake Space, its General room (D132), or its own timeline
  * while it has none (a space is also a channel, D2). Its other rooms and
  * sub-spaces, reached from Chat only, count in none.
  */

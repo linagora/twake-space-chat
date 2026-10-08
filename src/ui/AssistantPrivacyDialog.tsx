@@ -17,9 +17,9 @@ import { chatKeys } from './queries'
 import { useI18n } from './useI18n'
 
 /**
- * Before the owner of an encrypted direct conversation invites their
- * assistant into it (D128): what it will read, who sees it, how it leaves,
- * and the way without it.
+ * Before the owner of an encrypted direct conversation asks to bring their
+ * assistant in (D128, D132): what it will read, who sees it, that the other
+ * member decides, how it leaves, and the way without it.
  */
 export function AssistantPrivacyDialog({
   roomId,
@@ -34,7 +34,7 @@ export function AssistantPrivacyDialog({
   const titleId = useId()
   const invite = useMutation({
     mutationFn: async () => {
-      const result = await app.assistant.inviteMyAssistant?.(roomId, 'pointer')
+      const result = await app.assistant.requestMyAssistant?.(roomId, 'pointer')
       if (!result?.ok) throw new Error(result?.error ?? 'no_assistant')
     },
     onSuccess: async () => {
@@ -53,6 +53,9 @@ export function AssistantPrivacyDialog({
         </DialogContentText>
         <DialogContentText gutterBottom>
           {t('chat.assistantPrivacy.visible')}
+        </DialogContentText>
+        <DialogContentText gutterBottom>
+          {t('chat.assistantPrivacy.consent')}
         </DialogContentText>
         <DialogContentText>
           {t('chat.assistantPrivacy.alternative', {

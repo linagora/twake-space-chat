@@ -1,3 +1,4 @@
+import { type AssistantConsent } from './assistantConsent'
 import { type AssistantQuestion } from './assistantQuestion'
 import { type Attachment } from './attachment'
 import { type UndecryptableReason } from './encryption'
@@ -132,6 +133,8 @@ export interface RoomInfo {
   notificationLevel: NotificationLevel
   /** The room was upgraded (`m.room.tombstone`): the id of the room that replaces it. */
   replacedBy?: string | null
+  /** Who asked to bring their assistant in, and who answered (D132). */
+  assistantConsent?: AssistantConsent
 }
 
 /** The two moments fall on the same day, in the time zone of the user. */
