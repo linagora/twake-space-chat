@@ -72,6 +72,17 @@ const NO_ADAPTERS_IN_UI = {
   message: 'ui/ goes through the use cases of ChatApp: no adapters/ import.'
 }
 
+const NO_TEST_HELPERS = {
+  regex: '^@/test/',
+  message: 'src/test/ is for specs: production code never imports it.'
+}
+
+const DS_LAYERS = {
+  regex: '^@/(domain|application|adapters|ui|app)/',
+  message:
+    'ds/ imports no other layer: pass labels, values and functions as props.'
+}
+
 const LIBRARIES_IN_THEIR_ADAPTER = [
   NO_POSTHOG,
   LIVEKIT_ONLY_IN_ITS_ADAPTER,
@@ -81,6 +92,7 @@ const LIBRARIES_IN_THEIR_ADAPTER = [
 
 const ADAPTERS_PATTERNS = [
   PARENT_RELATIVE,
+  NO_TEST_HELPERS,
   {
     regex: '^@/(ui|app|ds)/',
     message: 'adapters/ implement the ports: no ui/, app/ or ds/ import.'
@@ -157,6 +169,15 @@ export default defineConfig(
   },
 
   {
+    // The rest of src/; the blocks below repeat the pattern with their own
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/test/**', '**/*.spec.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [NO_TEST_HELPERS] }]
+    }
+  },
+
+  {
     // No inline style, no sx, no raw MUI outside the design system (section 5)
     files: ['src/ui/**/*.tsx', 'src/app/**/*.tsx'],
     plugins: { 'jsx-a11y-x': jsxA11y },
@@ -179,7 +200,11 @@ export default defineConfig(
         'error',
         {
           paths: LIBRARIES_IN_THEIR_ADAPTER,
-          patterns: [MUI_ONLY_THROUGH_TWAKE_MUI, MATRIX_ONLY_IN_ITS_ADAPTER]
+          patterns: [
+            MUI_ONLY_THROUGH_TWAKE_MUI,
+            MATRIX_ONLY_IN_ITS_ADAPTER,
+            NO_TEST_HELPERS
+          ]
         }
       ]
     }
@@ -191,7 +216,7 @@ export default defineConfig(
         'error',
         {
           paths: LIBRARIES_IN_THEIR_ADAPTER,
-          patterns: [MATRIX_ONLY_IN_ITS_ADAPTER]
+          patterns: [MATRIX_ONLY_IN_ITS_ADAPTER, NO_TEST_HELPERS]
         }
       ]
     }
@@ -208,7 +233,8 @@ export default defineConfig(
           patterns: [
             MUI_ONLY_THROUGH_TWAKE_MUI,
             MATRIX_ONLY_IN_ITS_ADAPTER,
-            NO_ADAPTERS_IN_UI
+            NO_ADAPTERS_IN_UI,
+            NO_TEST_HELPERS
           ]
         }
       ]
@@ -296,20 +322,23 @@ export default defineConfig(
     // ds/ is presentation only (twake-react-app §5): labels, values and
     // functions arrive as props
     files: ['src/ds/**/*.{ts,tsx}'],
+    ignores: ['**/*.spec.tsx'],
     rules: {
       'no-restricted-imports': [
         'error',
-        {
-          patterns: [
-            {
-              regex: '^@/(domain|application|adapters|ui|app)/',
-              message:
-                'ds/ imports no other layer: pass labels, values and functions as props.'
-            }
-          ]
-        }
+        { patterns: [NO_TEST_HELPERS, DS_LAYERS] }
       ]
     }
+  },
+  {
+    // The specs of ds/ render through src/test/
+    files: ['src/ds/**/*.spec.tsx'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [DS_LAYERS] }] }
+  },
+  {
+    // The specs of the screens wire the adapters of src/test/fakes/
+    files: ['src/ui/**/*.spec.tsx'],
+    rules: { 'no-restricted-imports': 'off' }
   },
   {
     // Helpers of the integration specs start the whole app, as specs do

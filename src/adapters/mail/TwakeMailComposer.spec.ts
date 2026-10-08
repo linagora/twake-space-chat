@@ -1,18 +1,12 @@
 /** @jest-environment jsdom */
 import { WorkplaceStack } from '@/adapters/drive/WorkplaceStack'
+import { sso, stackAnswer, TOKEN_EXCHANGE } from '@/adapters/drive/testing'
 
 import {
   READY_TIMEOUT_MS,
   TwakeMailComposer,
   outcomeOf
 } from './TwakeMailComposer'
-
-const sso = {
-  getIdToken: (): string | null => 'id',
-  getEmail: (): string | null => 'alice@twake.app',
-  getWorkplaceFqdn: (): string | null => 'alice.twake.app',
-  startLogin: (): Promise<void> => Promise.resolve()
-}
 
 describe('outcomeOf', () => {
   it('reads how the composer of Twake Mail closed', () => {
@@ -64,17 +58,7 @@ describe('TwakeMailComposer', () => {
     // Only what the SDK reads of a response
     global.fetch = jest.fn((input: string | URL) => {
       calls.push(input.toString())
-      return Promise.resolve({
-        ok: true,
-        status: 200,
-        json: () =>
-          Promise.resolve({
-            access_token: 'stack',
-            refresh_token: 'r',
-            client_id: 'c',
-            client_secret: 's'
-          })
-      })
+      return stackAnswer(TOKEN_EXCHANGE)
     }) as never
     const intents = await import('cozy-interapp')
     let started: unknown = null
@@ -123,17 +107,7 @@ describe('TwakeMailComposer', () => {
         () =>
           new Promise(resolve => {
             release = () => {
-              resolve({
-                ok: true,
-                status: 200,
-                json: () =>
-                  Promise.resolve({
-                    access_token: 'stack',
-                    refresh_token: 'r',
-                    client_id: 'c',
-                    client_secret: 's'
-                  })
-              })
+              resolve(stackAnswer(TOKEN_EXCHANGE))
             }
           })
       ) as never
@@ -208,26 +182,15 @@ describe('TwakeMailComposer', () => {
 
     beforeEach(() => {
       answerIntent = null
-      const json = (body: unknown): Promise<Partial<Response>> =>
-        Promise.resolve({
-          ok: true,
-          status: 200,
-          json: () => Promise.resolve(body)
-        })
       global.fetch = jest.fn((input: string | URL) => {
         if (input.toString().endsWith('/auth/token_exchange')) {
-          return json({
-            access_token: 'stack',
-            refresh_token: 'r',
-            client_id: 'c',
-            client_secret: 's'
-          })
+          return stackAnswer(TOKEN_EXCHANGE)
         }
         // POST /intents: answered when the test lets it
         return new Promise(resolve => {
           answerIntent = () => {
             resolve(
-              json({
+              stackAnswer({
                 data: {
                   id: 'i',
                   type: 'io.cozy.intents',
@@ -333,19 +296,7 @@ describe('TwakeMailComposer', () => {
   it('keeps waiting for Twake Mail once its composer shows', async () => {
     jest.useFakeTimers()
     const realFetch = global.fetch
-    global.fetch = jest.fn(() =>
-      Promise.resolve({
-        ok: true,
-        status: 200,
-        json: () =>
-          Promise.resolve({
-            access_token: 'stack',
-            refresh_token: 'r',
-            client_id: 'c',
-            client_secret: 's'
-          })
-      })
-    ) as never
+    global.fetch = jest.fn(() => stackAnswer(TOKEN_EXCHANGE)) as never
     const intents = await import('cozy-interapp')
     let answer: (result: unknown) => void = () => undefined
     jest.spyOn(intents.default.prototype, 'create').mockImplementation(() =>

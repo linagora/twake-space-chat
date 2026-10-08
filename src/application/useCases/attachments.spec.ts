@@ -1,5 +1,6 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
-import { InMemoryChatRepository } from '@/adapters/memory/InMemoryChatRepository'
+import { aMessage } from '@/test/builders'
+import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 
 import {
   makeFetchAttachmentPreview,
@@ -146,28 +147,7 @@ describe('fetchSharedContent', () => {
   it('sorts what the room shares into its three tabs', async () => {
     const chatRepository = new InMemoryChatRepository({
       messages: {
-        '!a': [
-          {
-            id: '$1',
-            senderId: '@a:t',
-            senderName: 'A',
-            senderAvatarUrl: null,
-            isFromBot: false,
-            text: 'see https://twake.app',
-            html: null,
-            undecryptable: null,
-            notice: null,
-            attachment: null,
-            sentAt: 1,
-            isOwn: false,
-            isReadByOthers: false,
-            thread: null,
-            replyTo: null,
-            isEdited: false,
-            reactions: [],
-            sendStatus: 'sent'
-          }
-        ]
+        '!a': [aMessage({ text: 'see https://twake.app' })]
       }
     })
 

@@ -11,6 +11,7 @@ import {
 } from 'matrix-js-sdk/lib/sliding-sync'
 
 import { computeRoomUnread, isUnread } from '@/domain/readState'
+import { aRoom } from '@/test/builders'
 
 import { MatrixChatRepository } from './MatrixChatRepository'
 
@@ -109,16 +110,7 @@ describe('MatrixChatRepository', () => {
     const rooms = await repository.fetchSpaceRooms(SPACE_ID)
     const readState = await repository.fetchRoomReadState(ROOM_ID)
 
-    expect(rooms).toEqual([
-      {
-        id: ROOM_ID,
-        name: 'General',
-        kind: 'discussion',
-        isSpace: false,
-        postPowerLevel: 0,
-        parentSpaceIds: [SPACE_ID]
-      }
-    ])
+    expect(rooms).toEqual([aRoom({ id: ROOM_ID, parentSpaceIds: [SPACE_ID] })])
     expect(readState?.main.unreadCount).toBe(2)
   })
 

@@ -1,45 +1,28 @@
+import { aMessage, aThread } from '@/test/builders'
+
 import { buildActivity, type ActivityReaction } from './activity'
 import { type Message } from './message'
 import { type ThreadSummary } from './thread'
 
-const message = (id: string, sentAt: number): Message => ({
-  id,
-  senderId: '@bob:t',
-  senderName: 'Bob',
-  senderAvatarUrl: null,
-  isFromBot: false,
-  text: 'hello',
-  html: null,
-  undecryptable: null,
-  notice: null,
-  attachment: null,
-  sentAt,
-  isOwn: false,
-  isReadByOthers: false,
-  thread: null,
-  replyTo: null,
-  isEdited: false,
-  reactions: [],
-  sendStatus: 'sent'
-})
+const message = (id: string, sentAt: number): Message =>
+  aMessage({ id, senderId: '@bob:t', senderName: 'Bob', text: 'hello', sentAt })
 
 const thread = (
   threadId: string,
   lastAt: number,
   isParticipating: boolean
-): ThreadSummary => ({
-  threadId,
-  title: threadId,
-  replyCount: 1,
-  lastReply: {
-    senderId: '@bob:t',
-    senderName: 'Bob',
-    text: 'x',
-    sentAt: lastAt
-  },
-  unread: { unreadCount: 0, mentionCount: 0 },
-  isParticipating
-})
+): ThreadSummary =>
+  aThread({
+    threadId,
+    title: threadId,
+    lastReply: {
+      senderId: '@bob:t',
+      senderName: 'Bob',
+      text: 'x',
+      sentAt: lastAt
+    },
+    isParticipating
+  })
 
 describe('buildActivity', () => {
   it('puts the newest mentions first', () => {

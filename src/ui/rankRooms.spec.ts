@@ -1,4 +1,5 @@
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
+import { aRoom } from '@/test/builders'
 
 import { rankRooms } from './rankRooms'
 
@@ -7,14 +8,7 @@ const entry = (
   lastActivityAt: number,
   unreadCount = 0
 ): RoomListEntry => ({
-  room: {
-    id: `!${name}`,
-    name,
-    kind: 'discussion',
-    isSpace: false,
-    postPowerLevel: 0,
-    parentSpaceIds: []
-  },
+  room: aRoom({ id: `!${name}`, name }),
   unread: { unreadCount, mentionCount: 0 },
   lastMessage: null,
   notificationLevel: 'all',

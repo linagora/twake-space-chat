@@ -1,5 +1,6 @@
-import { InMemoryChatRepository } from '@/adapters/memory/InMemoryChatRepository'
 import { type Message, type RoomInfo } from '@/domain/message'
+import { aMessage } from '@/test/builders'
+import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 
 import { makeFetchChatView } from './fetchChatView'
 
@@ -13,26 +14,12 @@ const INFO: RoomInfo = {
   notificationLevel: 'all'
 }
 
-const MESSAGE: Message = {
-  id: '$1',
+const MESSAGE: Message = aMessage({
   senderId: '@pierre:twake.app',
   senderName: 'Pierre Leblanc',
-  senderAvatarUrl: null,
-  isFromBot: false,
   text: 'how about we organize a quick chat meeting',
-  html: null,
-  undecryptable: null,
-  notice: null,
-  attachment: null,
-  sentAt: 1,
-  isOwn: false,
-  isReadByOthers: true,
-  thread: null,
-  replyTo: null,
-  isEdited: false,
-  reactions: [],
-  sendStatus: 'sent'
-}
+  isReadByOthers: true
+})
 
 describe('fetchChatView', () => {
   it('gathers the info panel and the messages of the room', async () => {

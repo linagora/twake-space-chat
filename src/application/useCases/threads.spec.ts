@@ -1,6 +1,7 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
-import { InMemoryChatRepository } from '@/adapters/memory/InMemoryChatRepository'
 import { type Message } from '@/domain/message'
+import { aMessage } from '@/test/builders'
+import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 
 import {
   makeFetchThreadMessages,
@@ -12,26 +13,8 @@ import {
   makeTrackThreadOpened
 } from './threads'
 
-const makeMessage = (id: string, text: string): Message => ({
-  id,
-  senderId: '@a:t',
-  senderName: 'A',
-  senderAvatarUrl: null,
-  isFromBot: false,
-  text,
-  html: null,
-  undecryptable: null,
-  notice: null,
-  attachment: null,
-  sentAt: 1,
-  isOwn: false,
-  isReadByOthers: false,
-  thread: null,
-  replyTo: null,
-  isEdited: false,
-  reactions: [],
-  sendStatus: 'sent'
-})
+const makeMessage = (id: string, text: string): Message =>
+  aMessage({ id, text })
 
 describe('threads', () => {
   it('reads the root then the replies of a thread', async () => {

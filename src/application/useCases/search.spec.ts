@@ -1,31 +1,14 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
-import { InMemoryChatRepository } from '@/adapters/memory/InMemoryChatRepository'
 import { InMemorySearchIndex } from '@/adapters/memory/InMemorySearchIndex'
 import { type Message } from '@/domain/message'
 import { type IndexedMessage, type SearchFilter } from '@/domain/search'
+import { aMessage } from '@/test/builders'
+import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 
 import { makeSearchAllMessages, makeSearchMessages } from './search'
 
-const makeMessage = (id: string, text: string): Message => ({
-  id,
-  senderId: '@a:t',
-  senderName: 'A',
-  senderAvatarUrl: null,
-  isFromBot: false,
-  text,
-  html: null,
-  undecryptable: null,
-  notice: null,
-  attachment: null,
-  sentAt: Number(id.slice(1)),
-  isOwn: false,
-  isReadByOthers: false,
-  thread: null,
-  replyTo: null,
-  isEdited: false,
-  reactions: [],
-  sendStatus: 'sent'
-})
+const makeMessage = (id: string, text: string): Message =>
+  aMessage({ id, text, sentAt: Number(id.slice(1)) })
 
 const query = (text: string): SearchFilter => ({
   query: text,

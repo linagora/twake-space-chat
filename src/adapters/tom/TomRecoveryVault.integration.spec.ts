@@ -2,6 +2,7 @@
 import { createClient } from 'matrix-js-sdk'
 import { CryptoEvent } from 'matrix-js-sdk/lib/crypto-api'
 
+import { waitFor } from '@/adapters/matrix/integration/chatUsers'
 import { registerUser } from '@/adapters/matrix/integration/registerUser'
 import { type MatrixCredentials } from '@/adapters/matrix/matrixLogin'
 import {
@@ -18,18 +19,6 @@ const HOMESERVER = 'http://127.0.0.1:8008'
 const TOM = 'http://127.0.0.1:3001'
 const USER = `dora${String(Date.now())}`
 const PASSWORD = 'password'
-const POLL_TIMEOUT_MS = 40_000
-
-async function waitFor<T>(read: () => Promise<T | null | false>): Promise<T> {
-  const deadline = Date.now() + POLL_TIMEOUT_MS
-  for (;;) {
-    const value = await read()
-    if (value) return value
-    if (Date.now() > deadline) throw new Error('Timed out')
-    await new Promise(resolve => setTimeout(resolve, 500))
-  }
-}
-
 async function startDevice(user: string = USER): Promise<{
   chat: MatrixChat
   app: ChatApp

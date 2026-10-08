@@ -1,3 +1,5 @@
+import { answer } from '@/test/http'
+
 import { HttpAnalytics } from './HttpAnalytics'
 
 const setup = (): {
@@ -7,7 +9,7 @@ const setup = (): {
   const sent: { url: string; init: RequestInit }[] = []
   globalThis.fetch = ((url: string, init: RequestInit) => {
     sent.push({ url, init })
-    return Promise.resolve(new Response(null, { status: 202 }))
+    return Promise.resolve(answer(202))
   }) as typeof fetch
   const analytics = new HttpAnalytics({
     url: 'https://tom.test/analytics',
@@ -77,7 +79,7 @@ describe('HttpAnalytics', () => {
         throw new TypeError('Illegal invocation')
       }
       calls.push(this)
-      return Promise.resolve(new Response(null, { status: 202 }))
+      return Promise.resolve(answer(202))
     }
     try {
       const analytics = new HttpAnalytics({

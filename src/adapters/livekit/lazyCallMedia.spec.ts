@@ -1,5 +1,5 @@
-import { InMemoryCallMedia } from '@/adapters/memory/InMemoryCalls'
 import { type CallChoice } from '@/domain/call'
+import { InMemoryCallMedia } from '@/test/fakes/InMemoryCalls'
 
 import { lazyCallMedia } from './lazyCallMedia'
 

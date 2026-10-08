@@ -1,3 +1,5 @@
+import { aRoom } from '@/test/builders'
+
 import { type Room } from './room'
 import { arrangeRooms, type SpaceNode } from './spaceTree'
 
@@ -5,15 +7,7 @@ const room = (
   id: string,
   options: Partial<Pick<Room, 'isSpace' | 'kind' | 'parentSpaceIds'>> = {}
 ): { room: Room } => ({
-  room: {
-    id,
-    name: id,
-    kind: 'discussion',
-    isSpace: false,
-    postPowerLevel: 0,
-    parentSpaceIds: [],
-    ...options
-  }
+  room: aRoom({ id, name: id, ...options })
 })
 
 /** `B2B[Child 1, Child 2[Task]]`: the ids of a tree, children in brackets. */

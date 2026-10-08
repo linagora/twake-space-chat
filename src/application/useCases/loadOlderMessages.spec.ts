@@ -1,30 +1,12 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
-import { InMemoryChatRepository } from '@/adapters/memory/InMemoryChatRepository'
 import { type Message } from '@/domain/message'
+import { aMessage } from '@/test/builders'
+import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 
 import { makeFetchChatView } from './fetchChatView'
 import { makeLoadOlderMessages } from './loadOlderMessages'
 
-const makeMessage = (id: string): Message => ({
-  id,
-  senderId: '@a:t',
-  senderName: 'A',
-  senderAvatarUrl: null,
-  isFromBot: false,
-  text: id,
-  html: null,
-  undecryptable: null,
-  notice: null,
-  attachment: null,
-  sentAt: 1,
-  isOwn: false,
-  isReadByOthers: false,
-  thread: null,
-  replyTo: null,
-  isEdited: false,
-  reactions: [],
-  sendStatus: 'sent'
-})
+const makeMessage = (id: string): Message => aMessage({ id, text: id })
 
 describe('loadOlderMessages', () => {
   it('adds the older page above the messages, until there is no more', async () => {

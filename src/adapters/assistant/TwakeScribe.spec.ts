@@ -1,14 +1,8 @@
 /** @jest-environment jsdom */
 import { WorkplaceStack } from '@/adapters/drive/WorkplaceStack'
+import { sso, stackAnswer, TOKEN_EXCHANGE } from '@/adapters/drive/testing'
 
 import { TwakeScribe } from './TwakeScribe'
-
-const sso = {
-  getIdToken: () => 'id',
-  getEmail: () => 'alice@twake.app',
-  getWorkplaceFqdn: () => 'alice.twake.app',
-  startLogin: () => Promise.resolve()
-}
 
 describe('TwakeScribe', () => {
   it('refuses to rewrite before the sign-in', async () => {
@@ -35,20 +29,11 @@ describe('TwakeScribe', () => {
         url,
         body: typeof init?.body === 'string' ? JSON.parse(init.body) : null
       })
-      const json = url.endsWith('/auth/token_exchange')
-        ? {
-            access_token: 'stack',
-            refresh_token: 'r',
-            client_id: 'c',
-            client_secret: 's'
-          }
-        : { choices: [{ message: { content: ' Hello.\n' } }] }
-      return Promise.resolve({
-        ok: true,
-        status: 200,
-        headers: new Headers({ 'Content-Type': 'application/json' }),
-        json: () => Promise.resolve(json)
-      })
+      return stackAnswer(
+        url.endsWith('/auth/token_exchange')
+          ? TOKEN_EXCHANGE
+          : { choices: [{ message: { content: ' Hello.\n' } }] }
+      )
     }) as never
     try {
       const answer = await new TwakeScribe(

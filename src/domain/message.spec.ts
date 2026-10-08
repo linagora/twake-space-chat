@@ -1,3 +1,5 @@
+import { aMessage } from '@/test/builders'
+
 import {
   findFirstUnreadId,
   isEditable,
@@ -7,27 +9,8 @@ import {
   type Message
 } from './message'
 
-const makeMessage = (overrides: Partial<Message>): Message => ({
-  id: '$1',
-  senderId: '@a:t',
-  senderName: 'A',
-  senderAvatarUrl: null,
-  isFromBot: false,
-  text: '',
-  html: null,
-  undecryptable: null,
-  notice: null,
-  attachment: null,
-  sentAt: 1,
-  isOwn: false,
-  isReadByOthers: false,
-  thread: null,
-  replyTo: null,
-  isEdited: false,
-  reactions: [],
-  sendStatus: 'sent',
-  ...overrides
-})
+const makeMessage = (overrides: Partial<Message>): Message =>
+  aMessage({ text: '', ...overrides })
 
 describe('findFirstUnreadId', () => {
   const messages = [

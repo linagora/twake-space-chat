@@ -1,4 +1,5 @@
 import { type OpenIdToken } from '@/application/ports/Gifs'
+import { answer } from '@/test/http'
 
 import { parseGifPage, TwakeProxyGifs } from './TwakeProxyGifs'
 
@@ -10,9 +11,6 @@ const token = (value: string): OpenIdToken => ({
   matrix_server_name: 'hs.example'
 })
 
-const json = (body: unknown, status = 200): Response =>
-  new Response(JSON.stringify(body), { status })
-
 describe('TwakeProxyGifs', () => {
   const realFetch = global.fetch
   afterEach(() => {
@@ -21,7 +19,7 @@ describe('TwakeProxyGifs', () => {
 
   it('sends the OpenID token and the homeserver, and keeps the token', async () => {
     const fetchMock = jest.fn(() =>
-      Promise.resolve(json({ results: [], next: null }))
+      Promise.resolve(answer(200, { results: [], next: null }))
     )
     global.fetch = fetchMock
     const requestToken = jest.fn(() => Promise.resolve(token('openid-1')))
@@ -51,8 +49,10 @@ describe('TwakeProxyGifs', () => {
   it('asks a new token on a 401, and tries once more', async () => {
     const fetchMock = jest
       .fn()
-      .mockResolvedValueOnce(json({ title: 'Unauthorized', status: 401 }, 401))
-      .mockResolvedValueOnce(json({ results: [], next: null }))
+      .mockResolvedValueOnce(
+        answer(401, { title: 'Unauthorized', status: 401 })
+      )
+      .mockResolvedValueOnce(answer(200, { results: [], next: null }))
     global.fetch = fetchMock
     const requestToken = jest
       .fn()
@@ -74,7 +74,7 @@ describe('TwakeProxyGifs', () => {
 
   it('answers null when the proxy is down, never more than one retry', async () => {
     const fetchMock = jest.fn(() =>
-      Promise.resolve(json({ title: 'Unavailable', status: 503 }, 503))
+      Promise.resolve(answer(503, { title: 'Unavailable', status: 503 }))
     )
     global.fetch = fetchMock
     const gifs = new TwakeProxyGifs(PROXY, () => Promise.resolve(token('t')))
@@ -84,12 +84,13 @@ describe('TwakeProxyGifs', () => {
   })
 
   it('reads the placeholder, null without GIFs', async () => {
-    const modules = (gif: unknown): Response => json({ modules: { gif } })
+    const modules = (gif: unknown): Response =>
+      answer(200, { modules: { gif } })
     const attribution = { name: 'KLIPY', searchPlaceholder: 'Search KLIPY' }
     const fetchMock = jest
       .fn()
       .mockResolvedValueOnce(modules({ attribution }))
-      .mockResolvedValueOnce(json({ modules: {} }))
+      .mockResolvedValueOnce(answer(200, { modules: {} }))
     global.fetch = fetchMock
     const gifs = new TwakeProxyGifs(PROXY, () => Promise.resolve(token('t')))
 

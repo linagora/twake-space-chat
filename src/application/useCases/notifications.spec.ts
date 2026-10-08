@@ -1,7 +1,8 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
-import { InMemoryChatRepository } from '@/adapters/memory/InMemoryChatRepository'
 import { InMemoryNotifier } from '@/adapters/memory/InMemoryNotifier'
 import { type IncomingNotice } from '@/domain/notifications'
+import { aRoom, aThread } from '@/test/builders'
+import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 
 import {
   makeFetchActivity,
@@ -159,26 +160,16 @@ describe('saveNotificationDevice', () => {
 describe('fetchActivity', () => {
   it('lists the followed threads of the rooms', async () => {
     const chatRepository = new InMemoryChatRepository({
-      rooms: [
-        {
-          id: '!a',
-          name: 'A',
-          kind: 'discussion',
-          isSpace: false,
-          postPowerLevel: 0,
-          parentSpaceIds: []
-        }
-      ],
+      rooms: [aRoom({ id: '!a', name: 'A' })],
       threads: {
         '!a': [
-          {
+          aThread({
             threadId: '$t',
             title: 'Plan',
             replyCount: 2,
             lastReply: null,
-            unread: { unreadCount: 1, mentionCount: 0 },
-            isParticipating: true
-          }
+            unread: { unreadCount: 1, mentionCount: 0 }
+          })
         ]
       }
     })

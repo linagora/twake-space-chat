@@ -2,15 +2,15 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
-import { InMemoryChatRepository } from '@/adapters/memory/InMemoryChatRepository'
-import { InMemoryEncryption } from '@/adapters/memory/InMemoryEncryption'
-import { InMemoryRoomManagement } from '@/adapters/memory/InMemoryRoomManagement'
 import { createChatApp } from '@/app/createChatApp'
 import {
   type MailComposeEvents,
   type MailComposeOutcome,
   type MailComposer
 } from '@/application/ports/MailComposer'
+import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
+import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { MailComposeHost, composeMail } from './MailCompose'

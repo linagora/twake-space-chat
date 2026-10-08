@@ -1,16 +1,15 @@
-import { InMemoryChatRepository } from '@/adapters/memory/InMemoryChatRepository'
 import { type ThreadSummary } from '@/domain/thread'
+import { aThread } from '@/test/builders'
+import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 
 import { makeFetchChannelThreads } from './fetchChannelThreads'
 
-const makeThread = (threadId: string, sentAt: number): ThreadSummary => ({
-  threadId,
-  title: threadId,
-  replyCount: 1,
-  lastReply: { senderId: '@a:t', senderName: 'A', text: 'hi', sentAt },
-  unread: { unreadCount: 0, mentionCount: 0 },
-  isParticipating: true
-})
+const makeThread = (threadId: string, sentAt: number): ThreadSummary =>
+  aThread({
+    threadId,
+    title: threadId,
+    lastReply: { senderId: '@a:t', senderName: 'A', text: 'hi', sentAt }
+  })
 
 describe('fetchChannelThreads', () => {
   it('lists the threads of the channel, most recent first', async () => {
