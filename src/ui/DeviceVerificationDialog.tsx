@@ -87,7 +87,7 @@ export function DeviceVerificationDialog(): ReactElement | null {
       size="small"
       onClose={close}
       aria-labelledby="verification-title"
-      // Never on the overlay of Twake Space (D108): the camera that scans
+      // Never on the overlay of Twake Space (D110): the camera that scans
       // the QR code is the one Twake Space gives the frame of Chat
       container={() => document.body}
       data-testid="verification-dialog"

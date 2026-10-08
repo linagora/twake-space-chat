@@ -31,7 +31,6 @@ import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { FramedShell } from './AppFrame'
-import { BroadcastList } from './BroadcastList'
 import { PeoplePicker, type PickedPerson } from './PeoplePicker'
 import { RoomList } from './RoomList'
 import { SecurityBanner } from './SecurityBanner'
@@ -319,7 +318,7 @@ export function CreateRoomScreen({
       labels={labels}
       narrowPane="main"
       banner={<SecurityBanner />}
-      start={shown === 'page' ? <BroadcastList /> : <RoomList />}
+      start={<RoomList />}
       main={view}
     />
   )

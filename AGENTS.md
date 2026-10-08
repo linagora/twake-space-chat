@@ -14,10 +14,10 @@ it: the message list (bubbles with author, avatar, time, read ticks, own
 messages on the right), the composer (attachment, text, emoji, send) and the
 info of the room, opened by its header in place of the conversation
 (DECISION.md D75: avatar, name, member count, Message / Sound / Search,
-description, a pen to change picture, name and description (D104), share link with copy, Members / Media / Links / Files tabs). Light and dark
+description, a pen to change picture, name and description (D104; never for a direct message, D109), share link with copy, Members / Media / Links / Files tabs). Light and dark
 themes. Around them, Chat always draws its own frame, whatever
 `TWAKE_SPACE_URL` says (DECISION.md D29): the app bar (logo; help, Twake
-apps, account menu) and the rail (Contacts, Discussions, Broadcasts, Settings, the
+apps, account menu) and the rail (Contacts, Discussions, Settings, the
 account at the bottom), built in `src/ds/AppBar` and `src/ds/NavRail`, wired
 in `src/ui/AppFrame.tsx`. A button without an action is shown disabled. With
 a Twake platform (`TWAKE_DRIVE_URL`, `SSO_URL`, `SSO_CLIENT_ID`), the app
@@ -38,7 +38,7 @@ Only `/embed/` may be framed (`docker/nginx/embed-headers.conf`), and
 history, the login request and the overlay page (`/embed/overlay.html`) come
 from `@linagora/twake-embed` through `src/app/twakeSpace.ts` (D43); the
 dialogs render on that overlay, over the whole page of Twake Space, through
-`SpaceOverlay` of twake-mui (D108). Voice
+`SpaceOverlay` of twake-mui (D110). Voice
 messages need `allow="microphone"` on the frame of Twake Space (D54). The
 unread messages of each space go to its tab in Twake Space (`reportBadges`,
 `src/ui/EmbedBadges.tsx`, D66); the theme follows the common settings, Space
@@ -122,8 +122,9 @@ point) are in `DECISION.md`: read it first.
   the app creates, in a space or not (D102); its membership is the per-channel switch
   (`ui/RoomSuggestionsSection`), never offered for a direct or encrypted room.
 - **Broadcasts** (DECISION.md D90): a room typed `app.twake.chat.page` in
-  its `m.room.create` (`Room.isPage`), listed under « Broadcasts » of the
-  rail, never with the discussions. An open one has an address `#slug` and a
+  its `m.room.create` (`Room.isPage`), listed with the discussions, under
+  their filter « Broadcasts » with the channels where only moderators post
+  (D109). An open one has an address `#slug` and a
   public web page, served by the separate service `broadcast-pages/`
   (`/b/<slug>`, server-side HTML, read only, `PUBLIC_PAGES_URL`): it serves
   only an open Broadcast with a `world_readable` history, escapes every text

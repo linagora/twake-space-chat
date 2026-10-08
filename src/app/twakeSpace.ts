@@ -62,7 +62,7 @@ export function fillSpacePage(
 }
 
 /**
- * The overlay of Twake Space (D108), on which the dialogs cover its whole
+ * The overlay of Twake Space (D110), on which the dialogs cover its whole
  * page: null off Twake Space, or when it frames no overlay. Its body is null
  * while a call takes the page, so that a dialog opened then stays in the
  * frame of the call.

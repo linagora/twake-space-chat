@@ -3,16 +3,37 @@
 // Synapse records in `/notifications` is what it sends to the push gateway.
 import { EventType, Method } from 'matrix-js-sdk'
 
+import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
+import { makeCallControls } from '@/application/useCases/calls'
+import { DEFAULT_CALL_CHOICE } from '@/domain/call'
+import { InMemoryCallMedia } from '@/test/fakes/InMemoryCalls'
+
+import { chatPorts } from './chatPorts'
 import { makeSharedRoom, startUser, waitFor, type ChatUser } from './chatUsers'
+import { MatrixCalls } from '../MatrixCalls'
 
 const RUN = String(Date.now())
 
+const FOCUS = 'http://127.0.0.1:3001/_twake/v1/video_call'
+
 /** The events Synapse pushed to the user, newest first. */
-async function pushedEventIds(user: ChatUser): Promise<string[]> {
+async function pushedEvents(
+  user: ChatUser
+): Promise<{ event_id: string; type: string; room_id: string }[]> {
   const { notifications } = await user.chat.client.http.authedRequest<{
-    notifications: { event: { event_id: string } }[]
+    notifications: {
+      event: { event_id: string; type: string }
+      room_id: string
+    }[]
   }>(Method.Get, '/notifications', { limit: '50' })
-  return notifications.map(notification => notification.event.event_id)
+  return notifications.map(({ event, room_id: roomId }) => ({
+    ...event,
+    room_id: roomId
+  }))
+}
+
+async function pushedEventIds(user: ChatUser): Promise<string[]> {
+  return (await pushedEvents(user)).map(event => event.event_id)
 }
 
 /** A ring as matrix-js-sdk sends it when a call starts (MSC4075). */
@@ -79,4 +100,28 @@ describe('the ring of a call on a real Synapse', () => {
     expect(pushed).not.toContain(eventId)
     expect(pushed).not.toContain(after)
   })
+
+  it('pushes the ring of a call in an encrypted room as a ring, in the clear', async () => {
+    const encryptedId = await makeSharedRoom(owner, member, true)
+    await member.chat.notificationRules.saveCallRingRule()
+    const controls = makeCallControls({
+      calls: new MatrixCalls(owner.chat.client, () => Promise.resolve(FOCUS)),
+      callMedia: new InMemoryCallMedia(),
+      ...chatPorts(owner.chat.repository),
+      analytics: new InMemoryAnalytics()
+    })
+
+    expect(
+      await controls.join(encryptedId, DEFAULT_CALL_CHOICE, false, 'pointer')
+    ).toEqual({ ok: true })
+    const pushed = await waitFor(async () =>
+      (await pushedEvents(member)).find(
+        // The invitation to the room is pushed too
+        event => event.room_id === encryptedId && event.type !== 'm.room.member'
+      )
+    )
+
+    expect(pushed.type).toBe(EventType.RTCNotification)
+    await controls.leave('pointer')
+  }, 90_000)
 })

@@ -820,8 +820,8 @@ LiveKit token. `lk-jwt` goes away. The decisions:
   role (F7).
 - **D-m** (added by Clément, 2026-10-06) Whoever starts a call rings everyone
   of the room, a group as a direct conversation: the official way, MSC4075
-  (`org.matrix.msc4075.rtc.notification`, `m.mentions.room`, sent by
-  matrix-js-sdk when the call starts). Chat shows « X is calling you » to
+  (`org.matrix.msc4075.rtc.notification`, `m.mentions.room`, sent when the
+  call starts, in the clear since D108). Chat shows « X is calling you » to
   every member while the ring lasts (90 s). Synapse pushes a ring from a
   member without the power to mention the room only through a rule the app
   writes (D106).
@@ -1221,7 +1221,7 @@ frames (twake-space#227, #238); the contract comes from the published
   button, which opens the popup of D39.
 - `/embed/overlay.html` is an empty page of Chat's origin, which Twake Space
   frames next to the frame of the app (nginx serves the file, not the app).
-  The dialogs render into it (D108).
+  The dialogs render into it (D110).
 - To decide: a link to another room leaves `/embed/rooms/<id>`, so Twake
   Space sees another resource and brings the frame back. D39 said such links
   open the full Chat inside the frame; in embed mode that is an open
@@ -2245,17 +2245,17 @@ does, and Chat plays a ringtone.
 - **Closed tab**: the push worker shows « Alice · is calling you »
   (`call_body` of the `default_payload`), tagged `call:<roomId>` like the
   tab, and nothing once the ring is over (`sender_ts` + `lifetime`, 90 s at
-  most). Limit: an encrypted ring arrives as `m.room.encrypted`, so the
-  worker shows the generic encrypted body.
+  most). An encrypted room too: the ring goes out in the clear (D108).
 - **Open tab**: while the dialog rings, `tellIncomingCall` plays a ring every
   2 s (Web Audio, no file). Outside the app (hidden or unfocused tab), it
   also shows a notification of the system. Both stop when the call is
   answered, declined or over, and the notification closes. It rings
   whatever the sound switch of the messages; « Do not disturb » silences
-  it. During another call there is only the banner, with no ring. Limit:
-  the browser keeps the sound suspended until the user has clicked or typed
-  on the page once; two open tabs both ring. Inside Twake Space the frame
-  neither rings nor notifies (D39, D47): only the push rule applies there.
+  it. During another call there is only the banner, with no ring. One tab
+  rings, the others wait (D108). Limit: the browser keeps the sound
+  suspended until the user has clicked or typed on the page once. Inside
+  Twake Space the frame neither rings nor notifies (D39, D47): only the
+  push rule applies there.
 - Analytics: none (no new user action).
 
 ## D107. Message and room list menus (decided by Clément, 2026-10-08)
@@ -2269,7 +2269,53 @@ does, and Chat plays a ringtone.
   `/new/voice` stays.
 - The « … » of a row of the room list offers « Leave », after a confirmation.
 
-## D108. The dialogs of the Chat tab cover the whole page of Twake Space (decided, 2026-10-08; completes D43)
+## D108. The ring of a call goes out in the clear, and rings once (decided by Clément, 2026-10-08; completes D106)
+
+Asked by Clément: a call in an encrypted room shows « Alice is calling
+you » with the tab closed, and two open tabs give one ring.
+
+- **In the clear**: the app sends the ring itself (it replaces
+  `sendNotificationEvent` of the session of matrix-js-sdk), unencrypted even
+  in an encrypted room, as the votes of a poll (D54). Synapse then sees its
+  type, the push rule of D106 matches, and the push worker, which has no
+  keys, names the call. It tells only that someone calls, audio or video,
+  and when: what the membership of the call, a state event in the clear,
+  already tells. Checked by `callPush.integration.spec.ts` on a real
+  Synapse.
+- **One ring**: the tabs and frames of the app share a lock of the browser
+  (Web Locks, `twake-chat.ring`); the one holding it rings, the others wait
+  and take over if it stops while they still ring (a tab that declined
+  stops, another whose dialog still shows rings).
+- **Before the first click**: the browser keeps the sound of a page
+  suspended until the user clicks or types in it. The ring asks again every
+  2 s and skips its notes while suspended, so it starts at the first click
+  instead of playing every missed note at once. With the tab closed, a web
+  page cannot ring: the notification of the system sounds once.
+- Analytics: none (no new user action).
+
+## D109. No Broadcasts page: a filter of the room list; a direct message is never left (decided by Clément, 2026-10-08; updates D90 and D104)
+
+Asked by Clément: the Broadcasts page of the rail said « You follow no
+Broadcast yet » while he had broadcast channels. These channels were made
+before D90 (posting needs moderator), not typed `app.twake.chat.page`, and
+a room's type is fixed at its creation.
+
+- **No Broadcasts page**: the entry of the rail and `/broadcasts` are gone.
+  A Broadcast (`Room.isPage`) is listed with the discussions; the filters of
+  the room list (All, Unread, Favourites, Direct) gain « Broadcasts »: the
+  Broadcasts and the channels where only moderators post (`kind`
+  `broadcast`). « New Broadcast » is in the « New » menu of the room list.
+  « Discover » (the Broadcasts of the public directory) goes with the page:
+  `app.pages.fetchPublicPages` and `followPage` stay, unused by the screens.
+- **A direct message is never left**: no « Leave » in its info, and the
+  « Leave » of the selected rooms is disabled while one of them is a
+  direct message.
+- **A direct message keeps its picture and name**: no pen (D104) in its
+  info; it shows the other person.
+- Analytics: `app_frame_used` loses the target `broadcasts`;
+  `room_list_view_chosen` gains the view `broadcasts`.
+
+## D110. The dialogs of the Chat tab cover the whole page of Twake Space (decided, 2026-10-08; completes D43)
 
 Asked by Quentin: inside Twake Space the image viewer, and every other
 dialog of Chat, opened centred in the frame of the tab, while those of Mail

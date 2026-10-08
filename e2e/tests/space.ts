@@ -10,7 +10,7 @@ export const SPACE_PAGE = '/twake-space-e2e/chat'
 export const FRAME = 'twake-embed-chat'
 /**
  * The overlay Twake Space frames over its whole page, on the origin of Chat
- * (D108): it shows only the region the frame reports
+ * (D110): it shows only the region the frame reports
  * (`twake-embed:overlay-region`), the clip path of `OverlayFrame` of
  * twake-mui
  */

@@ -137,7 +137,7 @@ export type UiActionEvent =
     }
   | {
       name: 'room_list_view_chosen'
-      view: 'all' | 'unread' | 'favourites' | 'directs'
+      view: 'all' | 'unread' | 'favourites' | 'directs' | 'broadcasts'
       input: InputMethod
     }
   | {
@@ -174,7 +174,7 @@ export type UiActionEvent =
   | { name: 'support_open_failed'; errorCode: string }
   | {
       name: 'app_frame_used'
-      target: 'discussions' | 'broadcasts' | 'contacts' | 'account'
+      target: 'discussions' | 'contacts' | 'account'
       input: InputMethod
     }
   | { name: 'attachment_viewed'; roomId: string; input: InputMethod }
