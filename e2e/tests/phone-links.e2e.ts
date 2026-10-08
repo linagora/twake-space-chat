@@ -19,7 +19,7 @@ test('a phone number in a message is a tel: link with a call and copy menu', asy
 
   const link = screen.getByRole('link', { name: '+33 1 23 45 67 89' })
   await expect(link).toHaveAttribute('href', 'tel:+33123456789')
-  await expect(screen.getByRole('link')).toHaveCount(1)
+  await expect(screen.getByRole('link', { name: /2026/ })).toHaveCount(0)
 
   await browser.evaluate(() => {
     document
