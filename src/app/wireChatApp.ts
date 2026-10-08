@@ -12,6 +12,7 @@ import { type MatrixCredentials } from '@/adapters/matrix/matrixLogin'
 import { MeetActions } from '@/adapters/meet/MeetActions'
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { TwakeProxyGifs } from '@/adapters/proxy/TwakeProxyGifs'
+import { TomAssistantSuggestions } from '@/adapters/tom/TomAssistantSuggestions'
 import { TomBotProvisioning } from '@/adapters/tom/TomBotProvisioning'
 import { TomContactsVisibility } from '@/adapters/tom/TomContactsVisibility'
 import { TomDirectory } from '@/adapters/tom/TomDirectory'
@@ -73,6 +74,9 @@ export function wireChatApp(
       ? new TomBotProvisioning(tomUrl, getAuthorizationHeader)
       : undefined,
     suggestionsUserId: services.suggestionsUserId,
+    assistantSuggestions: tomUrl
+      ? new TomAssistantSuggestions(tomUrl, getAuthorizationHeader)
+      : undefined,
     // An OpenID token, never the access token: the proxy is another service
     gifs: config.twakeProxyUrl
       ? new TwakeProxyGifs(config.twakeProxyUrl, () =>

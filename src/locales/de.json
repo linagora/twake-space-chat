@@ -860,6 +860,12 @@
     "public": "Alle",
     "failed": "Die Auswahl wurde nicht gespeichert."
   },
+  "assistantSuggestions": {
+    "title": "Assistent",
+    "label": "Vorschläge des Assistenten",
+    "help": "Der Twake-Assistent liest Ihre Nachrichten in unverschlüsselten Kanälen, um Ihnen Aktionen wie ein Meeting vorzuschlagen. Ausgeschaltet liest er dort keine Ihrer Nachrichten und schlägt Ihnen nichts vor.",
+    "failed": "Nicht gespeichert. Erneut versuchen."
+  },
   "profileSettings": {
     "title": "Profil",
     "copyId": "Matrix-ID kopieren",

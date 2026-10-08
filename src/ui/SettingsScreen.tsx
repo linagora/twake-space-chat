@@ -5,6 +5,7 @@ import { Navigate, useNavigate, useParams } from 'react-router'
 import {
   Account,
   Archive,
+  Assistant,
   Bell,
   Icon,
   InfoOutlined,
@@ -33,6 +34,10 @@ import { consentTexts, useAnalyticsConsent } from './AnalyticsConsentBar'
 import { FramedShell, useOwnProfile } from './AppFrame'
 import { AppearanceSettings } from './AppearanceSettings'
 import { ArchiveSettings } from './ArchiveSettings'
+import {
+  AssistantSuggestionsSetting,
+  useAssistantSuggestions
+} from './AssistantSuggestionsSetting'
 import { BackToList } from './BackToList'
 import { DeviceVerificationDialog } from './DeviceVerificationDialog'
 import { NotificationSettings } from './NotificationSettings'
@@ -51,6 +56,7 @@ type SectionId =
   | 'notifications'
   | 'appearance'
   | 'archive'
+  | 'assistant'
   | 'analytics'
   | 'security'
   | 'about'
@@ -68,6 +74,7 @@ export function SettingsScreen(): ReactElement {
   const { section: param } = useParams()
   const isNarrow = useMediaQuery(useTheme().breakpoints.down('md'))
   const analyticsConsent = useAnalyticsConsent()
+  const suggestions = useAssistantSuggestions()
   const profile = useOwnProfile()
   // The direct room with the support contact of the well-known (D12)
   const contactSupport = useMutation({
@@ -111,6 +118,17 @@ export function SettingsScreen(): ReactElement {
       icon: <Icon icon={Archive} />,
       content: <ArchiveSettings />
     },
+    // Only where ToM answers for the harness (D137)
+    ...(suggestions === null
+      ? []
+      : [
+          {
+            id: 'assistant' as const,
+            label: t('assistantSuggestions.title'),
+            icon: <Icon icon={Assistant} />,
+            content: <AssistantSuggestionsSetting />
+          }
+        ]),
     // Without an analytics endpoint nor Sentry, nothing to consent to
     ...(analyticsConsent
       ? [

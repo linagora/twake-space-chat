@@ -860,6 +860,12 @@
     "public": "Everyone",
     "failed": "The choice was not saved."
   },
+  "assistantSuggestions": {
+    "title": "Assistant",
+    "label": "Suggestions of the assistant",
+    "help": "The Twake assistant reads your messages in channels that are not encrypted to offer you actions, such as a meeting. Off, it reads none of your messages there and offers you nothing.",
+    "failed": "Not saved. Try again."
+  },
   "profileSettings": {
     "title": "Profile",
     "copyId": "Copy the Matrix id",

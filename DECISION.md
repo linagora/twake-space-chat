@@ -2769,3 +2769,18 @@ conversation, under the pinned message and call bars
 The caption field of the attachment dialog is a text area that grows up to
 eight lines, so the whole caption shows while it is written. Enter sends, as
 in the composer; Shift+Enter goes to a new line.
+
+## D137. Each user turns the suggestions of the assistant off in the Settings (asked by Clément, 2026-10-09; completes D74)
+
+D74 promised that the user can turn the analysis off for their messages;
+only the harness offered it (`/v1/suggestions/settings`), with a token Chat
+does not hold. The Settings now have an « Assistant » section with one
+switch, « Suggestions of the assistant », on by default. Off, the harness
+reads none of the user's messages in channels and offers them nothing; the
+rooms they muted stay muted. The way goes through ToM, as for « My
+assistant » (D98): `GET` / `PUT /_twake/v1/bots/me/suggestions` with the
+Matrix token, and ToM, the provisioner of the harness, calls
+`/v1/provisioning/assistants/{owner}/suggestions` (linagora/ToM-Server#22,
+linagora/twake-harness#126). The section is absent where ToM does not answer
+(no ToM, assistants off, Hermes). The channel switch of the room info (D74)
+stays: it turns the listener off for every member.

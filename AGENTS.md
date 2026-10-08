@@ -124,6 +124,9 @@ point) are in `DECISION.md`: read it first.
   created in the clear by any client (`synapse-module/`, D115; with
   `invite-listener.mjs` for the older ones); its membership is the per-channel switch
   (`ui/RoomSuggestionsSection`), never offered for a direct or encrypted room.
+  Each user turns the suggestions off for themselves in the Settings (D137,
+  `ui/AssistantSuggestionsSetting`): ToM `bots/me/suggestions`, which asks
+  the harness as its provisioner.
 - **Broadcasts** (DECISION.md D90): a room typed `app.twake.chat.page` in
   its `m.room.create` (`Room.isPage`), listed with the discussions, under
   their filter « Broadcasts » with the channels where only moderators post

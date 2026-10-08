@@ -860,6 +860,12 @@
     "public": "Tutti",
     "failed": "La scelta non è stata salvata."
   },
+  "assistantSuggestions": {
+    "title": "Assistente",
+    "label": "Suggerimenti dell'assistente",
+    "help": "L'assistente Twake legge i tuoi messaggi nei canali non cifrati per proporti azioni, come una riunione. Disattivato, non legge nessuno dei tuoi messaggi e non ti propone nulla.",
+    "failed": "Non salvato. Riprova."
+  },
   "profileSettings": {
     "title": "Profilo",
     "copyId": "Copia l'ID Matrix",

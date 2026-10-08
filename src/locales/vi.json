@@ -860,6 +860,12 @@
     "public": "Mọi người",
     "failed": "Không lưu được lựa chọn."
   },
+  "assistantSuggestions": {
+    "title": "Trợ lý",
+    "label": "Gợi ý của trợ lý",
+    "help": "Trợ lý Twake đọc tin nhắn của bạn trong các kênh không mã hóa để đề xuất hành động, như một cuộc họp. Khi tắt, trợ lý không đọc tin nhắn nào của bạn ở đó và không đề xuất gì.",
+    "failed": "Chưa lưu. Hãy thử lại."
+  },
   "profileSettings": {
     "title": "Hồ sơ",
     "copyId": "Sao chép Matrix ID",

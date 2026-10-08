@@ -1,0 +1,54 @@
+import { answer } from '@/test/http'
+
+import { TomAssistantSuggestions } from './TomAssistantSuggestions'
+
+describe('TomAssistantSuggestions', () => {
+  const realFetch = global.fetch
+  let fetchMock: jest.Mock
+  const store = new TomAssistantSuggestions('https://tom', () => 'Bearer t')
+
+  beforeEach(() => {
+    fetchMock = jest.fn()
+    global.fetch = fetchMock
+  })
+
+  afterEach(() => {
+    global.fetch = realFetch
+  })
+
+  it('reads whether the assistant makes suggestions', async () => {
+    fetchMock.mockResolvedValue(answer(200, { enabled: false }))
+
+    expect(await store.fetch()).toBe(false)
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://tom/_twake/v1/bots/me/suggestions',
+      expect.anything()
+    )
+  })
+
+  it('knows nothing without suggestions, or on an answer it cannot read', async () => {
+    fetchMock.mockResolvedValueOnce(answer(404))
+    expect(await store.fetch()).toBeNull()
+    fetchMock.mockResolvedValueOnce(answer(200, { enabled: 'no' }))
+    expect(await store.fetch()).toBeNull()
+    fetchMock.mockRejectedValueOnce(new Error('offline'))
+    expect(await store.fetch()).toBeNull()
+  })
+
+  it('turns the suggestions, and tells when it failed', async () => {
+    fetchMock.mockResolvedValueOnce(answer(200, { enabled: false }))
+    expect(await store.save(false)).toEqual({ ok: true })
+    const [, init] = fetchMock.mock.calls[0] as [
+      string,
+      { body: string; method: string }
+    ]
+    expect(init.method).toBe('PUT')
+    expect(JSON.parse(init.body)).toEqual({ enabled: false })
+
+    fetchMock.mockResolvedValueOnce(answer(502))
+    expect(await store.save(true)).toEqual({
+      ok: false,
+      error: 'request_failed'
+    })
+  })
+})

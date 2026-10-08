@@ -2,6 +2,7 @@ import { InMemoryNotifier } from '@/adapters/memory/InMemoryNotifier'
 import { InMemorySearchIndex } from '@/adapters/memory/InMemorySearchIndex'
 import { type AccountPrefs } from '@/application/ports/AccountPrefs'
 import { type Analytics } from '@/application/ports/Analytics'
+import { type AssistantSuggestions } from '@/application/ports/AssistantSuggestions'
 import { type BotProvisioning } from '@/application/ports/BotProvisioning'
 import { type CallMedia } from '@/application/ports/CallMedia'
 import { type Calls } from '@/application/ports/Calls'
@@ -53,6 +54,10 @@ import {
   makeFetchMyAssistantRoomId,
   makeWatchMyAssistantKeys
 } from '@/application/useCases/assistant'
+import {
+  makeFetchAssistantSuggestions,
+  makeSetAssistantSuggestions
+} from '@/application/useCases/assistantSuggestions'
 import {
   makeFetchAttachmentPreview,
   makeFetchSharedContent,
@@ -243,6 +248,8 @@ export function createChatApp(deps: {
   userSettings?: UserSettings
   /** Absent without ToM: the visibility of the e-mail and phone is not offered (D78). */
   contactsVisibility?: ContactsVisibilityStore
+  /** Absent without ToM: the switch of the suggestions is not offered (D137). */
+  assistantSuggestions?: AssistantSuggestions
   /** Absent without `PUBLIC_PAGES_URL`: no reaction of visitors (D122). */
   visitorReactions?: VisitorReactions
   commonSettingsUrl?: string | null
@@ -301,6 +308,7 @@ export function createChatApp(deps: {
     recoveryVault,
     userSettings,
     contactsVisibility,
+    assistantSuggestions,
     visitorReactions,
     commonSettingsUrl = null,
     roomListCache,
@@ -569,7 +577,14 @@ export function createChatApp(deps: {
         roomManagement,
         analytics
       }),
-      removeAssistant: makeRemoveAssistant({ roomManagement, analytics })
+      removeAssistant: makeRemoveAssistant({ roomManagement, analytics }),
+      /** Whether the assistant suggests from channels (D137); null without ToM. */
+      fetchSuggestions: assistantSuggestions
+        ? makeFetchAssistantSuggestions({ assistantSuggestions })
+        : null,
+      setSuggestions: assistantSuggestions
+        ? makeSetAssistantSuggestions({ assistantSuggestions, analytics })
+        : null
     },
     encryption: {
       fetchIdentityNeedsApproval: makeFetchIdentityNeedsApproval({
