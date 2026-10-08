@@ -81,8 +81,8 @@ function release(staged: StagedFile): void {
 
 /**
  * Sends files picked, dropped or pasted, in the room or in a thread. Nothing
- * leaves before the user confirms it in `dialog`, one file after the other,
- * each with the caption they write. `isSending` and `progress` (0 to 100 of
+ * leaves before the user confirms them in `dialog`, all at once; the caption
+ * goes with the last file, so that images sent together stay one album (D89). `isSending` and `progress` (0 to 100 of
  * the file going up, null before the first byte) drive a progress bar; an
  * image shows at once in `outgoing`, under its progress, until it is sent.
  * A failure goes to `report` in words.
@@ -172,31 +172,49 @@ export function useAttachmentSender(
     setStaged(current => [...current, ...added])
   }
 
-  const [current, ...next] = staged
+  const [first] = staged
 
-  const confirm = (
+  const queue = (
+    item: StagedFile,
     caption: string,
-    picked: readonly ComposerSuggestion[]
+    mentions: Mention[],
+    replyToId: string | null
   ): void => {
-    if (!current) return
-    if (current.draftText) draft.clear()
-    // Taken now: the reply may end before the upload starts
-    const replyToId = reply?.id ?? null
-    if (replyToId) reply?.clear()
-    setStaged(next)
     setPending(count => count + 1)
     lastUpload.current = lastUpload.current
       .then(() => {
-        setOutgoingUrl(current.previewUrl)
-        return sendOne(current.file, caption, pickedMentions(picked), replyToId)
+        setOutgoingUrl(item.previewUrl)
+        return sendOne(item.file, caption, mentions, replyToId)
       })
       .catch(() => undefined)
       .finally(() => {
         // The message has its local echo by now
         setOutgoingUrl(null)
-        release(current)
+        release(item)
         setPending(count => count - 1)
       })
+  }
+
+  const confirm = (
+    caption: string,
+    picked: readonly ComposerSuggestion[]
+  ): void => {
+    if (staged.length === 0) return
+    if (staged.some(item => item.draftText)) draft.clear()
+    // Taken now: the reply may end before the upload starts. The first file
+    // answers it, the caption goes with the last one
+    const replyToId = reply?.id ?? null
+    if (replyToId) reply?.clear()
+    setStaged([])
+    staged.forEach((item, index) => {
+      const isLast = index === staged.length - 1
+      queue(
+        item,
+        isLast ? caption : '',
+        isLast ? pickedMentions(picked) : [],
+        index === 0 ? replyToId : null
+      )
+    })
   }
 
   /** Nothing left to send by accident: the files not confirmed yet go too. */
@@ -214,16 +232,21 @@ export function useAttachmentSender(
     send,
     isSending: pending > 0,
     progress,
-    dialog: current ? (
+    dialog: first ? (
       <AttachmentDialog
-        // A new caption for each file
-        key={staged.length}
-        title={t('chat.sendFileTitle', { name: current.file.name })}
-        imageSrc={current.previewUrl}
+        // Files added while it is open join it; the caption stays
+        title={
+          staged.length > 1
+            ? t('chat.sendFilesTitle', { smart_count: staged.length })
+            : t('chat.sendFileTitle', { name: first.file.name })
+        }
+        imageSrcs={staged.flatMap(item =>
+          item.previewUrl ? [item.previewUrl] : []
+        )}
         captionLabel={t('chat.caption')}
         cancelLabel={t('common.cancel')}
         sendLabel={t('common.send')}
-        initialCaption={current.draftText}
+        initialCaption={first.draftText}
         triggers={triggers}
         onSend={confirm}
         onCancel={cancel}

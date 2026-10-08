@@ -10,6 +10,7 @@ import { ImagePreview } from '@/ds/ImagePreview/ImagePreview'
 import { MessageBubble } from '@/ds/MessageBubble/MessageBubble'
 import { ReactionChips } from '@/ds/ReactionChips/ReactionChips'
 import { ReadTicks } from '@/ds/ReadTicks/ReadTicks'
+import { RichText } from '@/ds/RichText/RichText'
 
 import { AVATAR_SIZE, MessageToolbarFor } from './MessageItem'
 import { PersonAvatar } from './PersonAvatar'
@@ -31,7 +32,8 @@ function AlbumTile({
   message,
   isWide,
   isHighlighted,
-  actions
+  actions,
+  onOpenThread
 }: {
   roomId: string
   message: Message
@@ -39,6 +41,8 @@ function AlbumTile({
   isWide: boolean
   isHighlighted: boolean
   actions?: MessageActions
+  /** Absent in a thread. */
+  onOpenThread?: (threadId: string) => void
 }): ReactElement | null {
   const { t } = useI18n()
   const { app } = useChatApp()
@@ -56,6 +60,7 @@ function AlbumTile({
           src={preview ?? null}
           alt={attachment.name}
           {...albumTileSize(isWide)}
+          isFlush
           label={t('chat.openImage', { name: attachment.name })}
           onClick={() => {
             if (!preview) return
@@ -68,35 +73,49 @@ function AlbumTile({
           }}
         />
       }
-      menu={actions ? <MessageToolbarFor actions={actions} /> : undefined}
+      menu={
+        actions ? (
+          <MessageToolbarFor
+            actions={actions}
+            onStartThread={
+              // The image leaves the album for its thread card
+              onOpenThread && actions.onReply
+                ? () => {
+                    onOpenThread(message.id)
+                  }
+                : undefined
+            }
+          />
+        ) : undefined
+      }
+      reactions={
+        actions && message.reactions.length > 0 ? (
+          <ReactionChips
+            reactions={message.reactions.map(reaction => ({
+              key: reaction.key,
+              count: reaction.count,
+              isOwn: reaction.ownReactionId !== null,
+              label: t('chat.reaction', {
+                emoji: reaction.key,
+                smart_count: reaction.count
+              }),
+              names: reaction.senderNames.join(', ')
+            }))}
+            onToggle={actions.onReact}
+          />
+        ) : undefined
+      }
       footer={
-        <>
-          {actions && message.reactions.length > 0 ? (
-            <ReactionChips
-              reactions={message.reactions.map(reaction => ({
-                key: reaction.key,
-                count: reaction.count,
-                isOwn: reaction.ownReactionId !== null,
-                label: t('chat.reaction', {
-                  emoji: reaction.key,
-                  smart_count: reaction.count
-                }),
-                names: reaction.senderNames.join(', ')
-              }))}
-              onToggle={actions.onReact}
-            />
-          ) : null}
-          {preview && isViewerOpen ? (
-            <RoomImageViewer
-              roomId={roomId}
-              start={{ messageId: message.id, attachment }}
-              alt={attachment.name}
-              onClose={() => {
-                setIsViewerOpen(false)
-              }}
-            />
-          ) : null}
-        </>
+        preview && isViewerOpen ? (
+          <RoomImageViewer
+            roomId={roomId}
+            start={{ messageId: message.id, attachment }}
+            alt={attachment.name}
+            onClose={() => {
+              setIsViewerOpen(false)
+            }}
+          />
+        ) : null
       }
     />
   )
@@ -112,7 +131,8 @@ export function ImageAlbum({
   isFirstOfGroup,
   focusEventId,
   actionsFor,
-  onOpenProfile
+  onOpenProfile,
+  onOpenThread
 }: {
   roomId: string
   /** Two or more. */
@@ -121,6 +141,7 @@ export function ImageAlbum({
   focusEventId?: string | null
   actionsFor: (message: Message) => MessageActions | undefined
   onOpenProfile?: (userId: string, source: 'author' | 'mention') => void
+  onOpenThread?: (threadId: string) => void
 }): ReactElement | null {
   const { t, lang } = useI18n()
   const display = useDisplayPreferences()
@@ -152,7 +173,30 @@ export function ImageAlbum({
           isAssistant={assistant.isUser(first.senderId)}
         />
       }
-      content={null}
+      // The caption of the album goes with its last image (D89)
+      content={
+        last.text ? (
+          <RichText
+            html={last.html}
+            text={last.text}
+            onUserLinkClick={
+              onOpenProfile
+                ? userId => {
+                    onOpenProfile(userId, 'mention')
+                  }
+                : undefined
+            }
+          />
+        ) : null
+      }
+      quote={
+        first.replyTo
+          ? {
+              author: first.replyTo.senderName ?? '',
+              text: first.replyTo.text || t('chat.quoteUnavailable')
+            }
+          : null
+      }
       time={formatTime(last.sentAt, lang, display.clock)}
       isDense={display.density === 'compact'}
       isAllLeft={display.bubbleAlign === 'left'}
@@ -175,6 +219,7 @@ export function ImageAlbum({
             isWide={index === messages.length - 1 && messages.length % 2 === 1}
             isHighlighted={message.id === focusEventId}
             actions={actionsFor(message)}
+            onOpenThread={onOpenThread}
           />
         ))}
       </AlbumGrid>

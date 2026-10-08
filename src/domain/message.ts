@@ -157,12 +157,10 @@ const ALBUM_GAP_MS = 60_000
 /** ponytail: ten tiles at most, as Telegram; the rest starts another album. */
 const ALBUM_MAX = 10
 
-/** An image without caption, reply nor thread: it may join an album. */
+/** An image on the server, without a thread: it may be part of an album. */
 function isAlbumImage(message: Message): boolean {
   return (
     message.attachment?.kind === 'image' &&
-    message.text === '' &&
-    message.replyTo === null &&
     message.thread === null &&
     message.notice === null &&
     message.undecryptable === null &&
@@ -171,9 +169,11 @@ function isAlbumImage(message: Message): boolean {
 }
 
 /**
- * The messages in runs: the images one person sent together (no caption,
- * within a minute, the same day) make one run, an album; any other message
- * is a run of its own. `breakBefore` starts a new run, as the first unread.
+ * The messages in runs: the images one person sent together (within a
+ * minute, the same day) make one run, an album; any other message is a run
+ * of its own. As the composer sends them (D89), only the first image may
+ * answer a message and only the last may carry a caption. `breakBefore`
+ * starts a new run, as the first unread.
  */
 export function groupAlbums(
   messages: readonly Message[],
@@ -189,7 +189,10 @@ export function groupAlbums(
       run.length < ALBUM_MAX &&
       message.id !== breakBefore &&
       isAlbumImage(previous) &&
+      previous.text === '' &&
+      (previous.replyTo === null || run.length === 1) &&
       isAlbumImage(message) &&
+      message.replyTo === null &&
       previous.senderId === message.senderId &&
       message.sentAt - previous.sentAt <= ALBUM_GAP_MS &&
       !startsDay(messages, index)

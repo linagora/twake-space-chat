@@ -99,6 +99,7 @@
     "download": "Tải xuống %{name}",
     "openImage": "Mở %{name}",
     "sendFileTitle": "Gửi %{name}",
+    "sendFilesTitle": "Gửi %{smart_count} tệp",
     "caption": "Chú thích (không bắt buộc)",
     "video": "Video %{name}",
     "sendFailed": "Tin nhắn chưa được gửi. %{reason}",

@@ -1,7 +1,8 @@
 // Local design system: images sent together, as a grid of square tiles in
 // one bubble (D89). Two columns; the last of an odd count takes both. Each
-// tile holds its image, a menu shown on hover and keyboard focus, and what
-// goes under it. Candidate for twake-ui.
+// tile holds its image, a menu shown on hover and keyboard focus, and its
+// reactions over the foot of the image, so that every row keeps its height.
+// Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
 import { Box } from '@linagora/twake-mui'
@@ -42,6 +43,7 @@ export function AlbumTile({
   isHighlighted,
   image,
   menu,
+  reactions,
   footer
 }: {
   /** The id a link to the message scrolls to. */
@@ -50,6 +52,9 @@ export function AlbumTile({
   isHighlighted: boolean
   image: ReactNode
   menu?: ReactNode
+  /** Over the foot of the image, on a plate readable over any picture. */
+  reactions?: ReactNode
+  /** Out of the flow: a dialog, as the viewer. */
   footer?: ReactNode
 }): ReactElement {
   return (
@@ -74,13 +79,31 @@ export function AlbumTile({
           className="album-tile-menu"
           sx={{
             position: 'absolute',
-            top: 8,
+            top: 4,
             right: 4,
             borderRadius: '50%',
             backgroundColor: 'background.paper'
           }}
         >
           {menu}
+        </Box>
+      ) : null}
+      {reactions ? (
+        <Box
+          sx={{
+            position: 'absolute',
+            left: 4,
+            right: 4,
+            bottom: 4,
+            display: 'flex',
+            '& > *': {
+              borderRadius: 2,
+              px: 0.5,
+              backgroundColor: 'background.paper'
+            }
+          }}
+        >
+          {reactions}
         </Box>
       ) : null}
       {footer}

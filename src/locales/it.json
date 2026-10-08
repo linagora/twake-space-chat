@@ -99,6 +99,7 @@
     "download": "Scarica %{name}",
     "openImage": "Apri %{name}",
     "sendFileTitle": "Invia %{name}",
+    "sendFilesTitle": "Invia %{smart_count} file |||| Invia %{smart_count} file",
     "caption": "Didascalia (facoltativa)",
     "video": "Video %{name}",
     "sendFailed": "Il messaggio non è stato inviato. %{reason}",
