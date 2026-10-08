@@ -22,6 +22,7 @@ import {
   type TwakeServices
 } from '@/domain/twakeServices'
 
+import { SpaceNotifier } from './SpaceNotifier'
 import { APP_VERSION, type AppConfig } from './config'
 import { createChatApp, type ChatApp } from './createChatApp'
 import { type MatrixServices } from './matrixSession'
@@ -100,7 +101,7 @@ export function wireChatApp(
       ? commonSettingsUrlFor(services.commonSettings, credentials.userId)
       : null,
     roomListCache: new StorageRoomListCache(localStorage, credentials.userId),
-    notifier: new BrowserNotifier(localStorage),
+    notifier: new SpaceNotifier(new BrowserNotifier(localStorage)),
     searchIndex: matrix.searchIndex,
     // The one choice covers the analytics and the error reports (D40)
     consentStore:

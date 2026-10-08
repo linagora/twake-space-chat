@@ -2335,8 +2335,8 @@ page of Space, without leaving the space.
   `allow="autoplay"` on the frame, in Space. A frame of another origin is
   refused notifications by the browser, even when Chat has them (checked in
   Chrome): the notification of the system comes from the page of Space,
-  through `@linagora/twake-embed` (to come). Meanwhile, the push worker
-  leaves a call to any frame of a visible Twake Space (`isToldByWindow`).
+  through `@linagora/twake-embed` (D114). The push worker leaves a call to
+  any frame of a visible Twake Space (`isToldByWindow`).
 - Limits: the lock of the ring (D108) and the declined calls are shared by
   the frame and a tab of Chat only when both are of the same site (the
   browser partitions them otherwise). With the page of Space hidden, the
@@ -2449,3 +2449,23 @@ creator invites it, whatever the client.
   the migration, then `--apply`. Run before the harness, the migration would
   leave invitations nobody answers: the harness hears only what arrives once
   the listener is in its namespace.
+
+
+## D114. Twake Space shows the notification of a call for Chat (decided by Clément, 2026-10-08; completes D110)
+
+- The browser refuses notifications to a frame of another origin, even when
+  Chat's origin has the permission (checked in Chrome: `denied` in the
+  frame, `granted` on the same origin alone). Inside Twake Space, Chat asks
+  the page of Space to show the notification of a ringing call and to close
+  it when the ring ends: `twake-embed:notification` `{tag, title, body}` and
+  `twake-embed:notification-close` `{tag}` (`SpaceNotifier`, chosen at each
+  call, the notifier of the browser off Space).
+- The contract goes into `@linagora/twake-embed` (`notify`,
+  `closeNotification`, linagora/twake-libs#21); Chat posts the two messages
+  by hand until it moves to that release. Twake Space shows them with the
+  Notification API, asks the permission at the next click once an app asked,
+  and lets the Chat frame play sound (`allow="autoplay"`):
+  linagora/twake-space, PR to come with this one.
+- Until Twake Space reads them, the messages are dropped: the frame still
+  rings and floats its dialog (D110).
+- Analytics: none.
