@@ -211,6 +211,22 @@ export const bannedQuery = (app: ChatApp, accountKey: string, roomId: string) =>
     queryFn: () => app.fetchBannedMembers(roomId)
   })
 
+/** The address book at ToM; empty without ToM. */
+export const addressBookQuery = (app: ChatApp, accountKey: string) =>
+  queryOptions({
+    queryKey: ['addressBook', accountKey],
+    enabled: app.fetchAddressBook !== null,
+    queryFn: () => app.fetchAddressBook?.() ?? Promise.resolve([])
+  })
+
+/** The invitations the user sent; empty without ToM. */
+export const sentInvitationsQuery = (app: ChatApp, accountKey: string) =>
+  queryOptions({
+    queryKey: ['sentInvitations', accountKey],
+    enabled: app.fetchSentInvitations !== null,
+    queryFn: () => app.fetchSentInvitations?.() ?? Promise.resolve([])
+  })
+
 export const personQuery = (app: ChatApp, accountKey: string, userId: string) =>
   queryOptions({
     queryKey: chatKeys.person(accountKey, userId),

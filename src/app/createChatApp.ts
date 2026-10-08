@@ -63,7 +63,10 @@ import {
   makeResetIdentity
 } from '@/application/useCases/devices'
 import {
+  makeAddContact,
   makeFetchPerson,
+  makeFetchSentInvitations,
+  makeRemoveContact,
   makeInviteContact,
   makeSearchContacts,
   makeFetchAddressBook
@@ -443,6 +446,13 @@ export function createChatApp(deps: {
     /** Null without ToM: no contacts screen to fill. */
     fetchAddressBook: directory ? makeFetchAddressBook({ directory }) : null,
     fetchPerson: directory ? makeFetchPerson({ directory }) : null,
+    addContact: directory ? makeAddContact({ directory, analytics }) : null,
+    removeContact: directory
+      ? makeRemoveContact({ directory, analytics })
+      : null,
+    fetchSentInvitations: directory
+      ? makeFetchSentInvitations({ directory })
+      : null,
     inviteContact: directory
       ? makeInviteContact({ directory, analytics })
       : null,

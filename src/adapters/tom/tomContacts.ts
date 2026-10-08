@@ -1,4 +1,8 @@
-import { type Contact } from '@/domain/contact'
+import {
+  type Contact,
+  type InvitationStatus,
+  type SentInvitation
+} from '@/domain/contact'
 import { isRecord, readText, readTexts } from '@/domain/json'
 
 interface Fallbacks {
@@ -61,16 +65,52 @@ export function parseAddressBook(raw: unknown): Contact[] {
     if (!isRecord(item)) continue
     const userId = readText(item, 'mxid')
     if (userId === null || byId.has(userId)) continue
+    const contact = toContact(item, userId, {
+      name: readText(item, 'cn'),
+      email: readText(item, 'mail'),
+      phone: readText(item, 'mobile')
+    })
+    // The people of the organisation carry no addressbook_id: not removable
+    const contactId = readText(item, 'id')
     byId.set(
       userId,
-      toContact(item, userId, {
-        name: readText(item, 'cn'),
-        email: readText(item, 'mail'),
-        phone: readText(item, 'mobile')
-      })
+      readText(item, 'addressbook_id') && contactId
+        ? { ...contact, contactId }
+        : contact
     )
   }
   return [...byId.values()].sort((a, b) =>
     a.displayName.localeCompare(b.displayName)
   )
+}
+
+/**
+ * The invitations of the user (`GET /_twake/v1/invite/list`). ToM gives no
+ * status: accepted when the invited person has an account (`accessed` or a
+ * `matrix_id`), expired when `expiration` (epoch ms) is past, else pending.
+ */
+export function parseInvitations(raw: unknown, now: number): SentInvitation[] {
+  if (!isRecord(raw) || !Array.isArray(raw.invitations)) return []
+  const invitations: SentInvitation[] = []
+  for (const item of raw.invitations as unknown[]) {
+    if (!isRecord(item)) continue
+    const id = readText(item, 'id')
+    const recipient = readText(item, 'recipient')
+    if (id === null || recipient === null) continue
+    const expiration = typeof item.expiration === 'number' ? item.expiration : 0
+    const status: InvitationStatus =
+      item.accessed === true || readText(item, 'matrix_id') !== null
+        ? 'accepted'
+        : expiration < now
+          ? 'expired'
+          : 'pending'
+    invitations.push({
+      id,
+      recipient,
+      medium: item.medium === 'email' ? 'email' : 'msisdn',
+      status
+    })
+  }
+  // The latest first: ToM's ids are time-ordered
+  return invitations.reverse()
 }

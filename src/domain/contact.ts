@@ -7,6 +7,23 @@ export interface Contact {
   emails: readonly string[]
   phones: readonly string[]
   avatarUrl: string | null
+  /**
+   * Its id in the address book of the user, when they added the person
+   * themselves: what removes them. Absent for the people of the organisation.
+   */
+  contactId?: string
+}
+
+/** What became of an invitation: waiting, taken up, or out of time. */
+export type InvitationStatus = 'pending' | 'accepted' | 'expired'
+
+/** An invitation the user sent, with ToM's word on it. */
+export interface SentInvitation {
+  id: string
+  /** The e-mail address or the phone number invited. */
+  recipient: string
+  medium: InvitationMedium
+  status: InvitationStatus
 }
 
 export type InvitationMedium = 'email' | 'msisdn'

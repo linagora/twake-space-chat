@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
-import { Chat, Email, Icon, Trash } from '@linagora/twake-icons'
+import { Chat, Email, Icon, PersonAdd, Trash } from '@linagora/twake-icons'
 import {
   Alert,
   Button,
@@ -26,6 +26,7 @@ import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import {
+  addressBookQuery,
   ignoredUsersQuery,
   membersQuery,
   permissionsQuery,
@@ -125,6 +126,27 @@ export function ProfilePanel({
       else report(result.error)
     }
   })
+  // Absent without ToM. The people of the organisation are listed but not
+  // the user's own: they can be added, and removed once added
+  const { data: addressBook = [] } = useQuery(addressBookQuery(app, accountKey))
+  const contactId = addressBook.find(
+    contact => contact.userId === userId
+  )?.contactId
+  const changeContact = useMutation({
+    mutationFn: () =>
+      contactId
+        ? (app.removeContact?.(contactId, 'pointer') ?? Promise.resolve(null))
+        : (app.addContact?.({ userId, displayName: name }, 'pointer') ??
+          Promise.resolve(null)),
+    onSuccess: result => {
+      if (result?.ok === false) report(result.error)
+      else {
+        void queryClient.invalidateQueries({
+          queryKey: addressBookQuery(app, accountKey).queryKey
+        })
+      }
+    }
+  })
   const approve = useMutation({
     mutationFn: () => app.approveIdentity(userId, 'pointer'),
     onSuccess: () => refresh()
@@ -219,6 +241,19 @@ export function ProfilePanel({
                   isInWindow,
                   input: 'pointer'
                 })
+              }}
+            />
+          ) : null}
+          {app.addContact ? (
+            <PanelTile
+              data-testid="profile-contact"
+              icon={<Icon icon={contactId ? Trash : PersonAdd} />}
+              label={
+                contactId ? t('profile.removeContact') : t('profile.addContact')
+              }
+              disabled={changeContact.isPending}
+              onClick={() => {
+                changeContact.mutate()
               }}
             />
           ) : null}

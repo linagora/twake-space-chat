@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
@@ -21,6 +21,7 @@ import { Stack } from '@/ds/Stack/Stack'
 import { FramedShell } from './AppFrame'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
+import { addressBookQuery, sentInvitationsQuery } from './queries'
 import { useI18n } from './useI18n'
 
 const matches = (contact: Contact, needle: string): boolean =>
@@ -41,16 +42,16 @@ export function ContactsScreen(): ReactElement {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const [query, setQuery] = useState('')
   const [notice, setNotice] = useState<{
     severity: 'success' | 'error'
     text: string
   } | null>(null)
-  const { data: contacts = [], isPending } = useQuery({
-    queryKey: ['addressBook', accountKey],
-    enabled: app.fetchAddressBook !== null,
-    queryFn: () => app.fetchAddressBook?.() ?? Promise.resolve([])
-  })
+  const { data: contacts = [], isPending } = useQuery(
+    addressBookQuery(app, accountKey)
+  )
+  const { data: sent = [] } = useQuery(sentInvitationsQuery(app, accountKey))
   const open = useMutation({
     mutationFn: async (userId: string) => {
       const result = await app.startDirectChat(userId, 'pointer')
@@ -74,6 +75,9 @@ export function ContactsScreen(): ReactElement {
     onSuccess: () => {
       setNotice({ severity: 'success', text: t('contacts.invited') })
       setQuery('')
+      void queryClient.invalidateQueries({
+        queryKey: ['sentInvitations', accountKey]
+      })
     },
     onError: () => {
       setNotice({ severity: 'error', text: t('contacts.inviteFailed') })
@@ -191,6 +195,25 @@ export function ContactsScreen(): ReactElement {
                 ))}
               </List>
             )}
+            {sent.length > 0 && needle === '' ? (
+              <Stack paddingY={1} data-testid="sent-invitations">
+                <Stack paddingX={2} paddingY={0.5}>
+                  <Typography variant="subtitle2" component="h2">
+                    {t('contacts.sent')}
+                  </Typography>
+                </Stack>
+                <List dense>
+                  {sent.map(invitation => (
+                    <ListItem key={invitation.id} data-testid="sent-invitation">
+                      <ListItemText
+                        primary={invitation.recipient}
+                        secondary={t(`contacts.status.${invitation.status}`)}
+                      />
+                    </ListItem>
+                  ))}
+                </List>
+              </Stack>
+            ) : null}
           </Stack>
         </Stack>
       }

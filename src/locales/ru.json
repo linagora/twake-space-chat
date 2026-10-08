@@ -415,7 +415,9 @@
     "mailUnavailable": "Не удалось открыть Twake Mail здесь.",
     "openMail": "Открыть Twake Mail",
     "mailSent": "Письмо отправлено",
-    "mailDraft": "Письмо сохранено в черновиках Twake Mail"
+    "mailDraft": "Письмо сохранено в черновиках Twake Mail",
+    "addContact": "Добавить в контакты",
+    "removeContact": "Удалить из контактов"
   },
   "devices": {
     "title": "Безопасность и устройства",
@@ -716,7 +718,13 @@
     "invite": "Пригласить %{contact}",
     "invited": "Приглашение отправлено.",
     "inviteFailed": "Не удалось отправить приглашение.",
-    "openFailed": "Не удалось открыть беседу."
+    "openFailed": "Не удалось открыть беседу.",
+    "sent": "Отправленные приглашения",
+    "status": {
+      "pending": "Ожидает",
+      "accepted": "Принято",
+      "expired": "Истекло"
+    }
   },
   "gif": {
     "open": "Отправить GIF",

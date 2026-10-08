@@ -2,7 +2,12 @@ import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { type Contact } from '@/domain/contact'
 import { InMemoryDirectory } from '@/test/fakes/InMemoryDirectory'
 
-import { makeInviteContact, makeSearchContacts } from './directory'
+import {
+  makeAddContact,
+  makeInviteContact,
+  makeRemoveContact,
+  makeSearchContacts
+} from './directory'
 
 const BOB: Contact = {
   userId: '@bob:twake.app',
@@ -86,5 +91,29 @@ describe('inviteContact', () => {
     })('a@b.co', 'pointer')
 
     expect(result).toEqual({ ok: false, error: 'invitations_disabled' })
+  })
+})
+
+describe('addContact and removeContact', () => {
+  it('adds a person to the address book, then takes them out, and tracks both', async () => {
+    const directory = new InMemoryDirectory({})
+    const analytics = new InMemoryAnalytics()
+
+    await makeAddContact({ directory, analytics })(
+      { userId: BOB.userId, displayName: BOB.displayName },
+      'pointer'
+    )
+    const [added] = await directory.fetchAddressBook()
+    expect(added?.userId).toBe(BOB.userId)
+
+    await makeRemoveContact({ directory, analytics })(
+      added?.contactId ?? '',
+      'pointer'
+    )
+    expect(await directory.fetchAddressBook()).toEqual([])
+    expect(analytics.events.map(event => event.name)).toEqual([
+      'contact_added',
+      'contact_removed'
+    ])
   })
 })

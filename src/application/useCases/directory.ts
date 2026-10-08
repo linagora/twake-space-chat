@@ -2,10 +2,17 @@ import { type InputMethod } from '@/application/analytics/events'
 import { type Analytics } from '@/application/ports/Analytics'
 import {
   type Directory,
+  type SaveContactError,
   type SaveInvitationError
 } from '@/application/ports/Directory'
-import { parseInvitationTarget, type Contact } from '@/domain/contact'
+import {
+  parseInvitationTarget,
+  type Contact,
+  type SentInvitation
+} from '@/domain/contact'
 import { type Result } from '@/domain/result'
+
+import { tracked } from './tracked'
 
 export type SearchContacts = (
   query: string,
@@ -82,4 +89,55 @@ export type FetchPerson = (userId: string) => Promise<Contact | null>
 /** What ToM knows of a person (e-mail, phone), for their card. */
 export function makeFetchPerson(deps: { directory: Directory }): FetchPerson {
   return userId => deps.directory.fetchContact(userId)
+}
+
+export type AddContact = (
+  person: { userId: string; displayName: string },
+  input: InputMethod
+) => Promise<Result<SaveContactError>>
+
+/** Adds a person to the address book of the user. */
+export function makeAddContact(deps: {
+  directory: Directory
+  analytics: Analytics
+}): AddContact {
+  const { directory, analytics } = deps
+
+  return (person, input) =>
+    tracked(
+      analytics,
+      { name: 'contact_added', input },
+      () => directory.saveContact(person),
+      errorCode => ({ name: 'contact_add_failed', errorCode })
+    )
+}
+
+export type RemoveContact = (
+  contactId: string,
+  input: InputMethod
+) => Promise<Result<SaveContactError>>
+
+/** Takes a person out of the address book of the user. */
+export function makeRemoveContact(deps: {
+  directory: Directory
+  analytics: Analytics
+}): RemoveContact {
+  const { directory, analytics } = deps
+
+  return (contactId, input) =>
+    tracked(
+      analytics,
+      { name: 'contact_removed', input },
+      () => directory.deleteContact(contactId),
+      errorCode => ({ name: 'contact_remove_failed', errorCode })
+    )
+}
+
+export type FetchSentInvitations = () => Promise<readonly SentInvitation[]>
+
+/** The invitations the user sent, with what became of them. */
+export function makeFetchSentInvitations(deps: {
+  directory: Directory
+}): FetchSentInvitations {
+  return () => deps.directory.fetchInvitations()
 }
