@@ -695,7 +695,14 @@
     "code": "Mã",
     "code_block": "Khối mã",
     "codeField": "Mã",
-    "removeCode": "Chuyển khối mã về văn bản"
+    "removeCode": "Chuyển khối mã về văn bản",
+    "linkDialog": {
+      "title": "Thêm liên kết",
+      "text": "Văn bản",
+      "url": "Địa chỉ",
+      "invalid": "Không phải địa chỉ web (http:// hoặc https://)",
+      "confirm": "Thêm"
+    }
   },
   "voice": {
     "record": "Ghi âm tin nhắn thoại",

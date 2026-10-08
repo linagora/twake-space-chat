@@ -216,16 +216,57 @@ function codeBlock(text: string, start: number, end: number): FormatChange {
   }
 }
 
-// ponytail: a link is written, not taken off; a second press writes another
-function link(text: string, start: number, end: number): FormatChange {
-  const label = text.slice(start, end)
-  const url = start + label.length + 3
-  return {
-    from: start,
-    to: end,
-    insert: `[${label}](url)`,
-    selection: [url, url + 3]
+/** What the « Add a link » dialog starts from, and the range it replaces. */
+export interface LinkTarget {
+  from: number
+  to: number
+  text: string
+  url: string
+}
+
+/**
+ * The dialog of a link: the Markdown link `[t](u)` the selection touches (it
+ * is replaced), else the selection itself as text.
+ */
+export function linkTarget(
+  text: string,
+  start: number,
+  end: number
+): LinkTarget {
+  for (const match of text.matchAll(/\[([^\]\n]*)\]\(([^)\s]*)\)/g)) {
+    const from = match.index
+    const to = from + match[0].length
+    if (start >= from && end <= to) {
+      return { from, to, text: match[1] ?? '', url: match[2] ?? '' }
+    }
   }
+  return { from: start, to: end, text: text.slice(start, end), url: '' }
+}
+
+/** The address to link to (`www.` gets https://), null when not a web one. */
+export function normalizeUrl(input: string): string | null {
+  const typed = input.trim()
+  const url = /^www\./i.test(typed) ? `https://${typed}` : typed
+  if (/\s|[()]/.test(url)) return null
+  try {
+    const { protocol, hostname } = new URL(url)
+    return (protocol === 'http:' || protocol === 'https:') && hostname !== ''
+      ? url
+      : null
+  } catch {
+    return null
+  }
+}
+
+/** The link written over `target`, the caret after it. */
+export function linkChange(
+  target: Pick<LinkTarget, 'from' | 'to'>,
+  label: string,
+  url: string
+): FormatChange {
+  const insert = `[${label.trim() === '' ? url : label}](${url})`
+  const end = target.from + insert.length
+  return { ...target, insert, selection: [end, end] }
 }
 
 /**
@@ -254,11 +295,9 @@ export function applyFormat(
   text: string,
   start: number,
   end: number,
-  format: TextFormat
+  format: Exclude<TextFormat, 'link'>
 ): FormatChange {
   switch (format) {
-    case 'link':
-      return link(text, start, end)
     case 'code_block':
       return codeBlock(text, start, end)
     case 'quote':

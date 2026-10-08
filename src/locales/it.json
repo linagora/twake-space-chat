@@ -695,7 +695,14 @@
     "code": "Codice",
     "code_block": "Blocco di codice",
     "codeField": "Codice",
-    "removeCode": "Riconvertire il blocco di codice in testo"
+    "removeCode": "Riconvertire il blocco di codice in testo",
+    "linkDialog": {
+      "title": "Aggiungi un link",
+      "text": "Testo",
+      "url": "Indirizzo",
+      "invalid": "Non è un indirizzo web (http:// o https://)",
+      "confirm": "Aggiungi"
+    }
   },
   "voice": {
     "record": "Registra un messaggio vocale",

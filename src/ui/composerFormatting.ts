@@ -15,6 +15,14 @@ export function composerFormatting(
     moreLabel: t('format.more'),
     codeLabel: t('format.codeField'),
     removeCodeLabel: t('format.removeCode'),
+    linkDialog: {
+      title: t('format.linkDialog.title'),
+      textLabel: t('format.linkDialog.text'),
+      urlLabel: t('format.linkDialog.url'),
+      invalidLabel: t('format.linkDialog.invalid'),
+      confirmLabel: t('format.linkDialog.confirm'),
+      cancelLabel: t('common.cancel')
+    },
     onFormat: (format, input) => {
       app.trackUiAction({ name: 'text_formatted', roomId, format, input })
     }

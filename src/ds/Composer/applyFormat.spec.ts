@@ -1,12 +1,15 @@
 import {
   applyFormat,
   formatOfKey,
+  linkChange,
+  linkTarget,
+  normalizeUrl,
   pasteLink,
   type TextFormat
 } from './applyFormat'
 
 /** The text after the change, with « [ » and « ] » around the selection. */
-const run = (marked: string, format: TextFormat): string => {
+const run = (marked: string, format: Exclude<TextFormat, 'link'>): string => {
   const start = marked.indexOf('[')
   const end = marked.indexOf(']') - 1
   const text = marked.replace('[', '').replace(']', '')
@@ -33,10 +36,6 @@ describe('applyFormat', () => {
   it('takes the marks off on a second press, inside or around', () => {
     expect(run('**[bold]**', 'bold')).toBe('[bold]')
     expect(run('[**bold**]', 'bold')).toBe('[bold]')
-  })
-
-  it('writes a link with the address to type selected', () => {
-    expect(run('see [doc]', 'link')).toBe('see [doc]([url])')
   })
 
   it('prefixes every selected line, numbers counted', () => {
@@ -109,5 +108,62 @@ describe('pasteLink', () => {
     expect(pasteLink('see docs', 4, 8, 'read https://a.b')).toBeNull()
     expect(pasteLink('see docs', 4, 8, 'https://a.b https://c.d')).toBeNull()
     expect(pasteLink('see docs', 4, 8, 'javascript:alert(1)')).toBeNull()
+  })
+})
+
+describe('linkTarget', () => {
+  it('starts from the selection as text', () => {
+    expect(linkTarget('see docs now', 4, 8)).toEqual({
+      from: 4,
+      to: 8,
+      text: 'docs',
+      url: ''
+    })
+  })
+
+  it('finds the link the caret or the selection is in', () => {
+    const text = 'a [docs](https://a.b) z'
+    const found = { from: 2, to: 21, text: 'docs', url: 'https://a.b' }
+    expect(linkTarget(text, 5, 5)).toEqual(found)
+    expect(linkTarget(text, 3, 7)).toEqual(found)
+    expect(linkTarget(text, 0, 0).url).toBe('')
+    expect(linkTarget(text, 1, 5).url).toBe('')
+  })
+})
+
+describe('normalizeUrl', () => {
+  it('accepts web addresses, www. getting https://', () => {
+    expect(normalizeUrl(' https://a.b/c ')).toBe('https://a.b/c')
+    expect(normalizeUrl('http://a.b')).toBe('http://a.b')
+    expect(normalizeUrl('www.a.b')).toBe('https://www.a.b')
+  })
+
+  it('refuses the rest', () => {
+    for (const bad of [
+      '',
+      'a.b',
+      'javascript:alert(1)',
+      'https://',
+      'https://a b',
+      'https://a.b/)'
+    ])
+      expect(normalizeUrl(bad)).toBeNull()
+  })
+})
+
+describe('linkChange', () => {
+  it('writes the link over the target, the caret after it', () => {
+    expect(linkChange({ from: 4, to: 8 }, 'docs', 'https://a.b')).toEqual({
+      from: 4,
+      to: 8,
+      insert: '[docs](https://a.b)',
+      selection: [23, 23]
+    })
+  })
+
+  it('uses the address as text when there is none', () => {
+    expect(linkChange({ from: 0, to: 0 }, ' ', 'https://a.b').insert).toBe(
+      '[https://a.b](https://a.b)'
+    )
   })
 })

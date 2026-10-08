@@ -2081,3 +2081,21 @@ under it, so that one click answers.
   retry that sends the same message again, and « Oui » / « Non » wait for
   it, so as not to answer twice. A typed answer that fails keeps its own
   retry, in the timeline only.
+## D97. The Link button asks for the text and the address (decided by Clément, 2026-10-08; issue #166)
+
+Writing `[text](url)` by hand was too hard (Sentry feedback TWAKE-CHAT-9).
+The Link button and its shortcut (⌘⇧U, Ctrl⇧U) open an « Add a link » dialog
+with two fields, text and address, in place of writing `[selection](url)`.
+
+- The text starts as the selection. When the caret or the selection is in a
+  Markdown link `[t](u)` of the text, the dialog opens with its values and
+  the link is replaced; else the link is written over the selection.
+- The address must be a web one (http or https); `www.` gets `https://`.
+  Anything else shows an error and keeps « Add » disabled. An empty text
+  becomes the address.
+- Confirming writes `[text](address)` and puts the caret after it; cancel or
+  Escape puts the focus back in the composer.
+- Pasting an address over a selection still makes a link at once (the
+  `pasteLink` of the composer).
+- No new event: the Link button still sends `text_formatted`
+  (`format: link`), when the dialog opens.

@@ -695,7 +695,14 @@
     "code": "Code",
     "code_block": "Code block",
     "codeField": "Code",
-    "removeCode": "Turn the code block back into text"
+    "removeCode": "Turn the code block back into text",
+    "linkDialog": {
+      "title": "Add a link",
+      "text": "Text",
+      "url": "Address",
+      "invalid": "Not a web address (http:// or https://)",
+      "confirm": "Add"
+    }
   },
   "voice": {
     "record": "Record a voice message",
