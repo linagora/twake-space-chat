@@ -2,9 +2,11 @@ import {
   type RecoveryVault,
   type SaveRecoveryKeyError
 } from '@/application/ports/RecoveryVault'
+import { isRecord, readText } from '@/domain/json'
 import { type Result } from '@/domain/result'
 
-const REQUEST_TIMEOUT_MS = 15_000
+import { tomRequest } from './tomRequest'
+
 const RECOVERY_WORDS_PATH = '/_twake/recoveryWords'
 
 /**
@@ -13,9 +15,9 @@ const RECOVERY_WORDS_PATH = '/_twake/recoveryWords'
  */
 export class TomRecoveryVault implements RecoveryVault {
   readonly #baseUrl: string
-  readonly #getAuthorizationHeader: () => string | null
+  readonly #getAuthorizationHeader: () => string
 
-  constructor(baseUrl: string, getAuthorizationHeader: () => string | null) {
+  constructor(baseUrl: string, getAuthorizationHeader: () => string) {
     this.#baseUrl = baseUrl
     this.#getAuthorizationHeader = getAuthorizationHeader
   }
@@ -24,15 +26,12 @@ export class TomRecoveryVault implements RecoveryVault {
     method: 'GET' | 'POST' | 'DELETE',
     body?: unknown
   ): Promise<Response> {
-    return fetch(`${this.#baseUrl}${RECOVERY_WORDS_PATH}`, {
-      method,
-      headers: {
-        'content-type': 'application/json',
-        authorization: this.#getAuthorizationHeader() ?? ''
-      },
-      body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
-    })
+    return tomRequest(
+      this.#baseUrl,
+      this.#getAuthorizationHeader,
+      RECOVERY_WORDS_PATH,
+      { method, body }
+    )
   }
 
   async fetchRecoveryKey(): Promise<string | null> {
@@ -42,11 +41,7 @@ export class TomRecoveryVault implements RecoveryVault {
     if (response.status === 404) return null
     if (!response.ok) throw new Error(`ToM answered ${String(response.status)}`)
     const body: unknown = await response.json()
-    const words =
-      typeof body === 'object' && body !== null && 'words' in body
-        ? body.words
-        : null
-    return typeof words === 'string' && words !== '' ? words : null
+    return isRecord(body) ? readText(body, 'words') : null
   }
 
   async saveRecoveryKey(

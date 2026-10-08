@@ -2,7 +2,9 @@ import { createSdk, type Sdk } from '@linagora/twake-sdk'
 
 import { driveUrlOf, type DriveSso } from '@/adapters/drive/TwakeDrivePicker'
 import { type Scribe } from '@/application/ports/Scribe'
-import { scribeMessages, type ScribePrompt } from '@/domain/scribe'
+import { type ScribePrompt } from '@/domain/scribe'
+
+import { scribeMessages } from './scribePrompts'
 
 /** What the stack answers, in the format of OpenAI (cozy-stack docs/ai.md). */
 interface Completion {

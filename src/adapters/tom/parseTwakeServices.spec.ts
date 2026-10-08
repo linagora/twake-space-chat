@@ -1,9 +1,9 @@
 import {
   type CommonSettings,
-  commonSettingsUrlFor,
-  parseSharedTheme,
-  parseTwakeServices
-} from './twakeServices'
+  commonSettingsUrlFor
+} from '@/domain/twakeServices'
+
+import { parseSharedTheme, parseTwakeServices } from './parseTwakeServices'
 
 // The public well-known of matrix.twake.app, as read on 2026-10-05
 const TWAKE_APP = {

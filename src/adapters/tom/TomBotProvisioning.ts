@@ -1,7 +1,10 @@
+import { REQUEST_TIMEOUT_MS, retryAfterMs, wait } from '@/adapters/http'
 import { type BotProvisioning } from '@/application/ports/BotProvisioning'
 import { botOf, type MyBot, type MyBotAnswer } from '@/domain/bot'
+import { isRecord, readText } from '@/domain/json'
 
-const REQUEST_TIMEOUT_MS = 15_000
+import { tomRequest } from './tomRequest'
+
 // ToM's 503 has no Retry-After: ToM already waits up to 12 s for the bot
 // before it answers, so a short pause is enough
 const RETRY_DELAY_MS = 2_500
@@ -14,7 +17,7 @@ const MY_BOT_RECOVER_PATH = '/_twake/v1/bots/me/recover'
 /** The 422 of ToM while the identity of the bot waits for its owner. */
 const RECOVERY_NEEDED = 'M_BOT_RECOVERY_NEEDED'
 
-export interface RetryTiming {
+interface RetryTiming {
   requestTimeoutMs: number
   /** The pause before the next try when ToM gives no Retry-After. */
   retryDelayMs: number
@@ -57,7 +60,7 @@ type Sent = Response | 'timed_out' | 'failed'
  */
 export class TomBotProvisioning implements BotProvisioning {
   readonly #baseUrl: string
-  readonly #getAuthorizationHeader: () => string | null
+  readonly #getAuthorizationHeader: () => string
   readonly #timing: RetryTiming
   /** The request in flight, then the bot ToM gave. */
   #myBot: Promise<MyBotAnswer> | null = null
@@ -67,7 +70,7 @@ export class TomBotProvisioning implements BotProvisioning {
 
   constructor(
     baseUrl: string,
-    getAuthorizationHeader: () => string | null,
+    getAuthorizationHeader: () => string,
     timing: RetryTiming = {
       requestTimeoutMs: REQUEST_TIMEOUT_MS,
       retryDelayMs: RETRY_DELAY_MS,
@@ -129,7 +132,10 @@ export class TomBotProvisioning implements BotProvisioning {
     if (typeof sent === 'string') return { kind: 'answer', value: null }
     if (sent.status === 422 && (await isRecoveryNeeded(sent))) {
       return this.#recovering
-        ? { kind: 'not_ready', retryAfterMs: retryAfterMsOf(sent) }
+        ? {
+            kind: 'not_ready',
+            retryAfterMs: retryAfterMs(sent.headers.get('retry-after'))
+          }
         : { kind: 'answer', value: 'recovery_needed' }
     }
     if (!sent.ok) return { kind: 'answer', value: null }
@@ -162,23 +168,18 @@ export class TomBotProvisioning implements BotProvisioning {
         if (hasRetriedBadGateway) return fallback
         hasRetriedBadGateway = true
       }
-      await new Promise(resolve =>
-        setTimeout(resolve, result.retryAfterMs ?? this.#timing.retryDelayMs)
-      )
+      await wait(result.retryAfterMs ?? this.#timing.retryDelayMs)
     }
   }
 
   async #post(path: string, body: unknown): Promise<Sent> {
     try {
-      return await fetch(`${this.#baseUrl}${path}`, {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          authorization: this.#getAuthorizationHeader() ?? ''
-        },
-        body: JSON.stringify(body),
-        signal: AbortSignal.timeout(this.#timing.requestTimeoutMs)
-      })
+      return await tomRequest(
+        this.#baseUrl,
+        this.#getAuthorizationHeader,
+        path,
+        { method: 'POST', body, timeoutMs: this.#timing.requestTimeoutMs }
+      )
     } catch (error) {
       return (error as { name?: unknown } | null)?.name === 'TimeoutError'
         ? 'timed_out'
@@ -192,29 +193,26 @@ function retryOf(sent: Sent): Retry | null {
   if (sent === 'timed_out') return { kind: 'not_ready', retryAfterMs: null }
   if (sent === 'failed') return null
   if (sent.status === 503) {
-    return { kind: 'not_ready', retryAfterMs: retryAfterMsOf(sent) }
+    return {
+      kind: 'not_ready',
+      retryAfterMs: retryAfterMs(sent.headers.get('retry-after'))
+    }
   }
   if (sent.status === 502) {
-    return { kind: 'bad_gateway', retryAfterMs: retryAfterMsOf(sent) }
+    return {
+      kind: 'bad_gateway',
+      retryAfterMs: retryAfterMs(sent.headers.get('retry-after'))
+    }
   }
   return null
 }
 
-/** The Retry-After of an answer (in seconds) in milliseconds; null without. */
-function retryAfterMsOf(response: Response): number | null {
-  const seconds = response.headers.get('retry-after')?.trim() ?? ''
-  return /^\d+$/.test(seconds) ? Number(seconds) * 1000 : null
-}
-
-export function parseMyBot(body: unknown): MyBot | null {
-  if (typeof body !== 'object' || body === null) return null
-  const { userId, deviceId, masterKey } = body as Record<string, unknown>
-  return typeof userId === 'string' &&
-    typeof deviceId === 'string' &&
-    typeof masterKey === 'string' &&
-    userId !== '' &&
-    deviceId !== '' &&
-    masterKey !== ''
+function parseMyBot(body: unknown): MyBot | null {
+  if (!isRecord(body)) return null
+  const userId = readText(body, 'userId')
+  const deviceId = readText(body, 'deviceId')
+  const masterKey = readText(body, 'masterKey')
+  return userId && deviceId && masterKey
     ? { userId, deviceId, masterKey }
     : null
 }

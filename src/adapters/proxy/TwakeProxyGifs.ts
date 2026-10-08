@@ -1,7 +1,8 @@
+import { REQUEST_TIMEOUT_MS, retryAfterMs, wait } from '@/adapters/http'
 import { type Gifs } from '@/application/ports/Gifs'
 import { type Gif, type GifPage } from '@/domain/gif'
+import { isRecord } from '@/domain/json'
 
-const REQUEST_TIMEOUT_MS = 15_000
 const PAGE_SIZE = 24
 // A new token a minute before the homeserver says this one expires
 const TOKEN_MARGIN_MS = 60_000
@@ -128,7 +129,13 @@ export class TwakeProxyGifs implements Gifs {
           continue
         }
         if (!isRetry && response.status === 429) {
-          await wait(retryAfterMs(response.headers.get('retry-after')))
+          await wait(
+            Math.min(
+              retryAfterMs(response.headers.get('retry-after')) ??
+                RETRY_AFTER_MS,
+              MAX_RETRY_AFTER_MS
+            )
+          )
           continue
         }
         return response.ok ? ((await response.json()) as unknown) : null
@@ -140,25 +147,12 @@ export class TwakeProxyGifs implements Gifs {
   }
 }
 
-const wait = (ms: number): Promise<void> =>
-  new Promise(resolve => setTimeout(resolve, ms))
-
-function retryAfterMs(header: string | null): number {
-  const seconds = Number(header)
-  return header && Number.isFinite(seconds) && seconds >= 0
-    ? Math.min(seconds * 1000, MAX_RETRY_AFTER_MS)
-    : RETRY_AFTER_MS
-}
-
 function pageQuery(params: Record<string, string | null>): URLSearchParams {
   const query = new URLSearchParams({ limit: String(PAGE_SIZE) })
   for (const [name, value] of Object.entries(params))
     if (value !== null) query.set(name, value)
   return query
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null
 
 interface Media {
   size: string
