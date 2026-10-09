@@ -4,7 +4,7 @@ import { DEFAULT_SETTINGS } from '@/domain/notifications'
 
 import {
   readDirectRooms,
-  readInvitedAsDirect,
+  readDirectFromInvites,
   readNotificationLevel,
   readNotificationSettings,
   readRoomTag
@@ -152,11 +152,20 @@ describe('readDirectRooms', () => {
   })
 })
 
-describe('readInvitedAsDirect', () => {
+describe('readDirectFromInvites', () => {
   const me = '@me:t'
-  const roomWith = (roomId: string, event: object): object => ({
+  const roomWith = (
+    roomId: string,
+    event: object,
+    others: object[] = []
+  ): object => ({
     roomId,
-    getMember: () => ({ events: { member: new MatrixEvent(event) } })
+    getMember: () => ({ events: { member: new MatrixEvent(event) } }),
+    getMembers: () =>
+      others.map(other => {
+        const member = new MatrixEvent(other)
+        return { userId: member.getStateKey(), events: { member } }
+      })
   })
   const join = (prev: object, prevSender = '@bob:t'): object => ({
     type: 'm.room.member',
@@ -176,6 +185,50 @@ describe('readInvitedAsDirect', () => {
       ]
     } as unknown as MatrixClient
 
-    expect([...readInvitedAsDirect(client)]).toEqual([['!dm:t', '@bob:t']])
+    expect([...readDirectFromInvites(client)]).toEqual([['!dm:t', '@bob:t']])
+  })
+
+  it('finds the rooms where the user invited someone to a direct conversation', () => {
+    const created = {
+      type: 'm.room.member',
+      state_key: me,
+      content: { membership: 'join' }
+    }
+    const bob = (content: object, unsigned: object = {}): object => ({
+      type: 'm.room.member',
+      state_key: '@bob:t',
+      sender: '@bob:t',
+      content,
+      unsigned
+    })
+    // eslint-disable-next-line no-restricted-syntax -- a stub of the calls used
+    const client = {
+      getUserId: () => me,
+      getRooms: () => [
+        roomWith('!joined:t', created, [
+          bob(
+            { membership: 'join' },
+            {
+              prev_content: { membership: 'invite', is_direct: true },
+              prev_sender: me
+            }
+          )
+        ]),
+        roomWith('!pending:t', created, [
+          { ...bob({ membership: 'invite', is_direct: true }), sender: me }
+        ]),
+        roomWith('!group:t', created, [
+          bob(
+            { membership: 'join' },
+            { prev_content: { membership: 'invite' }, prev_sender: me }
+          )
+        ])
+      ]
+    } as unknown as MatrixClient
+
+    expect([...readDirectFromInvites(client)]).toEqual([
+      ['!joined:t', '@bob:t'],
+      ['!pending:t', '@bob:t']
+    ])
   })
 })

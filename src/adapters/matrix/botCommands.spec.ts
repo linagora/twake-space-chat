@@ -25,6 +25,7 @@ import {
 const ME = '@me:twake.app'
 const BOT = '@rh:twake.app'
 const ROOM_ID = '!room:twake.app'
+const OTHER_ROOM_ID = '!other:twake.app'
 
 const commandsEvent = (
   stateKey: string,
@@ -195,7 +196,6 @@ describe('nameRoomsAfterPeople', () => {
       baseUrl: 'https://matrix.twake.app',
       userId: ME
     })
-    nameRoomsAfterPeople(client)
     const slidingSync = new SlidingSync(
       'https://matrix.twake.app',
       new Map(),
@@ -203,6 +203,7 @@ describe('nameRoomsAfterPeople', () => {
       client,
       30_000
     )
+    nameRoomsAfterPeople(client, slidingSync)
     // The sync of the SDK, without a network: it reads each room data
     const quiet: Logger = {
       trace: () => undefined,
@@ -242,5 +243,20 @@ describe('nameRoomsAfterPeople', () => {
     } as Partial<MSC3575RoomData> as MSC3575RoomData)
 
     expect(client.getRoom(ROOM_ID)?.name).toBe('Michel')
+
+    // The person not loaded ($LAZY), only the bot: the heroes name the room
+    await slidingSync.emitPromised(SlidingSyncEvent.RoomData, OTHER_ROOM_ID, {
+      initial: true,
+      heroes: [
+        { user_id: '@michel:twake.app', displayname: 'Michel' },
+        { user_id: '@bot_me:twake.app', displayname: 'bot_me' }
+      ],
+      joined_count: 3,
+      invited_count: 0,
+      required_state: [member(ME, 'Me'), member('@bot_me:twake.app', 'bot_me')],
+      timeline: []
+    } as Partial<MSC3575RoomData> as MSC3575RoomData)
+
+    expect(client.getRoom(OTHER_ROOM_ID)?.name).toBe('Michel')
   })
 })

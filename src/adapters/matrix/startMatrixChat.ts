@@ -107,8 +107,6 @@ export async function startMatrixChat(
     deviceId: credentials.deviceId,
     accessToken: credentials.accessToken
   })
-  // A room without a name is named after its people, never its assistant
-  nameRoomsAfterPeople(client)
   const slidingSync = new SlidingSync(
     credentials.homeserverUrl,
     new Map([
@@ -125,6 +123,9 @@ export async function startMatrixChat(
     client,
     SYNC_TIMEOUT_MS
   )
+  // A room without a name is named after its people, never its assistant;
+  // before the SDK listens to the sliding sync, to read the heroes first
+  nameRoomsAfterPeople(client, slidingSync)
   const repository = new MatrixChatRepository(
     client,
     slidingSync,
