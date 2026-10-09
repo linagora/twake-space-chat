@@ -14,6 +14,7 @@ import { ROOM_LIST } from './MatrixRoomListReader'
 import { MatrixRoomManagement } from './MatrixRoomManagement'
 import { type MatrixTimelines } from './MatrixTimelines'
 import { MatrixVerification } from './MatrixVerification'
+import { nameRoomsAfterPeople } from './botCommands'
 import { type MatrixCredentials } from './matrixLogin'
 
 /**
@@ -106,6 +107,8 @@ export async function startMatrixChat(
     deviceId: credentials.deviceId,
     accessToken: credentials.accessToken
   })
+  // A room without a name is named after its people, never its assistant
+  nameRoomsAfterPeople(client)
   const slidingSync = new SlidingSync(
     credentials.homeserverUrl,
     new Map([

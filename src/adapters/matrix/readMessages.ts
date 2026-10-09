@@ -22,7 +22,7 @@ import { type ThreadPref } from '@/domain/threadFollow'
 
 import { readAssistantConsent } from './assistantConsent'
 import { readAssistantQuestion } from './assistantQuestion'
-import { isBotMember } from './botCommands'
+import { isBotMember, peopleOfRoom } from './botCommands'
 import { isCallThreadRoot } from './callThread'
 import { isInMainTimeline, isMessage, isShownMessage } from './isShownMessage'
 import { liveState } from './liveState'
@@ -474,7 +474,11 @@ export function readRoomAvatar(room: Room): string | null {
     ?.getStateEvents('m.room.name', '')
     ?.getContent().name
   if (typeof name === 'string' && name !== '') return null
-  return room.getAvatarFallbackMember()?.getMxcAvatarUrl() ?? null
+  // Not that of an assistant brought in: the person the conversation is with
+  const people = peopleOfRoom(room)
+  const member =
+    people?.length === 1 ? people[0] : room.getAvatarFallbackMember()
+  return member?.getMxcAvatarUrl() ?? null
 }
 
 export function readRoomInfo(

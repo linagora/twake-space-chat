@@ -329,6 +329,9 @@ export function RoomList(): ReactElement {
         isDense={isDense}
         {...describeLastMessage(entry, t)}
         mutedLabel={describeMute(entry, t)}
+        assistantLabel={
+          entry.room.hasAssistant === true ? t('rooms.hasAssistant') : undefined
+        }
         unreadCount={entry.unread.unreadCount}
         hasMention={entry.unread.mentionCount > 0}
         unreadLabel={t('rooms.unread', {

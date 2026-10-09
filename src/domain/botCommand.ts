@@ -22,6 +22,9 @@ export interface BotCommand {
 /** A bot is a member that announces commands, or whose id says so. */
 export const BOT_ID_PATTERN = /^@(bot_|hermes_)/
 
+/** The assistant of a user, as ToM provisions it (D98). */
+export const ASSISTANT_ID_PATTERN = /^@bot_/
+
 /** The « /query » just before the caret, at the very start of the text. */
 export function findCommandQuery(
   text: string,

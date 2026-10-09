@@ -261,6 +261,111 @@ describe('normalizeSlidingSyncRoom', () => {
     expect(unnamed.room.name).toBe('bob')
   })
 
+  it('names a conversation after its people and marks the assistant brought in', () => {
+    const snapshot = normalizeSlidingSyncRoom(ROOM_ID, {
+      heroes: [
+        { user_id: '@michel:twake.app', displayname: 'Michel' },
+        { user_id: '@bot_me:twake.app', displayname: 'bot_me' }
+      ]
+    })
+    expect(snapshot.room.name).toBe('Michel')
+    expect(snapshot.room.hasAssistant).toBe(true)
+
+    // Gone: the mark goes with it
+    const left = normalizeSlidingSyncRoom(
+      ROOM_ID,
+      { heroes: [{ user_id: '@michel:twake.app', displayname: 'Michel' }] },
+      snapshot
+    )
+    expect(left.room.hasAssistant).toBeUndefined()
+  })
+
+  it('marks the assistant once it joined, not while invited nor once gone', () => {
+    const michel = { user_id: '@michel:twake.app', displayname: 'Michel' }
+    const bot = { user_id: '@bot_me:twake.app', displayname: 'bot_me' }
+    const invited = normalizeSlidingSyncRoom(ROOM_ID, {
+      heroes: [michel, bot],
+      joined_count: 2,
+      invited_count: 1
+    })
+    expect(invited.room.hasAssistant).toBeUndefined()
+
+    const joined = normalizeSlidingSyncRoom(
+      ROOM_ID,
+      { heroes: [michel, bot], joined_count: 3, invited_count: 0 },
+      invited
+    )
+    expect(joined.room.hasAssistant).toBe(true)
+
+    // Everyone else left: Synapse names the room after those gone
+    const gone = normalizeSlidingSyncRoom(
+      ROOM_ID,
+      { heroes: [michel, bot], joined_count: 1, invited_count: 0 },
+      joined
+    )
+    expect(gone.room.hasAssistant).toBeUndefined()
+
+    // Named as the assistant left: counts, no heroes
+    const named = normalizeSlidingSyncRoom(
+      ROOM_ID,
+      { name: 'Projet', joined_count: 2, invited_count: 0 },
+      joined
+    )
+    expect(named.room.hasAssistant).toBeUndefined()
+    // A room with a name has none: its heroes come only with a change
+    expect(
+      normalizeSlidingSyncRoom(ROOM_ID, {
+        name: 'Projet',
+        heroes: [michel, bot],
+        joined_count: 3
+      }).room.hasAssistant
+    ).toBeUndefined()
+    // A message keeps what the room had
+    expect(
+      normalizeSlidingSyncRoom(ROOM_ID, { timeline: [] }, joined).room
+        .hasAssistant
+    ).toBe(true)
+  })
+
+  it('marks no assistant in the conversation with the assistant alone', () => {
+    const own = normalizeSlidingSyncRoom(ROOM_ID, {
+      heroes: [{ user_id: '@bot_me:twake.app', displayname: 'bot_me' }]
+    })
+    expect(own.room.name).toBe('bot_me')
+    expect(own.room.hasAssistant).toBeUndefined()
+  })
+
+  it('names a conversation without a bot that announces its commands', () => {
+    const snapshot = normalizeSlidingSyncRoom(ROOM_ID, {
+      heroes: [
+        { user_id: '@michel:twake.app', displayname: 'Michel' },
+        { user_id: '@rh:twake.app', displayname: 'RH' }
+      ],
+      required_state: [
+        makeStateEvent(
+          'org.matrix.msc4332.commands',
+          { commands: [] },
+          '@rh:twake.app'
+        )
+      ]
+    })
+    expect(snapshot.room.name).toBe('Michel')
+
+    // The commands came with an earlier response
+    const joined = normalizeSlidingSyncRoom(
+      ROOM_ID,
+      {
+        heroes: [
+          { user_id: '@michel:twake.app', displayname: 'Michel' },
+          { user_id: '@rh:twake.app', displayname: 'RH' },
+          { user_id: '@zoe:twake.app', displayname: 'Zoe' }
+        ]
+      },
+      snapshot
+    )
+    expect(joined.room.name).toBe('Michel, Zoe')
+  })
+
   it('adds and removes the children of a space', () => {
     const initial = normalizeSlidingSyncRoom(
       SPACE_ID,

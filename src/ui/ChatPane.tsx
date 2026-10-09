@@ -5,11 +5,16 @@ import { useSearchParams } from 'react-router'
 import { Assistant, Icon, Magnifier } from '@linagora/twake-icons'
 import { Alert, Button, Typography } from '@linagora/twake-mui'
 
-import { assistantConsentStatus, peopleOf } from '@/domain/assistantConsent'
+import {
+  assistantConsentStatus,
+  peopleOf,
+  presentRequest
+} from '@/domain/assistantConsent'
 import { findCallThread } from '@/domain/call'
 import { findFirstUnreadId } from '@/domain/message'
 import { canPost } from '@/domain/room'
 import { isRoomOwner } from '@/domain/roomManagement'
+import { AssistantMark } from '@/ds/AssistantMark/AssistantMark'
 import { CallLayout } from '@/ds/CallLayout/CallLayout'
 import { type ComposerSuggestion } from '@/ds/Composer/Composer'
 import { DropZone } from '@/ds/DropZone/DropZone'
@@ -25,8 +30,8 @@ import { SidePanel } from '@/ds/icons'
 
 import { AddMembersDialog } from './AddMembersDialog'
 import { AssistantConsentBanners } from './AssistantConsentBanners'
-import { AssistantRequestCard } from './AssistantRequestCard'
 import { AssistantPrivacyDialog } from './AssistantPrivacyDialog'
+import { AssistantRequestCard } from './AssistantRequestCard'
 import { BackToList, ListFoldButton } from './BackToList'
 import { ConversationComposer } from './ConversationComposer'
 import { MessageRun } from './MessageRun'
@@ -340,6 +345,10 @@ export function ChatPane({
     mayAskForAssistant && (ownRequest === 'none' || ownRequest === 'refused')
   const isAssistantPending = mayAskForAssistant && ownRequest === 'pending'
   const [isAssistantPrivacyOpen, setIsAssistantPrivacyOpen] = useState(false)
+  // An assistant someone brought in reads along: its mark beside the name
+  const hasAssistant =
+    listedRoom?.hasAssistant === true ||
+    presentRequest(assistantConsent, roomMembers) !== undefined
 
   const paneHeader = (
     <PaneHeader
@@ -372,6 +381,15 @@ export function ChatPane({
       // wait, until the room is read
       title={
         [view?.info.name, listedRoom?.name].find(Boolean) ?? t('common.loading')
+      }
+      titleBadge={
+        hasAssistant && !isEmbedded ? (
+          <AssistantMark
+            label={t('rooms.hasAssistant')}
+            size={18}
+            data-testid="header-assistant"
+          />
+        ) : null
       }
       // The avatar, the name and the members open the info of the room
       onTitleClick={isEmbedded ? undefined : onToggleInfo}

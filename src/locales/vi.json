@@ -80,7 +80,8 @@
     "orderChoice": {
       "recent": "Mới nhất trước"
     },
-    "recent": "Gần đây"
+    "recent": "Gần đây",
+    "hasAssistant": "Có trợ lý"
   },
   "chat": {
     "composer": "Tin nhắn văn bản",

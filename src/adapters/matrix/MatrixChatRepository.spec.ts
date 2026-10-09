@@ -5,6 +5,7 @@ import {
   type MatrixClient,
   MatrixEvent,
   Room,
+  RoomEvent,
   SlidingSyncEvent
 } from 'matrix-js-sdk'
 import {
@@ -267,6 +268,18 @@ describe('MatrixChatRepository', () => {
     expect(after[0]?.lastActivityAt).toBe(10)
     expect(after[0]?.lastMessage?.text).toBe('hello')
     expect(ask).toHaveBeenCalledTimes(1)
+  })
+
+  it('tells the screens a room was named again, its members once loaded', async () => {
+    const { client, repository } = setup()
+    const room = new Room(ROOM_ID, client, '@alice:twake.app')
+    const refreshed = new Promise<void>(resolve => {
+      repository.subscribe(resolve)
+    })
+
+    client.emit(RoomEvent.Name, room)
+
+    await expect(refreshed).resolves.toBeUndefined()
   })
 
   it('knows nothing of a room the sync did not send', async () => {

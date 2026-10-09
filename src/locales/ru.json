@@ -80,7 +80,8 @@
     "orderChoice": {
       "recent": "Сначала новые"
     },
-    "recent": "Недавние"
+    "recent": "Недавние",
+    "hasAssistant": "Ассистент в беседе"
   },
   "chat": {
     "composer": "Текстовое сообщение",
