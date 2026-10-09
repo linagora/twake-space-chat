@@ -252,7 +252,7 @@ export function MessageToolbarFor({
 
   return (
     <>
-      {/* Beside the bubble, over its « … »: ask the assistant (D74), in one
+      {/* Beside the bubble, before its « … »: ask the assistant (D74), in one
           click */}
       {actions.onAskAssistant ? (
         <IconAction
