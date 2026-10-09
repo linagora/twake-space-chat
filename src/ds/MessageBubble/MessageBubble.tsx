@@ -528,11 +528,13 @@ export function MessageBubble({
                 data-testid="message-toolbar"
                 sx={{
                   flexShrink: 0,
-                  width: TOOLBAR_SIZE,
+                  minWidth: TOOLBAR_SIZE,
                   display: 'flex',
-                  // The « … » at the foot, a quick action over it
-                  flexDirection: 'column',
-                  alignItems: 'center'
+                  // In a row, so that a short message keeps its height: the
+                  // quick action against the bubble, the « … » past it
+                  flexDirection: onRight ? 'row-reverse' : 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center'
                 }}
               >
                 {toolbar}
