@@ -124,28 +124,41 @@ export function MessageToolbarMenu({
   anchor,
   header,
   items,
-  onClose
+  onClose,
+  placement = 'above'
 }: {
   anchor: HTMLElement | null
   /** The toolbar of the quick actions, above the items. */
   header?: ReactNode
   items: readonly MessageToolbarMenuItem[]
   onClose: () => void
+  /** `above` for the « … » at the foot of a message, `below` elsewhere. */
+  placement?: 'above' | 'below'
 }): ReactElement {
+  const isAbove = placement === 'above'
   return (
     <Popover
       anchorEl={anchor}
       open={anchor !== null}
       onClose={onClose}
-      // Above the « … », which stands at the foot of the message
-      anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
-      transformOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+      anchorOrigin={{
+        vertical: isAbove ? 'top' : 'bottom',
+        horizontal: 'right'
+      }}
+      transformOrigin={{
+        vertical: isAbove ? 'bottom' : 'top',
+        horizontal: 'right'
+      }}
       slotProps={{
-        paper: { elevation: 2, sx: { ...SURFACE, mb: 0.5, minWidth: 200 } }
+        paper: {
+          elevation: 2,
+          sx: { ...SURFACE, [isAbove ? 'mb' : 'mt']: 0.5, minWidth: 200 }
+        }
       }}
     >
       {header}
-      <MenuList dense sx={{ p: 0 }}>
+      {/* Without a toolbar, the keyboard starts on the first item */}
+      <MenuList dense autoFocus={header === undefined} sx={{ p: 0 }}>
         {items.map(item => (
           <MenuItem
             key={item.label}

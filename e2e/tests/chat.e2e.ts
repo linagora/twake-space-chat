@@ -658,6 +658,8 @@ test('a user marks a room unread from the list, and opening it reads it', async 
     .click()
   // The page was reloaded (openChildProject): the row may come from the
   // cached list, before the sync brought its room
+  // The menu of a message, below the « … »: the keyboard starts on its first item
+  await expect(screen.getByTestId('mark-unread')).toBeFocused()
   await screen.getByTestId('mark-unread').click()
   await expect(row.getByTestId('unread-badge')).toBeVisible()
 
@@ -881,7 +883,7 @@ test('a user picks a command of the creator of the platform from the « / » men
   await input.fill('/de')
   await expect(screen.getByTestId('command-suggestion')).toHaveCount(0)
 
-  // Named the creator in the environment of the app, he gets them (D149)
+  // Named the creator in the environment of the app, he gets them (D151)
   await browser.route('**/.env.js', route =>
     route.fulfill({
       status: 200,
