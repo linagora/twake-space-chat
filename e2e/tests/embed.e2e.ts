@@ -255,6 +255,43 @@ test('the Chat tab of a space of Twake Space shows its General room (D132)', asy
     `in general ${stamp}`
   )
   await expect(chat.getByTestId('room-list')).toHaveCount(0)
+
+  // Even with a query on the frame (a profile here), the room stays the
+  // room of the frame: no tab of Chat opens for it
+  await browser.evaluate(
+    ([space, general]) => {
+      const view = document.querySelector<HTMLIFrameElement>(
+        'iframe[title="Chat"]'
+      )?.contentWindow
+      if (!view) return
+      view.open = (url?: string | URL) => {
+        document.body.dataset.opened = String(url)
+        return null
+      }
+      view.history.pushState(
+        null,
+        '',
+        `/embed/rooms/${encodeURIComponent(space)}?user=%40bob%3Alocalhost`
+      )
+      view.dispatchEvent(new PopStateEvent('popstate'))
+      setTimeout(() => {
+        view.history.pushState(
+          null,
+          '',
+          `/rooms/${encodeURIComponent(general)}`
+        )
+        view.dispatchEvent(new PopStateEvent('popstate'))
+      }, 500)
+    },
+    [spaceId, generalId] as const
+  )
+  await expect
+    .poll(framePath)
+    .toBe(`/embed/rooms/${encodeURIComponent(spaceId)}`)
+  await expect(chat.getByTestId('profile-panel')).toHaveCount(0)
+  expect(await browser.evaluate(() => document.body.dataset.opened ?? '')).toBe(
+    ''
+  )
 })
 
 test('in Twake Space, a link to a room of Meet opens in its call window', async fixtures => {
