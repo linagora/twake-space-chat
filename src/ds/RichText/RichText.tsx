@@ -12,7 +12,8 @@ import {
   useState
 } from 'react'
 
-import { Box, Menu, MenuItem, Popper } from '@linagora/twake-mui'
+import { Copy, Icon, Telephone } from '@linagora/twake-icons'
+import { Box, ListItemIcon, Menu, MenuItem, Popper } from '@linagora/twake-mui'
 
 import { splitLinks } from './linkify'
 import { sanitizeMessageHtml } from './sanitizeMessageHtml'
@@ -88,6 +89,9 @@ function PhoneLink({
             close()
           }}
         >
+          <ListItemIcon>
+            <Icon icon={Telephone} />
+          </ListItemIcon>
           {phone.callLabel(number)}
         </MenuItem>
         <MenuItem
@@ -97,6 +101,9 @@ function PhoneLink({
             close()
           }}
         >
+          <ListItemIcon>
+            <Icon icon={Copy} />
+          </ListItemIcon>
           {phone.copyLabel}
         </MenuItem>
       </Menu>

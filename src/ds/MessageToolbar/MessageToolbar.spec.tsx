@@ -15,8 +15,8 @@ describe('MessageToolbarMenu', () => {
         placement="below"
         onClose={jest.fn()}
         items={[
-          { label: 'Mark as unread', onClick: jest.fn() },
-          { label: 'Leave', onClick: jest.fn() }
+          { label: 'Mark as unread', icon: null, onClick: jest.fn() },
+          { label: 'Leave', icon: null, onClick: jest.fn() }
         ]}
       />
     )

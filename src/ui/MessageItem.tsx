@@ -4,13 +4,19 @@ import { useNavigate, useSearchParams } from 'react-router'
 
 import {
   Assistant,
+  CheckSquare,
   Comment,
   Copy,
   Dots,
   Download,
+  Eye,
   Flag,
+  History,
   Icon,
+  Label,
+  LabelOutlined,
   Link,
+  Paperplane,
   Pen,
   Pin,
   Plus,
@@ -90,8 +96,7 @@ export function MessageToolbarFor({
   const { t } = useI18n()
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
   const [moreAnchor, setMoreAnchor] = useState<HTMLElement | null>(null)
-  // The rarer actions, in a menu: the toolbar keeps reactions and replies.
-  // An icon for the main ones only, as in the menus of macOS
+  // The rarer actions, in a menu: the toolbar keeps reactions and replies
   const more: MessageToolbarMenuItem[] = [
     ...(actions.onEdit
       ? [
@@ -123,6 +128,7 @@ export function MessageToolbarFor({
       ? [
           {
             label: t('chat.forward'),
+            icon: <Icon icon={Paperplane} size={16} />,
             'data-testid': 'message-forward',
             onClick: actions.onForward
           }
@@ -132,6 +138,7 @@ export function MessageToolbarFor({
       ? [
           {
             label: t('chat.select'),
+            icon: <Icon icon={CheckSquare} size={16} />,
             'data-testid': 'message-select',
             onClick: actions.onSelect
           }
@@ -141,6 +148,7 @@ export function MessageToolbarFor({
       ? [
           {
             label: t('chat.askAssistant'),
+            icon: <Icon icon={Assistant} size={16} />,
             'data-testid': 'message-ask-assistant',
             onClick: actions.onAskAssistant
           }
@@ -148,6 +156,9 @@ export function MessageToolbarFor({
       : []),
     {
       label: actions.save.isSaved ? t('chat.unsave') : t('chat.save'),
+      icon: (
+        <Icon icon={actions.save.isSaved ? LabelOutlined : Label} size={16} />
+      ),
       'data-testid': 'message-save',
       onClick: actions.save.onToggle
     },
@@ -165,6 +176,7 @@ export function MessageToolbarFor({
       ? [
           {
             label: t('chat.versions'),
+            icon: <Icon icon={History} size={16} />,
             'data-testid': 'message-versions-open',
             onClick: actions.onShowVersions
           }
@@ -172,6 +184,7 @@ export function MessageToolbarFor({
       : []),
     {
       label: t('chat.readers'),
+      icon: <Icon icon={Eye} size={16} />,
       'data-testid': 'message-readers-open',
       onClick: actions.onShowReaders
     },

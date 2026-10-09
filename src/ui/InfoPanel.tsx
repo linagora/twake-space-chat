@@ -6,6 +6,7 @@ import {
   Bell,
   CalendarToday,
   Check,
+  Comment,
   Copy,
   Cross,
   Flag,
@@ -74,6 +75,12 @@ const NOTIFICATION_LEVELS: readonly NotificationLevel[] = [
   'mentions',
   'none'
 ]
+
+const LEVEL_ICONS = {
+  all: Bell,
+  mentions: Comment,
+  none: NotificationsOff
+} as const satisfies Record<NotificationLevel, unknown>
 
 /** After the panel closes, the focus goes back to the conversation. */
 function focusLater(selector: string): void {
@@ -404,6 +411,9 @@ export function InfoPanel({
               setLevel.mutate(level)
             }}
           >
+            <ListItemIcon>
+              <Icon icon={LEVEL_ICONS[level]} />
+            </ListItemIcon>
             <ListItemText
               primary={t(`info.levelChoice.${level}`)}
               secondary={t(`info.levelHelp.${level}`)}

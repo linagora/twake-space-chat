@@ -1,7 +1,16 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 
-import { CheckCircle, Cross, Dash, Dots, Icon, Up } from '@linagora/twake-icons'
+import {
+  Bell,
+  CheckCircle,
+  Cross,
+  Dash,
+  Dots,
+  Icon,
+  Sound,
+  Up
+} from '@linagora/twake-icons'
 
 import { type ThreadPref } from '@/domain/threadFollow'
 import { FloatingWindow } from '@/ds/FloatingWindow/FloatingWindow'
@@ -12,6 +21,7 @@ import {
 } from '@/ds/MessageToolbar/MessageToolbar'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { ResolvedMark } from '@/ds/ResolvedMark/ResolvedMark'
+import { VolumeOff } from '@/ds/icons'
 
 import { ThreadConversation } from './ThreadConversation'
 import { useChatApp } from './chatAppContext'
@@ -94,7 +104,7 @@ export function ThreadPanel({
       })
     })()
   }
-  // As the menu of a message: an icon on the main action only
+  // As the menu of a message
   const menuItems: MessageToolbarMenuItem[] = [
     ...(resolution?.canChange
       ? [
@@ -114,6 +124,7 @@ export function ThreadPanel({
             label: follow.isFollowing
               ? t('chat.unfollowThread')
               : t('chat.followThread'),
+            icon: <Icon icon={Bell} size={16} />,
             onClick: () => {
               choose(follow.isFollowing ? 'unfollow' : 'follow')
             },
@@ -127,6 +138,7 @@ export function ThreadPanel({
             label: follow.isMuted
               ? t('chat.unmuteThread')
               : t('chat.muteThread'),
+            icon: <Icon icon={follow.isMuted ? Sound : VolumeOff} size={16} />,
             onClick: () => {
               choose(follow.isMuted ? 'follow' : 'mute')
             },

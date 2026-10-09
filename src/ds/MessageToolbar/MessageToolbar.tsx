@@ -109,16 +109,14 @@ export function MessageToolbar({
 
 export interface MessageToolbarMenuItem {
   label: string
-  /** For the main actions only, as in the menus of macOS. */
-  icon?: ReactNode
+  /** Every item has one. */
+  icon: ReactNode
   onClick: () => void
   'data-testid'?: string
 }
 
 /**
- * The menu of the « … » of a message, with the toolbar at its head. Items
- * without an icon keep its column, so that every label starts at the same
- * place.
+ * The menu of the « … » of a message, with the toolbar at its head.
  */
 export function MessageToolbarMenu({
   anchor,
@@ -180,8 +178,7 @@ export function MessageToolbarMenu({
               borderRadius: 1.5,
               minHeight: 32,
               typography: 'body2',
-              // twake-mui sizes the icon column to its icon: an empty one
-              // would collapse, and its label start further left
+              // twake-mui sizes the icon column to its icon
               '& .MuiListItemIcon-root': { width: 16, flexShrink: 0 }
             }}
           >

@@ -1,7 +1,18 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 
-import { Cross, Icon, PersonAdd } from '@linagora/twake-icons'
+import {
+  Account,
+  AssignAdmin,
+  AssignModerator,
+  Cross,
+  Exchange,
+  Forbidden,
+  Icon,
+  Lock,
+  PersonAdd,
+  Unlock
+} from '@linagora/twake-icons'
 import {
   Alert,
   Button,
@@ -51,6 +62,12 @@ const ROLE_ACTION = {
   moderator: 'members.makeModerator',
   member: 'members.makeMember'
 } as const satisfies Record<MemberRole, string>
+
+const ROLE_ICON = {
+  admin: AssignAdmin,
+  moderator: AssignModerator,
+  member: Account
+} as const satisfies Record<MemberRole, unknown>
 
 function MemberName({ member }: { member: RoomMemberDetail }): ReactElement {
   // The person card needs an e-mail: ToM knows it, Matrix does not
@@ -297,6 +314,9 @@ export function RoomMembers({ roomId }: { roomId: string }): ReactElement {
                     .then(report)
                 }}
               >
+                <ListItemIcon>
+                  <Icon icon={ROLE_ICON[role]} />
+                </ListItemIcon>
                 {t(ROLE_ACTION[role])}
               </MenuItem>
             ))
@@ -321,6 +341,9 @@ export function RoomMembers({ roomId }: { roomId: string }): ReactElement {
                     .then(report)
                 }}
               >
+                <ListItemIcon>
+                  <Icon icon={menu.member.isReadOnly ? Unlock : Lock} />
+                </ListItemIcon>
                 {menu.member.isReadOnly
                   ? t('members.allowToPost')
                   : t('members.makeReadOnly')}
@@ -337,6 +360,9 @@ export function RoomMembers({ roomId }: { roomId: string }): ReactElement {
                   setMenu(null)
                 }}
               >
+                <ListItemIcon>
+                  <Icon icon={Forbidden} />
+                </ListItemIcon>
                 {t('members.ban')}
               </MenuItem>
             ]
@@ -351,6 +377,9 @@ export function RoomMembers({ roomId }: { roomId: string }): ReactElement {
                   setMenu(null)
                 }}
               >
+                <ListItemIcon>
+                  <Icon icon={Exchange} />
+                </ListItemIcon>
                 {t('members.transferOwnership')}
               </MenuItem>
             ]
