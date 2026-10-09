@@ -61,6 +61,10 @@ test('the assistant of alice comes into her encrypted conversation with bob only
   await screen.getByTestId('assistant-privacy-invite').click()
   await expect(dialog).toHaveCount(0)
   await expect(screen.getByTestId('header-assistant-pending')).toBeVisible()
+  // The conversation says what alice asked, and whose answer it waits for
+  const own = screen.getByTestId('assistant-request-own')
+  await expect(own).toContainText('You asked to bring your assistant')
+  await expect(own).toContainText('Waiting for')
   expect(await membershipOf(secret, strangerId)).toBe(null)
 
   // Bob refuses: no invitation, and alice may ask again
@@ -70,6 +74,7 @@ test('the assistant of alice comes into her encrypted conversation with bob only
     accepted: false
   })
   await expect(screen.getByTestId('assistant-refused')).toBeVisible()
+  await expect(own).toHaveCount(0)
   await expect(invite).toBeVisible()
   expect(await membershipOf(secret, strangerId)).toBe(null)
 
@@ -117,9 +122,11 @@ test('bob is asked before the assistant of alice comes in, and refuses', async f
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await fixtures.app.open(`/rooms/${encodeURIComponent(secret)}`)
   const asked = screen.getByTestId('assistant-request')
-  await expect(asked).toContainText('would like to bring their assistant', {
+  await expect(asked).toContainText('asks to bring their assistant', {
     timeout: 30_000
   })
+  await expect(asked).toContainText('Do you agree?')
+  await expect(screen.getByTestId('assistant-request-accept')).toHaveText('Yes')
   await screen.getByTestId('assistant-request-refuse').click()
   await expect(asked).toHaveCount(0)
   expect(await membershipOf(secret, strangerId)).toBe(null)

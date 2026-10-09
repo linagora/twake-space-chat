@@ -2855,3 +2855,14 @@ direct, and Chat writes it to `m.direct` under the inviter, once a session.
   write `app.twake.chat.assistant_consent`, and a request in an older room
   first sets that level to 0 (its owner may).
 - The harness applies the same rule (twake-harness #129).
+
+## D143. The request of an assistant shows in the conversation, with « Yes » / « No » (asked by Clément, 2026-10-09; changes D132)
+
+- The request is a card below the messages of the encrypted conversation
+  (`AssistantRequestCard`, `ds/RequestCard`), no longer a band above them.
+- A member whose answer it waits for reads « Clément asks to bring their
+  assistant into this conversation. Do you agree? », what the assistant
+  would do, and answers « Yes » / « No » there.
+- Its owner reads « You asked to bring your assistant into this
+  conversation », whose agreement it waits for, and what happens next.
+- The refusal and the assistant at work stay bands above the conversation.
