@@ -25,6 +25,7 @@ import { SidePanel } from '@/ds/icons'
 
 import { AddMembersDialog } from './AddMembersDialog'
 import { AssistantConsentBanners } from './AssistantConsentBanners'
+import { AssistantRequestCard } from './AssistantRequestCard'
 import { AssistantPrivacyDialog } from './AssistantPrivacyDialog'
 import { BackToList, ListFoldButton } from './BackToList'
 import { ConversationComposer } from './ConversationComposer'
@@ -666,6 +667,14 @@ export function ChatPane({
                   openQuestion={openQuestion}
                 />
               </VisitorReactionsProvider>
+              {isEncryptedRoom ? (
+                <AssistantRequestCard
+                  roomId={roomId}
+                  consent={assistantConsent}
+                  members={roomMembers}
+                  myBotId={myBot?.userId ?? null}
+                />
+              ) : null}
               {attachments.outgoing}
             </Timeline>
             {isAddingFollowers ? (

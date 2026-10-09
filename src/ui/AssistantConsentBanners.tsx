@@ -6,7 +6,6 @@ import { Alert, Button } from '@linagora/twake-mui'
 import {
   assistantConsentStatus,
   peopleOf,
-  requestsWaitingFor,
   type AssistantConsent
 } from '@/domain/assistantConsent'
 import { type RoomMemberDetail } from '@/domain/roomManagement'
@@ -17,9 +16,9 @@ import { chatKeys } from './queries'
 import { useI18n } from './useI18n'
 
 /**
- * An assistant in an encrypted direct conversation, by the yes of the other
- * member only (D132): the request that waits for the user's answer, the
- * refusal of the other member, the assistant at work with « Remove » for
+ * An assistant in an encrypted conversation, by the yes of the other
+ * members only (D132; the request itself is `AssistantRequestCard`): the
+ * refusal of another member, the assistant at work with « Remove » for
  * both, and the invitation its owner's client sends once the other member
  * accepted.
  */
@@ -49,18 +48,6 @@ export function AssistantConsentBanners({
   const isMember = (id: string): boolean =>
     members.some(member => member.userId === id)
 
-  const answer = useMutation({
-    mutationFn: async (input: { assistantId: string; accepted: boolean }) => {
-      const result = await app.assistant.answerAssistantRequest(
-        roomId,
-        input.assistantId,
-        input.accepted,
-        'pointer'
-      )
-      if (!result.ok) throw new Error(result.error)
-    },
-    onSettled: refresh
-  })
   const remove = useMutation({
     mutationFn: async (input: { assistantId: string; isOwn: boolean }) => {
       const result = await app.assistant.removeAssistant(
@@ -91,59 +78,16 @@ export function AssistantConsentBanners({
     void app.assistant.inviteMyAssistant?.(roomId, 'pointer').then(refresh)
   })
 
-  const waiting = requestsWaitingFor(consent, userId, memberIds)[0]
   // An assistant at work here, brought in by a request of its owner
   const present = consent.requests.find(request =>
     members.some(
       member => member.userId === request.assistantId && !member.isInvited
     )
   )
-  const failure = answer.error ?? remove.error
+  const failure = remove.error
 
   return (
     <>
-      {waiting ? (
-        <Alert
-          severity="info"
-          data-testid="assistant-request"
-          action={
-            <>
-              <Button
-                color="inherit"
-                size="small"
-                disabled={answer.isPending}
-                data-testid="assistant-request-refuse"
-                onClick={() => {
-                  answer.mutate({
-                    assistantId: waiting.assistantId,
-                    accepted: false
-                  })
-                }}
-              >
-                {t('chat.assistantConsent.refuse')}
-              </Button>
-              <Button
-                color="inherit"
-                size="small"
-                disabled={answer.isPending}
-                data-testid="assistant-request-accept"
-                onClick={() => {
-                  answer.mutate({
-                    assistantId: waiting.assistantId,
-                    accepted: true
-                  })
-                }}
-              >
-                {t('chat.assistantConsent.accept')}
-              </Button>
-            </>
-          }
-        >
-          {t('chat.assistantConsent.asked', {
-            name: nameOf(waiting.requesterId)
-          })}
-        </Alert>
-      ) : null}
       {own?.kind === 'refused' && dismissed !== own.request.at ? (
         <Alert
           severity="info"
