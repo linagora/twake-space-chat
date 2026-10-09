@@ -490,8 +490,10 @@ export function ChatPane({
               data-testid="info-toggle"
               aria-pressed={isInfoOpen}
               onClick={onToggleInfo}
+              // As the same button of the Feed of Twake Space
+              color="inherit"
             >
-              <Icon icon={SidePanel} />
+              <Icon icon={SidePanel} size={20} />
             </IconAction>
           ) : null}
         </>
