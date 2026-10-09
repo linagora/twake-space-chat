@@ -5,6 +5,7 @@ import { Alert, Button } from '@linagora/twake-mui'
 
 import {
   assistantConsentStatus,
+  peopleOf,
   requestsWaitingFor,
   type AssistantConsent
 } from '@/domain/assistantConsent'
@@ -44,8 +45,9 @@ export function AssistantConsentBanners({
     })
   const nameOf = (id: string): string =>
     members.find(member => member.userId === id)?.name ?? id
-  const memberIds = members.map(member => member.userId)
-  const isMember = (id: string): boolean => memberIds.includes(id)
+  const memberIds = peopleOf(members, consent)
+  const isMember = (id: string): boolean =>
+    members.some(member => member.userId === id)
 
   const answer = useMutation({
     mutationFn: async (input: { assistantId: string; accepted: boolean }) => {

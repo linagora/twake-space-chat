@@ -1098,3 +1098,39 @@ export async function createDirectRoom(text: string): Promise<string> {
   await bobMarksDirectWithAlice(roomId)
   return roomId
 }
+
+/**
+ * An encrypted channel of alice with bob and another user, opened by a
+ * client that gives its members no right to write state: alice's request
+ * for her assistant opens the answer to them (D142).
+ */
+export async function createEncryptedChannel(
+  name: string,
+  other: { userId: string; token: string }
+): Promise<string> {
+  const alice = await login('alice')
+  const bob = await login('bob')
+  const roomId = (
+    await call('POST', '/_matrix/client/v3/createRoom', alice, {
+      name,
+      preset: 'private_chat',
+      invite: ['@bob:localhost', other.userId],
+      initial_state: [
+        {
+          type: 'm.room.encryption',
+          state_key: '',
+          content: { algorithm: 'm.megolm.v1.aes-sha2' }
+        }
+      ]
+    })
+  ).room_id as string
+  for (const token of [bob, other.token]) {
+    await call(
+      'POST',
+      `/_matrix/client/v3/join/${encodeURIComponent(roomId)}`,
+      token,
+      {}
+    )
+  }
+  return roomId
+}

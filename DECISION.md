@@ -2838,3 +2838,20 @@ read it as a group of two, without « Invite my assistant » (D132), seen
 with four conversations of Clément on the dev cluster. A joined room whose
 own membership replaced an invitation with `is_direct` now reads as
 direct, and Chat writes it to `m.direct` under the inviter, once a session.
+
+## D142. The assistant comes into an encrypted channel too, once every other member accepted (decided by Clément, 2026-10-09; extends D132)
+
+- « Invite the assistant » shows in the header of any encrypted room its
+  user owns, a channel as well as a direct conversation, with the same
+  warning and the same request (D132). Every other member sees « Accept » /
+  « Refuse »; the assistant comes in only once each of them answered yes
+  after the request, and never if one refuses.
+- A member who comes in later, joined or invited, without a yes makes the
+  assistant leave at once; it comes back once that member accepts too. In a
+  busy channel this asks often: it is what Clément chose.
+- Bots and the assistants someone asked for ask no yes and give none
+  (`peopleOf`). Several members may each bring their own assistant.
+- Any member must be able to answer: a channel Chat opens lets every member
+  write `app.twake.chat.assistant_consent`, and a request in an older room
+  first sets that level to 0 (its owner may).
+- The harness applies the same rule (twake-harness #129).
