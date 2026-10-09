@@ -1,18 +1,28 @@
-import { type ReactElement, type ReactNode } from 'react'
+import { useEffect, useState, type ReactElement, type ReactNode } from 'react'
 
 import { I18n } from 'twake-i18n'
 
-import de from '@/locales/de.json'
 import en from '@/locales/en.json'
-import es from '@/locales/es.json'
-import fr from '@/locales/fr.json'
-import it from '@/locales/it.json'
-import ru from '@/locales/ru.json'
-import vi from '@/locales/vi.json'
 
 import { type SupportedLanguage } from './languages'
 
-const DICTIONARIES = { en, fr, de, es, it, ru, vi }
+type Dictionary = typeof en
+
+// English is the fallback and comes with the page; the other languages each
+// come in their own chunk, out of the first page (budget of check-budgets)
+const LOADERS: Record<
+  Exclude<SupportedLanguage, 'en'>,
+  () => Promise<{ default: Dictionary }>
+> = {
+  fr: () => import('@/locales/fr.json'),
+  de: () => import('@/locales/de.json'),
+  es: () => import('@/locales/es.json'),
+  it: () => import('@/locales/it.json'),
+  ru: () => import('@/locales/ru.json'),
+  vi: () => import('@/locales/vi.json')
+}
+
+const loaded: Partial<Record<SupportedLanguage, Dictionary>> = { en }
 
 export function I18nProvider({
   lang,
@@ -20,12 +30,39 @@ export function I18nProvider({
 }: {
   lang: SupportedLanguage
   children: ReactNode
-}): ReactElement {
+}): ReactElement | null {
+  // The language shown: the one asked for once its dictionary is there
+  const [shown, setShown] = useState<SupportedLanguage | null>(
+    loaded[lang] ? lang : null
+  )
+  useEffect(() => {
+    if (loaded[lang] || lang === 'en') {
+      setShown(lang)
+      return
+    }
+    let isCurrent = true
+    const load = async (): Promise<void> => {
+      try {
+        loaded[lang] = (await LOADERS[lang]()).default
+        if (isCurrent) setShown(lang)
+      } catch {
+        // A chunk that fails to load leaves the app in English
+        if (isCurrent) setShown(current => current ?? 'en')
+      }
+    }
+    void load()
+    return () => {
+      isCurrent = false
+    }
+  }, [lang])
+  // ponytail: nothing drawn at boot until a non-English dictionary arrives
+  // (one small chunk); a change of language keeps the former one meanwhile
+  if (shown === null) return null
   return (
     <I18n
-      lang={lang}
+      lang={shown}
       defaultLang="en"
-      dictRequire={(code: SupportedLanguage) => DICTIONARIES[code]}
+      dictRequire={(code: SupportedLanguage) => loaded[code] ?? en}
       polyglot={null}
       context={null}
     >
