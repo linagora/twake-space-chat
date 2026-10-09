@@ -3006,3 +3006,26 @@ so ToM may still give it for a moment after the leave.
 The e2e tests of `e2e/tests/assistant.e2e.ts` answer for ToM: the bot
 leaves its room, and the room list offers the activation with no reload;
 « My assistant » with a bot ToM no longer has makes no room.
+
+## D153. The first opening of the assistant shows what it does (asked by Clément, 2026-10-09; completes D96 and D98)
+
+Asked by Clément: the empty conversation with the assistant said « No
+message yet », nothing of what it does or of what it will ask. It now
+reads « Your assistant is ready »: it acts in the Twake apps (Calendar,
+Mail, Drive, Tasks) with the rights of the user, and the first time it
+opens an app it asks their agreement, « Yes » / « No » (D96). Five first
+requests sit under it (`AssistantOnboarding`): the agenda of the day, the
+unread mails, a file in Drive, the open tasks, and « What can you
+access? ». A press sends the request as the user would type it
+(`sendMessage`, as the answers of D96): no event of its own.
+
+- The permissions stay those of the harness: its first access to an app
+  asks in the conversation, and the user takes an access back by asking
+  it. Chat holds no token of the harness to show or change them (D139).
+- The card goes with the first message, as the empty state did.
+- Only in the room of the assistant of the user, standalone: the frame of
+  Twake Space shows a space, never that room.
+
+Proven on the test stack (2026-10-09, `e2e/tests/assistant-onboarding.e2e.ts`):
+a new user plays the assistant, its empty room shows the card, and a press
+sends « What can you access? ».

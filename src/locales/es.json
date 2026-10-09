@@ -720,7 +720,28 @@
     "answersLabel": "Responder a la pregunta",
     "answerYes": "Sí",
     "answerNo": "No",
-    "answerNotSent": "La respuesta no se envió."
+    "answerNotSent": "La respuesta no se envió.",
+    "onboarding": {
+      "title": "Tu asistente está listo",
+      "hint": "Calendario, Correo, Drive, Tareas",
+      "description": "Actúa en tus apps de Twake con tus permisos. La primera vez que abre una app, te pide tu acuerdo: responde Sí o No.",
+      "promptsLabel": "Primeras peticiones",
+      "consent": "Puedes retirarle un acceso en cualquier momento: pídeselo.",
+      "prompt": {
+        "agenda": "¿Qué tengo hoy en mi calendario?",
+        "mails": "Resume mis correos no leídos",
+        "files": "Ayúdame a encontrar un archivo en mi Drive",
+        "tasks": "¿Cuáles son mis tareas pendientes?",
+        "access": "¿A qué puedes acceder?"
+      },
+      "chip": {
+        "agenda": "Mi agenda de hoy",
+        "mails": "Correos no leídos",
+        "files": "Buscar un archivo",
+        "tasks": "Mis tareas",
+        "access": "A qué accede"
+      }
+    }
   },
   "switcher": {
     "title": "Spotchat",

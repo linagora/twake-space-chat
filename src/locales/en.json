@@ -720,7 +720,28 @@
     "answersLabel": "Answer the question",
     "answerYes": "Yes",
     "answerNo": "No",
-    "answerNotSent": "The answer was not sent."
+    "answerNotSent": "The answer was not sent.",
+    "onboarding": {
+      "title": "Your assistant is ready",
+      "hint": "Calendar, Mail, Drive, Tasks",
+      "description": "It acts in your Twake apps with your rights. The first time it opens an app, it asks for your agreement: answer Yes or No.",
+      "promptsLabel": "First requests",
+      "consent": "You can take an access back at any time: just ask it.",
+      "prompt": {
+        "agenda": "What is on my calendar today?",
+        "mails": "Summarize my unread mails",
+        "files": "Help me find a file in my Drive",
+        "tasks": "What are my open tasks?",
+        "access": "What can you access?"
+      },
+      "chip": {
+        "agenda": "Today's agenda",
+        "mails": "Unread mails",
+        "files": "Find a file",
+        "tasks": "My tasks",
+        "access": "What it can access"
+      }
+    }
   },
   "switcher": {
     "title": "Spotchat",

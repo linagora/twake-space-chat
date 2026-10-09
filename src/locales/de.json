@@ -720,7 +720,28 @@
     "answersLabel": "Frage beantworten",
     "answerYes": "Ja",
     "answerNo": "Nein",
-    "answerNotSent": "Die Antwort wurde nicht gesendet."
+    "answerNotSent": "Die Antwort wurde nicht gesendet.",
+    "onboarding": {
+      "title": "Ihr Assistent ist bereit",
+      "hint": "Kalender, Mail, Drive, Aufgaben",
+      "description": "Er handelt in Ihren Twake-Apps mit Ihren Rechten. Wenn er zum ersten Mal eine App öffnet, bittet er um Ihre Zustimmung: Antworten Sie mit Ja oder Nein.",
+      "promptsLabel": "Erste Anfragen",
+      "consent": "Sie können ihm einen Zugriff jederzeit entziehen: Bitten Sie ihn einfach darum.",
+      "prompt": {
+        "agenda": "Was steht heute in meinem Kalender?",
+        "mails": "Fasse meine ungelesenen Mails zusammen",
+        "files": "Hilf mir, eine Datei in meinem Drive zu finden",
+        "tasks": "Welche Aufgaben habe ich offen?",
+        "access": "Worauf kannst du zugreifen?"
+      },
+      "chip": {
+        "agenda": "Mein Tag",
+        "mails": "Ungelesene Mails",
+        "files": "Datei finden",
+        "tasks": "Meine Aufgaben",
+        "access": "Worauf er zugreift"
+      }
+    }
   },
   "switcher": {
     "title": "Spotchat",
