@@ -158,7 +158,7 @@ export function MessageToolbarMenu({
     >
       {header}
       {/* Without a toolbar, the keyboard starts on the first item */}
-      <MenuList dense autoFocus={header === undefined} sx={{ p: 0 }}>
+      <MenuList dense autoFocusItem={header === undefined} sx={{ p: 0 }}>
         {items.map(item => (
           <MenuItem
             key={item.label}
