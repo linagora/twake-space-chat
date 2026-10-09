@@ -261,6 +261,16 @@ function RoomScreen({
   )
 }
 
+/** The id of the room Space framed, in an embed path with its query. */
+function frameRoomOf(path: string): string {
+  const id = /^\/embed\/rooms\/([^/?#]+)/.exec(path)?.[1] ?? ''
+  try {
+    return decodeURIComponent(id)
+  } catch {
+    return id
+  }
+}
+
 /**
  * A path of Chat inside the frame of Twake Space: the frame keeps its one
  * room (D39). Another room opens in a tab of Chat, as Space cannot be asked
@@ -269,9 +279,7 @@ function RoomScreen({
 function StayInFrame({ back }: { back: string }): null {
   const { pathname, search } = useLocation()
   const navigate = useNavigate()
-  const frameRoom = decodeURIComponent(
-    /^\/embed\/rooms\/([^/]+)/.exec(back)?.[1] ?? ''
-  )
+  const frameRoom = frameRoomOf(back)
   const shownRoom = useShownRoomId(frameRoom, true)
   useEffect(() => {
     const target = /^\/rooms\/([^/]+)/.exec(pathname)?.[1]
@@ -436,8 +444,11 @@ export function RoomsScreen(): ReactElement {
           }}
           onOpenProfile={(userId, source) => {
             app.profile.trackProfileOpened(thread.roomId, source, 'pointer')
-            // The profile shows beside the room of the thread
-            const room = encodeURIComponent(thread.roomId)
+            // The profile shows beside the room of the thread; in the frame,
+            // under the id Space framed, never that of its General (D144)
+            const room = encodeURIComponent(
+              isInEmbed ? frameRoomOf(lastEmbedPath.current) : thread.roomId
+            )
             const query = new URLSearchParams({ user: userId }).toString()
             void navigate(`${isInEmbed ? '/embed' : ''}/rooms/${room}?${query}`)
           }}
