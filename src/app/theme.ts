@@ -24,6 +24,15 @@ export const ACCESSIBLE_THEME: Partial<ThemeOptions> = {
         notchedOutline: {
           borderColor:
             'color-mix(in srgb, var(--twake-palette-text-secondary) 75%, transparent)'
+        },
+        // The choice of a select field shows the icon of its option beside
+        // its label (D155), not above it
+        input: {
+          '&.MuiSelect-select': {
+            display: 'flex',
+            alignItems: 'center',
+            '& .MuiListItemIcon-root': { height: 'auto', minHeight: 0 }
+          }
         }
       }
     },
