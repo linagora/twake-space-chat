@@ -75,7 +75,7 @@ describe('canBeListenedTo', () => {
 })
 
 describe('hasGifsOff', () => {
-  it('follows the switch of a channel, never in a direct chat (D145)', () => {
+  it('follows the switch of a channel, never in a direct chat (D146)', () => {
     expect(hasGifsOff(makeRoom())).toBe(false)
     expect(hasGifsOff(makeRoom({ gifsOff: true }))).toBe(true)
     expect(hasGifsOff(makeRoom({ gifsOff: true, kind: 'direct' }))).toBe(false)

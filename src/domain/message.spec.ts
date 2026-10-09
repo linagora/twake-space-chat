@@ -203,7 +203,7 @@ describe('groupAlbums', () => {
     )
   })
 
-  it('keeps a GIF out of an album where GIFs are off, for its notice (D145)', () => {
+  it('keeps a GIF out of an album where GIFs are off, for its notice (D146)', () => {
     const gif = image('gif', {
       attachment: {
         kind: 'image',

@@ -42,7 +42,7 @@ const REQUIRED_STATE = [
   ['m.space.parent', '*'],
   // How the page of a Broadcast looks (D90): its settings read it
   ['app.twake.chat.page_style', ''],
-  // The GIFs of the room turned off by its owner (D145)
+  // The GIFs of the room turned off by its owner (D146)
   ['app.twake.chat.gifs', ''],
   // The commands the bots of the room announce (MSC4332, phase bots)
   ['org.matrix.msc4332.commands', '*'],

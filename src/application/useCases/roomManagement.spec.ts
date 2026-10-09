@@ -315,7 +315,7 @@ describe('suggestions of a channel (D74)', () => {
 })
 
 describe('setChannelGifs', () => {
-  it('turns the GIFs of a channel off and back on (D145)', async () => {
+  it('turns the GIFs of a channel off and back on (D146)', async () => {
     const deps = setup()
     const set = makeSetChannelGifs(deps)
 

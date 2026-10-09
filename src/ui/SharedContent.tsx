@@ -90,7 +90,7 @@ export function SharedContent({
   const { data } = useQuery(sharedContentQuery(app, accountKey, roomId))
   const [viewed, setViewed] = useState<SharedItem | null>(null)
   const gifsOff = useGifsOff(roomId)
-  // The GIFs of a room that has them off (D145) are not shown here either
+  // The GIFs of a room that has them off (D146) are not shown here either
   const media = (data?.media ?? []).filter(
     item => !gifsOff || !isGif(item.attachment)
   )

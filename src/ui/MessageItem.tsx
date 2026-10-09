@@ -325,7 +325,7 @@ function MessageItemView({
 }: {
   roomId: string
   message: Message
-  /** The owner of the room turned its GIFs off (D145): read by the run. */
+  /** The owner of the room turned its GIFs off (D146): read by the run. */
   gifsOff?: boolean
   isFirstOfGroup: boolean
   /** The open yes/no question this message asks: answered from buttons. */
@@ -358,7 +358,7 @@ function MessageItemView({
   const [, setSearchParams] = useSearchParams()
   const display = useDisplayPreferences()
   const { thread, replyTo } = message
-  // A GIF of a room that has them off (D145): a notice, never downloaded
+  // A GIF of a room that has them off (D146): a notice, never downloaded
   const isHiddenGif =
     gifsOff && message.attachment !== null && isGif(message.attachment)
   const attachment = isHiddenGif ? null : message.attachment

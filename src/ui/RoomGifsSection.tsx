@@ -12,7 +12,7 @@ import { describeError } from './describeError'
 import { permissionsQuery, roomListQuery } from './queries'
 import { useI18n } from './useI18n'
 
-/** The owner of the room turned its GIFs off (D145). */
+/** The owner of the room turned its GIFs off (D146). */
 export function useGifsOff(roomId: string): boolean {
   const { app, accountKey } = useChatApp()
   const { data: rooms } = useQuery(roomListQuery(app, accountKey))
@@ -22,7 +22,7 @@ export function useGifsOff(roomId: string): boolean {
 
 /**
  * The section of the info of a channel that says whether its GIFs show, and
- * lets its owner turn them off or back on (D145). Null for a direct chat.
+ * lets its owner turn them off or back on (D146). Null for a direct chat.
  * The switch shows the wanted state until the room list brings it back.
  */
 export function useGifsSection(roomId: string): PanelSection | null {

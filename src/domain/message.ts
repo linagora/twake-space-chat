@@ -172,7 +172,7 @@ const ALBUM_MAX = 10
 function isAlbumImage(message: Message, hidesGifs: boolean): boolean {
   return (
     message.attachment?.kind === 'image' &&
-    // A GIF of a room that has them off shows as a notice (D145)
+    // A GIF of a room that has them off shows as a notice (D146)
     !(hidesGifs && isGif(message.attachment)) &&
     message.thread === null &&
     message.notice === null &&
@@ -186,7 +186,7 @@ function isAlbumImage(message: Message, hidesGifs: boolean): boolean {
  * minute, the same day) make one run, an album; any other message is a run
  * of its own. As the composer sends them (D89), only the first image may
  * answer a message and only the last may carry a caption. `breakBefore`
- * starts a new run, as the first unread; `hidesGifs` (D145) keeps every GIF
+ * starts a new run, as the first unread; `hidesGifs` (D146) keeps every GIF
  * out of an album.
  */
 export function groupAlbums(

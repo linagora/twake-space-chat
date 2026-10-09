@@ -1,4 +1,4 @@
-// The owner of a channel turns its GIFs off (DECISION.md D145): no GIF
+// The owner of a channel turns its GIFs off (DECISION.md D146): no GIF
 // button, a GIF file is refused, and every GIF of the room shows as a
 // notice, an album of GIFs too. The proxy of the GIFs (D63) is answered
 // here, for its button.

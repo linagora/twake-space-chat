@@ -55,7 +55,7 @@ export function useConversationUploads({
   const gif = useGifPicker(roomId, threadId, report, reply)
   const gifsOff = useGifsOff(roomId)
   const attach = (files: readonly File[]): void => {
-    // A room with its GIFs off (D145) refuses a GIF file too
+    // A room with its GIFs off (D146) refuses a GIF file too
     const allowed = gifsOff
       ? files.filter(file => file.type !== 'image/gif')
       : files

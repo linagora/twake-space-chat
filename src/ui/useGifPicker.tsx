@@ -19,7 +19,7 @@ const SEARCH_DELAY_MS = 300
  * the results of the search, all through twake-common-proxy. The GIF picked is sent as an
  * image in the room, or in the thread, answering the reply in progress, which
  * then ends. The button is absent without the proxy, when it has GIFs off,
- * or when the owner of the room turned them off (D145).
+ * or when the owner of the room turned them off (D146).
  */
 export function useGifPicker(
   roomId: string,
@@ -49,7 +49,7 @@ export function useGifPicker(
     queryFn: async () => (await gifs?.searchPlaceholder()) ?? null,
     staleTime: Number.POSITIVE_INFINITY
   })
-  // No GIF asked of the proxy for a room that has them off (D145)
+  // No GIF asked of the proxy for a room that has them off (D146)
   const isEnabled = searchPlaceholder !== null && !isOff
 
   useEffect(() => {

@@ -155,7 +155,7 @@ export function ForwardDialog({
   const [filter, setFilter] = useState('')
   const titleId = useId()
   const needle = normalizeForSearch(filter.trim())
-  // A GIF never goes to a room whose owner turned them off (D145)
+  // A GIF never goes to a room whose owner turned them off (D146)
   const hasGif = messages.some(
     message => message.attachment !== null && isGif(message.attachment)
   )

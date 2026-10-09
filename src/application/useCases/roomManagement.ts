@@ -260,7 +260,7 @@ export type SetChannelGifs = (
   input: InputMethod
 ) => Promise<Result<RoomManagementError>>
 
-/** The switch of the GIFs of a channel, for its owner (D145). */
+/** The switch of the GIFs of a channel, for its owner (D146). */
 export function makeSetChannelGifs({
   roomManagement,
   analytics

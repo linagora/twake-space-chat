@@ -145,7 +145,7 @@ describe('normalizeSlidingSyncRoom', () => {
     ).toBeUndefined()
   })
 
-  it('knows a room with its GIFs off, until its owner turns them back on (D145)', () => {
+  it('knows a room with its GIFs off, until its owner turns them back on (D146)', () => {
     const off = normalizeSlidingSyncRoom(
       ROOM_ID,
       makeRoomData({

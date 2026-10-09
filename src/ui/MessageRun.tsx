@@ -21,7 +21,7 @@ import { type useMessageActions } from './useMessageActions'
  * The messages of a conversation one after the other, a divider at each new
  * day: the room and a thread draw them the same way. Images sent together
  * make one album (`groupAlbums`), except while messages are being ticked; a
- * GIF of a room that has them off never joins one (D145).
+ * GIF of a room that has them off never joins one (D146).
  */
 export function MessageRun({
   roomId,
