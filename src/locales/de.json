@@ -93,6 +93,7 @@
     "broadcastExplainer": "Ein Broadcast-Kanal teilt Neuigkeiten mit seinen Followern. Nur der Eigentümer und die Moderatoren schreiben darin; die Follower lesen die Nachrichten.",
     "undecryptable": "Diese Nachricht kann auf diesem Gerät noch nicht gelesen werden.",
     "undecryptableHelp": "Verifizieren Sie dieses Gerät mit Ihrem Wiederherstellungsschlüssel, um sie zu lesen.",
+    "gifHidden": "GIF ausgeblendet",
     "notice": {
       "deleted": "Nachricht gelöscht",
       "unsupported": "Diese Art von Nachricht kann hier nicht angezeigt werden."
@@ -285,6 +286,11 @@
       "title": "Vorschläge des Assistenten",
       "on": "Der Twake-Assistent liest die Nachrichten dieses Kanals, um Aktionen vorzuschlagen (Besprechungen…). Er schreibt hier nie.",
       "off": "Der Twake-Assistent liest die Nachrichten dieses Kanals nicht."
+    },
+    "gifs": {
+      "title": "GIFs",
+      "on": "Mitglieder können hier GIFs senden, und sie werden im Gespräch angezeigt.",
+      "off": "GIFs sind in diesem Kanal deaktiviert: Sie werden weder gesendet noch angezeigt."
     },
     "membersTab": "Mitglieder",
     "report": "Raum melden",

@@ -93,6 +93,7 @@
     "broadcastExplainer": "Un canal de difusión comparte noticias con sus seguidores. Solo el propietario y los moderadores publican en él; los seguidores leen los mensajes.",
     "undecryptable": "Este mensaje aún no se puede leer en este dispositivo.",
     "undecryptableHelp": "Verifica este dispositivo con tu clave de recuperación para leerlo.",
+    "gifHidden": "GIF oculto",
     "notice": {
       "deleted": "Mensaje eliminado",
       "unsupported": "Este tipo de mensaje no se puede mostrar aquí."
@@ -285,6 +286,11 @@
       "title": "Sugerencias del asistente",
       "on": "El asistente de Twake lee los mensajes de este canal para proponer acciones (reuniones…). Nunca escribe aquí.",
       "off": "El asistente de Twake no lee los mensajes de este canal."
+    },
+    "gifs": {
+      "title": "GIF",
+      "on": "Los miembros pueden enviar GIF aquí y se muestran en la conversación.",
+      "off": "Los GIF están desactivados en este canal: no se envían ni se muestran."
     },
     "membersTab": "Miembros",
     "report": "Denunciar la sala",

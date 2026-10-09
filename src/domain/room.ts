@@ -38,6 +38,11 @@ export interface Room {
   isOpenToAll?: boolean
   /** When it was made (its `m.room.create`); absent from an older list. */
   createdAt?: number
+  /**
+   * Its owner turned the GIFs off (D146): no GIF button, and every GIF
+   * received shows as a placeholder. Absent when they are on.
+   */
+  gifsOff?: boolean
   /** Power level a member needs to post a message. */
   postPowerLevel: number
   parentSpaceIds: readonly string[]
@@ -48,6 +53,17 @@ export const VOICE_ROOM_TYPE = 'app.twake.chat.voice_room'
 
 /** The `type` of the `m.room.create` of a Broadcast (D90). */
 export const PAGE_ROOM_TYPE = 'app.twake.chat.page'
+
+/** The state event of a room that turns its GIFs off (D146). */
+export const GIFS_STATE_TYPE = 'app.twake.chat.gifs'
+
+/**
+ * Its owner turned its GIFs off (D146). Never a direct conversation: it has
+ * no switch to turn them back on.
+ */
+export function hasGifsOff(room: Room): boolean {
+  return room.gifsOff === true && room.kind !== 'direct'
+}
 
 /**
  * The listener of the suggestions (D74, D102) reads any room that is not

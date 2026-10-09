@@ -93,6 +93,7 @@
     "broadcastExplainer": "Kênh phát sóng chia sẻ thông tin với người theo dõi. Chỉ chủ sở hữu và người kiểm duyệt được đăng bài; người theo dõi đọc tin nhắn.",
     "undecryptable": "Chưa thể đọc tin nhắn này trên thiết bị này.",
     "undecryptableHelp": "Hãy xác minh thiết bị này bằng khóa khôi phục để đọc.",
+    "gifHidden": "GIF đã ẩn",
     "notice": {
       "deleted": "Tin nhắn đã bị xóa",
       "unsupported": "Không thể hiển thị loại tin nhắn này ở đây."
@@ -285,6 +286,11 @@
       "title": "Gợi ý của trợ lý",
       "on": "Trợ lý Twake đọc tin nhắn của kênh này để đề xuất hành động (cuộc họp…). Trợ lý không bao giờ viết ở đây.",
       "off": "Trợ lý Twake không đọc tin nhắn của kênh này."
+    },
+    "gifs": {
+      "title": "GIF",
+      "on": "Thành viên có thể gửi GIF tại đây và chúng hiển thị trong cuộc trò chuyện.",
+      "off": "GIF đã bị tắt trong kênh này: không được gửi hay hiển thị."
     },
     "membersTab": "Thành viên",
     "report": "Báo cáo phòng",

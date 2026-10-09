@@ -145,6 +145,31 @@ describe('normalizeSlidingSyncRoom', () => {
     ).toBeUndefined()
   })
 
+  it('knows a room with its GIFs off, until its owner turns them back on (D146)', () => {
+    const off = normalizeSlidingSyncRoom(
+      ROOM_ID,
+      makeRoomData({
+        required_state: [
+          makeStateEvent('app.twake.chat.gifs', { enabled: false })
+        ]
+      })
+    )
+    const kept = normalizeSlidingSyncRoom(ROOM_ID, { name: 'Calm' }, off)
+    const on = normalizeSlidingSyncRoom(
+      ROOM_ID,
+      {
+        required_state: [
+          makeStateEvent('app.twake.chat.gifs', { enabled: true })
+        ]
+      },
+      kept
+    )
+
+    expect(off.room.gifsOff).toBe(true)
+    expect(kept.room.gifsOff).toBe(true)
+    expect(on.room.gifsOff).toBeUndefined()
+  })
+
   it('maps a direct room and a space', () => {
     const direct = normalizeSlidingSyncRoom(
       ROOM_ID,

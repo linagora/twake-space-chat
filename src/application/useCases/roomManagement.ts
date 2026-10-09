@@ -254,6 +254,28 @@ export function makeSetChannelSuggestions({
     )
 }
 
+export type SetChannelGifs = (
+  roomId: string,
+  enabled: boolean,
+  input: InputMethod
+) => Promise<Result<RoomManagementError>>
+
+/** The switch of the GIFs of a channel, for its owner (D146). */
+export function makeSetChannelGifs({
+  roomManagement,
+  analytics
+}: Deps): SetChannelGifs {
+  return (roomId, enabled, input) =>
+    tracked(
+      analytics,
+      enabled
+        ? { name: 'channel_gifs_enabled', roomId, input }
+        : { name: 'channel_gifs_disabled', roomId, input },
+      () => roomManagement.saveRoomGifs(roomId, enabled),
+      errorCode => ({ name: 'channel_gifs_toggle_failed', roomId, errorCode })
+    )
+}
+
 export type RemoveMember = (
   roomId: string,
   userId: string,

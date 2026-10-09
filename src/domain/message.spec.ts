@@ -202,4 +202,26 @@ describe('groupAlbums', () => {
       [['a'], ['b', 'c']]
     )
   })
+
+  it('keeps a GIF out of an album where GIFs are off, for its notice (D146)', () => {
+    const gif = image('gif', {
+      attachment: {
+        kind: 'image',
+        name: 'dance.gif',
+        mimeType: 'image/gif',
+        size: null,
+        isEncrypted: false,
+        dimensions: null,
+        duration: null
+      }
+    })
+    const run = [image('a'), gif, image('b'), image('c')]
+
+    expect(ids(groupAlbums(run))).toEqual([['a', 'gif', 'b', 'c']])
+    expect(ids(groupAlbums(run, null, true))).toEqual([
+      ['a'],
+      ['gif'],
+      ['b', 'c']
+    ])
+  })
 })
