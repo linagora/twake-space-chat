@@ -131,6 +131,77 @@ test('Twake Space frames the chat of a space: messages, composer, info panel', a
   expect(await browser.url()).toContain(SPACE_PAGE)
 })
 
+test('in Twake Space, no link takes the frame out of the room alone (D39)', async fixtures => {
+  const { app, browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const roomId = await createRoom(`Kept ${stamp}`, `kept ${stamp}`)
+  await browser.route(`**${SPACE_PAGE}`, route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      body: spacePage(roomId)
+    })
+  )
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  await app.open(SPACE_PAGE)
+  const chat = browser.frameLocator('iframe[title="Chat"]')
+  await expect(chat.getByTestId('timeline')).toContainText(`kept ${stamp}`, {
+    timeout: 30_000
+  })
+  const expectRoomAlone = async (): Promise<void> => {
+    await expect(chat.getByTestId('composer-input')).toBeVisible({
+      timeout: 30_000
+    })
+    await expect(chat.getByRole('banner')).toHaveCount(0)
+    await expect(chat.getByTestId('room-list')).toHaveCount(0)
+    await expect(
+      chat.getByRole('navigation', { name: 'Conversations' })
+    ).toHaveCount(0)
+  }
+
+  // The frame keeps its one room: « Message » of a profile opens the direct
+  // room in a tab of Chat
+  await browser.evaluate(() => {
+    const frame = document.querySelector<HTMLIFrameElement>(
+      'iframe[title="Chat"]'
+    )
+    const view = frame?.contentWindow
+    if (view) {
+      view.open = (url?: string | URL) => {
+        document.body.dataset.opened = String(url)
+        return null
+      }
+    }
+  })
+  await chat
+    .getByRole('button', { name: 'View the profile of bob' })
+    .first()
+    .click()
+  await chat.getByTestId('profile-message').click()
+  await expect
+    .poll(() => browser.evaluate(() => document.body.dataset.opened ?? ''), {
+      timeout: 30_000
+    })
+    .toMatch(/^\/rooms\/!/)
+  await expect(chat.getByTestId('timeline')).toContainText(`kept ${stamp}`)
+  await expectRoomAlone()
+
+  // A path of Chat without a room of the frame goes back to the room
+  await browser.evaluate(() => {
+    const frame = document.querySelector<HTMLIFrameElement>(
+      'iframe[title="Chat"]'
+    )
+    const view = frame?.contentWindow
+    view?.history.pushState(null, '', '/settings/profile')
+    view?.dispatchEvent(new PopStateEvent('popstate'))
+  })
+  await expect(chat.getByTestId('app-version')).toHaveCount(0)
+  await expectRoomAlone()
+  expect(await browser.url()).toContain(SPACE_PAGE)
+})
+
 test('the Chat tab of a space of Twake Space shows its General room (D132)', async fixtures => {
   const { app, browser, screen } = fixtures
   const stamp = String(Date.now())

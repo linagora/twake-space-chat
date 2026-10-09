@@ -2866,3 +2866,14 @@ direct, and Chat writes it to `m.direct` under the inviter, once a session.
 - Its owner reads « You asked to bring your assistant into this
   conversation », whose agreement it waits for, and what happens next.
 - The refusal and the assistant at work stay bands above the conversation.
+
+## D144. The frame of Twake Space keeps its one room (decided by Clément, 2026-10-09; completes D39)
+
+- A user reached the rail and the Settings of Chat inside the Chat tab of a
+  space: links (« Message » of a profile, a link to a room, a forward, a
+  replaced room, the channels of a space) went to `/rooms/…`, which draws
+  the frame of Chat.
+- A page loaded under `/embed/` never leaves it (`StayInFrame` in
+  `RoomsScreen`). A link to another room opens it in a new tab of Chat:
+  Space cannot be asked to show a room. Any other path of Chat goes back to
+  the room of the frame.
