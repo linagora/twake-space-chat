@@ -2877,3 +2877,10 @@ direct, and Chat writes it to `m.direct` under the inviter, once a session.
   Space cannot be asked to show a room. Any other path of Chat goes back to
   the room of the frame, under the id Space framed (never that of its
   General: Space would read another resource and load the frame again).
+
+## D145. The ring dialog stays small in a narrow window (asked by Clément, 2026-10-09; completes D134)
+
+- In a split screen, the dialog of an incoming call took the whole width:
+  the theme of twake-mui gives every dialog `width: 100%`.
+- `CallInvite` is sized to its content (at least 320 px, or the window less
+  its margins), at any width.

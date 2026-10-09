@@ -212,6 +212,12 @@ describe('calls', { serial: true }, () => {
         )
         await expect(screen.getByTestId('incoming-call')).toContainText(/bob/i)
         await expect(screen.getByTestId('answer-call')).toBeVisible()
+        // A small dialog in a narrow window too (split screen), never the
+        // whole width
+        await browser.setViewport({ width: 700, height: 720 })
+        const invite = await screen.getByTestId('incoming-call').boundingBox()
+        expect(invite?.width).toBeLessThan(500)
+        await browser.setViewport({ width: 1280, height: 720 })
         // It rings as a phone, every two seconds, once the browser lets the
         // page play: after a first click on it (D108)
         await notesPlayed(browser)
