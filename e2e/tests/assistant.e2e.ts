@@ -230,7 +230,7 @@ test('a user opens the encrypted conversation with their assistant, verified by 
   ).toEqual([true, true])
   await screen.getByTestId('info-back').click()
 
-  // The commands ToM announced for the bot are offered after « / », and the
+  // The commands announced for the bot (scripts/hermes-commands.mjs) are offered after « / », and the
   // bot answers
   const composer = screen.getByTestId('composer-input')
   await composer.click()
