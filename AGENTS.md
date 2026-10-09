@@ -32,7 +32,8 @@ the side pane, beside the conversation (D103). Its call asks for the
 page of Twake Space (`fillPage` of `@linagora/twake-embed`, D47), which draws
 it in a call window; below 769 px the call shows alone, and `?call=start`
 opens the screen before the call (D91). It is a route,
-never a condition on `TWAKE_SPACE_URL`. The frame never navigates for the
+never a condition on `TWAKE_SPACE_URL`; a page loaded under `/embed/` keeps
+its one room: another room opens in a tab of Chat (D144, `StayInFrame`). The frame never navigates for the
 SSO: `src/app/embedSignIn.ts` signs in in a hidden frame, then a popup.
 Only `/embed/` may be framed (`docker/nginx/embed-headers.conf`), and
 `/oidc/callback`, whose popup Twake Space sandboxes: no COOP there. The

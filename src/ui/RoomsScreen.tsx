@@ -4,6 +4,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useRef,
   useState,
   type ReactElement
 } from 'react'
@@ -53,6 +54,12 @@ const SettingsScreen = lazy(() =>
     default: module.SettingsScreen
   }))
 )
+// Loaded under /embed/, this document is the frame of Twake Space: it shows
+// the room alone and never the frame of Chat, whatever a link asks (D39)
+const embedEntry = isEmbedded()
+  ? window.location.pathname + window.location.search
+  : null
+
 /** The names of the three regions, for screen readers and F6. */
 function useShellLabels(): { start: string; main: string; end: string } {
   const { t } = useI18n()
@@ -254,6 +261,34 @@ function RoomScreen({
   )
 }
 
+/**
+ * A path of Chat inside the frame of Twake Space: the frame keeps its one
+ * room (D39). Another room opens in a tab of Chat, as Space cannot be asked
+ * to show it; any other path goes back to the room. Renders nothing.
+ */
+function StayInFrame({ back }: { back: string }): null {
+  const { pathname, search } = useLocation()
+  const navigate = useNavigate()
+  const frameRoom = decodeURIComponent(
+    /^\/embed\/rooms\/([^/]+)/.exec(back)?.[1] ?? ''
+  )
+  const shownRoom = useShownRoomId(frameRoom, true)
+  useEffect(() => {
+    const target = /^\/rooms\/([^/]+)/.exec(pathname)?.[1]
+    const targetId = target === undefined ? null : decodeURIComponent(target)
+    if (targetId !== null && targetId !== frameRoom && targetId !== shownRoom) {
+      window.open(pathname + search, '_blank', 'noopener')
+      void navigate(back, { replace: true })
+      return
+    }
+    const isRoute = /^\/(rooms|new)\//.test(pathname)
+    void navigate(isRoute ? `/embed${pathname}${search}` : back, {
+      replace: true
+    })
+  }, [pathname, search, back, frameRoom, shownRoom, navigate])
+  return null
+}
+
 function ActivityRoute(): ReactElement {
   const labels = useShellLabels()
   return (
@@ -294,7 +329,15 @@ function NoRoomScreen(): ReactElement {
 export function RoomsScreen(): ReactElement {
   // Inside Twake Space, the room alone, and the calls of every room (D110);
   // a frame of another origin may not ask for notifications
-  const isInEmbed = isEmbedded(useLocation().pathname)
+  const location = useLocation()
+  const isPathEmbedded = isEmbedded(location.pathname)
+  const isInEmbed = embedEntry !== null || isPathEmbedded
+  const lastEmbedPath = useRef(embedEntry ?? '/')
+  useEffect(() => {
+    if (isPathEmbedded) {
+      lastEmbedPath.current = location.pathname + location.search
+    }
+  }, [isPathEmbedded, location.pathname, location.search])
   const { app } = useChatApp()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -322,51 +365,55 @@ export function RoomsScreen(): ReactElement {
       )}
       <PageViews />
       <AnalyticsConsentBar />
-      <Routes>
-        <Route
-          path="/rooms/:roomId"
-          element={<RoomScreen onThread={setThread} />}
-        />
-        <Route
-          path="/embed/rooms/:roomId"
-          element={
-            <>
-              <EmbedHistory />
-              <EmbedBadges />
-              <RoomScreen isEmbedded onThread={setThread} />
-            </>
-          }
-        />
-        <Route path="/new/:kind" element={<CreateRoute />} />
-        <Route
-          path="/embed/new/:kind"
-          element={
-            <>
-              <EmbedHistory />
-              <CreateRoute />
-            </>
-          }
-        />
-        <Route path="/activity" element={<ActivityRoute />} />
-        <Route path="/contacts" element={<ContactsScreen />} />
-        <Route
-          path="/settings"
-          element={
-            <Suspense>
-              <SettingsScreen />
-            </Suspense>
-          }
-        />
-        <Route
-          path="/settings/:section"
-          element={
-            <Suspense>
-              <SettingsScreen />
-            </Suspense>
-          }
-        />
-        <Route path="*" element={<NoRoomScreen />} />
-      </Routes>
+      {embedEntry !== null && !isPathEmbedded ? (
+        <StayInFrame back={lastEmbedPath.current} />
+      ) : (
+        <Routes>
+          <Route
+            path="/rooms/:roomId"
+            element={<RoomScreen onThread={setThread} />}
+          />
+          <Route
+            path="/embed/rooms/:roomId"
+            element={
+              <>
+                <EmbedHistory />
+                <EmbedBadges />
+                <RoomScreen isEmbedded onThread={setThread} />
+              </>
+            }
+          />
+          <Route path="/new/:kind" element={<CreateRoute />} />
+          <Route
+            path="/embed/new/:kind"
+            element={
+              <>
+                <EmbedHistory />
+                <CreateRoute />
+              </>
+            }
+          />
+          <Route path="/activity" element={<ActivityRoute />} />
+          <Route path="/contacts" element={<ContactsScreen />} />
+          <Route
+            path="/settings"
+            element={
+              <Suspense>
+                <SettingsScreen />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/settings/:section"
+            element={
+              <Suspense>
+                <SettingsScreen />
+              </Suspense>
+            }
+          />
+          <Route path="*" element={<NoRoomScreen />} />
+        </Routes>
+      )}
       {thread ? (
         <ThreadPanel
           key={`${thread.roomId}:${thread.threadId}`}
