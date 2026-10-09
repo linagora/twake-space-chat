@@ -24,6 +24,8 @@
   "rooms": {
     "title": "Unterhaltungen",
     "search": "Unterhaltung suchen",
+    "searchWithContacts": "Unterhaltung oder Kontakt suchen",
+    "contacts": "Kontakte",
     "empty": "Noch keine Unterhaltung.",
     "none": "Wählen Sie eine Unterhaltung aus.",
     "space": "Bereich",

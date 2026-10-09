@@ -2909,3 +2909,17 @@ direct, and Chat writes it to `m.direct` under the inviter, once a session.
   reads them too.
 - Analytics: `channel_gifs_enabled`, `channel_gifs_disabled`,
   `channel_gifs_toggle_failed`.
+
+## D147. The search of the room list finds contacts too (asked by Clément, 2026-10-09; completes D11)
+
+- Two letters typed in the search of the room list also ask ToM for the
+  people who match (`searchContacts`, as the people picker does). They show
+  in a section « Contacts » under the rooms, the letters typed in bold, the
+  Matrix id under the name.
+- A contact opens the direct conversation with them, the one that exists or
+  a new one (`startDirectChat`), and the search empties.
+- A contact with a direct conversation shows twice, as the conversation and
+  as the contact: both open the same room.
+- Without ToM nothing changes; with it the field reads « Search a
+  conversation or a contact ».
+- Analytics: the existing `contacts_searched` and `direct_room_created`.

@@ -24,6 +24,8 @@
   "rooms": {
     "title": "Cuộc trò chuyện",
     "search": "Tìm cuộc trò chuyện",
+    "searchWithContacts": "Tìm cuộc trò chuyện hoặc liên hệ",
+    "contacts": "Danh bạ",
     "empty": "Chưa có cuộc trò chuyện nào.",
     "none": "Chọn một cuộc trò chuyện để bắt đầu.",
     "space": "Không gian",
