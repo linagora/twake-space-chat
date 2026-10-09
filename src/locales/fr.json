@@ -723,8 +723,8 @@
     "answerNotSent": "La réponse n'a pas été envoyée.",
     "onboarding": {
       "title": "Votre assistant est prêt",
-      "hint": "Il agit dans vos apps Twake avec vos droits",
-      "description": "Agenda, Mail, Drive, Tâches : la première fois qu'il ouvre une app, il vous demande votre accord, répondez Oui ou Non.",
+      "hint": "Agenda, Mail, Drive, Tâches",
+      "description": "Il agit dans vos apps Twake avec vos droits. La première fois qu'il ouvre une app, il vous demande votre accord : répondez Oui ou Non.",
       "promptsLabel": "Premières demandes",
       "consent": "Vous pouvez lui retirer un accès à tout moment : demandez-le-lui.",
       "prompt": {

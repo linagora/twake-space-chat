@@ -723,8 +723,8 @@
     "answerNotSent": "The answer was not sent.",
     "onboarding": {
       "title": "Your assistant is ready",
-      "hint": "It acts in your Twake apps with your rights",
-      "description": "Calendar, Mail, Drive, Tasks: the first time it opens an app, it asks for your agreement: answer Yes or No.",
+      "hint": "Calendar, Mail, Drive, Tasks",
+      "description": "It acts in your Twake apps with your rights. The first time it opens an app, it asks for your agreement: answer Yes or No.",
       "promptsLabel": "First requests",
       "consent": "You can take an access back at any time: just ask it.",
       "prompt": {

@@ -723,8 +723,8 @@
     "answerNotSent": "La risposta non è stata inviata.",
     "onboarding": {
       "title": "Il tuo assistente è pronto",
-      "hint": "Agisce nelle tue app Twake con i tuoi diritti",
-      "description": "Calendario, Mail, Drive, Attività: la prima volta che apre un'app, ti chiede il consenso: rispondi Sì o No.",
+      "hint": "Calendario, Mail, Drive, Attività",
+      "description": "Agisce nelle tue app Twake con i tuoi diritti. La prima volta che apre un'app, ti chiede il consenso: rispondi Sì o No.",
       "promptsLabel": "Prime richieste",
       "consent": "Puoi revocargli un accesso in qualsiasi momento: basta chiederglielo.",
       "prompt": {

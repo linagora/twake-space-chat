@@ -723,8 +723,8 @@
     "answerNotSent": "Câu trả lời chưa được gửi.",
     "onboarding": {
       "title": "Trợ lý của bạn đã sẵn sàng",
-      "hint": "Trợ lý hành động trong các ứng dụng Twake với quyền của bạn",
-      "description": "Lịch, Thư, Drive, Công việc: lần đầu mở một ứng dụng, trợ lý sẽ xin sự đồng ý của bạn: trả lời Có hoặc Không.",
+      "hint": "Lịch, Thư, Drive, Công việc",
+      "description": "Trợ lý hành động trong các ứng dụng Twake với quyền của bạn. Lần đầu mở một ứng dụng, trợ lý sẽ xin sự đồng ý của bạn: trả lời Có hoặc Không.",
       "promptsLabel": "Yêu cầu đầu tiên",
       "consent": "Bạn có thể thu hồi quyền truy cập bất cứ lúc nào: chỉ cần yêu cầu trợ lý.",
       "prompt": {
