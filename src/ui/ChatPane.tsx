@@ -31,6 +31,7 @@ import { SidePanel } from '@/ds/icons'
 
 import { AddMembersDialog } from './AddMembersDialog'
 import { AssistantConsentBanners } from './AssistantConsentBanners'
+import { AssistantOnboarding } from './AssistantOnboarding'
 import { AssistantPrivacyDialog } from './AssistantPrivacyDialog'
 import { AssistantRequestCard } from './AssistantRequestCard'
 import { BackToList, ListFoldButton } from './BackToList'
@@ -676,6 +677,11 @@ export function ChatPane({
                     action={broadcastActions}
                   />
                 )
+              ) : view &&
+                messages.length === 0 &&
+                !isEmbedded &&
+                assistant.isRoom(roomId) ? (
+                <AssistantOnboarding roomId={roomId} onClick={focusComposer} />
               ) : view && messages.length === 0 ? (
                 isEmbedded ? (
                   <EmptyState

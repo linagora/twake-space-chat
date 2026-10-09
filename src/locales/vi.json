@@ -720,7 +720,28 @@
     "answersLabel": "Trả lời câu hỏi",
     "answerYes": "Có",
     "answerNo": "Không",
-    "answerNotSent": "Câu trả lời chưa được gửi."
+    "answerNotSent": "Câu trả lời chưa được gửi.",
+    "onboarding": {
+      "title": "Trợ lý của bạn đã sẵn sàng",
+      "hint": "Trợ lý hành động trong các ứng dụng Twake với quyền của bạn",
+      "description": "Lịch, Thư, Drive, Công việc: lần đầu mở một ứng dụng, trợ lý sẽ xin sự đồng ý của bạn: trả lời Có hoặc Không.",
+      "promptsLabel": "Yêu cầu đầu tiên",
+      "consent": "Bạn có thể thu hồi quyền truy cập bất cứ lúc nào: chỉ cần yêu cầu trợ lý.",
+      "prompt": {
+        "agenda": "Hôm nay lịch của tôi có gì?",
+        "mails": "Tóm tắt các thư chưa đọc của tôi",
+        "files": "Giúp tôi tìm một tệp trong Drive",
+        "tasks": "Tôi đang có những công việc nào?",
+        "access": "Bạn có thể truy cập những gì?"
+      },
+      "chip": {
+        "agenda": "Lịch hôm nay",
+        "mails": "Thư chưa đọc",
+        "files": "Tìm tệp",
+        "tasks": "Công việc của tôi",
+        "access": "Quyền truy cập"
+      }
+    }
   },
   "switcher": {
     "title": "Spotchat",
