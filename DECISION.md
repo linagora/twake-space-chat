@@ -2811,3 +2811,21 @@ Matrix token, and ToM, the provisioner of the harness, calls
 linagora/twake-harness#126). The section is absent where ToM does not answer
 (no ToM, assistants off, Hermes). The channel switch of the room info (D74)
 stays: it turns the listener off for every member.
+
+## D140. A direct conversation is always encrypted; the assistant reads a room in the clear on its own, an encrypted one on request only (decided by Clément, 2026-10-09; completes D113, D132)
+
+- **Direct conversations are encrypted, whatever the client.** The Synapse
+  module adds `m.room.encryption` to the creation of every direct
+  conversation (`is_direct`, or the preset `trusted_private_chat`) that lacks
+  it; Twake Chat already opened them encrypted.
+- **The ones created in the clear before** are encrypted by
+  `synapse-module/encrypt-directs.mjs` (dry run unless `--apply`), in the
+  name of a local member who may, as the migration of D113 invites. A room
+  counts only when it is in the `m.direct` of one of its local members:
+  turning encryption on cannot be undone, and both members see it in their
+  conversation. Done on the dev cluster on 2026-10-09 (4 conversations);
+  production waits for the DPO, as D113.
+- **The rule of the assistant**: a room in the clear (a channel) is read by
+  the listener on its own (D113); an encrypted room, direct or channel, only
+  once someone asks and every other member accepts (D132). The encrypted
+  channels follow in the harness and in Chat.

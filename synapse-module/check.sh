@@ -17,9 +17,12 @@ rc_login:
   address: { per_second: 1000, burst_count: 1000 }
   account: { per_second: 1000, burst_count: 1000 }
 rc_room_creation: { per_second: 1000, burst_count: 1000 }
+rc_joins:
+  local: { per_second: 1000, burst_count: 1000 }
 rc_invites:
   per_room: { per_second: 1000, burst_count: 1000 }
   per_user: { per_second: 1000, burst_count: 1000 }
+  per_issuer: { per_second: 1000, burst_count: 1000 }
 app_service_config_files: [/data/bridge.yaml]
 EOF
 # A bridge, as ToM-Bridge makes the rooms of Twake Space
@@ -66,6 +69,9 @@ echo '— rooms before the module'
 start
 admin=$(user admin -a); alice=$(user alice); bob=$(user bob); carol=$(user carol)
 listener=$(user twake-assistant)
+# The test creates more rooms than a user may in a minute
+api "$admin" POST /_synapse/admin/v1/users/@alice:localtest/override_ratelimit \
+  '{"messages_per_second":0,"burst_count":0}' >/dev/null
 channel=$(room "$alice" '{"invite":["@bob:localtest","@carol:localtest"]}')
 join "$bob" "$channel"; join "$carol" "$channel"
 direct=$(room "$alice" '{"is_direct":true,"invite":["@bob:localtest","@carol:localtest"]}')
@@ -100,6 +106,18 @@ expect 'encrypted' "$secret" none
 expect 'two people outside a space' "$pair" none
 expect 'listener removed by the members' "$off" leave
 
+clear_dm=$(room "$alice" '{"invite":["@carol:localtest"]}'); join "$carol" "$clear_dm"
+api "$alice" PUT /_matrix/client/v3/user/@alice:localtest/account_data/m.direct \
+  "{\"@bob:localtest\":[\"$direct\"],\"@carol:localtest\":[\"$clear_dm\"]}" >/dev/null
+encrypted_of() {
+  api "$admin" GET "/_synapse/admin/v1/rooms/$1/state" | jq '[.state[] | select(.type=="m.room.encryption")] | length'
+}
+env SYNAPSE_URL=$url ADMIN_TOKEN="$admin" node "$here/encrypt-directs.mjs" | tail -1
+[ "$(encrypted_of "$clear_dm")" = 0 ] && echo '✓ dry run encrypts nothing' || { echo '✗ dry run encrypted'; exit 1; }
+env SYNAPSE_URL=$url ADMIN_TOKEN="$admin" node "$here/encrypt-directs.mjs" --apply | tail -1
+[ "$(encrypted_of "$clear_dm")" = 1 ] && echo '✓ a direct conversation in the clear is encrypted' || { echo '✗ left in the clear'; exit 1; }
+[ "$(encrypted_of "$channel")" = 0 ] && echo '✓ a channel stays in the clear' || { echo '✗ a channel was encrypted'; exit 1; }
+
 echo '— rooms created with the module'
 cat >>"$data/homeserver.yaml" <<'EOF'
 modules:
@@ -115,6 +133,12 @@ expect 'direct' "$(room "$alice" '{"is_direct":true,"invite":["@bob:localtest"]}
 expect 'trusted private chat' "$(room "$alice" '{"preset":"trusted_private_chat"}')" none
 expect 'encrypted' "$(room "$alice" "{\"initial_state\":$encrypted}")" none
 expect 'already invited' "$(room "$alice" '{"invite":["@twake-assistant:localtest"]}')" invite
+dm=$(room "$alice" '{"is_direct":true,"invite":["@bob:localtest"]}')
+if api "$admin" GET "/_synapse/admin/v1/rooms/$dm/state" | jq -e '[.state[] | select(.type=="m.room.encryption")] | length == 1' >/dev/null; then
+  echo '✓ a direct conversation is encrypted at its creation'
+else
+  echo '✗ a direct conversation stayed in the clear'; exit 1
+fi
 
 echo '— homeserver that encrypts every room'
 echo 'encryption_enabled_by_default_for_room_type: all' >>"$data/homeserver.yaml"
