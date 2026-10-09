@@ -289,8 +289,8 @@
     },
     "gifs": {
       "title": "GIF",
-      "on": "Thành viên có thể gửi GIF tại đây và chúng hiển thị trong cuộc trò chuyện.",
-      "off": "GIF đã bị tắt trong kênh này: không được gửi hay hiển thị."
+      "on": "GIF được hiển thị trong kênh này.",
+      "off": "GIF đã bị tắt trong kênh này: Twake Chat không gửi và không hiển thị chúng."
     },
     "membersTab": "Thành viên",
     "report": "Báo cáo phòng",

@@ -289,8 +289,8 @@
     },
     "gifs": {
       "title": "GIF",
-      "on": "I membri possono inviare GIF qui e vengono mostrate nella conversazione.",
-      "off": "Le GIF sono disattivate in questo canale: non vengono inviate né mostrate."
+      "on": "Le GIF vengono mostrate in questo canale.",
+      "off": "Le GIF sono disattivate in questo canale: Twake Chat non le invia né le mostra."
     },
     "membersTab": "Membri",
     "report": "Segnala la stanza",
