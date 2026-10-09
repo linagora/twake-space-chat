@@ -5,7 +5,7 @@ import { expectNoAxeViolations } from './a11y'
 import { signIn } from './flows'
 import { createRoom } from './rooms'
 
-// Every item of a menu has its icon (D154)
+// Every item of a menu, and every option of a select field, has its icon (D154, D155)
 const itemsWithoutIcon = (): string[] =>
   [...document.querySelectorAll('[role^="menuitem"]')]
     .filter(item => item.querySelector('svg') === null)
@@ -28,5 +28,45 @@ test('every item of the account and room row menus has an icon', async fixtures 
   await screen.getByRole('button', { name: `Options of ${name}` }).click()
   await expect(screen.getByTestId('row-leave-room')).toBeVisible()
   expect(await browser.evaluate(itemsWithoutIcon)).toEqual([])
+  await expectNoAxeViolations(browser)
+})
+
+test('every option of a select field has an icon, its field one line high', async fixtures => {
+  const { browser, screen } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+
+  const field = screen.getByRole('combobox', { name: 'Language' })
+  await expect(field).toBeVisible()
+  // The choice shows its icon beside its label, the field at the height of
+  // a text field of MUI (56 px)
+  const layout = await browser.evaluate(() => {
+    const choice = document.querySelector<HTMLElement>(
+      '[role="combobox"].MuiSelect-select'
+    )
+    const icon = choice?.querySelector('svg')
+    if (!choice?.lastChild || !icon) return null
+    const label = document.createRange()
+    label.selectNodeContents(choice.lastChild)
+    const iconBox = icon.getBoundingClientRect()
+    const labelBox = label.getBoundingClientRect()
+    return {
+      height: choice.getBoundingClientRect().height,
+      sameLine:
+        iconBox.top >= labelBox.top - 2 && iconBox.bottom <= labelBox.bottom + 2
+    }
+  })
+  expect(layout).toEqual({ height: 56, sameLine: true })
+  await field.click()
+  await expect(screen.getByRole('option', { name: 'Français' })).toBeVisible()
+  expect(
+    await browser.evaluate(() =>
+      [...document.querySelectorAll('[role="option"]')]
+        .filter(item => item.querySelector('svg') === null)
+        .map(item => item.textContent ?? '')
+    )
+  ).toEqual([])
   await expectNoAxeViolations(browser)
 })

@@ -1,8 +1,10 @@
 import { type ReactElement } from 'react'
 
+import { Globe, Icon, Laptop } from '@linagora/twake-icons'
 import {
   FormControlLabel,
   Link,
+  ListItemIcon,
   MenuItem,
   Radio,
   RadioGroup,
@@ -139,9 +141,17 @@ export function AppearanceSettings({ label }: { label: string }): ReactElement {
             })
           }}
         >
-          <MenuItem value="auto">{t('display.languageAuto')}</MenuItem>
+          <MenuItem value="auto">
+            <ListItemIcon>
+              <Icon icon={Laptop} />
+            </ListItemIcon>
+            {t('display.languageAuto')}
+          </MenuItem>
           {SUPPORTED_LANGUAGES.map(lang => (
             <MenuItem key={lang} value={lang} lang={lang}>
+              <ListItemIcon>
+                <Icon icon={Globe} />
+              </ListItemIcon>
               {LANGUAGE_NAMES[lang]}
             </MenuItem>
           ))}

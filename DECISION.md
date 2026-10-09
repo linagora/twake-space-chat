@@ -3042,3 +3042,14 @@ language, parent space) stay without icons: they are fields, not menus.
 
 Proven on the test stack (2026-10-09, `e2e/tests/menu-icons.e2e.ts`): no
 item of the account menu nor of the room row menu is without an icon.
+
+## D155. Every option of a select field has an icon (asked by Clément, 2026-10-09; completes D154)
+
+The select fields follow the menus of D154: the access of a Broadcast, the
+parent space of a new room, the author of a search, the language and the
+role of a member show an icon before each option. The field shows the
+icon of its choice beside the label, one line high (`MuiOutlinedInput`
+of `src/app/theme.ts`).
+
+Proven on the test stack (2026-10-09, `e2e/tests/menu-icons.e2e.ts`): every
+option of the language field has an icon, and the field stays one line high.
