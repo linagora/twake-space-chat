@@ -141,6 +141,10 @@ export function MessageToolbarMenu({
       anchorEl={anchor}
       open={anchor !== null}
       onClose={onClose}
+      // Without a toolbar the keyboard starts on the first item, once the
+      // popover has entered, as Menu of MUI does: a focus set on mount is
+      // taken back by the focus trap in StrictMode
+      disableAutoFocus={header === undefined}
       anchorOrigin={{
         vertical: isAbove ? 'top' : 'bottom',
         horizontal: 'right'
@@ -153,12 +157,17 @@ export function MessageToolbarMenu({
         paper: {
           elevation: 2,
           sx: { ...SURFACE, [isAbove ? 'mb' : 'mt']: 0.5, minWidth: 200 }
+        },
+        transition: {
+          onEntering: (element: HTMLElement) => {
+            if (header !== undefined) return
+            element.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
+          }
         }
       }}
     >
       {header}
-      {/* Without a toolbar, the keyboard starts on the first item */}
-      <MenuList dense autoFocusItem={header === undefined} sx={{ p: 0 }}>
+      <MenuList dense sx={{ p: 0 }}>
         {items.map(item => (
           <MenuItem
             key={item.label}
