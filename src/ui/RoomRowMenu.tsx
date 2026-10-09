@@ -1,19 +1,13 @@
 import { useState, type ReactElement } from 'react'
 
 import { Dots, Icon, Logout } from '@linagora/twake-icons'
-import {
-  Alert,
-  ListItemIcon,
-  ListItemText,
-  Menu,
-  MenuItem,
-  Snackbar
-} from '@linagora/twake-mui'
+import { Alert, Snackbar } from '@linagora/twake-mui'
 
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { isUnread, type RoomTag } from '@/domain/readState'
 import { type Result } from '@/domain/result'
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { MessageToolbarMenu } from '@/ds/MessageToolbar/MessageToolbar'
 
 import { ConfirmDialog } from './ConfirmDialog'
 import { useChatApp } from './chatAppContext'
@@ -73,67 +67,59 @@ export function RoomRowMenu({
       >
         <Icon icon={Dots} size={14} />
       </IconAction>
-      <Menu
-        anchorEl={anchor}
-        open={anchor !== null}
+      <MessageToolbarMenu
+        anchor={anchor}
+        placement="below"
         onClose={() => {
           setAnchor(null)
         }}
-      >
-        <MenuItem
-          data-testid={unread ? 'mark-read' : 'mark-unread'}
-          onClick={() => {
-            run(
-              unread
-                ? app.rooms.markRoomAsRead(entry.room.id, 'pointer')
-                : app.rooms.markRoomAsUnread(entry.room.id, 'pointer')
-            )
-          }}
-        >
-          {unread ? t('rooms.markRead') : t('rooms.markUnread')}
-        </MenuItem>
-        <MenuItem
-          data-testid="toggle-favourite"
-          onClick={() => {
-            toggleTag('favourite')
-          }}
-        >
-          {tag === 'favourite'
-            ? t('rooms.removeFavourite')
-            : t('rooms.addFavourite')}
-        </MenuItem>
-        <MenuItem
-          data-testid="toggle-low-priority"
-          onClick={() => {
-            toggleTag('low_priority')
-          }}
-        >
-          {tag === 'low_priority'
-            ? t('rooms.removeLowPriority')
-            : t('rooms.addLowPriority')}
-        </MenuItem>
-        <MenuItem
-          data-testid="select-rooms"
-          onClick={() => {
-            setAnchor(null)
-            onSelect()
-          }}
-        >
-          {t('rooms.select')}
-        </MenuItem>
-        <MenuItem
-          data-testid="row-leave-room"
-          onClick={() => {
-            setAnchor(null)
-            setIsLeaving(true)
-          }}
-        >
-          <ListItemIcon>
-            <Icon icon={Logout} size={16} />
-          </ListItemIcon>
-          <ListItemText>{t('settings.leave')}</ListItemText>
-        </MenuItem>
-      </Menu>
+        items={[
+          {
+            label: unread ? t('rooms.markRead') : t('rooms.markUnread'),
+            'data-testid': unread ? 'mark-read' : 'mark-unread',
+            onClick: () => {
+              run(
+                unread
+                  ? app.rooms.markRoomAsRead(entry.room.id, 'pointer')
+                  : app.rooms.markRoomAsUnread(entry.room.id, 'pointer')
+              )
+            }
+          },
+          {
+            label:
+              tag === 'favourite'
+                ? t('rooms.removeFavourite')
+                : t('rooms.addFavourite'),
+            'data-testid': 'toggle-favourite',
+            onClick: () => {
+              toggleTag('favourite')
+            }
+          },
+          {
+            label:
+              tag === 'low_priority'
+                ? t('rooms.removeLowPriority')
+                : t('rooms.addLowPriority'),
+            'data-testid': 'toggle-low-priority',
+            onClick: () => {
+              toggleTag('low_priority')
+            }
+          },
+          {
+            label: t('rooms.select'),
+            'data-testid': 'select-rooms',
+            onClick: onSelect
+          },
+          {
+            label: t('settings.leave'),
+            icon: <Icon icon={Logout} size={16} />,
+            'data-testid': 'row-leave-room',
+            onClick: () => {
+              setIsLeaving(true)
+            }
+          }
+        ]}
+      />
       <ConfirmDialog
         open={isLeaving}
         title={t('settings.leaveTitle', { name: entry.room.name })}

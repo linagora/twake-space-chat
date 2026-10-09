@@ -172,7 +172,15 @@ export function EmojiPicker({
           />
         </Box>
       ) : null}
-      <Box sx={{ maxHeight: 280, overflowY: 'auto' }}>
+      {/* A short window (a frame of Twake Space) shrinks the list: the popover
+          keeps inside the screen */}
+      <Box
+        sx={{
+          maxHeight: 'min(280px, calc(100vh - 140px))',
+          minHeight: 72,
+          overflowY: 'auto'
+        }}
+      >
         {search && query.trim() !== '' && all.length === 0 ? (
           <Typography
             color="text.secondary"

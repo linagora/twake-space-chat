@@ -127,6 +127,15 @@ export class InMemoryRoomManagement implements RoomManagement {
     return this.#write(() => this.removed.push({ roomId, userId }))
   }
 
+  readonly gifs: { roomId: string; enabled: boolean }[] = []
+
+  saveRoomGifs(
+    roomId: string,
+    enabled: boolean
+  ): Promise<Result<RoomManagementError>> {
+    return this.#write(() => this.gifs.push({ roomId, enabled }))
+  }
+
   readonly banned: { roomId: string; userId: string; reason: string | null }[] =
     []
   readonly unbanned: { roomId: string; userId: string }[] = []

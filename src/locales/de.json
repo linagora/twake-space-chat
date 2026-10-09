@@ -24,6 +24,8 @@
   "rooms": {
     "title": "Unterhaltungen",
     "search": "Unterhaltung suchen",
+    "searchWithContacts": "Unterhaltung oder Kontakt suchen",
+    "contacts": "Kontakte",
     "empty": "Noch keine Unterhaltung.",
     "none": "Wählen Sie eine Unterhaltung aus.",
     "space": "Bereich",
@@ -78,7 +80,8 @@
     "orderChoice": {
       "recent": "Neueste zuerst"
     },
-    "recent": "Neueste"
+    "recent": "Neueste",
+    "hasAssistant": "Assistent anwesend"
   },
   "chat": {
     "composer": "Textnachricht",
@@ -87,12 +90,14 @@
     "newBelow": "%{smart_count} neue Nachricht, nach unten gehen |||| %{smart_count} neue Nachrichten, nach unten gehen",
     "older": "Ältere Nachrichten laden",
     "noMessages": "Noch keine Nachricht",
+    "emptyEmbed": "In diesem Chat gibt es noch keine Nachrichten",
     "channelCreated": "Der Kanal „%{name}“ wurde erstellt",
     "inviteFollowers": "Follower einladen",
     "copyPublicLink": "Öffentlichen Link kopieren",
     "broadcastExplainer": "Ein Broadcast-Kanal teilt Neuigkeiten mit seinen Followern. Nur der Eigentümer und die Moderatoren schreiben darin; die Follower lesen die Nachrichten.",
     "undecryptable": "Diese Nachricht kann auf diesem Gerät noch nicht gelesen werden.",
     "undecryptableHelp": "Verifizieren Sie dieses Gerät mit Ihrem Wiederherstellungsschlüssel, um sie zu lesen.",
+    "gifHidden": "GIF ausgeblendet",
     "notice": {
       "deleted": "Nachricht gelöscht",
       "unsupported": "Diese Art von Nachricht kann hier nicht angezeigt werden."
@@ -285,6 +290,11 @@
       "title": "Vorschläge des Assistenten",
       "on": "Der Twake-Assistent liest die Nachrichten dieses Kanals, um Aktionen vorzuschlagen (Besprechungen…). Er schreibt hier nie.",
       "off": "Der Twake-Assistent liest die Nachrichten dieses Kanals nicht."
+    },
+    "gifs": {
+      "title": "GIFs",
+      "on": "GIFs werden in diesem Kanal angezeigt.",
+      "off": "GIFs sind in diesem Kanal deaktiviert: Twake Chat sendet und zeigt sie nicht."
     },
     "membersTab": "Mitglieder",
     "report": "Raum melden",

@@ -1,4 +1,11 @@
-import { type MatrixEvent, type Room } from 'matrix-js-sdk'
+import {
+  ClientEvent,
+  RoomNameType,
+  type MatrixClient,
+  type MatrixEvent,
+  type Room,
+  type RoomMember
+} from 'matrix-js-sdk'
 
 import { BOT_ID_PATTERN, type BotCommand } from '@/domain/botCommand'
 import { isRecord } from '@/domain/json'
@@ -89,6 +96,67 @@ export function isBotMember(room: Room, userId: string): boolean {
         state?.getStateEvents(type, userId) !== undefined
     )
   )
+}
+
+/** The members of the room other than the user, joined or invited. */
+function othersOfRoom(room: Room): RoomMember[] {
+  return room
+    .getMembers()
+    .filter(
+      member =>
+        member.userId !== room.myUserId &&
+        (member.membership === 'join' || member.membership === 'invite')
+    )
+}
+
+/**
+ * The members of the room other than the user, joined or invited, no bot.
+ * Null until sliding sync loaded every member ($LAZY): the one person
+ * loaded may not be the only one.
+ */
+export function peopleOfRoom(room: Room): RoomMember[] | null {
+  const others = othersOfRoom(room)
+  return others.length < room.getInvitedAndJoinedMemberCount() - 1
+    ? null
+    : others.filter(member => !isBotMember(room, member.userId))
+}
+
+/**
+ * The name of a room that has none, made of its people only: an assistant
+ * brought into a conversation names nothing (« Michel », not « Michel and
+ * bot_clement »). Null when no bot is among them, to keep the name of the SDK.
+ * Worded as the SDK words it, the members not loaded yet ($LAZY) counted.
+ */
+export function peopleRoomName(room: Room): string | null {
+  const others = othersOfRoom(room)
+  const people = others.filter(member => !isBotMember(room, member.userId))
+  if (people.length === 0 || people.length === others.length) return null
+  const count = Math.max(
+    people.length,
+    room.getInvitedAndJoinedMemberCount() - 1 - (others.length - people.length)
+  )
+  const [first = '', second] = people
+    .map(member => member.name)
+    .sort((a, b) => a.localeCompare(b))
+  if (count === 1) return first
+  if (count === 2 && second !== undefined) return `${first} and ${second}`
+  return `${first} and ${String(count - 1)} ${count === 2 ? 'other' : 'others'}`
+}
+
+/**
+ * Names the rooms without a name after their people, never their bots
+ * (D144). The SDK names a new room before it stores it, when the generator
+ * cannot find it yet: named again once stored.
+ */
+export function nameRoomsAfterPeople(client: MatrixClient): void {
+  client.roomNameGenerator = (roomId, state) => {
+    const room =
+      state.type === RoomNameType.Generated ? client.getRoom(roomId) : null
+    return room ? peopleRoomName(room) : null
+  }
+  client.on(ClientEvent.Room, room => {
+    room.recalculate()
+  })
 }
 
 /** The `m.bot.command` content of a message that is a command (MSC4332). */

@@ -1,6 +1,7 @@
 import {
   assistantConsentStatus,
   peopleOf,
+  presentRequest,
   requestsWaitingFor,
   type AssistantConsent
 } from './assistantConsent'
@@ -62,5 +63,19 @@ describe('peopleOf', () => {
       ALICE,
       BOB
     ])
+  })
+})
+
+describe('presentRequest', () => {
+  it('finds the request whose assistant joined, not one only invited', () => {
+    const consent = { requests: [request], answers: [] }
+    const member = { userId: BOT, isInvited: false }
+    expect(presentRequest(consent, [member])).toEqual(request)
+    expect(
+      presentRequest(consent, [{ ...member, isInvited: true }])
+    ).toBeUndefined()
+    expect(
+      presentRequest({ requests: [], answers: [] }, [member])
+    ).toBeUndefined()
   })
 })

@@ -16,7 +16,9 @@ import {
   Typography
 } from '@linagora/twake-mui'
 
+import { isGif } from '@/domain/attachment'
 import { type Message } from '@/domain/message'
+import { hasGifsOff } from '@/domain/room'
 import { normalizeForSearch } from '@/domain/search'
 
 import { useChatApp } from './chatAppContext'
@@ -153,7 +155,12 @@ export function ForwardDialog({
   const [filter, setFilter] = useState('')
   const titleId = useId()
   const needle = normalizeForSearch(filter.trim())
+  // A GIF never goes to a room whose owner turned them off (D146)
+  const hasGif = messages.some(
+    message => message.attachment !== null && isGif(message.attachment)
+  )
   const rooms = entries
+    .filter(entry => !(hasGif && hasGifsOff(entry.room)))
     .filter(entry => matchesRoom(entry, needle))
     // ponytail: the 50 first matches; type to narrow a long list
     .slice(0, 50)

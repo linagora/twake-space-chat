@@ -14,6 +14,7 @@ import { ROOM_LIST } from './MatrixRoomListReader'
 import { MatrixRoomManagement } from './MatrixRoomManagement'
 import { type MatrixTimelines } from './MatrixTimelines'
 import { MatrixVerification } from './MatrixVerification'
+import { nameRoomsAfterPeople } from './botCommands'
 import { type MatrixCredentials } from './matrixLogin'
 
 /**
@@ -42,6 +43,8 @@ const REQUIRED_STATE = [
   ['m.space.parent', '*'],
   // How the page of a Broadcast looks (D90): its settings read it
   ['app.twake.chat.page_style', ''],
+  // The GIFs of the room turned off by its owner (D146)
+  ['app.twake.chat.gifs', ''],
   // The commands the bots of the room announce (MSC4332, phase bots)
   ['org.matrix.msc4332.commands', '*'],
   ['m.bot.commands', '*'],
@@ -104,6 +107,8 @@ export async function startMatrixChat(
     deviceId: credentials.deviceId,
     accessToken: credentials.accessToken
   })
+  // A room without a name is named after its people, never its assistant
+  nameRoomsAfterPeople(client)
   const slidingSync = new SlidingSync(
     credentials.homeserverUrl,
     new Map([

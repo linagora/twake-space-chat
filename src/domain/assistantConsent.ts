@@ -93,3 +93,15 @@ export function peopleOf(
     .filter(member => !member.isBot && !assistants.has(member.userId))
     .map(member => member.userId)
 }
+
+/** The request whose assistant is at work here: joined, not only invited. */
+export function presentRequest(
+  consent: AssistantConsent,
+  members: readonly { userId: string; isInvited: boolean }[]
+): AssistantRequest | undefined {
+  return consent.requests.find(request =>
+    members.some(
+      member => member.userId === request.assistantId && !member.isInvited
+    )
+  )
+}

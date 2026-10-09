@@ -109,7 +109,7 @@ point) are in `DECISION.md`: read it first.
   change, `watchMyAssistantKeys` (in `LiveUpdates`) asks ToM again and
   trusts, and approves, only what ToM attests. The owner of a room invites
   it; the commands of a bot are offered to its owner only, and those of the
-  creator of the platform (`ASSISTANT_CREATOR_USER_ID`) to everyone (D146,
+  creator of the platform (`ASSISTANT_CREATOR_USER_ID`) to everyone (D151,
   `offersCommandsOf`).
   « Ask my assistant » (message menu, D74) sends one message to that room as a
   quote marked with its author and room (`makeAskAssistant`), never as words
@@ -157,6 +157,8 @@ point) are in `DECISION.md`: read it first.
   proxy takes a Matrix OpenID token, never the access token. The GIF picked
   is downloaded and re-uploaded as an `m.image`. No button without the proxy
   or when its `/v1/modules` has no GIFs; media of another origin are dropped.
+  The owner of a channel turns its GIFs off (`app.twake.chat.gifs`, D146):
+  no button, no GIF file, every `image/gif` shown as a notice.
 - **Analytics**: every user action is an event of
   `src/application/analytics/events.ts`.
 

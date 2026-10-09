@@ -25,7 +25,7 @@ const REQUEST = 'app.twake.chat.assistant_request'
 test('the assistant of alice comes into her encrypted conversation with bob only once he accepts', async fixtures => {
   const { screen, browser } = fixtures
   // A new user plays the assistant of alice: ToM, answered here, says so
-  const { strangerId, stranger } = await registerStranger()
+  const { strangerId, stranger } = await registerStranger('bot_stranger')
   await browser.route('http://127.0.0.1:3001/_twake/v1/bots/me', route =>
     route.fulfill({
       status: 200,
@@ -95,12 +95,33 @@ test('the assistant of alice comes into her encrypted conversation with bob only
   await joinAs(stranger, secret)
   const present = screen.getByTestId('assistant-present')
   await expect(present).toContainText('Your assistant reads this conversation')
+  // The conversation keeps the name of bob, its mark says the assistant is in
+  await expect(screen.getByTestId('header-assistant')).toBeVisible()
+  const title = screen.getByTestId('pane-title-button')
+  await expect(title).toContainText('bob')
+  await expect(title).not.toContainText('bot_stranger')
+  // Its row in the list too, not that of another conversation
+  const row = browser.locator(`[data-select-id="${secret}"]`)
+  await expect(row.getByTestId('room-assistant')).toBeVisible({
+    timeout: 30_000
+  })
+  await expect(row.getByTestId('room-name')).toContainText('bob')
+  await expect(row.getByTestId('room-name')).not.toContainText('bot_stranger')
+  // Opened again after a reload: the same name, the same mark
+  await fixtures.app.open(`/rooms/${encodeURIComponent(secret)}`)
+  await expect(screen.getByTestId('header-assistant')).toBeVisible({
+    timeout: 30_000
+  })
+  await expect(title).toContainText('bob')
+  await expect(title).not.toContainText('bot_stranger')
+  await expectNoAxeViolations(browser)
   await screen.getByTestId('assistant-remove').click()
   await expect
     .poll(() => membershipOf(secret, strangerId), { timeout: 30_000 })
     .toBe('leave')
   await expect(present).toHaveCount(0)
   await expect(invite).toBeVisible()
+  await expect(screen.getByTestId('header-assistant')).toHaveCount(0)
 })
 
 test('bob is asked before the assistant of alice comes in, and refuses', async fixtures => {

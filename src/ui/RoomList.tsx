@@ -238,6 +238,25 @@ export function RoomList(): ReactElement {
   const isSyncing = syncState === 'initial'
 
   const needle = normalizeForSearch(filter.trim())
+  // The people of the directory a search finds, under the rooms (D147)
+  const contactQuery = filter.trim()
+  const { data: contacts = [] } = useQuery({
+    queryKey: ['contacts', accountKey, contactQuery],
+    enabled: app.contacts.searchContacts !== null && contactQuery.length >= 2,
+    queryFn: () => app.contacts.searchContacts?.(contactQuery, 'keyboard') ?? []
+  })
+  // A contact opens the direct conversation with them, made if need be
+  const openContact = useMutation({
+    mutationFn: async (userId: string) => {
+      const result = await app.rooms.startDirectChat(userId, 'pointer')
+      if (!result.ok) throw new Error(result.error)
+      return result.roomId
+    },
+    onSuccess: roomId => {
+      setFilter('')
+      void navigate(`/rooms/${encodeURIComponent(roomId)}`)
+    }
+  })
   const matches = (entry: RoomListEntry): boolean => matchesRoom(entry, needle)
   const assistantEntry = entries.find(
     entry => entry.room.id === assistantRoomId && matches(entry)
@@ -302,6 +321,9 @@ export function RoomList(): ReactElement {
         isDense={isDense}
         {...describeLastMessage(entry, t)}
         mutedLabel={describeMute(entry, t)}
+        assistantLabel={
+          entry.room.hasAssistant === true ? t('rooms.hasAssistant') : undefined
+        }
         unreadCount={entry.unread.unreadCount}
         hasMention={entry.unread.mentionCount > 0}
         unreadLabel={t('rooms.unread', {
@@ -504,6 +526,34 @@ export function RoomList(): ReactElement {
             fold: { section: 'low_priority', entries: lowPriority }
           }
         ]
+  sections.push({
+    title: t('rooms.contacts'),
+    rows: contacts.map(contact => (
+      <RoomRow
+        key={contact.userId}
+        data-testid="contact-row"
+        name={contact.displayName}
+        query={filter}
+        preview={contact.userId}
+        isDense={isDense}
+        avatar={
+          <PersonAvatar
+            name={contact.displayName}
+            mxcUrl={contact.avatarUrl}
+            size={isDense ? 28 : 32}
+          />
+        }
+        unreadCount={0}
+        hasMention={false}
+        unreadLabel=""
+        isSelected={false}
+        onOpen={() => {
+          openContact.mutate(contact.userId)
+        }}
+      />
+    ))
+  })
+  const isEmpty = visible.length === 0 && contacts.length === 0
 
   return (
     <>
@@ -633,7 +683,11 @@ export function RoomList(): ReactElement {
       <Stack paddingX={2} paddingY={0.5}>
         <SearchField
           size="small"
-          placeholder={t('rooms.search')}
+          placeholder={t(
+            app.contacts.searchContacts === null
+              ? 'rooms.search'
+              : 'rooms.searchWithContacts'
+          )}
           value={filter}
           onChange={event => {
             // Once per search, never the text typed
@@ -676,6 +730,11 @@ export function RoomList(): ReactElement {
             if (selectedId && left.includes(selectedId)) void navigate('/')
           }}
         />
+      ) : null}
+      {openContact.isError ? (
+        <Alert severity="error" role="alert" data-testid="contact-open-error">
+          {t('contacts.openFailed')}
+        </Alert>
       ) : null}
       {voiceRoom.error ? (
         <Alert severity="error" role="alert" data-testid="voice-room-error">
@@ -761,14 +820,14 @@ export function RoomList(): ReactElement {
         {/* Said when a filter or a search leaves nothing (WCAG 4.1.3) */}
         <LiveStatus
           text={
-            !isSyncing && visible.length === 0
+            !isSyncing && isEmpty
               ? view === 'all'
                 ? t('rooms.empty')
                 : t('rooms.emptyView')
               : ''
           }
         />
-        {!isSyncing && visible.length === 0 ? (
+        {!isSyncing && isEmpty ? (
           <Stack padding={2}>
             <Typography variant="body2" color="text.secondary">
               {view === 'all' ? t('rooms.empty') : t('rooms.emptyView')}

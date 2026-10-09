@@ -24,6 +24,8 @@
   "rooms": {
     "title": "Cuộc trò chuyện",
     "search": "Tìm cuộc trò chuyện",
+    "searchWithContacts": "Tìm cuộc trò chuyện hoặc liên hệ",
+    "contacts": "Danh bạ",
     "empty": "Chưa có cuộc trò chuyện nào.",
     "none": "Chọn một cuộc trò chuyện để bắt đầu.",
     "space": "Không gian",
@@ -78,7 +80,8 @@
     "orderChoice": {
       "recent": "Mới nhất trước"
     },
-    "recent": "Gần đây"
+    "recent": "Gần đây",
+    "hasAssistant": "Có trợ lý"
   },
   "chat": {
     "composer": "Tin nhắn văn bản",
@@ -87,12 +90,14 @@
     "newBelow": "%{smart_count} tin nhắn mới, cuộn xuống",
     "older": "Tải tin nhắn cũ hơn",
     "noMessages": "Chưa có tin nhắn",
+    "emptyEmbed": "Chưa có tin nhắn nào trong cuộc trò chuyện này",
     "channelCreated": "Kênh \"%{name}\" đã được tạo",
     "inviteFollowers": "Mời người theo dõi",
     "copyPublicLink": "Sao chép liên kết công khai",
     "broadcastExplainer": "Kênh phát sóng chia sẻ thông tin với người theo dõi. Chỉ chủ sở hữu và người kiểm duyệt được đăng bài; người theo dõi đọc tin nhắn.",
     "undecryptable": "Chưa thể đọc tin nhắn này trên thiết bị này.",
     "undecryptableHelp": "Hãy xác minh thiết bị này bằng khóa khôi phục để đọc.",
+    "gifHidden": "GIF đã ẩn",
     "notice": {
       "deleted": "Tin nhắn đã bị xóa",
       "unsupported": "Không thể hiển thị loại tin nhắn này ở đây."
@@ -285,6 +290,11 @@
       "title": "Gợi ý của trợ lý",
       "on": "Trợ lý Twake đọc tin nhắn của kênh này để đề xuất hành động (cuộc họp…). Trợ lý không bao giờ viết ở đây.",
       "off": "Trợ lý Twake không đọc tin nhắn của kênh này."
+    },
+    "gifs": {
+      "title": "GIF",
+      "on": "GIF được hiển thị trong kênh này.",
+      "off": "GIF đã bị tắt trong kênh này: Twake Chat không gửi và không hiển thị chúng."
     },
     "membersTab": "Thành viên",
     "report": "Báo cáo phòng",

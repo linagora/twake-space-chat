@@ -2886,7 +2886,89 @@ direct, and Chat writes it to `m.direct` under the inviter, once a session.
 - `CallInvite` is sized to its content (at least 320 px, or the window less
   its margins), at any width.
 
-## D146. The commands of the creator of the platform are offered to everyone (asked in cozy-apps #287, 2026-10-09; completes D27 and D96)
+## D146. The owner of a channel turns its GIFs off (asked by Clément, 2026-10-09; completes D63)
+
+- A switch « GIFs » in the info of a channel, beside the suggestions of the
+  assistant: every member reads whether GIFs show, only its owner
+  (`isRoomOwner`) turns them off or back on. Never for a direct conversation.
+- The state event `app.twake.chat.gifs` (`{ "enabled": false }`, state key
+  `""`) holds it, read with the room list (`REQUIRED_STATE`, `Room.gifsOff`).
+- Off: no GIF button in the composer, of the room or its threads; a GIF file
+  (`image/gif`) attached, dropped or pasted is refused; every GIF of the
+  room, from the picker or sent as a file by any client, shows as « GIF
+  hidden », never downloaded, out of the albums, the Media tab and the
+  viewer; the GIF picker asks the proxy nothing; a GIF is never forwarded
+  to such a room. A direct conversation ignores the state (it has no
+  switch).
+- Clément chose all GIFs, not only those of the picker: a GIF sent as an
+  `m.image` carries no mark of the picker.
+- Twake Chat only: Synapse refuses nothing, and another client still sends
+  and shows GIFs. The server cannot see the type of a file in an encrypted
+  room anyway. The public web page of the room (D112, ToM) still shows
+  them. The texts of the switch say so (« Twake Chat neither sends nor
+  shows them ») and never promise who may post: a follower of a broadcast
+  reads them too.
+- Analytics: `channel_gifs_enabled`, `channel_gifs_disabled`,
+  `channel_gifs_toggle_failed`.
+
+## D147. The search of the room list finds contacts too (asked by Clément, 2026-10-09; completes D11)
+
+- Two letters typed in the search of the room list also ask ToM for the
+  people who match (`searchContacts`, as the people picker does). They show
+  in a section « Contacts » under the rooms, the letters typed in bold, the
+  Matrix id under the name.
+- A contact opens the direct conversation with them, the one that exists or
+  a new one (`startDirectChat`), and the search empties.
+- A contact with a direct conversation shows twice, as the conversation and
+  as the contact: both open the same room.
+- Without ToM nothing changes; with it the field reads « Search a
+  conversation or a contact ».
+- Analytics: the existing `contacts_searched` and `direct_room_created`.
+
+## D148. An assistant brought into a conversation keeps its name and shows as a mark (asked by Clément, 2026-10-09; completes D132)
+
+Once the assistant of a member came into a conversation without a name,
+Chat named it « Michel and bot_clement » in the header, « Michel,
+bot_clement » in the list, with the initials of both.
+
+- A room without a name is named after its people only: no bot
+  (`BOT_ID_PATTERN` or announced commands) in the name nor in the picture
+  (`peopleRoomName`, the `roomNameGenerator` of the SDK, named again once
+  the SDK stores the room; the `heroes` of sliding sync for the list). The
+  name reads as the SDK's (« Anna and Zoe », « Anna and 3 others »), the
+  members not loaded yet counted; the picture is the one person's only
+  once every member is loaded.
+- The assistant shows as its mark (`ds/AssistantMark`) right of the name,
+  in the list (`Room.hasAssistant`, an `@bot_` among the joined `heroes`,
+  beside a person: never in the conversation with one's own assistant, nor
+  while it is only invited) and in the header of the open conversation (the
+  list's mark, or a member some request brought in). The list marks a room
+  without a name only: Synapse sends the heroes of a named one on a change
+  of members, never when it first sends it, so its mark would come and go.
+
+## D149. In Twake Space, an empty conversation is drawn as the empty states of Space (made by Théo, 2026-10-09; PR 305; updates D82 and D100)
+
+Inside Twake Space (`/embed/`), an empty conversation no longer shows the
+mascot card: it shows the empty state of the Figma of Twake Space
+(`ds/EmptyState`): the chat illustration (`/images/empty-chat.svg`) and
+« There are no messages in this chat yet » (`chat.emptyEmbed`), centred
+over the conversation. It has no hint and is no button there: a press no
+longer puts the caret in the composer, just below. An empty broadcast
+channel shows its title « Channel "…" is created » and its buttons (invite
+followers, copy the public link, D112) in the same layout, without the date
+of D82 nor the explainer of D100. The standalone app keeps its mascot card
+(D82 and D100 for a broadcast channel). This settles the question of the
+mascot of the empty embed asked to the designers.
+
+## D150. The menu of a room row has the look of the menu of a message (asked by Clément, 2026-10-09)
+
+The « … » of a row of the room list opens the menu of the « … » of a
+message (`ds/MessageToolbar` `MessageToolbarMenu`), below the button: same
+dense items, rounded rows, icon column kept for every label (only « Leave »
+has one). Without the toolbar of the quick actions, the keyboard starts on
+its first item.
+
+## D151. The commands of the creator of the platform are offered to everyone (asked in cozy-apps #287, 2026-10-09; completes D27 and D96)
 
 - The creator of the platform (`ASSISTANT_CREATOR_USER_ID`, D96) is the bot
   every user talks to about their assistant: `/newbot`, `/mybot`, `/rename`,

@@ -771,12 +771,12 @@ export async function namelessRoomWithPicturedStranger(): Promise<string> {
   return strangerId.slice(1).split(':')[0] ?? ''
 }
 
-export async function registerStranger(): Promise<{
+export async function registerStranger(prefix = 'stranger'): Promise<{
   strangerId: string
   stranger: string
 }> {
   const { createHmac } = await import('node:crypto')
-  const username = `stranger${String(Date.now())}`
+  const username = `${prefix}${String(Date.now())}`
   const registerUrl = `${HOMESERVER}/_synapse/admin/v1/register`
   const { nonce } = (await (await fetch(registerUrl)).json()) as {
     nonce: string

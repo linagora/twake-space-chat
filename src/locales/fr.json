@@ -24,6 +24,8 @@
   "rooms": {
     "title": "Conversations",
     "search": "Rechercher une conversation",
+    "searchWithContacts": "Rechercher une conversation ou un contact",
+    "contacts": "Contacts",
     "empty": "Aucune conversation pour l'instant.",
     "none": "Choisissez une conversation pour commencer.",
     "space": "Espace",
@@ -78,7 +80,8 @@
     "orderChoice": {
       "recent": "Les plus récentes d'abord"
     },
-    "recent": "Récentes"
+    "recent": "Récentes",
+    "hasAssistant": "Assistant présent"
   },
   "chat": {
     "composer": "Message",
@@ -87,12 +90,14 @@
     "newBelow": "%{smart_count} nouveau message, descendre le lire |||| %{smart_count} nouveaux messages, descendre les lire",
     "older": "Charger les messages précédents",
     "noMessages": "Pas encore de message",
+    "emptyEmbed": "Il n’y a pas encore de message dans ce chat",
     "channelCreated": "Le canal « %{name} » est créé",
     "inviteFollowers": "Inviter des abonnés",
     "copyPublicLink": "Copier le lien public",
     "broadcastExplainer": "Un canal de diffusion sert à partager des informations avec ses abonnés. Seuls le propriétaire et les modérateurs y écrivent ; les abonnés lisent les messages.",
     "undecryptable": "Ce message n'est pas encore lisible sur cet appareil.",
     "undecryptableHelp": "Vérifiez cet appareil avec votre clé de récupération pour le lire.",
+    "gifHidden": "GIF masqué",
     "notice": {
       "deleted": "Message supprimé",
       "unsupported": "Ce type de message ne peut pas être affiché ici."
@@ -285,6 +290,11 @@
       "title": "Suggestions de l'assistant",
       "on": "L'assistant Twake lit les messages de ce canal pour proposer des actions (réunions…). Il n'écrit jamais ici.",
       "off": "L'assistant Twake ne lit pas les messages de ce canal."
+    },
+    "gifs": {
+      "title": "GIF",
+      "on": "Les GIF s’affichent dans ce canal.",
+      "off": "Les GIF sont désactivés dans ce canal : Twake Chat ne les envoie ni ne les affiche."
     },
     "membersTab": "Membres",
     "report": "Signaler le salon",
