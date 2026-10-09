@@ -859,6 +859,59 @@ test('a user picks a bot command from the « / » menu, as in Telegram', async f
     })
 })
 
+test('a user picks a command of the creator of the platform from the « / » menu', async fixtures => {
+  const { app, browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Creator ${stamp}`
+  const roomId = await createRoom(name, 'Type « / » to see what I do')
+  // Bob announces commands as the creator does (twake-harness)
+  await bobAnnouncesCommands(roomId, [
+    { syntax: 'newbot', description: 'create your assistant' },
+    { syntax: 'delete', description: 'delete your assistant' }
+  ])
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  // A bot, neither the assistant of alice nor the creator: none of his
+  // commands is offered (D27)
+  await expect(
+    screen.getByTestId('message').filter({ hasText: 'to see what I do' })
+  ).toContainText('Bot')
+  const input = screen.getByTestId('composer-input')
+  await input.fill('/de')
+  await expect(screen.getByTestId('command-suggestion')).toHaveCount(0)
+
+  // Named the creator in the environment of the app, he gets them (D146)
+  await browser.route('**/.env.js', route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'text/javascript',
+      body: [
+        "window.HOMESERVER_URL = 'http://127.0.0.1:8008'",
+        "window.ASSISTANT_CREATOR_USER_ID = '@bob:localhost'"
+      ].join('\n')
+    })
+  )
+  await app.open('/')
+  await openRoom(fixtures, name)
+  await input.fill('/de')
+  await expect(screen.getByTestId('command-suggestion')).toContainText(
+    'delete your assistant'
+  )
+  await input.press('Enter')
+  await expect(input).toHaveValue('/delete ')
+  await screen.getByTestId('composer-send').click()
+
+  // Sent with the « ! » the creator listens to, and named for it (MSC4332):
+  // not refused as a command nobody knows
+  await expect
+    .poll(() => bobReadsLastContent(roomId), { timeout: 15_000 })
+    .toMatchObject({
+      body: '!delete',
+      'org.matrix.msc4332.command': { syntax: 'delete' }
+    })
+})
+
 test('a user mentions someone in a thread', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
