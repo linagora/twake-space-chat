@@ -90,6 +90,7 @@
     "newBelow": "%{smart_count} neue Nachricht, nach unten gehen |||| %{smart_count} neue Nachrichten, nach unten gehen",
     "older": "Ältere Nachrichten laden",
     "noMessages": "Noch keine Nachricht",
+    "emptyEmbed": "In diesem Chat gibt es noch keine Nachrichten",
     "channelCreated": "Der Kanal „%{name}“ wurde erstellt",
     "inviteFollowers": "Follower einladen",
     "copyPublicLink": "Öffentlichen Link kopieren",

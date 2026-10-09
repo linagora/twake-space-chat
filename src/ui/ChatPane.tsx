@@ -19,6 +19,7 @@ import { CallLayout } from '@/ds/CallLayout/CallLayout'
 import { type ComposerSuggestion } from '@/ds/Composer/Composer'
 import { DropZone } from '@/ds/DropZone/DropZone'
 import { EmptyConversation } from '@/ds/EmptyConversation/EmptyConversation'
+import { EmptyState } from '@/ds/EmptyState/EmptyState'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { Loading } from '@/ds/Loading/Loading'
@@ -192,6 +193,34 @@ export function ChatPane({
       .querySelector<HTMLElement>('[data-testid="composer-input"]')
       ?.focus()
   }
+  // Under an empty broadcast channel, framed or not
+  const broadcastActions =
+    permissions?.canInvite || publicLink.link ? (
+      <Stack direction="row" gap={1} justify="center" wrap>
+        {permissions?.canInvite ? (
+          <Button
+            variant="contained"
+            data-testid="invite-followers"
+            onClick={() => {
+              setIsAddingFollowers(true)
+            }}
+          >
+            {t('chat.inviteFollowers')}
+          </Button>
+        ) : null}
+        {/* The page of the channel for people without an account (D112) */}
+        {publicLink.link ? (
+          <Button
+            variant="outlined"
+            data-testid="empty-public-link"
+            onClick={publicLink.copy}
+          >
+            {publicLink.isCopied ? t('info.copied') : t('chat.copyPublicLink')}
+          </Button>
+        ) : null}
+      </Stack>
+    ) : undefined
+
   const lastId = messages.at(-1)?.id ?? ''
   // What a screen reader says: a new last message of someone else, never
   // the room as it opens nor a page of older ones (they come before it)
@@ -626,51 +655,41 @@ export function ChatPane({
                 <Loading label={t('common.loading')} />
               ) : null}
               {view && messages.length === 0 && listedRoom && isBroadcast ? (
-                <EmptyConversation
-                  hint={
-                    listedRoom.createdAt === undefined
-                      ? ''
-                      : formatShortDate(listedRoom.createdAt)
-                  }
-                  title={t('chat.channelCreated', { name: listedRoom.name })}
-                  description={t('chat.broadcastExplainer')}
-                  onClick={focusComposer}
-                  action={
-                    permissions?.canInvite || publicLink.link ? (
-                      <Stack direction="row" gap={1} justify="center" wrap>
-                        {permissions?.canInvite ? (
-                          <Button
-                            variant="contained"
-                            data-testid="invite-followers"
-                            onClick={() => {
-                              setIsAddingFollowers(true)
-                            }}
-                          >
-                            {t('chat.inviteFollowers')}
-                          </Button>
-                        ) : null}
-                        {/* The page of the channel for people without an account (D112) */}
-                        {publicLink.link ? (
-                          <Button
-                            variant="outlined"
-                            data-testid="empty-public-link"
-                            onClick={publicLink.copy}
-                          >
-                            {publicLink.isCopied
-                              ? t('info.copied')
-                              : t('chat.copyPublicLink')}
-                          </Button>
-                        ) : null}
-                      </Stack>
-                    ) : undefined
-                  }
-                />
+                isEmbedded ? (
+                  <EmptyState
+                    data-testid="empty-conversation"
+                    image="/images/empty-chat.svg"
+                    title={t('chat.channelCreated', { name: listedRoom.name })}
+                  >
+                    {broadcastActions}
+                  </EmptyState>
+                ) : (
+                  <EmptyConversation
+                    hint={
+                      listedRoom.createdAt === undefined
+                        ? ''
+                        : formatShortDate(listedRoom.createdAt)
+                    }
+                    title={t('chat.channelCreated', { name: listedRoom.name })}
+                    description={t('chat.broadcastExplainer')}
+                    onClick={focusComposer}
+                    action={broadcastActions}
+                  />
+                )
               ) : view && messages.length === 0 ? (
-                <EmptyConversation
-                  title={t('chat.noMessages')}
-                  hint={t('chat.noMessagesHint')}
-                  onClick={focusComposer}
-                />
+                isEmbedded ? (
+                  <EmptyState
+                    data-testid="empty-conversation"
+                    image="/images/empty-chat.svg"
+                    title={t('chat.emptyEmbed')}
+                  />
+                ) : (
+                  <EmptyConversation
+                    title={t('chat.noMessages')}
+                    hint={t('chat.noMessagesHint')}
+                    onClick={focusComposer}
+                  />
+                )
               ) : null}
               <VisitorReactionsProvider value={visitorReactions}>
                 <MessageRun
