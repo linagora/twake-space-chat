@@ -88,6 +88,11 @@ export interface UploadProgress {
   total: number
 }
 
+/** A GIF, from the picker or sent as a file: hidden where GIFs are off. */
+export function isGif(attachment: { mimeType: string }): boolean {
+  return attachment.mimeType === 'image/gif'
+}
+
 export function computeAttachmentKind(mimeType: string): AttachmentKind {
   if (mimeType.startsWith('image/')) return 'image'
   if (mimeType.startsWith('video/')) return 'video'

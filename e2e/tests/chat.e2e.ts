@@ -881,7 +881,7 @@ test('a user picks a command of the creator of the platform from the « / » men
   await input.fill('/de')
   await expect(screen.getByTestId('command-suggestion')).toHaveCount(0)
 
-  // Named the creator in the environment of the app, he gets them (D146)
+  // Named the creator in the environment of the app, he gets them (D149)
   await browser.route('**/.env.js', route =>
     route.fulfill({
       status: 200,

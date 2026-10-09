@@ -134,6 +134,8 @@ export class MatrixChatRepository implements ChatRepository {
     client.on(ClientEvent.AccountData, notify)
     client.on(RoomEvent.AccountData, notify)
     client.on(RoomMemberEvent.Typing, notify)
+    // A name made of members, named again once they are loaded (D144)
+    client.on(RoomEvent.Name, notify)
     // Trust moves with the sync too: a device signed elsewhere, a new device
     client.on(CryptoEvent.UserTrustStatusChanged, notify)
     client.on(CryptoEvent.DevicesUpdated, notify)

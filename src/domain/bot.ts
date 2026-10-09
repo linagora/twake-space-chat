@@ -43,7 +43,7 @@ export function ownsBot(
 }
 
 /**
- * Whether the composer offers the commands of a bot to the user (D146):
+ * Whether the composer offers the commands of a bot to the user (D149):
  * those of their own bot, and those of the creator of the platform
  * (`ASSISTANT_CREATOR_USER_ID`), which every user talks to to make theirs.
  * A null `creatorId`: no creator.

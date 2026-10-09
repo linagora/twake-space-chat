@@ -2,15 +2,18 @@ import { THREAD_RELATION_TYPE } from 'matrix-js-sdk'
 import { type MSC3575RoomData } from 'matrix-js-sdk/lib/sliding-sync'
 import { type IStateEvent } from 'matrix-js-sdk/lib/sync-accumulator'
 
+import { ASSISTANT_ID_PATTERN, BOT_ID_PATTERN } from '@/domain/botCommand'
 import { isRecord } from '@/domain/json'
 import { type RoomReadState } from '@/domain/readState'
 import {
   computeRoomKind,
+  GIFS_STATE_TYPE,
   PAGE_ROOM_TYPE,
   VOICE_ROOM_TYPE,
   type Room
 } from '@/domain/room'
 
+import { BOT_COMMANDS_TYPES } from './botCommands'
 import { readEventPowerLevel, readPowerLevel } from './powerLevels'
 
 /** What the adapter remembers of a room between two sliding sync responses. */
@@ -21,6 +24,8 @@ export interface SlidingSyncRoomSnapshot {
   childRoomIds: readonly string[]
   /** The spaces the room names as its parents (`m.space.parent`). */
   declaredParentIds?: readonly string[]
+  /** The members that announce commands (MSC4332): bots, whatever their id. */
+  botIds?: readonly string[]
   defaultUserPowerLevel: number
   /** The name is the `m.room.name` of the room, not one made of its members. */
   hasName?: boolean
@@ -58,10 +63,12 @@ export function normalizeSlidingSyncRoom(
   let alias = previous?.room.alias
   let isWorldReadable = previous?.room.isWorldReadable === true
   let isOpenToAll = previous?.room.isOpenToAll === true
+  let gifsOff = previous?.room.gifsOff === true
   let postPowerLevel = previous?.room.postPowerLevel ?? 0
   let defaultUserPowerLevel = previous?.defaultUserPowerLevel ?? 0
   const childRoomIds = new Set(previous?.childRoomIds)
   const declaredParentIds = new Set(previous?.declaredParentIds)
+  const botIds = new Set(previous?.botIds)
   // The `m.room.name` of this response, empty when the name was removed
   let stateName: string | undefined
 
@@ -78,6 +85,8 @@ export function normalizeSlidingSyncRoom(
       isWorldReadable = content.history_visibility === 'world_readable'
     } else if (event.type === 'm.room.join_rules') {
       isOpenToAll = content.join_rule === 'public'
+    } else if (event.type === GIFS_STATE_TYPE) {
+      gifsOff = content.enabled === false
     } else if (event.type === 'm.room.canonical_alias') {
       alias =
         nonEmpty(
@@ -101,12 +110,37 @@ export function normalizeSlidingSyncRoom(
       } else {
         declaredParentIds.delete(event.state_key)
       }
+    } else if (BOT_COMMANDS_TYPES.includes(event.type)) {
+      // A bot as isBotMember says: one that announces commands
+      botIds.add(event.state_key)
     }
   }
 
   const latestEvent = latestMainEvent(data.timeline)
   const previousMain = previous?.readState.main
   const givenName = readGivenName(data.name, stateName, previous)
+  // An assistant brought in is no one to name the room after (D132)
+  const people = data.heroes?.filter(
+    hero => !BOT_ID_PATTERN.test(hero.user_id) && !botIds.has(hero.user_id)
+  )
+  // Its mark: an assistant that joined, among people. Synapse lists the
+  // joined members first, the user one of `joined_count`, then the invited
+  // ones (those gone when no one else is in)
+  const joinedHeroes =
+    data.joined_count === undefined
+      ? data.heroes
+      : data.heroes?.slice(0, Math.max(0, data.joined_count - 1))
+  // Only in a room without a name: Synapse sends the heroes of a named one
+  // on a change of members, never when it first sends it. Members counted
+  // without heroes: no one else is in, a mark kept would outlive its assistant
+  const hasAssistant =
+    givenName === null &&
+    (data.heroes
+      ? (people?.length ?? 0) > 0 &&
+        (joinedHeroes ?? []).some(hero =>
+          ASSISTANT_ID_PATTERN.test(hero.user_id)
+        )
+      : data.joined_count === undefined && previous?.room.hasAssistant === true)
 
   return {
     room: {
@@ -115,7 +149,9 @@ export function normalizeSlidingSyncRoom(
       name:
         givenName ??
         nonEmpty(
-          data.heroes?.map(hero => hero.displayname ?? hero.user_id).join(', ')
+          (people?.length ? people : data.heroes)
+            ?.map(hero => hero.displayname ?? hero.user_id)
+            .join(', ')
         ) ??
         previous?.room.name ??
         '',
@@ -127,6 +163,8 @@ export function normalizeSlidingSyncRoom(
       ...(isEncrypted ? { isEncrypted } : {}),
       ...(isWorldReadable ? { isWorldReadable } : {}),
       ...(isOpenToAll ? { isOpenToAll } : {}),
+      ...(hasAssistant ? { hasAssistant } : {}),
+      ...(gifsOff ? { gifsOff } : {}),
       kind: computeRoomKind({
         isDirect: data.is_dm ?? previous?.room.kind === 'direct',
         postPowerLevel,
@@ -150,6 +188,7 @@ export function normalizeSlidingSyncRoom(
     },
     childRoomIds: [...childRoomIds],
     declaredParentIds: [...declaredParentIds],
+    botIds: [...botIds],
     defaultUserPowerLevel,
     hasName: givenName !== null
   }

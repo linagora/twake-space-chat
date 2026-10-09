@@ -24,6 +24,8 @@
   "rooms": {
     "title": "Conversazioni",
     "search": "Cerca una conversazione",
+    "searchWithContacts": "Cerca una conversazione o un contatto",
+    "contacts": "Contatti",
     "empty": "Ancora nessuna conversazione.",
     "none": "Scegli una conversazione per iniziare.",
     "space": "Spazio",
@@ -78,7 +80,8 @@
     "orderChoice": {
       "recent": "Più recenti prima"
     },
-    "recent": "Recenti"
+    "recent": "Recenti",
+    "hasAssistant": "Assistente presente"
   },
   "chat": {
     "composer": "Messaggio di testo",
@@ -87,12 +90,14 @@
     "newBelow": "%{smart_count} nuovo messaggio, scendi a leggerlo |||| %{smart_count} nuovi messaggi, scendi a leggerli",
     "older": "Carica i messaggi precedenti",
     "noMessages": "Ancora nessun messaggio",
+    "emptyEmbed": "Non ci sono ancora messaggi in questa chat",
     "channelCreated": "Il canale «%{name}» è stato creato",
     "inviteFollowers": "Invita follower",
     "copyPublicLink": "Copia il link pubblico",
     "broadcastExplainer": "Un canale di diffusione condivide notizie con i suoi follower. Solo il proprietario e i moderatori vi scrivono; i follower leggono i messaggi.",
     "undecryptable": "Questo messaggio non può ancora essere letto su questo dispositivo.",
     "undecryptableHelp": "Verifica questo dispositivo con la tua chiave di recupero per leggerlo.",
+    "gifHidden": "GIF nascosta",
     "notice": {
       "deleted": "Messaggio eliminato",
       "unsupported": "Questo tipo di messaggio non può essere mostrato qui."
@@ -285,6 +290,11 @@
       "title": "Suggerimenti dell'assistente",
       "on": "L'assistente Twake legge i messaggi di questo canale per proporre azioni (riunioni…). Non scrive mai qui.",
       "off": "L'assistente Twake non legge i messaggi di questo canale."
+    },
+    "gifs": {
+      "title": "GIF",
+      "on": "Le GIF vengono mostrate in questo canale.",
+      "off": "Le GIF sono disattivate in questo canale: Twake Chat non le invia né le mostra."
     },
     "membersTab": "Membri",
     "report": "Segnala la stanza",

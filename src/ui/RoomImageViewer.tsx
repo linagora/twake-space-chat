@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 
-import { type Attachment } from '@/domain/attachment'
+import { isGif, type Attachment } from '@/domain/attachment'
 import { ImageViewer } from '@/ds/ImageViewer/ImageViewer'
 
+import { useGifsOff } from './RoomGifsSection'
 import { useChatApp } from './chatAppContext'
 import { downloadAttachment } from './downloadAttachment'
 import { sharedContentQuery } from './queries'
@@ -36,9 +37,11 @@ export function RoomImageViewer({
   const { app, accountKey } = useChatApp()
   const { data } = useQuery(sharedContentQuery(app, accountKey, roomId))
   const [currentId, setCurrentId] = useState(start.messageId)
+  const gifsOff = useGifsOff(roomId)
   // Newest first. The one opened is always there, even before the list is
   const images: GalleryImage[] = (data?.media ?? []).filter(
-    item => item.attachment.kind === 'image'
+    item =>
+      item.attachment.kind === 'image' && !(gifsOff && isGif(item.attachment))
   )
   if (!images.some(image => image.messageId === start.messageId)) {
     images.push(start)

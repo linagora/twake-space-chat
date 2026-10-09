@@ -9,7 +9,7 @@ import { useMyBot } from './useMyBot'
 
 /**
  * The commands of the assistant of the user in the room (MSC4332), and of
- * the creator of the platform (D146): what the composer offers after « / »,
+ * the creator of the platform (D149): what the composer offers after « / »,
  * and what the send turns into a command for the bot. The commands of the
  * bots of others are not offered (D27).
  */

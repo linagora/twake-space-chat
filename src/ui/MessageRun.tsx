@@ -12,6 +12,7 @@ import { DayDivider, NewMessagesDivider } from '@/ds/Divider/Divider'
 
 import { ImageAlbum } from './ImageAlbum'
 import { MessageItem } from './MessageItem'
+import { useGifsOff } from './RoomGifsSection'
 import { formatDay } from './format'
 import { useI18n } from './useI18n'
 import { type useMessageActions } from './useMessageActions'
@@ -19,7 +20,8 @@ import { type useMessageActions } from './useMessageActions'
 /**
  * The messages of a conversation one after the other, a divider at each new
  * day: the room and a thread draw them the same way. Images sent together
- * make one album (`groupAlbums`), except while messages are being ticked.
+ * make one album (`groupAlbums`), except while messages are being ticked; a
+ * GIF of a room that has them off never joins one (D146).
  */
 export function MessageRun({
   roomId,
@@ -48,9 +50,11 @@ export function MessageRun({
   openQuestion?: OpenQuestion | null
 }): ReactElement {
   const { t, lang } = useI18n()
+  // Read once here, not by each message
+  const gifsOff = useGifsOff(roomId)
   const runs = selection?.ids
     ? messages.map(message => [message])
-    : groupAlbums(messages, firstNewId)
+    : groupAlbums(messages, firstNewId, gifsOff)
   let index = 0
   return (
     <>
@@ -96,6 +100,7 @@ export function MessageRun({
         <MessageItem
           roomId={roomId}
           message={message}
+          gifsOff={gifsOff}
           isFirstOfGroup={
             message.id === firstNewId || startsGroup(messages, index)
           }

@@ -24,6 +24,8 @@
   "rooms": {
     "title": "Conversaciones",
     "search": "Buscar una conversación",
+    "searchWithContacts": "Buscar una conversación o un contacto",
+    "contacts": "Contactos",
     "empty": "Todavía no hay conversaciones.",
     "none": "Elige una conversación para empezar.",
     "space": "Espacio",
@@ -78,7 +80,8 @@
     "orderChoice": {
       "recent": "Más recientes primero"
     },
-    "recent": "Recientes"
+    "recent": "Recientes",
+    "hasAssistant": "Asistente presente"
   },
   "chat": {
     "composer": "Mensaje de texto",
@@ -87,12 +90,14 @@
     "newBelow": "%{smart_count} mensaje nuevo, bajar a leerlo |||| %{smart_count} mensajes nuevos, bajar a leerlos",
     "older": "Cargar mensajes anteriores",
     "noMessages": "Aún no hay mensajes",
+    "emptyEmbed": "Aún no hay mensajes en este chat",
     "channelCreated": "Se ha creado el canal «%{name}»",
     "inviteFollowers": "Invitar seguidores",
     "copyPublicLink": "Copiar el enlace público",
     "broadcastExplainer": "Un canal de difusión comparte noticias con sus seguidores. Solo el propietario y los moderadores publican en él; los seguidores leen los mensajes.",
     "undecryptable": "Este mensaje aún no se puede leer en este dispositivo.",
     "undecryptableHelp": "Verifica este dispositivo con tu clave de recuperación para leerlo.",
+    "gifHidden": "GIF oculto",
     "notice": {
       "deleted": "Mensaje eliminado",
       "unsupported": "Este tipo de mensaje no se puede mostrar aquí."
@@ -285,6 +290,11 @@
       "title": "Sugerencias del asistente",
       "on": "El asistente de Twake lee los mensajes de este canal para proponer acciones (reuniones…). Nunca escribe aquí.",
       "off": "El asistente de Twake no lee los mensajes de este canal."
+    },
+    "gifs": {
+      "title": "GIF",
+      "on": "Los GIF se muestran en este canal.",
+      "off": "Los GIF están desactivados en este canal: Twake Chat no los envía ni los muestra."
     },
     "membersTab": "Miembros",
     "report": "Denunciar la sala",

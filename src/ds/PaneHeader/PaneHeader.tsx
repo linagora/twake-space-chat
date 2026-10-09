@@ -15,6 +15,8 @@ export interface PaneHeaderProps {
   subtitle?: string
   /** A mark before the title (a resolved thread). */
   titleMark?: ReactNode
+  /** A mark after the title (an assistant brought in). */
+  titleBadge?: ReactNode
   /** A picture before the title. */
   avatar?: ReactNode
   actions?: ReactNode
@@ -59,6 +61,7 @@ export function PaneHeader({
   title,
   subtitle,
   titleMark,
+  titleBadge,
   avatar,
   actions,
   level = 2,
@@ -162,6 +165,7 @@ export function PaneHeader({
                 title
               )}
             </Typography>
+            {titleBadge}
           </Box>
           {subtitle ? (
             <Typography

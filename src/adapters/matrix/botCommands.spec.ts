@@ -1,9 +1,24 @@
-import { createClient, EventTimeline, MatrixEvent, Room } from 'matrix-js-sdk'
+import {
+  createClient,
+  EventTimeline,
+  MatrixEvent,
+  Room,
+  SlidingSyncEvent
+} from 'matrix-js-sdk'
+import { type Logger } from 'matrix-js-sdk/lib/logger'
+import {
+  SlidingSync,
+  type MSC3575RoomData
+} from 'matrix-js-sdk/lib/sliding-sync'
+import { SlidingSyncSdk } from 'matrix-js-sdk/lib/sliding-sync-sdk'
 
 import {
   buildCommandContent,
   isBotMember,
+  nameRoomsAfterPeople,
   parseSyntax,
+  peopleOfRoom,
+  peopleRoomName,
   readRoomBotCommands
 } from './botCommands'
 
@@ -119,5 +134,113 @@ describe('buildCommandContent', () => {
         arguments: { days: '3', 'reason...': ['sick', 'and', 'tired'] }
       }
     })
+  })
+})
+
+describe('peopleRoomName', () => {
+  it('names a room after its people, never the assistant brought in', () => {
+    const room = makeRoom([
+      joined(ME),
+      joined('@michel:twake.app'),
+      joined('@bot_me:twake.app')
+    ])
+    expect(peopleRoomName(room)).toBe('@michel:twake.app')
+  })
+
+  it('leaves the name to the SDK when no bot is there', () => {
+    expect(
+      peopleRoomName(makeRoom([joined(ME), joined('@michel:twake.app')]))
+    ).toBeNull()
+  })
+
+  it('words it as the SDK, counting the people not loaded yet', () => {
+    const room = makeRoom([
+      joined(ME),
+      joined('@zoe:twake.app'),
+      joined('@anna:twake.app'),
+      joined('@bot_me:twake.app')
+    ])
+    expect(peopleRoomName(room)).toBe('@anna:twake.app and @zoe:twake.app')
+    // Sliding sync loads the members lazily: two more joined, not loaded
+    room
+      .getLiveTimeline()
+      .getState(EventTimeline.FORWARDS)
+      ?.setJoinedMemberCount(6)
+    expect(peopleRoomName(room)).toBe('@anna:twake.app and 3 others')
+  })
+})
+
+describe('peopleOfRoom', () => {
+  it('knows the people once every member is loaded, not before', () => {
+    const room = makeRoom([
+      joined(ME),
+      joined('@michel:twake.app'),
+      joined('@bot_me:twake.app')
+    ])
+    expect(peopleOfRoom(room)?.map(member => member.userId)).toEqual([
+      '@michel:twake.app'
+    ])
+    // Sliding sync loads the members lazily: one more joined, not loaded
+    room
+      .getLiveTimeline()
+      .getState(EventTimeline.FORWARDS)
+      ?.setJoinedMemberCount(4)
+    expect(peopleOfRoom(room)).toBeNull()
+  })
+})
+
+describe('nameRoomsAfterPeople', () => {
+  it('names a room after its people from its first sync on', async () => {
+    const client = createClient({
+      baseUrl: 'https://matrix.twake.app',
+      userId: ME
+    })
+    nameRoomsAfterPeople(client)
+    const slidingSync = new SlidingSync(
+      'https://matrix.twake.app',
+      new Map(),
+      {},
+      client,
+      30_000
+    )
+    // The sync of the SDK, without a network: it reads each room data
+    const quiet: Logger = {
+      trace: () => undefined,
+      debug: () => undefined,
+      info: () => undefined,
+      warn: () => undefined,
+      error: () => undefined,
+      getChild: () => quiet
+    }
+    new SlidingSyncSdk(slidingSync, client, {}, { logger: quiet })
+    const member = (
+      userId: string,
+      displayname: string
+    ): MSC3575RoomData['required_state'][number] => ({
+      type: 'm.room.member',
+      state_key: userId,
+      sender: userId,
+      event_id: `$m-${userId}`,
+      origin_server_ts: 1,
+      content: { membership: 'join', displayname }
+    })
+    // The SDK names a new room before it stores it
+    await slidingSync.emitPromised(SlidingSyncEvent.RoomData, ROOM_ID, {
+      initial: true,
+      heroes: [
+        { user_id: '@michel:twake.app', displayname: 'Michel' },
+        { user_id: '@bot_me:twake.app', displayname: 'bot_me' }
+      ],
+      joined_count: 3,
+      invited_count: 0,
+      required_state: [
+        member(ME, 'Me'),
+        member('@michel:twake.app', 'Michel'),
+        member('@bot_me:twake.app', 'bot_me')
+      ],
+      timeline: []
+    } as Partial<MSC3575RoomData> as MSC3575RoomData)
+
+    expect(client.getRoom(ROOM_ID)?.name).toBe('Michel')
   })
 })

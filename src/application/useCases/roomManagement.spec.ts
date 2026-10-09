@@ -12,6 +12,7 @@ import {
   makeInviteMember,
   makeSaveRoomAvatar,
   makeSaveRoomSettings,
+  makeSetChannelGifs,
   makeSetChannelSuggestions,
   makeStartDirectChat
 } from './roomManagement'
@@ -307,6 +308,40 @@ describe('suggestions of a channel (D74)', () => {
     expect(result).toEqual({ ok: false, error: 'forbidden' })
     expect(deps.analytics.events.at(-1)).toEqual({
       name: 'channel_suggestions_toggle_failed',
+      roomId: '!r',
+      errorCode: 'forbidden'
+    })
+  })
+})
+
+describe('setChannelGifs', () => {
+  it('turns the GIFs of a channel off and back on (D146)', async () => {
+    const deps = setup()
+    const set = makeSetChannelGifs(deps)
+
+    await set('!r', false, 'pointer')
+    await set('!r', true, 'keyboard')
+
+    expect(deps.roomManagement.gifs).toEqual([
+      { roomId: '!r', enabled: false },
+      { roomId: '!r', enabled: true }
+    ])
+    expect(deps.analytics.events).toEqual([
+      { name: 'channel_gifs_disabled', roomId: '!r', input: 'pointer' },
+      { name: 'channel_gifs_enabled', roomId: '!r', input: 'keyboard' }
+    ])
+  })
+
+  it('tracks a switch that fails', async () => {
+    const deps = setup()
+    deps.roomManagement.failWith('forbidden')
+
+    const result = await makeSetChannelGifs(deps)('!r', false, 'pointer')
+
+    expect(result).toEqual({ ok: false, error: 'forbidden' })
+    expect(deps.roomManagement.gifs).toEqual([])
+    expect(deps.analytics.events.at(-1)).toEqual({
+      name: 'channel_gifs_toggle_failed',
       roomId: '!r',
       errorCode: 'forbidden'
     })

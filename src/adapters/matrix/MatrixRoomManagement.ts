@@ -18,7 +18,7 @@ import {
 } from '@/application/ports/RoomManagement'
 import { type AttachmentUpload } from '@/domain/attachment'
 import { type Result } from '@/domain/result'
-import { PAGE_ROOM_TYPE, VOICE_ROOM_TYPE } from '@/domain/room'
+import { GIFS_STATE_TYPE, PAGE_ROOM_TYPE, VOICE_ROOM_TYPE } from '@/domain/room'
 import {
   readArchive,
   withArchived,
@@ -507,6 +507,20 @@ export class MatrixRoomManagement implements RoomManagement {
     userId: string
   ): Promise<Result<RoomManagementError>> {
     return attempt(() => this.#client.kick(roomId, userId))
+  }
+
+  saveRoomGifs(
+    roomId: string,
+    enabled: boolean
+  ): Promise<Result<RoomManagementError>> {
+    return attempt(async () => {
+      await this.#client.sendStateEvent(
+        roomId,
+        GIFS_STATE_TYPE as never,
+        { enabled } as never,
+        ''
+      )
+    })
   }
 
   saveRoomReport(
