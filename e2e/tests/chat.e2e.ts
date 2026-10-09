@@ -699,7 +699,7 @@ test('a user copies the link of a message', async fixtures => {
 
   // Copied, or shown to copy by hand where the clipboard is refused
   await expect(screen.getByTestId('message-notice')).toContainText(
-    /Link copied|https:\/\/matrix\.to\/#\/!/
+    /Link copied|\/rooms\/!.+\?event=/
   )
 })
 
@@ -729,7 +729,7 @@ test('a matrix.to link to a message opens it here, not on matrix.to', async fixt
   const targetId = await createRoom(`Target ${stamp}`, 'Start')
   const eventId = await bobSays(targetId, `the target ${stamp}`)
   const fromId = await createRoom(`From ${stamp}`, 'Look')
-  // As copyMessageLink writes it, sent as plain text
+  // As other Matrix clients write it, sent as plain text
   await bobSays(
     fromId,
     `see https://matrix.to/#/${encodeURIComponent(targetId)}/${encodeURIComponent(eventId)}`
@@ -740,6 +740,34 @@ test('a matrix.to link to a message opens it here, not on matrix.to', async fixt
   await screen
     .getByTestId('message')
     .getByRole('link', { name: /matrix\.to/ })
+    .click()
+
+  const target = screen
+    .getByTestId('message')
+    .filter({ hasText: `the target ${stamp}` })
+  await expect(target).toHaveAttribute('data-highlighted', 'true', {
+    timeout: 30_000
+  })
+})
+
+test('a copied link of Twake Chat to a message opens it in place (D156)', async fixtures => {
+  const { browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const targetId = await createRoom(`Target ${stamp}`, 'Start')
+  const eventId = await bobSays(targetId, `the target ${stamp}`)
+  const fromId = await createRoom(`From ${stamp}`, 'Look')
+  await signIn(fixtures)
+  // As copyMessageLink writes it, sent as plain text
+  const origin = await browser.evaluate(() => window.location.origin)
+  await bobSays(
+    fromId,
+    `see ${origin}/rooms/${encodeURIComponent(targetId)}?event=${encodeURIComponent(eventId)}`
+  )
+  await openRoom(fixtures, `From ${stamp}`)
+
+  await screen
+    .getByTestId('message')
+    .getByRole('link', { name: /\/rooms\// })
     .click()
 
   const target = screen

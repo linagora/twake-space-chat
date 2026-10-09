@@ -116,7 +116,6 @@ const OPEN_DELAY = 500
 /** Before it closes: time to move the pointer onto it. */
 const CLOSE_DELAY = 200
 
-/** A link to the web, not to a person or a room of Matrix. */
 /** A click that asks for a new tab or window: always left to the browser. */
 const modifiedClick = (event: MouseEvent): boolean =>
   event.button !== 0 ||
@@ -125,12 +124,17 @@ const modifiedClick = (event: MouseEvent): boolean =>
   event.shiftKey ||
   event.altKey
 
-const webLink = (target: EventTarget): HTMLAnchorElement | null => {
+/** A link to the web, not to a person, a room or a message opened here. */
+const webLink = (
+  target: EventTarget,
+  parseLink: RichTextProps['parseLink']
+): HTMLAnchorElement | null => {
   const link = (target as Element).closest('a')
   const href = link?.getAttribute('href') ?? ''
   return link &&
     /^https?:\/\//.test(href) &&
-    !href.startsWith('https://matrix.to/')
+    !href.startsWith('https://matrix.to/') &&
+    !parseLink?.(href)
     ? link
     : null
 }
@@ -139,7 +143,10 @@ const webLink = (target: EventTarget): HTMLAnchorElement | null => {
  * The preview of the web link under the pointer or the focus, hoverable and
  * dismissed by Escape (WCAG 1.4.13).
  */
-function useLinkPreview(isEnabled: boolean): {
+function useLinkPreview(
+  isEnabled: boolean,
+  parseLink: RichTextProps['parseLink']
+): {
   link: HTMLAnchorElement | null
   tooltipId: string
   handlers: {
@@ -167,7 +174,7 @@ function useLinkPreview(isEnabled: boolean): {
     }, CLOSE_DELAY)
   }
   const open = (target: EventTarget, delay: number): void => {
-    const next = isEnabled ? webLink(target) : null
+    const next = isEnabled ? webLink(target, parseLink) : null
     if (!next) return
     if (next === link) {
       keepOpen()
@@ -203,7 +210,7 @@ function useLinkPreview(isEnabled: boolean): {
         open(event.target, OPEN_DELAY)
       },
       onMouseOut: event => {
-        if (webLink(event.target)) close()
+        if (webLink(event.target, parseLink)) close()
       },
       onFocus: event => {
         // ponytail: :focus-visible only, a click on the link does not open it
@@ -229,7 +236,7 @@ export function RichText({
   onWebLinkClick,
   phone
 }: RichTextProps): ReactElement {
-  const preview = useLinkPreview(renderLinkPreview !== undefined)
+  const preview = useLinkPreview(renderLinkPreview !== undefined, parseLink)
   // A link to a person, a room or a message opens here, not matrix.to
   const onClick = (event: MouseEvent): void => {
     const spoiler = (event.target as Element).closest('[data-mx-spoiler]')
@@ -249,7 +256,7 @@ export function RichText({
       onRoomLinkClick(link.roomId, link.eventId)
     } else if (
       !modifiedClick(event) &&
-      webLink(event.target) &&
+      webLink(event.target, parseLink) &&
       onWebLinkClick?.(href)
     ) {
       event.preventDefault()

@@ -1,6 +1,6 @@
 import { type InputMethod } from '@/application/analytics/events'
 import { type Analytics } from '@/application/ports/Analytics'
-import { eventPermalink } from '@/domain/permalink'
+import { messageLink } from '@/domain/permalink'
 import { type Result } from '@/domain/result'
 
 /**
@@ -16,11 +16,13 @@ export type CopyMessageLink = (
 export function makeCopyMessageLink(deps: {
   analytics: Analytics
   writeText: (text: string) => Promise<void>
+  /** Where Twake Chat is served: the link opens the message there. */
+  origin: () => string
 }): CopyMessageLink {
-  const { analytics, writeText } = deps
+  const { analytics, writeText, origin } = deps
 
   return async (roomId, messageId, input) => {
-    const link = eventPermalink(roomId, messageId)
+    const link = messageLink(origin(), roomId, messageId)
     try {
       await writeText(link)
     } catch {

@@ -1,5 +1,16 @@
-// The matrix.to links: a person, a room or a message.
+// The matrix.to links: a person, a room or a message; and the links of
+// Twake Chat to a message (D156).
 const BASE = 'https://matrix.to/#/'
+const APP_ROOM = /^\/rooms\/([^/?#]+)$/
+
+/** A link Twake Chat, served at `origin`, opens at the message. */
+export function messageLink(
+  origin: string,
+  roomId: string,
+  eventId: string
+): string {
+  return `${origin}/rooms/${encodeURIComponent(roomId)}?event=${encodeURIComponent(eventId)}`
+}
 
 /** A link any Matrix client opens at a person. */
 export function userPermalink(userId: string): string {
@@ -11,11 +22,6 @@ export function roomPermalink(aliasOrId: string): string {
   return `${BASE}${encodeURIComponent(aliasOrId)}`
 }
 
-/** A link any Matrix client opens at the message. */
-export function eventPermalink(roomId: string, eventId: string): string {
-  return `${BASE}${encodeURIComponent(roomId)}/${encodeURIComponent(eventId)}`
-}
-
 export type ParsedPermalink =
   | { kind: 'user'; userId: string }
   | { kind: 'room'; roomId: string; eventId: string | null }
@@ -25,8 +31,25 @@ const USER_LINK = /^https:\/\/matrix\.to\/#\/((?:@|%40)[^/?]+)/
 const ROOM_LINK =
   /^https:\/\/matrix\.to\/#\/((?:!|%21|#|%23)[^/?]+)(?:\/((?:\$|%24)[^/?]+))?/
 
-/** What a href points at, ids decoded; null when it is not a link to one. */
-export function parsePermalink(href: string): ParsedPermalink | null {
+/**
+ * What a href points at, ids decoded; null when it is not a link to one.
+ * The links of Twake Chat served at `appOrigin` count too.
+ */
+export function parsePermalink(
+  href: string,
+  appOrigin: string
+): ParsedPermalink | null {
+  if (href.startsWith(`${appOrigin}/`)) {
+    const url = new URL(href)
+    const roomId = APP_ROOM.exec(url.pathname)?.[1]
+    if (roomId) {
+      return {
+        kind: 'room',
+        roomId: decodeURIComponent(roomId),
+        eventId: url.searchParams.get('event')
+      }
+    }
+  }
   const userId = USER_LINK.exec(href)?.[1]
   if (userId) return { kind: 'user', userId: decodeURIComponent(userId) }
   const [, roomId, eventId] = ROOM_LINK.exec(href) ?? []

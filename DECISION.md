@@ -3053,3 +3053,21 @@ of `src/app/theme.ts`).
 
 Proven on the test stack (2026-10-09, `e2e/tests/menu-icons.e2e.ts`): every
 option of the language field has an icon, and the field stays one line high.
+
+## D156. « Copy link » gives the link of the message where it was copied (asked by Quentin, 2026-10-09)
+
+A matrix.to link only redirects to a Matrix client: it did not bring the
+user to the message. Copied from Twake Chat, the link opens the message in
+Twake Chat, `<origin>/rooms/<room>?event=<message>` (`?event=` of D15).
+Sent in a message, such a link opens the message in place, as a matrix.to
+link does (`parsePermalink` with the origin of the app).
+
+- It is no longer a Matrix permalink: Element or a mobile client open it
+  as a web page. Chosen by Quentin: the link follows the app of whoever
+  copies it.
+
+- Copied inside Twake Space, it should open the message in the Chat tab of
+  the space (`/spaces/<space>/chat?event=<message>`, which Twake Space
+  passes to the frame). The frame knows the origin of Twake Space, not the
+  id of the space in its address: until Twake Space gives it, the link is
+  the one of Twake Chat.
