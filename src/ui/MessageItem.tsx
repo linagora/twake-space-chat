@@ -21,7 +21,7 @@ import { Button, Chip, Popover, Tooltip, Typography } from '@linagora/twake-mui'
 
 import { openCallInTwakeSpace } from '@/app/twakeSpace'
 import { type OpenQuestion } from '@/domain/assistantQuestion'
-import { computeWaveform, MAX_WAVEFORM_VALUE } from '@/domain/attachment'
+import { computeWaveform, isGif, MAX_WAVEFORM_VALUE } from '@/domain/attachment'
 import { fitPreview, formatDuration } from '@/domain/format'
 import { openStreetMapUrl } from '@/domain/location'
 import { type Message } from '@/domain/message'
@@ -314,6 +314,7 @@ export function MessageToolbarFor({
 function MessageItemView({
   roomId,
   message,
+  gifsOff = false,
   isFirstOfGroup,
   onOpenThread,
   onOpenProfile,
@@ -324,6 +325,8 @@ function MessageItemView({
 }: {
   roomId: string
   message: Message
+  /** The owner of the room turned its GIFs off (D145): read by the run. */
+  gifsOff?: boolean
   isFirstOfGroup: boolean
   /** The open yes/no question this message asks: answered from buttons. */
   question?: OpenQuestion | null
@@ -354,7 +357,11 @@ function MessageItemView({
   const navigate = useNavigate()
   const [, setSearchParams] = useSearchParams()
   const display = useDisplayPreferences()
-  const { attachment, thread, replyTo } = message
+  const { thread, replyTo } = message
+  // A GIF of a room that has them off (D145): a notice, never downloaded
+  const isHiddenGif =
+    gifsOff && message.attachment !== null && isGif(message.attachment)
+  const attachment = isHiddenGif ? null : message.attachment
   const preview = useAttachmentPreview(roomId, message.id, attachment)
   const [isViewerOpen, setIsViewerOpen] = useState(false)
 
@@ -598,6 +605,9 @@ function MessageItemView({
       ) : null}
       {question ? (
         <QuestionAnswers roomId={roomId} question={question} />
+      ) : null}
+      {isHiddenGif ? (
+        <Notice title={t('chat.gifHidden')} testId="gif-hidden" />
       ) : null}
       {attachment?.voice && preview !== null ? (
         <VoicePlayer

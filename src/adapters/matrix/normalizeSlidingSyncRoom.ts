@@ -6,6 +6,7 @@ import { isRecord } from '@/domain/json'
 import { type RoomReadState } from '@/domain/readState'
 import {
   computeRoomKind,
+  GIFS_STATE_TYPE,
   PAGE_ROOM_TYPE,
   VOICE_ROOM_TYPE,
   type Room
@@ -58,6 +59,7 @@ export function normalizeSlidingSyncRoom(
   let alias = previous?.room.alias
   let isWorldReadable = previous?.room.isWorldReadable === true
   let isOpenToAll = previous?.room.isOpenToAll === true
+  let gifsOff = previous?.room.gifsOff === true
   let postPowerLevel = previous?.room.postPowerLevel ?? 0
   let defaultUserPowerLevel = previous?.defaultUserPowerLevel ?? 0
   const childRoomIds = new Set(previous?.childRoomIds)
@@ -78,6 +80,8 @@ export function normalizeSlidingSyncRoom(
       isWorldReadable = content.history_visibility === 'world_readable'
     } else if (event.type === 'm.room.join_rules') {
       isOpenToAll = content.join_rule === 'public'
+    } else if (event.type === GIFS_STATE_TYPE) {
+      gifsOff = content.enabled === false
     } else if (event.type === 'm.room.canonical_alias') {
       alias =
         nonEmpty(
@@ -127,6 +131,7 @@ export function normalizeSlidingSyncRoom(
       ...(isEncrypted ? { isEncrypted } : {}),
       ...(isWorldReadable ? { isWorldReadable } : {}),
       ...(isOpenToAll ? { isOpenToAll } : {}),
+      ...(gifsOff ? { gifsOff } : {}),
       kind: computeRoomKind({
         isDirect: data.is_dm ?? previous?.room.kind === 'direct',
         postPowerLevel,

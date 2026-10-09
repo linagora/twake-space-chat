@@ -55,6 +55,11 @@ export interface RoomManagement {
     roomId: string,
     userId: string
   ): Promise<Result<RoomManagementError>>
+  /** Turns the GIFs of the room on or off for every member (D145). */
+  saveRoomGifs(
+    roomId: string,
+    enabled: boolean
+  ): Promise<Result<RoomManagementError>>
   /** Reports the room to the administrators of the homeserver. */
   saveRoomReport(
     roomId: string,

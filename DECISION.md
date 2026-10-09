@@ -2884,3 +2884,25 @@ direct, and Chat writes it to `m.direct` under the inviter, once a session.
   the theme of twake-mui gives every dialog `width: 100%`.
 - `CallInvite` is sized to its content (at least 320 px, or the window less
   its margins), at any width.
+
+## D146. The owner of a channel turns its GIFs off (asked by Clément, 2026-10-09; completes D63)
+
+- A switch « GIFs » in the info of a channel, beside the suggestions of the
+  assistant: every member reads whether GIFs show, only its owner
+  (`isRoomOwner`) turns them off or back on. Never for a direct conversation.
+- The state event `app.twake.chat.gifs` (`{ "enabled": false }`, state key
+  `""`) holds it, read with the room list (`REQUIRED_STATE`, `Room.gifsOff`).
+- Off: no GIF button in the composer, of the room or its threads; a GIF file
+  (`image/gif`) attached, dropped or pasted is refused; every GIF of the
+  room, from the picker or sent as a file by any client, shows as « GIF
+  hidden », never downloaded, out of the albums, the Media tab and the
+  viewer; the GIF picker asks the proxy nothing; a GIF is never forwarded
+  to such a room. A direct conversation ignores the state (it has no
+  switch).
+- Clément chose all GIFs, not only those of the picker: a GIF sent as an
+  `m.image` carries no mark of the picker.
+- Twake Chat only: Synapse refuses nothing, and another client still sends
+  and shows GIFs. The server cannot see the type of a file in an encrypted
+  room anyway.
+- Analytics: `channel_gifs_enabled`, `channel_gifs_disabled`,
+  `channel_gifs_toggle_failed`.

@@ -6,12 +6,14 @@ import { File, Icon } from '@linagora/twake-icons'
 import { List, ListItem, ListItemText, Typography } from '@linagora/twake-mui'
 
 import { openCallInTwakeSpace } from '@/app/twakeSpace'
+import { isGif } from '@/domain/attachment'
 import { type SharedItem, type SharedLink } from '@/domain/sharedContent'
 import { LinkList, LinkRow } from '@/ds/LinkRow/LinkRow'
 import { MediaGrid, MediaTile } from '@/ds/MediaGrid/MediaGrid'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { useLinkPreview } from './LinkPreview'
+import { useGifsOff } from './RoomGifsSection'
 import { RoomImageViewer } from './RoomImageViewer'
 import { useChatApp } from './chatAppContext'
 import { sharedContentQuery } from './queries'
@@ -87,7 +89,12 @@ export function SharedContent({
   const [, setSearchParams] = useSearchParams()
   const { data } = useQuery(sharedContentQuery(app, accountKey, roomId))
   const [viewed, setViewed] = useState<SharedItem | null>(null)
-  const items = data?.[tab] ?? []
+  const gifsOff = useGifsOff(roomId)
+  // The GIFs of a room that has them off (D145) are not shown here either
+  const media = (data?.media ?? []).filter(
+    item => !gifsOff || !isGif(item.attachment)
+  )
+  const items = tab === 'media' ? media : (data?.[tab] ?? [])
 
   if (items.length === 0) {
     return (
@@ -102,7 +109,7 @@ export function SharedContent({
     return (
       <>
         <MediaGrid data-testid="shared-media">
-          {(data?.media ?? []).slice(0, SHOWN).map(item => (
+          {media.slice(0, SHOWN).map(item => (
             <MediaCell
               key={item.messageId}
               roomId={roomId}

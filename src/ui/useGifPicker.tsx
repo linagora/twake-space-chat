@@ -7,6 +7,7 @@ import { useEffect, useState, type ReactElement } from 'react'
 
 import { GifPicker } from '@/ds/GifPicker/GifPicker'
 
+import { useGifsOff } from './RoomGifsSection'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { useI18n } from './useI18n'
@@ -17,7 +18,8 @@ const SEARCH_DELAY_MS = 300
  * The « GIF » button of the composer (D63): a picker of trending GIFs, then
  * the results of the search, all through twake-common-proxy. The GIF picked is sent as an
  * image in the room, or in the thread, answering the reply in progress, which
- * then ends. The button is absent without the proxy, or when it has GIFs off.
+ * then ends. The button is absent without the proxy, when it has GIFs off,
+ * or when the owner of the room turned them off (D145).
  */
 export function useGifPicker(
   roomId: string,
@@ -39,6 +41,7 @@ export function useGifPicker(
   const [sending, setSending] = useState(0)
   const [progress, setProgress] = useState<number | null>(null)
   const gifs = app.gifs
+  const isOff = useGifsOff(roomId)
 
   const { data: searchPlaceholder = null } = useQuery({
     queryKey: ['gifsPlaceholder', accountKey],
@@ -46,7 +49,8 @@ export function useGifPicker(
     queryFn: async () => (await gifs?.searchPlaceholder()) ?? null,
     staleTime: Number.POSITIVE_INFINITY
   })
-  const isEnabled = searchPlaceholder !== null
+  // No GIF asked of the proxy for a room that has them off (D145)
+  const isEnabled = searchPlaceholder !== null && !isOff
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -79,7 +83,7 @@ export function useGifPicker(
 
   const all = pages.data?.pages.flatMap(page => page.results) ?? []
 
-  if (!gifs || !app.messages.sendGif || searchPlaceholder === null) {
+  if (!gifs || !app.messages.sendGif || !isEnabled) {
     return { button: undefined, dialog: null, isSending: false, progress: null }
   }
   const sendGif = app.messages.sendGif

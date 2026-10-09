@@ -348,6 +348,9 @@ export type AnalyticsEvent =
       roomId: string
       errorCode: string
     }
+  | { name: 'channel_gifs_enabled'; roomId: string; input: InputMethod }
+  | { name: 'channel_gifs_disabled'; roomId: string; input: InputMethod }
+  | { name: 'channel_gifs_toggle_failed'; roomId: string; errorCode: string }
   | { name: 'member_removed'; roomId: string; input: InputMethod }
   | { name: 'member_remove_failed'; roomId: string; errorCode: string }
   | {

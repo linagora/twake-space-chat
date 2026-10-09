@@ -277,6 +277,9 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `channel_suggestions_enabled` | The assistant is invited to listen to a channel | `roomId`, `input` |
 | `channel_suggestions_disabled` | The assistant is removed from a channel | `roomId`, `input` |
 | `channel_suggestions_toggle_failed` | | `roomId`, `errorCode` |
+| `channel_gifs_enabled` | The owner of a channel turns its GIFs back on (D145) | `roomId`, `input` |
+| `channel_gifs_disabled` | The owner of a channel turns its GIFs off (D145) | `roomId`, `input` |
+| `channel_gifs_toggle_failed` | | `roomId`, `errorCode` |
 | `member_removed` | Someone is removed | `roomId`, `input` |
 | `member_remove_failed` | | `roomId`, `errorCode` |
 | `room_reported` | A room reported to the administrators of the homeserver; never the reason | `roomId`, `hasReason`: boolean, `input` |

@@ -1,6 +1,12 @@
 import { aRoom } from '@/test/builders'
 
-import { canBeListenedTo, canPost, computeRoomKind, type Room } from './room'
+import {
+  canBeListenedTo,
+  canPost,
+  computeRoomKind,
+  hasGifsOff,
+  type Room
+} from './room'
 
 const makeRoom = (overrides: Partial<Room> = {}): Room =>
   aRoom({ parentSpaceIds: ['!space:twake.app'], ...overrides })
@@ -65,5 +71,13 @@ describe('canBeListenedTo', () => {
   it('is false for a direct chat or an encrypted room', () => {
     expect(canBeListenedTo(makeRoom({ kind: 'direct' }))).toBe(false)
     expect(canBeListenedTo(makeRoom({ isEncrypted: true }))).toBe(false)
+  })
+})
+
+describe('hasGifsOff', () => {
+  it('follows the switch of a channel, never in a direct chat (D145)', () => {
+    expect(hasGifsOff(makeRoom())).toBe(false)
+    expect(hasGifsOff(makeRoom({ gifsOff: true }))).toBe(true)
+    expect(hasGifsOff(makeRoom({ gifsOff: true, kind: 'direct' }))).toBe(false)
   })
 })

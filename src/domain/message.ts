@@ -1,6 +1,6 @@
 import { type AssistantConsent } from './assistantConsent'
 import { type AssistantQuestion } from './assistantQuestion'
-import { type Attachment } from './attachment'
+import { isGif, type Attachment } from './attachment'
 import { type UndecryptableReason } from './encryption'
 import { type Location } from './location'
 import { type NotificationLevel } from './notifications'
@@ -169,9 +169,11 @@ const ALBUM_GAP_MS = 60_000
 const ALBUM_MAX = 10
 
 /** An image on the server, without a thread: it may be part of an album. */
-function isAlbumImage(message: Message): boolean {
+function isAlbumImage(message: Message, hidesGifs: boolean): boolean {
   return (
     message.attachment?.kind === 'image' &&
+    // A GIF of a room that has them off shows as a notice (D145)
+    !(hidesGifs && isGif(message.attachment)) &&
     message.thread === null &&
     message.notice === null &&
     message.undecryptable === null &&
@@ -184,11 +186,13 @@ function isAlbumImage(message: Message): boolean {
  * minute, the same day) make one run, an album; any other message is a run
  * of its own. As the composer sends them (D89), only the first image may
  * answer a message and only the last may carry a caption. `breakBefore`
- * starts a new run, as the first unread.
+ * starts a new run, as the first unread; `hidesGifs` (D145) keeps every GIF
+ * out of an album.
  */
 export function groupAlbums(
   messages: readonly Message[],
-  breakBefore: string | null = null
+  breakBefore: string | null = null,
+  hidesGifs = false
 ): Message[][] {
   const runs: Message[][] = []
   messages.forEach((message, index) => {
@@ -199,10 +203,10 @@ export function groupAlbums(
       previous !== undefined &&
       run.length < ALBUM_MAX &&
       message.id !== breakBefore &&
-      isAlbumImage(previous) &&
+      isAlbumImage(previous, hidesGifs) &&
       previous.text === '' &&
       (previous.replyTo === null || run.length === 1) &&
-      isAlbumImage(message) &&
+      isAlbumImage(message, hidesGifs) &&
       message.replyTo === null &&
       previous.senderId === message.senderId &&
       message.sentAt - previous.sentAt <= ALBUM_GAP_MS &&

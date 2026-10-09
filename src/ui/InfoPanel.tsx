@@ -45,6 +45,7 @@ import { PageSettings } from './PageSettings'
 import { PersonAvatar } from './PersonAvatar'
 import { PinnedMessages } from './PinnedMessages'
 import { ReasonDialog } from './ReasonDialog'
+import { useGifsSection } from './RoomGifsSection'
 import { RoomMembers } from './RoomMembers'
 import { RoomSearch } from './RoomSearch'
 import { RoomSettings } from './RoomSettings'
@@ -119,6 +120,7 @@ export function InfoPanel({
   const [dateAnchor, setDateAnchor] = useState<HTMLElement | null>(null)
   const myBot = useMyBot()
   const suggestionsSection = useSuggestionsSection(roomId)
+  const gifsSection = useGifsSection(roomId)
   const { data: permissions } = useQuery(
     permissionsQuery(app, accountKey, roomId)
   )
@@ -325,7 +327,8 @@ export function InfoPanel({
                   }
                 ]
               : []),
-            ...(suggestionsSection ? [suggestionsSection] : [])
+            ...(suggestionsSection ? [suggestionsSection] : []),
+            ...(gifsSection ? [gifsSection] : [])
           ]}
         />
       </DetailHero>

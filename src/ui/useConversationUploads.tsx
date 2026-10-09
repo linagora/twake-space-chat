@@ -4,6 +4,7 @@ import { LinearProgress } from '@linagora/twake-mui'
 
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 
+import { useGifsOff } from './RoomGifsSection'
 import { useAttachmentSender } from './useAttachmentSender'
 import { useDrivePicker } from './useDrivePicker'
 import { useGifPicker } from './useGifPicker'
@@ -52,9 +53,18 @@ export function useConversationUploads({
     reply
   )
   const gif = useGifPicker(roomId, threadId, report, reply)
+  const gifsOff = useGifsOff(roomId)
   const attach = (files: readonly File[]): void => {
-    onSending?.()
-    attachments.send(files)
+    // A room with its GIFs off (D145) refuses a GIF file too
+    const allowed = gifsOff
+      ? files.filter(file => file.type !== 'image/gif')
+      : files
+    if (allowed.length > 0) {
+      onSending?.()
+      attachments.send(allowed)
+    }
+    // After the send, which clears the problem shown
+    if (allowed.length < files.length) report(t('info.gifs.off'))
   }
   const drive = useDrivePicker(roomId, attach, isReady)
   // A file or a GIF going out: they share the progress bar
