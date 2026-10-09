@@ -53,6 +53,7 @@ function CommonSettingsLink(): ReactElement | null {
   return (
     <Link
       href={app.settings.commonSettingsUrl}
+      underline="always"
       target="_blank"
       rel="noreferrer noopener"
       onClick={() => {
