@@ -2944,3 +2944,17 @@ bot_clement » in the list, with the initials of both.
   list's mark, or a member some request brought in). The list marks a room
   without a name only: Synapse sends the heroes of a named one on a change
   of members, never when it first sends it, so its mark would come and go.
+
+## D149. In Twake Space, an empty conversation is drawn as the empty states of Space (made by Théo, 2026-10-09; PR 305; updates D82 and D100)
+
+Inside Twake Space (`/embed/`), an empty conversation no longer shows the
+mascot card: it shows the empty state of the Figma of Twake Space
+(`ds/EmptyState`): the chat illustration (`/images/empty-chat.svg`) and
+« There are no messages in this chat yet » (`chat.emptyEmbed`), centred
+over the conversation. It has no hint and is no button there: a press no
+longer puts the caret in the composer, just below. An empty broadcast
+channel shows its title « Channel "…" is created » and its buttons (invite
+followers, copy the public link, D112) in the same layout, without the date
+of D82 nor the explainer of D100. The standalone app keeps its mascot card
+(D82 and D100 for a broadcast channel). This settles the question of the
+mascot of the empty embed asked to the designers.
