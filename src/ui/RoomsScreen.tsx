@@ -264,7 +264,7 @@ function RoomScreen({
 /**
  * A path of Chat inside the frame of Twake Space: the frame keeps its one
  * room (D39). Another room opens in a tab of Chat, as Space cannot be asked
- * to show it; any other path goes back to the room. Renders nothing.
+ * to show it; any other path goes back to the room (D144). Renders nothing.
  */
 function StayInFrame({ back }: { back: string }): null {
   const { pathname, search } = useLocation()
@@ -281,10 +281,15 @@ function StayInFrame({ back }: { back: string }): null {
       void navigate(back, { replace: true })
       return
     }
-    const isRoute = /^\/(rooms|new)\//.test(pathname)
-    void navigate(isRoute ? `/embed${pathname}${search}` : back, {
-      replace: true
-    })
+    // The room of the frame keeps the id Space framed, never that of its
+    // General: Space would read another resource and load the frame again
+    const to =
+      targetId !== null
+        ? `/embed/rooms/${encodeURIComponent(frameRoom)}${search}`
+        : pathname.startsWith('/new/')
+          ? `/embed${pathname}${search}`
+          : back
+    void navigate(to, { replace: true })
   }, [pathname, search, back, frameRoom, shownRoom, navigate])
   return null
 }

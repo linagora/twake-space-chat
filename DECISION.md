@@ -1222,10 +1222,9 @@ frames (twake-space#227, #238); the contract comes from the published
 - `/embed/overlay.html` is an empty page of Chat's origin, which Twake Space
   frames next to the frame of the app (nginx serves the file, not the app).
   The dialogs render into it (D111).
-- To decide: a link to another room leaves `/embed/rooms/<id>`, so Twake
-  Space sees another resource and brings the frame back. D39 said such links
-  open the full Chat inside the frame; in embed mode that is an open
-  question, and the links stay as they are.
+- A link to another room would leave `/embed/rooms/<id>`, so Twake Space
+  would see another resource and bring the frame back: it opens in a tab of
+  Chat (D144).
 - `twake-embed:fullscreen` for calls goes through `connection.fillPage`,
   from `@linagora/twake-embed@1.1.0` (twake-libs#9; D47).
 
@@ -2876,4 +2875,5 @@ direct, and Chat writes it to `m.direct` under the inviter, once a session.
 - A page loaded under `/embed/` never leaves it (`StayInFrame` in
   `RoomsScreen`). A link to another room opens it in a new tab of Chat:
   Space cannot be asked to show a room. Any other path of Chat goes back to
-  the room of the frame.
+  the room of the frame, under the id Space framed (never that of its
+  General: Space would read another resource and load the frame again).
