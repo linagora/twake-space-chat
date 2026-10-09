@@ -2966,3 +2966,17 @@ message (`ds/MessageToolbar` `MessageToolbarMenu`), below the button: same
 dense items, rounded rows, icon column kept for every label (only « Leave »
 has one). Without the toolbar of the quick actions, the keyboard starts on
 its first item.
+
+## D151. The commands of the creator of the platform are offered to everyone (asked in cozy-apps #287, 2026-10-09; completes D27 and D96)
+
+- The creator of the platform (`ASSISTANT_CREATOR_USER_ID`, D96) is the bot
+  every user talks to about their assistant: `/newbot`, `/mybot`, `/rename`,
+  `/delete`, `/recover`, `/help`. The harness announces these commands in
+  its rooms (MSC4332), as the creator, with the words of its help.
+- The composer offers them after « / » to every user, as it offers those of
+  the user's own bot (`offersCommandsOf`), and sends one as `!delete` with
+  the MSC4332 content, which the creator reads. Before, Chat refused
+  `/delete` as a command nobody knows, and only `//delete` reached it.
+- The commands of any other bot stay offered to its owner only (D27).
+- Once it announces commands, the creator is a bot for Chat: its messages
+  and its profile get the « Bot » badge.

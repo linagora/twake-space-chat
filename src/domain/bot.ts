@@ -32,7 +32,7 @@ export function botIdOf(userId: string): string {
 /**
  * Whether a bot belongs to the user: the one ToM gave them, or, without
  * ToM, the one named after them. The commands of a bot are offered to its
- * owner only.
+ * owner only, those of the creator to everyone (`offersCommandsOf`).
  */
 export function ownsBot(
   ownUserId: string,
@@ -40,4 +40,19 @@ export function ownsBot(
   myBotUserId: string | null
 ): boolean {
   return botUserId === (myBotUserId ?? botIdOf(ownUserId))
+}
+
+/**
+ * Whether the composer offers the commands of a bot to the user (D151):
+ * those of their own bot, and those of the creator of the platform
+ * (`ASSISTANT_CREATOR_USER_ID`), which every user talks to to make theirs.
+ * A null `creatorId`: no creator.
+ */
+export function offersCommandsOf(
+  ownUserId: string,
+  botUserId: string,
+  myBotUserId: string | null,
+  creatorId: string | null
+): boolean {
+  return botUserId === creatorId || ownsBot(ownUserId, botUserId, myBotUserId)
 }

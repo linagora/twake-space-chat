@@ -108,7 +108,9 @@ point) are in `DECISION.md`: read it first.
   of ToM (`Encryption.saveTrustedDevice`). When its devices or identity
   change, `watchMyAssistantKeys` (in `LiveUpdates`) asks ToM again and
   trusts, and approves, only what ToM attests. The owner of a room invites
-  it; the commands of a bot are offered to its owner only.
+  it; the commands of a bot are offered to its owner only, and those of the
+  creator of the platform (`ASSISTANT_CREATOR_USER_ID`) to everyone (D151,
+  `offersCommandsOf`).
   « Ask my assistant » (message menu, D74) sends one message to that room as a
   quote marked with its author and room (`makeAskAssistant`), never as words
   of the owner.
