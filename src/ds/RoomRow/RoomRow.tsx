@@ -7,6 +7,7 @@ import { type ReactElement, type ReactNode } from 'react'
 import { Apps, Check, FromUser, Icon } from '@linagora/twake-icons'
 import { Box, ListItemButton, Typography, useTheme } from '@linagora/twake-mui'
 
+import { AssistantMark } from '@/ds/AssistantMark/AssistantMark'
 import { Highlight } from '@/ds/Highlight/Highlight'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { InlineMarkdown } from '@/ds/InlineMarkdown/InlineMarkdown'
@@ -57,6 +58,8 @@ export interface RoomRowProps {
   tick?: { isRead: boolean; label: string }
   /** The room is muted: a crossed-out speaker beside the name, named so. */
   mutedLabel?: string
+  /** An assistant was brought in: its mark beside the name, named so. */
+  assistantLabel?: string
   unreadCount: number
   /** Someone named the user: the badge shows « @ » in red. */
   hasMention: boolean
@@ -217,6 +220,7 @@ export function RoomRow({
   preview,
   tick,
   mutedLabel,
+  assistantLabel,
   unreadCount,
   hasMention,
   isSelected,
@@ -382,8 +386,8 @@ export function RoomRow({
               minWidth: 0,
               // Read: plain; something unread: bold, told apart at a glance
               fontWeight: isUnread ? 700 : 400,
+              // Its marks right of it, the badge pushed right on its own
               ...(isDense && {
-                flex: 1,
                 alignSelf: 'center',
                 color: isSelected ? 'primary.dark' : undefined
               })
@@ -391,6 +395,12 @@ export function RoomRow({
           >
             <Highlight text={name} query={query} />
           </Typography>
+          {assistantLabel ? (
+            <AssistantMark
+              label={assistantLabel}
+              data-testid="room-assistant"
+            />
+          ) : null}
           {mutedLabel ? (
             <Box
               component="span"

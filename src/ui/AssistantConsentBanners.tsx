@@ -6,6 +6,7 @@ import { Alert, Button } from '@linagora/twake-mui'
 import {
   assistantConsentStatus,
   peopleOf,
+  presentRequest,
   type AssistantConsent
 } from '@/domain/assistantConsent'
 import { type RoomMemberDetail } from '@/domain/roomManagement'
@@ -79,11 +80,7 @@ export function AssistantConsentBanners({
   })
 
   // An assistant at work here, brought in by a request of its owner
-  const present = consent.requests.find(request =>
-    members.some(
-      member => member.userId === request.assistantId && !member.isInvited
-    )
-  )
+  const present = presentRequest(consent, members)
   const failure = remove.error
 
   return (

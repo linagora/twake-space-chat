@@ -36,6 +36,11 @@ export interface Room {
   isWorldReadable?: boolean
   /** Anyone may join it (`m.room.join_rules` `public`). */
   isOpenToAll?: boolean
+  /**
+   * The assistant of a member was brought in (D132): a mark beside its name.
+   * Absent from a list kept by an older session.
+   */
+  hasAssistant?: boolean
   /** When it was made (its `m.room.create`); absent from an older list. */
   createdAt?: number
   /**

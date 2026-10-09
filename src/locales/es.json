@@ -80,7 +80,8 @@
     "orderChoice": {
       "recent": "Más recientes primero"
     },
-    "recent": "Recientes"
+    "recent": "Recientes",
+    "hasAssistant": "Asistente presente"
   },
   "chat": {
     "composer": "Mensaje de texto",

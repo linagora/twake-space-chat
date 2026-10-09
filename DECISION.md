@@ -2923,3 +2923,24 @@ direct, and Chat writes it to `m.direct` under the inviter, once a session.
 - Without ToM nothing changes; with it the field reads « Search a
   conversation or a contact ».
 - Analytics: the existing `contacts_searched` and `direct_room_created`.
+
+## D148. An assistant brought into a conversation keeps its name and shows as a mark (asked by Clément, 2026-10-09; completes D132)
+
+Once the assistant of a member came into a conversation without a name,
+Chat named it « Michel and bot_clement » in the header, « Michel,
+bot_clement » in the list, with the initials of both.
+
+- A room without a name is named after its people only: no bot
+  (`BOT_ID_PATTERN` or announced commands) in the name nor in the picture
+  (`peopleRoomName`, the `roomNameGenerator` of the SDK, named again once
+  the SDK stores the room; the `heroes` of sliding sync for the list). The
+  name reads as the SDK's (« Anna and Zoe », « Anna and 3 others »), the
+  members not loaded yet counted; the picture is the one person's only
+  once every member is loaded.
+- The assistant shows as its mark (`ds/AssistantMark`) right of the name,
+  in the list (`Room.hasAssistant`, an `@bot_` among the joined `heroes`,
+  beside a person: never in the conversation with one's own assistant, nor
+  while it is only invited) and in the header of the open conversation (the
+  list's mark, or a member some request brought in). The list marks a room
+  without a name only: Synapse sends the heroes of a named one on a change
+  of members, never when it first sends it, so its mark would come and go.
