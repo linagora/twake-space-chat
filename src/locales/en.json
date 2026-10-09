@@ -289,8 +289,8 @@
     },
     "gifs": {
       "title": "GIFs",
-      "on": "Members can send GIFs here, and they show in the conversation.",
-      "off": "GIFs are turned off in this channel: they are not sent or shown."
+      "on": "GIFs show in this channel.",
+      "off": "GIFs are turned off in this channel: Twake Chat neither sends nor shows them."
     },
     "membersTab": "Members",
     "report": "Report room",

@@ -2903,6 +2903,9 @@ direct, and Chat writes it to `m.direct` under the inviter, once a session.
   `m.image` carries no mark of the picker.
 - Twake Chat only: Synapse refuses nothing, and another client still sends
   and shows GIFs. The server cannot see the type of a file in an encrypted
-  room anyway.
+  room anyway. The public web page of the room (D112, ToM) still shows
+  them. The texts of the switch say so (« Twake Chat neither sends nor
+  shows them ») and never promise who may post: a follower of a broadcast
+  reads them too.
 - Analytics: `channel_gifs_enabled`, `channel_gifs_disabled`,
   `channel_gifs_toggle_failed`.
