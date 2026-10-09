@@ -57,7 +57,16 @@ export class TwakeDrivePicker implements DrivePicker {
       },
       ['GET']
     )
-    const started = intent.start(container)
+    // cozy-interapp sizes `container` as the picker asks (`resize`)
+    const started = intent.start(container, {
+      onReadyToUse: options.onReady,
+      onShowCross: () => {
+        options.onCloseButton(true)
+      },
+      onHideCross: () => {
+        options.onCloseButton(false)
+      }
+    })
     this.#started = started
     const result = await started
     this.#started = null

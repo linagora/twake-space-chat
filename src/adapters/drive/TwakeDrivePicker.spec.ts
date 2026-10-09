@@ -1,4 +1,6 @@
 /** @jest-environment jsdom */
+import { waitFor } from '@testing-library/react'
+
 import { TwakeDrivePicker } from './TwakeDrivePicker'
 import { WorkplaceStack } from './WorkplaceStack'
 import { sso, stackAnswer, TOKEN_EXCHANGE } from './testing'
@@ -43,7 +45,9 @@ describe('TwakeDrivePicker', () => {
       picker.pick(document.createElement('div'), {
         attachLabel: 'Attach',
         theme: 'light',
-        maxFileSize: 1
+        maxFileSize: 1,
+        onReady: jest.fn(),
+        onCloseButton: jest.fn()
       })
     ).rejects.toThrow('not_signed_in')
   })
@@ -77,27 +81,46 @@ describe('TwakeDrivePicker.pick', () => {
       new WorkplaceStack('https://{workplaceFqdn}', sso, 'alice')
     )
     const intents = await import('cozy-interapp')
+    let startOptions:
+      | {
+          onReadyToUse?: () => void
+          onShowCross?: () => void
+          onHideCross?: () => void
+        }
+      | undefined
+    // The last intent stays open, until the picker is stopped
+    const next = { isLeftOpen: false }
+    const stop = jest.fn()
     const create = jest
       .spyOn(intents.default.prototype, 'create')
 
       .mockImplementation(() => {
         const started = Object.assign(
-          Promise.resolve([
-            {
-              name: 'a.pdf',
-              mimeType: 'application/pdf',
-              downloadLink: 'https://alice.twake.app/files/downloads/x'
-            }
-          ]),
-          { stop: () => undefined }
+          next.isLeftOpen
+            ? new Promise(() => undefined)
+            : Promise.resolve([
+                {
+                  name: 'a.pdf',
+                  mimeType: 'application/pdf',
+                  downloadLink: 'https://alice.twake.app/files/downloads/x'
+                }
+              ]),
+          { stop }
         )
-        return Object.assign(Promise.resolve(), { start: () => started })
+        return Object.assign(Promise.resolve(), {
+          start: (_element: HTMLElement, given?: typeof startOptions) => {
+            startOptions = given
+            return started
+          }
+        })
       })
     try {
       const options = {
         attachLabel: 'Attach',
         theme: 'light' as const,
-        maxFileSize: 1
+        maxFileSize: 1,
+        onReady: jest.fn(),
+        onCloseButton: jest.fn()
       }
       const files = await picker.pick(document.createElement('div'), options)
       await picker.pick(document.createElement('div'), options)
@@ -114,6 +137,21 @@ describe('TwakeDrivePicker.pick', () => {
         expect.objectContaining({ sharingLink: null, multiple: true }),
         ['GET']
       )
+      // The messages of the picker reach the dialog
+      startOptions?.onReadyToUse?.()
+      startOptions?.onShowCross?.()
+      startOptions?.onHideCross?.()
+      expect(options.onReady).toHaveBeenCalledTimes(1)
+      expect(options.onCloseButton.mock.calls).toEqual([[true], [false]])
+
+      // Closed by the user: the intent stops, and its listener with it
+      next.isLeftOpen = true
+      void picker.pick(document.createElement('div'), options)
+      await waitFor(() => {
+        expect(create).toHaveBeenCalledTimes(3)
+      })
+      picker.stop()
+      expect(stop).toHaveBeenCalledTimes(1)
     } finally {
       global.fetch = realFetch
       create.mockRestore()

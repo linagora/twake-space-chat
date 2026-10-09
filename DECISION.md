@@ -1518,8 +1518,11 @@ drawn by Chat. Twake Mail serves a Cozy intent, `CREATE io.cozy.mails`
   shown with cozy-interapp in a dialog of Chat (the one of the Drive
   picker), kept over every screen.
 - Data `{ to }`; Mail answers sent, kept as a draft, or cancelled, said in a
-  snackbar. Mail draws its own title and close button, as Drive does: the
-  dialog draws none.
+  snackbar. Mail draws its own title and close button: the dialog draws
+  none. For the Drive picker, the dialog shows its close button while
+  Drive loads, on an error, or on `showCross` (until `hideCross`); once
+  ready, Drive keeps its own. Both take 900 × 800, or the size the service
+  asks for (`resize`), within the screen.
 - A tab as before inside Twake Space, without the Twake SSO in the page,
   without the stack or without `TWAKE_MAIL_URL`; when the intent fails, a
   snackbar with a link to Twake Mail.

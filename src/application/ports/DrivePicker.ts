@@ -5,6 +5,10 @@ export interface DrivePickOptions {
   theme: 'light' | 'dark'
   /** Files over it cannot be picked (the upload limit of the homeserver). */
   maxFileSize: number
+  /** The picker is ready to use: it shows its own close button. */
+  onReady: () => void
+  /** The picker asks for the close button of the dialog, or gives it up. */
+  onCloseButton: (isShown: boolean) => void
 }
 
 /**
