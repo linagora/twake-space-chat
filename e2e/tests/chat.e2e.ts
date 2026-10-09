@@ -354,19 +354,25 @@ test('a new message shows to a reader at the bottom; one who went up is told how
   // A little way up, reading: a new message leaves the reader there
   await scrollTo(60)
   expect(await fromBottom()).toBe(60)
+  // Away from the bottom, the way back shows before any new message
+  await expect(jump).toHaveAccessibleName('Jump to latest')
   await bobSays(roomId, 'while reading')
   await expect(timeline).toContainText('while reading')
   const stayed = await fromBottom()
   expect(stayed).toBeGreaterThan(60)
   await expect(jump).toBeVisible()
-  await expect(jump).toHaveAccessibleName('1 new message, go down to it')
+  await expect(jump).toHaveAccessibleName(
+    'Jump to latest, 1 new message, go down to it'
+  )
 
   // Further up: the count grows, the reader stays
   await scrollTo(1500)
   await bobSays(roomId, 'while away')
   await expect(timeline).toContainText('while away')
   expect(await fromBottom()).toBeGreaterThan(1500)
-  await expect(jump).toHaveAccessibleName('2 new messages, go down to them')
+  await expect(jump).toHaveAccessibleName(
+    'Jump to latest, 2 new messages, go down to them'
+  )
 
   // The button goes down to them, and goes away
   await jump.click()

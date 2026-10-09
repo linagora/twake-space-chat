@@ -1,0 +1,65 @@
+/** @jest-environment jsdom */
+import { fireEvent, screen } from '@testing-library/react'
+import { createRef } from 'react'
+
+import { renderWithTheme } from '@/test/renderWithTheme'
+
+import { Timeline } from './Timeline'
+
+function renderTimeline(count: number | null, onClick = jest.fn()): void {
+  renderWithTheme(
+    <Timeline
+      label="Messages"
+      scroller={createRef()}
+      atBottom={{ current: count === null }}
+      newBelow={
+        count === null
+          ? undefined
+          : {
+              label: 'Jump to latest',
+              count,
+              countLabel: `${String(count)} new messages, go down to them`,
+              onClick
+            }
+      }
+    >
+      <p>hello</p>
+    </Timeline>
+  )
+}
+
+describe('Timeline', () => {
+  // jsdom lays nothing out
+  beforeAll(() => {
+    globalThis.ResizeObserver = class {
+      observe = jest.fn()
+      unobserve = jest.fn()
+      disconnect = jest.fn()
+    }
+  })
+
+  it('has no way down for a reader at the bottom', () => {
+    renderTimeline(null)
+
+    expect(screen.queryByTestId('jump-to-latest')).toBeNull()
+  })
+
+  it('shows the way down to a reader who went up, before any new message', () => {
+    const onClick = jest.fn()
+    renderTimeline(0, onClick)
+
+    const jump = screen.getByRole('button', { name: 'Jump to latest' })
+    fireEvent.click(jump)
+    expect(onClick).toHaveBeenCalledTimes(1)
+  })
+
+  it('counts the messages that came below', () => {
+    renderTimeline(3)
+
+    expect(
+      screen.queryByRole('button', {
+        name: 'Jump to latest, 3 new messages, go down to them'
+      })
+    ).not.toBeNull()
+  })
+})

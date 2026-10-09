@@ -10,9 +10,8 @@ import {
   useRef
 } from 'react'
 
-import { Badge, Box } from '@linagora/twake-mui'
+import { Badge, Box, Button } from '@linagora/twake-mui'
 
-import { IconAction } from '../IconAction/IconAction'
 import { LiveStatus } from '../LiveStatus/LiveStatus'
 import { ExpandMore } from '../icons'
 import { wallpaper } from '../wallpaper'
@@ -32,8 +31,16 @@ export interface TimelineProps {
    */
   atBottom: RefObject<boolean>
   onScroll?: (isAtBottom: boolean) => void
-  /** Messages that came below a reader who went up: a button goes down. */
-  newBelow?: { count: number; label: string; onClick: () => void }
+  /**
+   * A reader who went up: a button goes down. Once messages came below, it
+   * shows their count and `countLabel` joins its name.
+   */
+  newBelow?: {
+    label: string
+    count: number
+    countLabel: string
+    onClick: () => void
+  }
   /**
    * The last message received, said by screen readers (« bob: hello »):
    * only it, not the page of older ones a scroll back loads.
@@ -150,27 +157,46 @@ export function Timeline({
         </Box>
         <LiveStatus text={announcement ?? ''} />
       </Box>
-      {newBelow && newBelow.count > 0 ? (
-        <Box sx={{ position: 'absolute', right: 16, bottom: 16 }}>
+      {/* The pill of the Feed of Twake Space */}
+      {newBelow ? (
+        <Box
+          sx={{
+            position: 'absolute',
+            bottom: 16,
+            left: '50%',
+            transform: 'translateX(-50%)'
+          }}
+        >
           <Badge
             badgeContent={newBelow.count}
             max={99}
             color="primary"
             // The name of the button says it
             slotProps={{ badge: { 'aria-hidden': true } }}
+            // Apart from the pill, of the same colour
+            sx={theme => ({
+              '& .MuiBadge-badge': {
+                border: `2px solid ${theme.vars.palette.background.paper}`
+              }
+            })}
           >
-            <IconAction
-              label={newBelow.label}
+            <Button
+              size="small"
+              // The name starts with what the pill says (WCAG 2.5.3)
+              aria-label={
+                newBelow.count > 0
+                  ? `${newBelow.label}, ${newBelow.countLabel}`
+                  : undefined
+              }
               data-testid="jump-to-latest"
+              startIcon={
+                <ExpandMore width={16} height={16} fill="currentColor" />
+              }
               onClick={newBelow.onClick}
-              sx={theme => ({
-                bgcolor: theme.vars.palette.background.paper,
-                boxShadow: theme.vars.shadows[2],
-                '&:hover': { bgcolor: theme.vars.palette.background.paper }
-              })}
+              sx={{ boxShadow: 2 }}
             >
-              <ExpandMore width={24} height={24} fill="currentColor" />
-            </IconAction>
+              {newBelow.label}
+            </Button>
           </Badge>
         </Box>
       ) : null}
