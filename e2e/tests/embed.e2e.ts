@@ -3,7 +3,13 @@ import { credentials, expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { signIn } from './flows'
-import { bobSays, createRoom, putInSpace } from './rooms'
+import {
+  aliceBroadcastBobJoined,
+  bobRoomAliceJoined,
+  bobSays,
+  createRoom,
+  putInSpace
+} from './rooms'
 import { FRAME, OVERLAY, SPACE_PAGE, spacePage } from './space'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
@@ -630,5 +636,55 @@ addEventListener('message', event => {
   await expect(browser.locator('body')).toHaveAttribute(
     'data-resource',
     otherSpaceId
+  )
+})
+
+test('in Twake Space, an empty conversation shows the empty state of Space (D149)', async fixtures => {
+  const { app, browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const discussion = await bobRoomAliceJoined(`Embed empty ${stamp}`)
+  const broadcastName = `Embed empty broadcast ${stamp}`
+  const broadcast = await aliceBroadcastBobJoined(broadcastName)
+  let framed = discussion
+  await browser.route(`**${SPACE_PAGE}`, route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      body: spacePage(framed)
+    })
+  )
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  // A discussion: the illustration and one line, no mascot
+  await app.open(SPACE_PAGE)
+  const chat = browser.frameLocator('iframe[title="Chat"]')
+  const empty = chat.getByTestId('empty-conversation')
+  // The illustration of Space, never the mascot of the app
+  const illustration = chat.locator('[data-testid="empty-conversation"] img')
+  await expect(empty).toContainText('There are no messages in this chat yet', {
+    timeout: 30_000
+  })
+  await expect(illustration).toHaveCount(1)
+  await expect(illustration).toHaveAttribute('src', '/images/empty-chat.svg')
+  await expect(empty).not.toContainText('Send a message or tap the greeting')
+  // Over the conversation only: the composer still takes the pointer
+  await chat.getByTestId('composer-input').click()
+  await expectNoAxeViolations(browser)
+
+  // A broadcast channel: its title and its buttons, without the date (D82)
+  // nor the explainer (D100) of the app
+  framed = broadcast
+  await app.open(SPACE_PAGE)
+  await expect(empty).toContainText(`Channel "${broadcastName}" is created`, {
+    timeout: 30_000
+  })
+  await expect(illustration).toHaveCount(1)
+  await expect(illustration).toHaveAttribute('src', '/images/empty-chat.svg')
+  await expect(empty.getByTestId('invite-followers')).toBeVisible()
+  await expect(empty.getByTestId('empty-public-link')).toBeVisible()
+  await expect(empty).not.toContainText(/\d{2}\/\d{2}\/\d{2}/)
+  await expect(empty).not.toContainText(
+    'Only the owner and moderators post in it'
   )
 })
