@@ -103,7 +103,15 @@ export function CallInvite({
       slotProps={{
         paper: {
           'data-testid': testId,
-          sx: { borderRadius: '24px', minWidth: 320, px: 4, py: 5 }
+          // Sized to its content: the theme gives every dialog the whole
+          // width, which fills a narrow window (split screen)
+          sx: {
+            borderRadius: '24px',
+            width: 'auto',
+            minWidth: 'min(320px, calc(100% - 32px))',
+            px: 4,
+            py: 5
+          }
         } as object
       }}
     >
