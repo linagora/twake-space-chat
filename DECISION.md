@@ -2829,3 +2829,12 @@ stays: it turns the listener off for every member.
   the listener on its own (D113); an encrypted room, direct or channel, only
   once someone asks and every other member accepts (D132). The encrypted
   channels follow in the harness and in Chat.
+
+## D141. A conversation joined from an invitation to a direct one is direct (asked by Clément, 2026-10-09)
+
+A direct conversation accepted by another client, or before Chat wrote
+`m.direct` on accepting, could miss from the `m.direct` of the invitee: Chat
+read it as a group of two, without « Invite my assistant » (D132), seen
+with four conversations of Clément on the dev cluster. A joined room whose
+own membership replaced an invitation with `is_direct` now reads as
+direct, and Chat writes it to `m.direct` under the inviter, once a session.

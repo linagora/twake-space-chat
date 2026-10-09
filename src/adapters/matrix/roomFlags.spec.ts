@@ -1,9 +1,10 @@
-import { type MatrixClient } from 'matrix-js-sdk'
+import { MatrixEvent, type MatrixClient } from 'matrix-js-sdk'
 
 import { DEFAULT_SETTINGS } from '@/domain/notifications'
 
 import {
   readDirectRooms,
+  readInvitedAsDirect,
   readNotificationLevel,
   readNotificationSettings,
   readRoomTag
@@ -148,5 +149,33 @@ describe('readDirectRooms', () => {
       readDirectRooms(clientWith({ '@a:t': 'oops', '@b:t': ['!1:t', 3] }))
     ).toEqual({ '@a:t': [], '@b:t': ['!1:t'] })
     expect(readDirectRooms(clientWith(undefined))).toEqual({})
+  })
+})
+
+describe('readInvitedAsDirect', () => {
+  const me = '@me:t'
+  const roomWith = (roomId: string, event: object): object => ({
+    roomId,
+    getMember: () => ({ events: { member: new MatrixEvent(event) } })
+  })
+  const join = (prev: object, prevSender = '@bob:t'): object => ({
+    type: 'm.room.member',
+    state_key: me,
+    content: { membership: 'join' },
+    unsigned: { prev_content: prev, prev_sender: prevSender }
+  })
+
+  it('finds the rooms joined from an invitation to a direct conversation, by inviter', () => {
+    // eslint-disable-next-line no-restricted-syntax -- a stub of the two calls used
+    const client = {
+      getUserId: () => me,
+      getRooms: () => [
+        roomWith('!dm:t', join({ membership: 'invite', is_direct: true })),
+        roomWith('!group:t', join({ membership: 'invite' })),
+        roomWith('!self:t', join({ membership: 'invite', is_direct: true }, me))
+      ]
+    } as unknown as MatrixClient
+
+    expect([...readInvitedAsDirect(client)]).toEqual([['!dm:t', '@bob:t']])
   })
 })

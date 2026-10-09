@@ -42,6 +42,7 @@ import {
   MARKED_UNREAD_TYPES,
   MATRIX_TAGS,
   readDirectRooms,
+  readInvitedAsDirect,
   readNotificationLevel,
   readRoomTag
 } from './roomFlags'
@@ -167,7 +168,38 @@ export class MatrixRoomListReader implements RoomList {
   }
 
   directRoomIds(): Set<string> {
-    return new Set(Object.values(readDirectRooms(this.#client)).flat())
+    const direct = readDirectRooms(this.#client)
+    const ids = new Set(Object.values(direct).flat())
+    const missing = [...readInvitedAsDirect(this.#client)].filter(
+      ([roomId]) => !ids.has(roomId)
+    )
+    for (const [roomId] of missing) ids.add(roomId)
+    if (missing.length > 0) this.#repairDirect(direct, missing)
+    return ids
+  }
+
+  /** Rooms already written to m.direct this session, or being written. */
+  readonly #repaired = new Set<string>()
+
+  /**
+   * Writes to m.direct the direct rooms another client accepted without it,
+   * so that every client of the user sees them as conversations.
+   */
+  #repairDirect(
+    direct: Record<string, string[]>,
+    missing: readonly (readonly [string, string])[]
+  ): void {
+    const fresh = missing.filter(([roomId]) => !this.#repaired.has(roomId))
+    if (fresh.length === 0) return
+    const next = { ...direct }
+    for (const [roomId, inviter] of fresh) {
+      this.#repaired.add(roomId)
+      next[inviter] = [...(next[inviter] ?? []), roomId]
+    }
+    // ponytail: not retried this session when the write fails; read as direct anyway
+    void this.#client
+      .setAccountData(EventType.Direct, next)
+      .catch(() => undefined)
   }
 
   fetchSpaceRooms(spaceId: string): Promise<readonly Room[]> {
