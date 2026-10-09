@@ -1,8 +1,36 @@
+import {
+  AiText,
+  Discuss,
+  Expand,
+  Globe,
+  Hand,
+  Icon,
+  List,
+  Narrow,
+  Work
+} from '@linagora/twake-icons'
+
 import { SCRIBE_OPTIONS, type ScribePrompt } from '@/domain/scribe'
 import { type ComposerProps } from '@/ds/Composer/Composer'
+import { Smiley } from '@/ds/icons'
 
 import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
+
+// The options of the menus; any other shows the AI text icon
+const OPTION_ICONS: Partial<Record<string, typeof AiText>> = {
+  'make-shorter': Narrow,
+  'expand-context': Expand,
+  emojify: Smiley,
+  'transform-to-bullets': List,
+  'change-tone-professional': Work,
+  'change-tone-casual': Discuss,
+  'change-tone-polite': Hand,
+  'translate-french': Globe,
+  'translate-english': Globe,
+  'translate-russian': Globe,
+  'translate-vietnamese': Globe
+}
 
 /**
  * The Scribe of the composer (D53): an option rewrites the text being
@@ -26,6 +54,7 @@ export function useScribe(
     optionsLabel: t('scribe.options'),
     options: SCRIBE_OPTIONS,
     labelFor: name => t(`scribe.option.${name}`),
+    iconFor: name => <Icon icon={OPTION_ICONS[name] ?? AiText} />,
     onPick: async (name, text) => {
       // One of the options above
       const prompt = name as ScribePrompt

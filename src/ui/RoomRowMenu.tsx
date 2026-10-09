@@ -1,6 +1,17 @@
 import { useState, type ReactElement } from 'react'
 
-import { Dots, Icon, Logout } from '@linagora/twake-icons'
+import {
+  CheckSquare,
+  Dots,
+  Down,
+  Eye,
+  EyeClosed,
+  Icon,
+  Logout,
+  Star,
+  StarOutline,
+  Up
+} from '@linagora/twake-icons'
 import { Alert, Snackbar } from '@linagora/twake-mui'
 
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
@@ -76,6 +87,7 @@ export function RoomRowMenu({
         items={[
           {
             label: unread ? t('rooms.markRead') : t('rooms.markUnread'),
+            icon: <Icon icon={unread ? Eye : EyeClosed} size={16} />,
             'data-testid': unread ? 'mark-read' : 'mark-unread',
             onClick: () => {
               run(
@@ -90,6 +102,9 @@ export function RoomRowMenu({
               tag === 'favourite'
                 ? t('rooms.removeFavourite')
                 : t('rooms.addFavourite'),
+            icon: (
+              <Icon icon={tag === 'favourite' ? StarOutline : Star} size={16} />
+            ),
             'data-testid': 'toggle-favourite',
             onClick: () => {
               toggleTag('favourite')
@@ -100,6 +115,7 @@ export function RoomRowMenu({
               tag === 'low_priority'
                 ? t('rooms.removeLowPriority')
                 : t('rooms.addLowPriority'),
+            icon: <Icon icon={tag === 'low_priority' ? Up : Down} size={16} />,
             'data-testid': 'toggle-low-priority',
             onClick: () => {
               toggleTag('low_priority')
@@ -107,6 +123,7 @@ export function RoomRowMenu({
           },
           {
             label: t('rooms.select'),
+            icon: <Icon icon={CheckSquare} size={16} />,
             'data-testid': 'select-rooms',
             onClick: onSelect
           },

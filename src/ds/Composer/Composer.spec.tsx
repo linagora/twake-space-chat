@@ -346,6 +346,7 @@ describe('Composer', () => {
           { name: 'translate', options: [{ name: 'translate-french' }] }
         ],
         labelFor: name => name,
+        iconFor: () => null,
         onPick
       }
     })

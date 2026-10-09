@@ -3029,3 +3029,16 @@ access? ». A press sends the request as the user would type it
 Proven on the test stack (2026-10-09, `e2e/tests/assistant-onboarding.e2e.ts`):
 a new user plays the assistant, its empty room shows the card, and a press
 sends « What can you access? ».
+
+## D154. Every item of a menu has an icon (asked by Clément, 2026-10-09; replaces the icons of the main actions only of D150)
+
+« I want to see icons for all menu items »: every context menu shows an
+icon before each label, not only its main actions as in the menus of macOS.
+`MessageToolbarMenuItem.icon` is required: the menus of a message, a thread
+and a room row; and the menus of MUI: the account, the notifications of a
+room, a member, the pinned messages, a phone number and the options of the
+Scribe (`iconFor`, beside `labelFor`). The lists of a select field (role,
+language, parent space) stay without icons: they are fields, not menus.
+
+Proven on the test stack (2026-10-09, `e2e/tests/menu-icons.e2e.ts`): no
+item of the account menu nor of the room row menu is without an icon.

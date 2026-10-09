@@ -2,8 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 import { useSearchParams } from 'react-router'
 
-import { Icon, List as ListIcon } from '@linagora/twake-icons'
-import { ListItemText, Menu, MenuItem } from '@linagora/twake-mui'
+import { Icon, List as ListIcon, Pin } from '@linagora/twake-icons'
+import { ListItemIcon, ListItemText, Menu, MenuItem } from '@linagora/twake-mui'
 
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { PinnedBanner } from '@/ds/PinnedBanner/PinnedBanner'
@@ -81,6 +81,9 @@ export function PinnedBar({ roomId }: { roomId: string }): ReactElement | null {
               show(message.id)
             }}
           >
+            <ListItemIcon>
+              <Icon icon={Pin} />
+            </ListItemIcon>
             <ListItemText
               primary={message.attachment?.name ?? message.text}
               secondary={message.senderName}

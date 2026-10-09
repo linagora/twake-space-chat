@@ -2,8 +2,23 @@ import { useState, type ReactElement } from 'react'
 import { useMatch, useNavigate, useSearchParams } from 'react-router'
 
 import { SdkProvider, TwakeBar } from '@linagora/twake-bar'
-import { Discuss, Icon, People, Setting } from '@linagora/twake-icons'
-import { Divider, Menu, MenuItem, Typography } from '@linagora/twake-mui'
+import {
+  Account,
+  Comment,
+  Discuss,
+  Icon,
+  Logout,
+  People,
+  Profile,
+  Setting
+} from '@linagora/twake-icons'
+import {
+  Divider,
+  ListItemIcon,
+  Menu,
+  MenuItem,
+  Typography
+} from '@linagora/twake-mui'
 import { type Sdk } from '@linagora/twake-sdk'
 
 import { useSession } from '@/app/session'
@@ -200,6 +215,9 @@ export function FramedShell(
         {/* Who is signed in: read in full colour, not faded as a disabled
             item (1.4.3), and still reached by the arrows; it does nothing */}
         <MenuItem aria-disabled data-testid="account-identity">
+          <ListItemIcon>
+            <Icon icon={Account} />
+          </ListItemIcon>
           <Typography variant="body2" noWrap>
             {t('rooms.account', { name })}
           </Typography>
@@ -216,6 +234,9 @@ export function FramedShell(
             setSearchParams({ user: userId })
           }}
         >
+          <ListItemIcon>
+            <Icon icon={Profile} />
+          </ListItemIcon>
           {t('frame.myProfile')}
         </MenuItem>
         {app.profile.setStatus ? (
@@ -226,6 +247,9 @@ export function FramedShell(
               setIsStatusOpen(true)
             }}
           >
+            <ListItemIcon>
+              <Icon icon={Comment} />
+            </ListItemIcon>
             {t('status.set')}
           </MenuItem>
         ) : null}
@@ -236,6 +260,9 @@ export function FramedShell(
             void signOut()
           }}
         >
+          <ListItemIcon>
+            <Icon icon={Logout} />
+          </ListItemIcon>
           {t('rooms.signOut')}
         </MenuItem>
       </Menu>

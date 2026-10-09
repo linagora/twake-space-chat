@@ -2,13 +2,14 @@
 // formatting toolbar (D53). A chip « Scribe »; a click folds the formats
 // away and unfolds its options in their place; an option rewrites the text
 // at once, the chip turning while the AI works. Candidate for twake-ui.
-import { useId, useState, type ReactElement } from 'react'
+import { useId, useState, type ReactElement, type ReactNode } from 'react'
 
 import { Assistant, Bottom, Icon } from '@linagora/twake-icons'
 import {
   Box,
   ButtonBase,
   CircularProgress,
+  ListItemIcon,
   Menu,
   MenuItem,
   useTheme
@@ -28,6 +29,8 @@ export interface ScribeBarProps {
   /** Names the options for screen readers: « Scribe options ». */
   optionsLabel: string
   labelFor: (name: string) => string
+  /** The icon of an option in a menu. */
+  iconFor: (name: string) => ReactNode
   isOpen: boolean
   onToggle: () => void
   /** No text to work on, or the composer is disabled. */
@@ -58,6 +61,7 @@ export function ScribeBar({
   label,
   optionsLabel,
   labelFor,
+  iconFor,
   isOpen,
   onToggle,
   disabled,
@@ -180,6 +184,7 @@ export function ScribeBar({
               if (!('options' in option)) onPick(option.name)
             }}
           >
+            <ListItemIcon>{iconFor(option.name)}</ListItemIcon>
             {labelFor(option.name)}
           </MenuItem>
         ))}
