@@ -1,4 +1,4 @@
-import { EventType, type MatrixClient } from 'matrix-js-sdk'
+import { EventType, type MatrixClient, type MatrixEvent } from 'matrix-js-sdk'
 
 import { isRecord, readTexts } from '@/domain/json'
 import {
@@ -184,4 +184,31 @@ export function readNotificationSettings(
     memberEvents: switchOf('memberEvents'),
     notices: switchOf('notices')
   }
+}
+
+/**
+ * The joined rooms the user entered through an invitation to a direct
+ * conversation (`is_direct`), by inviter: another client may have accepted
+ * it without writing `m.direct`, and the room then read as a group of two.
+ */
+export function readInvitedAsDirect(client: MatrixClient): Map<string, string> {
+  const userId = client.getUserId()
+  const found = new Map<string, string>()
+  if (!userId) return found
+  for (const room of client.getRooms()) {
+    const own: MatrixEvent | undefined = room.getMember(userId)?.events.member
+    if (own?.getContent().membership !== 'join') continue
+    const before: unknown = own.getPrevContent()
+    const inviter: unknown = own.getUnsigned().prev_sender
+    if (
+      isRecord(before) &&
+      before.membership === 'invite' &&
+      before.is_direct === true &&
+      typeof inviter === 'string' &&
+      inviter !== userId
+    ) {
+      found.set(room.roomId, inviter)
+    }
+  }
+  return found
 }
