@@ -1,11 +1,16 @@
 import {
   ClientEvent,
   RoomNameType,
+  SlidingSyncEvent,
   type MatrixClient,
   type MatrixEvent,
   type Room,
   type RoomMember
 } from 'matrix-js-sdk'
+import {
+  type MSC4186Hero,
+  type SlidingSync
+} from 'matrix-js-sdk/lib/sliding-sync'
 
 import { BOT_ID_PATTERN, type BotCommand } from '@/domain/botCommand'
 import { isRecord } from '@/domain/json'
@@ -125,10 +130,27 @@ export function peopleOfRoom(room: Room): RoomMember[] | null {
  * The name of a room that has none, made of its people only: an assistant
  * brought into a conversation names nothing (« Michel », not « Michel and
  * bot_clement »). Null when no bot is among them, to keep the name of the SDK.
- * Worded as the SDK words it, the members not loaded yet ($LAZY) counted.
+ * Worded as the SDK words it, the members not loaded yet ($LAZY) counted;
+ * the heroes of sliding sync stand for them.
  */
-export function peopleRoomName(room: Room): string | null {
-  const others = othersOfRoom(room)
+export function peopleRoomName(
+  room: Room,
+  heroes: readonly MSC4186Hero[] = []
+): string | null {
+  const loaded = othersOfRoom(room)
+  const others = [
+    ...loaded.map(member => ({ userId: member.userId, name: member.name })),
+    ...heroes
+      .filter(
+        hero =>
+          hero.user_id !== room.myUserId &&
+          !loaded.some(member => member.userId === hero.user_id)
+      )
+      .map(hero => ({
+        userId: hero.user_id,
+        name: hero.displayname ?? hero.user_id
+      }))
+  ]
   const people = others.filter(member => !isBotMember(room, member.userId))
   if (people.length === 0 || people.length === others.length) return null
   const count = Math.max(
@@ -146,13 +168,22 @@ export function peopleRoomName(room: Room): string | null {
 /**
  * Names the rooms without a name after their people, never their bots
  * (D144). The SDK names a new room before it stores it, when the generator
- * cannot find it yet: named again once stored.
+ * cannot find it yet: named again once stored. The heroes are read before
+ * the SDK reads the room data: a bot among them whose member is not loaded
+ * yet still names nothing.
  */
-export function nameRoomsAfterPeople(client: MatrixClient): void {
+export function nameRoomsAfterPeople(
+  client: MatrixClient,
+  slidingSync: SlidingSync
+): void {
+  const heroes = new Map<string, MSC4186Hero[]>()
+  slidingSync.on(SlidingSyncEvent.RoomData, (roomId, data) => {
+    if (data.heroes) heroes.set(roomId, data.heroes)
+  })
   client.roomNameGenerator = (roomId, state) => {
     const room =
       state.type === RoomNameType.Generated ? client.getRoom(roomId) : null
-    return room ? peopleRoomName(room) : null
+    return room ? peopleRoomName(room, heroes.get(roomId)) : null
   }
   client.on(ClientEvent.Room, room => {
     room.recalculate()

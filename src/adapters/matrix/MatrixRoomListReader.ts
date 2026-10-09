@@ -42,7 +42,7 @@ import {
   MARKED_UNREAD_TYPES,
   MATRIX_TAGS,
   readDirectRooms,
-  readInvitedAsDirect,
+  readDirectFromInvites,
   readNotificationLevel,
   readRoomTag
 } from './roomFlags'
@@ -170,7 +170,7 @@ export class MatrixRoomListReader implements RoomList {
   directRoomIds(): Set<string> {
     const direct = readDirectRooms(this.#client)
     const ids = new Set(Object.values(direct).flat())
-    const missing = [...readInvitedAsDirect(this.#client)].filter(
+    const missing = [...readDirectFromInvites(this.#client)].filter(
       ([roomId]) => !ids.has(roomId)
     )
     for (const [roomId] of missing) ids.add(roomId)

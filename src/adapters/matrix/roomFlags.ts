@@ -187,28 +187,53 @@ export function readNotificationSettings(
 }
 
 /**
- * The joined rooms the user entered through an invitation to a direct
- * conversation (`is_direct`), by inviter: another client may have accepted
- * it without writing `m.direct`, and the room then read as a group of two.
+ * The joined rooms made by an invitation to a direct conversation
+ * (`is_direct`), by the other person: the user was invited, or invited them.
+ * Another client may have accepted it without writing `m.direct`, or written
+ * `m.direct` from a stale copy, and the room then read as a group of two.
+ *
+ * ponytail: only the members loaded ($LAZY) are read: a room the user made is
+ * found once the person invited is loaded (a message of theirs, the members)
  */
-export function readInvitedAsDirect(client: MatrixClient): Map<string, string> {
+export function readDirectFromInvites(
+  client: MatrixClient
+): Map<string, string> {
   const userId = client.getUserId()
   const found = new Map<string, string>()
   if (!userId) return found
   for (const room of client.getRooms()) {
     const own: MatrixEvent | undefined = room.getMember(userId)?.events.member
     if (own?.getContent().membership !== 'join') continue
-    const before: unknown = own.getPrevContent()
-    const inviter: unknown = own.getUnsigned().prev_sender
-    if (
-      isRecord(before) &&
-      before.membership === 'invite' &&
-      before.is_direct === true &&
-      typeof inviter === 'string' &&
-      inviter !== userId
-    ) {
+    const inviter = directInviter(own)
+    const invited = room
+      .getMembers()
+      .find(
+        member =>
+          member.userId !== userId &&
+          member.events.member !== undefined &&
+          directInviter(member.events.member) === userId
+      )
+    if (inviter !== undefined && inviter !== userId) {
       found.set(room.roomId, inviter)
+    } else if (invited) {
+      found.set(room.roomId, invited.userId)
     }
   }
   return found
+}
+
+/** Who sent the `is_direct` invitation this membership comes from, if any. */
+function directInviter(event: MatrixEvent): string | undefined {
+  const content = event.getContent()
+  if (content.membership === 'invite') {
+    return content.is_direct === true ? event.getSender() : undefined
+  }
+  const before: unknown = event.getPrevContent()
+  const inviter: unknown = event.getUnsigned().prev_sender
+  return isRecord(before) &&
+    before.membership === 'invite' &&
+    before.is_direct === true &&
+    typeof inviter === 'string'
+    ? inviter
+    : undefined
 }
