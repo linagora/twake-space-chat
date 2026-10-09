@@ -658,6 +658,8 @@ test('a user marks a room unread from the list, and opening it reads it', async 
     .click()
   // The page was reloaded (openChildProject): the row may come from the
   // cached list, before the sync brought its room
+  // The menu of a message, below the « … »: the keyboard starts on its first item
+  await expect(screen.getByTestId('mark-unread')).toBeFocused()
   await screen.getByTestId('mark-unread').click()
   await expect(row.getByTestId('unread-badge')).toBeVisible()
 

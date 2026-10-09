@@ -2958,3 +2958,11 @@ followers, copy the public link, D112) in the same layout, without the date
 of D82 nor the explainer of D100. The standalone app keeps its mascot card
 (D82 and D100 for a broadcast channel). This settles the question of the
 mascot of the empty embed asked to the designers.
+
+## D150. The menu of a room row has the look of the menu of a message (asked by Clément, 2026-10-09)
+
+The « … » of a row of the room list opens the menu of the « … » of a
+message (`ds/MessageToolbar` `MessageToolbarMenu`), below the button: same
+dense items, rounded rows, icon column kept for every label (only « Leave »
+has one). Without the toolbar of the quick actions, the keyboard starts on
+its first item.
