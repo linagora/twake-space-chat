@@ -2133,7 +2133,8 @@ gave is kept for the page: it is not read again.
   bot that may exist would turn a failure of ToM into a creation.
 - A `POST` answering 422 `M_BOT_RECOVERY_NEEDED` (the bot exists, its
   identity lost) offers the recovery, as the read does.
-- After /delete ToM reads no bot, so the next load offers the activation.
+- After /delete ToM reads no bot, so the next load offers the activation
+  (since D147, as soon as the assistant leaves its room, with no reload).
 - Until the assistant exists, the other screens offer nothing of it (ask it
   about a message, invite it), as without ToM.
 
@@ -2898,3 +2899,28 @@ direct, and Chat writes it to `m.direct` under the inviter, once a session.
 - The commands of any other bot stay offered to its owner only (D27).
 - Once it announces commands, the creator is a bot for Chat: its messages
   and its profile get the « Bot » badge.
+
+## D147. Chat reads the assistant again once it leaves its room (asked by the user, cozy-apps #288, 2026-10-09; completes D98)
+
+After /delete, « My assistant » stayed until the next load, and a click on
+it opened an empty room with the deleted bot: Chat kept the bot ToM gave
+for the page (D98), and the room the bot left no longer counted as its
+room. The harness has the assistant leave every room before it erases it,
+so ToM may still give it for a moment after the leave.
+
+- When the bot leaves its room, Chat reads it again (`fetchMyBotAgain`): at
+  once, then after 1, 2, 4 and 8 s while ToM still gives a bot or fails. A
+  404 `M_BOT_NOT_FOUND` puts « Activate my assistant » in place of « My
+  assistant », with no reload. A bot still there after 15 s stays: the user
+  left the room, and the assistant is still theirs.
+- « My assistant » reads the bot again before it makes a new room, and makes
+  none once ToM no longer has it: the room list offers the activation then.
+  A room it has with the bot opens without a read.
+- The activation opens the room of the bot its `POST` gave, without another
+  read (D98): a new room, the bot having left the former one.
+- A click in the moment between the leave and the erase may still meet the
+  former bot, which ToM gives until then.
+
+The e2e tests of `e2e/tests/assistant.e2e.ts` answer for ToM: the bot
+leaves its room, and the room list offers the activation with no reload;
+« My assistant » with a bot ToM no longer has makes no room.

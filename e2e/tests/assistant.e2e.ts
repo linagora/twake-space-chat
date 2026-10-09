@@ -8,10 +8,13 @@ import { expectNoAxeViolations } from './a11y'
 import { openRoom, showRoomInfo, signIn } from './flows'
 import {
   aliceDirectRoomWith,
+  aliceDirectRoomWithStranger,
   bobInvitesAlice,
   bobSays,
   createRoom,
-  login
+  leaveAs,
+  login,
+  registerStranger
 } from './rooms'
 
 // The assistant of the user (DECISION.md D27, D98), read and created by the
@@ -465,6 +468,84 @@ test('a user without an assistant activates it from the room list, and again onc
     screen.getByRole('button', { name: 'Activate my assistant' })
   ).toBeVisible({ timeout: 30_000 })
   await expect(screen.getByTestId('assistant-room')).toHaveCount(0)
+})
+
+test('an assistant deleted in its room gives way to its activation, with no reload', async fixtures => {
+  const { screen, browser } = fixtures
+  // ToM, answered here: the assistant is a new user in a direct room of
+  // alice. On /delete the harness has it leave its rooms, then erases it:
+  // ToM still gives it once after the leave, then has none
+  const { roomId, strangerId, stranger } = await aliceDirectRoomWithStranger()
+  let hasLeft = false
+  let askedSinceLeft = 0
+  await browser.route(`${TOM}/_twake/v1/bots/me`, route => {
+    if (route.request.method !== 'GET')
+      return route.fulfill({ status: 204, headers: CORS })
+    if (hasLeft) askedSinceLeft += 1
+    return route.fulfill(
+      askedSinceLeft > 1
+        ? {
+            status: 404,
+            headers: CORS,
+            json: { errcode: 'M_BOT_NOT_FOUND' }
+          }
+        : {
+            status: 200,
+            headers: CORS,
+            json: { userId: strangerId, deviceId: 'GONE', masterKey: 'none' }
+          }
+    )
+  })
+  await signIn(fixtures)
+  await expect(screen.getByTestId('assistant-room')).toBeVisible({
+    timeout: 30_000
+  })
+
+  hasLeft = true
+  await leaveAs(stranger, roomId)
+
+  await expect(
+    screen.getByRole('button', { name: 'Activate my assistant' })
+  ).toBeVisible({ timeout: 30_000 })
+  await expect(screen.getByTestId('open-assistant')).toHaveCount(0)
+  await expect(screen.getByTestId('assistant-room')).toHaveCount(0)
+})
+
+test('« My assistant » opens no room with an assistant ToM no longer has, and offers its activation', async fixtures => {
+  const { screen, browser } = fixtures
+  // ToM, answered here: an assistant alice has no room with, deleted once
+  // the room list shows it
+  const { strangerId } = await registerStranger()
+  let isDeleted = false
+  await browser.route(`${TOM}/_twake/v1/bots/me`, route => {
+    if (route.request.method !== 'GET')
+      return route.fulfill({ status: 204, headers: CORS })
+    return route.fulfill(
+      isDeleted
+        ? {
+            status: 404,
+            headers: CORS,
+            json: { errcode: 'M_BOT_NOT_FOUND' }
+          }
+        : {
+            status: 200,
+            headers: CORS,
+            json: { userId: strangerId, deviceId: 'GONE', masterKey: 'none' }
+          }
+    )
+  })
+  await signIn(fixtures)
+  const open = screen.getByTestId('open-assistant')
+  await expect(open).toBeVisible({ timeout: 30_000 })
+
+  isDeleted = true
+  await open.click()
+
+  await expect(
+    screen.getByRole('button', { name: 'Activate my assistant' })
+  ).toBeVisible({ timeout: 30_000 })
+  await expect(screen.getByTestId('open-assistant')).toHaveCount(0)
+  expect(await aliceDirectRoomWith(strangerId)).toBeNull()
 })
 
 test('a user sends one message to their assistant, quoted as data, from the menu of the message', async fixtures => {

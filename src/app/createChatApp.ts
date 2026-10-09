@@ -44,6 +44,7 @@ import {
 import {
   makeActivateMyAssistant,
   makeFetchMyBot,
+  makeFetchMyBotAgain,
   makeRecoverMyAssistant,
   makeAnswerAssistantRequest,
   makeInviteMyAssistant,
@@ -535,6 +536,10 @@ export function createChatApp(deps: {
     assistant: {
       /** The assistant of the user (D27); null without ToM. */
       fetchMyBot: botProvisioning ? makeFetchMyBot({ botProvisioning }) : null,
+      /** ToM again, once the assistant left its room; null without ToM. */
+      fetchMyBotAgain: botProvisioning
+        ? makeFetchMyBotAgain({ botProvisioning })
+        : null,
       /** Asks for the identity of the assistant back (D27); null without ToM. */
       recoverMyAssistant: botProvisioning
         ? makeRecoverMyAssistant({ botProvisioning, analytics })

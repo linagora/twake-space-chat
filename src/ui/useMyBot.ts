@@ -35,6 +35,34 @@ export const assistantRoomKey = (accountKey: string): string[] => [
 ]
 
 /**
+ * Opens the direct room with the assistant of the user, then goes to
+ * `onOpened`. ToM may no longer have the assistant (/delete): its answer is
+ * read again then, so that the screens offer the activation instead (D147).
+ */
+export function useOpenMyAssistant(
+  onOpened: (roomId: string) => void
+): UseMutationResult<string, Error, void> {
+  const { app, accountKey } = useChatApp()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async () => {
+      const result = await app.assistant.openMyAssistant?.('pointer')
+      if (!result?.ok) throw new Error(result?.error ?? 'no_assistant')
+      return result.roomId
+    },
+    onSuccess: roomId => {
+      queryClient.setQueryData(assistantRoomKey(accountKey), roomId)
+      onOpened(roomId)
+    },
+    onError: error => {
+      if (error.message === 'no_assistant') {
+        void queryClient.invalidateQueries({ queryKey: myBotKey(accountKey) })
+      }
+    }
+  })
+}
+
+/**
  * Activates the assistant of the user, on their request (D98): ToM creates
  * it, then its room opens and goes to `onOpened`. A failure keeps the answer
  * `not_activated`, so the user may try again.

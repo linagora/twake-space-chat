@@ -23,7 +23,9 @@ import { ChatAppProvider } from './chatAppContext'
 import {
   useActivateMyAssistant,
   useIsMyAssistant,
-  useMyBotAnswer
+  useMyAssistantRoomId,
+  useMyBotAnswer,
+  useOpenMyAssistant
 } from './useMyBot'
 
 const BOT = {
@@ -52,6 +54,14 @@ function answer(status: number, body: unknown): Answer {
     headers: { get: () => null },
     json: () => Promise.resolve(body)
   }
+}
+
+/** A burst of the sync: `chatRepository` changed, the screens refetch. */
+function syncOf(chatRepository: InMemoryChatRepository): Promise<void> {
+  return act(async () => {
+    chatRepository.notifyChange()
+    await new Promise(resolve => setTimeout(resolve, AFTER_BURST_MS))
+  })
 }
 
 /** A message of a room: each one asks whether its author is the assistant. */
@@ -105,11 +115,7 @@ function renderRoom(): {
     showMessages: count => {
       rerender(room(count))
     },
-    sync: () =>
-      act(async () => {
-        chatRepository.notifyChange()
-        await new Promise(resolve => setTimeout(resolve, AFTER_BURST_MS))
-      })
+    sync: () => syncOf(chatRepository)
   }
 }
 
@@ -117,11 +123,24 @@ function shownAuthors(): (string | null)[] {
   return screen.getAllByTestId('message').map(message => message.textContent)
 }
 
-/** The hooks of a screen, in the app with ToM and in-memory Matrix. */
-function renderWithApp<T>(hooks: () => T): RenderHookResult<T, unknown> {
+/**
+ * The hooks of a screen, in the app with ToM and in-memory Matrix. With
+ * `chatRepository`, the live updates refresh them at its changes, as the
+ * sync does.
+ */
+function renderWithApp<T>(
+  hooks: () => T,
+  {
+    roomManagement = new InMemoryRoomManagement(),
+    chatRepository
+  }: {
+    roomManagement?: InMemoryRoomManagement
+    chatRepository?: InMemoryChatRepository
+  } = {}
+): RenderHookResult<T, unknown> {
   const app = createChatApp({
-    ...chatPorts(new InMemoryChatRepository({})),
-    roomManagement: new InMemoryRoomManagement(),
+    ...chatPorts(chatRepository ?? new InMemoryChatRepository({})),
+    roomManagement,
     encryption: new InMemoryEncryption({ validKey: 'k' }),
     verification: new InMemoryEncryption({ validKey: 'k' }),
     analytics: new InMemoryAnalytics(),
@@ -140,6 +159,7 @@ function renderWithApp<T>(hooks: () => T): RenderHookResult<T, unknown> {
             userId: '@alice:localhost'
           }}
         >
+          {chatRepository ? <LiveUpdates /> : null}
           {children}
         </ChatAppProvider>
       </QueryClientProvider>
@@ -323,5 +343,84 @@ describe('the activation of the assistant', () => {
     await waitFor(() => {
       expect(result.current.answer).toBe('recovery_needed')
     })
+  })
+
+  it('opens the room of the assistant ToM still has', async () => {
+    tomAnswering([answer(200, BOT)])
+    const onOpened = jest.fn()
+    const { result } = renderWithApp(() => ({
+      answer: useMyBotAnswer(),
+      opening: useOpenMyAssistant(onOpened),
+      roomId: useMyAssistantRoomId()
+    }))
+    await waitFor(() => {
+      expect(result.current.answer).toEqual(BOT)
+    })
+
+    act(() => {
+      result.current.opening.mutate()
+    })
+
+    await waitFor(() => {
+      expect(onOpened).toHaveBeenCalledWith(ROOM_OF_THE_BOT)
+    })
+    expect(result.current.roomId).toBe(ROOM_OF_THE_BOT)
+  })
+
+  it('offers the activation instead of a room with an assistant ToM no longer has', async () => {
+    // ToM gave the bot before its owner deleted it (/delete)
+    tomAnswering([
+      answer(200, BOT),
+      answer(404, { errcode: 'M_BOT_NOT_FOUND' })
+    ])
+    const roomManagement = new InMemoryRoomManagement()
+    const onOpened = jest.fn()
+    const { result } = renderWithApp(
+      () => ({
+        answer: useMyBotAnswer(),
+        opening: useOpenMyAssistant(onOpened)
+      }),
+      { roomManagement }
+    )
+    await waitFor(() => {
+      expect(result.current.answer).toEqual(BOT)
+    })
+
+    act(() => {
+      result.current.opening.mutate()
+    })
+
+    await waitFor(() => {
+      expect(result.current.answer).toBe('not_activated')
+    })
+    expect(onOpened).not.toHaveBeenCalled()
+    expect(roomManagement.directWith).toEqual([])
+  })
+
+  it('offers the activation again once the assistant left its room, with no reload', async () => {
+    // ToM gives the bot until its owner deletes it (/delete): the bot
+    // leaves its room, then ToM has none
+    tomAnswering([
+      answer(200, BOT),
+      answer(404, { errcode: 'M_BOT_NOT_FOUND' })
+    ])
+    const chatRepository = new InMemoryChatRepository({})
+    const roomManagement = new InMemoryRoomManagement()
+    roomManagement.directWith.push(BOT.userId)
+    const { result } = renderWithApp(
+      () => ({ answer: useMyBotAnswer(), roomId: useMyAssistantRoomId() }),
+      { roomManagement, chatRepository }
+    )
+    await waitFor(() => {
+      expect(result.current.roomId).toBe(ROOM_OF_THE_BOT)
+    })
+
+    roomManagement.directMemberLeaves(BOT.userId)
+    await syncOf(chatRepository)
+
+    await waitFor(() => {
+      expect(result.current.answer).toBe('not_activated')
+    })
+    expect(askedToM()).toEqual(['GET', 'GET'])
   })
 })

@@ -77,6 +77,12 @@ export class InMemoryRoomManagement implements RoomManagement {
     return Promise.resolve({ ok: true, roomId: `!dm-${userId}` })
   }
 
+  /** The other member of a direct room leaves it: it is theirs no longer. */
+  directMemberLeaves(userId: string): void {
+    const index = this.directWith.indexOf(userId)
+    if (index !== -1) this.directWith.splice(index, 1)
+  }
+
   fetchInvites(): Promise<readonly RoomInvite[]> {
     return Promise.resolve(this.invites)
   }

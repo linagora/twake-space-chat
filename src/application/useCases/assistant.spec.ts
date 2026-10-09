@@ -11,6 +11,7 @@ import { chatPorts } from '@/test/fakes/chatPorts'
 import {
   makeActivateMyAssistant,
   makeAskAssistant,
+  makeFetchMyBotAgain,
   makeInviteMyAssistant,
   makeOpenMyAssistant,
   makeWatchMyAssistantKeys
@@ -26,7 +27,7 @@ const ROTATED = { ...BOT, deviceId: 'NEWDEVICE', masterKey: 'new-master-key' }
 
 /** ToM, giving `answer()` at each request; `calls` in order. */
 function tomGiving(
-  answer: () => Promise<typeof BOT>
+  answer: () => Promise<MyBotAnswer>
 ): BotProvisioning & { calls: string[] } {
   const calls: string[] = []
   return {
@@ -97,6 +98,28 @@ function setup(
 }
 
 describe('my assistant', () => {
+  /** « My assistant », ToM giving `tom`'s answers, the bot as it attests. */
+  function openingWith(tom: BotProvisioning): {
+    analytics: InMemoryAnalytics
+    encryption: InMemoryEncryption
+    roomManagement: InMemoryRoomManagement
+    open: ReturnType<typeof makeOpenMyAssistant>
+  } {
+    const { analytics, encryption, roomManagement } = setup()
+    encryption.masterKeys.set(BOT.userId, BOT.masterKey)
+    return {
+      analytics,
+      encryption,
+      roomManagement,
+      open: makeOpenMyAssistant({
+        botProvisioning: tom,
+        roomManagement,
+        encryption,
+        analytics
+      })
+    }
+  }
+
   it('opens the direct room with the bot, its device trusted on the word of ToM', async () => {
     const { open, encryption, roomManagement, analytics, botProvisioning } =
       setup()
@@ -160,6 +183,46 @@ describe('my assistant', () => {
     const { open } = setup(null)
 
     expect(await open('pointer')).toEqual({ ok: false, error: 'no_assistant' })
+  })
+
+  it('asks ToM again before it makes a new room with the bot', async () => {
+    const tom = tomGiving(() => Promise.resolve(BOT))
+    const { open, roomManagement } = openingWith(tom)
+
+    expect(await open('pointer')).toEqual({
+      ok: true,
+      roomId: `!dm-${BOT.userId}`
+    })
+    // What ToM gave before is forgotten: the bot may be deleted since
+    expect(tom.calls).toEqual(['fetch', 'forget', 'fetch'])
+    expect(roomManagement.directWith).toEqual([BOT.userId])
+  })
+
+  it('makes no room with an assistant ToM no longer has', async () => {
+    // ToM gave the bot before its owner deleted it (/delete)
+    const answers: MyBotAnswer[] = [BOT, 'not_activated']
+    const tom = tomGiving(() => Promise.resolve(answers.shift() ?? null))
+    const { open, roomManagement, encryption, analytics } = openingWith(tom)
+
+    expect(await open('pointer')).toEqual({ ok: false, error: 'no_assistant' })
+    expect(roomManagement.directWith).toEqual([])
+    expect(encryption.trustedDevices).toEqual([])
+    expect(analytics.events.at(-1)).toEqual({
+      name: 'assistant_open_failed',
+      errorCode: 'no_assistant'
+    })
+  })
+
+  it('opens the room it has with the bot without asking ToM again', async () => {
+    const tom = tomGiving(() => Promise.resolve(BOT))
+    const { open, roomManagement } = openingWith(tom)
+    roomManagement.directWith.push(BOT.userId)
+
+    expect(await open('pointer')).toEqual({
+      ok: true,
+      roomId: `!dm-${BOT.userId}`
+    })
+    expect(tom.calls).toEqual(['fetch'])
   })
 
   it('invites the bot to a room the user owns', async () => {
@@ -240,6 +303,88 @@ describe('activate my assistant', () => {
       error: 'recovery_needed'
     })
     expect(roomManagement.directWith).toEqual([])
+  })
+
+  it('opens the room of the assistant ToM has just created, without asking for it again', async () => {
+    const tom = tomGiving(() => Promise.resolve(BOT))
+    const { encryption, roomManagement, analytics } = setup()
+    encryption.masterKeys.set(BOT.userId, BOT.masterKey)
+    const activate = makeActivateMyAssistant({
+      botProvisioning: tom,
+      openMyAssistant: makeOpenMyAssistant({
+        botProvisioning: tom,
+        roomManagement,
+        encryption,
+        analytics
+      }),
+      analytics
+    })
+
+    expect(await activate('pointer')).toEqual({
+      ok: true,
+      roomId: `!dm-${BOT.userId}`
+    })
+    expect(tom.calls).toEqual(['ensure'])
+  })
+})
+
+describe('my assistant, once it left its room', () => {
+  /**
+   * Asks ToM again, ToM giving `answers` in turn, the last one again and
+   * again. What it gave in the end, its requests and the waits between.
+   */
+  async function askingAgain(...answers: MyBotAnswer[]): Promise<{
+    answer: MyBotAnswer
+    calls: string[]
+    waits: number[]
+  }> {
+    const tom = tomGiving(() =>
+      Promise.resolve(
+        answers.length > 1 ? (answers.shift() ?? null) : (answers[0] ?? null)
+      )
+    )
+    const waits: number[] = []
+    const fetchMyBotAgain = makeFetchMyBotAgain({
+      botProvisioning: tom,
+      wait: ms => {
+        waits.push(ms)
+        return Promise.resolve()
+      }
+    })
+    return { answer: await fetchMyBotAgain(), calls: tom.calls, waits }
+  }
+
+  it('asks ToM until it no longer has it: on /delete, the harness erases it once it left its rooms', async () => {
+    const { answer, calls, waits } = await askingAgain(
+      BOT,
+      BOT,
+      'not_activated'
+    )
+
+    expect(answer).toBe('not_activated')
+    // What ToM gave before is forgotten at each request
+    expect(calls).toEqual([
+      'forget',
+      'fetch',
+      'forget',
+      'fetch',
+      'forget',
+      'fetch'
+    ])
+    expect(waits).toEqual([1000, 2000])
+  })
+
+  it('asks again after ToM failed', async () => {
+    const { answer } = await askingAgain(null, 'not_activated')
+
+    expect(answer).toBe('not_activated')
+  })
+
+  it('keeps the assistant ToM still gives after a few requests: the user left the room', async () => {
+    const { answer, waits } = await askingAgain(BOT)
+
+    expect(answer).toEqual(BOT)
+    expect(waits).toEqual([1000, 2000, 4000, 8000])
   })
 })
 

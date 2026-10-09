@@ -1,9 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 
 import { useChatApp } from './chatAppContext'
 import { chatKeys, refreshAccount } from './queries'
-import { myBotKey, useMyBot } from './useMyBot'
+import { myBotKey, useMyAssistantRoomId, useMyBot } from './useMyBot'
 
 const REFETCH_DELAY_MS = 150
 
@@ -15,6 +15,9 @@ export function LiveUpdates(): null {
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
   const botUserId = useMyBot()?.userId ?? null
+  const assistantRoomId = useMyAssistantRoomId()
+  // The room of the assistant at the last render, and its account
+  const formerRoom = useRef<{ accountKey: string; roomId: string } | null>(null)
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null
@@ -65,6 +68,25 @@ export function LiveUpdates(): null {
           }),
     [app, accountKey, botUserId, queryClient]
   )
+
+  // The assistant left its room, as it does when its owner deletes it
+  // (/delete): ToM says whether the user still has it, and the screens show
+  // its answer, the activation instead once it is gone (D147)
+  useEffect(() => {
+    const former = formerRoom.current
+    formerRoom.current =
+      assistantRoomId === null ? null : { accountKey, roomId: assistantRoomId }
+    if (
+      former?.accountKey !== accountKey ||
+      assistantRoomId !== null ||
+      botUserId === null
+    ) {
+      return
+    }
+    void app.assistant
+      .fetchMyBotAgain?.()
+      .then(answer => queryClient.setQueryData(myBotKey(accountKey), answer))
+  }, [app, accountKey, assistantRoomId, botUserId, queryClient])
 
   return null
 }
