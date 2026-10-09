@@ -232,6 +232,29 @@ test('the Chat tab of a space of Twake Space shows its General room (D132)', asy
   await expect(
     chat.getByRole('heading', { level: 1, name: `General ${stamp}` })
   ).toBeAttached()
+
+  // A link to the General room keeps the id Space framed (D144): Space
+  // would read another resource and load the frame again
+  const framePath = (): Promise<string> =>
+    browser.evaluate(
+      () =>
+        document.querySelector<HTMLIFrameElement>('iframe[title="Chat"]')
+          ?.contentWindow?.location.pathname ?? ''
+    )
+  await browser.evaluate(general => {
+    const view = document.querySelector<HTMLIFrameElement>(
+      'iframe[title="Chat"]'
+    )?.contentWindow
+    view?.history.pushState(null, '', `/rooms/${encodeURIComponent(general)}`)
+    view?.dispatchEvent(new PopStateEvent('popstate'))
+  }, generalId)
+  await expect
+    .poll(framePath)
+    .toBe(`/embed/rooms/${encodeURIComponent(spaceId)}`)
+  await expect(chat.getByTestId('timeline')).toContainText(
+    `in general ${stamp}`
+  )
+  await expect(chat.getByTestId('room-list')).toHaveCount(0)
 })
 
 test('in Twake Space, a link to a room of Meet opens in its call window', async fixtures => {
