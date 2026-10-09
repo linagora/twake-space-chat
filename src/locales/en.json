@@ -90,6 +90,7 @@
     "newBelow": "%{smart_count} new message, go down to it |||| %{smart_count} new messages, go down to them",
     "older": "Load earlier messages",
     "noMessages": "No message yet",
+    "emptyEmbed": "There are no messages in this chat yet",
     "channelCreated": "Channel \"%{name}\" is created",
     "inviteFollowers": "Invite followers",
     "copyPublicLink": "Copy the public link",

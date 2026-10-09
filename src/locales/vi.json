@@ -90,6 +90,7 @@
     "newBelow": "%{smart_count} tin nhắn mới, cuộn xuống",
     "older": "Tải tin nhắn cũ hơn",
     "noMessages": "Chưa có tin nhắn",
+    "emptyEmbed": "Chưa có tin nhắn nào trong cuộc trò chuyện này",
     "channelCreated": "Kênh \"%{name}\" đã được tạo",
     "inviteFollowers": "Mời người theo dõi",
     "copyPublicLink": "Sao chép liên kết công khai",
