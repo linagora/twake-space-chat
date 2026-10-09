@@ -37,7 +37,7 @@ export const assistantRoomKey = (accountKey: string): string[] => [
 /**
  * Opens the direct room with the assistant of the user, then goes to
  * `onOpened`. ToM may no longer have the assistant (/delete): its answer is
- * read again then, so that the screens offer the activation instead (D147).
+ * read again then, so that the screens offer the activation instead (D152).
  */
 export function useOpenMyAssistant(
   onOpened: (roomId: string) => void

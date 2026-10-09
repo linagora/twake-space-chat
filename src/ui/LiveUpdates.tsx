@@ -71,7 +71,7 @@ export function LiveUpdates(): null {
 
   // The assistant left its room, as it does when its owner deletes it
   // (/delete): ToM says whether the user still has it, and the screens show
-  // its answer, the activation instead once it is gone (D147)
+  // its answer, the activation instead once it is gone (D152)
   useEffect(() => {
     const former = formerRoom.current
     formerRoom.current =

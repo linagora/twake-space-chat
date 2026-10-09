@@ -116,7 +116,7 @@ point) are in `DECISION.md`: read it first.
   of the owner.
   When the assistant leaves its room (/delete), `fetchMyBotAgain` (in
   `LiveUpdates`) asks ToM again, for 15 s at most, and « My assistant » asks
-  it again before it makes a new room (D147).
+  it again before it makes a new room (D152).
   A yes/no question of the assistant, or of the creator of the
   platform (`ASSISTANT_CREATOR_USER_ID`), marked in its content
   (`app.twake.assistant.question`: `id`, `expires_ts`) gets « Oui » /

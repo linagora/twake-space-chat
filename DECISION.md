@@ -2134,7 +2134,7 @@ gave is kept for the page: it is not read again.
 - A `POST` answering 422 `M_BOT_RECOVERY_NEEDED` (the bot exists, its
   identity lost) offers the recovery, as the read does.
 - After /delete ToM reads no bot, so the next load offers the activation
-  (since D147, as soon as the assistant leaves its room, with no reload).
+  (since D152, as soon as the assistant leaves its room, with no reload).
 - Until the assistant exists, the other screens offer nothing of it (ask it
   about a message, invite it), as without ToM.
 
@@ -2982,7 +2982,7 @@ its first item.
 - Once it announces commands, the creator is a bot for Chat: its messages
   and its profile get the « Bot » badge.
 
-## D147. Chat reads the assistant again once it leaves its room (asked by the user, cozy-apps #288, 2026-10-09; completes D98)
+## D152. Chat reads the assistant again once it leaves its room (asked by the user, cozy-apps #288, 2026-10-09; completes D98)
 
 After /delete, « My assistant » stayed until the next load, and a click on
 it opened an empty room with the deleted bot: Chat kept the bot ToM gave
