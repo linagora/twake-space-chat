@@ -117,7 +117,13 @@ export function IntentDialog({
           '@media (prefers-reduced-motion: reduce)': {
             transition: 'none !important'
           },
-          '& iframe': { width: '100%', height: '100%', border: 0 }
+          // Block: inline, the iframe sits on the text baseline, 4 px lower
+          '& iframe': {
+            display: 'block',
+            width: '100%',
+            height: '100%',
+            border: 0
+          }
         }}
       />
       {closeButton?.isShown ? (
