@@ -1,5 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
-import { useCallback, useEffect, useState, type ReactElement } from 'react'
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useState,
+  type ReactElement
+} from 'react'
 import {
   Route,
   Routes,
@@ -32,7 +39,6 @@ import { NotificationsWatcher } from './NotificationsWatcher'
 import { ProfilePanel } from './ProfilePanel'
 import { RoomList } from './RoomList'
 import { SecurityBanner } from './SecurityBanner'
-import { SettingsScreen } from './SettingsScreen'
 import { ThreadPanel } from './ThreadPanel'
 import { EmbedCall } from './calls/EmbedCall'
 import { IncomingCallBanner } from './calls/IncomingCallBanner'
@@ -41,6 +47,12 @@ import { useChatApp } from './chatAppContext'
 import { roomListQuery } from './queries'
 import { useI18n } from './useI18n'
 
+// The settings stay out of the first page: their own chunk, once opened
+const SettingsScreen = lazy(() =>
+  import('./SettingsScreen').then(module => ({
+    default: module.SettingsScreen
+  }))
+)
 /** The names of the three regions, for screen readers and F6. */
 function useShellLabels(): { start: string; main: string; end: string } {
   const { t } = useI18n()
@@ -337,8 +349,22 @@ export function RoomsScreen(): ReactElement {
         />
         <Route path="/activity" element={<ActivityRoute />} />
         <Route path="/contacts" element={<ContactsScreen />} />
-        <Route path="/settings" element={<SettingsScreen />} />
-        <Route path="/settings/:section" element={<SettingsScreen />} />
+        <Route
+          path="/settings"
+          element={
+            <Suspense>
+              <SettingsScreen />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/settings/:section"
+          element={
+            <Suspense>
+              <SettingsScreen />
+            </Suspense>
+          }
+        />
         <Route path="*" element={<NoRoomScreen />} />
       </Routes>
       {thread ? (
