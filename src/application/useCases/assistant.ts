@@ -9,7 +9,7 @@ import {
   type RoomManagementError
 } from '@/application/ports/RoomManagement'
 import { type Timelines } from '@/application/ports/Timelines'
-import { botOf, type MyBotAnswer } from '@/domain/bot'
+import { botOf, type MyBot, type MyBotAnswer } from '@/domain/bot'
 import { type Result } from '@/domain/result'
 import { isRoomOwner, type CreateRoomResult } from '@/domain/roomManagement'
 
@@ -22,6 +22,49 @@ export function makeFetchMyBot(deps: {
   botProvisioning: BotProvisioning
 }): FetchMyBot {
   return () => deps.botProvisioning.fetchMyBot()
+}
+
+/**
+ * What ToM answers now, the answer it gave before forgotten: the assistant
+ * may have new keys, or be deleted, since.
+ */
+function fetchMyBotAfresh(
+  botProvisioning: BotProvisioning
+): Promise<MyBotAnswer> {
+  botProvisioning.forgetMyBot()
+  return botProvisioning.fetchMyBot()
+}
+
+export type FetchMyBotAgain = () => Promise<MyBotAnswer>
+
+/** The waits between the requests of `fetchMyBotAgain`: 15 s in all. */
+const ASK_AGAIN_WAITS_MS = [1000, 2000, 4000, 8000]
+
+/**
+ * What ToM answers for the assistant once it left its room, as it does when
+ * its owner deletes it (/delete). The harness has it leave every room before
+ * it erases it: ToM may still give it, or fail, for a moment, so it is asked
+ * again a few times. Past that, its answer stands: the user left the room,
+ * and the assistant is still theirs.
+ */
+export function makeFetchMyBotAgain(deps: {
+  botProvisioning: BotProvisioning
+  /** Injected by the tests; the clock otherwise. */
+  wait?: (ms: number) => Promise<void>
+}): FetchMyBotAgain {
+  const { botProvisioning } = deps
+  const wait =
+    deps.wait ?? (ms => new Promise(resolve => setTimeout(resolve, ms)))
+  return async () => {
+    let answer = await fetchMyBotAfresh(botProvisioning)
+    for (const ms of ASK_AGAIN_WAITS_MS) {
+      // `not_activated` or `recovery_needed`: ToM is done with it
+      if (typeof answer === 'string') return answer
+      await wait(ms)
+      answer = await fetchMyBotAfresh(botProvisioning)
+    }
+    return answer
+  }
 }
 
 export type RecoverMyAssistant = () => Promise<boolean>
@@ -68,7 +111,9 @@ export type OpenMyAssistantError =
   'no_assistant' | 'bot_identity_mismatch' | RoomManagementError
 
 export type OpenMyAssistant = (
-  input: InputMethod
+  input: InputMethod,
+  /** The assistant ToM has just given: it is not asked for again. */
+  bot?: MyBot
 ) => Promise<CreateRoomResult<OpenMyAssistantError>>
 
 /**
@@ -83,16 +128,32 @@ export function makeOpenMyAssistant(deps: {
   analytics: Analytics
 }): OpenMyAssistant {
   const { botProvisioning, roomManagement, encryption, analytics } = deps
-  return input =>
+  return (input, bot) =>
     tracked(
       analytics,
       { name: 'assistant_opened', input },
-      open,
+      () => open(bot),
       errorCode => ({ name: 'assistant_open_failed', errorCode })
     )
 
-  async function open(): Promise<CreateRoomResult<OpenMyAssistantError>> {
+  /**
+   * The assistant ToM gives. Asked again before a new room is made with it:
+   * the one it gave may have been deleted since (/delete), and a room with
+   * it would stay empty.
+   */
+  async function botToOpen(): Promise<MyBot | null> {
     const bot = botOf(await botProvisioning.fetchMyBot())
+    if (bot === null) return null
+    if ((await roomManagement.fetchDirectRoomId(bot.userId)) !== null) {
+      return bot
+    }
+    return botOf(await fetchMyBotAfresh(botProvisioning))
+  }
+
+  async function open(
+    given?: MyBot
+  ): Promise<CreateRoomResult<OpenMyAssistantError>> {
+    const bot = given ?? (await botToOpen())
     if (!bot) return { ok: false, error: 'no_assistant' }
     // The room first: the keys of the bot are only tracked once it is a
     // member. A bot that is not who ToM says is left at once
@@ -154,8 +215,9 @@ export function makeActivateMyAssistant(deps: {
     if (answer === 'recovery_needed') {
       return { ok: false, error: 'recovery_needed' }
     }
-    if (botOf(answer) === null) return { ok: false, error: 'no_assistant' }
-    return openMyAssistant(input)
+    const bot = botOf(answer)
+    if (bot === null) return { ok: false, error: 'no_assistant' }
+    return openMyAssistant(input, bot)
   }
 }
 
@@ -184,8 +246,7 @@ export function makeWatchMyAssistantKeys(deps: {
   const { botProvisioning, encryption } = deps
 
   async function trustAgain(): Promise<void> {
-    botProvisioning.forgetMyBot()
-    const bot = botOf(await botProvisioning.fetchMyBot())
+    const bot = botOf(await fetchMyBotAfresh(botProvisioning))
     // ToM may still give the former device (or none): the next change of the
     // keys tries again
     if (!bot) return

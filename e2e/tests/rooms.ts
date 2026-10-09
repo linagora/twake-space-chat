@@ -1052,6 +1052,46 @@ export async function joinAs(token: string, roomId: string): Promise<void> {
   )
 }
 
+/** A user leaves a room, as an assistant does once deleted (/delete). */
+export async function leaveAs(token: string, roomId: string): Promise<void> {
+  await call(
+    'POST',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/leave`,
+    token,
+    {}
+  )
+}
+
+/**
+ * A direct room of alice with a new user, in her m.direct, who joined it:
+ * the room of an assistant a test answers for in place of ToM. Gives the
+ * new user and their token, to leave it.
+ */
+export async function aliceDirectRoomWithStranger(): Promise<{
+  roomId: string
+  strangerId: string
+  stranger: string
+}> {
+  const { strangerId, stranger } = await registerStranger()
+  const alice = await login('alice')
+  const roomId = (
+    await call('POST', '/_matrix/client/v3/createRoom', alice, {
+      is_direct: true,
+      invite: [strangerId],
+      preset: 'trusted_private_chat'
+    })
+  ).room_id as string
+  await joinAs(stranger, roomId)
+  const path =
+    '/_matrix/client/v3/user/%40alice%3Alocalhost/account_data/m.direct'
+  const direct = (await call('GET', path, alice).catch(() => ({}))) as Record<
+    string,
+    string[]
+  >
+  await call('PUT', path, alice, { ...direct, [strangerId]: [roomId] })
+  return { roomId, strangerId, stranger }
+}
+
 /** Bob counts the room as a direct one with alice, after the ones he had. */
 export async function bobMarksDirectWithAlice(roomId: string): Promise<void> {
   const bob = await login('bob')

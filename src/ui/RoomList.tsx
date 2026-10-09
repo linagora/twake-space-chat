@@ -77,11 +77,11 @@ import { describeLastMessage, describeTime } from './roomRowText'
 import { readStringList, writeStringList } from './storedList'
 import { useI18n } from './useI18n'
 import {
-  assistantRoomKey,
   myBotKey,
   useActivateMyAssistant,
   useMyAssistantRoomId,
-  useMyBotAnswer
+  useMyBotAnswer,
+  useOpenMyAssistant
 } from './useMyBot'
 
 type RoomListView = 'all' | 'unread' | 'favourites' | 'directs' | 'broadcasts'
@@ -172,16 +172,8 @@ export function RoomList(): ReactElement {
   // The direct room with the assistant: kept at the top of the list (D27)
   const assistantRoomId = useMyAssistantRoomId()
   // The direct room with the assistant of the user (D27): opened in place
-  const openAssistant = useMutation({
-    mutationFn: async () => {
-      const result = await app.assistant.openMyAssistant?.('pointer')
-      if (!result?.ok) throw new Error(result?.error ?? 'no_assistant')
-      return result.roomId
-    },
-    onSuccess: roomId => {
-      queryClient.setQueryData(assistantRoomKey(accountKey), roomId)
-      void navigate(`/rooms/${encodeURIComponent(roomId)}`)
-    }
+  const openAssistant = useOpenMyAssistant(roomId => {
+    void navigate(`/rooms/${encodeURIComponent(roomId)}`)
   })
   // The user has no assistant yet: created on their request only (D98)
   const activateAssistant = useActivateMyAssistant(roomId => {
