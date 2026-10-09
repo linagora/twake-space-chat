@@ -5,6 +5,7 @@ import { expectNoAxeViolations } from './a11y'
 import { signIn } from './flows'
 import {
   createDirectRoom,
+  createEncryptedChannel,
   createRoom,
   joinAs,
   login,
@@ -56,7 +57,7 @@ test('the assistant of alice comes into her encrypted conversation with bob only
   const dialog = screen.getByRole('dialog', {
     name: 'Bring your assistant into this conversation?'
   })
-  await expect(dialog).toContainText('comes in only once they accept')
+  await expect(dialog).toContainText('comes in only once each of them accepts')
   await screen.getByTestId('assistant-privacy-invite').click()
   await expect(dialog).toHaveCount(0)
   await expect(screen.getByTestId('header-assistant-pending')).toBeVisible()
@@ -122,4 +123,57 @@ test('bob is asked before the assistant of alice comes in, and refuses', async f
   await screen.getByTestId('assistant-request-refuse').click()
   await expect(asked).toHaveCount(0)
   expect(await membershipOf(secret, strangerId)).toBe(null)
+})
+
+test('in an encrypted channel, the assistant of alice comes in only once every other member accepts', async fixtures => {
+  const { screen, browser } = fixtures
+  const assistant = await registerStranger()
+  const carol = await registerStranger()
+  await browser.route('http://127.0.0.1:3001/_twake/v1/bots/me', route =>
+    route.fulfill({
+      status: 200,
+      headers: {
+        'access-control-allow-origin': '*',
+        'access-control-allow-headers': 'authorization, content-type',
+        'access-control-allow-methods': 'GET, POST'
+      },
+      json: {
+        userId: assistant.strangerId,
+        deviceId: 'ASSISTANT',
+        masterKey: 'none'
+      }
+    })
+  )
+  const channel = await createEncryptedChannel(
+    `Secret channel ${String(Date.now())}`,
+    { userId: carol.strangerId, token: carol.stranger }
+  )
+  const bob = await login('bob')
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await fixtures.app.open(`/rooms/${encodeURIComponent(channel)}`)
+  const invite = screen.getByTestId('header-invite-assistant')
+  await invite.click({ timeout: 30_000 })
+  await screen.getByTestId('assistant-privacy-invite').click()
+  await expect(screen.getByTestId('header-assistant-pending')).toBeVisible()
+
+  // Bob says yes, carol not yet: no invitation
+  const answer = { assistant_id: assistant.strangerId, accepted: true }
+  await putRoomState(bob, channel, CONSENT, '@bob:localhost', {
+    ...answer,
+    ts: Date.now()
+  })
+  await expect(screen.getByTestId('header-assistant-pending')).toBeVisible()
+  expect(await membershipOf(channel, assistant.strangerId)).toBe(null)
+
+  // Carol says yes too: the client of alice invites it
+  await putRoomState(carol.stranger, channel, CONSENT, carol.strangerId, {
+    ...answer,
+    ts: Date.now()
+  })
+  await expect
+    .poll(() => membershipOf(channel, assistant.strangerId), {
+      timeout: 30_000
+    })
+    .toBe('invite')
 })

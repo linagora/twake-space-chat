@@ -5,7 +5,7 @@ import { useSearchParams } from 'react-router'
 import { Assistant, Icon, Magnifier } from '@linagora/twake-icons'
 import { Alert, Button, Typography } from '@linagora/twake-mui'
 
-import { assistantConsentStatus } from '@/domain/assistantConsent'
+import { assistantConsentStatus, peopleOf } from '@/domain/assistantConsent'
 import { findCallThread } from '@/domain/call'
 import { findFirstUnreadId } from '@/domain/message'
 import { canPost } from '@/domain/room'
@@ -148,7 +148,7 @@ export function ChatPane({
   const publicLink = usePublicLink(roomId)
   const { data: roomMembers = [] } = useQuery({
     ...membersQuery(app, accountKey, roomId),
-    enabled: isDirect || isBroadcast
+    enabled: isDirect || isBroadcast || listed?.room.isEncrypted === true
   })
   const queryClient = useQueryClient()
   const [isAddingFollowers, setIsAddingFollowers] = useState(false)
@@ -310,6 +310,10 @@ export function ChatPane({
   // The AI never reads a private encrypted conversation (Clément, 2026-10-08)
   const isPrivateEncrypted =
     listedRoom?.kind === 'direct' && listedRoom.isEncrypted === true
+  // An encrypted room, direct or channel: its assistant comes on request
+  // only, once everyone else accepted (D132, D142)
+  const isEncryptedRoom =
+    listedRoom?.isEncrypted === true && !listedRoom.isSpace
   // Its owner may ask to bring their assistant in, warned first; it comes
   // in once the other member accepted (D128, D132)
   const myBot = useMyBot()
@@ -323,10 +327,10 @@ export function ChatPane({
       : assistantConsentStatus(
           assistantConsent,
           myBot.userId,
-          roomMembers.map(member => member.userId)
+          peopleOf(roomMembers, assistantConsent)
         ).kind
   const mayAskForAssistant =
-    isPrivateEncrypted &&
+    isEncryptedRoom &&
     myBot !== null &&
     permissions !== undefined &&
     isRoomOwner(permissions) &&
@@ -457,7 +461,7 @@ export function ChatPane({
           }}
         />
       ) : null}
-      {isPrivateEncrypted ? (
+      {isEncryptedRoom ? (
         <AssistantConsentBanners
           roomId={roomId}
           consent={assistantConsent}

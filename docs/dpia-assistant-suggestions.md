@@ -82,7 +82,7 @@ It describes the processing as built; the DPO completes the legal parts.
 | Prompt injection by another member (« cancel all meetings ») | Quoted as data; tools limited to slots and meeting creation; every write waits for a click |
 | Leak of the user's calendar to the channel                | The suggestion shows to its user only; nothing is posted in the channel                |
 | Content in logs                                           | Content only at `debug`, off in production                                             |
-| The other member of an encrypted direct conversation did not want the assistant | It comes in only after their yes, given after the request (D132); a refusal withdraws an invitation; either member removes it at any time |
+| The other members of an encrypted room (direct or channel, D142) did not want the assistant | It comes in only after their yes, given after the request (D132); a refusal withdraws an invitation; either member removes it at any time |
 | Rooms enrolled by the migration, nobody asked             | Channels only (3 members or in a space, no `m.direct`); the invitation shows in the room, from a member who may invite, with its reason; a room that removed the listener is skipped |
 | Compromise of the harness                                 | It reads only channels where its member was invited; no key of any encrypted room      |
 | Notification fatigue, false positives                     | Filter, 3 suggestions per user per day, 1 per channel per 12 h, « Not useful » mutes 7 days |

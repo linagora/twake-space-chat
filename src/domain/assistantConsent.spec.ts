@@ -1,5 +1,6 @@
 import {
   assistantConsentStatus,
+  peopleOf,
   requestsWaitingFor,
   type AssistantConsent
 } from './assistantConsent'
@@ -46,5 +47,20 @@ describe('assistantConsentStatus', () => {
     const consent = { requests: [request], answers: [] }
     expect(requestsWaitingFor(consent, BOB, MEMBERS)).toEqual([request])
     expect(requestsWaitingFor(consent, ALICE, MEMBERS)).toEqual([])
+  })
+})
+
+describe('peopleOf', () => {
+  it('leaves out the bots and the assistants someone asked for', () => {
+    const members = [
+      { userId: ALICE, isBot: false },
+      { userId: BOB, isBot: false },
+      { userId: BOT, isBot: false },
+      { userId: '@hermes_x:x', isBot: true }
+    ]
+    expect(peopleOf(members, { requests: [request], answers: [] })).toEqual([
+      ALICE,
+      BOB
+    ])
   })
 })

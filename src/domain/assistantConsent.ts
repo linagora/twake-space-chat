@@ -79,3 +79,17 @@ export function requestsWaitingFor(
     return status.kind === 'pending' && status.waitingFor.includes(userId)
   })
 }
+
+/**
+ * The members whose yes counts: no bot nor any assistant someone asked to
+ * bring in, which ask no one's yes and give none (D142).
+ */
+export function peopleOf(
+  members: readonly { userId: string; isBot: boolean }[],
+  consent: AssistantConsent
+): string[] {
+  const assistants = new Set(consent.requests.map(r => r.assistantId))
+  return members
+    .filter(member => !member.isBot && !assistants.has(member.userId))
+    .map(member => member.userId)
+}

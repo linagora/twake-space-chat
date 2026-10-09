@@ -213,6 +213,8 @@ export function buildCreateRoomOptions(room: NewRoom): ICreateRoomOpts {
         'm.poll.response': 0,
         // Any member marks a thread resolved (D56)
         [THREAD_RESOLVED]: 0,
+        // Any member answers a request to bring an assistant in (D142)
+        [ASSISTANT_CONSENT_TYPE]: 0,
         // Followers react when the Broadcast lets them (D90)
         ...(page?.allowsReactions ? { [EventType.Reaction]: 0 } : {})
       }
@@ -717,6 +719,22 @@ export class MatrixRoomManagement implements RoomManagement {
     requested: boolean
   ): Promise<Result<RoomManagementError>> {
     return attempt(async () => {
+      // Every other member must be able to answer, in a room opened before
+      // that right was given to all (D142)
+      const room = this.#client.getRoom(roomId)
+      const levels = room ? powerLevelsOf(room) : {}
+      const events = (levels.events ?? {}) as Record<string, unknown>
+      if (requested && room && events[ASSISTANT_CONSENT_TYPE] !== 0) {
+        await this.#client.sendStateEvent(
+          roomId,
+          EventType.RoomPowerLevels,
+          {
+            ...levels,
+            events: { ...events, [ASSISTANT_CONSENT_TYPE]: 0 }
+          },
+          ''
+        )
+      }
       await this.#client.sendStateEvent(
         roomId,
         ASSISTANT_REQUEST_TYPE as never,

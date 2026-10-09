@@ -217,19 +217,19 @@
     "assistantPrivacy": {
       "title": "Ihren Assistenten zu dieser Unterhaltung hinzufügen?",
       "reads": "Diese Unterhaltung ist Ende-zu-Ende-verschlüsselt. Ihr Assistent würde Mitglied: Er läse die Nachrichten, die nach seinem Beitritt gesendet werden, um nur Ihnen Aktionen vorzuschlagen, etwa ein Meeting. Er schreibt hier nie.",
-      "visible": "Die andere Person sieht ihn unter den Mitgliedern, und jeder von Ihnen kann ihn jederzeit entfernen.",
-      "consent": "Die andere Person entscheidet zuerst: Der Assistent tritt erst nach ihrer Zustimmung bei, und nie, wenn sie ablehnt.",
+      "visible": "Die anderen Mitglieder sehen ihn unter den Mitgliedern, und jeder von Ihnen kann ihn jederzeit entfernen.",
+      "consent": "Die anderen Mitglieder entscheiden zuerst: Der Assistent tritt erst bei, wenn jedes zustimmt, und nie, wenn eines ablehnt.",
       "alternative": "Ohne ihn sendet « %{action} » im Menü einer Nachricht nur diese Nachricht an Ihren Assistenten.",
-      "invite": "Um Zustimmung bitten"
+      "invite": "Um ihre Zustimmung bitten"
     },
     "assistantConsent": {
-      "pending": "Wartet auf Zustimmung",
+      "pending": "Wartet auf ihre Zustimmung",
       "asked": "%{name} möchte seinen Assistenten zu dieser Unterhaltung hinzufügen. Er läse die Nachrichten nach seinem Beitritt, um nur %{name} Aktionen vorzuschlagen. Er schreibt hier nie.",
       "accept": "Annehmen",
       "refuse": "Ablehnen",
       "refused": "%{name} hat abgelehnt, Ihren Assistenten hinzuzufügen.",
-      "present": "Der Assistent von %{name} liest diese Unterhaltung, um ihm Aktionen vorzuschlagen. Jeder von Ihnen kann ihn entfernen.",
-      "presentOwn": "Ihr Assistent liest diese Unterhaltung, um Ihnen Aktionen vorzuschlagen. Jeder von Ihnen kann ihn entfernen.",
+      "present": "Der Assistent von %{name} liest diese Unterhaltung, um ihm Aktionen vorzuschlagen. Jedes Mitglied kann ihn entfernen.",
+      "presentOwn": "Ihr Assistent liest diese Unterhaltung, um Ihnen Aktionen vorzuschlagen. Jedes Mitglied kann ihn entfernen.",
       "remove": "Entfernen"
     }
   },
