@@ -24,6 +24,8 @@
   "rooms": {
     "title": "Conversazioni",
     "search": "Cerca una conversazione",
+    "searchWithContacts": "Cerca una conversazione o un contatto",
+    "contacts": "Contatti",
     "empty": "Ancora nessuna conversazione.",
     "none": "Scegli una conversazione per iniziare.",
     "space": "Spazio",

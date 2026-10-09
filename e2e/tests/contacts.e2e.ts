@@ -107,3 +107,27 @@ test('the invitations a user sent are listed with their status', async fixtures 
   await expect(row).toBeVisible({ timeout: 30_000 })
   await expect(row).toContainText('Pending')
 })
+
+test('the search of the room list finds contacts too, and writes to them', async fixtures => {
+  const { screen } = fixtures
+  await bobInAliceAddressBook()
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  // Under the rooms, the people of the directory that match (D147)
+  await screen
+    .getByPlaceholder('Search a conversation or a contact')
+    .fill('bob')
+  const bob = screen.getByTestId('contact-row').filter({ hasText: '@bob:' })
+  await expect(bob.first()).toBeVisible({ timeout: 30_000 })
+  await expect(bob.first().getByTestId('highlight').first()).toHaveText(/bob/i)
+
+  // A contact opens the direct conversation with them, and the search ends
+  await bob.first().click()
+  await expect(screen.getByTestId('composer-input')).toBeVisible({
+    timeout: 30_000
+  })
+  await expect(
+    screen.getByPlaceholder('Search a conversation or a contact')
+  ).toHaveValue('')
+})

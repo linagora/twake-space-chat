@@ -49,7 +49,7 @@ test('a section folds by its title, shows what is unread in it, stays folded, an
   await expect(row).toHaveCount(0)
 
   // A search opens it; cleared, it folds back
-  const search = screen.getByPlaceholder('Search a conversation')
+  const search = screen.getByPlaceholder('Search a conversation or a contact')
   await search.fill(room)
   await expect(row).toBeVisible()
   await expect(title).toHaveAttribute('aria-expanded', 'true')
