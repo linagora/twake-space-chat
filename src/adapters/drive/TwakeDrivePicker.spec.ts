@@ -152,6 +152,12 @@ describe('TwakeDrivePicker.pick', () => {
       })
       picker.stop()
       expect(stop).toHaveBeenCalledTimes(1)
+
+      // Closed before the stack answered: no intent is made
+      const early = picker.pick(document.createElement('div'), options)
+      picker.stop()
+      expect(await early).toBe(null)
+      expect(create).toHaveBeenCalledTimes(3)
     } finally {
       global.fetch = realFetch
       create.mockRestore()

@@ -103,3 +103,31 @@ export function intentsOf(sdk: Sdk): Intents {
       })
   })
 }
+
+/**
+ * The service of an intent posts to the window its frame is in: the overlay
+ * of Twake Space when its dialog shows there (D157). cozy-interapp listens on
+ * the window of the app only: the messages of the frames in `container`, the
+ * intent's own, are passed on to it, until the function returned is called.
+ */
+export function relayIntentMessages(container: HTMLElement): () => void {
+  const host = container.ownerDocument.defaultView
+  if (host === null || host === window) return () => undefined
+  const relay = (event: MessageEvent<unknown>): void => {
+    const isFromIntent = Array.from(container.querySelectorAll('iframe')).some(
+      frame => frame.contentWindow === event.source
+    )
+    if (!isFromIntent) return
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        data: event.data,
+        origin: event.origin,
+        source: event.source
+      })
+    )
+  }
+  host.addEventListener('message', relay)
+  return () => {
+    host.removeEventListener('message', relay)
+  }
+}
