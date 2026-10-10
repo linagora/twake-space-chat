@@ -167,12 +167,17 @@ test('Twake Space frames the chat of a space: messages, composer, info panel', a
     return {
       paper: getComputedStyle(conversation).backgroundColor,
       pane: getComputedStyle(pane).backgroundColor,
-      hero: getComputedStyle(hero).backgroundColor
+      hero: getComputedStyle(hero).backgroundColor,
+      // One bar: the info scrolls inside, the pane neither down nor across
+      across: pane.scrollWidth - pane.clientWidth,
+      down: pane.scrollHeight - pane.clientHeight
     }
   })
   expect(side).not.toBeNull()
   expect(side?.pane).toBe(side?.paper)
   expect(side?.hero).toBe(side?.paper)
+  expect(side?.across).toBe(0)
+  expect(side?.down).toBe(0)
   await expect(chat.getByTestId('info-message')).toHaveCount(0)
   await chat.getByTestId('info-close').click()
   await expect(chat.getByTestId('info-panel')).toHaveCount(0)

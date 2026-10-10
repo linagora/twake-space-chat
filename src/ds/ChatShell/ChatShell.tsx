@@ -285,6 +285,9 @@ export function ChatShell({
             }}
             sx={{
               ...sidePane,
+              // Scrolls down only: what arrives from the side, or a title
+              // read by screen readers, never adds a bar across
+              overflowX: 'hidden',
               width: 360,
               ...card,
               // Inside Twake Space what scrolls keeps 16 px from the right
