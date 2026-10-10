@@ -2707,9 +2707,15 @@ assistant comes in only once they accepted, and never if they refuse.
   agreement ». No invitation goes out.
 - The other member sees, in the conversation, who asks, what the assistant
   would read and for whom, with « Accept » and « Refuse ». Their answer is
-  `app.twake.chat.assistant_consent`, keyed by them, `{assistant_id,
-  accepted, ts}`. A key that is a user id is accepted by the homeserver
-  from that user only: no one answers in the name of another. `ts` makes
+  `app.twake.chat.assistant_consent`, keyed by them, `{answers: {<assistant
+  id>: {accepted, ts}}, assistant_id, accepted, ts}`: one answer per
+  assistant, so that a yes to one assistant never withdraws another, with the
+  answer just given also written flat for a reader that has not learned the
+  map (an older harness image, which reads `{assistant_id, accepted, ts}`).
+  A key that is a user id is accepted by the homeserver from that user only:
+  no one answers in the name of another. The homeserver keeps one consent
+  event per member, so the client merges an answer into that member's own
+  (`mergeAssistantAnswer`), reading back the former content first. `ts` makes
   each one a new event, as the homeserver keeps the former one when the
   content is the same.
 - The rule, the same in Chat and in the harness: the assistant may come in
