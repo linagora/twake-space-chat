@@ -3,7 +3,9 @@
 // a card of its own on the grey of the frame, as Discord sets its windows
 // apart. On a phone the panes stack: one shows at
 // a time. F6 moves between them; a skip link, first on the page, leads to
-// the conversation past the list.
+// the conversation past the list. Inside Twake Space (`data-embedded` on the
+// root, set once by the page that starts the app) the page is the paper of
+// the theme alone, no card: Space draws the frame (ADR 010 of Twake Space).
 // Candidate for twake-ui.
 import {
   useRef,
@@ -16,6 +18,8 @@ import { Box, useMediaQuery, useTheme } from '@linagora/twake-mui'
 
 import { arriving, EASE_DRAWER } from '../motion'
 import { visuallyHidden } from '../visuallyHidden'
+
+const EMBEDDED = 'html[data-embedded] &'
 
 /** The pane a phone shows; the others wait behind it. */
 export type ShellPane = 'start' | 'main' | 'end'
@@ -115,6 +119,14 @@ export function ChatShell({
       borderRadius: '12px',
       border: 1,
       borderColor: palette.divider
+    },
+    // The paper here, not in `sidePane`: `card` is spread after it, so its
+    // `EMBEDDED` key would replace one set there
+    [EMBEDDED]: {
+      mt: 0,
+      borderRadius: 0,
+      border: 0,
+      backgroundColor: palette.background.paper
     }
   }
 
@@ -191,7 +203,13 @@ export function ChatShell({
           // The side pane arrives from a few pixels further right
           overflowX: 'clip',
           backgroundColor: palette.background.default,
-          [wide]: { gap: 1, pr: 1, pb: 1 }
+          [wide]: { gap: 1, pr: 1, pb: 1 },
+          [EMBEDDED]: {
+            backgroundColor: palette.background.paper,
+            gap: 0,
+            pr: 0,
+            pb: 0
+          }
         }}
       >
         {rail ? (
@@ -269,6 +287,12 @@ export function ChatShell({
               ...sidePane,
               width: 360,
               ...card,
+              // Inside Twake Space what scrolls keeps 16 px from the right
+              // and bottom edges of the frame. `&&`: a key of its own, over
+              // the `EMBEDDED` one of `card`
+              [`${EMBEDDED}&`]: {
+                [wide]: { mr: 2, mb: 2 }
+              },
               // Slides in when it opens; changing what it shows does not
               // replay it
               ...arriving('translateX(16px)', 200, EASE_DRAWER),

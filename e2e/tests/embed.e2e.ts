@@ -116,6 +116,29 @@ test('Twake Space frames the chat of a space: messages, composer, info panel', a
         : 'no timeline'
     })
   ).toBe('none')
+  // One sheet, the paper of the theme: no card, no border, no grey around
+  // the conversation (ADR 010 of Twake Space)
+  const sheet = await browser.evaluate(() => {
+    const doc = document.querySelector<HTMLIFrameElement>(
+      'iframe[title="Chat"]'
+    )?.contentDocument
+    const conversation = doc?.querySelector('#conversation')
+    const timeline = doc?.querySelector('[data-testid="timeline"]')
+    if (!conversation?.parentElement || !timeline) return null
+    return {
+      paper: getComputedStyle(conversation).backgroundColor,
+      around: getComputedStyle(conversation.parentElement).backgroundColor,
+      timeline: getComputedStyle(timeline).backgroundColor,
+      border: getComputedStyle(conversation).borderTopWidth,
+      // What scrolls stays 16 px inside the frame
+      inset: getComputedStyle(timeline).marginRight
+    }
+  })
+  expect(sheet).not.toBeNull()
+  expect(sheet?.around).toBe(sheet?.paper)
+  expect(sheet?.timeline).toBe(sheet?.paper)
+  expect(sheet?.border).toBe('0px')
+  expect(sheet?.inset).toBe('16px')
   // Twake Space shows the name; screen readers still read it
   await expect(chat.getByRole('heading', { level: 1, name })).toBeAttached()
 
@@ -130,6 +153,26 @@ test('Twake Space frames the chat of a space: messages, composer, info panel', a
   await chat.getByRole('button', { name: 'Show room info' }).click()
   await expect(chat.getByTestId('info-panel')).toContainText(name)
   await expect(chat.getByTestId('timeline')).toBeVisible()
+  // The side pane and the band at its head are on the same paper, not grey
+  const side = await browser.evaluate(() => {
+    const doc = document.querySelector<HTMLIFrameElement>(
+      'iframe[title="Chat"]'
+    )?.contentDocument
+    const pane = doc
+      ?.querySelector('[data-testid="info-panel"]')
+      ?.closest('[role="complementary"]')
+    const hero = doc?.querySelector('[data-testid="detail-hero"]')
+    const conversation = doc?.querySelector('#conversation')
+    if (!pane || !hero || !conversation) return null
+    return {
+      paper: getComputedStyle(conversation).backgroundColor,
+      pane: getComputedStyle(pane).backgroundColor,
+      hero: getComputedStyle(hero).backgroundColor
+    }
+  })
+  expect(side).not.toBeNull()
+  expect(side?.pane).toBe(side?.paper)
+  expect(side?.hero).toBe(side?.paper)
   await expect(chat.getByTestId('info-message')).toHaveCount(0)
   await chat.getByTestId('info-close').click()
   await expect(chat.getByTestId('info-panel')).toHaveCount(0)

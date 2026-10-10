@@ -44,7 +44,9 @@ export function PanelTile({
         // (Twake Chat mockup)
         color: 'primary.main',
         backgroundColor: isActive ? 'action.selected' : 'background.paper',
-        '&:hover': { backgroundColor: 'action.hover' }
+        '&:hover': { backgroundColor: 'action.hover' },
+        // On the paper of the page inside Twake Space (D157)
+        'html[data-embedded] &': { border: 1, borderColor: 'divider' }
       }}
     >
       {icon}

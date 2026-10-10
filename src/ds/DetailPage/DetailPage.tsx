@@ -34,7 +34,10 @@ export function DetailPage({
   )
 }
 
-/** The head of a detail page: on the grey of the frame, white cards on it. */
+/**
+ * The head of a detail page: on the grey of the frame, white cards on it.
+ * Inside Twake Space, on the paper of the page (D157): the cards are outlined.
+ */
 export function DetailHero({
   children
 }: {
@@ -42,13 +45,15 @@ export function DetailHero({
 }): ReactElement {
   return (
     <Box
+      data-testid="detail-hero"
       sx={{
         display: 'flex',
         flexDirection: 'column',
         gap: 2,
         pt: 3,
         pb: 2,
-        backgroundColor: 'background.default'
+        backgroundColor: 'background.default',
+        'html[data-embedded] &': { backgroundColor: 'background.paper' }
       }}
     >
       {children}

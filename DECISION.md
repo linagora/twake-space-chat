@@ -3045,3 +3045,16 @@ language, parent space) stay without icons: they are fields, not menus.
 
 Proven on the test stack (2026-10-09, `e2e/tests/menu-icons.e2e.ts`): no
 item of the account menu nor of the room row menu is without an icon.
+
+## D157. The frame rules of ADR 010 in the Chat tab (asked by Quentin, 2026-10-10; completes D99 and D111)
+
+ADR 010 of Twake Space sets how an app fills the tab Space gives it.
+
+- The page is the `background.paper` of the theme and nothing else: inside
+  Space the conversation and the side pane are no longer cards on grey,
+  the room has no grey behind its messages, and the head of the info
+  (`DetailHero`) is on the same paper, its tiles and cards outlined, in
+  both schemes.
+- What scrolls (the timeline, the side pane) keeps 16 px from the edges of
+  the frame, the messages at its edge; 16 px below the tabs is the padding
+  of the timeline. The composer touches the bottom edge.
