@@ -146,7 +146,8 @@ async function attempt(
 
 import {
   ASSISTANT_CONSENT_TYPE,
-  ASSISTANT_REQUEST_TYPE
+  ASSISTANT_REQUEST_TYPE,
+  mergeAssistantAnswer
 } from './assistantConsent'
 import { BOT_COMMANDS_TYPES, isBotMember } from './botCommands'
 import { liveState } from './liveState'
@@ -768,11 +769,18 @@ export class MatrixRoomManagement implements RoomManagement {
     accepted: boolean
   ): Promise<Result<RoomManagementError>> {
     return attempt(async () => {
+      const userId = this.#client.getSafeUserId()
+      // The homeserver keeps one consent per member, so the answer is merged
+      // into theirs: a yes to one assistant never withdraws another
+      const current = liveState(this.#client.getRoom(roomId))
+        ?.getStateEvents(ASSISTANT_CONSENT_TYPE, userId)
+        ?.getContent()
+      const ts = Date.now()
       await this.#client.sendStateEvent(
         roomId,
         ASSISTANT_CONSENT_TYPE as never,
-        { assistant_id: assistantId, accepted, ts: Date.now() } as never,
-        this.#client.getSafeUserId()
+        mergeAssistantAnswer(current, assistantId, accepted, ts) as never,
+        userId
       )
     })
   }
