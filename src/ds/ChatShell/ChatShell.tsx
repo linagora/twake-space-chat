@@ -288,10 +288,16 @@ export function ChatShell({
               width: 360,
               ...card,
               // Inside Twake Space what scrolls keeps 16 px from the right
-              // and bottom edges of the frame. `&&`: a key of its own, over
-              // the `EMBEDDED` one of `card`
+              // and bottom edges of the frame, and a line sets it apart from
+              // the conversation, as the members panel beside the Feed.
+              // `&&`: a key of its own, over the `EMBEDDED` one of `card`
               [`${EMBEDDED}&`]: {
-                [wide]: { mr: 2, mb: 2 }
+                [wide]: {
+                  mr: 2,
+                  mb: 2,
+                  borderLeft: 1,
+                  borderColor: palette.divider
+                }
               },
               // Slides in when it opens; changing what it shows does not
               // replay it

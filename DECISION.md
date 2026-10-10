@@ -3057,6 +3057,9 @@ ADR 010 of Twake Space sets how an app fills the tab Space gives it.
 - What scrolls (the timeline, the side pane) keeps 16 px from the edges of
   the frame, the messages at its edge; 16 px below the tabs is the padding
   of the timeline. The composer touches the bottom edge.
+- The open side pane is set apart from the conversation by a 1 px line in
+  the divider of the theme, as Twake Space between its Feed and its
+  members panel.
 - The dialogs of the intents (`IntentDialog`: the picker of Drive, the
   composer of Mail) go to the overlay as the others (D111): they cover the
   window and are centred on it. The service posts to the window its frame
