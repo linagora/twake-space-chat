@@ -233,7 +233,11 @@ export function InfoPanel({
   // place of the conversation and must not show an empty pane
   if (!info) {
     return (
-      <DetailPage data-testid="info-panel" header={header}>
+      <DetailPage
+        data-testid="info-panel"
+        header={header}
+        isInScroller={isSide}
+      >
         <Loading label={t('common.loading')} />
       </DetailPage>
     )
@@ -241,7 +245,7 @@ export function InfoPanel({
   const isMuted = info.notificationLevel !== 'all'
 
   return (
-    <DetailPage data-testid="info-panel" header={header}>
+    <DetailPage data-testid="info-panel" header={header} isInScroller={isSide}>
       {/* The grey of the frame behind the white tiles (Flutter mockup) */}
       <DetailHero>
         <Stack align="center" gap={1} paddingX={2}>
