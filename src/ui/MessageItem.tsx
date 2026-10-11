@@ -360,7 +360,7 @@ function MessageItemView({
   const queryClient = useQueryClient()
   // A link by alias opens a room of the list; an unknown one stays a link
   const parseLink = (href: string): ParsedPermalink | null => {
-    const link = parsePermalink(href)
+    const link = parsePermalink(href, window.location.origin)
     if (link?.kind !== 'room' || !link.roomId.startsWith('#')) return link
     const room = queryClient
       .getQueryData(roomListQuery(app, accountKey).queryKey)
