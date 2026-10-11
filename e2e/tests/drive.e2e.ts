@@ -4,7 +4,7 @@ import { expect } from 'e2e'
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, signIn } from './flows'
 import { bobReadsLastContent, createRoom } from './rooms'
-import { PICKER, routeTwakeServices } from './twakeServices'
+import { INTENT, PICKER, routeTwakeServices } from './twakeServices'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
@@ -78,4 +78,71 @@ test('inside Twake Space, Drive signs in through a popup and the frame stays', a
       timeout: 30_000
     })
     .toBe('report.txt')
+})
+
+// A picker that waits: it tells the dialog what each of its buttons says
+const WAITING_PICKER = `<!doctype html><html lang="en"><title>Drive</title><body><main><h1>Drive</h1>
+<button data-say="readyToUse">Ready to use</button>
+<button data-say="showCross">Show cross</button>
+<button data-say="resize">Resize</button>
+</main><script>
+for (const button of document.querySelectorAll('button')) {
+  button.addEventListener('click', () => {
+    parent.postMessage({
+      type: '${INTENT}:' + button.dataset.say,
+      dimensions: { width: 640, height: 480 }
+    }, '*')
+  })
+}
+parent.postMessage({ type: '${INTENT}:ready' }, '*')
+</script></body></html>`
+
+test('the dialog of Drive is 900 × 800 within the window, and closes by its own button until Drive shows one', async fixtures => {
+  const { browser, screen } = fixtures
+  await routeTwakeServices(browser, WAITING_PICKER)
+  const name = `Drive dialog ${String(Date.now())}`
+  await createRoom(name, 'Send me the report')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  await screen.getByTestId('composer-attach').click()
+  await screen.getByTestId('composer-drive').click()
+  const drive = browser.frameLocator('[data-testid="drive-picker"] iframe')
+  await expect(drive.getByRole('heading', { name: 'Drive' })).toBeVisible({
+    timeout: 30_000
+  })
+  const size = (): Promise<{ width: number; height: number }> =>
+    browser.evaluate(() => {
+      const box = document
+        .querySelector('[data-testid="drive-picker"]')
+        ?.getBoundingClientRect()
+      return {
+        width: Math.round(box?.width ?? 0),
+        height: Math.round(box?.height ?? 0)
+      }
+    })
+  const viewport = await browser.evaluate(() => ({
+    width: innerWidth,
+    height: innerHeight
+  }))
+  // 16 px around the dialog on a window smaller than 900 × 800
+  await expect.poll(size).toEqual({
+    width: Math.min(900, viewport.width - 32),
+    height: Math.min(800, viewport.height - 32)
+  })
+
+  // While Drive loads the dialog has the only close button
+  const close = screen.getByTestId('drive-close')
+  await expect(close).toBeVisible()
+  await drive.getByRole('button', { name: 'Ready to use' }).click()
+  await expect(close).toHaveCount(0)
+  await drive.getByRole('button', { name: 'Show cross' }).click()
+  await expect(close).toBeVisible()
+
+  // The size Drive asks for
+  await drive.getByRole('button', { name: 'Resize' }).click()
+  await expect.poll(size).toEqual({ width: 640, height: 480 })
+
+  await close.click()
+  await expect(screen.getByTestId('drive-dialog')).toHaveCount(0)
 })

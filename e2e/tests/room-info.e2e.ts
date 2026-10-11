@@ -57,7 +57,7 @@ test('a user adds members to a room from its info, checking them in a list', asy
   ).toContainText('Invited', { timeout: 30_000 })
 })
 
-test('a user finds the pictures of a room in a grid and opens one in the conversation', async fixtures => {
+test('a user finds the pictures of a room in a grid and opens one in the viewer', async fixtures => {
   const { screen } = fixtures
   const name = `Media grid ${String(Date.now())}`
   await createRoom(name, 'Here is the plan')
@@ -90,14 +90,13 @@ test('a user finds the pictures of a room in a grid and opens one in the convers
     )
     .toBeGreaterThan(0)
 
-  // A press shows the picture in the conversation, in place of the info
+  // A press shows the picture in the viewer, over the info
   await tile.click()
-  await expect(screen.getByTestId('info-panel')).toHaveCount(0)
-  await expect(
-    screen
-      .getByTestId('message')
-      .filter({ has: screen.getByTestId('image-preview') })
-  ).toHaveAttribute('data-highlighted', 'true')
+  const viewer = screen.getByTestId('image-viewer')
+  await expect(viewer.getByRole('img', { name: 'photo.png' })).toBeVisible()
+  await viewer.getByLabel('Close').click()
+  await expect(viewer).toBeHidden()
+  await expect(screen.getByTestId('info-panel')).toBeVisible()
 })
 
 test('a user reads the links of a room with their title and description', async fixtures => {
