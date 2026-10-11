@@ -1,5 +1,5 @@
 // The matrix.to links: a person, a room or a message; and the links of
-// Twake Chat to a message (D156).
+// Twake Chat to a message (D157).
 const BASE = 'https://matrix.to/#/'
 const APP_ROOM = /^\/rooms\/([^/?#]+)$/
 

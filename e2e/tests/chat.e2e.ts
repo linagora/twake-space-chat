@@ -750,7 +750,7 @@ test('a matrix.to link to a message opens it here, not on matrix.to', async fixt
   })
 })
 
-test('a copied link of Twake Chat to a message opens it in place (D156)', async fixtures => {
+test('a copied link of Twake Chat to a message opens it in place (D157)', async fixtures => {
   const { browser, screen } = fixtures
   const stamp = String(Date.now())
   const targetId = await createRoom(`Target ${stamp}`, 'Start')

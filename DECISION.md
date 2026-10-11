@@ -2707,9 +2707,15 @@ assistant comes in only once they accepted, and never if they refuse.
   agreement ». No invitation goes out.
 - The other member sees, in the conversation, who asks, what the assistant
   would read and for whom, with « Accept » and « Refuse ». Their answer is
-  `app.twake.chat.assistant_consent`, keyed by them, `{assistant_id,
-  accepted, ts}`. A key that is a user id is accepted by the homeserver
-  from that user only: no one answers in the name of another. `ts` makes
+  `app.twake.chat.assistant_consent`, keyed by them, `{answers: {<assistant
+  id>: {accepted, ts}}, assistant_id, accepted, ts}`: one answer per
+  assistant, so that a yes to one assistant never withdraws another, with the
+  answer just given also written flat for a reader that has not learned the
+  map (an older harness image, which reads `{assistant_id, accepted, ts}`).
+  A key that is a user id is accepted by the homeserver from that user only:
+  no one answers in the name of another. The homeserver keeps one consent
+  event per member, so the client merges an answer into that member's own
+  (`buildAnswerContent`, D156), reading back the former content first. `ts` makes
   each one a new event, as the homeserver keeps the former one when the
   content is the same.
 - The rule, the same in Chat and in the harness: the assistant may come in
@@ -3054,7 +3060,31 @@ of `src/app/theme.ts`).
 Proven on the test stack (2026-10-09, `e2e/tests/menu-icons.e2e.ts`): every
 option of the language field has an icon, and the field stays one line high.
 
-## D156. « Copy link » gives the link of the message where it was copied (asked by Quentin, 2026-10-09)
+## D156. A member answers each assistant on its own (decided by Clément, 2026-10-09; completes D132 and D142)
+
+The answer of a member was one state event keyed by them, for one
+assistant: in a channel of three people or more, a yes to the assistant of
+a second member took back the yes to the first, which left without a word.
+The assistant of a person never reads the calendar of another, so each
+member must be able to bring theirs.
+
+- `app.twake.chat.assistant_consent`, still keyed by the member who answers,
+  holds one answer per assistant: `{"answers": {"<assistant>": {"accepted":
+  true|false, "ts": …}}}`. Chat keeps the others when it writes one.
+- The answer just given has no `ts`: its event dates it, by the clock of
+  the server, never by that of the device. An answer kept from an earlier
+  event keeps that date in `ts`. An entry is never read later than its
+  event.
+- Chat builds the answers on the copy of the homeserver (`format=event` of
+  Synapse, which gives the time of the event), one answer after the other:
+  a copy the sync has not updated would put back an answer taken back. Two
+  devices answering at the same instant can still lose one answer.
+- The fields of a single answer (`assistant_id`, `accepted`, `ts`) still name
+  the answer just given, for the harness of before, and are read when
+  `answers` is missing.
+- The harness reads the same (twake-harness #129).
+
+## D157. « Copy link » gives the link of the message where it was copied (asked by Quentin, 2026-10-09)
 
 A matrix.to link only redirects to a Matrix client: it did not bring the
 user to the message. Copied from Twake Chat, the link opens the message in
