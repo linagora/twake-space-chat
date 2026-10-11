@@ -1,146 +1,83 @@
-import { createClient, EventTimeline, MatrixEvent, Room } from 'matrix-js-sdk'
+import { buildAnswerContent, readAnswers } from './assistantConsent'
 
-import {
-  ASSISTANT_CONSENT_TYPE,
-  mergeAssistantAnswer,
-  readAssistantConsent
-} from './assistantConsent'
+const A = '@bot_anna:twake.app'
+const B = '@bot_bob:twake.app'
 
-const ME = '@me:twake.app'
-const ALICE = '@alice:twake.app'
-const BOB = '@bob:twake.app'
-const BOT_ALICE = '@bot_alice:twake.app'
-const BOT_BOB = '@bot_bob:twake.app'
-const ROOM_ID = '!room:twake.app'
-
-const consentEvent = (
-  sender: string,
-  content: Record<string, unknown>,
-  ts = 100
-): MatrixEvent =>
-  new MatrixEvent({
-    type: ASSISTANT_CONSENT_TYPE,
-    state_key: sender,
-    sender,
-    event_id: `$c-${sender}-${String(ts)}`,
-    room_id: ROOM_ID,
-    origin_server_ts: ts,
-    content
+describe('readAnswers', () => {
+  it('reads one answer per assistant, dated no later than the event', () => {
+    expect(
+      readAnswers(
+        {
+          answers: {
+            [A]: { accepted: true, ts: 10 },
+            [B]: { accepted: false, ts: 99 }
+          },
+          assistant_id: B,
+          accepted: false,
+          ts: 99
+        },
+        50
+      )
+    ).toEqual([
+      { assistantId: A, accepted: true, at: 10 },
+      { assistantId: B, accepted: false, at: 50 }
+    ])
   })
 
-const makeRoom = (events: MatrixEvent[]): Room => {
-  const room = new Room(
-    ROOM_ID,
-    createClient({ baseUrl: 'https://matrix.twake.app', userId: ME }),
-    ME
-  )
-  room
-    .getLiveTimeline()
-    .getState(EventTimeline.FORWARDS)
-    ?.setStateEvents(events)
-  return room
-}
-
-describe('mergeAssistantAnswer', () => {
-  it('keeps the answers already given when one more arrives', () => {
-    const first = mergeAssistantAnswer(undefined, BOT_ALICE, true, 200)
-    const second = mergeAssistantAnswer(first, BOT_BOB, true, 300)
-
-    expect(second.answers).toEqual({
-      [BOT_ALICE]: { accepted: true, ts: 200 },
-      [BOT_BOB]: { accepted: true, ts: 300 }
-    })
-    // The older clients still read the answer just given
-    expect(second).toMatchObject({
-      assistant_id: BOT_BOB,
-      accepted: true,
-      ts: 300
-    })
+  it('dates the answer just given, without ts, by its event', () => {
+    expect(readAnswers({ answers: { [A]: { accepted: true } } }, 50)).toEqual([
+      { assistantId: A, accepted: true, at: 50 }
+    ])
   })
 
-  it('reads back an answer of an older client before merging into it', () => {
-    const merged = mergeAssistantAnswer(
-      { assistant_id: BOT_ALICE, accepted: true, ts: 200 },
-      BOT_BOB,
-      false,
-      300
+  it('reads the single answer of before', () => {
+    expect(readAnswers({ assistant_id: A, accepted: true, ts: 1 }, 40)).toEqual(
+      [{ assistantId: A, accepted: true, at: 40 }]
     )
-
-    expect(merged.answers).toEqual({
-      [BOT_ALICE]: { accepted: true, ts: 200 },
-      [BOT_BOB]: { accepted: false, ts: 300 }
-    })
   })
 
-  it('replaces the answer already given for the same assistant', () => {
-    const first = mergeAssistantAnswer(undefined, BOT_ALICE, true, 200)
-    const changed = mergeAssistantAnswer(first, BOT_ALICE, false, 300)
-
-    expect(changed.answers).toEqual({
-      [BOT_ALICE]: { accepted: false, ts: 300 }
-    })
+  it('ignores what is not an answer, as the harness does', () => {
+    expect(
+      readAnswers({ answers: { [A]: { accepted: 'yes', ts: 1 } } }, 5)
+    ).toEqual([])
+    // A list holds no answer, whatever the fields of before say
+    expect(
+      readAnswers({ answers: [], assistant_id: A, accepted: true }, 5)
+    ).toEqual([])
   })
 })
 
-describe('readAssistantConsent', () => {
-  it('reads one answer per assistant from the answers map', () => {
-    const room = makeRoom([
-      consentEvent(BOB, {
-        answers: {
-          [BOT_ALICE]: { accepted: true, ts: 200 },
-          [BOT_BOB]: { accepted: false, ts: 210 }
-        }
-      })
+describe('buildAnswerContent', () => {
+  it('keeps the yes to one assistant when answering another', () => {
+    const first = buildAnswerContent([], A, true, 100)
+    const second = buildAnswerContent(readAnswers(first, 110), B, true, 200)
+    expect(readAnswers(second, 210)).toEqual([
+      { assistantId: A, accepted: true, at: 110 },
+      { assistantId: B, accepted: true, at: 210 }
     ])
-
-    expect(readAssistantConsent(room).answers).toEqual(
-      expect.arrayContaining([
-        { assistantId: BOT_ALICE, userId: BOB, accepted: true, at: 200 },
-        { assistantId: BOT_BOB, userId: BOB, accepted: false, at: 210 }
-      ])
-    )
+    // The fields of before name the answer just given
+    expect(second).toMatchObject({ assistant_id: B, accepted: true, ts: 200 })
   })
 
-  it('reads the older content as the single answer it is, at the server time', () => {
-    const room = makeRoom([
-      consentEvent(
-        BOB,
-        { assistant_id: BOT_ALICE, accepted: true, ts: 200 },
-        100
-      )
-    ])
-
-    expect(readAssistantConsent(room).answers).toEqual([
-      { assistantId: BOT_ALICE, userId: BOB, accepted: true, at: 100 }
+  it('carries the single answer of before into the map', () => {
+    const before = readAnswers({ assistant_id: A, accepted: true, ts: 1 }, 40)
+    expect(readAnswers(buildAnswerContent(before, B, false, 60), 70)).toEqual([
+      { assistantId: A, accepted: true, at: 40 },
+      { assistantId: B, accepted: false, at: 70 }
     ])
   })
 
-  it('ignores a consent keyed by another sender', () => {
-    const event = consentEvent(BOB, { assistant_id: BOT_ALICE, accepted: true })
-    // The homeserver rejects a state key that is not the sender, but a crafted
-    // room could hold one: it is not an answer of BOB
-    const forged = new MatrixEvent({
-      type: ASSISTANT_CONSENT_TYPE,
-      state_key: ALICE,
-      sender: BOB,
-      event_id: '$forged',
-      room_id: ROOM_ID,
-      origin_server_ts: 100,
-      content: { assistant_id: BOT_ALICE, accepted: true }
-    })
-    const room = makeRoom([event, forged])
-
-    expect(readAssistantConsent(room).answers).toEqual([
-      { assistantId: BOT_ALICE, userId: BOB, accepted: true, at: 100 }
+  it('leaves the date of the answer to the server, whatever the clock', () => {
+    // A clock an hour behind still dates the answer by its event
+    const content = buildAnswerContent([], A, true, 1_000 - 3_600_000)
+    expect(content.answers).toEqual({ [A]: { accepted: true } })
+    expect(readAnswers(content, 1_000)).toEqual([
+      { assistantId: A, accepted: true, at: 1_000 }
     ])
   })
 
-  it('ignores a content that is neither form', () => {
-    const room = makeRoom([
-      consentEvent(BOB, { answers: 'yes' }),
-      consentEvent(ALICE, { accepted: true })
-    ])
-
-    expect(readAssistantConsent(room).answers).toEqual([])
+  it('keeps any key as an answer of its own', () => {
+    const content = buildAnswerContent([], '__proto__', false, 1)
+    expect(Object.keys(content.answers as object)).toEqual(['__proto__'])
   })
 })
