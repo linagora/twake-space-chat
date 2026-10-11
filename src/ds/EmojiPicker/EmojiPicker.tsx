@@ -173,10 +173,11 @@ export function EmojiPicker({
         </Box>
       ) : null}
       {/* A short window (a frame of Twake Space) shrinks the list: the popover
-          keeps inside the screen */}
+          keeps inside the screen. A fixed height: the popover is placed once,
+          when it opens, and would not follow the set loaded after it */}
       <Box
         sx={{
-          maxHeight: 'min(280px, calc(100vh - 140px))',
+          height: 'min(280px, calc(100dvh - 140px))',
           minHeight: 72,
           overflowY: 'auto'
         }}

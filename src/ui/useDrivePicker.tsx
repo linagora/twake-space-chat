@@ -34,6 +34,9 @@ export function useDrivePicker(
   const [isOpen, setIsOpen] = useState(false)
   const [container, setContainer] = useState<HTMLDivElement | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // Drive draws its own close button once ready: one at a time
+  const [isPickerReady, setIsPickerReady] = useState(false)
+  const [isCloseAsked, setIsCloseAsked] = useState(false)
 
   // Back from the SSO, in the room it was asked for, once it is loaded
   useEffect(() => {
@@ -47,11 +50,19 @@ export function useDrivePicker(
     if (!picker || !isOpen || !container) return
     let isCurrent = true
     setError(null)
+    setIsPickerReady(false)
+    setIsCloseAsked(false)
     picker
       .pick(container, {
         attachLabel: t('drive.attach'),
         theme: theme.palette.mode,
-        maxFileSize: MAX_FILE_SIZE
+        maxFileSize: MAX_FILE_SIZE,
+        onReady: () => {
+          if (isCurrent) setIsPickerReady(true)
+        },
+        onCloseButton: isShown => {
+          if (isCurrent) setIsCloseAsked(isShown)
+        }
       })
       .then(files => {
         if (!isCurrent) return files
@@ -114,6 +125,10 @@ export function useDrivePicker(
           setIsOpen(false)
         }}
         onContainer={setContainer}
+        closeButton={{
+          label: t('common.close'),
+          isShown: !isPickerReady || error !== null || isCloseAsked
+        }}
       />
     )
   }

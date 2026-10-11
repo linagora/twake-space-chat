@@ -1,10 +1,13 @@
 // Local design system: the dialog that holds the picker of Twake Drive, an
 // iframe another script puts in it (cozy-interapp, D36), or another intent
-// (the composer of Twake Mail, D65). The service draws its own title and
-// close button: the dialog adds none. Candidate for twake-ui.
+// (the composer of Twake Mail, D65). The service draws its own title, and
+// its close button once ready. Candidate for twake-ui.
 import { useEffect, useRef, type ReactElement } from 'react'
 
+import { Cross, Icon } from '@linagora/twake-icons'
 import { Alert, Box, Dialog } from '@linagora/twake-mui'
+
+import { IconAction } from '../IconAction/IconAction'
 
 export interface IntentDialogProps {
   open: boolean
@@ -22,6 +25,11 @@ export interface IntentDialogProps {
    * beside it or Escape would drop what is being written.
    */
   isClosedByService?: boolean
+  /**
+   * The close button of the dialog, over the service: while it loads, on an
+   * error, or when it asks for it. Absent: the service has the only one.
+   */
+  closeButton?: { label: string; isShown: boolean }
 }
 
 export function IntentDialog({
@@ -31,7 +39,8 @@ export function IntentDialog({
   onClose,
   onContainer,
   name = 'drive',
-  isClosedByService = false
+  isClosedByService = false,
+  closeButton
 }: IntentDialogProps): ReactElement {
   const container = useRef<HTMLDivElement | null>(null)
   // The iframe comes without a title: screen readers get the dialog's
@@ -54,8 +63,10 @@ export function IntentDialog({
       onClose={() => {
         if (!isClosedByService) onClose()
       }}
-      fullWidth
-      maxWidth="md"
+      // Not `medium` (544 px at most): the size is that of the service,
+      // full screen on a phone
+      size="full"
+      maxWidth={false}
       aria-label={title}
       // The focus goes into the iframe of Drive: the trap would take it back
       disableEnforceFocus
@@ -63,10 +74,23 @@ export function IntentDialog({
       // service talks to the window of its parent, and cozy-interapp listens
       // on the window of the app
       container={() => document.body}
+      slotProps={{
+        paper: {
+          // Twice the class: twake-mui sizes the paper with `&.full`
+          sx: {
+            '&&:not(.MuiDialog-paperFullScreen)': {
+              m: 2,
+              width: 'auto',
+              maxWidth: 'calc(100% - 32px)',
+              maxHeight: 'calc(100% - 32px)'
+            }
+          }
+        }
+      }}
       data-testid={`${name}-dialog`}
     >
       {error ? (
-        <Alert severity="error" role="alert" sx={{ m: 2 }}>
+        <Alert severity="error" role="alert" sx={{ m: 2, mr: 7 }}>
           {error}
         </Alert>
       ) : null}
@@ -76,11 +100,42 @@ export function IntentDialog({
           onContainer(element)
         }}
         data-testid={`${name}-picker`}
+        // cozy-interapp writes the size the service asks for (`resize`) on
+        // this box, over these: 900 × 800 as Twake Calendar and the dialog
+        // of Drive
         sx={{
-          height: '70vh',
-          '& iframe': { width: '100%', height: '100%', border: 0 }
+          width: 900,
+          height: 800,
+          maxWidth: '100%',
+          minHeight: 0,
+          flexShrink: 1,
+          '.MuiDialog-paperFullScreen > &': {
+            width: 'auto',
+            height: 'auto',
+            flex: 1
+          },
+          '@media (prefers-reduced-motion: reduce)': {
+            transition: 'none !important'
+          },
+          // Block: inline, the iframe sits on the text baseline, 4 px lower
+          '& iframe': {
+            display: 'block',
+            width: '100%',
+            height: '100%',
+            border: 0
+          }
         }}
       />
+      {closeButton?.isShown ? (
+        <IconAction
+          label={closeButton.label}
+          data-testid={`${name}-close`}
+          onClick={onClose}
+          sx={{ position: 'absolute', top: 8, right: 8, zIndex: 1 }}
+        >
+          <Icon icon={Cross} />
+        </IconAction>
+      ) : null}
     </Dialog>
   )
 }
