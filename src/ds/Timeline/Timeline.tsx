@@ -181,12 +181,17 @@ export function Timeline({
             })}
           >
             <Button
+              // Filled, as in Twake Space: a button without a variant is a
+              // text one here (`src/app/theme.ts`), unreadable over messages
+              variant="contained"
               size="small"
-              // The name starts with what the pill says (WCAG 2.5.3)
+              // The name starts with what the pill says (WCAG 2.5.3). Always
+              // set: MUI puts a zero-width space before the icon, which
+              // browsers read into a name taken from the content
               aria-label={
                 newBelow.count > 0
                   ? `${newBelow.label}, ${newBelow.countLabel}`
-                  : undefined
+                  : newBelow.label
               }
               data-testid="jump-to-latest"
               startIcon={

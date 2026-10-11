@@ -356,6 +356,13 @@ test('a new message shows to a reader at the bottom; one who went up is told how
   expect(await fromBottom()).toBe(60)
   // Away from the bottom, the way back shows before any new message
   await expect(jump).toHaveAccessibleName('Jump to latest')
+  // A filled pill: its words sit over the messages
+  expect(
+    await browser.evaluate(() => {
+      const pill = document.querySelector('[data-testid="jump-to-latest"]')
+      return pill ? getComputedStyle(pill).backgroundColor : 'none'
+    })
+  ).toMatch(/^rgb\(/)
   await bobSays(roomId, 'while reading')
   await expect(timeline).toContainText('while reading')
   const stayed = await fromBottom()
