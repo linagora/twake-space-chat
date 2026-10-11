@@ -154,7 +154,7 @@ test('Twake Space frames the chat of a space: messages, composer, info panel', a
   await expect(chat.getByTestId('info-panel')).toContainText(name)
   await expect(chat.getByTestId('timeline')).toBeVisible()
   // The side pane and the band at its head are on the same paper, not grey
-  const side = await browser.evaluate(() => {
+  const side = await browser.evaluate(async () => {
     const doc = document.querySelector<HTMLIFrameElement>(
       'iframe[title="Chat"]'
     )?.contentDocument
@@ -164,6 +164,10 @@ test('Twake Space frames the chat of a space: messages, composer, info panel', a
     const hero = doc?.querySelector('[data-testid="detail-hero"]')
     const conversation = doc?.querySelector('#conversation')
     if (!pane || !hero || !conversation) return null
+    // Measured once the pane has slid in: it arrives from 16 px further right
+    await Promise.all(
+      pane.getAnimations({ subtree: true }).map(animation => animation.finished)
+    )
     return {
       paper: getComputedStyle(conversation).backgroundColor,
       pane: getComputedStyle(pane).backgroundColor,
