@@ -444,7 +444,8 @@ export function createChatApp(deps: {
       toggleReaction: makeToggleReaction({ messageSender, analytics }),
       copyMessageLink: makeCopyMessageLink({
         analytics,
-        writeText: text => navigator.clipboard.writeText(text)
+        writeText: text => navigator.clipboard.writeText(text),
+        origin: () => window.location.origin
       }),
       fetchTypingNames: makeFetchTypingNames({ timelines }),
       fetchBotCommands: makeFetchBotCommands({ timelines }),

@@ -354,19 +354,32 @@ test('a new message shows to a reader at the bottom; one who went up is told how
   // A little way up, reading: a new message leaves the reader there
   await scrollTo(60)
   expect(await fromBottom()).toBe(60)
+  // Away from the bottom, the way back shows before any new message
+  await expect(jump).toHaveAccessibleName('Jump to latest')
+  // A filled pill: its words sit over the messages
+  expect(
+    await browser.evaluate(() => {
+      const pill = document.querySelector('[data-testid="jump-to-latest"]')
+      return pill ? getComputedStyle(pill).backgroundColor : 'none'
+    })
+  ).toMatch(/^rgb\(/)
   await bobSays(roomId, 'while reading')
   await expect(timeline).toContainText('while reading')
   const stayed = await fromBottom()
   expect(stayed).toBeGreaterThan(60)
   await expect(jump).toBeVisible()
-  await expect(jump).toHaveAccessibleName('1 new message, go down to it')
+  await expect(jump).toHaveAccessibleName(
+    'Jump to latest, 1 new message, go down to it'
+  )
 
   // Further up: the count grows, the reader stays
   await scrollTo(1500)
   await bobSays(roomId, 'while away')
   await expect(timeline).toContainText('while away')
   expect(await fromBottom()).toBeGreaterThan(1500)
-  await expect(jump).toHaveAccessibleName('2 new messages, go down to them')
+  await expect(jump).toHaveAccessibleName(
+    'Jump to latest, 2 new messages, go down to them'
+  )
 
   // The button goes down to them, and goes away
   await jump.click()
@@ -699,7 +712,7 @@ test('a user copies the link of a message', async fixtures => {
 
   // Copied, or shown to copy by hand where the clipboard is refused
   await expect(screen.getByTestId('message-notice')).toContainText(
-    /Link copied|https:\/\/matrix\.to\/#\/!/
+    /Link copied|\/rooms\/!.+\?event=/
   )
 })
 
@@ -729,7 +742,7 @@ test('a matrix.to link to a message opens it here, not on matrix.to', async fixt
   const targetId = await createRoom(`Target ${stamp}`, 'Start')
   const eventId = await bobSays(targetId, `the target ${stamp}`)
   const fromId = await createRoom(`From ${stamp}`, 'Look')
-  // As copyMessageLink writes it, sent as plain text
+  // As other Matrix clients write it, sent as plain text
   await bobSays(
     fromId,
     `see https://matrix.to/#/${encodeURIComponent(targetId)}/${encodeURIComponent(eventId)}`
@@ -740,6 +753,34 @@ test('a matrix.to link to a message opens it here, not on matrix.to', async fixt
   await screen
     .getByTestId('message')
     .getByRole('link', { name: /matrix\.to/ })
+    .click()
+
+  const target = screen
+    .getByTestId('message')
+    .filter({ hasText: `the target ${stamp}` })
+  await expect(target).toHaveAttribute('data-highlighted', 'true', {
+    timeout: 30_000
+  })
+})
+
+test('a copied link of Twake Chat to a message opens it in place (D157)', async fixtures => {
+  const { browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const targetId = await createRoom(`Target ${stamp}`, 'Start')
+  const eventId = await bobSays(targetId, `the target ${stamp}`)
+  const fromId = await createRoom(`From ${stamp}`, 'Look')
+  await signIn(fixtures)
+  // As copyMessageLink writes it, sent as plain text
+  const origin = await browser.evaluate(() => window.location.origin)
+  await bobSays(
+    fromId,
+    `see ${origin}/rooms/${encodeURIComponent(targetId)}?event=${encodeURIComponent(eventId)}`
+  )
+  await openRoom(fixtures, `From ${stamp}`)
+
+  await screen
+    .getByTestId('message')
+    .getByRole('link', { name: /\/rooms\// })
     .click()
 
   const target = screen

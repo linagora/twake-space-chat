@@ -11,6 +11,7 @@ import {
   login,
   membershipOf,
   putRoomState,
+  readRoomState,
   registerStranger
 } from './rooms'
 
@@ -204,4 +205,63 @@ test('in an encrypted channel, the assistant of alice comes in only once every o
       timeout: 30_000
     })
     .toBe('invite')
+})
+
+test('alice says yes to the assistants of two members, and both answers stay', async fixtures => {
+  const { screen } = fixtures
+  const ofBob = await registerStranger('bot_ofbob')
+  const ofCarol = await registerStranger('bot_ofcarol')
+  const carol = await registerStranger()
+  const channel = await createEncryptedChannel(
+    `Two assistants ${String(Date.now())}`,
+    { userId: carol.strangerId, token: carol.stranger }
+  )
+  // Every member may ask and answer, as in a room where each owns it
+  await putRoomState(await login('alice'), channel, 'm.room.power_levels', '', {
+    events: { [REQUEST]: 0, [CONSENT]: 0 }
+  })
+  await putRoomState(await login('bob'), channel, REQUEST, '@bob:localhost', {
+    assistant_id: ofBob.strangerId,
+    requested: true
+  })
+  await putRoomState(carol.stranger, channel, REQUEST, carol.strangerId, {
+    assistant_id: ofCarol.strangerId,
+    requested: true
+  })
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await fixtures.app.open(`/rooms/${encodeURIComponent(channel)}`)
+  const asked = screen.getByTestId('assistant-request')
+  // One request at a time: the second shows once the first is answered
+  const accepted = async (): Promise<number> => {
+    const content = await readRoomState(channel, CONSENT, '@alice:localhost')
+    return Object.keys((content?.answers ?? {}) as object).length
+  }
+  await expect(asked).toHaveCount(1, { timeout: 30_000 })
+  await screen.getByTestId('assistant-request-accept').click()
+  await expect.poll(accepted, { timeout: 30_000 }).toBe(1)
+  await expect(asked).toHaveCount(1, { timeout: 30_000 })
+  await screen.getByTestId('assistant-request-accept').click()
+  await expect(asked).toHaveCount(0, { timeout: 30_000 })
+
+  // The yes to the second took nothing back from the first (D156)
+  await expect
+    .poll(
+      async () => {
+        const content = await readRoomState(
+          channel,
+          CONSENT,
+          '@alice:localhost'
+        )
+        const answers = (content?.answers ?? {}) as Record<
+          string,
+          { accepted?: boolean }
+        >
+        return [ofBob.strangerId, ofCarol.strangerId].map(
+          id => answers[id]?.accepted
+        )
+      },
+      { timeout: 30_000 }
+    )
+    .toEqual([true, true])
 })

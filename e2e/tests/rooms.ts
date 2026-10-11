@@ -1028,6 +1028,20 @@ export async function putRoomState(
   )
 }
 
+/** The content of a state event of a room, as alice reads it; null for none. */
+export async function readRoomState(
+  roomId: string,
+  type: string,
+  stateKey: string
+): Promise<Record<string, unknown> | null> {
+  const alice = await login('alice')
+  return (await call(
+    'GET',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/state/${type}/${encodeURIComponent(stateKey)}`,
+    alice
+  ).catch(() => null)) as Record<string, unknown> | null
+}
+
 /** The membership of a user in a room, as alice reads it; null for none. */
 export async function membershipOf(
   roomId: string,

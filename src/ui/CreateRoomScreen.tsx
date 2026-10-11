@@ -7,12 +7,21 @@ import {
   useSearchParams
 } from 'react-router'
 
-import { Icon, Previous } from '@linagora/twake-icons'
+import {
+  Dash,
+  Folder,
+  Globe,
+  Hand,
+  Icon,
+  Lock,
+  Previous
+} from '@linagora/twake-icons'
 import {
   Alert,
   Button,
   Checkbox,
   FormControlLabel,
+  ListItemIcon,
   MenuItem,
   TextField
 } from '@linagora/twake-mui'
@@ -43,6 +52,12 @@ import { useI18n } from './useI18n'
 const NO_PARENT = ''
 
 const PAGE_ACCESSES: readonly PageAccess[] = ['open', 'invite', 'approval']
+
+const ACCESS_ICONS = {
+  open: Globe,
+  invite: Lock,
+  approval: Hand
+} as const satisfies Record<PageAccess, unknown>
 
 function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
   const { t } = useI18n()
@@ -201,6 +216,9 @@ function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
                           value={each}
                           data-testid={`page-access-${each}`}
                         >
+                          <ListItemIcon>
+                            <Icon icon={ACCESS_ICONS[each]} />
+                          </ListItemIcon>
                           {t(`create.page.${each}`)}
                         </MenuItem>
                       ))}
@@ -261,10 +279,16 @@ function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
                       }}
                     >
                       <MenuItem value={NO_PARENT}>
+                        <ListItemIcon>
+                          <Icon icon={Dash} />
+                        </ListItemIcon>
                         {t('create.noSpace')}
                       </MenuItem>
                       {spaces.map(entry => (
                         <MenuItem key={entry.room.id} value={entry.room.id}>
+                          <ListItemIcon>
+                            <Icon icon={Folder} />
+                          </ListItemIcon>
                           {entry.room.name}
                         </MenuItem>
                       ))}

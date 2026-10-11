@@ -3,6 +3,7 @@ import {
   JoinRule,
   KnownMembership,
   MatrixError,
+  Method,
   Preset,
   RoomEvent,
   RoomType,
@@ -17,6 +18,7 @@ import {
   type RoomManagementError
 } from '@/application/ports/RoomManagement'
 import { type AttachmentUpload } from '@/domain/attachment'
+import { isRecord } from '@/domain/json'
 import { type Result } from '@/domain/result'
 import { GIFS_STATE_TYPE, PAGE_ROOM_TYPE, VOICE_ROOM_TYPE } from '@/domain/room'
 import {
@@ -146,7 +148,10 @@ async function attempt(
 
 import {
   ASSISTANT_CONSENT_TYPE,
-  ASSISTANT_REQUEST_TYPE
+  ASSISTANT_REQUEST_TYPE,
+  buildAnswerContent,
+  readAnswers,
+  type StoredAnswer
 } from './assistantConsent'
 import { BOT_COMMANDS_TYPES, isBotMember } from './botCommands'
 import { liveState } from './liveState'
@@ -762,19 +767,66 @@ export class MatrixRoomManagement implements RoomManagement {
     })
   }
 
+  /**
+   * One answer at a time, each on the homeserver's copy of the answers: a
+   * copy the sync has not brought back yet would put back an answer the user
+   * took back (D156).
+   */
+  #answerQueue: Promise<unknown> = Promise.resolve()
+
   saveAssistantAnswer(
     roomId: string,
     assistantId: string,
     accepted: boolean
   ): Promise<Result<RoomManagementError>> {
-    return attempt(async () => {
-      await this.#client.sendStateEvent(
-        roomId,
-        ASSISTANT_CONSENT_TYPE as never,
-        { assistant_id: assistantId, accepted, ts: Date.now() } as never,
-        this.#client.getSafeUserId()
+    const saved = this.#answerQueue.then(() =>
+      attempt(async () => {
+        const userId = this.#client.getSafeUserId()
+        await this.#client.sendStateEvent(
+          roomId,
+          ASSISTANT_CONSENT_TYPE as never,
+          buildAnswerContent(
+            await this.#ownAnswers(roomId, userId),
+            assistantId,
+            accepted,
+            Date.now()
+          ) as never,
+          userId
+        )
+      })
+    )
+    this.#answerQueue = saved
+    return saved
+  }
+
+  /**
+   * The answers of the user in the room as the homeserver holds them now,
+   * none before the first. Synapse gives the event with its time
+   * (`format=event`); a server that gives only the content leaves the local
+   * copy.
+   */
+  async #ownAnswers(roomId: string, userId: string): Promise<StoredAnswer[]> {
+    try {
+      const event = await this.#client.http.authedRequest<
+        Record<string, unknown>
+      >(
+        Method.Get,
+        `/rooms/${encodeURIComponent(roomId)}/state/${ASSISTANT_CONSENT_TYPE}/${encodeURIComponent(userId)}`,
+        { format: 'event' }
       )
-    })
+      const { content, origin_server_ts: ts } = event
+      if (isRecord(content) && typeof ts === 'number') {
+        return readAnswers(content, ts)
+      }
+    } catch (error) {
+      if (error instanceof MatrixError && error.httpStatus === 404) return []
+      throw error
+    }
+    const own = liveState(this.#client.getRoom(roomId))?.getStateEvents(
+      ASSISTANT_CONSENT_TYPE,
+      userId
+    )
+    return own ? readAnswers(own.getContent(), own.getTs()) : []
   }
 
   savePageStyle(

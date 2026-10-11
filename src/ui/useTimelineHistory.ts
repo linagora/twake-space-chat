@@ -52,6 +52,8 @@ export function useTimelineHistory({
   stickToBottom: () => void
   /** For the Timeline: whether the reader is at the bottom. */
   atBottom: RefObject<boolean>
+  /** The reader left the bottom (re-renders, unlike `atBottom`). */
+  isAway: boolean
   /** Messages of others that came since the reader left the bottom. */
   newBelow: number
   onScroll: (isAtBottom: boolean) => void
@@ -213,6 +215,7 @@ export function useTimelineHistory({
     loadOlder,
     stickToBottom,
     atBottom,
+    isAway: leftAtId !== null,
     newBelow,
     onScroll: isAtBottom => {
       // Only a change re-renders: the scroll fires on every frame

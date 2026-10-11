@@ -2,10 +2,20 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
-import { Chat, Icon, Mail, PersonAdd, Trash } from '@linagora/twake-icons'
+import {
+  Account,
+  AssignAdmin,
+  AssignModerator,
+  Chat,
+  Icon,
+  Mail,
+  PersonAdd,
+  Trash
+} from '@linagora/twake-icons'
 import {
   Alert,
   Button,
+  ListItemIcon,
   MenuItem,
   TextField,
   Typography
@@ -45,6 +55,12 @@ import { useSidePaneLevel } from './useSidePaneLevel'
 import { usePresenceText, useStatus } from './useStatus'
 
 const ROLES: readonly MemberRole[] = ['member', 'moderator', 'admin']
+
+const ROLE_ICONS = {
+  admin: AssignAdmin,
+  moderator: AssignModerator,
+  member: Account
+} as const satisfies Record<MemberRole, unknown>
 
 /**
  * A person, opened from a message (author or mention), in the side pane in
@@ -339,6 +355,9 @@ export function ProfilePanel({
                 value={role}
                 disabled={levelOfRole(role) > permissions.ownPowerLevel}
               >
+                <ListItemIcon>
+                  <Icon icon={ROLE_ICONS[role]} />
+                </ListItemIcon>
                 {t(`members.role.${role}`)}
               </MenuItem>
             ))}

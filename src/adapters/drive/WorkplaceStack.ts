@@ -106,7 +106,7 @@ export function intentsOf(sdk: Sdk): Intents {
 
 /**
  * The service of an intent posts to the window its frame is in: the overlay
- * of Twake Space when its dialog shows there (D157). cozy-interapp listens on
+ * of Twake Space when its dialog shows there (D158). cozy-interapp listens on
  * the window of the app only: the messages of the frames in `container`, the
  * intent's own, are passed on to it, until the function returned is called.
  */

@@ -88,6 +88,7 @@
     "attach": "Ajouter",
     "attachComputer": "Ajouter depuis cet ordinateur",
     "newBelow": "%{smart_count} nouveau message, descendre le lire |||| %{smart_count} nouveaux messages, descendre les lire",
+    "jumpToLatest": "Aller aux plus récents",
     "older": "Charger les messages précédents",
     "noMessages": "Pas encore de message",
     "emptyEmbed": "Il n’y a pas encore de message dans ce chat",

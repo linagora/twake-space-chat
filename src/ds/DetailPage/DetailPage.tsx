@@ -58,7 +58,7 @@ export function DetailPage({
 
 /**
  * The head of a detail page: on the grey of the frame, white cards on it.
- * Inside Twake Space, on the paper of the page (D157): the cards are outlined.
+ * Inside Twake Space, on the paper of the page (D158): the cards are outlined.
  */
 export function DetailHero({
   children

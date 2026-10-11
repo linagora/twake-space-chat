@@ -2,11 +2,13 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 import { useSearchParams } from 'react-router'
 
+import { Account, Icon, Peoples } from '@linagora/twake-icons'
 import {
   Button,
   Checkbox,
   Collapse,
   FormControlLabel,
+  ListItemIcon,
   MenuItem,
   TextField,
   List,
@@ -149,9 +151,17 @@ export function RoomSearch({
                 setSenderId(event.target.value)
               }}
             >
-              <MenuItem value="">{t('info.searchAnyone')}</MenuItem>
+              <MenuItem value="">
+                <ListItemIcon>
+                  <Icon icon={Peoples} />
+                </ListItemIcon>
+                {t('info.searchAnyone')}
+              </MenuItem>
               {members.map(member => (
                 <MenuItem key={member.userId} value={member.userId}>
+                  <ListItemIcon>
+                    <Icon icon={Account} />
+                  </ListItemIcon>
                   {member.name}
                 </MenuItem>
               ))}
