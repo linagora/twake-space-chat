@@ -817,18 +817,49 @@ test('a user picks emojis to react and to write', async fixtures => {
 })
 
 test('a user finds an emoji by its name in the full picker', async fixtures => {
-  const { screen } = fixtures
+  const { browser, screen } = fixtures
   const stamp = String(Date.now())
   await createRoom(`Emoji search ${stamp}`, 'Search tonight')
   await signIn(fixtures)
   await openRoom(fixtures, `Emoji search ${stamp}`)
 
   const input = screen.getByTestId('composer-input')
+  // The set is held back: the picker is measured before it loads
+  let release = (): void => undefined
+  const held = new Promise<void>(resolve => {
+    release = resolve
+  })
+  await browser.route('**/*emojibase*', async route => {
+    await held
+    return route.continue()
+  })
   await screen.getByTestId('composer-emoji').click()
+  // Its height, and how far it runs past the bottom of the window
+  const picker = (): Promise<{ height: number; below: number }> =>
+    browser.evaluate(() => {
+      const element = document.querySelector<HTMLElement>(
+        '[data-testid="emoji-picker"]'
+      )
+      if (!element) throw new Error('no picker')
+      return {
+        height: element.offsetHeight,
+        below: Math.round(
+          element.getBoundingClientRect().bottom - window.innerHeight
+        )
+      }
+    })
+  await expect(screen.getByTestId('emoji-picker')).toBeVisible()
+  const opened = await picker()
+  release()
   // The full set, not 64 emojis
   await expect(screen.getByTestId('emoji').nth(500)).toBeAttached({
     timeout: 15_000
   })
+  // The popover is placed once: the picker keeps the height it opened with
+  // and stays inside the window once the set is loaded
+  const loaded = await picker()
+  expect(loaded.height).toBe(opened.height)
+  expect(loaded.below).toBeLessThanOrEqual(0)
   const search = screen.getByTestId('emoji-search').getByRole('textbox')
   await search.fill('croissant')
   await expect(screen.getByRole('button', { name: 'Insert 🥐' })).toBeVisible()
