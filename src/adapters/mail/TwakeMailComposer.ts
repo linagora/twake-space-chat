@@ -1,6 +1,10 @@
 import { type StartedCozyIntent } from 'cozy-interapp'
 
-import { intentsOf, type WorkplaceStack } from '@/adapters/drive/WorkplaceStack'
+import {
+  intentsOf,
+  relayIntentMessages,
+  type WorkplaceStack
+} from '@/adapters/drive/WorkplaceStack'
 import {
   type MailComposeEvents,
   type MailComposeOutcome,
@@ -88,6 +92,7 @@ export class TwakeMailComposer implements MailComposer {
       })
       .catch(() => null)
     this.#started = started
+    const unrelay = relayIntentMessages(container)
     try {
       return outcomeOf(await Promise.race([started, notReady, cancelled]))
     } catch (error: unknown) {
@@ -96,6 +101,7 @@ export class TwakeMailComposer implements MailComposer {
       throw error
     } finally {
       clearTimeout(timer)
+      unrelay()
       if (this.#started === started) {
         this.#started = null
         this.#cancel = null

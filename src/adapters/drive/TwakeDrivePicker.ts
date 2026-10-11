@@ -5,7 +5,11 @@ import {
   type DrivePicker
 } from '@/application/ports/DrivePicker'
 
-import { intentsOf, type WorkplaceStack } from './WorkplaceStack'
+import {
+  intentsOf,
+  relayIntentMessages,
+  type WorkplaceStack
+} from './WorkplaceStack'
 
 /** One file the picker of Drive gives back (twake-drive file-picker-intent). */
 interface FilePickerEntry {
@@ -23,6 +27,9 @@ interface FilePickerEntry {
 export class TwakeDrivePicker implements DrivePicker {
   readonly #stack: WorkplaceStack
   #started: StartedCozyIntent | null = null
+  #unrelay: (() => void) | null = null
+  /** Each pick, and each stop, starts a new run: a stopped one gives up */
+  #run = 0
 
   constructor(stack: WorkplaceStack) {
     this.#stack = stack
@@ -40,8 +47,12 @@ export class TwakeDrivePicker implements DrivePicker {
     container: HTMLElement,
     options: DrivePickOptions
   ): Promise<readonly File[] | null> {
-    const intents = intentsOf(await this.#stack.sdk())
-    const intent = intents.create(
+    this.#run += 1
+    const run = this.#run
+    const sdk = await this.#stack.sdk()
+    // Stopped during the sign-in: no frame, no relay left behind
+    if (run !== this.#run) return null
+    const intent = intentsOf(sdk).create(
       'PICK',
       'io.cozy.files',
       {
@@ -68,8 +79,18 @@ export class TwakeDrivePicker implements DrivePicker {
       }
     })
     this.#started = started
-    const result = await started
-    this.#started = null
+    const unrelay = relayIntentMessages(container)
+    this.#unrelay = unrelay
+    let result: unknown
+    try {
+      result = await started
+    } finally {
+      unrelay()
+      if (this.#started === started) {
+        this.#started = null
+        this.#unrelay = null
+      }
+    }
     if (!Array.isArray(result)) return null
     const entries = result as FilePickerEntry[]
     return Promise.all(
@@ -85,6 +106,9 @@ export class TwakeDrivePicker implements DrivePicker {
   }
 
   stop(): void {
+    this.#run += 1
+    this.#unrelay?.()
+    this.#unrelay = null
     this.#started?.stop()
     this.#started = null
   }

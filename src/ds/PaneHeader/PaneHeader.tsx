@@ -10,6 +10,8 @@ import {
 
 import { Box, Typography } from '@linagora/twake-mui'
 
+import { visuallyHidden } from '../visuallyHidden'
+
 export interface PaneHeaderProps {
   title: string
   subtitle?: string
@@ -46,16 +48,6 @@ export interface PaneHeaderProps {
   onTitleClick?: () => void
   titleActionLabel?: string
 }
-
-// Out of sight, still read and focusable
-const VISUALLY_HIDDEN = {
-  position: 'absolute',
-  width: 1,
-  height: 1,
-  overflow: 'hidden',
-  clip: 'rect(0 0 0 0)',
-  whiteSpace: 'nowrap'
-} as const
 
 export function PaneHeader({
   title,
@@ -119,7 +111,7 @@ export function PaneHeader({
         }}
       >
         {avatar}
-        <Box sx={isTitleHidden ? VISUALLY_HIDDEN : { flex: 1, minWidth: 0 }}>
+        <Box sx={isTitleHidden ? visuallyHidden : { flex: 1, minWidth: 0 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
             {titleMark}
             <Typography
@@ -179,7 +171,7 @@ export function PaneHeader({
             </Typography>
           ) : null}
           {onTitleClick && titleActionLabel ? (
-            <Box component="span" id={actionId} sx={VISUALLY_HIDDEN}>
+            <Box component="span" id={actionId} sx={visuallyHidden}>
               {titleActionLabel}
             </Box>
           ) : null}

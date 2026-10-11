@@ -2363,12 +2363,11 @@ of Twake Space): `/embed/overlay.html`, the frame Twake Space names
   container. It copies the styles of the app there and gives the focus back
   to the frame when a dialog closes. Off Twake Space, or in a frame Twake
   Space gives no overlay, nothing changes: the dialogs stay in the page.
-- Two dialogs stay in the frame: the picker of Drive (`IntentDialog`, the
-  iframe of the service talks to the window of its parent, and
-  cozy-interapp listens on the window of the app) and the verification of a
-  device (`DeviceVerificationDialog`, the camera that scans the QR code is
-  the one Twake Space gives the frame of Chat). Menus and popovers stay in
-  the frame too, unless opened from a dialog.
+- One dialog stays in the frame: the verification of a device
+  (`DeviceVerificationDialog`, the camera that scans the QR code is the one
+  Twake Space gives the frame of Chat). The dialogs of the intents (the
+  picker of Drive, the composer of Mail) go to the overlay since D158.
+  Menus and popovers stay in the frame too, unless opened from a dialog.
 - During a call the frame of Chat floats over the page of Twake Space
   (D47), above the overlay: a dialog opened then stays in the frame
   (`claimPage`). The call itself keeps its frame, unchanged.
@@ -3104,3 +3103,30 @@ link does (`parsePermalink` with the origin of the app).
   passes to the frame). The frame knows the origin of Twake Space, not the
   id of the space in its address: until Twake Space gives it, the link is
   the one of Twake Chat.
+
+## D158. The frame rules of ADR 010 in the Chat tab (asked by Quentin, 2026-10-10; completes D99 and D111)
+
+ADR 010 of Twake Space sets how an app fills the tab Space gives it.
+
+- The page is the `background.paper` of the theme and nothing else: inside
+  Space the conversation and the side pane are no longer cards on grey,
+  the room has no grey behind its messages, and the head of the info
+  (`DetailHero`) is on the same paper, its tiles and cards outlined, in
+  both schemes.
+- What scrolls (the timeline, the side pane) keeps 16 px from the edges of
+  the frame, the messages at its edge; 16 px below the tabs is the padding
+  of the timeline. The composer touches the bottom edge.
+- The open side pane is set apart from the conversation by a 1 px line in
+  the divider of the theme, as Twake Space between its Feed and its
+  members panel.
+- The dialogs of the intents (`IntentDialog`: the picker of Drive, the
+  composer of Mail) go to the overlay as the others (D111): they cover the
+  window and are centred on it. The service posts to the window its frame
+  is in, the overlay; cozy-interapp listens on the window of the app only,
+  so the messages of the intent, from its own frame only, are passed on to
+  it while it runs (`relayIntentMessages`), as Twake Mail listens on the
+  window of its picker.
+- Still in the frame: the verification of a device, and any dialog while a
+  call takes the page (`claimPage`, D111).
+- The backdrop stays the default of MUI: its colour is an open question of
+  the ADR.

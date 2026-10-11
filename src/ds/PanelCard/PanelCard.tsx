@@ -24,7 +24,9 @@ export function PanelCard({
         mx: 2,
         px: 2,
         borderRadius: 2,
-        backgroundColor: 'background.paper'
+        backgroundColor: 'background.paper',
+        // On the paper of the page inside Twake Space (D158)
+        'html[data-embedded] &': { border: 1, borderColor: 'divider' }
       }}
     >
       {sections.map((section, index) => (

@@ -10,31 +10,56 @@ import { arriving, EASE_DRAWER } from '../motion'
 export function DetailPage({
   header,
   children,
+  isInScroller = false,
   'data-testid': testId
 }: {
   header: ReactNode
   children: ReactNode
+  /**
+   * In a pane that scrolls itself (the side pane): the page grows with its
+   * content and its header stays at the top, one scroll bar for both.
+   */
+  isInScroller?: boolean
   'data-testid'?: string
 }): ReactElement {
   return (
     <Box
       data-testid={testId}
       sx={{
-        flex: 1,
-        minHeight: 0,
+        ...(isInScroller ? {} : { flex: 1, minHeight: 0 }),
         display: 'flex',
         flexDirection: 'column',
         // Arrives from the side it opens from (D34)
         ...arriving('translateX(16px)', 200, EASE_DRAWER)
       }}
     >
-      {header}
-      <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>{children}</Box>
+      {isInScroller ? (
+        <Box
+          sx={{
+            position: 'sticky',
+            top: 0,
+            zIndex: 1,
+            backgroundColor: 'background.paper'
+          }}
+        >
+          {header}
+        </Box>
+      ) : (
+        header
+      )}
+      <Box
+        sx={isInScroller ? {} : { flex: 1, minHeight: 0, overflowY: 'auto' }}
+      >
+        {children}
+      </Box>
     </Box>
   )
 }
 
-/** The head of a detail page: on the grey of the frame, white cards on it. */
+/**
+ * The head of a detail page: on the grey of the frame, white cards on it.
+ * Inside Twake Space, on the paper of the page (D158): the cards are outlined.
+ */
 export function DetailHero({
   children
 }: {
@@ -42,13 +67,15 @@ export function DetailHero({
 }): ReactElement {
   return (
     <Box
+      data-testid="detail-hero"
       sx={{
         display: 'flex',
         flexDirection: 'column',
         gap: 2,
         pt: 3,
         pb: 2,
-        backgroundColor: 'background.default'
+        backgroundColor: 'background.default',
+        'html[data-embedded] &': { backgroundColor: 'background.paper' }
       }}
     >
       {children}

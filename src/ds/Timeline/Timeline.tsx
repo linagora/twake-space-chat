@@ -142,6 +142,13 @@ export function Timeline({
           py: 2,
           // The white bubbles of others stand out on it
           ...wallpaper(theme),
+          // Inside Twake Space what scrolls keeps 16 px from the edges of the
+          // frame, and the messages sit at its edge (D158). `&&`: a key of
+          // its own beside the one of the wallpaper
+          'html[data-embedded] &&': {
+            mx: 2,
+            '& [data-message], & [role="separator"]': { px: 0 }
+          },
           display: 'flex',
           flexDirection: 'column'
         })}
