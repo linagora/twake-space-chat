@@ -5,7 +5,7 @@ import { expectNoAxeViolations } from './a11y'
 import { signIn } from './flows'
 import { createRoom } from './rooms'
 
-// Every item of a menu, and every option of a select field, has its icon (D154, D155)
+// Every item of a menu, and every option of a select field, has its icon (D154, D156)
 const itemsWithoutIcon = (): string[] =>
   [...document.querySelectorAll('[role^="menuitem"]')]
     .filter(item => item.querySelector('svg') === null)

@@ -1,6 +1,10 @@
 import { type Room } from 'matrix-js-sdk'
 
-import { type AssistantConsent } from '@/domain/assistantConsent'
+import {
+  type AssistantAnswer,
+  type AssistantConsent
+} from '@/domain/assistantConsent'
+import { isRecord } from '@/domain/json'
 
 import { liveState } from './liveState'
 
@@ -10,78 +14,14 @@ import { liveState } from './liveState'
  * user id from that user only.
  */
 export const ASSISTANT_REQUEST_TYPE = 'app.twake.chat.assistant_request'
-/** The answer of a member, keyed by that member, the assistants in its content. */
+/**
+ * The answers of a member, keyed by that member: one per assistant in
+ * `answers`, so that a yes to one assistant never takes back the yes to
+ * another (D156). The fields of a single answer (`assistant_id`,
+ * `accepted`, `ts`) are still written for the harness of before, and read
+ * when `answers` is missing.
+ */
 export const ASSISTANT_CONSENT_TYPE = 'app.twake.chat.assistant_consent'
-
-/**
- * The answers of one consent event: one per assistant, so that a yes to one
- * assistant never withdraws another (the harness reads the same map). The
- * older content held a single answer, `{assistant_id, accepted, ts}`; a
- * client that has not written the map yet still sends, and is read, that way.
- */
-function readAnswers(
-  content: Record<string, unknown>,
-  userId: string,
-  at: number
-): { assistantId: string; userId: string; accepted: boolean; at: number }[] {
-  const answers = content.answers
-  if (answers && typeof answers === 'object' && !Array.isArray(answers)) {
-    return Object.entries(answers).flatMap(([assistantId, value]) => {
-      if (!value || typeof value !== 'object') return []
-      const accepted: unknown = (value as Record<string, unknown>).accepted
-      const ts: unknown = (value as Record<string, unknown>).ts
-      return typeof accepted === 'boolean'
-        ? [
-            {
-              assistantId,
-              userId,
-              accepted,
-              at: typeof ts === 'number' ? ts : at
-            }
-          ]
-        : []
-    })
-  }
-  const accepted: unknown = content.accepted
-  return typeof accepted === 'boolean' &&
-    typeof content.assistant_id === 'string'
-    ? [{ assistantId: content.assistant_id, userId, accepted, at }]
-    : []
-}
-
-/**
- * The content of a member's consent event once they answer for one assistant:
- * the answer merged into their own, so that a yes to one assistant keeps the
- * others. The homeserver keeps one state event per sender, so the merge has to
- * happen here, on the whole map, not answer by answer. The older
- * `{assistant_id, accepted, ts}` shape is written too, with the answer just
- * given, so a reader that has not learned the map (an older harness image
- * during the rollout) still reads the latest answer.
- */
-export function mergeAssistantAnswer(
-  current: Record<string, unknown> | undefined,
-  assistantId: string,
-  accepted: boolean,
-  ts: number
-): Record<string, unknown> {
-  const previous = current?.answers
-  const answers =
-    previous && typeof previous === 'object' && !Array.isArray(previous)
-      ? { ...(previous as Record<string, unknown>) }
-      : {}
-  // A member answering from an older client wrote a single answer; keep it
-  if (
-    typeof current?.assistant_id === 'string' &&
-    typeof current.accepted === 'boolean'
-  ) {
-    answers[current.assistant_id] = {
-      accepted: current.accepted,
-      ts: typeof current.ts === 'number' ? current.ts : ts
-    }
-  }
-  answers[assistantId] = { accepted, ts }
-  return { answers, assistant_id: assistantId, accepted, ts }
-}
 
 /** The requests still standing and the answers, with who sent them and when. */
 export function readAssistantConsent(room: Room): AssistantConsent {
@@ -105,12 +45,83 @@ export function readAssistantConsent(room: Room): AssistantConsent {
   const answers = (state?.getStateEvents(ASSISTANT_CONSENT_TYPE) ?? []).flatMap(
     event =>
       event.getStateKey() === event.getSender()
-        ? readAnswers(
-            event.getContent(),
-            event.getSender() ?? '',
-            event.getTs()
-          )
+        ? readAnswers(event.getContent(), event.getTs()).map(answer => ({
+            ...answer,
+            userId: event.getSender() ?? ''
+          }))
         : []
   )
   return { requests, answers }
+}
+
+/** An answer of a member, as `answers` or the single answer of before hold it. */
+export type StoredAnswer = Omit<AssistantAnswer, 'userId'>
+
+/**
+ * The answers of one `app.twake.chat.assistant_consent` content, read as the
+ * harness reads them. An entry of `answers` is dated by its `ts`, never later
+ * than the event: its sender can only date it earlier, which only loses their
+ * own yes. An entry without `ts` is the answer just given: its event dates it.
+ */
+export function readAnswers(
+  content: Record<string, unknown>,
+  eventTs: number
+): StoredAnswer[] {
+  const map = content.answers
+  if (isRecord(map)) {
+    return Object.entries(map).flatMap(([assistantId, entry]) =>
+      isRecord(entry) && typeof entry.accepted === 'boolean'
+        ? [
+            {
+              assistantId,
+              accepted: entry.accepted,
+              at:
+                typeof entry.ts === 'number'
+                  ? Math.min(entry.ts, eventTs)
+                  : eventTs
+            }
+          ]
+        : []
+    )
+  }
+  return typeof content.accepted === 'boolean' &&
+    typeof content.assistant_id === 'string'
+    ? [
+        {
+          assistantId: content.assistant_id,
+          accepted: content.accepted,
+          at: eventTs
+        }
+      ]
+    : []
+}
+
+/**
+ * The content of the user's answer to this assistant, their other answers
+ * kept with their dates. The answer has no `ts`: the server dates it by its
+ * event, whatever the clock of the device. `now` only makes each content a
+ * new one: the homeserver keeps the former event when the content is the same.
+ */
+export function buildAnswerContent(
+  previous: readonly StoredAnswer[],
+  assistantId: string,
+  accepted: boolean,
+  now: number
+): Record<string, unknown> {
+  // Own keys only: `answers[key] = …` would read `__proto__` as the prototype
+  const kept = Object.fromEntries(
+    previous.map(
+      answer =>
+        [
+          answer.assistantId,
+          { accepted: answer.accepted, ts: answer.at }
+        ] as const
+    )
+  )
+  return {
+    answers: { ...kept, [assistantId]: { accepted } },
+    assistant_id: assistantId,
+    accepted,
+    ts: now
+  }
 }

@@ -379,3 +379,72 @@ describe('MatrixRoomManagement.saveMemberInvite', () => {
     })
   })
 })
+
+describe('MatrixRoomManagement.saveAssistantAnswer (D156)', () => {
+  const CONSENT = 'app.twake.chat.assistant_consent'
+  const answer = (
+    held: Promise<unknown>
+  ): {
+    get: jest.SpyInstance
+    send: jest.SpyInstance
+    saved: Promise<unknown>
+  } => {
+    const fake = createClient({
+      baseUrl: 'https://matrix.twake.app',
+      userId: '@bob:t'
+    })
+    const get = jest.spyOn(fake.http, 'authedRequest').mockReturnValue(held)
+    const send = jest
+      .spyOn(fake, 'sendStateEvent')
+      .mockResolvedValue({ event_id: '$e' })
+    const saved = new MatrixRoomManagement(fake).saveAssistantAnswer(
+      '!r',
+      '@bot_carol:t',
+      true
+    )
+    return { get, send, saved }
+  }
+
+  it('keeps the answers the homeserver holds, the new one dated by its event', async () => {
+    const { get, send, saved } = answer(
+      Promise.resolve({
+        content: { answers: { '@bot_alice:t': { accepted: true } } },
+        origin_server_ts: 40
+      })
+    )
+
+    await expect(saved).resolves.toEqual({ ok: true })
+    expect(get).toHaveBeenCalledWith(
+      'GET',
+      `/rooms/!r/state/${CONSENT}/%40bob%3At`,
+      { format: 'event' }
+    )
+    expect(send).toHaveBeenCalledWith(
+      '!r',
+      CONSENT,
+      expect.objectContaining({
+        answers: {
+          '@bot_alice:t': { accepted: true, ts: 40 },
+          '@bot_carol:t': { accepted: true }
+        }
+      }),
+      '@bob:t'
+    )
+  })
+
+  it('starts from the new answer alone when the user never answered', async () => {
+    const { send, saved } = answer(
+      Promise.reject(new MatrixError({ errcode: 'M_NOT_FOUND' }, 404))
+    )
+
+    await expect(saved).resolves.toEqual({ ok: true })
+    expect(send).toHaveBeenCalledWith(
+      '!r',
+      CONSENT,
+      expect.objectContaining({
+        answers: { '@bot_carol:t': { accepted: true } }
+      }),
+      '@bob:t'
+    )
+  })
+})
