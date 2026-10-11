@@ -48,6 +48,10 @@
 ## ✦ How it works
 
 <p align="center">
+  <img src="docs/architecture.gif" alt="Animated walk through the architecture of Twake Chat: the browser talks to ToM, LiveKit, Meet and Synapse, and a message travels end-to-end encrypted to the Hermes assistant and back" width="760" />
+</p>
+
+<p align="center">
   <img src="docs/architecture.svg" alt="Architecture of Twake Chat: the React client, Synapse, ToM, LiveKit, Meet and the Hermes assistant" width="760" />
 </p>
 
