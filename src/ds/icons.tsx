@@ -108,9 +108,20 @@ export const MenuOpen = icon(
   'M3 18h13v-2H3v2zm0-5h10v-2H3v2zm0-7v2h13V6H3zm18 9.59L17.42 12 21 8.41 19.59 7l-5 5 5 5L21 15.59z'
 )
 
-/** A window and its side column: show or hide a side pane. */
-export const SidePanel = icon(
-  'M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM5 19V5h3v14H5zm5 0V5h9v14h-9z'
+/**
+ * A rounded window and its side column: show or hide a side pane. The one
+ * of the Feed of Twake Space, drawn with a line.
+ */
+export const SidePanel: SvgIcon = props => (
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" {...props}>
+    <path
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      d="M6.5 3h7A3.5 3.5 0 0 1 17 6.5v7a3.5 3.5 0 0 1-3.5 3.5h-7A3.5 3.5 0 0 1 3 13.5v-7A3.5 3.5 0 0 1 6.5 3ZM8.5 3v14M5.6 7.5h.01M5.6 10h.01"
+    />
+  </svg>
 )
 
 /** Three lines: show the room list again. */
