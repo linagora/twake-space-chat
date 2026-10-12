@@ -3144,3 +3144,20 @@ encryption. The PlantUML diagram stays under it, and stays the reference.
   (github.com/wheresryan22/anatomy) and captured frame by frame; its build
   script is not in the repository, as it needs the kit of the skill.
 - The captions of its steps are in French.
+
+## D160. Meet gives the token of a call to applications only, under its own scope (review of Quentin, applied on Clément's order, 2026-10-12; completes D30)
+
+The route ToM calls on Meet for the LiveKit token of a call
+(`rooms/{id}/livekit-token/`, F1 of D30) was open to anyone holding
+`rooms:retrieve`, the OIDC token of a user included, and gave the role and the
+identity the caller asked for. Fixed in the fork (linto-ai/meet #6):
+
+- **Applications only, scope `rooms:livekit_token`.** The application `tom`
+  of every Meet needs that scope (`e2e/docker/meet/seed.py`,
+  `docs/deploy-calls.md`); without it Meet answers 403 and ToM signs the
+  tokens itself (degraded mode: no recording, captions nor raised hands).
+- **The identity is `@user:server:device`**, nothing else: what ToM sends.
+- **The `sub` stays** (ToM still sends it): the deliveries of Meet to Twake
+  Drive find the user by it. A value Meet refuses is logged there, and the
+  call goes on.
+- ToM and Chat do not change.
