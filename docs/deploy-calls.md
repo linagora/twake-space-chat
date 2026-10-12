@@ -109,6 +109,22 @@ call (D160). An application made before that scope existed gets it in the
 admin of Meet, or with `application.scopes.append(...)` in the same shell;
 without it Meet answers 403 and ToM signs the tokens itself.
 
+Meet gives that token only for the rooms the application created through its
+API, and for one hour (`APPLICATION_LIVEKIT_TOKEN_TTL_SECONDS`). When a Meet
+with that rule replaces one without, the rooms ToM made before have no
+application: Meet answers 404 for them, and a call going on is split. Right
+after the migrations, give them to the application, by their owner (the
+service account of `visio.service_account_email`):
+
+```bash
+kubectl exec deploy/meet-backend -- python manage.py shell -c '
+from core.models import Application, Room
+Room.objects.filter(
+  created_by_application=None,
+  accesses__role="owner", accesses__user__email="visio@<dev domain>",
+).update(created_by_application=Application.objects.get(client_id="tom"))'
+```
+
 Without Meet, ToM signs the LiveKit tokens itself: the calls work, without
 recording, captions nor raised hands.
 

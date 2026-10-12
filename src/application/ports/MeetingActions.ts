@@ -12,6 +12,10 @@ export interface MeetCall {
  * authenticated with the LiveKit token of the call, minted by Meet.
  */
 export interface MeetingActions {
+  /** True once Meet no longer takes the token of the call: it lives an hour. */
+  isExpired(call: MeetCall): boolean
+  /** True when both tokens are for the same call of Meet. */
+  isSameCall(call: MeetCall, other: MeetCall): boolean
   startRecording(call: MeetCall): Promise<Result<MeetActionError>>
   stopRecording(call: MeetCall): Promise<Result<MeetActionError>>
   startSubtitles(call: MeetCall): Promise<Result<MeetActionError>>

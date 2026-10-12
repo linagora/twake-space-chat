@@ -3160,4 +3160,20 @@ identity the caller asked for. Fixed in the fork (linto-ai/meet #6):
 - **The `sub` stays** (ToM still sends it): the deliveries of Meet to Twake
   Drive find the user by it. A value Meet refuses is logged there, and the
   call goes on.
-- ToM and Chat do not change.
+- **Only the rooms the application created.** Meet keeps which application
+  created a room (`created_by_application`); any other room answers 404 on
+  that route, so a leaked secret of ToM opens no room people made in Meet.
+  ToM forgets a room that answers 404 and signs the token itself, for
+  another LiveKit room: a call going on would be split. So the rooms ToM
+  made before that rule are given to its application when the corrected
+  Meet is deployed (`docs/deploy-calls.md`).
+- **The token lives one hour** (`APPLICATION_LIVEKIT_TOKEN_TTL_SECONDS` of
+  Meet; it was 6 h, the default of the SDK). LiveKit checks it when a
+  participant connects only, so a call lasts longer than it. Chat uses it
+  for every action of Meet during the call: once it is over, Chat asks ToM
+  a new one before the action (`calls.ts`, `act`), and takes it only when
+  it is for the same room of Meet. Whoever was removed from the Matrix room
+  gets none: an hour at most after that, they can neither come back in the
+  call nor record it.
+- ToM does not change. Its own tokens (degraded mode, `token_ttl_seconds`)
+  still live 6 h.

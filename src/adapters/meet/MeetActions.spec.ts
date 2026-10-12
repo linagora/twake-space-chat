@@ -47,6 +47,26 @@ describe('MeetActions', () => {
     expect(meetRoomOf(jwt({ video: {} }))).toBe(null)
   })
 
+  it('says a token is over a little before its date, never without a date', () => {
+    const actions = new MeetActions('https://meet.test')
+    const inSeconds = (seconds: number): string =>
+      jwt({ exp: Math.floor(Date.now() / 1000) + seconds })
+
+    expect(actions.isExpired({ token: inSeconds(-1) })).toBe(true)
+    expect(actions.isExpired({ token: inSeconds(10) })).toBe(true)
+    expect(actions.isExpired({ token: inSeconds(600) })).toBe(false)
+    expect(actions.isExpired({ token: TOKEN })).toBe(false)
+  })
+
+  it('knows two tokens of the same Meet room, and never two without a room', () => {
+    const actions = new MeetActions('https://meet.test')
+    const other = jwt({ video: { room: 'another-room' } })
+
+    expect(actions.isSameCall({ token: TOKEN }, { token: TOKEN })).toBe(true)
+    expect(actions.isSameCall({ token: TOKEN }, { token: other })).toBe(false)
+    expect(actions.isSameCall({ token: 'x' }, { token: 'x' })).toBe(false)
+  })
+
   it('posts the action to the room of the token, with the token as bearer', async () => {
     const actions = new MeetActions('http://127.0.0.1:8071/')
 
