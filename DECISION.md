@@ -3163,10 +3163,11 @@ identity the caller asked for. Fixed in the fork (linto-ai/meet #6):
 - **Only the rooms the application created.** Meet keeps which application
   created a room (`created_by_application`); any other room answers 404 on
   that route, so a leaked secret of ToM opens no room people made in Meet.
-  ToM forgets a room that answers 404 and signs the token itself, for
-  another LiveKit room: a call going on would be split. So the rooms ToM
-  made before that rule are given to its application when the corrected
-  Meet is deployed (`docs/deploy-calls.md`).
+  ToM keeps a room that answers 404 and signs the token itself for it
+  (ToM-Server #26; it forgot the room before, and split the call going
+  on): the call stays whole, without the functions of Meet. So the rooms
+  ToM made before that rule are given to its application when the
+  corrected Meet is deployed (`docs/deploy-calls.md`).
 - **The token lives one hour** (`APPLICATION_LIVEKIT_TOKEN_TTL_SECONDS` of
   Meet; it was 6 h, the default of the SDK). LiveKit checks it when a
   participant connects only, so a call lasts longer than it. Chat uses it
@@ -3175,5 +3176,9 @@ identity the caller asked for. Fixed in the fork (linto-ai/meet #6):
   it is for the same room of Meet. Whoever was removed from the Matrix room
   gets none: an hour at most after that, they can neither come back in the
   call nor record it.
-- ToM does not change. Its own tokens (degraded mode, `token_ttl_seconds`)
-  still live 6 h.
+- The own tokens of ToM (degraded mode, `token_ttl_seconds`) still live
+  6 h.
+- **Order of a deployment** (Clément, 2026-10-12): Chat with Meet, never
+  after it (an older Chat cannot stop a recording once its token is over);
+  ToM with #26; the scope given to the application `tom`; then its former
+  rooms.
