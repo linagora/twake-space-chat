@@ -3130,3 +3130,17 @@ ADR 010 of Twake Space sets how an app fills the tab Space gives it.
   call takes the page (`claimPage`, D111).
 - The backdrop stays the default of MUI: its colour is an open question of
   the ADR.
+
+## D159. The README shows the architecture as an animation, above its diagram (asked by Clément, 2026-10-11)
+
+« How it works » of the README opens with `docs/architecture.gif`: a bench
+where each service is a machine with its name (the browser and its four
+layers, Synapse, ToM, LiveKit, Meet, the Twake identity provider, the Hermes
+agent, the LLM) and each link of the diagram a cable that lights up in turn;
+a message goes to the assistant and back under a locked lid, the end-to-end
+encryption. The PlantUML diagram stays under it, and stays the reference.
+
+- The animation is drawn with the anatomy skill
+  (github.com/wheresryan22/anatomy) and captured frame by frame; its build
+  script is not in the repository, as it needs the kit of the skill.
+- The captions of its steps are in French.
