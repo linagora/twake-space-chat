@@ -39,6 +39,17 @@ export class MeetActions implements MeetingActions {
     this.#baseUrl = baseUrl.replace(/\/+$/, '')
   }
 
+  isExpired(call: MeetCall): boolean {
+    const expiry = decodeJwtPayload(call.token).exp
+    // A margin for the request to reach Meet; no date, no guess
+    return typeof expiry === 'number' && expiry * 1000 < Date.now() + 30_000
+  }
+
+  isSameCall(call: MeetCall, other: MeetCall): boolean {
+    const roomId = meetRoomOf(call.token)
+    return roomId !== null && roomId === meetRoomOf(other.token)
+  }
+
   startRecording(call: MeetCall): Promise<Result<MeetActionError>> {
     return this.#post(call, 'start-recording', { mode: 'screen_recording' })
   }

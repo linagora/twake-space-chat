@@ -147,6 +147,14 @@ export function makeCallControls(deps: {
     }
   }
 
+  /** A new token of the call, for Meet; null when the call server gives none. */
+  const fetchCallToken = async (roomId: string): Promise<string | null> => {
+    const focusUrl = await calls.fetchFocusUrl()
+    if (!focusUrl) return null
+    const server = await calls.fetchCallServer(roomId, focusUrl)
+    return server.ok ? server.server.token : null
+  }
+
   /** An action of Meet on the current call, with its outcome tracked. */
   const act = async (
     action: 'recording' | 'subtitles' | 'transcription' | 'hand',
@@ -160,6 +168,16 @@ export function makeCallControls(deps: {
       return { ok: false, error: 'meet_failed' }
     }
     const { roomId } = call
+    // The token of the call lives an hour (D160). ToM gives another one to
+    // whoever is still in the room; one of another call of Meet (ToM made a
+    // new room meanwhile) would act on a room nobody is in
+    if (meetingActions.isExpired(call)) {
+      const token = await fetchCallToken(roomId)
+      if (session !== call) return { ok: false, error: 'meet_failed' }
+      if (token && meetingActions.isSameCall(call, { token })) {
+        call.token = token
+      }
+    }
     const result = await run(meetingActions, call)
     if (!result.ok) {
       analytics.track({

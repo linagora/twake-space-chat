@@ -3144,3 +3144,41 @@ encryption. The PlantUML diagram stays under it, and stays the reference.
   (github.com/wheresryan22/anatomy) and captured frame by frame; its build
   script is not in the repository, as it needs the kit of the skill.
 - The captions of its steps are in French.
+
+## D160. Meet gives the token of a call to applications only, under its own scope (review of Quentin, applied on Clément's order, 2026-10-12; completes D30)
+
+The route ToM calls on Meet for the LiveKit token of a call
+(`rooms/{id}/livekit-token/`, F1 of D30) was open to anyone holding
+`rooms:retrieve`, the OIDC token of a user included, and gave the role and the
+identity the caller asked for. Fixed in the fork (linto-ai/meet #6):
+
+- **Applications only, scope `rooms:livekit_token`.** The application `tom`
+  of every Meet needs that scope (`e2e/docker/meet/seed.py`,
+  `docs/deploy-calls.md`); without it Meet answers 403 and ToM signs the
+  tokens itself (degraded mode: no recording, captions nor raised hands).
+- **The identity is `@user:server:device`**, nothing else: what ToM sends.
+- **The `sub` stays** (ToM still sends it): the deliveries of Meet to Twake
+  Drive find the user by it. A value Meet refuses is logged there, and the
+  call goes on.
+- **Only the rooms the application created.** Meet keeps which application
+  created a room (`created_by_application`); any other room answers 404 on
+  that route, so a leaked secret of ToM opens no room people made in Meet.
+  ToM keeps a room that answers 404 and signs the token itself for it
+  (ToM-Server #26; it forgot the room before, and split the call going
+  on): the call stays whole, without the functions of Meet. So the rooms
+  ToM made before that rule are given to its application when the
+  corrected Meet is deployed (`docs/deploy-calls.md`).
+- **The token lives one hour** (`APPLICATION_LIVEKIT_TOKEN_TTL_SECONDS` of
+  Meet; it was 6 h, the default of the SDK). LiveKit checks it when a
+  participant connects only, so a call lasts longer than it. Chat uses it
+  for every action of Meet during the call: once it is over, Chat asks ToM
+  a new one before the action (`calls.ts`, `act`), and takes it only when
+  it is for the same room of Meet. Whoever was removed from the Matrix room
+  gets none: an hour at most after that, they can neither come back in the
+  call nor record it.
+- The own tokens of ToM (degraded mode, `token_ttl_seconds`) still live
+  6 h.
+- **Order of a deployment** (Clément, 2026-10-12): Chat with Meet, never
+  after it (an older Chat cannot stop a recording once its token is over);
+  ToM with #26; the scope given to the application `tom`; then its former
+  rooms.

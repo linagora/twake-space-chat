@@ -329,6 +329,50 @@ describe('callControls with Meet behind the call (D30)', () => {
     expect(changes).toBe(afterJoin)
   })
 
+  it('asks a new token of the call when Meet no longer takes the first', async () => {
+    const { calls, meetingActions, controls } = setup('all')
+    await controls.join('!team', CLEAR, false, 'pointer')
+    meetingActions.expiredToken = 't-!team'
+    calls.serverToken = 't-new'
+
+    expect(await controls.toggleRecording('pointer')).toEqual({ ok: true })
+    expect(await controls.toggleHand('pointer')).toEqual({ ok: true })
+
+    expect(meetingActions.actions).toEqual([
+      'recording:start@t-new',
+      'hand:true@t-new'
+    ])
+  })
+
+  it('keeps its token when the new one is for another call of Meet', async () => {
+    const { calls, meetingActions, controls, analytics } = setup('all')
+    await controls.join('!team', CLEAR, false, 'pointer')
+    meetingActions.expiredToken = 't-!team'
+    calls.serverToken = 't-other'
+    meetingActions.otherCallTokens.add('t-other')
+
+    expect(await controls.toggleRecording('pointer')).toEqual({
+      ok: false,
+      error: 'meet_forbidden'
+    })
+
+    expect(meetingActions.actions).toEqual(['recording:start@t-!team'])
+    expect(
+      analytics.events.filter(e => e.name === 'call_meet_action_failed')
+    ).toHaveLength(1)
+  })
+
+  it('asks no token for what Meet refuses with a token it takes', async () => {
+    const { calls, meetingActions, controls } = setup('all')
+    await controls.join('!team', CLEAR, false, 'pointer')
+    calls.serverToken = 't-new'
+    meetingActions.error = 'meet_forbidden'
+
+    await controls.toggleRecording('pointer')
+
+    expect(meetingActions.actions).toEqual(['recording:start@t-!team'])
+  })
+
   it('reports what Meet refused', async () => {
     const { meetingActions, controls, analytics } = setup('all')
     await controls.join('!team', CLEAR, false, 'pointer')

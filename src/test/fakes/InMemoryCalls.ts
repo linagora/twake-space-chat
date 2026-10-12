@@ -23,6 +23,8 @@ import { type Result } from '@/domain/result'
 export class InMemoryCalls implements Calls {
   focusUrl: string | null = 'https://rtc.test/jwt'
   serverError: CallError | null = null
+  /** The token the call server gives; by default one per room. */
+  serverToken: string | null = null
   joinError: CallError | null = null
   readonly members = new Map<string, CallMember[]>()
   readonly joined: {
@@ -78,7 +80,7 @@ export class InMemoryCalls implements Calls {
             ok: true,
             server: {
               url: 'wss://sfu.test',
-              token: `t-${roomId}`,
+              token: this.serverToken ?? `t-${roomId}`,
               isEncrypted: this.encryptedRooms.has(roomId)
             }
           }
@@ -226,6 +228,21 @@ export class InMemoryCallMedia implements CallMedia {
 /** Meet without a server: records the actions the use cases asked. */
 export class InMemoryMeetingActions implements MeetingActions {
   error: MeetActionError | null = null
+  /** A token Meet no longer takes. */
+  expiredToken: string | null = null
+  /** The tokens of another call of Meet than the one of the session. */
+  readonly otherCallTokens = new Set<string>()
+
+  isExpired(call: MeetCall): boolean {
+    return call.token === this.expiredToken
+  }
+
+  isSameCall(call: MeetCall, other: MeetCall): boolean {
+    return (
+      this.otherCallTokens.has(call.token) ===
+      this.otherCallTokens.has(other.token)
+    )
+  }
   readonly actions: string[] = []
 
   startRecording(call: MeetCall): Promise<Result<MeetActionError>> {
@@ -257,8 +274,8 @@ export class InMemoryMeetingActions implements MeetingActions {
 
   #record(action: string, call: MeetCall): Promise<Result<MeetActionError>> {
     this.actions.push(`${action}@${call.token}`)
-    return Promise.resolve(
-      this.error ? { ok: false, error: this.error } : { ok: true }
-    )
+    const error =
+      this.error ?? (call.token === this.expiredToken ? 'meet_forbidden' : null)
+    return Promise.resolve(error ? { ok: false, error } : { ok: true })
   }
 }
