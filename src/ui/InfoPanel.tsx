@@ -243,6 +243,12 @@ export function InfoPanel({
     )
   }
   const isMuted = info.notificationLevel !== 'all'
+  // Between two people, no list of the two (D161)
+  const tabs =
+    listedRoom?.kind === 'direct'
+      ? INFO_TABS.filter(each => each !== 'members')
+      : INFO_TABS
+  const shownTab = tabs.includes(tab) ? tab : 'media'
 
   return (
     <DetailPage data-testid="info-panel" header={header} isInScroller={isSide}>
@@ -271,7 +277,7 @@ export function InfoPanel({
           <PanelTile
             data-testid="notifications"
             icon={<Icon icon={isMuted ? NotificationsOff : Bell} />}
-            label={t(`info.level.${info.notificationLevel}`)}
+            label={t(isMuted ? 'info.unmute' : 'info.mute')}
             isActive={isMuted}
             disabled={setLevel.isPending}
             hasMenu
@@ -346,7 +352,7 @@ export function InfoPanel({
       <PinnedMessages roomId={roomId} onShown={onClose} />
       {isSpace ? <SpaceChannels spaceId={roomId} /> : null}
       <Tabs
-        value={tab}
+        value={shownTab}
         variant="fullWidth"
         narrowed
         onChange={(_event, next: InfoTab) => {
@@ -359,7 +365,7 @@ export function InfoPanel({
           setTab(next)
         }}
       >
-        {INFO_TABS.map(each => (
+        {tabs.map(each => (
           <Tab
             key={each}
             value={each}
@@ -374,12 +380,12 @@ export function InfoPanel({
       <div
         role="tabpanel"
         id="info-tab-panel"
-        aria-labelledby={`info-tab-${tab}`}
+        aria-labelledby={`info-tab-${shownTab}`}
       >
-        {tab === 'members' ? (
+        {shownTab === 'members' ? (
           <RoomMembers roomId={roomId} />
         ) : (
-          <SharedContent roomId={roomId} tab={tab} onShown={onClose} />
+          <SharedContent roomId={roomId} tab={shownTab} onShown={onClose} />
         )}
       </div>
       <PageSettings roomId={roomId} />
