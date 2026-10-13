@@ -97,118 +97,136 @@ export function MessageToolbarFor({
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
   const [moreAnchor, setMoreAnchor] = useState<HTMLElement | null>(null)
   // The rarer actions, in a menu: the toolbar keeps reactions and replies
-  const more: MessageToolbarMenuItem[] = [
-    ...(actions.onEdit
-      ? [
-          {
-            label: t('chat.edit'),
-            icon: <Icon icon={Pen} size={16} />,
-            'data-testid': 'message-edit',
-            onClick: actions.onEdit
-          }
-        ]
-      : []),
-    ...(actions.onCopy
-      ? [
-          {
-            label: t('chat.copyMessage'),
-            icon: <Icon icon={Copy} size={16} />,
-            'data-testid': 'message-copy',
-            onClick: actions.onCopy
-          }
-        ]
-      : []),
-    {
-      label: t('chat.copyLink'),
-      icon: <Icon icon={Link} size={16} />,
-      'data-testid': 'message-copy-link',
-      onClick: actions.onCopyLink
-    },
-    ...(actions.onForward
-      ? [
-          {
-            label: t('chat.forward'),
-            icon: <Icon icon={Paperplane} size={16} />,
-            'data-testid': 'message-forward',
-            onClick: actions.onForward
-          }
-        ]
-      : []),
-    ...(actions.onSelect
-      ? [
-          {
-            label: t('chat.select'),
-            icon: <Icon icon={CheckSquare} size={16} />,
-            'data-testid': 'message-select',
-            onClick: actions.onSelect
-          }
-        ]
-      : []),
-    ...(actions.onAskAssistant
-      ? [
-          {
-            label: t('chat.askAssistant'),
-            icon: <Icon icon={Assistant} size={16} />,
-            'data-testid': 'message-ask-assistant',
-            onClick: actions.onAskAssistant
-          }
-        ]
-      : []),
-    {
-      label: actions.save.isSaved ? t('chat.unsave') : t('chat.save'),
-      icon: (
-        <Icon icon={actions.save.isSaved ? LabelOutlined : Label} size={16} />
-      ),
-      'data-testid': 'message-save',
-      onClick: actions.save.onToggle
-    },
-    ...(actions.pin
-      ? [
-          {
-            label: actions.pin.isPinned ? t('chat.unpin') : t('chat.pin'),
-            icon: <Icon icon={Pin} size={16} />,
-            'data-testid': 'message-pin',
-            onClick: actions.pin.onToggle
-          }
-        ]
-      : []),
-    ...(actions.onShowVersions
-      ? [
-          {
-            label: t('chat.versions'),
-            icon: <Icon icon={History} size={16} />,
-            'data-testid': 'message-versions-open',
-            onClick: actions.onShowVersions
-          }
-        ]
-      : []),
-    {
-      label: t('chat.readers'),
-      icon: <Icon icon={Eye} size={16} />,
-      'data-testid': 'message-readers-open',
-      onClick: actions.onShowReaders
-    },
-    ...(actions.onReport
-      ? [
-          {
-            label: t('chat.report'),
-            icon: <Icon icon={Flag} size={16} />,
-            'data-testid': 'message-report',
-            onClick: actions.onReport
-          }
-        ]
-      : []),
-    ...(actions.onDelete
-      ? [
-          {
-            label: t('chat.delete'),
-            icon: <Icon icon={Trash} size={16} />,
-            'data-testid': 'message-delete',
-            onClick: actions.onDelete
-          }
-        ]
-      : [])
+  // Three sections, a line between them: what changes the message, what
+  // reads or keeps it, what takes it away (D163)
+  const sections: MessageToolbarMenuItem[][] = [
+    [
+      ...(actions.onEdit
+        ? [
+            {
+              label: t('chat.edit'),
+              icon: <Icon icon={Pen} size={16} />,
+              'data-testid': 'message-edit',
+              onClick: actions.onEdit
+            }
+          ]
+        : []),
+      ...(actions.onForward
+        ? [
+            {
+              label: t('chat.forward'),
+              icon: <Icon icon={Paperplane} size={16} />,
+              'data-testid': 'message-forward',
+              onClick: actions.onForward
+            }
+          ]
+        : [])
+    ],
+    [
+      ...(actions.onSelect
+        ? [
+            {
+              label: t('chat.select'),
+              icon: <Icon icon={CheckSquare} size={16} />,
+              'data-testid': 'message-select',
+              onClick: actions.onSelect
+            }
+          ]
+        : []),
+      ...(actions.onCopy
+        ? [
+            {
+              label: t('chat.copyMessage'),
+              icon: <Icon icon={Copy} size={16} />,
+              'data-testid': 'message-copy',
+              onClick: actions.onCopy
+            }
+          ]
+        : []),
+      {
+        label: t('chat.copyLink'),
+        icon: <Icon icon={Link} size={16} />,
+        'data-testid': 'message-copy-link',
+        onClick: actions.onCopyLink
+      },
+      {
+        label: actions.save.isSaved ? t('chat.unsave') : t('chat.save'),
+        icon: (
+          <Icon icon={actions.save.isSaved ? LabelOutlined : Label} size={16} />
+        ),
+        'data-testid': 'message-save',
+        onClick: actions.save.onToggle
+      },
+      ...(actions.pin
+        ? [
+            {
+              label: actions.pin.isPinned ? t('chat.unpin') : t('chat.pin'),
+              icon: <Icon icon={Pin} size={16} />,
+              'data-testid': 'message-pin',
+              onClick: actions.pin.onToggle
+            }
+          ]
+        : []),
+      ...(actions.onShowVersions
+        ? [
+            {
+              label: t('chat.versions'),
+              icon: <Icon icon={History} size={16} />,
+              'data-testid': 'message-versions-open',
+              onClick: actions.onShowVersions
+            }
+          ]
+        : []),
+      {
+        label: t('chat.readers'),
+        icon: <Icon icon={Eye} size={16} />,
+        'data-testid': 'message-readers-open',
+        onClick: actions.onShowReaders
+      },
+      ...(actions.onAskAssistant
+        ? [
+            {
+              label: t('chat.askAssistant'),
+              icon: <Icon icon={Assistant} size={16} />,
+              'data-testid': 'message-ask-assistant',
+              onClick: actions.onAskAssistant
+            }
+          ]
+        : [])
+    ],
+    [
+      ...(actions.onReport
+        ? [
+            {
+              label: t('chat.report'),
+              icon: <Icon icon={Flag} size={16} />,
+              'data-testid': 'message-report',
+              onClick: actions.onReport
+            }
+          ]
+        : []),
+      ...(actions.onDelete
+        ? [
+            {
+              label: t('chat.delete'),
+              icon: <Icon icon={Trash} size={16} />,
+              'data-testid': 'message-delete',
+              isDestructive: true,
+              onClick: actions.onDelete
+            }
+          ]
+        : [])
+    ]
   ]
+  const more = sections
+    .filter(section => section.length > 0)
+    .flatMap((section, index) =>
+      section.map((item, at) => ({
+        ...item,
+        startsSection: index > 0 && at === 0
+      }))
+    )
+
   const recent = readRecentEmojis()
   const react = (emoji: string): void => {
     rememberEmoji(emoji)

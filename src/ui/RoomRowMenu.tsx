@@ -131,6 +131,7 @@ export function RoomRowMenu({
             label: t('settings.leave'),
             icon: <Icon icon={Logout} size={16} />,
             'data-testid': 'row-leave-room',
+            isDestructive: true,
             onClick: () => {
               setIsLeaving(true)
             }
