@@ -20,7 +20,12 @@ import {
 import { type AttachmentUpload } from '@/domain/attachment'
 import { isRecord } from '@/domain/json'
 import { type Result } from '@/domain/result'
-import { GIFS_STATE_TYPE, PAGE_ROOM_TYPE, VOICE_ROOM_TYPE } from '@/domain/room'
+import {
+  GIFS_STATE_TYPE,
+  PAGE_ROOM_TYPE,
+  PUBLIC_PAGE_STATE_TYPE,
+  VOICE_ROOM_TYPE
+} from '@/domain/room'
 import {
   readArchive,
   withArchived,
@@ -220,6 +225,8 @@ export function buildCreateRoomOptions(room: NewRoom): ICreateRoomOpts {
         [THREAD_RESOLVED]: 0,
         // Any member answers a request to bring an assistant in (D142)
         [ASSISTANT_CONSENT_TYPE]: 0,
+        // Only an owner publishes the room on the web (D178)
+        [PUBLIC_PAGE_STATE_TYPE]: ADMIN_LEVEL,
         // Followers react when the Broadcast lets them (D90)
         ...(page?.allowsReactions ? { [EventType.Reaction]: 0 } : {})
       }
@@ -233,6 +240,12 @@ export function buildCreateRoomOptions(room: NewRoom): ICreateRoomOpts {
               type: EventType.RoomHistoryVisibility,
               state_key: '',
               content: { history_visibility: 'world_readable' }
+            },
+            // The creator chose a public page (D178)
+            {
+              type: PUBLIC_PAGE_STATE_TYPE,
+              state_key: '',
+              content: { enabled: true }
             }
           ]
         : []),
@@ -522,6 +535,20 @@ export class MatrixRoomManagement implements RoomManagement {
       await this.#client.sendStateEvent(
         roomId,
         GIFS_STATE_TYPE as never,
+        { enabled } as never,
+        ''
+      )
+    })
+  }
+
+  saveRoomPublicPage(
+    roomId: string,
+    enabled: boolean
+  ): Promise<Result<RoomManagementError>> {
+    return attempt(async () => {
+      await this.#client.sendStateEvent(
+        roomId,
+        PUBLIC_PAGE_STATE_TYPE as never,
         { enabled } as never,
         ''
       )

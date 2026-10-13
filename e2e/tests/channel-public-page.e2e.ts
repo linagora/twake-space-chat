@@ -1,0 +1,92 @@
+// The owner of a channel opts in to its public web page (DECISION.md D178):
+// the switch is offered only for a clear room whose history anyone reads,
+// and the link of the page shows only once it is on.
+import { afterEach, test } from '@e2e-dev/web'
+import { expect } from 'e2e'
+
+import { expectNoAxeViolations } from './a11y'
+import { openRoom, showRoomInfo, signIn } from './flows'
+import { createRoom, login, putRoomState, readRoomState } from './rooms'
+
+afterEach(async ({ browser }) => {
+  await expectNoAxeViolations(browser)
+})
+
+const HOMESERVER = 'http://127.0.0.1:8008'
+const STATE = 'app.twake.chat.public_page'
+
+test('the owner turns the public page on and off: the link follows the switch', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Public page ${String(Date.now())}`
+  const roomId = await createRoom(name, 'Hello web')
+  const alice = await login('alice')
+  await browser.route('**/.env.js', route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'text/javascript',
+      body: [
+        `window.HOMESERVER_URL = '${HOMESERVER}'`,
+        `window.PUBLIC_PAGES_URL = 'https://pages.twake.test'`
+      ].join('\n')
+    })
+  )
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  // History kept to the members: no page, no switch, no link
+  await showRoomInfo(fixtures)
+  await expect(screen.getByTestId('channel-public-page')).toHaveCount(0)
+  await expect(screen.getByTestId('info-public-link')).toHaveCount(0)
+  await screen.getByTestId('info-back').click()
+
+  // Anyone reads the history: the switch is offered, off, without a link
+  await putRoomState(alice, roomId, 'm.room.history_visibility', '', {
+    history_visibility: 'world_readable'
+  })
+  await showRoomInfo(fixtures)
+  const page = screen.getByTestId('channel-public-page')
+  await expect(page).not.toBeChecked({ timeout: 30_000 })
+  await expect(screen.getByTestId('info-public-link')).toHaveCount(0)
+
+  // On: the state event, the warning, and the link
+  await page.click()
+  await expect(page).toBeChecked()
+  await expect(screen.getByTestId('info-panel')).toContainText(
+    'search engines can index them'
+  )
+  await expect
+    .poll(() => readRoomState(roomId, STATE, ''))
+    .toEqual({
+      enabled: true
+    })
+  await expect(screen.getByTestId('info-public-link')).toBeVisible({
+    timeout: 30_000
+  })
+  await expectNoAxeViolations(browser)
+
+  // Off again: the link goes
+  await page.click()
+  await expect
+    .poll(() => readRoomState(roomId, STATE, ''))
+    .toEqual({
+      enabled: false
+    })
+  await expect(screen.getByTestId('info-public-link')).toHaveCount(0, {
+    timeout: 30_000
+  })
+})
+
+test('a direct encrypted chat never offers the switch, whatever its history', async fixtures => {
+  const { screen } = fixtures
+  const name = `Public direct ${String(Date.now())}`
+  const roomId = await createRoom(name, 'Hello', [], { encrypted: true })
+  const alice = await login('alice')
+  await putRoomState(alice, roomId, 'm.room.history_visibility', '', {
+    history_visibility: 'world_readable'
+  })
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await showRoomInfo(fixtures)
+  await expect(screen.getByTestId('info-panel')).toBeVisible()
+  await expect(screen.getByTestId('channel-public-page')).toHaveCount(0)
+})

@@ -46,6 +46,12 @@ describe('buildCreateRoomOptions (DECISION.md D17)', () => {
         type: 'm.room.history_visibility',
         state_key: '',
         content: { history_visibility: 'world_readable' }
+      },
+      // The creator chose a public page (D178); only an owner may change it
+      {
+        type: 'app.twake.chat.public_page',
+        state_key: '',
+        content: { enabled: true }
       }
     ])
     const levels = options.power_level_content_override as {
@@ -54,6 +60,7 @@ describe('buildCreateRoomOptions (DECISION.md D17)', () => {
     }
     expect(levels.events_default).toBe(50)
     expect(levels.events?.['m.reaction']).toBe(0)
+    expect(levels.events?.['app.twake.chat.public_page']).toBe(100)
   })
 
   it('makes a Broadcast on approval a knock room of the directory, without address nor public history', () => {

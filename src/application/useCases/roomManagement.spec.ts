@@ -13,6 +13,7 @@ import {
   makeSaveRoomAvatar,
   makeSaveRoomSettings,
   makeSetChannelGifs,
+  makeSetChannelPublicPage,
   makeSetChannelSuggestions,
   makeStartDirectChat
 } from './roomManagement'
@@ -342,6 +343,40 @@ describe('setChannelGifs', () => {
     expect(deps.roomManagement.gifs).toEqual([])
     expect(deps.analytics.events.at(-1)).toEqual({
       name: 'channel_gifs_toggle_failed',
+      roomId: '!r',
+      errorCode: 'forbidden'
+    })
+  })
+})
+
+describe('setChannelPublicPage', () => {
+  it('turns the public page of a channel on and off (D178)', async () => {
+    const deps = setup()
+    const set = makeSetChannelPublicPage(deps)
+
+    await set('!r', true, 'pointer')
+    await set('!r', false, 'keyboard')
+
+    expect(deps.roomManagement.publicPageSwitches).toEqual([
+      { roomId: '!r', enabled: true },
+      { roomId: '!r', enabled: false }
+    ])
+    expect(deps.analytics.events).toEqual([
+      { name: 'channel_public_page_enabled', roomId: '!r', input: 'pointer' },
+      { name: 'channel_public_page_disabled', roomId: '!r', input: 'keyboard' }
+    ])
+  })
+
+  it('tracks a switch that fails', async () => {
+    const deps = setup()
+    deps.roomManagement.failWith('forbidden')
+
+    const result = await makeSetChannelPublicPage(deps)('!r', true, 'pointer')
+
+    expect(result).toEqual({ ok: false, error: 'forbidden' })
+    expect(deps.roomManagement.publicPageSwitches).toEqual([])
+    expect(deps.analytics.events.at(-1)).toEqual({
+      name: 'channel_public_page_toggle_failed',
       roomId: '!r',
       errorCode: 'forbidden'
     })

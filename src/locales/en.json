@@ -303,6 +303,11 @@
       "on": "GIFs show in this channel.",
       "off": "GIFs are turned off in this channel: Twake Chat neither sends nor shows them."
     },
+    "publicPage": {
+      "title": "Public web page",
+      "on": "Anyone on the web can read the messages of this channel, and search engines can index them.",
+      "off": "This channel has no public web page."
+    },
     "membersTab": "Members",
     "report": "Report room",
     "reportTitle": "Report this room",

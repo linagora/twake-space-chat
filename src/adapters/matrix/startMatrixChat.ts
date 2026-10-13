@@ -45,6 +45,8 @@ const REQUIRED_STATE = [
   ['app.twake.chat.page_style', ''],
   // The GIFs of the room turned off by its owner (D146)
   ['app.twake.chat.gifs', ''],
+  // Whether its owner turned its public web page on (D178)
+  ['app.twake.chat.public_page', ''],
   // The commands the bots of the room announce (MSC4332, phase bots)
   ['org.matrix.msc4332.commands', '*'],
   ['m.bot.commands', '*'],

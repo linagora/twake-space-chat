@@ -48,6 +48,11 @@ export interface Room {
    * received shows as a placeholder. Absent when they are on.
    */
   gifsOff?: boolean
+  /**
+   * Its owner turned its public web page on (D178): ToM serves the page of a
+   * world-readable room only then. Absent when off.
+   */
+  hasPublicPage?: boolean
   /** Power level a member needs to post a message. */
   postPowerLevel: number
   parentSpaceIds: readonly string[]
@@ -61,6 +66,9 @@ export const PAGE_ROOM_TYPE = 'app.twake.chat.page'
 
 /** The state event of a room that turns its GIFs off (D146). */
 export const GIFS_STATE_TYPE = 'app.twake.chat.gifs'
+
+/** The state event of a room that turns its public web page on (D178). */
+export const PUBLIC_PAGE_STATE_TYPE = 'app.twake.chat.public_page'
 
 /**
  * Its owner turned its GIFs off (D146). Never a direct conversation: it has

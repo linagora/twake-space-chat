@@ -280,11 +280,21 @@ export function isValidSlug(slug: string): boolean {
  * none: a private room whose history only its members read, an encrypted one
  * or a space.
  */
+/**
+ * The switch of the public page applies to a room whose history anyone reads,
+ * in the clear: never a direct chat, a space, or a room only joined (D178).
+ */
+export function canHavePublicPage(room: Room): boolean {
+  return (
+    room.isWorldReadable === true &&
+    room.isEncrypted !== true &&
+    !room.isSpace &&
+    room.kind !== 'direct'
+  )
+}
+
 export function publicPagePath(room: Room): string | null {
-  // Anyone may read it, or join it and then read it
-  const isPublic = room.isWorldReadable === true || room.isOpenToAll === true
-  if (!isPublic || room.isEncrypted === true) return null
-  if (room.isSpace) return null
+  if (room.hasPublicPage !== true || !canHavePublicPage(room)) return null
   const slug = room.alias?.slice(1, room.alias.indexOf(':'))
   return `/b/${slug !== undefined && isValidSlug(slug) ? slug : encodeURIComponent(room.id)}`
 }

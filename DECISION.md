@@ -2384,6 +2384,8 @@ of Twake Space): `/embed/overlay.html`, the frame Twake Space names
 
 ## D112. The public link of a channel, served by ToM (decided by Clément, 2026-10-08; updates D90)
 
+> Which rooms have a page is changed by D178 (opt-in per room).
+
 Asked by Clément: « Copier le lien public » beside « Inviter des abonnés » in
 the empty broadcast channel, and beside « Rechercher » in its info. The
 public link is the web page of the room for people without a Twake Chat
@@ -3334,3 +3336,25 @@ Issue #248 asked for the thread in the right side panel, as the mockup
 « Threads v2 ». Kept as D3: during the hackathon a user asked for this
 window, because the thread took too much room in the panel. The window
 folds, stays open while the user moves to another room, and closes.
+
+## D178. The public web page of a room is an explicit opt-in (decided by Clément, 2026-10-14; question 26 of the review of ToM-Server#6; replaces the rule of D112 and D115 on which rooms have a page)
+
+A room has a public web page, and ToM lists it in its sitemap, only when all
+three hold: its history is `world_readable`, it is not encrypted, and it
+carries the state event `app.twake.chat.public_page` (state_key `""`) with
+`{ "enabled": true }`. A room merely open to join has none (ToM-Server#27).
+
+- **Chat**: `Room.hasPublicPage` reads the event (it is in `REQUIRED_STATE`);
+  `publicPagePath` returns no link without it, so the info, the settings and
+  the empty channel of a Broadcast show the link only then
+  (`canHavePublicPage`, `usePublicLink`).
+- **Switch** « Public web page » in the info of the room, as the GIF switch
+  (D146): for the owner only (state needs the top level), hidden for a direct
+  chat, an encrypted room, a space or a room whose history is not
+  `world_readable`. Turned on, its text says the messages are readable on the
+  web and can be indexed by search engines. Events `channel_public_page_*`.
+- **Creation**: an open Broadcast is created with the event on (its creator
+  chose a public page); rooms made by the app give that state event to
+  owners only.
+- Open Broadcasts made before this keep a history `world_readable` but have
+  no page until their owner turns the switch on.

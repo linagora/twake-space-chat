@@ -303,6 +303,11 @@
       "on": "Le GIF vengono mostrate in questo canale.",
       "off": "Le GIF sono disattivate in questo canale: Twake Chat non le invia né le mostra."
     },
+    "publicPage": {
+      "title": "Pagina web pubblica",
+      "on": "Chiunque sul web può leggere i messaggi di questo canale e i motori di ricerca possono indicizzarli.",
+      "off": "Questo canale non ha una pagina web pubblica."
+    },
     "membersTab": "Membri",
     "report": "Segnala la stanza",
     "reportTitle": "Segnala questa stanza",
