@@ -119,6 +119,7 @@
     "edit": "Изменить",
     "delete": "Удалить",
     "react": "Реакция %{emoji}",
+    "addReaction": "Добавить реакцию",
     "moreReactions": "Другие реакции",
     "reaction": "%{emoji}: %{smart_count} реакция |||| %{emoji}: %{smart_count} реакции |||| %{emoji}: %{smart_count} реакций",
     "visitors": "%{smart_count} посетитель |||| %{smart_count} посетителя |||| %{smart_count} посетителей",

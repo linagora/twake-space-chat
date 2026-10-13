@@ -417,3 +417,26 @@ test('the avatar and the « … » stand at the foot of the bubble, the menu abo
     menuAbove: true
   })
 })
+
+test('hovering a message offers to reply and to react in one click', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Hover ${String(Date.now())}`
+  await createRoom(name, 'hover me')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const message = screen.getByTestId('message').filter({ hasText: 'hover me' })
+
+  // Reply: the composer quotes the message
+  await message.getByTestId('message-hover').hover({ timeout: 30_000 })
+  await message.getByTestId('message-reply-quick').click()
+  await expect(screen.getByTestId('composer-context')).toContainText('hover me')
+
+  // React: the emoji picker opens on the button, no menu in between
+  await message.getByTestId('message-hover').hover()
+  await message.getByTestId('message-react-quick').click()
+  await screen.getByRole('button', { name: /👍/ }).first().click()
+  await expect(message.getByTestId('reaction')).toContainText('👍', {
+    timeout: 30_000
+  })
+  await expectNoAxeViolations(browser)
+})

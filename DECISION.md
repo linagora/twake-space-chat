@@ -3259,3 +3259,12 @@ formats starts past the round corner. The edge of the field keeps its own
 colour, darker than the mockup: 3:1 against the page (WCAG 1.4.11, D23).
 The field stays 48 px high, with buttons of 40 px, where the mockup has
 44 and 36.
+
+## D169. Reply and react on the hover of a message (feedback TWAKE-SPACE-G, issue #246, 2026-10-13; completes D163)
+
+From the mockup (Figma Twake Matrix, page Space, « Contact info » frame):
+hovering a message shows, beside its bubble, « Reply », « Add a
+reaction » (the emoji picker opens on the button) and the « … ». The menu
+keeps the quick reactions, reply and thread at its head: nothing moves for
+the keyboard nor for a touch screen, which has no hover. The assistant
+button stays between them and the « … » (D74).

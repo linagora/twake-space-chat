@@ -119,6 +119,7 @@
     "edit": "Modifier",
     "delete": "Supprimer",
     "react": "Réagir avec %{emoji}",
+    "addReaction": "Ajouter une réaction",
     "moreReactions": "Plus de réactions",
     "reaction": "%{emoji} : %{smart_count} réaction |||| %{emoji} : %{smart_count} réactions",
     "visitors": "%{smart_count} visiteur |||| %{smart_count} visiteurs",

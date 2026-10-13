@@ -313,7 +313,7 @@ export function MessageBubble({
           minWidth: 0,
           // The avatar, the bubble, its « … » and its reactions, with a
           // margin that leaves the layout as it is
-          maxWidth: `calc(min(75%, 520px) + ${String(AVATAR_SIZE + TOOLBAR_SIZE + 40)}px)`,
+          maxWidth: `calc(min(75%, 520px) + ${String(AVATAR_SIZE + TOOLBAR_SIZE * 3 + 40)}px)`,
           // Wide on the sides, short above and below: never over the message
           // before it (4 px apart inside a group)
           px: 1.5,
