@@ -374,10 +374,12 @@ export function Composer({
 
   return (
     <Box
-      sx={theme => ({ px: 2, py: 1, ...wallpaper(theme) })}
+      // The typing bar of the Feed of Twake Space: 16 px around, 8 px before
+      // the send button, a field rounded as a pill (D167)
+      sx={theme => ({ p: 2, ...wallpaper(theme) })}
       data-testid="composer"
     >
-      <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1.5 }}>
+      <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1 }}>
         <Box
           sx={{
             position: 'relative',
@@ -387,7 +389,7 @@ export function Composer({
             flexDirection: 'column',
             border: 1,
             borderColor: edge,
-            borderRadius: '12px',
+            borderRadius: '24px',
             backgroundColor: 'background.paper'
           }}
         >
