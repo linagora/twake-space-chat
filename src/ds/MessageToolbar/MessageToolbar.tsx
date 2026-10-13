@@ -11,6 +11,7 @@ import {
 } from 'react'
 
 import {
+  Divider,
   ListItemIcon,
   ListItemText,
   MenuItem,
@@ -112,6 +113,10 @@ export interface MessageToolbarMenuItem {
   /** Every item has one. */
   icon: ReactNode
   onClick: () => void
+  /** Takes something away: drawn in the colour of an error. */
+  isDestructive?: boolean
+  /** A line above it: the first item of a new section. */
+  startsSection?: boolean
   'data-testid'?: string
 }
 
@@ -166,7 +171,14 @@ export function MessageToolbarMenu({
     >
       {header}
       <MenuList dense sx={{ p: 0 }}>
-        {items.map(item => (
+        {items.flatMap(item => [
+          item.startsSection ? (
+            <Divider
+              key={`${item.label}-line`}
+              component="li"
+              sx={{ my: 0.5 }}
+            />
+          ) : null,
           <MenuItem
             key={item.label}
             data-testid={item['data-testid']}
@@ -178,16 +190,22 @@ export function MessageToolbarMenu({
               borderRadius: 1.5,
               minHeight: 32,
               typography: 'body2',
+              color: item.isDestructive ? 'error.main' : undefined,
               // twake-mui sizes the icon column to its icon
               '& .MuiListItemIcon-root': { width: 16, flexShrink: 0 }
             }}
           >
-            <ListItemIcon aria-hidden sx={{ color: 'text.secondary' }}>
+            <ListItemIcon
+              aria-hidden
+              sx={{
+                color: item.isDestructive ? 'error.main' : 'text.secondary'
+              }}
+            >
               {item.icon}
             </ListItemIcon>
             <ListItemText disableTypography>{item.label}</ListItemText>
           </MenuItem>
-        ))}
+        ])}
       </MenuList>
     </Popover>
   )

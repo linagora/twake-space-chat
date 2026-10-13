@@ -3183,6 +3183,45 @@ identity the caller asked for. Fixed in the fork (linto-ai/meet #6):
   ToM with #26; the scope given to the application `tom`; then its former
   rooms.
 
+## D161. No members tab in the info of a direct message (asked by Quentin, issue #315, 2026-10-13; updates D75)
+
+« In a one on one chat, there's no need to display the user's tab at all »:
+the info of a direct message listed its two members under « Add members ».
+Its tabs are now Media, Links and Files, Media first. The profile of the
+other person stays a press on their name away.
+
+## D162. Info of a room: « Mute » and « Search » share the row, no alias of the bridge (feedback TWAKE-SPACE-N, issue #247, 2026-10-13; updates D75 and D121)
+
+- The tiles share the row by their count (two, or three with the public
+  link of D112): no empty third column.
+- The notification tile says what a press does, as the mockup: « Mute »,
+  or « Unmute » once the room is on mentions only or silent. The level
+  itself is in its menu and on the icon.
+- The alias the bridge of Twake Space gives (`#twake-space-<id>[-general]`,
+  `isSpaceManaged`) is no « Share link »: it means nothing to a user.
+
+## D163. The menu of a message has three sections, « Delete » in red (feedback TWAKE-SPACE-G, issue #246, 2026-10-13; completes D154)
+
+The « … » of a message listed its actions flat. They are now three
+sections with a line between them (`MessageToolbarMenuItem.startsSection`):
+
+1. what changes the message: Edit, Forward;
+2. what reads or keeps it: Select, Copy, Copy link, Save, Pin, Versions,
+   Seen by, Ask my assistant;
+3. what takes it away: Report, Delete.
+
+An empty section draws no line. « Delete », and « Leave » in the menu of a
+room row (D150), are in the colour of an error (`isDestructive`), as the
+menu of Twake Drive. The quick actions (reactions, reply, thread) stay at
+the head of the menu: on hover of the message they wait for the mockup.
+
+## D164. No « Ask my assistant » inside Twake Space (feedback TWAKE-SPACE-D, issue #242, 2026-10-13; completes D74 and D144)
+
+Twake Space has its own assistant panel, and the request opened the room
+of the assistant, which a page under `/embed/` never shows (D144): the
+message left, and the tab that should open was blocked. Under `/embed/`
+neither the menu item nor the quick button is offered.
+
 ## D166. A room the user is no longer in leaves the screen (feedback TWAKE-CHAT-J, issue #309, 2026-10-13)
 
 Removed, banned, or gone from another device while reading a room, the

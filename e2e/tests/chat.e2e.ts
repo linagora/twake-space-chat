@@ -1383,15 +1383,19 @@ test('a user chooses what a room and the account tell them', async fixtures => {
 
   // Sound and Search in a row; no Message tile: the conversation is a
   // press away (D121)
-  await expect(screen.getByTestId('notifications')).toBeVisible()
+  await expect(screen.getByTestId('notifications')).toHaveText('Mute')
   await expect(screen.getByTestId('info-message')).toHaveCount(0)
+  // Two tiles share the row: no empty third column
+  const tile = await screen.getByTestId('notifications').boundingBox()
+  const panel = await screen.getByTestId('info-panel').boundingBox()
+  expect(tile?.width ?? 0).toBeGreaterThan((panel?.width ?? 0) * 0.4)
 
   await screen.getByTestId('notifications').click()
   await screen.getByTestId('level-mentions').click()
-  await expect(screen.getByTestId('notifications')).toContainText(
-    'Mentions only',
-    { timeout: 30_000 }
-  )
+  // The tile says what a press does, as the mockup: « Mute », « Unmute »
+  await expect(screen.getByTestId('notifications')).toContainText('Unmute', {
+    timeout: 30_000
+  })
 
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-notifications').click()

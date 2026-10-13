@@ -13,8 +13,8 @@ Twake Chat is the central area of the Chat tab of Twake Space, nothing around
 it: the message list (bubbles with author, avatar, time, read ticks, own
 messages on the right), the composer (attachment, text, emoji, send) and the
 info of the room, opened by its header in place of the conversation
-(DECISION.md D75: avatar, name, member count, Sound / Search (no Message, D121),
-description, a pen to change picture, name and description (D104; never for a direct message, D109), share link with copy, Members / Media / Links / Files tabs). Light and dark
+(DECISION.md D75: avatar, name, member count, Mute / Search (no Message, D121; D162),
+description, a pen to change picture, name and description (D104; never for a direct message, D109), share link with copy (never the alias of the bridge of Space, D162), Members / Media / Links / Files tabs, no Members in a direct message, D161). Light and dark
 themes. Around them, Chat always draws its own frame, whatever
 `TWAKE_SPACE_URL` says (DECISION.md D29): the app bar (logo; help, Twake
 apps, account menu) and the rail (Contacts, Discussions, Settings, the
@@ -115,7 +115,7 @@ point) are in `DECISION.md`: read it first.
   `offersCommandsOf`).
   Its empty room says what it does and offers first requests, sent as typed
   (`AssistantOnboarding`, D153).
-  « Ask my assistant » (message menu, D74) sends one message to that room as a
+  « Ask my assistant » (message menu, D74; never inside Twake Space, D164) sends one message to that room as a
   quote marked with its author and room (`makeAskAssistant`), never as words
   of the owner.
   When the assistant leaves its room (/delete), `fetchMyBotAgain` (in

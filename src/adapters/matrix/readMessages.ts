@@ -20,6 +20,7 @@ import { toPreviewText, type RoomPreview } from '@/domain/roomPreview'
 import { type ThreadSummary } from '@/domain/thread'
 import { type ThreadPref } from '@/domain/threadFollow'
 
+import { isSpaceManaged } from './MatrixRoomManagement'
 import { readAssistantConsent } from './assistantConsent'
 import { readAssistantQuestion } from './assistantQuestion'
 import { isBotMember, peopleOfRoom } from './botCommands'
@@ -488,13 +489,15 @@ export function readRoomInfo(
   const topic: unknown = liveState(room)
     ?.getStateEvents('m.room.topic', '')
     ?.getContent().topic
+  const alias = room.getCanonicalAlias()
   return {
     roomId: room.roomId,
     name: room.name,
     avatarUrl: readRoomAvatar(room),
     memberCount: room.getJoinedMemberCount(),
     description: typeof topic === 'string' && topic !== '' ? topic : null,
-    shareAlias: room.getCanonicalAlias(),
+    // The alias the bridge of Twake Space gives is no link to share (D162)
+    shareAlias: isSpaceManaged(alias) ? null : alias,
     notificationLevel,
     replacedBy: readReplacementRoom(room),
     assistantConsent: readAssistantConsent(room)
