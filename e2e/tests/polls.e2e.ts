@@ -91,13 +91,14 @@ test('a poll cannot be edited', async fixtures => {
   await expect(screen.getByTestId('message-edit')).toHaveCount(0)
 })
 
-test('a space takes a poll too: it is also a channel', async fixtures => {
+test('a channel of a space takes a poll too', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
   const question = `Offsite ${stamp}?`
   await createSpaceWithChannel(`Poll space ${stamp}`, `Poll channel ${stamp}`)
   await signIn(fixtures)
-  await openRoom(fixtures, `Poll space ${stamp}`)
+  // The space itself is no conversation (D170)
+  await openRoom(fixtures, `Poll channel ${stamp}`)
 
   // In the menu of the « + »
   await screen.getByTestId('composer-attach').click()

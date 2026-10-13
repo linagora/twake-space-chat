@@ -2,8 +2,8 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { signIn } from './flows'
-import { bobSpaceAliceJoined, createSpaceWithChannel } from './rooms'
+import { openRoom, signIn } from './flows'
+import { aliceSays, bobSpaceAliceJoined, createSpaceWithChannel } from './rooms'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
@@ -128,4 +128,43 @@ test('a new channel is offered only the spaces the user may add a room to', asyn
   // outside it by a refusal of the server
   await expect(options.filter({ hasText: foreign })).toHaveCount(0)
   await fixtures.browser.keyboard.press('Escape')
+})
+
+test('a space opens on what it is and what to do there, not on a conversation', async fixtures => {
+  const { screen, browser } = fixtures
+  const stamp = String(Date.now())
+  const space = `Landing ${stamp}`
+  const { spaceId } = await createSpaceWithChannel(space, `Chan ${stamp}`)
+  // Words written there before a space stopped being a conversation
+  await aliceSays(spaceId, `old words ${stamp}`)
+  await signIn(fixtures)
+  await openRoom(fixtures, space)
+
+  const landing = screen.getByTestId('space-landing')
+  await expect(landing).toContainText(space, { timeout: 30_000 })
+  await expect(landing).toContainText('Private space')
+  await expect(landing).toContainText('1 member')
+  await expect(screen.getByTestId('composer-input')).toHaveCount(0)
+  await expect(screen.getByTestId('cannot-post')).toHaveCount(0)
+  await expect(screen.getByTestId('message')).toHaveCount(0)
+  await expectNoAxeViolations(browser)
+
+  // Invite people
+  await landing.getByTestId('space-invite').click()
+  await expect(screen.getByTestId('add-members-submit')).toBeVisible()
+  await browser.keyboard.press('Escape')
+  await expect(screen.getByTestId('add-members-submit')).toHaveCount(0)
+
+  // Its info, with its channels
+  await landing.getByTestId('space-open-info').click()
+  await expect(screen.getByTestId('space-channels')).toContainText(
+    `Chan ${stamp}`,
+    { timeout: 30_000 }
+  )
+  await screen.getByTestId('info-back').click()
+
+  // A new channel, in this space
+  await screen.getByTestId('space-create-channel').click()
+  await expect.poll(() => browser.url()).toContain('/new/')
+  expect(decodeURIComponent(await browser.url())).toContain(spaceId)
 })

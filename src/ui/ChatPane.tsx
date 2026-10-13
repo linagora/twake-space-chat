@@ -43,6 +43,7 @@ import { PinnedBar } from './PinnedBar'
 import { PollDialog } from './PollDialog'
 import { RoomReplaced } from './RoomReplaced'
 import { RoomUnavailable } from './RoomUnavailable'
+import { SpaceLanding } from './SpaceLanding'
 import { ThreadConversation } from './ThreadConversation'
 import { CallButton, OngoingCallBanner } from './calls/CallEntry'
 import { CallView } from './calls/CallView'
@@ -144,9 +145,13 @@ export function ChatPane({
   )
   // An upgraded room is read-only: the new one takes over
   const replacedBy = view?.info.replacedBy ?? null
+  // A space is no conversation: its channels are (D170). Inside Twake Space
+  // the page still shows it while the space has no General room (D129)
+  const isLanding = listedRoom?.isSpace === true && !isEmbedded
   const mayPost =
     // Nothing to write in a room the user is not in (D166)
     view !== null &&
+    !isLanding &&
     replacedBy === null &&
     (!listedRoom ||
       !permissions ||
@@ -644,7 +649,7 @@ export function ChatPane({
                   : undefined
               }
             >
-              {view?.hasOlderMessages ? (
+              {view?.hasOlderMessages && !isLanding ? (
                 <Stack align="center" paddingY={1}>
                   <Button
                     size="small"
@@ -666,7 +671,17 @@ export function ChatPane({
               {isPending || (view === undefined && !isSettled) ? (
                 <Loading label={t('common.loading')} />
               ) : null}
-              {view && messages.length === 0 && listedRoom && isBroadcast ? (
+              {isLanding && view ? (
+                <SpaceLanding
+                  info={view.info}
+                  isOpenToAll={listedRoom.isOpenToAll === true}
+                  onOpenInfo={onToggleInfo}
+                />
+              ) : null}
+              {isLanding ? null : view &&
+                messages.length === 0 &&
+                listedRoom &&
+                isBroadcast ? (
                 isEmbedded ? (
                   <EmptyState
                     data-testid="empty-conversation"
@@ -711,7 +726,8 @@ export function ChatPane({
               <VisitorReactionsProvider value={visitorReactions}>
                 <MessageRun
                   roomId={roomId}
-                  messages={messages}
+                  // The messages of a space stay out of its landing (D170)
+                  messages={isLanding ? [] : messages}
                   actionsFor={messageActions.actionsFor}
                   firstNewId={firstNewId}
                   focusEventId={focusEventId}
@@ -817,7 +833,7 @@ export function ChatPane({
               />
             ) : replacedBy ? (
               <RoomReplaced roomId={roomId} replacedBy={replacedBy} />
-            ) : view === null ? null : (
+            ) : view === null || isLanding ? null : (
               <Stack paddingX={3} paddingY={2} data-testid="cannot-post">
                 <Typography variant="body2" color="text.secondary">
                   {t('chat.cannotPost')}

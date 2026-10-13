@@ -437,6 +437,9 @@
     "contactSupportFailed": "Der Support war nicht erreichbar. Versuchen Sie es erneut."
   },
   "space": {
+    "public": "Öffentlicher Space",
+    "private": "Privater Space",
+    "invite": "Personen einladen",
     "channels": "Kanäle des Bereichs",
     "markRead": "Alles als gelesen markieren",
     "newChannel": "Neuer Kanal",
