@@ -132,3 +132,50 @@ test('a user reads the links of a room with their title and description', async 
     page
   )
 })
+
+test('a user saves a file of a room from its info, which says who sent it and when', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Files ${String(Date.now())}`
+  await createRoom(name, 'Here are the notes')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await screen
+    .getByTestId('composer-file')
+    .setInputFiles(new URL('../fixtures/notes.txt', import.meta.url).pathname)
+  await screen.getByTestId('attachment-send').click()
+  await expect(screen.getByTestId('timeline')).toContainText('notes.txt', {
+    timeout: 30_000
+  })
+
+  await showRoomInfo(fixtures)
+  await screen.getByTestId('info-tab-files').click()
+  const file = screen.getByTestId('shared-file')
+  await expect(file).toContainText('notes.txt', { timeout: 30_000 })
+  const today = new Intl.DateTimeFormat('en-GB', {
+    day: '2-digit',
+    month: '2-digit',
+    year: '2-digit'
+  }).format(Date.now())
+  await expect(file).toContainText(`alice · ${today}`)
+
+  // Nothing of the info runs past the page, which would scroll under the bar
+  expect(
+    await browser.evaluate(() => {
+      const main = document.querySelector('main')
+      return (main?.scrollHeight ?? 0) - (main?.clientHeight ?? 0)
+    })
+  ).toBe(0)
+
+  // A press saves it under its name
+  await browser.evaluate(() => {
+    HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
+      document.body.dataset.saved = this.download
+    }
+  })
+  await file.click()
+  await expect
+    .poll(() => browser.evaluate(() => document.body.dataset.saved), {
+      timeout: 30_000
+    })
+    .toBe('notes.txt')
+})

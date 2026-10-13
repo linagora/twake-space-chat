@@ -48,7 +48,13 @@ export function DetailPage({
         header
       )}
       <Box
-        sx={isInScroller ? {} : { flex: 1, minHeight: 0, overflowY: 'auto' }}
+        // `relative`: what is hidden for screen readers only (absolute) stays
+        // in the scroller, or the page under it could scroll too
+        sx={
+          isInScroller
+            ? {}
+            : { flex: 1, minHeight: 0, overflowY: 'auto', position: 'relative' }
+        }
       >
         {children}
       </Box>

@@ -3182,3 +3182,16 @@ identity the caller asked for. Fixed in the fork (linto-ai/meet #6):
   after it (an older Chat cannot stop a recording once its token is over);
   ToM with #26; the scope given to the application `tom`; then its former
   rooms.
+
+## D165. A file of the info of a room is saved by a press, with its sender and its date (asked by Quentin, issue #314, 2026-10-13; completes D75)
+
+« I can't view or download the files and there's no timestamp either »:
+the Files tab listed names only. A row is now a button that saves the
+file as its chip in the conversation does (`downloadAttachment`,
+decrypted if need be), and says who sent it and the day, « alice ·
+13/10/26 ».
+
+The scroller of a detail page (`ds/DetailPage`) is `position: relative`:
+the texts hidden for screen readers only are absolute and, placed against
+the page, let it scroll under the app bar when the keyboard reached the
+foot of the info.
