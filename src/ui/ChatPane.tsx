@@ -726,8 +726,13 @@ export function ChatPane({
               <VisitorReactionsProvider value={visitorReactions}>
                 <MessageRun
                   roomId={roomId}
-                  // The messages of a space stay out of its landing (D170)
-                  messages={isLanding ? [] : messages}
+                  // Of the messages of a space, its landing keeps the calls:
+                  // their thread is read from there (D170, D172)
+                  messages={
+                    isLanding
+                      ? messages.filter(message => message.isCallThreadRoot)
+                      : messages
+                  }
                   actionsFor={messageActions.actionsFor}
                   firstNewId={firstNewId}
                   focusEventId={focusEventId}

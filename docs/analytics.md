@@ -124,6 +124,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `common_settings_opened` | The link to the common settings, where the shared theme and language, the profile and the account are changed (D38, D67) | `input` |
 | `app_frame_used` | A button of the app bar or the rail: Discussions, Contacts, or the account menu (Settings sends `settings_opened`) | `target`: `discussions`, `contacts`, `account`, `input` |
 | `page_link_copied` | The link of the public page of a room is copied: from the empty broadcast channel, its info, or the settings of a Broadcast (D90, D112) | `roomId`, `input` |
+| `room_link_copied` | The link of a room in Twake Chat is copied, from « Share link » in the menu of its info (D172) | `roomId`, `input` |
 | `attachment_viewed` | The image of a message is opened large | `roomId`, `input` |
 | `attachment_stepped` | The viewer of an image moves to the previous (older) or next (newer) image of the room, by its arrows or the keys ← → | `roomId`, `direction`: `previous`, `next`, `input` |
 | `saved_message_opened` | A message opened from the saved messages of the activity view | `roomId`, `input` |

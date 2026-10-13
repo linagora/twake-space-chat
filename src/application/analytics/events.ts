@@ -26,6 +26,7 @@ export type InputMethod = 'pointer' | 'keyboard' | 'touch'
  */
 export type UiActionEvent =
   | { name: 'page_link_copied'; roomId: string; input: InputMethod }
+  | { name: 'room_link_copied'; roomId: string; input: InputMethod }
   | {
       name: 'theme_changed'
       mode: 'light' | 'dark' | 'system'

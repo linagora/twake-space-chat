@@ -470,6 +470,18 @@ export async function alicePins(
   )
 }
 
+/** Bob opens the thread of a call in the room, as the app does (D105). */
+export async function bobOpensCallThread(
+  roomId: string,
+  body: string
+): Promise<string> {
+  return bobSends(roomId, 'm.room.message', {
+    msgtype: 'm.text',
+    body,
+    'app.twake.chat.call_thread': {}
+  })
+}
+
 /** Bob reacts to a message with `key`. */
 export async function bobReacts(
   roomId: string,

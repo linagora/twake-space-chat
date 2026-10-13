@@ -1,8 +1,19 @@
-import { messageLink, parsePermalink, userPermalink } from './permalink'
+import {
+  messageLink,
+  parsePermalink,
+  roomLink,
+  userPermalink
+} from './permalink'
 
 const CHAT = 'https://chat.twake.app'
 
 describe('permalink', () => {
+  it('links to a room of Twake Chat, which it opens', () => {
+    const link = roomLink(CHAT, '!a:twake.app')
+    expect(link).toBe(`${CHAT}/rooms/!a%3Atwake.app`)
+    expect(parsePermalink(link, CHAT)).toMatchObject({ roomId: '!a:twake.app' })
+  })
+
   it('builds a link with the ids escaped', () => {
     expect(userPermalink('@a:twake.app')).toBe(
       'https://matrix.to/#/%40a%3Atwake.app'

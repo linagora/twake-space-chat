@@ -3316,3 +3316,21 @@ opens beside the bubble, where its « … » is, not under the pointer.
 
 Not taken: a « + » chip under the reactions, since the « … », the hover
 and the assistant button are already there (Clément).
+
+## D172. Under the card of a space, the threads of its calls; « Share link » in the menu of the info (asked by Clément, 2026-10-13; completes D170 and D105)
+
+- D170 hid every message of the room of a space, the root of a call
+  started there among them. « The thread of the call should show in the
+  room »: under the card of a space, the roots of its calls stay, with
+  their thread; no other message, no message field.
+- The « ⋮ » of the info of a room has « Share link », as the menu of the
+  mockup (Figma Twake Matrix, page Space, « Copy link / Share link »): it
+  copies the link of the room in Twake Chat (`roomLink`,
+  `<origin>/rooms/<room>`), which the app opens. Event `room_link_copied`.
+
+## D173. A thread keeps its window: no side panel (decided by Clément, 2026-10-13; confirms D3, closes issue #248)
+
+Issue #248 asked for the thread in the right side panel, as the mockup
+« Threads v2 ». Kept as D3: during the hackathon a user asked for this
+window, because the thread took too much room in the panel. The window
+folds, stays open while the user moves to another room, and closes.
