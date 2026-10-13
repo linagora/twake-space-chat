@@ -564,6 +564,7 @@ function MessageItemView({
                 }))
             ]}
             onToggle={actions.onReact}
+            moreLabel={t('chat.whoReacted')}
           />
         ) : null
       }

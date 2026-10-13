@@ -3259,3 +3259,13 @@ formats starts past the round corner. The edge of the field keeps its own
 colour, darker than the mockup: 3:1 against the page (WCAG 1.4.11, D23).
 The field stays 48 px high, with buttons of 40 px, where the mockup has
 44 and 36.
+
+## D168. Reactions are the chips of the Feed (feedback TWAKE-SPACE-1Y, issue #321, 2026-10-13)
+
+From the mockup of the Feed of Twake Space (Figma TwakeSpace, « React »):
+a chip 28 px high with round ends, the count in 14 px medium. One person
+gave the emoji: their face beside it; several: the count (it was the faces
+up to three). With several emojis under a message, a « … » chip opens who
+gave what, each emoji with the names. The user's own stay highlighted.
+The « + » chip of the Feed is not taken: reacting stays in the menu of the
+message, and on its hover (issue #246).
