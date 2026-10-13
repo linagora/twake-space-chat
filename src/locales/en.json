@@ -121,6 +121,7 @@
     "react": "React with %{emoji}",
     "moreReactions": "More reactions",
     "reaction": "%{emoji}: %{smart_count} reaction |||| %{emoji}: %{smart_count} reactions",
+    "whoReacted": "Who reacted",
     "visitors": "%{smart_count} visitor |||| %{smart_count} visitors",
     "replyingTo": "Replying to %{name}",
     "editing": "Editing your message",
