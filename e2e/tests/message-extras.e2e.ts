@@ -485,3 +485,50 @@ test('hovering a message offers to reply and to react in one click', async fixtu
   })
   await expectNoAxeViolations(browser)
 })
+
+test('a right click on a message opens its menu: a pill of quick actions, the menu under it', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Right click ${String(Date.now())}`
+  await createRoom(name, 'right click me')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const message = screen.getByTestId('message').filter({
+    hasText: 'right click me'
+  })
+  await expect(message).toBeVisible({ timeout: 30_000 })
+  // The runner has no right click: the event it would send
+  const rightClick = (selector: string): Promise<boolean> =>
+    browser.evaluate(target => {
+      const element = [...document.querySelectorAll(target)].at(-1)
+      if (!element) throw new Error(`no ${target}`)
+      return !element.dispatchEvent(
+        new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
+      )
+    }, selector)
+  expect(await rightClick('[data-testid="message-bubble"]')).toBe(true)
+  await expect(screen.getByTestId('message-copy-link')).toBeVisible()
+
+  // Two cards, each with its own round corners, a gap between them
+  const measure = (): Promise<{ gap: number; radius: string }> =>
+    browser.evaluate(() => {
+      const box = (id: string): DOMRect => {
+        const element = document.querySelector(`[data-testid="${id}"]`)
+        if (!element) throw new Error(`no ${id}`)
+        return element.getBoundingClientRect()
+      }
+      const quick = box('message-menu-quick')
+      const items = box('message-menu-items')
+      return {
+        gap: Math.round(items.top - quick.bottom),
+        radius: getComputedStyle(
+          document.querySelector('[data-testid="message-menu-items"]')!
+        ).borderTopLeftRadius
+      }
+    })
+  // Once the menu has grown to its size
+  await expect.poll(measure).toEqual({ gap: 4, radius: '16px' })
+  await expectNoAxeViolations(browser)
+  await browser.keyboard.press('Escape')
+
+  await expect(screen.getByTestId('message-copy-link')).toHaveCount(0)
+})

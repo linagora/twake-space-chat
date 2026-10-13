@@ -139,6 +139,41 @@ export function MessageToolbarMenu({
   placement?: 'above' | 'below'
 }): ReactElement {
   const isAbove = placement === 'above'
+  const list = (
+    <MenuList dense sx={{ p: 0 }}>
+      {items.flatMap(item => [
+        item.startsSection ? (
+          <Divider key={`${item.label}-line`} component="li" sx={{ my: 0.5 }} />
+        ) : null,
+        <MenuItem
+          key={item.label}
+          data-testid={item['data-testid']}
+          onClick={() => {
+            onClose()
+            item.onClick()
+          }}
+          sx={{
+            borderRadius: 1.5,
+            minHeight: 32,
+            typography: 'body2',
+            color: item.isDestructive ? 'error.main' : undefined,
+            // twake-mui sizes the icon column to its icon
+            '& .MuiListItemIcon-root': { width: 16, flexShrink: 0 }
+          }}
+        >
+          <ListItemIcon
+            aria-hidden
+            sx={{
+              color: item.isDestructive ? 'error.main' : 'text.secondary'
+            }}
+          >
+            {item.icon}
+          </ListItemIcon>
+          <ListItemText disableTypography>{item.label}</ListItemText>
+        </MenuItem>
+      ])}
+    </MenuList>
+  )
   return (
     <Popover
       anchorEl={anchor}
@@ -158,8 +193,21 @@ export function MessageToolbarMenu({
       }}
       slotProps={{
         paper: {
-          elevation: 2,
-          sx: { ...SURFACE, [isAbove ? 'mb' : 'mt']: 0.5, minWidth: 200 }
+          elevation: header === undefined ? 2 : 0,
+          sx:
+            header === undefined
+              ? { ...SURFACE, [isAbove ? 'mb' : 'mt']: 0.5, minWidth: 200 }
+              : {
+                  // Two cards, as the mockup: the quick actions in a pill,
+                  // the menu under it (D171). The paper only places them
+                  [isAbove ? 'mb' : 'mt']: 0.5,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'flex-end',
+                  gap: 0.5,
+                  overflow: 'visible',
+                  background: 'none'
+                }
         },
         transition: {
           onEntering: (element: HTMLElement) => {
@@ -169,44 +217,26 @@ export function MessageToolbarMenu({
         }
       }}
     >
-      {header}
-      <MenuList dense sx={{ p: 0 }}>
-        {items.flatMap(item => [
-          item.startsSection ? (
-            <Divider
-              key={`${item.label}-line`}
-              component="li"
-              sx={{ my: 0.5 }}
-            />
-          ) : null,
-          <MenuItem
-            key={item.label}
-            data-testid={item['data-testid']}
-            onClick={() => {
-              onClose()
-              item.onClick()
-            }}
-            sx={{
-              borderRadius: 1.5,
-              minHeight: 32,
-              typography: 'body2',
-              color: item.isDestructive ? 'error.main' : undefined,
-              // twake-mui sizes the icon column to its icon
-              '& .MuiListItemIcon-root': { width: 16, flexShrink: 0 }
-            }}
-          >
-            <ListItemIcon
-              aria-hidden
-              sx={{
-                color: item.isDestructive ? 'error.main' : 'text.secondary'
-              }}
-            >
-              {item.icon}
-            </ListItemIcon>
-            <ListItemText disableTypography>{item.label}</ListItemText>
-          </MenuItem>
-        ])}
-      </MenuList>
+      {header === undefined ? null : (
+        <Paper
+          elevation={2}
+          data-testid="message-menu-quick"
+          sx={{ borderRadius: '20px', '& > *': { borderRadius: '20px' } }}
+        >
+          {header}
+        </Paper>
+      )}
+      {header === undefined ? (
+        list
+      ) : (
+        <Paper
+          elevation={2}
+          data-testid="message-menu-items"
+          sx={{ p: 0.5, minWidth: 200, borderRadius: '16px' }}
+        >
+          {list}
+        </Paper>
+      )}
     </Popover>
   )
 }

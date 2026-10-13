@@ -3303,3 +3303,16 @@ the conversations, listed under it.
   messages of that room (`computeSpaceBadges`), which the Chat tab shows.
 - A call started from a space still sends its root there (D105): the
   column beside the call is its thread, the root itself is not shown.
+
+## D171. The menu of a message is two cards, and opens on a right click (mockup given by Clément, 2026-10-13; completes D163 and D169)
+
+From the mockup (Figma Twake Matrix, frame « chat », node 43810-35836):
+the « … » of a message opens two cards one under the other, 4 px apart,
+each with its own round corners and shadow: the quick actions in a pill,
+then the menu. It was one card holding both. A right click on a message
+opens the same menu (« on the bubble only, on desktop », page « right click
+option »); a link and a selected text keep the menu of the browser. It
+opens beside the bubble, where its « … » is, not under the pointer.
+
+Not taken: a « + » chip under the reactions, since the « … », the hover
+and the assistant button are already there (Clément).
