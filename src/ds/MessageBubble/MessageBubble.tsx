@@ -305,6 +305,20 @@ export function MessageBubble({
         data-testid="message-hover"
         // A checkbox holds no control: links and buttons are off
         inert={selection ? true : undefined}
+        // A right click on the message opens the menu of its « … » (D171). A
+        // link and a selected text keep the menu of the browser
+        // ponytail: opens beside the bubble, where the « … » is, not under
+        // the pointer; anchor it to the pointer if that proves confusing
+        onContextMenu={event => {
+          if (!(event.target instanceof Element)) return
+          if (event.target.closest('a') || getSelection()?.toString()) return
+          const more = event.currentTarget.querySelector<HTMLElement>(
+            '[data-message-toolbar] [aria-haspopup="menu"]'
+          )
+          if (!more) return
+          event.preventDefault()
+          more.click()
+        }}
         sx={{
           display: 'flex',
           gap: 1,
