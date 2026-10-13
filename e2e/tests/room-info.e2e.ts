@@ -6,7 +6,7 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, showRoomInfo, signIn } from './flows'
-import { createRoom, createRoomAlone } from './rooms'
+import { createDirectRoom, createRoom, createRoomAlone } from './rooms'
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
@@ -131,4 +131,23 @@ test('a user reads the links of a room with their title and description', async 
     'href',
     page
   )
+})
+
+test('the info of a direct message has no members tab', async fixtures => {
+  const { screen, app } = fixtures
+  const roomId = await createDirectRoom('hi')
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+  await showRoomInfo(fixtures)
+
+  // Between two people, what was shared, never the list of the two
+  const panel = screen.getByTestId('info-panel')
+  await expect(panel.getByTestId('info-tab-media')).toHaveAttribute(
+    'aria-selected',
+    'true',
+    { timeout: 30_000 }
+  )
+  await expect(panel.getByTestId('info-tab-members')).toHaveCount(0)
+  await expect(panel.getByTestId('invite-member')).toHaveCount(0)
 })

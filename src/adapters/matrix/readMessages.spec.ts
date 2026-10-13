@@ -634,6 +634,15 @@ describe('readRoomInfo', () => {
     })
   })
 
+  it('gives no link to share for the alias of the bridge of Twake Space', () => {
+    const room = makeRoom()
+    jest
+      .spyOn(room, 'getCanonicalAlias')
+      .mockReturnValue('#twake-space-0f3a-general:twake.app')
+
+    expect(readRoomInfo(room, 'all').shareAlias).toBe(null)
+  })
+
   it('has no description nor alias when the room sets none', () => {
     const info = readRoomInfo(makeRoom(), 'all')
 
