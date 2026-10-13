@@ -309,8 +309,16 @@ const isListedMessage = (event: MatrixEvent): boolean =>
   (isShownMessage(event) || isDeletedMessage(event)) && isInMainTimeline(event)
 
 /** The last message of the main timeline, deleted ones included. */
-export function findLastMessage(room: Room): MatrixEvent | undefined {
-  return room.getLiveTimeline().getEvents().findLast(isListedMessage)
+export function findLastMessage(
+  room: Room,
+  isIgnored: (userId: string) => boolean = () => false
+): MatrixEvent | undefined {
+  return room
+    .getLiveTimeline()
+    .getEvents()
+    .findLast(
+      event => isListedMessage(event) && !isIgnored(event.getSender() ?? '')
+    )
 }
 
 /** Events older than the timeline still wait on the server. */

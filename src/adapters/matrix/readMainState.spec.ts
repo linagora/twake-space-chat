@@ -171,6 +171,17 @@ describe('readMainState', () => {
     expect(readMainState(room, ME, '$3').unreadCount).toBe(0)
   })
 
+  it('counts nothing of an ignored person', async () => {
+    const room = await makeRoom([
+      makeMessage('$1', ALICE),
+      makeMessage('$2', '@bob:twake.app')
+    ])
+
+    expect(readMainState(room, ME, null, id => id === ALICE).unreadCount).toBe(
+      1
+    )
+  })
+
   it('has nothing unread nor a latest event in an empty room', async () => {
     expect(readMainState(await makeRoom([]), ME)).toEqual({
       unreadCount: 0,

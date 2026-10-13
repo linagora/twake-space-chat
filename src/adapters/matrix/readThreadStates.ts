@@ -12,12 +12,14 @@ function readThread(
   thread: Thread,
   userId: string,
   markedEventId: string | null,
-  pref: ThreadPref | undefined
+  pref: ThreadPref | undefined,
+  isIgnored: (userId: string) => boolean
 ): ThreadReadState {
   const replies = thread.events.filter(
     event =>
       event.getId() !== thread.id &&
       event.getSender() !== userId &&
+      !isIgnored(event.getSender() ?? '') &&
       isShownMessage(event)
   )
   const lastReadEventId = ownReadEventId(thread, userId)
@@ -73,7 +75,9 @@ export function readThreadStates(
   /** By thread id: what this device read a moment ago. */
   marked: ReadonlyMap<string, string> = new Map(),
   /** By thread id: what the user chose for the thread (D60). */
-  prefs: ReadonlyMap<string, ThreadPref> = new Map()
+  prefs: ReadonlyMap<string, ThreadPref> = new Map(),
+  /** People the user ignores: their replies count for nothing. */
+  isIgnored: (userId: string) => boolean = () => false
 ): ThreadReadState[] {
   return room
     .getThreads()
@@ -83,7 +87,8 @@ export function readThreadStates(
         thread,
         userId,
         marked.get(thread.id) ?? null,
-        prefs.get(thread.id)
+        prefs.get(thread.id),
+        isIgnored
       )
     )
 }

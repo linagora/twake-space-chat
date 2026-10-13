@@ -67,10 +67,11 @@ export function formatDay(
 export function formatListTime(
   epochMs: number,
   now: number,
-  locale: string
+  locale: string,
+  clock: 'auto' | '12h' | '24h' = 'auto'
 ): string {
   const days = Math.round((startOfDay(now) - startOfDay(epochMs)) / DAY_MS)
-  if (days === 0) return formatTime(epochMs, locale)
+  if (days === 0) return formatTime(epochMs, locale, clock)
   if (days > 0 && days < 7) {
     return new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(epochMs)
   }

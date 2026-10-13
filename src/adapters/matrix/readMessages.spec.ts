@@ -381,6 +381,19 @@ describe('readRoomPreview', () => {
     return event ? readRoomPreview(event, room, ME) : null
   }
 
+  it('skips the messages of an ignored person', async () => {
+    const room = makeRoom()
+    await room.addLiveEvents(
+      [
+        makeEvent('$a', ME, 'mine', undefined, 1),
+        makeEvent('$b', PIERRE, 'hi', undefined, 2)
+      ],
+      { addToState: false }
+    )
+
+    expect(findLastMessage(room, id => id === PIERRE)?.getId()).toBe('$a')
+  })
+
   it('gives the last message of the main timeline, not a thread reply', async () => {
     const room = makeRoom()
     const root = makeEvent('$root', PIERRE, 'lunch\n\nat noon?', undefined, 1)

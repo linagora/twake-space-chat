@@ -1,6 +1,7 @@
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { type RoomRowProps } from '@/ds/RoomRow/RoomRow'
 
+import { type ClockFormat } from './displayPreferences'
 import { formatListTime } from './format'
 import { type useI18n } from './useI18n'
 
@@ -40,9 +41,10 @@ export function describeLastMessage(
  */
 export function describeTime(
   entry: RoomListEntry,
-  lang: string
+  lang: string,
+  clock: ClockFormat
 ): string | undefined {
   const last = entry.lastMessage as RoomListEntry['lastMessage'] | undefined
   const at = last?.sentAt ?? entry.lastActivityAt
-  return at > 0 ? formatListTime(at, Date.now(), lang) : undefined
+  return at > 0 ? formatListTime(at, Date.now(), lang, clock) : undefined
 }

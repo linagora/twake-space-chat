@@ -54,6 +54,9 @@ describe('formatDay', () => {
 describe('formatListTime', () => {
   it('gives the time today, the day this week, the date before, the year when it is another', () => {
     expect(formatListTime(at('2026-10-05T08:05:00'), NOW, 'en')).toMatch(/8:05/)
+    expect(formatListTime(at('2026-10-05T15:05:00'), NOW, 'en', '24h')).toBe(
+      '15:05'
+    )
     expect(formatListTime(at('2026-10-04T23:00:00'), NOW, 'en')).toBe('Sun')
     expect(formatListTime(at('2026-09-29T08:05:00'), NOW, 'fr')).toBe('mar.')
     expect(formatListTime(at('2026-09-28T08:05:00'), NOW, 'en')).toBe('Sep 28')

@@ -13,6 +13,7 @@ import { Stack } from '@/ds/Stack/Stack'
 
 import { useChatApp } from './chatAppContext'
 import { createPath } from './createPath'
+import { useDisplayPreferences } from './displayPreferences'
 import { roomListQuery } from './queries'
 import { rankRooms, roomLabel } from './rankRooms'
 import { roomBadgeKind } from './roomBadgeKind'
@@ -36,6 +37,7 @@ type Option =
  */
 export function QuickSwitcher(): ReactElement | null {
   const { t, lang } = useI18n()
+  const { clock } = useDisplayPreferences()
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
@@ -220,7 +222,7 @@ export function QuickSwitcher(): ReactElement | null {
         {...shared}
         name={roomLabel(entry)}
         query={query}
-        time={describeTime(entry, lang)}
+        time={describeTime(entry, lang, clock)}
         {...describeLastMessage(entry, t)}
         kind={roomBadgeKind(entry.room)}
         unreadCount={entry.unread.unreadCount}
