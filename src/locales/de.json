@@ -122,6 +122,7 @@
     "addReaction": "Reaktion hinzufügen",
     "moreReactions": "Weitere Reaktionen",
     "reaction": "%{emoji}: %{smart_count} Reaktion |||| %{emoji}: %{smart_count} Reaktionen",
+    "whoReacted": "Wer hat reagiert",
     "visitors": "%{smart_count} Besucher |||| %{smart_count} Besucher",
     "replyingTo": "Antwort an %{name}",
     "editing": "Nachricht bearbeiten",
