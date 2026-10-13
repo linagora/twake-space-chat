@@ -30,6 +30,7 @@ import {
 import { type NotificationLevel } from '@/domain/notifications'
 import { isRoomOwner } from '@/domain/roomManagement'
 import { Arriving } from '@/ds/Arriving/Arriving'
+import { CenteredState } from '@/ds/CenteredState/CenteredState'
 import { DetailHero, DetailPage } from '@/ds/DetailPage/DetailPage'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
@@ -238,7 +239,12 @@ export function InfoPanel({
         header={header}
         isInScroller={isSide}
       >
-        <Loading label={t('common.loading')} />
+        {/* No room: the user is not in it, or no longer (D166) */}
+        {view === null ? (
+          <CenteredState text={t('chat.unavailable')} />
+        ) : (
+          <Loading label={t('common.loading')} />
+        )}
       </DetailPage>
     )
   }

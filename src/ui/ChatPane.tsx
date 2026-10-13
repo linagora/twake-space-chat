@@ -145,6 +145,8 @@ export function ChatPane({
   // An upgraded room is read-only: the new one takes over
   const replacedBy = view?.info.replacedBy ?? null
   const mayPost =
+    // Nothing to write in a room the user is not in (D166)
+    view !== null &&
     replacedBy === null &&
     (!listedRoom ||
       !permissions ||
@@ -815,7 +817,7 @@ export function ChatPane({
               />
             ) : replacedBy ? (
               <RoomReplaced roomId={roomId} replacedBy={replacedBy} />
-            ) : (
+            ) : view === null ? null : (
               <Stack paddingX={3} paddingY={2} data-testid="cannot-post">
                 <Typography variant="body2" color="text.secondary">
                   {t('chat.cannotPost')}

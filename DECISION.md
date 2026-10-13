@@ -3234,3 +3234,18 @@ The scroller of a detail page (`ds/DetailPage`) is `position: relative`:
 the texts hidden for screen readers only are absolute and, placed against
 the page, let it scroll under the app bar when the keyboard reached the
 foot of the info.
+
+## D166. A room the user is no longer in leaves the screen (feedback TWAKE-CHAT-J, issue #309, 2026-10-13)
+
+Removed, banned, or gone from another device while reading a room, the
+user kept its messages and its composer: the SDK keeps the room, with a
+membership `leave` or `ban`, and only the room list looked at it.
+`fetchRoomInfo` now answers no room for these two, so the conversation
+gives way to « This conversation does not exist, or you are not in it »
+and its « Try to join » (`RoomUnavailable`), in Chat as inside Twake Space.
+
+The page does not go home by itself, as the feedback asked: the notice
+would go with it, a removed member of an open channel may come back in one
+press, and under `/embed/` there is nowhere to go (D144). An invitation
+keeps its room. The info of such a room, when it is open, says the
+same.

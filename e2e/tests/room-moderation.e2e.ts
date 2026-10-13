@@ -5,7 +5,7 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, showRoomInfo, signIn } from './flows'
-import { createRoom } from './rooms'
+import { bobKicksAlice, bobRoomAliceJoined, createRoom } from './rooms'
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
@@ -117,4 +117,46 @@ test('the creator of a room v12 makes a member moderator from the members list, 
   // A member again: the menu offers moderator back
   await bob.getByTestId('member-menu').click()
   await expect(screen.getByTestId('member-make-moderator')).toBeVisible()
+})
+
+test('a member removed from the room they read no longer sees it', async fixtures => {
+  const { screen } = fixtures
+  const name = `Removed ${String(Date.now())}`
+  const roomId = await bobRoomAliceJoined(name)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await expect(screen.getByTestId('composer-input')).toBeVisible({
+    timeout: 30_000
+  })
+
+  await bobKicksAlice(roomId)
+
+  // Gone from the list, and from the screen: no message, nothing to write in
+  await expect(screen.getByTestId('room-unavailable')).toBeVisible({
+    timeout: 30_000
+  })
+  await expect(screen.getByTestId('message')).toHaveCount(0)
+  await expect(screen.getByTestId('composer-input')).toHaveCount(0)
+  await expect(screen.getByTestId('cannot-post')).toHaveCount(0)
+  await expect(
+    screen.getByTestId('room-row').filter({ hasText: name })
+  ).toHaveCount(0)
+})
+
+test('the info of a room the user was removed from says so', async fixtures => {
+  const { screen } = fixtures
+  const name = `Removed info ${String(Date.now())}`
+  const roomId = await bobRoomAliceJoined(name)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await showRoomInfo(fixtures)
+  const panel = screen.getByTestId('info-panel')
+  await expect(panel.getByTestId('info-tab-members')).toBeVisible({
+    timeout: 30_000
+  })
+
+  await bobKicksAlice(roomId)
+
+  await expect(panel).toContainText('you are not in it', { timeout: 30_000 })
+  await expect(panel.getByTestId('info-tab-members')).toHaveCount(0)
 })
