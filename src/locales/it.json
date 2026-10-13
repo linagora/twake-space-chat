@@ -271,6 +271,8 @@
       "mentions": "Solo menzioni",
       "none": "Silenzio"
     },
+    "mute": "Silenzia",
+    "unmute": "Riattiva audio",
     "levelChoice": {
       "all": "Tutti i messaggi",
       "mentions": "Solo menzioni",

@@ -3183,6 +3183,23 @@ identity the caller asked for. Fixed in the fork (linto-ai/meet #6):
   ToM with #26; the scope given to the application `tom`; then its former
   rooms.
 
+## D161. No members tab in the info of a direct message (asked by Quentin, issue #315, 2026-10-13; updates D75)
+
+« In a one on one chat, there's no need to display the user's tab at all »:
+the info of a direct message listed its two members under « Add members ».
+Its tabs are now Media, Links and Files, Media first. The profile of the
+other person stays a press on their name away.
+
+## D162. Info of a room: « Mute » and « Search » share the row, no alias of the bridge (feedback TWAKE-SPACE-N, issue #247, 2026-10-13; updates D75 and D121)
+
+- The tiles share the row by their count (two, or three with the public
+  link of D112): no empty third column.
+- The notification tile says what a press does, as the mockup: « Mute »,
+  or « Unmute » once the room is on mentions only or silent. The level
+  itself is in its menu and on the icon.
+- The alias the bridge of Twake Space gives (`#twake-space-<id>[-general]`,
+  `isSpaceManaged`) is no « Share link »: it means nothing to a user.
+
 ## D165. A file of the info of a room is saved by a press, with its sender and its date (asked by Quentin, issue #314, 2026-10-13; completes D75)
 
 « I can't view or download the files and there's no timestamp either »:
