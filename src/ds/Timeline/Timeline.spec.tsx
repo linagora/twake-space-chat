@@ -51,6 +51,41 @@ describe('Timeline', () => {
     const jump = screen.getByRole('button', { name: 'Jump to latest' })
     fireEvent.click(jump)
     expect(onClick).toHaveBeenCalledTimes(1)
+    // No « 0 » left in the page, even hidden
+    expect(
+      screen.getByTestId('jump-to-latest').parentElement?.textContent
+    ).toBe('Jump to latest')
+  })
+
+  it('tells the reader the bottom came to them when the list shrinks', () => {
+    let resized = (): void => undefined
+    globalThis.ResizeObserver = class {
+      constructor(callback: ResizeObserverCallback) {
+        resized = () => {
+          callback([], this)
+        }
+      }
+      observe = jest.fn()
+      unobserve = jest.fn()
+      disconnect = jest.fn()
+    }
+    const onScroll = jest.fn()
+    const scroller = createRef<HTMLDivElement>()
+    renderWithTheme(
+      <Timeline
+        label="Messages"
+        scroller={scroller}
+        atBottom={{ current: false }}
+        onScroll={onScroll}
+      >
+        <p>hello</p>
+      </Timeline>
+    )
+
+    // jsdom lays nothing out: every size is 0, the bottom is at hand
+    resized()
+
+    expect(onScroll).toHaveBeenCalledWith(true)
   })
 
   it('counts the messages that came below', () => {

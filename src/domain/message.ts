@@ -81,6 +81,14 @@ export interface Reaction {
   senders: readonly ReactionSender[]
 }
 
+/**
+ * An emoji without its variation selector: « 👍 » and « 👍️ » are one
+ * reaction, whoever spelled it (the picker, Element, the defaults).
+ */
+export function bareEmoji(emoji: string): string {
+  return emoji.replace(/\uFE0F/g, '')
+}
+
 export interface ReactionSender {
   name: string
   /** `mxc://` URI of their avatar. */

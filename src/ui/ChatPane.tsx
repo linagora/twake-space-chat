@@ -308,7 +308,9 @@ export function ChatPane({
         mentions,
         commands: botCommands.commands
       })
-      if (!result.ok) setProblem(describe(result.error))
+      if (result.ok) return undefined
+      setProblem(describe(result.error))
+      return result.error === 'unknown_command' ? 'refused' : undefined
     },
     // No reply, nor thread, where the user may not post
     mayPost,

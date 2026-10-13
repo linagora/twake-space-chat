@@ -489,7 +489,7 @@ test('in Twake Space, the dialogs and the image viewer cover its whole page', as
   ).toBe(true)
   // Its keys reach it there
   await browser.keyboard.press('ArrowLeft')
-  await expect(viewer).toContainText('2 of 2')
+  await expect(viewer).toContainText('1 of 2')
   await viewer.getByLabel('Close').click()
   await expect(viewer).toBeHidden()
 

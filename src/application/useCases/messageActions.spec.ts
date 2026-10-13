@@ -118,6 +118,33 @@ describe('toggleReaction', () => {
     ])
     expect(deps.analytics.events[0]).toMatchObject({ isAdded: false })
   })
+
+  it('joins the chip of the same emoji spelled another way', async () => {
+    const deps = setup()
+    const toggle = makeToggleReaction(deps)
+
+    await toggle(
+      '!a',
+      '$m',
+      '👍',
+      [{ key: '👍\uFE0F', count: 2, ownReactionId: null, senders: [] }],
+      'pointer'
+    )
+    await toggle(
+      '!a',
+      '$m',
+      '👍',
+      [{ key: '👍\uFE0F', count: 1, ownReactionId: '$mine', senders: [] }],
+      'pointer'
+    )
+
+    expect(deps.chatRepository.reactions).toEqual([
+      { roomId: '!a', messageId: '$m', key: '👍\uFE0F' }
+    ])
+    expect(deps.chatRepository.redactions).toEqual([
+      { roomId: '!a', eventId: '$mine' }
+    ])
+  })
 })
 
 describe('retryMessage and discardMessage', () => {

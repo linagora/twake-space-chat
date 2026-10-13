@@ -16,6 +16,7 @@ import { EmojiPickerPanel } from './EmojiPickerPanel'
 import { useChatApp } from './chatAppContext'
 import { composerFormatting } from './composerFormatting'
 import { emojiSuggestions } from './emojis'
+import { rememberEmoji } from './recentEmojis'
 import { type useCommandSuggestions } from './useCommandSuggestions'
 import { type useConversationUploads } from './useConversationUploads'
 import { useI18n } from './useI18n'
@@ -82,7 +83,10 @@ export function ConversationComposer({
       find: (text, caret) =>
         isInCodeBlock(text, caret) ? null : findEmojiQuery(text, caret),
       suggest: emojiSuggestions,
-      label: t('chat.emojiSuggestions')
+      label: t('chat.emojiSuggestions'),
+      onPicked: suggestion => {
+        if (suggestion.insert) rememberEmoji(suggestion.insert)
+      }
     },
     {
       kind: 'mention',

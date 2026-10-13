@@ -532,3 +532,40 @@ test('a right click on a message opens its menu: a pill of quick actions, the me
 
   await expect(screen.getByTestId('message-copy-link')).toHaveCount(0)
 })
+
+test('the emoji picker opens on the emojis used lately, and a quick reaction is never offered twice', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Recent ${String(Date.now())}`
+  await createRoom(name, 'react to me')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const message = screen
+    .getByTestId('message')
+    .filter({ hasText: 'react to me' })
+
+  // 👍 from the picker, as the catalog spells it
+  await message.getByTestId('message-hover').hover({ timeout: 30_000 })
+  await message.getByTestId('message-react-quick').click()
+  await screen.getByRole('button', { name: /👍/ }).first().click()
+  await expect(message.getByTestId('reaction')).toContainText('👍', {
+    timeout: 30_000
+  })
+
+  // The composer picker starts with it
+  await screen.getByRole('button', { name: 'Insert an emoji' }).click()
+  await expect(screen.getByTestId('emoji-picker')).toContainText('Recent')
+  await expect(
+    screen.getByTestId('emoji-picker').getByRole('button').first()
+  ).toHaveAccessibleName(/👍/)
+  await browser.keyboard.press('Escape')
+
+  // The quick reactions hold one 👍, whichever way it is spelled
+  await message.getByTestId('message-hover').hover()
+  await message.getByRole('button', { name: 'Message actions' }).click()
+  await expect(
+    screen
+      .getByTestId('message-menu-quick')
+      .getByRole('button', { name: /^React with 👍/ })
+  ).toHaveCount(1)
+  await browser.keyboard.press('Escape')
+})

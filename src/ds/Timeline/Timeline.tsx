@@ -89,6 +89,8 @@ export function Timeline({
   children
 }: TimelineProps): ReactElement {
   const content = useRef<HTMLDivElement>(null)
+  const told = useRef(onScroll)
+  told.current = onScroll
   // A message takes its height once on screen (off screen it is a box of
   // 64 px, see MessageBubble) and the list shrinks when the composer grows:
   // neither moves a reader away from the bottom
@@ -96,7 +98,18 @@ export function Timeline({
     const element = scroller.current
     if (!element || !content.current) return
     const observer = new ResizeObserver(() => {
-      if (atBottom.current) element.scrollTop = element.scrollHeight
+      if (atBottom.current) {
+        element.scrollTop = element.scrollHeight
+        return
+      }
+      // Messages deleted or a smaller window can bring the bottom to the
+      // reader with no scroll event: the button goes away
+      const fromBottom =
+        element.scrollHeight - element.scrollTop - element.clientHeight
+      if (fromBottom < AT_BOTTOM_PX) {
+        atBottom.current = true
+        told.current?.(true)
+      }
     })
     observer.observe(element)
     observer.observe(content.current)
@@ -175,7 +188,8 @@ export function Timeline({
           }}
         >
           <Badge
-            badgeContent={newBelow.count}
+            // A zero would stay in the page, hidden
+            badgeContent={newBelow.count || undefined}
             max={99}
             color="primary"
             // The name of the button says it

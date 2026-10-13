@@ -373,6 +373,14 @@ test('a new message shows to a reader at the bottom; one who went up is told how
   expect(await fromBottom()).toBe(60)
   // Away from the bottom, the way back shows before any new message
   await expect(jump).toHaveAccessibleName('Jump to latest')
+  // No count yet: no « 0 » in the page, not even hidden
+  expect(
+    await browser.evaluate(
+      () =>
+        document.querySelector('[data-testid="jump-to-latest"]')?.parentElement
+          ?.textContent
+    )
+  ).toBe('Jump to latest')
   // A filled pill: its words sit over the messages
   expect(
     await browser.evaluate(() => {
@@ -402,6 +410,27 @@ test('a new message shows to a reader at the bottom; one who went up is told how
   await jump.click()
   expect(await fromBottom()).toBe(0)
   await expect(jump).toHaveCount(0)
+})
+
+test('an unknown « / » command is refused and its text stays to be corrected', async fixtures => {
+  const { screen } = fixtures
+  const name = `Command ${String(Date.now())}`
+  await createRoom(name, 'first')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const input = screen.getByTestId('composer-input')
+
+  await input.fill('/foo bar')
+  await input.press('Enter')
+  await expect(screen.getByRole('alert')).toContainText(
+    'This command does not exist'
+  )
+  await expect(input).toHaveValue('/foo bar')
+
+  // Corrected with a second « / »: it goes out
+  await input.fill('//foo bar')
+  await input.press('Enter')
+  await expect(screen.getByTestId('timeline')).toContainText('/foo bar')
 })
 
 test(

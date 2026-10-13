@@ -3334,3 +3334,25 @@ Issue #248 asked for the thread in the right side panel, as the mockup
 « Threads v2 ». Kept as D3: during the hackathon a user asked for this
 window, because the thread took too much room in the panel. The window
 folds, stays open while the user moves to another room, and closes.
+
+## D174. Reactions, the emoji picker, the composer and the image viewer after the QA run (issues #357, #369, #370, #375, #376, #378, 2026-10-13)
+
+Found by the automated QA (label `ai-driven-qa`), each checked in the code.
+
+- **One emoji, one reaction** (#376): « 👍 » and « 👍️ » (with U+FE0F, as
+  the picker writes it) are the same reaction. The quick reactions hold it
+  once, the spelling used last; a reaction joins the chip already on the
+  message, under its key, so that one of another client aggregates.
+- **The picker starts with the emojis used lately** (#357), in the composer
+  as on a message; an emoji picked there or after « :sm » is remembered.
+- **A tooltip goes with its button** (#369): when the button it names is
+  hidden, the tip hides and takes no click. It stays hoverable otherwise
+  (WCAG 1.4.13). A guard: the stuck tip seen on 617cd59 no longer shows
+  since the menu of D171. Not taken: a tip that never takes the pointer,
+  which drops « hoverable ».
+- **A refused « /word » stays in the composer** (#370), to be corrected.
+- **« Jump to latest »** (#375) leaves when the bottom comes back in view
+  without a scroll (messages deleted, a window resized), never shows « 0 »,
+  and does not count a deleted message.
+- **The image viewer reads oldest first** (#378): « 1 of 5 » is the oldest
+  and → goes to the next newer one, from an album as from the Media tab.
