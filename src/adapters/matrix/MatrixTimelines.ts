@@ -110,8 +110,11 @@ export class MatrixTimelines implements Timelines {
 
   fetchRoomInfo(roomId: string): Promise<RoomInfo | null> {
     const room = this.#client.getRoom(roomId)
+    // The SDK keeps a room the user left, or was removed or banned from,
+    // elsewhere: it is no longer theirs to read (D166)
+    const membership = room?.getMyMembership()
     return Promise.resolve(
-      room
+      room && membership !== 'leave' && membership !== 'ban'
         ? readRoomInfo(
             room,
             readNotificationLevel(this.#notifications.pushRules(), roomId)
