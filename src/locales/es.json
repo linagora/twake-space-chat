@@ -119,6 +119,7 @@
     "edit": "Editar",
     "delete": "Eliminar",
     "react": "Reaccionar con %{emoji}",
+    "addReaction": "Añadir una reacción",
     "moreReactions": "Más reacciones",
     "reaction": "%{emoji}: %{smart_count} reacción |||| %{emoji}: %{smart_count} reacciones",
     "whoReacted": "Quién reaccionó",

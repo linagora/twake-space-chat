@@ -3269,3 +3269,12 @@ up to three). With several emojis under a message, a « … » chip opens who
 gave what, each emoji with the names. The user's own stay highlighted.
 The « + » chip of the Feed is not taken: reacting stays in the menu of the
 message, and on its hover (issue #246).
+
+## D169. Reply and react on the hover of a message (feedback TWAKE-SPACE-G, issue #246, 2026-10-13; completes D163)
+
+From the mockup (Figma Twake Matrix, page Space, « Contact info » frame):
+hovering a message shows, beside its bubble, « Reply », « Add a
+reaction » (the emoji picker opens on the button) and the « … ». The menu
+keeps the quick reactions, reply and thread at its head: nothing moves for
+the keyboard nor for a touch screen, which has no hover. The assistant
+button stays between them and the « … » (D74).
