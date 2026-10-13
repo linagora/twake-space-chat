@@ -3222,6 +3222,19 @@ of the assistant, which a page under `/embed/` never shows (D144): the
 message left, and the tab that should open was blocked. Under `/embed/`
 neither the menu item nor the quick button is offered.
 
+## D165. A file of the info of a room is saved by a press, with its sender and its date (asked by Quentin, issue #314, 2026-10-13; completes D75)
+
+« I can't view or download the files and there's no timestamp either »:
+the Files tab listed names only. A row is now a button that saves the
+file as its chip in the conversation does (`downloadAttachment`,
+decrypted if need be), and says who sent it and the day, « alice ·
+13/10/26 ».
+
+The scroller of a detail page (`ds/DetailPage`) is `position: relative`:
+the texts hidden for screen readers only are absolute and, placed against
+the page, let it scroll under the app bar when the keyboard reached the
+foot of the info.
+
 ## D166. A room the user is no longer in leaves the screen (feedback TWAKE-CHAT-J, issue #309, 2026-10-13)
 
 Removed, banned, or gone from another device while reading a room, the

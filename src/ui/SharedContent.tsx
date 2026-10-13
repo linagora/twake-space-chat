@@ -3,7 +3,14 @@ import { useState, type ReactElement } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { File, Icon } from '@linagora/twake-icons'
-import { List, ListItem, ListItemText, Typography } from '@linagora/twake-mui'
+import {
+  List,
+  ListItem,
+  ListItemButton,
+  ListItemIcon,
+  ListItemText,
+  Typography
+} from '@linagora/twake-mui'
 
 import { openCallInTwakeSpace } from '@/app/twakeSpace'
 import { isGif } from '@/domain/attachment'
@@ -16,6 +23,8 @@ import { useLinkPreview } from './LinkPreview'
 import { useGifsOff } from './RoomGifsSection'
 import { RoomImageViewer } from './RoomImageViewer'
 import { useChatApp } from './chatAppContext'
+import { downloadAttachment } from './downloadAttachment'
+import { formatShortDate } from './format'
 import { sharedContentQuery } from './queries'
 import { useAttachmentPreview } from './useAttachmentPreview'
 import { useI18n } from './useI18n'
@@ -155,13 +164,28 @@ export function SharedContent({
   return (
     <List dense data-testid="shared-files">
       {(data?.files ?? []).map(item => (
-        <ListItem key={item.messageId} size="small" ellipsis>
-          <Icon icon={File} size={16} />
-          <ListItemText
-            ellipsis
-            primary={item.attachment.name}
-            slotProps={{ primary: { variant: 'body2', noWrap: true } }}
-          />
+        <ListItem key={item.messageId} disablePadding>
+          {/* A press saves the file, as its chip in the conversation does */}
+          <ListItemButton
+            data-testid="shared-file"
+            onClick={() => {
+              void downloadAttachment(
+                app,
+                roomId,
+                item.messageId,
+                item.attachment
+              )
+            }}
+          >
+            <ListItemIcon>
+              <Icon icon={File} size={16} />
+            </ListItemIcon>
+            <ListItemText
+              primary={item.attachment.name}
+              secondary={`${item.senderName} · ${formatShortDate(item.sentAt)}`}
+              slotProps={{ primary: { variant: 'body2', noWrap: true } }}
+            />
+          </ListItemButton>
         </ListItem>
       ))}
     </List>
