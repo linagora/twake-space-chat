@@ -938,7 +938,8 @@ export class MatrixRoomManagement implements RoomManagement {
         roomId: room.room_id,
         name: roomLabel(room),
         topic: room.topic ?? null,
-        memberCount: room.num_joined_members
+        memberCount: room.num_joined_members,
+        access: room.join_rule === JoinRule.Knock ? 'approval' : 'open'
       }))
     } catch {
       return []

@@ -5,7 +5,7 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { signIn } from './flows'
-import { aliceSays, bobReacts, createRoom } from './rooms'
+import { aliceSays, bobReacts, bobSays, createRoom } from './rooms'
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
@@ -29,4 +29,20 @@ test('a reaction of bob on a message of alice shows in the activity view', async
 
   await row.click()
   await expect(screen.getByTestId('timeline')).toContainText(`Mine ${stamp}`)
+})
+
+test('a reaction on a message that heads a thread shows once', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Thread reaction ${stamp}`
+  const roomId = await createRoom(name, `Hello ${stamp}`)
+  const eventId = await aliceSays(roomId, `Root ${stamp}`)
+  await bobSays(roomId, `Reply ${stamp}`, eventId)
+  await bobReacts(roomId, eventId, '🎉')
+  await signIn(fixtures)
+
+  await screen.getByTestId('open-activity').click()
+  const rows = screen.getByTestId('activity-reaction').filter({ hasText: name })
+  await expect(rows.first()).toBeVisible({ timeout: 30_000 })
+  await expect(rows).toHaveCount(1)
 })

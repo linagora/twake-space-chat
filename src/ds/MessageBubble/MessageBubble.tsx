@@ -411,7 +411,18 @@ export function MessageBubble({
                 backgroundColor: isOwn
                   ? `color-mix(in srgb, ${palette.primary.main} 12%, ${palette.background.paper})`
                   : palette.background.paper,
-                boxShadow: '0 1px 1px rgba(0, 0, 0, 0.1)'
+                boxShadow: '0 1px 1px rgba(0, 0, 0, 0.1)',
+                // Inside Twake Space the page is that paper too: a line sets
+                // the bubble of someone else apart, as its tiles and cards
+                ...(isOwn
+                  ? {}
+                  : {
+                      'html[data-embedded] &': {
+                        outline: `1px solid ${palette.divider}`,
+                        outlineOffset: '-1px',
+                        boxShadow: 'none'
+                      }
+                    })
               }}
             >
               {showsAuthor ? (

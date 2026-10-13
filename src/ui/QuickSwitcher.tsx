@@ -47,6 +47,7 @@ export function QuickSwitcher(): ReactElement | null {
   const [term, setTerm] = useState('')
   const [active, setActive] = useState(0)
   const [hasJoinFailed, setHasJoinFailed] = useState(false)
+  const [hasAsked, setHasAsked] = useState(false)
   const listId = useId()
   const field = useRef<HTMLInputElement>(null)
   // The letters typed go to the field as soon as it shows
@@ -91,6 +92,7 @@ export function QuickSwitcher(): ReactElement | null {
         setTerm('')
         setActive(0)
         setHasJoinFailed(false)
+        setHasAsked(false)
         setIsOpen(true)
         app.tracking.trackUiAction({
           name: 'quick_switcher_opened',
@@ -149,11 +151,14 @@ export function QuickSwitcher(): ReactElement | null {
     input: 'keyboard' | 'pointer'
   ): Promise<void> => {
     if (option.kind === 'directory') {
-      const result = await app.rooms.joinRoom(option.roomId, input)
-      if (!result.ok) {
-        setHasJoinFailed(true)
-        return
-      }
+      // On approval (knock): a request, and no room to open until it is accepted
+      const isOnApproval = option.room.access === 'approval'
+      const result = isOnApproval
+        ? await app.pages.followPage(option.room, input)
+        : await app.rooms.joinRoom(option.roomId, input)
+      setHasJoinFailed(!result.ok)
+      setHasAsked(result.ok && isOnApproval)
+      if (!result.ok || isOnApproval) return
       void queryClient.invalidateQueries({
         queryKey: roomListQuery(app, accountKey).queryKey
       })
@@ -200,7 +205,10 @@ export function QuickSwitcher(): ReactElement | null {
     }
     if (option.kind === 'directory') {
       const { room } = option
-      const members = t('switcher.join', { smart_count: room.memberCount })
+      const members = t(
+        room.access === 'approval' ? 'switcher.ask' : 'switcher.join',
+        { smart_count: room.memberCount }
+      )
       return (
         <RoomRow
           key={option.roomId}
@@ -260,6 +268,7 @@ export function QuickSwitcher(): ReactElement | null {
         setQuery(value)
         setActive(0)
         setHasJoinFailed(false)
+        setHasAsked(false)
       }}
       onKeyDown={event => {
         if (
@@ -280,6 +289,11 @@ export function QuickSwitcher(): ReactElement | null {
       {hasJoinFailed && (
         <Alert severity="error" role="alert" data-testid="switcher-error">
           {t('switcher.joinFailed')}
+        </Alert>
+      )}
+      {hasAsked && (
+        <Alert severity="success" role="status" data-testid="switcher-asked">
+          {t('switcher.asked')}
         </Alert>
       )}
       {canCreate ? (
