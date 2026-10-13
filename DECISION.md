@@ -27,7 +27,7 @@ So a space can carry messages. The domain does not treat "space" and "channel"
 as exclusive: `Room.isSpace` says whether the room contains others, `Room.kind`
 says who can post in it.
 
-### D2a. The messages of a space live in the space room itself (decided, 2026-10-05)
+### D2a. The messages of a space live in the space room itself (decided, 2026-10-05; replaced by D170 in Chat alone)
 
 In Matrix a space is a room, so its timeline can hold the messages of its
 channel: no extra room, no link to keep in sync. The cost: other Matrix
@@ -3278,3 +3278,21 @@ reaction » (the emoji picker opens on the button) and the « … ». The menu
 keeps the quick reactions, reply and thread at its head: nothing moves for
 the keyboard nor for a touch screen, which has no hover. The assistant
 button stays between them and the « … » (D74).
+
+## D170. A space is no conversation: its row opens what it is (mockup given by Clément, issue #252, 2026-10-13; replaces D2a in Chat alone, completes D129)
+
+A simple space showed two conversations, the space and its « General »,
+and nobody knew which one was the chat of the space. The mockup (Figma
+Twake Matrix, page Space, frame « space ») settles it: in Twake Chat the
+row of a space opens no conversation but a card, its picture, its name,
+« Private space » or « Public space », its member count, its description,
+and what to do there: « Invite people », « New channel », and its info
+(the gear). No message field. Its channels, « General » among them, are
+the conversations, listed under it.
+
+- The messages already written in the room of a space are no longer shown
+  there (nor the root of a call started from it). Nothing is deleted.
+- Inside Twake Space nothing changes: the Chat tab shows « General », or
+  the room of the space while it has none (D129), with its message field.
+- The header of a space keeps its search and its call button; « More » of
+  the mockup and its « Share link » are not taken.

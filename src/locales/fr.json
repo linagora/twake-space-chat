@@ -439,6 +439,9 @@
     "contactSupportFailed": "Le support est injoignable. Réessayez."
   },
   "space": {
+    "public": "Espace public",
+    "private": "Espace privé",
+    "invite": "Inviter des personnes",
     "channels": "Canaux de l’espace",
     "markRead": "Tout marquer comme lu",
     "newChannel": "Nouveau canal",

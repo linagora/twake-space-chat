@@ -50,7 +50,7 @@ sends none (D94).
 
 ## Decisions
 
-The product decisions (a space is also a channel, Discord-like threads, entry
+The product decisions (a space and its channels, Discord-like threads, entry
 point) are in `DECISION.md`: read it first.
 
 
@@ -63,7 +63,8 @@ point) are in `DECISION.md`: read it first.
   `drivePicker`, `scribe`, `mailComposer` and `gifs` reach the screens as
   bare ports, since a use case would only pass the call on.
 - **Sync**: Simplified Sliding Sync (MSC4186). Homeserver target: Synapse.
-- **Channels**: a space, or a room inside one. `Room.isSpace` says it contains
+- **Channels**: a room inside a space, or outside any. A space is no
+  conversation in Chat alone: its row opens a card (`ui/SpaceLanding`, D170). `Room.isSpace` says it contains
   rooms, `Room.kind` (`discussion`, `broadcast`, `direct`) says who can post. A
   broadcast room is one where posting needs more than the default power level.
 - **Unread**: computed by the client, not by the server (Synapse sends none

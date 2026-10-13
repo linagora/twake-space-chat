@@ -439,6 +439,9 @@
     "contactSupportFailed": "Không thể liên hệ hỗ trợ. Hãy thử lại."
   },
   "space": {
+    "public": "Không gian công khai",
+    "private": "Không gian riêng tư",
+    "invite": "Mời mọi người",
     "channels": "Các kênh của không gian",
     "markRead": "Đánh dấu tất cả đã đọc",
     "newChannel": "Kênh mới",

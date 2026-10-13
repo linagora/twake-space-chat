@@ -439,6 +439,9 @@
     "contactSupportFailed": "Support could not be reached. Try again."
   },
   "space": {
+    "public": "Public space",
+    "private": "Private space",
+    "invite": "Invite people",
     "channels": "Channels of the space",
     "markRead": "Mark all as read",
     "newChannel": "New channel",
