@@ -2,8 +2,8 @@ import { test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { signIn } from './flows'
-import { createRoom } from './rooms'
+import { openRoom, signIn } from './flows'
+import { createRoom, createRoomAlone } from './rooms'
 
 // Every item of a menu, and every option of a select field, has its icon (D154, D155)
 const itemsWithoutIcon = (): string[] =>
@@ -68,5 +68,45 @@ test('every option of a select field has an icon, its field one line high', asyn
         .map(item => item.textContent ?? '')
     )
   ).toEqual([])
+  await expectNoAxeViolations(browser)
+})
+
+test('the menu of a message has three sections, « Delete » in red (D163)', async fixtures => {
+  const { browser, screen } = fixtures
+  const name = `Sections ${String(Date.now())}`
+  await createRoomAlone(name, 'mine to delete')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const message = screen.getByTestId('message').filter({
+    hasText: 'mine to delete'
+  })
+  await expect(message).toBeVisible({ timeout: 30_000 })
+  await message.getByTestId('message-hover').hover()
+  await message.getByTestId('message-more').click()
+  await expect(screen.getByTestId('message-delete')).toBeVisible()
+
+  // What changes the message, a line, what reads or keeps it, a line,
+  // what takes it away
+  const order = await browser.evaluate(() =>
+    [
+      ...document.querySelectorAll(
+        '.MuiPopover-paper [role="menuitem"], .MuiPopover-paper [role="separator"]'
+      )
+    ].map(item => item.getAttribute('data-testid') ?? 'line')
+  )
+  expect(order.filter(each => each === 'line')).toHaveLength(2)
+  expect(order.slice(0, order.indexOf('line'))).toEqual([
+    'message-edit',
+    'message-forward'
+  ])
+  expect(order.slice(order.lastIndexOf('line') + 1)).toEqual(['message-delete'])
+  const colours = await browser.evaluate(() => {
+    const colour = (id: string): string =>
+      getComputedStyle(
+        document.querySelector(`[data-testid="${id}"]`) ?? document.body
+      ).color
+    return { remove: colour('message-delete'), edit: colour('message-edit') }
+  })
+  expect(colours.remove).not.toBe(colours.edit)
   await expectNoAxeViolations(browser)
 })

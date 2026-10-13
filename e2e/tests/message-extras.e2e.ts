@@ -66,12 +66,12 @@ test('a user pins a message, finds it from the banner and the info panel, then u
       document.querySelectorAll(`[data-testid="${testId}"] svg`).length
     return {
       opacity: getComputedStyle(bar).opacity,
-      // An icon on the main actions only, as in the menus of macOS
+      // An icon on every item (D154)
       pin: icons('message-pin'),
       readers: icons('message-readers-open')
     }
   })
-  expect(menu).toEqual({ opacity: '1', pin: 1, readers: 0 })
+  expect(menu).toEqual({ opacity: '1', pin: 1, readers: 1 })
   await screen.getByTestId('message-pin').click()
 
   // Under the header, as the Flutter Twake Chat: « Pinned message », its

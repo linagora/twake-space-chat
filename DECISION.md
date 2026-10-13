@@ -3200,6 +3200,28 @@ other person stays a press on their name away.
 - The alias the bridge of Twake Space gives (`#twake-space-<id>[-general]`,
   `isSpaceManaged`) is no « Share link »: it means nothing to a user.
 
+## D163. The menu of a message has three sections, « Delete » in red (feedback TWAKE-SPACE-G, issue #246, 2026-10-13; completes D154)
+
+The « … » of a message listed its actions flat. They are now three
+sections with a line between them (`MessageToolbarMenuItem.startsSection`):
+
+1. what changes the message: Edit, Forward;
+2. what reads or keeps it: Select, Copy, Copy link, Save, Pin, Versions,
+   Seen by, Ask my assistant;
+3. what takes it away: Report, Delete.
+
+An empty section draws no line. « Delete », and « Leave » in the menu of a
+room row (D150), are in the colour of an error (`isDestructive`), as the
+menu of Twake Drive. The quick actions (reactions, reply, thread) stay at
+the head of the menu: on hover of the message they wait for the mockup.
+
+## D164. No « Ask my assistant » inside Twake Space (feedback TWAKE-SPACE-D, issue #242, 2026-10-13; completes D74 and D144)
+
+Twake Space has its own assistant panel, and the request opened the room
+of the assistant, which a page under `/embed/` never shows (D144): the
+message left, and the tab that should open was blocked. Under `/embed/`
+neither the menu item nor the quick button is offered.
+
 ## D165. A file of the info of a room is saved by a press, with its sender and its date (asked by Quentin, issue #314, 2026-10-13; completes D75)
 
 « I can't view or download the files and there's no timestamp either »:
