@@ -18,7 +18,9 @@ export function readMainState(
   room: Room,
   userId: string,
   /** What this device read a moment ago, whatever the SDK kept (see below). */
-  markedEventId: string | null = null
+  markedEventId: string | null = null,
+  /** People the user ignores: their messages count for nothing. */
+  isIgnored: (userId: string) => boolean = () => false
 ): TimelineReadState {
   const events = room.getLiveTimeline().getEvents()
   const messages = events.filter(isMessage)
@@ -38,7 +40,12 @@ export function readMainState(
   )
   const unread = events
     .slice(Math.max(lastOwnIndex, receiptIndex) + 1)
-    .filter(event => isMessage(event) && event.getSender() !== userId)
+    .filter(
+      event =>
+        isMessage(event) &&
+        event.getSender() !== userId &&
+        !isIgnored(event.getSender() ?? '')
+    )
 
   return {
     unreadCount: unread.length,

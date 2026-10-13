@@ -287,10 +287,19 @@ export function toMessage(
     ...(poll ? { poll } : {}),
     ...(location ? { location } : {}),
     ...(question ? { question } : {}),
+    ...(!undecryptable && !notice && event.getContent().msgtype === 'm.emote'
+      ? { isEmote: true }
+      : {}),
     ...(!undecryptable && !notice && isCallThreadRoot(event)
       ? { isCallThreadRoot: true }
       : {}),
-    html: undecryptable || notice || attachment ? null : readHtml(event),
+    // The caption of a file keeps its formatting (mentions) as a text does
+    html:
+      undecryptable ||
+      notice ||
+      (attachment && readCaption(event, attachment) === '')
+        ? null
+        : readHtml(event),
     undecryptable,
     notice,
     attachment,
@@ -309,8 +318,16 @@ const isListedMessage = (event: MatrixEvent): boolean =>
   (isShownMessage(event) || isDeletedMessage(event)) && isInMainTimeline(event)
 
 /** The last message of the main timeline, deleted ones included. */
-export function findLastMessage(room: Room): MatrixEvent | undefined {
-  return room.getLiveTimeline().getEvents().findLast(isListedMessage)
+export function findLastMessage(
+  room: Room,
+  isIgnored: (userId: string) => boolean = () => false
+): MatrixEvent | undefined {
+  return room
+    .getLiveTimeline()
+    .getEvents()
+    .findLast(
+      event => isListedMessage(event) && !isIgnored(event.getSender() ?? '')
+    )
 }
 
 /** Events older than the timeline still wait on the server. */
@@ -391,6 +408,14 @@ export function readRoomPreview(
                 ? readCaption(event, attachment)
                 : readText(event)
           ),
+    ...(!event.isRedacted() &&
+    !isUnreadable &&
+    event.getContent().msgtype === 'm.emote'
+      ? { isEmote: true }
+      : {}),
+    ...(!event.isRedacted() && !isUnreadable && isCallThreadRoot(event)
+      ? { isCallThreadRoot: true }
+      : {}),
     senderName: event.sender?.name ?? senderId,
     isOwn,
     sentAt: event.getTs(),

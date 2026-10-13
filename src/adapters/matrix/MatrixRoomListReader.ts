@@ -60,6 +60,7 @@ export class MatrixRoomListReader implements RoomList {
   /** By room, then by thread (`main` included): the receipts this device sent. */
   readonly #readMarks: ReadonlyMap<string, ReadonlyMap<string, string>>
   readonly #threadPrefs: (roomId: string) => Map<string, ThreadPref>
+  readonly #isIgnored: (userId: string) => boolean
   readonly #notify: () => void
   /** The tag chosen here, shown before the sync confirms it. */
   readonly #tags = new Map<string, RoomTag | null>()
@@ -77,6 +78,7 @@ export class MatrixRoomListReader implements RoomList {
     notifications: MatrixNotificationSettings,
     readMarks: ReadonlyMap<string, ReadonlyMap<string, string>>,
     threadPrefs: (roomId: string) => Map<string, ThreadPref>,
+    isIgnored: (userId: string) => boolean,
     notify: () => void
   ) {
     this.#client = client
@@ -85,6 +87,7 @@ export class MatrixRoomListReader implements RoomList {
     this.#notifications = notifications
     this.#readMarks = readMarks
     this.#threadPrefs = threadPrefs
+    this.#isIgnored = isIgnored
     this.#notify = notify
   }
 
@@ -112,7 +115,7 @@ export class MatrixRoomListReader implements RoomList {
         .map(([roomId, snapshot]) => {
           const room = this.#client.getRoom(roomId)
           const lastEvent = room
-            ? (findLastMessage(room) ??
+            ? (findLastMessage(room, this.#isIgnored) ??
               (snapshot.room.isSpace
                 ? undefined
                 : this.#lastMessageBeyondSync(room)))
@@ -279,13 +282,15 @@ export class MatrixRoomListReader implements RoomList {
             main: readMainState(
               room,
               userId,
-              this.#readMarks.get(roomId)?.get(MAIN_TIMELINE) ?? null
+              this.#readMarks.get(roomId)?.get(MAIN_TIMELINE) ?? null,
+              this.#isIgnored
             ),
             threads: readThreadStates(
               room,
               userId,
               this.#readMarks.get(roomId),
-              this.#threadPrefs(roomId)
+              this.#threadPrefs(roomId),
+              this.#isIgnored
             )
           }
         : readState

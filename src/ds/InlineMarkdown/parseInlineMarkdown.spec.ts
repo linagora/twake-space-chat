@@ -1,4 +1,4 @@
-import { parseInlineMarkdown } from './parseInlineMarkdown'
+import { firstPreviewLine, parseInlineMarkdown } from './parseInlineMarkdown'
 
 describe('parseInlineMarkdown', () => {
   it('reads the marks of a bot command list', () => {
@@ -36,5 +36,13 @@ describe('parseInlineMarkdown', () => {
       { text: ' ' },
       { text: 'u', underline: true }
     ])
+  })
+})
+
+describe('firstPreviewLine', () => {
+  it('skips the fence of a code block', () => {
+    expect(firstPreviewLine('```\nalpha\nbeta\n```')).toBe('alpha')
+    expect(firstPreviewLine('```js\nlet a\n```')).toBe('let a')
+    expect(firstPreviewLine('hello\nworld')).toBe('hello')
   })
 })

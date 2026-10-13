@@ -10,6 +10,7 @@ import {
   bobReacts,
   bobReads,
   bobReadsAll,
+  bobReadsLastContent,
   bobSays,
   createRoom
 } from './rooms'
@@ -533,6 +534,7 @@ test('a right click on a message opens its menu: a pill of quick actions, the me
   await expect(screen.getByTestId('message-copy-link')).toHaveCount(0)
 })
 
+<<<<<<< HEAD
 test('the emoji picker opens on the emojis used lately, and a quick reaction is never offered twice', async fixtures => {
   const { screen, browser } = fixtures
   const name = `Recent ${String(Date.now())}`
@@ -568,4 +570,28 @@ test('the emoji picker opens on the emojis used lately, and a quick reaction is 
       .getByRole('button', { name: /^React with 👍/ })
   ).toHaveCount(1)
   await browser.keyboard.press('Escape')
+=======
+test('a /me is drawn as an action, in the timeline and in the room list', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Action ${stamp}`
+  const roomId = await createRoom(name, `Hello ${stamp}`)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  const composer = screen.getByTestId('composer-input')
+  await composer.fill(`/me waves ${stamp}`)
+  await composer.press('Enter')
+
+  await expect(
+    screen.getByTestId('message').filter({ hasText: `* alice waves ${stamp}` })
+  ).toBeVisible({ timeout: 30_000 })
+  // The row reads Markdown, which takes the star: the action alone, no « You: »
+  const row = screen.getByTestId('room-row').filter({ hasText: name })
+  await expect(row).toContainText(`alice waves ${stamp}`)
+  await expect(row).not.toContainText('You:')
+  await expect
+    .poll(() => bobReadsLastContent(roomId), { timeout: 15_000 })
+    .toMatchObject({ msgtype: 'm.emote', body: `waves ${stamp}` })
+>>>>>>> fix/qa-room-list
 })

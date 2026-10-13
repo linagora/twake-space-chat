@@ -3335,6 +3335,7 @@ Issue #248 asked for the thread in the right side panel, as the mockup
 window, because the thread took too much room in the panel. The window
 folds, stays open while the user moves to another room, and closes.
 
+<<<<<<< HEAD
 ## D174. Reactions, the emoji picker, the composer and the image viewer after the QA run (issues #357, #369, #370, #375, #376, #378, 2026-10-13)
 
 Found by the automated QA (label `ai-driven-qa`), each checked in the code.
@@ -3356,3 +3357,32 @@ Found by the automated QA (label `ai-driven-qa`), each checked in the code.
   and does not count a deleted message.
 - **The image viewer reads oldest first** (#378): « 1 of 5 » is the oldest
   and → goes to the next newer one, from an album as from the Media tab.
+=======
+## D175. The room list and the drawing of a message after the QA run (issues #356, #359, #360, #361, #363, #364, #366, #367, #374, 2026-10-13)
+
+Found by the automated QA (label `ai-driven-qa`), each checked in the code.
+
+- **An ignored person counts for nothing in the room list** (#360): no
+  preview, no unread count, no mention, in the main timeline as in the
+  threads. The homeserver only filters what it sends after the ignore.
+- **The times of the rows follow the 12/24-hour setting** (#366), as the
+  timeline; Spotchat too.
+- **A code block previews its first line of code** (#367), never its fence.
+- **The « Broadcasts » filter hides the invitations** (#374): an invitation
+  carries no power levels, so the app cannot tell a room where only
+  moderators post.
+- **« /me waves » is an action** (#363): « * alice waves » in the bubble and
+  the notification, « alice waves » without an author in the row.
+- **A mention in a caption is a pill** (#356), as in a text message.
+- **A file shows its size** (#359), « name · 3 kB », in its chip and in the
+  Files tab; units of 1000.
+- **The notice of a call shows the time of its event** (#364), in the zone
+  and the clock of the reader (bubble, thread, row). The body sent keeps the
+  time of the caller, for the other clients (D105).
+- **A deleted message leaves the announcement** of the last message (#361).
+
+Kept as decided, not bugs: no « You: » in the row of a direct room (#372,
+D31), the `dd/mm/yy` of an empty broadcast (#371, D82), no link for an
+address without `http(s)://` or `www.` (#354: « file.txt » or « e.g » would
+become links).
+>>>>>>> fix/qa-room-list

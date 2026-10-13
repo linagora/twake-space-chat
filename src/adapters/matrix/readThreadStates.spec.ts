@@ -80,6 +80,21 @@ describe('readThreadStates', () => {
     })
   })
 
+  it('counts nothing of an ignored person', () => {
+    const room = setup()
+    addReplies(room, [ALICE, '@bob:twake.app'])
+
+    const [thread] = readThreadStates(
+      room,
+      ME,
+      new Map(),
+      new Map(),
+      id => id === ALICE
+    )
+
+    expect(thread?.unreadCount).toBe(1)
+  })
+
   it('counts only the replies after the threaded read receipt', () => {
     const room = setup()
     addReplies(room, [ALICE, ALICE, ALICE])

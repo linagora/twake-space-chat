@@ -40,6 +40,8 @@ export interface Message {
    * cannot be read. Absent for any other message.
    */
   question?: AssistantQuestion | 'malformed'
+  /** `/me`: an action of the sender (`m.emote`). Absent for any other message. */
+  isEmote?: true
   /** Opens the thread of a call in a channel (D105). Absent for any other message. */
   isCallThreadRoot?: true
   /** Epoch milliseconds. */
@@ -59,6 +61,10 @@ export interface Message {
   /** A message of the user on its way: shown at once, then sent or failed. */
   sendStatus: SendStatus
 }
+
+/** An action of the sender, as it is drawn: « * alice waves ». */
+export const describeEmote = (senderName: string, text: string): string =>
+  `* ${senderName} ${text}`
 
 export type MessageNotice = 'deleted' | 'unsupported'
 

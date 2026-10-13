@@ -317,9 +317,9 @@ export function RoomList(): ReactElement {
         data-testid="room-row"
         name={roomLabel(entry)}
         query={filter}
-        time={describeTime(entry, lang)}
+        time={describeTime(entry, lang, display.clock)}
         isDense={isDense}
-        {...describeLastMessage(entry, t)}
+        {...describeLastMessage(entry, t, lang)}
         mutedLabel={describeMute(entry, t)}
         assistantLabel={
           entry.room.hasAssistant === true ? t('rooms.hasAssistant') : undefined
@@ -774,7 +774,11 @@ export function RoomList(): ReactElement {
             {renderRow(assistantEntry, [], undefined, undefined, true)}
           </List>
         ) : null}
-        <InvitesSection expander={sectionExpander('invites')} />
+        {/* The kind of an invited room is not known (a moderated channel
+            is told by power levels an invitation does not carry) */}
+        {view === 'broadcasts' ? null : (
+          <InvitesSection expander={sectionExpander('invites')} />
+        )}
         {isSyncing && entries.length === 0 ? <ListSkeleton count={8} /> : null}
         {sections.map(({ title, rows, fold }) => {
           if (rows.length === 0) return null
