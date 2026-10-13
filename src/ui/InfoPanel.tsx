@@ -28,6 +28,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { type NotificationLevel } from '@/domain/notifications'
+import { roomLink } from '@/domain/permalink'
 import { isRoomOwner } from '@/domain/roomManagement'
 import { Arriving } from '@/ds/Arriving/Arriving'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
@@ -455,6 +456,27 @@ export function InfoPanel({
             <Icon icon={CalendarToday} />
           </ListItemIcon>
           <ListItemText primary={t('info.jumpToDate')} />
+        </MenuItem>
+        {/* The link of the room in Twake Chat, as the mockup (D172) */}
+        <MenuItem
+          data-testid="share-room-link"
+          onClick={() => {
+            setMoreMenu(null)
+            app.tracking.trackUiAction({
+              name: 'room_link_copied',
+              roomId,
+              input: 'pointer'
+            })
+            void copy(roomLink(window.location.origin, roomId)).then(done => {
+              setNotice(done ? t('info.linkCopied') : t('info.linkRefused'))
+              return done
+            })
+          }}
+        >
+          <ListItemIcon>
+            <Icon icon={Link} />
+          </ListItemIcon>
+          <ListItemText primary={t('info.shareLink')} />
         </MenuItem>
         {canInviteAssistant ? (
           <MenuItem

@@ -198,3 +198,19 @@ test('a user saves a file of a room from its info, which says who sent it and wh
     })
     .toBe('notes.txt')
 })
+
+test('a user copies the link of a room from the menu of its info', async fixtures => {
+  const { screen } = fixtures
+  const name = `Share ${String(Date.now())}`
+  await createRoom(name, 'share me')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await showRoomInfo(fixtures)
+  await screen.getByTestId('info-more').click({ timeout: 30_000 })
+  await screen.getByTestId('share-room-link').click()
+  // Copied, or told so where the browser refuses the clipboard
+  await expect(screen.getByTestId('room-report-notice')).toContainText(
+    /Link copied|refused to copy the link/,
+    { timeout: 30_000 }
+  )
+})

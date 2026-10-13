@@ -3,7 +3,13 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, signIn } from './flows'
-import { aliceSays, bobSpaceAliceJoined, createSpaceWithChannel } from './rooms'
+import {
+  aliceSays,
+  bobOpensCallThread,
+  bobSays,
+  bobSpaceAliceJoined,
+  createSpaceWithChannel
+} from './rooms'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
@@ -167,4 +173,28 @@ test('a space opens on what it is and what to do there, not on a conversation', 
   await screen.getByTestId('space-create-channel').click()
   await expect.poll(() => browser.url()).toContain('/new/')
   expect(decodeURIComponent(await browser.url())).toContain(spaceId)
+})
+
+test('the calls of a space keep their thread under its card', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const space = `Calls ${stamp}`
+  const spaceId = await bobSpaceAliceJoined(space)
+  await bobSays(spaceId, `plain words ${stamp}`)
+  await bobOpensCallThread(spaceId, `Call of ${stamp}`)
+  await signIn(fixtures)
+  await openRoom(fixtures, space)
+
+  await expect(screen.getByTestId('space-landing')).toBeVisible({
+    timeout: 30_000
+  })
+  // The call, never the other messages written there
+  await expect(screen.getByTestId('timeline')).toContainText(
+    `Call of ${stamp}`,
+    { timeout: 30_000 }
+  )
+  await expect(screen.getByTestId('timeline')).not.toContainText(
+    `plain words ${stamp}`
+  )
+  await expect(screen.getByTestId('composer-input')).toHaveCount(0)
 })

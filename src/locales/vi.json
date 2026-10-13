@@ -251,6 +251,8 @@
     "publicLink": "Liên kết công khai",
     "description": "Mô tả",
     "shareLink": "Chia sẻ liên kết",
+    "linkCopied": "Đã sao chép liên kết",
+    "linkRefused": "Trình duyệt từ chối sao chép liên kết",
     "copy": "Sao chép",
     "copied": "Đã sao chép",
     "media": "Phương tiện",

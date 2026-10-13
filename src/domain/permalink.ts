@@ -12,6 +12,11 @@ export function messageLink(
   return `${origin}/rooms/${encodeURIComponent(roomId)}?event=${encodeURIComponent(eventId)}`
 }
 
+/** A link Twake Chat, served at `origin`, opens at the room. */
+export function roomLink(origin: string, roomId: string): string {
+  return `${origin}/rooms/${encodeURIComponent(roomId)}`
+}
+
 /** A link any Matrix client opens at a person. */
 export function userPermalink(userId: string): string {
   return `${BASE}${encodeURIComponent(userId)}`

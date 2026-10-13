@@ -251,6 +251,8 @@
     "publicLink": "Link pubblico",
     "description": "Descrizione",
     "shareLink": "Condividi link",
+    "linkCopied": "Link copiato",
+    "linkRefused": "Il browser ha rifiutato di copiare il link",
     "copy": "Copia",
     "copied": "Copiato",
     "media": "Media",
