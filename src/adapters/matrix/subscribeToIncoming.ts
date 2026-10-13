@@ -6,6 +6,7 @@ import {
   type Room as ClientRoom
 } from 'matrix-js-sdk'
 
+import { describeEmote } from '@/domain/message'
 import { type IncomingNotice } from '@/domain/notifications'
 
 import { isMention, isShownMessage } from './isShownMessage'
@@ -38,7 +39,11 @@ export function subscribeToIncoming(
         roomName: room.name,
         messageId: event.getId() ?? '',
         senderName: event.sender?.name ?? senderId,
-        text: event.isDecryptionFailure() ? '' : readBody(event),
+        text: event.isDecryptionFailure()
+          ? ''
+          : event.getContent().msgtype === 'm.emote'
+            ? describeEmote(event.sender?.name ?? senderId, readBody(event))
+            : readBody(event),
         isOwn: senderId === userId,
         isDirect: directRoomIds().has(room.roomId),
         isMention: isMention(event, userId)

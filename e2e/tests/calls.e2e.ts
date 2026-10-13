@@ -612,6 +612,8 @@ describe('calls', { serial: true }, () => {
         .getByTestId('message')
         .filter({ hasText: 'Meeting started at' })
       await expect(root).toBeVisible({ timeout: 30_000 })
+      // Its time is drawn from the event, in the clock of the reader
+      await expect(root).toContainText(/Meeting started at \d{1,2}:\d{2}/)
       // Only the card of the thread quotes the reply
       const quoting = column.getByTestId('message').filter({ hasText: said })
       await expect(quoting).toHaveCount(1)

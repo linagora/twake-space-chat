@@ -319,7 +319,7 @@ export function RoomList(): ReactElement {
         query={filter}
         time={describeTime(entry, lang, display.clock)}
         isDense={isDense}
-        {...describeLastMessage(entry, t)}
+        {...describeLastMessage(entry, t, lang)}
         mutedLabel={describeMute(entry, t)}
         assistantLabel={
           entry.room.hasAssistant === true ? t('rooms.hasAssistant') : undefined

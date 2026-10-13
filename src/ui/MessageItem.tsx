@@ -30,7 +30,7 @@ import { type OpenQuestion } from '@/domain/assistantQuestion'
 import { computeWaveform, isGif, MAX_WAVEFORM_VALUE } from '@/domain/attachment'
 import { fitPreview, formatDuration } from '@/domain/format'
 import { openStreetMapUrl } from '@/domain/location'
-import { type Message } from '@/domain/message'
+import { describeEmote, type Message } from '@/domain/message'
 import { parsePermalink, type ParsedPermalink } from '@/domain/permalink'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { ImagePreview } from '@/ds/ImagePreview/ImagePreview'
@@ -60,7 +60,7 @@ import { RoomImageViewer } from './RoomImageViewer'
 import { useChatApp } from './chatAppContext'
 import { useDisplayPreferences } from './displayPreferences'
 import { downloadAttachment } from './downloadAttachment'
-import { formatAge, formatTime } from './format'
+import { formatAge, formatFileSize, formatTime } from './format'
 import { roomListQuery } from './queries'
 import { quickReactions, readRecentEmojis, rememberEmoji } from './recentEmojis'
 import { useAttachmentPreview } from './useAttachmentPreview'
@@ -413,6 +413,29 @@ function MessageItemView({
   const [, setSearchParams] = useSearchParams()
   const display = useDisplayPreferences()
   const { thread, replyTo } = message
+  // The call notice is drawn from its own time, in the zone and clock of the
+  // reader; an action (`/me`) as « * alice waves »
+  const shown = message.isCallThreadRoot
+    ? {
+        text: t('call.threadRoot', {
+          time: formatTime(message.sentAt, lang, display.clock)
+        }),
+        html: null
+      }
+    : message.isEmote
+      ? {
+          text: describeEmote(message.senderName, message.text),
+          html:
+            message.html &&
+            describeEmote(
+              message.senderName.replace(
+                /[&<>]/g,
+                c => `&#${String(c.charCodeAt(0))};`
+              ),
+              message.html
+            )
+        }
+      : { text: message.text, html: message.html }
   // A GIF of a room that has them off (D146): a notice, never downloaded
   const isHiddenGif =
     gifsOff && message.attachment !== null && isGif(message.attachment)
@@ -456,8 +479,8 @@ function MessageItemView({
         // A poll draws its question in its card
         message.undecryptable || message.notice || message.poll ? null : (
           <RichText
-            html={message.html}
-            text={message.text}
+            html={shown.html}
+            text={shown.text}
             renderLinkPreview={href => <LinkPreview href={href} />}
             onWebLinkClick={href => openCallInTwakeSpace(href, app.meetUrl)}
             parseLink={parseLink}
@@ -716,7 +739,11 @@ function MessageItemView({
         >
           <Chip
             icon={<Icon icon={Download} size={14} />}
-            label={attachment.name}
+            label={
+              attachment.size === null
+                ? attachment.name
+                : `${attachment.name} · ${formatFileSize(attachment.size, lang)}`
+            }
             onClick={() => {
               void download()
             }}
@@ -736,7 +763,10 @@ function MessageItemView({
       {thread && onOpenThread ? (
         <ThreadCard
           data-testid="thread-card"
-          title={thread.title || t('chat.thread')}
+          title={
+            (message.isCallThreadRoot ? shown.text : thread.title) ||
+            t('chat.thread')
+          }
           countLabel={t('chat.messageCount', {
             smart_count: thread.replyCount
           })}

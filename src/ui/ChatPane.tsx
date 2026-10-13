@@ -243,6 +243,11 @@ export function ChatPane({
     announcedId.current = last.id
     // On a new last message only
   }, [lastId])
+  // Deleted: its text must no longer be exposed
+  const isLastDeleted = messages.at(-1)?.notice === 'deleted'
+  useEffect(() => {
+    if (isLastDeleted) setAnnouncement('')
+  }, [isLastDeleted, lastId])
 
   // The open room is synced in full, even outside the room list window
   useEffect(() => {
