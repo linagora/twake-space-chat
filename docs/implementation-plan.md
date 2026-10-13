@@ -397,7 +397,7 @@ that can change the plan.
 | 5 | Does Chat keep its own room list in standalone mode in production, or is it only a development aid? | Product owner |
 | 7 | Model key of the e2e agent steps as a CI secret (kimi-k3 on ai-api.linagora.com, set locally in `e2e/.env`, D9) | Product owner |
 | 8 | Branch and review cadence: `feat/scaffold-core` holds every commit and was never pushed; the repository has no remote | Product owner |
-| 9 | Messages of a space in the space room (D2a): confirm with the Twake Space team, since Element hides that timeline | Twake Space team |
+| 9 | Messages of a space in the space room (D2a): confirm with the Twake Space team, since Element hides that timeline (in Chat alone, settled by D170: a space opens on a card) | Twake Space team |
 | 10 | Analytics endpoint to add in ToM: `POST /_twake/v1/analytics/events`, contract in `docs/analytics.md` (D26) | ToM team |
 | 11 | Is `meet.linagora.com` (`livekit_base_url` of the well-known) a MatrixRTC token service? Calls need one (D25) | Infra |
 | 12 | Who checks the call interoperability with the Flutter client (D25) | Mobile team |

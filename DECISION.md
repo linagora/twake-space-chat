@@ -13,7 +13,7 @@ composer, info panel. The app bar, the Space sidebar, the global search, the
 tabs and the call buttons of the header belong to Twake Space. Twake Chat is
 embedded in an iframe, and shows one room at a time. See `AGENTS.md`.
 
-## D2. A Matrix Space is also a channel (decided, 2026-10-05)
+## D2. A Matrix Space is also a channel (decided, 2026-10-05; in Chat alone a space is no conversation since D170)
 
 In Twake Space, a space is associated with several apps (Feed, Chat, Files,
 Tasks, Agenda, Mail, Contact). The Chat tab of a space is the channel of that
@@ -416,9 +416,11 @@ is removed at sign-out. A 429 at sign-in tells the user how long to wait.
   to the members of that space: they find it in the space and join it without
   an invitation. A channel outside a space is private (invitation only).
 - **Spaces are not encrypted**, as in Element: a space holds channels, its own
-  timeline (D2a) carries no private conversation.
+  timeline (D2a; no longer shown in Chat alone, D170) carries no private
+  conversation.
 - **Broadcast**: `events_default` is raised to moderator (50); only moderators
-  and admins post (D2a).
+  and admins post (D2a; the space room itself is no conversation in Chat
+  alone, D170).
 - Invitations are listed apart from the room list; left rooms disappear from it.
 - A room created by the app lets any member write the state of a call
   membership and of its bot commands (MSC4332): a bot invited later needs
@@ -1246,7 +1248,7 @@ client has the first two; Element reads all three.
   `docker/nginx/embed-headers.conf`); without it the button is disabled and
   says why.
 - **Polls** (MSC3381), in rooms and in spaces (a space is also a channel,
-  D2): one answer, results shown as votes come, in the main timeline only.
+  D2; in Chat alone, in its channels only, D170): one answer, results shown as votes come, in the main timeline only.
   The app reads the stable `m.poll.*` and unstable `org.matrix.msc3381.*`
   names and sends the unstable ones, which Element reads. Polls with hidden
   results sent by others are read, their results shown once ended. The last
@@ -3296,3 +3298,8 @@ the conversations, listed under it.
   the room of the space while it has none (D129), with its message field.
 - The header of a space keeps its search and its call button; « More » of
   the mockup and its « Share link » are not taken.
+- Opening the card still marks the room of the space as read, and the
+  badge of a space without « General » inside Twake Space still counts the
+  messages of that room (`computeSpaceBadges`), which the Chat tab shows.
+- A call started from a space still sends its root there (D105): the
+  column beside the call is its thread, the root itself is not shown.
