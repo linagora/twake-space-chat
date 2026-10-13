@@ -1,7 +1,9 @@
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
+import { describeEmote } from '@/domain/message'
 import { type RoomRowProps } from '@/ds/RoomRow/RoomRow'
 
-import { formatListTime } from './format'
+import { readDisplayPreferences } from './displayPreferences'
+import { formatListTime, formatTime } from './format'
 import { type useI18n } from './useI18n'
 
 /**
@@ -10,7 +12,8 @@ import { type useI18n } from './useI18n'
  */
 export function describeLastMessage(
   entry: RoomListEntry,
-  t: ReturnType<typeof useI18n>['t']
+  t: ReturnType<typeof useI18n>['t'],
+  lang: string
 ): Pick<RoomRowProps, 'sender' | 'preview' | 'tick'> {
   // Absent from a list kept by the last session, which holds no message
   const last = entry.lastMessage as RoomListEntry['lastMessage'] | undefined
@@ -18,15 +21,21 @@ export function describeLastMessage(
   return {
     // Between two people, the name of the room says who
     sender:
-      entry.room.kind === 'direct'
+      entry.room.kind === 'direct' || last.isEmote
         ? undefined
         : last.isOwn
           ? t('common.you')
           : last.senderName,
-    preview:
-      last.kind === 'text'
-        ? last.text
-        : last.text || t(`rooms.preview.${last.kind}`),
+    preview: last.isEmote
+      ? describeEmote(last.senderName, last.text)
+      : last.isCallThreadRoot
+        ? // The time of the event, in the zone and clock of the reader
+          t('call.threadRoot', {
+            time: formatTime(last.sentAt, lang, readDisplayPreferences().clock)
+          })
+        : last.kind === 'text'
+          ? last.text
+          : last.text || t(`rooms.preview.${last.kind}`),
     tick: last.tick
       ? { isRead: last.tick === 'read', label: t(`chat.${last.tick}`) }
       : undefined

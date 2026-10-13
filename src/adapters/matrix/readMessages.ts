@@ -287,10 +287,19 @@ export function toMessage(
     ...(poll ? { poll } : {}),
     ...(location ? { location } : {}),
     ...(question ? { question } : {}),
+    ...(!undecryptable && !notice && event.getContent().msgtype === 'm.emote'
+      ? { isEmote: true }
+      : {}),
     ...(!undecryptable && !notice && isCallThreadRoot(event)
       ? { isCallThreadRoot: true }
       : {}),
-    html: undecryptable || notice || attachment ? null : readHtml(event),
+    // The caption of a file keeps its formatting (mentions) as a text does
+    html:
+      undecryptable ||
+      notice ||
+      (attachment && readCaption(event, attachment) === '')
+        ? null
+        : readHtml(event),
     undecryptable,
     notice,
     attachment,
@@ -391,6 +400,14 @@ export function readRoomPreview(
                 ? readCaption(event, attachment)
                 : readText(event)
           ),
+    ...(!event.isRedacted() &&
+    !isUnreadable &&
+    event.getContent().msgtype === 'm.emote'
+      ? { isEmote: true }
+      : {}),
+    ...(!event.isRedacted() && !isUnreadable && isCallThreadRoot(event)
+      ? { isCallThreadRoot: true }
+      : {}),
     senderName: event.sender?.name ?? senderId,
     isOwn,
     sentAt: event.getTs(),

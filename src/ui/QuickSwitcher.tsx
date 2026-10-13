@@ -221,7 +221,7 @@ export function QuickSwitcher(): ReactElement | null {
         name={roomLabel(entry)}
         query={query}
         time={describeTime(entry, lang)}
-        {...describeLastMessage(entry, t)}
+        {...describeLastMessage(entry, t, lang)}
         kind={roomBadgeKind(entry.room)}
         unreadCount={entry.unread.unreadCount}
         hasMention={entry.unread.mentionCount > 0}

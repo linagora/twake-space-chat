@@ -11,6 +11,10 @@ export type RoomPreviewKind =
 /** The last message of a room, as the room list shows it. */
 export interface RoomPreview {
   kind: RoomPreviewKind
+  /** `/me`: the text is an action of the sender. Absent for any other. */
+  isEmote?: true
+  /** Opens the thread of a call (D105): its time is drawn by the reader. */
+  isCallThreadRoot?: true
   /** The text, or the caption of a file; empty when there is none. */
   text: string
   senderName: string

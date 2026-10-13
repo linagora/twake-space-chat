@@ -47,3 +47,28 @@ test('an admin deletes a message of someone else, then two more in one go', asyn
   const seen = await bobReads(roomId)
   expect(seen.some(body => body.includes(stamp))).toBe(false)
 })
+
+test('the text of a deleted message is no longer in the live region', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Live region ${stamp}`
+  const roomId = await createRoom(name, `First ${stamp}`)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const live = screen.getByRole('status').filter({ hasText: `bob: ` })
+
+  // A new message of bob is announced
+  await bobSays(roomId, `Oops ${stamp}`)
+  await expect(live).toContainText(`Oops ${stamp}`, { timeout: 30_000 })
+
+  // Alice deletes it: nothing of it stays announced
+  const message = screen
+    .getByTestId('message')
+    .filter({ hasText: `Oops ${stamp}` })
+  await message.getByTestId('message-hover').hover()
+  await message.getByTestId('message-more').click()
+  await screen.getByTestId('message-delete').click()
+  await screen.getByTestId('confirm').click()
+  await expect(message).toHaveCount(0, { timeout: 30_000 })
+  await expect(screen.getByText(`Oops ${stamp}`)).toHaveCount(0)
+})

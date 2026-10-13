@@ -16,6 +16,22 @@ export function formatTime(
   }).format(epochMs)
 }
 
+const SIZE_UNITS = ['byte', 'kilobyte', 'megabyte', 'gigabyte'] as const
+
+/** « 3 kB » in the language of the interface (units of 1000). */
+export function formatFileSize(bytes: number, locale: string): string {
+  const power = Math.min(
+    Math.floor(Math.log10(Math.max(bytes, 1)) / 3),
+    SIZE_UNITS.length - 1
+  )
+  return new Intl.NumberFormat(locale, {
+    style: 'unit',
+    unit: SIZE_UNITS[power],
+    unitDisplay: 'short',
+    maximumFractionDigits: power === 0 ? 0 : 1
+  }).format(bytes / 1000 ** power)
+}
+
 /** « 08/10/26 »: day, month, year, whatever the language (as asked). */
 export function formatShortDate(epochMs: number): string {
   return new Intl.DateTimeFormat('en-GB', {

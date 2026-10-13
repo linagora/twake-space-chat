@@ -69,6 +69,14 @@ test('a user mentions someone in the caption of a photo', async fixtures => {
         'https://matrix.to/#/%40bob%3Alocalhost'
       ) as string
     })
+
+  // Drawn as a link to the person, as in a text message
+  await expect(
+    screen
+      .getByTestId('message')
+      .filter({ hasText: `look ${stamp}` })
+      .locator('a[href*="matrix.to"]')
+  ).toContainText('bob')
 })
 
 test('the user edits the caption of their photo from the message menu', async fixtures => {
