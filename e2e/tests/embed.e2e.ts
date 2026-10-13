@@ -2,7 +2,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { credentials, expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { signIn } from './flows'
+import { bobIsTheAssistant, openRoom, signIn } from './flows'
 import {
   aliceBroadcastBobJoined,
   bobRoomAliceJoined,
@@ -269,6 +269,39 @@ test('in Twake Space, no link takes the frame out of the room alone (D39)', asyn
   await expect(chat.getByTestId('app-version')).toHaveCount(0)
   await expectRoomAlone()
   expect(await browser.url()).toContain(SPACE_PAGE)
+})
+
+test('in Twake Space, a message offers no « Ask my assistant » (D164)', async fixtures => {
+  const { app, browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `No assistant ${stamp}`
+  const roomId = await createRoom(name, `ask about ${stamp}`)
+  await browser.route(`**${SPACE_PAGE}`, route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      body: spacePage(roomId)
+    })
+  )
+  await bobIsTheAssistant(fixtures)
+  await signIn(fixtures)
+  // Offered in Chat alone
+  await openRoom(fixtures, name)
+  const alone = screen.getByTestId('message').filter({ hasText: stamp })
+  await alone.getByTestId('message-hover').hover({ timeout: 30_000 })
+  await expect(alone.getByTestId('message-ask-assistant-quick')).toBeVisible({
+    timeout: 30_000
+  })
+
+  // Twake Space has its own assistant panel
+  await app.open(SPACE_PAGE)
+  const chat = browser.frameLocator('iframe[title="Chat"]')
+  const framed = chat.getByTestId('message').filter({ hasText: stamp })
+  await framed.getByTestId('message-hover').hover({ timeout: 30_000 })
+  await framed.getByTestId('message-more').click()
+  await expect(chat.getByTestId('message-copy-link')).toBeVisible()
+  await expect(chat.getByTestId('message-ask-assistant')).toHaveCount(0)
+  await expect(framed.getByTestId('message-ask-assistant-quick')).toHaveCount(0)
 })
 
 test('the Chat tab of a space of Twake Space shows its General room (D132)', async fixtures => {

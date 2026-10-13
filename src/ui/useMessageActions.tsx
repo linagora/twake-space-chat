@@ -13,6 +13,7 @@ import {
   Snackbar
 } from '@linagora/twake-mui'
 
+import { isEmbedded } from '@/app/embedSignIn'
 import { findLocalCommand } from '@/domain/botCommand'
 import { type Mention } from '@/domain/mention'
 import { isEditable, isSelectable, type Message } from '@/domain/message'
@@ -117,8 +118,11 @@ export function useMessageActions(
   const navigate = useNavigate()
   const hasAssistant = useMyBot() !== null
   const isAssistantRoom = useIsMyAssistant().isRoom(roomId)
+  // Never inside Twake Space, which has its own assistant panel (D164)
   const askAssistant =
-    hasAssistant && !isAssistantRoom ? app.assistant.askAssistant : null
+    hasAssistant && !isAssistantRoom && !isEmbedded()
+      ? app.assistant.askAssistant
+      : null
   const { data: saved } = useQuery(savedQuery(app, accountKey))
   // A string: the memo below changes only when the saved messages do
   const savedKey = (saved ?? [])

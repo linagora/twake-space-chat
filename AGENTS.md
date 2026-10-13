@@ -115,7 +115,7 @@ point) are in `DECISION.md`: read it first.
   `offersCommandsOf`).
   Its empty room says what it does and offers first requests, sent as typed
   (`AssistantOnboarding`, D153).
-  « Ask my assistant » (message menu, D74) sends one message to that room as a
+  « Ask my assistant » (message menu, D74; never inside Twake Space, D164) sends one message to that room as a
   quote marked with its author and room (`makeAskAssistant`), never as words
   of the owner.
   When the assistant leaves its room (/delete), `fetchMyBotAgain` (in
