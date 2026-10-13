@@ -111,6 +111,7 @@ function AlbumTile({
               ))
             }))}
             onToggle={actions.onReact}
+            moreLabel={t('chat.whoReacted')}
           />
         ) : undefined
       }

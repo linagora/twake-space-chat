@@ -5,7 +5,9 @@ import { expectNoAxeViolations } from './a11y'
 import { openRoom, showRoomInfo, signIn } from './flows'
 import {
   alicePins,
+  aliceSays,
   bobBroadcastAliceJoined,
+  bobReacts,
   bobReads,
   bobReadsAll,
   bobSays,
@@ -416,4 +418,70 @@ test('the avatar and the « … » stand at the foot of the bubble, the menu abo
     dotsInHighlight: true,
     menuAbove: true
   })
+})
+
+test('reactions are the chips of the Feed: a face for one person, a count beyond, « … » says who', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Chips ${String(Date.now())}`
+  const roomId = await createRoom(name, 'hello')
+  const eventId = await aliceSays(roomId, 'react to me')
+  await bobReacts(roomId, eventId, '🎉')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const message = screen.getByTestId('message').filter({
+    hasText: 'react to me'
+  })
+  const party = message.getByTestId('reaction').filter({ hasText: '🎉' })
+  // One person: their face, no count; one emoji: no « … »
+  await expect(party.getByTestId('reaction-avatars')).toBeVisible({
+    timeout: 30_000
+  })
+  await expect(message.getByTestId('reactions-more')).toHaveCount(0)
+  expect(
+    await browser.evaluate(() => {
+      const chip = document.querySelector('[data-testid="reaction"]')
+      if (!chip) throw new Error('no chip')
+      const style = getComputedStyle(chip)
+      return [style.height, style.borderTopLeftRadius]
+    })
+  ).toEqual(['28px', '16px'])
+
+  // Two people on the same emoji: the count
+  await party.click()
+  await expect(party).toHaveText('🎉 2', { timeout: 30_000 })
+  await expect(party.getByTestId('reaction-avatars')).toHaveCount(0)
+
+  // A second emoji: « … » opens who gave what
+  await bobReacts(roomId, eventId, '👍')
+  await message.getByRole('button', { name: 'Who reacted' }).click({
+    timeout: 30_000
+  })
+  const who = screen.getByTestId('reactions-who')
+  await expect(who).toContainText('🎉')
+  await expect(who).toContainText('bob')
+  await expect(who).toContainText('👍')
+  await expectNoAxeViolations(browser)
+})
+
+test('hovering a message offers to reply and to react in one click', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Hover ${String(Date.now())}`
+  await createRoom(name, 'hover me')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const message = screen.getByTestId('message').filter({ hasText: 'hover me' })
+
+  // Reply: the composer quotes the message
+  await message.getByTestId('message-hover').hover({ timeout: 30_000 })
+  await message.getByTestId('message-reply-quick').click()
+  await expect(screen.getByTestId('composer-context')).toContainText('hover me')
+
+  // React: the emoji picker opens on the button, no menu in between
+  await message.getByTestId('message-hover').hover()
+  await message.getByTestId('message-react-quick').click()
+  await screen.getByRole('button', { name: /👍/ }).first().click()
+  await expect(message.getByTestId('reaction')).toContainText('👍', {
+    timeout: 30_000
+  })
+  await expectNoAxeViolations(browser)
 })

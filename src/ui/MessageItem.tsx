@@ -49,6 +49,7 @@ import { Stack } from '@/ds/Stack/Stack'
 import { ThreadCard } from '@/ds/ThreadCard/ThreadCard'
 import { VideoPreview } from '@/ds/VideoPreview/VideoPreview'
 import { VoicePlayer } from '@/ds/VoicePlayer/VoicePlayer'
+import { Smiley } from '@/ds/icons'
 
 import { EmojiPickerPanel } from './EmojiPickerPanel'
 import { LinkPreview } from './LinkPreview'
@@ -283,6 +284,29 @@ export function MessageToolbarFor({
 
   return (
     <>
+      {/* Beside the bubble on hover, as the mockup: reply and react in one
+          click (D169); the menu keeps them at its head */}
+      {actions.onReply ? (
+        <IconAction
+          size="small"
+          label={t('chat.reply')}
+          data-testid="message-reply-quick"
+          onClick={actions.onReply}
+        >
+          <Icon icon={Reply} size={16} />
+        </IconAction>
+      ) : null}
+      <IconAction
+        size="small"
+        label={t('chat.addReaction')}
+        data-testid="message-react-quick"
+        aria-haspopup="dialog"
+        onClick={event => {
+          setMenuAnchor(event.currentTarget)
+        }}
+      >
+        <Icon icon={Smiley} size={16} />
+      </IconAction>
       {/* Beside the bubble, before its « … »: ask the assistant (D74), in one
           click */}
       {actions.onAskAssistant ? (
@@ -564,6 +588,7 @@ function MessageItemView({
                 }))
             ]}
             onToggle={actions.onReact}
+            moreLabel={t('chat.whoReacted')}
           />
         ) : null
       }

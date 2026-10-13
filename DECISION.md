@@ -3260,6 +3260,25 @@ colour, darker than the mockup: 3:1 against the page (WCAG 1.4.11, D23).
 The field stays 48 px high, with buttons of 40 px, where the mockup has
 44 and 36.
 
+## D168. Reactions are the chips of the Feed (feedback TWAKE-SPACE-1Y, issue #321, 2026-10-13)
+
+From the mockup of the Feed of Twake Space (Figma TwakeSpace, « React »):
+a chip 28 px high with round ends, the count in 14 px medium. One person
+gave the emoji: their face beside it; several: the count (it was the faces
+up to three). With several emojis under a message, a « … » chip opens who
+gave what, each emoji with the names. The user's own stay highlighted.
+The « + » chip of the Feed is not taken: reacting stays in the menu of the
+message, and on its hover (issue #246).
+
+## D169. Reply and react on the hover of a message (feedback TWAKE-SPACE-G, issue #246, 2026-10-13; completes D163)
+
+From the mockup (Figma Twake Matrix, page Space, « Contact info » frame):
+hovering a message shows, beside its bubble, « Reply », « Add a
+reaction » (the emoji picker opens on the button) and the « … ». The menu
+keeps the quick reactions, reply and thread at its head: nothing moves for
+the keyboard nor for a touch screen, which has no hover. The assistant
+button stays between them and the « … » (D74).
+
 ## D170. A space is no conversation: its row opens what it is (mockup given by Clément, issue #252, 2026-10-13; replaces D2a in Chat alone, completes D129)
 
 A simple space showed two conversations, the space and its « General »,
