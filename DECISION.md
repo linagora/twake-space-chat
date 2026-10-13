@@ -3250,6 +3250,16 @@ press, and under `/embed/` there is nowhere to go (D144). An invitation
 keeps its room. The info of such a room, when it is open, says the
 same.
 
+## D167. The message field has the shape of the typing bar of the Feed (feedback TWAKE-SPACE-1Q, issue #320, 2026-10-13)
+
+From the mockup of Twake Space (Figma TwakeSpace, « Typing Bar web »): 16 px
+around the bar, 8 px between the field and the send button, the field
+rounded as a pill (24 px, half its height of one line). The tab of the
+formats starts past the round corner. The edge of the field keeps its own
+colour, darker than the mockup: 3:1 against the page (WCAG 1.4.11, D23).
+The field stays 48 px high, with buttons of 40 px, where the mockup has
+44 and 36.
+
 ## D168. Reactions are the chips of the Feed (feedback TWAKE-SPACE-1Y, issue #321, 2026-10-13)
 
 From the mockup of the Feed of Twake Space (Figma TwakeSpace, « React »):
