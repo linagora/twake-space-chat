@@ -8,7 +8,9 @@ import {
   bobRoomAliceJoined,
   bobSays,
   createRoom,
-  putInSpace
+  login,
+  putInSpace,
+  putRoomState
 } from './rooms'
 import { FRAME, OVERLAY, SPACE_PAGE, spacePage } from './space'
 
@@ -741,6 +743,14 @@ test('in Twake Space, an empty conversation shows the empty state of Space (D149
   const discussion = await bobRoomAliceJoined(`Embed empty ${stamp}`)
   const broadcastName = `Embed empty broadcast ${stamp}`
   const broadcast = await aliceBroadcastBobJoined(broadcastName)
+  // Its public link needs the opt-in of its owner over a history anyone reads (D178)
+  const alice = await login('alice')
+  await putRoomState(alice, broadcast, 'm.room.history_visibility', '', {
+    history_visibility: 'world_readable'
+  })
+  await putRoomState(alice, broadcast, 'app.twake.chat.public_page', '', {
+    enabled: true
+  })
   let framed = discussion
   await browser.route(`**${SPACE_PAGE}`, route =>
     route.fulfill({
