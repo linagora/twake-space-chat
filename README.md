@@ -34,7 +34,7 @@
 
 |     |                    |                                                                                                    |
 | --- | ------------------ | -------------------------------------------------------------------------------------------------- |
-| 💬  | **Channels**       | A space is also a channel. Discussion, broadcast or direct rooms. Discord-like threads.            |
+| 💬  | **Channels**       | A space holds channels. Discussion, broadcast or direct rooms. Discord-like threads.            |
 | 🔐  | **Encryption**     | End-to-end with the Rust crypto of `matrix-js-sdk`. Recovery key kept by ToM, never on disk.       |
 | 📞  | **Calls**          | MatrixRTC + LiveKit, own UI. Recording, captions and raised hands through Meet. Optional E2EE.     |
 | 🤖  | **Bots**           | Type `/` and talk to the bots of the room (MSC4332). Each user gets a personal assistant.          |
