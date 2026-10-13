@@ -242,7 +242,10 @@
       "present": "Der Assistent von %{name} liest diese Unterhaltung, um ihm Aktionen vorzuschlagen. Jedes Mitglied kann ihn entfernen.",
       "presentOwn": "Ihr Assistent liest diese Unterhaltung, um Ihnen Aktionen vorzuschlagen. Jedes Mitglied kann ihn entfernen.",
       "remove": "Entfernen"
-    }
+    },
+    "banned": "Sie wurden aus diesem Raum gesperrt.",
+    "bannedBy": "%{name} hat Sie aus diesem Raum gesperrt.",
+    "bannedReason": "Grund: %{reason}"
   },
   "info": {
     "title": "Rauminfo",
@@ -422,7 +425,10 @@
     "transferOwnership": "Eigentum übertragen",
     "transferTitle": "%{name} zum Eigentümer machen?",
     "transferText": "Sie werden Moderator und %{name} wird Eigentümer. Das können Sie nicht selbst rückgängig machen: Nur %{name} kann das Eigentum zurückgeben.",
-    "transferConfirm": "Übertragen"
+    "transferConfirm": "Übertragen",
+    "makeOwnerTitle": "%{name} zum Eigentümer machen?",
+    "makeOwnerText": "%{name} kann diesen Raum und seine Mitglieder verwalten. Als Ersteller behalten Sie die Oberhand und können die Rolle zurücknehmen.",
+    "makeOwnerTextShared": "%{name} hat in diesem Raum dieselben Rechte wie Sie. Sie können das nicht selbst rückgängig machen: nur %{name} könnte es."
   },
   "settings": {
     "appearance": "Darstellung",
@@ -438,7 +444,8 @@
     "privateReceipts": "Private Lesebestätigungen",
     "privateReceiptsHelp": "Andere sehen nicht mehr, wann Sie ihre Nachrichten gelesen haben.",
     "contactSupport": "Support kontaktieren",
-    "contactSupportFailed": "Der Support war nicht erreichbar. Versuchen Sie es erneut."
+    "contactSupportFailed": "Der Support war nicht erreichbar. Versuchen Sie es erneut.",
+    "leaveTextOpen": "Sie können jederzeit wieder beitreten: Er ist für alle offen."
   },
   "space": {
     "public": "Öffentlicher Space",
@@ -953,7 +960,9 @@
     "empty": "Kein verlassener Raum.",
     "rejoin": "Wieder beitreten",
     "forget": "Vergessen",
-    "needInvitation": "Sie brauchen eine neue Einladung, um in diesen Raum zurückzukehren."
+    "needInvitation": "Sie brauchen eine neue Einladung, um in diesen Raum zurückzukehren.",
+    "forgetTitle": "%{name} vergessen?",
+    "forgetText": "Der Raum wird endgültig aus Ihrem Archiv entfernt."
   },
   "page": {
     "title": "Öffentliche Seite",

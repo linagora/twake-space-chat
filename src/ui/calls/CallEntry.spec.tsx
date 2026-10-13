@@ -37,13 +37,17 @@ jest.mock('../useI18n', () => ({
 }))
 jest.mock('@linagora/twake-icons', () => ({ Cross: null, Icon: () => null }))
 
-function renderAsked(isInCall: boolean): void {
+function renderAsked(isInCall: boolean, mayStart = true): void {
   mockSearch = new URLSearchParams('call=start')
   mockReplaced = undefined
   mockIsInCall = isInCall
   renderWithTheme(
     <QueryClientProvider client={new QueryClient()}>
-      <CallButton roomId="!space:localhost" isDirect={false} />
+      <CallButton
+        roomId="!space:localhost"
+        isDirect={false}
+        mayStart={mayStart}
+      />
     </QueryClientProvider>
   )
 }
@@ -60,6 +64,14 @@ describe('CallButton on ?call=start', () => {
   test('already in the call: only drops the query', () => {
     renderAsked(true)
 
+    expect(screen.queryByTestId('join-call')).toBeNull()
+    expect(mockSearch.has('call')).toBe(false)
+  })
+
+  test('may not post: no button, and the query does not start a call', () => {
+    renderAsked(false, false)
+
+    expect(screen.queryByTestId('start-call')).toBeNull()
     expect(screen.queryByTestId('join-call')).toBeNull()
     expect(mockSearch.has('call')).toBe(false)
   })

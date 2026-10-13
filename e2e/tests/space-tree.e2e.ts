@@ -2,8 +2,9 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, signIn } from './flows'
+import { openRoom, showRoomInfo, signIn } from './flows'
 import {
+  aliceInvitesBob,
   aliceSays,
   bobOpensCallThread,
   bobSays,
@@ -197,4 +198,33 @@ test('the calls of a space keep their thread under its card', async fixtures => 
     `plain words ${stamp}`
   )
   await expect(screen.getByTestId('composer-input')).toHaveCount(0)
+})
+
+test('« Add members » of a channel offers the members of its space before any typing', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const channel = `Members chan ${stamp}`
+  const { spaceId } = await createSpaceWithChannel(
+    `Members space ${stamp}`,
+    channel
+  )
+  await aliceInvitesBob(spaceId)
+  await signIn(fixtures)
+  await openRoom(fixtures, channel)
+  await showRoomInfo(fixtures)
+
+  await screen.getByTestId('invite-member').click({ timeout: 30_000 })
+  // Bob is in the space, not in the channel: offered without a letter typed
+  await expect(
+    screen
+      .getByTestId('add-member-option')
+      .filter({ hasText: '@bob:localhost' })
+  ).toBeVisible({ timeout: 30_000 })
+  await expect(screen.getByTestId('add-members-hint')).toHaveCount(0)
+  // Alice is already in the channel
+  await expect(
+    screen
+      .getByTestId('add-member-option')
+      .filter({ hasText: '@alice:localhost' })
+  ).toHaveCount(0)
 })

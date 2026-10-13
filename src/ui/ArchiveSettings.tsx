@@ -11,6 +11,9 @@ import {
   Typography
 } from '@linagora/twake-mui'
 
+import { type ArchivedRoom } from '@/domain/roomArchive'
+
+import { ConfirmDialog } from './ConfirmDialog'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { chatKeys } from './queries'
@@ -27,6 +30,10 @@ export function ArchiveSettings(): ReactElement {
   const queryClient = useQueryClient()
   const queryKey = chatKeys.archive(accountKey)
   const [problem, setProblem] = useState<string | null>(null)
+  const [forgetting, setForgetting] = useState<Pick<
+    ArchivedRoom,
+    'roomId' | 'name'
+  > | null>(null)
   const { data: rooms = [] } = useQuery({
     queryKey,
     queryFn: () => app.rooms.fetchArchive()
@@ -91,7 +98,7 @@ export function ArchiveSettings(): ReactElement {
                   color="error"
                   data-testid="archive-forget"
                   onClick={() => {
-                    forget.mutate(roomId)
+                    setForgetting({ roomId, name })
                   }}
                 >
                   {t('archive.forget')}
@@ -103,6 +110,20 @@ export function ArchiveSettings(): ReactElement {
           </ListItem>
         ))}
       </List>
+      <ConfirmDialog
+        open={forgetting !== null}
+        title={t('archive.forgetTitle', {
+          name: forgetting ? forgetting.name || forgetting.roomId : ''
+        })}
+        text={t('archive.forgetText')}
+        confirmLabel={t('archive.forget')}
+        onClose={() => {
+          setForgetting(null)
+        }}
+        onConfirm={() => {
+          if (forgetting) forget.mutate(forgetting.roomId)
+        }}
+      />
     </>
   )
 }

@@ -242,7 +242,10 @@
       "present": "El asistente de %{name} lee esta conversación para proponerle acciones. Cualquier miembro puede quitarlo.",
       "presentOwn": "Tu asistente lee esta conversación para proponerte acciones. Cualquier miembro puede quitarlo.",
       "remove": "Quitar"
-    }
+    },
+    "banned": "Te han expulsado de esta sala.",
+    "bannedBy": "%{name} te ha expulsado de esta sala.",
+    "bannedReason": "Motivo: %{reason}"
   },
   "info": {
     "title": "Información de la sala",
@@ -422,7 +425,10 @@
     "transferOwnership": "Transferir la propiedad",
     "transferTitle": "¿Hacer de %{name} el propietario?",
     "transferText": "Pasas a ser moderador y %{name} pasa a ser propietario. No puedes deshacerlo tú mismo: solo %{name} puede devolverte la propiedad.",
-    "transferConfirm": "Transferir"
+    "transferConfirm": "Transferir",
+    "makeOwnerTitle": "¿Hacer propietario a %{name}?",
+    "makeOwnerText": "%{name} podrá gestionar esta sala y sus miembros. Como creador, mantienes el control y puedes quitarle el rol.",
+    "makeOwnerTextShared": "%{name} tendrá los mismos derechos que tú en esta sala. No podrás deshacerlo tú mismo: solo %{name} podría."
   },
   "settings": {
     "appearance": "Apariencia",
@@ -438,7 +444,8 @@
     "privateReceipts": "Confirmaciones de lectura privadas",
     "privateReceiptsHelp": "Los demás ya no ven cuándo has leído sus mensajes.",
     "contactSupport": "Contactar con el soporte",
-    "contactSupportFailed": "No se pudo contactar con el soporte. Inténtelo de nuevo."
+    "contactSupportFailed": "No se pudo contactar con el soporte. Inténtelo de nuevo.",
+    "leaveTextOpen": "Podrás volver a unirte cuando quieras: está abierta a todos."
   },
   "space": {
     "public": "Espacio público",
@@ -953,7 +960,9 @@
     "empty": "Ninguna sala abandonada.",
     "rejoin": "Volver a unirse",
     "forget": "Olvidar",
-    "needInvitation": "Necesita una nueva invitación para volver a esta sala."
+    "needInvitation": "Necesita una nueva invitación para volver a esta sala.",
+    "forgetTitle": "¿Olvidar %{name}?",
+    "forgetText": "La sala se elimina definitivamente de tu archivo."
   },
   "page": {
     "title": "Página pública",

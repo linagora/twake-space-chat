@@ -3334,3 +3334,25 @@ Issue #248 asked for the thread in the right side panel, as the mockup
 « Threads v2 ». Kept as D3: during the hackathon a user asked for this
 window, because the thread took too much room in the panel. The window
 folds, stays open while the user moves to another room, and closes.
+
+## D176. Bans, the archive, calls and roles after the QA run (issues #352, #353, #358, #362, #368, #377, 2026-10-13)
+
+Found by the automated QA (label `ai-driven-qa`), each checked in the code.
+
+- **A banned member is told so** (#353): « X banned you », with the reason
+  when the ban gives one, the name of the room in the header, and no
+  « Try to join ». The archive of the rooms left (D55) keeps who and why.
+- **The archive** (#352): « Rejoin » of a room nobody is left in says an
+  invitation is needed (Synapse answers 502 there, read as a closed room for
+  a join only); « Forget » asks first, as it cannot be undone. Leaving a
+  room open to anyone says it can be joined again at any time.
+- **Who cannot post starts no call** (#358): the call would send its
+  « Meeting started » message, refused. They still join a call going on.
+- **An empty room invites only who can write** (#377): « No message yet »
+  alone for a read-only member.
+- **« Add members » of a channel offers the members of its space** (#368)
+  before any letter is typed, those already in the channel left out.
+- **« Make owner » asks first** (#362). It is the grant of the highest role
+  (level 100), not the transfer of D95: the creator of a room v12 is told
+  they keep the upper hand, anyone else that only the new owner could undo
+  it.
