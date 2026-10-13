@@ -70,7 +70,8 @@ export function FormatTab({
       sx={{
         position: 'absolute',
         bottom: '100%',
-        left: 12,
+        // Past the round corner of the field
+        left: 24,
         zIndex: 1,
         // No line box under the button: the tab sits on the edge
         display: 'flex'

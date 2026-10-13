@@ -255,6 +255,23 @@ test('the buttons of the message field keep the same distance to its edges', asy
 
   const oneLine = await measure()
   expect(oneLine.gaps).toEqual(oneLine.gaps.map(() => oneLine.gaps[0]))
+  // The typing bar of the Feed of Twake Space (D167): a pill, 16 px around
+  // it, 8 px before the send button
+  const bar = await browser.evaluate(() => {
+    const composer = document.querySelector('[data-testid="composer"]')
+    const send = document.querySelector('[data-testid="composer-send"]')
+    const pill = document.querySelector('[data-testid="composer-emoji"]')
+      ?.parentElement?.parentElement?.parentElement
+    if (!composer || !send || !pill) throw new Error('no composer')
+    return {
+      radius: getComputedStyle(pill).borderTopLeftRadius,
+      around: getComputedStyle(composer).paddingLeft,
+      beforeSend: Math.round(
+        send.getBoundingClientRect().left - pill.getBoundingClientRect().right
+      )
+    }
+  })
+  expect(bar).toEqual({ radius: '24px', around: '16px', beforeSend: 8 })
   // As tall as the send button next to it
   expect(oneLine.heights[0]).toBe(oneLine.heights[1])
 
