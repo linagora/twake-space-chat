@@ -1,0 +1,57 @@
+# The QA environment (scripts/qa-environment), over e2e/docker/docker-compose.yaml:
+# the production image of the app, configured as the dev server of the e2e
+# tests is (e2e/e2e.config.ts), and a gateway.
+#
+# The stack is reached on 127.0.0.1 (its configuration, the well-known of
+# Synapse, LiveKit's node_ip): the gateway forwards its own loopback to the
+# services, and a browser in a container that shares its network namespace
+# (--network container:<project>-gateway-1) then sees what a browser on the
+# host of the e2e tests sees. Same mapping as the published ports of the stack.
+
+services:
+  app:
+    image: ${APP_IMAGE:-twake-chat-qa-app}
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      HOMESERVER_URL: http://127.0.0.1:8008
+      # Twake Space frames /embed/ (D39): no Twake Space here, the app itself
+      TWAKE_SPACE_URL: http://127.0.0.1:3100/
+      # « Send an e-mail » of a profile opens there (never loaded)
+      TWAKE_MAIL_URL: https://mail.twake.test
+      # The public pages, served by ToM (D112)
+      PUBLIC_PAGES_URL: http://127.0.0.1:3001
+      # Never the production gateway: nothing listens on port 9
+      PUSH_GATEWAY_URL: http://127.0.0.1:9/_matrix/push/v1/notify
+      # As scripts/e2e-image.sh: ToM, LiveKit and Meet; the identity provider
+      # and Synapse for the sign-in of /embed/ in a hidden frame
+      CSP_CONNECT_SRC: http://127.0.0.1:3001 http://127.0.0.1:9 ws://127.0.0.1:7880 http://127.0.0.1:7880 http://127.0.0.1:8071
+      CSP_FRAME_SRC: http://dex.localhost:5556 http://localhost:8008
+    ports:
+      # For a browser on the host; Synapse only lets the SSO send the user
+      # back to this origin
+      - '127.0.0.1:3100:8080'
+
+  gateway:
+    image: mirror.gcr.io/alpine/socat
+    depends_on: [app, synapse, dex, meet, mailpit, minio]
+    # Shared with the containers that join it: the browser finds the
+    # identity provider at dex.localhost, as on the host
+    extra_hosts: ['dex.localhost:127.0.0.1']
+    entrypoint: [sh, -c]
+    command:
+      - |
+        tcp() { socat TCP-LISTEN:$$1,fork,reuseaddr TCP:$$2 & }
+        tcp 3100 app:8080
+        tcp 8008 synapse:8008
+        tcp 3001 synapse:3000
+        tcp 7880 synapse:7880
+        tcp 7881 synapse:7881
+        socat UDP-LISTEN:7882,fork,reuseaddr UDP:synapse:7882 &
+        tcp 5556 dex:5556
+        tcp 8071 meet:8000
+        tcp 8025 mailpit:8025
+        tcp 9000 minio:9000
+        wait
