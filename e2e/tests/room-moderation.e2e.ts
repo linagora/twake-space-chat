@@ -142,3 +142,21 @@ test('a member removed from the room they read no longer sees it', async fixture
     screen.getByTestId('room-row').filter({ hasText: name })
   ).toHaveCount(0)
 })
+
+test('the info of a room the user was removed from says so', async fixtures => {
+  const { screen } = fixtures
+  const name = `Removed info ${String(Date.now())}`
+  const roomId = await bobRoomAliceJoined(name)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await showRoomInfo(fixtures)
+  const panel = screen.getByTestId('info-panel')
+  await expect(panel.getByTestId('info-tab-members')).toBeVisible({
+    timeout: 30_000
+  })
+
+  await bobKicksAlice(roomId)
+
+  await expect(panel).toContainText('you are not in it', { timeout: 30_000 })
+  await expect(panel.getByTestId('info-tab-members')).toHaveCount(0)
+})

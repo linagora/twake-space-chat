@@ -3234,4 +3234,5 @@ and its « Try to join » (`RoomUnavailable`), in Chat as inside Twake Space.
 The page does not go home by itself, as the feedback asked: the notice
 would go with it, a removed member of an open channel may come back in one
 press, and under `/embed/` there is nowhere to go (D144). An invitation
-keeps its room.
+keeps its room. The info of such a room, when it is open, says the
+same.
