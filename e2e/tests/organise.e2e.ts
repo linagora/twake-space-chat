@@ -3,7 +3,13 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, signIn } from './flows'
-import { createPublicRoom, createRoom, publicRoomNames } from './rooms'
+import {
+  aliceKnockRoom,
+  createPublicRoom,
+  createRoom,
+  membershipOf,
+  publicRoomNames
+} from './rooms'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
@@ -265,4 +271,28 @@ test('a channel is public only when its creator asks', async fixtures => {
   await expect
     .poll(() => publicRoomNames(stamp), { timeout: 10_000 })
     .toEqual([`Open ${stamp}`])
+})
+
+test('Spotchat asks to join a channel on approval', async fixtures => {
+  const { browser, screen } = fixtures
+  const name = `Knock ${String(Date.now())}`
+  const roomId = await aliceKnockRoom(name)
+  await signIn(fixtures, 'bob')
+  await expect(screen.getByTestId('room-list')).toBeVisible({
+    timeout: 30_000
+  })
+
+  await browser.keyboard.press('Control+k')
+  await screen.getByTestId('switcher-input').fill(name)
+  const directory = screen.getByTestId('switcher-directory')
+  await expect(directory).toContainText(name, { timeout: 10_000 })
+  await expect(directory).toContainText('Ask to join')
+  await browser.keyboard.press('Enter')
+
+  // A request, not a join that the homeserver refuses: Spotchat stays open
+  await expect(screen.getByTestId('switcher-asked')).toBeVisible()
+  await expect(screen.getByTestId('switcher-error')).toHaveCount(0)
+  await expect
+    .poll(() => membershipOf(roomId, '@bob:localhost'), { timeout: 30_000 })
+    .toBe('knock')
 })

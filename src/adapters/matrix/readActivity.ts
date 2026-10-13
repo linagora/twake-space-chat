@@ -33,12 +33,17 @@ export function readActivity(
   const rooms = client
     .getRooms()
     .filter(room => room.getMyMembership() === (KnownMembership.Join as string))
-  // The shown messages of each room, main timeline and threads: one pass
+  // The shown messages of each room, main timeline and threads: one pass.
+  // By id: the root of a thread is in the main timeline and in its thread
   const shown = rooms.map(room => ({
     room,
     events: [
-      ...room.getLiveTimeline().getEvents(),
-      ...room.getThreads().flatMap(thread => thread.events)
+      ...new Map(
+        [
+          ...room.getLiveTimeline().getEvents(),
+          ...room.getThreads().flatMap(thread => thread.events)
+        ].map(event => [event.getId(), event])
+      ).values()
     ].filter(isShownMessage)
   }))
   const mentions = shown.flatMap(({ room, events }) =>

@@ -133,6 +133,20 @@ export async function createPublicRoom(name: string): Promise<string> {
   ).room_id as string
 }
 
+/** A channel of alice in the directory that one joins on approval (knock). */
+export async function aliceKnockRoom(name: string): Promise<string> {
+  return (
+    await call('POST', '/_matrix/client/v3/createRoom', await login('alice'), {
+      name,
+      preset: 'public_chat',
+      visibility: 'public',
+      initial_state: [
+        { type: 'm.room.join_rules', content: { join_rule: 'knock' } }
+      ]
+    })
+  ).room_id as string
+}
+
 /** A public channel of bob that alice has joined: she may leave and rejoin it. */
 export async function alicePublicRoom(name: string): Promise<string> {
   const roomId = await createPublicRoom(name)
@@ -448,8 +462,12 @@ export async function bobReadsStatusOf(userId: string): Promise<string> {
 }
 
 /** Bob writes in the room; the id of his message. */
-export async function bobSays(roomId: string, text: string): Promise<string> {
-  return send(await login('bob'), roomId, text)
+export async function bobSays(
+  roomId: string,
+  text: string,
+  threadId?: string
+): Promise<string> {
+  return send(await login('bob'), roomId, text, threadId)
 }
 
 /** Alice writes in the room; the id of her message. */

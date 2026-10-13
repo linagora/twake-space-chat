@@ -3334,3 +3334,26 @@ Issue #248 asked for the thread in the right side panel, as the mockup
 « Threads v2 ». Kept as D3: during the hackathon a user asked for this
 window, because the thread took too much room in the panel. The window
 folds, stays open while the user moves to another room, and closes.
+
+## D177. Asking to join from Spotchat, the SSO popup, and the frame after the QA run (issues #349, #350, #351, #373, 2026-10-13)
+
+Found by the automated QA (label `ai-driven-qa`), each checked in the code.
+
+- **Spotchat asks to join a room on approval** (#349, completes D90). Since
+  the Broadcasts left the rail (D109), no screen sent the knock, and
+  Spotchat sent a join the homeserver refuses. A room of the directory
+  whose join rule is `knock` reads « Ask to join »: picking it sends the
+  request and says an administrator has to approve it; Spotchat stays open.
+  « Ask to follow » of D90 is that entry: Spotchat does not tell a Broadcast
+  from a channel.
+- **`Cross-Origin-Opener-Policy: same-origin-allow-popups`** outside
+  `/embed/` (#350, updates D39). With `same-origin`, the browser cut the page
+  from the popup it opens on the homeserver to confirm a sensitive action
+  with the SSO: the popup read as closed at once, and signing another device
+  out always failed (the same for « Reset your identity »). The page is
+  still cut from any window that opens it. The dialog now reads « A device
+  signed out… », true for one device and for all the others.
+- **A reaction on the root of a thread shows once** in the Activity (#351):
+  the root is in the main timeline and in its thread, and was read twice.
+- **Inside Twake Space, the bubble of someone else has a line** (#373,
+  completes D158): it is the paper of the page, as its tiles and cards.
