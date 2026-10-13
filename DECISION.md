@@ -3335,7 +3335,6 @@ Issue #248 asked for the thread in the right side panel, as the mockup
 window, because the thread took too much room in the panel. The window
 folds, stays open while the user moves to another room, and closes.
 
-<<<<<<< HEAD
 ## D174. Reactions, the emoji picker, the composer and the image viewer after the QA run (issues #357, #369, #370, #375, #376, #378, 2026-10-13)
 
 Found by the automated QA (label `ai-driven-qa`), each checked in the code.
@@ -3405,7 +3404,7 @@ Found by the automated QA (label `ai-driven-qa`), each checked in the code.
   (level 100), not the transfer of D95: the creator of a room v12 is told
   they keep the upper hand, anyone else that only the new owner could undo
   it.
-=======
+
 ## D177. Asking to join from Spotchat, the SSO popup, and the frame after the QA run (issues #349, #350, #351, #373, 2026-10-13)
 
 Found by the automated QA (label `ai-driven-qa`), each checked in the code.
@@ -3428,4 +3427,3 @@ Found by the automated QA (label `ai-driven-qa`), each checked in the code.
   the root is in the main timeline and in its thread, and was read twice.
 - **Inside Twake Space, the bubble of someone else has a line** (#373,
   completes D158): it is the paper of the page, as its tiles and cards.
->>>>>>> fix/qa-majors

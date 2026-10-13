@@ -534,7 +534,6 @@ test('a right click on a message opens its menu: a pill of quick actions, the me
   await expect(screen.getByTestId('message-copy-link')).toHaveCount(0)
 })
 
-<<<<<<< HEAD
 test('the emoji picker opens on the emojis used lately, and a quick reaction is never offered twice', async fixtures => {
   const { screen, browser } = fixtures
   const name = `Recent ${String(Date.now())}`
@@ -570,7 +569,8 @@ test('the emoji picker opens on the emojis used lately, and a quick reaction is 
       .getByRole('button', { name: /^React with 👍/ })
   ).toHaveCount(1)
   await browser.keyboard.press('Escape')
-=======
+})
+
 test('a /me is drawn as an action, in the timeline and in the room list', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
@@ -593,5 +593,4 @@ test('a /me is drawn as an action, in the timeline and in the room list', async 
   await expect
     .poll(() => bobReadsLastContent(roomId), { timeout: 15_000 })
     .toMatchObject({ msgtype: 'm.emote', body: `waves ${stamp}` })
->>>>>>> fix/qa-room-list
 })
