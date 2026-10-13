@@ -24,6 +24,7 @@ import { Stack } from '@/ds/Stack/Stack'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
+import { membersQuery } from './queries'
 import { useI18n } from './useI18n'
 
 interface Candidate {
@@ -40,11 +41,14 @@ interface Candidate {
  */
 export function AddMembersDialog({
   roomId,
+  spaceId,
   memberIds,
   onClose,
   onInvited
 }: {
   roomId: string
+  /** The space the room is in: its members are offered before any typing. */
+  spaceId?: string
   /** Already in the room, or invited: not offered. */
   memberIds: ReadonlySet<string>
   onClose: () => void
@@ -66,18 +70,34 @@ export function AddMembersDialog({
     enabled: app.contacts.searchContacts !== null && needle.length >= 2,
     queryFn: () => app.contacts.searchContacts?.(needle, 'keyboard') ?? []
   })
+  // The members of the space, already known to the client: no search needed
+  const { data: spaceMembers = [] } = useQuery({
+    ...membersQuery(app, accountKey, spaceId ?? ''),
+    enabled: spaceId !== undefined
+  })
   const typed = parseMatrixUserId(needle)
-  const found: Candidate[] = [
-    ...(typed && !contacts.some(contact => contact.userId === typed)
-      ? [{ userId: typed, name: typed, avatarUrl: null, email: null }]
-      : []),
-    ...contacts.map(contact => ({
-      userId: contact.userId,
-      name: contact.displayName,
-      avatarUrl: contact.avatarUrl,
-      email: contact.emails[0] ?? null
+  const suggested: Candidate[] = spaceMembers
+    .filter(member => !member.isInvited && !member.isBot)
+    .map(member => ({
+      userId: member.userId,
+      name: member.name,
+      avatarUrl: member.avatarUrl,
+      email: null
     }))
-  ]
+  const found: Candidate[] =
+    needle.length < 2
+      ? suggested
+      : [
+          ...(typed && !contacts.some(contact => contact.userId === typed)
+            ? [{ userId: typed, name: typed, avatarUrl: null, email: null }]
+            : []),
+          ...contacts.map(contact => ({
+            userId: contact.userId,
+            name: contact.displayName,
+            avatarUrl: contact.avatarUrl,
+            email: contact.emails[0] ?? null
+          }))
+        ]
   // The people checked first, then what the search found
   const candidates = [
     ...checked.values(),

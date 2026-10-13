@@ -53,6 +53,7 @@ import { describeError } from './describeError'
 import { draftKey } from './drafts'
 import { describeTyping, formatShortDate } from './format'
 import {
+  archiveQuery,
   chatKeys,
   chatViewQuery,
   membersQuery,
@@ -135,6 +136,19 @@ export function ChatPane({
     chatViewQuery(app, accountKey, roomId)
   )
   const { data: rooms } = useQuery(roomListQuery(app, accountKey))
+  // A room that is gone: the archive may say the user was banned from it. It
+  // is written after the sync, so read again until it shows (a local read),
+  // ten times at most: a room that never was is not in it
+  const { data: archived } = useQuery({
+    ...archiveQuery(app, accountKey),
+    enabled: view === null,
+    refetchInterval: query =>
+      query.state.dataUpdateCount >= 10 ||
+      query.state.data?.some(entry => entry.roomId === roomId)
+        ? false
+        : 1000
+  })
+  const archivedRoom = archived?.find(entry => entry.roomId === roomId)
   const listed = rooms?.find(entry => entry.room.id === roomId)
   const unread = listed?.unread.unreadCount ?? 0
   // A broadcast room: only those of the level it asks may post, the others
@@ -424,7 +438,8 @@ export function ChatPane({
       // Never an empty heading (RGAA 9.1): the name of the list, then a
       // wait, until the room is read
       title={
-        [view?.info.name, listedRoom?.name].find(Boolean) ?? t('common.loading')
+        [view?.info.name, listedRoom?.name, archivedRoom?.name].find(Boolean) ??
+        t('common.loading')
       }
       titleBadge={
         hasAssistant && !isEmbedded ? (
@@ -495,6 +510,7 @@ export function ChatPane({
               roomId={roomId}
               isDirect={isDirect}
               isButtonHidden={isEmbedded}
+              mayStart={mayPost}
             />
           )}
           {/* Inside Twake Space the header has no title to press */}
@@ -673,7 +689,7 @@ export function ChatPane({
                 </Stack>
               ) : null}
               {view === null && isSettled ? (
-                <RoomUnavailable roomId={roomId} />
+                <RoomUnavailable roomId={roomId} ban={archivedRoom?.ban} />
               ) : null}
               {isPending || (view === undefined && !isSettled) ? (
                 <Loading label={t('common.loading')} />
@@ -716,11 +732,14 @@ export function ChatPane({
                 assistant.isRoom(roomId) ? (
                 <AssistantOnboarding roomId={roomId} onClick={focusComposer} />
               ) : view && messages.length === 0 ? (
-                isEmbedded ? (
+                isEmbedded || !mayPost ? (
+                  // Nothing to invite a reader to write
                   <EmptyState
                     data-testid="empty-conversation"
                     image="/images/empty-chat.svg"
-                    title={t('chat.emptyEmbed')}
+                    title={t(
+                      isEmbedded ? 'chat.emptyEmbed' : 'chat.noMessages'
+                    )}
                   />
                 ) : (
                   <EmptyConversation
@@ -762,6 +781,7 @@ export function ChatPane({
             {isAddingFollowers ? (
               <AddMembersDialog
                 roomId={roomId}
+                spaceId={listedRoom?.parentSpaceIds[0]}
                 memberIds={new Set(roomMembers.map(member => member.userId))}
                 onClose={() => {
                   setIsAddingFollowers(false)

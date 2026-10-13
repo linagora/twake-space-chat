@@ -283,9 +283,27 @@ export class MatrixRoomManagement implements RoomManagement {
         (membership === (KnownMembership.Leave as string) ||
           membership === (KnownMembership.Ban as string))
       ) {
-        void this.#archive(room.roomId, this.#describe(room))
+        void this.#archive(room.roomId, {
+          ...this.#describe(room),
+          ...(membership === (KnownMembership.Ban as string)
+            ? { ban: this.#banOf(room) }
+            : {})
+        })
       }
     })
+  }
+
+  /** Who banned the user and why, from their own membership event. */
+  #banOf(room: Room): NonNullable<ArchivedRoom['ban']> {
+    const event = room.getMember(this.#userId())?.events.member
+    const content = event?.getContent()
+    const isBan = content?.membership === (KnownMembership.Ban as string)
+    const sender = isBan ? event?.getSender() : undefined
+    const reason: unknown = content?.reason
+    return {
+      by: sender ? (room.getMember(sender)?.name ?? sender) : null,
+      reason: isBan && typeof reason === 'string' && reason ? reason : null
+    }
   }
 
   #describe(room: Room): Omit<ArchivedRoom, 'roomId'> {
@@ -470,9 +488,15 @@ export class MatrixRoomManagement implements RoomManagement {
 
   async saveJoin(roomIdOrAlias: string): Promise<Result<RoomManagementError>> {
     const result = await attempt(() =>
-      this.#client.joinRoom(roomIdOrAlias, {
-        viaServers: [serverOf(roomIdOrAlias)]
-      })
+      this.#client
+        .joinRoom(roomIdOrAlias, { viaServers: [serverOf(roomIdOrAlias)] })
+        .catch((error: unknown) => {
+          // Synapse answers 502 « Failed to make_join » for a room nobody is
+          // left in: there is no one to join it through
+          throw error instanceof MatrixError && error.httpStatus === 502
+            ? new MatrixError({ errcode: 'M_NOT_FOUND' }, 404)
+            : error
+        })
     )
     // Back in: no longer archived (a no-op when it never was)
     if (result.ok && readArchive(this.#readArchive()).length > 0) {

@@ -4,7 +4,7 @@ import { expect } from 'e2e'
 import { expectNoAxeViolations } from './a11y'
 import { bobJoinsTheCall } from './callBob'
 import { signIn } from './flows'
-import { createRoom, putInSpace } from './rooms'
+import { bobRoomAliceReadOnly, createRoom, putInSpace } from './rooms'
 
 // The calls through ToM and Meet (DECISION.md D30): the call itself (ring,
 // media, encrypted direct rooms, two devices) and what Meet does in it
@@ -625,6 +625,25 @@ describe('calls', { serial: true }, () => {
       await expect(screen.getByTestId('call-stage')).toHaveCount(0)
       // Without the call, the room shows the channel
       await expect(screen.getByTestId('call-thread-toggle')).toHaveCount(0)
+    }
+  )
+  test(
+    'a member who may not post is not offered to start a call',
+    { timeout: 120_000 },
+    async fixtures => {
+      const { app, screen } = fixtures
+      const roomId = await bobRoomAliceReadOnly(
+        `Read only call ${String(Date.now())}`,
+        'Announcements only'
+      )
+      await aliceSignedIn(fixtures)
+      await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+
+      // Starting a call sends the message that opens its thread (D105)
+      await expect(screen.getByTestId('cannot-post')).toBeVisible({
+        timeout: 30_000
+      })
+      await expect(screen.getByTestId('start-call')).toHaveCount(0)
     }
   )
   test(

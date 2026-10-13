@@ -95,11 +95,14 @@ export function OngoingCallBanner({
 export function CallButton({
   roomId,
   isDirect,
-  isButtonHidden = false
+  isButtonHidden = false,
+  mayStart = true
 }: {
   roomId: string
   isDirect: boolean
   isButtonHidden?: boolean
+  /** False when the user may not post: starting a call sends a message (D105). */
+  mayStart?: boolean
 }): ReactElement | null {
   const { t } = useI18n()
   const call = useCall(roomId)
@@ -107,10 +110,12 @@ export function CallButton({
   const preCall = usePreCall(roomId, isDirect, (call?.peopleCount ?? 0) > 0)
   const [searchParams, setSearchParams] = useSearchParams()
   const isStartAsked = searchParams.get('call') === 'start'
+  // A call going on can always be joined; starting one needs the right to post
+  const canOpen = mayStart || (call?.peopleCount ?? 0) > 0
   const openPreCall = preCall.open
   useEffect(() => {
     if (!isStartAsked) return
-    if (call && !call.isJoined && !isInCall) openPreCall()
+    if (call && !call.isJoined && !isInCall && canOpen) openPreCall()
     setSearchParams(
       params => {
         params.delete('call')
@@ -118,8 +123,8 @@ export function CallButton({
       },
       { replace: true }
     )
-  }, [isStartAsked, call, isInCall, openPreCall, setSearchParams])
-  if (!call || call.isJoined) return null
+  }, [isStartAsked, call, isInCall, canOpen, openPreCall, setSearchParams])
+  if (!call || call.isJoined || !canOpen) return null
   if (isButtonHidden) return preCall.dialog
   const label =
     call.peopleCount > 0
