@@ -269,7 +269,9 @@ export function toMessage(
   room: Room,
   userId: string,
   thread: ThreadSummary | null,
-  isIgnored: (userId: string) => boolean = () => false
+  // The ignore list as synced; MatrixTimelines passes the one just saved
+  isIgnored: (userId: string) => boolean = id =>
+    room.client.getIgnoredUsers().includes(id)
 ): Message {
   const senderId = event.getSender() ?? ''
   const undecryptable = readUndecryptableReason(event)
