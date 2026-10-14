@@ -240,3 +240,29 @@ test('the reactions of an ignored person leave the messages', async fixtures => 
     timeout: 30_000
   })
 })
+
+test('a message sent while the browser is offline shows in the timeline at once', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Offline ${String(Date.now())}`
+  await createRoom(name, 'before the cut')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await expect(
+    screen.getByTestId('message').filter({ hasText: 'before the cut' })
+  ).toBeVisible({ timeout: 30_000 })
+  // The data of the screen is the client's, in the worker: no network needed
+  await browser.evaluate(() => {
+    Object.defineProperty(navigator, 'onLine', {
+      configurable: true,
+      get: () => false
+    })
+    window.dispatchEvent(new Event('offline'))
+  })
+  await expect(screen.getByTestId('offline-banner')).toBeVisible()
+  const input = screen.getByTestId('composer-input')
+  await input.fill('sent while offline')
+  await input.press('Enter')
+  await expect(
+    screen.getByTestId('message').filter({ hasText: 'sent while offline' })
+  ).toBeVisible({ timeout: 5000 })
+})

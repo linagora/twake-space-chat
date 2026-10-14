@@ -15,7 +15,7 @@ export function PinnedBanner({
 }: {
   /** « Pinned message », « Pinned message 1 of 3 ». */
   title: string
-  text: string
+  text: ReactNode
   onClick: () => void
   /** Beside the banner, not inside its button: the list of them all. */
   action?: ReactNode
