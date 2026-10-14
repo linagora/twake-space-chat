@@ -26,7 +26,8 @@ sync_clone() { # <dir> <repository> <ref>
     mkdir -p "$(dirname "$1")"
     git clone --quiet --depth 1 --branch "$3" "$2" "$1"
   else
-    git -C "$1" fetch --quiet --depth 1 origin "$3"
+    # From the repository given, not origin: MEET_REPO / TOM_REPO may change
+    git -C "$1" fetch --quiet --depth 1 "$2" "$3"
     git -C "$1" checkout --quiet --force --detach FETCH_HEAD
   fi
   echo "    $(basename "$1"): $3 at $(git -C "$1" rev-parse --short HEAD)"

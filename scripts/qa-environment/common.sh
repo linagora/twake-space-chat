@@ -22,13 +22,15 @@ GATEWAY="${QA_PROJECT}-gateway-1"
 
 # ToM and Meet are built from sources (e2e/docker/docker-compose.yaml). Unless
 # TOM_SRC / MEET_SRC point at clones of one's own, build.sh keeps clones of
-# the branches the CI uses here (.github/workflows/e2e.yml)
+# the branches the CI uses here (.github/workflows/e2e.yml), except Meet:
+# « Record the call » needs linto-ai/meet#6 (start-recording with the LiveKit
+# token of the call), on the fork of its author until it is merged into linto
 QA_CACHE="${QA_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/twake-chat-qa}"
 export TOM_SRC="${TOM_SRC:-$QA_CACHE/ToM-Server}" MEET_SRC="${MEET_SRC:-$QA_CACHE/meet}"
 TOM_REPO="${TOM_REPO:-https://github.com/linagora/ToM-Server.git}"
 TOM_REF="${TOM_REF:-feat/twake-chat-calls}"
-MEET_REPO="${MEET_REPO:-https://github.com/linto-ai/meet.git}"
-MEET_REF="${MEET_REF:-linto}"
+MEET_REPO="${MEET_REPO:-https://github.com/9clg6/meet.git}"
+MEET_REF="${MEET_REF:-feat/twake-chat-calls}"
 
 compose() {
   docker compose -f "$E2E_DIR/docker/docker-compose.yaml" \
