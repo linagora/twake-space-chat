@@ -7,7 +7,10 @@ import { type Message } from './message'
 const message = (id: string, sentAt: number): Message =>
   aMessage({ id, sentAt, senderName: 'Noé', text: 'hi' })
 
-const mention = (id: string, sentAt: number) => ({
+const mention = (
+  id: string,
+  sentAt: number
+): { roomId: string; roomName: string; message: Message } => ({
   roomId: '!a',
   roomName: 'A',
   message: message(id, sentAt)
