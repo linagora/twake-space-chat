@@ -53,3 +53,29 @@ for (const width of [320, 640]) {
     await expect(screen.getByTestId('room-list')).toBeVisible()
   })
 }
+
+test('the tooltip of a message menu closed with Escape does not stay over the composer once narrowed', async fixtures => {
+  const { browser, screen } = fixtures
+  const stamp = String(Date.now())
+  await browser.setViewport({ width: 1440, height: 900 })
+  await createRoom(`Tooltip ${stamp}`, `Hover me ${stamp}`)
+  await signIn(fixtures)
+  await openRoom(fixtures, `Tooltip ${stamp}`)
+
+  const message = screen
+    .getByTestId('message')
+    .filter({ hasText: `Hover me ${stamp}` })
+  await message.getByTestId('message-hover').hover()
+  await message.getByTestId('message-more').click()
+  await browser.keyboard.press('Escape')
+  await browser.setViewport({ width: 390, height: 844 })
+
+  // No tooltip left over the composer: its « + » opens its menu
+  await expect(
+    screen.getByRole('tooltip').filter({ hasText: 'Message actions' })
+  ).toBeHidden()
+  await screen.getByTestId('composer-attach').click()
+  await expect(screen.getByTestId('composer-poll')).toBeVisible()
+  await browser.keyboard.press('Escape')
+  await browser.setViewport({ width: 1280, height: 720 })
+})
