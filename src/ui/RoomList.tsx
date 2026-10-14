@@ -79,11 +79,12 @@ type RoomListView =
 
 // The chips of the mockup first, then the filters the list had before (D187)
 const VIEWS: readonly [RoomListView, string][] = [
+  // The four of the Figma list first, then those the list had
   ['all', 'rooms.viewAll'],
-  ['spaces', 'rooms.viewSpaces'],
+  ['unread', 'rooms.viewUnread'],
   ['broadcasts', 'rooms.viewBroadcasts'],
   ['directs', 'rooms.viewDirects'],
-  ['unread', 'rooms.viewUnread'],
+  ['spaces', 'rooms.viewSpaces'],
   ['favourites', 'rooms.viewFavourites']
 ]
 

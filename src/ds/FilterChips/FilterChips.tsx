@@ -3,7 +3,7 @@
 // Candidate for twake-ui.
 import { type ReactElement } from 'react'
 
-import { Box, Chip } from '@linagora/twake-mui'
+import { Box, Chip, useTheme } from '@linagora/twake-mui'
 
 export interface FilterChipOption<T extends string> {
   value: T
@@ -24,23 +24,51 @@ export function FilterChips<T extends string>({
   onChange: (value: T) => void
   'data-testid'?: string
 }): ReactElement {
+  const palette = useTheme().vars.palette
   return (
     <Box
       role="group"
       aria-label={label}
       data-testid={testId}
       // One line that scrolls, as the mockup: six chips do not fit the pane
-      sx={{ display: 'flex', gap: 0.5, px: 2, py: 0.5, overflowX: 'auto' }}
+      sx={{
+        display: 'flex',
+        gap: '6px',
+        px: 2,
+        py: 1,
+        overflowX: 'auto',
+        flexShrink: 0
+      }}
     >
       {options.map(option => (
         <Chip
           key={option.value}
-          size="small"
           label={option.label}
           clickable
-          color={option.value === value ? 'primary' : 'default'}
-          variant={option.value === value ? 'filled' : 'outlined'}
+          variant="outlined"
           aria-pressed={option.value === value}
+          // The Figma chip: 32 px, a pill, 12 px medium; the chosen one
+          // light blue with the blue for text of the theme (AA)
+          sx={{
+            flexShrink: 0,
+            height: 32,
+            borderRadius: '100px',
+            fontSize: 12,
+            fontWeight: 500,
+            letterSpacing: '0.5px',
+            color: 'text.primary',
+            borderColor: 'divider',
+            '& .MuiChip-label': { px: 1.5 },
+            ...(option.value === value && {
+              color: 'primary.dark',
+              borderColor: 'transparent',
+              backgroundColor: theme => theme.alpha(palette.primary.main, 0.16),
+              '&:hover': {
+                backgroundColor: theme =>
+                  theme.alpha(palette.primary.main, 0.24)
+              }
+            })
+          }}
           data-testid={`${testId ?? 'filter'}-${option.value}`}
           onClick={() => {
             onChange(option.value)
