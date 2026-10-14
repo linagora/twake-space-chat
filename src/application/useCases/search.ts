@@ -1,7 +1,9 @@
 import { type InputMethod } from '@/application/analytics/events'
 import { type Analytics } from '@/application/ports/Analytics'
+import { type AccountPrefs } from '@/application/ports/AccountPrefs'
 import { type SearchIndex } from '@/application/ports/SearchIndex'
 import { type Timelines } from '@/application/ports/Timelines'
+import { isAfterDeletion } from '@/domain/deletedChats'
 import {
   isEmptyFilter,
   toIndexedMessage,
@@ -51,10 +53,11 @@ export type SearchMessages = (
  */
 export function makeSearchMessages(deps: {
   timelines: Pick<Timelines, 'fetchHasOlderMessages' | 'fetchRoomMessages'>
+  accountPrefs: Pick<AccountPrefs, 'fetchDeletedChats'>
   searchIndex: SearchIndex
   analytics: Analytics
 }): SearchMessages {
-  const { timelines, searchIndex, analytics } = deps
+  const { timelines, accountPrefs, searchIndex, analytics } = deps
 
   return async (roomId, filter, input) => {
     // The query is not tracked: it is what the user is looking for
@@ -76,7 +79,11 @@ export function makeSearchMessages(deps: {
     }
 
     await indexHeldMessages(timelines, searchIndex, [roomId])
-    const messages = await searchIndex.fetchMatches(roomId, filter)
+    // What the user deleted is not searched (Dxxx)
+    const deleted = await accountPrefs.fetchDeletedChats()
+    const messages = (await searchIndex.fetchMatches(roomId, filter)).filter(
+      message => isAfterDeletion(deleted, roomId, message.sentAt)
+    )
     const isComplete = !(await timelines.fetchHasOlderMessages(roomId))
     analytics.track({
       name: 'room_search_completed',
@@ -103,16 +110,20 @@ export type SearchAllMessages = (
  */
 export function makeSearchAllMessages(deps: {
   timelines: Pick<Timelines, 'fetchRoomMessages'>
+  accountPrefs: Pick<AccountPrefs, 'fetchDeletedChats'>
   searchIndex: SearchIndex
 }): SearchAllMessages {
-  const { timelines, searchIndex } = deps
+  const { timelines, accountPrefs, searchIndex } = deps
   return async (query, roomIds) => {
     const filter = { query, senderId: null, since: null, hasFile: false }
     if (isEmptyFilter(filter)) return []
     // ponytail: reads every held timeline at each search; a "seen" set per
     // room if accounts of thousands of rooms make it slow
     await indexHeldMessages(timelines, searchIndex, roomIds)
-    const found = await searchIndex.fetchMatches(null, filter)
+    const deleted = await accountPrefs.fetchDeletedChats()
+    const found = (await searchIndex.fetchMatches(null, filter)).filter(
+      message => isAfterDeletion(deleted, message.roomId, message.sentAt)
+    )
     return found.slice(0, SPOTCHAT_MESSAGE_LIMIT)
   }
 }

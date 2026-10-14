@@ -43,3 +43,13 @@ export function withoutDeleted(
     ? messages.filter(message => message.sentAt > entry.before_ts)
     : messages
 }
+
+/** Something that happened at `at` in the room, newer than its deletion. */
+export function isAfterDeletion(
+  deleted: DeletedChats,
+  roomId: string,
+  at: number
+): boolean {
+  const entry = deleted[roomId]
+  return entry === undefined || at > entry.before_ts
+}

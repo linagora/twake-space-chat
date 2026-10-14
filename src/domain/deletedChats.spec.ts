@@ -1,6 +1,11 @@
 import { aMessage } from '@/test/builders'
 
-import { isChatHidden, readDeletedChats, withoutDeleted } from './deletedChats'
+import {
+  isAfterDeletion,
+  isChatHidden,
+  readDeletedChats,
+  withoutDeleted
+} from './deletedChats'
 
 const DELETED = { '!a': { before_ts: 100 } }
 
@@ -16,6 +21,12 @@ describe('deletedChats', () => {
     expect(isChatHidden(DELETED, '!a', 100)).toBe(true)
     expect(isChatHidden(DELETED, '!a', 101)).toBe(false)
     expect(isChatHidden(DELETED, '!other', 0)).toBe(false)
+  })
+
+  it('tells what is newer than the deletion', () => {
+    expect(isAfterDeletion(DELETED, '!a', 100)).toBe(false)
+    expect(isAfterDeletion(DELETED, '!a', 101)).toBe(true)
+    expect(isAfterDeletion(DELETED, '!other', 0)).toBe(true)
   })
 
   it('keeps the messages sent after the deletion only', () => {

@@ -3483,7 +3483,9 @@ Found by the automated QA (label `ai-driven-qa`), each checked in the code.
   leaves the room list until a newer message arrives
   (`fetchRoomList`) and the timeline hides what is older (`fetchChatView`,
   `domain/deletedChats.ts`), in every tab and device. The other members keep
-  the room. Threads, the search and the Activity still read the old events.
+  the room. The search of the room and of Spotchat, the Activity and the
+  threads of a channel ignore what is older than `before_ts` too; the
+  thread window and the unread counts still read it.
 - **Empty conversation** (image 16): a translucent card with the mascot and
   « Congratulations on your new chat! »; the broadcast, the assistant and the
   space cards keep their content in the same style.

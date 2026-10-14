@@ -242,7 +242,8 @@ test('alice says yes to the assistants of two members, and both answers stay', a
   await expect(asked).toHaveCount(1, { timeout: 30_000 })
   await screen.getByTestId('assistant-request-accept').click()
   await expect.poll(accepted, { timeout: 30_000 }).toBe(1)
-  await expect(asked).toHaveCount(1, { timeout: 30_000 })
+  // The card of the second person, not the first still on screen
+  await expect(asked).toContainText('stranger', { timeout: 30_000 })
   await screen.getByTestId('assistant-request-accept').click()
   await expect(asked).toHaveCount(0, { timeout: 30_000 })
 
