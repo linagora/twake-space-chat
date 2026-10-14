@@ -3713,7 +3713,7 @@ The info of a room and the profile of a person follow one template (Figma
 - The blocked people of the Security settings are named « Blocked people »
   (the button is « Unblock user »), as « Block user » says.
 
-## Dxxx. The room list as the Figma list (asked by Clément, Figma mockups, 2026-10-14; updates D2b, D37, D187)
+## D190. The room list as the Figma list (asked by Clément, Figma mockups, 2026-10-14; updates D2b, D37, D187)
 
 Clément: « pour la liste de gauche t'as pas respecté le design », with the
 list and a space with its rooms of the mockups.

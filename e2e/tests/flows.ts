@@ -14,7 +14,7 @@ export async function signIn(
     sections = false
   }: {
     rings?: boolean
-    /** The room list by kind under titles, not the Figma list (Dxxx). */
+    /** The room list by kind under titles, not the Figma list (D190). */
     sections?: boolean
   } = {}
 ): Promise<void> {
