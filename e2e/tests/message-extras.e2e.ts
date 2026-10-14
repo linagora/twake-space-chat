@@ -82,6 +82,8 @@ test('a user pins a message, finds it from the banner and the info panel, then u
   const banner = screen.getByTestId('pinned-banner')
   await expect(banner).toContainText('Pinned message')
   await expect(banner).toContainText('remember this')
+  // A pin before the time, inside the bubble (D183)
+  await expect(message.getByTestId('message-pin-mark')).toBeVisible()
   await screen.getByTestId('pinned-list').click()
   await expect(screen.getByTestId('pinned-list-item')).toContainText(
     'remember this'
@@ -100,6 +102,7 @@ test('a user pins a message, finds it from the banner and the info panel, then u
   await message.getByTestId('message-more').click()
   await screen.getByTestId('message-pin').click()
   await expect(banner).toHaveCount(0)
+  await expect(message.getByTestId('message-pin-mark')).toHaveCount(0)
 })
 
 test('a click on the pinned banner scrolls to a message far back, each time', async fixtures => {
@@ -464,7 +467,7 @@ test('reactions are the chips of the Feed: a face for one person, a count beyond
   await expectNoAxeViolations(browser)
 })
 
-test('hovering a message offers to reply and to react in one click', async fixtures => {
+test('the menu of a message starts with Reply, and reacts from its quick row (D183)', async fixtures => {
   const { screen, browser } = fixtures
   const name = `Hover ${String(Date.now())}`
   await createRoom(name, 'hover me')
@@ -474,12 +477,13 @@ test('hovering a message offers to reply and to react in one click', async fixtu
 
   // Reply: the composer quotes the message
   await message.getByTestId('message-hover').hover({ timeout: 30_000 })
-  await message.getByTestId('message-reply-quick').click()
+  await message.getByTestId('message-more').click()
+  await screen.getByTestId('message-reply').click()
   await expect(screen.getByTestId('composer-context')).toContainText('hover me')
 
-  // React: the emoji picker opens on the button, no menu in between
+  // React: the quick row of the menu
   await message.getByTestId('message-hover').hover()
-  await message.getByTestId('message-react-quick').click()
+  await message.getByTestId('message-more').click()
   await screen.getByRole('button', { name: /👍/ }).first().click()
   await expect(message.getByTestId('reaction')).toContainText('👍', {
     timeout: 30_000
@@ -546,7 +550,8 @@ test('the emoji picker opens on the emojis used lately, and a quick reaction is 
 
   // 👍 from the picker, as the catalog spells it
   await message.getByTestId('message-hover').hover({ timeout: 30_000 })
-  await message.getByTestId('message-react-quick').click()
+  await message.getByTestId('message-more').click()
+  await screen.getByTestId('more-reactions').click()
   await screen.getByRole('button', { name: /👍/ }).first().click()
   await expect(message.getByTestId('reaction')).toContainText('👍', {
     timeout: 30_000
@@ -593,4 +598,23 @@ test('a /me is drawn as an action, in the timeline and in the room list', async 
   await expect
     .poll(() => bobReadsLastContent(roomId), { timeout: 15_000 })
     .toMatchObject({ msgtype: 'm.emote', body: `waves ${stamp}` })
+})
+
+test('the pinned banner and list show a formatted message as plain text', async fixtures => {
+  const { screen } = fixtures
+  const name = `PinMd ${String(Date.now())}`
+  await createRoom(name, '_alpha_ beta **gamma**')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const message = screen.getByTestId('message').filter({ hasText: 'gamma' })
+  await expect(message).toBeVisible({ timeout: 30_000 })
+  await message.getByTestId('message-hover').hover()
+  await message.getByTestId('message-more').click()
+  await screen.getByTestId('message-pin').click()
+  const banner = screen.getByTestId('pinned-banner')
+  await expect(banner).toContainText('alpha beta gamma')
+  await screen.getByTestId('pinned-list').click()
+  await expect(screen.getByTestId('pinned-list-item')).toContainText(
+    'alpha beta gamma'
+  )
 })

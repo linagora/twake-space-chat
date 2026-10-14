@@ -84,7 +84,7 @@
     "hasAssistant": "Có trợ lý"
   },
   "chat": {
-    "composer": "Tin nhắn văn bản",
+    "composer": "Tin nhắn",
     "attach": "Thêm",
     "attachComputer": "Thêm từ máy tính này",
     "newBelow": "%{smart_count} tin nhắn mới, cuộn xuống",
@@ -200,6 +200,7 @@
     "searchNewer": "Kết quả mới hơn",
     "searchClose": "Đóng tìm kiếm",
     "cannotPost": "Chỉ người điều hành mới có thể viết trong phòng này.",
+    "cannotPostAlone": "Bạn có thể đọc cuộc trò chuyện này nhưng không thể viết trong đó.",
     "startThread": "Bắt đầu chuỗi",
     "noMessagesHint": "Gửi tin nhắn hoặc nhấn vào lời chào",
     "pinned": "Tin nhắn đã ghim",
@@ -207,6 +208,8 @@
     "select": "Chọn",
     "copySelected": "Sao chép",
     "selectedMessages": "Đã chọn %{smart_count} tin nhắn",
+    "selectedFiles": "%{smart_count} tệp",
+    "downloadSelected": "Tải xuống",
     "selectionActions": "Thao tác với các tin nhắn đã chọn",
     "copiedMessages": "Đã sao chép tin nhắn",
     "bulkDeleteTitle": "Xóa %{smart_count} tin nhắn?",
@@ -450,7 +453,8 @@
     "privateReceiptsHelp": "Người khác không còn thấy khi bạn đã đọc tin nhắn của họ.",
     "contactSupport": "Liên hệ hỗ trợ",
     "contactSupportFailed": "Không thể liên hệ hỗ trợ. Hãy thử lại.",
-    "leaveTextOpen": "Bạn có thể tham gia lại bất cứ lúc nào: phòng mở cho mọi người."
+    "leaveTextOpen": "Bạn có thể tham gia lại bất cứ lúc nào: phòng mở cho mọi người.",
+    "leaveTextLast": "Bạn là thành viên cuối cùng: sẽ không ai có thể tham gia lại phòng này."
   },
   "space": {
     "public": "Không gian công khai",
@@ -673,6 +677,7 @@
     "rail": "Mục",
     "contacts": "Danh bạ",
     "discussions": "Thảo luận",
+    "chat": "Trò chuyện",
     "help": "Trợ giúp",
     "apps": "Ứng dụng Twake",
     "account": "Tài khoản của tôi",

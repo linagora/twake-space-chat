@@ -84,7 +84,7 @@
     "hasAssistant": "Assistent anwesend"
   },
   "chat": {
-    "composer": "Textnachricht",
+    "composer": "Nachricht",
     "attach": "Hinzufügen",
     "attachComputer": "Von diesem Computer hinzufügen",
     "newBelow": "%{smart_count} neue Nachricht, nach unten gehen |||| %{smart_count} neue Nachrichten, nach unten gehen",
@@ -200,6 +200,7 @@
     "searchNewer": "Neuerer Treffer",
     "searchClose": "Suche schließen",
     "cannotPost": "Nur Moderatoren können in diesem Raum schreiben.",
+    "cannotPostAlone": "Sie können diese Unterhaltung lesen, aber nicht darin schreiben.",
     "startThread": "Thread starten",
     "noMessagesHint": "Senden Sie eine Nachricht oder tippen Sie auf die Begrüßung",
     "pinned": "Angeheftete Nachricht",
@@ -207,6 +208,8 @@
     "select": "Auswählen",
     "copySelected": "Kopieren",
     "selectedMessages": "%{smart_count} Nachricht ausgewählt |||| %{smart_count} Nachrichten ausgewählt",
+    "selectedFiles": "%{smart_count} Datei |||| %{smart_count} Dateien",
+    "downloadSelected": "Herunterladen",
     "selectionActions": "Aktionen für die ausgewählten Nachrichten",
     "copiedMessages": "Nachrichten kopiert",
     "bulkDeleteTitle": "%{smart_count} Nachricht löschen? |||| %{smart_count} Nachrichten löschen?",
@@ -450,7 +453,8 @@
     "privateReceiptsHelp": "Andere sehen nicht mehr, wann Sie ihre Nachrichten gelesen haben.",
     "contactSupport": "Support kontaktieren",
     "contactSupportFailed": "Der Support war nicht erreichbar. Versuchen Sie es erneut.",
-    "leaveTextOpen": "Sie können jederzeit wieder beitreten: Er ist für alle offen."
+    "leaveTextOpen": "Sie können jederzeit wieder beitreten: Er ist für alle offen.",
+    "leaveTextLast": "Sie sind das letzte Mitglied: Niemand kann diesem Raum danach noch beitreten."
   },
   "space": {
     "public": "Öffentlicher Space",
@@ -673,6 +677,7 @@
     "rail": "Bereiche",
     "contacts": "Kontakte",
     "discussions": "Diskussionen",
+    "chat": "Chat",
     "help": "Hilfe",
     "apps": "Twake-Apps",
     "account": "Mein Konto",

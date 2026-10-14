@@ -31,7 +31,7 @@ test('a user follows a thread of others, mutes it, then unfollows it', async fix
   const menu = async (): Promise<void> => {
     await panel.getByTestId('thread-menu').click()
   }
-  await screen.getByTestId('open-activity').click()
+  await screen.getByTestId('nav-activity').click()
   const card = screen.getByTestId('activity-thread').filter({ hasText: root })
   await expect(card).toHaveCount(0)
 
@@ -53,7 +53,7 @@ test('a user follows a thread of others, mutes it, then unfollows it', async fix
   // The window of the thread sits over the right of the cards: closed, as a
   // user would, before opening the thread again from Activity
   await panel.getByRole('button', { name: 'Close' }).click()
-  await screen.getByTestId('open-activity').click()
+  await screen.getByTestId('nav-activity').click()
   await expect(card).toBeVisible({ timeout: 30_000 })
 
   await card.click()
@@ -79,6 +79,6 @@ test('a user follows a thread of others, mutes it, then unfollows it', async fix
 
   await menu()
   await screen.getByRole('menuitem', { name: 'Unfollow the thread' }).click()
-  await screen.getByTestId('open-activity').click()
+  await screen.getByTestId('nav-activity').click()
   await expect(card).toHaveCount(0)
 })

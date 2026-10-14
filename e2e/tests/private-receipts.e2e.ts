@@ -29,7 +29,7 @@ test('a user sends private read receipts, then public ones again', async fixture
 
   await toggle()
   await expect(screen.getByTestId('toggle-private-receipts')).toBeChecked()
-  await screen.getByTestId('rail-discussions').click()
+  await screen.getByTestId('nav-chat').click()
   await openRoom(fixtures, privateRoom)
   // What the server keeps: the receipts may leave the page or its shared
   // worker (D19)
@@ -48,7 +48,7 @@ test('a user sends private read receipts, then public ones again', async fixture
   // Back to public receipts for the tests that follow
   await toggle()
   await expect(screen.getByTestId('toggle-private-receipts')).not.toBeChecked()
-  await screen.getByTestId('rail-discussions').click()
+  await screen.getByTestId('nav-chat').click()
   await openRoom(fixtures, publicRoom)
   await expect
     .poll(() => aliceReceiptTypes(publicId), { timeout: 15_000 })

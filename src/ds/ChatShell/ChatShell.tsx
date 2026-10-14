@@ -1,5 +1,5 @@
-// Local design system: the frame of the chat screen: the app bar above, the
-// rail on the left, then the list, the conversation and the side pane, each
+// Local design system: the frame of the chat screen: the app bar above, then
+// the list with the bottom bar under it, the conversation and the side pane, each
 // a card of its own on the grey of the frame, as Discord sets its windows
 // apart. On a phone the panes stack: one shows at
 // a time. F6 moves between them; a skip link, first on the page, leads to
@@ -29,8 +29,8 @@ export interface ChatShellProps {
   appBar?: ReactNode
   /** Shown above the panes (a security notice). */
   banner?: ReactNode
-  /** The rail, left of `start`; on a phone, shown with `start` only. */
-  rail?: ReactNode
+  /** The bottom bar, under `start`; on a phone, shown with `start` only. */
+  bottomBar?: ReactNode
   /** Navigation pane: the room list. */
   start?: ReactNode
   main: ReactNode
@@ -48,7 +48,7 @@ export interface ChatShellProps {
     start: string
     main: string
     end: string
-    rail?: string
+    bottomBar?: string
     skip?: string
   }
 }
@@ -63,7 +63,8 @@ function cycleRegions(
       region !== null && region.offsetParent !== null
   )
   if (present.length === 0) return
-  const current = present.findIndex(region =>
+  // The last one that holds the focus: the bottom bar lies inside the list
+  const current = present.findLastIndex(region =>
     region.contains(document.activeElement)
   )
   const step = backwards ? present.length - 1 : 1
@@ -74,7 +75,7 @@ function cycleRegions(
 export function ChatShell({
   appBar,
   banner,
-  rail,
+  bottomBar,
   start,
   main,
   end,
@@ -85,7 +86,7 @@ export function ChatShell({
   const theme = useTheme()
   // CSS variables: the colours follow the light or dark scheme
   const palette = theme.vars.palette
-  // In the order of F6: app bar, rail, list, conversation, side pane
+  // In the order of F6: app bar, list, bottom bar, conversation, side pane
   const regions = useRef<(HTMLElement | null)[]>([null, null, null, null, null])
   const narrow = theme.breakpoints.down('md')
   const wide = theme.breakpoints.up('md')
@@ -212,22 +213,6 @@ export function ChatShell({
           }
         }}
       >
-        {rail ? (
-          <Box
-            component="nav"
-            aria-label={labels.rail}
-            tabIndex={-1}
-            ref={(element: HTMLElement | null) => {
-              regions.current[1] = element
-            }}
-            sx={{
-              ...sidePane,
-              [narrow]: narrowPane === 'start' ? {} : { display: 'none' }
-            }}
-          >
-            {rail}
-          </Box>
-        ) : null}
         {start ? (
           <Box
             // A box with the role of a landmark, which changes on a phone
@@ -236,7 +221,7 @@ export function ChatShell({
             aria-label={labels.start}
             tabIndex={-1}
             ref={(element: HTMLElement | null) => {
-              regions.current[2] = element
+              regions.current[1] = element
             }}
             sx={{
               ...sidePane,
@@ -245,10 +230,41 @@ export function ChatShell({
               width: 384,
               ...card,
               ...(isStartFolded && { [wide]: { display: 'none' } }),
-              ...shownWhenNarrow('start')
+              ...shownWhenNarrow('start'),
+              // The list scrolls above the bar, which stays at the bottom
+              overflowY: 'hidden',
+              flexDirection: 'column'
             }}
           >
-            {start}
+            <Box
+              sx={{
+                flex: 1,
+                minHeight: 0,
+                overflowY: 'auto',
+                display: 'flex',
+                flexDirection: 'column'
+              }}
+            >
+              {start}
+            </Box>
+            {bottomBar ? (
+              <Box
+                component="nav"
+                aria-label={labels.bottomBar}
+                tabIndex={-1}
+                ref={(element: HTMLElement | null) => {
+                  regions.current[2] = element
+                }}
+                sx={{
+                  flexShrink: 0,
+                  borderTop: 1,
+                  borderColor: palette.divider,
+                  '&:focus-visible': { outline: 2, outlineOffset: -2 }
+                }}
+              >
+                {bottomBar}
+              </Box>
+            ) : null}
           </Box>
         ) : null}
         <Box

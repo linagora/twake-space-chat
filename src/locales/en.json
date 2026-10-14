@@ -84,7 +84,7 @@
     "hasAssistant": "Assistant present"
   },
   "chat": {
-    "composer": "Text message",
+    "composer": "Message",
     "attach": "Add",
     "attachComputer": "Add from this computer",
     "newBelow": "%{smart_count} new message, go down to it |||| %{smart_count} new messages, go down to them",
@@ -200,6 +200,7 @@
     "searchNewer": "Newer result",
     "searchClose": "Close the search",
     "cannotPost": "Only moderators can post in this room.",
+    "cannotPostAlone": "You can read this conversation but not post in it.",
     "startThread": "Start a thread",
     "noMessagesHint": "Send a message or tap the greeting",
     "pinned": "Pinned message",
@@ -207,6 +208,8 @@
     "select": "Select",
     "copySelected": "Copy",
     "selectedMessages": "%{smart_count} message selected |||| %{smart_count} messages selected",
+    "selectedFiles": "%{smart_count} file |||| %{smart_count} files",
+    "downloadSelected": "Download",
     "selectionActions": "Actions on the selected messages",
     "copiedMessages": "Messages copied",
     "bulkDeleteTitle": "Delete %{smart_count} message? |||| Delete %{smart_count} messages?",
@@ -450,7 +453,8 @@
     "privateReceiptsHelp": "Others no longer see when you have read their messages.",
     "contactSupport": "Contact support",
     "contactSupportFailed": "Support could not be reached. Try again.",
-    "leaveTextOpen": "You can join it again at any time: it is open to anyone."
+    "leaveTextOpen": "You can join it again at any time: it is open to anyone.",
+    "leaveTextLast": "You are the last member: nobody will be able to join this room again."
   },
   "space": {
     "public": "Public space",
@@ -673,6 +677,7 @@
     "rail": "Sections",
     "contacts": "Contacts",
     "discussions": "Discussions",
+    "chat": "Chat",
     "help": "Help",
     "apps": "Twake apps",
     "account": "My account",

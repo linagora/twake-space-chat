@@ -3,6 +3,8 @@ import { useRef, useState, type ReactElement } from 'react'
 
 import { Alert, Button, List, TextField, Typography } from '@linagora/twake-mui'
 
+import { publicPagePath } from '@/domain/roomManagement'
+import type { Room } from '@/domain/room'
 import { InviteRow } from '@/ds/InviteRow/InviteRow'
 import { SectionTitle } from '@/ds/SectionTitle/SectionTitle'
 import { Stack } from '@/ds/Stack/Stack'
@@ -13,13 +15,13 @@ import { chatKeys, permissionsQuery, roomListQuery } from './queries'
 import { useI18n } from './useI18n'
 import { usePublicLink } from './usePublicLink'
 
-/** The room is a Broadcast (D90). */
-function useIsPage(roomId: string): boolean {
+/** The room if it is a Broadcast (D90). */
+function usePage(roomId: string): Room | undefined {
   const { app, accountKey } = useChatApp()
   const { data: entries } = useQuery(roomListQuery(app, accountKey))
-  return (entries ?? []).some(
+  return (entries ?? []).find(
     entry => entry.room.id === roomId && entry.room.isPage === true
-  )
+  )?.room
 }
 
 /**
@@ -32,11 +34,23 @@ export function PageSettings({
 }: {
   roomId: string
 }): ReactElement | null {
-  const isPage = useIsPage(roomId)
-  return isPage ? <PageSettingsView roomId={roomId} /> : null
+  const page = usePage(roomId)
+  // Cover and colour style a public page: none to style without one (D178)
+  return page ? (
+    <PageSettingsView
+      roomId={roomId}
+      hasPublicPage={publicPagePath(page) !== null}
+    />
+  ) : null
 }
 
-function PageSettingsView({ roomId }: { roomId: string }): ReactElement {
+function PageSettingsView({
+  roomId,
+  hasPublicPage
+}: {
+  roomId: string
+  hasPublicPage: boolean
+}): ReactElement {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
@@ -120,7 +134,7 @@ function PageSettingsView({ roomId }: { roomId: string }): ReactElement {
             {t('page.noPublicPage')}
           </Typography>
         )}
-        {permissions?.canEditSettings ? (
+        {permissions?.canEditSettings && hasPublicPage ? (
           <>
             <input
               ref={coverInput}

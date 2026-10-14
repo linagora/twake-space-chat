@@ -9,7 +9,7 @@ const labels = {
   start: 'Conversations',
   main: 'Conversation',
   end: 'Details',
-  rail: 'Sections'
+  bottomBar: 'Sections'
 }
 
 // jsdom lays nothing out: every element counts as shown
@@ -23,12 +23,12 @@ beforeAll(() => {
 })
 
 describe('ChatShell', () => {
-  it('gives the app bar the one banner and the rail a navigation of its own', () => {
+  it('gives the app bar the one banner and the bottom bar a navigation of its own', () => {
     renderWithTheme(
       <ChatShell
         labels={labels}
         appBar={<header>bar</header>}
-        rail={<span>rail</span>}
+        bottomBar={<span>rail</span>}
         start={<span>list</span>}
         main={<span>chat</span>}
       />
@@ -41,12 +41,12 @@ describe('ChatShell', () => {
     ).toBeTruthy()
   })
 
-  it('moves with F6 through the app bar, the rail, the list, the conversation and the details', () => {
+  it('moves with F6 through the app bar, the list, the bottom bar, the conversation and the details', () => {
     renderWithTheme(
       <ChatShell
         labels={labels}
         appBar={<header>bar</header>}
-        rail={<span>rail</span>}
+        bottomBar={<span>rail</span>}
         start={<span>list</span>}
         main={<span>chat</span>}
         end={<span>details</span>}
@@ -54,8 +54,8 @@ describe('ChatShell', () => {
     )
     const order = [
       screen.getByTestId('app-bar-region'),
-      screen.getByRole('navigation', { name: 'Sections' }),
       screen.getByRole('navigation', { name: 'Conversations' }),
+      screen.getByRole('navigation', { name: 'Sections' }),
       screen.getByRole('main'),
       screen.getByRole('complementary')
     ]
@@ -67,7 +67,7 @@ describe('ChatShell', () => {
     }
   })
 
-  it('draws neither the app bar nor the rail when it is given none', () => {
+  it('draws neither the app bar nor the bottom bar when it is given none', () => {
     renderWithTheme(<ChatShell labels={labels} main={<span>chat</span>} />)
 
     expect(screen.queryByRole('banner')).toBeNull()

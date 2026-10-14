@@ -84,7 +84,7 @@
     "hasAssistant": "Asistente presente"
   },
   "chat": {
-    "composer": "Mensaje de texto",
+    "composer": "Mensaje",
     "attach": "Añadir",
     "attachComputer": "Añadir desde este ordenador",
     "newBelow": "%{smart_count} mensaje nuevo, bajar a leerlo |||| %{smart_count} mensajes nuevos, bajar a leerlos",
@@ -200,6 +200,7 @@
     "searchNewer": "Resultado más reciente",
     "searchClose": "Cerrar la búsqueda",
     "cannotPost": "Solo los moderadores pueden escribir en esta sala.",
+    "cannotPostAlone": "Puedes leer esta conversación, pero no escribir en ella.",
     "startThread": "Iniciar un hilo",
     "noMessagesHint": "Envía un mensaje o toca el saludo",
     "pinned": "Mensaje fijado",
@@ -207,6 +208,8 @@
     "select": "Seleccionar",
     "copySelected": "Copiar",
     "selectedMessages": "%{smart_count} mensaje seleccionado |||| %{smart_count} mensajes seleccionados",
+    "selectedFiles": "%{smart_count} archivo |||| %{smart_count} archivos",
+    "downloadSelected": "Descargar",
     "selectionActions": "Acciones sobre los mensajes seleccionados",
     "copiedMessages": "Mensajes copiados",
     "bulkDeleteTitle": "¿Eliminar %{smart_count} mensaje? |||| ¿Eliminar %{smart_count} mensajes?",
@@ -450,7 +453,8 @@
     "privateReceiptsHelp": "Los demás ya no ven cuándo has leído sus mensajes.",
     "contactSupport": "Contactar con el soporte",
     "contactSupportFailed": "No se pudo contactar con el soporte. Inténtelo de nuevo.",
-    "leaveTextOpen": "Podrás volver a unirte cuando quieras: está abierta a todos."
+    "leaveTextOpen": "Podrás volver a unirte cuando quieras: está abierta a todos.",
+    "leaveTextLast": "Eres el último miembro: nadie podrá volver a unirse a esta sala."
   },
   "space": {
     "public": "Espacio público",
@@ -673,6 +677,7 @@
     "rail": "Secciones",
     "contacts": "Contactos",
     "discussions": "Discusiones",
+    "chat": "Chat",
     "help": "Ayuda",
     "apps": "Aplicaciones Twake",
     "account": "Mi cuenta",

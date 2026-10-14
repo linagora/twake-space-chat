@@ -1,0 +1,117 @@
+// Local design system: the bar at the bottom of the left column of the Twake
+// Chat frame, under the list: the icon above its label, the current item on
+// a light blue pill, a badge for what waits. An item without an action is
+// shown disabled, never hidden. The landmark around it belongs to ChatShell.
+// Candidate for twake-ui.
+import { type MouseEvent, type ReactElement, type ReactNode } from 'react'
+
+import { Box, ButtonBase, Typography, useTheme } from '@linagora/twake-mui'
+
+import { UnreadBadge } from '../RoomRow/RoomRow'
+
+export interface BottomNavItem {
+  key: string
+  icon: ReactNode
+  label: string
+  /** The section on screen: on the pill, `aria-current="page"`. */
+  isSelected?: boolean
+  /** What waits there; nothing is drawn at 0. */
+  badge?: { count: number; label: string }
+  /** Absent: the item is disabled. */
+  onClick?: (event: MouseEvent<HTMLElement>) => void
+  'data-testid'?: string
+}
+
+export function BottomNav({
+  items
+}: {
+  items: readonly BottomNavItem[]
+}): ReactElement {
+  // CSS variables: the colours follow the light or dark scheme
+  const palette = useTheme().vars.palette
+  return (
+    <Box
+      component="ul"
+      sx={{
+        listStyle: 'none',
+        margin: 0,
+        padding: 0,
+        paddingY: 1,
+        display: 'flex'
+      }}
+    >
+      {items.map(item => (
+        <Box component="li" key={item.key} sx={{ flex: 1, minWidth: 0 }}>
+          <ButtonBase
+            data-testid={item['data-testid']}
+            disabled={!item.onClick}
+            onClick={item.onClick}
+            aria-current={item.isSelected ? 'page' : undefined}
+            sx={{
+              width: '100%',
+              paddingY: 0.5,
+              flexDirection: 'column',
+              gap: 0.5,
+              borderRadius: 2,
+              color: item.isSelected
+                ? palette.primary.main
+                : palette.text.primary,
+              '&.Mui-disabled': { color: palette.text.disabled },
+              '&.Mui-focusVisible': { outline: 2, outlineOffset: -2 },
+              '&:hover > span:first-of-type': {
+                backgroundColor: item.isSelected
+                  ? undefined
+                  : palette.action.hover
+              }
+            }}
+          >
+            <Box
+              component="span"
+              sx={{
+                position: 'relative',
+                width: 56,
+                height: 32,
+                borderRadius: '16px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: item.isSelected
+                  ? `rgba(${palette.primary.mainChannel} / 0.16)`
+                  : undefined
+              }}
+            >
+              {item.icon}
+              {item.badge && item.badge.count > 0 ? (
+                <Box
+                  component="span"
+                  sx={{ position: 'absolute', top: -4, right: 4 }}
+                >
+                  <UnreadBadge
+                    count={item.badge.count}
+                    hasMention={false}
+                    label={item.badge.label}
+                  />
+                </Box>
+              ) : null}
+            </Box>
+            <Typography
+              variant="caption"
+              // Between words rather than cut, when the reader widens the
+              // spacing of the text (WCAG 1.4.12)
+              sx={{
+                maxWidth: '100%',
+                color: 'inherit',
+                textAlign: 'center',
+                letterSpacing: 0,
+                overflowWrap: 'normal',
+                wordBreak: 'keep-all'
+              }}
+            >
+              {item.label}
+            </Typography>
+          </ButtonBase>
+        </Box>
+      ))}
+    </Box>
+  )
+}

@@ -56,6 +56,8 @@ export interface MessageActions {
   /** Only for a corrected message: its earlier versions. */
   onShowVersions?: () => void
   onShowReaders: () => void
+  /** The message is pinned in the room: its bubble shows a pin. */
+  isPinned: boolean
   /** Absent when the user may not pin in this room. */
   pin?: { isPinned: boolean; onToggle: () => void }
   /** Saved for the user alone (D59). */
@@ -310,6 +312,7 @@ export function useMessageActions(
               })
           }
         },
+        isPinned: pinnedKey.split(' ').includes(message.id),
         pin: canPin
           ? {
               isPinned: pinnedKey.split(' ').includes(message.id),

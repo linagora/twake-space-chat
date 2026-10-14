@@ -36,6 +36,8 @@ export interface Room {
   isWorldReadable?: boolean
   /** Anyone may join it (`m.room.join_rules` `public`). */
   isOpenToAll?: boolean
+  /** The user is its only member: once they leave, no one can join it again. */
+  isAlone?: boolean
   /**
    * The assistant of a member was brought in (D132): a mark beside its name.
    * Absent from a list kept by an older session.

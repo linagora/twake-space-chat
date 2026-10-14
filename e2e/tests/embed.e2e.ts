@@ -291,9 +291,11 @@ test('in Twake Space, a message offers no « Ask my assistant » (D164)', async 
   await openRoom(fixtures, name)
   const alone = screen.getByTestId('message').filter({ hasText: stamp })
   await alone.getByTestId('message-hover').hover({ timeout: 30_000 })
-  await expect(alone.getByTestId('message-ask-assistant-quick')).toBeVisible({
+  await alone.getByTestId('message-more').click()
+  await expect(screen.getByTestId('message-ask-assistant')).toBeVisible({
     timeout: 30_000
   })
+  await browser.keyboard.press('Escape')
 
   // Twake Space has its own assistant panel
   await app.open(SPACE_PAGE)
@@ -313,7 +315,6 @@ test('in Twake Space, a message offers no « Ask my assistant » (D164)', async 
   await framed.getByTestId('message-more').click()
   await expect(chat.getByTestId('message-copy-link')).toBeVisible()
   await expect(chat.getByTestId('message-ask-assistant')).toHaveCount(0)
-  await expect(framed.getByTestId('message-ask-assistant-quick')).toHaveCount(0)
 })
 
 test('the Chat tab of a space of Twake Space shows its General room (D132)', async fixtures => {

@@ -14,6 +14,7 @@ import { MessageSelectionBar } from './MessageSelectionBar'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { draftKey } from './drafts'
+import { LOCAL_READ } from './queries'
 import { useCommandSuggestions } from './useCommandSuggestions'
 import { useConversationUploads } from './useConversationUploads'
 import { useI18n } from './useI18n'
@@ -41,7 +42,8 @@ export function ThreadConversation({
   const scroller = useRef<HTMLDivElement>(null)
   const { data: messages } = useQuery({
     queryKey: ['thread', accountKey, roomId, threadId],
-    queryFn: () => app.threads.fetchThreadMessages(roomId, threadId)
+    queryFn: () => app.threads.fetchThreadMessages(roomId, threadId),
+    networkMode: LOCAL_READ
   })
 
   // A reply of the user brings the thread down; one of others, only a
@@ -94,6 +96,15 @@ export function ThreadConversation({
   return (
     <DropZone label={t('chat.dropToSend')} onDrop={uploads.attach}>
       <Stack grow>
+        {messageActions.selection.ids ? (
+          <MessageSelectionBar
+            roomId={roomId}
+            messages={messages ?? []}
+            ids={messageActions.selection.ids}
+            onDone={messageActions.selection.stop}
+            notify={messageActions.selection.notify}
+          />
+        ) : null}
         <Timeline
           label={t('chat.threadTimeline')}
           scroller={scroller}
@@ -121,25 +132,15 @@ export function ThreadConversation({
             </Typography>
           </Stack>
         ) : null}
-        {messageActions.selection.ids ? (
-          <MessageSelectionBar
-            roomId={roomId}
-            messages={messages ?? []}
-            ids={messageActions.selection.ids}
-            onDone={messageActions.selection.stop}
-            notify={messageActions.selection.notify}
-          />
-        ) : (
-          <ConversationComposer
-            roomId={roomId}
-            placeholder={t('chat.replyInThread')}
-            messageActions={messageActions}
-            uploads={uploads}
-            botCommands={botCommands}
-            messages={messages ?? []}
-            report={onProblem}
-          />
-        )}
+        <ConversationComposer
+          roomId={roomId}
+          placeholder={t('chat.replyInThread')}
+          messageActions={messageActions}
+          uploads={uploads}
+          botCommands={botCommands}
+          messages={messages ?? []}
+          report={onProblem}
+        />
         {messageActions.dialog}
         {uploads.dialogs}
       </Stack>
