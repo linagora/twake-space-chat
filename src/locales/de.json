@@ -306,6 +306,11 @@
       "on": "GIFs werden in diesem Kanal angezeigt.",
       "off": "GIFs sind in diesem Kanal deaktiviert: Twake Chat sendet und zeigt sie nicht."
     },
+    "publicPage": {
+      "title": "Öffentliche Webseite",
+      "on": "Alle im Web können die Nachrichten dieses Kanals lesen, und Suchmaschinen können sie indexieren.",
+      "off": "Dieser Kanal hat keine öffentliche Webseite."
+    },
     "membersTab": "Mitglieder",
     "report": "Raum melden",
     "reportTitle": "Diesen Raum melden",

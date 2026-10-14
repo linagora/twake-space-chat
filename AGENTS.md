@@ -141,8 +141,11 @@ point) are in `DECISION.md`: read it first.
 - **Broadcasts** (DECISION.md D90): a room typed `app.twake.chat.page` in
   its `m.room.create` (`Room.isPage`), listed with the discussions, under
   their filter « Broadcasts » with the channels where only moderators post
-  (D109). An open one has an address `#slug`. Any room anyone may join or
-  whose history is `world_readable` (not encrypted, D115) has a public web page, served by ToM
+  (D109). An open one has an address `#slug`. A room has a public web
+  page, served by ToM, only when its history is `world_readable`, it is not
+  encrypted AND its owner turned it on (state `app.twake.chat.public_page`,
+  `{ enabled: true }`, `Room.hasPublicPage`, `setChannelPublicPage`, D178;
+  an open Broadcast is created with it on)
   (D112, module `public-pages`: `/b/<slug>` or `/b/<room id>`, server-side
   HTML, read only, `PUBLIC_PAGES_URL`); `usePublicLink` gives its link to
   the empty broadcast channel, the info and the settings of a Broadcast.

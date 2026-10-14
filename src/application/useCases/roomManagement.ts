@@ -276,6 +276,32 @@ export function makeSetChannelGifs({
     )
 }
 
+export type SetChannelPublicPage = (
+  roomId: string,
+  enabled: boolean,
+  input: InputMethod
+) => Promise<Result<RoomManagementError>>
+
+/** The switch of the public web page of a channel, for its owner (D178). */
+export function makeSetChannelPublicPage({
+  roomManagement,
+  analytics
+}: Deps): SetChannelPublicPage {
+  return (roomId, enabled, input) =>
+    tracked(
+      analytics,
+      enabled
+        ? { name: 'channel_public_page_enabled', roomId, input }
+        : { name: 'channel_public_page_disabled', roomId, input },
+      () => roomManagement.saveRoomPublicPage(roomId, enabled),
+      errorCode => ({
+        name: 'channel_public_page_toggle_failed',
+        roomId,
+        errorCode
+      })
+    )
+}
+
 export type RemoveMember = (
   roomId: string,
   userId: string,

@@ -145,6 +145,31 @@ describe('normalizeSlidingSyncRoom', () => {
     ).toBeUndefined()
   })
 
+  it('knows a room whose owner turned its public page on, until they turn it off (D178)', () => {
+    const on = normalizeSlidingSyncRoom(
+      ROOM_ID,
+      makeRoomData({
+        required_state: [
+          makeStateEvent('app.twake.chat.public_page', { enabled: true })
+        ]
+      })
+    )
+    const kept = normalizeSlidingSyncRoom(ROOM_ID, { name: 'Calm' }, on)
+    const off = normalizeSlidingSyncRoom(
+      ROOM_ID,
+      {
+        required_state: [
+          makeStateEvent('app.twake.chat.public_page', { enabled: false })
+        ]
+      },
+      kept
+    )
+
+    expect(on.room.hasPublicPage).toBe(true)
+    expect(kept.room.hasPublicPage).toBe(true)
+    expect(off.room.hasPublicPage).toBeUndefined()
+  })
+
   it('knows a room with its GIFs off, until its owner turns them back on (D146)', () => {
     const off = normalizeSlidingSyncRoom(
       ROOM_ID,

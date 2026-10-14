@@ -306,6 +306,11 @@
       "on": "Los GIF se muestran en este canal.",
       "off": "Los GIF están desactivados en este canal: Twake Chat no los envía ni los muestra."
     },
+    "publicPage": {
+      "title": "Página web pública",
+      "on": "Cualquier persona en la web puede leer los mensajes de este canal, y los buscadores pueden indexarlos.",
+      "off": "Este canal no tiene página web pública."
+    },
     "membersTab": "Miembros",
     "report": "Denunciar la sala",
     "reportTitle": "Denunciar esta sala",

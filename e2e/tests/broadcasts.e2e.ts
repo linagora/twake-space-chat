@@ -152,8 +152,9 @@ test(
       screen.getByTestId('reaction').filter({ hasText: '🎉' })
     ).toContainText('1', { timeout: 60_000 })
 
-    // A private room has no link; a public channel (anyone may join it)
-    // has one at its id, as it has no address (D115)
+    // A private room has no link; nor has a public channel that anyone may
+    // join: its page is an opt-in of its owner, over a history anyone reads
+    // (D178)
     const plainId = await findRoomId(plain)
     await fixtures.app.open(`/rooms/${encodeURIComponent(plainId)}`)
     await showRoomInfo(fixtures)
@@ -164,14 +165,11 @@ test(
     const channelId = await findRoomId(channel)
     await fixtures.app.open(`/rooms/${encodeURIComponent(channelId)}`)
     await showRoomInfo(fixtures)
-    await expect(screen.getByTestId('info-public-link')).toBeVisible({
+    await expect(screen.getByTestId('notifications')).toBeVisible({
       timeout: 30_000
     })
-    const channelPage = await fetch(
-      `${PAGES}/b/${encodeURIComponent(channelId)}`
-    )
-    expect(channelPage.status).toBe(200)
-    expect(await channelPage.text()).toContain(channel)
+    await expect(screen.getByTestId('info-public-link')).toHaveCount(0)
+    await expect(screen.getByTestId('channel-public-page')).toHaveCount(0)
   }
 )
 

@@ -281,6 +281,9 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `channel_gifs_enabled` | The owner of a channel turns its GIFs back on (D146) | `roomId`, `input` |
 | `channel_gifs_disabled` | The owner of a channel turns its GIFs off (D146) | `roomId`, `input` |
 | `channel_gifs_toggle_failed` | | `roomId`, `errorCode` |
+| `channel_public_page_enabled` | The owner of a channel turns its public web page on (D178) | `roomId`, `input` |
+| `channel_public_page_disabled` | The owner of a channel turns its public web page off (D178) | `roomId`, `input` |
+| `channel_public_page_toggle_failed` | | `roomId`, `errorCode` |
 | `member_removed` | Someone is removed | `roomId`, `input` |
 | `member_remove_failed` | | `roomId`, `errorCode` |
 | `room_reported` | A room reported to the administrators of the homeserver; never the reason | `roomId`, `hasReason`: boolean, `input` |

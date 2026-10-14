@@ -190,7 +190,8 @@ describe('the public page of a room (D112)', () => {
     isSpace: false,
     postPowerLevel: 50,
     parentSpaceIds: [],
-    isWorldReadable: true
+    isWorldReadable: true,
+    hasPublicPage: true
   }
 
   it('is at its address, or at its id without one', () => {
@@ -200,12 +201,18 @@ describe('the public page of a room (D112)', () => {
     expect(publicPagePath(room)).toBe('/b/!abc%3Atwake.app')
   })
 
+  it('is none without the switch of its owner, even for a world-readable room (D178)', () => {
+    expect(publicPagePath({ ...room, hasPublicPage: undefined })).toBeNull()
+    expect(publicPagePath({ ...room, hasPublicPage: false })).toBeNull()
+  })
+
   it('is none for a history kept to members, an encrypted room or a space', () => {
     expect(publicPagePath({ ...room, isWorldReadable: false })).toBeNull()
-    // A public channel: anyone may join it and read it
+    // A public channel that is only joined has no page (ToM-Server#27)
     expect(
       publicPagePath({ ...room, isWorldReadable: false, isOpenToAll: true })
-    ).toBe('/b/!abc%3Atwake.app')
+    ).toBeNull()
+    expect(publicPagePath({ ...room, kind: 'direct' })).toBeNull()
     expect(publicPagePath({ ...room, isEncrypted: true })).toBeNull()
     expect(publicPagePath({ ...room, isSpace: true })).toBeNull()
   })

@@ -306,6 +306,11 @@
       "on": "GIF được hiển thị trong kênh này.",
       "off": "GIF đã bị tắt trong kênh này: Twake Chat không gửi và không hiển thị chúng."
     },
+    "publicPage": {
+      "title": "Trang web công khai",
+      "on": "Bất kỳ ai trên web đều có thể đọc tin nhắn của kênh này, và các công cụ tìm kiếm có thể lập chỉ mục chúng.",
+      "off": "Kênh này không có trang web công khai."
+    },
     "membersTab": "Thành viên",
     "report": "Báo cáo phòng",
     "reportTitle": "Báo cáo phòng này",
