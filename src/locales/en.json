@@ -478,6 +478,8 @@
     "leaveTextOpen": "You can join it again at any time: it is open to anyone.",
     "leaveChat": "Leave chat",
     "leaveGroup": "Leave group",
+    "leaveSpace": "Leave space",
+    "leaveChannel": "Leave channel",
     "leaveTextLast": "You are the last member: nobody will be able to join this room again."
   },
   "space": {
@@ -978,8 +980,8 @@
     "copyRefused": "The browser refused the copy: select the id to copy it."
   },
   "ignored": {
-    "title": "Ignored people",
-    "none": "You ignore no one. Ignore a person from their profile."
+    "title": "Blocked people",
+    "none": "You block no one. Block a person from their profile."
   },
   "errors": {
     "unknown": "Something went wrong.",

@@ -13,16 +13,19 @@ import { describeError } from './describeError'
 import { useI18n } from './useI18n'
 
 /**
- * « Leave group » / « Leave chat », a red row at the end of the card of the
+ * « Leave group » / « Leave chat » / « Leave space » / « Leave channel », a red row at the end of the card of the
  * info (D188); its name, topic and picture are in `EditRoomDialog`.
  */
 export function RoomSettings({
   info,
   isDirect,
+  titleKind,
   isOpenToAll
 }: {
   info: RoomInfo
   isDirect: boolean
+  /** What the room is, for the name of the row. */
+  titleKind: 'contact' | 'space' | 'channel' | 'group'
   /** Anyone may join it again (the join rule is `public`). */
   isOpenToAll: boolean
 }): ReactElement {
@@ -50,7 +53,15 @@ export function RoomSettings({
         isDanger
         data-testid="leave-room"
         icon={<Icon icon={Logout} />}
-        label={t(isDirect ? 'settings.leaveChat' : 'settings.leaveGroup')}
+        label={t(
+          isDirect
+            ? 'settings.leaveChat'
+            : titleKind === 'space'
+              ? 'settings.leaveSpace'
+              : titleKind === 'channel'
+                ? 'settings.leaveChannel'
+                : 'settings.leaveGroup'
+        )}
         onClick={() => {
           setIsLeaving(true)
         }}

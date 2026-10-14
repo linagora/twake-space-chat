@@ -152,7 +152,7 @@ test('a user stops ignoring a person from the settings', async fixtures => {
   const person = screen
     .getByTestId('ignored-person')
     .filter({ hasText: userId })
-  await person.getByRole('button', { name: 'Stop ignoring' }).click()
+  await person.getByRole('button', { name: 'Unblock user' }).click()
   await expect(person).toHaveCount(0)
 })
 

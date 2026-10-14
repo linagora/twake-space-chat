@@ -450,9 +450,8 @@ export function MessageBubble({
                   <AuthorButton onClick={onAuthorClick} label={authorLabel}>
                     <Typography
                       variant="caption"
-                      color="primary.dark"
                       component="div"
-                      sx={{ fontWeight: 500 }}
+                      sx={{ fontWeight: 500, color: palette.primary.dark }}
                     >
                       {author}
                     </Typography>

@@ -478,6 +478,8 @@
     "leaveTextOpen": "Vous pourrez le rejoindre à tout moment : il est ouvert à tous.",
     "leaveChat": "Quitter la discussion",
     "leaveGroup": "Quitter le groupe",
+    "leaveSpace": "Quitter l'espace",
+    "leaveChannel": "Quitter le canal",
     "leaveTextLast": "Vous êtes le dernier membre : plus personne ne pourra rejoindre ce salon."
   },
   "space": {
@@ -978,8 +980,8 @@
     "copyRefused": "Le navigateur a refusé la copie : sélectionnez l'identifiant pour le copier."
   },
   "ignored": {
-    "title": "Personnes ignorées",
-    "none": "Vous n'ignorez personne. Ignorez une personne depuis son profil."
+    "title": "Personnes bloquées",
+    "none": "Vous ne bloquez personne. Bloquez une personne depuis son profil."
   },
   "errors": {
     "unknown": "Une erreur est survenue.",

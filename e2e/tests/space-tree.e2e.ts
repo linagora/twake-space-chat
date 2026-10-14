@@ -169,6 +169,15 @@ test('a space opens on what it is and what to do there, not on a conversation', 
     `Chan ${stamp}`,
     { timeout: 30_000 }
   )
+  // A space is no conversation: no Message, no Video, no GIFs; Search and
+  // More stay, and one leaves a space
+  const info = screen.getByTestId('info-panel')
+  await expect(info.getByTestId('info-search')).toBeVisible()
+  await expect(info.getByTestId('info-more')).toBeVisible()
+  await expect(info.getByTestId('info-message')).toHaveCount(0)
+  await expect(info.getByTestId('info-video')).toHaveCount(0)
+  await expect(info).not.toContainText('GIFs')
+  await expect(info.getByTestId('leave-room')).toHaveText('Leave space')
   await screen.getByTestId('info-back').click()
 
   // A new channel, in this space

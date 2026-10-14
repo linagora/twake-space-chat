@@ -29,7 +29,7 @@ export function ActivityItem({
       {avatar}
       <Box sx={{ minWidth: 0, flex: 1 }}>
         <Box sx={{ display: 'flex', gap: 1, alignItems: 'baseline' }}>
-          <Typography variant="body2" noWrap sx={{ flex: 1 }}>
+          <Typography variant="body2" noWrap sx={{ flex: 1, minWidth: 0 }}>
             {actor ? <Box component="strong">{actor} </Box> : null}
             <Box component="span" sx={{ color: 'text.secondary' }}>
               {action}
@@ -39,7 +39,12 @@ export function ActivityItem({
             {time}
           </Typography>
         </Box>
-        <Typography variant="caption" color="text.secondary" noWrap>
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          noWrap
+          sx={{ display: 'block' }}
+        >
           {room}
         </Typography>
         {quote ? (

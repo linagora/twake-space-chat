@@ -181,6 +181,9 @@ test('an icon button shows its name in a tooltip, on the keyboard as on hover, a
 
   // On hover too, in place of the title of the browser
   await expect(newButton).not.toHaveAttribute('title')
+  // The notice above the list leaves after a few seconds and moves the
+  // button: hover once it is still
+  await new Promise(resolve => setTimeout(resolve, 6000))
   await newButton.hover()
   await expect(tooltip).toHaveText('New conversation')
 })
