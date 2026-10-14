@@ -3563,3 +3563,13 @@ Found by the automated QA (label `ai-driven-qa`), on the QA environment of
   is saved), Copy, Delete, and a cross. « Move to… » of the mockup is not
   taken. Event `message_bulk_action` gains `download`. Escape still leaves
   the mode.
+
+## D184. The third QA run: a missing microphone, a favourite out of its space (issues #395, #396, 2026-10-14)
+
+- **A missing microphone is told as such** (#396): `getUserMedia` failing
+  with `NotFoundError` says « No microphone was found », no longer that the
+  microphone was refused.
+- **A favourite channel of a space shows once when its space is out of view**
+  (#395, follows D2b): under a filter or a search that leaves its space out,
+  it stays in Favourites only, no longer also under « Channels ». With its
+  space in view, it still shows in both.
