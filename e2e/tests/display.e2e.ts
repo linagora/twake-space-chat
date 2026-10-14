@@ -3,7 +3,12 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, showRoomInfo, signIn } from './flows'
-import { aliceSays, createRoom, createRoomWithStranger } from './rooms'
+import {
+  aliceIgnores,
+  aliceSays,
+  createRoom,
+  createRoomWithStranger
+} from './rooms'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
@@ -172,4 +177,44 @@ test('a banner tells the user the browser is offline, then goes away', async fix
   ).toBeVisible()
   await setOnline(true)
   await expect(screen.getByTestId('offline-banner')).toBeHidden()
+})
+
+test('the 24-hour clock is the one of the times in the room list', async fixtures => {
+  const { screen } = fixtures
+  const name = `Clock ${String(Date.now())}`
+  await createRoom(name, 'what time is it')
+  await signIn(fixtures)
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+  await screen.getByTestId('clock-24h').click()
+  await screen.getByTestId('rail-discussions').click()
+
+  // Two digits for the hour, no AM or PM, whatever the language
+  await expect(
+    screen
+      .getByTestId('room-row')
+      .filter({ hasText: name })
+      .getByTestId('room-time')
+  ).toHaveText(/^\d{2}:\d{2}$/, { timeout: 30_000 })
+
+  // Back to the defaults for the tests that follow in this browser
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+  await screen.getByTestId('clock-auto').click()
+})
+
+test('an ignored person leaves the preview and the unread count of the room list', async fixtures => {
+  const { screen } = fixtures
+  const name = `Ignored list ${String(Date.now())}`
+  const { strangerId } = await createRoomWithStranger(name, 'unwanted words')
+  await signIn(fixtures)
+  const row = screen.getByTestId('room-row').filter({ hasText: name })
+  await expect(row.getByTestId('room-preview')).toHaveText('unwanted words', {
+    timeout: 30_000
+  })
+  await expect(row.getByTestId('unread-badge')).toBeVisible()
+
+  await aliceIgnores(strangerId)
+  await expect(row).not.toContainText('unwanted words', { timeout: 30_000 })
+  await expect(row.getByTestId('unread-badge')).toHaveCount(0)
 })

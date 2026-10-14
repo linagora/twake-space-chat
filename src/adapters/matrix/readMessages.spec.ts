@@ -375,11 +375,97 @@ describe('readMessages', () => {
   })
 })
 
+describe('readMessages, an action and a call notice', () => {
+  const eventWith = (content: Record<string, unknown>): MatrixEvent =>
+    new MatrixEvent({
+      event_id: '$e',
+      room_id: ROOM_ID,
+      sender: PIERRE,
+      type: EventType.RoomMessage,
+      origin_server_ts: 1,
+      content
+    })
+
+  it('marks a `/me` as an action, in the message and in the preview', async () => {
+    const room = makeRoom()
+    await room.addLiveEvents(
+      [eventWith({ msgtype: 'm.emote', body: 'waves' })],
+      {
+        addToState: false
+      }
+    )
+
+    expect(readMessages(room, ME)[0]).toMatchObject({
+      text: 'waves',
+      isEmote: true
+    })
+    const event = findLastMessage(room)
+    expect(event && readRoomPreview(event, room, ME)).toMatchObject({
+      text: 'waves',
+      isEmote: true
+    })
+  })
+
+  it('marks the call notice in the message and in the preview', async () => {
+    const room = makeRoom()
+    await room.addLiveEvents(
+      [
+        eventWith({
+          msgtype: 'm.text',
+          body: 'Meeting started at 05:07 PM',
+          'app.twake.chat.call_thread': {}
+        })
+      ],
+      { addToState: false }
+    )
+
+    expect(readMessages(room, ME)[0]).toMatchObject({ isCallThreadRoot: true })
+    const event = findLastMessage(room)
+    expect(event && readRoomPreview(event, room, ME)).toMatchObject({
+      isCallThreadRoot: true
+    })
+  })
+
+  it('keeps the formatted caption of a file, so that a mention is a link', async () => {
+    const room = makeRoom()
+    const html = '<a href="https://matrix.to/#/@bob:localhost">bob</a> look'
+    await room.addLiveEvents(
+      [
+        eventWith({
+          msgtype: 'm.image',
+          body: 'bob look',
+          filename: 'a.png',
+          format: 'org.matrix.custom.html',
+          formatted_body: html,
+          url: 'mxc://twake.app/a',
+          info: { mimetype: 'image/png' }
+        })
+      ],
+      { addToState: false }
+    )
+
+    expect(readMessages(room, ME)[0]).toMatchObject({ text: 'bob look', html })
+  })
+})
+
 describe('readRoomPreview', () => {
   const previewOf = (room: Room): RoomPreview | null => {
     const event = findLastMessage(room)
     return event ? readRoomPreview(event, room, ME) : null
   }
+
+  it('skips the messages of an ignored person', async () => {
+    const room = makeRoom()
+    await room.addLiveEvents(
+      [
+        makeEvent('$a', ME, 'mine', undefined, 1),
+        makeEvent('$b', PIERRE, 'hi', undefined, 2)
+      ],
+      { addToState: false }
+    )
+
+    expect(findLastMessage(room, id => id === PIERRE)?.getId()).toBe('$a')
+  })
 
   it('gives the last message of the main timeline, not a thread reply', async () => {
     const room = makeRoom()

@@ -11,6 +11,7 @@ import { AssistantMark } from '@/ds/AssistantMark/AssistantMark'
 import { Highlight } from '@/ds/Highlight/Highlight'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { InlineMarkdown } from '@/ds/InlineMarkdown/InlineMarkdown'
+import { firstPreviewLine } from '@/ds/InlineMarkdown/parseInlineMarkdown'
 import { NameAvatar } from '@/ds/NameAvatar/NameAvatar'
 import { ReadTicks } from '@/ds/ReadTicks/ReadTicks'
 import { Campaign, ExpandMore, Mic, VolumeOff } from '@/ds/icons'
@@ -246,6 +247,7 @@ export function RoomRow({
   // CSS variables: the colours follow the light or dark scheme
   const palette = theme.vars.palette
   const isUnread = unreadCount > 0 || hasMention
+  const firstLine = preview ? firstPreviewLine(preview) : ''
   // Whether lines show under the name; the height does not depend on it
   const hasDetails =
     !isDense && (Boolean(detail ?? sender ?? preview) || Boolean(participants))
@@ -482,12 +484,9 @@ export function RoomRow({
                   {preview ? (
                     <span data-testid="room-preview">
                       {previewQuery ? (
-                        <Highlight
-                          text={preview.split('\n')[0] ?? ''}
-                          query={previewQuery}
-                        />
+                        <Highlight text={firstLine} query={previewQuery} />
                       ) : (
-                        <InlineMarkdown text={preview.split('\n')[0] ?? ''} />
+                        <InlineMarkdown text={firstLine} />
                       )}
                     </span>
                   ) : null}

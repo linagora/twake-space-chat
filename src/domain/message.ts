@@ -40,6 +40,8 @@ export interface Message {
    * cannot be read. Absent for any other message.
    */
   question?: AssistantQuestion | 'malformed'
+  /** `/me`: an action of the sender (`m.emote`). Absent for any other message. */
+  isEmote?: true
   /** Opens the thread of a call in a channel (D105). Absent for any other message. */
   isCallThreadRoot?: true
   /** Epoch milliseconds. */
@@ -60,6 +62,10 @@ export interface Message {
   sendStatus: SendStatus
 }
 
+/** An action of the sender, as it is drawn: « * alice waves ». */
+export const describeEmote = (senderName: string, text: string): string =>
+  `* ${senderName} ${text}`
+
 export type MessageNotice = 'deleted' | 'unsupported'
 
 export type SendStatus = 'sending' | 'sent' | 'failed'
@@ -79,6 +85,14 @@ export interface Reaction {
   ownReactionId: string | null
   /** Who gave it, in the order they did; the user is among them. */
   senders: readonly ReactionSender[]
+}
+
+/**
+ * An emoji without its variation selector: « 👍 » and « 👍️ » are one
+ * reaction, whoever spelled it (the picker, Element, the defaults).
+ */
+export function bareEmoji(emoji: string): string {
+  return emoji.replace(/\uFE0F/g, '')
 }
 
 export interface ReactionSender {

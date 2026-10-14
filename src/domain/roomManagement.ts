@@ -236,18 +236,21 @@ export interface SpaceChild {
   isJoined: boolean
 }
 
-/** A room of the public directory of the homeserver: anyone may join it. */
+/**
+ * A room of the public directory of the homeserver: anyone may join it, or
+ * ask to (`approval`, join rule `knock`).
+ */
 export interface PublicRoom {
   roomId: string
   name: string
   topic: string | null
   memberCount: number
+  access: 'open' | 'approval'
 }
 
 /** A Broadcast of the public directory: open, or followed on approval. */
 export interface PublicPage extends PublicRoom {
   avatarUrl: string | null
-  access: 'open' | 'approval'
 }
 
 /** Someone who asks to follow a Broadcast on approval (knock). */

@@ -18,8 +18,8 @@ interface GalleryImage {
 
 /**
  * The image viewer of a room: it steps through the images of this room only,
- * back from the latest one (the order of the Media tab). Those it knows are
- * the messages the client holds.
+ * oldest first, as an album reads: « 1 of 5 » is the oldest and → goes to the
+ * next newer one. Those it knows are the messages the client holds.
  */
 export function RoomImageViewer({
   roomId,
@@ -38,11 +38,12 @@ export function RoomImageViewer({
   const { data } = useQuery(sharedContentQuery(app, accountKey, roomId))
   const [currentId, setCurrentId] = useState(start.messageId)
   const gifsOff = useGifsOff(roomId)
-  // Newest first. The one opened is always there, even before the list is
+  // Oldest first (the Media tab lists the newest first). The one opened is always there, even before the list is
   const images: GalleryImage[] = (data?.media ?? []).filter(
     item =>
       item.attachment.kind === 'image' && !(gifsOff && isGif(item.attachment))
   )
+  images.reverse()
   if (!images.some(image => image.messageId === start.messageId)) {
     images.push(start)
   }
@@ -94,9 +95,8 @@ export function RoomImageViewer({
                 count: images.length
               }),
               // Older to the left
-              onPrevious:
-                index < images.length - 1 ? step(index + 1, 'previous') : null,
-              onNext: index > 0 ? step(index - 1, 'next') : null
+              onPrevious: index > 0 ? step(index - 1, 'previous') : null,
+              onNext: index < images.length - 1 ? step(index + 1, 'next') : null
             }
           : undefined
       }

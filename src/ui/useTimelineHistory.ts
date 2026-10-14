@@ -113,7 +113,10 @@ export function useTimelineHistory({
   const newBelow =
     leftAt < 0
       ? 0
-      : messages.slice(leftAt + 1).filter(message => !message.isOwn).length
+      : messages
+          .slice(leftAt + 1)
+          .filter(message => !message.isOwn && message.notice !== 'deleted')
+          .length
 
   // The linked message the history is read back to, until it is shown
   const focusTarget = useRef<string | null>(null)

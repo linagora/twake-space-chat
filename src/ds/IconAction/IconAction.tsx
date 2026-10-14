@@ -31,6 +31,18 @@ export function IconAction({
       // The button has its name: the tip describes, it does not name the
       // box around it
       describeChild
+      // A tip left by a focus goes with its button: a message menu closed
+      // with Escape gives the focus back to a button that then hides
+      slotProps={{
+        popper: {
+          sx: {
+            '&[data-popper-reference-hidden]': {
+              visibility: 'hidden',
+              pointerEvents: 'none'
+            }
+          }
+        }
+      }}
     >
       {/* Always in a box: a disabled button gets no pointer event, and a
           box added only then would make a new button and lose the focus */}

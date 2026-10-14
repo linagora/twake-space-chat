@@ -1,6 +1,7 @@
 import {
   type ICreateRoomStateEvent,
   MatrixError,
+  RoomEvent,
   createClient
 } from 'matrix-js-sdk'
 
@@ -452,6 +453,63 @@ describe('MatrixRoomManagement.saveAssistantAnswer (D156)', () => {
         answers: { '@bot_carol:t': { accepted: true } }
       }),
       '@bob:t'
+    )
+  })
+})
+
+describe('MatrixRoomManagement.saveJoin', () => {
+  const join = (error: MatrixError): Promise<unknown> => {
+    const fake = createClient({
+      baseUrl: 'https://matrix.twake.app',
+      userId: '@alice:t'
+    })
+    jest.spyOn(fake, 'joinRoom').mockRejectedValue(error)
+    return new MatrixRoomManagement(fake).saveJoin('!r:t')
+  }
+
+  it('reads a 403 and the 502 of an emptied room as a closed room', async () => {
+    await expect(
+      join(new MatrixError({ errcode: 'M_FORBIDDEN' }, 403))
+    ).resolves.toEqual({ ok: false, error: 'forbidden' })
+    await expect(
+      join(new MatrixError({ errcode: 'M_UNKNOWN' }, 502))
+    ).resolves.toEqual({ ok: false, error: 'not_found' })
+  })
+})
+
+describe('MatrixRoomManagement archive of a ban', () => {
+  it('keeps who banned the user and why', async () => {
+    const fake = createClient({
+      baseUrl: 'https://matrix.twake.app',
+      userId: '@bob:t'
+    })
+    const save = jest.spyOn(fake, 'setAccountData').mockResolvedValue({})
+    jest.spyOn(fake, 'getAccountData').mockReturnValue(undefined)
+    new MatrixRoomManagement(fake)
+    const member = {
+      getSender: () => '@alice:t',
+      getContent: () => ({ membership: 'ban', reason: 'Spam' })
+    }
+    const room = {
+      roomId: '!r:t',
+      name: 'Public',
+      getMember: (id: string) =>
+        id === '@bob:t' ? { events: { member } } : { name: 'Alice' }
+    }
+
+    fake.emit(RoomEvent.MyMembership, room as never, 'ban', 'join')
+    await new Promise(resolve => setTimeout(resolve, 0))
+
+    expect(save).toHaveBeenCalledWith(
+      'app.twake.chat.archived_rooms',
+      expect.objectContaining({
+        rooms: [
+          expect.objectContaining({
+            roomId: '!r:t',
+            ban: { by: 'Alice', reason: 'Spam' }
+          })
+        ]
+      })
     )
   })
 })

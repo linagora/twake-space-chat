@@ -393,14 +393,22 @@ export function InfoPanel({
         aria-labelledby={`info-tab-${shownTab}`}
       >
         {shownTab === 'members' ? (
-          <RoomMembers roomId={roomId} />
+          <RoomMembers
+            roomId={roomId}
+            spaceId={listedRoom?.parentSpaceIds[0]}
+          />
         ) : (
           <SharedContent roomId={roomId} tab={shownTab} onShown={onClose} />
         )}
       </div>
       <PageSettings roomId={roomId} />
       {/* A direct message is never left (D109) */}
-      {listedRoom?.kind === 'direct' ? null : <RoomSettings info={info} />}
+      {listedRoom?.kind === 'direct' ? null : (
+        <RoomSettings
+          info={info}
+          isOpenToAll={listedRoom?.isOpenToAll === true}
+        />
+      )}
       {isEditing ? (
         <EditRoomDialog
           info={info}

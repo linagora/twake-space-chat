@@ -162,9 +162,11 @@ test('a user saves a file of a room from its info, which says who sent it and wh
     .getByTestId('composer-file')
     .setInputFiles(new URL('../fixtures/notes.txt', import.meta.url).pathname)
   await screen.getByTestId('attachment-send').click()
-  await expect(screen.getByTestId('timeline')).toContainText('notes.txt', {
-    timeout: 30_000
-  })
+  // The chip says the size of the file too
+  await expect(screen.getByTestId('timeline')).toContainText(
+    'notes.txt · 22 byte',
+    { timeout: 30_000 }
+  )
 
   await showRoomInfo(fixtures)
   await screen.getByTestId('info-tab-files').click()
@@ -175,7 +177,7 @@ test('a user saves a file of a room from its info, which says who sent it and wh
     month: '2-digit',
     year: '2-digit'
   }).format(Date.now())
-  await expect(file).toContainText(`alice · ${today}`)
+  await expect(file).toContainText(`alice · 22 byte · ${today}`)
 
   // Nothing of the info runs past the page, which would scroll under the bar
   expect(

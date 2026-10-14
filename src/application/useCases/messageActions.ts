@@ -5,7 +5,7 @@ import {
   type SendMessageError
 } from '@/application/ports/ChatRepository'
 import { type MessageSender } from '@/application/ports/MessageSender'
-import { type Reaction } from '@/domain/message'
+import { bareEmoji, type Reaction } from '@/domain/message'
 import { type Result } from '@/domain/result'
 import { nonBlank } from '@/domain/text'
 
@@ -123,8 +123,11 @@ export function makeToggleReaction(deps: {
   const { messageSender, analytics } = deps
 
   return (roomId, messageId, key, current, input) => {
-    const ownReactionId =
-      current.find(reaction => reaction.key === key)?.ownReactionId ?? null
+    // The chip already there, whichever way its emoji is spelled
+    const same = current.find(
+      reaction => bareEmoji(reaction.key) === bareEmoji(key)
+    )
+    const ownReactionId = same?.ownReactionId ?? null
     return tracked(
       analytics,
       {
@@ -136,7 +139,7 @@ export function makeToggleReaction(deps: {
       () =>
         ownReactionId
           ? messageSender.saveRedaction(roomId, ownReactionId)
-          : messageSender.saveReaction(roomId, messageId, key),
+          : messageSender.saveReaction(roomId, messageId, same?.key ?? key),
       errorCode => ({ name: 'reaction_toggle_failed', roomId, errorCode }),
       () => ({ name: 'reaction_toggle_succeeded', roomId })
     )

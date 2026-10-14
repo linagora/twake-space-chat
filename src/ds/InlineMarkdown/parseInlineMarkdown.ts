@@ -57,3 +57,8 @@ export function parseInlineMarkdown(text: string): InlineRun[] {
     .filter(row => row !== '')
   return parse(lines.join('\n'), {})
 }
+
+/** The first line of a preview that is no code fence (« ``` » opens a block). */
+export function firstPreviewLine(text: string): string {
+  return text.split('\n').find(row => !row.startsWith('```')) ?? ''
+}

@@ -141,7 +141,11 @@ export function RoomRowMenu({
       <ConfirmDialog
         open={isLeaving}
         title={t('settings.leaveTitle', { name: entry.room.name })}
-        text={t('settings.leaveText')}
+        text={t(
+          entry.room.isOpenToAll
+            ? 'settings.leaveTextOpen'
+            : 'settings.leaveText'
+        )}
         confirmLabel={t('settings.leave')}
         onClose={() => {
           setIsLeaving(false)

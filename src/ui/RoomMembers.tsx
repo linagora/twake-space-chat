@@ -100,7 +100,14 @@ function MemberName({ member }: { member: RoomMemberDetail }): ReactElement {
  * The members of a room, as the Flutter Twake Chat: « Add members » first,
  * then each one with their Matrix id and role; remove by rights.
  */
-export function RoomMembers({ roomId }: { roomId: string }): ReactElement {
+export function RoomMembers({
+  roomId,
+  spaceId
+}: {
+  roomId: string
+  /** The space of the room, whose members « Add members » offers. */
+  spaceId?: string
+}): ReactElement {
   const assistant = useIsMyAssistant()
   const { t } = useI18n()
   const { app, accountKey, userId } = useChatApp()
@@ -109,6 +116,8 @@ export function RoomMembers({ roomId }: { roomId: string }): ReactElement {
   const [transferring, setTransferring] = useState<RoomMemberDetail | null>(
     null
   )
+  // Granting the highest role asks first: only a creator of the room can take it back
+  const [promoting, setPromoting] = useState<RoomMemberDetail | null>(null)
   const [banning, setBanning] = useState<RoomMemberDetail | null>(null)
   const [menu, setMenu] = useState<{
     anchor: HTMLElement
@@ -309,6 +318,10 @@ export function RoomMembers({ roomId }: { roomId: string }): ReactElement {
                   const target = menu.member
                   setMenu(null)
                   setProblem(null)
+                  if (role === 'admin') {
+                    setPromoting(target)
+                    return
+                  }
                   void app.members
                     .setMemberRole(roomId, target.userId, role, 'pointer')
                     .then(report)
@@ -405,6 +418,7 @@ export function RoomMembers({ roomId }: { roomId: string }): ReactElement {
       {isAdding ? (
         <AddMembersDialog
           roomId={roomId}
+          spaceId={spaceId}
           memberIds={new Set(members.map(member => member.userId))}
           onClose={() => {
             setIsAdding(false)
@@ -412,6 +426,27 @@ export function RoomMembers({ roomId }: { roomId: string }): ReactElement {
           onInvited={refresh}
         />
       ) : null}
+      <ConfirmDialog
+        open={promoting !== null}
+        title={t('members.makeOwnerTitle', { name: promoting?.name ?? '' })}
+        text={t(
+          members.find(member => member.userId === userId)?.isCreator
+            ? 'members.makeOwnerText'
+            : 'members.makeOwnerTextShared',
+          { name: promoting?.name ?? '' }
+        )}
+        confirmLabel={t('members.makeAdmin')}
+        onClose={() => {
+          setPromoting(null)
+        }}
+        onConfirm={() => {
+          const target = promoting
+          if (!target) return
+          void app.members
+            .setMemberRole(roomId, target.userId, 'admin', 'pointer')
+            .then(report)
+        }}
+      />
       <ConfirmDialog
         open={transferring !== null}
         title={t('members.transferTitle', { name: transferring?.name ?? '' })}
