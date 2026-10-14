@@ -226,6 +226,10 @@ test(
     await showRoomInfo(fixtures)
     const request = screen.getByTestId('follow-request')
     await expect(request).toContainText('@bob:localhost', { timeout: 30_000 })
+    // No public page, so no cover or colour to style it
+    await expect(screen.getByTestId('page-settings')).toBeVisible()
+    await expect(screen.getByTestId('page-cover')).toHaveCount(0)
+    await expect(screen.getByTestId('page-color')).toHaveCount(0)
     await request.getByTestId('invite-accept').click()
     await expect
       .poll(() => bobMembership(roomId), { timeout: 30_000 })
