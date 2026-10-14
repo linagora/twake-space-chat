@@ -450,7 +450,8 @@
     "privateReceiptsHelp": "Others no longer see when you have read their messages.",
     "contactSupport": "Contact support",
     "contactSupportFailed": "Support could not be reached. Try again.",
-    "leaveTextOpen": "You can join it again at any time: it is open to anyone."
+    "leaveTextOpen": "You can join it again at any time: it is open to anyone.",
+    "leaveTextLast": "You are the last member: nobody will be able to join this room again."
   },
   "space": {
     "public": "Public space",

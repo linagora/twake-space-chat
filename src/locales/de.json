@@ -450,7 +450,8 @@
     "privateReceiptsHelp": "Andere sehen nicht mehr, wann Sie ihre Nachrichten gelesen haben.",
     "contactSupport": "Support kontaktieren",
     "contactSupportFailed": "Der Support war nicht erreichbar. Versuchen Sie es erneut.",
-    "leaveTextOpen": "Sie können jederzeit wieder beitreten: Er ist für alle offen."
+    "leaveTextOpen": "Sie können jederzeit wieder beitreten: Er ist für alle offen.",
+    "leaveTextLast": "Sie sind das letzte Mitglied: Niemand kann diesem Raum danach noch beitreten."
   },
   "space": {
     "public": "Öffentlicher Space",

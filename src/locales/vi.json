@@ -450,7 +450,8 @@
     "privateReceiptsHelp": "Người khác không còn thấy khi bạn đã đọc tin nhắn của họ.",
     "contactSupport": "Liên hệ hỗ trợ",
     "contactSupportFailed": "Không thể liên hệ hỗ trợ. Hãy thử lại.",
-    "leaveTextOpen": "Bạn có thể tham gia lại bất cứ lúc nào: phòng mở cho mọi người."
+    "leaveTextOpen": "Bạn có thể tham gia lại bất cứ lúc nào: phòng mở cho mọi người.",
+    "leaveTextLast": "Bạn là thành viên cuối cùng: sẽ không ai có thể tham gia lại phòng này."
   },
   "space": {
     "public": "Không gian công khai",

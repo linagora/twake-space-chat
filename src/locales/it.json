@@ -450,7 +450,8 @@
     "privateReceiptsHelp": "Gli altri non vedono più quando hai letto i loro messaggi.",
     "contactSupport": "Contatta l'assistenza",
     "contactSupportFailed": "Impossibile contattare l'assistenza. Riprova.",
-    "leaveTextOpen": "Potrai rientrare in qualsiasi momento: è aperta a tutti."
+    "leaveTextOpen": "Potrai rientrare in qualsiasi momento: è aperta a tutti.",
+    "leaveTextLast": "Sei l'ultimo membro: nessuno potrà più entrare in questa stanza."
   },
   "space": {
     "public": "Spazio pubblico",

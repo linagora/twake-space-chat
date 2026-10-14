@@ -450,7 +450,8 @@
     "privateReceiptsHelp": "Los demás ya no ven cuándo has leído sus mensajes.",
     "contactSupport": "Contactar con el soporte",
     "contactSupportFailed": "No se pudo contactar con el soporte. Inténtelo de nuevo.",
-    "leaveTextOpen": "Podrás volver a unirte cuando quieras: está abierta a todos."
+    "leaveTextOpen": "Podrás volver a unirte cuando quieras: está abierta a todos.",
+    "leaveTextLast": "Eres el último miembro: nadie podrá volver a unirse a esta sala."
   },
   "space": {
     "public": "Espacio público",

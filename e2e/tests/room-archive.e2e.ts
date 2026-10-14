@@ -4,9 +4,10 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { signIn } from './flows'
+import { openRoom, showRoomInfo, signIn } from './flows'
 import {
   alicePublicRoom,
+  alicePublicRoomAlone,
   bobKicksAlice,
   bobRoomAliceJoined,
   createRoomAlone
@@ -99,6 +100,21 @@ test('the leave dialog of a public room says it can be joined again, a private o
     'You need a new invitation to come back to this room.',
     { timeout: 30_000 }
   )
+})
+
+test('the last member leaving a public room is warned nobody can join it again', async fixtures => {
+  const { screen } = fixtures
+  const name = `Last public ${String(Date.now())}`
+  await alicePublicRoomAlone(name)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await showRoomInfo(fixtures)
+  await screen.getByTestId('leave-room').click()
+  const dialog = screen.getByRole('dialog')
+  await expect(dialog).toContainText('You are the last member', {
+    timeout: 30_000
+  })
+  await expect(dialog).not.toContainText('join it again')
 })
 
 test('a room the owner removes the user from is in the archive', async fixtures => {

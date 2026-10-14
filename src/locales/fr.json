@@ -450,7 +450,8 @@
     "privateReceiptsHelp": "Les autres ne voient plus quand vous avez lu leurs messages.",
     "contactSupport": "Contacter le support",
     "contactSupportFailed": "Le support est injoignable. Réessayez.",
-    "leaveTextOpen": "Vous pourrez le rejoindre à tout moment : il est ouvert à tous."
+    "leaveTextOpen": "Vous pourrez le rejoindre à tout moment : il est ouvert à tous.",
+    "leaveTextLast": "Vous êtes le dernier membre : plus personne ne pourra rejoindre ce salon."
   },
   "space": {
     "public": "Espace public",
