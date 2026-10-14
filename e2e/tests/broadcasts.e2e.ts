@@ -235,3 +235,34 @@ test(
     })
   }
 )
+
+test(
+  'the « address is taken » alert goes with the address field',
+  { timeout: 300_000 },
+  async fixtures => {
+    const { screen } = fixtures
+    const name = `Twin address ${String(Date.now())}`
+    await signIn(fixtures, 'alice')
+
+    const submit = async (): Promise<void> => {
+      await screen.getByTestId('create-room').click()
+      await screen.getByTestId('create-page').click()
+      await screen.getByTestId('create-name').fill(name)
+    }
+    await submit()
+    await screen.getByTestId('create-submit').click()
+    await expect(screen.getByTestId('create-submit')).toHaveCount(0, {
+      timeout: 30_000
+    })
+
+    // Same name, so same address
+    await submit()
+    await screen.getByTestId('create-submit').click()
+    const alert = screen.getByRole('alert').filter({ hasText: 'taken' })
+    await expect(alert).toBeVisible({ timeout: 30_000 })
+    await screen.getByRole('combobox', { name: 'Who can follow' }).click()
+    await screen.getByTestId('page-access-approval').click()
+    await expect(screen.getByTestId('create-page-address')).toHaveCount(0)
+    await expect(alert).toHaveCount(0)
+  }
+)
