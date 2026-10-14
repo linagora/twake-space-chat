@@ -36,7 +36,7 @@ test('a user follows a thread of others, mutes it, then unfollows it', async fix
   await expect(card).toHaveCount(0)
 
   // The activity view takes the place of the room list: back to the rooms
-  await screen.getByTestId('rail-discussions').click()
+  await screen.getByTestId('nav-chat').click()
   await openRoom(fixtures, room)
   await screen
     .getByTestId('timeline')

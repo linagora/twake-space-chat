@@ -19,7 +19,7 @@ test('the chips filter the activity, and Mark all read empties Unread', async fi
   await bobMentionsAlice(roomId, `alice, look ${stamp}`)
   await signIn(fixtures)
 
-  await screen.getByTestId('open-activity').click()
+  await screen.getByTestId('nav-activity').click()
   const mention = screen
     .getByTestId('activity-mention')
     .filter({ hasText: stamp })
