@@ -594,3 +594,22 @@ test('a /me is drawn as an action, in the timeline and in the room list', async 
     .poll(() => bobReadsLastContent(roomId), { timeout: 15_000 })
     .toMatchObject({ msgtype: 'm.emote', body: `waves ${stamp}` })
 })
+
+test('the pinned banner and list show a formatted message as plain text', async fixtures => {
+  const { screen } = fixtures
+  const name = `PinMd ${String(Date.now())}`
+  await createRoom(name, '_alpha_ beta **gamma**')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const message = screen.getByTestId('message').filter({ hasText: 'gamma' })
+  await expect(message).toBeVisible({ timeout: 30_000 })
+  await message.getByTestId('message-hover').hover()
+  await message.getByTestId('message-more').click()
+  await screen.getByTestId('message-pin').click()
+  const banner = screen.getByTestId('pinned-banner')
+  await expect(banner).toContainText('alpha beta gamma')
+  await screen.getByTestId('pinned-list').click()
+  await expect(screen.getByTestId('pinned-list-item')).toContainText(
+    'alpha beta gamma'
+  )
+})

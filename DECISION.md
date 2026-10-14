@@ -3451,7 +3451,41 @@ Found by the automated QA (label `ai-driven-qa`), each checked in the code.
 - **Inside Twake Space, the bubble of someone else has a line** (#373,
   completes D158): it is the paper of the page, as its tiles and cards.
 
-## Dxxx. The composer as in the Figma mockups (asked by Clément, Figma mockups, 2026-10-14; updates D167)
+## D180. The second QA run: calls on the test stack, leaving, reading offline (issues #381 to #392, 2026-10-14)
+
+Found by the automated QA (label `ai-driven-qa`), on the QA environment of
+`scripts/qa-environment`; each checked in the code.
+
+- **Meet shares the network of Synapse on the test stack** (#381, follows
+  ToM-Server#28). ToM now gives the browsers the LiveKit url of Meet, which
+  was `http://synapse:7880`: Meet uses `http://127.0.0.1:7880`, LiveKit for
+  Meet and for the browsers alike. The CI builds Meet from the branch of
+  linto-ai/meet#6, as the QA environment does. On a tenant, Meet's
+  `LIVEKIT_API_URL` is the one the browsers reach (`docs/deploy-calls.md`).
+- **The last member of a public room is told no one can join it again**
+  (#386, corrects D176): Synapse cannot join a room nobody is in. Its info
+  and the menu of its row both say it (`Room.isAlone`, from `joined_count`).
+- **A member made read-only reads « You can read this conversation but not
+  post in it. »** (#389): « Only moderators can post » stays for a broadcast.
+- **The address error goes with the address** when « Who can follow »
+  changes (#390, completes D177).
+- **No cover nor colour without a public page** (#382, follows D178).
+- **The reactions of an ignored person are hidden** wherever a message
+  shows (#384, completes D175).
+- **A profile reads the person again when it opens** (#388): nothing
+  announces the e-mail and phone a person starts sharing.
+- **The arrows of the image viewer stay focusable at an end** (#385,
+  `aria-disabled`): a disabled button dropped the focus out of the dialog,
+  and Escape no longer closed it.
+- **« ```code » then Enter keeps the code** in the code card (#383).
+- **Pinned previews show the text, not its Markdown** (#392), as the row of
+  a room.
+- **« 144 bytes »**: the plural of a size under 1 kB comes from Intl (#391).
+- **The room list, a conversation and a thread are read while offline**
+  (#387): they read the client as synced, with no network; a paused read hid
+  the message just sent until the connection was back.
+
+## D181. The composer as in the Figma mockups (asked by Clément, Figma mockups, 2026-10-14; updates D167)
 
 - The field is one pill: « + » (the menu « Add »: computer, Twake Drive,
   poll) on the left, the placeholder « Message », then GIF and emoji on the

@@ -200,6 +200,7 @@
     "searchNewer": "Neuerer Treffer",
     "searchClose": "Suche schließen",
     "cannotPost": "Nur Moderatoren können in diesem Raum schreiben.",
+    "cannotPostAlone": "Sie können diese Unterhaltung lesen, aber nicht darin schreiben.",
     "startThread": "Thread starten",
     "noMessagesHint": "Senden Sie eine Nachricht oder tippen Sie auf die Begrüßung",
     "pinned": "Angeheftete Nachricht",
@@ -450,7 +451,8 @@
     "privateReceiptsHelp": "Andere sehen nicht mehr, wann Sie ihre Nachrichten gelesen haben.",
     "contactSupport": "Support kontaktieren",
     "contactSupportFailed": "Der Support war nicht erreichbar. Versuchen Sie es erneut.",
-    "leaveTextOpen": "Sie können jederzeit wieder beitreten: Er ist für alle offen."
+    "leaveTextOpen": "Sie können jederzeit wieder beitreten: Er ist für alle offen.",
+    "leaveTextLast": "Sie sind das letzte Mitglied: Niemand kann diesem Raum danach noch beitreten."
   },
   "space": {
     "public": "Öffentlicher Space",

@@ -9,6 +9,8 @@ import {
   ListItemText
 } from '@linagora/twake-mui'
 
+import { InlineMarkdown } from '@/ds/InlineMarkdown/InlineMarkdown'
+import { firstPreviewLine } from '@/ds/InlineMarkdown/parseInlineMarkdown'
 import { SectionTitle } from '@/ds/SectionTitle/SectionTitle'
 
 import { useChatApp } from './chatAppContext'
@@ -47,7 +49,11 @@ export function PinnedMessages({
               }}
             >
               <ListItemText
-                primary={message.attachment?.name ?? message.text}
+                primary={
+                  message.attachment?.name ?? (
+                    <InlineMarkdown text={firstPreviewLine(message.text)} />
+                  )
+                }
                 secondary={message.senderName}
                 slotProps={{ primary: { noWrap: true } }}
               />

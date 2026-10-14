@@ -1,6 +1,6 @@
 // Local design system: the message composer, as in the mockups: a pill with
 // « + » (attach) on the left, GIF and emoji on the right, and a round button
-// beside it: the microphone while empty, Send once there is text (Dxxx). Candidate
+// beside it: the microphone while empty, Send once there is text (D181). Candidate
 // for twake-ui.
 import {
   useEffect,
@@ -357,7 +357,9 @@ export function Composer({
       (text[caret] ?? '\n') === '\n'
     ) {
       event.preventDefault()
-      openCard(fence.index + (fence[1] ?? '').length, caret, '')
+      // what follows the fence on its line is the code, not a language tag
+      const start = fence.index + (fence[1] ?? '').length
+      openCard(start, caret, text.slice(start + 3, caret))
       return
     }
     // Shift+Enter makes a new line, and so does Enter inside a ``` block
