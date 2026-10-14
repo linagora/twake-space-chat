@@ -153,7 +153,7 @@ test('with a Twake platform, the bar of the platform frames the chat and logs ou
   await expect(screen.getByTestId('sign-in')).toBeVisible({ timeout: 30_000 })
 })
 
-// The bottom bar under the room list (Dxxx): Contacts, Chat, Activity, Settings
+// The bottom bar under the room list (D182): Contacts, Chat, Activity, Settings
 test('the bottom bar moves between Contacts, Activity, Settings and Chat', async fixtures => {
   const { screen } = fixtures
   await signIn(fixtures)

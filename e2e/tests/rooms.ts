@@ -159,6 +159,19 @@ export async function alicePublicRoom(name: string): Promise<string> {
   return roomId
 }
 
+/** A public room that only alice is in. */
+export async function alicePublicRoomAlone(name: string): Promise<string> {
+  const alice = await login('alice')
+  const roomId = (
+    await call('POST', '/_matrix/client/v3/createRoom', alice, {
+      name,
+      preset: 'public_chat'
+    })
+  ).room_id as string
+  await send(alice, roomId, 'Hello')
+  return roomId
+}
+
 /** The names of the rooms of the public directory matching `term`. */
 export async function publicRoomNames(term: string): Promise<string[]> {
   const bob = await login('bob')
@@ -416,7 +429,9 @@ export async function bobVotes(
 }
 
 /** Bob lets anyone see his e-mail address in ToM, as his settings would. */
-export async function bobShowsHisEmail(): Promise<void> {
+export async function bobShowsHisEmail(
+  visibility: 'private' | 'public' = 'public'
+): Promise<void> {
   const response = await fetch(
     `http://127.0.0.1:3001/_twake/v1/user_info/${encodeURIComponent('@bob:localhost')}/visibility`,
     {
@@ -425,7 +440,10 @@ export async function bobShowsHisEmail(): Promise<void> {
         'content-type': 'application/json',
         authorization: `Bearer ${await login('bob')}`
       },
-      body: JSON.stringify({ visibility: 'public', visible_fields: ['email'] })
+      body: JSON.stringify({
+        visibility,
+        visible_fields: visibility === 'public' ? ['email'] : []
+      })
     }
   )
   if (!response.ok) throw new Error(`visibility ${String(response.status)}`)
@@ -473,6 +491,22 @@ export async function bobSays(
 /** Alice writes in the room; the id of her message. */
 export async function aliceSays(roomId: string, text: string): Promise<string> {
   return send(await login('alice'), roomId, text)
+}
+
+/** The stranger of `createRoomWithStranger` reacts to a message. */
+export async function strangerReacts(
+  strangerId: string,
+  roomId: string,
+  eventId: string,
+  key: string
+): Promise<void> {
+  sequence += 1
+  await call(
+    'PUT',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/send/m.reaction/e2e${String(Date.now())}${String(sequence)}`,
+    await login(strangerId.slice(1).split(':')[0]),
+    { 'm.relates_to': { rel_type: 'm.annotation', event_id: eventId, key } }
+  )
 }
 
 /** Alice, who created the room, pins these messages. */

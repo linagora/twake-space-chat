@@ -143,7 +143,9 @@ export function RoomRowMenu({
         title={t('settings.leaveTitle', { name: entry.room.name })}
         text={t(
           entry.room.isOpenToAll
-            ? 'settings.leaveTextOpen'
+            ? entry.room.isAlone
+              ? 'settings.leaveTextLast'
+              : 'settings.leaveTextOpen'
             : 'settings.leaveText'
         )}
         confirmLabel={t('settings.leave')}

@@ -45,12 +45,12 @@ import {
   ignoredUsersQuery,
   membersQuery,
   permissionsQuery,
+  personQuery,
   refreshAccount,
   roomListQuery
 } from './queries'
 import { useI18n } from './useI18n'
 import { useMyBot, useIsMyAssistant } from './useMyBot'
-import { usePerson } from './usePerson'
 import { useSidePaneLevel } from './useSidePaneLevel'
 import { usePresenceText, useStatus } from './useStatus'
 
@@ -97,7 +97,13 @@ export function ProfilePanel({
   const isDirect =
     rooms?.find(entry => entry.room.id === roomId)?.room.kind === 'direct'
   // ToM knows the e-mail and the phone; Matrix does not
-  const person = usePerson(userId)
+  // Read again each time the profile opens: the person may have shared the
+  // e-mail and phone since (nothing announces it)
+  const person =
+    useQuery({
+      ...personQuery(app, accountKey, userId),
+      staleTime: 0
+    }).data ?? null
   const { data: needsApproval = false } = useQuery({
     queryKey: ['identity', accountKey, userId],
     queryFn: () => app.encryption.fetchIdentityNeedsApproval(userId)

@@ -1216,6 +1216,27 @@ test('a user opens the profile of an author, mentions them and writes to them', 
   await expect(screen.getByTestId('profile-message')).toHaveCount(0)
 })
 
+test('the profile of a person shows the e-mail they shared since it was last opened', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Shared later ${stamp}`, 'Who wants coffee?')
+  await bobShowsHisEmail('private')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Shared later ${stamp}`)
+  const open = screen.getByRole('button', { name: 'View the profile of bob' })
+  await open.first().click()
+  const panel = screen.getByTestId('profile-panel')
+  await expect(panel).toContainText('@bob:localhost')
+  await expect(panel.getByTestId('profile-email')).toHaveCount(0)
+
+  await bobShowsHisEmail()
+  await panel.getByRole('button', { name: 'Close' }).click()
+  await open.first().click()
+  await expect(screen.getByTestId('profile-email')).toBeVisible({
+    timeout: 30_000
+  })
+})
+
 test('a user sees their devices, this one verified, and which can be verified', async fixtures => {
   const { screen } = fixtures
   const deviceId = await newAliceDevice()

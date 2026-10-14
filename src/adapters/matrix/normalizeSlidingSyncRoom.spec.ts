@@ -125,6 +125,20 @@ describe('normalizeSlidingSyncRoom', () => {
     expect(next.room.createdAt).toBe(1_791_460_800_000)
   })
 
+  it('knows a room the user is alone in, and keeps it between responses', () => {
+    const first = normalizeSlidingSyncRoom(ROOM_ID, {
+      ...makeRoomData(),
+      joined_count: 1
+    })
+    expect(first.room.isAlone).toBe(true)
+    expect(
+      normalizeSlidingSyncRoom(ROOM_ID, { name: 'Lounge' }, first).room.isAlone
+    ).toBe(true)
+    expect(
+      normalizeSlidingSyncRoom(ROOM_ID, { joined_count: 2 }, first).room.isAlone
+    ).toBeUndefined()
+  })
+
   it('knows an encrypted room, and keeps it between responses', () => {
     const first = normalizeSlidingSyncRoom(
       ROOM_ID,
