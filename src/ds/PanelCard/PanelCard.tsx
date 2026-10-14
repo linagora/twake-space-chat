@@ -13,7 +13,7 @@ import {
 
 export interface PanelSection {
   title: string
-  /** Before the title and content, in the margin (Contact info, Dxxx). */
+  /** Before the title and content, in the margin (Contact info, D188). */
   icon?: ReactNode
   content: ReactNode
   /** A control beside the content (copy button). */

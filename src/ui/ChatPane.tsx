@@ -36,11 +36,17 @@ import { AssistantPrivacyDialog } from './AssistantPrivacyDialog'
 import { AssistantRequestCard } from './AssistantRequestCard'
 import { BackToList, ListFoldButton } from './BackToList'
 import { ConversationComposer } from './ConversationComposer'
+import {
+  AddContactBanner,
+  UnavailableNotice,
+  UnblockBar
+} from './DirectBanners'
 import { MessageRun } from './MessageRun'
 import { MessageSelectionBar } from './MessageSelectionBar'
 import { PersonAvatar } from './PersonAvatar'
 import { PinnedBar } from './PinnedBar'
 import { PollDialog } from './PollDialog'
+import { RoomHeaderMenu } from './RoomHeaderMenu'
 import { RoomReplaced } from './RoomReplaced'
 import { RoomUnavailable } from './RoomUnavailable'
 import { SpaceLanding } from './SpaceLanding'
@@ -56,6 +62,7 @@ import {
   archiveQuery,
   chatKeys,
   chatViewQuery,
+  ignoredUsersQuery,
   membersQuery,
   permissionsQuery,
   roomListQuery
@@ -110,7 +117,7 @@ export function ChatPane({
   onOpenThread: (threadId: string) => void
   onOpenProfile: (
     userId: string,
-    source: 'author' | 'mention' | 'warning'
+    source: 'author' | 'mention' | 'warning' | 'header_menu'
   ) => void
   /** The message a link points to (`?event=`): scrolled to and highlighted. */
   focusEventId: string | null
@@ -175,7 +182,7 @@ export function ChatPane({
   // An empty broadcast channel invites its followers (members not offered)
   const isBroadcast = listedRoom?.kind === 'broadcast'
   const publicLink = usePublicLink(roomId)
-  const { data: roomMembers = [] } = useQuery({
+  const { data: roomMembers = [], isSuccess: hasMembers } = useQuery({
     ...membersQuery(app, accountKey, roomId),
     enabled: isDirect || isBroadcast || listed?.room.isEncrypted === true
   })
@@ -186,6 +193,18 @@ export function ChatPane({
         member => member.userId !== ownUserId && !member.isInvited
       )?.userId ?? null)
     : null
+  // A blocked person: the composer gives way to « Unblock user » (D186)
+  const { data: ignoredUsers = [] } = useQuery(
+    ignoredUsersQuery(app, accountKey)
+  )
+  const isPeerBlocked = peerId !== null && ignoredUsers.includes(peerId)
+  // Nobody else in a direct message: the other left, as Synapse makes a
+  // deactivated account do (D186)
+  const isPeerGone =
+    isDirect &&
+    hasMembers &&
+    roomMembers.some(member => member.userId === ownUserId) &&
+    !roomMembers.some(member => member.userId !== ownUserId)
   const peerStatus = useStatus(peerId)
   const peerPresence = usePresenceText(peerId)
   const [problem, setProblem] = useState<string | null>(null)
@@ -430,7 +449,7 @@ export function ChatPane({
           <PersonAvatar
             name={view.info.name}
             mxcUrl={view.info.avatarUrl}
-            size={40}
+            size={32}
             isAssistant={assistant.isRoom(roomId)}
           />
         ) : null
@@ -467,20 +486,11 @@ export function ChatPane({
       }
       actions={
         <>
-          {isEmbedded ? null : (
-            <IconAction
-              label={t('info.search')}
-              data-testid="header-search"
-              onClick={onSearch}
-            >
-              <Icon icon={Magnifier} />
-            </IconAction>
-          )}
-          {/* Invited by choice, after a warning (D128) */}
+          {/* Invited by choice, after a warning (D128): the sparkle of the
+              mockup */}
           {canInviteAssistant ? (
-            <Button
-              size="small"
-              startIcon={<Icon icon={Assistant} />}
+            <IconAction
+              label={t('chat.inviteAssistant')}
               data-testid="header-invite-assistant"
               onClick={() => {
                 app.tracking.trackUiAction({
@@ -491,26 +501,53 @@ export function ChatPane({
                 setIsAssistantPrivacyOpen(true)
               }}
             >
-              {t('chat.inviteAssistant')}
-            </Button>
+              <Icon icon={Assistant} />
+            </IconAction>
           ) : null}
           {isAssistantPending ? (
-            <Button
-              size="small"
+            <IconAction
+              label={t('chat.assistantConsent.pending')}
               disabled
-              startIcon={<Icon icon={Assistant} />}
               data-testid="header-assistant-pending"
             >
-              {t('chat.assistantConsent.pending')}
-            </Button>
+              <Icon icon={Assistant} />
+            </IconAction>
           ) : null}
-          {/* The assistant takes no call */}
+          {isEmbedded ? null : (
+            <IconAction
+              label={t('info.search')}
+              data-testid="header-search"
+              onClick={onSearch}
+            >
+              <Icon icon={Magnifier} />
+            </IconAction>
+          )}
+          {/* The assistant takes no call. Outside the frame the call starts
+              from the « … » menu: the button stays for a call to join */}
           {assistant.isRoom(roomId) ? null : (
             <CallButton
               roomId={roomId}
               isDirect={isDirect}
               isButtonHidden={isEmbedded}
-              mayStart={mayPost}
+              mayStart={isEmbedded ? mayPost : false}
+            />
+          )}
+          {isEmbedded || !view ? null : (
+            <RoomHeaderMenu
+              roomId={roomId}
+              isDirect={isDirect}
+              peerId={peerId}
+              name={view.info.name}
+              notificationLevel={view.info.notificationLevel}
+              canCall={!assistant.isRoom(roomId) && !isLanding}
+              mayStartCall={mayPost}
+              isEncrypted={listedRoom?.isEncrypted === true}
+              onOpenInfo={() => {
+                if (!isInfoOpen) onToggleInfo()
+              }}
+              onOpenProfile={userId => {
+                onOpenProfile(userId, 'header_menu')
+              }}
             />
           )}
           {/* Inside Twake Space the header has no title to press */}
@@ -549,6 +586,15 @@ export function ChatPane({
           members={roomMembers}
           myBotId={myBot?.userId ?? null}
         />
+      ) : null}
+      {isDirect &&
+      peerId !== null &&
+      peerId !== ownUserId &&
+      !isEmbedded &&
+      !isPeerBlocked &&
+      !assistant.isRoom(roomId) &&
+      view ? (
+        <AddContactBanner userId={peerId} name={view.info.name} />
       ) : null}
       <PinnedBar roomId={roomId} />
       <OngoingCallBanner roomId={roomId} isDirect={isDirect} />
@@ -752,8 +798,7 @@ export function ChatPane({
                   />
                 ) : (
                   <EmptyConversation
-                    title={t('chat.noMessages')}
-                    hint={t('chat.noMessagesHint')}
+                    title={t('header.congrats')}
                     onClick={focusComposer}
                   />
                 )
@@ -835,7 +880,11 @@ export function ChatPane({
                 {problem}
               </Alert>
             ) : null}
-            {mayPost && voice.recorder ? (
+            {isPeerGone && view ? (
+              <UnavailableNotice />
+            ) : isPeerBlocked && view ? (
+              <UnblockBar userId={peerId} name={view.info.name} />
+            ) : mayPost && voice.recorder ? (
               voice.recorder
             ) : mayPost ? (
               <ConversationComposer

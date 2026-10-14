@@ -10,7 +10,7 @@ import { useI18n } from './useI18n'
 import { usePerson } from './usePerson'
 
 /**
- * The white card of a person (Contact info, Dxxx): Matrix id, phone and
+ * The white card of a person (Contact info, D188): Matrix id, phone and
  * e-mail (what ToM knows), each with its copy button, then `children` rows
  * (`PanelAction`).
  */

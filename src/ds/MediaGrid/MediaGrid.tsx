@@ -1,5 +1,5 @@
 // Local design system: the media of a room, square tiles edge to edge, three
-// a row (Contact info mockup, Dxxx). A press opens the message of the media.
+// a row (Contact info mockup, D188). A press opens the message of the media.
 // Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 

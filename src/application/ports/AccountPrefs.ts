@@ -1,3 +1,4 @@
+import { type DeletedChats } from '@/domain/deletedChats'
 import { type Result } from '@/domain/result'
 import { type SavedMessage } from '@/domain/savedMessages'
 import { type ThreadFollow, type ThreadPref } from '@/domain/threadFollow'
@@ -26,4 +27,11 @@ export interface AccountPrefs {
   /** Read receipts sent as private (`m.read.private`): nobody sees them. */
   fetchPrivateReceipts(): Promise<boolean>
   savePrivateReceipts(isPrivate: boolean): Promise<Result<RoomRequestError>>
+  /** The chats the user deleted for themselves, by room (D186). */
+  fetchDeletedChats(): Promise<DeletedChats>
+  /** Hides the history of the room up to `beforeTs`, and the room until a newer message. */
+  saveDeletedChat(
+    roomId: string,
+    beforeTs: number
+  ): Promise<Result<RoomRequestError>>
 }

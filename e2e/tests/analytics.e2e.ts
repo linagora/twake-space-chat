@@ -131,9 +131,7 @@ test('nothing is sent before the user says yes; then batches of the catalogue on
   expect(batches).toEqual([])
   await screen.getByTestId('analytics-accept').click()
   await expect(screen.getByTestId('consent-bar')).toHaveCount(0)
-  await screen
-    .getByPlaceholder('Search a conversation or a contact')
-    .fill('no-such-room')
+  await screen.getByTestId('room-list-search').fill('no-such-room')
 
   // Within the few seconds of a batch
   await expect

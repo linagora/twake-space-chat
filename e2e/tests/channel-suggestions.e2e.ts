@@ -135,6 +135,7 @@ test('a new group outside any space gets the listener too (D102)', async fixture
 
   await screen.getByTestId('create-room').click()
   await screen.getByTestId('create-group').click()
+  await screen.getByTestId('create-group-next').click()
   await screen.getByTestId('create-name').fill(name)
   await screen.getByTestId('create-submit').click()
   await expect(screen.getByRole('heading', { level: 1, name })).toBeVisible({

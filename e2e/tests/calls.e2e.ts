@@ -3,7 +3,7 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { bobJoinsTheCall } from './callBob'
-import { signIn } from './flows'
+import { signIn, startCall } from './flows'
 import { bobRoomAliceReadOnly, createRoom, putInSpace } from './rooms'
 
 // The calls through ToM and Meet (DECISION.md D30): the call itself (ring,
@@ -524,10 +524,10 @@ describe('calls', { serial: true }, () => {
       // Rings of the earlier tests may still last: declined first
       await declineRing(screen, false)
       // The cross closes the dialog without a call
-      await screen.getByTestId('start-call').click()
+      await startCall(fixtures)
       await screen.getByTestId('call-dialog-close').click()
       await expect(screen.getByTestId('join-call')).toHaveCount(0)
-      await screen.getByTestId('start-call').click()
+      await startCall(fixtures)
       // Whoever starts the call chooses: here, in the clear. A red notice
       // says what « Encrypt the call » would take away
       await expect(screen.getByTestId('call-encrypted-warning')).toContainText(
@@ -584,7 +584,7 @@ describe('calls', { serial: true }, () => {
       await aliceSignedIn(fixtures)
       await app.open(`/rooms/${encodeURIComponent(roomId)}`)
       // Alice starts the call: no one in it yet
-      await screen.getByTestId('start-call').click({ timeout: 30_000 })
+      await startCall(fixtures)
       await screen.getByTestId('join-call').click()
       await expect(screen.getByTestId('call-stage')).toBeVisible({
         timeout: 30_000

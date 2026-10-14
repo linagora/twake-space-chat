@@ -12,7 +12,7 @@ import { ignoredUsersQuery, refreshAccount } from './queries'
 import { useI18n } from './useI18n'
 
 /**
- * « Block user » (= ignore, Dxxx) with its confirmation, red; « Unblock user »
+ * « Block user » (= ignore, D188) with its confirmation, red; « Unblock user »
  * once blocked. A row of the card of a person.
  */
 export function BlockAction({

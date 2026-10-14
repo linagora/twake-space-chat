@@ -115,7 +115,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `text_formatted` | A format of the composer toolbar, by its button or its shortcut | `roomId`, `format`: `bold`, `italic`, `underline`, `strike`, `link`, `ordered_list`, `bullet_list`, `quote`, `code`, `code_block`, `input` |
 | `room_list_bulk_action` | An action of the bar of the selection mode of the room list, for all the rooms ticked: mark as read, mute, favourite, leave | `action`: `mark_read`, `mute`, `favourite`, `leave`, `count`: number, `input` |
 | `message_bulk_action` | An action of the bar of the message selection mode, for all the messages ticked: copy, forward, download, delete | `roomId`, `action`: `copy`, `forward`, `download`, `delete`, `count`: number, `input` |
-| `room_list_view_chosen` | A quick filter of the room list: all, unread, favourites, direct messages, Broadcasts (D109) | `view`: `all`, `unread`, `favourites`, `directs`, `broadcasts`, `input` |
+| `room_list_view_chosen` | A quick filter of the room list: all, unread, favourites, spaces (a space and the rooms in a space, D187), direct messages, Broadcasts (D109) | `view`: `all`, `unread`, `favourites`, `spaces`, `directs`, `broadcasts`, `input` |
 | `theme_changed` | A theme is chosen | `mode`: `light`, `dark`, `system`, `input` |
 | `help_opened` | The help page of the deployment (`support_url`), from About | `input` |
 | `support_opened` | The direct room with the support contact of the well-known (`support_contact`, D12) is opened, from About | `input` |
@@ -125,7 +125,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `app_frame_used` | A button of the bottom bar (Contacts, Chat, Activity) or the account menu of the app bar (Settings sends `settings_opened`; D29, D182) | `target`: `discussions` (Chat), `contacts`, `activity`, `account`, `input` |
 | `page_link_copied` | The link of the public page of a room is copied: from the empty broadcast channel, its info, or the settings of a Broadcast (D90, D112) | `roomId`, `input` |
 | `room_link_copied` | The link of a room in Twake Chat is copied, from « Share link » in the menu of its info (D172) | `roomId`, `input` |
-| `contact_field_copied` | The username, phone number or e-mail of a person is copied from the card of the info of a direct message or of a profile (Dxxx) | `field`: `username`, `phone`, `email`; `input` |
+| `contact_field_copied` | The username, phone number or e-mail of a person is copied from the card of the info of a direct message or of a profile (D188) | `field`: `username`, `phone`, `email`; `input` |
 | `attachment_viewed` | The image of a message is opened large | `roomId`, `input` |
 | `attachment_stepped` | The viewer of an image moves to the previous (older) or next (newer) image of the room, by its arrows or the keys ← → | `roomId`, `direction`: `previous`, `next`, `input` |
 | `saved_message_opened` | A message opened from the saved messages of the activity view | `roomId`, `input` |
@@ -142,9 +142,10 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `replacement_room_opened` | « Open the new room » on an upgraded room (`m.room.tombstone`) | `roomId`: the old room, `input` |
 | `inbox_room_opened` | A conversation opened from the inbox of the activity view | `roomId`, `input` |
 | `activity_reaction_opened` | A message opened from a reaction in the activity view | `roomId`, `input` |
+| `activity_filter_changed` | A chip of the activity view chosen (D179) | `filter`, `input` |
 | `display_setting_changed` | A display setting of this device: clock, compact layout | `setting`: `clock`, `density`, `room_order` (the order of the room list), `text_size` (`small`, `normal`, `large`), `bubble_align` (`own-right`, `left`), `language`, `do_not_disturb` (no window for an incoming call), `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`, `category`, `recent`, a language code, `true`, `false`), `input` |
 | `attachment_discarded` | The files about to be sent are given up, in the dialog shown before sending | `roomId`, `input` |
-| `profile_opened` | The profile of a person is opened | `roomId`, `source`: `author`, `mention`, `warning`, `account_menu` (« My profile »), `input` |
+| `profile_opened` | The profile of a person is opened | `roomId`, `source`: `author`, `mention`, `warning`, `account_menu` (« My profile »), `header_menu` (« View contact »), `input` |
 | `analytics_consent_given` | The user says yes to the measurement | `input` |
 
 ### Messages
@@ -230,6 +231,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_tag_failed` | | `roomId`, `errorCode` |
 | `space_marked_read` | A whole space is marked as read | `roomId` (the space), `roomCount`: number, `input` |
 | `room_notifications_changed` | The notification level of a room | `roomId`, `level`: `all`, `mentions`, `none`, `input` |
+| `chat_deleted` | A conversation deleted for the user alone (D186) | `roomId`, `input` |
+| `chat_delete_failed` | | `roomId`, `errorCode` |
 | `room_notifications_succeeded` | | `roomId` |
 | `room_notifications_failed` | | `roomId`, `errorCode` |
 | `notification_settings_changed` | The account-wide levels | `directMessages`: `all`, `mentions`, `groups`: `all`, `mentions`, `mentionsOfMe`: boolean, `invitations`: boolean, `memberEvents`: boolean, `notices`: boolean, `input` |
@@ -246,7 +249,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `status_set_failed` | | `errorCode` |
 | `contacts_visibility_changed` | The user chooses who sees their e-mail and phone in ToM, from the profile of the settings (D78) | `visibility`: `private`, `contacts`, `public`, `input` |
 | `contacts_visibility_failed` | | `errorCode` |
-| `room_created` | A conversation, channel, space or Broadcast is created | `kind`: `discussion`, `broadcast`, `space`, `voice`, `page` (a Broadcast, D90), `isInSpace`: boolean, `isPublic`: boolean (in the public directory, D56; an open Broadcast is), `access`: for a Broadcast, `open`, `invite` or `approval`, `input` |
+| `room_created` | A conversation, channel, space or Broadcast is created | `kind`: `discussion`, `broadcast`, `space`, `voice`, `page` (a Broadcast, D90), `isInSpace`: boolean, `isPublic`: boolean (in the public directory, D56; an open Broadcast is), `isEncrypted`: boolean (end-to-end encrypted from its creation, D187), `access`: for a Broadcast, `open`, `invite` or `approval`, `input` |
 | `room_create_failed` | | `errorCode` |
 | `direct_room_created` | A direct conversation is started | `input` |
 | `direct_room_create_failed` | | `errorCode` |

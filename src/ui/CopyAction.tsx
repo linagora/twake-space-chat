@@ -8,7 +8,7 @@ import { useChatApp } from './chatAppContext'
 import { useCopy } from './useCopy'
 import { useI18n } from './useI18n'
 
-/** A copy button beside a field of the card of a person (Dxxx). */
+/** A copy button beside a field of the card of a person (D188). */
 export function CopyAction({
   text,
   field

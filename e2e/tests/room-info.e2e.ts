@@ -164,7 +164,7 @@ test('the info of a direct message is a Contact info page: tiles, copy buttons, 
   await expect(
     panel.getByRole('heading', { level: 1, name: 'Contact info' })
   ).toBeVisible({ timeout: 30_000 })
-  // Four tiles: Message, Video, Search, More (Dxxx)
+  // Four tiles: Message, Video, Search, More (D188)
   for (const [id, label] of [
     ['info-message', 'Message'],
     ['info-video', 'Video'],

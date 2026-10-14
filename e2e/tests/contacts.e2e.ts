@@ -36,6 +36,10 @@ test('a user finds a contact in the address book and writes to them', async fixt
   const bob = screen.getByTestId('contact').filter({ hasText: 'bob' })
   await expect(bob.first()).toBeVisible({ timeout: 30_000 })
 
+  // The « + » of the header takes the keyboard to the search, which invites
+  await screen.getByTestId('contacts-add').click()
+  await expect(screen.getByTestId('contacts-search')).toBeFocused()
+
   // The search keeps the contacts that match, the letters typed in bold
   await screen.getByTestId('contacts-search').fill('bo')
   await expect(bob.first().getByTestId('highlight').first()).toHaveText(/bo/i)
@@ -121,9 +125,7 @@ test('the search of the room list finds contacts too, and writes to them', async
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   // Under the rooms, the people of the directory that match (D147)
-  await screen
-    .getByPlaceholder('Search a conversation or a contact')
-    .fill('bob')
+  await screen.getByTestId('room-list-search').fill('bob')
   const bob = screen.getByTestId('contact-row').filter({ hasText: '@bob:' })
   await expect(bob.first()).toBeVisible({ timeout: 30_000 })
   await expect(bob.first().getByTestId('highlight').first()).toHaveText(/bob/i)
@@ -133,7 +135,5 @@ test('the search of the room list finds contacts too, and writes to them', async
   await expect(screen.getByTestId('composer-input')).toBeVisible({
     timeout: 30_000
   })
-  await expect(
-    screen.getByPlaceholder('Search a conversation or a contact')
-  ).toHaveValue('')
+  await expect(screen.getByTestId('room-list-search')).toHaveValue('')
 })

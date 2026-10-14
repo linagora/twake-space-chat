@@ -29,6 +29,7 @@ import { AnalyticsConsentBar, PageViews } from './AnalyticsConsentBar'
 import { FramedShell } from './AppFrame'
 import { ChatPane } from './ChatPane'
 import { ContactsScreen } from './ContactsScreen'
+import { CreatePage } from './CreatePage'
 import { CreateRoomScreen } from './CreateRoomScreen'
 import { DeviceVerificationDialog } from './DeviceVerificationDialog'
 import { EmbedBadges } from './EmbedBadges'
@@ -140,7 +141,10 @@ function RoomScreen({
   } | null>(null)
   // Stable: a new function would render every message again
   const openProfile = useCallback(
-    (userId: string, source: 'author' | 'mention' | 'warning'): void => {
+    (
+      userId: string,
+      source: 'author' | 'mention' | 'warning' | 'header_menu'
+    ): void => {
       app.profile.trackProfileOpened(id, source, 'pointer')
       setSearchParams({ user: userId })
     },
@@ -303,20 +307,35 @@ function StayInFrame({ back }: { back: string }): null {
 }
 
 function ActivityRoute(): ReactElement {
+  const { t } = useI18n()
   const labels = useShellLabels()
   return (
     <FramedShell
       labels={labels}
-      narrowPane="main"
+      narrowPane="start"
       banner={<SecurityBanner />}
-      start={<RoomList />}
-      main={<ActivityScreen />}
+      start={<ActivityScreen />}
+      main={<CenteredState text={t('rooms.none')} />}
     />
   )
 }
 
 function CreateRoute(): ReactElement {
   return <CreateRoomScreen labels={useShellLabels()} />
+}
+
+/** The Create page in place of the room list (D187). */
+function CreateHubRoute(): ReactElement {
+  const { t } = useI18n()
+  return (
+    <FramedShell
+      labels={useShellLabels()}
+      narrowPane="start"
+      banner={<SecurityBanner />}
+      start={<CreatePage />}
+      main={<CenteredState text={t('rooms.none')} />}
+    />
+  )
 }
 
 function NoRoomScreen(): ReactElement {
@@ -396,6 +415,7 @@ export function RoomsScreen(): ReactElement {
               </>
             }
           />
+          <Route path="/new" element={<CreateHubRoute />} />
           <Route path="/new/:kind" element={<CreateRoute />} />
           <Route
             path="/embed/new/:kind"

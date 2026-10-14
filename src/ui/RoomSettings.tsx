@@ -14,7 +14,7 @@ import { useI18n } from './useI18n'
 
 /**
  * « Leave group » / « Leave chat », a red row at the end of the card of the
- * info (Dxxx); its name, topic and picture are in `EditRoomDialog`.
+ * info (D188); its name, topic and picture are in `EditRoomDialog`.
  */
 export function RoomSettings({
   info,

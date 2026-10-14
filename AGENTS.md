@@ -13,7 +13,12 @@ Twake Chat is the central area of the Chat tab of Twake Space, nothing around
 it: the message list (bubbles with author, avatar, time, read ticks, own
 messages on the right) (hover: Forward and « … »; the menu of the « … » holds the rest; a pinned message shows a pin; ticked messages show a dark bar at the top, D183), the composer (attachment, text, emoji, send) and the
 info of the room, opened by its header in place of the conversation
-(DECISION.md D75, on the « Contact info » template, Dxxx: header with back arrow, title and
+(the header has a « … » menu of the room or of the person, with Delete chat, which
+hides the history for the user alone in the account data
+`app.twake.chat.deleted_chats`, and Block user, D186; DECISION.md D75: avatar, name, member count, Mute / Search (no Message, D121; D162),
+description, a pen to change picture, name and description (D104; never for a direct message, D109), share link with copy (never the alias of the bridge of Space, D162), Members / Media / Links / Files tabs, no Members in a direct message, D161). Light and dark
+
+(DECISION.md D75, on the « Contact info » template, D188: header with back arrow, title and
 « Edit »; avatar, name, member count or last activity, tiles Message / Video / Search /
 More (notification levels, date, links, report; reverses D121; D162),
 description, « Edit » to change picture, name and description (D104; never for a direct message), share link with copy (never the alias of the bridge of Space, D162), Members / Media / Links / Files tabs, no Members in a direct message, D161; its card has the Matrix id, phone and e-mail with copy, « Leave chat » and « Block user », which reverses D109 on leaving). Light and dark
@@ -74,6 +79,12 @@ point) are in `DECISION.md`: read it first.
   with sliding sync): one count per room, main timeline plus the threads the user
   takes part in (`src/domain/readState.ts`). Marking a room as read sends a
   receipt for the main timeline and for every unread thread.
+- **Create** (DECISION.md D187, updates D75): the pen of the room list opens
+  the Create page `/new` (`ui/CreatePage`: group chat, feed, space, broadcast,
+  then the contacts A to Z, each opening its direct room); the folder opens
+  `/new/space`. A new group is two steps (« Add people », « Create a group »)
+  with `NewRoom.isEncrypted`, in the clear unless the creator asks; never
+  encrypted and public.
 - **Sign-in**: the Matrix session comes from the SSO of Synapse (Synapse
   delegates to the Twake identity provider): `buildSsoLoginUrl`, then
   `loginWithToken` on the `loginToken` of the callback. The session is

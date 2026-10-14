@@ -232,7 +232,9 @@ test('the buttons of the message field keep the same distance to its edges', asy
       // Each icon button sits in the box of its tooltip
       const field = emoji?.parentElement?.parentElement
       const attach = field?.querySelector(':scope > span > button')
-      const send = document.querySelector('[data-testid="composer-send"]')
+      const send = document.querySelector(
+        '[data-testid="composer-send"], [data-testid="composer-voice"]'
+      )
       const buttons = field?.querySelectorAll(':scope > span > button')
       const last = buttons?.[buttons.length - 1]
       if (!emoji || !field || !attach || !last || !send)
@@ -256,10 +258,12 @@ test('the buttons of the message field keep the same distance to its edges', asy
   const oneLine = await measure()
   expect(oneLine.gaps).toEqual(oneLine.gaps.map(() => oneLine.gaps[0]))
   // The typing bar of the Feed of Twake Space (D167): a pill, 16 px around
-  // it, 8 px before the send button
+  // it, 8 px before the round button (the microphone while empty, D181)
   const bar = await browser.evaluate(() => {
     const composer = document.querySelector('[data-testid="composer"]')
-    const send = document.querySelector('[data-testid="composer-send"]')
+    const send = document.querySelector(
+      '[data-testid="composer-send"], [data-testid="composer-voice"]'
+    )
     const pill = document.querySelector('[data-testid="composer-emoji"]')
       ?.parentElement?.parentElement?.parentElement
     if (!composer || !send || !pill) throw new Error('no composer')
@@ -1455,7 +1459,7 @@ test('a user chooses what a room and the account tell them', async fixtures => {
   await openRoom(fixtures, `Quiet ${stamp}`)
   await showRoomInfo(fixtures)
 
-  // Message, Video, Search and More share the row (Dxxx)
+  // Message, Video, Search and More share the row (D188)
   await expect(screen.getByTestId('info-message')).toHaveText('Message')
   await expect(screen.getByTestId('info-video')).toHaveText('Video')
   await expect(screen.getByTestId('info-search')).toHaveText('Search')

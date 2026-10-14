@@ -131,4 +131,21 @@ describe('fetchRoomList', () => {
 
     expect(entry?.notificationLevel).toBe('mentions')
   })
+
+  it('leaves out a deleted chat until a newer message arrives', async () => {
+    const chatRepository = new InMemoryChatRepository({
+      rooms: [makeRoom('!gone'), makeRoom('!back'), makeRoom('!kept')],
+      messages: {
+        '!gone': [makeMessage(10)],
+        '!back': [makeMessage(30)],
+        '!kept': [makeMessage(10)]
+      }
+    })
+    await chatRepository.saveDeletedChat('!gone', 10)
+    await chatRepository.saveDeletedChat('!back', 20)
+
+    const list = await makeFetchRoomList({ ...chatPorts(chatRepository) })()
+
+    expect(list.map(entry => entry.room.id).sort()).toEqual(['!back', '!kept'])
+  })
 })

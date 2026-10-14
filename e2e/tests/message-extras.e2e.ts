@@ -361,12 +361,14 @@ test('a new channel greets with the mascot, and a press on it puts the caret in 
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await screen.getByTestId('create-room').click()
   await screen.getByTestId('create-group').click()
+  await screen.getByTestId('create-group-next').click()
   await screen.getByTestId('create-name').fill(`Empty ${String(Date.now())}`)
   await screen.getByTestId('create-submit').click()
 
   const empty = screen.getByTestId('empty-conversation')
-  await expect(empty).toContainText('No message yet', { timeout: 30_000 })
-  await expect(empty).toContainText('Send a message or tap the greeting')
+  await expect(empty).toContainText('Congratulations on your new chat!', {
+    timeout: 30_000
+  })
   await empty.click()
   await expect(screen.getByTestId('composer-input')).toBeFocused()
 })

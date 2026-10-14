@@ -128,6 +128,7 @@ test('a new channel is offered only the spaces the user may add a room to', asyn
 
   await screen.getByTestId('create-room').click()
   await screen.getByTestId('create-group').click()
+  await screen.getByTestId('create-group-next').click()
   await screen.getByRole('combobox', { name: 'In the space' }).click()
   const options = screen.getByRole('option')
   await expect(options.filter({ hasText: own })).toBeVisible()

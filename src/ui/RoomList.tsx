@@ -8,27 +8,14 @@ import {
 } from 'react'
 import { useLocation, useMatch, useNavigate } from 'react-router'
 
-import {
-  Ai,
-  Bell,
-  Chat,
-  Folder,
-  Icon,
-  Pen,
-  Peoples,
-  Plus
-} from '@linagora/twake-icons'
+import { Ai, FolderAdd, Icon, Pen, Plus } from '@linagora/twake-icons'
 import {
   Alert,
   Button,
   CircularProgress,
   Collapse,
   List,
-  ListItemIcon,
-  ListItemText,
   ListSkeleton,
-  Menu,
-  MenuItem,
   Typography
 } from '@linagora/twake-mui'
 
@@ -53,7 +40,6 @@ import {
   type SectionTitleProps
 } from '@/ds/SectionTitle/SectionTitle'
 import { Stack } from '@/ds/Stack/Stack'
-import { Campaign, Mic } from '@/ds/icons'
 import { EASE_OUT } from '@/ds/motion'
 
 import { InvitesSection } from './InvitesSection'
@@ -67,7 +53,7 @@ import {
   VoiceParticipants
 } from './VoiceRooms'
 import { useChatApp } from './chatAppContext'
-import { createPath, CREATE_KINDS, type CreateKind } from './createPath'
+import { createHubPath, createPath, type CreateKind } from './createPath'
 import { useDisplayPreferences } from './displayPreferences'
 import { draftKey, readDraft, useDraftsVersion } from './drafts'
 import { roomListQuery, syncStateQuery } from './queries'
@@ -84,20 +70,24 @@ import {
   useOpenMyAssistant
 } from './useMyBot'
 
-type RoomListView = 'all' | 'unread' | 'favourites' | 'directs' | 'broadcasts'
+type RoomListView =
+  'all' | 'unread' | 'favourites' | 'spaces' | 'directs' | 'broadcasts'
 
+// The chips of the mockup first, then the filters the list had before (D187)
 const VIEWS: readonly [RoomListView, string][] = [
   ['all', 'rooms.viewAll'],
-  ['unread', 'rooms.viewUnread'],
-  ['favourites', 'rooms.viewFavourites'],
+  ['spaces', 'rooms.viewSpaces'],
+  ['broadcasts', 'rooms.viewBroadcasts'],
   ['directs', 'rooms.viewDirects'],
-  ['broadcasts', 'rooms.viewBroadcasts']
+  ['unread', 'rooms.viewUnread'],
+  ['favourites', 'rooms.viewFavourites']
 ]
 
 function isInView(
   entry: RoomListEntry,
   view: RoomListView,
-  selectedId: string | null
+  selectedId: string | null,
+  all: readonly RoomListEntry[]
 ): boolean {
   switch (view) {
     case 'all':
@@ -107,6 +97,9 @@ function isInView(
       return isUnread(entry.unread) || entry.room.id === selectedId
     case 'favourites':
       return entry.tag === 'favourite'
+    // A space and the rooms inside a space (D187)
+    case 'spaces':
+      return entry.room.isSpace || parentSpaceOf(entry, all) !== undefined
     case 'directs':
       return entry.room.kind === 'direct'
     // A Broadcast (D90) or a channel where only moderators post (D109)
@@ -117,16 +110,6 @@ function isInView(
 
 /** Set once the room list first shows rooms (time to the room list). */
 const ROOM_LIST_MARK = 'twake-chat:room-list'
-
-/** The icons of the « New » menu, as the Flutter Twake Chat. */
-const CREATE_ICONS = {
-  direct: Chat,
-  group: Peoples,
-  feed: Campaign,
-  space: Folder,
-  voice: Mic,
-  page: Campaign
-} as const
 
 /** The name of the icon of a muted room; none when it is not. */
 function describeMute(
@@ -193,7 +176,6 @@ export function RoomList(): ReactElement {
   const selectedId = match?.params.roomId
     ? decodeURIComponent(match.params.roomId)
     : null
-  const isActivity = useMatch('/activity') !== null
   const [filter, setFilter] = useState('')
   const [view, setView] = useState<RoomListView>('all')
   // Read again when a conversation gains or loses its draft
@@ -205,8 +187,7 @@ export function RoomList(): ReactElement {
   // the last one ticked, from which a shift press ticks a range
   const [selected, setSelected] = useState<ReadonlySet<string> | null>(null)
   const [anchorId, setAnchorId] = useState<string | null>(null)
-  // The « New » menu of the pen: each entry opens its page (D75)
-  const [createMenu, setCreateMenu] = useState<HTMLElement | null>(null)
+  // The pen opens the Create page, the folder the form of a Space (D187)
   const { pathname } = useLocation()
   const startCreating = (kind: CreateKind, parent?: string): void => {
     void navigate(createPath(kind, pathname, { parent }))
@@ -229,9 +210,6 @@ export function RoomList(): ReactElement {
       performance.mark(ROOM_LIST_MARK)
     }
   }, [hasRooms])
-  const mentionCount = computeTotalUnread(
-    entries.map(entry => entry.unread)
-  ).mentionCount
   const { data: syncState = 'initial' } = useQuery(
     syncStateQuery(app, accountKey)
   )
@@ -265,12 +243,19 @@ export function RoomList(): ReactElement {
     entry =>
       matches(entry) &&
       entry.room.id !== assistantRoomId &&
-      isInView(entry, view, selectedId)
+      isInView(entry, view, selectedId, entries)
   )
   // Favourites on top, low priority at the bottom; the rest by kind, each
   // channel and sub-space under its space (D2b). A favourite that lives in
-  // a space stays in its space too: the space keeps all its channels
-  const filed = visible.filter(staysInTree)
+  // a space stays in its space too: the space keeps all its channels. Its
+  // space out of view (a filter, a search), it shows once, in Favourites
+  const filed = visible.filter(
+    entry =>
+      staysInTree(entry) &&
+      (entry.tag !== 'favourite' ||
+        entry.room.isSpace ||
+        parentSpaceOf(entry, visible) !== undefined)
+  )
   const arranged = arrangeRooms(filed)
 
   const select = (roomId: string, isRange: boolean): void => {
@@ -321,6 +306,7 @@ export function RoomList(): ReactElement {
         isDense={isDense}
         {...describeLastMessage(entry, t, lang)}
         mutedLabel={describeMute(entry, t)}
+        pinnedLabel={entry.tag === 'favourite' ? t('rooms.pinned') : undefined}
         assistantLabel={
           entry.room.hasAssistant === true ? t('rooms.hasAssistant') : undefined
         }
@@ -337,7 +323,7 @@ export function RoomList(): ReactElement {
             <PersonAvatar
               name={roomLabel(entry)}
               mxcUrl={entry.room.avatarUrl ?? null}
-              size={isDense && !isAssistant ? 28 : 32}
+              size={isDense && !isAssistant ? 28 : 40}
               isAssistant={isAssistant}
             />
           ) : undefined
@@ -540,7 +526,7 @@ export function RoomList(): ReactElement {
           <PersonAvatar
             name={contact.displayName}
             mxcUrl={contact.avatarUrl}
-            size={isDense ? 28 : 32}
+            size={isDense ? 28 : 40}
           />
         }
         unreadCount={0}
@@ -561,7 +547,7 @@ export function RoomList(): ReactElement {
         {/* The account is in the menu of the app bar, not here */}
         <Stack grow>
           <Typography variant="h4" component="h1" noWrap>
-            {t('frame.discussions')}
+            {t('rooms.heading')}
           </Typography>
         </Stack>
         {/* Until its conversation exists: then its row opens it */}
@@ -612,42 +598,24 @@ export function RoomList(): ReactElement {
         ) : null}
         <IconAction
           size="small"
+          label={t('create.new.space')}
+          data-testid="new-space"
+          onClick={() => {
+            startCreating('space')
+          }}
+        >
+          <Icon icon={FolderAdd} size={20} />
+        </IconAction>
+        <IconAction
+          size="small"
           label={t('create.title')}
           data-testid="create-room"
-          aria-haspopup="menu"
-          onClick={event => {
-            setCreateMenu(event.currentTarget)
+          onClick={() => {
+            void navigate(createHubPath(pathname))
           }}
         >
-          <Icon icon={Pen} size={16} />
+          <Icon icon={Pen} size={20} />
         </IconAction>
-        <Menu
-          anchorEl={createMenu}
-          open={createMenu !== null}
-          onClose={() => {
-            setCreateMenu(null)
-          }}
-        >
-          {/* No voice room from here (D107) */}
-          {CREATE_KINDS.filter(kind => kind !== 'voice').map(kind => (
-            <MenuItem
-              key={kind}
-              data-testid={`create-${kind}`}
-              onClick={() => {
-                setCreateMenu(null)
-                startCreating(kind)
-              }}
-            >
-              <ListItemIcon>
-                <Icon icon={CREATE_ICONS[kind]} color="primary" />
-              </ListItemIcon>
-              <ListItemText
-                primary={t(`create.new.${kind}`)}
-                slotProps={{ primary: { color: 'primary' } }}
-              />
-            </MenuItem>
-          ))}
-        </Menu>
       </Stack>
       {/* ToM takes about 20 s to make a new assistant */}
       {activateAssistant.isPending ? (
@@ -683,11 +651,10 @@ export function RoomList(): ReactElement {
       <Stack paddingX={2} paddingY={0.5}>
         <SearchField
           size="small"
-          placeholder={t(
-            app.contacts.searchContacts === null
-              ? 'rooms.search'
-              : 'rooms.searchWithContacts'
-          )}
+          placeholder={t('rooms.search')}
+          componentsProps={{
+            inputBase: { inputProps: { 'data-testid': 'room-list-search' } }
+          }}
           value={filter}
           onChange={event => {
             // Once per search, never the text typed
@@ -752,23 +719,6 @@ export function RoomList(): ReactElement {
           if (needle === '' && view === 'all') void app.rooms.loadMoreRooms()
         }}
       >
-        <List dense>
-          <RoomRow
-            data-testid="open-activity"
-            name={t('activity.title')}
-            avatar={<Icon icon={Bell} size={20} />}
-            isCompact
-            unreadCount={0}
-            hasMention={mentionCount > 0}
-            unreadLabel={t('activity.mentionCount', {
-              smart_count: mentionCount
-            })}
-            isSelected={isActivity}
-            onOpen={() => {
-              void navigate('/activity')
-            }}
-          />
-        </List>
         {assistantEntry ? (
           <List dense data-testid="assistant-room">
             {renderRow(assistantEntry, [], undefined, undefined, true)}
