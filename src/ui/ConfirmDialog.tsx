@@ -18,7 +18,8 @@ export function ConfirmDialog({
   text,
   confirmLabel,
   onConfirm,
-  onClose
+  onClose,
+  confirmColor = 'error'
 }: {
   open: boolean
   title: string
@@ -26,6 +27,8 @@ export function ConfirmDialog({
   confirmLabel: string
   onConfirm: () => void
   onClose: () => void
+  /** `primary` for an action that gives something back (unblock). */
+  confirmColor?: 'error' | 'primary'
 }): ReactElement {
   const { t } = useI18n()
   const titleId = useId()
@@ -44,7 +47,7 @@ export function ConfirmDialog({
         <Button onClick={onClose}>{t('common.cancel')}</Button>
         <Button
           variant="contained"
-          color="error"
+          color={confirmColor}
           data-testid="confirm"
           onClick={() => {
             onClose()

@@ -13,7 +13,9 @@ Twake Chat is the central area of the Chat tab of Twake Space, nothing around
 it: the message list (bubbles with author, avatar, time, read ticks, own
 messages on the right), the composer (attachment, text, emoji, send) and the
 info of the room, opened by its header in place of the conversation
-(DECISION.md D75: avatar, name, member count, Mute / Search (no Message, D121; D162),
+(the header has a « … » menu of the room or of the person, with Delete chat, which
+hides the history for the user alone in the account data
+`app.twake.chat.deleted_chats`, and Block user, Dxxx; DECISION.md D75: avatar, name, member count, Mute / Search (no Message, D121; D162),
 description, a pen to change picture, name and description (D104; never for a direct message, D109), share link with copy (never the alias of the bridge of Space, D162), Members / Media / Links / Files tabs, no Members in a direct message, D161). Light and dark
 themes. Around them, Chat always draws its own frame, whatever
 `TWAKE_SPACE_URL` says (DECISION.md D29): the app bar (logo; help, Twake

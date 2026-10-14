@@ -5,7 +5,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, showRoomInfo, signIn } from './flows'
+import { openRoom, showRoomInfo, signIn, startCall } from './flows'
 import { createRoom, spaceRoomAliceMember } from './rooms'
 
 afterEach(async ({ browser }) => {
@@ -38,7 +38,7 @@ test('a member of a room of Twake Space joins its call', async fixtures => {
   await signIn(fixtures)
   await openRoom(fixtures, room)
 
-  await screen.getByTestId('start-call').click({ timeout: 30_000 })
+  await startCall(fixtures)
   await screen.getByTestId('join-call').click()
 
   await expect(screen.getByTestId('call-stage')).toBeVisible({

@@ -143,7 +143,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `activity_reaction_opened` | A message opened from a reaction in the activity view | `roomId`, `input` |
 | `display_setting_changed` | A display setting of this device: clock, compact layout | `setting`: `clock`, `density`, `room_order` (the order of the room list), `text_size` (`small`, `normal`, `large`), `bubble_align` (`own-right`, `left`), `language`, `do_not_disturb` (no window for an incoming call), `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`, `category`, `recent`, a language code, `true`, `false`), `input` |
 | `attachment_discarded` | The files about to be sent are given up, in the dialog shown before sending | `roomId`, `input` |
-| `profile_opened` | The profile of a person is opened | `roomId`, `source`: `author`, `mention`, `warning`, `account_menu` (« My profile »), `input` |
+| `profile_opened` | The profile of a person is opened | `roomId`, `source`: `author`, `mention`, `warning`, `account_menu` (« My profile »), `header_menu` (« View contact »), `input` |
 | `analytics_consent_given` | The user says yes to the measurement | `input` |
 
 ### Messages
@@ -229,6 +229,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_tag_failed` | | `roomId`, `errorCode` |
 | `space_marked_read` | A whole space is marked as read | `roomId` (the space), `roomCount`: number, `input` |
 | `room_notifications_changed` | The notification level of a room | `roomId`, `level`: `all`, `mentions`, `none`, `input` |
+| `chat_deleted` | A conversation deleted for the user alone (Dxxx) | `roomId`, `input` |
+| `chat_delete_failed` | | `roomId`, `errorCode` |
 | `room_notifications_succeeded` | | `roomId` |
 | `room_notifications_failed` | | `roomId`, `errorCode` |
 | `notification_settings_changed` | The account-wide levels | `directMessages`: `all`, `mentions`, `groups`: `all`, `mentions`, `mentionsOfMe`: boolean, `invitations`: boolean, `memberEvents`: boolean, `notices`: boolean, `input` |

@@ -980,5 +980,33 @@
     "requests": "Solicitudes para seguir",
     "approve": "Aprobar",
     "refuse": "Rechazar"
+  },
+  "header": {
+    "viewContact": "Ver contacto",
+    "roomInfo": "Información de la sala",
+    "notifications": "Notificaciones",
+    "videoCall": "Videollamada",
+    "addContact": "Añadir a contactos",
+    "removeContact": "Quitar de contactos",
+    "medias": "Multimedia",
+    "more": "Más",
+    "report": "Denunciar",
+    "reportRoom": "Denunciar la sala",
+    "blockUser": "Bloquear usuario",
+    "deleteChat": "Eliminar chat",
+    "leave": "Salir",
+    "blockTitle": "¿Bloquear a %{name}?",
+    "blockText": "Dejarás de recibir sus mensajes. No se le avisará.",
+    "unblockUser": "Desbloquear usuario",
+    "unblockTitle": "¿Desbloquear a %{name}?",
+    "unblockText": "Esta persona podrá escribirte y ver cuándo estás en línea. No se le avisará de que la desbloqueaste.",
+    "unblock": "Desbloquear",
+    "block": "Bloquear",
+    "deleteTitle": "¿Eliminar este chat?",
+    "deleteText": "Desaparece de tu lista; los demás miembros lo conservan.",
+    "addToContacts": "Añadir a %{name} a contactos",
+    "unavailable": "Este usuario ya no está disponible.",
+    "disabled": "Los mensajes y las interacciones están desactivados.",
+    "congrats": "¡Enhorabuena por tu nuevo chat!"
   }
 }

@@ -7,6 +7,7 @@ import {
 
 import { type AccountPrefs } from '@/application/ports/AccountPrefs'
 import { type RoomRequestError } from '@/application/ports/ChatRepository'
+import { readDeletedChats, type DeletedChats } from '@/domain/deletedChats'
 import { type Result } from '@/domain/result'
 import {
   readSavedRefs,
@@ -32,6 +33,8 @@ import { readThreadStates } from './readThreadStates'
 const PRIVATE_RECEIPTS_TYPE = 'app.twake.chat.private_receipts'
 /** The messages the user saved, ids only (`messages`, D59). */
 const SAVED_MESSAGES_TYPE = 'app.twake.chat.saved_messages'
+/** The chats the user deleted for themselves (`{ [roomId]: { before_ts } }`, Dxxx). */
+const DELETED_CHATS_TYPE = 'app.twake.chat.deleted_chats'
 /** What the user chose for threads: follow, unfollow, mute (D60). */
 const THREAD_PREFS_TYPE = 'app.twake.chat.thread_prefs'
 
@@ -256,6 +259,39 @@ export class MatrixAccountPrefs implements AccountPrefs {
     } catch {
       return { ok: false, error: 'request_failed' }
     }
+    return { ok: true }
+  }
+
+  /** What was just deleted here, shown before the sync echoes it. */
+  #deletedHere: DeletedChats | undefined
+
+  fetchDeletedChats(): Promise<DeletedChats> {
+    const synced = readDeletedChats(
+      this.#client.getAccountData(DELETED_CHATS_TYPE as never)?.getContent()
+    )
+    const { value, isEchoed } = localEcho(this.#deletedHere, synced, sameJson)
+    if (isEchoed) this.#deletedHere = undefined
+    return Promise.resolve(value)
+  }
+
+  async saveDeletedChat(
+    roomId: string,
+    beforeTs: number
+  ): Promise<Result<RoomRequestError>> {
+    const next = {
+      ...(await this.fetchDeletedChats()),
+      [roomId]: { before_ts: beforeTs }
+    }
+    try {
+      await this.#client.setAccountData(
+        DELETED_CHATS_TYPE as never,
+        next as never
+      )
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+    this.#deletedHere = next
+    this.#notify()
     return { ok: true }
   }
 }

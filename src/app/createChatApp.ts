@@ -165,6 +165,7 @@ import {
   makeSaveNotificationSettings,
   makeFetchPrivateReceipts,
   makeSavePrivateReceipts,
+  makeDeleteChat,
   makeSetNotificationLevel,
   makeSetRoomTag
 } from '@/application/useCases/roomActions'
@@ -400,6 +401,7 @@ export function createChatApp(deps: {
       fetchRoomList: makeFetchRoomList({
         chatRepository,
         roomList,
+        accountPrefs,
         roomListCache
       }),
       fetchSyncState: makeFetchSyncState({ chatRepository }),
@@ -412,7 +414,8 @@ export function createChatApp(deps: {
         notificationRules,
         analytics
       }),
-      setRoomTag: makeSetRoomTag({ roomList, analytics })
+      setRoomTag: makeSetRoomTag({ roomList, analytics }),
+      deleteChat: makeDeleteChat({ accountPrefs, roomList, analytics })
     },
     members: {
       inviteMember: makeInviteMember(manage),
@@ -437,7 +440,7 @@ export function createChatApp(deps: {
       fetchVisitorReactions: makeFetchVisitorReactions({ visitorReactions })
     },
     messages: {
-      fetchChatView: makeFetchChatView({ timelines }),
+      fetchChatView: makeFetchChatView({ timelines, accountPrefs }),
       sendMessage: makeSendMessage({ messageSender, analytics }),
       editMessage: makeEditMessage({ messageSender, analytics }),
       deleteMessage: makeDeleteMessage({ messageSender, analytics }),

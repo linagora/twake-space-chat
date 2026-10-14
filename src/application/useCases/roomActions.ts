@@ -137,3 +137,35 @@ export function makeSavePrivateReceipts(deps: {
       })
     )
 }
+
+export type DeleteChat = (
+  roomId: string,
+  input: InputMethod
+) => Promise<Result<RoomRequestError>>
+
+/**
+ * Deletes the conversation for the user alone, without leaving it (Dxxx):
+ * its history up to now is hidden and the room leaves the list until a
+ * newer message arrives. The other members keep it.
+ */
+export function makeDeleteChat(deps: {
+  accountPrefs: Pick<AccountPrefs, 'saveDeletedChat'>
+  roomList: Pick<RoomList, 'fetchRoomList'>
+  analytics: Analytics
+  now?: () => number
+}): DeleteChat {
+  const { accountPrefs, roomList, analytics, now = Date.now } = deps
+  return (roomId, input) =>
+    tracked(
+      analytics,
+      { name: 'chat_deleted', roomId, input },
+      async () => {
+        // The clock of the server may run ahead of this one
+        const last =
+          (await roomList.fetchRoomList()).find(item => item.room.id === roomId)
+            ?.lastActivityAt ?? 0
+        return accountPrefs.saveDeletedChat(roomId, Math.max(now(), last))
+      },
+      errorCode => ({ name: 'chat_delete_failed', roomId, errorCode })
+    )
+}

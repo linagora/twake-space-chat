@@ -1,4 +1,6 @@
+import { type AccountPrefs } from '@/application/ports/AccountPrefs'
 import { type Timelines } from '@/application/ports/Timelines'
+import { withoutDeleted } from '@/domain/deletedChats'
 import { type Message, type RoomInfo } from '@/domain/message'
 
 export interface ChatView {
@@ -16,15 +18,21 @@ export function makeFetchChatView(deps: {
     Timelines,
     'fetchHasOlderMessages' | 'fetchRoomInfo' | 'fetchRoomMessages'
   >
+  accountPrefs: Pick<AccountPrefs, 'fetchDeletedChats'>
 }): FetchChatView {
-  const { timelines } = deps
+  const { timelines, accountPrefs } = deps
 
   return async roomId => {
-    const [info, messages, hasOlderMessages] = await Promise.all([
+    const [info, all, hasOlder, deleted] = await Promise.all([
       timelines.fetchRoomInfo(roomId),
       timelines.fetchRoomMessages(roomId),
-      timelines.fetchHasOlderMessages(roomId)
+      timelines.fetchHasOlderMessages(roomId),
+      accountPrefs.fetchDeletedChats()
     ])
+    // The history the user deleted stays hidden (Dxxx); once some of the
+    // loaded messages are hidden, what lies above them is too
+    const messages = withoutDeleted(deleted, roomId, all)
+    const hasOlderMessages = hasOlder && messages.length === all.length
     return info ? { info, messages, hasOlderMessages } : null
   }
 }

@@ -53,7 +53,9 @@ test('the assistant of alice comes into her encrypted conversation with bob only
 
   await fixtures.app.open(`/rooms/${encodeURIComponent(secret)}`)
   const invite = screen.getByTestId('header-invite-assistant')
-  await expect(invite).toHaveText('Invite the assistant', { timeout: 30_000 })
+  await expect(invite).toHaveAttribute('aria-label', 'Invite the assistant', {
+    timeout: 30_000
+  })
   await invite.click()
   const dialog = screen.getByRole('dialog', {
     name: 'Bring your assistant into this conversation?'

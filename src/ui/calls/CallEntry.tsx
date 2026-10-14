@@ -24,7 +24,7 @@ import { useI18n } from '../useI18n'
 import { describeCallError, joinChoice, useCall, useIsInCall } from './useCall'
 
 /** The screen before a call: `open` shows it, `dialog` is to be rendered. */
-function usePreCall(
+export function usePreCall(
   roomId: string,
   isDirect: boolean,
   isOngoing: boolean

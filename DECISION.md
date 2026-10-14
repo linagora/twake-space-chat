@@ -3450,3 +3450,43 @@ Found by the automated QA (label `ai-driven-qa`), each checked in the code.
   the root is in the main timeline and in its thread, and was read twice.
 - **Inside Twake Space, the bubble of someone else has a line** (#373,
   completes D158): it is the paper of the page, as its tiles and cards.
+
+## Dxxx. The header of a conversation, its « … » menu, blocking, Delete chat and the empty card (asked by Clément, Figma mockups 8, 16-24, 2026-10-14; updates D75, D121, D162, D109)
+
+- **Header** (image 8): avatar of 32 px, name, « 8 members » (a direct
+  message keeps typing, status and « Last seen »), then the sparkle of the
+  assistant (D128, same test ids), the search and « … ». The call button
+  leaves the header, except to **join** a call going on (the label says how
+  many are in it). Inside Twake Space the header is as before (D135, D103).
+- **« … » menu** (`RoomHeaderMenu`, images 18-19). Direct message: View
+  contact (the profile in the side pane), Notifications (every message /
+  mentions / nothing: the use case of the Mute tile), Video call, Add to /
+  Remove from contacts (ToM, as the profile), Medias (opens the info), then
+  « More »: Report, Block user, Delete chat (red). Channel: Room info,
+  Notifications, Video call, Medias, Go to a date, Share link, Invite my
+  assistant (the conditions of D27 and D128), then « More »: Report room,
+  Delete chat, Leave (red). **« Clear history » is dropped.** The info keeps
+  its own menu.
+- **Block user** is the « Ignore » of the profile (`m.ignored_user_list`):
+  « Block X? ». While the other person of a direct message is blocked the
+  composer gives way to « Unblock user »; a press asks « Unblock X? » (they
+  can write again and see when the user is online, and are not told).
+- **A user who is gone** (images 22-24): in a direct message where the other
+  person is no longer a member (Synapse makes a deactivated account leave
+  its rooms), « This user is no longer available. Messaging and interactions
+  are disabled. » replaces the composer. Matrix has no « deactivated » flag
+  a client can read: a person who left by choice reads the same.
+- **Delete chat** (new): the conversation is deleted for the user alone,
+  as in a messaging app, **without leaving**. The account data
+  `app.twake.chat.deleted_chats` holds `{ [roomId]: { before_ts } }`
+  (`ChatApp.rooms.deleteChat`, `AccountPrefs.saveDeletedChat`): the room
+  leaves the room list until a newer message arrives
+  (`fetchRoomList`) and the timeline hides what is older (`fetchChatView`,
+  `domain/deletedChats.ts`), in every tab and device. The other members keep
+  the room. Threads, the search and the Activity still read the old events.
+- **Empty conversation** (image 16): a translucent card with the mascot and
+  « Congratulations on your new chat! »; the broadcast, the assistant and the
+  space cards keep their content in the same style.
+- **Add to contacts** (image 17): in a direct message with someone not in the
+  contacts of ToM, a light-blue band under the header, « Add X to contacts »;
+  a press adds them and the band goes.

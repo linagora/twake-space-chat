@@ -25,6 +25,7 @@ import {
 } from '@/domain/activity'
 import { type AttachmentUpload, type UploadProgress } from '@/domain/attachment'
 import { type BotCommand } from '@/domain/botCommand'
+import { type DeletedChats } from '@/domain/deletedChats'
 import { type Mention } from '@/domain/mention'
 import {
   type Message,
@@ -227,6 +228,24 @@ export class InMemoryChatRepository
         .filter(message => message !== undefined),
       canChange: this.canChangePins
     })
+  }
+
+  deletedChats: DeletedChats = {}
+
+  fetchDeletedChats(): Promise<DeletedChats> {
+    return Promise.resolve(this.deletedChats)
+  }
+
+  saveDeletedChat(
+    roomId: string,
+    beforeTs: number
+  ): Promise<Result<RoomRequestError>> {
+    this.deletedChats = {
+      ...this.deletedChats,
+      [roomId]: { before_ts: beforeTs }
+    }
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
   }
 
   savedRefs: SavedRef[] = []
