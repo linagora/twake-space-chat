@@ -101,25 +101,46 @@ export type WatchQuestions = (
 export function makeWatchQuestions(deps: {
   botProvisioning: Pick<BotProvisioning, 'fetchMyBot'>
   roomManagement: Pick<RoomManagement, 'fetchDirectRoomId'>
+  chatRepository: Pick<ChatRepository, 'subscribe'>
   assistantQuestions: Pick<AssistantQuestions, 'subscribeQuestions'>
 }): WatchQuestions {
-  const { botProvisioning, roomManagement, assistantQuestions } = deps
+  const {
+    botProvisioning,
+    roomManagement,
+    chatRepository,
+    assistantQuestions
+  } = deps
   return (extraAskerIds, listener) => {
     let isStopped = false as boolean
     let stop: (() => void) | undefined
+    let isWatching = false as boolean
+    let stopLooking: (() => void) | undefined
     void (async () => {
       const bot = botOf(await botProvisioning.fetchMyBot())
       if (!bot) return
-      const roomId = await roomManagement.fetchDirectRoomId(bot.userId)
-      if (roomId === null || isStopped) return
-      stop = assistantQuestions.subscribeQuestions(
-        roomId,
-        [bot.userId, ...extraAskerIds],
-        listener
-      )
+      // The room is known once the client has synced its direct rooms: looked
+      // for again at each change until it is there
+      const isDone = (): boolean => isStopped || isWatching
+      const look = async (): Promise<void> => {
+        if (isDone()) return
+        const roomId = await roomManagement.fetchDirectRoomId(bot.userId)
+        if (roomId === null || isDone()) return
+        isWatching = true
+        stopLooking?.()
+        stop = assistantQuestions.subscribeQuestions(
+          roomId,
+          [bot.userId, ...extraAskerIds],
+          listener
+        )
+      }
+      stopLooking = chatRepository.subscribe(() => {
+        void look().catch(() => undefined)
+      })
+      await look()
     })().catch(() => undefined)
     return () => {
       isStopped = true
+      stopLooking?.()
       stop?.()
     }
   }

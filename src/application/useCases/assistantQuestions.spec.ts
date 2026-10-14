@@ -5,6 +5,7 @@ import { aMessage } from '@/test/builders'
 
 import {
   makeAnswerQuestion,
+  makeWatchQuestions,
   makeAssistantQuestions
 } from './assistantQuestions'
 
@@ -163,5 +164,43 @@ describe('answering from a card', () => {
         input: 'pointer'
       }
     ])
+  })
+})
+
+describe('watching the questions of the assistant', () => {
+  it('waits for the assistant room to be known, then subscribes once', async () => {
+    let roomId: string | null = null
+    let notify: () => void = () => undefined
+    const subscribeQuestions = jest.fn().mockReturnValue(() => undefined)
+    const watch = makeWatchQuestions({
+      botProvisioning: {
+        fetchMyBot: () =>
+          Promise.resolve({ userId: BOT, deviceId: 'D', masterKey: 'k' })
+      },
+      roomManagement: { fetchDirectRoomId: () => Promise.resolve(roomId) },
+      chatRepository: {
+        subscribe: listener => {
+          notify = listener
+          return () => undefined
+        }
+      },
+      assistantQuestions: { subscribeQuestions }
+    })
+
+    watch(['@creator:t'], jest.fn())
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(subscribeQuestions).not.toHaveBeenCalled()
+
+    roomId = ROOM
+    notify()
+    notify()
+    await new Promise(resolve => setTimeout(resolve, 0))
+
+    expect(subscribeQuestions).toHaveBeenCalledTimes(1)
+    expect(subscribeQuestions).toHaveBeenCalledWith(
+      ROOM,
+      [BOT, '@creator:t'],
+      expect.any(Function)
+    )
   })
 })

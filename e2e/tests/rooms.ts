@@ -203,6 +203,47 @@ export async function bobAnnouncesCommands(
   )
 }
 
+/**
+ * A user asks a yes/no question, marked as the harness of the assistant marks
+ * it; `extra` is what the harness adds for a meeting.
+ */
+export async function strangerAsks(
+  token: string,
+  roomId: string,
+  text: string,
+  extra: Record<string, unknown> = {}
+): Promise<void> {
+  sequence += 1
+  await call(
+    'PUT',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/send/m.room.message/e2e${String(Date.now())}${String(sequence)}`,
+    token,
+    {
+      msgtype: 'm.text',
+      body: text,
+      'app.twake.assistant.question': {
+        id: `question${String(Date.now())}`,
+        expires_ts: Date.now() + 60 * 60 * 1000,
+        ...extra
+      }
+    }
+  )
+}
+
+/** The content of the last message of the room, as `token` reads it. */
+export async function lastContentAs(
+  token: string,
+  roomId: string
+): Promise<Record<string, unknown>> {
+  const page = await call(
+    'GET',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/messages?dir=b&limit=1`,
+    token
+  )
+  const [event] = page.chunk as { content: Record<string, unknown> }[]
+  return event?.content ?? {}
+}
+
 /** The last message of the room as bob reads it, with its whole content. */
 export async function bobReadsLastContent(
   roomId: string

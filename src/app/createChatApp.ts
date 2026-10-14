@@ -615,6 +615,7 @@ export function createChatApp(deps: {
           ? makeWatchQuestions({
               botProvisioning,
               roomManagement,
+              chatRepository,
               assistantQuestions
             })
           : null,
