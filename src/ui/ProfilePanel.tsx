@@ -379,6 +379,7 @@ export function ProfilePanel({
       <Stack paddingY={2}>
         <ContactCard
           userId={userId}
+          person={person}
           extraSections={
             member && !canSetRole
               ? [

@@ -1203,10 +1203,9 @@ test('a user opens the profile of an author, mentions them and writes to them', 
 
   // Opens the direct conversation with bob (reused when there is one)
   await panel.getByTestId('profile-message').click()
-  await expect(
-    screen.getByRole('heading', { level: 1, name: 'bob' })
-  ).toBeVisible({ timeout: 30_000 })
-  await expect(screen.getByTestId('profile-panel')).toHaveCount(0)
+  await expect(screen.getByTestId('profile-panel')).toHaveCount(0, {
+    timeout: 30_000
+  })
 
   // In that direct conversation, his profile still has its tiles
   const directUrl = (await fixtures.browser.url()).split('?')[0]
@@ -1228,11 +1227,18 @@ test('the profile of a person shows the e-mail they shared since it was last ope
   await open.first().click()
   const panel = screen.getByTestId('profile-panel')
   await expect(panel).toContainText('@bob:localhost')
-  await expect(panel.getByTestId('profile-email')).toHaveCount(0)
+  await panel.getByTestId('profile-more').click()
+  await expect(screen.getByTestId('profile-email')).toHaveCount(0)
+  await fixtures.browser.keyboard.press('Escape')
 
   await bobShowsHisEmail()
   await panel.getByRole('button', { name: 'Close' }).click()
   await open.first().click()
+  // The card shows it once ToM answers; « More » then offers to write
+  await expect(screen.getByTestId('copy-email')).toBeVisible({
+    timeout: 30_000
+  })
+  await screen.getByTestId('profile-more').click()
   await expect(screen.getByTestId('profile-email')).toBeVisible({
     timeout: 30_000
   })

@@ -2,6 +2,7 @@ import { type ReactElement, type ReactNode } from 'react'
 
 import { Account, Icon, Mail, Phone } from '@linagora/twake-icons'
 
+import { type Contact } from '@/domain/contact'
 import { PanelCard, type PanelSection } from '@/ds/PanelCard/PanelCard'
 
 import { CopyAction } from './CopyAction'
@@ -15,15 +16,19 @@ import { usePerson } from './usePerson'
  */
 export function ContactCard({
   userId,
+  person: given,
   extraSections = [],
   children
 }: {
   userId: string
+  /** Already read by the caller (a profile reads it again at each opening). */
+  person?: Contact | null
   extraSections?: PanelSection[]
   children?: ReactNode
 }): ReactElement | null {
   const { t } = useI18n()
-  const person = usePerson(userId)
+  const read = usePerson(userId)
+  const person = given === undefined ? read : given
   const phone = person?.phones[0]
   const email = person?.emails[0]
   return (
