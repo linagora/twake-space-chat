@@ -1,5 +1,5 @@
-// Local design system: the media of a room, square tiles edge to edge, five
-// a row, as the Flutter Twake Chat. A press opens the message of the media.
+// Local design system: the media of a room, square tiles edge to edge, three
+// a row (Contact info mockup, Dxxx). A press opens the message of the media.
 // Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
@@ -20,7 +20,7 @@ export function MediaGrid({
       data-testid={testId}
       sx={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(5, minmax(0, 1fr))',
+        gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
         m: 0,
         p: 0,
         listStyle: 'none'

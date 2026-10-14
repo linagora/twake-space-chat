@@ -28,6 +28,11 @@ export type UiActionEvent =
   | { name: 'page_link_copied'; roomId: string; input: InputMethod }
   | { name: 'room_link_copied'; roomId: string; input: InputMethod }
   | {
+      name: 'contact_field_copied'
+      field: 'username' | 'phone' | 'email'
+      input: InputMethod
+    }
+  | {
       name: 'theme_changed'
       mode: 'light' | 'dark' | 'system'
       input: InputMethod

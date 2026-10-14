@@ -248,7 +248,12 @@
     "bannedReason": "Motif : %{reason}"
   },
   "info": {
-    "title": "Infos de la conversation",
+    "title": {
+      "contact": "Infos du contact",
+      "group": "Infos du groupe",
+      "channel": "Infos du canal",
+      "space": "Infos de l'espace"
+    },
     "members": "%{smart_count} membre |||| %{smart_count} membres",
     "search": "Rechercher",
     "publicLink": "Lien public",
@@ -317,7 +322,12 @@
     "reportText": "Les administrateurs de votre serveur reçoivent le salon et votre motif.",
     "reported": "Salon signalé",
     "edit": "Modifier",
-    "save": "Enregistrer"
+    "save": "Enregistrer",
+    "message": "Message",
+    "video": "Vidéo",
+    "moreTile": "Plus",
+    "notifications": "Notifications",
+    "readMore": "Lire la suite"
   },
   "security": {
     "banner": "Cet appareil n'est pas vérifié : certains messages sont illisibles.",
@@ -450,7 +460,9 @@
     "privateReceiptsHelp": "Les autres ne voient plus quand vous avez lu leurs messages.",
     "contactSupport": "Contacter le support",
     "contactSupportFailed": "Le support est injoignable. Réessayez.",
-    "leaveTextOpen": "Vous pourrez le rejoindre à tout moment : il est ouvert à tous."
+    "leaveTextOpen": "Vous pourrez le rejoindre à tout moment : il est ouvert à tous.",
+    "leaveChat": "Quitter la discussion",
+    "leaveGroup": "Quitter le groupe"
   },
   "space": {
     "public": "Espace public",
@@ -517,9 +529,9 @@
     "identityChanged": "L’identité de %{name} a changé. Acceptez-la si vous vous y attendiez, sinon vérifiez à nouveau cette personne.",
     "show": "Voir",
     "bot": "Bot",
-    "ignore": "Ignorer",
-    "unignore": "Ne plus ignorer",
-    "ignoreTitle": "Ignorer %{name} ?",
+    "ignore": "Bloquer l'utilisateur",
+    "unignore": "Débloquer l'utilisateur",
+    "ignoreTitle": "Bloquer %{name} ?",
     "ignoreText": "Vous ne verrez plus ses messages, dans aucune conversation. Vous pouvez annuler depuis son profil.",
     "mailWindow": "Twake Mail, nouveau message",
     "mailUnavailable": "Twake Mail n’a pas pu s’ouvrir ici.",
@@ -527,7 +539,8 @@
     "mailSent": "E-mail envoyé",
     "mailDraft": "E-mail enregistré dans vos brouillons Twake Mail",
     "addContact": "Ajouter aux contacts",
-    "removeContact": "Retirer des contacts"
+    "removeContact": "Retirer des contacts",
+    "username": "Nom d'utilisateur"
   },
   "devices": {
     "title": "Sécurité et appareils",

@@ -248,7 +248,12 @@
     "bannedReason": "Motivo: %{reason}"
   },
   "info": {
-    "title": "Informazioni sulla stanza",
+    "title": {
+      "contact": "Info contatto",
+      "group": "Info gruppo",
+      "channel": "Info canale",
+      "space": "Info spazio"
+    },
     "members": "%{smart_count} membro |||| %{smart_count} membri",
     "search": "Cerca",
     "publicLink": "Link pubblico",
@@ -317,7 +322,12 @@
     "reportText": "Gli amministratori del tuo server ricevono la stanza e il tuo motivo.",
     "reported": "Stanza segnalata",
     "edit": "Modifica",
-    "save": "Salva"
+    "save": "Salva",
+    "message": "Messaggio",
+    "video": "Video",
+    "moreTile": "Altro",
+    "notifications": "Notifiche",
+    "readMore": "Leggi tutto"
   },
   "security": {
     "banner": "Questo dispositivo non è verificato: alcuni messaggi non sono leggibili.",
@@ -450,7 +460,9 @@
     "privateReceiptsHelp": "Gli altri non vedono più quando hai letto i loro messaggi.",
     "contactSupport": "Contatta l'assistenza",
     "contactSupportFailed": "Impossibile contattare l'assistenza. Riprova.",
-    "leaveTextOpen": "Potrai rientrare in qualsiasi momento: è aperta a tutti."
+    "leaveTextOpen": "Potrai rientrare in qualsiasi momento: è aperta a tutti.",
+    "leaveChat": "Esci dalla chat",
+    "leaveGroup": "Esci dal gruppo"
   },
   "space": {
     "public": "Spazio pubblico",
@@ -517,9 +529,9 @@
     "identityChanged": "L’identità di %{name} è cambiata. Accettala se te lo aspettavi, altrimenti verifica di nuovo questa persona.",
     "show": "Vedi",
     "bot": "Bot",
-    "ignore": "Ignora",
-    "unignore": "Smetti di ignorare",
-    "ignoreTitle": "Ignorare %{name}?",
+    "ignore": "Blocca utente",
+    "unignore": "Sblocca utente",
+    "ignoreTitle": "Bloccare %{name}?",
     "ignoreText": "Non vedrai più i suoi messaggi, in nessuna conversazione. Puoi annullare dal suo profilo.",
     "mailWindow": "Twake Mail, nuovo messaggio",
     "mailUnavailable": "Impossibile aprire Twake Mail qui.",
@@ -527,7 +539,8 @@
     "mailSent": "E-mail inviata",
     "mailDraft": "E-mail salvata nelle bozze di Twake Mail",
     "addContact": "Aggiungi ai contatti",
-    "removeContact": "Rimuovi dai contatti"
+    "removeContact": "Rimuovi dai contatti",
+    "username": "Nome utente"
   },
   "devices": {
     "title": "Sicurezza e dispositivi",

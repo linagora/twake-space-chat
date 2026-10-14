@@ -56,7 +56,7 @@ test('a muted room shows a crossed-out speaker beside its name', async fixtures 
   await expect(row.getByTestId('room-muted')).toHaveCount(0)
 
   await showRoomInfo(fixtures)
-  await screen.getByTestId('notifications').click()
+  await screen.getByTestId('info-more').click()
   await screen.getByTestId('level-mentions').click()
 
   await expect(row.getByRole('img', { name: 'Mentions only' })).toBeVisible({

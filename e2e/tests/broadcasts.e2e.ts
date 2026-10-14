@@ -105,6 +105,7 @@ test(
       `${PAGES}/b/${slug}`,
       { timeout: 30_000 }
     )
+    await screen.getByTestId('info-more').click()
     await expect(screen.getByTestId('info-public-link')).toBeVisible()
 
     const postId = await aliceSays(roomId, post)
@@ -158,14 +159,14 @@ test(
     const plainId = await findRoomId(plain)
     await fixtures.app.open(`/rooms/${encodeURIComponent(plainId)}`)
     await showRoomInfo(fixtures)
-    await expect(screen.getByTestId('notifications')).toBeVisible({
+    await expect(screen.getByTestId('info-more')).toBeVisible({
       timeout: 30_000
     })
     await expect(screen.getByTestId('info-public-link')).toHaveCount(0)
     const channelId = await findRoomId(channel)
     await fixtures.app.open(`/rooms/${encodeURIComponent(channelId)}`)
     await showRoomInfo(fixtures)
-    await expect(screen.getByTestId('notifications')).toBeVisible({
+    await expect(screen.getByTestId('info-more')).toBeVisible({
       timeout: 30_000
     })
     await expect(screen.getByTestId('info-public-link')).toHaveCount(0)

@@ -3450,3 +3450,33 @@ Found by the automated QA (label `ai-driven-qa`), each checked in the code.
   the root is in the main timeline and in its thread, and was read twice.
 - **Inside Twake Space, the bubble of someone else has a line** (#373,
   completes D158): it is the paper of the page, as its tiles and cards.
+
+## Dxxx. Info of a room and profile on the « Contact info » template (asked by Clément, Figma mockups, 2026-10-14; updates D75, D109, D121, D161, D162)
+
+The info of a room and the profile of a person follow one template (Figma
+« Contact info »):
+
+- **Header**: back arrow, title (« Contact info » for a direct message,
+  « Group info », « Channel info » for a channel of a space or a broadcast,
+  « Space info »), and a text button « Edit » for whoever may change the room
+  (never for a direct message, D104).
+- **Hero**: round avatar, name, then when the other person was last active
+  (direct) or the member count (group), and four tiles **Message / Video /
+  Search / More**. This reverses D121 (no Message tile): Message goes back to
+  the conversation, on its composer. Video opens the screen before the call
+  (`?call=start`, D91). Search is the search of the room. More holds the
+  notification levels (the former Mute tile, D162), Go to a date, Share link
+  (D172), the public link (D112), Invite my assistant, Report.
+- **Direct message card**: Username (Matrix id), Phone and E-mail (what ToM
+  knows) each with a copy button (`contact_field_copied`), « Leave chat » and
+  « Block user » in red (= ignore, with confirmation). A direct message can be
+  left again: this reverses that half of D109.
+- **Group card**: description (« Read more » past three lines), share link
+  with copy (rules of D162), the assistant / GIFs / public page switches,
+  pinned messages, « Leave group » in red.
+- **Tabs** Members (group only, D161) / Media / Files / Links, with their
+  count; the media are a grid of three squares a row, without gaps.
+- **Profile** (`?user=`): same template; tiles Message / Video / Mention /
+  More (e-mail, add to or remove from contacts); the card has the Matrix id,
+  phone, e-mail, the role, « Remove from the room » and « Block user ».
+- Inside Twake Space the info keeps opening beside the conversation (D103).

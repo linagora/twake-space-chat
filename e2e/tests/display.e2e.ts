@@ -100,7 +100,7 @@ test('a user ignores someone, then sees their messages again', async fixtures =>
   await expect(timeline).not.toContainText('unwanted words')
 
   await expect(screen.getByTestId('profile-ignore')).toContainText(
-    'Stop ignoring'
+    'Unblock user'
   )
   await screen.getByTestId('profile-ignore').click()
   await expect(timeline).toContainText('unwanted words')
