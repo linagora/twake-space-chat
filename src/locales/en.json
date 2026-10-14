@@ -84,7 +84,7 @@
     "hasAssistant": "Assistant present"
   },
   "chat": {
-    "composer": "Text message",
+    "composer": "Message",
     "attach": "Add",
     "attachComputer": "Add from this computer",
     "newBelow": "%{smart_count} new message, go down to it |||| %{smart_count} new messages, go down to them",
@@ -664,6 +664,7 @@
     "rail": "Sections",
     "contacts": "Contacts",
     "discussions": "Discussions",
+    "chat": "Chat",
     "help": "Help",
     "apps": "Twake apps",
     "account": "My account",

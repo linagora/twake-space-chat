@@ -138,7 +138,7 @@ test('a keyboard user reads, reacts and writes without the pointer', async fixtu
         : region.tag
   )
 
-  // F6 again until the conversation (app bar, rail, list, main, details),
+  // F6 again until the conversation (app bar, list, bottom bar, main, details),
   // then write and send
   for (let presses = 0; presses < 5; presses += 1) {
     if ((await focused(browser)).tag === 'MAIN') break

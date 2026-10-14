@@ -1490,7 +1490,7 @@ test('a user switches the notification sound of this device', async fixtures => 
   await sound.click()
 
   // Kept on this device: coming back to the settings shows the choice
-  await screen.getByTestId('rail-discussions').click()
+  await screen.getByTestId('nav-chat').click()
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-notifications').click()
   if (wasOn) {
@@ -1508,7 +1508,7 @@ test('a user finds a mention in the activity view and jumps to it', async fixtur
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
-  await screen.getByTestId('open-activity').click()
+  await screen.getByTestId('nav-activity').click()
   const mention = screen
     .getByTestId('activity-mention')
     .filter({ hasText: stamp })
