@@ -159,6 +159,19 @@ export async function alicePublicRoom(name: string): Promise<string> {
   return roomId
 }
 
+/** A public room that only alice is in. */
+export async function alicePublicRoomAlone(name: string): Promise<string> {
+  const alice = await login('alice')
+  const roomId = (
+    await call('POST', '/_matrix/client/v3/createRoom', alice, {
+      name,
+      preset: 'public_chat'
+    })
+  ).room_id as string
+  await send(alice, roomId, 'Hello')
+  return roomId
+}
+
 /** The names of the rooms of the public directory matching `term`. */
 export async function publicRoomNames(term: string): Promise<string[]> {
   const bob = await login('bob')

@@ -200,6 +200,7 @@
     "searchNewer": "Risultato più recente",
     "searchClose": "Chiudi la ricerca",
     "cannotPost": "Solo i moderatori possono scrivere in questa stanza.",
+    "cannotPostAlone": "Puoi leggere questa conversazione ma non scriverci.",
     "startThread": "Avvia un thread",
     "noMessagesHint": "Invia un messaggio o tocca il saluto",
     "pinned": "Messaggio fissato",
@@ -450,7 +451,8 @@
     "privateReceiptsHelp": "Gli altri non vedono più quando hai letto i loro messaggi.",
     "contactSupport": "Contatta l'assistenza",
     "contactSupportFailed": "Impossibile contattare l'assistenza. Riprova.",
-    "leaveTextOpen": "Potrai rientrare in qualsiasi momento: è aperta a tutti."
+    "leaveTextOpen": "Potrai rientrare in qualsiasi momento: è aperta a tutti.",
+    "leaveTextLast": "Sei l'ultimo membro: nessuno potrà più entrare in questa stanza."
   },
   "space": {
     "public": "Spazio pubblico",

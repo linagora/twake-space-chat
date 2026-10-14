@@ -146,6 +146,11 @@ export function normalizeSlidingSyncRoom(
         )
       : data.joined_count === undefined && previous?.room.hasAssistant === true)
 
+  const isAlone =
+    data.joined_count === undefined
+      ? previous?.room.isAlone === true
+      : data.joined_count <= 1
+
   return {
     room: {
       id: roomId,
@@ -167,6 +172,7 @@ export function normalizeSlidingSyncRoom(
       ...(isEncrypted ? { isEncrypted } : {}),
       ...(isWorldReadable ? { isWorldReadable } : {}),
       ...(isOpenToAll ? { isOpenToAll } : {}),
+      ...(isAlone ? { isAlone } : {}),
       ...(hasAssistant ? { hasAssistant } : {}),
       ...(gifsOff ? { gifsOff } : {}),
       ...(hasPublicPage ? { hasPublicPage } : {}),
