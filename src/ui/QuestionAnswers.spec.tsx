@@ -24,7 +24,8 @@ const ROOM = '!assistant:localhost'
 const QUESTION: OpenQuestion = {
   messageId: '$question',
   questionId: 'q-1',
-  closesAt: Date.now() + 60_000
+  closesAt: Date.now() + 60_000,
+  text: 'Shall I send it?'
 }
 
 /** The question of the room, that its assistant may ask anew. */

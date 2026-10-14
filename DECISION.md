@@ -3751,3 +3751,54 @@ file (chat sidebar `43719:143032`):
 - **Chips**: All, Unread, Broadcast, Direct as in Figma, then Spaces and
   Favourites, which the list had; 32 px pills, 12 px medium, the chosen one
   light blue with the blue for text of the theme (AA).
+
+## Dxxx. A card for the question of the assistant, and a band when only another assistant reads (asked by Clément, 2026-10-14; updates D74, D96, D132, D143)
+
+Incident: Clément wrote « on se fait un call demain 8h ? » in an encrypted
+direct conversation with Michel. Only the assistant of Michel was in the
+room, so the harness proposed the meeting to Michel alone (D128, D140);
+Clément saw nothing. And a suggestion reaches its owner only as a yes/no
+question (D96) in the room of their assistant, which they rarely open.
+
+- **Band** (`AssistantConsentBanners`): in an encrypted room where the
+  assistant of another member reads (D132, D143) and the user may bring in
+  their own (`canInviteAssistant`: owner, has an assistant, none asked yet):
+  « Only the assistant of Michel reads here. Invite yours? », with the same
+  button as the header (the warning of D128, then the request of D132).
+  Local, nothing is written to the room.
+- **Card** (`ui/AssistantQuestionHost`, `ds/AssistantQuestionCard`): the open
+  yes/no question of the assistant room, of the assistant of the user or of
+  the creator of the platform (the askers of D96), floats top right over the
+  whole app, whatever room or page is open. Not a system notification (the
+  `Notifier` is unchanged). Assistant avatar, a line of context, the title
+  in bold on one line, the text, « Yes » / « No » (sent as the buttons of
+  D96 send them), « Open » and ×. No keyboard shortcut: the card only
+  saves a trip to the room. Escape closes it; it never takes the focus.
+- **One source, one answer**: `AssistantQuestions` is a port of the shared
+  worker (D19). `subscribeQuestions` reads the assistant room already
+  synced and applies `findOpenQuestion`; `saveAnswer` remembers the ids
+  answered and refuses a second answer (`already_answered`): two tabs never
+  send two « yes ». The use cases are `app.assistant.watchQuestions` and
+  `answerQuestion`.
+- **One display**: the tab that holds the Web Lock
+  `twake-chat.question:<id>` shows the card, and only while visible (the
+  lock passes to another visible tab, as the ring does, D108). A
+  `BroadcastChannel('twake-chat.question')` closes it in every tab and frame
+  when dismissed. Without locks every tab shows it; without the channel only
+  the answer and the timeline close the others.
+- **Where**: beside `NotificationsWatcher` and `EmbedNotifications`; under
+  `/embed/` on the overlay of Twake Space (`OverlayPortal`) and « Open in
+  Chat » opens a tab of Chat (D144). Nothing during a call; it shows after,
+  if still open. Hidden in the assistant room (the buttons are under the
+  message). The text is left out when the notification setting « show text »
+  is off (a shared screen). It closes at `closesAt` and when the user
+  answers anywhere.
+- **Context**: the mark `app.twake.assistant.question` takes optional
+  fields from the harness: `kind: 'meeting'`, `room_id`, `with` (Matrix
+  ids), `start_ts`, `end_ts` (epoch ms), `title`. With them the card says
+  « <room> · tomorrow 8:00–8:30 » and the title is bold; without, the title
+  is « Your assistant » and the text is the message. `{ id, expires_ts }`
+  stays valid. The harness adds the fields in a separate PR, not merged when
+  this was written.
+- Analytics: `assistant_question_shown`, `_answered`, `_opened`,
+  `_dismissed`.

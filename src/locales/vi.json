@@ -245,7 +245,9 @@
       "refused": "%{name} đã từ chối thêm trợ lý của bạn vào cuộc trò chuyện này.",
       "present": "Trợ lý của %{name} đọc cuộc trò chuyện này để đề xuất hành động cho họ. Bất kỳ thành viên nào cũng có thể xóa nó.",
       "presentOwn": "Trợ lý của bạn đọc cuộc trò chuyện này để đề xuất hành động cho bạn. Bất kỳ thành viên nào cũng có thể xóa nó.",
-      "remove": "Xóa"
+      "remove": "Xóa",
+      "onlyTheirs": "Ở đây chỉ có trợ lý của %{name} đọc. Mời trợ lý của bạn?",
+      "inviteOwn": "Mời trợ lý của tôi"
     },
     "banned": "Bạn đã bị cấm khỏi phòng này.",
     "bannedBy": "%{name} đã cấm bạn khỏi phòng này.",
@@ -787,6 +789,12 @@
     "answerYes": "Có",
     "answerNo": "Không",
     "answerNotSent": "Câu trả lời chưa được gửi.",
+    "questionCard": {
+      "label": "Câu hỏi từ trợ lý của bạn",
+      "from": "Trợ lý của bạn",
+      "open": "Mở",
+      "openInChat": "Mở trong Chat"
+    },
     "onboarding": {
       "title": "Trợ lý của bạn đã sẵn sàng",
       "hint": "Lịch, Thư, Drive, Công việc",

@@ -7,6 +7,7 @@ import {
   createDirectRoom,
   createEncryptedChannel,
   createRoom,
+  inviteAs,
   joinAs,
   login,
   membershipOf,
@@ -267,4 +268,48 @@ test('alice says yes to the assistants of two members, and both answers stay', a
       { timeout: 30_000 }
     )
     .toEqual([true, true])
+})
+
+test('where only the assistant of bob reads, a band offers alice to invite hers (Dxxx)', async fixtures => {
+  const { screen, browser } = fixtures
+  const ofAlice = await registerStranger('bot_ofalice')
+  const ofBob = await registerStranger('bot_ofbob')
+  await browser.route('http://127.0.0.1:3001/_twake/v1/bots/me', route =>
+    route.fulfill({
+      status: 200,
+      headers: {
+        'access-control-allow-origin': '*',
+        'access-control-allow-headers': 'authorization, content-type',
+        'access-control-allow-methods': 'GET, POST'
+      },
+      json: { userId: ofAlice.strangerId, deviceId: 'A', masterKey: 'none' }
+    })
+  )
+  const secret = await createDirectRoom('hi')
+  // Bob asked, alice let it in: it reads, hers is not there
+  await putRoomState(await login('bob'), secret, REQUEST, '@bob:localhost', {
+    assistant_id: ofBob.strangerId,
+    requested: true
+  })
+  await inviteAs(await login('alice'), secret, ofBob.strangerId)
+  await joinAs(ofBob.stranger, secret)
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await fixtures.app.open(`/rooms/${encodeURIComponent(secret)}`)
+
+  const band = screen.getByTestId('assistant-invite-own')
+  await expect(band).toContainText('Only the assistant of bob reads here', {
+    timeout: 30_000
+  })
+  await expectNoAxeViolations(browser)
+  // The same warning as the header, then the request; nothing is written yet
+  await screen.getByTestId('assistant-invite-own-button').click()
+  await expect(
+    screen.getByRole('dialog', {
+      name: 'Bring your assistant into this conversation?'
+    })
+  ).toBeVisible()
+  await screen.getByTestId('assistant-privacy-invite').click()
+  await expect(screen.getByTestId('header-assistant-pending')).toBeVisible()
+  await expect(band).toHaveCount(0)
 })

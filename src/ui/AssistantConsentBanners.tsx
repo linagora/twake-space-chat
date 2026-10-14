@@ -27,13 +27,19 @@ export function AssistantConsentBanners({
   roomId,
   consent,
   members,
-  myBotId
+  myBotId,
+  onInviteOwn
 }: {
   roomId: string
   consent: AssistantConsent
   members: readonly RoomMemberDetail[]
   /** The assistant of the user, null without one. */
   myBotId: string | null
+  /**
+   * Opens the warning that brings the assistant of the user in (D128); absent
+   * when the user may not, or has asked already.
+   */
+  onInviteOwn?: () => void
 }): ReactElement | null {
   const { t } = useI18n()
   const { app, accountKey, userId } = useChatApp()
@@ -122,6 +128,26 @@ export function AssistantConsentBanners({
             : t('chat.assistantConsent.present', {
                 name: nameOf(present.requesterId)
               })}
+        </Alert>
+      ) : null}
+      {present && present.requesterId !== userId && onInviteOwn ? (
+        <Alert
+          severity="info"
+          data-testid="assistant-invite-own"
+          action={
+            <Button
+              color="inherit"
+              size="small"
+              data-testid="assistant-invite-own-button"
+              onClick={onInviteOwn}
+            >
+              {t('chat.assistantConsent.inviteOwn')}
+            </Button>
+          }
+        >
+          {t('chat.assistantConsent.onlyTheirs', {
+            name: nameOf(present.requesterId)
+          })}
         </Alert>
       ) : null}
       {failure ? (

@@ -60,6 +60,7 @@ export function connectSharedSession(): SharedSession | null {
       polls: rpc.remote('polls'),
       consentStore: rpc.remote('consentStore'),
       pushPusher: rpc.remote('pushPusher'),
+      assistantQuestions: rpc.remote('assistantQuestions'),
       session: rpc.remote('session')
     }
   }

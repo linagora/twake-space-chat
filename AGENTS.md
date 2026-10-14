@@ -122,7 +122,7 @@ point) are in `DECISION.md`: read it first.
   of ToM (`Encryption.saveTrustedDevice`). When its devices or identity
   change, `watchMyAssistantKeys` (in `LiveUpdates`) asks ToM again and
   trusts, and approves, only what ToM attests. The owner of a room invites
-  it; the commands of a bot are offered to its owner only, and those of the
+  it (where only another member's assistant reads, a band offers it, Dxxx); the commands of a bot are offered to its owner only, and those of the
   creator of the platform (`ASSISTANT_CREATOR_USER_ID`) to everyone (D151,
   `offersCommandsOf`).
   Its empty room says what it does and offers first requests, sent as typed
@@ -138,7 +138,10 @@ point) are in `DECISION.md`: read it first.
   (`app.twake.assistant.question`: `id`, `expires_ts`) gets « Oui » /
   « Non » under it (D96, `findOpenQuestion`): the newest of the main
   timeline only, until the user writes after it, in the room or a thread,
-  it expires or 24 h went by. A click sends the answer as a typed message
+  it expires or 24 h went by. The same question floats
+  as a card over the whole app (Dxxx, `AssistantQuestionHost`, source
+  `AssistantQuestions` in the shared worker, one display by Web Lock, one
+  answer in the worker). A click sends the answer as a typed message
   would go (« yes » / « no » outside French).
   The listener of the suggestions (D74, `suggestions_user_id` of the
   well-known, `ChatApp.rooms.channelSuggestions`) is invited to every room

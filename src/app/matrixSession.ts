@@ -14,6 +14,7 @@ import {
   cryptoDatabasePrefix,
   startMatrixChat
 } from '@/adapters/matrix/startMatrixChat'
+import { type AssistantQuestions } from '@/application/ports/AssistantQuestions'
 import { type AccountPrefs } from '@/application/ports/AccountPrefs'
 import { type Calls } from '@/application/ports/Calls'
 import { type ChatRepository } from '@/application/ports/ChatRepository'
@@ -29,6 +30,7 @@ import { type RoomList } from '@/application/ports/RoomList'
 import { type RoomManagement } from '@/application/ports/RoomManagement'
 import { type SearchIndex } from '@/application/ports/SearchIndex'
 import { type Timelines } from '@/application/ports/Timelines'
+import { makeAssistantQuestions } from '@/application/useCases/assistantQuestions'
 import { type Verification } from '@/application/ports/Verification'
 
 /**
@@ -66,6 +68,7 @@ export interface MatrixServices {
   polls: Polls
   consentStore: ConsentStore
   pushPusher: PushPusher
+  assistantQuestions: AssistantQuestions
   session: MatrixSessionControl
 }
 
@@ -178,6 +181,11 @@ export async function startMatrixServices(
     polls: new MatrixPolls(chat.client),
     consentStore: new MatrixConsentStore(chat.client),
     pushPusher: new MatrixPushPusher(chat.client),
+    assistantQuestions: makeAssistantQuestions({
+      chatRepository: chat.repository,
+      timelines: chat.timelines,
+      messageSender: chat.messageSender
+    }),
     session: {
       getOpenIdToken: () => chat.client.getOpenIdToken(),
       signOut: async () => {

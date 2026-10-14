@@ -34,6 +34,7 @@ import { CreateRoomScreen } from './CreateRoomScreen'
 import { DeviceVerificationDialog } from './DeviceVerificationDialog'
 import { EmbedBadges } from './EmbedBadges'
 import { EmbedHistory } from './EmbedHistory'
+import { AssistantQuestionHost } from './AssistantQuestionHost'
 import { EmbedNotifications } from './EmbedNotifications'
 import { InfoPanel } from './InfoPanel'
 import { MailComposeHost } from './MailCompose'
@@ -392,10 +393,12 @@ export function RoomsScreen(): ReactElement {
         <>
           <EmbedCall />
           <EmbedNotifications />
+          <AssistantQuestionHost isEmbedded />
         </>
       ) : (
         <>
           <NotificationsWatcher />
+          <AssistantQuestionHost />
           <IncomingCallBanner />
           <MailComposeHost />
         </>

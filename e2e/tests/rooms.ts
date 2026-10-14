@@ -379,14 +379,17 @@ export async function bobStartsPoll(
 export async function bobAsks(
   roomId: string,
   text: string,
-  expiresTs = Date.now() + 60 * 60 * 1000
+  expiresTs = Date.now() + 60 * 60 * 1000,
+  // What the harness adds to the mark of a proposed meeting
+  extra: Record<string, unknown> = {}
 ): Promise<string> {
   return bobSends(roomId, 'm.room.message', {
     msgtype: 'm.text',
     body: text,
     'app.twake.assistant.question': {
       id: `question${String(Date.now())}`,
-      expires_ts: expiresTs
+      expires_ts: expiresTs,
+      ...extra
     }
   })
 }
@@ -1171,6 +1174,20 @@ export async function joinAs(token: string, roomId: string): Promise<void> {
     `/_matrix/client/v3/join/${encodeURIComponent(roomId)}`,
     token,
     {}
+  )
+}
+
+/** A member invites a user, as the client of the owner of an assistant does. */
+export async function inviteAs(
+  token: string,
+  roomId: string,
+  userId: string
+): Promise<void> {
+  await call(
+    'POST',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/invite`,
+    token,
+    { user_id: userId }
   )
 }
 

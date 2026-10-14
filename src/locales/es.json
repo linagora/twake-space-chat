@@ -245,7 +245,9 @@
       "refused": "%{name} rechazó añadir a tu asistente a esta conversación.",
       "present": "El asistente de %{name} lee esta conversación para proponerle acciones. Cualquier miembro puede quitarlo.",
       "presentOwn": "Tu asistente lee esta conversación para proponerte acciones. Cualquier miembro puede quitarlo.",
-      "remove": "Quitar"
+      "remove": "Quitar",
+      "onlyTheirs": "Aquí solo lee el asistente de %{name}. ¿Invitar al suyo?",
+      "inviteOwn": "Invitar al mío"
     },
     "banned": "Te han expulsado de esta sala.",
     "bannedBy": "%{name} te ha expulsado de esta sala.",
@@ -787,6 +789,12 @@
     "answerYes": "Sí",
     "answerNo": "No",
     "answerNotSent": "La respuesta no se envió.",
+    "questionCard": {
+      "label": "Pregunta de su asistente",
+      "from": "Su asistente",
+      "open": "Abrir",
+      "openInChat": "Abrir en Chat"
+    },
     "onboarding": {
       "title": "Tu asistente está listo",
       "hint": "Calendario, Correo, Drive, Tareas",

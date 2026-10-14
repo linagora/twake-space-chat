@@ -2,6 +2,7 @@ import { InMemoryNotifier } from '@/adapters/memory/InMemoryNotifier'
 import { InMemorySearchIndex } from '@/adapters/memory/InMemorySearchIndex'
 import { type AccountPrefs } from '@/application/ports/AccountPrefs'
 import { type Analytics } from '@/application/ports/Analytics'
+import { type AssistantQuestions } from '@/application/ports/AssistantQuestions'
 import { type AssistantSuggestions } from '@/application/ports/AssistantSuggestions'
 import { type BotProvisioning } from '@/application/ports/BotProvisioning'
 import { type CallMedia } from '@/application/ports/CallMedia'
@@ -55,6 +56,10 @@ import {
   makeFetchMyAssistantRoomId,
   makeWatchMyAssistantKeys
 } from '@/application/useCases/assistant'
+import {
+  makeAnswerQuestion,
+  makeWatchQuestions
+} from '@/application/useCases/assistantQuestions'
 import {
   makeFetchAssistantSuggestions,
   makeSetAssistantSuggestions
@@ -254,6 +259,8 @@ export function createChatApp(deps: {
   contactsVisibility?: ContactsVisibilityStore
   /** Absent without ToM: the switch of the suggestions is not offered (D139). */
   assistantSuggestions?: AssistantSuggestions
+  /** Absent in tests: no card for the question of the assistant (Dxxx). */
+  assistantQuestions?: AssistantQuestions
   /** Absent without `PUBLIC_PAGES_URL`: no reaction of visitors (D122). */
   visitorReactions?: VisitorReactions
   commonSettingsUrl?: string | null
@@ -313,6 +320,7 @@ export function createChatApp(deps: {
     userSettings,
     contactsVisibility,
     assistantSuggestions,
+    assistantQuestions,
     visitorReactions,
     commonSettingsUrl = null,
     roomListCache,
@@ -601,6 +609,19 @@ export function createChatApp(deps: {
         analytics
       }),
       removeAssistant: makeRemoveAssistant({ roomManagement, analytics }),
+      /** The open yes/no question of the assistant room, live (Dxxx); null without ToM. */
+      watchQuestions:
+        botProvisioning && assistantQuestions
+          ? makeWatchQuestions({
+              botProvisioning,
+              roomManagement,
+              assistantQuestions
+            })
+          : null,
+      /** Answers it from its card, once whatever the tab (Dxxx). */
+      answerQuestion: assistantQuestions
+        ? makeAnswerQuestion({ assistantQuestions, analytics })
+        : null,
       /** Whether the assistant suggests from channels (D139); null without ToM. */
       fetchSuggestions: assistantSuggestions
         ? makeFetchAssistantSuggestions({ assistantSuggestions })
