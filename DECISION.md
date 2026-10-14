@@ -3539,3 +3539,27 @@ Found by the automated QA (label `ai-driven-qa`), on the QA environment of
   Settings > Profile (which is the profile of the user).
 - On a phone the bar shows with the list pane only, hidden while a
   conversation is open. Inside Twake Space (`/embed/`) there is no bar.
+
+## D183. Messages as the Figma mockups: bubble, hover, menu, selection bar (asked by Clément, Figma mockups, 2026-10-14; updates D163, D169, D171)
+
+- **Bubble**: rounded 16 px, the avatar 32 px at the foot of the last bubble
+  of a group, the time and ticks inside the bubble at the bottom right, the
+  reactions at the bottom left on the same line (as the mockup with an
+  image), a pin before the time when the message is pinned
+  (`MessageActions.isPinned`, from the pins of the room). The wallpaper is
+  the light blue paper of the mockups, with the same drawings.
+- **Hover** (replaces D169): beside the bubble, « Forward » and the « … »
+  only. « Reply », « Add a reaction » and « Ask my assistant » left the hover
+  (the assistant stays in the menu, D74; never inside Twake Space, D164).
+- **Menu** (updates D163, D171): the quick reactions (❤️ 👍 👎 😂 😮 😢, the
+  recent ones first) in their own card with a chevron that opens the whole
+  picker; then the list: Forward, Copy, Report, Ask my assistant, Pin,
+  Select; a line; Reply, Start a thread, Edit; a line; Copy link, Save,
+  Edit history, Seen by; a line; Delete, in red, last. The conditions of each
+  entry are unchanged (`useMessageActions`).
+- **Selection**: while messages are ticked, a dark bar at the top of the
+  conversation (the message field stays): « N selected » (« N files » when
+  all are files), Forward, Download (only when a file is ticked: each file
+  is saved), Copy, Delete, and a cross. « Move to… » of the mockup is not
+  taken. Event `message_bulk_action` gains `download`. Escape still leaves
+  the mode.

@@ -643,6 +643,15 @@ export function ChatPane({
           />
         ) : (
           <>
+            {messageActions.selection.ids ? (
+              <MessageSelectionBar
+                roomId={roomId}
+                messages={messages}
+                ids={messageActions.selection.ids}
+                onDone={messageActions.selection.stop}
+                notify={messageActions.selection.notify}
+              />
+            ) : null}
             <Timeline
               label={t('chat.timeline')}
               announcement={announcement}
@@ -826,15 +835,7 @@ export function ChatPane({
                 {problem}
               </Alert>
             ) : null}
-            {messageActions.selection.ids ? (
-              <MessageSelectionBar
-                roomId={roomId}
-                messages={messages}
-                ids={messageActions.selection.ids}
-                onDone={messageActions.selection.stop}
-                notify={messageActions.selection.notify}
-              />
-            ) : mayPost && voice.recorder ? (
+            {mayPost && voice.recorder ? (
               voice.recorder
             ) : mayPost ? (
               <ConversationComposer

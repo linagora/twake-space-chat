@@ -208,6 +208,8 @@
     "select": "Auswählen",
     "copySelected": "Kopieren",
     "selectedMessages": "%{smart_count} Nachricht ausgewählt |||| %{smart_count} Nachrichten ausgewählt",
+    "selectedFiles": "%{smart_count} Datei |||| %{smart_count} Dateien",
+    "downloadSelected": "Herunterladen",
     "selectionActions": "Aktionen für die ausgewählten Nachrichten",
     "copiedMessages": "Nachrichten kopiert",
     "bulkDeleteTitle": "%{smart_count} Nachricht löschen? |||| %{smart_count} Nachrichten löschen?",
