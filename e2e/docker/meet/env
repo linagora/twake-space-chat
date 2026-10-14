@@ -1,4 +1,4 @@
-# Meet (Linagora fork, branch linto) of the test stack: the backend only, for
+# Meet (the branch of linto-ai/meet#6) of the test stack: the backend only, for
 # the calls of Twake Chat (DECISION.md D30). Test values only.
 DJANGO_CONFIGURATION=Development
 DJANGO_SETTINGS_MODULE=meet.settings
@@ -14,11 +14,11 @@ DB_PASSWORD=e2e-db-password
 DB_PORT=5432
 REDIS_URL=redis://redis:6379/1
 
-# The LiveKit of the stack, in the network of Synapse: this URL is for Meet
-# itself; ToM gives the browsers its own (ws://127.0.0.1:7880)
+# The LiveKit of the stack, in the network of Synapse as Meet is: Meet uses
+# this URL and gives it to the browsers, through ToM
 LIVEKIT_API_KEY=devkey
 LIVEKIT_API_SECRET=twake-chat-e2e-livekit-secret-0123456789
-LIVEKIT_API_URL=http://synapse:7880
+LIVEKIT_API_URL=http://127.0.0.1:7880
 LIVEKIT_VERIFY_SSL=False
 ALLOW_UNREGISTERED_ROOMS=False
 

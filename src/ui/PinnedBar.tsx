@@ -6,6 +6,8 @@ import { Icon, List as ListIcon, Pin } from '@linagora/twake-icons'
 import { ListItemIcon, ListItemText, Menu, MenuItem } from '@linagora/twake-mui'
 
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { InlineMarkdown } from '@/ds/InlineMarkdown/InlineMarkdown'
+import { firstPreviewLine } from '@/ds/InlineMarkdown/parseInlineMarkdown'
 import { PinnedBanner } from '@/ds/PinnedBanner/PinnedBanner'
 
 import { useChatApp } from './chatAppContext'
@@ -47,7 +49,11 @@ export function PinnedBar({ roomId }: { roomId: string }): ReactElement | null {
             ? t('chat.pinned')
             : t('chat.pinnedOf', { index: index + 1, count: pinned.length })
         }
-        text={shown.attachment?.name ?? shown.text}
+        text={
+          shown.attachment?.name ?? (
+            <InlineMarkdown text={firstPreviewLine(shown.text)} />
+          )
+        }
         onClick={() => {
           show(shown.id)
           setPinIndex(next => next + 1)
@@ -85,7 +91,11 @@ export function PinnedBar({ roomId }: { roomId: string }): ReactElement | null {
               <Icon icon={Pin} />
             </ListItemIcon>
             <ListItemText
-              primary={message.attachment?.name ?? message.text}
+              primary={
+                message.attachment?.name ?? (
+                  <InlineMarkdown text={firstPreviewLine(message.text)} />
+                )
+              }
               secondary={message.senderName}
               slotProps={{ primary: { noWrap: true } }}
             />

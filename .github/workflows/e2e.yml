@@ -32,10 +32,12 @@ jobs:
           repository: linagora/ToM-Server
           ref: feat/twake-chat-calls
           path: e2e/.deps/ToM-Server
+      # ToM needs the LiveKit token route of linto-ai/meet#6, on the fork of
+      # its author until it is merged into linto (as scripts/qa-environment)
       - uses: actions/checkout@v7
         with:
-          repository: linto-ai/meet
-          ref: linto
+          repository: 9clg6/meet
+          ref: feat/twake-chat-calls
           path: e2e/.deps/meet
       - uses: actions/setup-node@v7
         with:

@@ -78,7 +78,7 @@ Needs a Postgres database (`meet`) and Redis.
 | `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PORT` | the database | |
 | `DB_PASSWORD` | | yes |
 | `REDIS_URL` | `redis://redis:6379/1` | |
-| `LIVEKIT_API_URL` | `https://livekit.<dev domain>` | |
+| `LIVEKIT_API_URL` | `https://livekit.<dev domain>`, as the browsers reach it: ToM gives them this url | |
 | `LIVEKIT_API_KEY` / `LIVEKIT_API_SECRET` | the LiveKit key | yes |
 | `ALLOW_UNREGISTERED_ROOMS` | `False` | |
 | `EXTERNAL_API_ENABLED`, `APPLICATION_ENABLED` | `True` | |
@@ -107,14 +107,14 @@ Application.objects.get_or_create(client_id="tom", defaults={
 `rooms:livekit_token` is what lets ToM ask Meet for the LiveKit token of a
 call (D160). An application made before that scope existed gets it in the
 admin of Meet, or with `application.scopes.append(...)` in the same shell;
-without it Meet answers 403 and ToM signs the tokens itself.
+without it Meet answers 403 and the call does not start.
 
 Meet gives that token only for the rooms the application created through its
 API, and for one hour (`APPLICATION_LIVEKIT_TOKEN_TTL_SECONDS`). When a Meet
 with that rule replaces one without, the rooms ToM made before have no
 application: Meet answers 404 for them, and their calls lose the functions
-of Meet (ToM signs the tokens itself; a ToM before ToM-Server #26 also
-splits the call going on). Deploy Chat with that Meet, never after it, and
+and their calls do not start (a ToM before ToM-Server #26 also split the
+call going on). Deploy Chat with that Meet, never after it, and
 right after the migrations give those rooms to the application, by their
 owner (the service account of `visio.service_account_email`):
 
@@ -127,8 +127,7 @@ Room.objects.filter(
 ).update(created_by_application=Application.objects.get(client_id="tom"))'
 ```
 
-Without Meet, ToM signs the LiveKit tokens itself: the calls work, without
-recording, captions nor raised hands.
+Without Meet, there is no call: ToM gives no token (ToM-Server #28).
 
 ## 3. ToM for the calls (`tom-server-space-dev`)
 
@@ -157,13 +156,7 @@ database:
   user: <user>
   password: <password>                    # secret
 
-livekit:
-  enabled: true
-  url: wss://livekit.<dev domain>         # what the browsers receive
-  api_key: <LIVEKIT_API_KEY>
-  api_secret: <LIVEKIT_API_SECRET>        # secret
-
-visio:                                    # Meet; leave out without Meet
+visio:                                    # Meet: no call without it
   enabled: true
   base_url: https://meet.<dev domain>
   client_id: tom

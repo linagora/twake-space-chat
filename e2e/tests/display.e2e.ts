@@ -7,7 +7,8 @@ import {
   aliceIgnores,
   aliceSays,
   createRoom,
-  createRoomWithStranger
+  createRoomWithStranger,
+  strangerReacts
 } from './rooms'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
@@ -217,4 +218,51 @@ test('an ignored person leaves the preview and the unread count of the room list
   await aliceIgnores(strangerId)
   await expect(row).not.toContainText('unwanted words', { timeout: 30_000 })
   await expect(row.getByTestId('unread-badge')).toHaveCount(0)
+})
+
+test('the reactions of an ignored person leave the messages', async fixtures => {
+  const { screen } = fixtures
+  const name = `Ignored reaction ${String(Date.now())}`
+  const { roomId, strangerId } = await createRoomWithStranger(name, 'hello')
+  const eventId = await aliceSays(roomId, 'Reacted message')
+  await strangerReacts(strangerId, roomId, eventId, '😀')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const message = screen
+    .getByTestId('message')
+    .filter({ hasText: 'Reacted message' })
+  await expect(message.getByTestId('reaction')).toContainText('😀', {
+    timeout: 30_000
+  })
+
+  await aliceIgnores(strangerId)
+  await expect(message.getByTestId('reaction')).toHaveCount(0, {
+    timeout: 30_000
+  })
+})
+
+test('a message sent while the browser is offline shows in the timeline at once', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Offline ${String(Date.now())}`
+  await createRoom(name, 'before the cut')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await expect(
+    screen.getByTestId('message').filter({ hasText: 'before the cut' })
+  ).toBeVisible({ timeout: 30_000 })
+  // The data of the screen is the client's, in the worker: no network needed
+  await browser.evaluate(() => {
+    Object.defineProperty(navigator, 'onLine', {
+      configurable: true,
+      get: () => false
+    })
+    window.dispatchEvent(new Event('offline'))
+  })
+  await expect(screen.getByTestId('offline-banner')).toBeVisible()
+  const input = screen.getByTestId('composer-input')
+  await input.fill('sent while offline')
+  await input.press('Enter')
+  await expect(
+    screen.getByTestId('message').filter({ hasText: 'sent while offline' })
+  ).toBeVisible({ timeout: 5000 })
 })

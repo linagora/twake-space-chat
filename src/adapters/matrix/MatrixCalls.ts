@@ -341,6 +341,12 @@ export class MatrixCalls implements Calls {
   }
 
   async saveCallThreadRoot(roomId: string, text: string): Promise<void> {
+    // A reader who may join a call but not post (a viewer of a space)
+    // opens no thread: the message would stay « not sent »
+    const room = this.#client.getRoom(roomId)
+    const userId = this.#client.getUserId()
+    if (!room || !userId) return
+    if (!liveState(room)?.maySendEvent(EventType.RoomMessage, userId)) return
     // The SDK types no content of its own beside a message
     await this.#client.sendEvent(roomId, EventType.RoomMessage, {
       msgtype: MsgType.Text,

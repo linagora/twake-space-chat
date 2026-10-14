@@ -202,6 +202,10 @@ test('an empty room does not invite a read-only member to write', async fixtures
   await expect(screen.getByTestId('cannot-post')).toBeVisible({
     timeout: 30_000
   })
+  // About her alone: the room itself is not moderators-only
+  await expect(screen.getByTestId('cannot-post')).toContainText(
+    'You can read this conversation but not post in it.'
+  )
   const empty = screen.getByTestId('empty-conversation')
   await expect(empty).toContainText('No message yet')
   await expect(empty).not.toContainText('Send a message')

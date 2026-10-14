@@ -158,6 +158,50 @@ describe('calls on a real Synapse with MatrixRTC and the token service of ToM', 
     ).toEqual({ ok: false, error: 'no_focus' })
   })
 
+  it('opens no thread for a reader who may join a call but not post', async () => {
+    const readOnlyId = await makeSharedRoom(caller, callee, false)
+    // As the General of a space for its viewers (ToM-Bridge)
+    const powerLevels = caller.chat.client
+      .getRoom(readOnlyId)
+      ?.getLiveTimeline()
+      .getState(EventTimeline.FORWARDS)
+      ?.getStateEvents('m.room.power_levels', '')
+      ?.getContent()
+    await caller.chat.client.sendStateEvent(
+      readOnlyId,
+      'm.room.power_levels' as never,
+      {
+        ...powerLevels,
+        events_default: 50,
+        events: {
+          ...(powerLevels?.events as object),
+          'org.matrix.msc3401.call.member': 0
+        }
+      } as never
+    )
+    const calleeId = callee.chat.client.getUserId() ?? ''
+    await waitFor(() =>
+      Promise.resolve(
+        callee.chat.client
+          .getRoom(readOnlyId)
+          ?.getLiveTimeline()
+          .getState(EventTimeline.FORWARDS)
+          ?.maySendEvent('m.room.message', calleeId) === false
+      )
+    )
+    await new MatrixCalls(callee.chat.client, () =>
+      Promise.resolve(FOCUS)
+    ).saveCallThreadRoot(readOnlyId, 'Meeting started')
+
+    expect(
+      callee.chat.client
+        .getRoom(readOnlyId)
+        ?.getLiveTimeline()
+        .getEvents()
+        .filter(event => event.getType() === 'm.room.message')
+    ).toEqual([])
+  })
+
   it('shares the media keys of an encrypted call between the two devices', async () => {
     const encryptedId = await makeSharedRoom(caller, callee, true)
     // As rooms created by the app: everyone may join a call
