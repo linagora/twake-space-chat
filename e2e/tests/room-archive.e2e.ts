@@ -107,6 +107,17 @@ test('the last member leaving a public room is warned nobody can join it again',
   const name = `Last public ${String(Date.now())}`
   await alicePublicRoomAlone(name)
   await signIn(fixtures)
+  // From the menu of its row
+  await screen
+    .getByRole('button', { name: `Options of ${name}` })
+    .click({ timeout: 30_000 })
+  await screen.getByTestId('row-leave-room').click()
+  await expect(screen.getByRole('dialog')).toContainText(
+    'You are the last member',
+    { timeout: 30_000 }
+  )
+  await screen.getByRole('button', { name: 'Cancel' }).click()
+  // From its info
   await openRoom(fixtures, name)
   await showRoomInfo(fixtures)
   await screen.getByTestId('leave-room').click()
