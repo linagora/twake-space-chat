@@ -11,6 +11,7 @@ import {
 import { type RoomTag } from '@/domain/readState'
 import { type Result } from '@/domain/result'
 
+import { type MarkRoomAsRead } from './markRoomAsRead'
 import { tracked } from './tracked'
 
 // ponytail: the info panel still imports it from here; its lot moves it
@@ -152,9 +153,17 @@ export function makeDeleteChat(deps: {
   accountPrefs: Pick<AccountPrefs, 'saveDeletedChat'>
   roomList: Pick<RoomList, 'fetchRoomList'>
   analytics: Analytics
+  /** The room is read too: no unread left in the badge of a hidden chat. */
+  markRoomAsRead: MarkRoomAsRead
   now?: () => number
 }): DeleteChat {
-  const { accountPrefs, roomList, analytics, now = Date.now } = deps
+  const {
+    accountPrefs,
+    roomList,
+    analytics,
+    markRoomAsRead,
+    now = Date.now
+  } = deps
   return (roomId, input) =>
     tracked(
       analytics,
@@ -164,7 +173,13 @@ export function makeDeleteChat(deps: {
         const last =
           (await roomList.fetchRoomList()).find(item => item.room.id === roomId)
             ?.lastActivityAt ?? 0
-        return accountPrefs.saveDeletedChat(roomId, Math.max(now(), last))
+        const saved = await accountPrefs.saveDeletedChat(
+          roomId,
+          Math.max(now(), last)
+        )
+        // Best effort: the chat is deleted either way
+        if (saved.ok) await markRoomAsRead(roomId, input)
+        return saved
       },
       errorCode => ({ name: 'chat_delete_failed', roomId, errorCode })
     )

@@ -11,10 +11,12 @@ describe('deleteChat', () => {
       rooms: [aRoom({ id: '!a' })]
     })
     const analytics = new InMemoryAnalytics()
+    const markRoomAsRead = jest.fn(() => Promise.resolve({ ok: true as const }))
 
     const result = await makeDeleteChat({
       ...chatPorts(chatRepository),
       analytics,
+      markRoomAsRead,
       now: () => 500
     })('!a', 'pointer')
 
@@ -22,6 +24,7 @@ describe('deleteChat', () => {
     expect(await chatRepository.fetchDeletedChats()).toEqual({
       '!a': { before_ts: 500 }
     })
+    expect(markRoomAsRead).toHaveBeenCalledWith('!a', 'pointer')
     expect(analytics.events).toEqual([
       { name: 'chat_deleted', roomId: '!a', input: 'pointer' }
     ])

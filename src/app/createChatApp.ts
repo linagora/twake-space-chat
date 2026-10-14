@@ -415,7 +415,12 @@ export function createChatApp(deps: {
         analytics
       }),
       setRoomTag: makeSetRoomTag({ roomList, analytics }),
-      deleteChat: makeDeleteChat({ accountPrefs, roomList, analytics })
+      deleteChat: makeDeleteChat({
+        accountPrefs,
+        roomList,
+        analytics,
+        markRoomAsRead
+      })
     },
     members: {
       inviteMember: makeInviteMember(manage),
