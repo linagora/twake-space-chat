@@ -57,7 +57,7 @@ async function renderHost(
     showText: options.showText ?? true
   }
   const roomManagement = new InMemoryRoomManagement()
-  roomManagement.directWith.push(BOT.userId)
+  roomManagement.directWith.push(BOT.userId, '@creator:t')
   let emit: ((question: AskedQuestion | null) => void) | null = null
   let askedBy: readonly string[] = []
   const saveAnswer = jest.fn().mockResolvedValue({ ok: true })
@@ -71,7 +71,7 @@ async function renderHost(
     botProvisioning: new InMemoryBotProvisioning(BOT),
     assistantQuestions: {
       subscribeQuestions: (_room, askerIds, listener) => {
-        askedBy = askerIds
+        askedBy = [...askedBy, ...askerIds]
         emit = listener
         return () => undefined
       },
@@ -129,7 +129,12 @@ describe('AssistantQuestionHost', () => {
   it('reads the questions of the assistant and of the creator', async () => {
     const { askers } = await renderHost()
 
-    expect(askers()).toEqual([BOT.userId, '@creator:t'])
+    // Each in its own direct room
+    await waitFor(() => {
+      expect([...new Set(askers())].sort()).toEqual(
+        ['@creator:t', BOT.userId].sort()
+      )
+    })
   })
 
   it('shows the title only when the text is off', async () => {

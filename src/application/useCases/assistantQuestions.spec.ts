@@ -168,16 +168,26 @@ describe('answering from a card', () => {
 })
 
 describe('watching the questions of the assistant', () => {
-  it('waits for the assistant room to be known, then subscribes once', async () => {
-    let roomId: string | null = null
+  function makeWatch(rooms: Map<string, string>): {
+    watch: ReturnType<typeof makeWatchQuestions>
+    subscribeQuestions: jest.Mock
+    stops: string[]
+    notify: () => void
+    settle: () => Promise<unknown>
+  } {
     let notify: () => void = () => undefined
-    const subscribeQuestions = jest.fn().mockReturnValue(() => undefined)
+    const stops: string[] = []
+    const subscribeQuestions = jest.fn((roomId: string) => () => {
+      stops.push(roomId)
+    })
     const watch = makeWatchQuestions({
       botProvisioning: {
         fetchMyBot: () =>
           Promise.resolve({ userId: BOT, deviceId: 'D', masterKey: 'k' })
       },
-      roomManagement: { fetchDirectRoomId: () => Promise.resolve(roomId) },
+      roomManagement: {
+        fetchDirectRoomId: userId => Promise.resolve(rooms.get(userId) ?? null)
+      },
       chatRepository: {
         subscribe: listener => {
           notify = listener
@@ -186,20 +196,61 @@ describe('watching the questions of the assistant', () => {
       },
       assistantQuestions: { subscribeQuestions }
     })
+    const settle = (): Promise<unknown> =>
+      new Promise(resolve => setTimeout(resolve, 0))
+    return {
+      watch,
+      subscribeQuestions,
+      stops,
+      notify: () => {
+        notify()
+      },
+      settle
+    }
+  }
+
+  it('waits for each room to be known, then subscribes once per asker', async () => {
+    const rooms = new Map<string, string>()
+    const { watch, subscribeQuestions, notify, settle } = makeWatch(rooms)
 
     watch(['@creator:t'], jest.fn())
-    await new Promise(resolve => setTimeout(resolve, 0))
+    await settle()
     expect(subscribeQuestions).not.toHaveBeenCalled()
 
-    roomId = ROOM
+    rooms.set(BOT, ROOM)
+    rooms.set('@creator:t', '!creator:t')
     notify()
     notify()
-    await new Promise(resolve => setTimeout(resolve, 0))
+    await settle()
 
-    expect(subscribeQuestions).toHaveBeenCalledTimes(1)
+    expect(subscribeQuestions).toHaveBeenCalledTimes(2)
     expect(subscribeQuestions).toHaveBeenCalledWith(
       ROOM,
-      [BOT, '@creator:t'],
+      [BOT],
+      expect.any(Function)
+    )
+    expect(subscribeQuestions).toHaveBeenCalledWith(
+      '!creator:t',
+      ['@creator:t'],
+      expect.any(Function)
+    )
+  })
+
+  it('follows the new room of the assistant after /delete (D152)', async () => {
+    const rooms = new Map([[BOT, ROOM]])
+    const { watch, subscribeQuestions, stops, notify, settle } =
+      makeWatch(rooms)
+
+    watch([], jest.fn())
+    await settle()
+    rooms.set(BOT, '!new:t')
+    notify()
+    await settle()
+
+    expect(stops).toEqual([ROOM])
+    expect(subscribeQuestions).toHaveBeenLastCalledWith(
+      '!new:t',
+      [BOT],
       expect.any(Function)
     )
   })

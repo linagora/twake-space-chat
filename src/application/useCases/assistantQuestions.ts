@@ -89,9 +89,11 @@ export function makeAssistantQuestions(deps: {
 }
 
 /**
- * Tells the listener of the open question of the assistant of the user, or
- * of `extraAskerIds` (the creator of the platform), in the assistant room
- * (the one ToM gives). Nothing without an assistant nor its room.
+ * Tells the listener of the open question of the assistant of the user (the
+ * one ToM gives), or of `extraAskerIds` (the creator of the platform), each
+ * in its direct room with the user. The rooms are looked for again at each
+ * change: they are known once the client synced its direct rooms, and the
+ * assistant gets a new one after /delete (D152).
  */
 export type WatchQuestions = (
   extraAskerIds: readonly string[],
@@ -112,36 +114,65 @@ export function makeWatchQuestions(deps: {
   } = deps
   return (extraAskerIds, listener) => {
     let isStopped = false as boolean
-    let stop: (() => void) | undefined
-    let isWatching = false as boolean
     let stopLooking: (() => void) | undefined
+    // Per asker: the room watched, its stop and its open question
+    const watched = new Map<
+      string,
+      { roomId: string; stop: () => void; question: AskedQuestion | null }
+    >()
+    const tell = (latest: AskedQuestion | null): void => {
+      const open = [...watched.values()].find(entry => entry.question)
+      listener(latest ?? open?.question ?? null)
+    }
     void (async () => {
       const bot = botOf(await botProvisioning.fetchMyBot())
-      if (!bot) return
-      // The room is known once the client has synced its direct rooms: looked
-      // for again at each change until it is there
-      const isDone = (): boolean => isStopped || isWatching
-      const look = async (): Promise<void> => {
-        if (isDone()) return
-        const roomId = await roomManagement.fetchDirectRoomId(bot.userId)
-        if (roomId === null || isDone()) return
-        isWatching = true
-        stopLooking?.()
-        stop = assistantQuestions.subscribeQuestions(
+      const askerIds = [
+        ...(bot ? [bot.userId] : []),
+        ...extraAskerIds.filter(id => id !== bot?.userId)
+      ]
+      if (askerIds.length === 0) return
+      // ponytail: one m.direct lookup per asker at each change; cheap in the
+      // worker, a room-change event would do if it is not
+      const look = async (askerId: string): Promise<void> => {
+        const roomId = await roomManagement.fetchDirectRoomId(askerId)
+        const current = watched.get(askerId)
+        if (isStopped || roomId === null || current?.roomId === roomId) return
+        current?.stop()
+        const entry: {
+          roomId: string
+          stop: () => void
+          question: AskedQuestion | null
+        } = { roomId, stop: () => undefined, question: null }
+        watched.set(askerId, entry)
+        entry.stop = assistantQuestions.subscribeQuestions(
           roomId,
-          [bot.userId, ...extraAskerIds],
-          listener
+          [askerId],
+          question => {
+            entry.question = question
+            tell(question)
+          }
         )
+        // The question of a room left behind goes with it
+        if (current?.question) tell(null)
       }
-      stopLooking = chatRepository.subscribe(() => {
-        void look().catch(() => undefined)
-      })
-      await look()
+      // One look per asker at a time, or two changes would watch twice
+      const looking = new Set<string>()
+      const lookAll = (): void => {
+        for (const askerId of askerIds) {
+          if (looking.has(askerId)) continue
+          looking.add(askerId)
+          void look(askerId)
+            .catch(() => undefined)
+            .finally(() => looking.delete(askerId))
+        }
+      }
+      stopLooking = chatRepository.subscribe(lookAll)
+      lookAll()
     })().catch(() => undefined)
     return () => {
       isStopped = true
       stopLooking?.()
-      stop?.()
+      for (const entry of watched.values()) entry.stop()
     }
   }
 }

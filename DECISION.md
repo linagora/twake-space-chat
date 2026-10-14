@@ -3767,8 +3767,10 @@ question (D96) in the room of their assistant, which they rarely open.
   button as the header (the warning of D128, then the request of D132).
   Local, nothing is written to the room.
 - **Card** (`ui/AssistantQuestionHost`, `ds/AssistantQuestionCard`): the open
-  yes/no question of the assistant room, of the assistant of the user or of
-  the creator of the platform (the askers of D96), floats top right over the
+  yes/no question of the assistant of the user or of the creator of the
+  platform (the askers of D96), each read in its direct room with the user,
+  looked for again at each change (the assistant gets a new room after
+  /delete, D152), floats top right over the
   whole app, whatever room or page is open. Not a system notification (the
   `Notifier` is unchanged). Assistant avatar, a line of context, the title
   in bold on one line, the text, « Yes » / « No » (sent as the buttons of
@@ -3802,3 +3804,7 @@ question (D96) in the room of their assistant, which they rarely open.
   this was written.
 - Analytics: `assistant_question_shown`, `_answered`, `_opened`,
   `_dismissed`.
+- Not yet: `with` is read but the card names the room, not the person;
+  without a shared worker (Chrome Android) each tab keeps its own answered
+  ids; under `/embed/` the card may show while a call rings, before it is
+  taken.
