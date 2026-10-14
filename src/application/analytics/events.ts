@@ -138,7 +138,8 @@ export type UiActionEvent =
     }
   | {
       name: 'room_list_view_chosen'
-      view: 'all' | 'unread' | 'favourites' | 'directs' | 'broadcasts'
+      view:
+        'all' | 'unread' | 'favourites' | 'spaces' | 'directs' | 'broadcasts'
       input: InputMethod
     }
   | {
@@ -300,6 +301,8 @@ export type AnalyticsEvent =
       isInSpace: boolean
       /** Listed in the public directory (D42). */
       isPublic: boolean
+      /** End-to-end encrypted from its creation (Dxxx). */
+      isEncrypted: boolean
       /** Who may follow a Broadcast (D90). */
       access?: PageAccess
       input: InputMethod

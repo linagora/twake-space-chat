@@ -28,6 +28,27 @@ const stateOf = (
 ): ICreateRoomStateEvent[] => options.initial_state ?? []
 
 describe('buildCreateRoomOptions (DECISION.md D17)', () => {
+  it('encrypts a private room on request, never a public one (Dxxx)', () => {
+    const room = {
+      name: 'Group',
+      topic: '',
+      kind: 'discussion' as const,
+      parentSpaceId: null
+    }
+
+    expect(
+      stateOf(buildCreateRoomOptions({ ...room, isEncrypted: true })).map(
+        event => event.type
+      )
+    ).toContain('m.room.encryption')
+    expect(
+      stateOf(
+        buildCreateRoomOptions({ ...room, isEncrypted: true, isPublic: true })
+      ).map(event => event.type)
+    ).not.toContain('m.room.encryption')
+    expect(stateOf(buildCreateRoomOptions(room))).toEqual([])
+  })
+
   it('makes an open Broadcast public, readable by anyone, at its address (D90)', () => {
     const options = buildCreateRoomOptions({
       name: 'Le Figaro',

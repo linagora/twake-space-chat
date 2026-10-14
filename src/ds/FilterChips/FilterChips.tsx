@@ -29,7 +29,8 @@ export function FilterChips<T extends string>({
       role="group"
       aria-label={label}
       data-testid={testId}
-      sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, px: 2, py: 0.5 }}
+      // One line that scrolls, as the mockup: six chips do not fit the pane
+      sx={{ display: 'flex', gap: 0.5, px: 2, py: 0.5, overflowX: 'auto' }}
     >
       {options.map(option => (
         <Chip

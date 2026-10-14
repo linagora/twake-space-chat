@@ -240,6 +240,7 @@ test('a channel is public only when its creator asks', async fixtures => {
   const create = async (name: string, isPublic: boolean): Promise<void> => {
     await screen.getByTestId('create-room').click()
     await screen.getByTestId('create-group').click()
+    await screen.getByTestId('create-group-next').click()
     await screen.getByTestId('create-name').fill(name)
     // The fields of the room list: 12 px corners, not the 4 px of MUI
     const corner = await fixtures.browser.evaluate(
@@ -251,7 +252,7 @@ test('a channel is public only when its creator asks', async fixtures => {
         ).borderTopLeftRadius
     )
     expect(corner).toBe('12px')
-    const box = screen.getByRole('checkbox', { name: /Public/ })
+    const box = screen.getByTestId('create-public')
     await expect(box).not.toBeChecked()
     if (isPublic) await box.check()
     await screen.getByTestId('create-submit').click()

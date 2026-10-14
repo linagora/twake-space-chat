@@ -50,8 +50,28 @@ describe('createRoom', () => {
         kind: 'broadcast',
         isInSpace: true,
         isPublic: false,
+        isEncrypted: false,
         input: 'pointer'
       }
+    ])
+  })
+
+  it('tracks an encrypted room, and never makes a public one encrypted (Dxxx)', async () => {
+    const deps = setup()
+    const create = makeCreateRoom(deps)
+    const room = {
+      name: 'Group',
+      topic: '',
+      kind: 'discussion' as const,
+      parentSpaceId: null
+    }
+
+    await create({ ...room, isEncrypted: true }, 'pointer')
+    await create({ ...room, isEncrypted: true, isPublic: true }, 'pointer')
+
+    expect(deps.analytics.events).toMatchObject([
+      { name: 'room_created', isEncrypted: true, isPublic: false },
+      { name: 'room_created', isEncrypted: false, isPublic: true }
     ])
   })
 

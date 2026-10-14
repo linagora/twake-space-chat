@@ -3450,3 +3450,45 @@ Found by the automated QA (label `ai-driven-qa`), each checked in the code.
   the root is in the main timeline and in its thread, and was read twice.
 - **Inside Twake Space, the bubble of someone else has a line** (#373,
   completes D158): it is the paper of the page, as its tiles and cards.
+
+## Dxxx. The room list and the Create page of the Figma mockups (asked by Clément, Figma mockups, 2026-10-14; updates D75, D90, D107, D109)
+
+- **Room list header**: « Chats » (fr « Discussions »), the folder with a
+  plus (« New Space », opens `/new/space`) and the pen (« New conversation »),
+  which no longer opens a « New » menu: it opens the Create page. The
+  fixed « Activity » row is gone from the top (the bottom bar reaches
+  Activity). The assistant buttons (open, activate, recover) stay in the
+  header.
+- **Search and chips**: the search field says « Search » only. The chips
+  are All, Spaces, Broadcast, Direct as in the mockup, then Unread and
+  Favourites, which the list had (every current feature stays); they scroll
+  on one line. « Spaces » is a space and every room inside a space of the
+  user (`parentSpaceOf`); `room_list_view_chosen` gains `spaces`.
+- **Rows**: the avatar is 40 px, its type badge moves to the bottom-left; a
+  favourite shows a pin beside the name (the « pinned » of the mockup); a
+  muted room keeps its speaker-off icon and its count turns grey; « @ » is
+  a red badge beside the count, not in place of it.
+- **The Create page** (`/new`, `ui/CreatePage`): in place of the room list,
+  with a back arrow and a search. Entries with a round tinted icon: New
+  group chat, New feed, New Space, and New broadcast (D90, kept); a voice
+  room stays at `/new/voice` only (D107). Below, the contacts of the address
+  book of ToM and, from two letters typed, the directory, A to Z under
+  letter headers with « Last seen … » (presence, when the person shows it).
+  A contact opens its direct conversation (`startDirectChat`, made if
+  need be). The page of a person (`/new/direct`) stays by its address; a
+  contact is no longer chosen in a menu. Known direct partners that are in
+  neither the address book nor the directory are not listed.
+- **A new group, in two steps** (`/new/group`): « Add people » (search, the
+  picked people as chips, a checkbox list, « Next »; nobody picked is
+  allowed), then « Create a group »: round picture (optional, set after the
+  creation with `saveRoomAvatar`), name, the switches « End-to-end
+  encryption » and « Public group », the description and « In the space »
+  (kept). The people are invited after the creation. Where the link already
+  names a space or a name (`?parent=`, `?name=`), only the second step shows.
+  A group is created **in the clear unless the creator asks**: `NewRoom.isEncrypted`
+  adds `m.room.encryption` to the initial state; encrypted and public exclude
+  each other (one switch disables the other, and the adapter never encrypts a
+  public room). The listener of the suggestions is not invited to an encrypted
+  room (it could not read it, D102). `room_created` gains `isEncrypted`.
+- Feed, Space and Broadcast keep their forms, with the picture and the
+  switches as the group (the encryption one for a group only).

@@ -191,6 +191,8 @@ export function buildCreateRoomOptions(room: NewRoom): ICreateRoomOpts {
   const isOpenPage = page?.access === 'open'
   const isPublic = room.isPublic === true || isOpenPage
   // A Broadcast on approval is in the directory too: found, then asked for
+  // A public room is never encrypted (Dxxx)
+  const isEncrypted = room.isEncrypted === true && !isPublic
   const isListed = isPublic || page?.access === 'approval'
   return {
     name: room.name,
@@ -232,6 +234,7 @@ export function buildCreateRoomOptions(room: NewRoom): ICreateRoomOpts {
       }
     },
     initial_state: [
+      ...(isEncrypted ? [ENCRYPTION_STATE] : []),
       // Its history is read by anyone, the public page too (D90); never
       // for a channel, which `public_chat` leaves to its members
       ...(isOpenPage

@@ -26,7 +26,7 @@ test('a user saves a message, finds it in the activity view, opens it, then unsa
   await message.getByTestId('message-more').click()
   await screen.getByTestId('message-save').click()
 
-  await screen.getByTestId('open-activity').click()
+  await fixtures.app.open('/activity')
   const row = screen.getByTestId('saved-message').filter({ hasText: name })
   await expect(row).toBeVisible({ timeout: 30_000 })
   await expect(row).toContainText(`Keep ${stamp}`)
@@ -34,7 +34,7 @@ test('a user saves a message, finds it in the activity view, opens it, then unsa
   await row.getByRole('button').first().click()
   await expect(screen.getByTestId('timeline')).toContainText(`Keep ${stamp}`)
 
-  await screen.getByTestId('open-activity').click()
+  await fixtures.app.open('/activity')
   await row.getByTestId('saved-unsave').click()
   await expect(row).toHaveCount(0)
 })

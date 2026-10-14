@@ -34,6 +34,11 @@ export interface NewRoom {
    * and may join it. Off unless the user asks (D42).
    */
   isPublic?: boolean
+  /**
+   * End-to-end encrypted from its creation (Dxxx); never with `isPublic`, a
+   * public room being in the clear.
+   */
+  isEncrypted?: boolean
   /** Set for a Broadcast (`kind: 'page'`), never in a space. */
   page?: NewPage
 }

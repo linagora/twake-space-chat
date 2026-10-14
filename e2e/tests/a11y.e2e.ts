@@ -57,13 +57,17 @@ for (const scheme of ['light', 'dark'] as const) {
     await expectNoAxeViolations(browser)
 
     // The activity view, the dialog of creation, the sections of the settings
-    await screen.getByTestId('open-activity').click()
+    await fixtures.app.open('/activity')
     await expect(screen.getByTestId('activity')).toBeVisible()
     await expectNoAxeViolations(browser)
-    // The « New » menu, then the page of a new group (D75)
+    // The Create page, then the page of a new group (D75)
     await screen.getByTestId('create-room').click()
     await expectNoAxeViolations(browser)
     await screen.getByTestId('create-group').click()
+    // Its first step, the people to add, then its details
+    await expect(screen.getByTestId('create-group-people')).toBeVisible()
+    await expectNoAxeViolations(browser)
+    await screen.getByTestId('create-group-next').click()
     await expect(screen.getByTestId('create-room-view')).toBeVisible()
     await expectNoAxeViolations(browser)
     await screen.getByTestId('create-cancel').click()

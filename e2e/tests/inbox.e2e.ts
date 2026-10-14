@@ -21,7 +21,7 @@ test('the inbox groups unread rooms; marking one read removes it', async fixture
   await createRoom(second, `Second ${stamp}`)
   await signIn(fixtures)
 
-  await screen.getByTestId('open-activity').click()
+  await fixtures.app.open('/activity')
   const rowA = screen.getByTestId('inbox-room').filter({ hasText: first })
   const rowB = screen.getByTestId('inbox-room').filter({ hasText: second })
   await expect(rowA).toBeVisible({ timeout: 30_000 })

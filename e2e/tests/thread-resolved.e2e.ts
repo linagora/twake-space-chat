@@ -39,7 +39,7 @@ test('a user marks a thread resolved, sees the check, then reopens it', async fi
   // user would, before opening the thread again from Activity
   await panel.getByRole('button', { name: 'Close' }).click()
 
-  await screen.getByTestId('open-activity').click()
+  await fixtures.app.open('/activity')
   const card = screen.getByTestId('activity-thread').filter({ hasText: root })
   await expect(card.getByTestId('thread-resolved')).toBeVisible()
 

@@ -1487,7 +1487,7 @@ test('a user finds a mention in the activity view and jumps to it', async fixtur
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
-  await screen.getByTestId('open-activity').click()
+  await fixtures.app.open('/activity')
   const mention = screen
     .getByTestId('activity-mention')
     .filter({ hasText: stamp })

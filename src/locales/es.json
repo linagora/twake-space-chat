@@ -23,8 +23,7 @@
   },
   "rooms": {
     "title": "Conversaciones",
-    "search": "Buscar una conversación",
-    "searchWithContacts": "Buscar una conversación o un contacto",
+    "search": "Buscar",
     "contacts": "Contactos",
     "empty": "Todavía no hay conversaciones.",
     "none": "Elige una conversación para empezar.",
@@ -73,15 +72,18 @@
     "viewAll": "Todo",
     "viewUnread": "No leídos",
     "viewFavourites": "Favoritos",
-    "viewDirects": "Directos",
-    "viewBroadcasts": "Difusiones",
+    "viewDirects": "Directo",
+    "viewBroadcasts": "Difusión",
     "emptyView": "No hay nada aquí.",
     "draft": "Borrador: %{text}",
     "orderChoice": {
       "recent": "Más recientes primero"
     },
     "recent": "Recientes",
-    "hasAssistant": "Asistente presente"
+    "hasAssistant": "Asistente presente",
+    "heading": "Chats",
+    "viewSpaces": "Espacios",
+    "pinned": "Favorito"
   },
   "chat": {
     "composer": "Mensaje de texto",
@@ -383,7 +385,17 @@
       "reactions": "Los seguidores pueden reaccionar a las publicaciones",
       "invalidAddress": "La dirección solo admite minúsculas, cifras y guiones.",
       "addressTaken": "Esta dirección ya está en uso: elige otra."
-    }
+    },
+    "hub": "Crear",
+    "addPeople": "Añadir personas",
+    "groupTitle": "Crear un grupo",
+    "groupName": "Nombre del grupo",
+    "next": "Siguiente",
+    "encrypted": "Cifrado de extremo a extremo",
+    "encryptedHelp": "Solo los miembros del grupo pueden leer los mensajes. Este ajuste no se puede cambiar después.",
+    "publicGroup": "Grupo público",
+    "publicGroupHelp": "Cualquier persona de este servidor puede encontrar el grupo y unirse.",
+    "publicShort": "Público"
   },
   "people": {
     "typeMore": "Escribe al menos dos letras",

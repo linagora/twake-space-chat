@@ -23,8 +23,7 @@
   },
   "rooms": {
     "title": "Conversazioni",
-    "search": "Cerca una conversazione",
-    "searchWithContacts": "Cerca una conversazione o un contatto",
+    "search": "Cerca",
     "contacts": "Contatti",
     "empty": "Ancora nessuna conversazione.",
     "none": "Scegli una conversazione per iniziare.",
@@ -73,15 +72,18 @@
     "viewAll": "Tutto",
     "viewUnread": "Non letti",
     "viewFavourites": "Preferiti",
-    "viewDirects": "Diretti",
-    "viewBroadcasts": "Diffusioni",
+    "viewDirects": "Diretto",
+    "viewBroadcasts": "Diffusione",
     "emptyView": "Qui non c'è niente.",
     "draft": "Bozza: %{text}",
     "orderChoice": {
       "recent": "Più recenti prima"
     },
     "recent": "Recenti",
-    "hasAssistant": "Assistente presente"
+    "hasAssistant": "Assistente presente",
+    "heading": "Chat",
+    "viewSpaces": "Spazi",
+    "pinned": "Preferito"
   },
   "chat": {
     "composer": "Messaggio di testo",
@@ -383,7 +385,17 @@
       "reactions": "I follower possono reagire ai post",
       "invalidAddress": "L'indirizzo accetta solo lettere minuscole, cifre e trattini.",
       "addressTaken": "Questo indirizzo è già in uso: scegline un altro."
-    }
+    },
+    "hub": "Crea",
+    "addPeople": "Aggiungi persone",
+    "groupTitle": "Crea un gruppo",
+    "groupName": "Nome del gruppo",
+    "next": "Avanti",
+    "encrypted": "Crittografia end-to-end",
+    "encryptedHelp": "Solo i membri del gruppo possono leggere i messaggi. Questa impostazione non può essere modificata in seguito.",
+    "publicGroup": "Gruppo pubblico",
+    "publicGroupHelp": "Chiunque su questo server può trovare il gruppo e unirsi.",
+    "publicShort": "Pubblico"
   },
   "people": {
     "typeMore": "Digita almeno due lettere",

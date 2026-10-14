@@ -20,7 +20,7 @@ test('a reaction of bob on a message of alice shows in the activity view', async
   await bobReacts(roomId, eventId, '👍')
   await signIn(fixtures)
 
-  await screen.getByTestId('open-activity').click()
+  await fixtures.app.open('/activity')
   const row = screen.getByTestId('activity-reaction').filter({ hasText: name })
   await expect(row).toBeVisible({ timeout: 30_000 })
   await expect(row).toContainText('👍')
@@ -41,7 +41,7 @@ test('a reaction on a message that heads a thread shows once', async fixtures =>
   await bobReacts(roomId, eventId, '🎉')
   await signIn(fixtures)
 
-  await screen.getByTestId('open-activity').click()
+  await fixtures.app.open('/activity')
   const rows = screen.getByTestId('activity-reaction').filter({ hasText: name })
   await expect(rows.first()).toBeVisible({ timeout: 30_000 })
   await expect(rows).toHaveCount(1)
