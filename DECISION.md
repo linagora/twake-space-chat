@@ -3742,11 +3742,12 @@ Clément: « les images sont beaucoup trop grosses regarde les tailles avec
 le MCP Figma ». Read in the « Twake MUI design » page of the Twake Matrix
 file (chat sidebar `43719:143032`):
 
-- **Row**: 52 px high, 8 px around and between, a line under each; avatar
-  40 px (24 px for a room under its space), smaller than the 48 px of
-  Figma: « Réduis-les encore » (Clément); name 14 px medium, time and
+- **Row**: 48 px high, 8 px around and between, a line under each; avatar
+  32 px (20 px for a room under its space, 24 px in the reduced view),
+  smaller than the 48 px of Figma: « Réduis-les encore », « passe à 32 »
+  (Clément); name 14 px medium, time and
   last message 12 px medium; pin 16 px; counts 16 px round.
-- **Badge of the kind**: 16 px, bottom-right over the avatar.
+- **Badge of the kind**: 14 px, bottom-right over the avatar.
 - **Chips**: All, Unread, Broadcast, Direct as in Figma, then Spaces and
   Favourites, which the list had; 32 px pills, 12 px medium, the chosen one
   light blue with the blue for text of the theme (AA).

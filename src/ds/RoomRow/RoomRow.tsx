@@ -21,11 +21,11 @@ export type RoomKindBadge =
   'space' | 'channel' | 'public' | 'broadcast' | 'voice'
 
 const KIND_ICONS = {
-  space: <Icon icon={Cube} size={10} />,
-  channel: <Icon icon={Peoples} size={10} />,
-  public: <Icon icon={Globe} size={10} />,
-  broadcast: <Icon icon={Campaign} size={10} />,
-  voice: <Icon icon={Mic} size={10} />
+  space: <Icon icon={Cube} size={9} />,
+  channel: <Icon icon={Peoples} size={9} />,
+  public: <Icon icon={Globe} size={9} />,
+  broadcast: <Icon icon={Campaign} size={9} />,
+  voice: <Icon icon={Mic} size={9} />
 } satisfies Record<RoomKindBadge, ReactElement>
 
 export interface RoomRowProps {
@@ -118,10 +118,10 @@ const LEVEL_INDENT = 3
 /** The room a small button of the row takes, with a few pixels to spare. */
 const MENU_BUTTON_WIDTH = 32
 /** The avatar of a row at the top, of a room of a space, of the reduced view. */
-const AVATAR_SIZE = { top: 40, child: 24, dense: 28 }
+const AVATAR_SIZE = { top: 32, child: 20, dense: 24 }
 
 /**
- * The size of the avatar of a row: 40 px, 24 px under a space (smaller than
+ * The size of the avatar of a row: 32 px, 20 px under a space (smaller than
  * the 48 px of Figma, asked by Clément).
  */
 export const roomAvatarSize = (depth: number, isDense: boolean): number =>
@@ -284,7 +284,7 @@ export function RoomRow({
         pl: 1 + depth * LEVEL_INDENT,
         pr: 1,
         py: isDense ? 0.25 : 0.5,
-        minHeight: isDense ? 40 : depth > 0 ? 40 : 52,
+        minHeight: isDense ? 36 : depth > 0 ? 36 : 48,
         alignItems: 'center',
         // Light blue, as the Twake Chat mockup selects a conversation; in
         // the reduced view a grey pill, the name in blue
@@ -355,8 +355,8 @@ export function RoomRow({
               position: 'absolute',
               right: -2,
               bottom: -2,
-              width: 16,
-              height: 16,
+              width: 14,
+              height: 14,
               borderRadius: '50%',
               display: 'flex',
               alignItems: 'center',
