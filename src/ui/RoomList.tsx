@@ -269,8 +269,15 @@ export function RoomList(): ReactElement {
   )
   // Favourites on top, low priority at the bottom; the rest by kind, each
   // channel and sub-space under its space (D2b). A favourite that lives in
-  // a space stays in its space too: the space keeps all its channels
-  const filed = visible.filter(staysInTree)
+  // a space stays in its space too: the space keeps all its channels. Its
+  // space out of view (a filter, a search), it shows once, in Favourites
+  const filed = visible.filter(
+    entry =>
+      staysInTree(entry) &&
+      (entry.tag !== 'favourite' ||
+        entry.room.isSpace ||
+        parentSpaceOf(entry, visible) !== undefined)
+  )
   const arranged = arrangeRooms(filed)
 
   const select = (roomId: string, isRange: boolean): void => {

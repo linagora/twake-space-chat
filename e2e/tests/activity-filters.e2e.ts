@@ -1,4 +1,4 @@
-// The chips of the activity view (DECISION.md Dxxx): Mentions keeps the
+// The chips of the activity view (DECISION.md D185): Mentions keeps the
 // mentions, Unread the unread rooms; « Mark all read » empties Unread.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'

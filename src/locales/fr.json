@@ -825,6 +825,7 @@
     "record": "Enregistrer un message vocal",
     "notAllowed": "Le micro n'est pas autorisé ici.",
     "denied": "Le micro a été refusé : autorisez-le dans les réglages du navigateur pour enregistrer.",
+    "noMicrophone": "Aucun micro trouvé : branchez-en un pour enregistrer.",
     "recording": "Enregistrement %{time}",
     "cancel": "Annuler l'enregistrement",
     "send": "Envoyer le message vocal",

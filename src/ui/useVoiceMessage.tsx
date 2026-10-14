@@ -190,8 +190,11 @@ export function useVoiceMessage(
     let stream: MediaStream
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-    } catch {
-      report(t('voice.denied'))
+    } catch (error) {
+      // Allowed, but no device to open: not a refusal of the user
+      const missing =
+        error instanceof DOMException && error.name === 'NotFoundError'
+      report(t(missing ? 'voice.noMicrophone' : 'voice.denied'))
       return
     }
     const mimeType = MIME_TYPES.find(type =>

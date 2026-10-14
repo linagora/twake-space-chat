@@ -825,6 +825,7 @@
     "record": "Registra un messaggio vocale",
     "notAllowed": "Il microfono non è consentito qui.",
     "denied": "Il microfono è stato rifiutato: consentilo nelle impostazioni del browser per registrare.",
+    "noMicrophone": "Nessun microfono trovato: collegane uno per registrare.",
     "recording": "Registrazione %{time}",
     "cancel": "Annulla la registrazione",
     "send": "Invia il messaggio vocale",
