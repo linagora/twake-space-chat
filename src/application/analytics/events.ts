@@ -131,7 +131,7 @@ export type UiActionEvent =
   | {
       name: 'message_bulk_action'
       roomId: string
-      action: 'copy' | 'forward' | 'delete'
+      action: 'copy' | 'forward' | 'delete' | 'download'
       /** How many messages the action was for. */
       count: number
       input: InputMethod

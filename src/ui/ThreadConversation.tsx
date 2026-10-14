@@ -94,6 +94,15 @@ export function ThreadConversation({
   return (
     <DropZone label={t('chat.dropToSend')} onDrop={uploads.attach}>
       <Stack grow>
+        {messageActions.selection.ids ? (
+          <MessageSelectionBar
+            roomId={roomId}
+            messages={messages ?? []}
+            ids={messageActions.selection.ids}
+            onDone={messageActions.selection.stop}
+            notify={messageActions.selection.notify}
+          />
+        ) : null}
         <Timeline
           label={t('chat.threadTimeline')}
           scroller={scroller}
@@ -121,25 +130,15 @@ export function ThreadConversation({
             </Typography>
           </Stack>
         ) : null}
-        {messageActions.selection.ids ? (
-          <MessageSelectionBar
-            roomId={roomId}
-            messages={messages ?? []}
-            ids={messageActions.selection.ids}
-            onDone={messageActions.selection.stop}
-            notify={messageActions.selection.notify}
-          />
-        ) : (
-          <ConversationComposer
-            roomId={roomId}
-            placeholder={t('chat.replyInThread')}
-            messageActions={messageActions}
-            uploads={uploads}
-            botCommands={botCommands}
-            messages={messages ?? []}
-            report={onProblem}
-          />
-        )}
+        <ConversationComposer
+          roomId={roomId}
+          placeholder={t('chat.replyInThread')}
+          messageActions={messageActions}
+          uploads={uploads}
+          botCommands={botCommands}
+          messages={messages ?? []}
+          report={onProblem}
+        />
         {messageActions.dialog}
         {uploads.dialogs}
       </Stack>

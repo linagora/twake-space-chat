@@ -71,7 +71,7 @@ test('every option of a select field has an icon, its field one line high', asyn
   await expectNoAxeViolations(browser)
 })
 
-test('the menu of a message has three sections, « Delete » in red (D163)', async fixtures => {
+test('the menu of a message has four sections, « Delete » in red, last (D163, Dxxx)', async fixtures => {
   const { browser, screen } = fixtures
   const name = `Sections ${String(Date.now())}`
   await createRoomAlone(name, 'mine to delete')
@@ -85,8 +85,8 @@ test('the menu of a message has three sections, « Delete » in red (D163)', asy
   await message.getByTestId('message-more').click()
   await expect(screen.getByTestId('message-delete')).toBeVisible()
 
-  // What changes the message, a line, what reads or keeps it, a line,
-  // what takes it away
+  // The mockup's list, our own actions in two more sections, then what
+  // takes the message away
   const order = await browser.evaluate(() =>
     [
       ...document.querySelectorAll(
@@ -94,11 +94,10 @@ test('the menu of a message has three sections, « Delete » in red (D163)', asy
       )
     ].map(item => item.getAttribute('data-testid') ?? 'line')
   )
-  expect(order.filter(each => each === 'line')).toHaveLength(2)
-  expect(order.slice(0, order.indexOf('line'))).toEqual([
-    'message-edit',
-    'message-forward'
-  ])
+  expect(order.filter(each => each === 'line')).toHaveLength(3)
+  const first = order.slice(0, order.indexOf('line'))
+  expect(first.slice(0, 2)).toEqual(['message-forward', 'message-copy'])
+  expect(first.at(-1)).toBe('message-select')
   expect(order.slice(order.lastIndexOf('line') + 1)).toEqual(['message-delete'])
   const colours = await browser.evaluate(() => {
     const colour = (id: string): string =>

@@ -207,6 +207,8 @@
     "select": "Chọn",
     "copySelected": "Sao chép",
     "selectedMessages": "Đã chọn %{smart_count} tin nhắn",
+    "selectedFiles": "%{smart_count} tệp",
+    "downloadSelected": "Tải xuống",
     "selectionActions": "Thao tác với các tin nhắn đã chọn",
     "copiedMessages": "Đã sao chép tin nhắn",
     "bulkDeleteTitle": "Xóa %{smart_count} tin nhắn?",

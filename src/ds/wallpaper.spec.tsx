@@ -23,7 +23,7 @@ describe('wallpaper', () => {
   })
 
   it('is the paper of Twake Chat on its own', () => {
-    expect(backgroundOf('light')).toBe('rgb(244, 239, 232)')
+    expect(backgroundOf('light')).toBe('rgb(222, 228, 252)')
   })
 
   it('is the paper of the theme inside Twake Space', () => {

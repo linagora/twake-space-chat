@@ -33,8 +33,12 @@ test('a user selects messages, copies two, then deletes them', async fixtures =>
     '1 message selected'
   )
   await expect(message('One')).toHaveAttribute('aria-checked', 'true')
-  // The composer gives way to the bar
-  await expect(screen.getByTestId('composer-input')).toHaveCount(0)
+  // The bar is at the top of the conversation, above the messages (Dxxx)
+  const bar = await screen.getByTestId('message-selection-bar').boundingBox()
+  const first = await message('One').boundingBox()
+  expect((bar?.y ?? 1e9) < (first?.y ?? 0)).toBe(true)
+  // No file ticked: no Download
+  await expect(screen.getByTestId('bulk-download')).toHaveCount(0)
 
   // A press ticks another, Space on the focused one ticks it
   await message('Two').click()
@@ -76,4 +80,54 @@ test('a user selects messages, copies two, then deletes them', async fixtures =>
   await expect(message('Two')).toHaveCount(0)
   await expect(message('Three')).toHaveCount(0)
   await expect(screen.getByTestId('composer-input')).toBeVisible()
+})
+
+const PHOTO = new URL('../fixtures/photo.png', import.meta.url).pathname
+
+test('with a file ticked the bar says « 1 file », downloads it, and forwards (Dxxx)', async fixtures => {
+  const { screen, browser } = fixtures
+  const stamp = String(Date.now())
+  const name = `Select files ${stamp}`
+  await createRoom(name, `Seed ${stamp}`)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await screen.getByTestId('composer-file').setInputFiles(PHOTO)
+  await screen.getByTestId('attachment-send').click()
+  const message = screen.getByTestId('message').filter({
+    has: screen.getByTestId('image-preview')
+  })
+  await expect(message.getByRole('img').first()).toBeVisible({
+    timeout: 30_000
+  })
+
+  await message.getByTestId('message-bubble').hover()
+  await message.getByTestId('message-more').click()
+  await screen.getByTestId('message-select').click()
+  await expect(screen.getByTestId('message-selection-count')).toHaveText(
+    '1 file'
+  )
+  await expect(screen.getByTestId('bulk-forward')).toBeEnabled()
+  await expectNoAxeViolations(browser)
+
+  // Download saves the file: a link with its name is clicked
+  await browser.evaluate(() => {
+    const seen: string[] = []
+    Object.assign(window, { seenDownloads: seen })
+    // The link is never in the page: its click is the only trace
+    const click = HTMLAnchorElement.prototype.click
+    HTMLAnchorElement.prototype.click = function () {
+      if (this.download) seen.push(this.download)
+      click.call(this)
+    }
+  })
+  await screen.getByTestId('bulk-download').click()
+  await expect
+    .poll(() =>
+      browser.evaluate(
+        () => (window as unknown as { seenDownloads: string[] }).seenDownloads
+      )
+    )
+    .toEqual(['photo.png'])
+  // The mode ends
+  await expect(screen.getByTestId('message-selection-bar')).toHaveCount(0)
 })

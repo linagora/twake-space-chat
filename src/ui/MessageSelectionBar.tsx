@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactElement } from 'react'
 
+import { Copy, Download, Icon, Share, Trash } from '@linagora/twake-icons'
 import { Button } from '@linagora/twake-mui'
 
 import { type Message } from '@/domain/message'
-import { Stack } from '@/ds/Stack/Stack'
+import { SelectionBar } from '@/ds/SelectionBar/SelectionBar'
 
 import { ConfirmDialog } from './ConfirmDialog'
 import { ForwardDialog } from './MessageDialogs'
@@ -12,15 +13,17 @@ import { ReasonDialog } from './ReasonDialog'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { useDisplayPreferences } from './displayPreferences'
+import { downloadAttachment } from './downloadAttachment'
 import { formatDay, formatTime } from './format'
 import { permissionsQuery } from './queries'
 import { useI18n } from './useI18n'
 
 /**
- * In place of the composer while messages are ticked: copy them (author and
- * time, in timeline order), forward them, delete the ones the user may (their own, and
- * those of others when the power levels allow it),
- * one confirmation. Escape leaves the mode.
+ * At the top of the conversation while messages are ticked, a dark bar as the
+ * mockup (Dxxx): forward them, download the files, copy them (author and
+ * time, in timeline order), delete the ones the user may (their own, and
+ * those of others when the power levels allow it), one confirmation. The
+ * cross, or Escape, leaves the mode.
  */
 export function MessageSelectionBar({
   roomId,
@@ -48,6 +51,9 @@ export function MessageSelectionBar({
   const canRedact = permissions?.canRedact ?? false
   const deletable = chosen.filter(message => message.isOwn || canRedact)
   const count = chosen.length
+  const files = chosen.filter(message => message.attachment !== null)
+  // « 5 files » when every message ticked is one
+  const areFiles = count > 0 && files.length === count
 
   // The menu that started the mode is gone: the focus comes here
   useEffect(() => {
@@ -63,12 +69,17 @@ export function MessageSelectionBar({
     }
   }, [dialog, onDone])
 
-  const track = (action: 'copy' | 'forward' | 'delete'): void => {
+  const track = (action: 'copy' | 'forward' | 'delete' | 'download'): void => {
     app.tracking.trackUiAction({
       name: 'message_bulk_action',
       roomId,
       action,
-      count: action === 'delete' ? deletable.length : count,
+      count:
+        action === 'delete'
+          ? deletable.length
+          : action === 'download'
+            ? files.length
+            : count,
       input: 'pointer'
     })
   }
@@ -92,6 +103,15 @@ export function MessageSelectionBar({
     }
     onDone()
   }
+  const download = async (): Promise<void> => {
+    track('download')
+    for (const message of files) {
+      if (message.attachment) {
+        await downloadAttachment(app, roomId, message.id, message.attachment)
+      }
+    }
+    onDone()
+  }
   const remove = async (reason?: string): Promise<void> => {
     track('delete')
     const results = await Promise.all(
@@ -112,60 +132,68 @@ export function MessageSelectionBar({
 
   return (
     <>
-      <div
-        ref={bar}
-        role="toolbar"
-        aria-label={t('chat.selectionActions')}
-        tabIndex={-1}
+      <SelectionBar
+        barRef={bar}
+        label={t('chat.selectionActions')}
         data-testid="message-selection-bar"
+        count={
+          areFiles
+            ? t('chat.selectedFiles', { smart_count: count })
+            : t('chat.selectedMessages', { smart_count: count })
+        }
+        closeLabel={t('common.close')}
+        onClose={onDone}
       >
-        <Stack
-          direction="row"
-          align="center"
-          gap={1}
-          paddingX={2}
-          paddingY={1}
-          wrap
+        <Button
+          size="small"
+          color="inherit"
+          disabled={count === 0}
+          startIcon={<Icon icon={Share} size={16} />}
+          data-testid="bulk-forward"
+          onClick={() => {
+            setDialog('forward')
+          }}
         >
-          <span role="status" data-testid="message-selection-count">
-            {t('chat.selectedMessages', { smart_count: count })}
-          </span>
+          {t('chat.forward')}
+        </Button>
+        {files.length > 0 ? (
           <Button
             size="small"
-            disabled={count === 0}
-            data-testid="bulk-copy"
+            color="inherit"
+            startIcon={<Icon icon={Download} size={16} />}
+            data-testid="bulk-download"
             onClick={() => {
-              void copy()
+              void download()
             }}
           >
-            {t('chat.copySelected')}
+            {t('chat.downloadSelected')}
           </Button>
-          <Button
-            size="small"
-            disabled={count === 0}
-            data-testid="bulk-forward"
-            onClick={() => {
-              setDialog('forward')
-            }}
-          >
-            {t('chat.forward')}
-          </Button>
-          <Button
-            size="small"
-            color="error"
-            disabled={deletable.length === 0}
-            data-testid="bulk-delete"
-            onClick={() => {
-              setDialog('delete')
-            }}
-          >
-            {t('chat.delete')}
-          </Button>
-          <Button size="small" data-testid="bulk-cancel" onClick={onDone}>
-            {t('common.cancel')}
-          </Button>
-        </Stack>
-      </div>
+        ) : null}
+        <Button
+          size="small"
+          color="inherit"
+          disabled={count === 0}
+          startIcon={<Icon icon={Copy} size={16} />}
+          data-testid="bulk-copy"
+          onClick={() => {
+            void copy()
+          }}
+        >
+          {t('chat.copySelected')}
+        </Button>
+        <Button
+          size="small"
+          color="inherit"
+          disabled={deletable.length === 0}
+          startIcon={<Icon icon={Trash} size={16} />}
+          data-testid="bulk-delete"
+          onClick={() => {
+            setDialog('delete')
+          }}
+        >
+          {t('chat.delete')}
+        </Button>
+      </SelectionBar>
       {dialog === 'forward' ? (
         <ForwardDialog
           roomId={roomId}
