@@ -270,7 +270,7 @@ test('alice says yes to the assistants of two members, and both answers stay', a
     .toEqual([true, true])
 })
 
-test('where only the assistant of bob reads, a band offers alice to invite hers (Dxxx)', async fixtures => {
+test('where only the assistant of bob reads, a band offers alice to invite hers (D192)', async fixtures => {
   const { screen, browser } = fixtures
   const ofAlice = await registerStranger('bot_ofalice')
   const ofBob = await registerStranger('bot_ofbob')

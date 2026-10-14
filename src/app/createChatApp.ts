@@ -259,7 +259,7 @@ export function createChatApp(deps: {
   contactsVisibility?: ContactsVisibilityStore
   /** Absent without ToM: the switch of the suggestions is not offered (D139). */
   assistantSuggestions?: AssistantSuggestions
-  /** Absent in tests: no card for the question of the assistant (Dxxx). */
+  /** Absent in tests: no card for the question of the assistant (D192). */
   assistantQuestions?: AssistantQuestions
   /** Absent without `PUBLIC_PAGES_URL`: no reaction of visitors (D122). */
   visitorReactions?: VisitorReactions
@@ -609,7 +609,7 @@ export function createChatApp(deps: {
         analytics
       }),
       removeAssistant: makeRemoveAssistant({ roomManagement, analytics }),
-      /** The open yes/no question of the assistant room, live (Dxxx); null without ToM. */
+      /** The open yes/no question of the assistant room, live (D192); null without ToM. */
       watchQuestions:
         botProvisioning && assistantQuestions
           ? makeWatchQuestions({
@@ -618,7 +618,7 @@ export function createChatApp(deps: {
               assistantQuestions
             })
           : null,
-      /** Answers it from its card, once whatever the tab (Dxxx). */
+      /** Answers it from its card, once whatever the tab (D192). */
       answerQuestion: assistantQuestions
         ? makeAnswerQuestion({ assistantQuestions, analytics })
         : null,

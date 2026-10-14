@@ -1,4 +1,4 @@
-// The yes/no question of the assistant as a card over the app (Dxxx), a
+// The yes/no question of the assistant as a card over the app (D192), a
 // shortcut to the assistant room: shown whatever page is open, hidden in the
 // assistant room, answered once, closed by × or Escape. Bob plays the
 // assistant of alice and marks his questions as the harness does.

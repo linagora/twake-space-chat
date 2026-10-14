@@ -1,15 +1,15 @@
 import { type InputMethod } from '@/application/analytics/events'
+import { type Analytics } from '@/application/ports/Analytics'
 import {
   type AskedQuestion,
   type AssistantQuestions,
   type SaveQuestionAnswerError
 } from '@/application/ports/AssistantQuestions'
-import { type Analytics } from '@/application/ports/Analytics'
+import { type BotProvisioning } from '@/application/ports/BotProvisioning'
 import { type ChatRepository } from '@/application/ports/ChatRepository'
 import { type MessageSender } from '@/application/ports/MessageSender'
 import { type RoomManagement } from '@/application/ports/RoomManagement'
 import { type Timelines } from '@/application/ports/Timelines'
-import { type BotProvisioning } from '@/application/ports/BotProvisioning'
 import { findOpenQuestion } from '@/domain/assistantQuestion'
 import { botOf } from '@/domain/bot'
 import { type Result } from '@/domain/result'

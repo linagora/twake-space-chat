@@ -71,7 +71,7 @@ function useHoldsDisplay(questionId: string | null): boolean {
 
 /**
  * The yes/no question of the assistant as a card over the whole app, top
- * right, whatever room or page is open (Dxxx): a shortcut to the assistant
+ * right, whatever room or page is open (D192): a shortcut to the assistant
  * room, where the question stays under the message. Not a notification of
  * the system. One tab or frame shows it (a lock), the answer goes out once
  * (the worker), and it closes everywhere when answered or dismissed.

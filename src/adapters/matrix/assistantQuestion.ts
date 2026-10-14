@@ -10,7 +10,7 @@ import { isRecord, readText, readTexts } from '@/domain/json'
 const QUESTION_KEY = 'app.twake.assistant.question'
 
 /**
- * The optional meeting of a mark (`kind: 'meeting'`, Dxxx): without
+ * The optional meeting of a mark (`kind: 'meeting'`, D192): without
  * numeric `start_ts` and `end_ts` it is left out, the question stays valid.
  */
 function readMeeting(mark: Record<string, unknown>): QuestionMeeting | null {

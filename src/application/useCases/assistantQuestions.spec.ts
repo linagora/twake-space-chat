@@ -1,8 +1,8 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
-import { aMessage } from '@/test/builders'
-import { type Message } from '@/domain/message'
-
 import { type AssistantQuestions } from '@/application/ports/AssistantQuestions'
+import { type Message } from '@/domain/message'
+import { aMessage } from '@/test/builders'
+
 import {
   makeAnswerQuestion,
   makeAssistantQuestions

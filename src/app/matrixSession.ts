@@ -14,8 +14,8 @@ import {
   cryptoDatabasePrefix,
   startMatrixChat
 } from '@/adapters/matrix/startMatrixChat'
-import { type AssistantQuestions } from '@/application/ports/AssistantQuestions'
 import { type AccountPrefs } from '@/application/ports/AccountPrefs'
+import { type AssistantQuestions } from '@/application/ports/AssistantQuestions'
 import { type Calls } from '@/application/ports/Calls'
 import { type ChatRepository } from '@/application/ports/ChatRepository'
 import { type ConsentStore } from '@/application/ports/ConsentStore'
@@ -30,8 +30,8 @@ import { type RoomList } from '@/application/ports/RoomList'
 import { type RoomManagement } from '@/application/ports/RoomManagement'
 import { type SearchIndex } from '@/application/ports/SearchIndex'
 import { type Timelines } from '@/application/ports/Timelines'
-import { makeAssistantQuestions } from '@/application/useCases/assistantQuestions'
 import { type Verification } from '@/application/ports/Verification'
+import { makeAssistantQuestions } from '@/application/useCases/assistantQuestions'
 
 /**
  * Why the Matrix session ended: the user signed out (here or in another

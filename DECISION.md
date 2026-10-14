@@ -3752,7 +3752,7 @@ file (chat sidebar `43719:143032`):
   Favourites, which the list had; 32 px pills, 12 px medium, the chosen one
   light blue with the blue for text of the theme (AA).
 
-## Dxxx. A card for the question of the assistant, and a band when only another assistant reads (asked by Clément, 2026-10-14; updates D74, D96, D132, D143)
+## D192. A card for the question of the assistant, and a band when only another assistant reads (asked by Clément, 2026-10-14; updates D74, D96, D132, D143)
 
 Incident: Clément wrote « on se fait un call demain 8h ? » in an encrypted
 direct conversation with Michel. Only the assistant of Michel was in the
