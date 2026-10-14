@@ -74,7 +74,7 @@ test('a user adds a person to the contacts from their profile, then removes them
   await expect(screen.getByTestId('profile-contact')).toHaveText(
     'Remove from contacts'
   )
-  await screen.keyboard.press('Escape')
+  await fixtures.browser.keyboard.press('Escape')
 
   // The address book at ToM has them now
   await screen.getByTestId('nav-contacts').click()
@@ -97,7 +97,7 @@ test('a user adds a person to the contacts from their profile, then removes them
   await expect(screen.getByTestId('profile-contact')).toHaveText(
     'Add to contacts'
   )
-  await screen.keyboard.press('Escape')
+  await fixtures.browser.keyboard.press('Escape')
 })
 
 test('the invitations a user sent are listed with their status', async fixtures => {

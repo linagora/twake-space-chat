@@ -1467,7 +1467,7 @@ test('a user chooses what a room and the account tell them', async fixtures => {
     'true',
     { timeout: 30_000 }
   )
-  await screen.keyboard.press('Escape')
+  await fixtures.browser.keyboard.press('Escape')
 
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-notifications').click()
