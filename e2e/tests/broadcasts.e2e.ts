@@ -227,6 +227,10 @@ test(
     await showRoomInfo(fixtures)
     const request = screen.getByTestId('follow-request')
     await expect(request).toContainText('@bob:localhost', { timeout: 30_000 })
+    // No public page, so no cover or colour to style it
+    await expect(screen.getByTestId('page-settings')).toBeVisible()
+    await expect(screen.getByTestId('page-cover')).toHaveCount(0)
+    await expect(screen.getByTestId('page-color')).toHaveCount(0)
     await request.getByTestId('invite-accept').click()
     await expect
       .poll(() => bobMembership(roomId), { timeout: 30_000 })
@@ -234,5 +238,36 @@ test(
     await expect(screen.getByTestId('follow-request')).toHaveCount(0, {
       timeout: 30_000
     })
+  }
+)
+
+test(
+  'the « address is taken » alert goes with the address field',
+  { timeout: 300_000 },
+  async fixtures => {
+    const { screen } = fixtures
+    const name = `Twin address ${String(Date.now())}`
+    await signIn(fixtures, 'alice')
+
+    const submit = async (): Promise<void> => {
+      await screen.getByTestId('create-room').click()
+      await screen.getByTestId('create-page').click()
+      await screen.getByTestId('create-name').fill(name)
+    }
+    await submit()
+    await screen.getByTestId('create-submit').click()
+    await expect(screen.getByTestId('create-submit')).toHaveCount(0, {
+      timeout: 30_000
+    })
+
+    // Same name, so same address
+    await submit()
+    await screen.getByTestId('create-submit').click()
+    const alert = screen.getByRole('alert').filter({ hasText: 'taken' })
+    await expect(alert).toBeVisible({ timeout: 30_000 })
+    await screen.getByRole('combobox', { name: 'Who can follow' }).click()
+    await screen.getByTestId('page-access-approval').click()
+    await expect(screen.getByTestId('create-page-address')).toHaveCount(0)
+    await expect(alert).toHaveCount(0)
   }
 )

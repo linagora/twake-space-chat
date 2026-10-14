@@ -11,7 +11,7 @@ and the skills it lists. This file only adds what is specific to this app.
 
 Twake Chat is the central area of the Chat tab of Twake Space, nothing around
 it: the message list (bubbles with author, avatar, time, read ticks, own
-messages on the right), the composer (attachment, text, emoji, send) and the
+messages on the right) (hover: Forward and « … »; the menu of the « … » holds the rest; a pinned message shows a pin; ticked messages show a dark bar at the top, D183), the composer (attachment, text, emoji, send) and the
 info of the room, opened by its header in place of the conversation
 (DECISION.md D75, on the « Contact info » template, Dxxx: header with back arrow, title and
 « Edit »; avatar, name, member count or last activity, tiles Message / Video / Search /
@@ -19,8 +19,9 @@ More (notification levels, date, links, report; reverses D121; D162),
 description, « Edit » to change picture, name and description (D104; never for a direct message), share link with copy (never the alias of the bridge of Space, D162), Members / Media / Links / Files tabs, no Members in a direct message, D161; its card has the Matrix id, phone and e-mail with copy, « Leave chat » and « Block user », which reverses D109 on leaving). Light and dark
 themes. Around them, Chat always draws its own frame, whatever
 `TWAKE_SPACE_URL` says (DECISION.md D29): the app bar (logo; help, Twake
-apps, account menu) and the rail (Contacts, Discussions, Settings, the
-account at the bottom), built in `src/ds/AppBar` and `src/ds/NavRail`, wired
+apps, account menu) and the bottom bar under the list (Contacts, Chat, Activity, Settings, with
+the unread count on Chat and the mentions on Activity, D182), built in
+`src/ds/AppBar` and `src/ds/BottomNav`, wired
 in `src/ui/AppFrame.tsx`. A button without an action is shown disabled. With
 a Twake platform (`TWAKE_DRIVE_URL`, `SSO_URL`, `SSO_CLIENT_ID`), the app
 bar is the platform's, `@linagora/twake-bar` on `@linagora/twake-sdk` (D64):
@@ -215,8 +216,8 @@ the separate `e2e/` package. A Claude Code hook blocks a commit that changes
 once). Integration specs create their own users and rooms: never reuse the
 names of the demo data. The stack builds ToM and Meet from local clones, on
 their branch `feat/twake-chat-calls` until it is merged: `../ToM-Server`
-(github.com/linagora/ToM-Server) and `../meet` (github.com/linto-ai/meet,
-branch `linto`), or `TOM_SRC` / `MEET_SRC` in the environment. `seed-encryption.mjs` sets the encryption of alice
+(github.com/linagora/ToM-Server) and `../meet` (github.com/9clg6/meet, the
+branch of linto-ai/meet#6), or `TOM_SRC` / `MEET_SRC` in the environment. `seed-encryption.mjs` sets the encryption of alice
 and bob up (key at ToM): every browser of the suite is a later device. A stack that has run many suites piles up devices
 of alice and slows down: judge a failing test on a fresh stack
 (`stop.sh`, then `start.sh`). The perf budgets of a large account

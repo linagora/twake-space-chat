@@ -58,7 +58,14 @@ export function RoomSettings({
       <ConfirmDialog
         open={isLeaving}
         title={t('settings.leaveTitle', { name: info.name })}
-        text={t(isOpenToAll ? 'settings.leaveTextOpen' : 'settings.leaveText')}
+        text={t(
+          isOpenToAll
+            ? info.memberCount > 1
+              ? 'settings.leaveTextOpen'
+              : // Synapse cannot rejoin a room nobody is in
+                'settings.leaveTextLast'
+            : 'settings.leaveText'
+        )}
         confirmLabel={t('settings.leave')}
         onClose={() => {
           setIsLeaving(false)

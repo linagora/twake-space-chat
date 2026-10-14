@@ -234,6 +234,8 @@ export function CallStage({
               outline: tile.isSpeaking
                 ? `3px solid ${theme.palette.success.light}`
                 : 'none',
+              // Inside the tile: a tile alone fills the grid, which clips
+              outlineOffset: -3,
               '& video': {
                 width: '100%',
                 height: '100%',

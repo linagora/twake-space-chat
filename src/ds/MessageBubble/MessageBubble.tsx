@@ -3,7 +3,7 @@
 // message of a group, light blue for the user. Candidate for twake-ui.
 import { Children, type ReactElement, type ReactNode } from 'react'
 
-import { Check, Icon } from '@linagora/twake-icons'
+import { Check, Icon, Pin } from '@linagora/twake-icons'
 import {
   Box,
   ButtonBase,
@@ -68,7 +68,12 @@ export interface MessageBubbleProps {
    * Null keeps their place: the bubble does not move once they come.
    */
   toolbar?: ReactNode
-  /** Reactions, under the bubble. */
+  /** Reactions: at the foot of the bubble, left of the time (D183). */
+  reactions?: ReactNode
+  /** The message is pinned: a pin before the time; `pinnedLabel` names it. */
+  isPinned?: boolean
+  pinnedLabel?: string
+  /** Under the bubble: what is not a reaction (a viewer). */
   footer?: ReactNode
   /** Attachment, thread card... under the text. */
   children?: ReactNode
@@ -82,7 +87,7 @@ export interface MessageBubbleProps {
   'data-testid'?: string
 }
 
-const AVATAR_SIZE = 40
+const AVATAR_SIZE = 32
 /** The place of the « … » beside the bubble. */
 const TOOLBAR_SIZE = 32
 
@@ -174,6 +179,9 @@ export function MessageBubble({
   quote,
   editedLabel,
   toolbar,
+  reactions,
+  isPinned = false,
+  pinnedLabel,
   footer,
   children,
   isDense = false,
@@ -188,6 +196,7 @@ export function MessageBubble({
   const showsAuthor = !onRight && isFirstOfGroup
   // Under an image, a GIF or a poll, the time closes the bubble
   const hasChildren = Children.toArray(children).length > 0
+  const hasBottomRow = hasChildren || Boolean(reactions)
   const meta = (
     <Typography
       variant="caption"
@@ -199,6 +208,17 @@ export function MessageBubble({
         gap: 0.5
       }}
     >
+      {isPinned ? (
+        <Box
+          component="span"
+          role="img"
+          aria-label={pinnedLabel}
+          data-testid="message-pin-mark"
+          sx={{ display: 'inline-flex' }}
+        >
+          <Icon icon={Pin} size={14} />
+        </Box>
+      ) : null}
       {editedLabel ? <span>{editedLabel}</span> : null}
       {time}
       {status}
@@ -406,7 +426,7 @@ export function MessageBubble({
                 // inside them: the text keeps its margin in the bubble
                 px: 1.5,
                 py: isDense ? 0.75 : 1,
-                borderRadius: '12px',
+                borderRadius: '16px',
                 // Opaque: the light blue of own messages, whatever lies behind
                 backgroundColor: isOwn
                   ? `color-mix(in srgb, ${palette.primary.main} 12%, ${palette.background.paper})`
@@ -538,11 +558,21 @@ export function MessageBubble({
                 >
                   {content}
                 </Box>
-                {hasChildren ? null : meta}
+                {hasBottomRow ? null : meta}
               </Box>
               {children}
-              {hasChildren ? (
-                <Box sx={{ display: 'flex', mt: 0.5 }}>{meta}</Box>
+              {hasBottomRow ? (
+                <Box
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 1,
+                    mt: 0.5
+                  }}
+                >
+                  {reactions}
+                  {meta}
+                </Box>
               ) : null}
             </Box>
             {toolbar === undefined ? null : (

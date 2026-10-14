@@ -14,7 +14,7 @@ const renderComposer = (
   render(
     <ThemeProvider theme={theme}>
       <Composer
-        placeholder="Text message"
+        placeholder="Message"
         attachLabel="Attach"
         sendLabel="Send"
         onSend={() => undefined}
@@ -25,10 +25,22 @@ const renderComposer = (
 }
 
 describe('Composer', () => {
+  it('shows the microphone outside the field while empty, Send once there is text', () => {
+    renderComposer({ voice: { label: 'Record', onClick: () => undefined } })
+    expect(screen.getByRole('button', { name: 'Record' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Send' })).toBeNull()
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Message' }), {
+      target: { value: 'hi' }
+    })
+    expect(screen.getByRole('button', { name: 'Send' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Record' })).toBeNull()
+  })
+
   it('asks to correct the last message on ↑ when it is empty, not when it holds text', () => {
     const onEditLast = jest.fn(() => true)
     renderComposer({ onEditLast })
-    const input = screen.getByRole('textbox', { name: 'Text message' })
+    const input = screen.getByRole('textbox', { name: 'Message' })
 
     fireEvent.keyDown(input, { key: 'ArrowUp' })
     expect(onEditLast).toHaveBeenCalledTimes(1)
@@ -41,7 +53,7 @@ describe('Composer', () => {
   it('makes a new line on Enter inside a code block instead of sending', () => {
     const onSend = jest.fn()
     renderComposer({ onSend })
-    const input = screen.getByRole('textbox', { name: 'Text message' })
+    const input = screen.getByRole('textbox', { name: 'Message' })
 
     fireEvent.change(input, {
       target: { value: '```\ncode', selectionStart: 9 }
@@ -59,7 +71,7 @@ describe('Composer', () => {
     const { unmount } = render(
       <ThemeProvider theme={theme}>
         <Composer
-          placeholder="Text message"
+          placeholder="Message"
           attachLabel="Attach"
           sendLabel="Send"
           onSend={() => undefined}
@@ -115,7 +127,7 @@ describe('Composer', () => {
       }
     })
     const input = screen.getByRole<HTMLTextAreaElement>('textbox', {
-      name: 'Text message'
+      name: 'Message'
     })
     // Folded behind its tab until the user opens it
     expect(screen.queryByRole('toolbar', { name: 'Formatting' })).toBeNull()
@@ -178,7 +190,7 @@ describe('Composer', () => {
       }
     })
     const input = screen.getByRole<HTMLTextAreaElement>('textbox', {
-      name: 'Text message'
+      name: 'Message'
     })
     fireEvent.change(input, { target: { value: 'see docs' } })
     input.setSelectionRange(4, 8)
@@ -219,7 +231,7 @@ describe('Composer', () => {
       }
     })
     const input = screen.getByRole<HTMLTextAreaElement>('textbox', {
-      name: 'Text message'
+      name: 'Message'
     })
     fireEvent.change(input, {
       target: { value: 'see\n```', selectionStart: 7 }
@@ -256,7 +268,7 @@ describe('Composer', () => {
     const triggers = [emojis]
     const typeIn = (value: string): HTMLTextAreaElement => {
       const input = screen.getByRole<HTMLTextAreaElement>('textbox', {
-        name: 'Text message'
+        name: 'Message'
       })
       fireEvent.change(input, { target: { value } })
       return input
@@ -351,7 +363,7 @@ describe('Composer', () => {
       }
     })
     const input = screen.getByRole<HTMLTextAreaElement>('textbox', {
-      name: 'Text message'
+      name: 'Message'
     })
     fireEvent.click(screen.getByRole('button', { name: 'Formatting' }))
     const toggle = screen.getByRole('button', { name: 'Scribe' })

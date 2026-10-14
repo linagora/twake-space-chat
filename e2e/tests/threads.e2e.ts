@@ -30,7 +30,7 @@ test('a user starts a thread on a message, and finds it under its room', async f
   await expect(message.getByTestId('thread-card')).toHaveCount(0)
   await message.getByTestId('message-hover').hover()
   await message.getByTestId('message-more').click()
-  await screen.getByRole('button', { name: 'Start a thread' }).click()
+  await screen.getByTestId('message-start-thread').click()
   const panel = screen.getByTestId('thread-panel')
   await expect(panel).toContainText(root)
   // Closed without a reply: no thread, no card
@@ -42,7 +42,7 @@ test('a user starts a thread on a message, and finds it under its room', async f
   ).toHaveCount(0)
   await message.getByTestId('message-hover').hover()
   await message.getByTestId('message-more').click()
-  await screen.getByRole('button', { name: 'Start a thread' }).click()
+  await screen.getByTestId('message-start-thread').click()
   await expect(panel).toContainText(root)
 
   // The composer of a thread completes as the room's does
@@ -64,9 +64,7 @@ test('a user starts a thread on a message, and finds it under its room', async f
   await message.getByTestId('message-hover').hover()
   await message.getByTestId('message-more').click()
   await expect(screen.getByTestId('message-copy-link')).toBeVisible()
-  await expect(
-    screen.getByRole('button', { name: 'Start a thread' })
-  ).toHaveCount(0)
+  await expect(screen.getByTestId('message-start-thread')).toHaveCount(0)
   await browser.keyboard.press('Escape')
   await message.getByTestId('thread-card').click()
   await expect(screen.getByTestId('thread-panel')).toContainText(reply)

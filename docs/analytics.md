@@ -114,7 +114,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `search_match_moved` | ↑ or ↓ of the bar of a search, to an older or newer message found | `roomId`, `direction`: `older`, `newer`, `input` |
 | `text_formatted` | A format of the composer toolbar, by its button or its shortcut | `roomId`, `format`: `bold`, `italic`, `underline`, `strike`, `link`, `ordered_list`, `bullet_list`, `quote`, `code`, `code_block`, `input` |
 | `room_list_bulk_action` | An action of the bar of the selection mode of the room list, for all the rooms ticked: mark as read, mute, favourite, leave | `action`: `mark_read`, `mute`, `favourite`, `leave`, `count`: number, `input` |
-| `message_bulk_action` | An action of the bar of the message selection mode, for all the messages ticked: copy, forward, delete | `roomId`, `action`: `copy`, `forward`, `delete`, `count`: number, `input` |
+| `message_bulk_action` | An action of the bar of the message selection mode, for all the messages ticked: copy, forward, download, delete | `roomId`, `action`: `copy`, `forward`, `download`, `delete`, `count`: number, `input` |
 | `room_list_view_chosen` | A quick filter of the room list: all, unread, favourites, direct messages, Broadcasts (D109) | `view`: `all`, `unread`, `favourites`, `directs`, `broadcasts`, `input` |
 | `theme_changed` | A theme is chosen | `mode`: `light`, `dark`, `system`, `input` |
 | `help_opened` | The help page of the deployment (`support_url`), from About | `input` |
@@ -122,7 +122,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `support_open_failed` | | `errorCode` |
 | `user_id_copied` | The Matrix id of the user is copied, from the profile of the settings | `input` |
 | `common_settings_opened` | The link to the common settings, where the shared theme and language, the profile and the account are changed (D38, D67) | `input` |
-| `app_frame_used` | A button of the app bar or the rail: Discussions, Contacts, or the account menu (Settings sends `settings_opened`) | `target`: `discussions`, `contacts`, `account`, `input` |
+| `app_frame_used` | A button of the bottom bar (Contacts, Chat, Activity) or the account menu of the app bar (Settings sends `settings_opened`; D29, D182) | `target`: `discussions` (Chat), `contacts`, `activity`, `account`, `input` |
 | `page_link_copied` | The link of the public page of a room is copied: from the empty broadcast channel, its info, or the settings of a Broadcast (D90, D112) | `roomId`, `input` |
 | `room_link_copied` | The link of a room in Twake Chat is copied, from « Share link » in the menu of its info (D172) | `roomId`, `input` |
 | `contact_field_copied` | The username, phone number or e-mail of a person is copied from the card of the info of a direct message or of a profile (Dxxx) | `field`: `username`, `phone`, `email`; `input` |
