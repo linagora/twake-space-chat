@@ -3735,3 +3735,19 @@ list and a space with its rooms of the mockups.
   avatar and no badge, no tree lines and no line between them; the
   chevron sits under the time. A favourite of a space still shows in the
   pinned rows and in its space; its space out of view, once (D184).
+
+## D191. The sizes of the Figma list, read in Figma (asked by Clément, 2026-10-14; updates D190)
+
+Clément: « les images sont beaucoup trop grosses regarde les tailles avec
+le MCP Figma ». Read in the « Twake MUI design » page of the Twake Matrix
+file (chat sidebar `43719:143032`):
+
+- **Row**: 48 px high, 8 px around and between, a line under each; avatar
+  32 px (20 px for a room under its space, 24 px in the reduced view),
+  smaller than the 48 px of Figma: « Réduis-les encore », « passe à 32 »
+  (Clément); name 14 px medium, time and
+  last message 12 px medium; pin 16 px; counts 16 px round.
+- **Badge of the kind**: 14 px, bottom-right over the avatar.
+- **Chips**: All, Unread, Broadcast, Direct as in Figma, then Spaces and
+  Favourites, which the list had; 32 px pills, 12 px medium, the chosen one
+  light blue with the blue for text of the theme (AA).

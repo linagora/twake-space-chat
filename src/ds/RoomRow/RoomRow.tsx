@@ -21,11 +21,11 @@ export type RoomKindBadge =
   'space' | 'channel' | 'public' | 'broadcast' | 'voice'
 
 const KIND_ICONS = {
-  space: <Icon icon={Cube} size={12} />,
-  channel: <Icon icon={Peoples} size={12} />,
-  public: <Icon icon={Globe} size={12} />,
-  broadcast: <Icon icon={Campaign} size={12} />,
-  voice: <Icon icon={Mic} size={12} />
+  space: <Icon icon={Cube} size={9} />,
+  channel: <Icon icon={Peoples} size={9} />,
+  public: <Icon icon={Globe} size={9} />,
+  broadcast: <Icon icon={Campaign} size={9} />,
+  voice: <Icon icon={Mic} size={9} />
 } satisfies Record<RoomKindBadge, ReactElement>
 
 export interface RoomRowProps {
@@ -36,11 +36,6 @@ export interface RoomRowProps {
   previewQuery?: string
   /** A picture of the room; initials when absent. */
   avatar?: ReactNode
-  /**
-   * A short row for what is not a conversation (« Activity »). Every
-   * conversation has the same height, with or without a last message.
-   */
-  isCompact?: boolean
   /**
    * The reduced view of the list: a small avatar, the name and the unread
    * count on one line, neither the time nor the last message.
@@ -123,9 +118,12 @@ const LEVEL_INDENT = 3
 /** The room a small button of the row takes, with a few pixels to spare. */
 const MENU_BUTTON_WIDTH = 32
 /** The avatar of a row at the top, of a room of a space, of the reduced view. */
-const AVATAR_SIZE = { top: 56, child: 32, dense: 28 }
+const AVATAR_SIZE = { top: 32, child: 20, dense: 24 }
 
-/** The size of the avatar of a row (Figma: 56 px, 32 px under a space). */
+/**
+ * The size of the avatar of a row: 32 px, 20 px under a space (smaller than
+ * the 48 px of Figma, asked by Clément).
+ */
 export const roomAvatarSize = (depth: number, isDense: boolean): number =>
   isDense ? AVATAR_SIZE.dense : depth > 0 ? AVATAR_SIZE.child : AVATAR_SIZE.top
 
@@ -150,15 +148,15 @@ export function UnreadBadge({
 }): ReactElement {
   const pill = {
     flexShrink: 0,
-    minWidth: 20,
-    height: 20,
-    px: 0.75,
-    borderRadius: 10,
+    minWidth: 16,
+    height: 16,
+    px: 0.5,
+    borderRadius: 8,
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
-    fontSize: 12,
-    fontWeight: 600
+    fontSize: 10,
+    fontWeight: 500
   } as const
   return (
     <Box
@@ -210,7 +208,6 @@ export function RoomRow({
   query = '',
   previewQuery,
   avatar,
-  isCompact = false,
   isDense = false,
   time,
   sender,
@@ -280,12 +277,14 @@ export function RoomRow({
           : { 'aria-current': isSelected ? 'page' : undefined })}
       aria-pressed={selection ? undefined : isPressed}
       sx={{
-        gap: 1.5,
-        // Edge to edge, as the Figma list: a room of a space indented
-        pl: 1.5 + depth * LEVEL_INDENT,
-        pr: 1.5,
-        py: isDense ? 0.25 : 1,
-        minHeight: isDense ? 40 : isCompact ? 52 : depth > 0 ? 56 : 72,
+        gap: 1,
+        // As the Figma list (8 px around, 56 px high): a room of a space
+        // indented under it
+        mx: 1,
+        pl: 1 + depth * LEVEL_INDENT,
+        pr: 1,
+        py: isDense ? 0.25 : 0.5,
+        minHeight: isDense ? 36 : depth > 0 ? 36 : 48,
         alignItems: 'center',
         // Light blue, as the Twake Chat mockup selects a conversation; in
         // the reduced view a grey pill, the name in blue
@@ -356,16 +355,14 @@ export function RoomRow({
               position: 'absolute',
               right: -2,
               bottom: -2,
-              width: 22,
-              height: 22,
+              width: 14,
+              height: 14,
               borderRadius: '50%',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               color: 'text.secondary',
               backgroundColor: 'background.paper',
-              border: 2,
-              borderColor: 'background.paper',
               boxShadow: `0 0 0 1px ${palette.divider}`
             }}
           >
@@ -379,15 +376,16 @@ export function RoomRow({
       >
         <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1 }}>
           <Typography
-            variant="body1"
+            variant="body2"
             component="div"
             noWrap
             data-testid="room-name"
             sx={{
               minWidth: 0,
-              // Regular, read or not, as the Figma list: the badge tells
-              fontSize: isDense ? 14 : 17,
-              fontWeight: 400,
+              // Medium, read or not, as the Figma list: the badge tells
+              fontSize: 14,
+              fontWeight: 500,
+              letterSpacing: '0.25px',
               // Its marks right of it, the badge pushed right on its own
               ...(isDense && {
                 alignSelf: 'center',
@@ -416,7 +414,7 @@ export function RoomRow({
                 color: 'text.secondary'
               }}
             >
-              <Icon icon={Pin} size={14} />
+              <Icon icon={Pin} size={16} />
             </Box>
           ) : null}
           {mutedLabel ? (
@@ -447,7 +445,7 @@ export function RoomRow({
               data-testid="room-time"
               data-gives-way
               // On the right, past a short name and its icon
-              sx={{ flexShrink: 0, ml: 'auto' }}
+              sx={{ flexShrink: 0, ml: 'auto', fontWeight: 500 }}
             >
               {time}
             </Typography>
@@ -495,10 +493,11 @@ export function RoomRow({
                 // One line under the name: who wrote, then the start of the
                 // first line of their message
                 <Typography
-                  variant="body2"
+                  variant="caption"
                   component="div"
                   color="text.secondary"
                   noWrap
+                  sx={{ fontWeight: 500 }}
                 >
                   {sender ? (
                     <Box component="span">
@@ -593,7 +592,7 @@ export function RoomRow({
             // On the line of the last message, under the time (Figma);
             // beside the name when there is none
             ...(hasDetails
-              ? { bottom: 10 }
+              ? { bottom: 0 }
               : { top: '50%', transform: 'translateY(-50%)' })
           }}
         >
