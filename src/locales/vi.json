@@ -23,8 +23,7 @@
   },
   "rooms": {
     "title": "Cuộc trò chuyện",
-    "search": "Tìm cuộc trò chuyện",
-    "searchWithContacts": "Tìm cuộc trò chuyện hoặc liên hệ",
+    "search": "Tìm kiếm",
     "contacts": "Danh bạ",
     "empty": "Chưa có cuộc trò chuyện nào.",
     "none": "Chọn một cuộc trò chuyện để bắt đầu.",
@@ -81,7 +80,10 @@
       "recent": "Mới nhất trước"
     },
     "recent": "Gần đây",
-    "hasAssistant": "Có trợ lý"
+    "hasAssistant": "Có trợ lý",
+    "heading": "Trò chuyện",
+    "viewSpaces": "Không gian",
+    "pinned": "Yêu thích"
   },
   "chat": {
     "composer": "Tin nhắn",
@@ -386,7 +388,17 @@
       "reactions": "Người theo dõi có thể bày tỏ cảm xúc",
       "invalidAddress": "Địa chỉ chỉ gồm chữ thường, số và dấu gạch ngang.",
       "addressTaken": "Địa chỉ này đã được dùng: hãy chọn địa chỉ khác."
-    }
+    },
+    "hub": "Tạo",
+    "addPeople": "Thêm người",
+    "groupTitle": "Tạo nhóm",
+    "groupName": "Tên nhóm",
+    "next": "Tiếp",
+    "encrypted": "Mã hóa đầu cuối",
+    "encryptedHelp": "Chỉ thành viên nhóm mới đọc được tin nhắn. Không thể thay đổi cài đặt này sau đó.",
+    "publicGroup": "Nhóm công khai",
+    "publicGroupHelp": "Bất kỳ ai trên máy chủ này đều có thể tìm thấy và tham gia nhóm.",
+    "publicShort": "Công khai"
   },
   "people": {
     "typeMore": "Nhập ít nhất hai chữ cái",

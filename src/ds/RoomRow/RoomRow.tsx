@@ -4,7 +4,7 @@
 // time. Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
-import { Apps, Check, FromUser, Icon } from '@linagora/twake-icons'
+import { Apps, Check, FromUser, Icon, Pin } from '@linagora/twake-icons'
 import { Box, ListItemButton, Typography, useTheme } from '@linagora/twake-mui'
 
 import { AssistantMark } from '@/ds/AssistantMark/AssistantMark'
@@ -59,6 +59,8 @@ export interface RoomRowProps {
   tick?: { isRead: boolean; label: string }
   /** The room is muted: a crossed-out speaker beside the name, named so. */
   mutedLabel?: string
+  /** A favourite (pinned in the mockups): a pin beside the name, named so. */
+  pinnedLabel?: string
   /** An assistant was brought in: its mark beside the name, named so. */
   assistantLabel?: string
   unreadCount: number
@@ -169,15 +171,30 @@ export function treeGuides(
 export function UnreadBadge({
   count,
   hasMention,
+  isMuted = false,
   label,
   'data-testid': testId
 }: {
   count: number
   hasMention: boolean
+  /** A muted room: a grey count in place of the blue one (D187). */
+  isMuted?: boolean
   /** Accessible label (« 3 unread messages »). */
   label: string
   'data-testid'?: string
 }): ReactElement {
+  const pill = {
+    flexShrink: 0,
+    minWidth: 20,
+    height: 20,
+    px: 0.75,
+    borderRadius: 10,
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    fontSize: 12,
+    fontWeight: 600
+  } as const
   return (
     <Box
       component="span"
@@ -187,24 +204,37 @@ export function UnreadBadge({
       aria-label={label}
       data-testid={testId}
       data-gives-way
-      sx={{
-        flexShrink: 0,
-        minWidth: 20,
-        height: 20,
-        px: 0.75,
-        borderRadius: 10,
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        fontSize: 12,
-        fontWeight: 600,
-        // The text colour of each background, in both schemes:
-        // white on the light blue of the dark theme was 1.7:1
-        color: hasMention ? 'error.contrastText' : 'primary.contrastText',
-        backgroundColor: hasMention ? 'error.main' : 'primary.main'
-      }}
+      sx={{ display: 'inline-flex', flexShrink: 0, gap: 0.5 }}
     >
-      {hasMention ? '@' : count > 99 ? '99+' : count}
+      {count > 0 || !hasMention ? (
+        <Box
+          component="span"
+          // The text colour of each background, in both schemes: white on
+          // the light blue of the dark theme was 1.7:1. Grey when muted
+          sx={{
+            ...pill,
+            color: isMuted ? 'text.primary' : 'primary.contrastText',
+            backgroundColor: isMuted
+              ? 'action.disabledBackground'
+              : 'primary.main'
+          }}
+        >
+          {count > 99 ? '99+' : count}
+        </Box>
+      ) : null}
+      {/* « @ » beside the count, in red: someone named the user */}
+      {hasMention ? (
+        <Box
+          component="span"
+          sx={{
+            ...pill,
+            color: 'error.contrastText',
+            backgroundColor: 'error.main'
+          }}
+        >
+          @
+        </Box>
+      ) : null}
     </Box>
   )
 }
@@ -221,6 +251,7 @@ export function RoomRow({
   preview,
   tick,
   mutedLabel,
+  pinnedLabel,
   assistantLabel,
   unreadCount,
   hasMention,
@@ -256,6 +287,7 @@ export function RoomRow({
     <UnreadBadge
       count={unreadCount}
       hasMention={hasMention}
+      isMuted={Boolean(mutedLabel)}
       label={unreadLabel}
       data-testid="unread-badge"
     />
@@ -349,7 +381,7 @@ export function RoomRow({
         </Box>
       ) : null}
       <Box sx={{ position: 'relative', flexShrink: 0, display: 'flex' }}>
-        {avatar ?? <NameAvatar size={isDense ? 28 : 32} name={name} />}
+        {avatar ?? <NameAvatar size={isDense ? 28 : 40} name={name} />}
         {kind ? (
           // The kind, at a glance, in the bottom-right corner
           <Box
@@ -358,7 +390,7 @@ export function RoomRow({
             data-kind={kind}
             sx={{
               position: 'absolute',
-              right: -3,
+              left: -3,
               bottom: -3,
               width: 16,
               height: 16,
@@ -402,6 +434,22 @@ export function RoomRow({
               label={assistantLabel}
               data-testid="room-assistant"
             />
+          ) : null}
+          {pinnedLabel ? (
+            <Box
+              component="span"
+              role="img"
+              aria-label={pinnedLabel}
+              data-testid="room-pinned"
+              sx={{
+                display: 'inline-flex',
+                flexShrink: 0,
+                alignSelf: 'center',
+                color: 'text.secondary'
+              }}
+            >
+              <Icon icon={Pin} size={14} />
+            </Box>
           ) : null}
           {mutedLabel ? (
             <Box

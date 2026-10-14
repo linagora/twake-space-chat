@@ -14,8 +14,9 @@ test('a user picks a person, sees what they typed in bold, and starts the conver
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
-  await screen.getByTestId('create-room').click()
-  await screen.getByTestId('create-direct').click()
+  // The page of a person to pick stays at its address; the Create page
+  // lists the contacts instead (D187)
+  await fixtures.app.open('/new/direct')
   await expect(screen.getByTestId('create-submit')).toBeDisabled()
   const field = screen.getByTestId('create-person')
   await field.fill('bo')
@@ -55,13 +56,11 @@ test('starting a conversation with someone twice opens the same room', async fix
 
   const startWithBob = async () => {
     await screen.getByTestId('create-room').click()
-    await screen.getByTestId('create-direct').click()
-    await screen.getByTestId('create-person').fill('bo')
-    const bob = screen.getByTestId('person-option').filter({ hasText: 'bob' })
+    await screen.getByTestId('create-search').fill('bo')
+    const bob = screen.getByTestId('create-contact').filter({ hasText: 'bob' })
     await expect(bob.first()).toBeVisible({ timeout: 30_000 })
     await bob.first().click()
-    await screen.getByTestId('create-submit').click()
-    await expect(screen.getByTestId('create-person')).toHaveCount(0)
+    await expect(screen.getByTestId('create-hub')).toHaveCount(0)
     await expect(screen.getByTestId('composer-input')).toBeVisible({
       timeout: 30_000
     })

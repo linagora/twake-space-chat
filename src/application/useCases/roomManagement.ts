@@ -53,6 +53,7 @@ export function makeCreateRoom({
         kind: room.kind,
         isInSpace: room.parentSpaceId !== null,
         isPublic: room.isPublic === true || room.page?.access === 'open',
+        isEncrypted: room.isEncrypted === true && room.isPublic !== true,
         ...(room.page ? { access: room.page.access } : {}),
         input
       },
@@ -74,7 +75,8 @@ export function makeCreateRoom({
         // only, so any room it creates here, in a space or not, is one the
         // listener reads. Removing it is the switch of the room; a failed
         // invitation is that switch still off, never a failed creation
-        if (created.ok && suggestionsUserId) {
+        // (never in an encrypted one, which it could not read, D187)
+        if (created.ok && suggestionsUserId && !room.isEncrypted) {
           await roomManagement.saveMemberInvite(
             created.roomId,
             suggestionsUserId

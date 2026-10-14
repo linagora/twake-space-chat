@@ -29,6 +29,7 @@ import { AnalyticsConsentBar, PageViews } from './AnalyticsConsentBar'
 import { FramedShell } from './AppFrame'
 import { ChatPane } from './ChatPane'
 import { ContactsScreen } from './ContactsScreen'
+import { CreatePage } from './CreatePage'
 import { CreateRoomScreen } from './CreateRoomScreen'
 import { DeviceVerificationDialog } from './DeviceVerificationDialog'
 import { EmbedBadges } from './EmbedBadges'
@@ -323,6 +324,20 @@ function CreateRoute(): ReactElement {
   return <CreateRoomScreen labels={useShellLabels()} />
 }
 
+/** The Create page in place of the room list (D187). */
+function CreateHubRoute(): ReactElement {
+  const { t } = useI18n()
+  return (
+    <FramedShell
+      labels={useShellLabels()}
+      narrowPane="start"
+      banner={<SecurityBanner />}
+      start={<CreatePage />}
+      main={<CenteredState text={t('rooms.none')} />}
+    />
+  )
+}
+
 function NoRoomScreen(): ReactElement {
   const { t } = useI18n()
   const labels = useShellLabels()
@@ -400,6 +415,7 @@ export function RoomsScreen(): ReactElement {
               </>
             }
           />
+          <Route path="/new" element={<CreateHubRoute />} />
           <Route path="/new/:kind" element={<CreateRoute />} />
           <Route
             path="/embed/new/:kind"

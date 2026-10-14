@@ -119,9 +119,7 @@ test('the search of the room list finds contacts too, and writes to them', async
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   // Under the rooms, the people of the directory that match (D147)
-  await screen
-    .getByPlaceholder('Search a conversation or a contact')
-    .fill('bob')
+  await screen.getByTestId('room-list-search').fill('bob')
   const bob = screen.getByTestId('contact-row').filter({ hasText: '@bob:' })
   await expect(bob.first()).toBeVisible({ timeout: 30_000 })
   await expect(bob.first().getByTestId('highlight').first()).toHaveText(/bob/i)
@@ -131,7 +129,5 @@ test('the search of the room list finds contacts too, and writes to them', async
   await expect(screen.getByTestId('composer-input')).toBeVisible({
     timeout: 30_000
   })
-  await expect(
-    screen.getByPlaceholder('Search a conversation or a contact')
-  ).toHaveValue('')
+  await expect(screen.getByTestId('room-list-search')).toHaveValue('')
 })

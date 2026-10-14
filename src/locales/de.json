@@ -23,8 +23,7 @@
   },
   "rooms": {
     "title": "Unterhaltungen",
-    "search": "Unterhaltung suchen",
-    "searchWithContacts": "Unterhaltung oder Kontakt suchen",
+    "search": "Suchen",
     "contacts": "Kontakte",
     "empty": "Noch keine Unterhaltung.",
     "none": "Wählen Sie eine Unterhaltung aus.",
@@ -74,14 +73,17 @@
     "viewUnread": "Ungelesen",
     "viewFavourites": "Favoriten",
     "viewDirects": "Direkt",
-    "viewBroadcasts": "Broadcasts",
+    "viewBroadcasts": "Broadcast",
     "emptyView": "Hier ist nichts.",
     "draft": "Entwurf: %{text}",
     "orderChoice": {
       "recent": "Neueste zuerst"
     },
     "recent": "Neueste",
-    "hasAssistant": "Assistent anwesend"
+    "hasAssistant": "Assistent anwesend",
+    "heading": "Chats",
+    "viewSpaces": "Spaces",
+    "pinned": "Favorit"
   },
   "chat": {
     "composer": "Nachricht",
@@ -386,7 +388,17 @@
       "reactions": "Follower können auf Beiträge reagieren",
       "invalidAddress": "Die Adresse darf nur Kleinbuchstaben, Ziffern und Bindestriche enthalten.",
       "addressTaken": "Diese Adresse ist vergeben: Wählen Sie eine andere."
-    }
+    },
+    "hub": "Erstellen",
+    "addPeople": "Personen hinzufügen",
+    "groupTitle": "Gruppe erstellen",
+    "groupName": "Gruppenname",
+    "next": "Weiter",
+    "encrypted": "Ende-zu-Ende-Verschlüsselung",
+    "encryptedHelp": "Nur Gruppenmitglieder können die Nachrichten lesen. Diese Einstellung kann später nicht geändert werden.",
+    "publicGroup": "Öffentliche Gruppe",
+    "publicGroupHelp": "Alle auf diesem Server können die Gruppe finden und beitreten.",
+    "publicShort": "Öffentlich"
   },
   "people": {
     "typeMore": "Mindestens zwei Buchstaben eingeben",

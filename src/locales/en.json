@@ -23,8 +23,7 @@
   },
   "rooms": {
     "title": "Conversations",
-    "search": "Search a conversation",
-    "searchWithContacts": "Search a conversation or a contact",
+    "search": "Search",
     "contacts": "Contacts",
     "empty": "No conversation yet.",
     "none": "Pick a conversation to start.",
@@ -74,14 +73,17 @@
     "viewUnread": "Unread",
     "viewFavourites": "Favourites",
     "viewDirects": "Direct",
-    "viewBroadcasts": "Broadcasts",
+    "viewBroadcasts": "Broadcast",
     "emptyView": "Nothing here.",
     "draft": "Draft: %{text}",
     "orderChoice": {
       "recent": "Most recent first"
     },
     "recent": "Recent",
-    "hasAssistant": "Assistant present"
+    "hasAssistant": "Assistant present",
+    "heading": "Chats",
+    "viewSpaces": "Spaces",
+    "pinned": "Favourite"
   },
   "chat": {
     "composer": "Message",
@@ -386,7 +388,17 @@
       "reactions": "Followers can react to posts",
       "invalidAddress": "The address takes lowercase letters, digits and dashes only.",
       "addressTaken": "This address is taken: choose another one."
-    }
+    },
+    "hub": "Create",
+    "addPeople": "Add people",
+    "groupTitle": "Create a group",
+    "groupName": "Group name",
+    "next": "Next",
+    "encrypted": "End-to-end encryption",
+    "encryptedHelp": "Only group members can read the messages. This setting can't be changed later.",
+    "publicGroup": "Public group",
+    "publicGroupHelp": "Anyone on this server can find and join the group.",
+    "publicShort": "Public"
   },
   "people": {
     "typeMore": "Type at least two letters",

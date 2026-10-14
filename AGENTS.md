@@ -74,6 +74,12 @@ point) are in `DECISION.md`: read it first.
   with sliding sync): one count per room, main timeline plus the threads the user
   takes part in (`src/domain/readState.ts`). Marking a room as read sends a
   receipt for the main timeline and for every unread thread.
+- **Create** (DECISION.md D187, updates D75): the pen of the room list opens
+  the Create page `/new` (`ui/CreatePage`: group chat, feed, space, broadcast,
+  then the contacts A to Z, each opening its direct room); the folder opens
+  `/new/space`. A new group is two steps (« Add people », « Create a group »)
+  with `NewRoom.isEncrypted`, in the clear unless the creator asks; never
+  encrypted and public.
 - **Sign-in**: the Matrix session comes from the SSO of Synapse (Synapse
   delegates to the Twake identity provider): `buildSsoLoginUrl`, then
   `loginWithToken` on the `loginToken` of the callback. The session is

@@ -1,0 +1,113 @@
+// The room list and the Create page of the Figma mockups (D187): the chips
+// All / Spaces / Broadcast / Direct, the Create page with its contacts, and
+// the two steps of a new group, with its end-to-end encryption.
+import { afterEach, test } from '@e2e-dev/web'
+import { expect } from 'e2e'
+
+import { expectNoAxeViolations } from './a11y'
+import { signIn } from './flows'
+import {
+  createDirectRoom,
+  createRoom,
+  createSpaceWithChannel,
+  findRoomId,
+  membershipOf,
+  readRoomState
+} from './rooms'
+
+afterEach(async ({ browser }) => {
+  await expectNoAxeViolations(browser)
+})
+
+test('the chips Spaces and Direct filter the list, All brings everything back', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const plain = `Plain ${stamp}`
+  const space = `Space ${stamp}`
+  const channel = `Channel ${stamp}`
+  await createRoom(plain, `Hello ${stamp}`)
+  await createSpaceWithChannel(space, channel)
+  await createDirectRoom(`Direct ${stamp}`)
+  await signIn(fixtures)
+  const row = (name: string) =>
+    screen.getByTestId('room-row').filter({ hasText: name })
+  await expect(row(plain)).toBeVisible({ timeout: 30_000 })
+
+  // A space and the rooms inside a space, not the rest
+  await screen.getByTestId('room-view-spaces').click()
+  await expect(row(space)).toBeVisible()
+  await expect(row(channel)).toBeVisible()
+  await expect(row(plain)).toHaveCount(0)
+
+  // Direct: only conversations between people
+  await screen.getByTestId('room-view-directs').click()
+  await expect(row(plain)).toHaveCount(0)
+  await expect(row(space)).toHaveCount(0)
+  await expect(row(`Direct ${stamp}`)).toBeVisible({ timeout: 30_000 })
+
+  await screen.getByTestId('room-view-broadcasts').click()
+  await expect(row(plain)).toHaveCount(0)
+
+  await screen.getByTestId('room-view-all').click()
+  await expect(row(plain)).toBeVisible()
+  await expect(row(space)).toBeVisible()
+})
+
+test('a user creates an encrypted group: add people, then create a group', async fixtures => {
+  const { screen } = fixtures
+  const name = `Secret ${String(Date.now())}`
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  // The pen opens the Create page in place of the list
+  await screen.getByTestId('create-room').click()
+  await expect(screen.getByTestId('create-hub')).toBeVisible()
+  await expect(screen.getByTestId('create-feed')).toBeVisible()
+  await expect(screen.getByTestId('create-space')).toBeVisible()
+  await screen.getByTestId('create-group').click()
+
+  // Step 1: bob is found, picked as a chip, then « Next »
+  await screen.getByTestId('create-people-search').fill('bob')
+  const bob = screen
+    .getByTestId('create-people-option')
+    .filter({ hasText: 'bob' })
+  await expect(bob.first()).toBeVisible({ timeout: 30_000 })
+  await bob.first().click()
+  await expect(screen.getByTestId('create-picked')).toBeVisible()
+  await screen.getByTestId('create-group-next').click()
+
+  // Step 2: encrypted and public exclude each other
+  await screen.getByTestId('create-name').fill(name)
+  await screen.getByTestId('create-public').check()
+  await expect(screen.getByTestId('create-encrypted')).toBeDisabled()
+  await screen.getByTestId('create-public').uncheck()
+  await screen.getByTestId('create-encrypted').check()
+  await expect(screen.getByTestId('create-public')).toBeDisabled()
+  await screen.getByTestId('create-submit').click()
+  await expect(
+    screen.getByTestId('room-row').filter({ hasText: name })
+  ).toBeVisible({ timeout: 30_000 })
+
+  const roomId = await findRoomId(name)
+  expect(await readRoomState(roomId, 'm.room.encryption', '')).toEqual({
+    algorithm: 'm.megolm.v1.aes-sha2'
+  })
+  expect(await membershipOf(roomId, '@bob:localhost')).toBe('invite')
+})
+
+test('a contact of the Create page opens the direct conversation with them', async fixtures => {
+  const { screen } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  await screen.getByTestId('create-room').click()
+  await screen.getByTestId('create-search').fill('bo')
+  const bob = screen.getByTestId('create-contact').filter({ hasText: 'bob' })
+  await expect(bob.first()).toBeVisible({ timeout: 30_000 })
+  await bob.first().click()
+  await expect(screen.getByTestId('composer-input')).toBeVisible({
+    timeout: 30_000
+  })
+  // The page gave way to the room list and the conversation
+  await expect(screen.getByTestId('create-hub')).toHaveCount(0)
+})
