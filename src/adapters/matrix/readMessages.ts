@@ -147,7 +147,8 @@ function readQuote(event: MatrixEvent, room: Room): Message['replyTo'] {
 function readReactions(
   event: MatrixEvent,
   room: Room,
-  userId: string
+  userId: string,
+  isIgnored: (userId: string) => boolean
 ): Reaction[] {
   const annotations = room.relations
     .getChildEventsForEvent(
@@ -156,17 +157,24 @@ function readReactions(
       EventType.Reaction
     )
     ?.getSortedAnnotationsByKey()
-  // A key whose reactions were all taken back stays, empty
+  // A key whose reactions were all taken back, or all by ignored people,
+  // is not shown
   return (annotations ?? [])
-    .filter(([, events]) => events.size > 0)
+    .map(
+      ([key, all]) =>
+        [
+          key,
+          [...all].filter(reaction => !isIgnored(reaction.getSender() ?? ''))
+        ] as const
+    )
+    .filter(([, events]) => events.length > 0)
     .map(([key, events]) => ({
       key,
-      count: events.size,
+      count: events.length,
       ownReactionId:
-        [...events]
-          .find(reaction => reaction.getSender() === userId)
-          ?.getId() ?? null,
-      senders: [...events]
+        events.find(reaction => reaction.getSender() === userId)?.getId() ??
+        null,
+      senders: events
         .sort((a, b) => a.getTs() - b.getTs())
         .map(reaction => {
           const sender = reaction.getSender() ?? ''
@@ -260,7 +268,8 @@ export function toMessage(
   event: MatrixEvent,
   room: Room,
   userId: string,
-  thread: ThreadSummary | null
+  thread: ThreadSummary | null,
+  isIgnored: (userId: string) => boolean = () => false
 ): Message {
   const senderId = event.getSender() ?? ''
   const undecryptable = readUndecryptableReason(event)
@@ -309,7 +318,7 @@ export function toMessage(
     thread,
     replyTo: readQuote(event, room),
     isEdited: event.replacingEventId() !== undefined,
-    reactions: readReactions(event, room, userId),
+    reactions: readReactions(event, room, userId, isIgnored),
     sendStatus: readSendStatus(event)
   }
 }
@@ -432,7 +441,8 @@ export function readRoomPreview(
 export function readMessages(
   room: Room,
   userId: string,
-  prefs?: ReadonlyMap<string, ThreadPref>
+  prefs?: ReadonlyMap<string, ThreadPref>,
+  isIgnored?: (userId: string) => boolean
 ): Message[] {
   const threads = new Map(
     readThreadSummaries(room, userId, prefs).map(thread => [
@@ -450,7 +460,13 @@ export function readMessages(
           isInMainTimeline(event))
     )
     .map(event =>
-      toMessage(event, room, userId, threads.get(event.getId() ?? '') ?? null)
+      toMessage(
+        event,
+        room,
+        userId,
+        threads.get(event.getId() ?? '') ?? null,
+        isIgnored
+      )
     )
 }
 
@@ -458,13 +474,14 @@ export function readMessages(
 export function readThreadMessages(
   room: Room,
   threadId: string,
-  userId: string
+  userId: string,
+  isIgnored?: (userId: string) => boolean
 ): Message[] | null {
   const thread = room.getThread(threadId)
   if (!thread) {
     // A thread about to start: its root alone, the first reply makes it
     const root = room.findEventById(threadId)
-    return root ? [toMessage(root, room, userId, null)] : null
+    return root ? [toMessage(root, room, userId, null, isIgnored)] : null
   }
   const root = thread.rootEvent ?? room.findEventById(threadId)
   const replies = thread.events.filter(
@@ -475,7 +492,7 @@ export function readThreadMessages(
         isUnsupportedMessage(event))
   )
   return [...(root ? [root] : []), ...replies].map(event =>
-    toMessage(event, room, userId, null)
+    toMessage(event, room, userId, null, isIgnored)
   )
 }
 
