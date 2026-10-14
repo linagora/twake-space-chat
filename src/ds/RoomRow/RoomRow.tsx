@@ -373,7 +373,10 @@ export function RoomRow({
           </Box>
         ) : null}
       </Box>
-      <Box data-row-text sx={{ flex: 1, minWidth: 0 }}>
+      <Box
+        data-row-text
+        sx={{ flex: 1, minWidth: 0, ...(expander && !hasDetails && { pr: 4 }) }}
+      >
         <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1 }}>
           <Typography
             variant="body1"
@@ -587,8 +590,11 @@ export function RoomRow({
             display: 'flex',
             position: 'absolute',
             right: 8,
-            // On the line of the last message, under the time (Figma)
-            bottom: 10
+            // On the line of the last message, under the time (Figma);
+            // beside the name when there is none
+            ...(hasDetails
+              ? { bottom: 10 }
+              : { top: '50%', transform: 'translateY(-50%)' })
           }}
         >
           <IconAction
