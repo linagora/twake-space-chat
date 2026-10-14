@@ -3736,7 +3736,7 @@ list and a space with its rooms of the mockups.
   chevron sits under the time. A favourite of a space still shows in the
   pinned rows and in its space; its space out of view, once (D184).
 
-## Dxxx. The sizes of the Figma list, read in Figma (asked by Clément, 2026-10-14; updates D190)
+## D191. The sizes of the Figma list, read in Figma (asked by Clément, 2026-10-14; updates D190)
 
 Clément: « les images sont beaucoup trop grosses regarde les tailles avec
 le MCP Figma ». Read in the « Twake MUI design » page of the Twake Matrix
