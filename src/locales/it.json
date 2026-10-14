@@ -84,7 +84,7 @@
     "hasAssistant": "Assistente presente"
   },
   "chat": {
-    "composer": "Messaggio di testo",
+    "composer": "Messaggio",
     "attach": "Aggiungi",
     "attachComputer": "Aggiungi da questo computer",
     "newBelow": "%{smart_count} nuovo messaggio, scendi a leggerlo |||| %{smart_count} nuovi messaggi, scendi a leggerli",

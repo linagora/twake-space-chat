@@ -3450,3 +3450,15 @@ Found by the automated QA (label `ai-driven-qa`), each checked in the code.
   the root is in the main timeline and in its thread, and was read twice.
 - **Inside Twake Space, the bubble of someone else has a line** (#373,
   completes D158): it is the paper of the page, as its tiles and cards.
+
+## Dxxx. The composer as in the Figma mockups (asked by Clément, Figma mockups, 2026-10-14; updates D167)
+
+- The field is one pill: « + » (the menu « Add »: computer, Twake Drive,
+  poll) on the left, the placeholder « Message », then GIF and emoji on the
+  right. The round button outside it is the microphone while the field is
+  empty and Send once there is text, as in messaging apps; the recording bar
+  is unchanged. A reply or an edit with an empty caption keeps Send.
+- The « Formatting » tab, the Scribe, the banner of reply or edit, the
+  suggestions (@ # : /), the drafts and the paste of files stay as they were;
+  the shortcuts are untouched. The tab stays on the edge of the pill: the
+  mockups do not show it, and the menu of « + » stays about sources.

@@ -84,7 +84,7 @@
     "hasAssistant": "Có trợ lý"
   },
   "chat": {
-    "composer": "Tin nhắn văn bản",
+    "composer": "Tin nhắn",
     "attach": "Thêm",
     "attachComputer": "Thêm từ máy tính này",
     "newBelow": "%{smart_count} tin nhắn mới, cuộn xuống",
