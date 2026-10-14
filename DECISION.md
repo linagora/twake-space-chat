@@ -3450,3 +3450,18 @@ Found by the automated QA (label `ai-driven-qa`), each checked in the code.
   the root is in the main timeline and in its thread, and was read twice.
 - **Inside Twake Space, the bubble of someone else has a line** (#373,
   completes D158): it is the paper of the page, as its tiles and cards.
+
+## Dxxx. Activity and Contacts redrawn after the Figma mockups (asked by Clément, Figma mockups 11, 25, 28, 2026-10-14; updates D57, D58, D60)
+
+- **The Activity sits in the left column**, in place of the room list (its route `/activity` is kept; the
+  centre says « Pick a conversation »). Title with the count, « Mark all read », and the chips All /
+  Unread / Mentions / Replies / Saved (kept from the old « Saved messages » section) filter one list
+  grouped by day (Today, Yesterday, then dates). An item: avatar, the author in bold and what they did,
+  time, room, the message quoted with a grey bar. Unread rooms keep their per-room check, saved
+  messages their star.
+- **Mapping**: Inbox is Unread, Mentions is Mentions, followed threads are Replies. « Replies to my
+  messages » are not computed (no cheap source): Replies lists the threads the user follows. Reactions
+  to the messages of the user show in All only. All is every kind but the saved ones, newest first.
+- **Contacts**: the title carries a « add a contact » icon that takes the keyboard to the search (an
+  e-mail typed there offers « Invite … » as before); a row shows « Last seen … » (the presence of the
+  person, as in their profile), the e-mail when the server hides it.

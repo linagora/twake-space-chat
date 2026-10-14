@@ -594,20 +594,33 @@
   },
   "activity": {
     "title": "Actividad",
-    "inbox": "Bandeja de entrada",
-    "noUnread": "Nada sin leer.",
     "markRoomRead": "Marcar %{name} como leído",
     "markAllRead": "Marcar todo como leído",
-    "mentions": "Menciones",
-    "threads": "Hilos que sigue",
-    "noMention": "Ninguna mención en el historial cargado.",
-    "reactions": "Reacciones a sus mensajes",
-    "noReaction": "Ninguna reacción en el historial cargado.",
-    "noThread": "Todavía no sigue ningún hilo.",
-    "saved": "Mensajes guardados",
-    "noSaved": "Todavía no hay nada guardado.",
     "savedNotLoaded": "Mensaje fuera del historial cargado aquí.",
-    "mentionCount": "%{smart_count} mención |||| %{smart_count} menciones"
+    "mentionCount": "%{smart_count} mención |||| %{smart_count} menciones",
+    "filters": "Filtrar la actividad",
+    "filter": {
+      "all": "Todo",
+      "unread": "No leídos",
+      "mentions": "Menciones",
+      "replies": "Respuestas",
+      "saved": "Guardados"
+    },
+    "today": "Hoy",
+    "yesterday": "Ayer",
+    "empty": {
+      "all": "Nada por ahora.",
+      "unread": "Nada sin leer.",
+      "mentions": "Ninguna mención en el historial cargado.",
+      "replies": "Aún no sigues ningún hilo.",
+      "saved": "Nada guardado."
+    },
+    "action": {
+      "mention": "te mencionó",
+      "reaction": "reaccionó con %{emoji} a tu mensaje",
+      "thread": "mensajes nuevos en un hilo que sigues",
+      "saved": "guardado"
+    }
   },
   "theme": {
     "choice": {
@@ -891,7 +904,8 @@
       "pending": "Pendiente",
       "accepted": "Aceptada",
       "expired": "Caducada"
-    }
+    },
+    "add": "Añadir un contacto"
   },
   "gif": {
     "open": "Enviar un GIF",

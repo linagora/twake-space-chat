@@ -141,6 +141,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `replacement_room_opened` | « Open the new room » on an upgraded room (`m.room.tombstone`) | `roomId`: the old room, `input` |
 | `inbox_room_opened` | A conversation opened from the inbox of the activity view | `roomId`, `input` |
 | `activity_reaction_opened` | A message opened from a reaction in the activity view | `roomId`, `input` |
+| `activity_filter_changed` | A chip of the activity view chosen (D179) | `filter`, `input` |
 | `display_setting_changed` | A display setting of this device: clock, compact layout | `setting`: `clock`, `density`, `room_order` (the order of the room list), `text_size` (`small`, `normal`, `large`), `bubble_align` (`own-right`, `left`), `language`, `do_not_disturb` (no window for an incoming call), `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`, `category`, `recent`, a language code, `true`, `false`), `input` |
 | `attachment_discarded` | The files about to be sent are given up, in the dialog shown before sending | `roomId`, `input` |
 | `profile_opened` | The profile of a person is opened | `roomId`, `source`: `author`, `mention`, `warning`, `account_menu` (« My profile »), `input` |

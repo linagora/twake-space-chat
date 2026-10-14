@@ -594,20 +594,33 @@
   },
   "activity": {
     "title": "Activity",
-    "inbox": "Inbox",
-    "noUnread": "Nothing unread.",
     "markRoomRead": "Mark %{name} as read",
-    "markAllRead": "Mark all as read",
-    "mentions": "Mentions",
-    "threads": "Threads you follow",
-    "noMention": "No mention in the history loaded.",
-    "reactions": "Reactions to your messages",
-    "noReaction": "No reaction in the history loaded.",
-    "noThread": "No thread followed yet.",
-    "saved": "Saved messages",
-    "noSaved": "Nothing saved yet.",
+    "markAllRead": "Mark all read",
     "savedNotLoaded": "Message not in the history loaded here.",
-    "mentionCount": "%{smart_count} mention |||| %{smart_count} mentions"
+    "mentionCount": "%{smart_count} mention |||| %{smart_count} mentions",
+    "filters": "Filter the activity",
+    "filter": {
+      "all": "All",
+      "unread": "Unread",
+      "mentions": "Mentions",
+      "replies": "Replies",
+      "saved": "Saved"
+    },
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "empty": {
+      "all": "Nothing yet.",
+      "unread": "Nothing unread.",
+      "mentions": "No mention in the history loaded.",
+      "replies": "No thread followed yet.",
+      "saved": "Nothing saved yet."
+    },
+    "action": {
+      "mention": "mentioned you",
+      "reaction": "reacted %{emoji} to your message",
+      "thread": "new messages in a thread you follow",
+      "saved": "saved"
+    }
   },
   "theme": {
     "choice": {
@@ -891,7 +904,8 @@
       "pending": "Pending",
       "accepted": "Accepted",
       "expired": "Expired"
-    }
+    },
+    "add": "Add a contact"
   },
   "gif": {
     "open": "Send a GIF",

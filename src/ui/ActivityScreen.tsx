@@ -1,41 +1,59 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { type ReactElement } from 'react'
+import { useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
 import { CheckCircle, Icon, Star } from '@linagora/twake-icons'
 import {
   Button,
+  Chip,
   List,
-  ListItem,
   ListItemButton,
-  ListItemText,
   Typography
 } from '@linagora/twake-mui'
 
+import {
+  buildFeed,
+  filterFeed,
+  groupByDay,
+  type FeedFilter,
+  type FeedItem
+} from '@/domain/activityFeed'
 import { isUnread } from '@/domain/readState'
+import { ActivityItem } from '@/ds/ActivityItem/ActivityItem'
+import { FilterChips } from '@/ds/FilterChips/FilterChips'
 import { HoverActionItem } from '@/ds/HoverActionItem/HoverActionItem'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
-import { SectionTitle } from '@/ds/SectionTitle/SectionTitle'
+import { ResolvedMark } from '@/ds/ResolvedMark/ResolvedMark'
 import { Stack } from '@/ds/Stack/Stack'
-import { ThreadCard } from '@/ds/ThreadCard/ThreadCard'
 
 import { BackToList } from './BackToList'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
-import { formatAge } from './format'
 import { chatKeys, roomListQuery, savedQuery } from './queries'
 import { useI18n } from './useI18n'
 
-const roomPath = (roomId: string, query: string): string =>
-  `/rooms/${encodeURIComponent(roomId)}?${query}`
+const FILTERS: FeedFilter[] = ['all', 'unread', 'mentions', 'replies', 'saved']
 
-/** Mentions of the user and the threads they follow, across the rooms. */
+const roomPath = (item: FeedItem): string => {
+  const base = `/rooms/${encodeURIComponent(item.roomId)}`
+  if (item.target === null) return base
+  return 'event' in item.target
+    ? `${base}?event=${encodeURIComponent(item.target.event)}`
+    : `${base}?thread=${encodeURIComponent(item.target.thread)}`
+}
+
+/**
+ * The Activity (D179), in the left column: what asks for the user across the
+ * rooms (unread rooms, mentions, reactions to their messages, threads they
+ * follow) and their saved messages, as one list by day that the chips filter.
+ */
 export function ActivityScreen(): ReactElement {
   const { t, lang } = useI18n()
   const { app, accountKey } = useChatApp()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const [filter, setFilter] = useState<FeedFilter>('all')
   const { data: activity } = useQuery({
     queryKey: ['activity', accountKey],
     queryFn: () => app.notifications.fetchActivity()
@@ -43,7 +61,47 @@ export function ActivityScreen(): ReactElement {
   const { data: saved = [] } = useQuery(savedQuery(app, accountKey))
   const { data: rooms = [] } = useQuery(roomListQuery(app, accountKey))
   const inbox = rooms.filter(entry => isUnread(entry.unread))
+  const feed = buildFeed(
+    activity,
+    inbox.map(({ room, unread, lastMessage }) => ({
+      roomId: room.id,
+      roomName: room.name,
+      unreadCount: unread.unreadCount,
+      lastMessage
+    })),
+    saved
+  )
+  const shown = filterFeed(feed, filter)
   const now = Date.now()
+  const dayFormat = new Intl.DateTimeFormat(lang, { dateStyle: 'long' })
+  const timeFormat = new Intl.DateTimeFormat(lang, { timeStyle: 'short' })
+
+  const open = (item: FeedItem): void => {
+    if (item.kind === 'unread') {
+      app.tracking.trackUiAction({
+        name: 'inbox_room_opened',
+        roomId: item.roomId,
+        input: 'pointer'
+      })
+    } else if (item.kind === 'saved') {
+      app.tracking.trackUiAction({
+        name: 'saved_message_opened',
+        roomId: item.roomId,
+        input: 'pointer'
+      })
+    } else if (item.kind === 'reaction') {
+      app.tracking.trackUiAction({
+        name: 'activity_reaction_opened',
+        roomId: item.roomId,
+        input: 'pointer'
+      })
+    }
+    void navigate(roomPath(item))
+  }
+  const actionText = (item: FeedItem): string =>
+    item.kind === 'unread'
+      ? t('rooms.unread', { smart_count: item.count })
+      : t(`activity.action.${item.kind}`, { emoji: item.emoji ?? '' })
 
   return (
     <Stack grow data-testid="activity">
@@ -52,11 +110,19 @@ export function ActivityScreen(): ReactElement {
         focusKey="activity"
         navigation={<BackToList />}
         title={t('activity.title')}
+        titleBadge={
+          <Chip
+            size="small"
+            label={filterFeed(feed, 'all').length}
+            data-testid="activity-count"
+          />
+        }
         actions={
           <Button
             size="small"
             data-testid="inbox-mark-all-read"
             disabled={inbox.length === 0}
+            startIcon={<Icon icon={CheckCircle} size={18} />}
             onClick={() => {
               inbox.forEach(({ room }) => {
                 void app.rooms.markRoomAsRead(room.id, 'pointer')
@@ -67,211 +133,139 @@ export function ActivityScreen(): ReactElement {
           </Button>
         }
       />
-      <Stack grow scroll paddingX={2} paddingY={1} gap={2}>
-        <SectionTitle>{t('activity.inbox')}</SectionTitle>
-        <List dense data-testid="inbox">
-          {inbox.length === 0 ? (
-            <Typography variant="body2" color="text.secondary" component="li">
-              {t('activity.noUnread')}
-            </Typography>
-          ) : null}
-          {inbox.map(({ room, unread, lastMessage }) => (
-            <HoverActionItem
-              key={room.id}
-              data-testid="inbox-room"
-              action={
-                <IconAction
-                  label={t('activity.markRoomRead', { name: room.name })}
-                  data-testid="inbox-mark-read"
-                  onClick={() => {
-                    void app.rooms.markRoomAsRead(room.id, 'pointer')
-                  }}
-                >
-                  <Icon icon={CheckCircle} size={20} />
-                </IconAction>
-              }
-            >
-              <ListItemButton
-                onClick={() => {
-                  app.tracking.trackUiAction({
-                    name: 'inbox_room_opened',
-                    roomId: room.id,
-                    input: 'pointer'
-                  })
-                  void navigate(`/rooms/${encodeURIComponent(room.id)}`)
-                }}
-              >
-                <ListItemText
-                  primary={room.name}
-                  secondary={`${t('rooms.unread', { smart_count: unread.unreadCount })}${lastMessage ? ` · ${lastMessage.senderName}: ${lastMessage.text || t(`rooms.preview.${lastMessage.kind}`)}` : ''}`}
-                  slotProps={{ primary: { noWrap: true } }}
-                />
-              </ListItemButton>
-            </HoverActionItem>
-          ))}
-        </List>
-        <SectionTitle>{t('activity.saved')}</SectionTitle>
-        <List dense data-testid="saved-messages">
-          {saved.length === 0 ? (
-            <Typography variant="body2" color="text.secondary" component="li">
-              {t('activity.noSaved')}
-            </Typography>
-          ) : null}
-          {saved.map(({ roomId, roomName, eventId, savedAt, message }) => (
-            <HoverActionItem
-              key={`${roomId}${eventId}`}
-              data-testid="saved-message"
-              action={
-                <IconAction
-                  label={t('chat.unsave')}
-                  data-testid="saved-unsave"
-                  onClick={() => {
-                    void app.messages
-                      .setSaved(roomId, eventId, false, 'pointer')
-                      .then(() =>
-                        queryClient.invalidateQueries({
-                          queryKey: chatKeys.saved(accountKey)
-                        })
-                      )
-                  }}
-                >
-                  <Icon icon={Star} size={20} />
-                </IconAction>
-              }
-            >
-              <ListItemButton
-                onClick={() => {
-                  app.tracking.trackUiAction({
-                    name: 'saved_message_opened',
-                    roomId,
-                    input: 'pointer'
-                  })
-                  void navigate(
-                    roomPath(roomId, `event=${encodeURIComponent(eventId)}`)
-                  )
-                }}
-              >
-                <ListItemText
-                  primary={
-                    message
-                      ? message.text ||
-                        (message.attachment?.name ?? t('chat.undecryptable'))
-                      : t('activity.savedNotLoaded')
-                  }
-                  secondary={`${message ? `${message.senderName} · ` : ''}${roomName} · ${formatAge(savedAt, now, lang)}`}
-                  slotProps={{ primary: { noWrap: true } }}
-                />
-              </ListItemButton>
-            </HoverActionItem>
-          ))}
-        </List>
-        <SectionTitle>{t('activity.mentions')}</SectionTitle>
-        <List dense>
-          {activity?.mentions.length === 0 ? (
-            <Typography variant="body2" color="text.secondary" component="li">
-              {t('activity.noMention')}
-            </Typography>
-          ) : null}
-          {activity?.mentions.map(({ roomId, roomName, message }) => (
-            <ListItem key={message.id} disablePadding>
-              <ListItemButton
-                data-testid="activity-mention"
-                onClick={() => {
-                  void navigate(
-                    roomPath(roomId, `event=${encodeURIComponent(message.id)}`)
-                  )
-                }}
-              >
-                <PersonAvatar
-                  name={message.senderName}
-                  mxcUrl={message.senderAvatarUrl}
-                  size={32}
-                />
-                <ListItemText
-                  primary={message.text || t('chat.undecryptable')}
-                  secondary={`${message.senderName} · ${roomName} · ${formatAge(message.sentAt, now, lang)}`}
-                  slotProps={{ primary: { noWrap: true } }}
-                />
-              </ListItemButton>
-            </ListItem>
-          ))}
-        </List>
-        <SectionTitle>{t('activity.reactions')}</SectionTitle>
-        <List dense>
-          {activity?.reactions.length === 0 ? (
-            <Typography variant="body2" color="text.secondary" component="li">
-              {t('activity.noReaction')}
-            </Typography>
-          ) : null}
-          {activity?.reactions.map(
-            ({ roomId, roomName, key, senderName, reactedAt, message }) => (
-              <ListItem key={`${message.id}${key}${senderName}`} disablePadding>
-                <ListItemButton
-                  data-testid="activity-reaction"
-                  onClick={() => {
-                    app.tracking.trackUiAction({
-                      name: 'activity_reaction_opened',
-                      roomId,
-                      input: 'pointer'
-                    })
-                    void navigate(
-                      roomPath(
-                        roomId,
-                        `event=${encodeURIComponent(message.id)}`
-                      )
-                    )
-                  }}
-                >
-                  <ListItemText
-                    primary={`${key} ${message.text || t('chat.undecryptable')}`}
-                    secondary={`${senderName} · ${roomName} · ${formatAge(reactedAt, now, lang)}`}
-                    slotProps={{ primary: { noWrap: true } }}
-                  />
-                </ListItemButton>
-              </ListItem>
-            )
-          )}
-        </List>
-        <Stack gap={1}>
-          <SectionTitle>{t('activity.threads')}</SectionTitle>
-          {activity?.threads.length === 0 ? (
+      <FilterChips
+        label={t('activity.filters')}
+        data-testid="activity-filter"
+        value={filter}
+        options={FILTERS.map(value => ({
+          value,
+          label: t(`activity.filter.${value}`)
+        }))}
+        onChange={value => {
+          app.tracking.trackUiAction({
+            name: 'activity_filter_changed',
+            filter: value,
+            input: 'pointer'
+          })
+          setFilter(value)
+        }}
+      />
+      <Stack grow scroll paddingX={1} paddingY={1}>
+        {shown.length === 0 ? (
+          <Stack padding={2} data-testid="activity-empty">
             <Typography variant="body2" color="text.secondary">
-              {t('activity.noThread')}
+              {t(`activity.empty.${filter}`)}
             </Typography>
-          ) : null}
-          {activity?.threads.map(({ roomId, roomName, thread }) => (
-            <ThreadCard
-              key={thread.threadId}
-              data-testid="activity-thread"
-              title={`${thread.title || t('chat.thread')} · ${roomName}`}
-              countLabel={t('chat.messageCount', {
-                smart_count: thread.replyCount
-              })}
-              lastAuthor={thread.lastReply?.senderName ?? null}
-              lastText={thread.lastReply?.text ?? null}
-              lastWhen={
-                thread.lastReply
-                  ? formatAge(thread.lastReply.sentAt, now, lang)
-                  : null
-              }
-              resolvedLabel={
-                thread.isResolved ? t('chat.threadResolved') : undefined
-              }
-              isUnread={thread.unread.unreadCount > 0}
-              unreadLabel={t('rooms.unread', {
-                smart_count: thread.unread.unreadCount
-              })}
-              onClick={() => {
-                void navigate(
-                  roomPath(
-                    roomId,
-                    `thread=${encodeURIComponent(thread.threadId)}`
-                  )
-                )
-              }}
-            />
-          ))}
-        </Stack>
+          </Stack>
+        ) : null}
+        {groupByDay(shown, now).map(({ day, items }) => (
+          <Stack key={String(day)} component="section">
+            <Stack paddingX={1} paddingY={0.5}>
+              <Typography
+                variant="subtitle2"
+                component="h2"
+                color="text.secondary"
+              >
+                {day === 'today'
+                  ? t('activity.today')
+                  : day === 'yesterday'
+                    ? t('activity.yesterday')
+                    : dayFormat.format(day)}
+              </Typography>
+            </Stack>
+            <List dense disablePadding>
+              {items.map(item => (
+                <HoverActionItem
+                  key={item.id}
+                  data-testid={
+                    item.kind === 'unread'
+                      ? 'inbox-room'
+                      : item.kind === 'saved'
+                        ? 'saved-message'
+                        : `activity-${item.kind}`
+                  }
+                  action={
+                    item.kind === 'unread' ? (
+                      <IconAction
+                        label={t('activity.markRoomRead', {
+                          name: item.roomName
+                        })}
+                        data-testid="inbox-mark-read"
+                        onClick={() => {
+                          void app.rooms.markRoomAsRead(item.roomId, 'pointer')
+                        }}
+                      >
+                        <Icon icon={CheckCircle} size={20} />
+                      </IconAction>
+                    ) : item.kind === 'saved' ? (
+                      <IconAction
+                        label={t('chat.unsave')}
+                        data-testid="saved-unsave"
+                        onClick={() => {
+                          const target = item.target
+                          if (target === null || !('event' in target)) return
+                          void app.messages
+                            .setSaved(
+                              item.roomId,
+                              target.event,
+                              false,
+                              'pointer'
+                            )
+                            .then(() =>
+                              queryClient.invalidateQueries({
+                                queryKey: chatKeys.saved(accountKey)
+                              })
+                            )
+                        }}
+                      >
+                        <Icon icon={Star} size={20} />
+                      </IconAction>
+                    ) : null
+                  }
+                >
+                  <ListItemButton
+                    alignItems="flex-start"
+                    onClick={() => {
+                      open(item)
+                    }}
+                  >
+                    <ActivityItem
+                      avatar={
+                        <PersonAvatar
+                          name={item.actorName ?? item.roomName}
+                          mxcUrl={item.actorAvatarUrl}
+                          size={40}
+                        />
+                      }
+                      actor={item.actorName}
+                      action={
+                        <>
+                          {actionText(item)}
+                          {item.isResolved ? (
+                            <ResolvedMark label={t('chat.threadResolved')} />
+                          ) : null}
+                        </>
+                      }
+                      time={timeFormat.format(item.at)}
+                      room={
+                        item.threadTitle
+                          ? `${item.threadTitle} · ${item.roomName}`
+                          : item.roomName
+                      }
+                      quote={
+                        item.quote === null
+                          ? item.kind === 'saved'
+                            ? t('activity.savedNotLoaded')
+                            : null
+                          : item.quote || t('chat.undecryptable')
+                      }
+                    />
+                  </ListItemButton>
+                </HoverActionItem>
+              ))}
+            </List>
+          </Stack>
+        ))}
       </Stack>
     </Stack>
   )
