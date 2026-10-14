@@ -142,6 +142,12 @@ test('with a Twake platform, the bar of the platform frames the chat and logs ou
   await expect(screen.getByTestId('nav-chat')).toBeVisible()
   await expectNoAxeViolations(browser)
 
+  // Without the account menu of Chat, the status is set from the profile
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('profile-set-status').click()
+  await expect(screen.getByTestId('status-field')).toBeVisible()
+  await fixtures.browser.keyboard.press('Escape')
+  await expect(screen.getByTestId('status-field')).toHaveCount(0)
   await screen.getByTestId('twake-bar-user-button').click()
   await screen.getByTestId('twake-bar-logout').click()
   await expect(screen.getByTestId('sign-in')).toBeVisible({ timeout: 30_000 })

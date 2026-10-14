@@ -3463,6 +3463,7 @@ Found by the automated QA (label `ai-driven-qa`), each checked in the code.
 - The account avatar of the rail is gone; the account menu (My profile, Set
   my status, Sign out) stays on the avatar of the app bar. With a Twake
   platform (D64) the bar is the platform's and Chat's own account menu is not
-  drawn: its Log out signs out of Chat.
+  drawn: its Log out signs out of Chat, and « Set my status » is a button of
+  Settings > Profile (which is the profile of the user).
 - On a phone the bar shows with the list pane only, hidden while a
   conversation is open. Inside Twake Space (`/embed/`) there is no bar.

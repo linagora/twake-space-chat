@@ -1,7 +1,7 @@
-import { type ReactElement } from 'react'
+import { useState, type ReactElement } from 'react'
 
 import { Check, Copy, Icon } from '@linagora/twake-icons'
-import { Link, Typography } from '@linagora/twake-mui'
+import { Button, Link, Typography } from '@linagora/twake-mui'
 
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
@@ -10,6 +10,7 @@ import { Stack } from '@/ds/Stack/Stack'
 import { useOwnProfile } from './AppFrame'
 import { ContactsVisibilitySetting } from './ContactsVisibilitySetting'
 import { PersonAvatar } from './PersonAvatar'
+import { StatusDialog } from './StatusDialog'
 import { useChatApp } from './chatAppContext'
 import { useCopy } from './useCopy'
 import { useI18n } from './useI18n'
@@ -26,6 +27,7 @@ export function ProfileSettings(): ReactElement {
   // Refused clipboard (no https, no permission): the id is there to copy
   const { isCopied, isRefused, copy } = useCopy()
   const url = app.settings.commonSettingsUrl
+  const [isStatusOpen, setIsStatusOpen] = useState(false)
 
   const copyId = async (): Promise<void> => {
     if (await copy(userId)) {
@@ -73,6 +75,27 @@ export function ProfileSettings(): ReactElement {
         <Typography role="alert" variant="body2">
           {t('profileSettings.copyRefused')}
         </Typography>
+      ) : null}
+      {/* Also in the account menu, which a Twake platform bar replaces (D64) */}
+      {app.profile.setStatus ? (
+        <Stack align="start">
+          <Button
+            variant="outlined"
+            data-testid="profile-set-status"
+            onClick={() => {
+              setIsStatusOpen(true)
+            }}
+          >
+            {t('status.set')}
+          </Button>
+        </Stack>
+      ) : null}
+      {isStatusOpen ? (
+        <StatusDialog
+          onClose={() => {
+            setIsStatusOpen(false)
+          }}
+        />
       ) : null}
       <ContactsVisibilitySetting />
       {url ? (
