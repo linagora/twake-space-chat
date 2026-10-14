@@ -21,11 +21,11 @@ export type RoomKindBadge =
   'space' | 'channel' | 'public' | 'broadcast' | 'voice'
 
 const KIND_ICONS = {
-  space: <Icon icon={Cube} size={11} />,
-  channel: <Icon icon={Peoples} size={11} />,
-  public: <Icon icon={Globe} size={11} />,
-  broadcast: <Icon icon={Campaign} size={11} />,
-  voice: <Icon icon={Mic} size={11} />
+  space: <Icon icon={Cube} size={10} />,
+  channel: <Icon icon={Peoples} size={10} />,
+  public: <Icon icon={Globe} size={10} />,
+  broadcast: <Icon icon={Campaign} size={10} />,
+  voice: <Icon icon={Mic} size={10} />
 } satisfies Record<RoomKindBadge, ReactElement>
 
 export interface RoomRowProps {
@@ -36,11 +36,6 @@ export interface RoomRowProps {
   previewQuery?: string
   /** A picture of the room; initials when absent. */
   avatar?: ReactNode
-  /**
-   * A short row for what is not a conversation (« Activity »). Every
-   * conversation has the same height, with or without a last message.
-   */
-  isCompact?: boolean
   /**
    * The reduced view of the list: a small avatar, the name and the unread
    * count on one line, neither the time nor the last message.
@@ -123,9 +118,12 @@ const LEVEL_INDENT = 3
 /** The room a small button of the row takes, with a few pixels to spare. */
 const MENU_BUTTON_WIDTH = 32
 /** The avatar of a row at the top, of a room of a space, of the reduced view. */
-const AVATAR_SIZE = { top: 48, child: 28, dense: 28 }
+const AVATAR_SIZE = { top: 40, child: 24, dense: 28 }
 
-/** The size of the avatar of a row (Figma: 48 px, 28 px under a space). */
+/**
+ * The size of the avatar of a row: 40 px, 24 px under a space (smaller than
+ * the 48 px of Figma, asked by Clément).
+ */
 export const roomAvatarSize = (depth: number, isDense: boolean): number =>
   isDense ? AVATAR_SIZE.dense : depth > 0 ? AVATAR_SIZE.child : AVATAR_SIZE.top
 
@@ -210,7 +208,6 @@ export function RoomRow({
   query = '',
   previewQuery,
   avatar,
-  isCompact = false,
   isDense = false,
   time,
   sender,
@@ -287,7 +284,7 @@ export function RoomRow({
         pl: 1 + depth * LEVEL_INDENT,
         pr: 1,
         py: isDense ? 0.25 : 0.5,
-        minHeight: isDense ? 40 : depth > 0 ? 44 : isCompact ? 52 : 56,
+        minHeight: isDense ? 40 : depth > 0 ? 40 : 52,
         alignItems: 'center',
         // Light blue, as the Twake Chat mockup selects a conversation; in
         // the reduced view a grey pill, the name in blue
@@ -358,8 +355,8 @@ export function RoomRow({
               position: 'absolute',
               right: -2,
               bottom: -2,
-              width: 18,
-              height: 18,
+              width: 16,
+              height: 16,
               borderRadius: '50%',
               display: 'flex',
               alignItems: 'center',
