@@ -38,6 +38,8 @@ export interface OpenQuestion {
   closesAt: number
   /** What the asker wrote, the body of the card. */
   text: string
+  /** Epoch milliseconds: the newest question comes first on the card stack. */
+  sentAt: number
   title?: string
   meeting?: QuestionMeeting
 }
@@ -85,6 +87,7 @@ export function findOpenQuestion(
               questionId: question.id,
               closesAt,
               text: message.text,
+              sentAt: message.sentAt,
               ...(question.title === undefined
                 ? {}
                 : { title: question.title }),

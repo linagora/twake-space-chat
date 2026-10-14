@@ -793,7 +793,8 @@
       "label": "Pregunta de su asistente",
       "from": "Su asistente",
       "open": "Abrir",
-      "openInChat": "Abrir en Chat"
+      "openInChat": "Abrir en Chat",
+      "more": "%{count} preguntas más"
     },
     "onboarding": {
       "title": "Tu asistente está listo",

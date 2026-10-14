@@ -31,3 +31,13 @@ export function describeMeetingTime(
   })
   return `${day} ${hour.format(startTs)}–${hour.format(endTs)}`
 }
+
+/** « Michel », « Michel, Paul », « Michel +2 » for more than two. */
+export function describePeople(names: readonly string[]): string {
+  const [first, second, ...others] = names
+  if (first === undefined) return ''
+  if (second === undefined) return first
+  return others.length === 0
+    ? `${first}, ${second}`
+    : `${first} +${String(names.length - 1)}`
+}

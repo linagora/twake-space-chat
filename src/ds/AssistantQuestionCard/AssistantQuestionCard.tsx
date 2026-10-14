@@ -2,7 +2,7 @@
 // question of the assistant (a shortcut to its room): avatar, a line of
 // context, a bold title, the text, and the buttons. A region, not a status:
 // it holds actions. Candidate for twake-ui.
-import { type ReactElement } from 'react'
+import { type ReactElement, type ReactNode } from 'react'
 
 import { Cross, Icon } from '@linagora/twake-icons'
 import { Box, Button, Typography } from '@linagora/twake-mui'
@@ -21,6 +21,7 @@ export function AssistantQuestionCard({
   closeLabel,
   failureText,
   isDisabled,
+  depth = 0,
   onAnswer,
   onOpen,
   onClose
@@ -38,6 +39,8 @@ export function AssistantQuestionCard({
   /** The answer did not go out: said under the buttons, which stay. */
   failureText?: string
   isDisabled: boolean
+  /** 0 for the card on top; more for the ones behind it, inert (D192). */
+  depth?: number
   onAnswer: (answer: 'yes' | 'no') => void
   onOpen: () => void
   onClose: () => void
@@ -47,20 +50,30 @@ export function AssistantQuestionCard({
       role="region"
       aria-label={label}
       aria-live="polite"
-      data-testid="assistant-question-card"
+      // A card behind the first is only seen: not read, not reached
+      aria-hidden={depth > 0 ? true : undefined}
+      inert={depth > 0}
+      data-testid={
+        depth > 0 ? 'assistant-question-card-behind' : 'assistant-question-card'
+      }
       sx={{
-        position: 'fixed',
-        top: 16,
-        right: 16,
-        zIndex: theme => theme.zIndex.snackbar,
-        width: 'min(360px, calc(100vw - 32px))',
+        // All cards share one cell: the tallest sets the stack, the others
+        // stretch to it and peek out below by their offset
+        gridArea: '1 / 1',
+        zIndex: 10 - depth,
         display: 'flex',
         gap: 1.5,
         p: 2,
         borderRadius: 2,
         bgcolor: theme => theme.vars.palette.background.paper,
         color: theme => theme.vars.palette.text.primary,
-        boxShadow: 6
+        boxShadow: 6,
+        transformOrigin: 'bottom center',
+        transform: `translateY(${String(depth * 8)}px) scale(${String(1 - depth * 0.04)})`,
+        opacity: depth > 1 ? 0.85 : 1,
+        pointerEvents: depth > 0 ? 'none' : 'auto',
+        transition: 'transform 200ms ease, opacity 200ms ease',
+        '@media (prefers-reduced-motion: reduce)': { transition: 'none' }
       }}
     >
       <AssistantAvatar size={32} />
@@ -140,6 +153,54 @@ export function AssistantQuestionCard({
       >
         <Icon icon={Cross} />
       </IconAction>
+    </Box>
+  )
+}
+
+/**
+ * The cards of the open questions, newest on top: floating over the app,
+ * top right. `moreCount` hidden ones show as « +N ».
+ */
+export function AssistantQuestionStack({
+  children,
+  moreCount,
+  moreLabel
+}: {
+  children: ReactNode
+  moreCount: number
+  moreLabel: string
+}): ReactElement {
+  return (
+    <Box
+      sx={{
+        position: 'fixed',
+        top: 16,
+        right: 16,
+        zIndex: theme => theme.zIndex.snackbar,
+        width: 'min(360px, calc(100vw - 32px))',
+        display: 'flex',
+        flexDirection: 'column'
+      }}
+    >
+      <Box sx={{ display: 'grid' }}>{children}</Box>
+      {moreCount > 0 ? (
+        <Typography
+          variant="caption"
+          aria-label={moreLabel}
+          data-testid="question-more"
+          sx={{
+            alignSelf: 'center',
+            mt: 2,
+            px: 1,
+            borderRadius: 1,
+            bgcolor: theme => theme.vars.palette.background.paper,
+            color: theme => theme.vars.palette.text.primary,
+            boxShadow: 2
+          }}
+        >
+          {`+${String(moreCount)}`}
+        </Typography>
+      ) : null}
     </Box>
   )
 }

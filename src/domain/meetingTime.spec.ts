@@ -1,4 +1,4 @@
-import { describeMeetingTime } from './meetingTime'
+import { describeMeetingTime, describePeople } from './meetingTime'
 
 const NOW = new Date(2026, 9, 14, 20, 0).getTime()
 const at = (day: number, hour: number, minute = 0): number =>
@@ -18,5 +18,14 @@ describe('describeMeetingTime', () => {
     expect(describeMeetingTime(at(20, 14), at(20, 15), NOW, 'en')).toMatch(
       /^Tue, Oct 20 2:00/
     )
+  })
+})
+
+describe('describePeople', () => {
+  it('names one or two, counts the others', () => {
+    expect(describePeople([])).toBe('')
+    expect(describePeople(['Michel'])).toBe('Michel')
+    expect(describePeople(['Michel', 'Paul'])).toBe('Michel, Paul')
+    expect(describePeople(['Michel', 'Paul', 'Anne'])).toBe('Michel +2')
   })
 })

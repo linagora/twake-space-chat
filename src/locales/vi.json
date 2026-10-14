@@ -793,7 +793,8 @@
       "label": "Câu hỏi từ trợ lý của bạn",
       "from": "Trợ lý của bạn",
       "open": "Mở",
-      "openInChat": "Mở trong Chat"
+      "openInChat": "Mở trong Chat",
+      "more": "%{count} câu hỏi nữa"
     },
     "onboarding": {
       "title": "Trợ lý của bạn đã sẵn sàng",

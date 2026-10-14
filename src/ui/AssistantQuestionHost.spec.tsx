@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { InMemoryNotifier } from '@/adapters/memory/InMemoryNotifier'
@@ -36,6 +36,7 @@ const QUESTION: AskedQuestion = {
   questionId: 'q1',
   closesAt: Date.now() + 60 * 60 * 1000,
   text: 'Shall I invite Michel?',
+  sentAt: 1,
   title: 'Call with Michel'
 }
 
@@ -46,7 +47,7 @@ async function renderHost(
   analytics: InMemoryAnalytics
   saveAnswer: jest.Mock
   askers: () => readonly string[]
-  ask: (question: AskedQuestion | null) => void
+  ask: (...questions: AskedQuestion[]) => void
 }> {
   mockPath = options.path ?? '/'
   const analytics = new InMemoryAnalytics()
@@ -58,7 +59,7 @@ async function renderHost(
   }
   const roomManagement = new InMemoryRoomManagement()
   roomManagement.directWith.push(BOT.userId, '@creator:t')
-  let emit: ((question: AskedQuestion | null) => void) | null = null
+  const listeners = new Map<string, (question: AskedQuestion | null) => void>()
   let askedBy: readonly string[] = []
   const saveAnswer = jest.fn().mockResolvedValue({ ok: true })
   const app = createChatApp({
@@ -72,7 +73,7 @@ async function renderHost(
     assistantQuestions: {
       subscribeQuestions: (_room, askerIds, listener) => {
         askedBy = [...askedBy, ...askerIds]
-        emit = listener
+        listeners.set(_room, listener)
         return () => undefined
       },
       saveAnswer
@@ -93,15 +94,18 @@ async function renderHost(
     </QueryClientProvider>
   )
   await waitFor(() => {
-    expect(emit).not.toBeNull()
+    expect(listeners.size).toBe(2)
   })
   return {
     analytics,
     saveAnswer,
     askers: () => askedBy,
-    ask: question => {
+    // One question per room, as the worker tells them
+    ask: (...questions) => {
       act(() => {
-        emit?.(question)
+        for (const [room, listener] of listeners) {
+          listener(questions.find(question => question.roomId === room) ?? null)
+        }
       })
     }
   }
@@ -184,7 +188,7 @@ describe('AssistantQuestionHost', () => {
     })
     ask({ ...QUESTION, questionId: 'q2' })
     await screen.findByTestId('assistant-question-card')
-    ask(null)
+    ask()
     expect(screen.queryByTestId('assistant-question-card')).toBeNull()
   })
 
@@ -245,5 +249,31 @@ describe('AssistantQuestionHost', () => {
 
     expect(screen.queryByTestId('assistant-question-card')).toBeNull()
     Reflect.deleteProperty(globalThis, 'BroadcastChannel')
+  })
+
+  it('stacks the open questions, the newest in front, and brings the next forward', async () => {
+    const { ask } = await renderHost()
+    const other: AskedQuestion = {
+      ...QUESTION,
+      roomId: '!dm-@creator:t',
+      questionId: 'q9',
+      title: 'Book a room'
+    }
+
+    ask(QUESTION, other)
+
+    const front = await screen.findByTestId('assistant-question-card')
+    expect(within(front).getByTestId('question-title').textContent).toBe(
+      'Call with Michel'
+    )
+    const behind = screen.getByTestId('assistant-question-card-behind')
+    expect(behind.getAttribute('aria-hidden')).toBe('true')
+    expect(behind.hasAttribute('inert')).toBe(true)
+
+    fireEvent.click(within(front).getByTestId('question-card-close'))
+
+    const next = screen.getByTestId('assistant-question-card')
+    expect(next.textContent).toContain('Book a room')
+    expect(screen.queryByTestId('assistant-question-card-behind')).toBeNull()
   })
 })

@@ -10,6 +10,7 @@ import type { Fixtures } from './flows'
 import { signIn } from './flows'
 import {
   aliceDirectRoomWithStranger,
+  createRoom,
   lastContentAs,
   strangerAsks
 } from './rooms'
@@ -45,11 +46,14 @@ test('the card shows the question over the app, « Yes » answers it once, Open 
   const { app, browser, screen } = fixtures
   const { roomId, stranger } = await withAssistant(fixtures)
   const start = Date.now() + 24 * 60 * 60 * 1000
+  // The room of the meeting: bob is named by his name, never by his id
+  const meetingRoom = await createRoom(`Meeting ${String(Date.now())}`, 'hi')
   await strangerAsks(stranger, roomId, 'Shall I invite Michel?', {
     kind: 'meeting',
+    room_id: meetingRoom,
     start_ts: start,
     end_ts: start + 30 * 60 * 1000,
-    with: ['@michel:localhost'],
+    with: ['@bob:localhost'],
     title: 'Call with Michel'
   })
   await signIn(fixtures)
@@ -64,6 +68,8 @@ test('the card shows the question over the app, « Yes » answers it once, Open 
   await expect(card.getByTestId('question-body')).toHaveText(
     'Shall I invite Michel?'
   )
+  await expect(card).toContainText('bob · tomorrow')
+  await expect(card).not.toContainText('@bob:localhost')
   await expectNoAxeViolations(browser)
 
   // Escape closes it, and it stays closed
@@ -106,4 +112,49 @@ test('the card hides the text when the notification text is off', async fixtures
   await expect(card.getByTestId('question-body')).toHaveCount(0)
   await card.getByTestId('question-card-close').click()
   await expect(card).toHaveCount(0)
+})
+
+test('two open questions stack, the newest in front, the next one comes forward', async fixtures => {
+  const { browser, screen } = fixtures
+  const assistant = await withAssistant(fixtures)
+  // The creator of the platform has a direct room of his own with alice
+  const creator = await aliceDirectRoomWithStranger()
+  await browser.route('**/.env.js', route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'text/javascript',
+      body: [
+        "window.HOMESERVER_URL = 'http://127.0.0.1:8008'",
+        `window.ASSISTANT_CREATOR_USER_ID = '${creator.strangerId}'`
+      ].join('\n')
+    })
+  )
+  await strangerAsks(assistant.stranger, assistant.roomId, 'Older question?', {
+    title: 'Older'
+  })
+  await new Promise(resolve => setTimeout(resolve, 1500))
+  await strangerAsks(creator.stranger, creator.roomId, 'Newer question?', {
+    title: 'Newer'
+  })
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  const front = screen.getByTestId('assistant-question-card')
+  await expect(front.getByTestId('question-title')).toHaveText('Newer', {
+    timeout: 30_000
+  })
+  // Behind it, only seen: not read, not reached
+  const behind = screen.getByTestId('assistant-question-card-behind')
+  await expect(behind).toHaveAttribute('aria-hidden', 'true')
+  await expect(behind).toHaveAttribute('inert', '')
+  await expectNoAxeViolations(browser)
+
+  // Closing the front one brings the other forward
+  await front.getByTestId('question-card-close').click()
+  await expect(front.getByTestId('question-title')).toHaveText('Older')
+  await expect(
+    screen.getByTestId('assistant-question-card-behind')
+  ).toHaveCount(0)
+  await browser.keyboard.press('Escape')
+  await expect(front).toHaveCount(0)
 })

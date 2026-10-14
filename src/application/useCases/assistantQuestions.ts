@@ -97,7 +97,7 @@ export function makeAssistantQuestions(deps: {
  */
 export type WatchQuestions = (
   extraAskerIds: readonly string[],
-  listener: (question: AskedQuestion | null) => void
+  listener: (questions: readonly AskedQuestion[]) => void
 ) => () => void
 
 export function makeWatchQuestions(deps: {
@@ -120,9 +120,12 @@ export function makeWatchQuestions(deps: {
       string,
       { roomId: string; stop: () => void; question: AskedQuestion | null }
     >()
-    const tell = (latest: AskedQuestion | null): void => {
-      const open = [...watched.values()].find(entry => entry.question)
-      listener(latest ?? open?.question ?? null)
+    // Every open question, the newest first
+    const tell = (): void => {
+      const open = [...watched.values()].flatMap(entry =>
+        entry.question ? [entry.question] : []
+      )
+      listener(open.sort((a, b) => b.sentAt - a.sentAt))
     }
     void (async () => {
       const bot = botOf(await botProvisioning.fetchMyBot())
@@ -149,11 +152,11 @@ export function makeWatchQuestions(deps: {
           [askerId],
           question => {
             entry.question = question
-            tell(question)
+            tell()
           }
         )
         // The question of a room left behind goes with it
-        if (current?.question) tell(null)
+        if (current?.question) tell()
       }
       // One look per asker at a time, or two changes would watch twice
       const looking = new Set<string>()

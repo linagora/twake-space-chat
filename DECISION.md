@@ -3804,7 +3804,23 @@ question (D96) in the room of their assistant, which they rarely open.
   this was written.
 - Analytics: `assistant_question_shown`, `_answered`, `_opened`,
   `_dismissed`.
-- Not yet: `with` is read but the card names the room, not the person;
-  without a shared worker (Chrome Android) each tab keeps its own answered
-  ids; under `/embed/` the card may show while a call rings, before it is
+- **The people by name**: with `with`, the context line names them, from the
+  members of `room_id`, else from ToM (`fetchPerson`): « Michel · tomorrow
+  8:00–8:30 », « Michel, Paul », « Michel +2 » beyond two. A person without
+  a name is left out, never shown as a Matrix id; with none, the name of
+  `room_id` stands.
+- **One answer from every tab, with or without the shared worker**
+  (`ui/answerGuard.ts`): a Web Lock `twake-chat.answer:<id>` makes the tabs
+  take turns; inside it the mark `twake-chat.answered:<id>` of the
+  `localStorage` (its value is the expiry of the question, stale marks are
+  pruned) refuses a second answer, and a send that fails takes the mark back.
+  The buttons under the message (`QuestionAnswers`) go through it too.
+- **A stack of cards**: `watchQuestions` tells every open question, the newest
+  first (the assistant and the creator each have their room). The newest is
+  in front and alive; up to two more show behind it, 8 px lower and a little
+  smaller, inert and `aria-hidden`; beyond, « +N ». Answering or closing the
+  front card brings the next forward (a short transition, none under
+  `prefers-reduced-motion`). Each question has its own lock, so a card shows
+  only in the tab that holds it. Escape closes the front card.
+- Not yet: under `/embed/` the card may show while a call rings, before it is
   taken.

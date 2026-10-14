@@ -5,6 +5,7 @@ import { type OpenQuestion } from '@/domain/assistantQuestion'
 import { QuestionButtons } from '@/ds/QuestionButtons/QuestionButtons'
 
 import { answerWord, type YesOrNo } from './answerWords'
+import { answerOnce } from './answerGuard'
 import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
 
@@ -30,10 +31,22 @@ export function QuestionAnswers({
   roomId: string
   question: OpenQuestion
 }): ReactElement {
-  return <AnswerButtons key={question.questionId} roomId={roomId} />
+  return (
+    <AnswerButtons
+      key={question.questionId}
+      roomId={roomId}
+      question={question}
+    />
+  )
 }
 
-function AnswerButtons({ roomId }: { roomId: string }): ReactElement {
+function AnswerButtons({
+  roomId,
+  question
+}: {
+  roomId: string
+  question: OpenQuestion
+}): ReactElement {
   const { t, lang } = useI18n()
   const { app } = useChatApp()
   const [answering, setAnswering] = useState<Answering>({ step: 'idle' })
@@ -41,10 +54,12 @@ function AnswerButtons({ roomId }: { roomId: string }): ReactElement {
   const send = async (answer: YesOrNo): Promise<void> => {
     setAnswering({ step: 'sending' })
     const text = answerWord(answer, findPreferredLanguage(lang))
-    const result = await app.messages.sendMessage(roomId, text, {
-      input: 'pointer'
-    })
-    if (!result.ok) {
+    // One answer from all the tabs: another one sent it, the timeline closes
+    // the question
+    const result = await answerOnce(question, () =>
+      app.messages.sendMessage(roomId, text, { input: 'pointer' })
+    )
+    if (!result.ok && result.error !== 'already_answered') {
       setAnswering({
         step: 'failed',
         answer,
@@ -63,8 +78,10 @@ function AnswerButtons({ roomId }: { roomId: string }): ReactElement {
       return
     }
     setAnswering({ step: 'sending' })
-    const result = await app.messages.retryMessage(roomId, unsentId, 'pointer')
-    if (result.ok) return
+    const result = await answerOnce(question, () =>
+      app.messages.retryMessage(roomId, unsentId, 'pointer')
+    )
+    if (result.ok || result.error === 'already_answered') return
     setAnswering(
       // Sent or dropped from the timeline meanwhile: the buttons are free
       result.error === 'room_not_found'

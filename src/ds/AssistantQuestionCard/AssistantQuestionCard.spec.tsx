@@ -3,7 +3,10 @@ import { fireEvent, screen } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
 
-import { AssistantQuestionCard } from './AssistantQuestionCard'
+import {
+  AssistantQuestionCard,
+  AssistantQuestionStack
+} from './AssistantQuestionCard'
 
 function renderCard(
   overrides: Partial<Parameters<typeof AssistantQuestionCard>[0]> = {}
@@ -69,5 +72,38 @@ describe('AssistantQuestionCard', () => {
     renderCard({ body: undefined })
 
     expect(screen.queryByTestId('question-body')).toBeNull()
+  })
+})
+
+describe('AssistantQuestionStack', () => {
+  it('leaves the cards behind the first to the eye only, and counts the rest', () => {
+    renderWithTheme(
+      <AssistantQuestionStack moreCount={2} moreLabel="2 more questions">
+        {[0, 1].map(depth => (
+          <AssistantQuestionCard
+            key={depth}
+            label="Question"
+            title={`Title ${String(depth)}`}
+            yesLabel="Yes"
+            noLabel="No"
+            openLabel="Open"
+            closeLabel="Close"
+            isDisabled={false}
+            depth={depth}
+            onAnswer={jest.fn()}
+            onOpen={jest.fn()}
+            onClose={jest.fn()}
+          />
+        ))}
+      </AssistantQuestionStack>
+    )
+
+    const front = screen.getByTestId('assistant-question-card')
+    const behind = screen.getByTestId('assistant-question-card-behind')
+    expect(front.getAttribute('aria-hidden')).toBeNull()
+    expect(behind.getAttribute('aria-hidden')).toBe('true')
+    expect(behind.hasAttribute('inert')).toBe(true)
+    expect(screen.getByTestId('question-more').textContent).toBe('+2')
+    expect(screen.getByLabelText('2 more questions')).toBeTruthy()
   })
 })
