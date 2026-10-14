@@ -478,6 +478,8 @@
     "leaveTextOpen": "Sie können jederzeit wieder beitreten: Er ist für alle offen.",
     "leaveChat": "Chat verlassen",
     "leaveGroup": "Gruppe verlassen",
+    "leaveSpace": "Space verlassen",
+    "leaveChannel": "Kanal verlassen",
     "leaveTextLast": "Sie sind das letzte Mitglied: Niemand kann diesem Raum danach noch beitreten."
   },
   "space": {
@@ -978,7 +980,7 @@
     "copyRefused": "Der Browser hat das Kopieren verweigert: Markieren Sie die ID, um sie zu kopieren."
   },
   "ignored": {
-    "title": "Ignorierte Personen",
+    "title": "Blockierte Personen",
     "none": "Sie ignorieren niemanden. Ignorieren Sie eine Person über ihr Profil."
   },
   "errors": {

@@ -61,6 +61,8 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(screen.getByTestId('activity')).toBeVisible()
     await expectNoAxeViolations(browser)
     // The Create page, then the page of a new group (D75)
+    // Activity replaces the room list (D185): back to it for the pen
+    await screen.getByTestId('nav-chat').click()
     await screen.getByTestId('create-room').click()
     await expectNoAxeViolations(browser)
     await screen.getByTestId('create-group').click()

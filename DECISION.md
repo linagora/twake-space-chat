@@ -3702,3 +3702,13 @@ The info of a room and the profile of a person follow one template (Figma
   More (e-mail, add to or remove from contacts); the card has the Matrix id,
   phone, e-mail, the role, « Remove from the room » and « Block user ».
 - Inside Twake Space the info keeps opening beside the conversation (D103).
+
+## Dxxx. The info of a space, of a channel and beside the conversation (asked by Clément, Figma mockups, 2026-10-14; updates D103, D146, D170, D188)
+
+- A space is no conversation (D170): its info has no Message and no Video
+  tile (Search and More stay), no GIFs section (D146: no composer), and its
+  red row reads « Leave space ». A channel (in a space, or a Broadcast) reads
+  « Leave channel », a group « Leave group », a direct message « Leave chat ».
+- Beside the conversation (`isSide`, D103) the Message tile is not offered.
+- The blocked people of the Security settings are named « Blocked people »
+  (the button is « Unblock user »), as « Block user » says.

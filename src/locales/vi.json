@@ -478,6 +478,8 @@
     "leaveTextOpen": "Bạn có thể tham gia lại bất cứ lúc nào: phòng mở cho mọi người.",
     "leaveChat": "Rời cuộc trò chuyện",
     "leaveGroup": "Rời nhóm",
+    "leaveSpace": "Rời không gian",
+    "leaveChannel": "Rời kênh",
     "leaveTextLast": "Bạn là thành viên cuối cùng: sẽ không ai có thể tham gia lại phòng này."
   },
   "space": {
@@ -978,7 +980,7 @@
     "copyRefused": "Trình duyệt đã từ chối sao chép: hãy chọn ID để sao chép."
   },
   "ignored": {
-    "title": "Người bị bỏ qua",
+    "title": "Người đã chặn",
     "none": "Bạn không bỏ qua ai. Hãy bỏ qua một người từ hồ sơ của họ."
   },
   "errors": {

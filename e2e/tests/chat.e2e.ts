@@ -1236,12 +1236,15 @@ test('the profile of a person shows the e-mail they shared since it was last ope
   await fixtures.browser.keyboard.press('Escape')
 
   await bobShowsHisEmail()
+  // Closed for good before it opens again: it reads the person again then
   await panel.getByRole('button', { name: 'Close' }).click()
+  await expect(panel).toHaveCount(0)
   await open.first().click()
-  // The card shows it once ToM answers; « More » then offers to write
+  // The card shows it once ToM answers
   await expect(screen.getByTestId('copy-email')).toBeVisible({
     timeout: 30_000
   })
+  // « More » then offers to write
   await screen.getByTestId('profile-more').click()
   await expect(screen.getByTestId('profile-email')).toBeVisible({
     timeout: 30_000

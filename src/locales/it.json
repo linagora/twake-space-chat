@@ -478,6 +478,8 @@
     "leaveTextOpen": "Potrai rientrare in qualsiasi momento: è aperta a tutti.",
     "leaveChat": "Esci dalla chat",
     "leaveGroup": "Esci dal gruppo",
+    "leaveSpace": "Esci dallo spazio",
+    "leaveChannel": "Esci dal canale",
     "leaveTextLast": "Sei l'ultimo membro: nessuno potrà più entrare in questa stanza."
   },
   "space": {
@@ -978,7 +980,7 @@
     "copyRefused": "Il browser ha rifiutato la copia: seleziona l'ID per copiarlo."
   },
   "ignored": {
-    "title": "Persone ignorate",
+    "title": "Persone bloccate",
     "none": "Non ignori nessuno. Ignora una persona dal suo profilo."
   },
   "errors": {

@@ -293,6 +293,7 @@ export function InfoPanel({
     <RoomSettings
       info={info}
       isDirect={isDirect}
+      titleKind={titleKind}
       isOpenToAll={listedRoom?.isOpenToAll === true}
     />
   )
@@ -327,18 +328,22 @@ export function InfoPanel({
           </Stack>
         </Stack>
         <PanelTiles>
-          <PanelTile
-            data-testid="info-message"
-            icon={<Icon icon={Chat} />}
-            label={t('info.message')}
-            onClick={() => {
-              onClose()
-              focusLater('[data-testid="composer-input"]')
-            }}
-          />
+          {/* Beside the conversation (D103), « Message » has nothing to open;
+              a space is no conversation (D170): no Message, no Video */}
+          {isSide || isSpace ? null : (
+            <PanelTile
+              data-testid="info-message"
+              icon={<Icon icon={Chat} />}
+              label={t('info.message')}
+              onClick={() => {
+                onClose()
+                focusLater('[data-testid="composer-input"]')
+              }}
+            />
+          )}
           {/* The assistant takes no call; the header of the room opens the
               screen before it, `?call=start` asks for it (D91) */}
-          {assistant.isRoom(info.roomId) ? null : (
+          {assistant.isRoom(info.roomId) || isSpace ? null : (
             <PanelTile
               data-testid="info-video"
               icon={<Icon icon={Videocam} />}
@@ -444,7 +449,8 @@ export function InfoPanel({
                   ]
                 : []),
               ...(suggestionsSection ? [suggestionsSection] : []),
-              ...(gifsSection ? [gifsSection] : []),
+              // A space has no composer: its GIFs mean nothing
+              ...(gifsSection && !isSpace ? [gifsSection] : []),
               ...(publicPageSection ? [publicPageSection] : [])
             ]}
           >
