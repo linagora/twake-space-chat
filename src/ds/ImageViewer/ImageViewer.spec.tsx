@@ -38,7 +38,10 @@ describe('ImageViewer', () => {
     const onPrevious = jest.fn()
     renderWithTheme(<ImageViewer {...base} steps={steps(onPrevious, null)} />)
     expect(screen.getByText('2 of 3')).toBeTruthy()
-    expect(screen.getByLabelText('Next image')).toHaveProperty('disabled', true)
+    expect(screen.getByLabelText('Next image')).toHaveProperty(
+      'ariaDisabled',
+      'true'
+    )
     fireEvent.click(screen.getByLabelText('Previous image'))
     expect(onPrevious).toHaveBeenLastCalledWith('pointer')
     fireEvent.keyDown(document.body, { key: 'ArrowLeft' })
