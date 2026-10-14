@@ -45,4 +45,21 @@ describe('fetchChatView', () => {
       await makeFetchChatView({ ...chatPorts(chatRepository) })('!x')
     ).toBe(null)
   })
+
+  it('hides the history the user deleted', async () => {
+    const chatRepository = new InMemoryChatRepository({
+      infos: [INFO],
+      messages: {
+        '!a': [
+          aMessage({ id: '$old', sentAt: 10 }),
+          aMessage({ id: '$new', sentAt: 30 })
+        ]
+      }
+    })
+    await chatRepository.saveDeletedChat('!a', 20)
+
+    const view = await makeFetchChatView({ ...chatPorts(chatRepository) })('!a')
+
+    expect(view?.messages.map(message => message.id)).toEqual(['$new'])
+  })
 })

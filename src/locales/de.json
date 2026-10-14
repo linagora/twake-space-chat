@@ -1000,5 +1000,33 @@
     "requests": "Anfragen zum Folgen",
     "approve": "Annehmen",
     "refuse": "Ablehnen"
+  },
+  "header": {
+    "viewContact": "Kontakt ansehen",
+    "roomInfo": "RaumInfo",
+    "notifications": "Benachrichtigungen",
+    "videoCall": "Videoanruf",
+    "addContact": "Zu Kontakten hinzufügen",
+    "removeContact": "Aus Kontakten entfernen",
+    "medias": "Medien",
+    "more": "Mehr",
+    "report": "Melden",
+    "reportRoom": "Raum melden",
+    "blockUser": "Nutzer blockieren",
+    "deleteChat": "Chat löschen",
+    "leave": "Verlassen",
+    "blockTitle": "%{name} blockieren?",
+    "blockText": "Sie erhalten keine Nachrichten mehr von dieser Person. Sie wird nicht benachrichtigt.",
+    "unblockUser": "Nutzer entsperren",
+    "unblockTitle": "%{name} entsperren?",
+    "unblockText": "Diese Person kann Ihnen schreiben und sehen, wann Sie online sind. Sie wird nicht über die Entsperrung benachrichtigt.",
+    "unblock": "Entsperren",
+    "block": "Blockieren",
+    "deleteTitle": "Diesen Chat löschen?",
+    "deleteText": "Er verschwindet aus Ihrer Liste; die anderen Mitglieder behalten ihn.",
+    "addToContacts": "%{name} zu Kontakten hinzufügen",
+    "unavailable": "Dieser Nutzer ist nicht mehr verfügbar.",
+    "disabled": "Nachrichten und Interaktionen sind deaktiviert.",
+    "congrats": "Glückwunsch zu Ihrem neuen Chat!"
   }
 }

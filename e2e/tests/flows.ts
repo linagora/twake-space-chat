@@ -52,6 +52,12 @@ export async function showRoomInfo({ screen }: Fixtures): Promise<void> {
   await screen.getByTestId('pane-title-button').click({ timeout: 30_000 })
 }
 
+/** Starts the call of the open room: the entry is in the « … » menu of the header (D186). */
+export async function startCall({ screen }: Fixtures): Promise<void> {
+  await screen.getByTestId('header-more').click({ timeout: 30_000 })
+  await screen.getByTestId('menu-video-call').click()
+}
+
 export async function openRoom(
   { screen }: Fixtures,
   name: string

@@ -165,6 +165,7 @@ import {
   makeSaveNotificationSettings,
   makeFetchPrivateReceipts,
   makeSavePrivateReceipts,
+  makeDeleteChat,
   makeSetNotificationLevel,
   makeSetRoomTag
 } from '@/application/useCases/roomActions'
@@ -400,6 +401,7 @@ export function createChatApp(deps: {
       fetchRoomList: makeFetchRoomList({
         chatRepository,
         roomList,
+        accountPrefs,
         roomListCache
       }),
       fetchSyncState: makeFetchSyncState({ chatRepository }),
@@ -412,7 +414,13 @@ export function createChatApp(deps: {
         notificationRules,
         analytics
       }),
-      setRoomTag: makeSetRoomTag({ roomList, analytics })
+      setRoomTag: makeSetRoomTag({ roomList, analytics }),
+      deleteChat: makeDeleteChat({
+        accountPrefs,
+        roomList,
+        analytics,
+        markRoomAsRead
+      })
     },
     members: {
       inviteMember: makeInviteMember(manage),
@@ -437,7 +445,7 @@ export function createChatApp(deps: {
       fetchVisitorReactions: makeFetchVisitorReactions({ visitorReactions })
     },
     messages: {
-      fetchChatView: makeFetchChatView({ timelines }),
+      fetchChatView: makeFetchChatView({ timelines, accountPrefs }),
       sendMessage: makeSendMessage({ messageSender, analytics }),
       editMessage: makeEditMessage({ messageSender, analytics }),
       deleteMessage: makeDeleteMessage({ messageSender, analytics }),
@@ -466,12 +474,14 @@ export function createChatApp(deps: {
       fetchMessageReaders: makeFetchMessageReaders({ timelines, analytics }),
       searchMessages: makeSearchMessages({
         timelines,
+        accountPrefs,
         analytics,
         searchIndex
       }),
       /** Spotchat: the messages of every room this device has read. */
       searchAllMessages: makeSearchAllMessages({
         timelines,
+        accountPrefs,
         searchIndex
       }),
       /** Polls (D54); null without them (tests). */
@@ -496,7 +506,10 @@ export function createChatApp(deps: {
       saveThreadResolved: makeSaveThreadResolved({ timelines, analytics }),
       fetchThreadFollow: makeFetchThreadFollow({ accountPrefs }),
       saveThreadPref: makeSaveThreadPref({ accountPrefs, analytics }),
-      fetchChannelThreads: makeFetchChannelThreads({ chatRepository })
+      fetchChannelThreads: makeFetchChannelThreads({
+        chatRepository,
+        accountPrefs
+      })
     },
     calls: {
       /** Null without calls (tests): the screens hide the call button. */
@@ -641,7 +654,7 @@ export function createChatApp(deps: {
         roomList,
         notifier
       }),
-      fetchActivity: makeFetchActivity({ chatRepository }),
+      fetchActivity: makeFetchActivity({ chatRepository, accountPrefs }),
       tellIncomingCall: makeTellIncomingCall({ notifier }),
       /** The ring of a call reaches every device of the user (D106). */
       saveCallRingRule: () => notificationRules.saveCallRingRule(),

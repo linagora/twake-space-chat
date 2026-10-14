@@ -1000,5 +1000,33 @@
     "requests": "Requests to follow",
     "approve": "Approve",
     "refuse": "Refuse"
+  },
+  "header": {
+    "viewContact": "View contact",
+    "roomInfo": "Room info",
+    "notifications": "Notifications",
+    "videoCall": "Video call",
+    "addContact": "Add to contacts",
+    "removeContact": "Remove from contacts",
+    "medias": "Medias",
+    "more": "More",
+    "report": "Report",
+    "reportRoom": "Report room",
+    "blockUser": "Block user",
+    "deleteChat": "Delete chat",
+    "leave": "Leave",
+    "blockTitle": "Block %{name}?",
+    "blockText": "You will no longer receive their messages. They won't be notified.",
+    "unblockUser": "Unblock user",
+    "unblockTitle": "Unblock %{name}?",
+    "unblockText": "This person will be able to message you and see when you're online. They won't be notified that you unblocked them.",
+    "unblock": "Unblock",
+    "block": "Block",
+    "deleteTitle": "Delete this chat?",
+    "deleteText": "It disappears from your list; the other members keep it.",
+    "addToContacts": "Add %{name} to contacts",
+    "unavailable": "This user is no longer available.",
+    "disabled": "Messaging and interactions are disabled.",
+    "congrats": "Congratulations on your new chat!"
   }
 }

@@ -532,7 +532,7 @@ export type AnalyticsEvent =
       name: 'profile_opened'
       roomId: string
       input: InputMethod
-      source: 'author' | 'mention' | 'warning' | 'account_menu'
+      source: 'author' | 'mention' | 'warning' | 'account_menu' | 'header_menu'
     }
   | {
       name: 'member_role_changed'
@@ -562,6 +562,8 @@ export type AnalyticsEvent =
       level: NotificationLevel
       input: InputMethod
     }
+  | { name: 'chat_deleted'; roomId: string; input: InputMethod }
+  | { name: 'chat_delete_failed'; roomId: string; errorCode: string }
   | { name: 'room_notifications_succeeded'; roomId: string }
   | { name: 'room_notifications_failed'; roomId: string; errorCode: string }
   | {

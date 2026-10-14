@@ -365,8 +365,9 @@ test('a new channel greets with the mascot, and a press on it puts the caret in 
   await screen.getByTestId('create-submit').click()
 
   const empty = screen.getByTestId('empty-conversation')
-  await expect(empty).toContainText('No message yet', { timeout: 30_000 })
-  await expect(empty).toContainText('Send a message or tap the greeting')
+  await expect(empty).toContainText('Congratulations on your new chat!', {
+    timeout: 30_000
+  })
   await empty.click()
   await expect(screen.getByTestId('composer-input')).toBeFocused()
 })

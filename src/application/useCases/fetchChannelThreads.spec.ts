@@ -16,7 +16,10 @@ describe('fetchChannelThreads', () => {
     const chatRepository = new InMemoryChatRepository({
       threads: { '!a': [makeThread('$old', 1), makeThread('$new', 2)] }
     })
-    const fetchChannelThreads = makeFetchChannelThreads({ chatRepository })
+    const fetchChannelThreads = makeFetchChannelThreads({
+      chatRepository,
+      accountPrefs: chatRepository
+    })
 
     const threads = await fetchChannelThreads('!a')
 
@@ -24,10 +27,26 @@ describe('fetchChannelThreads', () => {
   })
 
   it('lists nothing for a channel without thread', async () => {
+    const empty = new InMemoryChatRepository({})
     const fetchChannelThreads = makeFetchChannelThreads({
-      chatRepository: new InMemoryChatRepository({})
+      chatRepository: empty,
+      accountPrefs: empty
     })
 
     expect(await fetchChannelThreads('!b')).toEqual([])
+  })
+
+  it('leaves out the threads of a deleted history', async () => {
+    const chatRepository = new InMemoryChatRepository({
+      threads: { '!a': [makeThread('$old', 1), makeThread('$new', 5)] }
+    })
+    await chatRepository.saveDeletedChat('!a', 3)
+
+    const threads = await makeFetchChannelThreads({
+      chatRepository,
+      accountPrefs: chatRepository
+    })('!a')
+
+    expect(threads.map(thread => thread.threadId)).toEqual(['$new'])
   })
 })

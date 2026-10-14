@@ -1000,5 +1000,33 @@
     "requests": "Demandes d'abonnement",
     "approve": "Accepter",
     "refuse": "Refuser"
+  },
+  "header": {
+    "viewContact": "Voir le contact",
+    "roomInfo": "Infos du salon",
+    "notifications": "Notifications",
+    "videoCall": "Appel vidéo",
+    "addContact": "Ajouter aux contacts",
+    "removeContact": "Retirer des contacts",
+    "medias": "Médias",
+    "more": "Plus",
+    "report": "Signaler",
+    "reportRoom": "Signaler le salon",
+    "blockUser": "Bloquer l'utilisateur",
+    "deleteChat": "Supprimer la conversation",
+    "leave": "Quitter",
+    "blockTitle": "Bloquer %{name} ?",
+    "blockText": "Vous ne recevrez plus ses messages. Cette personne ne sera pas prévenue.",
+    "unblockUser": "Débloquer l'utilisateur",
+    "unblockTitle": "Débloquer %{name} ?",
+    "unblockText": "Cette personne pourra vous écrire et voir quand vous êtes en ligne. Elle ne sera pas prévenue du déblocage.",
+    "unblock": "Débloquer",
+    "block": "Bloquer",
+    "deleteTitle": "Supprimer cette conversation ?",
+    "deleteText": "Elle disparaît de votre liste ; les autres membres la gardent.",
+    "addToContacts": "Ajouter %{name} aux contacts",
+    "unavailable": "Cet utilisateur n'est plus disponible.",
+    "disabled": "Les messages et les interactions sont désactivés.",
+    "congrats": "Félicitations pour votre nouvelle conversation !"
   }
 }
