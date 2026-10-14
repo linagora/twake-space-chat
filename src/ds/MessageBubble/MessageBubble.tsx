@@ -68,7 +68,7 @@ export interface MessageBubbleProps {
    * Null keeps their place: the bubble does not move once they come.
    */
   toolbar?: ReactNode
-  /** Reactions: at the foot of the bubble, left of the time (D-figma, Dxxx). */
+  /** Reactions: at the foot of the bubble, left of the time (D-figma, D183). */
   reactions?: ReactNode
   /** The message is pinned: a pin before the time; `pinnedLabel` names it. */
   isPinned?: boolean

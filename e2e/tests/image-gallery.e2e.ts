@@ -42,7 +42,8 @@ test('a user steps through the images of a room in the viewer, from the timeline
   await expect(viewer).toContainText('2 of 2')
   await browser.keyboard.press('ArrowLeft')
   await expect(viewer).toContainText('1 of 2')
-  await viewer.getByLabel('Close').click()
+  // At the first image the focus stays in the viewer: Escape closes it
+  await browser.keyboard.press('Escape')
   await expect(viewer).toBeHidden()
 
   // From the Media tab of the info (the newest first): ← goes to the older

@@ -115,7 +115,7 @@ export function MessageToolbarFor({
         ]
       : []
   // The menu of the mockup first (forward, copy, report, assistant, pin,
-  // select), then ours, a line between the sections (D163, Dxxx)
+  // select), then ours, a line between the sections (D163, D183)
   const sections: MessageToolbarMenuItem[][] = [
     [
       ...item(t('chat.forward'), Share, 'message-forward', actions.onForward),
@@ -222,7 +222,7 @@ export function MessageToolbarFor({
   return (
     <>
       {/* Beside the bubble on hover, as the mockup: forward and « … »; the
-          menu holds the rest, reply first of ours (Dxxx) */}
+          menu holds the rest, reply first of ours (D183) */}
       {actions.onForward ? (
         <IconAction
           size="small"

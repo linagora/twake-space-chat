@@ -88,11 +88,15 @@ export function ImageViewer({
         </IconAction>
       </Box>
       <Box sx={{ display: 'flex', alignItems: 'center', minHeight: 0 }}>
+        {/* Disabled at an end with aria-disabled, not `disabled`: a button
+            that loses the focus drops it on the body, out of the dialog,
+            whose Escape then no longer closes it */}
         {steps ? (
           <IconAction
             label={steps.previousLabel}
             data-testid="image-viewer-previous"
-            disabled={!steps.onPrevious}
+            aria-disabled={!steps.onPrevious}
+            sx={steps.onPrevious ? undefined : { opacity: 0.38 }}
             onClick={() => {
               steps.onPrevious?.('pointer')
             }}
@@ -122,7 +126,8 @@ export function ImageViewer({
           <IconAction
             label={steps.nextLabel}
             data-testid="image-viewer-next"
-            disabled={!steps.onNext}
+            aria-disabled={!steps.onNext}
+            sx={steps.onNext ? undefined : { opacity: 0.38 }}
             onClick={() => {
               steps.onNext?.('pointer')
             }}

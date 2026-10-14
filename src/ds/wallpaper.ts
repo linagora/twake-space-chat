@@ -1,5 +1,5 @@
 // Local design system: what lies behind a conversation, its messages and its
-// composer: the light blue paper of the Figma mockups (Dxxx) with its drawings (the
+// composer: the light blue paper of the Figma mockups (D183) with its drawings (the
 // pattern of twake-on-matrix, `public/chat-background.png`), the usual grey
 // alone in the dark scheme. Inside Twake Space (`data-embedded` on the root),
 // none: the room is a part of Space, not of Twake Chat (D99), on the paper

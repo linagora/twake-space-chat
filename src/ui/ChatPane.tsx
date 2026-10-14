@@ -869,7 +869,11 @@ export function ChatPane({
             ) : view === null || isLanding ? null : (
               <Stack paddingX={3} paddingY={2} data-testid="cannot-post">
                 <Typography variant="body2" color="text.secondary">
-                  {t('chat.cannotPost')}
+                  {t(
+                    listedRoom?.kind === 'broadcast'
+                      ? 'chat.cannotPost'
+                      : 'chat.cannotPostAlone'
+                  )}
                 </Typography>
               </Stack>
             )}

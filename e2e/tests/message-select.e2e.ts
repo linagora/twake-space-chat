@@ -33,7 +33,7 @@ test('a user selects messages, copies two, then deletes them', async fixtures =>
     '1 message selected'
   )
   await expect(message('One')).toHaveAttribute('aria-checked', 'true')
-  // The bar is at the top of the conversation, above the messages (Dxxx)
+  // The bar is at the top of the conversation, above the messages (D183)
   const bar = await screen.getByTestId('message-selection-bar').boundingBox()
   const first = await message('One').boundingBox()
   expect((bar?.y ?? 1e9) < (first?.y ?? 0)).toBe(true)
@@ -84,7 +84,7 @@ test('a user selects messages, copies two, then deletes them', async fixtures =>
 
 const PHOTO = new URL('../fixtures/photo.png', import.meta.url).pathname
 
-test('with a file ticked the bar says « 1 file », downloads it, and forwards (Dxxx)', async fixtures => {
+test('with a file ticked the bar says « 1 file », downloads it, and forwards (D183)', async fixtures => {
   const { screen, browser } = fixtures
   const stamp = String(Date.now())
   const name = `Select files ${stamp}`

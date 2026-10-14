@@ -210,7 +210,7 @@ function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
                         setAccess(event.target.value as PageAccess)
                         // The error of the last try may be about the address,
                         // a field this choice removes
-                        create.reset()
+                        setProblem(null)
                       }}
                     >
                       {PAGE_ACCESSES.map(each => (

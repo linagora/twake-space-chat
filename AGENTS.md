@@ -11,7 +11,7 @@ and the skills it lists. This file only adds what is specific to this app.
 
 Twake Chat is the central area of the Chat tab of Twake Space, nothing around
 it: the message list (bubbles with author, avatar, time, read ticks, own
-messages on the right) (hover: Forward and « … »; the menu of the « … » holds the rest; a pinned message shows a pin; ticked messages show a dark bar at the top, Dxxx), the composer (attachment, text, emoji, send) and the
+messages on the right) (hover: Forward and « … »; the menu of the « … » holds the rest; a pinned message shows a pin; ticked messages show a dark bar at the top, D183), the composer (attachment, text, emoji, send) and the
 info of the room, opened by its header in place of the conversation
 (DECISION.md D75: avatar, name, member count, Mute / Search (no Message, D121; D162),
 description, a pen to change picture, name and description (D104; never for a direct message, D109), share link with copy (never the alias of the bridge of Space, D162), Members / Media / Links / Files tabs, no Members in a direct message, D161). Light and dark
@@ -213,8 +213,8 @@ the separate `e2e/` package. A Claude Code hook blocks a commit that changes
 once). Integration specs create their own users and rooms: never reuse the
 names of the demo data. The stack builds ToM and Meet from local clones, on
 their branch `feat/twake-chat-calls` until it is merged: `../ToM-Server`
-(github.com/linagora/ToM-Server) and `../meet` (github.com/linto-ai/meet,
-branch `linto`), or `TOM_SRC` / `MEET_SRC` in the environment. `seed-encryption.mjs` sets the encryption of alice
+(github.com/linagora/ToM-Server) and `../meet` (github.com/9clg6/meet, the
+branch of linto-ai/meet#6), or `TOM_SRC` / `MEET_SRC` in the environment. `seed-encryption.mjs` sets the encryption of alice
 and bob up (key at ToM): every browser of the suite is a later device. A stack that has run many suites piles up devices
 of alice and slows down: judge a failing test on a fresh stack
 (`stop.sh`, then `start.sh`). The perf budgets of a large account

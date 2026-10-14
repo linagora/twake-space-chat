@@ -82,7 +82,7 @@ test('a user pins a message, finds it from the banner and the info panel, then u
   const banner = screen.getByTestId('pinned-banner')
   await expect(banner).toContainText('Pinned message')
   await expect(banner).toContainText('remember this')
-  // A pin before the time, inside the bubble (Dxxx)
+  // A pin before the time, inside the bubble (D183)
   await expect(message.getByTestId('message-pin-mark')).toBeVisible()
   await screen.getByTestId('pinned-list').click()
   await expect(screen.getByTestId('pinned-list-item')).toContainText(
@@ -467,7 +467,7 @@ test('reactions are the chips of the Feed: a face for one person, a count beyond
   await expectNoAxeViolations(browser)
 })
 
-test('the menu of a message starts with Reply, and reacts from its quick row (Dxxx)', async fixtures => {
+test('the menu of a message starts with Reply, and reacts from its quick row (D183)', async fixtures => {
   const { screen, browser } = fixtures
   const name = `Hover ${String(Date.now())}`
   await createRoom(name, 'hover me')
@@ -598,4 +598,23 @@ test('a /me is drawn as an action, in the timeline and in the room list', async 
   await expect
     .poll(() => bobReadsLastContent(roomId), { timeout: 15_000 })
     .toMatchObject({ msgtype: 'm.emote', body: `waves ${stamp}` })
+})
+
+test('the pinned banner and list show a formatted message as plain text', async fixtures => {
+  const { screen } = fixtures
+  const name = `PinMd ${String(Date.now())}`
+  await createRoom(name, '_alpha_ beta **gamma**')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const message = screen.getByTestId('message').filter({ hasText: 'gamma' })
+  await expect(message).toBeVisible({ timeout: 30_000 })
+  await message.getByTestId('message-hover').hover()
+  await message.getByTestId('message-more').click()
+  await screen.getByTestId('message-pin').click()
+  const banner = screen.getByTestId('pinned-banner')
+  await expect(banner).toContainText('alpha beta gamma')
+  await screen.getByTestId('pinned-list').click()
+  await expect(screen.getByTestId('pinned-list-item')).toContainText(
+    'alpha beta gamma'
+  )
 })

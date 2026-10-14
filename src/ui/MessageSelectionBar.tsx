@@ -20,7 +20,7 @@ import { useI18n } from './useI18n'
 
 /**
  * At the top of the conversation while messages are ticked, a dark bar as the
- * mockup (Dxxx): forward them, download the files, copy them (author and
+ * mockup (D183): forward them, download the files, copy them (author and
  * time, in timeline order), delete the ones the user may (their own, and
  * those of others when the power levels allow it), one confirmation. The
  * cross, or Escape, leaves the mode.

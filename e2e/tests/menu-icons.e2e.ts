@@ -71,7 +71,7 @@ test('every option of a select field has an icon, its field one line high', asyn
   await expectNoAxeViolations(browser)
 })
 
-test('the menu of a message has four sections, « Delete » in red, last (D163, Dxxx)', async fixtures => {
+test('the menu of a message has four sections, « Delete » in red, last (D163, D183)', async fixtures => {
   const { browser, screen } = fixtures
   const name = `Sections ${String(Date.now())}`
   await createRoomAlone(name, 'mine to delete')

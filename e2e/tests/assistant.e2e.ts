@@ -562,7 +562,7 @@ test('a user sends one message to their assistant, quoted as data, from the menu
   const message = screen.getByTestId('message').filter({
     hasText: `lunch at noon ${stamp}`
   })
-  // In the menu of the message (Dxxx)
+  // In the menu of the message (D183)
   await message.getByTestId('message-hover').hover()
   await message.getByTestId('message-more').click()
   await screen.getByTestId('message-ask-assistant').click()
