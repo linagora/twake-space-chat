@@ -79,7 +79,7 @@ export function makeSearchMessages(deps: {
     }
 
     await indexHeldMessages(timelines, searchIndex, [roomId])
-    // What the user deleted is not searched (Dxxx)
+    // What the user deleted is not searched (D186)
     const deleted = await accountPrefs.fetchDeletedChats()
     const messages = (await searchIndex.fetchMatches(roomId, filter)).filter(
       message => isAfterDeletion(deleted, roomId, message.sentAt)

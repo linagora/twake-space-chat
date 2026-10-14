@@ -193,13 +193,13 @@ export function ChatPane({
         member => member.userId !== ownUserId && !member.isInvited
       )?.userId ?? null)
     : null
-  // A blocked person: the composer gives way to « Unblock user » (Dxxx)
+  // A blocked person: the composer gives way to « Unblock user » (D186)
   const { data: ignoredUsers = [] } = useQuery(
     ignoredUsersQuery(app, accountKey)
   )
   const isPeerBlocked = peerId !== null && ignoredUsers.includes(peerId)
   // Nobody else in a direct message: the other left, as Synapse makes a
-  // deactivated account do (Dxxx)
+  // deactivated account do (D186)
   const isPeerGone =
     isDirect &&
     hasMembers &&

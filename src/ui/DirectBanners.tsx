@@ -15,7 +15,7 @@ import { useI18n } from './useI18n'
 
 /**
  * Under the header of a direct message with someone who is not in the
- * contacts of the user (ToM): a press adds them (Dxxx).
+ * contacts of the user (ToM): a press adds them (D186).
  */
 export function AddContactBanner({
   userId,
@@ -80,7 +80,7 @@ export function AddContactBanner({
   )
 }
 
-/** In place of the composer: the other person is blocked (Dxxx). */
+/** In place of the composer: the other person is blocked (D186). */
 export function UnblockBar({
   userId,
   name
@@ -141,7 +141,7 @@ export function UnblockBar({
 
 /**
  * In place of the composer: the other person left the direct message, as
- * Synapse makes a deactivated account do (Dxxx).
+ * Synapse makes a deactivated account do (D186).
  */
 export function UnavailableNotice(): ReactElement {
   const { t } = useI18n()

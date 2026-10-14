@@ -33,7 +33,7 @@ import { readThreadStates } from './readThreadStates'
 const PRIVATE_RECEIPTS_TYPE = 'app.twake.chat.private_receipts'
 /** The messages the user saved, ids only (`messages`, D59). */
 const SAVED_MESSAGES_TYPE = 'app.twake.chat.saved_messages'
-/** The chats the user deleted for themselves (`{ [roomId]: { before_ts } }`, Dxxx). */
+/** The chats the user deleted for themselves (`{ [roomId]: { before_ts } }`, D186). */
 const DELETED_CHATS_TYPE = 'app.twake.chat.deleted_chats'
 /** What the user chose for threads: follow, unfollow, mute (D60). */
 const THREAD_PREFS_TYPE = 'app.twake.chat.thread_prefs'

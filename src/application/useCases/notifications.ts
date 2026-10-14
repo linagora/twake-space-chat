@@ -184,7 +184,7 @@ export function makeFetchActivity(deps: {
       deps.chatRepository.fetchActivity(),
       deps.accountPrefs.fetchDeletedChats()
     ])
-    // Nothing from a chat the user deleted, before its deletion (Dxxx)
+    // Nothing from a chat the user deleted, before its deletion (D186)
     return buildActivity(
       mentions.filter(entry =>
         isAfterDeletion(deleted, entry.roomId, entry.message.sentAt)

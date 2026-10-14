@@ -1,4 +1,4 @@
-// The header of a conversation (D75, Dxxx): its « … » menu, blocking the
+// The header of a conversation (D75, D186): its « … » menu, blocking the
 // other person of a direct message, deleting a chat for oneself, and the
 // banner that adds the other person to the contacts.
 import { afterEach, test } from '@e2e-dev/web'

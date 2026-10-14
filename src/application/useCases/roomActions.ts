@@ -145,7 +145,7 @@ export type DeleteChat = (
 ) => Promise<Result<RoomRequestError>>
 
 /**
- * Deletes the conversation for the user alone, without leaving it (Dxxx):
+ * Deletes the conversation for the user alone, without leaving it (D186):
  * its history up to now is hidden and the room leaves the list until a
  * newer message arrives. The other members keep it.
  */

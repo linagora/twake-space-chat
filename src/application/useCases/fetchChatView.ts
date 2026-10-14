@@ -29,7 +29,7 @@ export function makeFetchChatView(deps: {
       timelines.fetchHasOlderMessages(roomId),
       accountPrefs.fetchDeletedChats()
     ])
-    // The history the user deleted stays hidden (Dxxx); once some of the
+    // The history the user deleted stays hidden (D186); once some of the
     // loaded messages are hidden, what lies above them is too
     const messages = withoutDeleted(deleted, roomId, all)
     const hasOlderMessages = hasOlder && messages.length === all.length

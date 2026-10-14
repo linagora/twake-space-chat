@@ -598,20 +598,33 @@
   },
   "activity": {
     "title": "Attività",
-    "inbox": "Posta in arrivo",
-    "noUnread": "Niente da leggere.",
     "markRoomRead": "Segna %{name} come letto",
     "markAllRead": "Segna tutto come letto",
-    "mentions": "Menzioni",
-    "threads": "Thread seguiti",
-    "noMention": "Nessuna menzione nella cronologia caricata.",
-    "reactions": "Reazioni ai suoi messaggi",
-    "noReaction": "Nessuna reazione nella cronologia caricata.",
-    "noThread": "Ancora nessun thread seguito.",
-    "saved": "Messaggi salvati",
-    "noSaved": "Ancora nulla di salvato.",
     "savedNotLoaded": "Messaggio non nella cronologia caricata qui.",
-    "mentionCount": "%{smart_count} menzione |||| %{smart_count} menzioni"
+    "mentionCount": "%{smart_count} menzione |||| %{smart_count} menzioni",
+    "filters": "Filtra l'attività",
+    "filter": {
+      "all": "Tutti",
+      "unread": "Non letti",
+      "mentions": "Menzioni",
+      "replies": "Risposte",
+      "saved": "Salvati"
+    },
+    "today": "Oggi",
+    "yesterday": "Ieri",
+    "empty": {
+      "all": "Ancora niente.",
+      "unread": "Niente da leggere.",
+      "mentions": "Nessuna menzione nella cronologia caricata.",
+      "replies": "Nessun thread seguito.",
+      "saved": "Niente di salvato."
+    },
+    "action": {
+      "mention": "ti ha menzionato",
+      "reaction": "ha reagito con %{emoji} al tuo messaggio",
+      "thread": "nuovi messaggi in un thread che segui",
+      "saved": "salvato"
+    }
   },
   "theme": {
     "choice": {
@@ -897,7 +910,8 @@
       "pending": "In attesa",
       "accepted": "Accettato",
       "expired": "Scaduto"
-    }
+    },
+    "add": "Aggiungi un contatto"
   },
   "gif": {
     "open": "Invia una GIF",

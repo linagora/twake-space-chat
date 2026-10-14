@@ -31,7 +31,7 @@ export function makeFetchRoomList(deps: {
       readRoomList(roomList),
       accountPrefs.fetchDeletedChats()
     ])
-    // A chat the user deleted stays out until a newer message arrives (Dxxx)
+    // A chat the user deleted stays out until a newer message arrives (D186)
     const entries = all.filter(
       entry => !isChatHidden(deleted, entry.room.id, entry.lastActivityAt)
     )

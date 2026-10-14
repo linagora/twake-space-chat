@@ -17,7 +17,7 @@ const cardSx = (background: string) =>
     p: 3,
     borderRadius: '16px',
     textAlign: 'center',
-    // A translucent card over the wallpaper, readable on it (Dxxx)
+    // A translucent card over the wallpaper, readable on it (D186)
     backgroundColor: background,
     backdropFilter: 'blur(8px)'
   }) as const

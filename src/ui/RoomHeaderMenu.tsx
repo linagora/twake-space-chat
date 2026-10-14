@@ -61,7 +61,7 @@ const LEVEL_ICONS = {
 type Open = 'main' | 'more' | 'level' | null
 
 /**
- * The « … » of the header of a conversation (Dxxx): the actions of the room
+ * The « … » of the header of a conversation (D186): the actions of the room
  * or of the person of a direct message, with « More » for the rare ones.
  */
 export function RoomHeaderMenu({

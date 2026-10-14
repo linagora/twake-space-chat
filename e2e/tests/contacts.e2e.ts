@@ -36,6 +36,10 @@ test('a user finds a contact in the address book and writes to them', async fixt
   const bob = screen.getByTestId('contact').filter({ hasText: 'bob' })
   await expect(bob.first()).toBeVisible({ timeout: 30_000 })
 
+  // The « + » of the header takes the keyboard to the search, which invites
+  await screen.getByTestId('contacts-add').click()
+  await expect(screen.getByTestId('contacts-search')).toBeFocused()
+
   // The search keeps the contacts that match, the letters typed in bold
   await screen.getByTestId('contacts-search').fill('bo')
   await expect(bob.first().getByTestId('highlight').first()).toHaveText(/bo/i)

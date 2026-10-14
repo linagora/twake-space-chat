@@ -598,20 +598,33 @@
   },
   "activity": {
     "title": "Aktivität",
-    "inbox": "Posteingang",
-    "noUnread": "Nichts Ungelesenes.",
     "markRoomRead": "%{name} als gelesen markieren",
     "markAllRead": "Alle als gelesen markieren",
-    "mentions": "Erwähnungen",
-    "threads": "Verfolgte Threads",
-    "noMention": "Keine Erwähnung im geladenen Verlauf.",
-    "reactions": "Reaktionen auf Ihre Nachrichten",
-    "noReaction": "Keine Reaktion im geladenen Verlauf.",
-    "noThread": "Noch kein verfolgter Thread.",
-    "saved": "Gespeicherte Nachrichten",
-    "noSaved": "Noch nichts gespeichert.",
     "savedNotLoaded": "Nachricht nicht im hier geladenen Verlauf.",
-    "mentionCount": "%{smart_count} Erwähnung |||| %{smart_count} Erwähnungen"
+    "mentionCount": "%{smart_count} Erwähnung |||| %{smart_count} Erwähnungen",
+    "filters": "Aktivität filtern",
+    "filter": {
+      "all": "Alle",
+      "unread": "Ungelesen",
+      "mentions": "Erwähnungen",
+      "replies": "Antworten",
+      "saved": "Gespeichert"
+    },
+    "today": "Heute",
+    "yesterday": "Gestern",
+    "empty": {
+      "all": "Noch nichts.",
+      "unread": "Nichts Ungelesenes.",
+      "mentions": "Keine Erwähnung im geladenen Verlauf.",
+      "replies": "Noch kein Thread abonniert.",
+      "saved": "Noch nichts gespeichert."
+    },
+    "action": {
+      "mention": "hat dich erwähnt",
+      "reaction": "hat mit %{emoji} auf deine Nachricht reagiert",
+      "thread": "neue Nachrichten in einem Thread, dem du folgst",
+      "saved": "gespeichert"
+    }
   },
   "theme": {
     "choice": {
@@ -897,7 +910,8 @@
       "pending": "Ausstehend",
       "accepted": "Angenommen",
       "expired": "Abgelaufen"
-    }
+    },
+    "add": "Kontakt hinzufügen"
   },
   "gif": {
     "open": "GIF senden",

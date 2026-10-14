@@ -1,7 +1,7 @@
 import { type Message } from './message'
 
 /**
- * The chats the user deleted for themselves (Dxxx): the room stays, the
+ * The chats the user deleted for themselves (D186): the room stays, the
  * other members keep it, but its history up to `before_ts` is hidden and the
  * room leaves the list until a newer message arrives.
  */

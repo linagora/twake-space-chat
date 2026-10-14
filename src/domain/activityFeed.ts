@@ -1,0 +1,179 @@
+import { type Activity } from './activity'
+import { type RoomPreview } from './roomPreview'
+import { type SavedMessage } from './savedMessages'
+
+export type FeedKind = 'unread' | 'mention' | 'reaction' | 'thread' | 'saved'
+
+/** The chips of the Activity (D179): All is every kind but the saved ones. */
+export type FeedFilter = 'all' | 'unread' | 'mentions' | 'replies' | 'saved'
+
+/** One line of the Activity, whatever it comes from. */
+export interface FeedItem {
+  id: string
+  kind: FeedKind
+  roomId: string
+  roomName: string
+  /** Epoch milliseconds. */
+  at: number
+  actorName: string | null
+  actorAvatarUrl: string | null
+  /** The message quoted under the line; null when there is none to show. */
+  quote: string | null
+  /** Unread: how many; reaction: the emoji. */
+  count: number
+  emoji: string | null
+  /** A thread: its title, and whether it is resolved. */
+  threadTitle: string | null
+  isResolved: boolean
+  /** Where it opens: `event` or `thread` of the room, none for a room. */
+  target: { event: string } | { thread: string } | null
+}
+
+export interface UnreadRoom {
+  roomId: string
+  roomName: string
+  unreadCount: number
+  lastMessage: RoomPreview | null
+}
+
+/** The mentions, reactions, followed threads and unread rooms, newest first. */
+export function buildFeed(
+  activity: Activity | undefined,
+  unread: readonly UnreadRoom[],
+  saved: readonly SavedMessage[]
+): FeedItem[] {
+  const items: FeedItem[] = [
+    ...unread.map((entry): FeedItem => ({
+      id: `unread:${entry.roomId}`,
+      kind: 'unread',
+      roomId: entry.roomId,
+      roomName: entry.roomName,
+      at: entry.lastMessage?.sentAt ?? 0,
+      actorName: entry.lastMessage?.senderName ?? null,
+      actorAvatarUrl: null,
+      quote: entry.lastMessage?.text ?? null,
+      count: entry.unreadCount,
+      emoji: null,
+      threadTitle: null,
+      isResolved: false,
+      target: null
+    })),
+    ...(activity?.mentions ?? []).map(
+      ({ roomId, roomName, message }): FeedItem => ({
+        id: `mention:${message.id}`,
+        kind: 'mention',
+        roomId,
+        roomName,
+        at: message.sentAt,
+        actorName: message.senderName,
+        actorAvatarUrl: message.senderAvatarUrl,
+        quote: message.text,
+        count: 0,
+        emoji: null,
+        threadTitle: null,
+        isResolved: false,
+        target: { event: message.id }
+      })
+    ),
+    ...(activity?.reactions ?? []).map(
+      ({
+        roomId,
+        roomName,
+        key,
+        senderName,
+        reactedAt,
+        message
+      }): FeedItem => ({
+        id: `reaction:${message.id}${key}${senderName}`,
+        kind: 'reaction',
+        roomId,
+        roomName,
+        at: reactedAt,
+        actorName: senderName,
+        actorAvatarUrl: null,
+        quote: message.text,
+        count: 0,
+        emoji: key,
+        threadTitle: null,
+        isResolved: false,
+        target: { event: message.id }
+      })
+    ),
+    ...(activity?.threads ?? []).map(
+      ({ roomId, roomName, thread }): FeedItem => ({
+        id: `thread:${thread.threadId}`,
+        kind: 'thread',
+        roomId,
+        roomName,
+        at: thread.lastReply?.sentAt ?? 0,
+        actorName: thread.lastReply?.senderName ?? null,
+        actorAvatarUrl: null,
+        quote: thread.lastReply?.text ?? null,
+        count: thread.unread.unreadCount,
+        emoji: null,
+        threadTitle: thread.title,
+        isResolved: thread.isResolved === true,
+        target: { thread: thread.threadId }
+      })
+    ),
+    ...saved.map(
+      ({ roomId, roomName, eventId, savedAt, message }): FeedItem => ({
+        id: `saved:${roomId}${eventId}`,
+        kind: 'saved',
+        roomId,
+        roomName,
+        at: savedAt,
+        actorName: message?.senderName ?? null,
+        actorAvatarUrl: message?.senderAvatarUrl ?? null,
+        quote: message
+          ? message.text || (message.attachment?.name ?? '')
+          : null,
+        count: 0,
+        emoji: null,
+        threadTitle: null,
+        isResolved: false,
+        target: { event: eventId }
+      })
+    )
+  ]
+  return items.sort((a, b) => b.at - a.at)
+}
+
+const KINDS: Record<FeedFilter, readonly FeedKind[]> = {
+  all: ['unread', 'mention', 'reaction', 'thread'],
+  unread: ['unread'],
+  mentions: ['mention'],
+  // Replies = the threads the user follows; replies quoting their messages are not computed
+  replies: ['thread'],
+  saved: ['saved']
+}
+
+export function filterFeed(
+  items: readonly FeedItem[],
+  filter: FeedFilter
+): FeedItem[] {
+  return items.filter(item => KINDS[filter].includes(item.kind))
+}
+
+export interface FeedDay {
+  /** `today`, `yesterday`, or the start of the day (epoch ms). */
+  day: 'today' | 'yesterday' | number
+  items: FeedItem[]
+}
+
+/** The items (newest first) under their day, in the local time zone. */
+export function groupByDay(items: readonly FeedItem[], now: number): FeedDay[] {
+  const startOf = (ms: number): number => new Date(ms).setHours(0, 0, 0, 0)
+  const today = startOf(now)
+  const yesterday = startOf(today - 1)
+  const days: FeedDay[] = []
+  for (const item of items) {
+    const start = startOf(item.at)
+    const day =
+      start === today ? 'today' : start === yesterday ? 'yesterday' : start
+    const last = days.at(-1)
+    if (last?.day === day) last.items.push(item)
+    else days.push({ day, items: [item] })
+  }
+  return days
+}
