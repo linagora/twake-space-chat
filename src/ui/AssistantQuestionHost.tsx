@@ -18,8 +18,8 @@ import {
   AssistantQuestionStack
 } from '@/ds/AssistantQuestionCard/AssistantQuestionCard'
 
-import { answerWord, type YesOrNo } from './answerWords'
 import { answerOnce, QUESTION_CHANNEL } from './answerGuard'
+import { answerWord, type YesOrNo } from './answerWords'
 import { useCallRoomId } from './calls/useCall'
 import { useChatApp } from './chatAppContext'
 import { membersQuery, personQuery, roomListQuery } from './queries'

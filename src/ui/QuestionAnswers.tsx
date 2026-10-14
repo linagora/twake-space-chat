@@ -4,8 +4,8 @@ import { findPreferredLanguage } from '@/app/languages'
 import { type OpenQuestion } from '@/domain/assistantQuestion'
 import { QuestionButtons } from '@/ds/QuestionButtons/QuestionButtons'
 
-import { answerWord, type YesOrNo } from './answerWords'
 import { answerOnce } from './answerGuard'
+import { answerWord, type YesOrNo } from './answerWords'
 import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
 
