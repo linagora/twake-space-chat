@@ -4,7 +4,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { signIn } from './flows'
+import { openActivity, signIn } from './flows'
 import { aliceSays, bobReacts, bobSays, createRoom } from './rooms'
 
 afterEach(async ({ browser }) => {
@@ -20,7 +20,7 @@ test('a reaction of bob on a message of alice shows in the activity view', async
   await bobReacts(roomId, eventId, '👍')
   await signIn(fixtures)
 
-  await fixtures.app.open('/activity')
+  await openActivity(fixtures)
   const row = screen.getByTestId('activity-reaction').filter({ hasText: name })
   await expect(row).toBeVisible({ timeout: 30_000 })
   await expect(row).toContainText('👍')
@@ -41,7 +41,7 @@ test('a reaction on a message that heads a thread shows once', async fixtures =>
   await bobReacts(roomId, eventId, '🎉')
   await signIn(fixtures)
 
-  await fixtures.app.open('/activity')
+  await openActivity(fixtures)
   const rows = screen.getByTestId('activity-reaction').filter({ hasText: name })
   await expect(rows.first()).toBeVisible({ timeout: 30_000 })
   await expect(rows).toHaveCount(1)

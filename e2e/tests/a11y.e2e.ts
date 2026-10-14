@@ -2,7 +2,7 @@ import { test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openChildProject, showRoomInfo, signIn } from './flows'
+import { openActivity, openChildProject, showRoomInfo, signIn } from './flows'
 import { findRoomId } from './rooms'
 
 // Every screen, in each theme, without one axe violation (phase 8)
@@ -57,7 +57,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await expectNoAxeViolations(browser)
 
     // The activity view, the dialog of creation, the sections of the settings
-    await fixtures.app.open('/activity')
+    await openActivity(fixtures)
     await expect(screen.getByTestId('activity')).toBeVisible()
     await expectNoAxeViolations(browser)
     // The Create page, then the page of a new group (D75)

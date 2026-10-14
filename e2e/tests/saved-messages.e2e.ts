@@ -4,7 +4,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, signIn } from './flows'
+import { openActivity, openRoom, signIn } from './flows'
 import { createRoom } from './rooms'
 
 afterEach(async ({ browser }) => {
@@ -26,7 +26,7 @@ test('a user saves a message, finds it in the activity view, opens it, then unsa
   await message.getByTestId('message-more').click()
   await screen.getByTestId('message-save').click()
 
-  await fixtures.app.open('/activity')
+  await openActivity(fixtures)
   const row = screen.getByTestId('saved-message').filter({ hasText: name })
   await expect(row).toBeVisible({ timeout: 30_000 })
   await expect(row).toContainText(`Keep ${stamp}`)
@@ -34,7 +34,7 @@ test('a user saves a message, finds it in the activity view, opens it, then unsa
   await row.getByRole('button').first().click()
   await expect(screen.getByTestId('timeline')).toContainText(`Keep ${stamp}`)
 
-  await fixtures.app.open('/activity')
+  await openActivity(fixtures)
   await row.getByTestId('saved-unsave').click()
   await expect(row).toHaveCount(0)
 })

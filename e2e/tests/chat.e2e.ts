@@ -8,6 +8,7 @@ import { credentials, expect } from 'e2e'
 import { expectNoAxeViolations } from './a11y'
 import {
   bobIsTheAssistant,
+  openActivity,
   openChildProject,
   openRoom,
   showRoomInfo,
@@ -1487,7 +1488,7 @@ test('a user finds a mention in the activity view and jumps to it', async fixtur
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
-  await fixtures.app.open('/activity')
+  await openActivity(fixtures)
   const mention = screen
     .getByTestId('activity-mention')
     .filter({ hasText: stamp })

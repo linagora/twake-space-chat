@@ -5,7 +5,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { signIn } from './flows'
+import { openActivity, signIn } from './flows'
 import { createRoom } from './rooms'
 
 afterEach(async ({ browser }) => {
@@ -21,7 +21,7 @@ test('the inbox groups unread rooms; marking one read removes it', async fixture
   await createRoom(second, `Second ${stamp}`)
   await signIn(fixtures)
 
-  await fixtures.app.open('/activity')
+  await openActivity(fixtures)
   const rowA = screen.getByTestId('inbox-room').filter({ hasText: first })
   const rowB = screen.getByTestId('inbox-room').filter({ hasText: second })
   await expect(rowA).toBeVisible({ timeout: 30_000 })

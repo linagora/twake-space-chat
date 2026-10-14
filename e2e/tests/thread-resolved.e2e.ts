@@ -4,7 +4,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, signIn } from './flows'
+import { openActivity, openRoom, signIn } from './flows'
 import { createRoom } from './rooms'
 
 afterEach(async ({ browser }) => {
@@ -39,7 +39,7 @@ test('a user marks a thread resolved, sees the check, then reopens it', async fi
   // user would, before opening the thread again from Activity
   await panel.getByRole('button', { name: 'Close' }).click()
 
-  await fixtures.app.open('/activity')
+  await openActivity(fixtures)
   const card = screen.getByTestId('activity-thread').filter({ hasText: root })
   await expect(card.getByTestId('thread-resolved')).toBeVisible()
 
