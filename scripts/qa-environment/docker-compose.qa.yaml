@@ -51,7 +51,7 @@ services:
         tcp 7881 synapse:7881
         socat UDP-LISTEN:7882,fork,reuseaddr UDP:synapse:7882 &
         tcp 5556 dex:5556
-        tcp 8071 meet:8000
+        tcp 8071 synapse:8000
         tcp 8025 mailpit:8025
         tcp 9000 minio:9000
         wait

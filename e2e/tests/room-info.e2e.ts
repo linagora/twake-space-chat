@@ -164,7 +164,7 @@ test('a user saves a file of a room from its info, which says who sent it and wh
   await screen.getByTestId('attachment-send').click()
   // The chip says the size of the file too
   await expect(screen.getByTestId('timeline')).toContainText(
-    'notes.txt · 22 byte',
+    'notes.txt · 22 bytes',
     { timeout: 30_000 }
   )
 
@@ -177,7 +177,7 @@ test('a user saves a file of a room from its info, which says who sent it and wh
     month: '2-digit',
     year: '2-digit'
   }).format(Date.now())
-  await expect(file).toContainText(`alice · 22 byte · ${today}`)
+  await expect(file).toContainText(`alice · 22 bytes · ${today}`)
 
   // Nothing of the info runs past the page, which would scroll under the bar
   expect(

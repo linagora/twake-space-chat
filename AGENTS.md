@@ -213,8 +213,8 @@ the separate `e2e/` package. A Claude Code hook blocks a commit that changes
 once). Integration specs create their own users and rooms: never reuse the
 names of the demo data. The stack builds ToM and Meet from local clones, on
 their branch `feat/twake-chat-calls` until it is merged: `../ToM-Server`
-(github.com/linagora/ToM-Server) and `../meet` (github.com/linto-ai/meet,
-branch `linto`), or `TOM_SRC` / `MEET_SRC` in the environment. `seed-encryption.mjs` sets the encryption of alice
+(github.com/linagora/ToM-Server) and `../meet` (github.com/9clg6/meet, the
+branch of linto-ai/meet#6), or `TOM_SRC` / `MEET_SRC` in the environment. `seed-encryption.mjs` sets the encryption of alice
 and bob up (key at ToM): every browser of the suite is a later device. A stack that has run many suites piles up devices
 of alice and slows down: judge a failing test on a fresh stack
 (`stop.sh`, then `start.sh`). The perf budgets of a large account

@@ -354,7 +354,9 @@ export function Composer({
       (text[caret] ?? '\n') === '\n'
     ) {
       event.preventDefault()
-      openCard(fence.index + (fence[1] ?? '').length, caret, '')
+      // what follows the fence on its line is the code, not a language tag
+      const start = fence.index + (fence[1] ?? '').length
+      openCard(start, caret, text.slice(start + 3, caret))
       return
     }
     // Shift+Enter makes a new line, and so does Enter inside a ``` block
