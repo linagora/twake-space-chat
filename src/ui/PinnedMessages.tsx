@@ -11,7 +11,7 @@ import {
 
 import { InlineMarkdown } from '@/ds/InlineMarkdown/InlineMarkdown'
 import { firstPreviewLine } from '@/ds/InlineMarkdown/parseInlineMarkdown'
-import { SectionTitle } from '@/ds/SectionTitle/SectionTitle'
+import { PanelSurface, PanelTitle } from '@/ds/PanelCard/PanelCard'
 
 import { useChatApp } from './chatAppContext'
 import { pinsQuery } from './queries'
@@ -32,12 +32,13 @@ export function PinnedMessages({
   const { data: pins } = useQuery(pinsQuery(app, accountKey, roomId))
   if (!pins || pins.messages.length === 0) return null
   return (
-    <>
-      <SectionTitle>{t('info.pinned')}</SectionTitle>
-      <List dense data-testid="pinned-messages">
+    <PanelSurface>
+      <PanelTitle>{t('info.pinned')}</PanelTitle>
+      <List dense disablePadding data-testid="pinned-messages">
         {pins.messages.map(message => (
           <ListItem key={message.id} disablePadding>
             <ListItemButton
+              disableGutters
               onClick={() => {
                 setSearchParams({ event: message.id })
                 app.tracking.trackUiAction({
@@ -61,6 +62,6 @@ export function PinnedMessages({
           </ListItem>
         ))}
       </List>
-    </>
+    </PanelSurface>
   )
 }

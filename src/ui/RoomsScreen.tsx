@@ -111,10 +111,11 @@ function RoomScreen({
   const { roomId = '' } = useParams()
   const id = useShownRoomId(decodeURIComponent(roomId), isEmbedded)
   // A room opens on its conversation: the info panel waits for its button
-  // or for the search of the header, which opens it on its search
-  const [infoPanel, setInfoPanel] = useState<'closed' | 'info' | 'search'>(
-    'closed'
-  )
+  // or for the search of the header, which opens it on its search,
+  // or for « Medias » of the header menu, on its Media tab (D188)
+  const [infoPanel, setInfoPanel] = useState<
+    'closed' | 'info' | 'search' | 'media'
+  >('closed')
   const isInfoOpen = infoPanel !== 'closed'
   // Another room opens on its conversation
   useEffect(() => {
@@ -179,6 +180,7 @@ function RoomScreen({
       roomId={id}
       isSide={isEmbedded}
       startsSearching={infoPanel === 'search'}
+      initialTab={infoPanel === 'media' ? 'media' : undefined}
       onClose={() => {
         setInfoPanel('closed')
       }}
@@ -219,6 +221,9 @@ function RoomScreen({
               }}
               onSearch={() => {
                 setInfoPanel('search')
+              }}
+              onOpenMedia={() => {
+                setInfoPanel('media')
               }}
               onOpenThread={openThread}
               onOpenProfile={openProfile}

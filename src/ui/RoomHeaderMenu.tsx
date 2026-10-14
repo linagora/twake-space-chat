@@ -74,6 +74,7 @@ export function RoomHeaderMenu({
   mayStartCall,
   isEncrypted,
   onOpenInfo,
+  onOpenMedia,
   onOpenProfile
 }: {
   roomId: string
@@ -89,6 +90,7 @@ export function RoomHeaderMenu({
   isEncrypted: boolean
   /** Opens the info of the room (closed or not). */
   onOpenInfo: () => void
+  onOpenMedia: () => void
   onOpenProfile: (userId: string) => void
 }): ReactElement {
   const { t } = useI18n()
@@ -241,14 +243,14 @@ export function RoomHeaderMenu({
               }
             )
           : null,
-        item('menu-medias', Image, t('header.medias'), onOpenInfo),
+        item('menu-medias', Image, t('header.medias'), onOpenMedia),
         submenu('menu-more', MoreVert, t('header.more'), 'more')
       ]
     : [
         item('menu-room-info', Account, t('header.roomInfo'), onOpenInfo),
         submenu('menu-notifications', Bell, t('header.notifications'), 'level'),
         callItem,
-        item('menu-medias', Image, t('header.medias'), onOpenInfo),
+        item('menu-medias', Image, t('header.medias'), onOpenMedia),
         item('menu-jump-to-date', CalendarToday, t('info.jumpToDate'), () => {
           setDateAnchor(anchor)
         }),

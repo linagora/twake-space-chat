@@ -253,7 +253,12 @@
     "bannedReason": "Reason: %{reason}"
   },
   "info": {
-    "title": "Room info",
+    "title": {
+      "contact": "Contact info",
+      "group": "Group info",
+      "channel": "Channel info",
+      "space": "Space info"
+    },
     "members": "%{smart_count} member |||| %{smart_count} members",
     "search": "Search",
     "publicLink": "Public link",
@@ -322,7 +327,12 @@
     "reportText": "The administrators of your server receive the room and your reason.",
     "reported": "Room reported",
     "edit": "Edit",
-    "save": "Save"
+    "save": "Save",
+    "message": "Message",
+    "video": "Video",
+    "moreTile": "More",
+    "notifications": "Notifications",
+    "readMore": "Read more"
   },
   "security": {
     "banner": "This device is not verified: some messages cannot be read.",
@@ -466,6 +476,8 @@
     "contactSupport": "Contact support",
     "contactSupportFailed": "Support could not be reached. Try again.",
     "leaveTextOpen": "You can join it again at any time: it is open to anyone.",
+    "leaveChat": "Leave chat",
+    "leaveGroup": "Leave group",
     "leaveTextLast": "You are the last member: nobody will be able to join this room again."
   },
   "space": {
@@ -533,9 +545,9 @@
     "identityChanged": "The identity of %{name} changed. Accept it if you expected it, or verify them again.",
     "show": "View",
     "bot": "Bot",
-    "ignore": "Ignore",
-    "unignore": "Stop ignoring",
-    "ignoreTitle": "Ignore %{name}?",
+    "ignore": "Block user",
+    "unignore": "Unblock user",
+    "ignoreTitle": "Block %{name}?",
     "ignoreText": "You will no longer see their messages, in any conversation. You can undo it from their profile.",
     "mailWindow": "Twake Mail, new message",
     "mailUnavailable": "Twake Mail could not open here.",
@@ -543,7 +555,8 @@
     "mailSent": "E-mail sent",
     "mailDraft": "E-mail saved in your Twake Mail drafts",
     "addContact": "Add to contacts",
-    "removeContact": "Remove from contacts"
+    "removeContact": "Remove from contacts",
+    "username": "Username"
   },
   "devices": {
     "title": "Security and devices",

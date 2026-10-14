@@ -253,7 +253,12 @@
     "bannedReason": "Grund: %{reason}"
   },
   "info": {
-    "title": "Rauminfo",
+    "title": {
+      "contact": "Kontaktinfo",
+      "group": "Gruppeninfo",
+      "channel": "Kanalinfo",
+      "space": "Space-Info"
+    },
     "members": "%{smart_count} Mitglied |||| %{smart_count} Mitglieder",
     "search": "Suchen",
     "publicLink": "Öffentlicher Link",
@@ -322,7 +327,12 @@
     "reportText": "Die Administratoren Ihres Servers erhalten den Raum und Ihren Grund.",
     "reported": "Raum gemeldet",
     "edit": "Bearbeiten",
-    "save": "Speichern"
+    "save": "Speichern",
+    "message": "Nachricht",
+    "video": "Video",
+    "moreTile": "Mehr",
+    "notifications": "Benachrichtigungen",
+    "readMore": "Mehr anzeigen"
   },
   "security": {
     "banner": "Dieses Gerät ist nicht verifiziert: Einige Nachrichten sind nicht lesbar.",
@@ -466,6 +476,8 @@
     "contactSupport": "Support kontaktieren",
     "contactSupportFailed": "Der Support war nicht erreichbar. Versuchen Sie es erneut.",
     "leaveTextOpen": "Sie können jederzeit wieder beitreten: Er ist für alle offen.",
+    "leaveChat": "Chat verlassen",
+    "leaveGroup": "Gruppe verlassen",
     "leaveTextLast": "Sie sind das letzte Mitglied: Niemand kann diesem Raum danach noch beitreten."
   },
   "space": {
@@ -533,9 +545,9 @@
     "identityChanged": "Die Identität von %{name} hat sich geändert. Akzeptieren Sie sie, wenn Sie das erwartet haben, oder verifizieren Sie die Person erneut.",
     "show": "Anzeigen",
     "bot": "Bot",
-    "ignore": "Ignorieren",
-    "unignore": "Nicht mehr ignorieren",
-    "ignoreTitle": "%{name} ignorieren?",
+    "ignore": "Nutzer blockieren",
+    "unignore": "Nutzer entsperren",
+    "ignoreTitle": "%{name} blockieren?",
     "ignoreText": "Sie sehen deren Beiträge in keiner Unterhaltung mehr. Sie können das im Profil rückgängig machen.",
     "mailWindow": "Twake Mail, neue Nachricht",
     "mailUnavailable": "Twake Mail konnte hier nicht geöffnet werden.",
@@ -543,7 +555,8 @@
     "mailSent": "E-Mail gesendet",
     "mailDraft": "E-Mail in Ihren Twake Mail-Entwürfen gespeichert",
     "addContact": "Zu Kontakten hinzufügen",
-    "removeContact": "Aus Kontakten entfernen"
+    "removeContact": "Aus Kontakten entfernen",
+    "username": "Benutzername"
   },
   "devices": {
     "title": "Sicherheit und Geräte",

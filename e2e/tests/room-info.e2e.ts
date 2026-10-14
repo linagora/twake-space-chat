@@ -152,6 +152,47 @@ test('the info of a direct message has no members tab', async fixtures => {
   await expect(panel.getByTestId('invite-member')).toHaveCount(0)
 })
 
+test('the info of a direct message is a Contact info page: tiles, copy buttons, Block user', async fixtures => {
+  const { screen, app } = fixtures
+  const roomId = await createDirectRoom('hi')
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+  await showRoomInfo(fixtures)
+
+  const panel = screen.getByTestId('info-panel')
+  await expect(
+    panel.getByRole('heading', { level: 1, name: 'Contact info' })
+  ).toBeVisible({ timeout: 30_000 })
+  // Four tiles: Message, Video, Search, More (D188)
+  for (const [id, label] of [
+    ['info-message', 'Message'],
+    ['info-video', 'Video'],
+    ['info-search', 'Search'],
+    ['info-more', 'More']
+  ]) {
+    await expect(panel.getByTestId(id)).toHaveText(label)
+  }
+
+  // The card: the Matrix id of the other person, with its copy button
+  await expect(panel).toContainText('@bob:localhost', { timeout: 30_000 })
+  await expect(panel.getByTestId('copy-username')).toBeVisible()
+  await panel.getByTestId('copy-username').click()
+  await expect(panel.getByTestId('leave-room')).toHaveText('Leave chat')
+
+  // « Block user » asks first; cancelled here, as it would hide bob from
+  // every other test
+  await panel.getByTestId('block-user').click()
+  await expect(screen.getByTestId('confirm')).toBeVisible()
+  await screen.getByRole('button', { name: 'Cancel' }).click()
+  await expect(screen.getByTestId('confirm')).toHaveCount(0)
+
+  // Message: back to the conversation, on its composer
+  await panel.getByTestId('info-message').click()
+  await expect(panel).toHaveCount(0)
+  await expect(screen.getByTestId('composer-input')).toBeFocused()
+})
+
 test('a user saves a file of a room from its info, which says who sent it and when', async fixtures => {
   const { screen, browser } = fixtures
   const name = `Files ${String(Date.now())}`

@@ -253,7 +253,12 @@
     "bannedReason": "Motivo: %{reason}"
   },
   "info": {
-    "title": "Información de la sala",
+    "title": {
+      "contact": "Información del contacto",
+      "group": "Información del grupo",
+      "channel": "Información del canal",
+      "space": "Información del espacio"
+    },
     "members": "%{smart_count} miembro |||| %{smart_count} miembros",
     "search": "Buscar",
     "publicLink": "Enlace público",
@@ -322,7 +327,12 @@
     "reportText": "Los administradores de su servidor reciben la sala y su motivo.",
     "reported": "Sala denunciada",
     "edit": "Editar",
-    "save": "Guardar"
+    "save": "Guardar",
+    "message": "Mensaje",
+    "video": "Vídeo",
+    "moreTile": "Más",
+    "notifications": "Notificaciones",
+    "readMore": "Leer más"
   },
   "security": {
     "banner": "Este dispositivo no está verificado: algunos mensajes no se pueden leer.",
@@ -466,6 +476,8 @@
     "contactSupport": "Contactar con el soporte",
     "contactSupportFailed": "No se pudo contactar con el soporte. Inténtelo de nuevo.",
     "leaveTextOpen": "Podrás volver a unirte cuando quieras: está abierta a todos.",
+    "leaveChat": "Salir del chat",
+    "leaveGroup": "Salir del grupo",
     "leaveTextLast": "Eres el último miembro: nadie podrá volver a unirse a esta sala."
   },
   "space": {
@@ -533,9 +545,9 @@
     "identityChanged": "La identidad de %{name} ha cambiado. Acéptala si lo esperabas o vuelve a verificar a esta persona.",
     "show": "Ver",
     "bot": "Bot",
-    "ignore": "Ignorar",
-    "unignore": "Dejar de ignorar",
-    "ignoreTitle": "¿Ignorar a %{name}?",
+    "ignore": "Bloquear usuario",
+    "unignore": "Desbloquear usuario",
+    "ignoreTitle": "¿Bloquear a %{name}?",
     "ignoreText": "Dejará de ver sus mensajes en todas las conversaciones. Puede deshacerlo desde su perfil.",
     "mailWindow": "Twake Mail, nuevo mensaje",
     "mailUnavailable": "Twake Mail no pudo abrirse aquí.",
@@ -543,7 +555,8 @@
     "mailSent": "Correo enviado",
     "mailDraft": "Correo guardado en sus borradores de Twake Mail",
     "addContact": "Añadir a contactos",
-    "removeContact": "Quitar de contactos"
+    "removeContact": "Quitar de contactos",
+    "username": "Nombre de usuario"
   },
   "devices": {
     "title": "Seguridad y dispositivos",

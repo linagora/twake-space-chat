@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
-import { useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 
 import {
   Account,
@@ -10,12 +10,15 @@ import {
   Icon,
   Mail,
   PersonAdd,
+  Previous,
   Trash
 } from '@linagora/twake-icons'
 import {
   Alert,
   Button,
   ListItemIcon,
+  ListItemText,
+  Menu,
   MenuItem,
   TextField,
   Typography
@@ -28,21 +31,24 @@ import {
   levelOfRole,
   type MemberRole
 } from '@/domain/roomManagement'
-import {} from '@/ds/IconAction/IconAction'
+import { IconAction } from '@/ds/IconAction/IconAction'
 import { BotBadge } from '@/ds/MessageBubble/MessageBubble'
-import { PanelCard } from '@/ds/PanelCard/PanelCard'
+import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
+import { PanelAction } from '@/ds/PanelCard/PanelCard'
 import { PanelHero } from '@/ds/PanelHero/PanelHero'
-import { PanelTile } from '@/ds/PanelTile/PanelTile'
+import { PanelTile, PanelTiles } from '@/ds/PanelTile/PanelTile'
 import { Stack } from '@/ds/Stack/Stack'
+import { MoreVert, Videocam } from '@/ds/icons'
 
+import { BlockAction } from './BlockAction'
 import { ConfirmDialog } from './ConfirmDialog'
+import { ContactCard } from './ContactCard'
 import { composeMail } from './MailCompose'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import {
   addressBookQuery,
-  ignoredUsersQuery,
   membersQuery,
   permissionsQuery,
   personQuery,
@@ -87,6 +93,8 @@ export function ProfilePanel({
   const queryClient = useQueryClient()
   const [problem, setProblem] = useState<string | null>(null)
   const [isRemoving, setIsRemoving] = useState(false)
+  const [moreMenu, setMoreMenu] = useState<HTMLElement | null>(null)
+  const [, setSearchParams] = useSearchParams()
 
   const { data: members = [] } = useQuery(membersQuery(app, accountKey, roomId))
   const { data: permissions } = useQuery(
@@ -144,22 +152,17 @@ export function ProfilePanel({
       } else report(result.error)
     }
   })
+  const video = useMutation({
+    mutationFn: () => app.rooms.startDirectChat(userId, 'pointer'),
+    onSuccess: result => {
+      if (result.ok) {
+        void navigate(`/rooms/${encodeURIComponent(result.roomId)}?call=start`)
+      } else report(result.error)
+    }
+  })
   const changeRole = useMutation({
     mutationFn: (role: MemberRole) =>
       app.members.setMemberRole(roomId, userId, role, 'pointer'),
-    onSuccess: result => {
-      if (result.ok) void refresh()
-      else report(result.error)
-    }
-  })
-  const { data: ignoredUsers = [] } = useQuery(
-    ignoredUsersQuery(app, accountKey)
-  )
-  const isIgnored = ignoredUsers.includes(userId)
-  const [isIgnoring, setIsIgnoring] = useState(false)
-  const ignore = useMutation({
-    mutationFn: (next: boolean) =>
-      app.members.ignorePerson(userId, next, 'pointer'),
     onSuccess: result => {
       if (result.ok) void refresh()
       else report(result.error)
@@ -196,9 +199,17 @@ export function ProfilePanel({
 
   return (
     <Stack data-testid="profile-panel">
+      <PaneHeader
+        level={level}
+        focusKey={userId}
+        title={t('info.title.contact')}
+        navigation={
+          <IconAction label={t('common.close')} onClick={onClose}>
+            <Icon icon={Previous} />
+          </IconAction>
+        }
+      />
       <PanelHero
-        closeLabel={t('common.close')}
-        onClose={onClose}
         paddingY={2}
         avatar={
           <PersonAvatar
@@ -209,7 +220,7 @@ export function ProfilePanel({
           />
         }
       >
-        <Typography variant="h4" component={level === 1 ? 'h1' : 'h2'}>
+        <Typography variant="h4" component={level === 1 ? 'h2' : 'h3'}>
           {name}
           {isBot ? <BotBadge label={t('profile.bot')} /> : null}
           {myBot?.userId === userId ? (
@@ -217,9 +228,6 @@ export function ProfilePanel({
               <BotBadge label={t('assistant.verifiedByTwake')} />
             </span>
           ) : null}
-        </Typography>
-        <Typography variant="body2" color="text.secondary">
-          {userId}
         </Typography>
         {status ? (
           <Typography variant="body2" data-testid="profile-status">
@@ -256,51 +264,36 @@ export function ProfilePanel({
         </Stack>
       ) : null}
       {isSelf ? null : (
-        <Stack direction="row" gap={1} paddingX={2}>
-          {isDirect ? null : (
-            <PanelTile
-              data-testid="profile-message"
-              icon={<Icon icon={Chat} />}
-              label={t('profile.message')}
-              disabled={message.isPending}
-              onClick={() => {
-                message.mutate()
-              }}
-            />
-          )}
-          {email ? (
-            <PanelTile
-              data-testid="profile-email"
-              icon={<Icon icon={Mail} />}
-              label={t('profile.sendEmail')}
-              onClick={() => {
-                const isInWindow = composeMail(twakeMailUrl ?? null, email, {
-                  canCompose: app.mailComposer?.isSignedIn() ?? false,
-                  isEmbedded: isEmbedded()
-                })
-                app.tracking.trackUiAction({
-                  name: 'profile_email_opened',
-                  hasTwakeMail:
-                    twakeMailUrl !== null && twakeMailUrl !== undefined,
-                  isInWindow,
-                  input: 'pointer'
-                })
-              }}
-            />
-          ) : null}
-          {app.contacts.addContact ? (
-            <PanelTile
-              data-testid="profile-contact"
-              icon={<Icon icon={contactId ? Trash : PersonAdd} />}
-              label={
-                contactId ? t('profile.removeContact') : t('profile.addContact')
+        <PanelTiles>
+          <PanelTile
+            data-testid="profile-message"
+            icon={<Icon icon={Chat} />}
+            label={t('profile.message')}
+            disabled={message.isPending}
+            onClick={() => {
+              if (isDirect) onClose()
+              else message.mutate()
+            }}
+          />
+          <PanelTile
+            data-testid="profile-video"
+            icon={<Icon icon={Videocam} />}
+            label={t('info.video')}
+            disabled={video.isPending}
+            onClick={() => {
+              if (!isDirect) {
+                video.mutate()
+                return
               }
-              disabled={changeContact.isPending}
-              onClick={() => {
-                changeContact.mutate()
-              }}
-            />
-          ) : null}
+              setSearchParams(
+                params => {
+                  params.set('call', 'start')
+                  return params
+                },
+                { replace: true }
+              )
+            }}
+          />
           <PanelTile
             data-testid="profile-mention"
             icon={<Typography component="span">@</Typography>}
@@ -309,8 +302,67 @@ export function ProfilePanel({
               onMention({ userId, name })
             }}
           />
-        </Stack>
+          <PanelTile
+            data-testid="profile-more"
+            icon={<Icon icon={MoreVert} />}
+            label={t('info.moreTile')}
+            hasMenu
+            disabled={!email && !app.contacts.addContact}
+            onClick={setMoreMenu}
+          />
+        </PanelTiles>
       )}
+      <Menu
+        anchorEl={moreMenu}
+        open={moreMenu !== null}
+        onClose={() => {
+          setMoreMenu(null)
+        }}
+      >
+        {email ? (
+          <MenuItem
+            data-testid="profile-email"
+            onClick={() => {
+              setMoreMenu(null)
+              const isInWindow = composeMail(twakeMailUrl ?? null, email, {
+                canCompose: app.mailComposer?.isSignedIn() ?? false,
+                isEmbedded: isEmbedded()
+              })
+              app.tracking.trackUiAction({
+                name: 'profile_email_opened',
+                hasTwakeMail:
+                  twakeMailUrl !== null && twakeMailUrl !== undefined,
+                isInWindow,
+                input: 'pointer'
+              })
+            }}
+          >
+            <ListItemIcon>
+              <Icon icon={Mail} />
+            </ListItemIcon>
+            <ListItemText primary={t('profile.sendEmail')} />
+          </MenuItem>
+        ) : null}
+        {app.contacts.addContact ? (
+          <MenuItem
+            data-testid="profile-contact"
+            disabled={changeContact.isPending}
+            onClick={() => {
+              setMoreMenu(null)
+              changeContact.mutate()
+            }}
+          >
+            <ListItemIcon>
+              <Icon icon={contactId ? Trash : PersonAdd} />
+            </ListItemIcon>
+            <ListItemText
+              primary={
+                contactId ? t('profile.removeContact') : t('profile.addContact')
+              }
+            />
+          </MenuItem>
+        ) : null}
+      </Menu>
       {problem ? (
         <Stack paddingX={2} paddingY={1}>
           <Alert
@@ -325,22 +377,40 @@ export function ProfilePanel({
         </Stack>
       ) : null}
       <Stack paddingY={2}>
-        <PanelCard
-          sections={[
-            ...(email ? [{ title: t('profile.email'), content: email }] : []),
-            ...(person?.phones[0]
-              ? [{ title: t('profile.phone'), content: person.phones[0] }]
-              : []),
-            ...(member && !canSetRole
+        <ContactCard
+          userId={userId}
+          person={person}
+          extraSections={
+            member && !canSetRole
               ? [
                   {
                     title: t('profile.role'),
                     content: t(`members.role.${member.role}`)
                   }
                 ]
-              : [])
-          ]}
-        />
+              : []
+          }
+        >
+          {canManage ? (
+            <PanelAction
+              data-testid="profile-remove"
+              isDanger
+              icon={<Icon icon={Trash} />}
+              label={t('members.remove', { name })}
+              onClick={() => {
+                setIsRemoving(true)
+              }}
+            />
+          ) : null}
+          {isSelf ? null : (
+            <BlockAction
+              data-testid="profile-ignore"
+              userId={userId}
+              name={name}
+              onFailed={setProblem}
+            />
+          )}
+        </ContactCard>
       </Stack>
       {canSetRole ? (
         <Stack paddingX={2} gap={2}>
@@ -371,16 +441,7 @@ export function ProfilePanel({
         </Stack>
       ) : null}
       {canManage ? (
-        <Stack paddingX={2} gap={2}>
-          <Button
-            color="error"
-            startIcon={<Icon icon={Trash} />}
-            onClick={() => {
-              setIsRemoving(true)
-            }}
-          >
-            {t('members.remove', { name })}
-          </Button>
+        <>
           <ConfirmDialog
             open={isRemoving}
             title={t('members.removeTitle', { name })}
@@ -402,36 +463,8 @@ export function ProfilePanel({
                 })
             }}
           />
-        </Stack>
+        </>
       ) : null}
-      {isSelf ? null : (
-        <Stack paddingX={2} paddingY={2}>
-          <Button
-            color={isIgnored ? 'primary' : 'error'}
-            data-testid="profile-ignore"
-            disabled={ignore.isPending}
-            onClick={() => {
-              if (isIgnored) ignore.mutate(false)
-              else setIsIgnoring(true)
-            }}
-          >
-            {isIgnored ? t('profile.unignore') : t('profile.ignore')}
-          </Button>
-          <ConfirmDialog
-            open={isIgnoring}
-            title={t('profile.ignoreTitle', { name })}
-            text={t('profile.ignoreText')}
-            confirmLabel={t('profile.ignore')}
-            onClose={() => {
-              setIsIgnoring(false)
-            }}
-            onConfirm={() => {
-              setIsIgnoring(false)
-              ignore.mutate(true)
-            }}
-          />
-        </Stack>
-      )}
     </Stack>
   )
 }

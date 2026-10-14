@@ -1,10 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
+import { useSearchParams } from 'react-router'
 
 import {
   Ai,
   Bell,
   CalendarToday,
+  Chat,
   Check,
   Comment,
   Copy,
@@ -13,10 +15,12 @@ import {
   Icon,
   Link,
   Magnifier,
-  Pen,
   Previous
 } from '@linagora/twake-icons'
 import {
+  Button,
+  Divider,
+  Alert,
   Menu,
   MenuItem,
   Snackbar,
@@ -27,6 +31,7 @@ import {
   Typography
 } from '@linagora/twake-mui'
 
+import { isGif } from '@/domain/attachment'
 import { type NotificationLevel } from '@/domain/notifications'
 import { roomLink } from '@/domain/permalink'
 import { isRoomOwner } from '@/domain/roomManagement'
@@ -37,18 +42,20 @@ import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { Loading } from '@/ds/Loading/Loading'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
-import { PanelCard } from '@/ds/PanelCard/PanelCard'
+import { ClampedText, CountBadge, PanelCard } from '@/ds/PanelCard/PanelCard'
 import { PanelTile, PanelTiles } from '@/ds/PanelTile/PanelTile'
 import { Stack } from '@/ds/Stack/Stack'
-import { MoreVert, NotificationsOff } from '@/ds/icons'
+import { MoreVert, NotificationsOff, Videocam } from '@/ds/icons'
 
+import { BlockAction } from './BlockAction'
+import { ContactCard } from './ContactCard'
 import { EditRoomDialog } from './EditRoomDialog'
 import { JumpToDate } from './JumpToDate'
 import { PageSettings } from './PageSettings'
 import { PersonAvatar } from './PersonAvatar'
 import { PinnedMessages } from './PinnedMessages'
 import { ReasonDialog } from './ReasonDialog'
-import { useGifsSection } from './RoomGifsSection'
+import { useGifsOff, useGifsSection } from './RoomGifsSection'
 import { RoomMembers } from './RoomMembers'
 import { usePublicPageSection } from './RoomPublicPageSection'
 import { RoomSearch } from './RoomSearch'
@@ -63,14 +70,16 @@ import {
   chatViewQuery,
   membersQuery,
   permissionsQuery,
-  roomListQuery
+  roomListQuery,
+  sharedContentQuery
 } from './queries'
 import { useCopy } from './useCopy'
 import { useI18n } from './useI18n'
 import { useMyBot, useIsMyAssistant } from './useMyBot'
 import { usePublicLink } from './usePublicLink'
+import { usePresenceText } from './useStatus'
 
-type InfoTab = 'members' | 'media' | 'links' | 'files'
+export type InfoTab = 'members' | 'media' | 'links' | 'files'
 const INFO_TABS: readonly InfoTab[] = ['members', 'media', 'links', 'files']
 
 const NOTIFICATION_LEVELS: readonly NotificationLevel[] = [
@@ -93,36 +102,40 @@ function focusLater(selector: string): void {
 }
 
 /**
- * The info of a room, in place of its conversation (as the Flutter Twake
- * Chat): its avatar and name, Sound / Search, its description, then
- * its members and what was shared in it. Inside Twake Space, beside the
+ * The info of a room, in place of its conversation, on the « Contact info »
+ * template (D188): its avatar and name, the tiles Message / Video / Search /
+ * More, a card (the person, or the description and switches of the room),
+ * then its members and what was shared in it. Inside Twake Space, beside the
  * conversation (`isSide`, D103): a cross closes it.
  */
 export function InfoPanel({
   roomId,
   isSide = false,
   startsSearching = false,
+  initialTab = 'members',
   onClose
 }: {
   roomId: string
   isSide?: boolean
   /** Opened by the search of the header: the search is already shown. */
   startsSearching?: boolean
+  /** The tab shown first (« Medias » of the header); `members` falls back to `media` in a direct message. */
+  initialTab?: InfoTab
   onClose: () => void
 }): ReactElement | null {
   const assistant = useIsMyAssistant()
   const { t } = useI18n()
-  const { app, accountKey } = useChatApp()
+  const { app, accountKey, userId: ownUserId } = useChatApp()
+  const [, setSearchParams] = useSearchParams()
   const queryClient = useQueryClient()
   const { data: view } = useQuery(chatViewQuery(app, accountKey, roomId))
   const { data: rooms } = useQuery(roomListQuery(app, accountKey))
   const listedRoom = rooms?.find(entry => entry.room.id === roomId)?.room
   const isSpace = listedRoom?.isSpace ?? false
-  const [tab, setTab] = useState<InfoTab>('members')
+  const [tab, setTab] = useState<InfoTab>(initialTab)
   const [isSearching, setIsSearching] = useState(startsSearching)
   const { isCopied, copy } = useCopy()
   const publicLink = usePublicLink(roomId)
-  const [levelMenu, setLevelMenu] = useState<HTMLElement | null>(null)
   const [moreMenu, setMoreMenu] = useState<HTMLElement | null>(null)
   const [isReporting, setIsReporting] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
@@ -136,6 +149,15 @@ export function InfoPanel({
     permissionsQuery(app, accountKey, roomId)
   )
   const { data: members = [] } = useQuery(membersQuery(app, accountKey, roomId))
+  const isDirect = listedRoom?.kind === 'direct'
+  // Between two people, the other one is the contact of the page
+  const contact = isDirect
+    ? members.find(member => member.userId !== ownUserId)
+    : undefined
+  const lastActive = usePresenceText(contact?.userId ?? null)
+  const { data: shared } = useQuery(sharedContentQuery(app, accountKey, roomId))
+  const gifsOff = useGifsOff(roomId)
+  const [blockProblem, setBlockProblem] = useState<string | null>(null)
   // The owner of the room invites their assistant (D27); once in, no entry.
   // Never in an encrypted channel: there it reads one message on request
   // (D74); an encrypted direct conversation invites it from its header (D128)
@@ -176,11 +198,21 @@ export function InfoPanel({
   }
 
   const info = view?.info
+  const titleKind = isDirect
+    ? 'contact'
+    : isSpace
+      ? 'space'
+      : listedRoom &&
+          (listedRoom.parentSpaceIds.length > 0 ||
+            listedRoom.kind === 'broadcast' ||
+            listedRoom.isPage)
+        ? 'channel'
+        : 'group'
   const header = (
     <PaneHeader
       level={1}
       focusKey={roomId}
-      title={t('info.title')}
+      title={t(`info.title.${titleKind}`)}
       isTitleHidden={isSide}
       navigation={
         isSide ? undefined : (
@@ -197,29 +229,17 @@ export function InfoPanel({
         <>
           {/* Who may change the room finds it at once, not under its tabs */}
           {/* A direct message keeps the name and picture of the other person */}
-          {permissions?.canEditSettings &&
-          view?.info &&
-          listedRoom?.kind !== 'direct' ? (
-            <IconAction
-              label={t('info.edit')}
+          {permissions?.canEditSettings && view?.info && !isDirect ? (
+            <Button
+              size="small"
               data-testid="info-edit"
               onClick={() => {
                 setIsEditing(true)
               }}
             >
-              <Icon icon={Pen} />
-            </IconAction>
+              {t('info.edit')}
+            </Button>
           ) : null}
-          <IconAction
-            label={t('info.more')}
-            data-testid="info-more"
-            aria-haspopup="menu"
-            onClick={event => {
-              setMoreMenu(event.currentTarget)
-            }}
-          >
-            <Icon icon={MoreVert} />
-          </IconAction>
           {isSide ? (
             <IconAction
               label={t('info.hide')}
@@ -251,13 +271,31 @@ export function InfoPanel({
       </DetailPage>
     )
   }
-  const isMuted = info.notificationLevel !== 'all'
   // Between two people, no list of the two (D161)
-  const tabs =
-    listedRoom?.kind === 'direct'
-      ? INFO_TABS.filter(each => each !== 'members')
-      : INFO_TABS
+  const tabs = isDirect
+    ? INFO_TABS.filter(each => each !== 'members')
+    : INFO_TABS
   const shownTab = tabs.includes(tab) ? tab : 'media'
+  // The GIFs of a room that has them off (D146) are not counted either
+  const counts: Partial<Record<InfoTab, number>> = {
+    members: info.memberCount,
+    ...(shared
+      ? {
+          media: shared.media.filter(
+            item => !gifsOff || !isGif(item.attachment)
+          ).length,
+          links: shared.links.length,
+          files: shared.files.length
+        }
+      : {})
+  }
+  const leaveRow = (
+    <RoomSettings
+      info={info}
+      isDirect={isDirect}
+      isOpenToAll={listedRoom?.isOpenToAll === true}
+    />
+  )
 
   return (
     <DetailPage data-testid="info-panel" header={header} isInScroller={isSide}>
@@ -274,8 +312,14 @@ export function InfoPanel({
             <Typography variant="h4" component="h2">
               {info.name}
             </Typography>
-            {/* Between two people, no count: it is a direct message */}
-            {listedRoom?.kind === 'direct' ? null : (
+            {/* Between two people, when they were last active; else the count */}
+            {isDirect ? (
+              lastActive ? (
+                <Typography variant="body1" color="text.secondary">
+                  {lastActive}
+                </Typography>
+              ) : null
+            ) : (
               <Typography variant="body1" color="text.secondary">
                 {t('info.members', { smart_count: info.memberCount })}
               </Typography>
@@ -284,15 +328,34 @@ export function InfoPanel({
         </Stack>
         <PanelTiles>
           <PanelTile
-            data-testid="notifications"
-            icon={<Icon icon={isMuted ? NotificationsOff : Bell} />}
-            label={t(isMuted ? 'info.unmute' : 'info.mute')}
-            isActive={isMuted}
-            disabled={setLevel.isPending}
-            hasMenu
-            onClick={setLevelMenu}
+            data-testid="info-message"
+            icon={<Icon icon={Chat} />}
+            label={t('info.message')}
+            onClick={() => {
+              onClose()
+              focusLater('[data-testid="composer-input"]')
+            }}
           />
+          {/* The assistant takes no call; the header of the room opens the
+              screen before it, `?call=start` asks for it (D91) */}
+          {assistant.isRoom(info.roomId) ? null : (
+            <PanelTile
+              data-testid="info-video"
+              icon={<Icon icon={Videocam} />}
+              label={t('info.video')}
+              onClick={() => {
+                setSearchParams(
+                  params => {
+                    params.set('call', 'start')
+                    return params
+                  },
+                  { replace: true }
+                )
+              }}
+            />
+          )}
           <PanelTile
+            data-testid="info-search"
             icon={<Icon icon={Magnifier} />}
             label={t('info.search')}
             isActive={isSearching}
@@ -300,66 +363,96 @@ export function InfoPanel({
               setIsSearching(open => !open)
             }}
           />
-          {/* The page of the room for people without an account (D112) */}
-          {publicLink.link ? (
-            <PanelTile
-              data-testid="info-public-link"
-              icon={<Icon icon={publicLink.isCopied ? Check : Link} />}
-              label={
-                publicLink.isCopied ? t('info.copied') : t('info.publicLink')
-              }
-              onClick={publicLink.copy}
-            />
-          ) : null}
+          <PanelTile
+            data-testid="info-more"
+            icon={<Icon icon={MoreVert} />}
+            label={t('info.moreTile')}
+            hasMenu
+            onClick={setMoreMenu}
+          />
         </PanelTiles>
         {isSearching ? (
           <Stack paddingX={2}>
             <RoomSearch roomId={roomId} onShown={onClose} />
           </Stack>
         ) : null}
-        <PanelCard
-          sections={[
-            {
-              title: t('info.description'),
-              // An empty topic says so, as an absent one
-              // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
-              content: info.description || t('info.noDescription')
-            },
-            ...(info.shareAlias
-              ? [
-                  {
-                    title: t('info.shareLink'),
-                    content: info.shareAlias,
-                    action: (
-                      <IconAction
-                        size="small"
-                        label={isCopied ? t('info.copied') : t('info.copy')}
-                        onClick={() => {
-                          void copy(info.shareAlias ?? '')
-                        }}
-                      >
-                        {/* A new element at each change: the icon pops in */}
-                        <Arriving
-                          key={String(isCopied)}
-                          isInline
-                          from="scale(0.9)"
-                          ms={150}
-                          data-testid={isCopied ? 'link-copied' : 'link-copy'}
+        {isDirect && contact ? (
+          <>
+            <ContactCard userId={contact.userId}>
+              {leaveRow}
+              <BlockAction
+                data-testid="block-user"
+                userId={contact.userId}
+                name={info.name}
+                onFailed={setBlockProblem}
+              />
+            </ContactCard>
+            {blockProblem ? (
+              <Stack paddingX={2}>
+                <Alert
+                  severity="error"
+                  role="alert"
+                  onClose={() => {
+                    setBlockProblem(null)
+                  }}
+                >
+                  {blockProblem}
+                </Alert>
+              </Stack>
+            ) : null}
+          </>
+        ) : (
+          <PanelCard
+            sections={[
+              {
+                title: t('info.description'),
+                content: (
+                  <ClampedText
+                    // An empty topic says so, as an absent one
+                    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
+                    text={info.description || t('info.noDescription')}
+                    readMoreLabel={t('info.readMore')}
+                  />
+                )
+              },
+              ...(info.shareAlias
+                ? [
+                    {
+                      title: t('info.shareLink'),
+                      content: info.shareAlias,
+                      action: (
+                        <IconAction
+                          size="small"
+                          label={isCopied ? t('info.copied') : t('info.copy')}
+                          onClick={() => {
+                            void copy(info.shareAlias ?? '')
+                          }}
                         >
-                          <Icon icon={isCopied ? Check : Copy} />
-                        </Arriving>
-                      </IconAction>
-                    )
-                  }
-                ]
-              : []),
-            ...(suggestionsSection ? [suggestionsSection] : []),
-            ...(gifsSection ? [gifsSection] : []),
-            ...(publicPageSection ? [publicPageSection] : [])
-          ]}
-        />
+                          {/* A new element at each change: the icon pops in */}
+                          <Arriving
+                            key={String(isCopied)}
+                            isInline
+                            from="scale(0.9)"
+                            ms={150}
+                            data-testid={isCopied ? 'link-copied' : 'link-copy'}
+                          >
+                            <Icon icon={isCopied ? Check : Copy} />
+                          </Arriving>
+                        </IconAction>
+                      )
+                    }
+                  ]
+                : []),
+              ...(suggestionsSection ? [suggestionsSection] : []),
+              ...(gifsSection ? [gifsSection] : []),
+              ...(publicPageSection ? [publicPageSection] : [])
+            ]}
+          >
+            {leaveRow}
+          </PanelCard>
+        )}
+        <PinnedMessages roomId={roomId} onShown={onClose} />
       </DetailHero>
-      <PinnedMessages roomId={roomId} onShown={onClose} />
       {isSpace ? <SpaceChannels spaceId={roomId} /> : null}
       <Tabs
         value={shownTab}
@@ -379,7 +472,14 @@ export function InfoPanel({
           <Tab
             key={each}
             value={each}
-            label={t(each === 'members' ? 'info.membersTab' : `info.${each}`)}
+            label={
+              <>
+                {t(each === 'members' ? 'info.membersTab' : `info.${each}`)}
+                {counts[each] === undefined ? null : (
+                  <CountBadge count={counts[each]} />
+                )}
+              </>
+            }
             id={`info-tab-${each}`}
             data-testid={`info-tab-${each}`}
             aria-controls="info-tab-panel"
@@ -402,13 +502,6 @@ export function InfoPanel({
         )}
       </div>
       <PageSettings roomId={roomId} />
-      {/* A direct message is never left (D109) */}
-      {listedRoom?.kind === 'direct' ? null : (
-        <RoomSettings
-          info={info}
-          isOpenToAll={listedRoom?.isOpenToAll === true}
-        />
-      )}
       {isEditing ? (
         <EditRoomDialog
           info={info}
@@ -420,22 +513,28 @@ export function InfoPanel({
       {/* « Copied », said: the name of the button changes unheard */}
       <LiveStatus text={isCopied ? t('info.copied') : ''} />
       <Menu
-        anchorEl={levelMenu}
-        open={levelMenu !== null}
+        anchorEl={moreMenu}
+        open={moreMenu !== null}
         onClose={() => {
-          setLevelMenu(null)
+          setMoreMenu(null)
         }}
       >
+        <Stack paddingX={2} paddingY={0.5}>
+          <Typography variant="caption" color="text.secondary">
+            {t('info.notifications')}
+          </Typography>
+        </Stack>
         {NOTIFICATION_LEVELS.map(level => (
           <MenuItem
             key={level}
             data-testid={`level-${level}`}
+            disabled={setLevel.isPending}
             // One choice of three: said checked, not only drawn selected
             role="menuitemradio"
             aria-checked={level === info.notificationLevel}
             selected={level === info.notificationLevel}
             onClick={() => {
-              setLevelMenu(null)
+              setMoreMenu(null)
               setLevel.mutate(level)
             }}
           >
@@ -448,14 +547,7 @@ export function InfoPanel({
             />
           </MenuItem>
         ))}
-      </Menu>
-      <Menu
-        anchorEl={moreMenu}
-        open={moreMenu !== null}
-        onClose={() => {
-          setMoreMenu(null)
-        }}
-      >
+        <Divider />
         <MenuItem
           data-testid="jump-to-date"
           onClick={() => {
@@ -489,6 +581,25 @@ export function InfoPanel({
           </ListItemIcon>
           <ListItemText primary={t('info.shareLink')} />
         </MenuItem>
+        {/* The page of the room for people without an account (D112) */}
+        {publicLink.link ? (
+          <MenuItem
+            data-testid="info-public-link"
+            onClick={() => {
+              setMoreMenu(null)
+              publicLink.copy()
+            }}
+          >
+            <ListItemIcon>
+              <Icon icon={Link} />
+            </ListItemIcon>
+            <ListItemText
+              primary={
+                publicLink.isCopied ? t('info.copied') : t('info.publicLink')
+              }
+            />
+          </MenuItem>
+        ) : null}
         {canInviteAssistant ? (
           <MenuItem
             data-testid="invite-assistant"

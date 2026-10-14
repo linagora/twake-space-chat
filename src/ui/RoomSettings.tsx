@@ -1,22 +1,28 @@
 import { useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
-import { Alert, Button } from '@linagora/twake-mui'
+import { Icon, Logout } from '@linagora/twake-icons'
+import { Alert } from '@linagora/twake-mui'
 
 import { type RoomInfo } from '@/domain/message'
-import { Stack } from '@/ds/Stack/Stack'
+import { PanelAction } from '@/ds/PanelCard/PanelCard'
 
 import { ConfirmDialog } from './ConfirmDialog'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { useI18n } from './useI18n'
 
-/** Leaving the room; its name, topic and picture are in `EditRoomDialog`. */
+/**
+ * « Leave group » / « Leave chat », a red row at the end of the card of the
+ * info (D188); its name, topic and picture are in `EditRoomDialog`.
+ */
 export function RoomSettings({
   info,
+  isDirect,
   isOpenToAll
 }: {
   info: RoomInfo
+  isDirect: boolean
   /** Anyone may join it again (the join rule is `public`). */
   isOpenToAll: boolean
 }): ReactElement {
@@ -34,23 +40,21 @@ export function RoomSettings({
   }
 
   return (
-    <Stack data-testid="room-settings">
+    <div data-testid="room-settings">
       {problem ? (
         <Alert severity="error" role="alert">
           {problem}
         </Alert>
       ) : null}
-      <Stack paddingX={2} paddingY={1}>
-        <Button
-          color="error"
-          data-testid="leave-room"
-          onClick={() => {
-            setIsLeaving(true)
-          }}
-        >
-          {t('settings.leave')}
-        </Button>
-      </Stack>
+      <PanelAction
+        isDanger
+        data-testid="leave-room"
+        icon={<Icon icon={Logout} />}
+        label={t(isDirect ? 'settings.leaveChat' : 'settings.leaveGroup')}
+        onClick={() => {
+          setIsLeaving(true)
+        }}
+      />
       <ConfirmDialog
         open={isLeaving}
         title={t('settings.leaveTitle', { name: info.name })}
@@ -74,6 +78,6 @@ export function RoomSettings({
           })
         }}
       />
-    </Stack>
+    </div>
   )
 }

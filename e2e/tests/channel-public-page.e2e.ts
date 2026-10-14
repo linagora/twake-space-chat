@@ -59,9 +59,11 @@ test('the owner turns the public page on and off: the link follows the switch', 
     .toEqual({
       enabled: true
     })
+  await screen.getByTestId('info-more').click()
   await expect(screen.getByTestId('info-public-link')).toBeVisible({
     timeout: 30_000
   })
+  await browser.keyboard.press('Escape')
   await expectNoAxeViolations(browser)
 
   // Off again: the link goes

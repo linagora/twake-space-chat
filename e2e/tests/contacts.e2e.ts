@@ -72,10 +72,13 @@ test('a user adds a person to the contacts from their profile, then removes them
     .click()
   const panel = screen.getByTestId('profile-panel')
   await expect(panel).toContainText(strangerId)
-  await panel.getByTestId('profile-contact').click()
-  await expect(panel.getByTestId('profile-contact')).toHaveText(
+  await panel.getByTestId('profile-more').click()
+  await screen.getByTestId('profile-contact').click()
+  await panel.getByTestId('profile-more').click()
+  await expect(screen.getByTestId('profile-contact')).toHaveText(
     'Remove from contacts'
   )
+  await fixtures.browser.keyboard.press('Escape')
 
   // The address book at ToM has them now
   await screen.getByTestId('nav-contacts').click()
@@ -92,10 +95,13 @@ test('a user adds a person to the contacts from their profile, then removes them
     .getByTestId('message-author')
     .first()
     .click()
+  await screen.getByTestId('profile-more').click()
   await screen.getByTestId('profile-contact').click()
+  await screen.getByTestId('profile-more').click()
   await expect(screen.getByTestId('profile-contact')).toHaveText(
     'Add to contacts'
   )
+  await fixtures.browser.keyboard.press('Escape')
 })
 
 test('the invitations a user sent are listed with their status', async fixtures => {

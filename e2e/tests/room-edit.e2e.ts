@@ -82,7 +82,7 @@ test('a member without the right to change a room sees no pen in its info', asyn
   await expect(screen.getByTestId('info-edit')).toHaveCount(0)
 })
 
-test('a direct message has no pen and cannot be left', async fixtures => {
+test('a direct message has no pen and is left from its card', async fixtures => {
   const { screen } = fixtures
   const name = `Direct no leave ${String(Date.now())}`
   await aliceMarksDirectWithBob(await createRoom(name, 'Hello Alice'))
@@ -92,7 +92,7 @@ test('a direct message has no pen and cannot be left', async fixtures => {
 
   await expect(screen.getByTestId('info-more')).toBeVisible()
   await expect(screen.getByTestId('info-edit')).toHaveCount(0)
-  await expect(screen.getByTestId('leave-room')).toHaveCount(0)
+  await expect(screen.getByTestId('leave-room')).toHaveText('Leave chat')
 
   // Nor among the rooms selected in the list
   await screen.getByRole('button', { name: `Options of ${name}` }).click()

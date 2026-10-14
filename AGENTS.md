@@ -15,8 +15,10 @@ messages on the right) (hover: Forward and « … »; the menu of the « … » 
 info of the room, opened by its header in place of the conversation
 (the header has a « … » menu of the room or of the person, with Delete chat, which
 hides the history for the user alone in the account data
-`app.twake.chat.deleted_chats`, and Block user, D186; DECISION.md D75: avatar, name, member count, Mute / Search (no Message, D121; D162),
-description, a pen to change picture, name and description (D104; never for a direct message, D109), share link with copy (never the alias of the bridge of Space, D162), Members / Media / Links / Files tabs, no Members in a direct message, D161). Light and dark
+`app.twake.chat.deleted_chats`, and Block user, D186; DECISION.md D75, on the « Contact info » template, D188: header with back arrow, title and
+« Edit »; avatar, name, member count or last activity, tiles Message / Video / Search /
+More (notification levels, date, links, report; reverses D121; D162),
+description, « Edit » to change picture, name and description (D104; never for a direct message), share link with copy (never the alias of the bridge of Space, D162), Members / Media / Links / Files tabs, no Members in a direct message, D161; its card has the Matrix id, phone and e-mail with copy, « Leave chat » and « Block user », which reverses D109 on leaving). Light and dark
 themes. Around them, Chat always draws its own frame, whatever
 `TWAKE_SPACE_URL` says (DECISION.md D29): the app bar (logo; help, Twake
 apps, account menu) and the bottom bar under the list (Contacts, Chat, Activity, Settings, with

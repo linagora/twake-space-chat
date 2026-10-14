@@ -1199,25 +1199,25 @@ test('a user opens the profile of an author, mentions them and writes to them', 
       return null
     }
   })
-  await panel.getByTestId('profile-email').click()
+  await panel.getByTestId('profile-more').click()
+  await screen.getByTestId('profile-email').click()
   expect(
     await fixtures.browser.evaluate(() => document.body.dataset.opened)
   ).toMatch(/mailto(:|%3A)bob(@|%40)twake\.test/)
 
   // Opens the direct conversation with bob (reused when there is one)
   await panel.getByTestId('profile-message').click()
-  await expect(
-    screen.getByRole('heading', { level: 1, name: 'bob' })
-  ).toBeVisible({ timeout: 30_000 })
-  await expect(screen.getByTestId('profile-panel')).toHaveCount(0)
-
-  // In that direct conversation, his profile offers no « Send a message »
-  const directUrl = (await fixtures.browser.url()).split('?')[0]
-  await fixtures.browser.goto(`${directUrl}?user=%40bob%3Alocalhost`)
-  await expect(screen.getByTestId('profile-email')).toBeVisible({
+  await expect(screen.getByTestId('profile-panel')).toHaveCount(0, {
     timeout: 30_000
   })
-  await expect(screen.getByTestId('profile-message')).toHaveCount(0)
+
+  // In that direct conversation, his profile still has its tiles
+  const directUrl = (await fixtures.browser.url()).split('?')[0]
+  await fixtures.browser.goto(`${directUrl}?user=%40bob%3Alocalhost`)
+  await expect(screen.getByTestId('profile-more')).toBeVisible({
+    timeout: 30_000
+  })
+  await expect(screen.getByTestId('profile-video')).toBeVisible()
 })
 
 test('the profile of a person shows the e-mail they shared since it was last opened', async fixtures => {
@@ -1231,11 +1231,18 @@ test('the profile of a person shows the e-mail they shared since it was last ope
   await open.first().click()
   const panel = screen.getByTestId('profile-panel')
   await expect(panel).toContainText('@bob:localhost')
-  await expect(panel.getByTestId('profile-email')).toHaveCount(0)
+  await panel.getByTestId('profile-more').click()
+  await expect(screen.getByTestId('profile-email')).toHaveCount(0)
+  await fixtures.browser.keyboard.press('Escape')
 
   await bobShowsHisEmail()
   await panel.getByRole('button', { name: 'Close' }).click()
   await open.first().click()
+  // The card shows it once ToM answers; « More » then offers to write
+  await expect(screen.getByTestId('copy-email')).toBeVisible({
+    timeout: 30_000
+  })
+  await screen.getByTestId('profile-more').click()
   await expect(screen.getByTestId('profile-email')).toBeVisible({
     timeout: 30_000
   })
@@ -1452,21 +1459,25 @@ test('a user chooses what a room and the account tell them', async fixtures => {
   await openRoom(fixtures, `Quiet ${stamp}`)
   await showRoomInfo(fixtures)
 
-  // Sound and Search in a row; no Message tile: the conversation is a
-  // press away (D121)
-  await expect(screen.getByTestId('notifications')).toHaveText('Mute')
-  await expect(screen.getByTestId('info-message')).toHaveCount(0)
-  // Two tiles share the row: no empty third column
-  const tile = await screen.getByTestId('notifications').boundingBox()
+  // Message, Video, Search and More share the row (D188)
+  await expect(screen.getByTestId('info-message')).toHaveText('Message')
+  await expect(screen.getByTestId('info-video')).toHaveText('Video')
+  await expect(screen.getByTestId('info-search')).toHaveText('Search')
+  await expect(screen.getByTestId('info-more')).toHaveText('More')
+  const tile = await screen.getByTestId('info-more').boundingBox()
   const panel = await screen.getByTestId('info-panel').boundingBox()
-  expect(tile?.width ?? 0).toBeGreaterThan((panel?.width ?? 0) * 0.4)
+  expect(tile?.width ?? 0).toBeGreaterThan((panel?.width ?? 0) * 0.15)
 
-  await screen.getByTestId('notifications').click()
+  // The notification levels are in « More »
+  await screen.getByTestId('info-more').click()
   await screen.getByTestId('level-mentions').click()
-  // The tile says what a press does, as the mockup: « Mute », « Unmute »
-  await expect(screen.getByTestId('notifications')).toContainText('Unmute', {
-    timeout: 30_000
-  })
+  await screen.getByTestId('info-more').click()
+  await expect(screen.getByTestId('level-mentions')).toHaveAttribute(
+    'aria-checked',
+    'true',
+    { timeout: 30_000 }
+  )
+  await fixtures.browser.keyboard.press('Escape')
 
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-notifications').click()

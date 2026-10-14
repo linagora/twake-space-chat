@@ -253,7 +253,12 @@
     "bannedReason": "Lý do: %{reason}"
   },
   "info": {
-    "title": "Thông tin phòng",
+    "title": {
+      "contact": "Thông tin liên hệ",
+      "group": "Thông tin nhóm",
+      "channel": "Thông tin kênh",
+      "space": "Thông tin không gian"
+    },
     "members": "%{smart_count} thành viên",
     "search": "Tìm kiếm",
     "publicLink": "Liên kết công khai",
@@ -322,7 +327,12 @@
     "reportText": "Quản trị viên máy chủ của bạn nhận được phòng và lý do của bạn.",
     "reported": "Đã báo cáo phòng",
     "edit": "Chỉnh sửa",
-    "save": "Lưu"
+    "save": "Lưu",
+    "message": "Nhắn tin",
+    "video": "Video",
+    "moreTile": "Thêm",
+    "notifications": "Thông báo",
+    "readMore": "Xem thêm"
   },
   "security": {
     "banner": "Thiết bị này chưa được xác minh: một số tin nhắn không đọc được.",
@@ -466,6 +476,8 @@
     "contactSupport": "Liên hệ hỗ trợ",
     "contactSupportFailed": "Không thể liên hệ hỗ trợ. Hãy thử lại.",
     "leaveTextOpen": "Bạn có thể tham gia lại bất cứ lúc nào: phòng mở cho mọi người.",
+    "leaveChat": "Rời cuộc trò chuyện",
+    "leaveGroup": "Rời nhóm",
     "leaveTextLast": "Bạn là thành viên cuối cùng: sẽ không ai có thể tham gia lại phòng này."
   },
   "space": {
@@ -533,9 +545,9 @@
     "identityChanged": "Danh tính của %{name} đã thay đổi. Hãy chấp nhận nếu bạn đã biết trước, hoặc xác minh lại người này.",
     "show": "Xem",
     "bot": "Bot",
-    "ignore": "Bỏ qua",
-    "unignore": "Ngừng bỏ qua",
-    "ignoreTitle": "Bỏ qua %{name}?",
+    "ignore": "Chặn người dùng",
+    "unignore": "Bỏ chặn người dùng",
+    "ignoreTitle": "Chặn %{name}?",
     "ignoreText": "Bạn sẽ không còn thấy tin nhắn của họ trong mọi cuộc trò chuyện. Có thể hoàn tác từ hồ sơ của họ.",
     "mailWindow": "Twake Mail, thư mới",
     "mailUnavailable": "Không thể mở Twake Mail tại đây.",
@@ -543,7 +555,8 @@
     "mailSent": "Đã gửi email",
     "mailDraft": "Đã lưu email vào thư nháp Twake Mail",
     "addContact": "Thêm vào danh bạ",
-    "removeContact": "Xóa khỏi danh bạ"
+    "removeContact": "Xóa khỏi danh bạ",
+    "username": "Tên người dùng"
   },
   "devices": {
     "title": "Bảo mật và thiết bị",

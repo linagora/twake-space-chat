@@ -107,3 +107,20 @@ test('a direct message with someone outside the contacts offers to add them', as
     'Remove from contacts'
   )
 })
+
+test('« Medias » of the header menu opens the info on its Media tab (D188)', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Medias ${stamp}`
+  await createRoom(name, `Hello ${stamp}`)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  await screen.getByTestId('header-more').click()
+  await screen.getByTestId('menu-medias').click()
+  // A group opens on Members otherwise: here on Media
+  await expect(screen.getByTestId('info-tab-media')).toHaveAttribute(
+    'aria-selected',
+    'true'
+  )
+})
