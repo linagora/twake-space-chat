@@ -24,7 +24,7 @@ import { useGifsOff } from './RoomGifsSection'
 import { RoomImageViewer } from './RoomImageViewer'
 import { useChatApp } from './chatAppContext'
 import { downloadAttachment } from './downloadAttachment'
-import { formatShortDate } from './format'
+import { formatFileSize, formatShortDate } from './format'
 import { sharedContentQuery } from './queries'
 import { useAttachmentPreview } from './useAttachmentPreview'
 import { useI18n } from './useI18n'
@@ -93,7 +93,7 @@ export function SharedContent({
   /** A message opened: the info gives way to the conversation. */
   onShown: () => void
 }): ReactElement {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const { app, accountKey } = useChatApp()
   const [, setSearchParams] = useSearchParams()
   const { data } = useQuery(sharedContentQuery(app, accountKey, roomId))
@@ -182,7 +182,13 @@ export function SharedContent({
             </ListItemIcon>
             <ListItemText
               primary={item.attachment.name}
-              secondary={`${item.senderName} · ${formatShortDate(item.sentAt)}`}
+              secondary={[
+                item.senderName,
+                ...(item.attachment.size === null
+                  ? []
+                  : [formatFileSize(item.attachment.size, lang)]),
+                formatShortDate(item.sentAt)
+              ].join(' · ')}
               slotProps={{ primary: { variant: 'body2', noWrap: true } }}
             />
           </ListItemButton>

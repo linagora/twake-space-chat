@@ -5,7 +5,12 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { signIn } from './flows'
-import { alicePublicRoom, bobKicksAlice, bobRoomAliceJoined } from './rooms'
+import {
+  alicePublicRoom,
+  bobKicksAlice,
+  bobRoomAliceJoined,
+  createRoomAlone
+} from './rooms'
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
@@ -43,7 +48,57 @@ test('a left room is in the archive, is rejoined, left again, then forgotten', a
   await openArchive()
   await expect(archived).toBeVisible({ timeout: 30_000 })
   await archived.getByTestId('archive-forget').click()
+  // Removed for good: asked first
+  await screen.getByRole('button', { name: 'Cancel' }).click()
+  await expect(archived).toBeVisible()
+  await archived.getByTestId('archive-forget').click()
+  await screen.getByTestId('confirm').click()
   await expect(archived).toHaveCount(0, { timeout: 30_000 })
+})
+
+test('the leave dialog of a public room says it can be joined again, a private one asks for an invitation', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const open = `Open leave ${stamp}`
+  const closed = `Closed leave ${stamp}`
+  await alicePublicRoom(open)
+  await createRoomAlone(closed, 'Hello')
+  await signIn(fixtures)
+  const leaveDialog = async (name: string): Promise<void> => {
+    await screen
+      .getByRole('button', { name: `Options of ${name}` })
+      .click({ timeout: 30_000 })
+    await screen.getByTestId('row-leave-room').click()
+  }
+
+  await leaveDialog(open)
+  await expect(screen.getByRole('dialog')).toContainText(
+    'You can join it again at any time',
+    { timeout: 30_000 }
+  )
+  await screen.getByRole('button', { name: 'Cancel' }).click()
+
+  await leaveDialog(closed)
+  await expect(screen.getByRole('dialog')).toContainText(
+    'You will need an invitation'
+  )
+  await screen.getByTestId('confirm').click()
+  await expect(
+    screen.getByTestId('room-row').filter({ hasText: closed })
+  ).toHaveCount(0, { timeout: 30_000 })
+
+  // A private room nobody is left in cannot be rejoined: it says why
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-archive').click()
+  const archived = screen
+    .getByTestId('archived-room')
+    .filter({ hasText: closed })
+  await expect(archived).toBeVisible({ timeout: 30_000 })
+  await archived.getByTestId('archive-rejoin').click()
+  await expect(screen.getByRole('alert')).toContainText(
+    'You need a new invitation to come back to this room.',
+    { timeout: 30_000 }
+  )
 })
 
 test('a room the owner removes the user from is in the archive', async fixtures => {

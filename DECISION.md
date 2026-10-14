@@ -3334,3 +3334,96 @@ Issue #248 asked for the thread in the right side panel, as the mockup
 « Threads v2 ». Kept as D3: during the hackathon a user asked for this
 window, because the thread took too much room in the panel. The window
 folds, stays open while the user moves to another room, and closes.
+
+## D174. Reactions, the emoji picker, the composer and the image viewer after the QA run (issues #357, #369, #370, #375, #376, #378, 2026-10-13)
+
+Found by the automated QA (label `ai-driven-qa`), each checked in the code.
+
+- **One emoji, one reaction** (#376): « 👍 » and « 👍️ » (with U+FE0F, as
+  the picker writes it) are the same reaction. The quick reactions hold it
+  once, the spelling used last; a reaction joins the chip already on the
+  message, under its key, so that one of another client aggregates.
+- **The picker starts with the emojis used lately** (#357), in the composer
+  as on a message; an emoji picked there or after « :sm » is remembered.
+- **A tooltip goes with its button** (#369): when the button it names is
+  hidden, the tip hides and takes no click. It stays hoverable otherwise
+  (WCAG 1.4.13). A guard: the stuck tip seen on 617cd59 no longer shows
+  since the menu of D171. Not taken: a tip that never takes the pointer,
+  which drops « hoverable ».
+- **A refused « /word » stays in the composer** (#370), to be corrected.
+- **« Jump to latest »** (#375) leaves when the bottom comes back in view
+  without a scroll (messages deleted, a window resized), never shows « 0 »,
+  and does not count a deleted message.
+- **The image viewer reads oldest first** (#378): « 1 of 5 » is the oldest
+  and → goes to the next newer one, from an album as from the Media tab.
+## D175. The room list and the drawing of a message after the QA run (issues #356, #359, #360, #361, #363, #364, #366, #367, #374, 2026-10-13)
+
+Found by the automated QA (label `ai-driven-qa`), each checked in the code.
+
+- **An ignored person counts for nothing in the room list** (#360): no
+  preview, no unread count, no mention, in the main timeline as in the
+  threads. The homeserver only filters what it sends after the ignore.
+- **The times of the rows follow the 12/24-hour setting** (#366), as the
+  timeline; Spotchat too.
+- **A code block previews its first line of code** (#367), never its fence.
+- **The « Broadcasts » filter hides the invitations** (#374): an invitation
+  carries no power levels, so the app cannot tell a room where only
+  moderators post.
+- **« /me waves » is an action** (#363): « * alice waves » in the bubble and
+  the notification, « alice waves » without an author in the row.
+- **A mention in a caption is a pill** (#356), as in a text message.
+- **A file shows its size** (#359), « name · 3 kB », in its chip and in the
+  Files tab; units of 1000.
+- **The notice of a call shows the time of its event** (#364), in the zone
+  and the clock of the reader (bubble, thread, row). The body sent keeps the
+  time of the caller, for the other clients (D105).
+- **A deleted message leaves the announcement** of the last message (#361).
+
+Kept as decided, not bugs: no « You: » in the row of a direct room (#372,
+D31), the `dd/mm/yy` of an empty broadcast (#371, D82), no link for an
+address without `http(s)://` or `www.` (#354: « file.txt » or « e.g » would
+become links).
+## D176. Bans, the archive, calls and roles after the QA run (issues #352, #353, #358, #362, #368, #377, 2026-10-13)
+
+Found by the automated QA (label `ai-driven-qa`), each checked in the code.
+
+- **A banned member is told so** (#353): « X banned you », with the reason
+  when the ban gives one, the name of the room in the header, and no
+  « Try to join ». The archive of the rooms left (D55) keeps who and why.
+- **The archive** (#352): « Rejoin » of a room nobody is left in says an
+  invitation is needed (Synapse answers 502 there, read as a closed room for
+  a join only); « Forget » asks first, as it cannot be undone. Leaving a
+  room open to anyone says it can be joined again at any time.
+- **Who cannot post starts no call** (#358): the call would send its
+  « Meeting started » message, refused. They still join a call going on.
+- **An empty room invites only who can write** (#377): « No message yet »
+  alone for a read-only member.
+- **« Add members » of a channel offers the members of its space** (#368)
+  before any letter is typed, those already in the channel left out.
+- **« Make owner » asks first** (#362). It is the grant of the highest role
+  (level 100), not the transfer of D95: the creator of a room v12 is told
+  they keep the upper hand, anyone else that only the new owner could undo
+  it.
+
+## D177. Asking to join from Spotchat, the SSO popup, and the frame after the QA run (issues #349, #350, #351, #373, 2026-10-13)
+
+Found by the automated QA (label `ai-driven-qa`), each checked in the code.
+
+- **Spotchat asks to join a room on approval** (#349, completes D90). Since
+  the Broadcasts left the rail (D109), no screen sent the knock, and
+  Spotchat sent a join the homeserver refuses. A room of the directory
+  whose join rule is `knock` reads « Ask to join »: picking it sends the
+  request and says an administrator has to approve it; Spotchat stays open.
+  « Ask to follow » of D90 is that entry: Spotchat does not tell a Broadcast
+  from a channel.
+- **`Cross-Origin-Opener-Policy: same-origin-allow-popups`** outside
+  `/embed/` (#350, updates D39). With `same-origin`, the browser cut the page
+  from the popup it opens on the homeserver to confirm a sensitive action
+  with the SSO: the popup read as closed at once, and signing another device
+  out always failed (the same for « Reset your identity »). The page is
+  still cut from any window that opens it. The dialog now reads « A device
+  signed out… », true for one device and for all the others.
+- **A reaction on the root of a thread shows once** in the Activity (#351):
+  the root is in the main timeline and in its thread, and was read twice.
+- **Inside Twake Space, the bubble of someone else has a line** (#373,
+  completes D158): it is the paper of the page, as its tiles and cards.

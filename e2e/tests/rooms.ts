@@ -133,6 +133,20 @@ export async function createPublicRoom(name: string): Promise<string> {
   ).room_id as string
 }
 
+/** A channel of alice in the directory that one joins on approval (knock). */
+export async function aliceKnockRoom(name: string): Promise<string> {
+  return (
+    await call('POST', '/_matrix/client/v3/createRoom', await login('alice'), {
+      name,
+      preset: 'public_chat',
+      visibility: 'public',
+      initial_state: [
+        { type: 'm.room.join_rules', content: { join_rule: 'knock' } }
+      ]
+    })
+  ).room_id as string
+}
+
 /** A public channel of bob that alice has joined: she may leave and rejoin it. */
 export async function alicePublicRoom(name: string): Promise<string> {
   const roomId = await createPublicRoom(name)
@@ -448,8 +462,12 @@ export async function bobReadsStatusOf(userId: string): Promise<string> {
 }
 
 /** Bob writes in the room; the id of his message. */
-export async function bobSays(roomId: string, text: string): Promise<string> {
-  return send(await login('bob'), roomId, text)
+export async function bobSays(
+  roomId: string,
+  text: string,
+  threadId?: string
+): Promise<string> {
+  return send(await login('bob'), roomId, text, threadId)
 }
 
 /** Alice writes in the room; the id of her message. */
@@ -912,6 +930,50 @@ export async function bobKicksAlice(roomId: string): Promise<void> {
     await login('bob'),
     { user_id: '@alice:localhost' }
   )
+}
+
+/** Bob, who owns the room, bans Alice from it, with a reason. */
+export async function bobBansAlice(
+  roomId: string,
+  reason: string
+): Promise<void> {
+  await call(
+    'POST',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/ban`,
+    await login('bob'),
+    { user_id: '@alice:localhost', reason }
+  )
+}
+
+/**
+ * A room of Bob that Alice joined as a read-only member (below the level
+ * that posts), with nothing said in it unless `said` is given.
+ */
+export async function bobRoomAliceReadOnly(
+  name: string,
+  said?: string
+): Promise<string> {
+  const alice = await login('alice')
+  const bob = await login('bob')
+  const roomId = (
+    await call('POST', '/_matrix/client/v3/createRoom', bob, {
+      name,
+      preset: 'public_chat',
+      power_level_content_override: {
+        users: { '@alice:localhost': -1 },
+        // As the app creates rooms: everyone may join a call
+        events: { 'org.matrix.msc3401.call.member': 0 }
+      }
+    })
+  ).room_id as string
+  await call(
+    'POST',
+    `/_matrix/client/v3/join/${encodeURIComponent(roomId)}`,
+    alice,
+    {}
+  )
+  if (said) await bobSays(roomId, said)
+  return roomId
 }
 
 /** A broadcast room of Bob (only moderators post) that Alice joined. */

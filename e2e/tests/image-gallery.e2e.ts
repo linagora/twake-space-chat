@@ -28,27 +28,29 @@ test('a user steps through the images of a room in the viewer, from the timeline
     ).toBeVisible({ timeout: 30_000 })
   }
 
-  // From the timeline: the latest first, the older one to the left
+  // From the timeline: the oldest is 1, the older one to the left
   await screen.getByTestId('image-preview').last().click()
   const viewer = screen.getByTestId('image-viewer')
   await expect(viewer.getByRole('img', { name: 'Second photo' })).toBeVisible()
-  await expect(viewer).toContainText('1 of 2')
+  await expect(viewer).toContainText('2 of 2')
   await expect(viewer.getByLabel('Next image')).toBeDisabled()
   await expectNoAxeViolations(browser)
   await viewer.getByLabel('Previous image').click()
-  await expect(viewer).toContainText('2 of 2')
+  await expect(viewer).toContainText('1 of 2')
   await expect(viewer.getByLabel('Previous image')).toBeDisabled()
   await browser.keyboard.press('ArrowRight')
-  await expect(viewer).toContainText('1 of 2')
-  await browser.keyboard.press('ArrowLeft')
   await expect(viewer).toContainText('2 of 2')
+  await browser.keyboard.press('ArrowLeft')
+  await expect(viewer).toContainText('1 of 2')
   await viewer.getByLabel('Close').click()
   await expect(viewer).toBeHidden()
 
-  // From the Media tab of the info
+  // From the Media tab of the info (the newest first): ← goes to the older
   await showRoomInfo(fixtures)
   await screen.getByTestId('info-tab-media').click()
   await screen.getByTestId('shared-media').getByRole('button').first().click()
+  await expect(screen.getByTestId('image-viewer')).toContainText('2 of 2')
+  await browser.keyboard.press('ArrowLeft')
   await expect(screen.getByTestId('image-viewer')).toContainText('1 of 2')
   await screen.getByTestId('image-viewer').getByLabel('Close').click()
 })

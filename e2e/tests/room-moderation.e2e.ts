@@ -5,7 +5,13 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, showRoomInfo, signIn } from './flows'
-import { bobKicksAlice, bobRoomAliceJoined, createRoom } from './rooms'
+import {
+  bobBansAlice,
+  bobKicksAlice,
+  bobRoomAliceJoined,
+  bobRoomAliceReadOnly,
+  createRoom
+} from './rooms'
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
@@ -159,4 +165,69 @@ test('the info of a room the user was removed from says so', async fixtures => {
 
   await expect(panel).toContainText('you are not in it', { timeout: 30_000 })
   await expect(panel.getByTestId('info-tab-members')).toHaveCount(0)
+})
+
+test('a member banned while the room is open is told so, and not offered to join', async fixtures => {
+  const { screen } = fixtures
+  const name = `Banned ${String(Date.now())}`
+  const roomId = await bobRoomAliceJoined(name)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await expect(screen.getByTestId('composer-input')).toBeVisible({
+    timeout: 30_000
+  })
+
+  await bobBansAlice(roomId, 'Off topic')
+
+  const banned = screen.getByTestId('room-banned')
+  await expect(banned).toContainText('banned you from this room', {
+    timeout: 30_000
+  })
+  await expect(banned).toContainText('Reason: Off topic')
+  // The name of the room, not a wait; nothing to join
+  await expect(screen.getByRole('heading', { name })).toBeVisible()
+  await expect(screen.getByTestId('room-unavailable')).toHaveCount(0)
+  await expect(screen.getByRole('button', { name: 'Try to join' })).toHaveCount(
+    0
+  )
+})
+
+test('an empty room does not invite a read-only member to write', async fixtures => {
+  const { screen } = fixtures
+  const name = `Read only empty ${String(Date.now())}`
+  await bobRoomAliceReadOnly(name)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  await expect(screen.getByTestId('cannot-post')).toBeVisible({
+    timeout: 30_000
+  })
+  const empty = screen.getByTestId('empty-conversation')
+  await expect(empty).toContainText('No message yet')
+  await expect(empty).not.toContainText('Send a message')
+  await expect(screen.getByTestId('composer-input')).toHaveCount(0)
+})
+
+test('« Make owner » asks first, and says what it does in the room', async fixtures => {
+  const { screen } = fixtures
+  const name = `Make owner ${String(Date.now())}`
+  await createRoom(name, 'Hello', [], { roomVersion: '12' })
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await showRoomInfo(fixtures)
+
+  const panel = screen.getByTestId('info-panel')
+  const bob = panel.getByTestId('member').filter({ hasText: '@bob:localhost' })
+  await bob.getByTestId('member-menu').click()
+  await screen.getByTestId('member-make-admin').click()
+  // Alice created the room (v12): she keeps the upper hand
+  const dialog = screen.getByRole('dialog')
+  await expect(dialog).toContainText('you keep the upper hand')
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(bob).not.toContainText('Owner')
+
+  await bob.getByTestId('member-menu').click()
+  await screen.getByTestId('member-make-admin').click()
+  await screen.getByTestId('confirm').click()
+  await expect(bob).toContainText('Owner', { timeout: 30_000 })
 })

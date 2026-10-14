@@ -153,3 +153,16 @@ test('the preview of a row is one line: the author, then the start of the first 
     }, name)
   ).toEqual({ author: true, lines: 1, bold: true, code: '/start' })
 })
+
+test('the preview of a code block is its first line of code, not an empty line', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Fenced ${stamp}`
+  await createRoom(name, `\`\`\`\nalpha ${stamp}\nbeta\n\`\`\``)
+  await signIn(fixtures)
+
+  const row = screen.getByTestId('room-row').filter({ hasText: name })
+  await expect(row.getByTestId('room-preview')).toHaveText(`alpha ${stamp}`, {
+    timeout: 30_000
+  })
+})

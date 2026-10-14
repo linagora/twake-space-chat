@@ -12,7 +12,14 @@ import { describeError } from './describeError'
 import { useI18n } from './useI18n'
 
 /** Leaving the room; its name, topic and picture are in `EditRoomDialog`. */
-export function RoomSettings({ info }: { info: RoomInfo }): ReactElement {
+export function RoomSettings({
+  info,
+  isOpenToAll
+}: {
+  info: RoomInfo
+  /** Anyone may join it again (the join rule is `public`). */
+  isOpenToAll: boolean
+}): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()
   const navigate = useNavigate()
@@ -47,7 +54,7 @@ export function RoomSettings({ info }: { info: RoomInfo }): ReactElement {
       <ConfirmDialog
         open={isLeaving}
         title={t('settings.leaveTitle', { name: info.name })}
-        text={t('settings.leaveText')}
+        text={t(isOpenToAll ? 'settings.leaveTextOpen' : 'settings.leaveText')}
         confirmLabel={t('settings.leave')}
         onClose={() => {
           setIsLeaving(false)

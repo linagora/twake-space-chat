@@ -1,5 +1,6 @@
 import {
   formatAge,
+  formatFileSize,
   formatDay,
   formatListTime,
   formatShortDate,
@@ -15,6 +16,15 @@ describe('formatTime', () => {
     const at = Date.UTC(2026, 9, 5, 14, 32)
     expect(formatTime(at, 'en', '24h')).toBe('14:32')
     expect(formatTime(at, 'fr', '12h')).toMatch(/02:32\s?PM/i)
+  })
+})
+
+describe('formatFileSize', () => {
+  it('gives bytes, kB, MB and GB, one decimal at most', () => {
+    expect(formatFileSize(800, 'en')).toBe('800 byte')
+    expect(formatFileSize(3000, 'en')).toBe('3 kB')
+    expect(formatFileSize(1_500_000, 'en')).toBe('1.5 MB')
+    expect(formatFileSize(2e9, 'en')).toBe('2 GB')
   })
 })
 
@@ -54,6 +64,9 @@ describe('formatDay', () => {
 describe('formatListTime', () => {
   it('gives the time today, the day this week, the date before, the year when it is another', () => {
     expect(formatListTime(at('2026-10-05T08:05:00'), NOW, 'en')).toMatch(/8:05/)
+    expect(formatListTime(at('2026-10-05T15:05:00'), NOW, 'en', '24h')).toBe(
+      '15:05'
+    )
     expect(formatListTime(at('2026-10-04T23:00:00'), NOW, 'en')).toBe('Sun')
     expect(formatListTime(at('2026-09-29T08:05:00'), NOW, 'fr')).toBe('mar.')
     expect(formatListTime(at('2026-09-28T08:05:00'), NOW, 'en')).toBe('Sep 28')

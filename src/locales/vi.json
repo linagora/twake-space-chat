@@ -242,7 +242,10 @@
       "present": "Trợ lý của %{name} đọc cuộc trò chuyện này để đề xuất hành động cho họ. Bất kỳ thành viên nào cũng có thể xóa nó.",
       "presentOwn": "Trợ lý của bạn đọc cuộc trò chuyện này để đề xuất hành động cho bạn. Bất kỳ thành viên nào cũng có thể xóa nó.",
       "remove": "Xóa"
-    }
+    },
+    "banned": "Bạn đã bị cấm khỏi phòng này.",
+    "bannedBy": "%{name} đã cấm bạn khỏi phòng này.",
+    "bannedReason": "Lý do: %{reason}"
   },
   "info": {
     "title": "Thông tin phòng",
@@ -422,7 +425,10 @@
     "transferOwnership": "Chuyển quyền sở hữu",
     "transferTitle": "Đặt %{name} làm chủ sở hữu?",
     "transferText": "Bạn sẽ thành người điều hành và %{name} thành chủ sở hữu. Bạn không thể tự hoàn tác: chỉ %{name} mới trả lại quyền sở hữu cho bạn.",
-    "transferConfirm": "Chuyển"
+    "transferConfirm": "Chuyển",
+    "makeOwnerTitle": "Đặt %{name} làm chủ sở hữu?",
+    "makeOwnerText": "%{name} sẽ quản lý được phòng này và các thành viên. Là người tạo phòng, bạn vẫn có quyền cao hơn và có thể thu hồi vai trò.",
+    "makeOwnerTextShared": "%{name} sẽ có cùng quyền với bạn trong phòng này. Bạn không thể tự hoàn tác: chỉ %{name} mới làm được."
   },
   "settings": {
     "appearance": "Giao diện",
@@ -438,7 +444,8 @@
     "privateReceipts": "Xác nhận đã đọc riêng tư",
     "privateReceiptsHelp": "Người khác không còn thấy khi bạn đã đọc tin nhắn của họ.",
     "contactSupport": "Liên hệ hỗ trợ",
-    "contactSupportFailed": "Không thể liên hệ hỗ trợ. Hãy thử lại."
+    "contactSupportFailed": "Không thể liên hệ hỗ trợ. Hãy thử lại.",
+    "leaveTextOpen": "Bạn có thể tham gia lại bất cứ lúc nào: phòng mở cho mọi người."
   },
   "space": {
     "public": "Không gian công khai",
@@ -527,7 +534,7 @@
     "lastSeen": "Hoạt động %{when}",
     "failed": "Thao tác không thành công. %{reason}",
     "signOutTitle": "Đăng xuất %{name}?",
-    "signOutText": "Thiết bị này sẽ phải đăng nhập lại và được xác minh để đọc tin nhắn mã hóa.",
+    "signOutText": "Thiết bị bị đăng xuất sẽ phải đăng nhập lại và được xác minh để đọc tin nhắn mã hóa.",
     "block": "Chặn",
     "unblock": "Bỏ chặn",
     "blocked": "Đã chặn",
@@ -761,6 +768,8 @@
     "messages": "Tin nhắn",
     "join": "Tham gia · %{smart_count} thành viên",
     "joinFailed": "Không thể tham gia kênh này.",
+    "ask": "Xin tham gia · %{smart_count} thành viên",
+    "asked": "Đã gửi yêu cầu: quản trị viên cần phê duyệt.",
     "move": "Di chuyển",
     "open": "Mở",
     "close": "Đóng",
@@ -953,7 +962,9 @@
     "empty": "Chưa rời phòng nào.",
     "rejoin": "Tham gia lại",
     "forget": "Quên",
-    "needInvitation": "Bạn cần một lời mời mới để quay lại phòng này."
+    "needInvitation": "Bạn cần một lời mời mới để quay lại phòng này.",
+    "forgetTitle": "Quên %{name}?",
+    "forgetText": "Phòng sẽ bị xóa vĩnh viễn khỏi kho lưu trữ của bạn."
   },
   "page": {
     "title": "Trang công khai",

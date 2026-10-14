@@ -103,6 +103,7 @@ export class MatrixChatRepository implements ChatRepository {
       this.notificationRules,
       this.#readMarks,
       roomId => this.accountPrefs.threadPrefs(roomId),
+      userId => this.accountPrefs.isIgnored(userId),
       () => {
         this.#scheduleNotify()
       }

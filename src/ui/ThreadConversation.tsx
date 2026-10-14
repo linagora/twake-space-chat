@@ -69,11 +69,11 @@ export function ThreadConversation({
         mentions,
         commands: botCommands.commands
       })
-      if (!result.ok) {
-        onProblem(
-          t('chat.sendFailed', { reason: describeError(t, result.error) })
-        )
-      }
+      if (result.ok) return undefined
+      onProblem(
+        t('chat.sendFailed', { reason: describeError(t, result.error) })
+      )
+      return result.error === 'unknown_command' ? 'refused' : undefined
     },
     false,
     draftKey(roomId, threadId)

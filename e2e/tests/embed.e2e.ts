@@ -297,6 +297,16 @@ test('in Twake Space, a message offers no « Ask my assistant » (D164)', async 
   await app.open(SPACE_PAGE)
   const chat = browser.frameLocator('iframe[title="Chat"]')
   const framed = chat.getByTestId('message').filter({ hasText: stamp })
+  // On the paper of Space, a line sets the bubble of someone else apart
+  await expect(framed).toBeVisible({ timeout: 30_000 })
+  expect(
+    await browser.evaluate(() => {
+      const bubble = document
+        .querySelector<HTMLIFrameElement>('iframe[title="Chat"]')
+        ?.contentDocument?.querySelector('[data-testid="message-bubble"]')
+      return bubble ? getComputedStyle(bubble).outlineStyle : 'no bubble'
+    })
+  ).toBe('solid')
   await framed.getByTestId('message-hover').hover({ timeout: 30_000 })
   await framed.getByTestId('message-more').click()
   await expect(chat.getByTestId('message-copy-link')).toBeVisible()
@@ -489,7 +499,7 @@ test('in Twake Space, the dialogs and the image viewer cover its whole page', as
   ).toBe(true)
   // Its keys reach it there
   await browser.keyboard.press('ArrowLeft')
-  await expect(viewer).toContainText('2 of 2')
+  await expect(viewer).toContainText('1 of 2')
   await viewer.getByLabel('Close').click()
   await expect(viewer).toBeHidden()
 

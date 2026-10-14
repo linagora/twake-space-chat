@@ -210,6 +210,13 @@ export const membersQuery = (
     queryFn: () => app.members.fetchMembers(roomId)
   })
 
+/** The rooms the user left or was removed from (D76). */
+export const archiveQuery = (app: ChatApp, accountKey: string) =>
+  queryOptions({
+    queryKey: chatKeys.archive(accountKey),
+    queryFn: () => app.rooms.fetchArchive()
+  })
+
 export const bannedQuery = (app: ChatApp, accountKey: string, roomId: string) =>
   queryOptions({
     queryKey: chatKeys.banned(accountKey, roomId),

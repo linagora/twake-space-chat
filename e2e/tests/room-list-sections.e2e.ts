@@ -173,3 +173,24 @@ test('a favourite space stays in the tree with its channel, and a favourite chan
   // The favourite channel tells its space; the one in the tree does not
   await expect(row(channel).filter({ hasText: space })).toHaveCount(1)
 })
+
+test('the Broadcasts filter leaves the invitations out, their kind being unknown', async fixtures => {
+  const { screen } = fixtures
+  const invite = `Plain invite ${String(Date.now())}`
+  await bobInvitesAlice(invite)
+  await signIn(fixtures)
+  const inviteRow = screen.getByTestId('invite').filter({ hasText: invite })
+  await expect(inviteRow).toBeVisible({ timeout: 30_000 })
+
+  await screen.getByTestId('room-view-broadcasts').click()
+  await expect(inviteRow).toHaveCount(0)
+  await expect(
+    screen.getByTestId('section-expander').filter({ hasText: 'Invitations' })
+  ).toHaveCount(0)
+
+  await screen.getByTestId('room-view-all').click()
+  await expect(inviteRow).toBeVisible()
+  // The invitation of this test goes, the list stays as it was
+  await inviteRow.getByTestId('invite-decline').click()
+  await expect(inviteRow).toHaveCount(0, { timeout: 30_000 })
+})

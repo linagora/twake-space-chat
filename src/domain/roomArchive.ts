@@ -4,6 +4,8 @@ export interface ArchivedRoom {
   name: string
   isDirect: boolean
   leftAt: number
+  /** The user was banned (not only removed): by whom and why, when known. */
+  ban?: { by: string | null; reason: string | null }
 }
 
 /** The oldest are dropped past this. */

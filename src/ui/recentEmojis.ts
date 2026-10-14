@@ -1,3 +1,5 @@
+import { bareEmoji } from '@/domain/message'
+
 import { readStringList, writeStringList } from './storedList'
 
 const KEY = 'twake-chat.recent-emojis'
@@ -12,16 +14,22 @@ export function readRecentEmojis(): string[] {
 }
 
 export function rememberEmoji(emoji: string): void {
-  const next = [emoji, ...readRecentEmojis().filter(kept => kept !== emoji)]
+  const next = [
+    emoji,
+    ...readRecentEmojis().filter(kept => bareEmoji(kept) !== bareEmoji(emoji))
+  ]
   // A blocked storage only loses the order of the reactions
   writeStringList(localStorage, KEY, next.slice(0, KEPT))
 }
 
-/** The quick reactions of a message: the recent ones, then the defaults. */
+/** The quick reactions of a message: the recent ones, then the defaults, once each. */
 export function quickReactions(
   recent: readonly string[],
   defaults: readonly string[],
   count: number
 ): string[] {
-  return [...new Set([...recent, ...defaults])].slice(0, count)
+  const seen = new Set<string>()
+  return [...recent, ...defaults]
+    .filter(emoji => !seen.has(bareEmoji(emoji)) && seen.add(bareEmoji(emoji)))
+    .slice(0, count)
 }

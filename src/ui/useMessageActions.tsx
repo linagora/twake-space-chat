@@ -75,7 +75,7 @@ export function useMessageActions(
     text: string,
     replyToId: string | null,
     mentions: readonly Mention[]
-  ) => Promise<void>,
+  ) => Promise<'refused' | undefined>,
   canReply: boolean,
   draft: string
 ): {
@@ -387,7 +387,13 @@ export function useMessageActions(
       if (result.ok) setNotice(t('chat.sessionDiscarded'))
       else reportFailure(result)
     } else {
-      await send(text, answered?.id ?? null, mentions)
+      const outcome = await send(text, answered?.id ?? null, mentions)
+      // Refused before it left (an unknown « / »): the text comes back to be
+      // corrected
+      if (outcome === 'refused') {
+        saveDraft(draft, text)
+        setDraftEpoch(epoch => epoch + 1)
+      }
     }
   }
 
