@@ -79,7 +79,7 @@ import { useMyBot, useIsMyAssistant } from './useMyBot'
 import { usePublicLink } from './usePublicLink'
 import { usePresenceText } from './useStatus'
 
-type InfoTab = 'members' | 'media' | 'links' | 'files'
+export type InfoTab = 'members' | 'media' | 'links' | 'files'
 const INFO_TABS: readonly InfoTab[] = ['members', 'media', 'links', 'files']
 
 const NOTIFICATION_LEVELS: readonly NotificationLevel[] = [
@@ -112,12 +112,15 @@ export function InfoPanel({
   roomId,
   isSide = false,
   startsSearching = false,
+  initialTab = 'members',
   onClose
 }: {
   roomId: string
   isSide?: boolean
   /** Opened by the search of the header: the search is already shown. */
   startsSearching?: boolean
+  /** The tab shown first (« Medias » of the header); `members` falls back to `media` in a direct message. */
+  initialTab?: InfoTab
   onClose: () => void
 }): ReactElement | null {
   const assistant = useIsMyAssistant()
@@ -129,7 +132,7 @@ export function InfoPanel({
   const { data: rooms } = useQuery(roomListQuery(app, accountKey))
   const listedRoom = rooms?.find(entry => entry.room.id === roomId)?.room
   const isSpace = listedRoom?.isSpace ?? false
-  const [tab, setTab] = useState<InfoTab>('members')
+  const [tab, setTab] = useState<InfoTab>(initialTab)
   const [isSearching, setIsSearching] = useState(startsSearching)
   const { isCopied, copy } = useCopy()
   const publicLink = usePublicLink(roomId)
