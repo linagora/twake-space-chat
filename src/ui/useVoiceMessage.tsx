@@ -74,7 +74,7 @@ const focusTestId = (testId: string): void => {
 }
 
 /**
- * A voice message (D54): `button` is the microphone of the composer;
+ * A voice message (D54): `button` is the microphone of the composer (the round button, while empty);
  * `recorder` the bar shown in its place while recording, with the time,
  * Cancel and Send. It stops and sends by itself at 30 minutes. A refused
  * microphone or a failed upload goes to `report` in words.
@@ -190,8 +190,11 @@ export function useVoiceMessage(
     let stream: MediaStream
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-    } catch {
-      report(t('voice.denied'))
+    } catch (error) {
+      // Allowed, but no device to open: not a refusal of the user
+      const missing =
+        error instanceof DOMException && error.name === 'NotFoundError'
+      report(t(missing ? 'voice.noMicrophone' : 'voice.denied'))
       return
     }
     const mimeType = MIME_TYPES.find(type =>

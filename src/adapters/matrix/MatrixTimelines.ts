@@ -81,9 +81,9 @@ export class MatrixTimelines implements Timelines {
     if (!room || !userId) return Promise.resolve([])
     decryptShown(this.#client, room.getLiveTimeline().getEvents())
     return Promise.resolve(
-      readMessages(room, userId, this.#prefs.threadPrefs(roomId)).filter(
-        message => !this.#prefs.isIgnored(message.senderId)
-      )
+      readMessages(room, userId, this.#prefs.threadPrefs(roomId), id =>
+        this.#prefs.isIgnored(id)
+      ).filter(message => !this.#prefs.isIgnored(message.senderId))
     )
   }
 
@@ -271,9 +271,9 @@ export class MatrixTimelines implements Timelines {
     }
     if (thread) decryptShown(this.#client, thread.liveTimeline.getEvents())
     return (
-      readThreadMessages(room, threadId, userId)?.filter(
-        message => !this.#prefs.isIgnored(message.senderId)
-      ) ?? null
+      readThreadMessages(room, threadId, userId, id =>
+        this.#prefs.isIgnored(id)
+      )?.filter(message => !this.#prefs.isIgnored(message.senderId)) ?? null
     )
   }
 

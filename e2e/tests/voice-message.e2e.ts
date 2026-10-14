@@ -22,6 +22,14 @@ test('a user records a voice message, sends it, and plays it', async fixtures =>
   await signIn(fixtures)
   await openRoom(fixtures, name)
 
+  // The round button is the microphone while the field is empty, Send after
+  await expect(screen.getByTestId('composer-send')).toHaveCount(0)
+  await screen.getByTestId('composer-input').fill('typed')
+  await expect(screen.getByTestId('composer-voice')).toHaveCount(0)
+  await expect(screen.getByTestId('composer-send')).toHaveCount(1)
+  await screen.getByTestId('composer-input').fill('')
+  await expect(screen.getByTestId('composer-voice')).toHaveCount(1)
+
   // A recording given up sends nothing
   await screen.getByTestId('composer-voice').click()
   await expect(screen.getByTestId('voice-recorder')).toHaveCount(1)
@@ -83,4 +91,31 @@ test('a voice message goes up encrypted in an encrypted room, and plays', async 
     'aria-label',
     'Pause'
   )
+})
+
+test('a missing microphone is not told as a refused one', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Voice no mic ${String(Date.now())}`
+  await createRoom(name, 'Nothing to record with')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  const failWith = (reason: string): Promise<boolean> =>
+    browser.evaluate(error => {
+      navigator.mediaDevices.getUserMedia = () =>
+        Promise.reject(new DOMException('No device', error))
+      return true
+    }, reason)
+  const alert = screen.getByRole('alert').filter({ hasText: 'microphone' })
+
+  // Allowed, but the machine has no microphone
+  await failWith('NotFoundError')
+  await screen.getByTestId('composer-voice').click()
+  await expect(alert).toHaveText(/No microphone was found/)
+  await expect(screen.getByTestId('voice-recorder')).toHaveCount(0)
+
+  // Refused by the user or the browser
+  await failWith('NotAllowedError')
+  await screen.getByTestId('composer-voice').click()
+  await expect(alert).toHaveText(/The microphone was refused/)
 })

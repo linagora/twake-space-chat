@@ -8,6 +8,7 @@ import {
   Comment,
   Copy,
   Dots,
+  Down,
   Download,
   Eye,
   Flag,
@@ -16,11 +17,10 @@ import {
   Label,
   LabelOutlined,
   Link,
-  Paperplane,
   Pen,
   Pin,
-  Plus,
   Reply,
+  Share,
   Trash
 } from '@linagora/twake-icons'
 import { Button, Chip, Popover, Tooltip, Typography } from '@linagora/twake-mui'
@@ -49,7 +49,6 @@ import { Stack } from '@/ds/Stack/Stack'
 import { ThreadCard } from '@/ds/ThreadCard/ThreadCard'
 import { VideoPreview } from '@/ds/VideoPreview/VideoPreview'
 import { VoicePlayer } from '@/ds/VoicePlayer/VoicePlayer'
-import { Smiley } from '@/ds/icons'
 
 import { EmojiPickerPanel } from './EmojiPickerPanel'
 import { LinkPreview } from './LinkPreview'
@@ -69,13 +68,13 @@ import { type MessageActions } from './useMessageActions'
 import { useIsMyAssistant } from './useMyBot'
 import { useVisitorReactionsOf } from './visitorReactions'
 
-export const AVATAR_SIZE = 40
+export const AVATAR_SIZE = 32
 
 /** The largest side of an image in the timeline, in pixels. */
 const PREVIEW_SIDE = 320
 
-/** Offered on every message, in the toolbar, after the recent ones. */
-const QUICK_REACTIONS = ['👍', '❤️', '😂']
+/** The quick row of the message menu (mockup 4), after the recent ones. */
+const QUICK_REACTIONS = ['❤️', '👍', '👎', '😂', '😮', '😢']
 
 /** The bars of a voice message: 40, flat when the sender gave none. */
 const VOICE_BARS = 40
@@ -97,133 +96,90 @@ export function MessageToolbarFor({
   const { t } = useI18n()
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
   const [moreAnchor, setMoreAnchor] = useState<HTMLElement | null>(null)
-  // The rarer actions, in a menu: the toolbar keeps reactions and replies
-  // Three sections, a line between them: what changes the message, what
-  // reads or keeps it, what takes it away (D163)
+  const item = (
+    label: string,
+    icon: typeof Pen,
+    testId: string,
+    onClick: (() => void) | undefined,
+    extra: { isDestructive?: boolean } = {}
+  ): MessageToolbarMenuItem[] =>
+    onClick
+      ? [
+          {
+            label,
+            icon: <Icon icon={icon} size={16} />,
+            'data-testid': testId,
+            onClick,
+            ...extra
+          }
+        ]
+      : []
+  // The menu of the mockup first (forward, copy, report, assistant, pin,
+  // select), then ours, a line between the sections (D163, D183)
   const sections: MessageToolbarMenuItem[][] = [
     [
-      ...(actions.onEdit
-        ? [
-            {
-              label: t('chat.edit'),
-              icon: <Icon icon={Pen} size={16} />,
-              'data-testid': 'message-edit',
-              onClick: actions.onEdit
-            }
-          ]
-        : []),
-      ...(actions.onForward
-        ? [
-            {
-              label: t('chat.forward'),
-              icon: <Icon icon={Paperplane} size={16} />,
-              'data-testid': 'message-forward',
-              onClick: actions.onForward
-            }
-          ]
-        : [])
+      ...item(t('chat.forward'), Share, 'message-forward', actions.onForward),
+      ...item(t('chat.copyMessage'), Copy, 'message-copy', actions.onCopy),
+      ...item(t('chat.report'), Flag, 'message-report', actions.onReport),
+      ...item(
+        t('chat.askAssistant'),
+        Assistant,
+        'message-ask-assistant',
+        actions.onAskAssistant
+      ),
+      ...item(
+        actions.pin?.isPinned ? t('chat.unpin') : t('chat.pin'),
+        Pin,
+        'message-pin',
+        actions.pin?.onToggle
+      ),
+      ...item(t('chat.select'), CheckSquare, 'message-select', actions.onSelect)
     ],
     [
-      ...(actions.onSelect
-        ? [
-            {
-              label: t('chat.select'),
-              icon: <Icon icon={CheckSquare} size={16} />,
-              'data-testid': 'message-select',
-              onClick: actions.onSelect
-            }
-          ]
-        : []),
-      ...(actions.onCopy
-        ? [
-            {
-              label: t('chat.copyMessage'),
-              icon: <Icon icon={Copy} size={16} />,
-              'data-testid': 'message-copy',
-              onClick: actions.onCopy
-            }
-          ]
-        : []),
-      {
-        label: t('chat.copyLink'),
-        icon: <Icon icon={Link} size={16} />,
-        'data-testid': 'message-copy-link',
-        onClick: actions.onCopyLink
-      },
-      {
-        label: actions.save.isSaved ? t('chat.unsave') : t('chat.save'),
-        icon: (
-          <Icon icon={actions.save.isSaved ? LabelOutlined : Label} size={16} />
-        ),
-        'data-testid': 'message-save',
-        onClick: actions.save.onToggle
-      },
-      ...(actions.pin
-        ? [
-            {
-              label: actions.pin.isPinned ? t('chat.unpin') : t('chat.pin'),
-              icon: <Icon icon={Pin} size={16} />,
-              'data-testid': 'message-pin',
-              onClick: actions.pin.onToggle
-            }
-          ]
-        : []),
-      ...(actions.onShowVersions
-        ? [
-            {
-              label: t('chat.versions'),
-              icon: <Icon icon={History} size={16} />,
-              'data-testid': 'message-versions-open',
-              onClick: actions.onShowVersions
-            }
-          ]
-        : []),
-      {
-        label: t('chat.readers'),
-        icon: <Icon icon={Eye} size={16} />,
-        'data-testid': 'message-readers-open',
-        onClick: actions.onShowReaders
-      },
-      ...(actions.onAskAssistant
-        ? [
-            {
-              label: t('chat.askAssistant'),
-              icon: <Icon icon={Assistant} size={16} />,
-              'data-testid': 'message-ask-assistant',
-              onClick: actions.onAskAssistant
-            }
-          ]
-        : [])
+      ...item(t('chat.reply'), Reply, 'message-reply', actions.onReply),
+      ...item(
+        t('chat.startThread'),
+        Comment,
+        'message-start-thread',
+        onStartThread
+      ),
+      ...item(t('chat.edit'), Pen, 'message-edit', actions.onEdit)
     ],
     [
-      ...(actions.onReport
-        ? [
-            {
-              label: t('chat.report'),
-              icon: <Icon icon={Flag} size={16} />,
-              'data-testid': 'message-report',
-              onClick: actions.onReport
-            }
-          ]
-        : []),
-      ...(actions.onDelete
-        ? [
-            {
-              label: t('chat.delete'),
-              icon: <Icon icon={Trash} size={16} />,
-              'data-testid': 'message-delete',
-              isDestructive: true,
-              onClick: actions.onDelete
-            }
-          ]
-        : [])
-    ]
+      ...item(
+        t('chat.copyLink'),
+        Link,
+        'message-copy-link',
+        actions.onCopyLink
+      ),
+      ...item(
+        actions.save.isSaved ? t('chat.unsave') : t('chat.save'),
+        actions.save.isSaved ? LabelOutlined : Label,
+        'message-save',
+        actions.save.onToggle
+      ),
+      ...item(
+        t('chat.versions'),
+        History,
+        'message-versions-open',
+        actions.onShowVersions
+      ),
+      ...item(
+        t('chat.readers'),
+        Eye,
+        'message-readers-open',
+        actions.onShowReaders
+      )
+    ],
+    item(t('chat.delete'), Trash, 'message-delete', actions.onDelete, {
+      isDestructive: true
+    })
   ]
   const more = sections
     .filter(section => section.length > 0)
     .flatMap((section, index) =>
-      section.map((item, at) => ({
-        ...item,
+      section.map((entry, at) => ({
+        ...entry,
         startsSection: index > 0 && at === 0
       }))
     )
@@ -240,6 +196,7 @@ export function MessageToolbarFor({
       setMoreAnchor(null)
       run()
     }
+  // The quick reactions, then a chevron for the whole picker (mockup 4)
   const toolbarActions: MessageToolbarAction[] = [
     ...quickReactions(recent, QUICK_REACTIONS, QUICK_REACTIONS.length).map(
       emoji => ({
@@ -252,75 +209,30 @@ export function MessageToolbarFor({
     ),
     {
       label: t('chat.moreReactions'),
-      icon: <Icon icon={Plus} size={16} />,
+      icon: <Icon icon={Down} size={16} />,
       'data-testid': 'more-reactions',
       // The picker takes the place of the menu, under the same « … »
       onClick: () => {
         setMenuAnchor(moreAnchor)
         setMoreAnchor(null)
       }
-    },
-    ...(actions.onReply
-      ? [
-          {
-            label: t('chat.reply'),
-            icon: <Icon icon={Reply} size={16} />,
-            'data-testid': 'message-reply',
-            onClick: closing(actions.onReply)
-          }
-        ]
-      : []),
-    ...(onStartThread
-      ? [
-          {
-            label: t('chat.startThread'),
-            icon: <Icon icon={Comment} size={16} />,
-            'data-testid': 'message-start-thread',
-            onClick: closing(onStartThread)
-          }
-        ]
-      : [])
+    }
   ]
 
   return (
     <>
-      {/* Beside the bubble on hover, as the mockup: reply and react in one
-          click (D169); the menu keeps them at its head */}
-      {actions.onReply ? (
+      {/* Beside the bubble on hover, as the mockup: forward and « … »; the
+          menu holds the rest, reply first of ours (D183) */}
+      {actions.onForward ? (
         <IconAction
           size="small"
-          label={t('chat.reply')}
-          data-testid="message-reply-quick"
-          onClick={actions.onReply}
+          label={t('chat.forward')}
+          data-testid="message-forward-quick"
+          onClick={actions.onForward}
         >
-          <Icon icon={Reply} size={16} />
+          <Icon icon={Share} size={16} />
         </IconAction>
       ) : null}
-      <IconAction
-        size="small"
-        label={t('chat.addReaction')}
-        data-testid="message-react-quick"
-        aria-haspopup="dialog"
-        onClick={event => {
-          setMenuAnchor(event.currentTarget)
-        }}
-      >
-        <Icon icon={Smiley} size={16} />
-      </IconAction>
-      {/* Beside the bubble, before its « … »: ask the assistant (D74), in one
-          click */}
-      {actions.onAskAssistant ? (
-        <IconAction
-          size="small"
-          color="primary"
-          label={t('chat.askAssistant')}
-          data-testid="message-ask-assistant-quick"
-          onClick={actions.onAskAssistant}
-        >
-          <Icon icon={Assistant} size={16} />
-        </IconAction>
-      ) : null}
-      {/* Beside the bubble: the menu holds every other action */}
       <IconAction
         size="small"
         label={t('chat.actions')}
@@ -398,6 +310,7 @@ function MessageItemView({
   const assistant = useIsMyAssistant()
   const { t, lang } = useI18n()
   const visitors = useVisitorReactionsOf(message.id)
+  const hasVisitors = Object.keys(visitors).length > 0
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
   // A link by alias opens a room of the list; an unknown one stays a link
@@ -557,8 +470,10 @@ function MessageItemView({
           />
         ) : null
       }
-      footer={
-        actions ? (
+      isPinned={actions?.isPinned}
+      pinnedLabel={t('chat.pinned')}
+      reactions={
+        actions && (message.reactions.length > 0 || hasVisitors) ? (
           <ReactionChips
             reactions={[
               ...message.reactions.map(reaction => {

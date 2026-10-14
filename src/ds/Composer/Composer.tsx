@@ -1,5 +1,6 @@
 // Local design system: the message composer, as in the mockups: a pill with
-// « + » (attach) on the left and a round send button beside it. Candidate
+// « + » (attach) on the left, GIF and emoji on the right, and a round button
+// beside it: the microphone while empty, Send once there is text (D181). Candidate
 // for twake-ui.
 import {
   useEffect,
@@ -102,7 +103,7 @@ export interface ComposerProps {
   gif?: { label: string; onClick: () => void }
   /**
    * Records a voice message (D54): the microphone takes the place of Send
-   * while the text is empty. `disabledReason`: why it cannot record here.
+   * (outside the field) while the text is empty. `disabledReason`: why it cannot record here.
    */
   voice?: {
     label: string
@@ -199,6 +200,8 @@ export function Composer({
     'color-mix(in srgb, var(--twake-palette-text-secondary) 75%, transparent)'
   const canSend =
     !disabled && (message.trim() !== '' || context?.allowEmpty === true)
+  // As in messaging apps: the round button records while the field is empty
+  const showMic = Boolean(voice) && !canSend && message.trim() === ''
   const roundButton = {
     width: 48,
     height: 48,
@@ -354,7 +357,9 @@ export function Composer({
       (text[caret] ?? '\n') === '\n'
     ) {
       event.preventDefault()
-      openCard(fence.index + (fence[1] ?? '').length, caret, '')
+      // what follows the fence on its line is the code, not a language tag
+      const start = fence.index + (fence[1] ?? '').length
+      openCard(start, caret, text.slice(start + 3, caret))
       return
     }
     // Shift+Enter makes a new line, and so does Enter inside a ``` block
@@ -629,6 +634,18 @@ export function Composer({
                 )
               )}
             </Box>
+            {gif ? (
+              <IconAction
+                size="small"
+                label={gif.label}
+                aria-haspopup="dialog"
+                data-testid="composer-gif"
+                disabled={disabled}
+                onClick={gif.onClick}
+              >
+                <Icon icon={Gif} size={24} />
+              </IconAction>
+            ) : null}
             {emoji ? (
               <>
                 <IconAction
@@ -656,42 +673,31 @@ export function Composer({
                 </Popover>
               </>
             ) : null}
-            {gif ? (
-              <IconAction
-                size="small"
-                label={gif.label}
-                aria-haspopup="dialog"
-                data-testid="composer-gif"
-                disabled={disabled}
-                onClick={gif.onClick}
-              >
-                <Icon icon={Gif} size={24} />
-              </IconAction>
-            ) : null}
-            {voice ? (
-              <IconAction
-                size="small"
-                label={voice.label}
-                tooltip={voice.disabledReason ?? undefined}
-                disabled={disabled || Boolean(voice.disabledReason)}
-                data-testid="composer-voice"
-                onClick={voice.onClick}
-              >
-                <Icon icon={Mic} size={24} />
-              </IconAction>
-            ) : null}
-            {emoji || gif || voice ? null : <Box sx={{ width: 8 }} />}
+            {emoji || gif ? null : <Box sx={{ width: 8 }} />}
           </Box>
         </Box>
-        <IconAction
-          label={sendLabel}
-          disabled={!canSend}
-          data-testid="composer-send"
-          onClick={send}
-          sx={roundButton}
-        >
-          <Icon icon={Send} />
-        </IconAction>
+        {showMic && voice ? (
+          <IconAction
+            label={voice.label}
+            tooltip={voice.disabledReason ?? undefined}
+            disabled={disabled || Boolean(voice.disabledReason)}
+            data-testid="composer-voice"
+            onClick={voice.onClick}
+            sx={roundButton}
+          >
+            <Icon icon={Mic} />
+          </IconAction>
+        ) : (
+          <IconAction
+            label={sendLabel}
+            disabled={!canSend}
+            data-testid="composer-send"
+            onClick={send}
+            sx={roundButton}
+          >
+            <Icon icon={Send} />
+          </IconAction>
+        )}
       </Box>
     </Box>
   )

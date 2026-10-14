@@ -53,3 +53,17 @@ test('a user formats a message from the toolbar and sends a code block', async f
     .poll(async () => (await bobReadsLastContent(roomId)).formatted_body)
     .toBe('<strong>loud</strong><pre><code>def f():\n    return 1</code></pre>')
 })
+
+test('« ```code » then Enter opens a code card holding the code', async fixtures => {
+  const { screen } = fixtures
+  const name = `Fence ${String(Date.now())}`
+  await createRoom(name, 'fence')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await screen.getByTestId('composer-formatting-toggle').click()
+  const input = screen.getByTestId('composer-input')
+  await input.click()
+  await input.pressSequentially('```const a = 1;')
+  await input.press('Enter')
+  await expect(screen.getByTestId('composer-code')).toHaveValue('const a = 1;')
+})

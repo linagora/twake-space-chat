@@ -1,9 +1,11 @@
+import { useQuery } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 import { useMatch, useNavigate, useSearchParams } from 'react-router'
 
 import { SdkProvider, TwakeBar } from '@linagora/twake-bar'
 import {
   Account,
+  Bell,
   Comment,
   Discuss,
   Icon,
@@ -22,16 +24,17 @@ import {
 import { type Sdk } from '@linagora/twake-sdk'
 
 import { useSession } from '@/app/session'
+import { computeTotalUnread } from '@/domain/readState'
 import { AppBar } from '@/ds/AppBar/AppBar'
+import { BottomNav } from '@/ds/BottomNav/BottomNav'
 import { ChatShell, type ChatShellProps } from '@/ds/ChatShell/ChatShell'
-import { IconAction } from '@/ds/IconAction/IconAction'
-import { NavRail } from '@/ds/NavRail/NavRail'
 
 import { FeedbackButton } from './FeedbackButton'
 import { OfflineBanner } from './OfflineBanner'
 import { PersonAvatar } from './PersonAvatar'
 import { StatusDialog } from './StatusDialog'
 import { useChatApp } from './chatAppContext'
+import { roomListQuery } from './queries'
 import { useI18n } from './useI18n'
 import { usePerson } from './usePerson'
 
@@ -71,16 +74,16 @@ function PlatformBar({
 }
 
 /**
- * The chat screen in the frame of Twake Chat: the app bar and the rail around
- * the panes, always (DECISION.md D29). The bar is the platform's when the
+ * The chat screen in the frame of Twake Chat: the app bar above and the bottom bar
+ * under the list, always (DECISION.md D29). The bar is the platform's when the
  * Twake SSO named one (D64), the local one else, where a button without an
  * action of the app is shown disabled: help and the Twake apps.
  */
 export function FramedShell(
-  props: Omit<ChatShellProps, 'appBar' | 'rail'>
+  props: Omit<ChatShellProps, 'appBar' | 'bottomBar'>
 ): ReactElement {
   const { t } = useI18n()
-  const { app, userId, platform = null } = useChatApp()
+  const { app, userId, accountKey, platform = null } = useChatApp()
   const { signOut } = useSession()
   const navigate = useNavigate()
   const [, setSearchParams] = useSearchParams()
@@ -91,6 +94,9 @@ export function FramedShell(
   // The settings are a screen of their own, beside the discussions
   const isSettings = useMatch('/settings/*') !== null
   const isContacts = useMatch('/contacts') !== null
+  const isActivity = useMatch('/activity') !== null
+  const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
+  const unread = computeTotalUnread(entries.map(entry => entry.unread))
   const [accountMenu, setAccountMenu] = useState<HTMLElement | null>(null)
   const [isStatusOpen, setIsStatusOpen] = useState(false)
   const { name, mxcUrl } = useOwnProfile()
@@ -119,7 +125,7 @@ export function FramedShell(
         }
         labels={{
           ...props.labels,
-          rail: t('frame.rail'),
+          bottomBar: t('frame.rail'),
           skip: t('frame.skip')
         }}
         appBar={
@@ -140,15 +146,15 @@ export function FramedShell(
             />
           )
         }
-        rail={
-          <NavRail
+        bottomBar={
+          <BottomNav
             items={[
               {
                 key: 'contacts',
                 icon: <Icon icon={People} />,
                 label: t('frame.contacts'),
                 isSelected: isContacts,
-                'data-testid': 'rail-contacts',
+                'data-testid': 'nav-contacts',
                 onClick: () => {
                   app.tracking.trackUiAction({
                     name: 'app_frame_used',
@@ -159,11 +165,15 @@ export function FramedShell(
                 }
               },
               {
-                key: 'discussions',
+                key: 'chat',
                 icon: <Icon icon={Discuss} />,
-                label: t('frame.discussions'),
-                isSelected: !isSettings && !isContacts,
-                'data-testid': 'rail-discussions',
+                label: t('frame.chat'),
+                isSelected: !isSettings && !isContacts && !isActivity,
+                badge: {
+                  count: unread.unreadCount,
+                  label: t('rooms.unread', { smart_count: unread.unreadCount })
+                },
+                'data-testid': 'nav-chat',
                 onClick: () => {
                   app.tracking.trackUiAction({
                     name: 'app_frame_used',
@@ -171,6 +181,27 @@ export function FramedShell(
                     input: 'pointer'
                   })
                   void navigate('/')
+                }
+              },
+              {
+                key: 'activity',
+                icon: <Icon icon={Bell} />,
+                label: t('activity.title'),
+                isSelected: isActivity,
+                badge: {
+                  count: unread.mentionCount,
+                  label: t('activity.mentionCount', {
+                    smart_count: unread.mentionCount
+                  })
+                },
+                'data-testid': 'nav-activity',
+                onClick: () => {
+                  app.tracking.trackUiAction({
+                    name: 'app_frame_used',
+                    target: 'activity',
+                    input: 'pointer'
+                  })
+                  void navigate('/activity')
                 }
               },
               {
@@ -189,19 +220,6 @@ export function FramedShell(
                 }
               }
             ]}
-            footer={
-              <IconAction
-                label={t('frame.account')}
-                aria-haspopup="menu"
-                aria-expanded={accountMenu !== null}
-                data-testid="rail-account"
-                onClick={event => {
-                  openAccount(event.currentTarget)
-                }}
-              >
-                {avatar(40)}
-              </IconAction>
-            }
           />
         }
       />

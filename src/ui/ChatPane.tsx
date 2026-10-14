@@ -689,6 +689,15 @@ export function ChatPane({
           />
         ) : (
           <>
+            {messageActions.selection.ids ? (
+              <MessageSelectionBar
+                roomId={roomId}
+                messages={messages}
+                ids={messageActions.selection.ids}
+                onDone={messageActions.selection.stop}
+                notify={messageActions.selection.notify}
+              />
+            ) : null}
             <Timeline
               label={t('chat.timeline')}
               announcement={announcement}
@@ -871,15 +880,7 @@ export function ChatPane({
                 {problem}
               </Alert>
             ) : null}
-            {messageActions.selection.ids ? (
-              <MessageSelectionBar
-                roomId={roomId}
-                messages={messages}
-                ids={messageActions.selection.ids}
-                onDone={messageActions.selection.stop}
-                notify={messageActions.selection.notify}
-              />
-            ) : isPeerGone && view ? (
+            {isPeerGone && view ? (
               <UnavailableNotice />
             ) : isPeerBlocked && view ? (
               <UnblockBar userId={peerId} name={view.info.name} />
@@ -917,7 +918,11 @@ export function ChatPane({
             ) : view === null || isLanding ? null : (
               <Stack paddingX={3} paddingY={2} data-testid="cannot-post">
                 <Typography variant="body2" color="text.secondary">
-                  {t('chat.cannotPost')}
+                  {t(
+                    listedRoom?.kind === 'broadcast'
+                      ? 'chat.cannotPost'
+                      : 'chat.cannotPostAlone'
+                  )}
                 </Typography>
               </Stack>
             )}

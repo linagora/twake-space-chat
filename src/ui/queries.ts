@@ -75,10 +75,17 @@ export function refreshAccount(
   })
 }
 
+/**
+ * A read of the client as synced, which needs no network: refetched offline
+ * too, or the message just sent there would show only once back online
+ */
+export const LOCAL_READ = 'always'
+
 export const roomListQuery = (app: ChatApp, accountKey: string) =>
   queryOptions({
     queryKey: chatKeys.rooms(accountKey),
-    queryFn: () => app.rooms.fetchRoomList()
+    queryFn: () => app.rooms.fetchRoomList(),
+    networkMode: LOCAL_READ
   })
 
 /** What `@linagora/twake-embed` takes in one message. */
@@ -117,6 +124,7 @@ export const chatViewQuery = (
   queryOptions({
     queryKey: chatKeys.chatView(accountKey, roomId),
     queryFn: () => app.messages.fetchChatView(roomId),
+    networkMode: LOCAL_READ,
     structuralSharing: keepUnchangedMessages
   })
 
