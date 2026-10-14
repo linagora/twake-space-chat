@@ -812,6 +812,7 @@
     "record": "Grabar un mensaje de voz",
     "notAllowed": "El micrófono no está permitido aquí.",
     "denied": "Se rechazó el micrófono: permítalo en los ajustes del navegador para grabar.",
+    "noMicrophone": "No se encontró ningún micrófono: conecte uno para grabar.",
     "recording": "Grabando %{time}",
     "cancel": "Cancelar la grabación",
     "send": "Enviar el mensaje de voz",

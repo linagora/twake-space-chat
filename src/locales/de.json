@@ -812,6 +812,7 @@
     "record": "Sprachnachricht aufnehmen",
     "notAllowed": "Das Mikrofon ist hier nicht erlaubt.",
     "denied": "Das Mikrofon wurde verweigert: Erlauben Sie es in den Browsereinstellungen, um aufzunehmen.",
+    "noMicrophone": "Kein Mikrofon gefunden: Schließen Sie eines an, um aufzunehmen.",
     "recording": "Aufnahme %{time}",
     "cancel": "Aufnahme abbrechen",
     "send": "Sprachnachricht senden",
