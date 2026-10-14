@@ -812,6 +812,7 @@
     "record": "Record a voice message",
     "notAllowed": "The microphone is not allowed here.",
     "denied": "The microphone was refused: allow it in the settings of the browser to record.",
+    "noMicrophone": "No microphone was found: plug one in to record.",
     "recording": "Recording %{time}",
     "cancel": "Cancel the recording",
     "send": "Send the voice message",

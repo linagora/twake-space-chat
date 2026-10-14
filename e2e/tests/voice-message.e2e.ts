@@ -92,3 +92,30 @@ test('a voice message goes up encrypted in an encrypted room, and plays', async 
     'Pause'
   )
 })
+
+test('a missing microphone is not told as a refused one', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Voice no mic ${String(Date.now())}`
+  await createRoom(name, 'Nothing to record with')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  const failWith = (reason: string): Promise<boolean> =>
+    browser.evaluate(error => {
+      navigator.mediaDevices.getUserMedia = () =>
+        Promise.reject(new DOMException('No device', error))
+      return true
+    }, reason)
+  const alert = screen.getByRole('alert').filter({ hasText: 'microphone' })
+
+  // Allowed, but the machine has no microphone
+  await failWith('NotFoundError')
+  await screen.getByTestId('composer-voice').click()
+  await expect(alert).toHaveText(/No microphone was found/)
+  await expect(screen.getByTestId('voice-recorder')).toHaveCount(0)
+
+  // Refused by the user or the browser
+  await failWith('NotAllowedError')
+  await screen.getByTestId('composer-voice').click()
+  await expect(alert).toHaveText(/The microphone was refused/)
+})

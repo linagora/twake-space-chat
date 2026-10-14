@@ -812,6 +812,7 @@
     "record": "Ghi âm tin nhắn thoại",
     "notAllowed": "Micrô không được phép ở đây.",
     "denied": "Micrô đã bị từ chối: hãy cho phép trong cài đặt trình duyệt để ghi âm.",
+    "noMicrophone": "Không tìm thấy micrô: hãy cắm một micrô để ghi âm.",
     "recording": "Đang ghi âm %{time}",
     "cancel": "Hủy ghi âm",
     "send": "Gửi tin nhắn thoại",
