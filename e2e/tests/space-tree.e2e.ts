@@ -29,11 +29,9 @@ test('the channels of a space show under it, fold, and a subspace is added from 
   const spaceRow = screen.getByTestId('room-row').filter({ hasText: space })
   const channelRow = screen.getByTestId('room-row').filter({ hasText: channel })
   await expect(channelRow).toBeVisible({ timeout: 30_000 })
-  // The kind shows on the avatar: a channel and a space tell apart
-  await expect(channelRow.getByTestId('room-kind-badge')).toHaveAttribute(
-    'data-kind',
-    'channel'
-  )
+  // The kind shows on the avatar of the space; its channel, under it, has
+  // a small avatar and no badge (Figma)
+  await expect(channelRow.getByTestId('room-kind-badge')).toHaveCount(0)
   await expect(spaceRow.getByTestId('room-kind-badge')).toHaveAttribute(
     'data-kind',
     'space'

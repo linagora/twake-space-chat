@@ -5,8 +5,11 @@ import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '@/app/languages'
 /** `auto`: as the language of the interface writes the time. */
 export type ClockFormat = 'auto' | '12h' | '24h'
 type Density = 'comfortable' | 'compact'
-/** The room list: by kind under titles, or every room by its last activity. */
-type RoomOrder = 'category' | 'recent'
+/**
+ * The room list: every room by its last activity, as the Figma mockups, or
+ * by kind under titles (`sections`, the former default).
+ */
+type RoomOrder = 'recent' | 'sections'
 export type TextSize = 'small' | 'normal' | 'large'
 /** `own-right`: own messages on the right; `left`: every message on the left. */
 export type BubbleAlign = 'own-right' | 'left'
@@ -27,7 +30,7 @@ const KEY = 'twake-chat.display'
 const DEFAULTS: DisplayPreferences = {
   clock: 'auto',
   density: 'comfortable',
-  roomOrder: 'category',
+  roomOrder: 'recent',
   textSize: 'normal',
   bubbleAlign: 'own-right',
   language: 'auto',
@@ -54,7 +57,8 @@ export function readDisplayPreferences(): DisplayPreferences {
     clock:
       value.clock === '12h' || value.clock === '24h' ? value.clock : 'auto',
     density: value.density === 'compact' ? 'compact' : 'comfortable',
-    roomOrder: value.roomOrder === 'recent' ? 'recent' : 'category',
+    // The former `category`, stored with any setting, is the new default
+    roomOrder: value.roomOrder === 'sections' ? 'sections' : 'recent',
     textSize:
       value.textSize === 'small' || value.textSize === 'large'
         ? value.textSize

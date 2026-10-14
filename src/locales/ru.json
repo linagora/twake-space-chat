@@ -77,9 +77,8 @@
     "emptyView": "Здесь ничего нет.",
     "draft": "Черновик: %{text}",
     "orderChoice": {
-      "recent": "Сначала новые"
+      "sections": "Группировать по типу, с заголовками"
     },
-    "recent": "Недавние",
     "hasAssistant": "Ассистент в беседе",
     "heading": "Чаты",
     "viewSpaces": "Пространства",

@@ -34,19 +34,19 @@ test('a user picks a person, sees what they typed in bold, and starts the conver
   await expect(screen.getByTestId('composer-input')).toBeVisible({
     timeout: 30_000
   })
-  // A direct conversation shows its kind on the avatar
+  // A direct conversation has no badge on the avatar: it is the person
   await expect
     .poll(() =>
-      fixtures.browser.evaluate(
-        () =>
-          document
-            .querySelector(
-              '[data-testid="room-row"][aria-current="page"] [data-testid="room-kind-badge"]'
-            )
-            ?.getAttribute('data-kind') ?? null
-      )
+      fixtures.browser.evaluate(() => {
+        const row = document.querySelector(
+          '[data-testid="room-row"][aria-current="page"]'
+        )
+        return row
+          ? row.querySelector('[data-testid="room-kind-badge"]') === null
+          : null
+      })
     )
-    .toBe('direct')
+    .toBe(true)
 })
 
 test('starting a conversation with someone twice opens the same room', async fixtures => {

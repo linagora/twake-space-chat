@@ -75,7 +75,7 @@ test('the invitations and the spaces fold too', async fixtures => {
   const space = `Folded space ${stamp}`
   await bobInvitesAlice(invite)
   await createSpaceWithChannel(space, `Folded leaf ${stamp}`)
-  await signIn(fixtures)
+  await signIn(fixtures, 'alice', { sections: true })
   const inviteRow = screen.getByTestId('invite').filter({ hasText: invite })
 
   for (const [section, item] of [
@@ -99,7 +99,7 @@ test('the invitations and the spaces fold too', async fixtures => {
   await expect(inviteRow).toHaveCount(0, { timeout: 30_000 })
 })
 
-test('the list shows every room most recent first, then by category again', async fixtures => {
+test('the list shows every room most recent first, each space with its rooms, then by category', async fixtures => {
   const { app, screen } = fixtures
   const stamp = String(Date.now())
   const space = `Ordered space ${stamp}`
@@ -118,30 +118,33 @@ test('the list shows every room most recent first, then by category again', asyn
     const text = (await list.textContent()) ?? ''
     return text.indexOf(first) < text.indexOf(then)
   }
-  // By category: the channel under its space, before the rooms without one
-  await expect.poll(() => isFirst(channel, room)).toBe(true)
+  // The Figma list: no titles, the newest room first, the channel under
+  // its space, without the badge of its kind
+  await expect.poll(() => isFirst(room, space)).toBe(true)
+  await expect.poll(() => isFirst(space, channel)).toBe(true)
+  await expect(screen.getByRole('heading', { name: 'Spaces' })).toHaveCount(0)
+  await expect(row(channel).getByTestId('room-kind-badge')).toHaveCount(0)
 
-  // The order is a setting of the appearance
+  // By kind under titles is a setting of the appearance
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
-  await screen.getByTestId('toggle-recent').click()
+  await screen.getByTestId('toggle-sections').click()
   await screen.getByTestId('nav-chat').click()
-  await expect(screen.getByRole('heading', { name: 'Recent' })).toBeVisible()
-  await expect(screen.getByRole('heading', { name: 'Spaces' })).toHaveCount(0)
-  await expect.poll(() => isFirst(room, channel)).toBe(true)
+  await expect(screen.getByRole('heading', { name: 'Spaces' })).toBeVisible()
+  await expect.poll(() => isFirst(channel, room)).toBe(true)
 
   // Kept on the device
   await app.open('/')
-  await expect(screen.getByRole('heading', { name: 'Recent' })).toBeVisible({
+  await expect(screen.getByRole('heading', { name: 'Spaces' })).toBeVisible({
     timeout: 30_000
   })
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
-  await expect(screen.getByTestId('toggle-recent')).toBeChecked()
-  await screen.getByTestId('toggle-recent').click()
+  await expect(screen.getByTestId('toggle-sections')).toBeChecked()
+  await screen.getByTestId('toggle-sections').click()
   await screen.getByTestId('nav-chat').click()
-  await expect(screen.getByRole('heading', { name: 'Recent' })).toHaveCount(0)
-  await expect.poll(() => isFirst(channel, room)).toBe(true)
+  await expect(screen.getByRole('heading', { name: 'Spaces' })).toHaveCount(0)
+  await expect.poll(() => isFirst(room, channel)).toBe(true)
 })
 
 test('a favourite space stays in the tree with its channel, and a favourite channel names its space', async fixtures => {
@@ -150,7 +153,7 @@ test('a favourite space stays in the tree with its channel, and a favourite chan
   const space = `Fav space ${stamp}`
   const channel = `Fav leaf ${stamp}`
   await createSpaceWithChannel(space, channel)
-  await signIn(fixtures)
+  await signIn(fixtures, 'alice', { sections: true })
   const row = (name: string) =>
     screen.getByTestId('room-row').filter({ hasText: name })
   await expect(row(space)).toBeVisible({ timeout: 30_000 })
@@ -192,11 +195,8 @@ test('the Favourites filter lists a favourite channel of a space once', async fi
   await screen.getByTestId('toggle-favourite').click()
   await expect(row(channel)).toHaveCount(2, { timeout: 30_000 })
 
-  // Its space out of view, it is not left under « Channels » too
+  // Its space out of view, it is not listed a second time
   await screen.getByTestId('room-view-favourites').click()
-  await expect(
-    screen.getByRole('heading', { name: 'Favourites' })
-  ).toBeVisible()
   await expect(row(channel)).toHaveCount(1)
   await expect(row(channel)).toContainText(space)
 })

@@ -77,9 +77,8 @@
     "emptyView": "Nothing here.",
     "draft": "Draft: %{text}",
     "orderChoice": {
-      "recent": "Most recent first"
+      "sections": "Group by kind, under titles"
     },
-    "recent": "Recent",
     "hasAssistant": "Assistant present",
     "heading": "Chats",
     "viewSpaces": "Spaces",

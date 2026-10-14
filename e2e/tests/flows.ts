@@ -9,21 +9,31 @@ type Fixtures = Parameters<Parameters<typeof test>[1]>[0]
 export async function signIn(
   { app, screen, browser }: Fixtures,
   user = 'alice',
-  { rings = false }: { rings?: boolean } = {}
+  {
+    rings = false,
+    sections = false
+  }: {
+    rings?: boolean
+    /** The room list by kind under titles, not the Figma list (Dxxx). */
+    sections?: boolean
+  } = {}
 ): Promise<void> {
   const account = credentials.user(user)
   await app.open('/')
   // A call of another test rings every device of the account, and its
   // window covers the screen: « Do not disturb » on this device, unless
   // the test is about rings. Read when the page loads, after the SSO.
-  if (!rings) {
-    await browser.evaluate(() => {
-      localStorage.setItem(
-        'twake-chat.display',
-        JSON.stringify({ doNotDisturb: true })
-      )
-      return true
-    })
+  if (!rings || sections) {
+    await browser.evaluate(
+      (display: string) => {
+        localStorage.setItem('twake-chat.display', display)
+        return true
+      },
+      JSON.stringify({
+        ...(!rings && { doNotDisturb: true }),
+        ...(sections && { roomOrder: 'sections' })
+      })
+    )
   }
   await screen.getByTestId('sign-in').click()
   await screen.getByLabel('Email Address').fill(account.username)

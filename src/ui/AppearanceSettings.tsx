@@ -182,16 +182,16 @@ export function AppearanceSettings({ label }: { label: string }): ReactElement {
         }
         label={t('display.densityChoice.compact')}
       />
-      {/* The room list: every room by its last activity, not by kind */}
+      {/* The room list: by kind under titles, not by last activity */}
       <FormControlLabel
         control={
           <Switch
-            checked={display.roomOrder === 'recent'}
+            checked={display.roomOrder === 'sections'}
             slotProps={{
-              input: { 'data-testid': 'toggle-recent' } as object
+              input: { 'data-testid': 'toggle-sections' } as object
             }}
             onChange={(_event, checked) => {
-              const roomOrder = checked ? 'recent' : 'category'
+              const roomOrder = checked ? 'sections' : 'recent'
               saveDisplayPreferences({ roomOrder })
               app.tracking.trackUiAction({
                 name: 'display_setting_changed',
@@ -202,7 +202,7 @@ export function AppearanceSettings({ label }: { label: string }): ReactElement {
             }}
           />
         }
-        label={t('rooms.orderChoice.recent')}
+        label={t('rooms.orderChoice.sections')}
       />
       <Typography variant="subtitle2" component="h2">
         {t('display.textSize')}

@@ -4,7 +4,7 @@
 // time. Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
-import { Apps, Check, FromUser, Icon, Pin } from '@linagora/twake-icons'
+import { Check, Cube, Globe, Icon, Peoples, Pin } from '@linagora/twake-icons'
 import { Box, ListItemButton, Typography, useTheme } from '@linagora/twake-mui'
 
 import { AssistantMark } from '@/ds/AssistantMark/AssistantMark'
@@ -16,19 +16,16 @@ import { NameAvatar } from '@/ds/NameAvatar/NameAvatar'
 import { ReadTicks } from '@/ds/ReadTicks/ReadTicks'
 import { Campaign, ExpandMore, Mic, VolumeOff } from '@/ds/icons'
 
+/** A direct conversation has none: its avatar is the person (Figma). */
 export type RoomKindBadge =
-  'space' | 'channel' | 'broadcast' | 'direct' | 'voice'
+  'space' | 'channel' | 'public' | 'broadcast' | 'voice'
 
 const KIND_ICONS = {
-  space: <Icon icon={Apps} size={10} />,
-  channel: (
-    <Box component="span" sx={{ fontSize: 11, fontWeight: 700, lineHeight: 1 }}>
-      #
-    </Box>
-  ),
-  broadcast: <Icon icon={Campaign} size={10} />,
-  direct: <Icon icon={FromUser} size={10} />,
-  voice: <Icon icon={Mic} size={10} />
+  space: <Icon icon={Cube} size={12} />,
+  channel: <Icon icon={Peoples} size={12} />,
+  public: <Icon icon={Globe} size={12} />,
+  broadcast: <Icon icon={Campaign} size={12} />,
+  voice: <Icon icon={Mic} size={12} />
 } satisfies Record<RoomKindBadge, ReactElement>
 
 export interface RoomRowProps {
@@ -64,7 +61,7 @@ export interface RoomRowProps {
   /** An assistant was brought in: its mark beside the name, named so. */
   assistantLabel?: string
   unreadCount: number
-  /** Someone named the user: the badge shows « @ » in red. */
+  /** Someone named the user: « @ » beside the badge. */
   hasMention: boolean
   isSelected: boolean
   onOpen: () => void
@@ -82,11 +79,10 @@ export interface RoomRowProps {
    */
   isShimmering?: boolean
   /**
-   * Where the room sits in its spaces, one entry a level down from the top:
-   * is the space (then the room) the last under its parent? Empty at the
-   * top. A line goes on down a level only while something follows there.
+   * How many spaces up the room sits under, 0 at the top: a room of a space
+   * is indented under it, with a small avatar and no badge (Figma).
    */
-  lastAt?: readonly boolean[]
+  depth?: number
   /**
    * A space with rooms under it: the chevron that folds them, always shown
    * beside the menu. `label` says what a press does (« Hide the rooms of… »).
@@ -126,47 +122,16 @@ export interface RoomRowProps {
 const LEVEL_INDENT = 3
 /** The room a small button of the row takes, with a few pixels to spare. */
 const MENU_BUTTON_WIDTH = 32
+/** The avatar of a row at the top, of a room of a space, of the reduced view. */
+const AVATAR_SIZE = { top: 56, child: 32, dense: 28 }
 
-/** The line under the avatar of a space at `level`, in px from the list. */
-const guideLeft = (level: number): number => 26 + level * LEVEL_INDENT * 8
-
-/**
- * The straight lines of a row in the tree of spaces: under each space above
- * that still has a sibling below. At the last level, the row's own: only
- * its lower half, under the elbow, and only when a sibling follows.
- */
-export function treeGuides(
-  lastAt: readonly boolean[],
-  color: string
-): Record<string, string> {
-  const lines = lastAt.flatMap((isLast, level) =>
-    isLast
-      ? []
-      : [
-          {
-            x: guideLeft(level),
-            isHalf: level === lastAt.length - 1
-          }
-        ]
-  )
-  if (lines.length === 0) return {}
-  return {
-    backgroundImage: lines
-      .map(() => `linear-gradient(${color}, ${color})`)
-      .join(', '),
-    backgroundSize: lines
-      .map(line => (line.isHalf ? '2px 50%' : '2px 100%'))
-      .join(', '),
-    backgroundRepeat: 'no-repeat',
-    backgroundPosition: lines
-      .map(line => `${String(line.x)}px ${line.isHalf ? '100%' : '0'}`)
-      .join(', ')
-  }
-}
+/** The size of the avatar of a row (Figma: 56 px, 32 px under a space). */
+export const roomAvatarSize = (depth: number, isDense: boolean): number =>
+  isDense ? AVATAR_SIZE.dense : depth > 0 ? AVATAR_SIZE.child : AVATAR_SIZE.top
 
 /**
- * The unread count of a room, or of a folded section of the list: « @ » in
- * red when someone named the user.
+ * The unread count of a room, or of a folded section of the list: « @ »
+ * beside it when someone named the user.
  */
 export function UnreadBadge({
   count,
@@ -222,14 +187,15 @@ export function UnreadBadge({
           {count > 99 ? '99+' : count}
         </Box>
       ) : null}
-      {/* « @ » beside the count, in red: someone named the user */}
+      {/* « @ » beside the count, in the same blue (Figma): someone named
+          the user */}
       {hasMention ? (
         <Box
           component="span"
           sx={{
             ...pill,
-            color: 'error.contrastText',
-            backgroundColor: 'error.main'
+            color: 'primary.contrastText',
+            backgroundColor: 'primary.main'
           }}
         >
           @
@@ -262,7 +228,7 @@ export function RoomRow({
   action,
   kind,
   isShimmering = false,
-  lastAt = [],
+  depth = 0,
   expander,
   detail,
   optionId,
@@ -274,7 +240,6 @@ export function RoomRow({
   'data-testid': testId
 }: RoomRowProps): ReactElement {
   const theme = useTheme()
-  const depth = lastAt.length
   // CSS variables: the colours follow the light or dark scheme
   const palette = theme.vars.palette
   const isUnread = unreadCount > 0 || hasMention
@@ -315,15 +280,12 @@ export function RoomRow({
           : { 'aria-current': isSelected ? 'page' : undefined })}
       aria-pressed={selection ? undefined : isPressed}
       sx={{
-        gap: 1,
-        mx: 1,
-        ml: 1 + depth * LEVEL_INDENT,
-        px: 1,
-        // The chevron sits over the end of the row: nothing under it
-        ...(expander && { pr: 5 }),
-        py: isDense ? 0.25 : 0.5,
-        minHeight: isDense ? 40 : isCompact ? 52 : 56,
-        borderRadius: '12px',
+        gap: 1.5,
+        // Edge to edge, as the Figma list: a room of a space indented
+        pl: 1.5 + depth * LEVEL_INDENT,
+        pr: 1.5,
+        py: isDense ? 0.25 : 1,
+        minHeight: isDense ? 40 : isCompact ? 52 : depth > 0 ? 56 : 72,
         alignItems: 'center',
         // Light blue, as the Twake Chat mockup selects a conversation; in
         // the reduced view a grey pill, the name in blue
@@ -381,8 +343,10 @@ export function RoomRow({
         </Box>
       ) : null}
       <Box sx={{ position: 'relative', flexShrink: 0, display: 'flex' }}>
-        {avatar ?? <NameAvatar size={isDense ? 28 : 40} name={name} />}
-        {kind ? (
+        {avatar ?? (
+          <NameAvatar size={roomAvatarSize(depth, isDense)} name={name} />
+        )}
+        {kind && depth === 0 && !isDense ? (
           // The kind, at a glance, in the bottom-right corner
           <Box
             aria-hidden
@@ -390,18 +354,19 @@ export function RoomRow({
             data-kind={kind}
             sx={{
               position: 'absolute',
-              left: -3,
-              bottom: -3,
-              width: 16,
-              height: 16,
+              right: -2,
+              bottom: -2,
+              width: 22,
+              height: 22,
               borderRadius: '50%',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               color: 'text.secondary',
-              backgroundColor: 'background.default',
-              border: 1.5,
-              borderColor: 'background.paper'
+              backgroundColor: 'background.paper',
+              border: 2,
+              borderColor: 'background.paper',
+              boxShadow: `0 0 0 1px ${palette.divider}`
             }}
           >
             {KIND_ICONS[kind]}
@@ -411,15 +376,15 @@ export function RoomRow({
       <Box data-row-text sx={{ flex: 1, minWidth: 0 }}>
         <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1 }}>
           <Typography
-            variant="subtitle2"
-            // Not a heading: the variant would make one in every row
+            variant="body1"
             component="div"
             noWrap
             data-testid="room-name"
             sx={{
               minWidth: 0,
-              // Read: plain; something unread: bold, told apart at a glance
-              fontWeight: isUnread ? 700 : 400,
+              // Regular, read or not, as the Figma list: the badge tells
+              fontSize: isDense ? 14 : 17,
+              fontWeight: 400,
               // Its marks right of it, the badge pushed right on its own
               ...(isDense && {
                 alignSelf: 'center',
@@ -500,7 +465,15 @@ export function RoomRow({
           ) : null}
         </Box>
         {hasDetails ? (
-          <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'flex-start',
+              gap: 1,
+              // The chevron of a space sits under the time, at the end
+              ...(expander && { pr: 4 })
+            }}
+          >
             <Box sx={{ flex: 1, minWidth: 0 }}>
               {detail ? (
                 <Typography
@@ -519,14 +492,14 @@ export function RoomRow({
                 // One line under the name: who wrote, then the start of the
                 // first line of their message
                 <Typography
-                  variant="caption"
+                  variant="body2"
                   component="div"
                   color="text.secondary"
                   noWrap
                 >
                   {sender ? (
-                    <Box component="span" sx={{ color: 'text.primary' }}>
-                      {preview ? `${sender}: ` : sender}
+                    <Box component="span">
+                      {preview ? `${sender} : ` : sender}
                     </Box>
                   ) : null}
                   {preview ? (
@@ -560,38 +533,21 @@ export function RoomRow({
       sx={{
         listStyle: 'none',
         position: 'relative',
-        // A tree, as a file tree: a line bent from the space above to the
-        // avatar, going on down only to a sibling below
-        ...(depth > 0 && {
-          ...treeGuides(lastAt, palette.divider),
-          '&::after': {
-            content: '""',
-            position: 'absolute',
-            left: guideLeft(depth - 1),
-            top: 0,
-            height: '50%',
-            width: 12,
-            borderLeft: 2,
-            borderBottom: 2,
-            borderColor: 'divider',
-            borderBottomLeftRadius: 8
-          }
-        }),
-        // A line between two conversations, from the text on
-        '& + &::before': {
-          content: '""',
-          position: 'absolute',
-          top: 0,
-          // After the avatar (margin, padding, 40 px, gap), and faint: the
-          // rows already stand apart
-          left: 64 + depth * LEVEL_INDENT * 8,
-          // No line in the reduced view: the rows are too close for one
-          display: isDense ? 'none' : undefined,
-          right: 16,
-          borderTop: 1,
-          borderColor: 'divider',
-          opacity: 0.5
-        },
+        // A line across the list between two conversations at the top, also
+        // after an open space (its rooms are the item before); none between
+        // a space and its rooms, nor in the reduced view (Figma)
+        ...(depth === 0 &&
+          !isDense && {
+            'li + &::before': {
+              content: '""',
+              position: 'absolute',
+              top: 0,
+              left: 8,
+              right: 8,
+              borderTop: 1,
+              borderColor: 'divider'
+            }
+          }),
         '& [data-row-menu]': { opacity: 0 },
         '&:hover [data-row-menu], & [data-row-menu]:has(:focus-visible), & [data-row-menu]:has([data-open="true"])':
           { opacity: 1 },
@@ -630,9 +586,9 @@ export function RoomRow({
           sx={{
             display: 'flex',
             position: 'absolute',
-            right: 12,
-            top: '50%',
-            transform: 'translateY(-50%)'
+            right: 8,
+            // On the line of the last message, under the time (Figma)
+            bottom: 10
           }}
         >
           <IconAction

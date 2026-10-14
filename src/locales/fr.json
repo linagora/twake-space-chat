@@ -77,9 +77,8 @@
     "emptyView": "Rien ici.",
     "draft": "Brouillon : %{text}",
     "orderChoice": {
-      "recent": "Les plus récentes d'abord"
+      "sections": "Regrouper par type, sous des titres"
     },
-    "recent": "Récentes",
     "hasAssistant": "Assistant présent",
     "heading": "Discussions",
     "viewSpaces": "Espaces",
