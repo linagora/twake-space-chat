@@ -3703,7 +3703,7 @@ The info of a room and the profile of a person follow one template (Figma
   phone, e-mail, the role, « Remove from the room » and « Block user ».
 - Inside Twake Space the info keeps opening beside the conversation (D103).
 
-## Dxxx. The info of a space, of a channel and beside the conversation (asked by Clément, Figma mockups, 2026-10-14; updates D103, D146, D170, D188)
+## D189. The info of a space, of a channel and beside the conversation (asked by Clément, Figma mockups, 2026-10-14; updates D103, D146, D170, D188)
 
 - A space is no conversation (D170): its info has no Message and no Video
   tile (Search and More stay), no GIFs section (D146: no composer), and its
