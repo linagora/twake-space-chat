@@ -57,7 +57,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await expectNoAxeViolations(browser)
 
     // The activity view, the dialog of creation, the sections of the settings
-    await screen.getByTestId('open-activity').click()
+    await screen.getByTestId('nav-activity').click()
     await expect(screen.getByTestId('activity')).toBeVisible()
     await expectNoAxeViolations(browser)
     // The « New » menu, then the page of a new group (D75)

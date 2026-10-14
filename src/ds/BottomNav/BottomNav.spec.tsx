@@ -3,26 +3,28 @@ import { fireEvent, screen } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
 
-import { NavRail } from './NavRail'
+import { BottomNav } from './BottomNav'
 
-describe('NavRail', () => {
-  it('marks the current item, wires the others, and disables an item without an action', () => {
+describe('BottomNav', () => {
+  it('marks the current item, wires the others, disables an item without an action and badges what waits', () => {
     const onSettings = jest.fn()
     renderWithTheme(
-      <NavRail
+      <BottomNav
         items={[
           { key: 'contacts', icon: null, label: 'Contacts' },
           {
-            key: 'discussions',
+            key: 'chat',
             icon: null,
-            label: 'Discussions',
+            label: 'Chat',
             isSelected: true,
+            badge: { count: 3, label: '3 unread' },
             onClick: jest.fn()
           },
           {
             key: 'settings',
             icon: null,
             label: 'Settings',
+            badge: { count: 0, label: 'none' },
             onClick: onSettings
           }
         ]}
@@ -30,11 +32,13 @@ describe('NavRail', () => {
     )
 
     const contacts = screen.getByRole('button', { name: 'Contacts' })
-    const discussions = screen.getByRole('button', { name: 'Discussions' })
+    const chat = screen.getByRole('button', { name: /Chat$/ })
     const settings = screen.getByRole('button', { name: 'Settings' })
     expect(contacts.hasAttribute('disabled')).toBe(true)
-    expect(discussions.getAttribute('aria-current')).toBe('page')
+    expect(chat.getAttribute('aria-current')).toBe('page')
     expect(settings.getAttribute('aria-current')).toBeNull()
+    expect(screen.getByRole('img', { name: '3 unread' })).toBeTruthy()
+    expect(screen.queryByRole('img', { name: 'none' })).toBeNull()
     fireEvent.click(settings)
     expect(onSettings).toHaveBeenCalledTimes(1)
     expect(screen.getAllByRole('listitem')).toHaveLength(3)

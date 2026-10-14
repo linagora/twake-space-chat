@@ -94,7 +94,7 @@ test('the reduced view of the settings shows names and unread counts only, the u
   await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('toggle-compact').click()
   await expect(screen.getByTestId('toggle-compact')).toBeChecked()
-  await screen.getByTestId('rail-discussions').click()
+  await screen.getByTestId('nav-chat').click()
 
   // One short line: the name and the count, neither time nor last message
   await expect(row.getByTestId('unread-badge')).toBeVisible()

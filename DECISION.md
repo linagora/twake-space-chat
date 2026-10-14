@@ -3522,3 +3522,20 @@ Found by the automated QA (label `ai-driven-qa`), on the QA environment of
   suggestions (@ # : /), the drafts and the paste of files stay as they were;
   the shortcuts are untouched. The tab stays on the edge of the pill: the
   mockups do not show it, and the menu of « + » stays about sources.
+
+## D182. A bottom bar replaces the rail (asked by Clément, Figma mockups, 2026-10-14; updates D29)
+
+- The vertical rail (`src/ds/NavRail`) is gone. `src/ds/BottomNav`, wired in
+  `src/ui/AppFrame.tsx`, sits at the bottom of the left column, under the
+  list (`bottomBar` of `ChatShell`, not full width): Contacts, Chat, Activity,
+  Settings, the icon above its label, the current one on a pill.
+- Chat carries the unread count of the account, Activity the mentions.
+  Activity is a tab of the bar (route `/activity`), no longer a fixed row of
+  the room list.
+- The account avatar of the rail is gone; the account menu (My profile, Set
+  my status, Sign out) stays on the avatar of the app bar. With a Twake
+  platform (D64) the bar is the platform's and Chat's own account menu is not
+  drawn: its Log out signs out of Chat, and « Set my status » is a button of
+  Settings > Profile (which is the profile of the user).
+- On a phone the bar shows with the list pane only, hidden while a
+  conversation is open. Inside Twake Space (`/embed/`) there is no bar.
