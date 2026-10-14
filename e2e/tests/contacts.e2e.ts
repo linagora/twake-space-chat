@@ -31,7 +31,7 @@ test('a user finds a contact in the address book and writes to them', async fixt
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
-  await screen.getByTestId('rail-contacts').click()
+  await screen.getByTestId('nav-contacts').click()
   const list = screen.getByTestId('contacts')
   const bob = screen.getByTestId('contact').filter({ hasText: 'bob' })
   await expect(bob.first()).toBeVisible({ timeout: 30_000 })
@@ -46,7 +46,7 @@ test('a user finds a contact in the address book and writes to them', async fixt
   await expect(screen.getByTestId('composer-input')).toBeVisible({
     timeout: 30_000
   })
-  await expect(screen.getByTestId('rail-discussions')).toHaveAttribute(
+  await expect(screen.getByTestId('nav-chat')).toHaveAttribute(
     'aria-current',
     'page'
   )
@@ -74,13 +74,13 @@ test('a user adds a person to the contacts from their profile, then removes them
   )
 
   // The address book at ToM has them now
-  await screen.getByTestId('rail-contacts').click()
+  await screen.getByTestId('nav-contacts').click()
   await screen.getByTestId('contacts-search').fill(strangerId.slice(1, 12))
   await expect(screen.getByTestId('contact').first()).toBeVisible({
     timeout: 30_000
   })
 
-  await screen.getByTestId('rail-discussions').click()
+  await screen.getByTestId('nav-chat').click()
   await openRoom(fixtures, name)
   await screen
     .getByTestId('message')
@@ -98,7 +98,7 @@ test('the invitations a user sent are listed with their status', async fixtures 
   const { screen } = fixtures
   const address = `friend${String(Date.now())}@example.com`
   await signIn(fixtures)
-  await screen.getByTestId('rail-contacts').click()
+  await screen.getByTestId('nav-contacts').click()
   await screen.getByTestId('contacts-search').fill(address)
   await screen.getByTestId('contacts-invite').click()
   await expect(screen.getByTestId('contacts-search')).toHaveValue('')

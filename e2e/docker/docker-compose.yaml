@@ -78,6 +78,8 @@ services:
       - '127.0.0.1:7880:7880'
       - '127.0.0.1:7881:7881'
       - '127.0.0.1:7882:7882/udp'
+      # And Meet (see `meet`)
+      - '127.0.0.1:8071:8000'
     healthcheck:
       test: ['CMD', 'curl', '-fsS', 'http://localhost:8008/health']
       interval: 3s
@@ -160,9 +162,11 @@ services:
       timeout: 5s
       retries: 60
 
-  # Meet (the Linagora fork, branch linto): its backend only, built from the
-  # local clone, for the calls of Twake Chat (D30). ToM talks to it as
-  # http://meet:8000; the browsers as 127.0.0.1:8071 (the actions in a call).
+  # Meet (the branch of linto-ai/meet#6): its backend only, built from the
+  # local clone, for the calls of Twake Chat (D30). In the network of Synapse:
+  # Meet gives the browsers the LiveKit url it uses itself (through ToM), and
+  # 127.0.0.1:7880 is LiveKit for both. ToM talks to it as 127.0.0.1:8000; the
+  # browsers as 127.0.0.1:8071 (the actions in a call).
   meet:
     build:
       context: ${MEET_SRC:-../../../meet}
@@ -170,6 +174,7 @@ services:
       args:
         DOCKER_USER: ${E2E_UID:-1000}
     image: twake-chat-e2e-meet
+    network_mode: 'service:synapse'
     user: ${E2E_UID:-1000}
     env_file: ./meet/env
     # The entrypoint of the image runs no migration
@@ -181,9 +186,9 @@ services:
       ]
     volumes:
       - ./meet/seed.py:/seed.py:ro
-    ports:
-      - '127.0.0.1:8071:8000'
     depends_on:
+      synapse:
+        condition: service_healthy
       postgres:
         condition: service_healthy
       redis:

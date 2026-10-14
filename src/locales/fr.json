@@ -202,6 +202,7 @@
     "searchNewer": "Résultat plus récent",
     "searchClose": "Fermer la recherche",
     "cannotPost": "Seuls les modérateurs peuvent écrire dans ce salon.",
+    "cannotPostAlone": "Vous pouvez lire cette conversation mais pas y écrire.",
     "startThread": "Créer un thread",
     "noMessagesHint": "Envoyez un message ou appuyez sur la salutation",
     "pinned": "Message épinglé",
@@ -209,6 +210,8 @@
     "select": "Sélectionner",
     "copySelected": "Copier",
     "selectedMessages": "%{smart_count} message sélectionné |||| %{smart_count} messages sélectionnés",
+    "selectedFiles": "%{smart_count} fichier |||| %{smart_count} fichiers",
+    "downloadSelected": "Télécharger",
     "selectionActions": "Actions sur les messages sélectionnés",
     "copiedMessages": "Messages copiés",
     "bulkDeleteTitle": "Supprimer %{smart_count} message ? |||| Supprimer %{smart_count} messages ?",
@@ -462,7 +465,8 @@
     "privateReceiptsHelp": "Les autres ne voient plus quand vous avez lu leurs messages.",
     "contactSupport": "Contacter le support",
     "contactSupportFailed": "Le support est injoignable. Réessayez.",
-    "leaveTextOpen": "Vous pourrez le rejoindre à tout moment : il est ouvert à tous."
+    "leaveTextOpen": "Vous pourrez le rejoindre à tout moment : il est ouvert à tous.",
+    "leaveTextLast": "Vous êtes le dernier membre : plus personne ne pourra rejoindre ce salon."
   },
   "space": {
     "public": "Espace public",
@@ -672,6 +676,7 @@
     "rail": "Rubriques",
     "contacts": "Contacts",
     "discussions": "Discussions",
+    "chat": "Chat",
     "help": "Aide",
     "apps": "Applications Twake",
     "account": "Mon compte",

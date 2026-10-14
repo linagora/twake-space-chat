@@ -562,15 +562,10 @@ test('a user sends one message to their assistant, quoted as data, from the menu
   const message = screen.getByTestId('message').filter({
     hasText: `lunch at noon ${stamp}`
   })
-  // One click on the blue icon beside the « … », on its row: a short
-  // message keeps its height
+  // In the menu of the message (D183)
   await message.getByTestId('message-hover').hover()
-  const quick = message.getByTestId('message-ask-assistant-quick')
-  await expect(quick).toBeVisible({ timeout: 30_000 })
-  const quickBox = await quick.boundingBox()
-  const moreBox = await message.getByTestId('message-more').boundingBox()
-  expect(Math.abs((quickBox?.y ?? 0) - (moreBox?.y ?? 100))).toBeLessThan(2)
-  await quick.click()
+  await message.getByTestId('message-more').click()
+  await screen.getByTestId('message-ask-assistant').click()
 
   // The assistant room opens, with the quote: never words of the owner
   const quote = screen.getByTestId('message').filter({
@@ -585,5 +580,4 @@ test('a user sends one message to their assistant, quoted as data, from the menu
   await quote.getByTestId('message-more').click()
   await expect(screen.getByTestId('message-copy-link')).toBeVisible()
   await expect(screen.getByTestId('message-ask-assistant')).toHaveCount(0)
-  await expect(quote.getByTestId('message-ask-assistant-quick')).toHaveCount(0)
 })

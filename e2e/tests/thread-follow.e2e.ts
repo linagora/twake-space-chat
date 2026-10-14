@@ -5,7 +5,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openActivity, openRoom, signIn } from './flows'
+import { openRoom, signIn } from './flows'
 import { createRoom, login } from './rooms'
 
 afterEach(async ({ browser }) => {
@@ -31,7 +31,7 @@ test('a user follows a thread of others, mutes it, then unfollows it', async fix
   const menu = async (): Promise<void> => {
     await panel.getByTestId('thread-menu').click()
   }
-  await openActivity(fixtures)
+  await screen.getByTestId('nav-activity').click()
   const card = screen.getByTestId('activity-thread').filter({ hasText: root })
   await expect(card).toHaveCount(0)
 
@@ -52,7 +52,7 @@ test('a user follows a thread of others, mutes it, then unfollows it', async fix
   // The window of the thread sits over the right of the cards: closed, as a
   // user would, before opening the thread again from Activity
   await panel.getByRole('button', { name: 'Close' }).click()
-  await openActivity(fixtures)
+  await screen.getByTestId('nav-activity').click()
   await expect(card).toBeVisible({ timeout: 30_000 })
 
   await card.click()
@@ -78,6 +78,6 @@ test('a user follows a thread of others, mutes it, then unfollows it', async fix
 
   await menu()
   await screen.getByRole('menuitem', { name: 'Unfollow the thread' }).click()
-  await openActivity(fixtures)
+  await screen.getByTestId('nav-activity').click()
   await expect(card).toHaveCount(0)
 })

@@ -112,14 +112,14 @@ test('a keyboard user reads, reacts and writes without the pointer', async fixtu
   await tabTo(
     'the toolbar',
     browser,
-    element => element.label === 'React with 👍',
+    element => element.label === 'React with ❤️',
     3
   )
   await browser.keyboard.press('ArrowRight')
-  expect((await focused(browser)).label).toBe('React with ❤️')
+  expect((await focused(browser)).label).toBe('React with 👍')
   await browser.keyboard.press('ArrowLeft')
   await browser.keyboard.press('Enter')
-  await expect(screen.getByTestId('reaction')).toContainText('👍')
+  await expect(screen.getByTestId('reaction')).toContainText('❤️')
   await tabTo('after the toolbar', browser, element => element.label !== null)
   expect((await focused(browser)).label).not.toMatch(
     /^React with|^More|^Reply|^Message actions/
@@ -138,7 +138,7 @@ test('a keyboard user reads, reacts and writes without the pointer', async fixtu
         : region.tag
   )
 
-  // F6 again until the conversation (app bar, rail, list, main, details),
+  // F6 again until the conversation (app bar, list, bottom bar, main, details),
   // then write and send
   for (let presses = 0; presses < 5; presses += 1) {
     if ((await focused(browser)).tag === 'MAIN') break

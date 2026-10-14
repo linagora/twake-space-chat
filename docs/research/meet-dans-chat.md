@@ -193,6 +193,8 @@ Cache : JWT d'application jusqu'à expiration ; e-mail et nom par
 utilisateur (TTL court). Budget : p95 < 500 ms (deux appels Synapse, deux
 appels Meet, dont un en cache).
 
+> Retiré par D179 (2026-10-13) : sans Meet, pas d'appel ; ToM ne signe plus aucun jeton.
+
 **Mode dégradé (D-d)** : si `visio.enabled=false` ou Meet injoignable, ToM
 signe lui-même un jeton LiveKit (`livekit.api_key/secret` en config, la
 même clé que Meet : même domaine de confiance). Salle LiveKit = **la salle
@@ -332,7 +334,7 @@ n'est pas assignée. Le tableau reste pour la trace des alternatives.
 | D-a | Qui peut enregistrer et transcrire | `authenticated` : tout membre du salon (ToM filtre les membres) | modérateurs seulement → F7 : permission par `room_role` du jeton (fork, 0,5 j) |
 | D-b | Propriétaire des salles Meet | un compte de service (e-mail dédié, domaine autorisé) | le premier appelant : il part un jour, et peut entrer par l'UI de Meet |
 | D-c | E2EE | DM chiffré sans Meet ; channel clair avec Meet | « E2EE partout » = pas de Meet du tout |
-| D-d | Mode dégradé de ToM (signature locale, clé LiveKit partagée avec Meet, salle Meet mappée si elle existe) | oui | sans : stack e2e avec Meet factice obligatoire, panne Meet = panne appels |
+| D-d | Mode dégradé de ToM (signature locale, clé LiveKit partagée avec Meet, salle Meet mappée si elle existe) | oui, retiré par D179 | sans : stack e2e avec Meet factice obligatoire, panne Meet = panne appels |
 | D-l | `everyone_can_mute` des salles créées par ToM | faux (modérateurs seulement, par F7 au lot 5) | vrai : tout membre coupe tout micro dès le lot 3, sans F7 |
 | D-e | Fédération | non en v1 (403) | ToM sans e-mail ne peut pas provisionner : mode dégradé pour eux |
 | D-f | LinTO live | `service_account`, affiché « occupé » quand pris ; différé toujours | `user_key` : clés LinTO par utilisateur (ToM ? Studio ?) |

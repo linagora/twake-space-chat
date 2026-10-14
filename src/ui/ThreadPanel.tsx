@@ -25,7 +25,7 @@ import { VolumeOff } from '@/ds/icons'
 
 import { ThreadConversation } from './ThreadConversation'
 import { useChatApp } from './chatAppContext'
-import { chatKeys } from './queries'
+import { chatKeys, LOCAL_READ } from './queries'
 import { useI18n } from './useI18n'
 
 /**
@@ -150,7 +150,8 @@ export function ThreadPanel({
   // The same query as the conversation: its first message names the thread
   const { data: messages } = useQuery({
     queryKey: ['thread', accountKey, roomId, threadId],
-    queryFn: () => app.threads.fetchThreadMessages(roomId, threadId)
+    queryFn: () => app.threads.fetchThreadMessages(roomId, threadId),
+    networkMode: LOCAL_READ
   })
 
   return (

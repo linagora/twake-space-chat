@@ -8,7 +8,6 @@ import { credentials, expect } from 'e2e'
 import { expectNoAxeViolations } from './a11y'
 import {
   bobIsTheAssistant,
-  openActivity,
   openChildProject,
   openRoom,
   showRoomInfo,
@@ -1217,6 +1216,27 @@ test('a user opens the profile of an author, mentions them and writes to them', 
   await expect(screen.getByTestId('profile-message')).toHaveCount(0)
 })
 
+test('the profile of a person shows the e-mail they shared since it was last opened', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Shared later ${stamp}`, 'Who wants coffee?')
+  await bobShowsHisEmail('private')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Shared later ${stamp}`)
+  const open = screen.getByRole('button', { name: 'View the profile of bob' })
+  await open.first().click()
+  const panel = screen.getByTestId('profile-panel')
+  await expect(panel).toContainText('@bob:localhost')
+  await expect(panel.getByTestId('profile-email')).toHaveCount(0)
+
+  await bobShowsHisEmail()
+  await panel.getByRole('button', { name: 'Close' }).click()
+  await open.first().click()
+  await expect(screen.getByTestId('profile-email')).toBeVisible({
+    timeout: 30_000
+  })
+})
+
 test('a user sees their devices, this one verified, and which can be verified', async fixtures => {
   const { screen } = fixtures
   const deviceId = await newAliceDevice()
@@ -1470,7 +1490,7 @@ test('a user switches the notification sound of this device', async fixtures => 
   await sound.click()
 
   // Kept on this device: coming back to the settings shows the choice
-  await screen.getByTestId('rail-discussions').click()
+  await screen.getByTestId('nav-chat').click()
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-notifications').click()
   if (wasOn) {
@@ -1488,7 +1508,7 @@ test('a user finds a mention in the activity view and jumps to it', async fixtur
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
-  await openActivity(fixtures)
+  await screen.getByTestId('nav-activity').click()
   const mention = screen
     .getByTestId('activity-mention')
     .filter({ hasText: stamp })

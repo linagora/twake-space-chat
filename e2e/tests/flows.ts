@@ -77,21 +77,3 @@ export async function bobIsTheAssistant({ browser }: Fixtures): Promise<void> {
     })
   )
 }
-
-/**
- * Opens the Activity screen in place, without a reload (the page would sign
- * in again): the room list has no row for it any more (Dxxx), the bottom bar
- * is the way in.
- */
-export async function openActivity({
-  browser,
-  screen
-}: Fixtures): Promise<void> {
-  // Signed in first: the room list is there
-  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
-  await browser.evaluate(() => {
-    history.pushState({}, '', '/activity')
-    dispatchEvent(new PopStateEvent('popstate'))
-    return true
-  })
-}
