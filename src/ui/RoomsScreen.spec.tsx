@@ -101,11 +101,11 @@ jest.mock('@/app/session', () => ({
 }))
 // The shells are what the test is about; the panes they frame are not
 jest.mock('@/ds/AppBar/AppBar', () => ({ AppBar: () => null }))
-jest.mock('@/ds/NavRail/NavRail', () => ({ NavRail: () => null }))
+jest.mock('@/ds/BottomNav/BottomNav', () => ({ BottomNav: () => null }))
 jest.mock('@/ds/IconAction/IconAction', () => ({ IconAction: () => null }))
 jest.mock('@tanstack/react-query', () => ({
   queryOptions: (options: unknown) => options,
-  useQuery: () => ({ data: null })
+  useQuery: () => ({ data: undefined })
 }))
 jest.mock('./PersonAvatar', () => ({ PersonAvatar: () => null }))
 jest.mock('./StatusDialog', () => ({ StatusDialog: () => null }))

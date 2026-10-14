@@ -17,8 +17,9 @@ info of the room, opened by its header in place of the conversation
 description, a pen to change picture, name and description (D104; never for a direct message, D109), share link with copy (never the alias of the bridge of Space, D162), Members / Media / Links / Files tabs, no Members in a direct message, D161). Light and dark
 themes. Around them, Chat always draws its own frame, whatever
 `TWAKE_SPACE_URL` says (DECISION.md D29): the app bar (logo; help, Twake
-apps, account menu) and the rail (Contacts, Discussions, Settings, the
-account at the bottom), built in `src/ds/AppBar` and `src/ds/NavRail`, wired
+apps, account menu) and the bottom bar under the list (Contacts, Chat, Activity, Settings, with
+the unread count on Chat and the mentions on Activity, Dxxx), built in
+`src/ds/AppBar` and `src/ds/BottomNav`, wired
 in `src/ui/AppFrame.tsx`. A button without an action is shown disabled. With
 a Twake platform (`TWAKE_DRIVE_URL`, `SSO_URL`, `SSO_CLIENT_ID`), the app
 bar is the platform's, `@linagora/twake-bar` on `@linagora/twake-sdk` (D64):

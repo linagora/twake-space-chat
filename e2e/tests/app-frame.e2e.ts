@@ -6,9 +6,9 @@ import { openRoom, showRoomInfo, signIn } from './flows'
 import { createRoom } from './rooms'
 import { HOME_APP, routeTwakeServices } from './twakeServices'
 
-// The frame of Twake Chat (D29): the app bar and the rail, always drawn; a
+// The frame of Twake Chat (D29): the app bar above and the bottom bar under the list, always drawn; a
 // button without an action of the app is shown disabled
-test('the app bar and the rail frame the chat, their buttons wired or disabled', async fixtures => {
+test('the app bar and the bottom bar frame the chat, their buttons wired or disabled', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
   const name = `Frame ${stamp}`
@@ -16,7 +16,7 @@ test('the app bar and the rail frame the chat, their buttons wired or disabled',
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
-  // One banner, with the logo; the rail is a navigation of its own
+  // One banner, with the logo; the bottom bar is a navigation of its own
   await expect(
     screen.getByRole('banner').getByRole('img', { name: 'Twake Chat' })
   ).toBeVisible()
@@ -25,7 +25,7 @@ test('the app bar and the rail frame the chat, their buttons wired or disabled',
   await expect(
     screen.getByRole('navigation', { name: 'Conversations' })
   ).toBeVisible()
-  await expect(screen.getByTestId('rail-discussions')).toHaveAttribute(
+  await expect(screen.getByTestId('nav-chat')).toHaveAttribute(
     'aria-current',
     'page'
   )
@@ -35,7 +35,7 @@ test('the app bar and the rail frame the chat, their buttons wired or disabled',
   await expect(screen.getByTestId('app-bar-help')).toBeDisabled()
   await expect(screen.getByTestId('app-bar-apps')).toBeDisabled()
 
-  // Settings opens the settings screen (D32), Discussions comes back
+  // Settings opens the settings screen (D32), Chat comes back
   await screen.getByTestId('open-settings').click()
   await expect(screen.getByTestId('open-notifications')).toBeVisible()
   await expect(screen.getByTestId('open-settings')).toHaveAttribute(
@@ -43,7 +43,7 @@ test('the app bar and the rail frame the chat, their buttons wired or disabled',
     'page'
   )
   await expectNoAxeViolations(fixtures.browser)
-  await screen.getByTestId('rail-discussions').click()
+  await screen.getByTestId('nav-chat').click()
 
   // « My profile » shows the profile of the user in the side pane of a room
   await openRoom(fixtures, name)
@@ -87,7 +87,7 @@ test('the app bar and the rail frame the chat, their buttons wired or disabled',
   await expectNoAxeViolations(fixtures.browser)
 })
 
-test('on a phone, the rail shows with the room list only', async fixtures => {
+test('on a phone, the bottom bar shows with the room list only', async fixtures => {
   const { browser, screen } = fixtures
   const stamp = String(Date.now())
   const name = `Frame narrow ${stamp}`
@@ -96,11 +96,11 @@ test('on a phone, the rail shows with the room list only', async fixtures => {
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await expect(screen.getByRole('banner')).toBeVisible()
-  await expect(screen.getByTestId('rail-discussions')).toBeVisible()
+  await expect(screen.getByTestId('nav-chat')).toBeVisible()
 
   await openRoom(fixtures, name)
   await expect(screen.getByTestId('timeline')).toContainText(`narrow ${stamp}`)
-  await expect(screen.getByTestId('rail-discussions')).toBeHidden()
+  await expect(screen.getByTestId('nav-chat')).toBeHidden()
   await expect(screen.getByRole('banner')).toBeVisible()
   await expectNoAxeViolations(browser)
 
@@ -138,11 +138,42 @@ test('with a Twake platform, the bar of the platform frames the chat and logs ou
     'href',
     HOME_APP
   )
-  // The rail keeps the account menu of Chat
-  await expect(screen.getByTestId('rail-account')).toBeVisible()
+  // The bottom bar stays with the platform bar
+  await expect(screen.getByTestId('nav-chat')).toBeVisible()
   await expectNoAxeViolations(browser)
 
   await screen.getByTestId('twake-bar-user-button').click()
   await screen.getByTestId('twake-bar-logout').click()
   await expect(screen.getByTestId('sign-in')).toBeVisible({ timeout: 30_000 })
+})
+
+// The bottom bar under the room list (Dxxx): Contacts, Chat, Activity, Settings
+test('the bottom bar moves between Contacts, Activity, Settings and Chat', async fixtures => {
+  const { screen } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  const bar = screen.getByRole('navigation', { name: 'Sections' })
+  await expect(bar.getByRole('button')).toHaveCount(4)
+
+  await screen.getByTestId('nav-contacts').click()
+  await expect(screen.getByTestId('contacts')).toBeVisible()
+  await expect(screen.getByTestId('nav-contacts')).toHaveAttribute(
+    'aria-current',
+    'page'
+  )
+  await screen.getByTestId('nav-activity').click()
+  await expect(screen.getByTestId('nav-activity')).toHaveAttribute(
+    'aria-current',
+    'page'
+  )
+  await expect(screen.getByTestId('activity')).toBeVisible()
+  await screen.getByTestId('open-settings').click()
+  await expect(screen.getByTestId('open-notifications')).toBeVisible()
+  await screen.getByTestId('nav-chat').click()
+  await expect(screen.getByTestId('room-list')).toBeVisible()
+  await expect(screen.getByTestId('nav-chat')).toHaveAttribute(
+    'aria-current',
+    'page'
+  )
+  await expectNoAxeViolations(fixtures.browser)
 })

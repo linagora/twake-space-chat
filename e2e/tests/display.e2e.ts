@@ -31,7 +31,7 @@ test('a user picks a 24-hour clock and a compact layout', async fixtures => {
   await screen.getByTestId('toggle-recent').click()
   await expect(screen.getByTestId('clock-24h')).toBeChecked()
 
-  await screen.getByTestId('rail-discussions').click()
+  await screen.getByTestId('nav-chat').click()
   // Most recent first: one list under one title
   await expect(
     screen.getByTestId('room-list').getByText('Recent', { exact: true })
@@ -136,7 +136,7 @@ test('a user picks a large text and every message on the left', async fixtures =
   await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('text-size-large').click()
   await screen.getByTestId('align-left').click()
-  await screen.getByTestId('rail-discussions').click()
+  await screen.getByTestId('nav-chat').click()
   await openRoom(fixtures, name)
   await expect(own).toBeVisible()
   const left = await centre('message')
@@ -187,7 +187,7 @@ test('the 24-hour clock is the one of the times in the room list', async fixture
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('clock-24h').click()
-  await screen.getByTestId('rail-discussions').click()
+  await screen.getByTestId('nav-chat').click()
 
   // Two digits for the hour, no AM or PM, whatever the language
   await expect(

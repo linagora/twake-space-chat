@@ -3450,3 +3450,19 @@ Found by the automated QA (label `ai-driven-qa`), each checked in the code.
   the root is in the main timeline and in its thread, and was read twice.
 - **Inside Twake Space, the bubble of someone else has a line** (#373,
   completes D158): it is the paper of the page, as its tiles and cards.
+
+## Dxxx. A bottom bar replaces the rail (asked by Clément, Figma mockups, 2026-10-14; updates D29)
+
+- The vertical rail (`src/ds/NavRail`) is gone. `src/ds/BottomNav`, wired in
+  `src/ui/AppFrame.tsx`, sits at the bottom of the left column, under the
+  list (`bottomBar` of `ChatShell`, not full width): Contacts, Chat, Activity,
+  Settings, the icon above its label, the current one on a pill.
+- Chat carries the unread count of the account, Activity the mentions.
+  Activity is a tab of the bar (route `/activity`), no longer a fixed row of
+  the room list.
+- The account avatar of the rail is gone; the account menu (My profile, Set
+  my status, Sign out) stays on the avatar of the app bar. With a Twake
+  platform (D64) the bar is the platform's and Chat's own account menu is not
+  drawn: its Log out signs out of Chat.
+- On a phone the bar shows with the list pane only, hidden while a
+  conversation is open. Inside Twake Space (`/embed/`) there is no bar.

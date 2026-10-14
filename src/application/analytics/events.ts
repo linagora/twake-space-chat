@@ -177,7 +177,7 @@ export type UiActionEvent =
   | { name: 'support_open_failed'; errorCode: string }
   | {
       name: 'app_frame_used'
-      target: 'discussions' | 'contacts' | 'account'
+      target: 'discussions' | 'contacts' | 'activity' | 'account'
       input: InputMethod
     }
   | { name: 'attachment_viewed'; roomId: string; input: InputMethod }
