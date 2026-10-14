@@ -200,6 +200,7 @@
     "searchNewer": "Kết quả mới hơn",
     "searchClose": "Đóng tìm kiếm",
     "cannotPost": "Chỉ người điều hành mới có thể viết trong phòng này.",
+    "cannotPostAlone": "Bạn có thể đọc cuộc trò chuyện này nhưng không thể viết trong đó.",
     "startThread": "Bắt đầu chuỗi",
     "noMessagesHint": "Gửi tin nhắn hoặc nhấn vào lời chào",
     "pinned": "Tin nhắn đã ghim",

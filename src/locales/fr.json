@@ -200,6 +200,7 @@
     "searchNewer": "Résultat plus récent",
     "searchClose": "Fermer la recherche",
     "cannotPost": "Seuls les modérateurs peuvent écrire dans ce salon.",
+    "cannotPostAlone": "Vous pouvez lire cette conversation mais pas y écrire.",
     "startThread": "Créer un thread",
     "noMessagesHint": "Envoyez un message ou appuyez sur la salutation",
     "pinned": "Message épinglé",
