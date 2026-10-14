@@ -56,7 +56,7 @@ describe('createRoom', () => {
     ])
   })
 
-  it('tracks an encrypted room, and never makes a public one encrypted (Dxxx)', async () => {
+  it('tracks an encrypted room, and never makes a public one encrypted (D187)', async () => {
     const deps = setup()
     const create = makeCreateRoom(deps)
     const room = {

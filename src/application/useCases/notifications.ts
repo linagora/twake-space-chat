@@ -1,10 +1,12 @@
 import { type InputMethod } from '@/application/analytics/events'
+import { type AccountPrefs } from '@/application/ports/AccountPrefs'
 import { type Analytics } from '@/application/ports/Analytics'
 import { type ChatRepository } from '@/application/ports/ChatRepository'
 import { type NotificationRules } from '@/application/ports/NotificationRules'
 import { type Notifier } from '@/application/ports/Notifier'
 import { type RoomList } from '@/application/ports/RoomList'
 import { buildActivity, type Activity } from '@/domain/activity'
+import { isAfterDeletion } from '@/domain/deletedChats'
 import {
   shouldNotify,
   type BrowserPermission,
@@ -175,10 +177,28 @@ export type FetchActivity = () => Promise<Activity>
 /** The activity view: mentions and followed threads across the rooms. */
 export function makeFetchActivity(deps: {
   chatRepository: Pick<ChatRepository, 'fetchActivity'>
+  accountPrefs: Pick<AccountPrefs, 'fetchDeletedChats'>
 }): FetchActivity {
   return async () => {
-    const { mentions, threads, reactions } =
-      await deps.chatRepository.fetchActivity()
-    return buildActivity(mentions, threads, reactions)
+    const [{ mentions, threads, reactions }, deleted] = await Promise.all([
+      deps.chatRepository.fetchActivity(),
+      deps.accountPrefs.fetchDeletedChats()
+    ])
+    // Nothing from a chat the user deleted, before its deletion (D186)
+    return buildActivity(
+      mentions.filter(entry =>
+        isAfterDeletion(deleted, entry.roomId, entry.message.sentAt)
+      ),
+      threads.filter(entry =>
+        isAfterDeletion(
+          deleted,
+          entry.roomId,
+          entry.thread.lastReply?.sentAt ?? 0
+        )
+      ),
+      reactions.filter(entry =>
+        isAfterDeletion(deleted, entry.roomId, entry.reactedAt)
+      )
+    )
   }
 }

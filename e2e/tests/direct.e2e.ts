@@ -15,7 +15,7 @@ test('a user picks a person, sees what they typed in bold, and starts the conver
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
   // The page of a person to pick stays at its address; the Create page
-  // lists the contacts instead (Dxxx)
+  // lists the contacts instead (D187)
   await fixtures.app.open('/new/direct')
   await expect(screen.getByTestId('create-submit')).toBeDisabled()
   const field = screen.getByTestId('create-person')

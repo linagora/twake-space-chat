@@ -610,20 +610,33 @@
   },
   "activity": {
     "title": "Actividad",
-    "inbox": "Bandeja de entrada",
-    "noUnread": "Nada sin leer.",
     "markRoomRead": "Marcar %{name} como leído",
     "markAllRead": "Marcar todo como leído",
-    "mentions": "Menciones",
-    "threads": "Hilos que sigue",
-    "noMention": "Ninguna mención en el historial cargado.",
-    "reactions": "Reacciones a sus mensajes",
-    "noReaction": "Ninguna reacción en el historial cargado.",
-    "noThread": "Todavía no sigue ningún hilo.",
-    "saved": "Mensajes guardados",
-    "noSaved": "Todavía no hay nada guardado.",
     "savedNotLoaded": "Mensaje fuera del historial cargado aquí.",
-    "mentionCount": "%{smart_count} mención |||| %{smart_count} menciones"
+    "mentionCount": "%{smart_count} mención |||| %{smart_count} menciones",
+    "filters": "Filtrar la actividad",
+    "filter": {
+      "all": "Todo",
+      "unread": "No leídos",
+      "mentions": "Menciones",
+      "replies": "Respuestas",
+      "saved": "Guardados"
+    },
+    "today": "Hoy",
+    "yesterday": "Ayer",
+    "empty": {
+      "all": "Nada por ahora.",
+      "unread": "Nada sin leer.",
+      "mentions": "Ninguna mención en el historial cargado.",
+      "replies": "Aún no sigues ningún hilo.",
+      "saved": "Nada guardado."
+    },
+    "action": {
+      "mention": "te mencionó",
+      "reaction": "reaccionó con %{emoji} a tu mensaje",
+      "thread": "mensajes nuevos en un hilo que sigues",
+      "saved": "guardado"
+    }
   },
   "theme": {
     "choice": {
@@ -824,6 +837,7 @@
     "record": "Grabar un mensaje de voz",
     "notAllowed": "El micrófono no está permitido aquí.",
     "denied": "Se rechazó el micrófono: permítalo en los ajustes del navegador para grabar.",
+    "noMicrophone": "No se encontró ningún micrófono: conecte uno para grabar.",
     "recording": "Grabando %{time}",
     "cancel": "Cancelar la grabación",
     "send": "Enviar el mensaje de voz",
@@ -908,7 +922,8 @@
       "pending": "Pendiente",
       "accepted": "Aceptada",
       "expired": "Caducada"
-    }
+    },
+    "add": "Añadir un contacto"
   },
   "gif": {
     "open": "Enviar un GIF",
@@ -997,5 +1012,33 @@
     "requests": "Solicitudes para seguir",
     "approve": "Aprobar",
     "refuse": "Rechazar"
+  },
+  "header": {
+    "viewContact": "Ver contacto",
+    "roomInfo": "Información de la sala",
+    "notifications": "Notificaciones",
+    "videoCall": "Videollamada",
+    "addContact": "Añadir a contactos",
+    "removeContact": "Quitar de contactos",
+    "medias": "Multimedia",
+    "more": "Más",
+    "report": "Denunciar",
+    "reportRoom": "Denunciar la sala",
+    "blockUser": "Bloquear usuario",
+    "deleteChat": "Eliminar chat",
+    "leave": "Salir",
+    "blockTitle": "¿Bloquear a %{name}?",
+    "blockText": "Dejarás de recibir sus mensajes. No se le avisará.",
+    "unblockUser": "Desbloquear usuario",
+    "unblockTitle": "¿Desbloquear a %{name}?",
+    "unblockText": "Esta persona podrá escribirte y ver cuándo estás en línea. No se le avisará de que la desbloqueaste.",
+    "unblock": "Desbloquear",
+    "block": "Bloquear",
+    "deleteTitle": "¿Eliminar este chat?",
+    "deleteText": "Desaparece de tu lista; los demás miembros lo conservan.",
+    "addToContacts": "Añadir a %{name} a contactos",
+    "unavailable": "Este usuario ya no está disponible.",
+    "disabled": "Los mensajes y las interacciones están desactivados.",
+    "congrats": "¡Enhorabuena por tu nuevo chat!"
   }
 }

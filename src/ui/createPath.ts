@@ -31,7 +31,7 @@ export function createPath(
   return `${isEmbedded(pathname) ? '/embed' : ''}/new/${kind}${search ? `?${search}` : ''}`
 }
 
-/** The Create page, in place of the room list (Dxxx). */
+/** The Create page, in place of the room list (D187). */
 export function createHubPath(pathname: string): string {
   return `${isEmbedded(pathname) ? '/embed' : ''}/new`
 }

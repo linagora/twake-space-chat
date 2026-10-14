@@ -610,20 +610,33 @@
   },
   "activity": {
     "title": "Activité",
-    "inbox": "Boîte de réception",
-    "noUnread": "Rien de non lu.",
     "markRoomRead": "Marquer %{name} comme lu",
-    "markAllRead": "Tout marquer lu",
-    "mentions": "Mentions",
-    "threads": "Fils suivis",
-    "noMention": "Aucune mention dans l’historique chargé.",
-    "reactions": "Réactions à vos messages",
-    "noReaction": "Aucune réaction dans l’historique chargé.",
-    "noThread": "Aucun fil suivi pour l’instant.",
-    "saved": "Messages enregistrés",
-    "noSaved": "Aucun message enregistré.",
+    "markAllRead": "Tout marquer comme lu",
     "savedNotLoaded": "Message absent de l’historique chargé ici.",
-    "mentionCount": "%{smart_count} mention |||| %{smart_count} mentions"
+    "mentionCount": "%{smart_count} mention |||| %{smart_count} mentions",
+    "filters": "Filtrer l'activité",
+    "filter": {
+      "all": "Tout",
+      "unread": "Non lus",
+      "mentions": "Mentions",
+      "replies": "Réponses",
+      "saved": "Enregistrés"
+    },
+    "today": "Aujourd'hui",
+    "yesterday": "Hier",
+    "empty": {
+      "all": "Rien pour le moment.",
+      "unread": "Rien de non lu.",
+      "mentions": "Aucune mention dans l'historique chargé.",
+      "replies": "Aucun fil suivi pour le moment.",
+      "saved": "Rien d'enregistré."
+    },
+    "action": {
+      "mention": "vous a mentionné",
+      "reaction": "a réagi %{emoji} à votre message",
+      "thread": "nouveaux messages dans un fil que vous suivez",
+      "saved": "enregistré"
+    }
   },
   "theme": {
     "choice": {
@@ -824,6 +837,7 @@
     "record": "Enregistrer un message vocal",
     "notAllowed": "Le micro n'est pas autorisé ici.",
     "denied": "Le micro a été refusé : autorisez-le dans les réglages du navigateur pour enregistrer.",
+    "noMicrophone": "Aucun micro trouvé : branchez-en un pour enregistrer.",
     "recording": "Enregistrement %{time}",
     "cancel": "Annuler l'enregistrement",
     "send": "Envoyer le message vocal",
@@ -908,7 +922,8 @@
       "pending": "En attente",
       "accepted": "Acceptée",
       "expired": "Expirée"
-    }
+    },
+    "add": "Ajouter un contact"
   },
   "gif": {
     "open": "Envoyer un GIF",
@@ -997,5 +1012,33 @@
     "requests": "Demandes d'abonnement",
     "approve": "Accepter",
     "refuse": "Refuser"
+  },
+  "header": {
+    "viewContact": "Voir le contact",
+    "roomInfo": "Infos du salon",
+    "notifications": "Notifications",
+    "videoCall": "Appel vidéo",
+    "addContact": "Ajouter aux contacts",
+    "removeContact": "Retirer des contacts",
+    "medias": "Médias",
+    "more": "Plus",
+    "report": "Signaler",
+    "reportRoom": "Signaler le salon",
+    "blockUser": "Bloquer l'utilisateur",
+    "deleteChat": "Supprimer la conversation",
+    "leave": "Quitter",
+    "blockTitle": "Bloquer %{name} ?",
+    "blockText": "Vous ne recevrez plus ses messages. Cette personne ne sera pas prévenue.",
+    "unblockUser": "Débloquer l'utilisateur",
+    "unblockTitle": "Débloquer %{name} ?",
+    "unblockText": "Cette personne pourra vous écrire et voir quand vous êtes en ligne. Elle ne sera pas prévenue du déblocage.",
+    "unblock": "Débloquer",
+    "block": "Bloquer",
+    "deleteTitle": "Supprimer cette conversation ?",
+    "deleteText": "Elle disparaît de votre liste ; les autres membres la gardent.",
+    "addToContacts": "Ajouter %{name} aux contacts",
+    "unavailable": "Cet utilisateur n'est plus disponible.",
+    "disabled": "Les messages et les interactions sont désactivés.",
+    "congrats": "Félicitations pour votre nouvelle conversation !"
   }
 }

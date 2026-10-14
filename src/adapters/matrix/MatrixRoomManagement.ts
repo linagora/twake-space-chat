@@ -191,7 +191,7 @@ export function buildCreateRoomOptions(room: NewRoom): ICreateRoomOpts {
   const isOpenPage = page?.access === 'open'
   const isPublic = room.isPublic === true || isOpenPage
   // A Broadcast on approval is in the directory too: found, then asked for
-  // A public room is never encrypted (Dxxx)
+  // A public room is never encrypted (D187)
   const isEncrypted = room.isEncrypted === true && !isPublic
   const isListed = isPublic || page?.access === 'approval'
   return {

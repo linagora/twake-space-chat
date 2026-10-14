@@ -221,6 +221,11 @@ export type UiActionEvent =
   | { name: 'replacement_room_opened'; roomId: string; input: InputMethod }
   | { name: 'inbox_room_opened'; roomId: string; input: InputMethod }
   | { name: 'activity_reaction_opened'; roomId: string; input: InputMethod }
+  | {
+      name: 'activity_filter_changed'
+      filter: 'all' | 'unread' | 'mentions' | 'replies' | 'saved'
+      input: InputMethod
+    }
   | { name: 'attachment_discarded'; roomId: string; input: InputMethod }
   | { name: 'voice_recording_started'; roomId: string; input: InputMethod }
   | { name: 'voice_recording_cancelled'; roomId: string; input: InputMethod }
@@ -301,7 +306,7 @@ export type AnalyticsEvent =
       isInSpace: boolean
       /** Listed in the public directory (D42). */
       isPublic: boolean
-      /** End-to-end encrypted from its creation (Dxxx). */
+      /** End-to-end encrypted from its creation (D187). */
       isEncrypted: boolean
       /** Who may follow a Broadcast (D90). */
       access?: PageAccess
@@ -530,7 +535,7 @@ export type AnalyticsEvent =
       name: 'profile_opened'
       roomId: string
       input: InputMethod
-      source: 'author' | 'mention' | 'warning' | 'account_menu'
+      source: 'author' | 'mention' | 'warning' | 'account_menu' | 'header_menu'
     }
   | {
       name: 'member_role_changed'
@@ -560,6 +565,8 @@ export type AnalyticsEvent =
       level: NotificationLevel
       input: InputMethod
     }
+  | { name: 'chat_deleted'; roomId: string; input: InputMethod }
+  | { name: 'chat_delete_failed'; roomId: string; errorCode: string }
   | { name: 'room_notifications_succeeded'; roomId: string }
   | { name: 'room_notifications_failed'; roomId: string; errorCode: string }
   | {

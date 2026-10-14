@@ -45,7 +45,7 @@ export function parseInvitationTarget(
 
 /**
  * People A to Z under their first letter, as the Create page lists them
- * (Dxxx); names starting with something else than a letter go under « # »,
+ * (D187); names starting with something else than a letter go under « # »,
  * last.
  */
 export function groupByInitial<T extends { displayName: string }>(

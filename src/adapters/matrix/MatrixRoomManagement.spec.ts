@@ -28,7 +28,7 @@ const stateOf = (
 ): ICreateRoomStateEvent[] => options.initial_state ?? []
 
 describe('buildCreateRoomOptions (DECISION.md D17)', () => {
-  it('encrypts a private room on request, never a public one (Dxxx)', () => {
+  it('encrypts a private room on request, never a public one (D187)', () => {
     const room = {
       name: 'Group',
       topic: '',

@@ -91,7 +91,7 @@ function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
   const [allowsReactions, setAllowsReactions] = useState(true)
   const isPage = kind === 'page'
   const [problem, setProblem] = useState<string | null>(null)
-  // A new group: its people first, then its details (Dxxx). Where the link
+  // A new group: its people first, then its details (D187). Where the link
   // already says what it is for (a space, a name typed), only the details
   const [picked, setPicked] = useState<PickedPeople>(new Map())
   const [hasPeopleStep] = useState(

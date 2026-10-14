@@ -610,20 +610,33 @@
   },
   "activity": {
     "title": "Activity",
-    "inbox": "Inbox",
-    "noUnread": "Nothing unread.",
     "markRoomRead": "Mark %{name} as read",
-    "markAllRead": "Mark all as read",
-    "mentions": "Mentions",
-    "threads": "Threads you follow",
-    "noMention": "No mention in the history loaded.",
-    "reactions": "Reactions to your messages",
-    "noReaction": "No reaction in the history loaded.",
-    "noThread": "No thread followed yet.",
-    "saved": "Saved messages",
-    "noSaved": "Nothing saved yet.",
+    "markAllRead": "Mark all read",
     "savedNotLoaded": "Message not in the history loaded here.",
-    "mentionCount": "%{smart_count} mention |||| %{smart_count} mentions"
+    "mentionCount": "%{smart_count} mention |||| %{smart_count} mentions",
+    "filters": "Filter the activity",
+    "filter": {
+      "all": "All",
+      "unread": "Unread",
+      "mentions": "Mentions",
+      "replies": "Replies",
+      "saved": "Saved"
+    },
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "empty": {
+      "all": "Nothing yet.",
+      "unread": "Nothing unread.",
+      "mentions": "No mention in the history loaded.",
+      "replies": "No thread followed yet.",
+      "saved": "Nothing saved yet."
+    },
+    "action": {
+      "mention": "mentioned you",
+      "reaction": "reacted %{emoji} to your message",
+      "thread": "new messages in a thread you follow",
+      "saved": "saved"
+    }
   },
   "theme": {
     "choice": {
@@ -824,6 +837,7 @@
     "record": "Record a voice message",
     "notAllowed": "The microphone is not allowed here.",
     "denied": "The microphone was refused: allow it in the settings of the browser to record.",
+    "noMicrophone": "No microphone was found: plug one in to record.",
     "recording": "Recording %{time}",
     "cancel": "Cancel the recording",
     "send": "Send the voice message",
@@ -908,7 +922,8 @@
       "pending": "Pending",
       "accepted": "Accepted",
       "expired": "Expired"
-    }
+    },
+    "add": "Add a contact"
   },
   "gif": {
     "open": "Send a GIF",
@@ -997,5 +1012,33 @@
     "requests": "Requests to follow",
     "approve": "Approve",
     "refuse": "Refuse"
+  },
+  "header": {
+    "viewContact": "View contact",
+    "roomInfo": "Room info",
+    "notifications": "Notifications",
+    "videoCall": "Video call",
+    "addContact": "Add to contacts",
+    "removeContact": "Remove from contacts",
+    "medias": "Medias",
+    "more": "More",
+    "report": "Report",
+    "reportRoom": "Report room",
+    "blockUser": "Block user",
+    "deleteChat": "Delete chat",
+    "leave": "Leave",
+    "blockTitle": "Block %{name}?",
+    "blockText": "You will no longer receive their messages. They won't be notified.",
+    "unblockUser": "Unblock user",
+    "unblockTitle": "Unblock %{name}?",
+    "unblockText": "This person will be able to message you and see when you're online. They won't be notified that you unblocked them.",
+    "unblock": "Unblock",
+    "block": "Block",
+    "deleteTitle": "Delete this chat?",
+    "deleteText": "It disappears from your list; the other members keep it.",
+    "addToContacts": "Add %{name} to contacts",
+    "unavailable": "This user is no longer available.",
+    "disabled": "Messaging and interactions are disabled.",
+    "congrats": "Congratulations on your new chat!"
   }
 }

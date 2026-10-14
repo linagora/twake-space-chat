@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState, type ReactElement } from 'react'
+import { useRef, useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
+import { Icon, PersonAdd } from '@linagora/twake-icons'
 import {
   Alert,
   List,
@@ -15,6 +16,8 @@ import {
 import { parseInvitationTarget, type Contact } from '@/domain/contact'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
 import { Highlight } from '@/ds/Highlight/Highlight'
+import { IconAction } from '@/ds/IconAction/IconAction'
+import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { SearchField } from '@/ds/SearchField/SearchField'
 import { Stack } from '@/ds/Stack/Stack'
 
@@ -23,6 +26,7 @@ import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { addressBookQuery, sentInvitationsQuery } from './queries'
 import { useI18n } from './useI18n'
+import { usePresenceText } from './useStatus'
 
 const matches = (contact: Contact, needle: string): boolean =>
   [contact.displayName, contact.userId, ...contact.emails]
@@ -31,6 +35,49 @@ const matches = (contact: Contact, needle: string): boolean =>
     .replace(/\p{M}/gu, '')
     .toLowerCase()
     .includes(needle)
+
+/** Last seen (D179), or the e-mail when the server hides the presence. */
+function ContactRow({
+  contact,
+  query,
+  disabled,
+  onOpen
+}: {
+  contact: Contact
+  query: string
+  disabled: boolean
+  onOpen: () => void
+}): ReactElement {
+  const presence = usePresenceText(contact.userId)
+  return (
+    <ListItem disablePadding>
+      <ListItemButton
+        data-testid="contact"
+        disabled={disabled}
+        onClick={onOpen}
+      >
+        <ListItemAvatar>
+          <PersonAvatar
+            name={contact.displayName}
+            mxcUrl={contact.avatarUrl}
+            size={40}
+          />
+        </ListItemAvatar>
+        <ListItemText
+          primary={<Highlight text={contact.displayName} query={query} />}
+          secondary={
+            presence ?? (
+              <Highlight
+                text={contact.emails[0] ?? contact.userId}
+                query={query}
+              />
+            )
+          }
+        />
+      </ListItemButton>
+    </ListItem>
+  )
+}
 
 /**
  * The contacts of the user, as in the Flutter Twake Chat: the address book
@@ -44,6 +91,7 @@ export function ContactsScreen(): ReactElement {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [query, setQuery] = useState('')
+  const searchRef = useRef<HTMLInputElement>(null)
   const [notice, setNotice] = useState<{
     severity: 'success' | 'error'
     text: string
@@ -108,14 +156,23 @@ export function ContactsScreen(): ReactElement {
       narrowPane="start"
       start={
         <Stack grow data-testid="contacts">
-          <Stack paddingX={2} paddingY={1.5} gap={0.5}>
-            <Typography variant="h4" component="h1">
-              {t('frame.contacts')}
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              {t('contacts.count', { smart_count: contacts.length })}
-            </Typography>
-          </Stack>
+          <PaneHeader
+            level={1}
+            focusKey="contacts"
+            title={t('frame.contacts')}
+            actions={
+              // Invites by e-mail: the search takes the address, « Invite … » sends it
+              <IconAction
+                label={t('contacts.add')}
+                data-testid="contacts-add"
+                onClick={() => {
+                  searchRef.current?.focus()
+                }}
+              >
+                <Icon icon={PersonAdd} size={20} />
+              </IconAction>
+            }
+          />
           <Stack paddingX={2} paddingY={0.5}>
             <SearchField
               placeholder={t('contacts.search')}
@@ -128,7 +185,10 @@ export function ContactsScreen(): ReactElement {
                 setQuery('')
               }}
               componentsProps={{
-                inputBase: { inputProps: { 'data-testid': 'contacts-search' } }
+                inputBase: {
+                  inputRef: searchRef,
+                  inputProps: { 'data-testid': 'contacts-search' }
+                }
               }}
             />
           </Stack>
@@ -170,34 +230,15 @@ export function ContactsScreen(): ReactElement {
             ) : (
               <List dense>
                 {shown.map(contact => (
-                  <ListItem key={contact.userId} disablePadding>
-                    <ListItemButton
-                      data-testid="contact"
-                      disabled={open.isPending}
-                      onClick={() => {
-                        open.mutate(contact.userId)
-                      }}
-                    >
-                      <ListItemAvatar>
-                        <PersonAvatar
-                          name={contact.displayName}
-                          mxcUrl={contact.avatarUrl}
-                          size={32}
-                        />
-                      </ListItemAvatar>
-                      <ListItemText
-                        primary={
-                          <Highlight text={contact.displayName} query={query} />
-                        }
-                        secondary={
-                          <Highlight
-                            text={contact.emails[0] ?? contact.userId}
-                            query={query}
-                          />
-                        }
-                      />
-                    </ListItemButton>
-                  </ListItem>
+                  <ContactRow
+                    key={contact.userId}
+                    contact={contact}
+                    query={query}
+                    disabled={open.isPending}
+                    onOpen={() => {
+                      open.mutate(contact.userId)
+                    }}
+                  />
                 ))}
               </List>
             )}

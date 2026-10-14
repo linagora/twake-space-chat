@@ -610,20 +610,33 @@
   },
   "activity": {
     "title": "Hoạt động",
-    "inbox": "Hộp thư đến",
-    "noUnread": "Không có tin chưa đọc.",
     "markRoomRead": "Đánh dấu %{name} đã đọc",
-    "markAllRead": "Đánh dấu tất cả là đã đọc",
-    "mentions": "Lượt nhắc đến",
-    "threads": "Chủ đề bạn theo dõi",
-    "noMention": "Không có lượt nhắc đến nào trong lịch sử đã tải.",
-    "reactions": "Biểu cảm với tin nhắn của bạn",
-    "noReaction": "Không có biểu cảm nào trong lịch sử đã tải.",
-    "noThread": "Chưa theo dõi chủ đề nào.",
-    "saved": "Tin nhắn đã lưu",
-    "noSaved": "Chưa lưu tin nhắn nào.",
+    "markAllRead": "Đánh dấu tất cả đã đọc",
     "savedNotLoaded": "Tin nhắn không có trong lịch sử đã tải ở đây.",
-    "mentionCount": "%{smart_count} lượt nhắc đến"
+    "mentionCount": "%{smart_count} lượt nhắc đến",
+    "filters": "Lọc hoạt động",
+    "filter": {
+      "all": "Tất cả",
+      "unread": "Chưa đọc",
+      "mentions": "Lượt nhắc",
+      "replies": "Phản hồi",
+      "saved": "Đã lưu"
+    },
+    "today": "Hôm nay",
+    "yesterday": "Hôm qua",
+    "empty": {
+      "all": "Chưa có gì.",
+      "unread": "Không có gì chưa đọc.",
+      "mentions": "Không có lượt nhắc nào trong lịch sử đã tải.",
+      "replies": "Chưa theo dõi chuỗi nào.",
+      "saved": "Chưa lưu gì."
+    },
+    "action": {
+      "mention": "đã nhắc đến bạn",
+      "reaction": "đã thả %{emoji} vào tin nhắn của bạn",
+      "thread": "tin nhắn mới trong chuỗi bạn theo dõi",
+      "saved": "đã lưu"
+    }
   },
   "theme": {
     "choice": {
@@ -824,6 +837,7 @@
     "record": "Ghi âm tin nhắn thoại",
     "notAllowed": "Micrô không được phép ở đây.",
     "denied": "Micrô đã bị từ chối: hãy cho phép trong cài đặt trình duyệt để ghi âm.",
+    "noMicrophone": "Không tìm thấy micrô: hãy cắm một micrô để ghi âm.",
     "recording": "Đang ghi âm %{time}",
     "cancel": "Hủy ghi âm",
     "send": "Gửi tin nhắn thoại",
@@ -908,7 +922,8 @@
       "pending": "Đang chờ",
       "accepted": "Đã chấp nhận",
       "expired": "Đã hết hạn"
-    }
+    },
+    "add": "Thêm liên hệ"
   },
   "gif": {
     "open": "Gửi ảnh GIF",
@@ -997,5 +1012,33 @@
     "requests": "Yêu cầu theo dõi",
     "approve": "Duyệt",
     "refuse": "Từ chối"
+  },
+  "header": {
+    "viewContact": "Xem liên hệ",
+    "roomInfo": "Thông tin phòng",
+    "notifications": "Thông báo",
+    "videoCall": "Gọi video",
+    "addContact": "Thêm vào danh bạ",
+    "removeContact": "Xóa khỏi danh bạ",
+    "medias": "Phương tiện",
+    "more": "Thêm",
+    "report": "Báo cáo",
+    "reportRoom": "Báo cáo phòng",
+    "blockUser": "Chặn người dùng",
+    "deleteChat": "Xóa cuộc trò chuyện",
+    "leave": "Rời khỏi",
+    "blockTitle": "Chặn %{name}?",
+    "blockText": "Bạn sẽ không nhận tin nhắn của họ nữa. Họ sẽ không được thông báo.",
+    "unblockUser": "Bỏ chặn người dùng",
+    "unblockTitle": "Bỏ chặn %{name}?",
+    "unblockText": "Người này sẽ có thể nhắn tin cho bạn và thấy khi bạn trực tuyến. Họ sẽ không được thông báo là bạn đã bỏ chặn.",
+    "unblock": "Bỏ chặn",
+    "block": "Chặn",
+    "deleteTitle": "Xóa cuộc trò chuyện này?",
+    "deleteText": "Cuộc trò chuyện biến mất khỏi danh sách của bạn; các thành viên khác vẫn giữ nó.",
+    "addToContacts": "Thêm %{name} vào danh bạ",
+    "unavailable": "Người dùng này không còn khả dụng.",
+    "disabled": "Tin nhắn và tương tác đã bị tắt.",
+    "congrats": "Chúc mừng cuộc trò chuyện mới của bạn!"
   }
 }

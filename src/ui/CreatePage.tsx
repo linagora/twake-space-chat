@@ -39,7 +39,7 @@ import { usePresenceText } from './useStatus'
 
 type Tint = 'primary' | 'success' | 'warning' | 'secondary'
 
-/** What the page creates, its round icon tinted as in the mockup (Dxxx). */
+/** What the page creates, its round icon tinted as in the mockup (D187). */
 const ENTRIES: readonly {
   kind: CreateKind
   icon: IconProps['icon']
@@ -61,7 +61,7 @@ function LastSeen({ userId }: { userId: string }): ReactElement | null {
 }
 
 /**
- * The Create page, in place of the room list (Dxxx, D75): what can be
+ * The Create page, in place of the room list (D187, D75): what can be
  * created, then the contacts A to Z, each opening its direct conversation.
  */
 export function CreatePage(): ReactElement {

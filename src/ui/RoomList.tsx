@@ -73,7 +73,7 @@ import {
 type RoomListView =
   'all' | 'unread' | 'favourites' | 'spaces' | 'directs' | 'broadcasts'
 
-// The chips of the mockup first, then the filters the list had before (Dxxx)
+// The chips of the mockup first, then the filters the list had before (D187)
 const VIEWS: readonly [RoomListView, string][] = [
   ['all', 'rooms.viewAll'],
   ['spaces', 'rooms.viewSpaces'],
@@ -97,7 +97,7 @@ function isInView(
       return isUnread(entry.unread) || entry.room.id === selectedId
     case 'favourites':
       return entry.tag === 'favourite'
-    // A space and the rooms inside a space (Dxxx)
+    // A space and the rooms inside a space (D187)
     case 'spaces':
       return entry.room.isSpace || parentSpaceOf(entry, all) !== undefined
     case 'directs':
@@ -187,7 +187,7 @@ export function RoomList(): ReactElement {
   // the last one ticked, from which a shift press ticks a range
   const [selected, setSelected] = useState<ReadonlySet<string> | null>(null)
   const [anchorId, setAnchorId] = useState<string | null>(null)
-  // The pen opens the Create page, the folder the form of a Space (Dxxx)
+  // The pen opens the Create page, the folder the form of a Space (D187)
   const { pathname } = useLocation()
   const startCreating = (kind: CreateKind, parent?: string): void => {
     void navigate(createPath(kind, pathname, { parent }))
@@ -247,8 +247,15 @@ export function RoomList(): ReactElement {
   )
   // Favourites on top, low priority at the bottom; the rest by kind, each
   // channel and sub-space under its space (D2b). A favourite that lives in
-  // a space stays in its space too: the space keeps all its channels
-  const filed = visible.filter(staysInTree)
+  // a space stays in its space too: the space keeps all its channels. Its
+  // space out of view (a filter, a search), it shows once, in Favourites
+  const filed = visible.filter(
+    entry =>
+      staysInTree(entry) &&
+      (entry.tag !== 'favourite' ||
+        entry.room.isSpace ||
+        parentSpaceOf(entry, visible) !== undefined)
+  )
   const arranged = arrangeRooms(filed)
 
   const select = (roomId: string, isRange: boolean): void => {

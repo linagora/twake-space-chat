@@ -53,7 +53,9 @@ test('the assistant of alice comes into her encrypted conversation with bob only
 
   await fixtures.app.open(`/rooms/${encodeURIComponent(secret)}`)
   const invite = screen.getByTestId('header-invite-assistant')
-  await expect(invite).toHaveText('Invite the assistant', { timeout: 30_000 })
+  await expect(invite).toHaveAttribute('aria-label', 'Invite the assistant', {
+    timeout: 30_000
+  })
   await invite.click()
   const dialog = screen.getByRole('dialog', {
     name: 'Bring your assistant into this conversation?'
@@ -240,7 +242,8 @@ test('alice says yes to the assistants of two members, and both answers stay', a
   await expect(asked).toHaveCount(1, { timeout: 30_000 })
   await screen.getByTestId('assistant-request-accept').click()
   await expect.poll(accepted, { timeout: 30_000 }).toBe(1)
-  await expect(asked).toHaveCount(1, { timeout: 30_000 })
+  // The card of the second person, not the first still on screen
+  await expect(asked).toContainText('stranger', { timeout: 30_000 })
   await screen.getByTestId('assistant-request-accept').click()
   await expect(asked).toHaveCount(0, { timeout: 30_000 })
 

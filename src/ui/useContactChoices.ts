@@ -7,7 +7,7 @@ import { useChatApp } from './chatAppContext'
 import { addressBookQuery } from './queries'
 
 /**
- * The people a search of the Create flow offers (Dxxx): the address book of
+ * The people a search of the Create flow offers (D187): the address book of
  * ToM filtered by what is typed, then the directory for who it does not hold.
  */
 export function useContactChoices(query: string): Contact[] {

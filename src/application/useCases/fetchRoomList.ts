@@ -1,9 +1,11 @@
+import { type AccountPrefs } from '@/application/ports/AccountPrefs'
 import { type ChatRepository } from '@/application/ports/ChatRepository'
 import { type RoomList } from '@/application/ports/RoomList'
 import {
   type RoomListCache,
   type RoomListEntry
 } from '@/application/ports/RoomListCache'
+import { isChatHidden } from '@/domain/deletedChats'
 
 import { readRoomUnread } from './readRoomUnread'
 
@@ -19,12 +21,20 @@ export function makeFetchRoomList(deps: {
     RoomList,
     'fetchRoomFlags' | 'fetchRoomList' | 'fetchRoomReadState'
   >
+  accountPrefs: Pick<AccountPrefs, 'fetchDeletedChats'>
   roomListCache?: RoomListCache
 }): FetchRoomList {
-  const { chatRepository, roomList, roomListCache } = deps
+  const { chatRepository, roomList, accountPrefs, roomListCache } = deps
 
   return async () => {
-    const entries = await readRoomList(roomList)
+    const [all, deleted] = await Promise.all([
+      readRoomList(roomList),
+      accountPrefs.fetchDeletedChats()
+    ])
+    // A chat the user deleted stays out until a newer message arrives (D186)
+    const entries = all.filter(
+      entry => !isChatHidden(deleted, entry.room.id, entry.lastActivityAt)
+    )
     if ((await chatRepository.fetchSyncState()) === 'initial') {
       return entries.length > 0 ? entries : (roomListCache?.read() ?? [])
     }

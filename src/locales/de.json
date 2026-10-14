@@ -610,20 +610,33 @@
   },
   "activity": {
     "title": "Aktivität",
-    "inbox": "Posteingang",
-    "noUnread": "Nichts Ungelesenes.",
     "markRoomRead": "%{name} als gelesen markieren",
     "markAllRead": "Alle als gelesen markieren",
-    "mentions": "Erwähnungen",
-    "threads": "Verfolgte Threads",
-    "noMention": "Keine Erwähnung im geladenen Verlauf.",
-    "reactions": "Reaktionen auf Ihre Nachrichten",
-    "noReaction": "Keine Reaktion im geladenen Verlauf.",
-    "noThread": "Noch kein verfolgter Thread.",
-    "saved": "Gespeicherte Nachrichten",
-    "noSaved": "Noch nichts gespeichert.",
     "savedNotLoaded": "Nachricht nicht im hier geladenen Verlauf.",
-    "mentionCount": "%{smart_count} Erwähnung |||| %{smart_count} Erwähnungen"
+    "mentionCount": "%{smart_count} Erwähnung |||| %{smart_count} Erwähnungen",
+    "filters": "Aktivität filtern",
+    "filter": {
+      "all": "Alle",
+      "unread": "Ungelesen",
+      "mentions": "Erwähnungen",
+      "replies": "Antworten",
+      "saved": "Gespeichert"
+    },
+    "today": "Heute",
+    "yesterday": "Gestern",
+    "empty": {
+      "all": "Noch nichts.",
+      "unread": "Nichts Ungelesenes.",
+      "mentions": "Keine Erwähnung im geladenen Verlauf.",
+      "replies": "Noch kein Thread abonniert.",
+      "saved": "Noch nichts gespeichert."
+    },
+    "action": {
+      "mention": "hat dich erwähnt",
+      "reaction": "hat mit %{emoji} auf deine Nachricht reagiert",
+      "thread": "neue Nachrichten in einem Thread, dem du folgst",
+      "saved": "gespeichert"
+    }
   },
   "theme": {
     "choice": {
@@ -824,6 +837,7 @@
     "record": "Sprachnachricht aufnehmen",
     "notAllowed": "Das Mikrofon ist hier nicht erlaubt.",
     "denied": "Das Mikrofon wurde verweigert: Erlauben Sie es in den Browsereinstellungen, um aufzunehmen.",
+    "noMicrophone": "Kein Mikrofon gefunden: Schließen Sie eines an, um aufzunehmen.",
     "recording": "Aufnahme %{time}",
     "cancel": "Aufnahme abbrechen",
     "send": "Sprachnachricht senden",
@@ -908,7 +922,8 @@
       "pending": "Ausstehend",
       "accepted": "Angenommen",
       "expired": "Abgelaufen"
-    }
+    },
+    "add": "Kontakt hinzufügen"
   },
   "gif": {
     "open": "GIF senden",
@@ -997,5 +1012,33 @@
     "requests": "Anfragen zum Folgen",
     "approve": "Annehmen",
     "refuse": "Ablehnen"
+  },
+  "header": {
+    "viewContact": "Kontakt ansehen",
+    "roomInfo": "RaumInfo",
+    "notifications": "Benachrichtigungen",
+    "videoCall": "Videoanruf",
+    "addContact": "Zu Kontakten hinzufügen",
+    "removeContact": "Aus Kontakten entfernen",
+    "medias": "Medien",
+    "more": "Mehr",
+    "report": "Melden",
+    "reportRoom": "Raum melden",
+    "blockUser": "Nutzer blockieren",
+    "deleteChat": "Chat löschen",
+    "leave": "Verlassen",
+    "blockTitle": "%{name} blockieren?",
+    "blockText": "Sie erhalten keine Nachrichten mehr von dieser Person. Sie wird nicht benachrichtigt.",
+    "unblockUser": "Nutzer entsperren",
+    "unblockTitle": "%{name} entsperren?",
+    "unblockText": "Diese Person kann Ihnen schreiben und sehen, wann Sie online sind. Sie wird nicht über die Entsperrung benachrichtigt.",
+    "unblock": "Entsperren",
+    "block": "Blockieren",
+    "deleteTitle": "Diesen Chat löschen?",
+    "deleteText": "Er verschwindet aus Ihrer Liste; die anderen Mitglieder behalten ihn.",
+    "addToContacts": "%{name} zu Kontakten hinzufügen",
+    "unavailable": "Dieser Nutzer ist nicht mehr verfügbar.",
+    "disabled": "Nachrichten und Interaktionen sind deaktiviert.",
+    "congrats": "Glückwunsch zu Ihrem neuen Chat!"
   }
 }

@@ -35,7 +35,7 @@ export interface NewRoom {
    */
   isPublic?: boolean
   /**
-   * End-to-end encrypted from its creation (Dxxx); never with `isPublic`, a
+   * End-to-end encrypted from its creation (D187); never with `isPublic`, a
    * public room being in the clear.
    */
   isEncrypted?: boolean

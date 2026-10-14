@@ -73,7 +73,8 @@ try {
     })
   }, credentials)
   await page.goto(new URL(`/rooms/${encodeURIComponent(roomId)}`, baseUrl).href)
-  await page.getByTestId('start-call').click({ timeout: 60_000 })
+  await page.getByTestId('header-more').click({ timeout: 60_000 })
+  await page.getByTestId('menu-video-call').click()
   // The choice of encryption shows only to whoever starts the call: « Join
   // the call » in the clear, or « Encrypt the call »
   await page

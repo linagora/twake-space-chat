@@ -1,4 +1,4 @@
-// The room list and the Create page of the Figma mockups (Dxxx): the chips
+// The room list and the Create page of the Figma mockups (D187): the chips
 // All / Spaces / Broadcast / Direct, the Create page with its contacts, and
 // the two steps of a new group, with its end-to-end encryption.
 import { afterEach, test } from '@e2e-dev/web'

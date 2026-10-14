@@ -610,20 +610,33 @@
   },
   "activity": {
     "title": "Attività",
-    "inbox": "Posta in arrivo",
-    "noUnread": "Niente da leggere.",
     "markRoomRead": "Segna %{name} come letto",
     "markAllRead": "Segna tutto come letto",
-    "mentions": "Menzioni",
-    "threads": "Thread seguiti",
-    "noMention": "Nessuna menzione nella cronologia caricata.",
-    "reactions": "Reazioni ai suoi messaggi",
-    "noReaction": "Nessuna reazione nella cronologia caricata.",
-    "noThread": "Ancora nessun thread seguito.",
-    "saved": "Messaggi salvati",
-    "noSaved": "Ancora nulla di salvato.",
     "savedNotLoaded": "Messaggio non nella cronologia caricata qui.",
-    "mentionCount": "%{smart_count} menzione |||| %{smart_count} menzioni"
+    "mentionCount": "%{smart_count} menzione |||| %{smart_count} menzioni",
+    "filters": "Filtra l'attività",
+    "filter": {
+      "all": "Tutti",
+      "unread": "Non letti",
+      "mentions": "Menzioni",
+      "replies": "Risposte",
+      "saved": "Salvati"
+    },
+    "today": "Oggi",
+    "yesterday": "Ieri",
+    "empty": {
+      "all": "Ancora niente.",
+      "unread": "Niente da leggere.",
+      "mentions": "Nessuna menzione nella cronologia caricata.",
+      "replies": "Nessun thread seguito.",
+      "saved": "Niente di salvato."
+    },
+    "action": {
+      "mention": "ti ha menzionato",
+      "reaction": "ha reagito con %{emoji} al tuo messaggio",
+      "thread": "nuovi messaggi in un thread che segui",
+      "saved": "salvato"
+    }
   },
   "theme": {
     "choice": {
@@ -824,6 +837,7 @@
     "record": "Registra un messaggio vocale",
     "notAllowed": "Il microfono non è consentito qui.",
     "denied": "Il microfono è stato rifiutato: consentilo nelle impostazioni del browser per registrare.",
+    "noMicrophone": "Nessun microfono trovato: collegane uno per registrare.",
     "recording": "Registrazione %{time}",
     "cancel": "Annulla la registrazione",
     "send": "Invia il messaggio vocale",
@@ -908,7 +922,8 @@
       "pending": "In attesa",
       "accepted": "Accettato",
       "expired": "Scaduto"
-    }
+    },
+    "add": "Aggiungi un contatto"
   },
   "gif": {
     "open": "Invia una GIF",
@@ -997,5 +1012,33 @@
     "requests": "Richieste di seguire",
     "approve": "Approva",
     "refuse": "Rifiuta"
+  },
+  "header": {
+    "viewContact": "Vedi contatto",
+    "roomInfo": "Info della stanza",
+    "notifications": "Notifiche",
+    "videoCall": "Videochiamata",
+    "addContact": "Aggiungi ai contatti",
+    "removeContact": "Rimuovi dai contatti",
+    "medias": "Media",
+    "more": "Altro",
+    "report": "Segnala",
+    "reportRoom": "Segnala la stanza",
+    "blockUser": "Blocca utente",
+    "deleteChat": "Elimina chat",
+    "leave": "Esci",
+    "blockTitle": "Bloccare %{name}?",
+    "blockText": "Non riceverai più i suoi messaggi. La persona non sarà avvisata.",
+    "unblockUser": "Sblocca utente",
+    "unblockTitle": "Sbloccare %{name}?",
+    "unblockText": "Questa persona potrà scriverti e vedere quando sei online. Non sarà avvisata dello sblocco.",
+    "unblock": "Sblocca",
+    "block": "Blocca",
+    "deleteTitle": "Eliminare questa chat?",
+    "deleteText": "Scompare dal tuo elenco; gli altri membri la conservano.",
+    "addToContacts": "Aggiungi %{name} ai contatti",
+    "unavailable": "Questo utente non è più disponibile.",
+    "disabled": "Messaggi e interazioni sono disattivati.",
+    "congrats": "Congratulazioni per la tua nuova chat!"
   }
 }

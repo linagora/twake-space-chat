@@ -23,7 +23,7 @@ import { useI18n } from './useI18n'
 export type PickedPeople = ReadonlyMap<string, string>
 
 /**
- * The first step of a new group (Dxxx): a search, the people picked as
+ * The first step of a new group (D187): a search, the people picked as
  * chips, a checkbox list, « Next ». Nobody picked is allowed: the group
  * starts with its creator and people join later.
  */

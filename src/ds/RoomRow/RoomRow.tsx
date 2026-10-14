@@ -177,7 +177,7 @@ export function UnreadBadge({
 }: {
   count: number
   hasMention: boolean
-  /** A muted room: a grey count in place of the blue one (Dxxx). */
+  /** A muted room: a grey count in place of the blue one (D187). */
   isMuted?: boolean
   /** Accessible label (« 3 unread messages »). */
   label: string
