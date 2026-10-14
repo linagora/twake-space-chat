@@ -800,7 +800,8 @@ LiveKit token. `lk-jwt` goes away. The decisions:
   is withdrawn (Clément, 2026-10-06).
 - **D-d** ToM has a degraded mode: when Meet is down or disabled it signs
   the LiveKit token itself (same key as Meet), for the Meet room already
-  mapped to the Matrix room when there is one.
+  mapped to the Matrix room when there is one. Withdrawn by D179: without
+  Meet, no call.
 - **D-e** Users of another homeserver are refused (403) in v1.
 - **D-f** LinTO live transcription uses the service account (one at a time
   per instance): the control shows « busy », the deferred transcription is
@@ -3159,7 +3160,8 @@ identity the caller asked for. Fixed in the fork (linto-ai/meet #6):
 - **Applications only, scope `rooms:livekit_token`.** The application `tom`
   of every Meet needs that scope (`e2e/docker/meet/seed.py`,
   `docs/deploy-calls.md`); without it Meet answers 403 and ToM signs the
-  tokens itself (degraded mode: no recording, captions nor raised hands).
+  tokens itself (degraded mode: no recording, captions nor raised hands;
+  since D179, no call).
 - **The identity is `@user:server:device`**, nothing else: what ToM sends.
 - **The `sub` stays** (ToM still sends it): the deliveries of Meet to Twake
   Drive find the user by it. A value Meet refuses is logged there, and the
@@ -3169,7 +3171,8 @@ identity the caller asked for. Fixed in the fork (linto-ai/meet #6):
   that route, so a leaked secret of ToM opens no room people made in Meet.
   ToM keeps a room that answers 404 and signs the token itself for it
   (ToM-Server #26; it forgot the room before, and split the call going
-  on): the call stays whole, without the functions of Meet. So the rooms
+  on): the call stays whole, without the functions of Meet. Replaced by
+  D179: a room Meet refuses is replaced. So the rooms
   ToM made before that rule are given to its application when the
   corrected Meet is deployed (`docs/deploy-calls.md`).
 - **The token lives one hour** (`APPLICATION_LIVEKIT_TOKEN_TTL_SECONDS` of
@@ -3181,7 +3184,7 @@ identity the caller asked for. Fixed in the fork (linto-ai/meet #6):
   gets none: an hour at most after that, they can neither come back in the
   call nor record it.
 - The own tokens of ToM (degraded mode, `token_ttl_seconds`) still live
-  6 h.
+  6 h. Gone with D179: ToM signs no token.
 - **Order of a deployment** (Clément, 2026-10-12): Chat with Meet, never
   after it (an older Chat cannot stop a recording once its token is over);
   ToM with #26; the scope given to the application `tom`; then its former
@@ -3451,6 +3454,29 @@ Found by the automated QA (label `ai-driven-qa`), each checked in the code.
 - **Inside Twake Space, the bubble of someone else has a line** (#373,
   completes D158): it is the paper of the page, as its tiles and cards.
 
+## D179. Calls need Meet: ToM signs no token (decided by Clément, 2026-10-13; question 22 of the review of ToM-Server#6; withdraws D-d of D30)
+
+Without Meet there is no call. An outage of Meet is temporary and people
+find another way to call; the fallback cost more than it gave: ToM held
+the LiveKit secret, which signs a token for any room, a late joiner could
+land in another LiveKit room than the others, and the moderators lost
+their role without a word (Clément).
+
+- **`sfu/get` answers an error and no token** when Meet is down or refuses
+  (502) or when `visio` is off (404) (ToM-Server #28). ToM has no
+  `livekit` section any more: no API key nor secret, no `token_ttl_seconds`.
+- **The URL of LiveKit comes from Meet.** ToM passes on the `url` Meet
+  answers, so the LiveKit URL configured in Meet is the one the browsers
+  reach (`docs/deploy-calls.md`; issue #381 on the e2e stack).
+- **The Meet room of a Matrix room is a row** of `visio_call_rooms` in the
+  database of ToM, shared by its replicas and kept across restarts; Meet
+  names its rooms itself. A room Meet refuses with its JSON 404 (gone, or
+  made by another application) is replaced once; an HTML 404 (a Meet
+  without the route) keeps it (ToM-Server #28, #31).
+- Chat changes nothing: any refused token is `token_failed`
+  (`MatrixCalls.ts`), « The call server refused the call. Try again in a
+  moment. »
+
 ## D180. The second QA run: calls on the test stack, leaving, reading offline (issues #381 to #392, 2026-10-14)
 
 Found by the automated QA (label `ai-driven-qa`), on the QA environment of
@@ -3484,6 +3510,18 @@ Found by the automated QA (label `ai-driven-qa`), on the QA environment of
 - **The room list, a conversation and a thread are read while offline**
   (#387): they read the client as synced, with no network; a paused read hid
   the message just sent until the connection was back.
+
+## D181. The composer as in the Figma mockups (asked by Clément, Figma mockups, 2026-10-14; updates D167)
+
+- The field is one pill: « + » (the menu « Add »: computer, Twake Drive,
+  poll) on the left, the placeholder « Message », then GIF and emoji on the
+  right. The round button outside it is the microphone while the field is
+  empty and Send once there is text, as in messaging apps; the recording bar
+  is unchanged. A reply or an edit with an empty caption keeps Send.
+- The « Formatting » tab, the Scribe, the banner of reply or edit, the
+  suggestions (@ # : /), the drafts and the paste of files stay as they were;
+  the shortcuts are untouched. The tab stays on the edge of the pill: the
+  mockups do not show it, and the menu of « + » stays about sources.
 
 ## D182. A bottom bar replaces the rail (asked by Clément, Figma mockups, 2026-10-14; updates D29)
 

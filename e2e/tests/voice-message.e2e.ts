@@ -22,6 +22,14 @@ test('a user records a voice message, sends it, and plays it', async fixtures =>
   await signIn(fixtures)
   await openRoom(fixtures, name)
 
+  // The round button is the microphone while the field is empty, Send after
+  await expect(screen.getByTestId('composer-send')).toHaveCount(0)
+  await screen.getByTestId('composer-input').fill('typed')
+  await expect(screen.getByTestId('composer-voice')).toHaveCount(0)
+  await expect(screen.getByTestId('composer-send')).toHaveCount(1)
+  await screen.getByTestId('composer-input').fill('')
+  await expect(screen.getByTestId('composer-voice')).toHaveCount(1)
+
   // A recording given up sends nothing
   await screen.getByTestId('composer-voice').click()
   await expect(screen.getByTestId('voice-recorder')).toHaveCount(1)

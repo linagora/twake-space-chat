@@ -1,8 +1,7 @@
 // Checks the token service of the calls on the stack of docker/ (D30): the
-// well-known names ToM, ToM answers /sfu/get for a room of the user, the
-// token comes from Meet (its room is a UUID) or from ToM itself (degraded
-// mode: the room is the Matrix room id), and a room the user is not in is
-// refused. Usage: node scripts/smoke-calls.mjs [user] (default alice,
+// well-known names ToM, ToM answers /sfu/get for a room of the user with a
+// token of Meet (its room is a UUID; ToM signs none, D179), and a room the
+// user is not in is refused. Usage: node scripts/smoke-calls.mjs [user] (default alice,
 // password `password`).
 const HOMESERVER = 'http://127.0.0.1:8008'
 const user = process.argv[2] ?? 'alice'
@@ -65,9 +64,8 @@ if (sfu.body?.jwt) {
   const claims = JSON.parse(
     Buffer.from(sfu.body.jwt.split('.')[1], 'base64url').toString()
   )
-  const minted = claims.video?.room === room ? 'ToM (degraded)' : 'Meet'
   console.log('identity  ', claims.sub)
-  console.log('room      ', claims.video?.room, `← ${minted}`)
+  console.log('room      ', claims.video?.room)
   console.log('attributes', JSON.stringify(claims.attributes))
 }
 const refused = await json(`${focus.livekit_service_url}/sfu/get`, {
