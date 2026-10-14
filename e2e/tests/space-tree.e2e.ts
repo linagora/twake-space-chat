@@ -189,9 +189,10 @@ test('the calls of a space keep their thread under its card', async fixtures => 
   await expect(screen.getByTestId('space-landing')).toBeVisible({
     timeout: 30_000
   })
-  // The call, never the other messages written there
+  // The call, never the other messages written there. Its root reads as a
+  // notice in the time of the reader, not its body (#364)
   await expect(screen.getByTestId('timeline')).toContainText(
-    `Call of ${stamp}`,
+    'Meeting started at',
     { timeout: 30_000 }
   )
   await expect(screen.getByTestId('timeline')).not.toContainText(
