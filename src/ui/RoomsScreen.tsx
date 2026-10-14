@@ -303,14 +303,15 @@ function StayInFrame({ back }: { back: string }): null {
 }
 
 function ActivityRoute(): ReactElement {
+  const { t } = useI18n()
   const labels = useShellLabels()
   return (
     <FramedShell
       labels={labels}
-      narrowPane="main"
+      narrowPane="start"
       banner={<SecurityBanner />}
-      start={<RoomList />}
-      main={<ActivityScreen />}
+      start={<ActivityScreen />}
+      main={<CenteredState text={t('rooms.none')} />}
     />
   )
 }

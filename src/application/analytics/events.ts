@@ -220,6 +220,11 @@ export type UiActionEvent =
   | { name: 'replacement_room_opened'; roomId: string; input: InputMethod }
   | { name: 'inbox_room_opened'; roomId: string; input: InputMethod }
   | { name: 'activity_reaction_opened'; roomId: string; input: InputMethod }
+  | {
+      name: 'activity_filter_changed'
+      filter: 'all' | 'unread' | 'mentions' | 'replies' | 'saved'
+      input: InputMethod
+    }
   | { name: 'attachment_discarded'; roomId: string; input: InputMethod }
   | { name: 'voice_recording_started'; roomId: string; input: InputMethod }
   | { name: 'voice_recording_cancelled'; roomId: string; input: InputMethod }

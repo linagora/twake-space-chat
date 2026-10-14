@@ -598,20 +598,33 @@
   },
   "activity": {
     "title": "Activité",
-    "inbox": "Boîte de réception",
-    "noUnread": "Rien de non lu.",
     "markRoomRead": "Marquer %{name} comme lu",
-    "markAllRead": "Tout marquer lu",
-    "mentions": "Mentions",
-    "threads": "Fils suivis",
-    "noMention": "Aucune mention dans l’historique chargé.",
-    "reactions": "Réactions à vos messages",
-    "noReaction": "Aucune réaction dans l’historique chargé.",
-    "noThread": "Aucun fil suivi pour l’instant.",
-    "saved": "Messages enregistrés",
-    "noSaved": "Aucun message enregistré.",
+    "markAllRead": "Tout marquer comme lu",
     "savedNotLoaded": "Message absent de l’historique chargé ici.",
-    "mentionCount": "%{smart_count} mention |||| %{smart_count} mentions"
+    "mentionCount": "%{smart_count} mention |||| %{smart_count} mentions",
+    "filters": "Filtrer l'activité",
+    "filter": {
+      "all": "Tout",
+      "unread": "Non lus",
+      "mentions": "Mentions",
+      "replies": "Réponses",
+      "saved": "Enregistrés"
+    },
+    "today": "Aujourd'hui",
+    "yesterday": "Hier",
+    "empty": {
+      "all": "Rien pour le moment.",
+      "unread": "Rien de non lu.",
+      "mentions": "Aucune mention dans l'historique chargé.",
+      "replies": "Aucun fil suivi pour le moment.",
+      "saved": "Rien d'enregistré."
+    },
+    "action": {
+      "mention": "vous a mentionné",
+      "reaction": "a réagi %{emoji} à votre message",
+      "thread": "nouveaux messages dans un fil que vous suivez",
+      "saved": "enregistré"
+    }
   },
   "theme": {
     "choice": {
@@ -897,7 +910,8 @@
       "pending": "En attente",
       "accepted": "Acceptée",
       "expired": "Expirée"
-    }
+    },
+    "add": "Ajouter un contact"
   },
   "gif": {
     "open": "Envoyer un GIF",
