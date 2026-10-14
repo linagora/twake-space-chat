@@ -77,9 +77,8 @@
     "emptyView": "No hay nada aquí.",
     "draft": "Borrador: %{text}",
     "orderChoice": {
-      "recent": "Más recientes primero"
+      "sections": "Agrupar por tipo, con títulos"
     },
-    "recent": "Recientes",
     "hasAssistant": "Asistente presente",
     "heading": "Chats",
     "viewSpaces": "Espacios",

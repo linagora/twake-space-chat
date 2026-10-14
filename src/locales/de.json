@@ -77,9 +77,8 @@
     "emptyView": "Hier ist nichts.",
     "draft": "Entwurf: %{text}",
     "orderChoice": {
-      "recent": "Neueste zuerst"
+      "sections": "Nach Art gruppieren, mit Überschriften"
     },
-    "recent": "Neueste",
     "hasAssistant": "Assistent anwesend",
     "heading": "Chats",
     "viewSpaces": "Spaces",

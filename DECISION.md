@@ -3712,3 +3712,26 @@ The info of a room and the profile of a person follow one template (Figma
 - Beside the conversation (`isSide`, D103) the Message tile is not offered.
 - The blocked people of the Security settings are named « Blocked people »
   (the button is « Unblock user »), as « Block user » says.
+
+## D190. The room list as the Figma list (asked by Clément, Figma mockups, 2026-10-14; updates D2b, D37, D187)
+
+Clément: « pour la liste de gauche t'as pas respecté le design », with the
+list and a space with its rooms of the mockups.
+
+- **One list, no titles** by default: the pinned rooms (favourites) first,
+  then every room by its last activity, whatever its kind. A space sits
+  where its most recent room would, its rooms under it; low priority stays
+  at the end, under its title that folds. The former order by kind under
+  titles (Favourites, Spaces, Channels, Direct messages, D37) is the switch
+  « Group by kind, under titles » of Appearance (`roomOrder: 'sections'`);
+  the stored `category` of the former default reads as the new list.
+- **Rows**: edge to edge, a 56 px avatar, the name in 17 px regular, read or
+  not (the badge tells), « You : » before the last message, a line across
+  the list between two rows. The badge of the kind sits bottom-right in a
+  white circle: a cube for a space, people for a channel, a globe for one
+  open to anyone, the megaphone of a broadcast, the microphone of a voice
+  room; a direct conversation has none. « @ » is blue as the count.
+- **A space and its rooms**: its rooms indented under it with a 32 px
+  avatar and no badge, no tree lines and no line between them; the
+  chevron sits under the time. A favourite of a space still shows in the
+  pinned rows and in its space; its space out of view, once (D184).

@@ -1,8 +1,11 @@
 import type { Room } from '@/domain/room'
 import type { RoomKindBadge } from '@/ds/RoomRow/RoomRow'
 
-/** The badge on the avatar of a room: space, voice, broadcast, direct or channel. */
-export const roomBadgeKind = (room: Room): RoomKindBadge =>
+/**
+ * The badge on the avatar of a room (Figma): space, voice, broadcast, a
+ * channel open to anyone (a globe) or not (people); none for a direct one.
+ */
+export const roomBadgeKind = (room: Room): RoomKindBadge | undefined =>
   room.isSpace
     ? 'space'
     : room.isVoice
@@ -10,5 +13,7 @@ export const roomBadgeKind = (room: Room): RoomKindBadge =>
       : room.kind === 'broadcast'
         ? 'broadcast'
         : room.kind === 'direct'
-          ? 'direct'
-          : 'channel'
+          ? undefined
+          : room.isOpenToAll
+            ? 'public'
+            : 'channel'

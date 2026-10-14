@@ -28,10 +28,10 @@ test('a user files a room among the favourites, then low priority', async fixtur
   await screen.getByRole('button', { name: `Options of ${name}` }).click()
   await screen.getByTestId('toggle-favourite').click()
 
-  // The Favourites filter shows it, and the section heads the list
+  // The Favourites filter shows it, pinned at the head of the list
   await screen.getByTestId('room-view-favourites').click()
   await expect(row).toBeVisible()
-  await expect(screen.getByTestId('room-list')).toContainText('Favourites')
+  await expect(row.getByTestId('room-pinned')).toBeVisible()
 
   // Low priority takes it out of the favourites, to the bottom of the list
   await row.hover()

@@ -77,9 +77,8 @@
     "emptyView": "Không có gì ở đây.",
     "draft": "Bản nháp: %{text}",
     "orderChoice": {
-      "recent": "Mới nhất trước"
+      "sections": "Nhóm theo loại, có tiêu đề"
     },
-    "recent": "Gần đây",
     "hasAssistant": "Có trợ lý",
     "heading": "Trò chuyện",
     "viewSpaces": "Không gian",

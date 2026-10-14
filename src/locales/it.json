@@ -77,9 +77,8 @@
     "emptyView": "Qui non c'è niente.",
     "draft": "Bozza: %{text}",
     "orderChoice": {
-      "recent": "Più recenti prima"
+      "sections": "Raggruppa per tipo, con titoli"
     },
-    "recent": "Recenti",
     "hasAssistant": "Assistente presente",
     "heading": "Chat",
     "viewSpaces": "Spazi",
