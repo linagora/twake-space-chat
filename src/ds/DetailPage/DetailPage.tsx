@@ -88,28 +88,3 @@ export function DetailHero({
     </Box>
   )
 }
-
-/**
- * A pane kept mounted while a detail page covers it: what it holds (a call,
- * a scroll position, a draft) waits for the way back.
- */
-export function KeptPane({
-  isHidden,
-  children
-}: {
-  isHidden: boolean
-  children: ReactNode
-}): ReactElement {
-  return (
-    <Box
-      sx={{
-        display: isHidden ? 'none' : 'flex',
-        flexDirection: 'column',
-        flex: 1,
-        minHeight: 0
-      }}
-    >
-      {children}
-    </Box>
-  )
-}

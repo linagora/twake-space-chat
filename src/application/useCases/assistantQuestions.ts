@@ -12,7 +12,7 @@ import { botOf } from '@/domain/bot'
 /**
  * The questions of the assistant room, for the client that holds the
  * timelines (the shared worker). The answer goes out as a typed message
- * would, guarded by `answerOnce` in the tab (D192).
+ * would, guarded by `answerOnce` in the tab (D193).
  */
 export function makeAssistantQuestions(deps: {
   chatRepository: Pick<ChatRepository, 'subscribe' | 'fetchRoomThreads'>

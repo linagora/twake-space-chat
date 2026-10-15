@@ -2075,7 +2075,7 @@ The harness of the assistant (D27, D74) asks some things as yes/no
 questions and takes a typed « oui » or « non » as the answer. It marks such
 a question in the content of its message: `app.twake.assistant.question`,
 `{ id, expires_ts }` (epoch milliseconds). Chat puts « Oui » and « Non »
-under it, so that one click answers (D192 adds the same two choices on a
+under it, so that one click answers (D193 adds the same two choices on a
 card over the app; both answer through `sendMessage`).
 
 - **Who asks**: the assistant of the user, as ToM names it (`bots/me`), and
@@ -2096,7 +2096,7 @@ card over the app; both answer through `sendMessage`).
   the app is in French, « yes » or « no » in any other language, by the path
   of a typed message, so encrypted in an encrypted room. No analytics event
   of its own for the buttons under the message: `message_sent` with the
-  input `pointer`, then `message_retried` for its retry (the card of D192
+  input `pointer`, then `message_retried` for its retry (the card of D193
   adds `assistant_question_answered` for its own click).
 - **A failure**: the buttons wait while the answer goes (`aria-disabled`, so
   the focus stays on the button pressed); if it fails, a line says so with a
@@ -3754,7 +3754,22 @@ file (chat sidebar `43719:143032`):
   Favourites, which the list had; 32 px pills, 12 px medium, the chosen one
   light blue with the blue for text of the theme (AA).
 
-## D192. A card for the question of the assistant, and a band when only another assistant reads (asked by Clément, 2026-10-14; updates D74, D96, D132, D143)
+## D192. The gradients of Figma behind a conversation, and the info beside it (asked by Clément, 2026-10-15; updates D75, D103, D183)
+
+« Récupère les background des conversations privées et de Twake Chat sur
+le Figma ». Behind the messages and the composer of Twake Chat on its own:
+the « gradient bg » of the Twake Matrix file (`Rectangle 2` of the frames
+`43820:96378`, light, and `43820:96717`, dark), exported as two small
+images (`public/images/chat-bg-light.jpg`, `chat-bg-dark.jpg`), in place
+of the blue paper and drawings of D183 and of the grey in the dark scheme.
+Inside Twake Space, still the paper of the theme (D99).
+
+« On devait pas avoir le panel de détails en plus petit ? »: as in the
+mockup, the info of a room opens beside its conversation, in a 360 px
+pane, in Chat on its own too; it keeps its title, its back arrow and its
+Message tile there. Below 769 px it shows alone, as before.
+
+## D193. A card for the question of the assistant, and a band when only another assistant reads (asked by Clément, 2026-10-14; updates D74, D96, D132, D143)
 
 Incident: Clément wrote « on se fait un call demain 8h ? » in an encrypted
 direct conversation with Michel. Only the assistant of Michel was in the

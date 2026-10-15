@@ -22,7 +22,6 @@ import { findSpaceGeneral } from '@/domain/room'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
 import { ChatShell } from '@/ds/ChatShell/ChatShell'
 import { type ComposerSuggestion } from '@/ds/Composer/Composer'
-import { KeptPane } from '@/ds/DetailPage/DetailPage'
 
 import { ActivityScreen } from './ActivityScreen'
 import { AnalyticsConsentBar, PageViews } from './AnalyticsConsentBar'
@@ -173,8 +172,8 @@ function RoomScreen({
   }, [id, threadId, onThread])
 
   const Shell = isEmbedded ? ChatShell : FramedShell
-  // Inside Twake Space the info opens beside the conversation (D103), in
-  // Chat in its place (D75)
+  // The info opens beside the conversation, in Chat as inside Twake Space
+  // (D103, D192)
   const infoView = (
     <InfoPanel
       key={`${id}:${infoPanel}`}
@@ -190,7 +189,7 @@ function RoomScreen({
   return (
     <Shell
       labels={labels}
-      narrowPane={profileId || (isEmbedded && isInfoOpen) ? 'end' : 'main'}
+      narrowPane={profileId || isInfoOpen ? 'end' : 'main'}
       isStartFolded={isListFolded}
       banner={
         <>
@@ -201,49 +200,41 @@ function RoomScreen({
       }
       start={isEmbedded ? undefined : <RoomList />}
       main={
-        <>
-          {/* The info takes the place of the conversation (as the Flutter
-              Twake Chat); the conversation stays mounted under it: its call,
-              its scroll and its draft wait for the way back */}
-          <KeptPane isHidden={isInfoOpen && !isEmbedded}>
-            <ChatPane
-              key={id}
-              roomId={id}
-              isEmbedded={isEmbedded}
-              isInfoOpen={isInfoOpen}
-              onToggleInfo={() => {
-                app.tracking.trackUiAction({
-                  name: 'info_panel_toggled',
-                  roomId: id,
-                  isOpen: !isInfoOpen,
-                  input: 'pointer'
-                })
-                setInfoPanel(isInfoOpen ? 'closed' : 'info')
-              }}
-              onSearch={() => {
-                setInfoPanel('search')
-              }}
-              onOpenMedia={() => {
-                setInfoPanel('media')
-              }}
-              onOpenThread={openThread}
-              onOpenProfile={openProfile}
-              mentionInsertion={mention}
-              focusEventId={focusEventId}
-              isListFolded={isListFolded}
-              onToggleList={() => {
-                app.tracking.trackUiAction({
-                  name: 'room_list_folded',
-                  roomId: id,
-                  isFolded: !isListFolded,
-                  input: 'pointer'
-                })
-                setFoldChoice({ isInCall, isFolded: !isListFolded })
-              }}
-            />
-          </KeptPane>
-          {isInfoOpen && !isEmbedded ? infoView : null}
-        </>
+        <ChatPane
+          key={id}
+          roomId={id}
+          isEmbedded={isEmbedded}
+          isInfoOpen={isInfoOpen}
+          onToggleInfo={() => {
+            app.tracking.trackUiAction({
+              name: 'info_panel_toggled',
+              roomId: id,
+              isOpen: !isInfoOpen,
+              input: 'pointer'
+            })
+            setInfoPanel(isInfoOpen ? 'closed' : 'info')
+          }}
+          onSearch={() => {
+            setInfoPanel('search')
+          }}
+          onOpenMedia={() => {
+            setInfoPanel('media')
+          }}
+          onOpenThread={openThread}
+          onOpenProfile={openProfile}
+          mentionInsertion={mention}
+          focusEventId={focusEventId}
+          isListFolded={isListFolded}
+          onToggleList={() => {
+            app.tracking.trackUiAction({
+              name: 'room_list_folded',
+              roomId: id,
+              isFolded: !isListFolded,
+              input: 'pointer'
+            })
+            setFoldChoice({ isInCall, isFolded: !isListFolded })
+          }}
+        />
       }
       end={
         profileId ? (
@@ -263,7 +254,7 @@ function RoomScreen({
               })
             }}
           />
-        ) : isInfoOpen && isEmbedded ? (
+        ) : isInfoOpen ? (
           infoView
         ) : undefined
       }

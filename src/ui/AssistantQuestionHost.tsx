@@ -108,7 +108,7 @@ function useHeldQuestions(ids: readonly string[]): ReadonlySet<string> {
 
 /**
  * The yes/no questions of the assistant as cards over the whole app, top
- * right, whatever room or page is open (D192): a shortcut to the assistant
+ * right, whatever room or page is open (D193): a shortcut to the assistant
  * room, where the question stays under the message. Not a notification of
  * the system. Several open questions stack, the newest in front. One tab or
  * frame shows a question (a lock), the answer goes out once, and it closes

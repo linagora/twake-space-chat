@@ -49,6 +49,6 @@ member, when ToM gives an e-mail), MUI `Autocomplete` (people picker),
 `Dialog`, `Tabs`, `RadioGroup`.
 | `Arriving` (with `motion.ts`) | What shows up now and then arrives instead of popping in (DECISION.md D34): side pane, incoming call, consent bar, reply banner, copy tick | Raw MUI `Box` + `keyframes` | Motion tokens (easings, durations) and an entrance helper |
 | `icons.tsx` | Material icons twake-icons lacks: video camera, plus in a circle, smiley, speech bubble, ticks, crossed-out speaker, chevron | Hand-written `svg` paths | These icons in twake-icons |
-| `wallpaper.ts` | Background of a conversation: the paper and the drawings of the Flutter Twake Chat (`public/chat-background.png`), hard-coded colour `#f4efe8` | A style object spread in `sx` | A `background.wallpaper` colour in both schemes, and the pattern as an asset |
+| `wallpaper.ts` | Background of a conversation: the gradients of the Figma mockups, light and dark (`public/images/chat-bg-*.jpg`) | A style object spread in `sx` | A `background.wallpaper` in both schemes, and the gradients as assets |
 | `Switch` (override in `src/app/theme.ts`) | A slim switch, 36 × 20, in line with the radios; twake-mui draws a 44 × 28 pill that starts left of them | A `MuiSwitch` size override in the app theme, to become a `ds/Switch` wrapper | A `size` on `Switch`, aligned in a `FormControlLabel` |
 

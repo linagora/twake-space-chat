@@ -6,6 +6,7 @@ import { type ReactElement, type ReactNode } from 'react'
 import { Box, Button, Typography } from '@linagora/twake-mui'
 
 import { NameAvatar } from '@/ds/NameAvatar/NameAvatar'
+import { roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 
 export interface InviteRowProps {
   name: string
@@ -42,7 +43,7 @@ export function InviteRow({
         borderRadius: '12px'
       }}
     >
-      <NameAvatar size={40} name={name} />
+      <NameAvatar size={roomAvatarSize(0, false)} name={name} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography variant="subtitle2" component="div" noWrap>
           {name}

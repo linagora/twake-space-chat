@@ -47,7 +47,7 @@ export function AssistantQuestionCard({
   /** The answer did not go out: said under the buttons, which stay. */
   failureText?: string
   isDisabled: boolean
-  /** 0 for the card on top; more for the ones behind it, inert (D192). */
+  /** 0 for the card on top; more for the ones behind it, inert (D193). */
   depth?: number
   /** Absent when the text is hidden: the card only opens the room. */
   onAnswer?: (answer: 'yes' | 'no') => void

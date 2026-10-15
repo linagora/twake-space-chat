@@ -12,7 +12,7 @@ and the skills it lists. This file only adds what is specific to this app.
 Twake Chat is the central area of the Chat tab of Twake Space, nothing around
 it: the message list (bubbles with author, avatar, time, read ticks, own
 messages on the right) (hover: Forward and « … »; the menu of the « … » holds the rest; a pinned message shows a pin; ticked messages show a dark bar at the top, D183), the composer (attachment, text, emoji, send) and the
-info of the room, opened by its header in place of the conversation
+info of the room, opened by its header beside the conversation (D192)
 (the header has a « … » menu of the room or of the person, with Delete chat, which
 hides the history for the user alone in the account data
 `app.twake.chat.deleted_chats`, and Block user, D186; DECISION.md D75, on the « Contact info » template, D188: header with back arrow, title and
@@ -122,7 +122,7 @@ point) are in `DECISION.md`: read it first.
   of ToM (`Encryption.saveTrustedDevice`). When its devices or identity
   change, `watchMyAssistantKeys` (in `LiveUpdates`) asks ToM again and
   trusts, and approves, only what ToM attests. The owner of a room invites
-  it (where only another member's assistant reads, a band offers it, D192); the commands of a bot are offered to its owner only, and those of the
+  it (where only another member's assistant reads, a band offers it, D193); the commands of a bot are offered to its owner only, and those of the
   creator of the platform (`ASSISTANT_CREATOR_USER_ID`) to everyone (D151,
   `offersCommandsOf`).
   Its empty room says what it does and offers first requests, sent as typed
@@ -139,7 +139,7 @@ point) are in `DECISION.md`: read it first.
   « Non » under it (D96, `findOpenQuestion`): the newest of the main
   timeline only, until the user writes after it, in the room or a thread,
   it expires or 24 h went by. The same question floats
-  as a card over the whole app (D192, `AssistantQuestionHost`, source
+  as a card over the whole app (D193, `AssistantQuestionHost`, source
   `AssistantQuestions` in the shared worker, one display by Web Lock, one
   answer in the worker). A click sends the answer as a typed message
   would go (« yes » / « no » outside French).
