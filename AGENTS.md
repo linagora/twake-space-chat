@@ -36,7 +36,9 @@ has none): the room alone, without that frame or the room list; its info opens i
 the side pane, beside the conversation (D103). Its call asks for the
 page of Twake Space (`fillPage` of `@linagora/twake-embed`, D47), which draws
 it in a call window; below 769 px the call shows alone, and `?call=start`
-opens the screen before the call (D91). It is a route,
+opens the screen before the call (D91). While a call lasts, the frame
+shows the room of the call, under its name, its conversation beside it,
+whichever room it is (D195). It is a route,
 never a condition on `TWAKE_SPACE_URL`; a page loaded under `/embed/` keeps
 its one room: another room opens in a tab of Chat (D144, `StayInFrame`). The frame never navigates for the
 SSO: `src/app/embedSignIn.ts` signs in in a hidden frame, then a popup.
