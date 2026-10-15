@@ -87,7 +87,7 @@
   "chat": {
     "composer": "Message",
     "attach": "Add",
-    "attachComputer": "Add from this computer",
+    "attachComputer": "Add from device",
     "newBelow": "%{smart_count} new message, go down to it |||| %{smart_count} new messages, go down to them",
     "jumpToLatest": "Jump to latest",
     "older": "Load earlier messages",

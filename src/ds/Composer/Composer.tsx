@@ -57,7 +57,7 @@ export interface ComposerContext {
 export interface ComposerProps {
   placeholder: string
   attachLabel: string
-  /** The file of the computer, in the menu of the « + »: « Add from this computer ». */
+  /** The file of the computer, in the menu of the « + »: « Add from device ». */
   computerLabel?: string
   sendLabel: string
   disabled?: boolean

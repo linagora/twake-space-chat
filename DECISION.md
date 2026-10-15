@@ -3861,6 +3861,26 @@ question (D96) in the room of their assistant, which they rarely open.
   of a new front question in it (the generic title when the text is off); the
   card itself has no `aria-live`.
 
+## D194. Square panes, rounded search, bubble tails, a disabled composer that says why (asked by Clément, Figma, 2026-10-15; updates D65, D188)
+
+- The panes of Chat on its own are no longer cards: square, no border,
+  4 px apart and from the app bar, flush with the edges of the page (frame
+  « chat » `43810:35836` of the Twake Matrix file).
+- The search fields follow its SearchBar (`43810:35906`): round, grey, no
+  border.
+- The first bubble of a group has the tail of Figma (`bubbletail` of
+  `43850:6309`) at its foot, towards its author; the text keeps 16 px on
+  each side.
+- The tabs of the info (Members, Media, Links, Files) show no count.
+- Who cannot post sees the composer, disabled, its hint saying why
+  (« Only moderators can post in this room. », « You can read this
+  conversation but not post in it. »), in place of a line of text.
+- « Send an e-mail » is a tile again (D65), as before D188, not an item
+  of « More »: in the profile of a person, beside Message, Video and
+  Mention, and in the info of a direct conversation, once ToM knows the
+  e-mail of the other person.
+- « Add from this computer » becomes « Add from device ».
+
 ## D195. Inside Twake Space, the conversation of a call beside it, whichever room it is in (asked by Clément, 2026-10-15; updates D110)
 
 « Il faut la conversation à droite pendant l'appel ». A call answered or

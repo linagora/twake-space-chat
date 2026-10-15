@@ -87,7 +87,7 @@
   "chat": {
     "composer": "Tin nhắn",
     "attach": "Thêm",
-    "attachComputer": "Thêm từ máy tính này",
+    "attachComputer": "Thêm từ thiết bị",
     "newBelow": "%{smart_count} tin nhắn mới, cuộn xuống",
     "jumpToLatest": "Đến mới nhất",
     "older": "Tải tin nhắn cũ hơn",

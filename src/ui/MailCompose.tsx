@@ -7,6 +7,7 @@ import {
 
 import { Button, Snackbar } from '@linagora/twake-mui'
 
+import { isEmbedded } from '@/app/embedSignIn'
 import { type MailComposeOutcome } from '@/application/ports/MailComposer'
 import { IntentDialog } from '@/ds/IntentDialog/IntentDialog'
 
@@ -58,6 +59,23 @@ export function composeMail(
   }
   setComposingTo(to)
   return true
+}
+
+/** Writes a new e-mail to `to` (D65), tracked as from a profile. */
+export function useComposeMail(): (to: string) => void {
+  const { app, twakeMailUrl } = useChatApp()
+  return to => {
+    const isInWindow = composeMail(twakeMailUrl ?? null, to, {
+      canCompose: app.mailComposer?.isSignedIn() ?? false,
+      isEmbedded: isEmbedded()
+    })
+    app.tracking.trackUiAction({
+      name: 'profile_email_opened',
+      hasTwakeMail: twakeMailUrl !== null && twakeMailUrl !== undefined,
+      isInWindow,
+      input: 'pointer'
+    })
+  }
 }
 
 const OUTCOME_KEYS = {
