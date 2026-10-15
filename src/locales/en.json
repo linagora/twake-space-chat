@@ -245,7 +245,8 @@
       "refused": "%{name} refused to let your assistant into this conversation.",
       "present": "The assistant of %{name} reads this conversation to propose actions to them. Any member can remove it.",
       "presentOwn": "Your assistant reads this conversation to propose actions to you. Any member can remove it.",
-      "remove": "Remove"
+      "remove": "Remove",
+      "inviteOwn": "Invite mine"
     },
     "banned": "You were banned from this room.",
     "bannedBy": "%{name} banned you from this room.",
@@ -787,6 +788,14 @@
     "answerYes": "Yes",
     "answerNo": "No",
     "answerNotSent": "The answer was not sent.",
+    "questionCard": {
+      "label": "Question from your assistant",
+      "from": "Your assistant",
+      "open": "Open",
+      "openInChat": "Open in Chat",
+      "generic": "Your assistant has a question",
+      "more": "%{smart_count} more question |||| %{smart_count} more questions"
+    },
     "onboarding": {
       "title": "Your assistant is ready",
       "hint": "Calendar, Mail, Drive, Tasks",

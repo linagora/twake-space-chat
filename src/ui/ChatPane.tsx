@@ -589,6 +589,18 @@ export function ChatPane({
           consent={assistantConsent}
           members={roomMembers}
           myBotId={myBot?.userId ?? null}
+          {...(canInviteAssistant
+            ? {
+                onInviteOwn: () => {
+                  app.tracking.trackUiAction({
+                    name: 'assistant_privacy_opened',
+                    roomId,
+                    input: 'pointer'
+                  })
+                  setIsAssistantPrivacyOpen(true)
+                }
+              }
+            : {})}
         />
       ) : null}
       {isDirect &&

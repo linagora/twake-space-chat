@@ -22,6 +22,31 @@ const question = (id: string, overrides: Partial<Message> = {}): Message =>
   })
 
 describe('findOpenQuestion', () => {
+  it('carries the text, the title and the meeting for the card', () => {
+    const meeting = { withIds: ['@m:t'], startTs: 1, endTs: 2 }
+    const open = findOpenQuestion(
+      [
+        question('$m', {
+          question: {
+            id: 'q-m',
+            expiresAt: NOW + HOUR,
+            title: 'Call',
+            meeting
+          }
+        })
+      ],
+      [],
+      [ASSISTANT],
+      NOW
+    )
+
+    expect(open).toMatchObject({
+      text: 'Shall I send it?',
+      title: 'Call',
+      meeting
+    })
+  })
+
   it('puts the buttons on the newest marked question of an asker', () => {
     const messages = [question('$older'), question('$newer')]
 
@@ -111,7 +136,11 @@ describe('findOpenQuestion', () => {
     // A typed answer that failed has its own retry in the timeline
     expect(
       findOpenQuestion([question('$q'), sending, failed], [], [ASSISTANT], NOW)
-    ).toEqual({ messageId: '$q', questionId: 'q-$q', closesAt: NOW + HOUR })
+    ).toMatchObject({
+      messageId: '$q',
+      questionId: 'q-$q',
+      closesAt: NOW + HOUR
+    })
   })
 
   it('closes when the question expires, and at the latest 24 h after it', () => {

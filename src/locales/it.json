@@ -245,7 +245,8 @@
       "refused": "%{name} ha rifiutato l'aggiunta del tuo assistente a questa conversazione.",
       "present": "L'assistente di %{name} legge questa conversazione per proporgli azioni. Ogni membro può rimuoverlo.",
       "presentOwn": "Il tuo assistente legge questa conversazione per proporti azioni. Ogni membro può rimuoverlo.",
-      "remove": "Rimuovi"
+      "remove": "Rimuovi",
+      "inviteOwn": "Invita il mio"
     },
     "banned": "Sei stato bandito da questa stanza.",
     "bannedBy": "%{name} ti ha bandito da questa stanza.",
@@ -787,6 +788,14 @@
     "answerYes": "Sì",
     "answerNo": "No",
     "answerNotSent": "La risposta non è stata inviata.",
+    "questionCard": {
+      "label": "Domanda del vostro assistente",
+      "from": "Il vostro assistente",
+      "open": "Apri",
+      "openInChat": "Apri in Chat",
+      "generic": "Il vostro assistente ha una domanda",
+      "more": "%{smart_count} altra domanda |||| %{smart_count} altre domande"
+    },
     "onboarding": {
       "title": "Il tuo assistente è pronto",
       "hint": "Calendario, Mail, Drive, Attività",

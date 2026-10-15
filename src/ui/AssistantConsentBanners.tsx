@@ -27,13 +27,19 @@ export function AssistantConsentBanners({
   roomId,
   consent,
   members,
-  myBotId
+  myBotId,
+  onInviteOwn
 }: {
   roomId: string
   consent: AssistantConsent
   members: readonly RoomMemberDetail[]
   /** The assistant of the user, null without one. */
   myBotId: string | null
+  /**
+   * Opens the warning that brings the assistant of the user in (D128); absent
+   * when the user may not, or has asked already.
+   */
+  onInviteOwn?: () => void
 }): ReactElement | null {
   const { t } = useI18n()
   const { app, accountKey, userId } = useChatApp()
@@ -101,20 +107,34 @@ export function AssistantConsentBanners({
           severity="info"
           data-testid="assistant-present"
           action={
-            <Button
-              color="inherit"
-              size="small"
-              disabled={remove.isPending}
-              data-testid="assistant-remove"
-              onClick={() => {
-                remove.mutate({
-                  assistantId: present.assistantId,
-                  isOwn: present.requesterId === userId
-                })
-              }}
-            >
-              {t('chat.assistantConsent.remove')}
-            </Button>
+            <>
+              {present.requesterId !== userId &&
+              onInviteOwn &&
+              own?.kind !== 'refused' ? (
+                <Button
+                  color="inherit"
+                  size="small"
+                  data-testid="assistant-invite-own-button"
+                  onClick={onInviteOwn}
+                >
+                  {t('chat.assistantConsent.inviteOwn')}
+                </Button>
+              ) : null}
+              <Button
+                color="inherit"
+                size="small"
+                disabled={remove.isPending}
+                data-testid="assistant-remove"
+                onClick={() => {
+                  remove.mutate({
+                    assistantId: present.assistantId,
+                    isOwn: present.requesterId === userId
+                  })
+                }}
+              >
+                {t('chat.assistantConsent.remove')}
+              </Button>
+            </>
           }
         >
           {present.requesterId === userId

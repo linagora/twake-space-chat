@@ -127,6 +127,7 @@ export function wireChatApp(
           pusher: matrix.pushPusher
         }
       : undefined,
+    assistantQuestions: matrix.assistantQuestions,
     calls: matrix.calls,
     callMedia: lazyCallMedia(),
     // What Meet does in a call beyond the media (D30), when it is there

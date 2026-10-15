@@ -15,6 +15,7 @@ import {
   startMatrixChat
 } from '@/adapters/matrix/startMatrixChat'
 import { type AccountPrefs } from '@/application/ports/AccountPrefs'
+import { type AssistantQuestions } from '@/application/ports/AssistantQuestions'
 import { type Calls } from '@/application/ports/Calls'
 import { type ChatRepository } from '@/application/ports/ChatRepository'
 import { type ConsentStore } from '@/application/ports/ConsentStore'
@@ -30,6 +31,7 @@ import { type RoomManagement } from '@/application/ports/RoomManagement'
 import { type SearchIndex } from '@/application/ports/SearchIndex'
 import { type Timelines } from '@/application/ports/Timelines'
 import { type Verification } from '@/application/ports/Verification'
+import { makeAssistantQuestions } from '@/application/useCases/assistantQuestions'
 
 /**
  * Why the Matrix session ended: the user signed out (here or in another
@@ -66,6 +68,7 @@ export interface MatrixServices {
   polls: Polls
   consentStore: ConsentStore
   pushPusher: PushPusher
+  assistantQuestions: AssistantQuestions
   session: MatrixSessionControl
 }
 
@@ -178,6 +181,10 @@ export async function startMatrixServices(
     polls: new MatrixPolls(chat.client),
     consentStore: new MatrixConsentStore(chat.client),
     pushPusher: new MatrixPushPusher(chat.client),
+    assistantQuestions: makeAssistantQuestions({
+      chatRepository: chat.repository,
+      timelines: chat.timelines
+    }),
     session: {
       getOpenIdToken: () => chat.client.getOpenIdToken(),
       signOut: async () => {

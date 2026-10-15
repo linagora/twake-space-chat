@@ -7,6 +7,7 @@ import {
   createDirectRoom,
   createEncryptedChannel,
   createRoom,
+  inviteAs,
   joinAs,
   login,
   membershipOf,
@@ -267,4 +268,49 @@ test('alice says yes to the assistants of two members, and both answers stay', a
       { timeout: 30_000 }
     )
     .toEqual([true, true])
+})
+
+test('where only the assistant of bob reads, a band offers alice to invite hers (D193)', async fixtures => {
+  const { screen, browser } = fixtures
+  const ofAlice = await registerStranger('bot_ofalice')
+  const ofBob = await registerStranger('bot_ofbob')
+  await browser.route('http://127.0.0.1:3001/_twake/v1/bots/me', route =>
+    route.fulfill({
+      status: 200,
+      headers: {
+        'access-control-allow-origin': '*',
+        'access-control-allow-headers': 'authorization, content-type',
+        'access-control-allow-methods': 'GET, POST'
+      },
+      json: { userId: ofAlice.strangerId, deviceId: 'A', masterKey: 'none' }
+    })
+  )
+  const secret = await createDirectRoom('hi')
+  // Bob asked, alice let it in: it reads, hers is not there
+  await putRoomState(await login('bob'), secret, REQUEST, '@bob:localhost', {
+    assistant_id: ofBob.strangerId,
+    requested: true
+  })
+  await inviteAs(await login('alice'), secret, ofBob.strangerId)
+  await joinAs(ofBob.stranger, secret)
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await fixtures.app.open(`/rooms/${encodeURIComponent(secret)}`)
+
+  // One band: who reads here, and the button to bring in hers
+  const band = screen.getByTestId('assistant-present')
+  await expect(band).toContainText('assistant of bob', { timeout: 30_000 })
+  await expect(screen.getByTestId('assistant-invite-own')).toHaveCount(0)
+  const invite = screen.getByTestId('assistant-invite-own-button')
+  await expectNoAxeViolations(browser)
+  // The same warning as the header, then the request; nothing is written yet
+  await invite.click()
+  await expect(
+    screen.getByRole('dialog', {
+      name: 'Bring your assistant into this conversation?'
+    })
+  ).toBeVisible()
+  await screen.getByTestId('assistant-privacy-invite').click()
+  await expect(screen.getByTestId('header-assistant-pending')).toBeVisible()
+  await expect(invite).toHaveCount(0)
 })

@@ -3,7 +3,7 @@ import { credentials, expect } from 'e2e'
 
 import { findRoomId } from './rooms'
 
-type Fixtures = Parameters<Parameters<typeof test>[1]>[0]
+export type Fixtures = Parameters<Parameters<typeof test>[1]>[0]
 
 // Needs the stack of docker/ (scripts/start.sh) and its demo data
 export async function signIn(
