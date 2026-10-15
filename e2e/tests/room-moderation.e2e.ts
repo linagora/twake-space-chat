@@ -203,13 +203,17 @@ test('an empty room does not invite a read-only member to write', async fixtures
     timeout: 30_000
   })
   // About her alone: the room itself is not moderators-only
-  await expect(screen.getByTestId('cannot-post')).toContainText(
+  // The composer stays, disabled, its hint saying why
+  await expect(
+    screen.getByTestId('cannot-post').getByTestId('composer-input')
+  ).toHaveAttribute(
+    'placeholder',
     'You can read this conversation but not post in it.'
   )
   const empty = screen.getByTestId('empty-conversation')
   await expect(empty).toContainText('No message yet')
   await expect(empty).not.toContainText('Send a message')
-  await expect(screen.getByTestId('composer-input')).toHaveCount(0)
+  await expect(screen.getByTestId('composer-input')).toBeDisabled()
 })
 
 test('« Make owner » asks first, and says what it does in the room', async fixtures => {

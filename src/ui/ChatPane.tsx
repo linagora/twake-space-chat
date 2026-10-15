@@ -16,7 +16,7 @@ import { canPost } from '@/domain/room'
 import { isRoomOwner } from '@/domain/roomManagement'
 import { AssistantMark } from '@/ds/AssistantMark/AssistantMark'
 import { CallLayout } from '@/ds/CallLayout/CallLayout'
-import { type ComposerSuggestion } from '@/ds/Composer/Composer'
+import { Composer, type ComposerSuggestion } from '@/ds/Composer/Composer'
 import { DropZone } from '@/ds/DropZone/DropZone'
 import { EmptyConversation } from '@/ds/EmptyConversation/EmptyConversation'
 import { EmptyState } from '@/ds/EmptyState/EmptyState'
@@ -932,14 +932,19 @@ export function ChatPane({
             ) : replacedBy ? (
               <RoomReplaced roomId={roomId} replacedBy={replacedBy} />
             ) : view === null || isLanding ? null : (
-              <Stack paddingX={3} paddingY={2} data-testid="cannot-post">
-                <Typography variant="body2" color="text.secondary">
-                  {t(
+              // The composer stays, disabled, its hint saying why
+              <Stack data-testid="cannot-post">
+                <Composer
+                  disabled
+                  placeholder={t(
                     listedRoom?.kind === 'broadcast'
                       ? 'chat.cannotPost'
                       : 'chat.cannotPostAlone'
                   )}
-                </Typography>
+                  attachLabel={t('chat.attach')}
+                  sendLabel={t('common.send')}
+                  onSend={() => undefined}
+                />
               </Stack>
             )}
           </>

@@ -1200,8 +1200,8 @@ test('a user opens the profile of an author, mentions them and writes to them', 
       return null
     }
   })
-  await panel.getByTestId('profile-more').click()
-  await screen.getByTestId('profile-email').click()
+  // A tile of the panel, beside Message, Video and Mention
+  await panel.getByTestId('profile-email').click()
   expect(
     await fixtures.browser.evaluate(() => document.body.dataset.opened)
   ).toMatch(/mailto(:|%3A)bob(@|%40)twake\.test/)
@@ -1219,6 +1219,13 @@ test('a user opens the profile of an author, mentions them and writes to them', 
     timeout: 30_000
   })
   await expect(screen.getByTestId('profile-video')).toBeVisible()
+
+  // The info of the direct conversation writes to him too
+  await fixtures.browser.goto(directUrl)
+  await showRoomInfo(fixtures)
+  await expect(screen.getByTestId('info-email')).toBeVisible({
+    timeout: 30_000
+  })
 })
 
 test('the profile of a person shows the e-mail they shared since it was last opened', async fixtures => {
@@ -1232,9 +1239,7 @@ test('the profile of a person shows the e-mail they shared since it was last ope
   await open.first().click()
   const panel = screen.getByTestId('profile-panel')
   await expect(panel).toContainText('@bob:localhost')
-  await panel.getByTestId('profile-more').click()
-  await expect(screen.getByTestId('profile-email')).toHaveCount(0)
-  await fixtures.browser.keyboard.press('Escape')
+  await expect(panel.getByTestId('profile-email')).toHaveCount(0)
 
   await bobShowsHisEmail()
   // Closed for good before it opens again: it reads the person again then
@@ -1245,8 +1250,7 @@ test('the profile of a person shows the e-mail they shared since it was last ope
   await expect(screen.getByTestId('copy-email')).toBeVisible({
     timeout: 30_000
   })
-  // « More » then offers to write
-  await screen.getByTestId('profile-more').click()
+  // Its tile then offers to write
   await expect(screen.getByTestId('profile-email')).toBeVisible({
     timeout: 30_000
   })

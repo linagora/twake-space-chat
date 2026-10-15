@@ -111,24 +111,14 @@ export function ChatShell({
     backgroundColor: palette.background.default,
     '&:focus-visible': { outline: 2, outlineOffset: -2 }
   } as const
-  // On a large screen, a pane is a card: rounded, outlined, apart from the
-  // next one, so that a thread beside its room reads as another window
+  // On a large screen, the panes are square, 4 px apart and from the app
+  // bar, flush with the edges of the page (Twake Matrix Figma, « chat »
+  // 43810:35836): no more rounded cards
   const card = {
-    [wide]: {
-      // Apart from the app bar too, as from the bottom of the page
-      mt: 1,
-      borderRadius: '12px',
-      border: 1,
-      borderColor: palette.divider
-    },
+    [wide]: { mt: 0.5 },
     // The paper here, not in `sidePane`: `card` is spread after it, so its
     // `EMBEDDED` key would replace one set there
-    [EMBEDDED]: {
-      mt: 0,
-      borderRadius: 0,
-      border: 0,
-      backgroundColor: palette.background.paper
-    }
+    [EMBEDDED]: { mt: 0, backgroundColor: palette.background.paper }
   }
 
   return (
@@ -204,7 +194,7 @@ export function ChatShell({
           // The side pane arrives from a few pixels further right
           overflowX: 'clip',
           backgroundColor: palette.background.default,
-          [wide]: { gap: 1, pr: 1, pb: 1 },
+          [wide]: { gap: 0.5 },
           [EMBEDDED]: {
             backgroundColor: palette.background.paper,
             gap: 0,
