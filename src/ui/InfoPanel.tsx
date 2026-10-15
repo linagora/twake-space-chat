@@ -15,6 +15,7 @@ import {
   Icon,
   Link,
   Magnifier,
+  Mail,
   Previous
 } from '@linagora/twake-icons'
 import {
@@ -50,6 +51,7 @@ import { BlockAction } from './BlockAction'
 import { ContactCard } from './ContactCard'
 import { EditRoomDialog } from './EditRoomDialog'
 import { JumpToDate } from './JumpToDate'
+import { useComposeMail } from './MailCompose'
 import { PageSettings } from './PageSettings'
 import { PersonAvatar } from './PersonAvatar'
 import { PinnedMessages } from './PinnedMessages'
@@ -69,6 +71,7 @@ import {
   chatViewQuery,
   membersQuery,
   permissionsQuery,
+  personQuery,
   roomListQuery
 } from './queries'
 import { useCopy } from './useCopy'
@@ -153,6 +156,13 @@ export function InfoPanel({
     ? members.find(member => member.userId !== ownUserId)
     : undefined
   const lastActive = usePresenceText(contact?.userId ?? null)
+  // The e-mail ToM knows of that contact: a tile writes to it (D65)
+  const { data: person } = useQuery({
+    ...personQuery(app, accountKey, contact?.userId ?? ''),
+    enabled: contact !== undefined
+  })
+  const contactEmail = person?.emails[0]
+  const composeMail = useComposeMail()
   const [blockProblem, setBlockProblem] = useState<string | null>(null)
   // The owner of the room invites their assistant (D27); once in, no entry.
   // Never in an encrypted channel: there it reads one message on request
@@ -347,6 +357,16 @@ export function InfoPanel({
               setIsSearching(open => !open)
             }}
           />
+          {contactEmail ? (
+            <PanelTile
+              data-testid="info-email"
+              icon={<Icon icon={Mail} />}
+              label={t('profile.sendEmail')}
+              onClick={() => {
+                composeMail(contactEmail)
+              }}
+            />
+          ) : null}
           <PanelTile
             data-testid="info-more"
             icon={<Icon icon={MoreVert} />}

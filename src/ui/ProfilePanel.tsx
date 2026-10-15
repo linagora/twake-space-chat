@@ -24,7 +24,6 @@ import {
   Typography
 } from '@linagora/twake-mui'
 
-import { isEmbedded } from '@/app/embedSignIn'
 import {
   canChangeRole,
   canManageMember,
@@ -43,7 +42,7 @@ import { MoreVert, Videocam } from '@/ds/icons'
 import { BlockAction } from './BlockAction'
 import { ConfirmDialog } from './ConfirmDialog'
 import { ContactCard } from './ContactCard'
-import { composeMail } from './MailCompose'
+import { useComposeMail } from './MailCompose'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
@@ -87,7 +86,8 @@ export function ProfilePanel({
   const assistant = useIsMyAssistant()
   const level = useSidePaneLevel()
   const { t } = useI18n()
-  const { app, accountKey, userId: ownUserId, twakeMailUrl } = useChatApp()
+  const { app, accountKey, userId: ownUserId } = useChatApp()
+  const composeMail = useComposeMail()
   const myBot = useMyBot()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -302,12 +302,22 @@ export function ProfilePanel({
               onMention({ userId, name })
             }}
           />
+          {email ? (
+            <PanelTile
+              data-testid="profile-email"
+              icon={<Icon icon={Mail} />}
+              label={t('profile.sendEmail')}
+              onClick={() => {
+                composeMail(email)
+              }}
+            />
+          ) : null}
           <PanelTile
             data-testid="profile-more"
             icon={<Icon icon={MoreVert} />}
             label={t('info.moreTile')}
             hasMenu
-            disabled={!email && !app.contacts.addContact}
+            disabled={!app.contacts.addContact}
             onClick={setMoreMenu}
           />
         </PanelTiles>
@@ -319,30 +329,6 @@ export function ProfilePanel({
           setMoreMenu(null)
         }}
       >
-        {email ? (
-          <MenuItem
-            data-testid="profile-email"
-            onClick={() => {
-              setMoreMenu(null)
-              const isInWindow = composeMail(twakeMailUrl ?? null, email, {
-                canCompose: app.mailComposer?.isSignedIn() ?? false,
-                isEmbedded: isEmbedded()
-              })
-              app.tracking.trackUiAction({
-                name: 'profile_email_opened',
-                hasTwakeMail:
-                  twakeMailUrl !== null && twakeMailUrl !== undefined,
-                isInWindow,
-                input: 'pointer'
-              })
-            }}
-          >
-            <ListItemIcon>
-              <Icon icon={Mail} />
-            </ListItemIcon>
-            <ListItemText primary={t('profile.sendEmail')} />
-          </MenuItem>
-        ) : null}
         {app.contacts.addContact ? (
           <MenuItem
             data-testid="profile-contact"

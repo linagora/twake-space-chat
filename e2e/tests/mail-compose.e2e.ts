@@ -48,7 +48,6 @@ test('a user writes an e-mail to the author of a message in the composer of Twak
     .getByRole('button', { name: 'View the profile of bob' })
     .first()
     .click()
-  await screen.getByTestId('profile-more').click()
   await screen.getByTestId('profile-email').click()
 
   // The stack sends the intent to Twake Mail, shown in a dialog of Chat

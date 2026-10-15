@@ -3875,6 +3875,8 @@ question (D96) in the room of their assistant, which they rarely open.
 - Who cannot post sees the composer, disabled, its hint saying why
   (« Only moderators can post in this room. », « You can read this
   conversation but not post in it. »), in place of a line of text.
-- The e-mail of the card of a person (Contact info, profile, D188) has a
-  button that writes to it in Twake Mail (D65), beside its copy button.
+- « Send an e-mail » is a tile again (D65), as before D188, not an item
+  of « More »: in the profile of a person, beside Message, Video and
+  Mention, and in the info of a direct conversation, once ToM knows the
+  e-mail of the other person.
 - « Add from this computer » becomes « Add from device ».
