@@ -86,7 +86,8 @@ test('a user reads a conversation, with its thread and its info panel', async fi
     })
   ).toBe('Show room info')
   await showRoomInfo(fixtures)
-  await expect(screen.getByTestId('timeline')).toBeHidden()
+  // Beside the conversation, which stays (Dxxx)
+  await expect(screen.getByTestId('timeline')).toBeVisible()
   await expect(screen.getByTestId('info-panel')).toContainText(
     'Everything about project 1'
   )
