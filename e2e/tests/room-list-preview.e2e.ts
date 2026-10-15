@@ -64,7 +64,7 @@ test('a muted room shows a crossed-out speaker beside its name', async fixtures 
   })
 })
 
-test('the reduced view of the settings shows names and unread counts only, the unread in bold', async fixtures => {
+test('the reduced view of the settings shows names and unread counts only', async fixtures => {
   const { browser, screen } = fixtures
   const stamp = String(Date.now())
   const name = `Reduced ${stamp}`
@@ -87,8 +87,8 @@ test('the reduced view of the settings shows names and unread counts only, the u
       }
     }, name)
   const full = await measure()
-  // Bob wrote and the user has not opened the room: bold
-  expect(full.weight).toBe('700')
+  // Never bold, unread or not (D190): the count says it
+  expect(full.weight).toBe('500')
 
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
@@ -102,14 +102,14 @@ test('the reduced view of the settings shows names and unread counts only, the u
   await expect(row.getByTestId('room-time')).toHaveCount(0)
   const reduced = await measure()
   expect(reduced.height).toBeLessThan(full.height)
-  expect(reduced.weight).toBe('700')
+  expect(reduced.weight).toBe('500')
 
-  // Once read, the name is plain; the choice is kept on this device
+  // The choice is kept on this device
   await openRoom(fixtures, name)
   await expect(row.getByTestId('unread-badge')).toHaveCount(0, {
     timeout: 30_000
   })
-  expect((await measure()).weight).toBe('400')
+  expect((await measure()).weight).toBe('500')
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
   await expect(screen.getByTestId('toggle-compact')).toBeChecked()
@@ -143,7 +143,7 @@ test('the preview of a row is one line: the author, then the start of the first 
       const shown = found?.querySelector('[data-testid="room-preview"]')
       const line = shown?.parentElement as HTMLElement | null | undefined
       return {
-        author: line?.textContent?.startsWith('bob: ') ?? false,
+        author: line?.textContent?.startsWith('bob : ') ?? false,
         lines: line?.innerText.split('\n').length ?? 0,
         bold: [...(shown?.querySelectorAll('span') ?? [])].some(
           span => getComputedStyle(span).fontWeight === '700'
