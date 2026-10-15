@@ -87,7 +87,7 @@
   "chat": {
     "composer": "Messaggio",
     "attach": "Aggiungi",
-    "attachComputer": "Aggiungi da questo computer",
+    "attachComputer": "Aggiungi dal dispositivo",
     "newBelow": "%{smart_count} nuovo messaggio, scendi a leggerlo |||| %{smart_count} nuovi messaggi, scendi a leggerli",
     "jumpToLatest": "Vai ai più recenti",
     "older": "Carica i messaggi precedenti",

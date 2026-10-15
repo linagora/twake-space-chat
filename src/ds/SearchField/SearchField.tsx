@@ -13,15 +13,12 @@ export function SearchField(
   return (
     <Box
       sx={{
-        // Flat and grey, as the search of the Flutter Twake Chat
+        // Flat, grey and round, as the SearchBar of the Twake Matrix Figma
+        // (node 43810:35906): no border, no shadow
         '& > .MuiPaper-root': {
           backgroundColor: 'background.default',
           boxShadow: 'none',
-          borderRadius: '12px',
-          // Its edge at 3:1 (WCAG 1.4.11): the grey fill alone is 1.1:1
-          border: 1,
-          borderColor:
-            'color-mix(in srgb, var(--twake-palette-text-secondary) 75%, transparent)'
+          borderRadius: '100px'
         },
         '& > .MuiPaper-root:focus-within': {
           backgroundColor: 'background.paper'

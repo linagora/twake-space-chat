@@ -194,6 +194,10 @@ export function MessageBubble({
   // On the right: the avatar and the name are not drawn
   const onRight = isOwn && !isAllLeft
   const showsAuthor = !onRight && isFirstOfGroup
+  // Opaque: the light blue of own messages, whatever lies behind
+  const bubbleColor = isOwn
+    ? `color-mix(in srgb, ${palette.primary.main} 12%, ${palette.background.paper})`
+    : palette.background.paper
   // Under an image, a GIF or a poll, the time closes the bubble
   const hasChildren = Children.toArray(children).length > 0
   const hasBottomRow = hasChildren || Boolean(reactions)
@@ -423,14 +427,11 @@ export function MessageBubble({
                 maxWidth: '100%',
                 minWidth: 0,
                 // The compact layout tightens the space between messages, not
-                // inside them: the text keeps its margin in the bubble
-                px: 1.5,
+                // inside them: the text keeps its margin in the bubble (Figma: 16 px)
+                px: 2,
                 py: isDense ? 0.75 : 1,
                 borderRadius: '16px',
-                // Opaque: the light blue of own messages, whatever lies behind
-                backgroundColor: isOwn
-                  ? `color-mix(in srgb, ${palette.primary.main} 12%, ${palette.background.paper})`
-                  : palette.background.paper,
+                backgroundColor: bubbleColor,
                 boxShadow: '0 1px 1px rgba(0, 0, 0, 0.1)',
                 // Inside Twake Space the page is that paper too: a line sets
                 // the bubble of someone else apart, as its tiles and cards
@@ -445,6 +446,9 @@ export function MessageBubble({
                     })
               }}
             >
+              {isFirstOfGroup ? (
+                <BubbleTail color={bubbleColor} onRight={onRight} />
+              ) : null}
               {showsAuthor ? (
                 <Box sx={{ display: 'flex', alignItems: 'center', mb: 0.25 }}>
                   <AuthorButton onClick={onAuthorClick} label={authorLabel}>
@@ -609,6 +613,42 @@ export function MessageBubble({
           ) : null}
         </Box>
       </Box>
+    </Box>
+  )
+}
+
+/**
+ * The tail at the foot of the first bubble of a group, towards its author
+ * (Figma « bubbletail », node 43850:6309): the colour of the bubble.
+ */
+function BubbleTail({
+  color,
+  onRight
+}: {
+  color: string
+  onRight: boolean
+}): ReactElement {
+  return (
+    <Box
+      component="svg"
+      aria-hidden
+      viewBox="0 0 14.676 18.3449"
+      sx={{
+        position: 'absolute',
+        bottom: '-0.34px',
+        width: 14.676,
+        height: 18.345,
+        color,
+        filter: 'drop-shadow(0 1px 0.5px rgba(0, 0, 0, 0.1))',
+        ...(onRight
+          ? { right: '-6.68px' }
+          : { left: '-6.68px', transform: 'scaleX(-1)' })
+      }}
+    >
+      <path
+        d="M13.6503 17.2815C9.1012 12.3801 7.68963 8.15483 7.3996 2.58979C7.36601 1.9454 6.46811 1.73973 6.17954 2.31688L0.224192 14.2276C0.0938342 14.4883 0.164765 14.8061 0.401949 14.9756C4.23971 17.7172 9.54675 18.24 13.2002 18.3284C13.7449 18.3416 14.0209 17.6808 13.6503 17.2815Z"
+        fill="currentColor"
+      />
     </Box>
   )
 }

@@ -3766,3 +3766,21 @@ Inside Twake Space, still the paper of the theme (D99).
 mockup, the info of a room opens beside its conversation, in a 360 px
 pane, in Chat on its own too; it keeps its title, its back arrow and its
 Message tile there. Below 769 px it shows alone, as before.
+
+## D194. Square panes, rounded search, bubble tails, a disabled composer that says why (asked by Clément, Figma, 2026-10-15; updates D65, D188)
+
+- The panes of Chat on its own are no longer cards: square, no border,
+  4 px apart and from the app bar, flush with the edges of the page (frame
+  « chat » `43810:35836` of the Twake Matrix file).
+- The search fields follow its SearchBar (`43810:35906`): round, grey, no
+  border.
+- The first bubble of a group has the tail of Figma (`bubbletail` of
+  `43850:6309`) at its foot, towards its author; the text keeps 16 px on
+  each side.
+- The tabs of the info (Members, Media, Links, Files) show no count.
+- Who cannot post sees the composer, disabled, its hint saying why
+  (« Only moderators can post in this room. », « You can read this
+  conversation but not post in it. »), in place of a line of text.
+- The e-mail of the card of a person (Contact info, profile, D188) has a
+  button that writes to it in Twake Mail (D65), beside its copy button.
+- « Add from this computer » becomes « Add from device ».

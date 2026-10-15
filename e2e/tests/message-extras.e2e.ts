@@ -302,10 +302,9 @@ test('in a broadcast room, a member who may not post gets no message field', asy
     { timeout: 30_000 }
   )
   // The server would refuse her message (403): she is told so instead
-  await expect(screen.getByTestId('cannot-post')).toContainText(
-    'Only moderators'
-  )
-  await expect(screen.getByTestId('composer-input')).toHaveCount(0)
+  const input = screen.getByTestId('cannot-post').getByTestId('composer-input')
+  await expect(input).toHaveAttribute('placeholder', /Only moderators/)
+  await expect(input).toBeDisabled()
 })
 
 test('a search of a conversation shows the messages found one by one, from a bar under its header', async fixtures => {

@@ -31,7 +31,6 @@ import {
   Typography
 } from '@linagora/twake-mui'
 
-import { isGif } from '@/domain/attachment'
 import { type NotificationLevel } from '@/domain/notifications'
 import { roomLink } from '@/domain/permalink'
 import { isRoomOwner } from '@/domain/roomManagement'
@@ -42,7 +41,7 @@ import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { Loading } from '@/ds/Loading/Loading'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
-import { ClampedText, CountBadge, PanelCard } from '@/ds/PanelCard/PanelCard'
+import { ClampedText, PanelCard } from '@/ds/PanelCard/PanelCard'
 import { PanelTile, PanelTiles } from '@/ds/PanelTile/PanelTile'
 import { Stack } from '@/ds/Stack/Stack'
 import { MoreVert, NotificationsOff, Videocam } from '@/ds/icons'
@@ -55,7 +54,7 @@ import { PageSettings } from './PageSettings'
 import { PersonAvatar } from './PersonAvatar'
 import { PinnedMessages } from './PinnedMessages'
 import { ReasonDialog } from './ReasonDialog'
-import { useGifsOff, useGifsSection } from './RoomGifsSection'
+import { useGifsSection } from './RoomGifsSection'
 import { RoomMembers } from './RoomMembers'
 import { usePublicPageSection } from './RoomPublicPageSection'
 import { RoomSearch } from './RoomSearch'
@@ -70,8 +69,7 @@ import {
   chatViewQuery,
   membersQuery,
   permissionsQuery,
-  roomListQuery,
-  sharedContentQuery
+  roomListQuery
 } from './queries'
 import { useCopy } from './useCopy'
 import { useI18n } from './useI18n'
@@ -155,8 +153,6 @@ export function InfoPanel({
     ? members.find(member => member.userId !== ownUserId)
     : undefined
   const lastActive = usePresenceText(contact?.userId ?? null)
-  const { data: shared } = useQuery(sharedContentQuery(app, accountKey, roomId))
-  const gifsOff = useGifsOff(roomId)
   const [blockProblem, setBlockProblem] = useState<string | null>(null)
   // The owner of the room invites their assistant (D27); once in, no entry.
   // Never in an encrypted channel: there it reads one message on request
@@ -272,19 +268,6 @@ export function InfoPanel({
     ? INFO_TABS.filter(each => each !== 'members')
     : INFO_TABS
   const shownTab = tabs.includes(tab) ? tab : 'media'
-  // The GIFs of a room that has them off (D146) are not counted either
-  const counts: Partial<Record<InfoTab, number>> = {
-    members: info.memberCount,
-    ...(shared
-      ? {
-          media: shared.media.filter(
-            item => !gifsOff || !isGif(item.attachment)
-          ).length,
-          links: shared.links.length,
-          files: shared.files.length
-        }
-      : {})
-  }
   const leaveRow = (
     <RoomSettings
       info={info}
@@ -474,14 +457,7 @@ export function InfoPanel({
           <Tab
             key={each}
             value={each}
-            label={
-              <>
-                {t(each === 'members' ? 'info.membersTab' : `info.${each}`)}
-                {counts[each] === undefined ? null : (
-                  <CountBadge count={counts[each]} />
-                )}
-              </>
-            }
+            label={t(each === 'members' ? 'info.membersTab' : `info.${each}`)}
             id={`info-tab-${each}`}
             data-testid={`info-tab-${each}`}
             aria-controls="info-tab-panel"

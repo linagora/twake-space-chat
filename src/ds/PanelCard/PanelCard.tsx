@@ -174,24 +174,6 @@ export function ClampedText({
   )
 }
 
-/** The count after the label of a tab (« Media 3 »). */
-export function CountBadge({ count }: { count: number }): ReactElement {
-  return (
-    <Box
-      component="span"
-      sx={{
-        ml: 1,
-        px: 0.75,
-        borderRadius: 1,
-        typography: 'caption',
-        backgroundColor: 'action.selected'
-      }}
-    >
-      {count}
-    </Box>
-  )
-}
-
 /** A title above a list inside the white surface. */
 export function PanelTitle({
   children

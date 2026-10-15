@@ -1205,6 +1205,14 @@ test('a user opens the profile of an author, mentions them and writes to them', 
   expect(
     await fixtures.browser.evaluate(() => document.body.dataset.opened)
   ).toMatch(/mailto(:|%3A)bob(@|%40)twake\.test/)
+  // The same from the e-mail of his card, without the menu
+  await fixtures.browser.evaluate(() => {
+    delete document.body.dataset.opened
+  })
+  await panel.getByTestId('send-email').click()
+  expect(
+    await fixtures.browser.evaluate(() => document.body.dataset.opened)
+  ).toMatch(/mailto(:|%3A)bob(@|%40)twake\.test/)
 
   // Opens the direct conversation with bob (reused when there is one)
   await panel.getByTestId('profile-message').click()
