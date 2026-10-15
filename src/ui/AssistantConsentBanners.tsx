@@ -107,20 +107,34 @@ export function AssistantConsentBanners({
           severity="info"
           data-testid="assistant-present"
           action={
-            <Button
-              color="inherit"
-              size="small"
-              disabled={remove.isPending}
-              data-testid="assistant-remove"
-              onClick={() => {
-                remove.mutate({
-                  assistantId: present.assistantId,
-                  isOwn: present.requesterId === userId
-                })
-              }}
-            >
-              {t('chat.assistantConsent.remove')}
-            </Button>
+            <>
+              {present.requesterId !== userId &&
+              onInviteOwn &&
+              own?.kind !== 'refused' ? (
+                <Button
+                  color="inherit"
+                  size="small"
+                  data-testid="assistant-invite-own-button"
+                  onClick={onInviteOwn}
+                >
+                  {t('chat.assistantConsent.inviteOwn')}
+                </Button>
+              ) : null}
+              <Button
+                color="inherit"
+                size="small"
+                disabled={remove.isPending}
+                data-testid="assistant-remove"
+                onClick={() => {
+                  remove.mutate({
+                    assistantId: present.assistantId,
+                    isOwn: present.requesterId === userId
+                  })
+                }}
+              >
+                {t('chat.assistantConsent.remove')}
+              </Button>
+            </>
           }
         >
           {present.requesterId === userId
@@ -128,26 +142,6 @@ export function AssistantConsentBanners({
             : t('chat.assistantConsent.present', {
                 name: nameOf(present.requesterId)
               })}
-        </Alert>
-      ) : null}
-      {present && present.requesterId !== userId && onInviteOwn ? (
-        <Alert
-          severity="info"
-          data-testid="assistant-invite-own"
-          action={
-            <Button
-              color="inherit"
-              size="small"
-              data-testid="assistant-invite-own-button"
-              onClick={onInviteOwn}
-            >
-              {t('chat.assistantConsent.inviteOwn')}
-            </Button>
-          }
-        >
-          {t('chat.assistantConsent.onlyTheirs', {
-            name: nameOf(present.requesterId)
-          })}
         </Alert>
       ) : null}
       {failure ? (

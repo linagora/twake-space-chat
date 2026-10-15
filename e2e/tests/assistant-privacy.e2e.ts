@@ -297,13 +297,14 @@ test('where only the assistant of bob reads, a band offers alice to invite hers 
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await fixtures.app.open(`/rooms/${encodeURIComponent(secret)}`)
 
-  const band = screen.getByTestId('assistant-invite-own')
-  await expect(band).toContainText('Only the assistant of bob reads here', {
-    timeout: 30_000
-  })
+  // One band: who reads here, and the button to bring in hers
+  const band = screen.getByTestId('assistant-present')
+  await expect(band).toContainText('assistant of bob', { timeout: 30_000 })
+  await expect(screen.getByTestId('assistant-invite-own')).toHaveCount(0)
+  const invite = screen.getByTestId('assistant-invite-own-button')
   await expectNoAxeViolations(browser)
   // The same warning as the header, then the request; nothing is written yet
-  await screen.getByTestId('assistant-invite-own-button').click()
+  await invite.click()
   await expect(
     screen.getByRole('dialog', {
       name: 'Bring your assistant into this conversation?'
@@ -311,5 +312,5 @@ test('where only the assistant of bob reads, a band offers alice to invite hers 
   ).toBeVisible()
   await screen.getByTestId('assistant-privacy-invite').click()
   await expect(screen.getByTestId('header-assistant-pending')).toBeVisible()
-  await expect(band).toHaveCount(0)
+  await expect(invite).toHaveCount(0)
 })

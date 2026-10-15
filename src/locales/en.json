@@ -246,7 +246,6 @@
       "present": "The assistant of %{name} reads this conversation to propose actions to them. Any member can remove it.",
       "presentOwn": "Your assistant reads this conversation to propose actions to you. Any member can remove it.",
       "remove": "Remove",
-      "onlyTheirs": "Only the assistant of %{name} reads here. Invite yours?",
       "inviteOwn": "Invite mine"
     },
     "banned": "You were banned from this room.",

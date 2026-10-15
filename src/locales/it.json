@@ -246,7 +246,6 @@
       "present": "L'assistente di %{name} legge questa conversazione per proporgli azioni. Ogni membro può rimuoverlo.",
       "presentOwn": "Il tuo assistente legge questa conversazione per proporti azioni. Ogni membro può rimuoverlo.",
       "remove": "Rimuovi",
-      "onlyTheirs": "Qui legge solo l'assistente di %{name}. Invitare il vostro?",
       "inviteOwn": "Invita il mio"
     },
     "banned": "Sei stato bandito da questa stanza.",

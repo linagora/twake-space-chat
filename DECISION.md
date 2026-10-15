@@ -3764,10 +3764,13 @@ question (D96) in the room of their assistant, which they rarely open.
 
 - **Band** (`AssistantConsentBanners`): in an encrypted room where the
   assistant of another member reads (D132, D143) and the user may bring in
-  their own (`canInviteAssistant`: owner, has an assistant, none asked yet):
-  « Only the assistant of Michel reads here. Invite yours? », with the same
-  button as the header (the warning of D128, then the request of D132).
-  Local, nothing is written to the room.
+  their own (`canInviteAssistant`: owner, has an assistant, none asked yet),
+  the band that says it reads (« The assistant of Michel reads this
+  conversation… », with « Remove ») gets a second button, « Invite mine »:
+  one band, not a second one that says it again (Clément, 2026-10-15). The
+  same button as the header (the warning of D128, then the request of D132);
+  not offered once that member refused it. Local, nothing is written to the
+  room.
 - **Card** (`ui/AssistantQuestionHost`, `ds/AssistantQuestionCard`): the open
   yes/no question of the assistant of the user or of the creator of the
   platform (the askers of D96), each read in its direct room with the user,
