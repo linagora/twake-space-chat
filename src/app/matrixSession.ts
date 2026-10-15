@@ -183,8 +183,7 @@ export async function startMatrixServices(
     pushPusher: new MatrixPushPusher(chat.client),
     assistantQuestions: makeAssistantQuestions({
       chatRepository: chat.repository,
-      timelines: chat.timelines,
-      messageSender: chat.messageSender
+      timelines: chat.timelines
     }),
     session: {
       getOpenIdToken: () => chat.client.getOpenIdToken(),

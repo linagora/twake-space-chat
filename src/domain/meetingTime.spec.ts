@@ -28,4 +28,10 @@ describe('describePeople', () => {
     expect(describePeople(['Michel', 'Paul'])).toBe('Michel, Paul')
     expect(describePeople(['Michel', 'Paul', 'Anne'])).toBe('Michel +2')
   })
+
+  it('counts the people without a name', () => {
+    expect(describePeople(['Michel'], 3)).toBe('Michel +2')
+    expect(describePeople(['Michel', 'Paul'], 3)).toBe('Michel +2')
+    expect(describePeople([], 3)).toBe('')
+  })
 })

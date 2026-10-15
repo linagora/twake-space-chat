@@ -32,12 +32,19 @@ export function describeMeetingTime(
   return `${day} ${hour.format(startTs)}–${hour.format(endTs)}`
 }
 
-/** « Michel », « Michel, Paul », « Michel +2 » for more than two. */
-export function describePeople(names: readonly string[]): string {
-  const [first, second, ...others] = names
+/**
+ * « Michel », « Michel, Paul », « Michel +2 » for more than two. `total` counts
+ * the people with or without a name: the ones unnamed still count in « +N ».
+ */
+export function describePeople(
+  names: readonly string[],
+  total = names.length
+): string {
+  const [first, second] = names
   if (first === undefined) return ''
-  if (second === undefined) return first
-  return others.length === 0
-    ? `${first}, ${second}`
-    : `${first} +${String(names.length - 1)}`
+  if (total === names.length) {
+    if (second === undefined) return first
+    if (names.length === 2) return `${first}, ${second}`
+  }
+  return `${first} +${String(total - 1)}`
 }

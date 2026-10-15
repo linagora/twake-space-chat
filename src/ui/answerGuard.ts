@@ -2,6 +2,8 @@ export const QUESTION_CHANNEL = 'twake-chat.question'
 const ANSWER_LOCK = (questionId: string): string =>
   `twake-chat.answer:${questionId}`
 const ANSWERED_KEY = 'twake-chat.answered:'
+/** A send in flight holds the question this long: a tab closed mid-send frees it. */
+const PENDING_MS = 60_000
 
 function read(key: string): string | null {
   try {
@@ -38,8 +40,10 @@ function pruneAnswered(now: number): void {
  * Lets one answer to a question go out from all the tabs of the origin: in a
  * page that runs its own Matrix client (no shared worker) the worker cannot
  * tell the tabs apart. Inside a Web Lock a mark in the storage says the
- * question is answered; a send that fails takes it back. The other tabs hear
- * `answered` on the channel. `closesAt` is the mark's expiry.
+ * question is answered: a short one while the send goes (a tab closed
+ * meanwhile frees the question within a minute), then `closesAt`. A send that
+ * fails or throws takes it back. The other tabs hear `answered` on the
+ * channel.
  */
 export async function answerOnce<R extends { ok: boolean }>(
   question: { questionId: string; closesAt: number },
@@ -51,9 +55,16 @@ export async function answerOnce<R extends { ok: boolean }>(
   > => {
     pruneAnswered(Date.now())
     if (read(key) !== null) return { ok: false, error: 'already_answered' }
-    write(key, String(question.closesAt))
-    const result = await send()
+    write(key, String(Math.min(Date.now() + PENDING_MS, question.closesAt)))
+    let result: R
+    try {
+      result = await send()
+    } catch (error) {
+      write(key, null)
+      throw error
+    }
     if (result.ok) {
+      write(key, String(question.closesAt))
       if (typeof BroadcastChannel !== 'undefined') {
         const channel = new BroadcastChannel(QUESTION_CHANNEL)
         channel.postMessage({ type: 'answered', id: question.questionId })

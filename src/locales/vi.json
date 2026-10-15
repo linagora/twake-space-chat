@@ -794,7 +794,8 @@
       "from": "Trợ lý của bạn",
       "open": "Mở",
       "openInChat": "Mở trong Chat",
-      "more": "%{count} câu hỏi nữa"
+      "generic": "Trợ lý của bạn có một câu hỏi",
+      "more": "Còn %{smart_count} câu hỏi nữa"
     },
     "onboarding": {
       "title": "Trợ lý của bạn đã sẵn sàng",

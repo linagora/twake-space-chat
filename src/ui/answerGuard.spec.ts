@@ -54,6 +54,42 @@ describe('answerOnce', () => {
     expect(send).toHaveBeenCalledTimes(2)
   })
 
+  it('frees the question when the send throws', async () => {
+    const send = jest
+      .fn()
+      .mockRejectedValueOnce(new Error('network'))
+      .mockResolvedValueOnce({ ok: true })
+
+    await expect(answerOnce(QUESTION, send)).rejects.toThrow('network')
+    expect(localStorage.getItem('twake-chat.answered:q1')).toBeNull()
+    expect((await answerOnce(QUESTION, send)).ok).toBe(true)
+  })
+
+  it('holds a short mark while the send goes, which expires', async () => {
+    // Without Web Locks the second call is not queued behind the first
+    Reflect.deleteProperty(navigator, 'locks')
+    const LONG = { questionId: 'q1', closesAt: Date.now() + 3_600_000 }
+    let mark: string | null = null
+    let release: (value: { ok: true }) => void = () => undefined
+    const pending = answerOnce(
+      LONG,
+      () =>
+        new Promise<{ ok: true }>(resolve => {
+          mark = localStorage.getItem('twake-chat.answered:q1')
+          release = resolve
+        })
+    )
+
+    expect(Number(mark)).toBeLessThanOrEqual(Date.now() + 60_000)
+    expect(Number(mark)).toBeLessThan(LONG.closesAt)
+    // The tab died: a minute later the mark is stale and is pruned
+    localStorage.setItem('twake-chat.answered:q1', String(Date.now() - 1))
+    const send = jest.fn().mockResolvedValue({ ok: true })
+    expect((await answerOnce(LONG, send)).ok).toBe(true)
+    release({ ok: true })
+    await pending
+  })
+
   it('forgets the marks of questions that closed', async () => {
     localStorage.setItem('twake-chat.answered:old', String(Date.now() - 1))
 

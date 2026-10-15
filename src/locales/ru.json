@@ -794,7 +794,8 @@
       "from": "Ваш ассистент",
       "open": "Открыть",
       "openInChat": "Открыть в Chat",
-      "more": "Ещё вопросов: %{count}"
+      "generic": "У вашего ассистента есть вопрос",
+      "more": "Ещё %{smart_count} вопрос |||| Ещё %{smart_count} вопроса |||| Ещё %{smart_count} вопросов"
     },
     "onboarding": {
       "title": "Ваш ассистент готов",

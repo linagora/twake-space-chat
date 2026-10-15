@@ -56,10 +56,7 @@ import {
   makeFetchMyAssistantRoomId,
   makeWatchMyAssistantKeys
 } from '@/application/useCases/assistant'
-import {
-  makeAnswerQuestion,
-  makeWatchQuestions
-} from '@/application/useCases/assistantQuestions'
+import { makeWatchQuestions } from '@/application/useCases/assistantQuestions'
 import {
   makeFetchAssistantSuggestions,
   makeSetAssistantSuggestions
@@ -619,10 +616,6 @@ export function createChatApp(deps: {
               assistantQuestions
             })
           : null,
-      /** Answers it from its card, once whatever the tab (D192). */
-      answerQuestion: assistantQuestions
-        ? makeAnswerQuestion({ assistantQuestions, analytics })
-        : null,
       /** Whether the assistant suggests from channels (D139); null without ToM. */
       fetchSuggestions: assistantSuggestions
         ? makeFetchAssistantSuggestions({ assistantSuggestions })

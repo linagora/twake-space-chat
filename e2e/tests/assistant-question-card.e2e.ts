@@ -1,6 +1,6 @@
 // The yes/no question of the assistant as a card over the app (D192), a
 // shortcut to the assistant room: shown whatever page is open, hidden in the
-// assistant room, answered once, closed by × or Escape. A new user plays the
+// assistant room, answered once, closed by × or Escape (focus in the card). A new user plays the
 // assistant of alice and marks the questions as the harness does.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
@@ -72,7 +72,8 @@ test('the card shows the question over the app, « Yes » answers it once, Open 
   await expect(card).not.toContainText('@bob:localhost')
   await expectNoAxeViolations(browser)
 
-  // Escape closes it, and it stays closed
+  // Escape closes it from inside the card, and it stays closed
+  await card.getByTestId('question-card-open').focus()
   await browser.keyboard.press('Escape')
   await expect(card).toHaveCount(0)
 
@@ -94,7 +95,7 @@ test('the card shows the question over the app, « Yes » answers it once, Open 
     .toMatchObject({ body: 'yes' })
 })
 
-test('the card hides the text when the notification text is off', async fixtures => {
+test('the card hides the question, with Yes / No, when the notification text is off', async fixtures => {
   const { screen } = fixtures
   const { roomId, stranger } = await withAssistant(fixtures)
   await signIn(fixtures)
@@ -109,7 +110,15 @@ test('the card hides the text when the notification text is off', async fixtures
   await strangerAsks(stranger, roomId, 'Secret plan?')
   const card = screen.getByTestId('assistant-question-card')
   await expect(card).toBeVisible({ timeout: 30_000 })
+  // Nothing of the question, nothing to answer: only a way to the room
+  await expect(card.getByTestId('question-title')).toHaveText(
+    'Your assistant has a question'
+  )
+  await expect(card).not.toContainText('Secret plan?')
   await expect(card.getByTestId('question-body')).toHaveCount(0)
+  await expect(card.getByTestId('question-card-yes')).toHaveCount(0)
+  await expect(card.getByTestId('question-card-no')).toHaveCount(0)
+  await expect(card.getByTestId('question-card-open')).toBeVisible()
   await card.getByTestId('question-card-close').click()
   await expect(card).toHaveCount(0)
 })

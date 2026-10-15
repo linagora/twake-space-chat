@@ -41,7 +41,7 @@ describe('AssistantQuestionCard', () => {
     const region = screen.getByRole('region', {
       name: 'Question from your assistant'
     })
-    expect(region.getAttribute('aria-live')).toBe('polite')
+    expect(region.hasAttribute('aria-live')).toBe(false)
     expect(region.textContent).toContain('Michel · tomorrow 8:00–8:30')
     expect(region.textContent).toContain('Call with Michel')
     expect(region.textContent).toContain('Shall I invite him?')
@@ -75,6 +75,50 @@ describe('AssistantQuestionCard', () => {
   })
 })
 
+describe('AssistantQuestionCard keyboard', () => {
+  it('closes on Escape from inside the card only', () => {
+    const onEscape = jest.fn()
+    renderCard({ onEscape })
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(onEscape).not.toHaveBeenCalled()
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Open' }), {
+      key: 'Escape'
+    })
+    expect(onEscape).toHaveBeenCalledTimes(1)
+  })
+
+  it('has no Yes / No without an answer handler', () => {
+    renderCard({ onAnswer: undefined })
+
+    expect(screen.queryByRole('button', { name: 'Yes' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Open' })).toBeTruthy()
+  })
+
+  it('tells when it went with the focus in it', () => {
+    const onClosedWithFocus = jest.fn()
+    const { unmount } = renderWithTheme(
+      <AssistantQuestionCard
+        label="Q"
+        title="T"
+        yesLabel="Yes"
+        noLabel="No"
+        openLabel="Open"
+        closeLabel="Close"
+        isDisabled={false}
+        onOpen={jest.fn()}
+        onClose={jest.fn()}
+        onClosedWithFocus={onClosedWithFocus}
+      />
+    )
+    screen.getByRole('button', { name: 'Open' }).focus()
+
+    unmount()
+
+    expect(onClosedWithFocus).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('AssistantQuestionStack', () => {
   it('leaves the cards behind the first to the eye only, and counts the rest', () => {
     renderWithTheme(
@@ -103,7 +147,8 @@ describe('AssistantQuestionStack', () => {
     expect(front.getAttribute('aria-hidden')).toBeNull()
     expect(behind.getAttribute('aria-hidden')).toBe('true')
     expect(behind.hasAttribute('inert')).toBe(true)
-    expect(screen.getByTestId('question-more').textContent).toBe('+2')
-    expect(screen.getByLabelText('2 more questions')).toBeTruthy()
+    expect(screen.getByTestId('question-more').textContent).toBe(
+      '2 more questions'
+    )
   })
 })

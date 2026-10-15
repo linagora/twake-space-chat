@@ -1,10 +1,11 @@
-import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
-import { type AssistantQuestions } from '@/application/ports/AssistantQuestions'
+import {
+  type AskedQuestion,
+  type AssistantQuestions
+} from '@/application/ports/AssistantQuestions'
 import { type Message } from '@/domain/message'
 import { aMessage } from '@/test/builders'
 
 import {
-  makeAnswerQuestion,
   makeWatchQuestions,
   makeAssistantQuestions
 } from './assistantQuestions'
@@ -25,13 +26,11 @@ const asked = (expiresIn = MINUTE): Message =>
 
 function setUp(messages: readonly Message[]): {
   questions: AssistantQuestions
-  saveMessage: jest.Mock
   notify: () => void
   tick: (ms: number) => void
 } {
   let now = NOW
   let notify: () => void = () => undefined
-  const saveMessage = jest.fn().mockResolvedValue({ ok: true })
   const questions = makeAssistantQuestions({
     chatRepository: {
       subscribe: listener => {
@@ -41,12 +40,10 @@ function setUp(messages: readonly Message[]): {
       fetchRoomThreads: () => Promise.resolve([])
     },
     timelines: { fetchRoomMessages: () => Promise.resolve(messages) },
-    messageSender: { saveMessage },
     now: () => now
   })
   return {
     questions,
-    saveMessage,
     notify: () => {
       notify()
     },
@@ -105,86 +102,44 @@ describe('the open question of the assistant room', () => {
 
     expect(listener).not.toHaveBeenCalled()
   })
-
-  it('takes one answer per question, whoever asks first', async () => {
-    const { questions, saveMessage } = setUp([asked()])
-
-    const [first, second] = await Promise.all([
-      questions.saveAnswer(ROOM, 'q1', 'oui'),
-      questions.saveAnswer(ROOM, 'q1', 'oui')
-    ])
-
-    expect(first).toEqual({ ok: true })
-    expect(second).toEqual({ ok: false, error: 'already_answered' })
-    expect(saveMessage).toHaveBeenCalledTimes(1)
-  })
-
-  it('lets a failed answer be tried again', async () => {
-    const { questions, saveMessage } = setUp([asked()])
-    saveMessage.mockResolvedValueOnce({ ok: false, error: 'request_failed' })
-
-    expect((await questions.saveAnswer(ROOM, 'q1', 'oui')).ok).toBe(false)
-    expect((await questions.saveAnswer(ROOM, 'q1', 'oui')).ok).toBe(true)
-  })
-
-  it('no longer offers a question that was answered', async () => {
-    const { questions, notify } = setUp([asked()])
-    const listener = jest.fn()
-    questions.subscribeQuestions(ROOM, [BOT], listener)
-    await jest.advanceTimersByTimeAsync(0)
-
-    await questions.saveAnswer(ROOM, 'q1', 'oui')
-    notify()
-    await jest.advanceTimersByTimeAsync(0)
-
-    expect(listener).toHaveBeenLastCalledWith(null)
-  })
-})
-
-describe('answering from a card', () => {
-  it('tracks the answer once it went out, not a refused one', async () => {
-    const analytics = new InMemoryAnalytics()
-    const saveAnswer = jest
-      .fn()
-      .mockResolvedValueOnce({ ok: true })
-      .mockResolvedValueOnce({ ok: false, error: 'already_answered' })
-    const answer = makeAnswerQuestion({
-      assistantQuestions: { saveAnswer },
-      analytics
-    })
-
-    await answer({ roomId: ROOM, questionId: 'q1' }, 'oui', 'yes', 'pointer')
-    await answer({ roomId: ROOM, questionId: 'q1' }, 'oui', 'yes', 'pointer')
-
-    expect(analytics.events).toEqual([
-      {
-        name: 'assistant_question_answered',
-        roomId: ROOM,
-        answer: 'yes',
-        input: 'pointer'
-      }
-    ])
-  })
 })
 
 describe('watching the questions of the assistant', () => {
-  function makeWatch(rooms: Map<string, string>): {
+  function makeWatch(
+    rooms: Map<string, string>,
+    fetchMyBot: () => Promise<{
+      userId: string
+      deviceId: string
+      masterKey: string
+    }> = () => Promise.resolve({ userId: BOT, deviceId: 'D', masterKey: 'k' })
+  ): {
     watch: ReturnType<typeof makeWatchQuestions>
     subscribeQuestions: jest.Mock
+    listeners: Map<string, (question: AskedQuestion | null) => void>
     stops: string[]
     notify: () => void
     settle: () => Promise<unknown>
   } {
     let notify: () => void = () => undefined
     const stops: string[] = []
-    const subscribeQuestions = jest.fn((roomId: string) => () => {
-      stops.push(roomId)
-    })
+    const listeners = new Map<
+      string,
+      (question: AskedQuestion | null) => void
+    >()
+    const subscribeQuestions = jest.fn(
+      (
+        roomId: string,
+        _askers: readonly string[],
+        listener: (question: AskedQuestion | null) => void
+      ) => {
+        listeners.set(roomId, listener)
+        return () => {
+          stops.push(roomId)
+        }
+      }
+    )
     const watch = makeWatchQuestions({
-      botProvisioning: {
-        fetchMyBot: () =>
-          Promise.resolve({ userId: BOT, deviceId: 'D', masterKey: 'k' })
-      },
+      botProvisioning: { fetchMyBot },
       roomManagement: {
         fetchDirectRoomId: userId => Promise.resolve(rooms.get(userId) ?? null)
       },
@@ -201,6 +156,7 @@ describe('watching the questions of the assistant', () => {
     return {
       watch,
       subscribeQuestions,
+      listeners,
       stops,
       notify: () => {
         notify()
@@ -251,6 +207,70 @@ describe('watching the questions of the assistant', () => {
     expect(subscribeQuestions).toHaveBeenLastCalledWith(
       '!new:t',
       [BOT],
+      expect.any(Function)
+    )
+  })
+
+  it('does not subscribe when stopped before ToM answers', async () => {
+    let answer: (bot: {
+      userId: string
+      deviceId: string
+      masterKey: string
+    }) => void = () => undefined
+    const { watch, subscribeQuestions, settle } = makeWatch(
+      new Map([[BOT, ROOM]]),
+      () =>
+        new Promise(resolve => {
+          answer = resolve
+        })
+    )
+
+    const stop = watch([], jest.fn())
+    stop()
+    answer({ userId: BOT, deviceId: 'D', masterKey: 'k' })
+    await settle()
+
+    expect(subscribeQuestions).not.toHaveBeenCalled()
+  })
+
+  it('drops the question of a room that is gone', async () => {
+    const rooms = new Map([[BOT, ROOM]])
+    const { watch, listeners, stops, notify, settle } = makeWatch(rooms)
+    const listener = jest.fn()
+
+    watch([], listener)
+    await settle()
+    listeners.get(ROOM)?.({
+      ...asked(),
+      questionId: 'q1',
+      messageId: '$q',
+      closesAt: NOW + MINUTE,
+      text: 'x',
+      roomId: ROOM
+    })
+    expect(listener).toHaveBeenLastCalledWith([
+      expect.objectContaining({ questionId: 'q1' })
+    ])
+    rooms.delete(BOT)
+    notify()
+    await settle()
+
+    expect(stops).toEqual([ROOM])
+    expect(listener).toHaveBeenLastCalledWith([])
+  })
+
+  it('still watches the creator when ToM does not answer', async () => {
+    const { watch, subscribeQuestions, settle } = makeWatch(
+      new Map([['@creator:t', '!creator:t']]),
+      () => Promise.reject(new Error('ToM down'))
+    )
+
+    watch(['@creator:t'], jest.fn())
+    await settle()
+
+    expect(subscribeQuestions).toHaveBeenCalledWith(
+      '!creator:t',
+      ['@creator:t'],
       expect.any(Function)
     )
   })

@@ -23,6 +23,11 @@ jest.mock('react-router', () => ({
   useNavigate: () => () => undefined
 }))
 
+let mockRinging = false
+jest.mock('./calls/IncomingCallBanner', () => ({
+  useIsRinging: () => mockRinging
+}))
+
 jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))
@@ -45,11 +50,12 @@ async function renderHost(
   options: { path?: string; showText?: boolean } = {}
 ): Promise<{
   analytics: InMemoryAnalytics
-  saveAnswer: jest.Mock
+  sendMessage: jest.SpyInstance
   askers: () => readonly string[]
   ask: (...questions: AskedQuestion[]) => void
 }> {
   mockPath = options.path ?? '/'
+  mockRinging = false
   const analytics = new InMemoryAnalytics()
   const notifier = new InMemoryNotifier()
   notifier.preferences = {
@@ -61,7 +67,6 @@ async function renderHost(
   roomManagement.directWith.push(BOT.userId, '@creator:t')
   const listeners = new Map<string, (question: AskedQuestion | null) => void>()
   let askedBy: readonly string[] = []
-  const saveAnswer = jest.fn().mockResolvedValue({ ok: true })
   const app = createChatApp({
     ...chatPorts(new InMemoryChatRepository({})),
     roomManagement,
@@ -75,10 +80,12 @@ async function renderHost(
         askedBy = [...askedBy, ...askerIds]
         listeners.set(_room, listener)
         return () => undefined
-      },
-      saveAnswer
+      }
     }
   })
+  const sendMessage = jest
+    .spyOn(app.messages, 'sendMessage')
+    .mockResolvedValue({ ok: true } as never)
   renderWithTheme(
     <QueryClientProvider client={new QueryClient()}>
       <ChatAppProvider
@@ -98,7 +105,7 @@ async function renderHost(
   })
   return {
     analytics,
-    saveAnswer,
+    sendMessage,
     askers: () => askedBy,
     // One question per room, as the worker tells them
     ask: (...questions) => {
@@ -144,10 +151,73 @@ describe('AssistantQuestionHost', () => {
   it('shows the title only when the text is off', async () => {
     const { ask } = await renderHost({ showText: false })
 
+    ask({
+      ...QUESTION,
+      meeting: {
+        roomId: '!m:t',
+        withIds: ['@bob:t'],
+        startTs: Date.now() + 3_600_000,
+        endTs: Date.now() + 7_200_000
+      }
+    })
+
+    const card = await screen.findByTestId('assistant-question-card')
+    // Nothing of the question, no answer to a question the user cannot see
+    expect(screen.getByTestId('question-title').textContent).toBe(
+      'assistant.questionCard.generic'
+    )
+    expect(card.textContent).not.toContain('Michel')
+    expect(screen.queryByTestId('question-body')).toBeNull()
+    expect(screen.queryByTestId('question-card-yes')).toBeNull()
+    expect(screen.queryByTestId('question-card-no')).toBeNull()
+    expect(screen.getByTestId('question-card-open')).toBeTruthy()
+    expect(screen.getByTestId('question-card-close')).toBeTruthy()
+  })
+
+  it('stays away while a call rings', async () => {
+    const { ask } = await renderHost()
+    mockRinging = true
+
+    ask(QUESTION)
+
+    expect(screen.queryByTestId('assistant-question-card')).toBeNull()
+  })
+
+  it('announces the front question in a live region that is always there', async () => {
+    const { ask } = await renderHost()
+    const region = screen.getByRole('status')
+    expect(region.textContent).toBe('')
+
     ask(QUESTION)
 
     await screen.findByTestId('assistant-question-card')
-    expect(screen.queryByTestId('question-body')).toBeNull()
+    expect(screen.getByRole('status').textContent).toContain('Call with Michel')
+    expect(
+      screen.getByTestId('assistant-question-card').hasAttribute('aria-live')
+    ).toBe(false)
+  })
+
+  it('moves the focus to the next card when the front one goes', async () => {
+    const { ask } = await renderHost()
+    ask(QUESTION, {
+      ...QUESTION,
+      roomId: '!dm-@creator:t',
+      questionId: 'q9',
+      title: 'Book a room'
+    })
+    const front = await screen.findByTestId('assistant-question-card')
+    const close = within(front).getByTestId('question-card-close')
+    close.focus()
+
+    fireEvent.click(close)
+
+    await waitFor(() => {
+      expect(
+        screen
+          .getByTestId('assistant-question-card')
+          .contains(document.activeElement)
+      ).toBe(true)
+    })
   })
 
   it('stays away from the assistant room, where the buttons are under the message', async () => {
@@ -161,7 +231,7 @@ describe('AssistantQuestionHost', () => {
   })
 
   it('answers « yes » once and closes', async () => {
-    const { ask, saveAnswer } = await renderHost()
+    const { ask, sendMessage, analytics } = await renderHost()
     ask(QUESTION)
 
     fireEvent.click(await screen.findByTestId('question-card-yes'))
@@ -169,7 +239,15 @@ describe('AssistantQuestionHost', () => {
     await act(async () => {
       await Promise.resolve()
     })
-    expect(saveAnswer).toHaveBeenCalledWith(ROOM, 'q1', 'yes')
+    expect(sendMessage).toHaveBeenCalledWith(ROOM, 'yes', {
+      input: 'pointer'
+    })
+    expect(analytics.events).toContainEqual({
+      name: 'assistant_question_answered',
+      roomId: ROOM,
+      answer: 'yes',
+      input: 'pointer'
+    })
     expect(screen.queryByTestId('assistant-question-card')).toBeNull()
   })
 
@@ -178,7 +256,12 @@ describe('AssistantQuestionHost', () => {
     ask(QUESTION)
     await screen.findByTestId('assistant-question-card')
 
+    // Not from outside the card
     fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.getByTestId('assistant-question-card')).toBeTruthy()
+    fireEvent.keyDown(screen.getByTestId('question-card-open'), {
+      key: 'Escape'
+    })
 
     expect(screen.queryByTestId('assistant-question-card')).toBeNull()
     expect(analytics.events).toContainEqual({

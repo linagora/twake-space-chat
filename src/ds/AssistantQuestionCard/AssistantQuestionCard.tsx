@@ -2,7 +2,13 @@
 // question of the assistant (a shortcut to its room): avatar, a line of
 // context, a bold title, the text, and the buttons. A region, not a status:
 // it holds actions. Candidate for twake-ui.
-import { type ReactElement, type ReactNode } from 'react'
+import {
+  useLayoutEffect,
+  useRef,
+  type ReactElement,
+  type ReactNode,
+  type Ref
+} from 'react'
 
 import { Cross, Icon } from '@linagora/twake-icons'
 import { Box, Button, Typography } from '@linagora/twake-mui'
@@ -24,7 +30,9 @@ export function AssistantQuestionCard({
   depth = 0,
   onAnswer,
   onOpen,
-  onClose
+  onClose,
+  onEscape,
+  onClosedWithFocus
 }: {
   /** Names the region for screen readers. */
   label: string
@@ -41,15 +49,37 @@ export function AssistantQuestionCard({
   isDisabled: boolean
   /** 0 for the card on top; more for the ones behind it, inert (D192). */
   depth?: number
-  onAnswer: (answer: 'yes' | 'no') => void
+  /** Absent when the text is hidden: the card only opens the room. */
+  onAnswer?: (answer: 'yes' | 'no') => void
   onOpen: () => void
   onClose: () => void
+  /** Escape pressed with the focus in the front card. */
+  onEscape?: () => void
+  /** The card went while the focus was in it: the host moves it on. */
+  onClosedWithFocus?: () => void
 }): ReactElement {
+  const card = useRef<HTMLDivElement>(null)
+  const closedWithFocus = useRef(onClosedWithFocus)
+  closedWithFocus.current = onClosedWithFocus
+  // Before the card leaves the page, the focus is still in it
+  useLayoutEffect(
+    () => () => {
+      if (card.current?.contains(document.activeElement)) {
+        closedWithFocus.current?.()
+      }
+    },
+    []
+  )
   return (
     <Box
+      ref={card}
       role="region"
       aria-label={label}
-      aria-live="polite"
+      onKeyDown={event => {
+        if (depth === 0 && event.key === 'Escape' && !event.defaultPrevented) {
+          onEscape?.()
+        }
+      }}
       // A card behind the first is only seen: not read, not reached
       aria-hidden={depth > 0 ? true : undefined}
       inert={depth > 0}
@@ -109,7 +139,7 @@ export function AssistantQuestionCard({
           </Typography>
         ) : null}
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 1.5 }}>
-          {(['yes', 'no'] as const).map(answer => (
+          {(onAnswer ? (['yes', 'no'] as const) : []).map(answer => (
             <Button
               key={answer}
               variant="outlined"
@@ -119,7 +149,7 @@ export function AssistantQuestionCard({
               aria-disabled={isDisabled}
               data-testid={`question-card-${answer}`}
               onClick={() => {
-                if (!isDisabled) onAnswer(answer)
+                if (!isDisabled) onAnswer?.(answer)
               }}
               sx={{
                 '&[aria-disabled="true"]': {
@@ -164,19 +194,23 @@ export function AssistantQuestionCard({
 export function AssistantQuestionStack({
   children,
   moreCount,
-  moreLabel
+  moreLabel,
+  ref
 }: {
   children: ReactNode
+  ref?: Ref<HTMLDivElement>
   moreCount: number
   moreLabel: string
 }): ReactElement {
   return (
     <Box
+      ref={ref}
       sx={{
         position: 'fixed',
         top: 16,
         right: 16,
-        zIndex: theme => theme.zIndex.snackbar,
+        // Under the dialogs, which cover it
+        zIndex: theme => theme.zIndex.modal - 1,
         width: 'min(360px, calc(100vw - 32px))',
         display: 'flex',
         flexDirection: 'column'
@@ -186,7 +220,6 @@ export function AssistantQuestionStack({
       {moreCount > 0 ? (
         <Typography
           variant="caption"
-          aria-label={moreLabel}
           data-testid="question-more"
           sx={{
             alignSelf: 'center',
@@ -198,7 +231,7 @@ export function AssistantQuestionStack({
             boxShadow: 2
           }}
         >
-          {`+${String(moreCount)}`}
+          {moreLabel}
         </Typography>
       ) : null}
     </Box>

@@ -17,9 +17,11 @@ import {
   AssistantQuestionCard,
   AssistantQuestionStack
 } from '@/ds/AssistantQuestionCard/AssistantQuestionCard'
+import { LiveAnnouncement } from '@/ds/LiveAnnouncement/LiveAnnouncement'
 
 import { answerOnce, QUESTION_CHANNEL } from './answerGuard'
 import { answerWord, type YesOrNo } from './answerWords'
+import { useIsRinging } from './calls/IncomingCallBanner'
 import { useCallRoomId } from './calls/useCall'
 import { useChatApp } from './chatAppContext'
 import { membersQuery, personQuery, roomListQuery } from './queries'
@@ -125,6 +127,8 @@ export function AssistantQuestionHost({
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set())
   const [clockFloor, setClockFloor] = useState(0)
   const callRoomId = useCallRoomId()
+  const isRinging = useIsRinging()
+  const { showText } = app.notifications.fetchNotificationDevice().preferences
 
   const watchQuestions = app.assistant.watchQuestions
   useEffect(
@@ -181,9 +185,9 @@ export function AssistantQuestionHost({
   }, [nextClose])
 
   // Not on the room of the question (its buttons are under the message), nor
-  // during a call
+  // during a call or while one rings
   const wanted =
-    callRoomId !== null
+    callRoomId !== null || isRinging
       ? []
       : questions.filter(
           question =>
@@ -206,48 +210,68 @@ export function AssistantQuestionHost({
     })
     finish(question, 'dismissed')
   }
-  const front = shown[0]
-  const frontId = front?.questionId
+  const frontId = shown[0]?.questionId
+  // The front card went with the focus in it: the next one takes it
+  const stack = useRef<HTMLDivElement>(null)
+  const refocus = useRef(false)
   useEffect(() => {
-    if (front === undefined) return undefined
-    const onKey = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape' && !event.defaultPrevented) {
-        dismiss(front, 'keyboard')
-      }
-    }
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('keydown', onKey)
-    }
-    // front is named by its id
+    if (!refocus.current) return
+    refocus.current = false
+    stack.current
+      ?.querySelector<HTMLElement>(
+        '[data-testid="assistant-question-card"] button'
+      )
+      ?.focus()
   }, [frontId])
 
-  if (shown.length === 0) return null
+  const frontTitle = shown[0]?.title ?? t('assistant.questionCard.from')
+  // A polite live region, always there: a status that appears with its text
+  // is not announced
+  const announcement =
+    frontId === undefined
+      ? ''
+      : showText
+        ? `${t('assistant.questionCard.label')}: ${frontTitle}`
+        : t('assistant.questionCard.generic')
+  const liveRegion = <LiveAnnouncement text={announcement} />
+
+  if (shown.length === 0) return liveRegion
   const cards = shown.slice(0, STACK_DEPTH)
   return (
-    <OverlayPortal>
-      <AssistantQuestionStack
-        moreCount={shown.length - cards.length}
-        moreLabel={t('assistant.questionCard.more', {
-          count: shown.length - cards.length
-        })}
-      >
-        {cards.map((question, depth) => (
-          <QuestionCard
-            key={question.questionId}
-            question={question}
-            depth={depth}
-            isEmbedded={isEmbedded}
-            onDismiss={() => {
-              dismiss(question, 'pointer')
-            }}
-            onFinish={type => {
-              finish(question, type)
-            }}
-          />
-        ))}
-      </AssistantQuestionStack>
-    </OverlayPortal>
+    <>
+      {liveRegion}
+      <OverlayPortal>
+        <AssistantQuestionStack
+          ref={stack}
+          moreCount={shown.length - cards.length}
+          moreLabel={t('assistant.questionCard.more', {
+            smart_count: shown.length - cards.length
+          })}
+        >
+          {cards.map((question, depth) => (
+            <QuestionCard
+              key={question.questionId}
+              question={question}
+              depth={depth}
+              isEmbedded={isEmbedded}
+              showText={showText}
+              onDismiss={() => {
+                dismiss(question, 'pointer')
+              }}
+              onEscape={() => {
+                dismiss(question, 'keyboard')
+              }}
+              onClosedWithFocus={() => {
+                refocus.current = true
+              }}
+              onFinish={type => {
+                finish(question, type)
+              }}
+            />
+          ))}
+        </AssistantQuestionStack>
+      </OverlayPortal>
+    </>
   )
 }
 
@@ -255,13 +279,19 @@ function QuestionCard({
   question,
   depth,
   isEmbedded,
+  showText,
   onDismiss,
+  onEscape,
+  onClosedWithFocus,
   onFinish
 }: {
   question: AskedQuestion
   depth: number
   isEmbedded: boolean
+  showText: boolean
   onDismiss: () => void
+  onEscape: () => void
+  onClosedWithFocus: () => void
   onFinish: (type: Closed['type']) => void
 }): ReactElement {
   const { t, lang } = useI18n()
@@ -285,11 +315,14 @@ function QuestionCard({
   const meetingRoomId = meeting?.roomId
   const { data: members = [] } = useQuery({
     ...membersQuery(app, accountKey, meetingRoomId ?? ''),
-    enabled: meetingRoomId !== undefined
+    enabled: meetingRoomId !== undefined && showText
   })
   const withIds = (meeting?.withIds ?? []).filter(id => id !== userId)
   const persons = useQueries({
-    queries: withIds.map(id => personQuery(app, accountKey, id))
+    queries: withIds.map(id => ({
+      ...personQuery(app, accountKey, id),
+      enabled: showText
+    }))
   })
   const names = withIds.flatMap((id, index) => {
     const name =
@@ -299,26 +332,35 @@ function QuestionCard({
   })
 
   const answer = (choice: YesOrNo): void => {
-    const answerQuestion = app.assistant.answerQuestion
-    if (!answerQuestion) return
     setIsSending(true)
     setFailed(false)
     void (async () => {
+      // As the buttons under the message answer
       const result = await answerOnce(question, () =>
-        answerQuestion(
-          question,
+        app.messages.sendMessage(
+          question.roomId,
           answerWord(choice, findPreferredLanguage(lang)),
-          choice,
-          'pointer'
+          { input: 'pointer' }
         )
       )
+      if (result.ok) {
+        app.tracking.analytics.track({
+          name: 'assistant_question_answered',
+          roomId: question.roomId,
+          answer: choice,
+          input: 'pointer'
+        })
+      }
       if (result.ok || result.error === 'already_answered') {
         onFinish('answered')
         return
       }
       setIsSending(false)
       setFailed(true)
-    })()
+    })().catch(() => {
+      setIsSending(false)
+      setFailed(true)
+    })
   }
 
   const open = (): void => {
@@ -334,22 +376,27 @@ function QuestionCard({
     else void navigate(path)
   }
 
-  const { showText } = app.notifications.fetchNotificationDevice().preferences
   const roomName = rooms.find(entry => entry.room.id === meeting?.roomId)?.room
     .name
   const when = meeting
     ? describeMeetingTime(meeting.startTs, meeting.endTs, Date.now(), lang)
     : null
-  const context = [describePeople(names) || roomName, when]
+  const context = [describePeople(names, withIds.length) || roomName, when]
     .filter(Boolean)
     .join(' · ')
 
+  // The text is off (a shared screen): nothing of the question shows, only a
+  // way to the room, where the user sees it as they choose
   return (
     <AssistantQuestionCard
       label={t('assistant.questionCard.label')}
-      {...(context ? { context } : {})}
-      title={question.title ?? t('assistant.questionCard.from')}
-      {...(showText ? { body: question.text } : {})}
+      {...(showText && context ? { context } : {})}
+      title={
+        showText
+          ? (question.title ?? t('assistant.questionCard.from'))
+          : t('assistant.questionCard.generic')
+      }
+      {...(showText ? { body: question.text, onAnswer: answer } : {})}
       yesLabel={t('assistant.answerYes')}
       noLabel={t('assistant.answerNo')}
       openLabel={
@@ -361,9 +408,10 @@ function QuestionCard({
       {...(failed ? { failureText: t('assistant.answerNotSent') } : {})}
       isDisabled={isSending}
       depth={depth}
-      onAnswer={answer}
       onOpen={open}
       onClose={onDismiss}
+      onEscape={onEscape}
+      onClosedWithFocus={onClosedWithFocus}
     />
   )
 }
