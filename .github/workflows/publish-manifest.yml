@@ -8,6 +8,8 @@ on:
 jobs:
   publish:
     uses: linagora/twake-workflows/.github/workflows/publish-manifest.yml@v1
+    with:
+      runs-on: linagora
     secrets:
       REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
       DOWNCLOUD_SSH_KEY: ${{ secrets.DOWNCLOUD_SSH_KEY }}
