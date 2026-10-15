@@ -47,6 +47,8 @@ fi
 echo "==> Images of the stack (from mirror.gcr.io where it has them)"
 "$E2E_DIR/scripts/pull-from-mirror.sh"
 docker pull -q mirror.gcr.io/alpine/socat >/dev/null
+# Left out by pull-from-mirror.sh, being on another registry; e2e/scripts/start.sh runs it too
+docker pull -q ghcr.io/element-hq/synapse:latest >/dev/null
 
 echo "==> ToM and Meet"
 compose build tom meet
