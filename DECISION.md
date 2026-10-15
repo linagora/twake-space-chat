@@ -3894,3 +3894,20 @@ drops what it points to in the room left (`?thread=`, `?user=`,
 (`EmbedCall`) is left to the pages that show no room. The toggle of the
 call thread keeps to the start of its row there: the side pane button
 floats at its end (D135).
+
+## D196. The new poll of the Figma mockup, with several answers and no anonymous votes (asked by Clément, 2026-10-15; updates D54)
+
+The poll dialog follows the « New poll » frame of Figma (node
+`1220:45695`): a header with its avatar, title, subtitle and close
+button; « Question » and « Options » above their fields, « Add option »,
+the switch « Allow multiple answers », then « Cancel » and « Send poll »
+(`ui/PollDialog`, `ds/DialogHeader`). The fields keep the flat look of
+the app (`FlatDialog`) and the buttons its 12 px corners.
+
+With « Allow multiple answers », the poll goes out with `max_selections`
+equal to its number of answers; on the card a press adds or takes off an
+answer (`pressAnswer`), and the response carries every one picked. The
+summary says « Several answers allowed ».
+
+No « Anonymous votes » (Clément): a vote is a room event, signed by its
+sender and readable by every member, so no client can hide who voted.

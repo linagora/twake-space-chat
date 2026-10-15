@@ -55,7 +55,7 @@ describe('readPollStart', () => {
 
   it('reads back what the app sends', () => {
     let next = 0
-    const content = buildPollStart('Lunch?', ['Pizza', 'Sushi'], () => {
+    const content = buildPollStart('Lunch?', ['Pizza', 'Sushi'], 2, () => {
       next += 1
       return `id${String(next)}`
     })
@@ -66,7 +66,7 @@ describe('readPollStart', () => {
         { id: 'id1', text: 'Pizza' },
         { id: 'id2', text: 'Sushi' }
       ],
-      maxSelections: 1,
+      maxSelections: 2,
       isDisclosed: true
     })
     expect(content['org.matrix.msc1767.text']).toBe(
@@ -77,7 +77,10 @@ describe('readPollStart', () => {
 
 describe('readPollAnswers', () => {
   it('reads a response under either name', () => {
-    expect(readPollAnswers(buildPollResponse('$poll', 'a'))).toEqual(['a'])
+    expect(readPollAnswers(buildPollResponse('$poll', ['a', 'b']))).toEqual([
+      'a',
+      'b'
+    ])
     expect(readPollAnswers({ 'm.selections': ['b', 3] })).toEqual(['b'])
   })
 })
