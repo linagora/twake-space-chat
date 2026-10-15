@@ -29,13 +29,13 @@ test('a user picks a 24-hour clock and a compact layout', async fixtures => {
   await screen.getByTestId('clock-24h').click()
   await screen.getByTestId('toggle-compact').click()
   // The order of the room list lives here too, not above the list
-  await screen.getByTestId('toggle-recent').click()
+  await screen.getByTestId('toggle-sections').click()
   await expect(screen.getByTestId('clock-24h')).toBeChecked()
 
   await screen.getByTestId('nav-chat').click()
-  // Most recent first: one list under one title
+  // Grouped by kind, under titles (D190)
   await expect(
-    screen.getByTestId('room-list').getByText('Recent', { exact: true })
+    screen.getByTestId('room-list').getByText('Channels', { exact: true })
   ).toBeVisible({ timeout: 30_000 })
   await openRoom(fixtures, name)
   // « bob, 14:32 »: two digits for the hour, no AM or PM
@@ -48,7 +48,7 @@ test('a user picks a 24-hour clock and a compact layout', async fixtures => {
   await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('clock-auto').click()
   await screen.getByTestId('toggle-compact').click()
-  await screen.getByTestId('toggle-recent').click()
+  await screen.getByTestId('toggle-sections').click()
 })
 
 test('the text of a message can stay out of the notifications', async fixtures => {

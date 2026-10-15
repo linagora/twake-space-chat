@@ -3751,3 +3751,18 @@ file (chat sidebar `43719:143032`):
 - **Chips**: All, Unread, Broadcast, Direct as in Figma, then Spaces and
   Favourites, which the list had; 32 px pills, 12 px medium, the chosen one
   light blue with the blue for text of the theme (AA).
+
+## D192. The gradients of Figma behind a conversation, and the info beside it (asked by Clément, 2026-10-15; updates D75, D103, D183)
+
+« Récupère les background des conversations privées et de Twake Chat sur
+le Figma ». Behind the messages and the composer of Twake Chat on its own:
+the « gradient bg » of the Twake Matrix file (`Rectangle 2` of the frames
+`43820:96378`, light, and `43820:96717`, dark), exported as two small
+images (`public/images/chat-bg-light.jpg`, `chat-bg-dark.jpg`), in place
+of the blue paper and drawings of D183 and of the grey in the dark scheme.
+Inside Twake Space, still the paper of the theme (D99).
+
+« On devait pas avoir le panel de détails en plus petit ? »: as in the
+mockup, the info of a room opens beside its conversation, in a 360 px
+pane, in Chat on its own too; it keeps its title, its back arrow and its
+Message tile there. Below 769 px it shows alone, as before.

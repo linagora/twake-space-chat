@@ -102,11 +102,11 @@ function focusLater(selector: string): void {
 }
 
 /**
- * The info of a room, in place of its conversation, on the « Contact info »
+ * The info of a room, beside its conversation (D192), on the « Contact info »
  * template (D188): its avatar and name, the tiles Message / Video / Search /
  * More, a card (the person, or the description and switches of the room),
  * then its members and what was shared in it. Inside Twake Space, beside the
- * conversation (`isSide`, D103): a cross closes it.
+ * conversation's frame (`isSide`, D103): a cross closes it, no title.
  */
 export function InfoPanel({
   roomId,
@@ -253,15 +253,11 @@ export function InfoPanel({
       }
     />
   )
-  // The panel is there at once, even while the room loads: it takes the
-  // place of the conversation and must not show an empty pane
+  // The panel is there at once, even while the room loads: it must not
+  // show an empty pane
   if (!info) {
     return (
-      <DetailPage
-        data-testid="info-panel"
-        header={header}
-        isInScroller={isSide}
-      >
+      <DetailPage data-testid="info-panel" header={header} isInScroller>
         {/* No room: the user is not in it, or no longer (D166) */}
         {view === null ? (
           <CenteredState text={t('chat.unavailable')} />
@@ -299,7 +295,7 @@ export function InfoPanel({
   )
 
   return (
-    <DetailPage data-testid="info-panel" header={header} isInScroller={isSide}>
+    <DetailPage data-testid="info-panel" header={header} isInScroller>
       {/* The grey of the frame behind the white tiles (Flutter mockup) */}
       <DetailHero>
         <Stack align="center" gap={1} paddingX={2}>

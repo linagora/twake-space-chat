@@ -61,6 +61,8 @@ export function FilterChips<T extends string>({
             '& .MuiChip-label': { px: 1.5 },
             ...(option.value === value && {
               color: 'primary.dark',
+              // The light blue of the dark scheme falls under AA on its tint
+              '[data-theme="dark"] &': { color: 'text.primary' },
               borderColor: 'transparent',
               backgroundColor: theme => theme.alpha(palette.primary.main, 0.16),
               '&:hover': {
