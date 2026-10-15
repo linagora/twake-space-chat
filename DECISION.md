@@ -3860,3 +3860,14 @@ question (D96) in the room of their assistant, which they rarely open.
   and visually hidden (`ds/LiveAnnouncement`), and puts the label and title
   of a new front question in it (the generic title when the text is off); the
   card itself has no `aria-live`.
+
+## Dxxx. Inside Twake Space, the conversation of a call beside it, whichever room it is in (asked by Clément, 2026-10-15; updates D110)
+
+« Il faut la conversation à droite pendant l'appel ». A call answered or
+started in the frame of Twake Space shows its room while it lasts, its
+conversation (the thread of the call, D105) beside it, as a call of the
+room shown already did; the frame keeps its address, and shows its room
+again when the call ends (`useShownRoomId`). The call alone over the frame
+(`EmbedCall`) is left to the pages that show no room. The toggle of the
+call thread keeps to the start of its row there: the side pane button
+floats at its end (D135).

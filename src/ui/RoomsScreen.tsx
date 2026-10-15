@@ -44,7 +44,7 @@ import { SecurityBanner } from './SecurityBanner'
 import { ThreadPanel } from './ThreadPanel'
 import { EmbedCall } from './calls/EmbedCall'
 import { IncomingCallBanner } from './calls/IncomingCallBanner'
-import { useIsInCall } from './calls/useCall'
+import { useCallRoomId, useIsInCall } from './calls/useCall'
 import { useChatApp } from './chatAppContext'
 import { roomListQuery } from './queries'
 import { useI18n } from './useI18n'
@@ -80,16 +80,19 @@ interface OpenThread {
 /**
  * The room a route shows. Twake Space frames its spaces by the id of their
  * Matrix space; their Chat tab is their General room (D132), the space
- * itself while the bridge has not made one.
+ * itself while the bridge has not made one. While a call lasts there, the
+ * room of the call, whichever it is: its conversation beside it (D110).
  */
 function useShownRoomId(routeId: string, isEmbedded: boolean): string {
   const { app, accountKey } = useChatApp()
+  const callRoomId = useCallRoomId()
   // ponytail: the space shows until the list answers, read from the device
   const { data: rooms } = useQuery({
     ...roomListQuery(app, accountKey),
     enabled: isEmbedded
   })
   if (!isEmbedded) return routeId
+  if (callRoomId !== null) return callRoomId
   const general = findSpaceGeneral(
     (rooms ?? []).map(({ room }) => room),
     routeId

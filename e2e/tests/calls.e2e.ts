@@ -700,6 +700,14 @@ addEventListener('message', event => {
         timeout: 30_000
       })
       await expect(frame).toHaveAttribute('data-fullscreen', 'true')
+      // The toggle of the call thread clears the floating side pane button
+      const toggle = chat.getByTestId('call-thread-toggle')
+      await expect(toggle).toBeVisible({ timeout: 30_000 })
+      const a = await toggle.boundingBox()
+      const b = await chat.getByTestId('info-toggle').boundingBox()
+      expect(a && b && (a.x + a.width <= b.x || b.x + b.width <= a.x)).toBe(
+        true
+      )
 
       await chat.getByTestId('leave-call').click()
       await expect(chat.getByTestId('call-stage')).toHaveCount(0)
@@ -911,18 +919,22 @@ addEventListener('message', event => {
 
         await expect(other.getByTestId('incoming-call')).toBeVisible()
 
-        // Answered in place: the room shown stays, the call covers it
+        // Answered in place: the frame keeps its address and shows the room
+        // of the call, its conversation beside the call
         await chat.getByTestId('answer-call').click()
         // Every other frame goes quiet at once, before the call connects
         await expect(other.getByTestId('incoming-call')).toHaveCount(0, {
           timeout: 2_000
         })
-        await expect(chat.getByTestId('embed-call')).toBeVisible({
+        await expect(chat.getByTestId('call-stage')).toBeVisible({
           timeout: 30_000
         })
-        await expect(
-          chat.getByTestId('embed-call').getByTestId('call-stage')
-        ).toBeVisible({ timeout: 30_000 })
+        await expect(chat.getByTestId('embed-call')).toHaveCount(0)
+        // The thread Bob opened when he started the call (D105)
+        await expect(chat.getByTestId('call-conversation')).toContainText(
+          'Meeting started at',
+          { timeout: 30_000 }
+        )
         expect(
           await browser.evaluate(
             () =>
@@ -952,9 +964,7 @@ addEventListener('message', event => {
         await expect(other.getByTestId('call-error')).toContainText(
           'already in this call in another tab'
         )
-        await expect(
-          chat.getByTestId('embed-call').getByTestId('call-stage')
-        ).toBeVisible()
+        await expect(chat.getByTestId('call-stage')).toBeVisible()
         // Two frames of the same room repeat its landmarks: Space shows one
         await browser.evaluate(() => {
           document
@@ -969,8 +979,13 @@ addEventListener('message', event => {
         )
 
         await chat.getByTestId('leave-call').click()
-        await expect(chat.getByTestId('embed-call')).toHaveCount(0)
+        await expect(chat.getByTestId('call-stage')).toHaveCount(0)
         await expect(frame).toHaveAttribute('data-fullscreen', 'false')
+        // The room of the frame again
+        await expect(chat.getByTestId('timeline')).toContainText(
+          'Shown in Space',
+          { timeout: 30_000 }
+        )
       } finally {
         bob.stop()
       }

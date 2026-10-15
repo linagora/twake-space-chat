@@ -668,7 +668,12 @@ export function ChatPane({
           <Stack
             direction="row"
             align="center"
-            justify={isCallThreadShown ? 'space-between' : 'end'}
+            gap={2}
+            // Inside Twake Space the side pane button floats at the right end
+            // (D135): the toggle keeps to the start
+            justify={
+              isEmbedded ? 'start' : isCallThreadShown ? 'space-between' : 'end'
+            }
             paddingX={2}
             paddingY={1}
           >
