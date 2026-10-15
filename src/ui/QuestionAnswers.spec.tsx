@@ -15,6 +15,11 @@ import { QuestionAnswers } from './QuestionAnswers'
 import { ChatAppProvider } from './chatAppContext'
 
 let mockLang = 'en'
+
+beforeEach(() => {
+  // The marks of the answers given, shared by the tabs
+  localStorage.clear()
+})
 jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: mockLang })
 }))
@@ -24,7 +29,9 @@ const ROOM = '!assistant:localhost'
 const QUESTION: OpenQuestion = {
   messageId: '$question',
   questionId: 'q-1',
-  closesAt: Date.now() + 60_000
+  closesAt: Date.now() + 60_000,
+  text: 'Shall I send it?',
+  sentAt: 1
 }
 
 /** The question of the room, that its assistant may ask anew. */

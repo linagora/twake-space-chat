@@ -245,7 +245,8 @@
       "refused": "%{name} hat abgelehnt, Ihren Assistenten hinzuzufügen.",
       "present": "Der Assistent von %{name} liest diese Unterhaltung, um ihm Aktionen vorzuschlagen. Jedes Mitglied kann ihn entfernen.",
       "presentOwn": "Ihr Assistent liest diese Unterhaltung, um Ihnen Aktionen vorzuschlagen. Jedes Mitglied kann ihn entfernen.",
-      "remove": "Entfernen"
+      "remove": "Entfernen",
+      "inviteOwn": "Meinen einladen"
     },
     "banned": "Sie wurden aus diesem Raum gesperrt.",
     "bannedBy": "%{name} hat Sie aus diesem Raum gesperrt.",
@@ -787,6 +788,14 @@
     "answerYes": "Ja",
     "answerNo": "Nein",
     "answerNotSent": "Die Antwort wurde nicht gesendet.",
+    "questionCard": {
+      "label": "Frage Ihres Assistenten",
+      "from": "Ihr Assistent",
+      "open": "Öffnen",
+      "openInChat": "In Chat öffnen",
+      "generic": "Ihr Assistent hat eine Frage",
+      "more": "%{smart_count} weitere Frage |||| %{smart_count} weitere Fragen"
+    },
     "onboarding": {
       "title": "Ihr Assistent ist bereit",
       "hint": "Kalender, Mail, Drive, Aufgaben",

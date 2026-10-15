@@ -321,6 +321,15 @@ export type AnalyticsEvent =
   | { name: 'direct_room_created'; input: InputMethod }
   | { name: 'direct_room_create_failed'; errorCode: string }
   | { name: 'assistant_opened'; input: InputMethod }
+  | { name: 'assistant_question_shown'; roomId: string }
+  | {
+      name: 'assistant_question_answered'
+      roomId: string
+      answer: 'yes' | 'no'
+      input: InputMethod
+    }
+  | { name: 'assistant_question_opened'; roomId: string; input: InputMethod }
+  | { name: 'assistant_question_dismissed'; roomId: string; input: InputMethod }
   | { name: 'assistant_open_failed'; errorCode: string }
   | { name: 'assistant_activated'; input: InputMethod }
   | { name: 'assistant_activate_failed'; errorCode: string }

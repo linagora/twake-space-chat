@@ -5,7 +5,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode, useEffect, type ReactElement } from 'react'
 import { createRoot } from 'react-dom/client'
 
-import { overlayThemeOptions, TwakeMuiThemeProvider } from '@linagora/twake-mui'
+import {
+  overlayThemeOptions,
+  SpaceOverlayProvider,
+  TwakeMuiThemeProvider
+} from '@linagora/twake-mui'
 
 import { App } from '@/ui/App'
 import { useDisplayPreferences } from '@/ui/displayPreferences'
@@ -53,13 +57,15 @@ function Root(): ReactElement {
   }, [lang])
   return (
     <TwakeMuiThemeProvider themeOptions={theme}>
-      <I18nProvider lang={lang}>
-        <QueryClientProvider client={queryClient}>
-          <SessionProvider config={config}>
-            <App config={config} />
-          </SessionProvider>
-        </QueryClientProvider>
-      </I18nProvider>
+      <SpaceOverlayProvider overlay={overlay}>
+        <I18nProvider lang={lang}>
+          <QueryClientProvider client={queryClient}>
+            <SessionProvider config={config}>
+              <App config={config} />
+            </SessionProvider>
+          </QueryClientProvider>
+        </I18nProvider>
+      </SpaceOverlayProvider>
     </TwakeMuiThemeProvider>
   )
 }

@@ -26,6 +26,7 @@ import { type ComposerSuggestion } from '@/ds/Composer/Composer'
 import { ActivityScreen } from './ActivityScreen'
 import { AnalyticsConsentBar, PageViews } from './AnalyticsConsentBar'
 import { FramedShell } from './AppFrame'
+import { AssistantQuestionHost } from './AssistantQuestionHost'
 import { ChatPane } from './ChatPane'
 import { ContactsScreen } from './ContactsScreen'
 import { CreatePage } from './CreatePage'
@@ -383,10 +384,12 @@ export function RoomsScreen(): ReactElement {
         <>
           <EmbedCall />
           <EmbedNotifications />
+          <AssistantQuestionHost isEmbedded />
         </>
       ) : (
         <>
           <NotificationsWatcher />
+          <AssistantQuestionHost />
           <IncomingCallBanner />
           <MailComposeHost />
         </>

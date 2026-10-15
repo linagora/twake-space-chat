@@ -245,7 +245,8 @@
       "refused": "%{name} a refusé l'ajout de votre assistant à cette conversation.",
       "present": "L'assistant de %{name} lit cette conversation pour lui proposer des actions. Chaque membre peut le retirer.",
       "presentOwn": "Votre assistant lit cette conversation pour vous proposer des actions. Chaque membre peut le retirer.",
-      "remove": "Retirer"
+      "remove": "Retirer",
+      "inviteOwn": "Inviter le mien"
     },
     "banned": "Vous avez été banni de ce salon.",
     "bannedBy": "%{name} vous a banni de ce salon.",
@@ -787,6 +788,14 @@
     "answerYes": "Oui",
     "answerNo": "Non",
     "answerNotSent": "La réponse n'a pas été envoyée.",
+    "questionCard": {
+      "label": "Question de votre assistant",
+      "from": "Votre assistant",
+      "open": "Ouvrir",
+      "openInChat": "Ouvrir dans Chat",
+      "generic": "Votre assistant a une question",
+      "more": "%{smart_count} autre question |||| %{smart_count} autres questions"
+    },
     "onboarding": {
       "title": "Votre assistant est prêt",
       "hint": "Agenda, Mail, Drive, Tâches",

@@ -254,6 +254,10 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `direct_room_created` | A direct conversation is started | `input` |
 | `direct_room_create_failed` | | `errorCode` |
 | `assistant_opened` | The direct room with the assistant of the user is opened (D27) | `input` |
+| `assistant_question_shown` | The card of a yes/no question of the assistant appears over the app (D193) | `roomId` (the assistant room) |
+| `assistant_question_answered` | « Yes » or « No » on the card | `roomId`, `answer`: `yes`, `no`, `input` |
+| `assistant_question_opened` | « Open » on the card goes to the assistant room | `roomId`, `input` |
+| `assistant_question_dismissed` | The card is closed with × or Escape | `roomId`, `input` |
 | `assistant_open_failed` | | `errorCode`: `no_assistant`, `bot_identity_mismatch`, … |
 | `assistant_activated` | The user activates their assistant: ToM creates it, then its room opens (D98) | `input` |
 | `assistant_activate_failed` | | `errorCode`: `no_assistant`, `recovery_needed`, … |

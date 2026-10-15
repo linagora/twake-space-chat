@@ -47,6 +47,48 @@ function saveDeclined(roomIds: readonly string[]): void {
 }
 
 /**
+ * Whether a call rings for the user: not declined, not the one they are in,
+ * and not in « Do not disturb ». The same reading as the banner's.
+ */
+export function useIsRinging(): boolean {
+  const { app, accountKey, userId } = useChatApp()
+  const controls = app.calls.callControls
+  useCallUpdates(controls)
+  const [declined, setDeclined] = useState<readonly string[]>(readDeclined)
+  useEffect(() => {
+    const onStorage = (event: StorageEvent): void => {
+      if (event.key === DECLINED_KEY) setDeclined(readDeclined())
+    }
+    window.addEventListener('storage', onStorage)
+    return () => {
+      window.removeEventListener('storage', onStorage)
+    }
+  }, [])
+  const { data: syncState = 'initial' } = useQuery(
+    syncStateQuery(app, accountKey)
+  )
+  // eslint-disable-next-line @tanstack/query/exhaustive-deps -- as in the banner
+  const { data: { ringing } = NO_CALLS } = useQuery({
+    queryKey: chatKeys.incomingCalls(accountKey, syncState === 'ready'),
+    enabled: controls !== null,
+    queryFn: async () =>
+      controls
+        ? {
+            ringing: await controls.fetchIncomingCalls(userId),
+            active: await controls.fetchActiveCalls()
+          }
+        : NO_CALLS
+  })
+  const { doNotDisturb } = useDisplayPreferences()
+  return (
+    !doNotDisturb &&
+    ringing.some(
+      id => !declined.includes(id) && id !== controls?.currentRoomId()
+    )
+  )
+}
+
+/**
  * « Pierre is calling you » (« … in General » for a group, D134): a call
  * rings until joined or declined. A
  * declined call stays quiet, reload included, until it ends; one that rings

@@ -2075,7 +2075,8 @@ The harness of the assistant (D27, D74) asks some things as yes/no
 questions and takes a typed « oui » or « non » as the answer. It marks such
 a question in the content of its message: `app.twake.assistant.question`,
 `{ id, expires_ts }` (epoch milliseconds). Chat puts « Oui » and « Non »
-under it, so that one click answers.
+under it, so that one click answers (D193 adds the same two choices on a
+card over the app; both answer through `sendMessage`).
 
 - **Who asks**: the assistant of the user, as ToM names it (`bots/me`), and
   the creator of the platform as a second asker, named by the environment
@@ -2094,8 +2095,9 @@ under it, so that one click answers.
 - **What a click sends**: what the user would type, « oui » or « non » when
   the app is in French, « yes » or « no » in any other language, by the path
   of a typed message, so encrypted in an encrypted room. No analytics event
-  of its own: `message_sent` with the input `pointer`, then
-  `message_retried` for its retry.
+  of its own for the buttons under the message: `message_sent` with the
+  input `pointer`, then `message_retried` for its retry (the card of D193
+  adds `assistant_question_answered` for its own click).
 - **A failure**: the buttons wait while the answer goes (`aria-disabled`, so
   the focus stays on the button pressed); if it fails, a line says so with a
   retry that sends the same message again, and « Oui » / « Non » wait for
@@ -3766,6 +3768,98 @@ Inside Twake Space, still the paper of the theme (D99).
 mockup, the info of a room opens beside its conversation, in a 360 px
 pane, in Chat on its own too; it keeps its title, its back arrow and its
 Message tile there. Below 769 px it shows alone, as before.
+
+## D193. A card for the question of the assistant, and a band when only another assistant reads (asked by Clément, 2026-10-14; updates D74, D96, D132, D143)
+
+Incident: Clément wrote « on se fait un call demain 8h ? » in an encrypted
+direct conversation with Michel. Only the assistant of Michel was in the
+room, so the harness proposed the meeting to Michel alone (D128, D140);
+Clément saw nothing. And a suggestion reaches its owner only as a yes/no
+question (D96) in the room of their assistant, which they rarely open.
+
+- **Band** (`AssistantConsentBanners`): in an encrypted room where the
+  assistant of another member reads (D132, D143) and the user may bring in
+  their own (`canInviteAssistant`: owner, has an assistant, none asked yet),
+  the band that says it reads (« The assistant of Michel reads this
+  conversation… », with « Remove ») gets a second button, « Invite mine »:
+  one band, not a second one that says it again (Clément, 2026-10-15). The
+  same button as the header (the warning of D128, then the request of D132);
+  not offered once that member refused it. Local, nothing is written to the
+  room.
+- **Card** (`ui/AssistantQuestionHost`, `ds/AssistantQuestionCard`): the open
+  yes/no question of the assistant of the user or of the creator of the
+  platform (the askers of D96), each read in its direct room with the user,
+  looked for again at each change (the assistant gets a new room after
+  /delete, D152), floats top right over the
+  whole app, whatever room or page is open. Not a system notification (the
+  `Notifier` is unchanged). Assistant avatar, a line of context, the title
+  in bold on one line, the text, « Yes » / « No » (sent as the buttons of
+  D96 send them), « Open » and ×. No keyboard shortcut: the card only
+  saves a trip to the room. Escape closes the card when the focus is in it
+  (no listener on the page); the card never takes the focus, except that
+  when the front card closes with the focus in it, the next one gets it.
+  It floats under the dialogs (`zIndex.modal - 1`), which cover it.
+- **One source, one path to send**: `AssistantQuestions` is a port of the
+  shared worker (D19). `subscribeQuestions` reads the assistant room already
+  synced and applies `findOpenQuestion`; the use case is
+  `app.assistant.watchQuestions`, which stops at once if the page leaves
+  before ToM answers, drops the question of a room that is gone, and still
+  watches the creator when ToM does not answer. The card answers exactly as
+  the buttons under the message do, `answerOnce` around
+  `app.messages.sendMessage` (no second port, no list of answered ids in the
+  worker); `assistant_question_answered` is tracked by the card once the
+  send went out.
+- **One display**: the tab that holds the Web Lock
+  `twake-chat.question:<id>` shows the card, and only while visible (the
+  lock passes to another visible tab, as the ring does, D108). A
+  `BroadcastChannel('twake-chat.question')` closes it in every tab and frame
+  when dismissed. Without locks every tab shows it; without the channel only
+  the answer and the timeline close the others.
+- **Where**: beside `NotificationsWatcher` and `EmbedNotifications`; under
+  `/embed/` on the overlay of Twake Space (`OverlayPortal`) and « Open in
+  Chat » opens a tab of Chat (D144). Nothing during a call nor while one
+  rings (`useIsRinging`, the banner's own reading, D108); it shows after, if
+  still open. Hidden in the assistant room (the buttons are under the
+  message). When the notification setting « show text » is off (a shared
+  screen) the question is not shown at all: a generic title (« Your
+  assistant has a question »), no context line, no text, and no « Yes » /
+  « No » (the user would answer a question they cannot see); only « Open »
+  and ×. It closes at `closesAt` and when the user answers anywhere.
+- **Context**: the mark `app.twake.assistant.question` takes optional
+  fields from the harness: `kind: 'meeting'`, `room_id`, `with` (Matrix
+  ids), `start_ts`, `end_ts` (epoch ms), `title`. With them the card says
+  « <room> · tomorrow 8:00–8:30 » and the title is bold; without, the title
+  is « Your assistant » and the text is the message. `{ id, expires_ts }`
+  stays valid. The harness adds the fields in a separate PR, not merged when
+  this was written.
+- Analytics: `assistant_question_shown`, `_answered`, `_opened`,
+  `_dismissed`.
+- **The people by name**: with `with`, the context line names them, from the
+  members of `room_id`, else from ToM (`fetchPerson`): « Michel · tomorrow
+  8:00–8:30 », « Michel, Paul », « Michel +2 » beyond two, counting the
+  people without a name too. A person without a name is never shown as a
+  Matrix id; with none named, the name of `room_id` stands.
+- **One answer from every tab, with or without the shared worker**
+  (`ui/answerGuard.ts`): a Web Lock `twake-chat.answer:<id>` makes the tabs
+  take turns; inside it the mark `twake-chat.answered:<id>` of the
+  `localStorage` (its value is its expiry, stale marks are pruned) refuses a
+  second answer. The mark is short (60 s) while the send goes, so a tab
+  closed mid-send frees the question within a minute, then the expiry of the
+  question once it went out; a send that fails or throws takes it back.
+  The buttons under the message (`QuestionAnswers`) go through it too.
+- **A stack of cards**: `watchQuestions` tells every open question, the newest
+  first (the assistant and the creator each have their room). The newest is
+  in front and alive; up to two more show behind it, 8 px lower and a little
+  smaller, inert and `aria-hidden`; beyond, « +N ». Answering or closing the
+  front card brings the next forward (a short transition, none under
+  `prefers-reduced-motion`). Each question has its own lock, so a card shows
+  only in the tab that holds it. Beyond three, « N more questions »
+  (plural by `smart_count`, in text). Escape closes the front card when the
+  focus is in it.
+- **Screen readers**: the host keeps one polite live region, always mounted
+  and visually hidden (`ds/LiveAnnouncement`), and puts the label and title
+  of a new front question in it (the generic title when the text is off); the
+  card itself has no `aria-live`.
 
 ## D194. Square panes, rounded search, bubble tails, a disabled composer that says why (asked by Clément, Figma, 2026-10-15; updates D65, D188)
 

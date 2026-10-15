@@ -11,6 +11,21 @@ export interface AssistantQuestion {
   id: string
   /** Epoch milliseconds: no answer is taken after it. */
   expiresAt: number
+  /** Optional, from the harness: the title the card shows in bold. */
+  title?: string
+  /** Optional, from the harness: the meeting the question is about. */
+  meeting?: QuestionMeeting
+}
+
+/** The meeting a question proposes (`kind: 'meeting'`), all optional on the wire but its times. */
+export interface QuestionMeeting {
+  /** The room the meeting was talked about in. */
+  roomId?: string
+  /** Matrix ids of the other people. */
+  withIds: readonly string[]
+  /** Epoch milliseconds. */
+  startTs: number
+  endTs: number
 }
 
 /** The question of a room that buttons answer. */
@@ -21,6 +36,12 @@ export interface OpenQuestion {
   questionId: string
   /** Epoch milliseconds: the buttons go away then. */
   closesAt: number
+  /** What the asker wrote, the body of the card. */
+  text: string
+  /** Epoch milliseconds: the newest question comes first on the card stack. */
+  sentAt: number
+  title?: string
+  meeting?: QuestionMeeting
 }
 
 /** Buttons answer a question for 24 h at most, whatever it says. */
@@ -61,7 +82,19 @@ export function findOpenQuestion(
           thread => (thread.lastOwnReplyAt ?? 0) > message.sentAt
         )
         return now < closesAt && !isRepliedInThread
-          ? { messageId: message.id, questionId: question.id, closesAt }
+          ? {
+              messageId: message.id,
+              questionId: question.id,
+              closesAt,
+              text: message.text,
+              sentAt: message.sentAt,
+              ...(question.title === undefined
+                ? {}
+                : { title: question.title }),
+              ...(question.meeting === undefined
+                ? {}
+                : { meeting: question.meeting })
+            }
           : null
       }
     }
