@@ -3880,3 +3880,18 @@ question (D96) in the room of their assistant, which they rarely open.
   Mention, and in the info of a direct conversation, once ToM knows the
   e-mail of the other person.
 - « Add from this computer » becomes « Add from device ».
+
+## Dxxx. A map from the components of src/ds/ to those of Figma (asked by Clément, 2026-10-15)
+
+- The components of the app must move onto the design system, and many in
+  Figma are not in twake-mui yet. Finding which Figma component a React
+  one stands for is visual work: it is done once, then written down.
+- `src/ds/figma-map.json` has one entry per folder of `src/ds/`: `todo`,
+  `mapped` (library, `componentKey` or `componentSetKey`, name) or
+  `no-figma`. A key, not a node id: it is the same in every file using
+  the library. A test fails when a folder has no entry, for people and
+  Claude alike, where a Claude Code hook would stop Claude alone.
+- Not Code Connect for now: it needs an Organization plan and its map of
+  the file is empty. The JSON can be pushed to it later.
+- How to fill it: `docs/twake-mui-gaps.md`, « Figma map ». The rows of
+  shared components move to twake-ui with the components.

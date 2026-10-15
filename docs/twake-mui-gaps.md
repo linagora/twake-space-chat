@@ -52,3 +52,24 @@ member, when ToM gives an e-mail), MUI `Autocomplete` (people picker),
 | `wallpaper.ts` | Background of a conversation: the gradients of the Figma mockups, light and dark (`public/images/chat-bg-*.jpg`) | A style object spread in `sx` | A `background.wallpaper` in both schemes, and the gradients as assets |
 | `Switch` (override in `src/app/theme.ts`) | A slim switch, 36 × 20, in line with the radios; twake-mui draws a 44 × 28 pill that starts left of them | A `MuiSwitch` size override in the app theme, to become a `ds/Switch` wrapper | A `size` on `Switch`, aligned in a `FormControlLabel` |
 
+
+## Figma map
+
+`src/ds/figma-map.json` ties each folder of `src/ds/` to its component in the
+Figma libraries, so that nobody, human or model, has to find it again by eye.
+A test fails when a folder has no entry.
+
+| `status` | Meaning |
+|---|---|
+| `todo` | Not looked up yet |
+| `mapped` | `figma` gives `library`, `key` (the `componentKey` or `componentSetKey`, stable across files, unlike a node id) and `name`; `note` says where the code differs |
+| `no-figma` | No component in the libraries; `note` says why |
+
+To map one: `search_design_system` of the Figma MCP on the file Twake Matrix
+(`uLw3iWnOEGaRlJnfPz4Pv0`) returns the candidates with their library and key;
+when several match (three « Message Bubble » in Twake [Matrix]),
+`get_screenshot` of each settles it. The libraries of that file are Library
+Twake, Twake [Matrix] and Design system 1.0.
+
+The rows of components shared by other apps belong in twake-ui in the end,
+with the components themselves.

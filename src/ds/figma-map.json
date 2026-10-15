@@ -1,0 +1,242 @@
+{
+  "ActionBanner": {
+    "status": "todo"
+  },
+  "ActivityItem": {
+    "status": "todo"
+  },
+  "AlbumGrid": {
+    "status": "todo"
+  },
+  "AppBar": {
+    "status": "todo"
+  },
+  "Arriving": {
+    "status": "todo"
+  },
+  "AssistantAvatar": {
+    "status": "todo"
+  },
+  "AssistantMark": {
+    "status": "todo"
+  },
+  "AssistantQuestionCard": {
+    "status": "todo"
+  },
+  "AttachmentDialog": {
+    "status": "todo"
+  },
+  "BottomNav": {
+    "status": "todo"
+  },
+  "CallInvite": {
+    "status": "todo"
+  },
+  "CallLayout": {
+    "status": "todo"
+  },
+  "CallStage": {
+    "status": "todo"
+  },
+  "CameraScanner": {
+    "status": "todo"
+  },
+  "CenteredState": {
+    "status": "todo"
+  },
+  "ChatShell": {
+    "status": "todo"
+  },
+  "CheckCircle": {
+    "status": "todo"
+  },
+  "Composer": {
+    "status": "todo"
+  },
+  "ConsentBar": {
+    "status": "todo"
+  },
+  "DetailPage": {
+    "status": "todo"
+  },
+  "Divider": {
+    "status": "todo"
+  },
+  "DropZone": {
+    "status": "todo"
+  },
+  "EmojiComparison": {
+    "status": "todo"
+  },
+  "EmojiPicker": {
+    "status": "todo"
+  },
+  "EmptyConversation": {
+    "status": "todo"
+  },
+  "EmptyState": {
+    "status": "todo"
+  },
+  "FilterChips": {
+    "status": "todo"
+  },
+  "FlatDialog": {
+    "status": "todo"
+  },
+  "FloatingWindow": {
+    "status": "todo"
+  },
+  "FollowRow": {
+    "status": "todo"
+  },
+  "GifPicker": {
+    "status": "todo"
+  },
+  "Highlight": {
+    "status": "todo"
+  },
+  "HoverActionItem": {
+    "status": "todo"
+  },
+  "IconAction": {
+    "status": "todo"
+  },
+  "ImagePreview": {
+    "status": "todo"
+  },
+  "ImageViewer": {
+    "status": "todo"
+  },
+  "InlineMarkdown": {
+    "status": "todo"
+  },
+  "IntentDialog": {
+    "status": "todo"
+  },
+  "InviteRow": {
+    "status": "todo"
+  },
+  "LinkPreviewCard": {
+    "status": "todo"
+  },
+  "LinkRow": {
+    "status": "todo"
+  },
+  "LiveAnnouncement": {
+    "status": "todo"
+  },
+  "LiveStatus": {
+    "status": "todo"
+  },
+  "Loading": {
+    "status": "todo"
+  },
+  "MediaGrid": {
+    "status": "todo"
+  },
+  "MenuAction": {
+    "status": "todo"
+  },
+  "MessageBubble": {
+    "status": "todo"
+  },
+  "MessageToolbar": {
+    "status": "todo"
+  },
+  "NameAvatar": {
+    "status": "todo"
+  },
+  "Notice": {
+    "status": "todo"
+  },
+  "OutgoingImage": {
+    "status": "todo"
+  },
+  "PaneHeader": {
+    "status": "todo"
+  },
+  "PanelCard": {
+    "status": "todo"
+  },
+  "PanelHero": {
+    "status": "todo"
+  },
+  "PanelTile": {
+    "status": "todo"
+  },
+  "PinnedBanner": {
+    "status": "todo"
+  },
+  "PollCard": {
+    "status": "todo"
+  },
+  "PromptButtons": {
+    "status": "todo"
+  },
+  "QrCode": {
+    "status": "todo"
+  },
+  "QuestionButtons": {
+    "status": "todo"
+  },
+  "ReactionChips": {
+    "status": "todo"
+  },
+  "ReadTicks": {
+    "status": "todo"
+  },
+  "RequestCard": {
+    "status": "todo"
+  },
+  "ResolvedMark": {
+    "status": "todo"
+  },
+  "RichText": {
+    "status": "todo"
+  },
+  "RoomRow": {
+    "status": "todo"
+  },
+  "SearchField": {
+    "status": "todo"
+  },
+  "SearchMatchBar": {
+    "status": "todo"
+  },
+  "SectionTitle": {
+    "status": "todo"
+  },
+  "SelectionBar": {
+    "status": "todo"
+  },
+  "SettingsList": {
+    "status": "todo"
+  },
+  "SpaceCard": {
+    "status": "todo"
+  },
+  "Spotlight": {
+    "status": "todo"
+  },
+  "Stack": {
+    "status": "todo"
+  },
+  "ThreadCard": {
+    "status": "todo"
+  },
+  "Timeline": {
+    "status": "todo"
+  },
+  "TintedIcon": {
+    "status": "todo"
+  },
+  "ToggleRow": {
+    "status": "todo"
+  },
+  "VideoPreview": {
+    "status": "todo"
+  },
+  "VoicePlayer": {
+    "status": "todo"
+  }
+}
