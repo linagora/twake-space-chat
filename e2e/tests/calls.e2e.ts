@@ -930,10 +930,19 @@ addEventListener('message', event => {
           timeout: 30_000
         })
         await expect(chat.getByTestId('embed-call')).toHaveCount(0)
-        // The thread Bob opened when he started the call (D105)
+        // The thread Bob opened when he started the call (D105), under the
+        // name of its room: Space names the room of the frame (D195)
         await expect(chat.getByTestId('call-conversation')).toContainText(
           'Meeting started at',
           { timeout: 30_000 }
+        )
+        await expect(chat.getByTestId('pane-header')).toContainText(
+          `Other room ${stamp}`
+        )
+        // Its channel a press away
+        await chat.getByTestId('call-thread-toggle').click()
+        await expect(chat.getByTestId('call-conversation')).toContainText(
+          'Bob calls'
         )
         expect(
           await browser.evaluate(

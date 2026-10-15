@@ -99,7 +99,8 @@ export function ChatPane({
   focusEventId,
   isListFolded,
   onToggleList,
-  isEmbedded = false
+  isEmbedded = false,
+  isAwayFromFrame = false
 }: {
   roomId: string
   isInfoOpen: boolean
@@ -112,6 +113,11 @@ export function ChatPane({
    * names the space.
    */
   isEmbedded?: boolean
+  /**
+   * Inside Twake Space, the room of a call, not the one Space framed (D195):
+   * the band of its name above, as Space names another room.
+   */
+  isAwayFromFrame?: boolean
   onToggleInfo: () => void
   /** The search of the room, in its info panel. */
   onSearch: () => void
@@ -430,12 +436,14 @@ export function ChatPane({
     listedRoom?.hasAssistant === true ||
     presentRequest(assistantConsent, roomMembers) !== undefined
 
+  // Inside Twake Space, on the room it framed: no band of the room (D135)
+  const isFramed = isEmbedded && !isAwayFromFrame
   const paneHeader = (
     <PaneHeader
       level={1}
       focusKey={roomId}
-      isTitleHidden={isEmbedded}
-      isFloating={isEmbedded}
+      isTitleHidden={isFramed}
+      isFloating={isFramed}
       navigation={
         isEmbedded ? undefined : (
           <>
@@ -574,7 +582,7 @@ export function ChatPane({
 
   const header = (
     <>
-      {isEmbedded ? null : paneHeader}
+      {isFramed ? null : paneHeader}
       {isAssistantPrivacyOpen ? (
         <AssistantPrivacyDialog
           roomId={roomId}
@@ -651,7 +659,7 @@ export function ChatPane({
       ) : null}
       {/* Inside Twake Space no band above the conversation: the side pane
           button floats over it, under the bars (D135) */}
-      {isEmbedded ? paneHeader : null}
+      {isFramed ? paneHeader : null}
     </>
   )
 
@@ -672,7 +680,7 @@ export function ChatPane({
             // Inside Twake Space the side pane button floats at the right end
             // (D135): the toggle keeps to the start
             justify={
-              isEmbedded ? 'start' : isCallThreadShown ? 'space-between' : 'end'
+              isFramed ? 'start' : isCallThreadShown ? 'space-between' : 'end'
             }
             paddingX={2}
             paddingY={1}

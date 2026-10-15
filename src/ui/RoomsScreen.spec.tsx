@@ -118,15 +118,18 @@ jest.mock('./calls/EmbedCall', () => ({ EmbedCall: () => null }))
 jest.mock('./calls/IncomingCallBanner', () => ({
   IncomingCallBanner: () => null
 }))
+let mockCallRoomId: string | null = null
 jest.mock('./calls/useCall', () => ({
   useIsInCall: () => false,
-  useCallRoomId: () => null
+  useCallRoomId: () => mockCallRoomId
 }))
 jest.mock('./AssistantQuestionHost', () => ({
   AssistantQuestionHost: () => null
 }))
 jest.mock('./ChatPane', () => ({
-  ChatPane: () => <div data-testid="chat-pane" />
+  ChatPane: ({ roomId }: { roomId: string }) => (
+    <div data-testid="chat-pane" data-room={roomId} />
+  )
 }))
 jest.mock('./ContactsScreen', () => ({ ContactsScreen: () => null }))
 jest.mock('./DeviceVerificationDialog', () => ({
@@ -192,5 +195,27 @@ describe('RoomsScreen and the ring of calls', () => {
     renderAt('/embed/rooms/!room:localhost')
 
     expect(mockSaveCallRingRule).toHaveBeenCalled()
+  })
+})
+
+describe('RoomsScreen during a call (D195)', () => {
+  afterEach(() => {
+    mockCallRoomId = null
+  })
+
+  it('shows the room of the call inside Twake Space, whichever it is', () => {
+    mockCallRoomId = '!call:localhost'
+
+    renderAt('/embed/rooms/!room:localhost')
+
+    expect(screen.getByTestId('chat-pane').dataset.room).toBe('!call:localhost')
+  })
+
+  it('keeps the room of the address in Chat on its own', () => {
+    mockCallRoomId = '!call:localhost'
+
+    renderAt('/rooms/!room:localhost')
+
+    expect(screen.getByTestId('chat-pane').dataset.room).toBe('!room:localhost')
   })
 })
