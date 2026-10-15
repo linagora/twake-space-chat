@@ -102,7 +102,7 @@ function focusLater(selector: string): void {
 }
 
 /**
- * The info of a room, beside its conversation (Dxxx), on the « Contact info »
+ * The info of a room, beside its conversation (D192), on the « Contact info »
  * template (D188): its avatar and name, the tiles Message / Video / Search /
  * More, a card (the person, or the description and switches of the room),
  * then its members and what was shared in it. Inside Twake Space, beside the

@@ -61,7 +61,7 @@ test('the app bar and the bottom bar frame the chat, their buttons wired or disa
   await showRoomInfo(fixtures)
   await expect(screen.getByTestId('info-panel')).toBeVisible()
   const pane = await fixtures.browser.evaluate(() => {
-    // The side pane that holds it (Dxxx)
+    // The side pane that holds it (D192)
     const side = document.querySelector<HTMLElement>(
       '[data-testid="info-panel"]'
     )?.parentElement

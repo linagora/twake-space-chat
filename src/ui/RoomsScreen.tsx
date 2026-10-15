@@ -172,7 +172,7 @@ function RoomScreen({
 
   const Shell = isEmbedded ? ChatShell : FramedShell
   // The info opens beside the conversation, in Chat as inside Twake Space
-  // (D103, Dxxx)
+  // (D103, D192)
   const infoView = (
     <InfoPanel
       key={`${id}:${infoPanel}`}

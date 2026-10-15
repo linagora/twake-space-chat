@@ -3752,7 +3752,7 @@ file (chat sidebar `43719:143032`):
   Favourites, which the list had; 32 px pills, 12 px medium, the chosen one
   light blue with the blue for text of the theme (AA).
 
-## Dxxx. The gradients of Figma behind a conversation, and the info beside it (asked by Clément, 2026-10-15; updates D75, D103, D183)
+## D192. The gradients of Figma behind a conversation, and the info beside it (asked by Clément, 2026-10-15; updates D75, D103, D183)
 
 « Récupère les background des conversations privées et de Twake Chat sur
 le Figma ». Behind the messages and the composer of Twake Chat on its own:

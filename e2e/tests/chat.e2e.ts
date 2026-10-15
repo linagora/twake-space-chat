@@ -86,7 +86,7 @@ test('a user reads a conversation, with its thread and its info panel', async fi
     })
   ).toBe('Show room info')
   await showRoomInfo(fixtures)
-  // Beside the conversation, which stays (Dxxx)
+  // Beside the conversation, which stays (D192)
   await expect(screen.getByTestId('timeline')).toBeVisible()
   await expect(screen.getByTestId('info-panel')).toContainText(
     'Everything about project 1'

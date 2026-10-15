@@ -1,6 +1,6 @@
 // Local design system: what lies behind a conversation, its messages and its
 // composer: the gradients of the Figma mockups (« gradient bg », light and
-// dark, `public/images/chat-bg-*.jpg`, Dxxx). Inside Twake Space
+// dark, `public/images/chat-bg-*.jpg`, D192). Inside Twake Space
 // (`data-embedded` on the root), none: the room is a part of Space, not of
 // Twake Chat (D99), on the paper of the theme as the rest of the page (ADR
 // 010 of Twake Space).
