@@ -368,6 +368,10 @@ test('a new channel greets with the mascot, and a press on it puts the caret in 
   await expect(empty).toContainText('Congratulations on your new chat!', {
     timeout: 30_000
   })
+  // What the group offers, as the Figma card; in the clear, no encryption
+  await expect(empty).toContainText('Persistent chat history')
+  await expect(empty).toContainText('Admins with different rights')
+  await expect(empty).not.toContainText('End-to-end encrypted messages')
   await empty.click()
   await expect(screen.getByTestId('composer-input')).toBeFocused()
 })

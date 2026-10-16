@@ -66,6 +66,11 @@ test('a user creates an encrypted group: add people, then create a group', async
   await expect(screen.getByTestId('create-space')).toBeVisible()
   await screen.getByTestId('create-group').click()
 
+  // The steps take the place of the list too, as in the Figma
+  await expect(
+    screen.getByRole('navigation').getByTestId('create-group-people')
+  ).toBeVisible()
+
   // Step 1: bob is found, picked as a chip, then « Next »
   await screen.getByTestId('create-people-search').fill('bob')
   const bob = screen
@@ -74,6 +79,7 @@ test('a user creates an encrypted group: add people, then create a group', async
   await expect(bob.first()).toBeVisible({ timeout: 30_000 })
   await bob.first().click()
   await expect(screen.getByTestId('create-picked')).toBeVisible()
+  await expect(bob.first()).toHaveAttribute('aria-checked', 'true')
   await screen.getByTestId('create-group-next').click()
 
   // Step 2: encrypted and public exclude each other
@@ -93,6 +99,12 @@ test('a user creates an encrypted group: add people, then create a group', async
     algorithm: 'm.megolm.v1.aes-sha2'
   })
   expect(await membershipOf(roomId, '@bob:localhost')).toBe('invite')
+
+  // The new group greets with what it offers, encryption included
+  await expect(screen.getByTestId('empty-conversation')).toContainText(
+    'End-to-end encrypted messages',
+    { timeout: 30_000 }
+  )
 })
 
 test('a contact of the Create page opens the direct conversation with them', async fixtures => {

@@ -1079,6 +1079,10 @@
     "addToContacts": "Add %{name} to contacts",
     "unavailable": "This user is no longer available.",
     "disabled": "Messaging and interactions are disabled.",
-    "congrats": "Congratulations on your new chat!"
+    "congrats": "Congratulations on your new chat!",
+    "congratsMembers": "Up to 200,000 members",
+    "congratsHistory": "Persistent chat history",
+    "congratsEncrypted": "End-to-end encrypted messages",
+    "congratsAdmins": "Admins with different rights"
   }
 }

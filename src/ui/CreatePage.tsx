@@ -11,18 +11,13 @@ import {
 } from '@linagora/twake-icons'
 import {
   Alert,
-  Box,
   List,
   ListItem,
-  ListItemAvatar,
   ListItemButton,
-  ListItemText,
-  Typography
+  ListItemText
 } from '@linagora/twake-mui'
 
-import { groupByInitial } from '@/domain/contact'
 import { normalizeForSearch } from '@/domain/search'
-import { Highlight } from '@/ds/Highlight/Highlight'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { SearchField } from '@/ds/SearchField/SearchField'
@@ -30,12 +25,11 @@ import { Stack } from '@/ds/Stack/Stack'
 import { TintedIcon } from '@/ds/TintedIcon/TintedIcon'
 import { Campaign } from '@/ds/icons'
 
-import { PersonAvatar } from './PersonAvatar'
+import { ContactSections } from './ContactSections'
 import { useChatApp } from './chatAppContext'
 import { createPath, type CreateKind } from './createPath'
 import { useContactChoices } from './useContactChoices'
 import { useI18n } from './useI18n'
-import { usePresenceText } from './useStatus'
 
 type Tint = 'primary' | 'success' | 'warning' | 'secondary'
 
@@ -50,15 +44,6 @@ const ENTRIES: readonly {
   { kind: 'space', icon: Folder, tint: 'warning' },
   { kind: 'page', icon: Campaign, tint: 'secondary' }
 ]
-
-function LastSeen({ userId }: { userId: string }): ReactElement | null {
-  const text = usePresenceText(userId)
-  return text ? (
-    <Typography variant="caption" color="text.secondary" noWrap>
-      {text}
-    </Typography>
-  ) : null
-}
 
 /**
  * The Create page, in place of the room list (D187, D75): what can be
@@ -142,53 +127,17 @@ export function CreatePage(): ReactElement {
             {t('contacts.openFailed')}
           </Alert>
         ) : null}
-        {groupByInitial(shown).map(({ letter, people }) => (
-          <Box key={letter}>
-            <Stack paddingX={2} paddingY={0.5}>
-              <Typography
-                variant="subtitle2"
-                component="h2"
-                color="text.secondary"
-              >
-                {letter}
-              </Typography>
-            </Stack>
-            <List dense>
-              {people.map(contact => (
-                <ListItem key={contact.userId} disablePadding>
-                  <ListItemButton
-                    data-testid="create-contact"
-                    disabled={open.isPending}
-                    onClick={() => {
-                      open.mutate(contact.userId)
-                    }}
-                  >
-                    <ListItemAvatar>
-                      <PersonAvatar
-                        name={contact.displayName}
-                        mxcUrl={contact.avatarUrl}
-                        size={40}
-                      />
-                    </ListItemAvatar>
-                    <ListItemText
-                      primary={
-                        <Highlight text={contact.displayName} query={query} />
-                      }
-                      secondary={<LastSeen userId={contact.userId} />}
-                    />
-                  </ListItemButton>
-                </ListItem>
-              ))}
-            </List>
-          </Box>
-        ))}
-        {needle !== '' && shown.length === 0 ? (
-          <Stack padding={2}>
-            <Typography variant="body2" color="text.secondary">
-              {t('contacts.noMatch')}
-            </Typography>
-          </Stack>
-        ) : null}
+        <ContactSections
+          contacts={shown}
+          query={query}
+          rowProps={contact => ({
+            'data-testid': 'create-contact',
+            disabled: open.isPending,
+            onClick: () => {
+              open.mutate(contact.userId)
+            }
+          })}
+        />
       </Stack>
     </Stack>
   )

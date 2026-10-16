@@ -1,15 +1,20 @@
-// Local design system: the round tick of a row that is picked in a list, drawn
-// only (the row carries the checkbox role). Candidate for twake-ui.
+// Local design system: the tick of a row that is picked in a list, drawn
+// only (the row carries the checkbox role): round before the row, or a
+// filled square at its end, shown only once picked (Figma « Add people »).
+// Candidate for twake-ui.
 import { type ReactElement } from 'react'
 
 import { Check, Icon } from '@linagora/twake-icons'
 import { Box } from '@linagora/twake-mui'
 
 export function CheckCircle({
-  isChecked
+  isChecked,
+  isSquare = false
 }: {
   isChecked: boolean
-}): ReactElement {
+  isSquare?: boolean
+}): ReactElement | null {
+  if (isSquare && !isChecked) return null
   return (
     <Box
       component="span"
@@ -18,8 +23,8 @@ export function CheckCircle({
         flexShrink: 0,
         width: 20,
         height: 20,
-        mr: 1.5,
-        borderRadius: '50%',
+        mr: isSquare ? 0 : 1.5,
+        borderRadius: isSquare ? '4px' : '50%',
         display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',

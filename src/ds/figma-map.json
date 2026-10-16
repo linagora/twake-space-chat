@@ -315,6 +315,18 @@
     "status": "todo",
     "note": "Candidates: Navbar button or 🔷 toggleButton"
   },
+  "PickRowButton": {
+    "status": "todo",
+    "note": "Candidate: 🔹 ListItem selected; light blue as RoomRow"
+  },
+  "PicturePicker": {
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake (« Create a group » of the Twake Matrix mockups)"
+  },
+  "PillButton": {
+    "status": "todo",
+    "note": "Candidate: 🔷 button, contained, full width and round"
+  },
   "PinnedBanner": {
     "status": "no-figma",
     "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"

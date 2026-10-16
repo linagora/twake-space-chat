@@ -1079,6 +1079,10 @@
     "addToContacts": "Ajouter %{name} aux contacts",
     "unavailable": "Cet utilisateur n'est plus disponible.",
     "disabled": "Les messages et les interactions sont désactivés.",
-    "congrats": "Félicitations pour votre nouvelle conversation !"
+    "congrats": "Félicitations pour votre nouvelle conversation !",
+    "congratsMembers": "Jusqu’à 200 000 membres",
+    "congratsHistory": "Historique conservé",
+    "congratsEncrypted": "Messages chiffrés de bout en bout",
+    "congratsAdmins": "Des admins aux droits différents"
   }
 }
