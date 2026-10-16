@@ -7,7 +7,7 @@ const HOMESERVER = 'http://127.0.0.1:8008'
 // the real ones answer (twake-drive docs/file-picker-intent.md)
 const SSO = 'https://sso.twake.test'
 // The stack of the workplace serves the API; the Drive app, the picker
-const DRIVE = 'https://alice.twake.test'
+export const DRIVE = 'https://alice.twake.test'
 const DRIVE_APP = 'https://alice-drive.twake.test'
 // The Home of the workplace, where the bar of the platform (D64) leads
 export const HOME_APP = 'https://alice-home.twake.test/'
@@ -45,6 +45,21 @@ window.addEventListener('message', event => {
   parent.postMessage({ type: '${INTENT}:done', document: [{
     id: 'f1', name: 'report.txt', size: 5, mimeType: 'text/plain',
     downloadLink: '${DRIVE}/files/download/f1'
+  }] }, '*')
+})
+parent.postMessage({ type: '${INTENT}:ready' }, '*')
+</script></body></html>`
+
+// The picker of Drive when the user presses « Send a link » (D200): the
+// public link of the file, offered only when Chat asked for that button
+export const LINK_PICKER = `<!doctype html><html lang="en"><title>Drive</title><body><script>
+window.addEventListener('message', event => {
+  const label = event.data && event.data.sharingLink && event.data.sharingLink.label
+  if (!label) return
+  document.body.textContent = 'Picked with ' + label
+  parent.postMessage({ type: '${INTENT}:done', document: [{
+    id: 'f2', name: 'plans.pdf', size: 5, mimeType: 'application/pdf',
+    sharingLink: '${DRIVE}/public?sharecode=plans'
   }] }, '*')
 })
 parent.postMessage({ type: '${INTENT}:ready' }, '*')

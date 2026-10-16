@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router'
 
 import {
   Assistant,
+  CalendarToday,
   CheckSquare,
   Comment,
   Copy,
@@ -17,10 +18,12 @@ import {
   Label,
   LabelOutlined,
   Link,
+  Mail,
   Pen,
   Pin,
   Reply,
   Share,
+  Task,
   Trash
 } from '@linagora/twake-icons'
 import { Button, Chip, Popover, Tooltip, Typography } from '@linagora/twake-mui'
@@ -96,6 +99,9 @@ export function MessageToolbarFor({
   const { t } = useI18n()
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
   const [moreAnchor, setMoreAnchor] = useState<HTMLElement | null>(null)
+  const [assistantAnchor, setAssistantAnchor] = useState<HTMLElement | null>(
+    null
+  )
   const item = (
     label: string,
     icon: typeof Pen,
@@ -184,6 +190,28 @@ export function MessageToolbarFor({
       }))
     )
 
+  // What the assistant can do with the message (D201)
+  const ask = actions.onAskAssistant
+  const assistantItems: MessageToolbarMenuItem[] = ask
+    ? [
+        ...item(t('chat.askAssistant'), Assistant, 'assistant-ask', ask),
+        ...item(t('chat.assistantEmail'), Mail, 'assistant-email', () => {
+          ask('email')
+        }),
+        ...item(t('chat.assistantTask'), Task, 'assistant-task', () => {
+          ask('task')
+        }),
+        ...item(
+          t('chat.assistantMeeting'),
+          CalendarToday,
+          'assistant-meeting',
+          () => {
+            ask('meeting')
+          }
+        )
+      ]
+    : []
+
   const recent = readRecentEmojis()
   const react = (emoji: string): void => {
     rememberEmoji(emoji)
@@ -221,9 +249,24 @@ export function MessageToolbarFor({
 
   return (
     <>
-      {/* Beside the bubble on hover, as the mockup: forward and « … »; the
-          menu holds the rest, reply first of ours (D183) */}
-      {actions.onForward ? (
+      {/* Beside the bubble on hover: the assistant, blue, and its menu
+          (D201), else forward (D183); « … » holds the rest, reply first of
+          ours */}
+      {assistantItems.length > 0 ? (
+        <IconAction
+          size="small"
+          color="primary"
+          label={t('chat.assistantActions')}
+          data-testid="message-assistant-quick"
+          aria-haspopup="menu"
+          aria-expanded={assistantAnchor !== null}
+          onClick={event => {
+            setAssistantAnchor(event.currentTarget)
+          }}
+        >
+          <Icon icon={Assistant} size={16} />
+        </IconAction>
+      ) : actions.onForward ? (
         <IconAction
           size="small"
           label={t('chat.forward')}
@@ -245,6 +288,13 @@ export function MessageToolbarFor({
       >
         <Icon icon={Dots} size={16} />
       </IconAction>
+      <MessageToolbarMenu
+        anchor={assistantAnchor}
+        items={assistantItems}
+        onClose={() => {
+          setAssistantAnchor(null)
+        }}
+      />
       <MessageToolbarMenu
         anchor={moreAnchor}
         header={

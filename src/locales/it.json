@@ -177,6 +177,10 @@
     "moreActions": "Altre azioni",
     "forward": "Inoltra",
     "askAssistant": "Chiedi al mio assistente",
+    "assistantActions": "Cosa può fare il mio assistente",
+    "assistantEmail": "Scrivere un'e-mail",
+    "assistantTask": "Creare un'attività",
+    "assistantMeeting": "Creare una riunione",
     "forwardTitle": "Inoltra a…",
     "forwarded": "Inoltrato a %{name}",
     "pin": "Fissa",
@@ -905,6 +909,7 @@
     "title": "Twake Drive",
     "open": "Aggiungi da Twake Drive",
     "attach": "Allega",
+    "link": "Invia il link",
     "failed": "Impossibile aprire Twake Drive o nessun file restituito. Riprova."
   },
   "scribe": {

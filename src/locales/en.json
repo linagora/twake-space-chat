@@ -177,6 +177,10 @@
     "moreActions": "More actions",
     "forward": "Forward",
     "askAssistant": "Ask my assistant",
+    "assistantActions": "What my assistant can do",
+    "assistantEmail": "Send an e-mail",
+    "assistantTask": "Create a task",
+    "assistantMeeting": "Create a meeting",
     "forwardTitle": "Forward to…",
     "forwarded": "Forwarded to %{name}",
     "pin": "Pin",
@@ -905,6 +909,7 @@
     "title": "Twake Drive",
     "open": "Add from Twake Drive",
     "attach": "Attach",
+    "link": "Send a link",
     "failed": "Twake Drive could not be opened, or gave no file. Try again."
   },
   "scribe": {
