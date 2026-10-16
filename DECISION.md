@@ -3894,3 +3894,21 @@ drops what it points to in the room left (`?thread=`, `?user=`,
 (`EmbedCall`) is left to the pages that show no room. The toggle of the
 call thread keeps to the start of its row there: the side pane button
 floats at its end (D135).
+
+## Dxxx. « Browse public groups » under the search of the room list (asked by Clément, 2026-10-16; completes D42)
+
+« Sous la barre de recherche mets un text button Parcourir les groupes
+publics ». A text button under the search of the room list opens a dialog
+of the whole public directory of the homeserver (`publicRooms`, the
+homeserver alone, as D42), page after page up to 1,000 rooms
+(`fetchAllPublicRooms`): the spaces, sub-spaces, channels and Broadcasts
+the user has not joined yet, each with the badge of its kind, its members
+and its topic, and a search over their names.
+
+- A press joins and opens it; one on approval (knock) sends the request and
+  says so, as Spotchat does. A failed join says so.
+- A channel or sub-space created public by the app is in the directory
+  (`visibility: public`, D42): the hierarchy of the spaces is not read.
+  The channels of a space open to its members only (`restricted`) are not
+  public and stay out.
+- Threads are not rooms: they come with the channel joined (D3).

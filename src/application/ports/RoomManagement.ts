@@ -106,6 +106,8 @@ export interface RoomManagement {
   fetchSpaceChildren(spaceId: string): Promise<readonly SpaceChild[]>
   /** The rooms of the public directory of the homeserver matching `term`. */
   fetchPublicRooms(term: string): Promise<readonly PublicRoom[]>
+  /** Every room of the public directory of the homeserver, page after page. */
+  fetchAllPublicRooms(): Promise<readonly PublicRoom[]>
   /** The Broadcasts of the public directory matching `term` (D90). */
   fetchPublicPages(term: string): Promise<readonly PublicPage[]>
   /** Asks to join a room on approval (knock). */

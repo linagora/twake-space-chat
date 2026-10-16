@@ -22,6 +22,13 @@
     "sessionEnded": "Phiên của bạn đã kết thúc trên máy chủ. Hãy đăng nhập lại để tiếp tục."
   },
   "rooms": {
+    "browsePublic": {
+      "open": "Duyệt nhóm công khai",
+      "title": "Nhóm công khai",
+      "search": "Tìm nhóm công khai",
+      "loading": "Đang tải nhóm công khai",
+      "empty": "Không có nhóm công khai nào để tham gia."
+    },
     "title": "Cuộc trò chuyện",
     "search": "Tìm kiếm",
     "contacts": "Danh bạ",

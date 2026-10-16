@@ -63,6 +63,30 @@ export const PAGE_STYLE_TYPE = 'app.twake.chat.page_style'
 /** Rooms of the public directory shown for one search. */
 const PUBLIC_ROOMS_LIMIT = 20
 
+/** Rooms of the public directory asked per page, and at most, to browse it. */
+const BROWSE_PAGE_SIZE = 100
+const BROWSE_LIMIT = 1000
+
+type DirectoryRoom = Awaited<
+  ReturnType<MatrixClient['publicRooms']>
+>['chunk'][number]
+
+function toPublicRoom(room: DirectoryRoom): PublicRoom {
+  return {
+    roomId: room.room_id,
+    name: roomLabel(room),
+    topic: room.topic ?? null,
+    memberCount: room.num_joined_members,
+    access: room.join_rule === JoinRule.Knock ? 'approval' : 'open',
+    kind:
+      room.room_type === RoomType.Space
+        ? 'space'
+        : String(room.room_type) === PAGE_ROOM_TYPE
+          ? 'broadcast'
+          : 'channel'
+  }
+}
+
 /** The content of `m.room.power_levels`, empty when the room has none. */
 function powerLevelsOf(room: Room): Record<string, unknown> {
   return (
@@ -926,12 +950,8 @@ export class MatrixRoomManagement implements RoomManagement {
       return chunk
         .filter(room => String(room.room_type) === PAGE_ROOM_TYPE)
         .map(room => ({
-          roomId: room.room_id,
-          name: roomLabel(room),
-          topic: room.topic ?? null,
-          memberCount: room.num_joined_members,
-          avatarUrl: room.avatar_url ?? null,
-          access: room.join_rule === JoinRule.Knock ? 'approval' : 'open'
+          ...toPublicRoom(room),
+          avatarUrl: room.avatar_url ?? null
         }))
     } catch {
       return []
@@ -964,15 +984,29 @@ export class MatrixRoomManagement implements RoomManagement {
         limit: PUBLIC_ROOMS_LIMIT,
         filter: { generic_search_term: term }
       })
-      return chunk.map(room => ({
-        roomId: room.room_id,
-        name: roomLabel(room),
-        topic: room.topic ?? null,
-        memberCount: room.num_joined_members,
-        access: room.join_rule === JoinRule.Knock ? 'approval' : 'open'
-      }))
+      return chunk.map(toPublicRoom)
     } catch {
       return []
     }
+  }
+
+  async fetchAllPublicRooms(): Promise<readonly PublicRoom[]> {
+    const rooms: PublicRoom[] = []
+    let since: string | undefined
+    try {
+      // ponytail: whole directory up to BROWSE_LIMIT rooms; page it on
+      // scroll when a homeserver lists more
+      do {
+        const page = await this.#client.publicRooms({
+          limit: BROWSE_PAGE_SIZE,
+          ...(since ? { since } : {})
+        })
+        rooms.push(...page.chunk.map(toPublicRoom))
+        since = page.next_batch
+      } while (since && rooms.length < BROWSE_LIMIT)
+    } catch {
+      // The pages read so far
+    }
+    return rooms
   }
 }

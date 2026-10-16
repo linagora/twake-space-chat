@@ -621,6 +621,7 @@ export type AnalyticsEvent =
   | { name: 'room_search_failed'; roomId: string; errorCode: string }
   | { name: 'contacts_searched'; input: InputMethod; resultCount: number }
   | { name: 'public_rooms_searched'; resultCount: number }
+  | { name: 'public_rooms_browsed'; resultCount: number }
   | {
       name: 'page_followed'
       access: 'open' | 'approval'
