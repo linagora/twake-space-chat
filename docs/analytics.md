@@ -170,7 +170,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `message_report_failed` | | `roomId`, `errorCode` |
 | `message_forwarded` | A message sent again to another conversation | `roomId`, `toRoomId`, `input` |
 | `message_forward_failed` | | `roomId`, `errorCode` |
-| `message_asked_assistant` | A message of a conversation sent to the assistant on request (D74) | `roomId`, `input` |
+| `message_asked_assistant` | A message of a conversation sent to the assistant on request (D74), with what to do with it (D201) | `roomId`, `input`, `task`: `email`, `task` or `meeting`, absent for a plain request |
 | `message_ask_assistant_failed` | | `roomId`, `errorCode` |
 | `message_pinned` | A message pinned or unpinned for every member | `roomId`, `isPinned`: boolean, `input` |
 | `message_pin_failed` | | `roomId`, `errorCode` |
