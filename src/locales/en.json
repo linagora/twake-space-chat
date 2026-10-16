@@ -336,7 +336,8 @@
     "video": "Video",
     "moreTile": "More",
     "notifications": "Notifications",
-    "readMore": "Read more"
+    "readMore": "Read more",
+    "encryptedHelp": "Only members can read the messages. Once on, it can't be turned off."
   },
   "security": {
     "banner": "This device is not verified: some messages cannot be read.",
@@ -409,7 +410,6 @@
     "groupName": "Group name",
     "next": "Next",
     "encrypted": "End-to-end encryption",
-    "encryptedHelp": "Only group members can read the messages. This setting can't be changed later.",
     "publicGroup": "Public group",
     "publicGroupHelp": "Anyone on this server can find and join the group.",
     "publicShort": "Public"

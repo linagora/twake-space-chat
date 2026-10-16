@@ -81,7 +81,7 @@ export async function createRoom(
           'app.twake.chat.thread_resolved': 0
         }
       },
-      // A direct conversation is encrypted (D17): so is its call (D25)
+      // An encrypted direct conversation, as asked (D203): so is its call (D25)
       ...(options.encrypted && {
         is_direct: true,
         initial_state: [
