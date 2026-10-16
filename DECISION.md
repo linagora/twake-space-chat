@@ -3971,7 +3971,8 @@ button of the Feed and the people icon of Figma in the bottom bar.
   (`6Sf5ux54xWxOjwN3j7gL78`, `16377:3292`): 32 px, filled with the
   default background, no border, 8 px corners, 12 px medium; the chosen
   one tinted with 8 % of the primary blue, its text the blue for text of
-  the theme (AA). Replaces the outlined pills of D191.
+  the theme (AA). Replaces the outlined pills of D191. Replaced in turn by
+  the outlined « 🔷 chip » of D221.
 - **Send button**: round, as in the Feed. The 12 px corners the theme gives
   every button squared it; empty it stays the light blue of a disabled
   button, with text the primary blue (Clément).
