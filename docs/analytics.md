@@ -108,7 +108,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `settings_opened` | The settings screen (from the rail) or one of its sections | `what`: `screen`, `account`, `notifications`, `appearance`, `archive`, `assistant`, `analytics`, `security`, `about`, `input` |
 | `display_setting_changed` | A display setting of this device: the clock, the reduced view | `setting`: `clock`, `density`, `room_order` (the order of the room list), `text_size` (`small`, `normal`, `large`), `bubble_align` (`own-right`, `left`), `language`, `do_not_disturb` (no window for an incoming call), `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`, `recent`, `sections`, a language code, `true`, `false`), `input` |
 | `drive_picker_opened` | The Twake Drive button of the composer (the first time in a page, it goes through the Twake SSO) | `roomId`, `input` |
-| `drive_files_picked` | Files picked in Twake Drive, sent as attachments | `roomId`, `count`: number, `input` |
+| `drive_files_picked` | Files picked in Twake Drive, sent as attachments or as public links (D200) | `roomId`, `count`: number, `as`: `attachment` or `link`, `input` |
 | `scribe_used` | An option of the Scribe of the composer: the AI of Twake Assistant rewrites the text in place (the first time in a page, it goes through the Twake SSO) | `roomId`, `prompt`: the prompt of the catalogue (`correct-grammar`, `make-shorter`, `expand-context`, `emojify`, `transform-to-bullets`, `change-tone-professional`, `change-tone-casual`, `change-tone-polite`, `translate-french`, `translate-english`, `translate-russian`, `translate-vietnamese`, `summarize`), `input` |
 | `search_result_opened` | A message found by the search of a room, opened from the list of results | `roomId`, `input` |
 | `search_match_moved` | ↑ or ↓ of the bar of a search, to an older or newer message found | `roomId`, `direction`: `older`, `newer`, `input` |
@@ -170,7 +170,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `message_report_failed` | | `roomId`, `errorCode` |
 | `message_forwarded` | A message sent again to another conversation | `roomId`, `toRoomId`, `input` |
 | `message_forward_failed` | | `roomId`, `errorCode` |
-| `message_asked_assistant` | A message of a conversation sent to the assistant on request (D74) | `roomId`, `input` |
+| `message_asked_assistant` | A message of a conversation sent to the assistant on request (D74), with what to do with it (D201) | `roomId`, `input`, `task`: `email`, `task` or `meeting`, absent for a plain request |
 | `message_ask_assistant_failed` | | `roomId`, `errorCode` |
 | `message_pinned` | A message pinned or unpinned for every member | `roomId`, `isPinned`: boolean, `input` |
 | `message_pin_failed` | | `roomId`, `errorCode` |

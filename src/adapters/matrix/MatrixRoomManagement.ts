@@ -970,7 +970,10 @@ export class MatrixRoomManagement implements RoomManagement {
           memberCount: room.num_joined_members,
           isSpace: room.room_type === RoomType.Space,
           isJoined:
-            this.#client.getRoom(room.room_id)?.getMyMembership() === 'join'
+            this.#client.getRoom(room.room_id)?.getMyMembership() === 'join',
+          isJoinable: [JoinRule.Public, JoinRule.Restricted].includes(
+            room.join_rule as JoinRule
+          )
         }))
     } catch {
       return []

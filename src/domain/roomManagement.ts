@@ -239,6 +239,11 @@ export interface SpaceChild {
   memberCount: number
   isSpace: boolean
   isJoined: boolean
+  /**
+   * The user may join it without an invitation: open to anyone (`public`)
+   * or to the members of the space (`restricted`, D17).
+   */
+  isJoinable: boolean
 }
 
 /**

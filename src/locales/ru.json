@@ -184,6 +184,10 @@
     "moreActions": "Другие действия",
     "forward": "Переслать",
     "askAssistant": "Спросить моего ассистента",
+    "assistantActions": "Что может мой ассистент",
+    "assistantEmail": "Написать письмо",
+    "assistantTask": "Создать задачу",
+    "assistantMeeting": "Создать встречу",
     "forwardTitle": "Переслать в…",
     "forwarded": "Переслано в %{name}",
     "pin": "Закрепить",
@@ -912,6 +916,7 @@
     "title": "Twake Drive",
     "open": "Добавить из Twake Drive",
     "attach": "Прикрепить",
+    "link": "Отправить ссылку",
     "failed": "Не удалось открыть Twake Drive, или он не вернул файл. Попробуйте ещё раз."
   },
   "scribe": {

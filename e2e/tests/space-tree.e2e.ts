@@ -9,6 +9,7 @@ import {
   bobOpensCallThread,
   bobSays,
   bobSpaceAliceJoined,
+  bobSpaceWithSubspaces,
   createSpaceWithChannel
 } from './rooms'
 
@@ -236,4 +237,42 @@ test('« Add members » of a channel offers the members of its space before any 
       .getByTestId('add-member-option')
       .filter({ hasText: '@alice:localhost' })
   ).toHaveCount(0)
+})
+
+test('a sub-space open to the members of a space shows under it before it is joined, a private one never', async fixtures => {
+  const { screen, browser } = fixtures
+  const stamp = String(Date.now())
+  const space = `Parent ${stamp}`
+  const open = `Open branch ${stamp}`
+  const members = `Members branch ${stamp}`
+  const closed = `Closed branch ${stamp}`
+  const { publicId } = await bobSpaceWithSubspaces(space, open, members, closed)
+  await signIn(fixtures)
+  await expect(
+    screen.getByTestId('room-row').filter({ hasText: space })
+  ).toBeVisible({ timeout: 30_000 })
+
+  // Under its space, offered to join, public or for the members of the
+  // space; the private one stays hidden
+  const joinable = screen
+    .getByTestId('joinable-subspace-row')
+    .filter({ hasText: open })
+  await expect(joinable).toBeVisible({ timeout: 30_000 })
+  await expect(joinable).toContainText('Join')
+  await expect(
+    screen.getByTestId('joinable-subspace-row').filter({ hasText: members })
+  ).toBeVisible()
+  await expect(
+    screen.getByTestId('joinable-subspace-row').filter({ hasText: closed })
+  ).toHaveCount(0)
+
+  // A press joins it and opens it: a room of the list from then on
+  await joinable.click()
+  await expect(
+    screen.getByTestId('room-row').filter({ hasText: open })
+  ).toBeVisible({ timeout: 30_000 })
+  await expect(joinable).toHaveCount(0)
+  await expect
+    .poll(() => browser.evaluate(() => decodeURIComponent(location.pathname)))
+    .toContain(publicId)
 })

@@ -16,7 +16,7 @@ test('the public groups are browsed and one is joined', async fixtures => {
   const stamp = String(Date.now())
   const space = `Plaza ${stamp}`
   const channel = `Agora ${stamp}`
-  await createPublicRoom(space, true)
+  await createPublicRoom(space, { isSpace: true })
   await createPublicRoom(channel)
   await signIn(fixtures)
 
