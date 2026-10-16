@@ -10,7 +10,7 @@ import {
   Discuss,
   Icon,
   Logout,
-  People,
+  Peoples,
   Profile,
   Setting
 } from '@linagora/twake-icons'
@@ -151,7 +151,7 @@ export function FramedShell(
             items={[
               {
                 key: 'contacts',
-                icon: <Icon icon={People} />,
+                icon: <Icon icon={Peoples} />,
                 label: t('frame.contacts'),
                 isSelected: isContacts,
                 'data-testid': 'nav-contacts',

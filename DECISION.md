@@ -3927,6 +3927,26 @@ smaller than Figma on Clément's request); the other tabs take them.
 - **Members of a room**: the name and the Matrix id cut by an ellipsis,
   whole on hover.
 - The microphone stays in the empty composer (D181, Clément).
+- **Spaces stay in « All »**, with their rooms under them (D190, Clément),
+  although the review asked for them folded there.
+
+## D204. Library filter chips, a round send button, the people icon for Contacts; the assistant stays apart (design review, asked by Clément, 2026-10-16; updates D181, D182, D191)
+
+The first design review asked for the chips of the Twake Library, the send
+button of the Feed and the people icon of Figma in the bottom bar.
+
+- **Filter chips**: the « Filter chip » of the Library
+  (`6Sf5ux54xWxOjwN3j7gL78`, `16377:3292`): 32 px, filled with the
+  default background, no border, 8 px corners, 12 px medium; the chosen
+  one tinted with 8 % of the primary blue, its text the blue for text of
+  the theme (AA). Replaces the outlined pills of D191.
+- **Send button**: round, as in the Feed. The 12 px corners the theme gives
+  every button squared it; empty it stays the light blue of a disabled
+  button, with text the primary blue (Clément).
+- **Contacts**: the two-people icon (`Peoples`), the `people` glyph of the
+  bottom bar in Figma (`43850:36498`), not the one-person `People`.
+- **The assistant stays apart** at the top of the list, with its own
+  drawing (Clément), although the review asked for a plain conversation.
 
 ## D202. The sub-spaces of a space a member may join show under it before they are joined (asked by Clément, 2026-10-16; updates D2b)
 
