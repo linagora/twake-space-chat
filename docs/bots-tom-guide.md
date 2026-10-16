@@ -48,7 +48,7 @@ Answer `200`:
   The client compares it with what Synapse publishes; a mismatch is refused
   (`bot_identity_mismatch`), the room is left.
   The device must also be signed by the self-signing key of the bot; an
-  unsigned one is not trusted (no « Verified by Twake », DECISION.md Dxxx).
+  unsigned one is not trusted (no « Verified by Twake », DECISION.md D209).
 - Errors: `401` without a valid token; `503` when Hermes cannot take a new
   profile. The client hides the action on `404` (ToM without the feature).
 - `GET /_twake/v1/bots/me` reads the bot without creating it: the same

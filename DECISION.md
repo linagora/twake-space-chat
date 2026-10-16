@@ -4129,7 +4129,7 @@ Not done: « New contact » of the Create page (no address book to write
 to yet), the emoji button of « Group name », the preview « You created
 the group » in the room list.
 
-## Dxxx. The assistant's device is trusted only when signed by the key ToM attests (asked by Clément, 2026-10-16; updates D98, D151; security audit finding 5)
+## D209. The assistant's device is trusted only when signed by the key ToM attests (asked by Clément, 2026-10-16; updates D98, D151; security audit finding 5)
 
 `saveTrustedDevice` used to mark the device of the bot verified as soon as
 the master key it publishes was the one ToM attests and the device was
