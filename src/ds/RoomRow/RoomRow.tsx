@@ -595,7 +595,8 @@ export function RoomRow({
       }}
     >
       {row}
-      {menu || action ? (
+      {/* Selection mode: the square at the end of the row takes their place */}
+      {(menu || action) && !selection ? (
         <Box
           data-row-menu
           sx={{
@@ -611,7 +612,7 @@ export function RoomRow({
           {menu}
         </Box>
       ) : null}
-      {expander ? (
+      {expander && !selection ? (
         // Placed by a box: IconAction wraps its button in a span that would
         // otherwise stay in the flow, under the row
         <Box
