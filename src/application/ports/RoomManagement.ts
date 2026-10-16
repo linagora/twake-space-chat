@@ -24,6 +24,8 @@ export type RoomManagementError =
   /** An invitee banned from the room, or already in it. */
   | 'banned'
   | 'already_member'
+  /** The suggestions listener may not join an encrypted room (D102). */
+  | 'encrypted'
 
 /**
  * Creating, joining, leaving rooms and managing their members and settings:
@@ -76,6 +78,8 @@ export interface RoomManagement {
     roomId: string,
     enabled: boolean
   ): Promise<Result<RoomManagementError>>
+  /** Whether the room has end-to-end encryption on. */
+  fetchRoomEncryption(roomId: string): Promise<boolean>
   /** Turns the end-to-end encryption of the room on, for good (D203). */
   saveRoomEncryption(roomId: string): Promise<Result<RoomManagementError>>
   /** Reports the room to the administrators of the homeserver. */

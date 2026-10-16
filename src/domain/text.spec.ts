@@ -1,4 +1,4 @@
-import { MAX_STATUS_LENGTH, nonBlank, normalizeStatus } from './text'
+import { MAX_STATUS_LENGTH, nonBlank, normalizeStatus, stripBidi } from './text'
 
 describe('nonBlank', () => {
   it('trims the text', () => {
@@ -8,6 +8,13 @@ describe('nonBlank', () => {
   it('refuses an empty or blank text', () => {
     expect(nonBlank('')).toBe(null)
     expect(nonBlank(' \n\t ')).toBe(null)
+  })
+})
+
+describe('stripBidi', () => {
+  it('removes U+202A-202E and U+2066-2069 only', () => {
+    expect(stripBidi('a‪b‮c⁦d⁩e')).toBe('abcde')
+    expect(stripBidi('Zoë ‏ ok')).toBe('Zoë ‏ ok')
   })
 })
 

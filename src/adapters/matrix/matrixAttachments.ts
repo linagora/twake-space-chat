@@ -12,6 +12,7 @@ import {
   type UploadProgress
 } from '@/domain/attachment'
 import { isRecord } from '@/domain/json'
+import { stripBidi } from '@/domain/text'
 
 import { buildTextContent } from './mentionContent'
 import { readBody } from './readBody'
@@ -59,7 +60,7 @@ export function readAttachment(event: MatrixEvent): Attachment | null {
         : ''
   return {
     kind: computeAttachmentKind(mimeType),
-    name,
+    name: stripBidi(name),
     mimeType,
     size: isRecord(info) && typeof info.size === 'number' ? info.size : null,
     isEncrypted: readEncryptedFile(content) !== null,

@@ -4,6 +4,14 @@ export function nonBlank(text: string): string | null {
   return trimmed === '' ? null : trimmed
 }
 
+/** U+202A-U+202E and U+2066-U+2069: they reorder the text around them. */
+const BIDI_OVERRIDES = /[‪-‮⁦-⁩]/g
+
+/** The text without the characters that make a file or a name read backwards. */
+export function stripBidi(text: string): string {
+  return text.replace(BIDI_OVERRIDES, '')
+}
+
 /** A status longer than this is cut: one line under a name. */
 export const MAX_STATUS_LENGTH = 100
 

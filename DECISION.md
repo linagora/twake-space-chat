@@ -4231,6 +4231,27 @@ tab, would run next to the worker, the session and the keys.
   as an inline image, in an album, in the viewer or in the Media tab;
   `isPreviewable` refuses it too.
 
+## D216. A later member cannot downgrade a call, nor bring the suggestions into an encrypted room (asked by Clément, 2026-10-16; updates D102, D203)
+
+Security audit of 2026-10-16 (low findings):
+
+- **Suggestions**: `setChannelSuggestions` refuses to invite the listener in
+  an encrypted room (`encrypted`), not only in the UI (D102). When
+  `encryptRoom` turns encryption on (D203) and the listener is a member, it
+  is removed in the same use case, after the encryption event is sent.
+- **Call encryption**: the flag `app.twake.encrypted` is the one of the
+  oldest membership that carries it (`created_ts`, then the event time), no
+  longer the first in state order, so a later member cannot turn the call to
+  clear for those who join after. Limit: `created_ts` is written by the
+  member itself.
+- **Bidi**: U+202A-202E and U+2066-2069 are stripped (`stripBidi`) from
+  attachment file names, room names, heroes and the names of members and
+  senders read in the adapter.
+- **Not done**: `BOT_ID_PATTERN` still matches `@bot_` / `@hermes_` on any
+  server. Restricting it to the own homeserver needs the server name in
+  `parseContactMatches`, `isBotMember` and `normalizeSlidingSyncRoom`, and
+  would stop hiding bots of federated rooms: a separate change.
+
 ## D215. Scribe stays off in an encrypted room unless its owner turns it on (asked by Clément, 2026-10-16; updates D73)
 
 D73 only hid the Scribe in an encrypted direct room, and by a prop of the

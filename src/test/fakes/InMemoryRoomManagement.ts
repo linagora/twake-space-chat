@@ -151,6 +151,10 @@ export class InMemoryRoomManagement implements RoomManagement {
 
   readonly encryptedRooms: string[] = []
 
+  fetchRoomEncryption(roomId: string): Promise<boolean> {
+    return Promise.resolve(this.encryptedRooms.includes(roomId))
+  }
+
   saveRoomEncryption(roomId: string): Promise<Result<RoomManagementError>> {
     return this.#write(() => this.encryptedRooms.push(roomId))
   }

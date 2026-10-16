@@ -596,6 +596,12 @@ export class MatrixRoomManagement implements RoomManagement {
     })
   }
 
+  fetchRoomEncryption(roomId: string): Promise<boolean> {
+    return Promise.resolve(
+      this.#client.getRoom(roomId)?.hasEncryptionStateEvent() ?? false
+    )
+  }
+
   saveRoomScribe(
     roomId: string,
     enabled: boolean

@@ -17,6 +17,7 @@ import { parseGeoUri, type Location } from '@/domain/location'
 import { type Message, type Reaction, type RoomInfo } from '@/domain/message'
 import { type NotificationLevel } from '@/domain/notifications'
 import { toPreviewText, type RoomPreview } from '@/domain/roomPreview'
+import { stripBidi } from '@/domain/text'
 import { type ThreadSummary } from '@/domain/thread'
 import { type ThreadPref } from '@/domain/threadFollow'
 
@@ -283,7 +284,7 @@ export function toMessage(
   return {
     id: event.getId() ?? '',
     senderId,
-    senderName: event.sender?.name ?? senderId,
+    senderName: stripBidi(event.sender?.name ?? senderId),
     senderAvatarUrl: event.sender?.getMxcAvatarUrl() ?? null,
     isFromBot: isBotMember(room, senderId),
     // The SDK puts its own error message in the body of such an event
@@ -427,7 +428,7 @@ export function readRoomPreview(
     ...(!event.isRedacted() && !isUnreadable && isCallThreadRoot(event)
       ? { isCallThreadRoot: true }
       : {}),
-    senderName: event.sender?.name ?? senderId,
+    senderName: stripBidi(event.sender?.name ?? senderId),
     isOwn,
     sentAt: event.getTs(),
     // Receipts are read only for a message of the user
