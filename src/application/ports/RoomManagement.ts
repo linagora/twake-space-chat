@@ -33,7 +33,7 @@ export interface RoomManagement {
   saveRoom(room: NewRoom): Promise<CreateRoomResult<RoomManagementError>>
   /**
    * The direct conversation with this user: the existing one, or a new one,
-   * in the clear unless `isEncrypted` (D196).
+   * in the clear unless `isEncrypted` (D203).
    */
   saveDirectRoom(
     userId: string,
@@ -71,7 +71,7 @@ export interface RoomManagement {
     roomId: string,
     enabled: boolean
   ): Promise<Result<RoomManagementError>>
-  /** Turns the end-to-end encryption of the room on, for good (D196). */
+  /** Turns the end-to-end encryption of the room on, for good (D203). */
   saveRoomEncryption(roomId: string): Promise<Result<RoomManagementError>>
   /** Reports the room to the administrators of the homeserver. */
   saveRoomReport(

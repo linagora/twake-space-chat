@@ -110,7 +110,7 @@ export interface RoomPermissions {
   canRedact: boolean
   /** Name, topic and avatar. */
   canEditSettings: boolean
-  /** Turn the encryption on: never in a public room (D196). */
+  /** Turn the encryption on: never in a public room (D203). */
   canEncrypt: boolean
   /** Add rooms to it, when it is a space. */
   canAddChildren: boolean
@@ -242,6 +242,11 @@ export interface SpaceChild {
   memberCount: number
   isSpace: boolean
   isJoined: boolean
+  /**
+   * The user may join it without an invitation: open to anyone (`public`)
+   * or to the members of the space (`restricted`, D17).
+   */
+  isJoinable: boolean
 }
 
 /**

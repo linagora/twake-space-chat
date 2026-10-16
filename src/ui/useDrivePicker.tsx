@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactElement } from 'react'
 
 import { useTheme } from '@linagora/twake-mui'
 
+import { type DriveLink } from '@/application/ports/DrivePicker'
 import { IntentDialog } from '@/ds/IntentDialog/IntentDialog'
 
 import { useChatApp } from './chatAppContext'
@@ -15,12 +16,14 @@ const MAX_FILE_SIZE = 50 * 1024 * 1024
 
 /**
  * The « Drive » button of the composer (D36): the picker of Twake Drive in a
- * dialog; the files picked go to `onFiles`, as files dropped or attached.
+ * dialog; the files picked go to `onFiles`, as files dropped or attached,
+ * or their public links to `onLinks`, as the user chooses in Drive (D200).
  * The first use of the page signs in to the Twake SSO, then comes back here.
  */
 export function useDrivePicker(
   roomId: string,
   onFiles: (files: readonly File[]) => void,
+  onLinks: (links: readonly DriveLink[]) => void,
   /** The conversation is loaded: back from the SSO, it can take files. */
   isReady: boolean
 ): {
@@ -55,6 +58,7 @@ export function useDrivePicker(
     picker
       .pick(container, {
         attachLabel: t('drive.attach'),
+        linkLabel: t('drive.link'),
         theme: theme.palette.mode,
         maxFileSize: MAX_FILE_SIZE,
         onReady: () => {
@@ -64,18 +68,23 @@ export function useDrivePicker(
           if (isCurrent) setIsCloseAsked(isShown)
         }
       })
-      .then(files => {
-        if (!isCurrent) return files
+      .then(picked => {
+        if (!isCurrent) return picked
         setIsOpen(false)
-        if (!files || files.length === 0) return files
+        if (!picked) return picked
+        const count =
+          picked.kind === 'files' ? picked.files.length : picked.links.length
+        if (count === 0) return picked
         app.tracking.trackUiAction({
           name: 'drive_files_picked',
           roomId,
-          count: files.length,
+          count,
+          as: picked.kind === 'files' ? 'attachment' : 'link',
           input: 'pointer'
         })
-        onFiles(files)
-        return files
+        if (picked.kind === 'files') onFiles(picked.files)
+        else onLinks(picked.links)
+        return picked
       })
       .catch(() => {
         if (isCurrent) setError(t('drive.failed'))

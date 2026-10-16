@@ -446,7 +446,7 @@ export class MatrixRoomManagement implements RoomManagement {
         invite: [userId],
         preset: Preset.TrustedPrivateChat,
         power_level_content_override: { events: { [CALL_MEMBER_TYPE]: 0 } },
-        // In the clear unless asked; turned on later from its info (D196)
+        // In the clear unless asked; turned on later from its info (D203)
         initial_state: options.isEncrypted === true ? [ENCRYPTION_STATE] : []
       })
       await this.#rememberDirect(userId, roomId)
@@ -711,7 +711,7 @@ export class MatrixRoomManagement implements RoomManagement {
       readOnlyLevel: readPowerLevel(powerLevelsOf(room), 'events_default') - 1,
       defaultLevel: readPowerLevel(powerLevelsOf(room), 'users_default'),
       canEditSettings: state.maySendStateEvent(EventType.RoomName, userId),
-      // Encrypted or public, never both (D187, D196); a space holds rooms
+      // Encrypted or public, never both (D187, D203); a space holds rooms
       canEncrypt:
         !room.isSpaceRoom() &&
         state.maySendStateEvent(EventType.RoomEncryption, userId) &&
@@ -970,7 +970,10 @@ export class MatrixRoomManagement implements RoomManagement {
           memberCount: room.num_joined_members,
           isSpace: room.room_type === RoomType.Space,
           isJoined:
-            this.#client.getRoom(room.room_id)?.getMyMembership() === 'join'
+            this.#client.getRoom(room.room_id)?.getMyMembership() === 'join',
+          isJoinable: [JoinRule.Public, JoinRule.Restricted].includes(
+            room.join_rule as JoinRule
+          )
         }))
     } catch {
       return []

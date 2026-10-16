@@ -283,7 +283,7 @@ export type EncryptRoom = (
   input: InputMethod
 ) => Promise<Result<RoomManagementError>>
 
-/** Turns the encryption of a group or a direct conversation on, for good (D196). */
+/** Turns the encryption of a group or a direct conversation on, for good (D203). */
 export function makeEncryptRoom({
   roomManagement,
   analytics

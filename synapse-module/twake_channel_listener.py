@@ -1,6 +1,6 @@
 """Synapse module: the listener of the assistant suggestions is invited to
 every room created in the clear, whatever client creates it (D113). A direct
-conversation is in the clear unless its creator asks (D196, reverses D140).
+conversation is in the clear unless its creator asks (D203, reverses D140).
 
 It adds the listener to the `invite` list of the creation request, so the
 creator invites it, as Chat does. Never for a direct conversation nor for a

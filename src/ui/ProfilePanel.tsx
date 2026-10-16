@@ -265,16 +265,19 @@ export function ProfilePanel({
       ) : null}
       {isSelf ? null : (
         <PanelTiles>
-          <PanelTile
-            data-testid="profile-message"
-            icon={<Icon icon={Chat} />}
-            label={t('profile.message')}
-            disabled={message.isPending}
-            onClick={() => {
-              if (isDirect) onClose()
-              else message.mutate()
-            }}
-          />
+          {/* In a direct room, the user already writes to that person: no
+              message nor mention tile (D197) */}
+          {isDirect ? null : (
+            <PanelTile
+              data-testid="profile-message"
+              icon={<Icon icon={Chat} />}
+              label={t('profile.message')}
+              disabled={message.isPending}
+              onClick={() => {
+                message.mutate()
+              }}
+            />
+          )}
           <PanelTile
             data-testid="profile-video"
             icon={<Icon icon={Videocam} />}
@@ -294,14 +297,16 @@ export function ProfilePanel({
               )
             }}
           />
-          <PanelTile
-            data-testid="profile-mention"
-            icon={<Typography component="span">@</Typography>}
-            label={t('profile.mention')}
-            onClick={() => {
-              onMention({ userId, name })
-            }}
-          />
+          {isDirect ? null : (
+            <PanelTile
+              data-testid="profile-mention"
+              icon={<Typography component="span">@</Typography>}
+              label={t('profile.mention')}
+              onClick={() => {
+                onMention({ userId, name })
+              }}
+            />
+          )}
           {email ? (
             <PanelTile
               data-testid="profile-email"

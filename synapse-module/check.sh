@@ -123,7 +123,7 @@ expect 'encrypted' "$(room "$alice" "{\"initial_state\":$encrypted}")" none
 expect 'already invited' "$(room "$alice" '{"invite":["@twake-assistant:localtest"]}')" invite
 dm=$(room "$alice" '{"is_direct":true,"invite":["@bob:localtest"]}')
 if api "$admin" GET "/_synapse/admin/v1/rooms/$dm/state" | jq -e '[.state[] | select(.type=="m.room.encryption")] | length == 0' >/dev/null; then
-  echo '✓ a direct conversation is in the clear unless asked (D196)'
+  echo '✓ a direct conversation is in the clear unless asked (D203)'
 else
   echo '✗ a direct conversation was encrypted'; exit 1
 fi

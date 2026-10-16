@@ -56,3 +56,6 @@ export function offersCommandsOf(
 ): boolean {
   return botUserId === creatorId || ownsBot(ownUserId, botUserId, myBotUserId)
 }
+
+/** What the user asks the assistant to do with a message (D201). */
+export type AssistantTask = 'email' | 'task' | 'meeting'

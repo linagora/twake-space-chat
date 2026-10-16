@@ -1,7 +1,7 @@
 // The pen of the info of a room (D104): its picture, name and description,
 // changed in one dialog by who may, absent for the others. A direct message
 // keeps the name of the other person: its pen turns its encryption on only,
-// for good (D196), and it is never left either (D109).
+// for good (D203), and it is never left either (D109).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -54,7 +54,7 @@ test('the owner of a room changes its picture, name and description from its inf
   await screen.getByTestId('info-edit').click()
   const dialog = screen.getByTestId('edit-room')
   await expect(screen.getByTestId('edit-room-name')).toHaveValue(name)
-  // Its encryption too, off until turned on (D196)
+  // Its encryption too, off until turned on (D203)
   await expect(screen.getByTestId('edit-room-encrypted')).not.toBeChecked()
   await screen.getByTestId('edit-room-name').fill(renamed)
   await screen.getByTestId('edit-room-topic').fill('Where we plan')

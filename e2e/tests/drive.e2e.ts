@@ -4,7 +4,13 @@ import { expect } from 'e2e'
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, signIn } from './flows'
 import { bobReadsLastContent, createRoom } from './rooms'
-import { INTENT, PICKER, routeTwakeServices } from './twakeServices'
+import {
+  DRIVE,
+  INTENT,
+  LINK_PICKER,
+  PICKER,
+  routeTwakeServices
+} from './twakeServices'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
@@ -36,6 +42,29 @@ test('a user adds a file from Twake Drive, signing in to the Twake SSO on the wa
     })
     .toBe('report.txt')
   expect((await bobReadsLastContent(roomId)).msgtype).toBe('m.file')
+})
+
+test('a user sends the public link of a file of Twake Drive instead of the file', async fixtures => {
+  const { browser, screen } = fixtures
+  await routeTwakeServices(browser, LINK_PICKER)
+
+  const name = `Drive link ${String(Date.now())}`
+  const roomId = await createRoom(name, 'Where are the plans?')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  // « Send a link » in Drive, beside « Attach » (D200): no file goes up
+  await screen.getByTestId('composer-attach').click()
+  await screen.getByTestId('composer-drive').click()
+  await expect
+    .poll(async () => (await bobReadsLastContent(roomId)).body, {
+      timeout: 30_000
+    })
+    .toBe(`[plans.pdf](${DRIVE}/public?sharecode=plans)`)
+  expect((await bobReadsLastContent(roomId)).msgtype).toBe('m.text')
+  await expect(
+    screen.getByRole('link', { name: 'plans.pdf' }).last()
+  ).toBeVisible({ timeout: 30_000 })
 })
 
 test('inside Twake Space, Drive signs in through a popup and the frame stays', async fixtures => {

@@ -409,7 +409,7 @@ is removed at sign-out. A 429 at sign-in tells the user how long to wait.
 ## D17. What a new room is: as Element (decided by Clément, 2026-10-06)
 
 - **Direct messages** are encrypted (`trusted_private_chat`, `m.room.encryption`
-  at creation) and written to `m.direct`, as every client does. Since D196,
+  at creation) and written to `m.direct`, as every client does. Since D203,
   in the clear unless asked.
 - **Channels are in the clear** (changed by Clément, 2026-10-06): what Meet
   does in a call, and a history readable by late joiners. A channel created
@@ -2209,7 +2209,7 @@ soon as it is chosen), the name and the description, saved together by
 « Save », or left by « Cancel ». The same for a room, a channel or a space.
 The fields no longer sit under the tabs of the info, where no one found them;
 « Leave » stays there. A space of Twake Space keeps the name Space gives it:
-its bridge may write it again. Since D196 it also turns encryption on, and a
+its bridge may write it again. Since D203 it also turns encryption on, and a
 direct conversation in the clear gets a pen for that alone.
 
 ## D105. The chat of a call in a channel is a thread of the channel (decided by Clément, 2026-10-08)
@@ -2831,7 +2831,7 @@ stays: it turns the listener off for every member.
 
 ## D140. A direct conversation is always encrypted; the assistant reads a room in the clear on its own, an encrypted one on request only (decided by Clément, 2026-10-09; completes D113, D132)
 
-Its first point is reversed by D196: a direct conversation is in the clear
+Its first point is reversed by D203: a direct conversation is in the clear
 unless asked.
 
 - **Direct conversations are encrypted, whatever the client.** The Synapse
@@ -3899,8 +3899,74 @@ drops what it points to in the room left (`?thread=`, `?user=`,
 (`EmbedCall`) is left to the pages that show no room. The toggle of the
 call thread keeps to the start of its row there: the side pane button
 floats at its end (D135).
+## D197. A direct message: the video call in its header, no « Message » nor « Mention » in the profile (asked by Clément, 2026-10-16; updates D188)
 
-## D196. Encryption is a choice, at creation and later; a direct conversation starts in the clear (asked by Clément, 2026-10-16; reverses the first point of D140, updates D17, D104, D187)
+« Sur un DM il faut que le bouton d'appel vidéo soit à gauche de la loupe ;
+retire le bouton Mentionner et Envoyer un message quand on est dans un
+DM ». Outside Twake Space, the header of a direct message starts the
+call with its own button, left of the search; a channel still starts it
+from its « … » menu, the button there only joins a call going on. The
+profile of the other person, in that direct message, has no « Message »
+nor « Mention » tile: the room already writes to them. The members list
+keeps a long Matrix id within its column, ending in « … », under the
+name, beside the role (`ds/FitWidth`).
+
+## D202. The sub-spaces of a space a member may join show under it before they are joined (asked by Clément, 2026-10-16; updates D2b)
+
+« Il devrait voir les subspace public dans les space dans lesquels il est
+invité ». A member of a space saw only the sub-spaces they had joined or
+been invited to.
+
+- The room list reads the hierarchy of each space of the user
+  (`fetchSpaceChildren`, kept a minute) and shows, under the space, the
+  sub-spaces the user may join without an invitation and has not joined:
+  public ones (`public`) and those open to the members of the space
+  (`restricted`, what « Add subspace » makes without « Public », D17).
+  « Join · N members »: a press joins and opens it.
+- A sub-space on invitation or on request (`invite`, `knock`) stays hidden
+  until the user is in it; a channel not joined still shows in the
+  channels of the info of its space only.
+- Shown in the views « All » and « Spaces », and by a search on its name.
+
+## D201. The assistant beside a message, blue, with what it can do (asked by Clément, 2026-10-16; updates D74, D183)
+
+« À la place de l'icône partager, l'icône de l'assistant, en bleu ; un clic
+ouvre un menu comme celui du message, avec ce que peut faire l'assistant :
+envoyer un mail, créer une tâche, créer une réunion ». On hover, a message
+shows the assistant in the primary colour in place of forward, whenever
+« Ask my assistant » is offered (D74, never inside Twake Space, D164);
+otherwise forward stays. Its menu: « Ask my assistant », « Send an e-mail »,
+« Create a task », « Create a meeting ». Each sends the one message of D74
+to the assistant room, the request of the user on its first line
+(`AssistantTask`), the message still quoted as data under it. Forward
+stays in the « … » menu.
+
+## D200. A file of Twake Drive as an attachment or as its link (asked by Clément, 2026-10-16; reverses part of D36)
+
+« Quand on veut pick un fichier depuis Twake Drive sur Twake Chat il faut
+avoir le choix d'envoyer soit en pièce jointe soit en lien ». The picker of
+Drive now shows two buttons: « Attach » (as in D36: downloaded, sent as
+attachments, encrypted in an encrypted room) and « Send a link », which
+creates a permanent public sharing link of Drive (read only) for each file
+or folder picked. The links go out at once as one message, one Markdown link
+per line, in the room or the thread, answering the message being answered.
+Whoever has the link reads the file without Drive nor Matrix, even from an
+encrypted room: the user chooses it in Drive.
+
+## D199. The search of the room list finds the public directory too (asked by Clément, 2026-10-16; completes D42 and D147)
+
+A public space was not found by a user of the same server who typed its
+name in the search of the room list: only Spotchat (Ctrl+K) asked the
+directory.
+
+- Two letters typed in the search of the room list also ask the public
+  directory of the homeserver (`publicRooms`, the homeserver alone, as
+  D42). The spaces and channels not joined yet show in a section
+  « Channels you can join », under the contacts.
+- A press joins and opens it; one on approval (knock) sends the request and
+  says so. A failed join says so.
+
+## D203. Encryption is a choice, at creation and later; a direct conversation starts in the clear (asked by Clément, 2026-10-16; reverses the first point of D140, updates D17, D104, D187)
 
 - **At creation**: a group keeps its « End-to-end encryption » switch, off by
   default (D187). A direct conversation opens at a click on a person, with no
@@ -3921,4 +3987,3 @@ floats at its end (D135).
   the other person first (D132), as in an encrypted one. The Scribe follows
   the encryption, not the kind: hidden in an encrypted direct conversation
   only, as before.
-

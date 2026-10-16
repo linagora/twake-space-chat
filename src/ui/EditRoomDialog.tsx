@@ -22,7 +22,7 @@ import { useMediaUrl } from './useMediaUrl'
 
 /**
  * The picture, name and description of a room, changed and saved at once
- * (D104), and its encryption, turned on for good (D196). A direct
+ * (D104), and its encryption, turned on for good (D203). A direct
  * conversation keeps the name and picture of the other person: only its
  * encryption.
  */

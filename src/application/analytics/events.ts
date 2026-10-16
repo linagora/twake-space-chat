@@ -1,4 +1,5 @@
 import { type AttachmentKind } from '@/domain/attachment'
+import { type AssistantTask } from '@/domain/bot'
 import { type CallMediaKind } from '@/domain/call'
 import { type InvitationMedium } from '@/domain/contact'
 import { type NotificationLevel } from '@/domain/notifications'
@@ -99,6 +100,8 @@ export type UiActionEvent =
       name: 'drive_files_picked'
       roomId: string
       count: number
+      /** Sent as attachments, or as public links of Drive (D200). */
+      as: 'attachment' | 'link'
       input: InputMethod
     }
   | {
@@ -464,7 +467,13 @@ export type AnalyticsEvent =
       input: InputMethod
     }
   | { name: 'message_forward_failed'; roomId: string; errorCode: string }
-  | { name: 'message_asked_assistant'; roomId: string; input: InputMethod }
+  | {
+      name: 'message_asked_assistant'
+      roomId: string
+      input: InputMethod
+      /** Absent for a plain « Ask my assistant ». */
+      task?: AssistantTask
+    }
   | { name: 'message_ask_assistant_failed'; roomId: string; errorCode: string }
   | {
       name: 'message_pinned'

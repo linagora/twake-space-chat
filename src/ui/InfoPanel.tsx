@@ -167,7 +167,7 @@ export function InfoPanel({
   // The owner of the room invites their assistant (D27); once in, no entry.
   // Never in an encrypted channel: there it reads one message on request
   // (D74); an encrypted direct conversation invites it from its header (D128)
-  // A direct conversation, even in the clear, asks the other person (D196)
+  // A direct conversation, even in the clear, asks the other person (D203)
   const canInviteAssistant =
     myBot !== null &&
     listedRoom !== undefined &&
@@ -237,7 +237,7 @@ export function InfoPanel({
         <>
           {/* Who may change the room finds it at once, not under its tabs */}
           {/* A direct message keeps the name and picture of the other
-              person: only its encryption, while off (D196) */}
+              person: only its encryption, while off (D203) */}
           {permissions?.canEditSettings &&
           view?.info &&
           (!isDirect ||

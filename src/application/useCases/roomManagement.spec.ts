@@ -405,7 +405,7 @@ describe('setChannelPublicPage', () => {
 })
 
 describe('encryptRoom', () => {
-  it('turns the encryption of a room on (D196)', async () => {
+  it('turns the encryption of a room on (D203)', async () => {
     const deps = setup()
 
     await makeEncryptRoom(deps)('!r', 'pointer')
