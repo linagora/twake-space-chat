@@ -37,6 +37,7 @@ import {
   type MemberRole,
   type RoomMemberDetail
 } from '@/domain/roomManagement'
+import { FitWidth } from '@/ds/FitWidth/FitWidth'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { Stack } from '@/ds/Stack/Stack'
 import { MoreVert } from '@/ds/icons'
@@ -78,19 +79,21 @@ function MemberName({ member }: { member: RoomMemberDetail }): ReactElement {
       primary={member.name}
       secondary={member.userId}
       slotProps={{
-        primary: { variant: 'body1', noWrap: true },
-        secondary: { noWrap: true }
+        primary: { variant: 'body1', color: 'text.primary', noWrap: true },
+        secondary: { variant: 'body2', color: 'text.secondary', noWrap: true }
       }}
     />
   )
   return email ? (
-    <ContactPopover name={member.name} email={email}>
-      <ContactPopover.Actions>
-        <ContactPopover.EmailAction url={`mailto:${email}`} />
-        <ContactPopover.ChatAction url={userPermalink(member.userId)} />
-      </ContactPopover.Actions>
-      {text}
-    </ContactPopover>
+    <FitWidth>
+      <ContactPopover name={member.name} email={email}>
+        <ContactPopover.Actions>
+          <ContactPopover.EmailAction url={`mailto:${email}`} />
+          <ContactPopover.ChatAction url={userPermalink(member.userId)} />
+        </ContactPopover.Actions>
+        {text}
+      </ContactPopover>
+    </FitWidth>
   ) : (
     text
   )
@@ -245,7 +248,7 @@ export function RoomMembers({
               {member.role === 'member' &&
               !member.isInvited &&
               !member.isReadOnly ? null : (
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="caption" color="text.secondary" noWrap>
                   {member.isInvited
                     ? t('members.invited')
                     : member.isReadOnly
