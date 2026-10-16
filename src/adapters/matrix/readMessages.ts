@@ -16,7 +16,11 @@ import { isRecord } from '@/domain/json'
 import { parseGeoUri, type Location } from '@/domain/location'
 import { type Message, type Reaction, type RoomInfo } from '@/domain/message'
 import { type NotificationLevel } from '@/domain/notifications'
-import { toPreviewText, type RoomPreview } from '@/domain/roomPreview'
+import {
+  toPreviewText,
+  type RoomPreview,
+  type RoomReaction
+} from '@/domain/roomPreview'
 import { stripBidi } from '@/domain/text'
 import { type ThreadSummary } from '@/domain/thread'
 import { type ThreadPref } from '@/domain/threadFollow'
@@ -340,6 +344,41 @@ export function findLastMessage(
     .findLast(
       event => isListedMessage(event) && !isIgnored(event.getSender() ?? '')
     )
+}
+
+/**
+ * The last reaction of someone else to a message of the user, sent after
+ * `after` (the last message of the room): the list shows it in its place.
+ */
+export function findLastReactionToMe(
+  room: Room,
+  userId: string,
+  after: MatrixEvent | undefined,
+  isIgnored: (userId: string) => boolean = () => false
+): RoomReaction | null {
+  const events = room.getLiveTimeline().getEvents()
+  const from = after ? events.indexOf(after) : -1
+  // ponytail: the live timeline only; an encrypted reaction not decrypted
+  // yet is skipped until it is
+  const reaction = events.slice(from + 1).findLast(event => {
+    const sender = event.getSender() ?? ''
+    const targetId = event.getRelation()?.event_id
+    return (
+      event.getType() === 'm.reaction' &&
+      !event.isRedacted() &&
+      sender !== userId &&
+      !isIgnored(sender) &&
+      targetId !== undefined &&
+      room.findEventById(targetId)?.getSender() === userId
+    )
+  })
+  return reaction
+    ? {
+        key: reaction.getRelation()?.key ?? '',
+        senderName: displayNameOf(room, reaction.getSender() ?? ''),
+        sentAt: reaction.getTs()
+      }
+    : null
 }
 
 /** Events older than the timeline still wait on the server. */

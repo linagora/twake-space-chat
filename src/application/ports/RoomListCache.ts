@@ -1,7 +1,7 @@
 import { type NotificationLevel } from '@/domain/notifications'
 import { type RoomTag, type UnreadCount } from '@/domain/readState'
 import { type Room } from '@/domain/room'
-import { type RoomPreview } from '@/domain/roomPreview'
+import { type RoomPreview, type RoomReaction } from '@/domain/roomPreview'
 
 export interface RoomListEntry {
   room: Room
@@ -9,6 +9,10 @@ export interface RoomListEntry {
   lastActivityAt: number
   /** The line under the name of the room; null when none is held. */
   lastMessage: RoomPreview | null
+  /** A reaction to a message of the user, newer than `lastMessage`. */
+  lastReaction?: RoomReaction | null
+  /** The others typing in the room now; never kept across reloads. */
+  typingNames?: readonly string[]
   /** Muted (`mentions`, `none`): the list shows it beside the name. */
   notificationLevel: NotificationLevel
   /** Favourite or low priority; absent in a list kept by an older version. */

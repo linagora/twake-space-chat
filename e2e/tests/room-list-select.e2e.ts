@@ -38,6 +38,10 @@ test('two rooms are selected, marked as read, then one is left', async fixtures 
   )
   await expect(rowOf(first)).toHaveAttribute('aria-checked', 'true')
   await expect(rowOf(second)).toHaveAttribute('aria-checked', 'true')
+  // A square at the end of the row, after the name (Figma « Unselect »)
+  const check = await rowOf(first).getByTestId('room-row-check').boundingBox()
+  const title = await rowOf(first).getByTestId('room-name').boundingBox()
+  expect(check && title && check.x > title.x + title.width).toBe(true)
   // The mode with its checkboxes and bar holds AA too
   await expectNoAxeViolations(fixtures.browser)
 

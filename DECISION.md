@@ -4365,3 +4365,30 @@ Element Web does, with a key kept beside the session.
   served by the Matrix Authentication Service, for the lifetime of tokens
   (short access tokens, refresh, real revocation). The crypto store key does
   not depend on it.
+
+## D219. The rows of the room list follow « Message list » of Library Twake (asked by Clément, 2026-10-16)
+
+`RoomRow` was compared with « Message list » (page « ❖ Chat / Chat message »
+of Library Twake, D196), variant by variant; Clément asked to close the gaps:
+
+- **Typing**: the others typing in the room take the place of its last
+  message, as the header says it (« bob is typing… »), before a draft.
+  `RoomListItem.typingNames`, read from the members with the list; never kept
+  across reloads.
+- **Reaction**: a reaction of someone else to a message of the user, newer
+  than the last message of the room, takes its place: « Reacted 👍 to your
+  message », with its author in a room of several people
+  (`findLastReactionToMe`, `RoomListItem.lastReaction`); a reaction still
+  encrypted is skipped until it is decrypted. It neither moves the
+  room in the list nor changes its time, and the Activity tab keeps quoting
+  the last message.
+- **Media**: a picture or a video as last message has its icon before the
+  text.
+- **Selection**: the checkbox of a row is a square at its end, no longer a
+  circle before the avatar; the chevron and the « + » of a space give it
+  their place while the list is being tidied.
+- **Unread**: « @ » comes before the count.
+
+Kept apart: the sizes of the avatar and the row (D190, Clément), the
+« Photo » wording, the badge of the kind on the avatar, the encrypted mark and
+`verified_user`.

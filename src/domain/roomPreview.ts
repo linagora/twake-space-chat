@@ -28,6 +28,17 @@ export interface RoomPreview {
   tick: 'sent' | 'read' | null
 }
 
+/**
+ * Someone reacted to a message of the user after the last message of the
+ * room: the list says so in place of that message (Figma « Reaction »).
+ */
+export interface RoomReaction {
+  key: string
+  senderName: string
+  /** Epoch milliseconds. */
+  sentAt: number
+}
+
 /** Longer than two lines of the list: the rest is never shown. */
 const PREVIEW_MAX_LENGTH = 200
 

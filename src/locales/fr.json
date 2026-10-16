@@ -61,7 +61,8 @@
       "image": "Image",
       "video": "Vidéo",
       "audio": "Audio",
-      "file": "Fichier"
+      "file": "Fichier",
+      "reaction": "A réagi %{key} à votre message"
     },
     "backToSpace": "Retour à Twake Space",
     "settings": "Paramètres",
