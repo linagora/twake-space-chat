@@ -327,6 +327,11 @@
       "on": "GIFs show in this channel.",
       "off": "GIFs are turned off in this channel: Twake Chat neither sends nor shows them."
     },
+    "scribe": {
+      "title": "Writing help (Scribe)",
+      "on": "A draft that a member rewrites with Scribe leaves the end-to-end encryption and goes to the AI of the organisation's workplace, one text at a time.",
+      "off": "Drafts stay under the end-to-end encryption: Scribe is off here."
+    },
     "publicPage": {
       "title": "Public web page",
       "on": "Anyone on the web can read the messages of this channel, and search engines can index them.",
@@ -928,6 +933,8 @@
     "label": "Scribe",
     "options": "Scribe options",
     "failed": "Twake Assistant could not rewrite the message. Try again.",
+    "outside": "Sent outside the encryption to {host}",
+    "outsideUnknown": "Sent outside the encryption",
     "option": {
       "correct-grammar": "Correct",
       "improve": "Improve",

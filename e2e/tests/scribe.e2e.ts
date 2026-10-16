@@ -2,8 +2,14 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, signIn } from './flows'
-import { aliceMarksDirectWithBob, createRoom } from './rooms'
+import { openRoom, showRoomInfo, signIn } from './flows'
+import {
+  aliceMarksDirectWithBob,
+  createEncryptedChannel,
+  createRoom,
+  readRoomState,
+  registerStranger
+} from './rooms'
 import { routeTwakeServices } from './twakeServices'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
@@ -61,4 +67,45 @@ test('no Scribe in a private encrypted conversation', async fixtures => {
   await screen.getByTestId('composer-formatting-toggle').click()
   await expect(screen.getByTestId('composer-formatting')).toBeVisible()
   await expect(screen.getByTestId('scribe-toggle')).toHaveCount(0)
+})
+
+test('no Scribe in an encrypted channel until its owner turns it on', async fixtures => {
+  const { screen, browser } = fixtures
+  await routeTwakeServices(browser)
+  const name = `Scribe channel ${String(Date.now())}`
+  const carol = await registerStranger()
+  const roomId = await createEncryptedChannel(name, {
+    userId: carol.strangerId,
+    token: carol.stranger
+  })
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  // Off: the draft stays under the encryption
+  await screen.getByTestId('composer-input').fill('helo')
+  await screen.getByTestId('composer-formatting-toggle').click()
+  await expect(screen.getByTestId('composer-formatting')).toBeVisible()
+  await expect(screen.getByTestId('scribe-toggle')).toHaveCount(0)
+
+  // The owner turns it on in the info of the channel
+  await showRoomInfo(fixtures)
+  const scribe = screen.getByTestId('channel-scribe')
+  await expect(scribe).not.toBeChecked()
+  await scribe.click()
+  await expect(scribe).toBeChecked()
+  await expect
+    .poll(() => readRoomState(roomId, 'app.twake.chat.scribe', ''))
+    .toEqual({ enabled: true })
+  await expect(screen.getByTestId('info-panel')).toContainText(
+    'leaves the end-to-end encryption'
+  )
+  await expectNoAxeViolations(browser)
+  await screen.getByTestId('info-back').click()
+
+  // On: the chip is there, and the options say where the text goes
+  await screen.getByTestId('composer-input').fill('helo')
+  await screen.getByTestId('scribe-toggle').click()
+  await expect(screen.getByTestId('scribe')).toContainText(
+    'Sent outside the encryption to'
+  )
 })

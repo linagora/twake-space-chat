@@ -327,6 +327,11 @@
       "on": "GIF được hiển thị trong kênh này.",
       "off": "GIF đã bị tắt trong kênh này: Twake Chat không gửi và không hiển thị chúng."
     },
+    "scribe": {
+      "title": "Trợ giúp viết (Scribe)",
+      "on": "Bản nháp mà một thành viên viết lại bằng Scribe sẽ rời khỏi mã hóa đầu cuối và gửi tới AI của workplace của tổ chức, mỗi lần một văn bản.",
+      "off": "Bản nháp vẫn được mã hóa đầu cuối: Scribe đang tắt ở đây."
+    },
     "publicPage": {
       "title": "Trang web công khai",
       "on": "Bất kỳ ai trên web đều có thể đọc tin nhắn của kênh này, và các công cụ tìm kiếm có thể lập chỉ mục chúng.",
@@ -928,6 +933,8 @@
     "label": "Scribe",
     "options": "Tùy chọn Scribe",
     "failed": "Twake Assistant không thể viết lại tin nhắn. Hãy thử lại.",
+    "outside": "Gửi ra ngoài mã hóa tới {host}",
+    "outsideUnknown": "Gửi ra ngoài mã hóa",
     "option": {
       "correct-grammar": "Sửa lỗi",
       "improve": "Cải thiện",

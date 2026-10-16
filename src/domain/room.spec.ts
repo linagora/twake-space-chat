@@ -5,6 +5,7 @@ import {
   canPost,
   computeRoomKind,
   hasGifsOff,
+  offersScribe,
   type Room
 } from './room'
 
@@ -79,5 +80,19 @@ describe('hasGifsOff', () => {
     expect(hasGifsOff(makeRoom())).toBe(false)
     expect(hasGifsOff(makeRoom({ gifsOff: true }))).toBe(true)
     expect(hasGifsOff(makeRoom({ gifsOff: true, kind: 'direct' }))).toBe(false)
+  })
+
+  it('offers the Scribe in a clear room, in an encrypted one only if its owner turned it on, never in a direct one (D215)', () => {
+    expect(offersScribe(makeRoom())).toBe(true)
+    expect(offersScribe(makeRoom({ kind: 'direct' }))).toBe(true)
+    expect(offersScribe(makeRoom({ isEncrypted: true }))).toBe(false)
+    expect(offersScribe(makeRoom({ isEncrypted: true, scribeOn: true }))).toBe(
+      true
+    )
+    expect(
+      offersScribe(
+        makeRoom({ isEncrypted: true, scribeOn: true, kind: 'direct' })
+      )
+    ).toBe(false)
   })
 })

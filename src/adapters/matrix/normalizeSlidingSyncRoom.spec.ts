@@ -209,6 +209,31 @@ describe('normalizeSlidingSyncRoom', () => {
     expect(on.room.gifsOff).toBeUndefined()
   })
 
+  it('knows a room whose owner turned the Scribe on, until they turn it off (D215)', () => {
+    const on = normalizeSlidingSyncRoom(
+      ROOM_ID,
+      makeRoomData({
+        required_state: [
+          makeStateEvent('app.twake.chat.scribe', { enabled: true })
+        ]
+      })
+    )
+    const kept = normalizeSlidingSyncRoom(ROOM_ID, { name: 'Calm' }, on)
+    const off = normalizeSlidingSyncRoom(
+      ROOM_ID,
+      {
+        required_state: [
+          makeStateEvent('app.twake.chat.scribe', { enabled: false })
+        ]
+      },
+      kept
+    )
+
+    expect(on.room.scribeOn).toBe(true)
+    expect(kept.room.scribeOn).toBe(true)
+    expect(off.room.scribeOn).toBeUndefined()
+  })
+
   it('maps a direct room and a space', () => {
     const direct = normalizeSlidingSyncRoom(
       ROOM_ID,

@@ -278,6 +278,24 @@ export function makeSetChannelGifs({
     )
 }
 
+export type SetChannelScribe = SetChannelGifs
+
+/** The switch of the Scribe of an encrypted channel, for its owner (D215). */
+export function makeSetChannelScribe({
+  roomManagement,
+  analytics
+}: Deps): SetChannelScribe {
+  return (roomId, enabled, input) =>
+    tracked(
+      analytics,
+      enabled
+        ? { name: 'channel_scribe_enabled', roomId, input }
+        : { name: 'channel_scribe_disabled', roomId, input },
+      () => roomManagement.saveRoomScribe(roomId, enabled),
+      errorCode => ({ name: 'channel_scribe_toggle_failed', roomId, errorCode })
+    )
+}
+
 export type EncryptRoom = (
   roomId: string,
   input: InputMethod

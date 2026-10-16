@@ -30,7 +30,16 @@ export class TwakeScribe implements Scribe {
     return this.#stack.signIn()
   }
 
-  async rewrite(prompt: ScribePrompt, text: string): Promise<string> {
+  host(): string | null {
+    return this.#stack.host()
+  }
+
+  // The room gates the call in the use case (D215); the AI sees only the text
+  async rewrite(
+    _roomId: string,
+    prompt: ScribePrompt,
+    text: string
+  ): Promise<string> {
     const sdk = await this.#stack.sdk()
     const completion = await sdk.fetchJSON<Completion>(
       '/ai/v1/chat/completions',
