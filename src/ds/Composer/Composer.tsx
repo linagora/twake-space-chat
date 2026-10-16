@@ -205,6 +205,9 @@ export function Composer({
   const roundButton = {
     width: 48,
     height: 48,
+    // Round, as the send button of the Feed: the theme rounds every button
+    // by 12 px with two classes, which `&&` outweighs
+    '&&': { borderRadius: '50%' },
     color: palette.common.white,
     backgroundColor: palette.primary.main,
     '&:hover': { backgroundColor: palette.primary.dark },
