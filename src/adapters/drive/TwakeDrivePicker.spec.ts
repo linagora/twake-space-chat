@@ -44,6 +44,7 @@ describe('TwakeDrivePicker', () => {
     await expect(
       picker.pick(document.createElement('div'), {
         attachLabel: 'Attach',
+        linkLabel: 'Send a link',
         theme: 'light',
         maxFileSize: 1,
         onReady: jest.fn(),
@@ -89,7 +90,16 @@ describe('TwakeDrivePicker.pick', () => {
         }
       | undefined
     // The last intent stays open, until the picker is stopped
-    const next = { isLeftOpen: false }
+    const next: { isLeftOpen: boolean; entries: unknown[] } = {
+      isLeftOpen: false,
+      entries: [
+        {
+          name: 'a.pdf',
+          mimeType: 'application/pdf',
+          downloadLink: 'https://alice.twake.app/files/downloads/x'
+        }
+      ]
+    }
     const stop = jest.fn()
     const create = jest
       .spyOn(intents.default.prototype, 'create')
@@ -98,13 +108,7 @@ describe('TwakeDrivePicker.pick', () => {
         const started = Object.assign(
           next.isLeftOpen
             ? new Promise(() => undefined)
-            : Promise.resolve([
-                {
-                  name: 'a.pdf',
-                  mimeType: 'application/pdf',
-                  downloadLink: 'https://alice.twake.app/files/downloads/x'
-                }
-              ]),
+            : Promise.resolve(next.entries),
           { stop }
         )
         return Object.assign(Promise.resolve(), {
@@ -117,16 +121,19 @@ describe('TwakeDrivePicker.pick', () => {
     try {
       const options = {
         attachLabel: 'Attach',
+        linkLabel: 'Send a link',
         theme: 'light' as const,
         maxFileSize: 1,
         onReady: jest.fn(),
         onCloseButton: jest.fn()
       }
-      const files = await picker.pick(document.createElement('div'), options)
+      const picked = await picker.pick(document.createElement('div'), options)
       await picker.pick(document.createElement('div'), options)
-      expect(files?.map(f => [f.name, f.type])).toEqual([
-        ['a.pdf', 'application/pdf']
-      ])
+      expect(
+        picked?.kind === 'files'
+          ? picked.files.map(f => [f.name, f.type])
+          : picked
+      ).toEqual([['a.pdf', 'application/pdf']])
       expect(
         calls.filter(c => c.url.endsWith('/auth/token_exchange'))
       ).toHaveLength(1)
@@ -134,7 +141,10 @@ describe('TwakeDrivePicker.pick', () => {
       expect(create).toHaveBeenCalledWith(
         'PICK',
         'io.cozy.files',
-        expect.objectContaining({ sharingLink: null, multiple: true }),
+        expect.objectContaining({
+          sharingLink: { label: 'Send a link' },
+          multiple: true
+        }),
         ['GET']
       )
       // The messages of the picker reach the dialog
@@ -158,6 +168,20 @@ describe('TwakeDrivePicker.pick', () => {
       picker.stop()
       expect(await early).toBe(null)
       expect(create).toHaveBeenCalledTimes(3)
+
+      // « Send a link » in Drive: its public links, nothing downloaded
+      next.isLeftOpen = false
+      next.entries = [
+        { name: 'Plans', mimeType: null, sharingLink: 'https://s/public/x' }
+      ]
+      const downloads = calls.length
+      expect(await picker.pick(document.createElement('div'), options)).toEqual(
+        {
+          kind: 'links',
+          links: [{ name: 'Plans', url: 'https://s/public/x' }]
+        }
+      )
+      expect(calls).toHaveLength(downloads)
     } finally {
       global.fetch = realFetch
       create.mockRestore()
