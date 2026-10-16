@@ -10,13 +10,13 @@ import { MatrixEncryption, RecoveryKeyHolder } from './MatrixEncryption'
 import { type MatrixMessageSender } from './MatrixMessageSender'
 import { type MatrixNotificationSettings } from './MatrixNotificationSettings'
 import { type MatrixRoomListReader } from './MatrixRoomListReader'
-import { quietLogger } from './quietLogger'
 import { ROOM_LIST } from './MatrixRoomListReader'
 import { MatrixRoomManagement } from './MatrixRoomManagement'
 import { type MatrixTimelines } from './MatrixTimelines'
 import { MatrixVerification } from './MatrixVerification'
 import { nameRoomsAfterPeople } from './botCommands'
 import { type MatrixCredentials } from './matrixLogin'
+import { quietLogger } from './quietLogger'
 
 /**
  * The state of every room the client asks for. `m.room.encryption` and the

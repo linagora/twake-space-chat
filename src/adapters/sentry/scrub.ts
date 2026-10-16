@@ -17,7 +17,7 @@ export function scrubBreadcrumb(crumb: Breadcrumb): Breadcrumb | null {
   if (!data) return crumb
   const scrubbed = { ...data }
   for (const key of ['url', 'from', 'to']) {
-    const value = scrubbed[key]
+    const value: unknown = scrubbed[key]
     if (typeof value === 'string') scrubbed[key] = scrubUrl(value)
   }
   return { ...crumb, data: scrubbed }

@@ -44,7 +44,7 @@ describe('scrubEvent', () => {
   it('scrubs the request URL', () => {
     expect(
       scrubEvent({ request: { url: 'https://a.test/!r:s?access_token=z' } })
-        .request?.url
+        .request.url
     ).toBe('https://a.test/[id]?access_token=[redacted]')
     expect(scrubEvent({})).toEqual({})
   })

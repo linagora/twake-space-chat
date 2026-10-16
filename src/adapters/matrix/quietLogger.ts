@@ -8,7 +8,11 @@ export const quietLogger: Logger = {
   trace: () => undefined,
   debug: () => undefined,
   info: () => undefined,
-  warn: (...msg) => console.warn(...msg),
-  error: (...msg) => console.error(...msg),
+  warn: (...msg: unknown[]) => {
+    console.warn(...msg)
+  },
+  error: (...msg: unknown[]) => {
+    console.error(...msg)
+  },
   getChild: () => quietLogger
 }
