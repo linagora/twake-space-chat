@@ -102,7 +102,7 @@ export interface Encryption {
    * Marks a device of another user verified without a verification flow,
    * on the word of a party trusted for it (ToM, for the assistant of the
    * user, D27): only if the master key the user publishes is `masterKey` and the key of the
-   * user signed the device (D209).
+   * user signed the device (D212).
    * A device already verified is left as it is.
    */
   saveTrustedDevice(
