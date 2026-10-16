@@ -3894,7 +3894,6 @@ drops what it points to in the room left (`?thread=`, `?user=`,
 (`EmbedCall`) is left to the pages that show no room. The toggle of the
 call thread keeps to the start of its row there: the side pane button
 floats at its end (D135).
-
 ## D197. A direct message: the video call in its header, no « Message » nor « Mention » in the profile (asked by Clément, 2026-10-16; updates D188)
 
 « Sur un DM il faut que le bouton d'appel vidéo soit à gauche de la loupe ;
@@ -3949,3 +3948,15 @@ per line, in the room or the thread, answering the message being answered.
 Whoever has the link reads the file without Drive nor Matrix, even from an
 encrypted room: the user chooses it in Drive.
 
+## D199. The search of the room list finds the public directory too (asked by Clément, 2026-10-16; completes D42 and D147)
+
+A public space was not found by a user of the same server who typed its
+name in the search of the room list: only Spotchat (Ctrl+K) asked the
+directory.
+
+- Two letters typed in the search of the room list also ask the public
+  directory of the homeserver (`publicRooms`, the homeserver alone, as
+  D42). The spaces and channels not joined yet show in a section
+  « Channels you can join », under the contacts.
+- A press joins and opens it; one on approval (knock) sends the request and
+  says so. A failed join says so.

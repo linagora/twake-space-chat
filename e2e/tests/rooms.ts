@@ -122,13 +122,17 @@ export async function createRoomAlone(
  * A channel of bob in the public directory of the homeserver, that alice
  * has not joined: Spotchat offers it (D42).
  */
-export async function createPublicRoom(name: string): Promise<string> {
+export async function createPublicRoom(
+  name: string,
+  { isSpace = false }: { isSpace?: boolean } = {}
+): Promise<string> {
   const bob = await login('bob')
   return (
     await call('POST', '/_matrix/client/v3/createRoom', bob, {
       name,
       preset: 'public_chat',
-      visibility: 'public'
+      visibility: 'public',
+      ...(isSpace ? { creation_content: { type: 'm.space' } } : {})
     })
   ).room_id as string
 }
