@@ -14,6 +14,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { isEmbedded } from '@/app/embedSignIn'
+import { type AssistantTask } from '@/domain/bot'
 import { findLocalCommand } from '@/domain/botCommand'
 import { type Mention } from '@/domain/mention'
 import { isEditable, isSelectable, type Message } from '@/domain/message'
@@ -51,7 +52,7 @@ export interface MessageActions {
   /** Under « More actions ». */
   onForward?: () => void
   /** Absent without an assistant, and in its own room (D74). */
-  onAskAssistant?: () => void
+  onAskAssistant?: (task?: AssistantTask) => void
   onReport?: () => void
   /** Only for a corrected message: its earlier versions. */
   onShowVersions?: () => void
@@ -259,7 +260,7 @@ export function useMessageActions(
         onAskAssistant:
           !askAssistant || message.undecryptable || message.notice
             ? undefined
-            : () => {
+            : (task?: AssistantTask) => {
                 void askAssistant(
                   roomId,
                   {
@@ -270,7 +271,8 @@ export function useMessageActions(
                         ? (message.attachment?.name ?? '')
                         : message.text
                   },
-                  'pointer'
+                  'pointer',
+                  task
                 ).then(result => {
                   reportFailure(result)
                   if (!result.ok) return undefined

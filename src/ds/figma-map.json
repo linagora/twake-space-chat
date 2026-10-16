@@ -138,6 +138,10 @@
       "name": "🔷 Chip filters"
     }
   },
+  "FitWidth": {
+    "status": "no-figma",
+    "note": "Layout only: keeps a trigger within its column"
+  },
   "FlatDialog": {
     "status": "mapped",
     "figma": {
