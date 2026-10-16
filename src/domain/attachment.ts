@@ -60,6 +60,7 @@ export const MAX_PREVIEW_BYTES = 20 * 1024 * 1024
 /** An image or a video shown in the timeline, not as a file to download. */
 export function isPreviewable(attachment: Attachment): boolean {
   return (
+    !isSvg(attachment.mimeType) &&
     (attachment.kind === 'image' || attachment.kind === 'video') &&
     (attachment.size === null || attachment.size <= MAX_PREVIEW_BYTES)
   )
@@ -94,8 +95,52 @@ export function isGif(attachment: { mimeType: string }): boolean {
 }
 
 export function computeAttachmentKind(mimeType: string): AttachmentKind {
+  // A script can hide in an SVG: it shows as a file, never as an image
+  if (isSvg(mimeType)) return 'file'
   if (mimeType.startsWith('image/')) return 'image'
   if (mimeType.startsWith('video/')) return 'video'
   if (mimeType.startsWith('audio/')) return 'audio'
   return 'file'
+}
+
+function baseType(mimeType: string): string {
+  return mimeType.split(';')[0].trim().toLowerCase()
+}
+
+function isSvg(mimeType: string): boolean {
+  return baseType(mimeType) === 'image/svg+xml'
+}
+
+/** Types a browser plays or shows without running anything (as Element's list). */
+const BLOB_SAFE_TYPES = new Set([
+  'image/jpeg',
+  'image/gif',
+  'image/png',
+  'image/apng',
+  'image/webp',
+  'image/avif',
+  'image/bmp',
+  'video/mp4',
+  'video/webm',
+  'video/ogg',
+  'video/quicktime',
+  'audio/mp4',
+  'audio/webm',
+  'audio/aac',
+  'audio/mpeg',
+  'audio/ogg',
+  'audio/wav',
+  'audio/x-wav',
+  'audio/flac',
+  'audio/x-flac'
+])
+
+/**
+ * The type a blob of a file from the server or a sender takes: a blob URL is
+ * of our origin, so a type the sender picks (SVG, HTML) would run its scripts
+ * there. Anything outside the list is an opaque download.
+ */
+export function blobSafeMimeType(mimeType: string): string {
+  const base = baseType(mimeType)
+  return BLOB_SAFE_TYPES.has(base) ? base : 'application/octet-stream'
 }
