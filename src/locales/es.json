@@ -336,7 +336,8 @@
     "video": "Vídeo",
     "moreTile": "Más",
     "notifications": "Notificaciones",
-    "readMore": "Leer más"
+    "readMore": "Leer más",
+    "encryptedHelp": "Solo los miembros pueden leer los mensajes. Una vez activado, no se puede desactivar."
   },
   "security": {
     "banner": "Este dispositivo no está verificado: algunos mensajes no se pueden leer.",
@@ -409,7 +410,6 @@
     "groupName": "Nombre del grupo",
     "next": "Siguiente",
     "encrypted": "Cifrado de extremo a extremo",
-    "encryptedHelp": "Solo los miembros del grupo pueden leer los mensajes. Este ajuste no se puede cambiar después.",
     "publicGroup": "Grupo público",
     "publicGroupHelp": "Cualquier persona de este servidor puede encontrar el grupo y unirse.",
     "publicShort": "Público"

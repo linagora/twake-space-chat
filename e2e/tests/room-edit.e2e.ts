@@ -1,6 +1,7 @@
 // The pen of the info of a room (D104): its picture, name and description,
-// changed in one dialog by who may, absent for the others and in a direct
-// message, which is never left either (D109).
+// changed in one dialog by who may, absent for the others. A direct message
+// keeps the name of the other person: its pen turns its encryption on only,
+// for good (D203), and it is never left either (D109).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -10,7 +11,8 @@ import {
   aliceMarksDirectWithBob,
   bobRoomAliceJoined,
   createRoom,
-  createRoomAlone
+  createRoomAlone,
+  readRoomState
 } from './rooms'
 
 afterEach(async ({ browser }) => {
@@ -52,6 +54,8 @@ test('the owner of a room changes its picture, name and description from its inf
   await screen.getByTestId('info-edit').click()
   const dialog = screen.getByTestId('edit-room')
   await expect(screen.getByTestId('edit-room-name')).toHaveValue(name)
+  // Its encryption too, off until turned on (D203)
+  await expect(screen.getByTestId('edit-room-encrypted')).not.toBeChecked()
   await screen.getByTestId('edit-room-name').fill(renamed)
   await screen.getByTestId('edit-room-topic').fill('Where we plan')
   await screen.getByTestId('edit-room-avatar-input').setInputFiles(PHOTO)
@@ -82,17 +86,36 @@ test('a member without the right to change a room sees no pen in its info', asyn
   await expect(screen.getByTestId('info-edit')).toHaveCount(0)
 })
 
-test('a direct message has no pen and is left from its card', async fixtures => {
-  const { screen } = fixtures
+test('a direct message in the clear is encrypted from its pen, for good, and is left from its card', async fixtures => {
+  const { screen, browser } = fixtures
   const name = `Direct no leave ${String(Date.now())}`
-  await aliceMarksDirectWithBob(await createRoom(name, 'Hello Alice'))
+  const roomId = await createRoom(name, 'Hello Alice')
+  await aliceMarksDirectWithBob(roomId)
   await signIn(fixtures)
   await openRoom(fixtures, name)
   await showRoomInfo(fixtures)
 
-  await expect(screen.getByTestId('info-more')).toBeVisible()
-  await expect(screen.getByTestId('info-edit')).toHaveCount(0)
   await expect(screen.getByTestId('leave-room')).toHaveText('Leave chat')
+  await screen.getByTestId('info-edit').click()
+  // The name and picture stay those of the other person
+  await expect(screen.getByTestId('edit-room-name')).toHaveCount(0)
+  const encrypted = screen.getByTestId('edit-room-encrypted')
+  await expect(encrypted).not.toBeChecked()
+  await encrypted.check()
+  await expectNoAxeViolations(browser)
+  await screen.getByTestId('edit-room-save').click()
+  await expect(screen.getByTestId('edit-room')).toHaveCount(0, {
+    timeout: 30_000
+  })
+  await expect
+    .poll(() => readRoomState(roomId, 'm.room.encryption', ''), {
+      timeout: 30_000
+    })
+    .toMatchObject({ algorithm: 'm.megolm.v1.aes-sha2' })
+  // Nothing left to change: no pen once encrypted
+  await expect(screen.getByTestId('info-edit')).toHaveCount(0, {
+    timeout: 30_000
+  })
 
   // Nor among the rooms selected in the list
   await screen.getByRole('button', { name: `Options of ${name}` }).click()

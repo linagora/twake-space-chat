@@ -295,7 +295,7 @@ function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
                       {kind === 'group' ? (
                         <ToggleRow
                           label={t('create.encrypted')}
-                          help={t('create.encryptedHelp')}
+                          help={t('info.encryptedHelp')}
                           checked={isEncrypted}
                           disabled={isPublic}
                           data-testid="create-encrypted"

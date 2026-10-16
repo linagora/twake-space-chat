@@ -336,7 +336,8 @@
     "video": "Video",
     "moreTile": "Thêm",
     "notifications": "Thông báo",
-    "readMore": "Xem thêm"
+    "readMore": "Xem thêm",
+    "encryptedHelp": "Chỉ thành viên mới đọc được tin nhắn. Đã bật thì không thể tắt."
   },
   "security": {
     "banner": "Thiết bị này chưa được xác minh: một số tin nhắn không đọc được.",
@@ -409,7 +410,6 @@
     "groupName": "Tên nhóm",
     "next": "Tiếp",
     "encrypted": "Mã hóa đầu cuối",
-    "encryptedHelp": "Chỉ thành viên nhóm mới đọc được tin nhắn. Không thể thay đổi cài đặt này sau đó.",
     "publicGroup": "Nhóm công khai",
     "publicGroupHelp": "Bất kỳ ai trên máy chủ này đều có thể tìm thấy và tham gia nhóm.",
     "publicShort": "Công khai"

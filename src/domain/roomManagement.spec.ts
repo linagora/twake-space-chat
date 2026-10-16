@@ -44,6 +44,7 @@ describe('isRoomOwner', () => {
     readOnlyLevel: -1,
     defaultLevel: 0,
     canEditSettings: true,
+    canEncrypt: true,
     canAddChildren: true,
     ownPowerLevel: 100,
     isManagedBySpace: false,

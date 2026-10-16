@@ -289,6 +289,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `channel_gifs_enabled` | The owner of a channel turns its GIFs back on (D146) | `roomId`, `input` |
 | `channel_gifs_disabled` | The owner of a channel turns its GIFs off (D146) | `roomId`, `input` |
 | `channel_gifs_toggle_failed` | | `roomId`, `errorCode` |
+| `room_encryption_enabled` | A member turns the encryption of a group or a direct conversation on, for good (D203) | `roomId`, `input` |
+| `room_encryption_failed` | | `roomId`, `errorCode` |
 | `channel_public_page_enabled` | The owner of a channel turns its public web page on (D178) | `roomId`, `input` |
 | `channel_public_page_disabled` | The owner of a channel turns its public web page off (D178) | `roomId`, `input` |
 | `channel_public_page_toggle_failed` | | `roomId`, `errorCode` |

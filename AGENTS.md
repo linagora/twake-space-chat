@@ -18,7 +18,7 @@ hides the history for the user alone in the account data
 `app.twake.chat.deleted_chats`, and Block user, D186; DECISION.md D75, on the « Contact info » template, D188: header with back arrow, title and
 « Edit »; avatar, name, member count or last activity, tiles Message / Video / Search /
 More (notification levels, date, links, report; reverses D121; D162),
-description, « Edit » to change picture, name and description (D104; never for a direct message), share link with copy (never the alias of the bridge of Space, D162), Members / Media / Links / Files tabs, no Members in a direct message, D161; its card has the Matrix id, phone and e-mail with copy, « Leave chat » and « Block user », which reverses D109 on leaving). Light and dark
+description, « Edit » to change picture, name and description and to turn encryption on for good (D104, D203; a direct message, in the clear by default, gets the encryption switch alone), share link with copy (never the alias of the bridge of Space, D162), Members / Media / Links / Files tabs, no Members in a direct message, D161; its card has the Matrix id, phone and e-mail with copy, « Leave chat » and « Block user », which reverses D109 on leaving). Light and dark
 themes. Around them, Chat always draws its own frame, whatever
 `TWAKE_SPACE_URL` says (DECISION.md D29): the app bar (logo; help, Twake
 apps, account menu) and the bottom bar under the list (Contacts, Chat, Activity, Settings, with
