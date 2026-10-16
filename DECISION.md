@@ -3924,6 +3924,19 @@ been invited to.
   channels of the info of its space only.
 - Shown in the views « All » and « Spaces », and by a search on its name.
 
+## D201. The assistant beside a message, blue, with what it can do (asked by Clément, 2026-10-16; updates D74, D183)
+
+« À la place de l'icône partager, l'icône de l'assistant, en bleu ; un clic
+ouvre un menu comme celui du message, avec ce que peut faire l'assistant :
+envoyer un mail, créer une tâche, créer une réunion ». On hover, a message
+shows the assistant in the primary colour in place of forward, whenever
+« Ask my assistant » is offered (D74, never inside Twake Space, D164);
+otherwise forward stays. Its menu: « Ask my assistant », « Send an e-mail »,
+« Create a task », « Create a meeting ». Each sends the one message of D74
+to the assistant room, the request of the user on its first line
+(`AssistantTask`), the message still quoted as data under it. Forward
+stays in the « … » menu.
+
 ## D200. A file of Twake Drive as an attachment or as its link (asked by Clément, 2026-10-16; reverses part of D36)
 
 « Quand on veut pick un fichier depuis Twake Drive sur Twake Chat il faut
