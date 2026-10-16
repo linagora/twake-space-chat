@@ -270,13 +270,20 @@ test('the buttons of the message field keep the same distance to its edges', asy
     if (!composer || !send || !pill) throw new Error('no composer')
     return {
       radius: getComputedStyle(pill).borderTopLeftRadius,
+      // The round button of the Feed, not the 12 px corners of the buttons
+      round: getComputedStyle(send).borderTopLeftRadius,
       around: getComputedStyle(composer).paddingLeft,
       beforeSend: Math.round(
         send.getBoundingClientRect().left - pill.getBoundingClientRect().right
       )
     }
   })
-  expect(bar).toEqual({ radius: '24px', around: '16px', beforeSend: 8 })
+  expect(bar).toEqual({
+    radius: '24px',
+    round: '50%',
+    around: '16px',
+    beforeSend: 8
+  })
   // As tall as the send button next to it
   expect(oneLine.heights[0]).toBe(oneLine.heights[1])
 
