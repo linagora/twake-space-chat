@@ -4231,7 +4231,7 @@ tab, would run next to the worker, the session and the keys.
   as an inline image, in an album, in the viewer or in the Media tab;
   `isPreviewable` refuses it too.
 
-## Dxxx. A later member cannot downgrade a call, nor bring the suggestions into an encrypted room (asked by Clément, 2026-10-16; updates D102, D203)
+## D216. A later member cannot downgrade a call, nor bring the suggestions into an encrypted room (asked by Clément, 2026-10-16; updates D102, D203)
 
 Security audit of 2026-10-16 (low findings):
 
