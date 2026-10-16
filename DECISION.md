@@ -4164,8 +4164,14 @@ and adds every `https:` origin found in it, with its `wss:` counterpart, to
 `connect-src`. The well-known is as trusted as the homeserver (the operator
 controls both). Templated URLs (`{username}`) and `http:` are dropped. If the
 fetch fails the CSP stays closed and the log warns; it never falls back to
-`https: wss:`. `CSP_CONNECT_SRC`, when set, is used alone and nothing is
-fetched (LiveKit on a host the well-known does not list).
+`https: wss:`.
+
+### CSP_CONNECT_SRC adds to the well-known (asked by Clément, 2026-10-16)
+
+The LiveKit server of the calls is named by the token service, not by the
+well-known (in dev `livekit.prod.twake-b2b.lin-infra.net`). `CSP_CONNECT_SRC`
+now adds its origins to those of the well-known instead of replacing them, so
+the Helm values only name that host.
 
 ## D212. The assistant's device is trusted only when signed by the key ToM attests (asked by Clément, 2026-10-16; updates D98, D151; security audit finding 5)
 
