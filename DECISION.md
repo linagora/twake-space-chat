@@ -3905,4 +3905,5 @@ Every section of this file, `##` and `###`, carries in its title the date it
 was decided or found, and the date of each update, so that the decisions can
 be reviewed day by day (`grep` on a date, see the top of the file). The
 headings that had none got the day of the commit that wrote them
-(`git blame`): all on 2026-10-05.
+(`git blame`): all on 2026-10-05. `src/test/decisions.spec.ts` fails on a
+heading without a date.
