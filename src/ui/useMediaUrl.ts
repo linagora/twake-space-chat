@@ -26,7 +26,9 @@ export function useMediaUrl(
         : null
       return media
         ? URL.createObjectURL(
-            new Blob([new Uint8Array(media.data)], { type: blobSafeMimeType(media.mimeType) })
+            new Blob([new Uint8Array(media.data)], {
+              type: blobSafeMimeType(media.mimeType)
+            })
           )
         : null
     }

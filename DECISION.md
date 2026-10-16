@@ -4129,7 +4129,7 @@ Not done: « New contact » of the Create page (no address book to write
 to yet), the emoji button of « Group name », the preview « You created
 the group » in the room list.
 
-## Dxxx. Media shown only under a safe type; SVG is a file (asked by Clément, 2026-10-16)
+## D209. Media shown only under a safe type; SVG is a file (asked by Clément, 2026-10-16)
 
 Security audit of 2026-10-16, finding 4: a blob URL is of our origin and
 takes the MIME type the sender chose. An SVG with a script, opened in a

@@ -104,7 +104,7 @@ export function computeAttachmentKind(mimeType: string): AttachmentKind {
 }
 
 function baseType(mimeType: string): string {
-  return mimeType.split(';')[0].trim().toLowerCase()
+  return (mimeType.split(';')[0] ?? '').trim().toLowerCase()
 }
 
 function isSvg(mimeType: string): boolean {
