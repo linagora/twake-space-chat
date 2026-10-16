@@ -905,6 +905,7 @@
     "title": "Twake Drive",
     "open": "Ajouter depuis Twake Drive",
     "attach": "Joindre",
+    "link": "Envoyer le lien",
     "failed": "Twake Drive n’a pas pu s’ouvrir ou n’a donné aucun fichier. Réessayez."
   },
   "scribe": {

@@ -3894,3 +3894,16 @@ drops what it points to in the room left (`?thread=`, `?user=`,
 (`EmbedCall`) is left to the pages that show no room. The toggle of the
 call thread keeps to the start of its row there: the side pane button
 floats at its end (D135).
+
+## D200. A file of Twake Drive as an attachment or as its link (asked by Clément, 2026-10-16; reverses part of D36)
+
+« Quand on veut pick un fichier depuis Twake Drive sur Twake Chat il faut
+avoir le choix d'envoyer soit en pièce jointe soit en lien ». The picker of
+Drive now shows two buttons: « Attach » (as in D36: downloaded, sent as
+attachments, encrypted in an encrypted room) and « Send a link », which
+creates a permanent public sharing link of Drive (read only) for each file
+or folder picked. The links go out at once as one message, one Markdown link
+per line, in the room or the thread, answering the message being answered.
+Whoever has the link reads the file without Drive nor Matrix, even from an
+encrypted room: the user chooses it in Drive.
+

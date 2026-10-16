@@ -99,6 +99,8 @@ export type UiActionEvent =
       name: 'drive_files_picked'
       roomId: string
       count: number
+      /** Sent as attachments, or as public links of Drive (D200). */
+      as: 'attachment' | 'link'
       input: InputMethod
     }
   | {

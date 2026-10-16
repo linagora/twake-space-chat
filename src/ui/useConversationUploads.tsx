@@ -2,8 +2,11 @@ import { type ReactElement } from 'react'
 
 import { LinearProgress } from '@linagora/twake-mui'
 
+import { type DriveLink } from '@/application/ports/DrivePicker'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 
+import { useChatApp } from './chatAppContext'
+import { describeError } from './describeError'
 import { useGifsOff } from './RoomGifsSection'
 import { useAttachmentSender } from './useAttachmentSender'
 import { useDrivePicker } from './useDrivePicker'
@@ -45,6 +48,7 @@ export function useConversationUploads({
   dialogs: ReactElement
 } {
   const { t } = useI18n()
+  const { app } = useChatApp()
   const attachments = useAttachmentSender(
     roomId,
     threadId,
@@ -66,7 +70,27 @@ export function useConversationUploads({
     // After the send, which clears the problem shown
     if (allowed.length < files.length) report(t('info.gifs.off'))
   }
-  const drive = useDrivePicker(roomId, attach, isReady)
+  // The public links of Drive (D200): one message, a link per line
+  const sendLinks = (links: readonly DriveLink[]): void => {
+    const text = links
+      // A « ] » would end the label: the Markdown of the app has no escape
+      .map(link => `[${link.name.replace(/[[\]]/g, '')}](${link.url})`)
+      .join('\n')
+    onSending?.()
+    const sent = threadId
+      ? app.threads.replyInThread(roomId, threadId, text, { input: 'pointer' })
+      : app.messages.sendMessage(roomId, text, {
+          input: 'pointer',
+          replyToId: reply?.id ?? null
+        })
+    void sent.then(result => {
+      if (result.ok) reply?.clear()
+      else
+        report(t('chat.sendFailed', { reason: describeError(t, result.error) }))
+      return result
+    })
+  }
+  const drive = useDrivePicker(roomId, attach, sendLinks, isReady)
   // A file or a GIF going out: they share the progress bar
   const upload = attachments.isSending
     ? attachments
