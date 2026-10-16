@@ -1,4 +1,5 @@
 import { isRecord } from '@/domain/json'
+import { isServiceUrl } from '@/domain/serviceUrl'
 import { parseMatrixUserId } from '@/domain/roomManagement'
 import {
   type CommonSettings,
@@ -28,7 +29,8 @@ function readMeet(value: unknown): MeetService | null {
 }
 
 function toUrl(value: unknown): string | null {
-  if (typeof value !== 'string') return null
+  // The access token goes to these services: https only (D210)
+  if (typeof value !== 'string' || !isServiceUrl(value)) return null
   try {
     // Without trailing slash, so that paths are appended as they are
     return new URL(value).href.replace(/\/+$/, '')

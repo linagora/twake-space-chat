@@ -4137,24 +4137,22 @@ Not done: « New contact » of the Create page (no address book to write
 to yet), the emoji button of « Group name », the preview « You created
 the group » in the room list.
 
-## D210. Media shown only under a safe type; SVG is a file (asked by Clément, 2026-10-16)
+## D210. Tokens go only to https services; CSP connect-src never open by default (asked by Clément, 2026-10-16; updates D11, security audit of 2026-10-16, finding 6)
 
-Security audit of 2026-10-16, finding 4: a blob URL is of our origin and
-takes the MIME type the sender chose. An SVG with a script, opened in a
-tab, would run next to the worker, the session and the keys.
+The Matrix access token is sent to the ToM URL that the well-known of the
+homeserver gives, and `connect-src` fell back to `https: wss:` without
+`CSP_CONNECT_SRC`: a well-known pointing to another host would have received
+the token.
 
-- `blobSafeMimeType` (`domain/attachment.ts`) keeps a type only from an
-  allow-list of images, videos and sounds that run nothing (as Element's
-  `getBlobSafeMimeType`); anything else, SVG and HTML included, becomes
-  `application/octet-stream`. Parameters and case are ignored.
-- Every blob made from a file of the server or a sender goes through it:
-  the preview of a message, the media of the homeserver (`useMediaUrl`)
-  and the download (`downloadAttachment`, which keeps the file name).
-  Blobs of the user's own files (picture picked, voice recorded, staged
-  preview) keep their type: no one else chose it.
-- `image/svg+xml` is a `file` (`computeAttachmentKind`), so it never shows
-  as an inline image, in an album, in the viewer or in the Media tab;
-  `isPreviewable` refuses it too.
+- `isServiceUrl` (`src/domain/serviceUrl.ts`): `https:`, or `http:` on
+  `localhost` / `127.0.0.1` only (dev, e2e stack). Every URL of the
+  well-known (ToM, identity servers, LiveKit, Meet) and `ANALYTICS_URL`,
+  `TWAKE_PROXY_URL`, `TWAKE_DRIVE_URL`, `SSO_URL` must pass it, otherwise the
+  service is absent.
+- `docker/40-twake-env.sh`: without `CSP_CONNECT_SRC`, `connect-src` holds
+  only the homeserver, analytics, proxy, Sentry, Drive and SSO origins; ToM,
+  LiveKit and Meet are blocked and the log says so. A deployment sets
+  `CSP_CONNECT_SRC` to their origins.
 
 ## D209. The assistant's device is trusted only when signed by the key ToM attests (asked by Clément, 2026-10-16; updates D98, D151; security audit finding 5)
 
@@ -4176,3 +4174,34 @@ Otherwise the error is `device_unsigned` after the usual wait for the sync:
 
 ToM must keep signing the device it gives (`deviceId`) with the self-signing
 key of the bot, which `e2e/scripts/hermes-identity.mjs` already does.
+
+## D211. No link preview in an encrypted room (asked by Clément, security audit of 2026-10-16, finding 3; updates the hover preview of web links, 94f51a7)
+
+Clément: the preview of a link asks the homeserver (`/preview_url`), which
+then learns the URLs of an end-to-end encrypted room.
+
+- `ChatApp.attachments.fetchLinkPreview` takes the room, and
+  `MatrixChatRepository.fetchLinkPreview` answers `null` without any request
+  when the room is encrypted, or unknown. The gate is where every caller
+  passes, so a new one cannot forget it.
+- No hover preview in an encrypted room (`MessageItem`). The Links tab lists
+  its links without preview: the URL is the title.
+
+## D213. Media shown only under a safe type; SVG is a file (asked by Clément, 2026-10-16)
+
+Security audit of 2026-10-16, finding 4: a blob URL is of our origin and
+takes the MIME type the sender chose. An SVG with a script, opened in a
+tab, would run next to the worker, the session and the keys.
+
+- `blobSafeMimeType` (`domain/attachment.ts`) keeps a type only from an
+  allow-list of images, videos and sounds that run nothing (as Element's
+  `getBlobSafeMimeType`); anything else, SVG and HTML included, becomes
+  `application/octet-stream`. Parameters and case are ignored.
+- Every blob made from a file of the server or a sender goes through it:
+  the preview of a message, the media of the homeserver (`useMediaUrl`)
+  and the download (`downloadAttachment`, which keeps the file name).
+  Blobs of the user's own files (picture picked, voice recorded, staged
+  preview) keep their type: no one else chose it.
+- `image/svg+xml` is a `file` (`computeAttachmentKind`), so it never shows
+  as an inline image, in an album, in the viewer or in the Media tab;
+  `isPreviewable` refuses it too.
