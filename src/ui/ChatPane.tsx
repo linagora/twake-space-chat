@@ -524,6 +524,17 @@ export function ChatPane({
               <Icon icon={Assistant} />
             </IconAction>
           ) : null}
+          {/* The assistant takes no call. Outside the frame a channel starts
+              its call from the « … » menu, a direct message from this button,
+              left of the search (D197): the button stays for a call to join */}
+          {assistant.isRoom(roomId) ? null : (
+            <CallButton
+              roomId={roomId}
+              isDirect={isDirect}
+              isButtonHidden={isEmbedded}
+              mayStart={isEmbedded || isDirect ? mayPost : false}
+            />
+          )}
           {isEmbedded ? null : (
             <IconAction
               label={t('info.search')}
@@ -532,16 +543,6 @@ export function ChatPane({
             >
               <Icon icon={Magnifier} />
             </IconAction>
-          )}
-          {/* The assistant takes no call. Outside the frame the call starts
-              from the « … » menu: the button stays for a call to join */}
-          {assistant.isRoom(roomId) ? null : (
-            <CallButton
-              roomId={roomId}
-              isDirect={isDirect}
-              isButtonHidden={isEmbedded}
-              mayStart={isEmbedded ? mayPost : false}
-            />
           )}
           {isEmbedded || !view ? null : (
             <RoomHeaderMenu
