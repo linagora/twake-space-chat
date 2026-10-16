@@ -33,7 +33,7 @@ dsn_origin() {
 # connect-src: the homeserver (the default of src/app/config.ts when unset),
 # the analytics endpoint, twake-common-proxy (the GIFs, D63), and CSP_CONNECT_SRC: the origins the well-known of the homeserver
 # points to (ToM, which is the token service of the calls, LiveKit and Meet), space separated. Without
-# CSP_CONNECT_SRC none of them is allowed (D209): the CSP never opens connect-src
+# CSP_CONNECT_SRC none of them is allowed (D210): the CSP never opens connect-src
 # to every https/wss origin, since the access token would go to whatever the
 # well-known of the homeserver says. Say so in the logs.
 # 'wasm-unsafe-eval': the Rust crypto of matrix-js-sdk is WebAssembly.

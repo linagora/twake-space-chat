@@ -4137,7 +4137,7 @@ Not done: « New contact » of the Create page (no address book to write
 to yet), the emoji button of « Group name », the preview « You created
 the group » in the room list.
 
-## Dxxx. Tokens go only to https services; CSP connect-src never open by default (asked by Clément, 2026-10-16; updates D11, security audit of 2026-10-16, finding 6)
+## D210. Tokens go only to https services; CSP connect-src never open by default (asked by Clément, 2026-10-16; updates D11, security audit of 2026-10-16, finding 6)
 
 The Matrix access token is sent to the ToM URL that the well-known of the
 homeserver gives, and `connect-src` fell back to `https: wss:` without

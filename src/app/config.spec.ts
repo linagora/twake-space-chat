@@ -81,7 +81,7 @@ describe('readConfig', () => {
     ).toBe(null)
   })
 
-  it('sends tokens to https services only, http on the loopback (D209)', () => {
+  it('sends tokens to https services only, http on the loopback (D210)', () => {
     const config = readConfig({
       ANALYTICS_URL: 'http://tom.twake.app',
       TWAKE_PROXY_URL: 'http://127.0.0.1:8000/',

@@ -40,7 +40,7 @@ describe('parseTwakeServices', () => {
     })
   })
 
-  it('drops a service that is not https, keeps http on the loopback (D209)', () => {
+  it('drops a service that is not https, keeps http on the loopback (D210)', () => {
     const services = parseTwakeServices({
       ...TWAKE_APP,
       't.server': { base_url: 'http://tom.evil.org', server_name: 'x' },

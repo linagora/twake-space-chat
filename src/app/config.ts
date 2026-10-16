@@ -90,7 +90,7 @@ function readBaseUrl(value: string | undefined): string | null {
   return readHttpsUrl(value)?.replace(/\/+$/, '') ?? null
 }
 
-/** A base URL that receives a token: https, or loopback http (D209). */
+/** A base URL that receives a token: https, or loopback http (D210). */
 function readServiceUrl(value: string | undefined): string | null {
   return value && isServiceUrl(value) ? readBaseUrl(value) : null
 }
