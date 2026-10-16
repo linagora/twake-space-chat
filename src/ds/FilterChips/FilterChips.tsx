@@ -45,29 +45,29 @@ export function FilterChips<T extends string>({
           key={option.value}
           label={option.label}
           clickable
-          variant="outlined"
           aria-pressed={option.value === value}
-          // The Figma chip: 32 px, a pill, 12 px medium; the chosen one
-          // light blue with the blue for text of the theme (AA)
+          // The filter chip of the Twake Library: 32 px, filled, no border,
+          // 12 px medium; the chosen one tinted blue with the blue for text
+          // of the theme (AA)
           sx={{
             flexShrink: 0,
             height: 32,
-            borderRadius: '100px',
+            // The theme rounds every chip by 12 px with two classes
+            '&&': { borderRadius: '8px' },
             fontSize: 12,
             fontWeight: 500,
             letterSpacing: '0.5px',
             color: 'text.primary',
-            borderColor: 'divider',
+            backgroundColor: 'background.default',
             '& .MuiChip-label': { px: 1.5 },
             ...(option.value === value && {
               color: 'primary.dark',
               // The light blue of the dark scheme falls under AA on its tint
               '[data-theme="dark"] &': { color: 'text.primary' },
-              borderColor: 'transparent',
-              backgroundColor: theme => theme.alpha(palette.primary.main, 0.16),
+              backgroundColor: theme => theme.alpha(palette.primary.main, 0.08),
               '&:hover': {
                 backgroundColor: theme =>
-                  theme.alpha(palette.primary.main, 0.24)
+                  theme.alpha(palette.primary.main, 0.16)
               }
             })
           }}
