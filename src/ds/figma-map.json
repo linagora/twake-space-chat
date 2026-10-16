@@ -1,13 +1,20 @@
 {
   "ActionBanner": {
-    "status": "todo",
-    "note": "Candidate: 🔷 banner or 🔷 alert, compare by eye"
+    "status": "mapped",
+    "figma": {
+      "library": "Library Twake",
+      "key": "5cad537c14243a9c5ff7c744107c7ad4c553a89d",
+      "name": "🔷 banner"
+    },
+    "note": "Light blue and one action; built on the Alert of twake-mui"
   },
   "ActivityItem": {
-    "status": "todo"
+    "status": "todo",
+    "note": "Candidate: Email activity item mobile"
   },
   "AlbumGrid": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
   },
   "AppBar": {
     "status": "mapped",
@@ -18,19 +25,24 @@
     }
   },
   "Arriving": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Motion only"
   },
   "AssistantAvatar": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
   },
   "AssistantMark": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
   },
   "AssistantQuestionCard": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
   },
   "AttachmentDialog": {
-    "status": "todo"
+    "status": "todo",
+    "note": "Candidates: 🔷 dialog with Attachmentcard"
   },
   "BottomNav": {
     "status": "mapped",
@@ -41,54 +53,82 @@
     }
   },
   "CallInvite": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
   },
   "CallLayout": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Layout of a call beside a conversation"
   },
   "CallStage": {
-    "status": "todo"
+    "status": "todo",
+    "note": "Its controls could be Button-visio"
   },
   "CameraScanner": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Camera feed"
   },
   "CenteredState": {
-    "status": "todo"
+    "status": "mapped",
+    "figma": {
+      "library": "Library Twake",
+      "key": "634a4e2178f4cab520f687d21b646eb1d801b035",
+      "name": "🔹 empty"
+    },
+    "note": "Text and actions, no illustration"
   },
   "ChatShell": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Layout of the screen"
   },
   "CheckCircle": {
-    "status": "todo"
+    "status": "todo",
+    "note": "Candidate: checkbox_twake; the library checkbox is square"
   },
   "Composer": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
   },
   "ConsentBar": {
-    "status": "todo"
+    "status": "mapped",
+    "figma": {
+      "library": "Library Twake",
+      "key": "5cad537c14243a9c5ff7c744107c7ad4c553a89d",
+      "name": "🔷 banner"
+    },
+    "note": "Pinned to the bottom of the screen"
   },
   "DetailPage": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Layout of a page"
   },
   "Divider": {
-    "status": "todo",
-    "note": "Day and « New messages » lines of the timeline, not the plain 🔷 divider"
+    "status": "no-figma",
+    "note": "Day and « New messages » lines of the timeline; 🔷 divider is a plain rule"
   },
   "DropZone": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Veil over a pane while files are dragged"
   },
   "EmojiComparison": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
   },
   "EmojiPicker": {
-    "status": "todo"
+    "status": "todo",
+    "note": "Candidate: « emoji » component"
   },
   "EmptyConversation": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
   },
   "EmptyState": {
-    "status": "todo",
-    "note": "Candidates: « empty » and « 🔹 empty », compare by eye"
+    "status": "mapped",
+    "figma": {
+      "library": "Library Twake",
+      "key": "634a4e2178f4cab520f687d21b646eb1d801b035",
+      "name": "🔹 empty"
+    }
   },
   "FilterChips": {
     "status": "mapped",
@@ -108,19 +148,34 @@
     "note": "Flatter: 12 px corners, grey flat fields"
   },
   "FloatingWindow": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Window of a thread"
   },
   "FollowRow": {
-    "status": "todo"
+    "status": "mapped",
+    "figma": {
+      "library": "Library Twake",
+      "key": "084af192ad4c27bcc39b3e4c3b897bb7a89f6cb1",
+      "name": "🔹 ListItem"
+    },
+    "note": "Avatar and an action at the end"
   },
   "GifPicker": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
   },
   "Highlight": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Bold letters in a text"
   },
   "HoverActionItem": {
-    "status": "todo"
+    "status": "mapped",
+    "figma": {
+      "library": "Library Twake",
+      "key": "084af192ad4c27bcc39b3e4c3b897bb7a89f6cb1",
+      "name": "🔹 ListItem"
+    },
+    "note": "Its action shows on hover and focus only"
   },
   "IconAction": {
     "status": "mapped",
@@ -132,32 +187,45 @@
     "note": "Tooltip on hover and focus, never a native title"
   },
   "ImagePreview": {
-    "status": "todo",
-    "note": "Candidate: 🔷 image preview, an image in a message here"
+    "status": "no-figma",
+    "note": "An image in a message; 🔷 image preview is a small thumbnail"
   },
   "ImageViewer": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
   },
   "InlineMarkdown": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Text of a room preview"
   },
   "IntentDialog": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Frame of another service"
   },
   "InviteRow": {
-    "status": "todo"
+    "status": "mapped",
+    "figma": {
+      "library": "Library Twake",
+      "key": "084af192ad4c27bcc39b3e4c3b897bb7a89f6cb1",
+      "name": "🔹 ListItem"
+    },
+    "note": "Join and Decline under the name"
   },
   "LinkPreviewCard": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
   },
   "LinkRow": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
   },
   "LiveAnnouncement": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Not visible: a live region"
   },
   "LiveStatus": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Not visible: a live region"
   },
   "Loading": {
     "status": "mapped",
@@ -169,7 +237,8 @@
     "note": "Circular, centred in its area"
   },
   "MediaGrid": {
-    "status": "todo"
+    "status": "todo",
+    "note": "Candidate: 🔹 MosaicItem"
   },
   "MenuAction": {
     "status": "mapped",
@@ -180,10 +249,17 @@
     }
   },
   "MessageBubble": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
   },
   "MessageToolbar": {
-    "status": "todo"
+    "status": "mapped",
+    "figma": {
+      "library": "Library Twake",
+      "key": "97e6dce20aa9a0da8c6f2e80b52103201b956f41",
+      "name": "🔷 actionMenu"
+    },
+    "note": "The quick reactions at its head are not in the library"
   },
   "NameAvatar": {
     "status": "mapped",
@@ -194,55 +270,82 @@
     }
   },
   "Notice": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
   },
   "OutgoingImage": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
   },
   "PaneHeader": {
-    "status": "todo"
+    "status": "todo",
+    "note": "No candidate found; maybe app bar"
   },
   "PanelCard": {
-    "status": "todo"
+    "status": "mapped",
+    "figma": {
+      "library": "Library Twake",
+      "key": "ebedb1d4b93bf8c085025a6862ac423d787ba915",
+      "name": "🔷 card"
+    },
+    "note": "Sections separated by lines"
   },
   "PanelHero": {
-    "status": "todo"
+    "status": "todo",
+    "note": "No candidate found; a centred 👤 avatar and texts"
   },
   "PanelTile": {
-    "status": "todo"
+    "status": "todo",
+    "note": "Candidates: Navbar button or 🔷 toggleButton"
   },
   "PinnedBanner": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
   },
   "PollCard": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
   },
   "PromptButtons": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
   },
   "QrCode": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
   },
   "QuestionButtons": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
   },
   "ReactionChips": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
   },
   "ReadTicks": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
   },
   "RequestCard": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
   },
   "ResolvedMark": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
   },
   "RichText": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Text of a message, sanitised HTML"
   },
   "RoomRow": {
-    "status": "todo"
+    "status": "mapped",
+    "figma": {
+      "library": "Library Twake",
+      "key": "084af192ad4c27bcc39b3e4c3b897bb7a89f6cb1",
+      "name": "🔹 ListItem"
+    },
+    "note": "Avatar, time, unread count and ticks: none in the library"
   },
   "SearchField": {
     "status": "mapped",
@@ -254,7 +357,8 @@
     "note": "Wraps SearchBar of twake-mui, fixed for the dark theme"
   },
   "SearchMatchBar": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
   },
   "SectionTitle": {
     "status": "mapped",
@@ -266,28 +370,36 @@
     "note": "Without the band of ListSubheader"
   },
   "SelectionBar": {
-    "status": "todo"
+    "status": "todo",
+    "note": "Candidate: actionBar (future), compare by eye"
   },
   "SettingsList": {
-    "status": "todo"
+    "status": "todo",
+    "note": "Candidate: the page ❖ List"
   },
   "SpaceCard": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
   },
   "Spotlight": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
   },
   "Stack": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Layout only"
   },
   "ThreadCard": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
   },
   "Timeline": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Scrolling behaviour, its look is that of its messages"
   },
   "TintedIcon": {
-    "status": "todo"
+    "status": "todo",
+    "note": "Candidate: page ❖ IconStack"
   },
   "ToggleRow": {
     "status": "mapped",
@@ -299,9 +411,11 @@
     "note": "Switch with its label and a helper line"
   },
   "VideoPreview": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
   },
   "VoicePlayer": {
-    "status": "todo"
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
   }
 }
