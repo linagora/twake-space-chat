@@ -21,7 +21,7 @@ More (notification levels, date, links, report; reverses D121; D162),
 description, « Edit » to change picture, name and description and to turn encryption on for good (D104, D203; a direct message, in the clear by default, gets the encryption switch alone), share link with copy (never the alias of the bridge of Space, D162), Members / Media / Links / Files tabs, no Members in a direct message, D161; its card has the Matrix id, phone and e-mail with copy, « Leave chat » and « Block user », which reverses D109 on leaving). Light and dark
 themes. The info pane is a 360 px column beside the
 conversation from 769 px up, as wide as the list (`ds/ChatShell/layout.ts`); where
-the conversation would keep less than 360 px it floats over it (Dxxx). Around them, Chat always draws its own frame, whatever
+the conversation would keep less than 360 px it floats over it (D220). Around them, Chat always draws its own frame, whatever
 `TWAKE_SPACE_URL` says (DECISION.md D29): the app bar (logo; help, Twake
 apps, account menu) and the bottom bar under the list (Contacts, Chat, Activity, Settings, with
 the unread count on Chat and the mentions on Activity, D182), built in
@@ -69,8 +69,12 @@ point) are in `DECISION.md`: read it first.
   (`src/app/createChatApp.ts`), grouped by topic (`app.rooms`, `app.messages`,
   `app.threads`, `app.encryption`…, each function keeps its name), never an
   adapter (ESLint). The exception:
-  `drivePicker`, `scribe`, `mailComposer` and `gifs` reach the screens as
-  bare ports, since a use case would only pass the call on.
+  `drivePicker`, `mailComposer` and `gifs` reach the screens as bare ports,
+  since a use case would only pass the call on; `scribe` is a port wrapped
+  by `makeGuardedScribe`, which refuses a room that does not offer it (in an
+  encrypted room the Scribe is off unless its owner turned it on, never in
+  an encrypted direct room: `offersScribe`, state `app.twake.chat.scribe`,
+  DECISION.md D215).
 - **Sync**: Simplified Sliding Sync (MSC4186). Homeserver target: Synapse.
 - **Channels**: a room inside a space, or outside any. A space is no
   conversation in Chat alone: its row opens a card (`ui/SpaceLanding`, D170). `Room.isSpace` says it contains
@@ -94,7 +98,8 @@ point) are in `DECISION.md`: read it first.
 - **Sign-in**: the Matrix session comes from the SSO of Synapse (Synapse
   delegates to the Twake identity provider): `buildSsoLoginUrl`, then
   `loginWithToken` on the `loginToken` of the callback. The session is
-  sealed in IndexedDB and outlives the tabs (DECISION.md D72); the device id is kept so
+  kept in IndexedDB under a key the browser cannot export, which stops a copy
+  of the files, not of the whole profile, and outlives the tabs (DECISION.md D72); the device id is kept so
   that the next sign-in reuses the device and its end-to-end keys. `adapters/oidc/` (the Twake SSO
   itself) is for the identity of the user and the other Twake services.
 - **Calls**: MatrixRTC with LiveKit, own UI. No Element Call. `MatrixCalls`
@@ -128,7 +133,8 @@ point) are in `DECISION.md`: read it first.
   « Activate my assistant » creates it (`POST`, with the timezone of the
   browser, which ToM writes in the profile of the bot). « My assistant » opens
   the encrypted direct room with it, its device marked verified on the word
-  of ToM (`Encryption.saveTrustedDevice`). When its devices or identity
+  of ToM (`Encryption.saveTrustedDevice`, only if the key ToM attests signed the
+  device, D212). When its devices or identity
   change, `watchMyAssistantKeys` (in `LiveUpdates`) asks ToM again and
   trusts, and approves, only what ToM attests. The owner of a room invites
   it (where only another member's assistant reads, a band offers it, D193); the commands of a bot are offered to its owner only, and those of the
@@ -280,7 +286,11 @@ answering its unsubscribe; nothing in `adapters/matrix/` may touch
 `window` or `document`. Without a shared worker the page runs the client.
 
 `startMatrixChat` starts the Rust crypto: the keys live in IndexedDB
-(`useIndexedDB: false` only in tests). The recovery key is held in memory for
+(`useIndexedDB: false` only in tests), encrypted with a key kept beside the
+session (D218, `storageKey`): it stops a copy of the IndexedDB files, not a
+copy of the whole profile. A device whose store has no key (an old clear one)
+moves to a new device once its key backup is up to date (`rekeyDevice`); it
+is never opened with a key, nor wiped under the same device id. The recovery key is held in memory for
 the time of one verification (`RecoveryKeyHolder`), never stored. Never ask
 sliding sync for less state than `REQUIRED_STATE` of `startMatrixChat.ts`.
 
@@ -301,8 +311,8 @@ across navigation, D3) or
 `?user=` (the side pane shows the profile in place of the room info). `TWAKE_SPACE_URL` (run time) is the
 origin that may frame `/embed/`; there is no arrow back to Space in the
 room list (Clément, 2026-10-07). The search of a room reads the local index (`SearchIndex`, D21),
-sealed on the device and served by a worker: never send its content
-anywhere.
+encrypted on the device with a key derived from the one of the crypto store
+(D218) and served by a worker: never send its content anywhere.
 
 ## Twake services
 

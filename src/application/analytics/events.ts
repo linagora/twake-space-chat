@@ -377,6 +377,9 @@ export type AnalyticsEvent =
   | { name: 'channel_gifs_enabled'; roomId: string; input: InputMethod }
   | { name: 'channel_gifs_disabled'; roomId: string; input: InputMethod }
   | { name: 'channel_gifs_toggle_failed'; roomId: string; errorCode: string }
+  | { name: 'channel_scribe_enabled'; roomId: string; input: InputMethod }
+  | { name: 'channel_scribe_disabled'; roomId: string; input: InputMethod }
+  | { name: 'channel_scribe_toggle_failed'; roomId: string; errorCode: string }
   | { name: 'room_encryption_enabled'; roomId: string; input: InputMethod }
   | { name: 'room_encryption_failed'; roomId: string; errorCode: string }
   | { name: 'channel_public_page_enabled'; roomId: string; input: InputMethod }

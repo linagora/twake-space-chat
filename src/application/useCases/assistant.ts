@@ -179,6 +179,9 @@ export function makeOpenMyAssistant(deps: {
       await roomManagement.saveLeave(room.roomId)
       return { ok: false, error: 'bot_identity_mismatch' }
     }
+    // Not trusted, so no « verified by Twake » badge; the room still works
+    // (D212)
+    if (trusted.error === 'device_unsigned') return room
     return { ok: false, error: 'request_failed' }
   }
 }

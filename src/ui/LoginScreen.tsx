@@ -30,9 +30,11 @@ export function LoginScreen({
         <Typography variant="body2" color="error" role="alert">
           {error === 'session-ended'
             ? t('login.sessionEnded')
-            : error.startsWith('rate-limited:')
-              ? t('login.rateLimited', { seconds: error.split(':')[1] })
-              : t('login.failed', { reason: describeError(t, error) })}
+            : error === 'sign-in-rejected'
+              ? t('login.rejected')
+              : error.startsWith('rate-limited:')
+                ? t('login.rateLimited', { seconds: error.split(':')[1] })
+                : t('login.failed', { reason: describeError(t, error) })}
         </Typography>
       ) : null}
       <Button

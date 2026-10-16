@@ -19,7 +19,8 @@
     "failed": "Échec de la connexion : %{reason}",
     "starting": "Connexion à %{url}…",
     "rateLimited": "Trop de connexions à la suite : le serveur demande d'attendre %{seconds} s avant de réessayer.",
-    "sessionEnded": "Votre session a pris fin sur le serveur. Reconnectez-vous pour continuer."
+    "sessionEnded": "Votre session a pris fin sur le serveur. Reconnectez-vous pour continuer.",
+    "rejected": "Ce lien de connexion n'a pas été demandé dans cet onglet. Reconnectez-vous."
   },
   "rooms": {
     "browsePublic": {
@@ -60,7 +61,8 @@
       "image": "Image",
       "video": "Vidéo",
       "audio": "Audio",
-      "file": "Fichier"
+      "file": "Fichier",
+      "reaction": "A réagi %{key} à votre message"
     },
     "backToSpace": "Retour à Twake Space",
     "settings": "Paramètres",
@@ -326,6 +328,11 @@
       "title": "GIF",
       "on": "Les GIF s’affichent dans ce canal.",
       "off": "Les GIF sont désactivés dans ce canal : Twake Chat ne les envoie ni ne les affiche."
+    },
+    "scribe": {
+      "title": "Aide à l’écriture (Scribe)",
+      "on": "Un brouillon qu’un membre réécrit avec Scribe sort du chiffrement de bout en bout et part vers l’IA du workplace de l’organisation, un texte à la fois.",
+      "off": "Les brouillons restent sous le chiffrement de bout en bout : Scribe est désactivé ici."
     },
     "publicPage": {
       "title": "Page web publique",
@@ -928,6 +935,8 @@
     "label": "Scribe",
     "options": "Options du Scribe",
     "failed": "Twake Assistant n'a pas pu réécrire le message. Réessayez.",
+    "outside": "Envoyé hors du chiffrement vers {host}",
+    "outsideUnknown": "Envoyé hors du chiffrement",
     "option": {
       "correct-grammar": "Corriger",
       "improve": "Améliorer",

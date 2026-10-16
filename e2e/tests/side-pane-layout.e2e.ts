@@ -6,7 +6,7 @@ import { openRoom, showRoomInfo, signIn } from './flows'
 import { createRoom } from './rooms'
 
 // The info pane is a 360 px column beside the conversation, never the whole
-// screen; where the conversation would be crushed it floats over it (Dxxx)
+// screen; where the conversation would be crushed it floats over it (D220)
 for (const [width, height, floats] of [
   [1280, 720, false],
   [1024, 768, true]

@@ -14,14 +14,25 @@ export function describeLastMessage(
   entry: RoomListEntry,
   t: ReturnType<typeof useI18n>['t'],
   lang: string
-): Pick<RoomRowProps, 'sender' | 'preview' | 'tick'> {
+): Pick<RoomRowProps, 'sender' | 'preview' | 'tick' | 'media'> {
+  const isDirect = entry.room.kind === 'direct'
+  // Someone reacted to a message of the user since: said in its place
+  const reaction = entry.lastReaction
+  if (reaction) {
+    return {
+      sender: isDirect ? undefined : reaction.senderName,
+      preview: t('rooms.preview.reaction', { key: reaction.key })
+    }
+  }
   // Absent from a list kept by the last session, which holds no message
   const last = entry.lastMessage as RoomListEntry['lastMessage'] | undefined
   if (!last) return {}
   return {
+    media:
+      last.kind === 'image' || last.kind === 'video' ? last.kind : undefined,
     // Between two people, the name of the room says who
     sender:
-      entry.room.kind === 'direct' || last.isEmote
+      isDirect || last.isEmote
         ? undefined
         : last.isOwn
           ? t('common.you')

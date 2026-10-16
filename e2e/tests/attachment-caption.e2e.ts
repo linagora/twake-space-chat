@@ -137,3 +137,21 @@ test('a long caption grows on several lines, and Enter sends it', async fixtures
       body: `First line ${stamp}\nSecond line`
     })
 })
+
+test('an SVG shows as a file to download, never as an inline image', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Svg file ${stamp}`, 'Show me')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Svg file ${stamp}`)
+
+  await screen
+    .getByTestId('composer-file')
+    .setInputFiles(new URL('../fixtures/script.svg', import.meta.url).pathname)
+  await screen.getByTestId('attachment-send').click()
+
+  await expect(screen.getByTestId('timeline')).toContainText('script.svg', {
+    timeout: 30_000
+  })
+  await expect(screen.getByTestId('image-preview')).toHaveCount(0)
+})

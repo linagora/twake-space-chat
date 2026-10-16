@@ -6,6 +6,7 @@ import {
 } from '@linagora/twake-feedback/sentry'
 
 import { createConsentFilter } from './consentFilter'
+import { scrubBreadcrumb, scrubEvent } from './scrub'
 
 interface SentryOptions {
   dsn: string
@@ -40,12 +41,17 @@ export interface ReactErrorHandlers {
  */
 export function startSentry(options: SentryOptions): StartedSentry {
   const feedback = options.isFeedbackEnabled ? makeFeedbackIntegration() : null
+  const consent = createConsentFilter(options.isConsented)
   init({
     dsn: options.dsn,
     environment: options.environment,
     release: options.release,
     initialScope: { tags: { app: 'twake-chat' } },
-    beforeSend: createConsentFilter(options.isConsented),
+    beforeSend: event => {
+      const kept = consent(event)
+      return kept && scrubEvent(kept)
+    },
+    beforeBreadcrumb: scrubBreadcrumb,
     // The sync integration, bundled: the async one loads its code from
     // Sentry's CDN, which `script-src 'self'` refuses
     integrations: feedback ? [feedback] : []

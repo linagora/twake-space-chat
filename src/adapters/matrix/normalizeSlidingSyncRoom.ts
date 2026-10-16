@@ -8,11 +8,13 @@ import { type RoomReadState } from '@/domain/readState'
 import {
   computeRoomKind,
   GIFS_STATE_TYPE,
+  SCRIBE_STATE_TYPE,
   PUBLIC_PAGE_STATE_TYPE,
   PAGE_ROOM_TYPE,
   VOICE_ROOM_TYPE,
   type Room
 } from '@/domain/room'
+import { stripBidi } from '@/domain/text'
 
 import { BOT_COMMANDS_TYPES } from './botCommands'
 import { readEventPowerLevel, readPowerLevel } from './powerLevels'
@@ -33,7 +35,7 @@ export interface SlidingSyncRoomSnapshot {
 }
 
 function nonEmpty(value: string | undefined): string | null {
-  return value !== undefined && value !== '' ? value : null
+  return value !== undefined && value !== '' ? stripBidi(value) : null
 }
 
 function isStateEvent(event: object): event is IStateEvent {
@@ -65,6 +67,7 @@ export function normalizeSlidingSyncRoom(
   let isWorldReadable = previous?.room.isWorldReadable === true
   let isOpenToAll = previous?.room.isOpenToAll === true
   let gifsOff = previous?.room.gifsOff === true
+  let scribeOn = previous?.room.scribeOn === true
   let hasPublicPage = previous?.room.hasPublicPage === true
   let postPowerLevel = previous?.room.postPowerLevel ?? 0
   let defaultUserPowerLevel = previous?.defaultUserPowerLevel ?? 0
@@ -89,6 +92,8 @@ export function normalizeSlidingSyncRoom(
       isOpenToAll = content.join_rule === 'public'
     } else if (event.type === GIFS_STATE_TYPE) {
       gifsOff = content.enabled === false
+    } else if (event.type === SCRIBE_STATE_TYPE) {
+      scribeOn = content.enabled === true
     } else if (event.type === PUBLIC_PAGE_STATE_TYPE) {
       hasPublicPage = content.enabled === true
     } else if (event.type === 'm.room.canonical_alias') {
@@ -159,7 +164,7 @@ export function normalizeSlidingSyncRoom(
         givenName ??
         nonEmpty(
           (people?.length ? people : data.heroes)
-            ?.map(hero => hero.displayname ?? hero.user_id)
+            ?.map(hero => stripBidi(hero.displayname ?? hero.user_id))
             .join(', ')
         ) ??
         previous?.room.name ??
@@ -175,6 +180,7 @@ export function normalizeSlidingSyncRoom(
       ...(isAlone ? { isAlone } : {}),
       ...(hasAssistant ? { hasAssistant } : {}),
       ...(gifsOff ? { gifsOff } : {}),
+      ...(scribeOn ? { scribeOn } : {}),
       ...(hasPublicPage ? { hasPublicPage } : {}),
       kind: computeRoomKind({
         isDirect: data.is_dm ?? previous?.room.kind === 'direct',

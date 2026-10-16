@@ -108,6 +108,12 @@ describe('readAttachment', () => {
       }
     })
 
+  it('strips the bidi overrides of a file name', () => {
+    const attachment = readAttachment(audio({ filename: 'a‮gpj.exe⁦' }))
+
+    expect(attachment?.name).toBe('agpj.exe')
+  })
+
   it('reads a voice message and the valid points of its waveform', () => {
     const attachment = readAttachment(
       audio({

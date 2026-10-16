@@ -10,8 +10,12 @@ export type VerifyDeviceError =
 /** `no_verification`: nothing in progress to act on. */
 export type VerificationError = 'no_verification' | 'request_failed'
 export type RestoreHistoryError = 'no_key_backup' | 'request_failed'
-/** `identity_mismatch`: the user publishes another master key than told. */
-export type TrustDeviceError = 'identity_mismatch' | 'request_failed'
+/**
+ * - `identity_mismatch`: the user publishes another master key than told.
+ * - `device_unsigned`: the key of the user did not sign the device.
+ */
+export type TrustDeviceError =
+  'identity_mismatch' | 'device_unsigned' | 'request_failed'
 /** `not_encrypted`: the room has no encryption, so no session to discard. */
 export type DiscardSessionError = 'not_encrypted' | 'request_failed'
 
@@ -97,7 +101,8 @@ export interface Encryption {
   /**
    * Marks a device of another user verified without a verification flow,
    * on the word of a party trusted for it (ToM, for the assistant of the
-   * user, D27): only if the master key the user publishes is `masterKey`.
+   * user, D27): only if the master key the user publishes is `masterKey` and the key of the
+   * user signed the device (D212).
    * A device already verified is left as it is.
    */
   saveTrustedDevice(

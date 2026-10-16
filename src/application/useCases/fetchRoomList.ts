@@ -42,7 +42,11 @@ export function makeFetchRoomList(deps: {
     // in the profiles of large accounts
     // Room names only: a message never goes to the storage of the browser
     roomListCache?.write(
-      entries.map(entry => ({ ...entry, lastMessage: null }))
+      entries.map(({ typingNames: _typing, ...entry }) => ({
+        ...entry,
+        lastMessage: null,
+        lastReaction: null
+      }))
     )
     return entries
   }
@@ -57,12 +61,15 @@ async function readRoomList(
   const items = await roomList.fetchRoomList()
   const entries = await Promise.all(
     items.map(async (item): Promise<RoomListEntry> => {
-      const { room, lastActivityAt, lastMessage } = item
+      const { room, lastActivityAt, lastMessage, lastReaction, typingNames } =
+        item
       const { unread, flags } = await readRoomUnread(roomList, room.id)
       return {
         room,
         lastActivityAt,
         lastMessage,
+        lastReaction,
+        typingNames,
         notificationLevel: flags.notificationLevel,
         unread,
         tag: flags.tag

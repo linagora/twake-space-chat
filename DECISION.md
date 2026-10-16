@@ -519,10 +519,12 @@ so a search finds what was read in earlier sessions. Element encrypts its
 index (Seshat) on desktop only; the web has no index at all.
 
 - **Sealed at rest.** Each entry (text, author, date, file flag) is encrypted
-  with AES-GCM under a 256-bit key made by WebCrypto on the device and kept
-  in the same database as a non-extractable `CryptoKey`: the browser can use
-  it, nothing can read it out, and a copy of the profile holds the text of no
-  message. The room and message ids stay in clear: the index looks up and
+  with AES-GCM under a 256-bit key derived (HKDF) from the key of the crypto
+  store of the device (D218) and never kept beside the index: a copy of the
+  database files holds the text of no message (since D218; before, the key
+  was a non-extractable `CryptoKey` in the same database, which a copy of the
+  files carried along). The database is version 3: the older index is
+  dropped and fills again as messages are read. The room and message ids stay in clear: the index looks up and
   deletes by them, and they name nothing. The key is not derived from the
   secret storage of Matrix: the index must work before the device is
   verified, and it indexes nothing that the device could not read anyway.
@@ -1672,11 +1674,11 @@ tabs share one session.
 - The credentials (homeserver, user, device, access token) are sealed with
   AES-GCM in IndexedDB (`twake-chat-session`,
   `adapters/matrix/persistentSession.ts`), under a key the browser made
-  non-extractable: no script ever sees the key material, and the IndexedDB
-  files alone give nothing. As Element Web does with its pickle key. What it
-  does not stop: a script running in the page, or a whole copy of the
-  profile opened in the same browser, can still decrypt. The CSP guards
-  against the first.
+  non-extractable: no script ever sees the key material. As Element Web does
+  with its pickle key. It stops a copy of the IndexedDB files; it does not
+  stop a whole copy of the profile opened in the same browser (the key lives
+  in it), nor a script running in the page, which can still decrypt. The CSP
+  guards against the second. The keys store has its own key since D218.
 - When the browser refuses the storage (private window, a frame denied
   it), the sign-in still works: the session lives as long as the page.
 - Read at boot after the session of the shared worker (D19), checked with
@@ -3932,6 +3934,14 @@ nor « Mention » tile: the room already writes to them. The members list
 keeps a long Matrix id within its column, ending in « … », under the
 name, beside the role (`ds/FitWidth`).
 
+## D209. Names start with a capital letter (design review, Swann, asked by Clément, 2026-10-16; completes D205)
+
+Some names came with a capital, others without, as their owners typed
+them. The lists (rooms, contacts, members, search), Activity and the
+author of a message now show the first letter of a name in capitals
+(CSS `::first-letter`): the name stored in Matrix stays as typed, and so
+do mentions and the copied text.
+
 ## D205. Contacts and Activity drawn as the room list, one title for the tabs (design review, asked by Clément, 2026-10-16; updates D185, D191)
 
 The design review asked for the same rows, avatars and titles when moving
@@ -4129,7 +4139,261 @@ Not done: « New contact » of the Create page (no address book to write
 to yet), the emoji button of « Group name », the preview « You created
 the group » in the room list.
 
-## Dxxx. The side pane is a fixed column beside the conversation, never the whole screen (decided by Clément, 2026-10-16; updates D103, D192)
+## D210. Tokens go only to https services; CSP connect-src never open by default (asked by Clément, 2026-10-16; updates D11, security audit of 2026-10-16, finding 6)
+
+The Matrix access token is sent to the ToM URL that the well-known of the
+homeserver gives, and `connect-src` fell back to `https: wss:` without
+`CSP_CONNECT_SRC`: a well-known pointing to another host would have received
+the token.
+
+- `isServiceUrl` (`src/domain/serviceUrl.ts`): `https:`, or `http:` on
+  `localhost` / `127.0.0.1` only (dev, e2e stack). Every URL of the
+  well-known (ToM, identity servers, LiveKit, Meet) and `ANALYTICS_URL`,
+  `TWAKE_PROXY_URL`, `TWAKE_DRIVE_URL`, `SSO_URL` must pass it, otherwise the
+  service is absent.
+- `docker/40-twake-env.sh`: without `CSP_CONNECT_SRC`, `connect-src` holds
+  only the homeserver, analytics, proxy, Sentry, Drive and SSO origins; ToM,
+  LiveKit and Meet are blocked and the log says so. A deployment sets
+  `CSP_CONNECT_SRC` to their origins.
+
+### Services read from the well-known at start (asked by Clément, 2026-10-16)
+
+The Helm values of Chat do not set `CSP_CONNECT_SRC`, so the first version
+would have blocked ToM, LiveKit and Meet at the next restart. Now, without
+`CSP_CONNECT_SRC`, `docker/40-twake-env.sh` reads
+`<homeserver>/.well-known/matrix/client` (3 tries, 5 s each, busybox `wget`),
+and adds every `https:` origin found in it, with its `wss:` counterpart, to
+`connect-src`. The well-known is as trusted as the homeserver (the operator
+controls both). Templated URLs (`{username}`) and `http:` are dropped. If the
+fetch fails the CSP stays closed and the log warns; it never falls back to
+`https: wss:`.
+
+### CSP_CONNECT_SRC adds to the well-known (asked by Clément, 2026-10-16)
+
+The LiveKit server of the calls is named by the token service, not by the
+well-known (in dev `livekit.prod.twake-b2b.lin-infra.net`). `CSP_CONNECT_SRC`
+now adds its origins to those of the well-known instead of replacing them, so
+the Helm values only name that host.
+
+## D212. The assistant's device is trusted only when signed by the key ToM attests (asked by Clément, 2026-10-16; updates D98, D151; security audit finding 5)
+
+`saveTrustedDevice` used to mark the device of the bot verified as soon as
+the master key it publishes was the one ToM attests and the device was
+tracked. Whoever held the bot account, or a compromised homeserver, could add
+a device the master key never signed, and the client would trust it and
+approve the identity change on the same word.
+
+Now the device must also be signed by the self-signing key of the bot
+(`getDeviceVerificationStatus(...).signedByOwner`, checked by the Rust crypto
+against the master key the homeserver publishes, which must be ToM's).
+Otherwise the error is `device_unsigned` after the usual wait for the sync:
+
+- « My assistant » still opens the room, with no « Verified by Twake » badge
+  and no trust written.
+- `watchMyAssistantKeys` approves an identity change only after
+  `saveTrustedDevice` succeeded, so an unsigned device leaves the warning.
+
+ToM must keep signing the device it gives (`deviceId`) with the self-signing
+key of the bot, which `e2e/scripts/hermes-identity.mjs` already does.
+
+## D214. Error reports and logs carry no Matrix id (asked by Clément, 2026-10-16; updates D40)
+
+Security audit of 2026-10-16 (low findings):
+
+- Sentry drops the `console` breadcrumbs and redacts, in the URLs of the
+  other breadcrumbs (`url`, `from`, `to`) and in `event.request.url`, the
+  room ids, user ids, event ids, `loginToken` and `access_token`
+  (`adapters/sentry/scrub.ts`). The consent filter still runs first.
+- In production builds the SDK client gets `quietLogger`: warnings and
+  errors only, where the SDK logs everything at debug by default.
+- `.gitignore` covers `e2e/.e2e-*/`, `.worktrees/` and `.claude/worktrees/`.
+
+## D211. No link preview in an encrypted room (asked by Clément, security audit of 2026-10-16, finding 3; updates the hover preview of web links, 94f51a7)
+
+Clément: the preview of a link asks the homeserver (`/preview_url`), which
+then learns the URLs of an end-to-end encrypted room.
+
+- `ChatApp.attachments.fetchLinkPreview` takes the room, and
+  `MatrixChatRepository.fetchLinkPreview` answers `null` without any request
+  when the room is encrypted, or unknown. The gate is where every caller
+  passes, so a new one cannot forget it.
+- No hover preview in an encrypted room (`MessageItem`). The Links tab lists
+  its links without preview: the URL is the title.
+
+## D217. A sign-in link is accepted only by the tab that asked for it (asked by Clément, security audit of 2026-10-16, finding 2; updates D4)
+
+Clément: any `loginToken` in `/callback?loginToken=X` was exchanged, so a
+link sent to a victim signed them into the account of the attacker (login
+CSRF).
+
+- `redirectToSso` (the button, the auto sign-in, the soft logout) asks for
+  `/callback?state=<uuid>`; the state is kept in the `sessionStorage` of the
+  tab (`src/app/ssoState.ts`). Synapse keeps the query and adds `loginToken`.
+- `bootstrap` spends the state on the callback, once. Without the same state
+  the token is never exchanged: the login screen says « This sign-in link was
+  not asked for in this tab » (`login.rejected`).
+- The embed sign-in (`/embed/callback`, its own `state=embed-…`) is unchanged.
+
+## D213. Media shown only under a safe type; SVG is a file (asked by Clément, 2026-10-16)
+
+Security audit of 2026-10-16, finding 4: a blob URL is of our origin and
+takes the MIME type the sender chose. An SVG with a script, opened in a
+tab, would run next to the worker, the session and the keys.
+
+- `blobSafeMimeType` (`domain/attachment.ts`) keeps a type only from an
+  allow-list of images, videos and sounds that run nothing (as Element's
+  `getBlobSafeMimeType`); anything else, SVG and HTML included, becomes
+  `application/octet-stream`. Parameters and case are ignored.
+- Every blob made from a file of the server or a sender goes through it:
+  the preview of a message, the media of the homeserver (`useMediaUrl`)
+  and the download (`downloadAttachment`, which keeps the file name).
+  Blobs of the user's own files (picture picked, voice recorded, staged
+  preview) keep their type: no one else chose it.
+- `image/svg+xml` is a `file` (`computeAttachmentKind`), so it never shows
+  as an inline image, in an album, in the viewer or in the Media tab;
+  `isPreviewable` refuses it too.
+
+## D216. A later member cannot downgrade a call, nor bring the suggestions into an encrypted room (asked by Clément, 2026-10-16; updates D102, D203)
+
+Security audit of 2026-10-16 (low findings):
+
+- **Suggestions**: `setChannelSuggestions` refuses to invite the listener in
+  an encrypted room (`encrypted`), not only in the UI (D102). When
+  `encryptRoom` turns encryption on (D203) and the listener is a member, it
+  is removed in the same use case, after the encryption event is sent.
+- **Call encryption**: the flag `app.twake.encrypted` is the one of the
+  oldest membership that carries it (`created_ts`, then the event time), no
+  longer the first in state order, so a later member cannot turn the call to
+  clear for those who join after. Limit: `created_ts` is written by the
+  member itself.
+- **Bidi**: U+202A-202E and U+2066-2069 are stripped (`stripBidi`) from
+  attachment file names, room names, heroes and the names of members and
+  senders read in the adapter.
+- **Not done**: `BOT_ID_PATTERN` still matches `@bot_` / `@hermes_` on any
+  server. Restricting it to the own homeserver needs the server name in
+  `parseContactMatches`, `isBotMember` and `normalizeSlidingSyncRoom`, and
+  would stop hiding bots of federated rooms: a separate change.
+
+## D215. Scribe stays off in an encrypted room unless its owner turns it on (asked by Clément, 2026-10-16; updates D73)
+
+D73 only hid the Scribe in an encrypted direct room, and by a prop of the
+screen: an encrypted channel, and the composer of every thread, still sent the
+draft to the AI of the workplace stack, outside the end-to-end encryption.
+
+- **Rule**: in an encrypted room the Scribe is off, unless the room is not
+  direct and its owner turned it on. An encrypted direct room never offers it,
+  whatever the state. A room in the clear is unchanged. `offersScribe(room)`
+  (`src/domain/room.ts`) says it.
+- **Switch**: the state event `app.twake.chat.scribe` (`{ "enabled": true }`,
+  state key `""`), read with the room list (`REQUIRED_STATE`, `Room.scribeOn`),
+  written by `ChatApp.rooms.setChannelScribe` like the GIFs of D146 (same power
+  level: the screen offers it to the owner, `isRoomOwner`; Synapse refuses
+  nothing more). The section « Writing help (Scribe) » of the room info
+  (`ui/RoomScribeSection`) shows for an encrypted channel when the app has a
+  Scribe: everyone reads it, only the owner toggles. On, it says a draft a
+  member rewrites leaves the encryption and goes to the AI of the
+  organisation's workplace, one text at a time.
+- **Gate**: the screens hide the chip and the options of rooms that do not offer
+  it (main composer and thread composer), but the real gate is the port:
+  `app.scribe` is wrapped (`makeGuardedScribe`), and
+  `rewrite(roomId, prompt, text)` looks the room up and fails with
+  `scribe_not_offered` when it does not offer the Scribe, or is unknown.
+- **Notice**: in an encrypted room where it is on, the options of the Scribe
+  end with one grey line, « Sent outside the encryption to <host> », the host
+  of the workplace stack.
+- Analytics: `channel_scribe_enabled`, `channel_scribe_disabled`,
+  `channel_scribe_toggle_failed`.
+- Twake Chat only: another client still lets a member write the state if its
+  power level allows it, and nothing stops a member from pasting a draft into
+  another tool.
+
+## D218. The keys of the device are sealed at rest (asked by Clément, 2026-10-16; updates D21, D72; security audit finding 1)
+
+The Rust crypto store (the Olm account, the Megolm sessions, the cross-signing
+keys, the backup key) rested in clear in IndexedDB. Now it is encrypted, as
+Element Web does, with a key kept beside the session.
+
+- **The key.** 32 random bytes per `(user, device)`, made when a device starts
+  with no store, by the owner of the keys store (the lock of D19, so two tabs
+  never make two). They are wrapped with AES-GCM by the non-extractable key
+  of the session vault (D72), the user and device being the authenticated
+  data, and kept in the vault (`store-key:...`,
+  `persistentSession.ts`). They go raw, as `storageKey`, to `initRustCrypto`,
+  which derives its own key, and are zeroed once the store is open. Element
+  makes one `CryptoKey` per pickle key; here one key of the browser wraps the
+  session and every device key: the same security class. A saved key that
+  cannot be opened fails the start visibly; the store is never opened without
+  a key once one exists, and never falls back to a clear store.
+- **The search index** (D21) takes a key derived from it (HKDF, its own
+  label); database version 3 drops the old index, which is a cache.
+- **What it protects**: a copy of the IndexedDB files alone (a backup, a
+  disk image, a forensic read of the files). **What it does not**: a copy of
+  the whole profile opened in the same browser (the wrapping key and the
+  wrapped key travel together), a script in the page or the worker (XSS), and
+  the recovery key of ToM (D14). A device the server revoked keeps its store
+  readable by whoever holds the profile; the keys of that device are useless
+  for new messages, not for the ones it already read.
+- **Sign-out and hard logout** delete the key first, then the stores. A soft
+  logout keeps both. Before, `clearStores()` was called without the prefix of
+  the device and left the crypto store behind: it now names it.
+- **An old clear store becomes a new device, never a wipe.** The Rust SDK
+  cannot put a key on a store that has none, and wiping it under the same
+  device id would make new identity keys that the other devices refuse. When
+  a device starts with no saved key but a crypto store exists
+  (`indexedDB.databases()`), the old store is opened once more and its key
+  backup brought up to date (`KeyBackupSessionsRemaining` is 0, 20 s at most).
+  Then the device is signed out on the server (`/logout`), its stores
+  deleted, its id forgotten, and the page signs in again: silently with the
+  SSO session (standalone: straight to the SSO, in the frame of Twake Space:
+  the hidden frame), without an end reason or a pause of the automatic
+  sign-in. The new device is verified from ToM (D14) and restores the
+  backup, so the user loses nothing but sees one more device in the list.
+  When there is no backup, or it lags, nothing is touched: the old store
+  stays in use, without a key, and goes at the next sign-out; the next
+  sign-in is a new device with a key. A browser without `databases()` (Firefox
+  before 126) takes every store for new: an old clear one then fails to open,
+  visibly.
+- **A key that cannot be opened** (the key of the browser was replaced, the
+  D72 race) loses the keys of that device for good: the device is signed out
+  when it still can be, its stores deleted, and the page signs in again on a
+  new device like above, instead of hanging on a failed start.
+- Stores orphaned by earlier sign-outs (see above) stay in clear on disk;
+  this change does not sweep them.
+- A browser that refuses the storage keeps the store as it is for the life
+  of the page, as D72 does for the session.
+- **Next step (not done here):** the OAuth 2.0 API of the Matrix spec (v1.15),
+  served by the Matrix Authentication Service, for the lifetime of tokens
+  (short access tokens, refresh, real revocation). The crypto store key does
+  not depend on it.
+
+## D219. The rows of the room list follow « Message list » of Library Twake (asked by Clément, 2026-10-16)
+
+`RoomRow` was compared with « Message list » (page « ❖ Chat / Chat message »
+of Library Twake, D196), variant by variant; Clément asked to close the gaps:
+
+- **Typing**: the others typing in the room take the place of its last
+  message, as the header says it (« bob is typing… »), before a draft.
+  `RoomListItem.typingNames`, read from the members with the list; never kept
+  across reloads.
+- **Reaction**: a reaction of someone else to a message of the user, newer
+  than the last message of the room, takes its place: « Reacted 👍 to your
+  message », with its author in a room of several people
+  (`findLastReactionToMe`, `RoomListItem.lastReaction`); a reaction still
+  encrypted is skipped until it is decrypted. It neither moves the
+  room in the list nor changes its time, and the Activity tab keeps quoting
+  the last message.
+- **Media**: a picture or a video as last message has its icon before the
+  text.
+- **Selection**: the checkbox of a row is a square at its end, no longer a
+  circle before the avatar; the chevron and the « + » of a space give it
+  their place while the list is being tidied.
+- **Unread**: « @ » comes before the count.
+
+Kept apart: the sizes of the avatar and the row (D190, Clément), the
+« Photo » wording, the badge of the kind on the avatar, the encrypted mark and
+`verified_user`.
+
+## D220. The side pane is a fixed column beside the conversation, never the whole screen (decided by Clément, 2026-10-16; updates D103, D192)
 
 Clément: the designers want three columns, the list, the conversation and
 the right panel, and the panel must not look like it takes the whole screen

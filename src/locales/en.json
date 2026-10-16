@@ -19,7 +19,8 @@
     "failed": "Sign-in failed: %{reason}",
     "starting": "Connecting to %{url}…",
     "rateLimited": "Too many sign-ins in a row: the server asks to wait %{seconds} s before trying again.",
-    "sessionEnded": "Your session has ended on the server. Sign in again to continue."
+    "sessionEnded": "Your session has ended on the server. Sign in again to continue.",
+    "rejected": "This sign-in link was not asked for in this tab. Sign in again."
   },
   "rooms": {
     "browsePublic": {
@@ -60,7 +61,8 @@
       "image": "Image",
       "video": "Video",
       "audio": "Audio",
-      "file": "File"
+      "file": "File",
+      "reaction": "Reacted %{key} to your message"
     },
     "backToSpace": "Back to Twake Space",
     "settings": "Settings",
@@ -326,6 +328,11 @@
       "title": "GIFs",
       "on": "GIFs show in this channel.",
       "off": "GIFs are turned off in this channel: Twake Chat neither sends nor shows them."
+    },
+    "scribe": {
+      "title": "Writing help (Scribe)",
+      "on": "A draft that a member rewrites with Scribe leaves the end-to-end encryption and goes to the AI of the organisation's workplace, one text at a time.",
+      "off": "Drafts stay under the end-to-end encryption: Scribe is off here."
     },
     "publicPage": {
       "title": "Public web page",
@@ -928,6 +935,8 @@
     "label": "Scribe",
     "options": "Scribe options",
     "failed": "Twake Assistant could not rewrite the message. Try again.",
+    "outside": "Sent outside the encryption to {host}",
+    "outsideUnknown": "Sent outside the encryption",
     "option": {
       "correct-grammar": "Correct",
       "improve": "Improve",

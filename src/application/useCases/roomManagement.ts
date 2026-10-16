@@ -244,10 +244,16 @@ export function makeSetChannelSuggestions({
       enabled
         ? { name: 'channel_suggestions_enabled', roomId, input }
         : { name: 'channel_suggestions_disabled', roomId, input },
-      () =>
-        enabled
-          ? roomManagement.saveMemberInvite(roomId, suggestionsUserId)
-          : roomManagement.saveMemberRemoval(roomId, suggestionsUserId),
+      async (): Promise<Result<RoomManagementError>> => {
+        if (!enabled) {
+          return roomManagement.saveMemberRemoval(roomId, suggestionsUserId)
+        }
+        // Not only a hidden switch: an encrypted room never gets it (D102)
+        if (await roomManagement.fetchRoomEncryption(roomId)) {
+          return { ok: false, error: 'encrypted' }
+        }
+        return roomManagement.saveMemberInvite(roomId, suggestionsUserId)
+      },
       errorCode => ({
         name: 'channel_suggestions_toggle_failed',
         roomId,
@@ -278,6 +284,24 @@ export function makeSetChannelGifs({
     )
 }
 
+export type SetChannelScribe = SetChannelGifs
+
+/** The switch of the Scribe of an encrypted channel, for its owner (D215). */
+export function makeSetChannelScribe({
+  roomManagement,
+  analytics
+}: Deps): SetChannelScribe {
+  return (roomId, enabled, input) =>
+    tracked(
+      analytics,
+      enabled
+        ? { name: 'channel_scribe_enabled', roomId, input }
+        : { name: 'channel_scribe_disabled', roomId, input },
+      () => roomManagement.saveRoomScribe(roomId, enabled),
+      errorCode => ({ name: 'channel_scribe_toggle_failed', roomId, errorCode })
+    )
+}
+
 export type EncryptRoom = (
   roomId: string,
   input: InputMethod
@@ -286,13 +310,23 @@ export type EncryptRoom = (
 /** Turns the encryption of a group or a direct conversation on, for good (D203). */
 export function makeEncryptRoom({
   roomManagement,
-  analytics
-}: Deps): EncryptRoom {
+  analytics,
+  suggestionsUserId = null
+}: Deps & { suggestionsUserId?: string | null }): EncryptRoom {
   return (roomId, input) =>
     tracked(
       analytics,
       { name: 'room_encryption_enabled', roomId, input },
-      () => roomManagement.saveRoomEncryption(roomId),
+      async (): Promise<Result<RoomManagementError>> => {
+        const encrypted = await roomManagement.saveRoomEncryption(roomId)
+        if (!encrypted.ok || suggestionsUserId === null) return encrypted
+        // The listener cannot read an encrypted room: it leaves with the
+        // clear text (D102)
+        const members = await roomManagement.fetchMembers(roomId)
+        return members.some(member => member.userId === suggestionsUserId)
+          ? roomManagement.saveMemberRemoval(roomId, suggestionsUserId)
+          : encrypted
+      },
       errorCode => ({ name: 'room_encryption_failed', roomId, errorCode })
     )
 }

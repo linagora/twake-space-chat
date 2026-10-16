@@ -140,7 +140,20 @@ export class InMemoryRoomManagement implements RoomManagement {
     return this.#write(() => this.gifs.push({ roomId, enabled }))
   }
 
+  readonly scribes: { roomId: string; enabled: boolean }[] = []
+
+  saveRoomScribe(
+    roomId: string,
+    enabled: boolean
+  ): Promise<Result<RoomManagementError>> {
+    return this.#write(() => this.scribes.push({ roomId, enabled }))
+  }
+
   readonly encryptedRooms: string[] = []
+
+  fetchRoomEncryption(roomId: string): Promise<boolean> {
+    return Promise.resolve(this.encryptedRooms.includes(roomId))
+  }
 
   saveRoomEncryption(roomId: string): Promise<Result<RoomManagementError>> {
     return this.#write(() => this.encryptedRooms.push(roomId))

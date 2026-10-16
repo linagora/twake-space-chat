@@ -1,3 +1,5 @@
+import { useQuery } from '@tanstack/react-query'
+
 import {
   AiText,
   Discuss,
@@ -15,6 +17,7 @@ import { type ComposerProps } from '@/ds/Composer/Composer'
 import { Smiley } from '@/ds/icons'
 
 import { useChatApp } from './chatAppContext'
+import { roomListQuery } from './queries'
 import { useI18n } from './useI18n'
 
 // The options of the menus; any other shows the AI text icon
@@ -45,13 +48,24 @@ export function useScribe(
   report: (problem: string | null) => void
 ): ComposerProps['scribe'] {
   const { t } = useI18n()
-  const { app } = useChatApp()
+  const { app, accountKey } = useChatApp()
+  const { data: rooms } = useQuery(roomListQuery(app, accountKey))
   const scribe = app.scribe
+  const isEncrypted =
+    rooms?.find(entry => entry.room.id === roomId)?.room.isEncrypted === true
 
   if (!scribe) return undefined
   return {
     label: t('scribe.label'),
     optionsLabel: t('scribe.options'),
+    // Only an encrypted room the owner allowed gets here: say where it goes
+    ...(isEncrypted
+      ? {
+          notice: scribe.host()
+            ? t('scribe.outside', { host: scribe.host() ?? '' })
+            : t('scribe.outsideUnknown')
+        }
+      : {}),
     options: SCRIBE_OPTIONS,
     labelFor: name => t(`scribe.option.${name}`),
     iconFor: name => <Icon icon={OPTION_ICONS[name] ?? AiText} />,
@@ -69,7 +83,7 @@ export function useScribe(
         // Signed in by a popup (inside Twake Space, D39), the page is still here
         if (!scribe.isSignedIn()) await scribe.signIn()
         if (!scribe.isSignedIn()) return null
-        return await scribe.rewrite(prompt, text)
+        return await scribe.rewrite(roomId, prompt, text)
       } catch {
         report(t('scribe.failed'))
         return null

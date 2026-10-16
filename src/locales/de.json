@@ -19,7 +19,8 @@
     "failed": "Anmeldung fehlgeschlagen: %{reason}",
     "starting": "Verbindung mit %{url}…",
     "rateLimited": "Zu viele Anmeldungen hintereinander: Der Server bittet, %{seconds} s zu warten.",
-    "sessionEnded": "Ihre Sitzung wurde auf dem Server beendet. Melden Sie sich erneut an, um fortzufahren."
+    "sessionEnded": "Ihre Sitzung wurde auf dem Server beendet. Melden Sie sich erneut an, um fortzufahren.",
+    "rejected": "Dieser Anmeldelink wurde in diesem Tab nicht angefordert. Melden Sie sich erneut an."
   },
   "rooms": {
     "browsePublic": {
@@ -60,7 +61,8 @@
       "image": "Bild",
       "video": "Video",
       "audio": "Audio",
-      "file": "Datei"
+      "file": "Datei",
+      "reaction": "Hat mit %{key} auf Ihre Nachricht reagiert"
     },
     "backToSpace": "Zurück zu Twake Space",
     "settings": "Einstellungen",
@@ -326,6 +328,11 @@
       "title": "GIFs",
       "on": "GIFs werden in diesem Kanal angezeigt.",
       "off": "GIFs sind in diesem Kanal deaktiviert: Twake Chat sendet und zeigt sie nicht."
+    },
+    "scribe": {
+      "title": "Schreibhilfe (Scribe)",
+      "on": "Ein Entwurf, den ein Mitglied mit Scribe umschreibt, verlässt die Ende-zu-Ende-Verschlüsselung und geht an die KI des Workplace der Organisation, jeweils ein Text.",
+      "off": "Entwürfe bleiben Ende-zu-Ende-verschlüsselt: Scribe ist hier ausgeschaltet."
     },
     "publicPage": {
       "title": "Öffentliche Webseite",
@@ -928,6 +935,8 @@
     "label": "Scribe",
     "options": "Scribe-Optionen",
     "failed": "Twake Assistant konnte die Nachricht nicht umschreiben. Versuchen Sie es erneut.",
+    "outside": "Außerhalb der Verschlüsselung an {host} gesendet",
+    "outsideUnknown": "Außerhalb der Verschlüsselung gesendet",
     "option": {
       "correct-grammar": "Korrigieren",
       "improve": "Verbessern",

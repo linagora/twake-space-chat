@@ -9,6 +9,15 @@ export interface Scribe {
   isSignedIn: () => boolean
   /** Sends the user to the Twake SSO, or signs in in a popup. */
   signIn: () => Promise<void>
-  /** The text with `prompt` applied; rejects when the AI cannot answer. */
-  rewrite: (prompt: ScribePrompt, text: string) => Promise<string>
+  /** The host of the stack that serves the AI; null while unknown. */
+  host: () => string | null
+  /**
+   * The text of a draft of `roomId` with `prompt` applied; rejects when the
+   * room does not offer the Scribe (D215) or the AI cannot answer.
+   */
+  rewrite: (
+    roomId: string,
+    prompt: ScribePrompt,
+    text: string
+  ) => Promise<string>
 }

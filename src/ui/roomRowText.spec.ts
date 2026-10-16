@@ -44,4 +44,23 @@ describe('describeLastMessage', () => {
 
     expect(preview).toMatch(/^call\.threadRoot .*5:07/)
   })
+
+  it('says a reaction to a message of the user in place of the last message', () => {
+    const entry = {
+      ...entryWith({}),
+      lastReaction: { key: '👍', senderName: 'bob', sentAt: 2 }
+    }
+
+    expect(describeLastMessage(entry, t, 'en')).toEqual({
+      sender: 'bob',
+      preview: 'rooms.preview.reaction {"key":"👍"}'
+    })
+  })
+
+  it('marks a picture or a video with its icon', () => {
+    expect(
+      describeLastMessage(entryWith({ kind: 'image', text: '' }), t, 'en').media
+    ).toBe('image')
+    expect(describeLastMessage(entryWith({}), t, 'en').media).toBeUndefined()
+  })
 })

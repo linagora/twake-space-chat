@@ -19,7 +19,8 @@
     "failed": "Đăng nhập không thành công: %{reason}",
     "starting": "Đang kết nối tới %{url}…",
     "rateLimited": "Đăng nhập quá nhiều lần liên tiếp: máy chủ yêu cầu chờ %{seconds} giây rồi thử lại.",
-    "sessionEnded": "Phiên của bạn đã kết thúc trên máy chủ. Hãy đăng nhập lại để tiếp tục."
+    "sessionEnded": "Phiên của bạn đã kết thúc trên máy chủ. Hãy đăng nhập lại để tiếp tục.",
+    "rejected": "Liên kết đăng nhập này không được yêu cầu trong thẻ này. Hãy đăng nhập lại."
   },
   "rooms": {
     "browsePublic": {
@@ -60,7 +61,8 @@
       "image": "Hình ảnh",
       "video": "Video",
       "audio": "Âm thanh",
-      "file": "Tệp"
+      "file": "Tệp",
+      "reaction": "Đã bày tỏ cảm xúc %{key} với tin nhắn của bạn"
     },
     "backToSpace": "Quay lại Twake Space",
     "settings": "Cài đặt",
@@ -326,6 +328,11 @@
       "title": "GIF",
       "on": "GIF được hiển thị trong kênh này.",
       "off": "GIF đã bị tắt trong kênh này: Twake Chat không gửi và không hiển thị chúng."
+    },
+    "scribe": {
+      "title": "Trợ giúp viết (Scribe)",
+      "on": "Bản nháp mà một thành viên viết lại bằng Scribe sẽ rời khỏi mã hóa đầu cuối và gửi tới AI của workplace của tổ chức, mỗi lần một văn bản.",
+      "off": "Bản nháp vẫn được mã hóa đầu cuối: Scribe đang tắt ở đây."
     },
     "publicPage": {
       "title": "Trang web công khai",
@@ -928,6 +935,8 @@
     "label": "Scribe",
     "options": "Tùy chọn Scribe",
     "failed": "Twake Assistant không thể viết lại tin nhắn. Hãy thử lại.",
+    "outside": "Gửi ra ngoài mã hóa tới {host}",
+    "outsideUnknown": "Gửi ra ngoài mã hóa",
     "option": {
       "correct-grammar": "Sửa lỗi",
       "improve": "Cải thiện",

@@ -8,6 +8,7 @@ import {
 
 import { describeEmote } from '@/domain/message'
 import { type IncomingNotice } from '@/domain/notifications'
+import { stripBidi } from '@/domain/text'
 
 import { isMention, isShownMessage } from './isShownMessage'
 import { readBody } from './readBody'
@@ -38,7 +39,7 @@ export function subscribeToIncoming(
         roomId: room.roomId,
         roomName: room.name,
         messageId: event.getId() ?? '',
-        senderName: event.sender?.name ?? senderId,
+        senderName: stripBidi(event.sender?.name ?? senderId),
         text: event.isDecryptionFailure()
           ? ''
           : event.getContent().msgtype === 'm.emote'

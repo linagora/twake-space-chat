@@ -61,18 +61,34 @@ export class WorkplaceStack {
     return this.#sso.startLogin()
   }
 
+  /** The URL of the stack; null while the workplace is unknown. */
+  #stackUrl(): string | null {
+    const workplaceFqdn = this.#sso.getWorkplaceFqdn()
+    if (this.#template.includes('{workplaceFqdn') && !workplaceFqdn) {
+      return null
+    }
+    return driveUrlOf(this.#template, {
+      email: this.#sso.getEmail() ?? `${this.#fallbackLocalpart}@`,
+      workplaceFqdn
+    })
+  }
+
+  /** The host of the stack, for what tells where data goes; null if unknown. */
+  host(): string | null {
+    const url = this.#stackUrl()
+    try {
+      return url === null ? null : new URL(url).host
+    } catch {
+      return null
+    }
+  }
+
   /** The client of the stack, signed in. */
   async sdk(): Promise<Sdk> {
     const idToken = this.#sso.getIdToken()
     if (!idToken) throw new Error('not_signed_in')
-    const workplaceFqdn = this.#sso.getWorkplaceFqdn()
-    if (this.#template.includes('{workplaceFqdn') && !workplaceFqdn) {
-      throw new Error('no_workplace')
-    }
-    const stackUrl = driveUrlOf(this.#template, {
-      email: this.#sso.getEmail() ?? `${this.#fallbackLocalpart}@`,
-      workplaceFqdn
-    })
+    const stackUrl = this.#stackUrl()
+    if (stackUrl === null) throw new Error('no_workplace')
     if (this.#sdk?.platformURL !== stackUrl) {
       this.#sdk = createSdk({ platformURL: stackUrl })
       this.#login = null

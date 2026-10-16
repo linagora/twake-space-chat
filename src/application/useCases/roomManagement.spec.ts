@@ -1,4 +1,5 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
+import { type RoomMemberDetail } from '@/domain/roomManagement'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 
 import {
@@ -13,6 +14,7 @@ import {
   makeSaveRoomAvatar,
   makeSaveRoomSettings,
   makeSetChannelGifs,
+  makeSetChannelScribe,
   makeEncryptRoom,
   makeSetChannelPublicPage,
   makeSetChannelSuggestions,
@@ -321,6 +323,16 @@ describe('suggestions of a channel (D74)', () => {
     ])
   })
 
+  it('refuses to turn the listener on in an encrypted room (D102)', async () => {
+    const deps = { ...setup(), suggestionsUserId: listener }
+    deps.roomManagement.encryptedRooms.push('!e')
+
+    const result = await makeSetChannelSuggestions(deps)('!e', true, 'pointer')
+
+    expect(result).toEqual({ ok: false, error: 'encrypted' })
+    expect(deps.roomManagement.invited).toEqual([])
+  })
+
   it('tracks a switch that fails', async () => {
     const deps = { ...setup(), suggestionsUserId: listener }
     deps.roomManagement.failWith('forbidden')
@@ -370,6 +382,39 @@ describe('setChannelGifs', () => {
   })
 })
 
+describe('setChannelScribe', () => {
+  it('turns the Scribe of an encrypted channel on and off (D215)', async () => {
+    const deps = setup()
+    const set = makeSetChannelScribe(deps)
+
+    await set('!r', true, 'pointer')
+    await set('!r', false, 'keyboard')
+
+    expect(deps.roomManagement.scribes).toEqual([
+      { roomId: '!r', enabled: true },
+      { roomId: '!r', enabled: false }
+    ])
+    expect(deps.analytics.events).toEqual([
+      { name: 'channel_scribe_enabled', roomId: '!r', input: 'pointer' },
+      { name: 'channel_scribe_disabled', roomId: '!r', input: 'keyboard' }
+    ])
+  })
+
+  it('tracks a switch that fails', async () => {
+    const deps = setup()
+    deps.roomManagement.failWith('forbidden')
+
+    const result = await makeSetChannelScribe(deps)('!r', true, 'pointer')
+
+    expect(result).toEqual({ ok: false, error: 'forbidden' })
+    expect(deps.analytics.events.at(-1)).toEqual({
+      name: 'channel_scribe_toggle_failed',
+      roomId: '!r',
+      errorCode: 'forbidden'
+    })
+  })
+})
+
 describe('setChannelPublicPage', () => {
   it('turns the public page of a channel on and off (D178)', async () => {
     const deps = setup()
@@ -405,6 +450,8 @@ describe('setChannelPublicPage', () => {
 })
 
 describe('encryptRoom', () => {
+  const listener = '@twake-assistant:example.com'
+
   it('turns the encryption of a room on (D203)', async () => {
     const deps = setup()
 
@@ -414,6 +461,34 @@ describe('encryptRoom', () => {
     expect(deps.analytics.events).toEqual([
       { name: 'room_encryption_enabled', roomId: '!r', input: 'pointer' }
     ])
+  })
+
+  it('removes the suggestions listener when the room becomes encrypted', async () => {
+    const deps = setup()
+    deps.roomManagement.members.set('!r', [
+      { userId: listener, isInvited: false } as RoomMemberDetail
+    ])
+
+    await makeEncryptRoom({ ...deps, suggestionsUserId: listener })(
+      '!r',
+      'pointer'
+    )
+
+    expect(deps.roomManagement.encryptedRooms).toEqual(['!r'])
+    expect(deps.roomManagement.removed).toEqual([
+      { roomId: '!r', userId: listener }
+    ])
+  })
+
+  it('removes nobody when the listener is not in the room', async () => {
+    const deps = setup()
+
+    await makeEncryptRoom({ ...deps, suggestionsUserId: listener })(
+      '!r',
+      'pointer'
+    )
+
+    expect(deps.roomManagement.removed).toEqual([])
   })
 
   it('tracks a refusal', async () => {

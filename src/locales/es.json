@@ -19,7 +19,8 @@
     "failed": "No se pudo iniciar sesión: %{reason}",
     "starting": "Conectando con %{url}…",
     "rateLimited": "Demasiados inicios de sesión seguidos: el servidor pide esperar %{seconds} s antes de reintentar.",
-    "sessionEnded": "Tu sesión ha terminado en el servidor. Vuelve a iniciar sesión para continuar."
+    "sessionEnded": "Tu sesión ha terminado en el servidor. Vuelve a iniciar sesión para continuar.",
+    "rejected": "Este enlace de inicio de sesión no se pidió en esta pestaña. Vuelve a iniciar sesión."
   },
   "rooms": {
     "browsePublic": {
@@ -60,7 +61,8 @@
       "image": "Imagen",
       "video": "Vídeo",
       "audio": "Audio",
-      "file": "Archivo"
+      "file": "Archivo",
+      "reaction": "Reaccionó %{key} a tu mensaje"
     },
     "backToSpace": "Volver a Twake Space",
     "settings": "Ajustes",
@@ -326,6 +328,11 @@
       "title": "GIF",
       "on": "Los GIF se muestran en este canal.",
       "off": "Los GIF están desactivados en este canal: Twake Chat no los envía ni los muestra."
+    },
+    "scribe": {
+      "title": "Ayuda para escribir (Scribe)",
+      "on": "Un borrador que un miembro reescribe con Scribe sale del cifrado de extremo a extremo y va a la IA del workplace de la organización, un texto cada vez.",
+      "off": "Los borradores siguen bajo el cifrado de extremo a extremo: Scribe está desactivado aquí."
     },
     "publicPage": {
       "title": "Página web pública",
@@ -928,6 +935,8 @@
     "label": "Scribe",
     "options": "Opciones de Scribe",
     "failed": "Twake Assistant no pudo reescribir el mensaje. Inténtalo de nuevo.",
+    "outside": "Enviado fuera del cifrado a {host}",
+    "outsideUnknown": "Enviado fuera del cifrado",
     "option": {
       "correct-grammar": "Corregir",
       "improve": "Mejorar",

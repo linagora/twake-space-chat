@@ -49,7 +49,7 @@ Content-Security-Policy. All are optional.
 | `SENTRY_FEEDBACK_ENABLED` | off | `true` shows the « Feedback » button (form with screenshot) in the standalone shell, never on `/embed/`. The button is draggable and snaps to the left or right edge; each browser keeps its own position (`localStorage`), and the menu key or `Shift+F10` moves it without a pointer. Needs `SENTRY_DSN` and a Sentry 24.4.2 or later |
 | `ASSISTANT_CREATOR_USER_ID` | none | Matrix id of the creator of the platform (`@name:server`). The newest yes/no question it marks in a room (`app.twake.assistant.question`) gets « Oui » / « Non » buttons, as those of the assistant of the user (ToM's `bots/me`) do. Without it, only the questions of the assistant get buttons |
 | `CSP_FRAME_SRC` | none | Inside Twake Space (D39): the origins the hidden frame of the sign-in goes through besides the homeserver and `SSO_URL`, space separated: the identity provider Synapse sends the user to, and the `public_baseurl` of Synapse when it differs from `HOMESERVER_URL` |
-| `CSP_CONNECT_SRC` | none | Origins the browser may call besides the homeserver and the analytics endpoint, space separated: ToM (also the token service of the calls, D30), LiveKit and Meet (`app.twake.chat.meet` of the well-known), as the well-known of the homeserver gives them. Without it, any `https:`/`wss:` origin is allowed (logged at start) |
+| `CSP_CONNECT_SRC` | none | Origins the browser may call besides the homeserver and the analytics endpoint, space separated: ToM (also the token service of the calls, D30), LiveKit and Meet (`app.twake.chat.meet` of the well-known), as the well-known of the homeserver gives them. The entrypoint always reads `/.well-known/matrix/client` of the homeserver at start (3 tries, 5 s each) and allows every `https:` origin in it, with its `wss:` counterpart. Set, its origins are added to those of the well-known: needed when LiveKit runs on a host the well-known does not list. If the well-known cannot be read, the CSP stays closed and the log says so (D210); it is never open to every `https:`/`wss:` origin |
 
 ### `config.json`
 
@@ -73,11 +73,16 @@ environment, then `config.json`, then the defaults above.
   provider, so that the CSP of `/embed/` lets the hidden frame reach it.
 - **CORS**: Synapse allows any origin by default.
 - **Content-Security-Policy**: `connect-src` allows the homeserver, the
-  analytics endpoint and the origins of `CSP_CONNECT_SRC`. Set it in production, e.g. for
-  Linagora: `https://tom.linagora.com wss://meet.linagora.com
-  https://meet.linagora.com` (read them from
-  `https://<homeserver>/.well-known/matrix/client`). Unset, any `https:`/`wss:`
-  origin is allowed, because those origins come from the well-known.
+  analytics endpoint and the services of the well-known of the homeserver,
+  read by the entrypoint at start (every `https:` origin in it, plus its
+  `wss:` counterpart), plus the origins of `CSP_CONNECT_SRC` (e.g. the
+  LiveKit server the token service names, on a host the well-known does not
+  list). When the well-known cannot be read, only the
+  origins of the other variables are allowed and ToM, LiveKit and Meet are
+  blocked, with a warning in the log (D210). The app also ignores a service of the well-known, or `ANALYTICS_URL`,
+  `TWAKE_PROXY_URL`, `TWAKE_DRIVE_URL`, `SSO_URL`, that is not `https:`
+  (`http:` is kept on `localhost` and `127.0.0.1` for dev), so the access token
+  never travels in the clear.
 
 - **Analytics endpoint**: when it is not the origin of Chat, it answers the
   CORS preflight of `POST /events` (headers `authorization`, `content-type`)

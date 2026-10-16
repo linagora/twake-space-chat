@@ -112,7 +112,7 @@ Turned into `/.env.js` and the Content-Security-Policy at start. All optional.
 | `ANALYTICS_URL`    | ToM `/_twake/v1/analytics`                      | Where events go (`POST {url}/events`)                                   |
 | `TWAKE_SPACE_URL`  | —                                               | Link back to Twake Space; its origin may frame `/embed/` (D39)          |
 | `PUSH_GATEWAY_URL` | `https://push.twake.app/_matrix/push/v1/notify` | Sygnal gateway for notifications with the tab closed                    |
-| `CSP_CONNECT_SRC`  | —                                               | Extra allowed origins (ToM, LiveKit, Meet). Set it in production        |
+| `CSP_CONNECT_SRC`  | —                                               | Origins added to those of the well-known of the homeserver (read at start), e.g. LiveKit |
 
 ### Local runtime
 

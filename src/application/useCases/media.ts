@@ -16,11 +16,17 @@ export function makeFetchMedia(deps: {
   return (mxcUrl, size) => deps.chatRepository.fetchMedia(mxcUrl, size)
 }
 
-export type FetchLinkPreview = (url: string) => Promise<LinkPreview | null>
+export type FetchLinkPreview = (
+  roomId: string,
+  url: string
+) => Promise<LinkPreview | null>
 
-/** The preview of a link under the pointer; not a user action. */
+/**
+ * The preview of a link under the pointer; not a user action. Never asked for
+ * an encrypted room: the homeserver would learn the link.
+ */
 export function makeFetchLinkPreview(deps: {
   chatRepository: Pick<ChatRepository, 'fetchLinkPreview'>
 }): FetchLinkPreview {
-  return url => deps.chatRepository.fetchLinkPreview(url)
+  return (roomId, url) => deps.chatRepository.fetchLinkPreview(roomId, url)
 }
