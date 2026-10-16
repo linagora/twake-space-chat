@@ -1219,6 +1219,15 @@ test('a user opens the profile of an author, mentions them and writes to them', 
     timeout: 30_000
   })
   await expect(screen.getByTestId('profile-video')).toBeVisible()
+  // but none to write to him nor to mention him: that is the room (D197)
+  await expect(screen.getByTestId('profile-message')).toHaveCount(0)
+  await expect(screen.getByTestId('profile-mention')).toHaveCount(0)
+  // The video call starts from the header, left of the search (D197)
+  const start = screen.getByTestId('start-call')
+  await expect(start).toBeVisible({ timeout: 30_000 })
+  const call = await start.boundingBox()
+  const search = await screen.getByTestId('header-search').boundingBox()
+  expect(call?.x).toBeLessThan(search?.x ?? 0)
 
   // The info of the direct conversation writes to him too
   await fixtures.browser.goto(directUrl)

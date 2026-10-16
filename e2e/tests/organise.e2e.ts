@@ -233,6 +233,27 @@ test('Spotchat joins a channel of the public directory', async fixtures => {
   ).toBeVisible({ timeout: 30_000 })
 })
 
+test('the search of the room list finds a public space of the directory', async fixtures => {
+  const { screen } = fixtures
+  const name = `Open space ${String(Date.now())}`
+  await createPublicRoom(name, { isSpace: true })
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-row').first()).toBeVisible({
+    timeout: 30_000
+  })
+
+  await screen.getByTestId('room-list-search').fill(name)
+  const row = screen.getByTestId('directory-row').filter({ hasText: name })
+  await expect(row).toBeVisible({ timeout: 10_000 })
+  await expectNoAxeViolations(fixtures.browser)
+  await row.click()
+
+  // Joined: it is now one of her rooms
+  await expect(
+    screen.getByTestId('room-row').filter({ hasText: name })
+  ).toBeVisible({ timeout: 30_000 })
+})
+
 test('a channel is public only when its creator asks', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
