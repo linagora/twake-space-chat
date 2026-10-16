@@ -74,5 +74,12 @@ says what it is; `search_design_system` on the file, limited to the key of
 Library Twake, returns the candidates with their keys; when several match,
 `get_screenshot` of each settles it.
 
+Beyond one page per component, the section « 03 --- PATTERNS --- » holds
+assembled ones: « ❖ Chat / Chat message » (the rows of the room list),
+« ❖ Chat / Contact list », « ❖ Chat / File type list » (files, links,
+media), « ❖ Chat / List table », « ❖ Attachment », « ❖ Editable avatar »
+and the Email ones. The bubble, the composer, reactions, polls, threads,
+calls and the assistant are drawn nowhere in the library yet.
+
 The rows of components shared by other apps belong in twake-ui in the end,
 with the components themselves.
