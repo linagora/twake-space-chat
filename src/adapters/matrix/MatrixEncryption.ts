@@ -266,12 +266,22 @@ export class MatrixEncryption implements Encryption {
         return { ok: false, error: 'identity_mismatch' }
       }
       // The crypto only trusts a device it tracks, which starts with the
-      // membership of the user in a shared room: wait for the sync
+      // membership of the user in a shared room: wait for the sync. The
+      // device must also be signed by the self-signing key of the user,
+      // itself signed by the master key checked above: a device that key
+      // never vouched for is not trusted, whoever the server says it is
       for (let attempt = 0; ; attempt += 1) {
         const tracked = await crypto.getUserDeviceInfo([userId])
-        if (tracked.get(userId)?.has(deviceId)) break
+        const isTracked = tracked.get(userId)?.has(deviceId) === true
+        const status = isTracked
+          ? await crypto.getDeviceVerificationStatus(userId, deviceId)
+          : null
+        if (status?.signedByOwner) break
         if (attempt >= TRACKING_ATTEMPTS) {
-          return { ok: false, error: 'request_failed' }
+          return {
+            ok: false,
+            error: isTracked ? 'device_unsigned' : 'request_failed'
+          }
         }
         await wait(TRACKING_POLL_MS)
       }
