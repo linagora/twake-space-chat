@@ -72,7 +72,7 @@ point) are in `DECISION.md`: read it first.
   by `makeGuardedScribe`, which refuses a room that does not offer it (in an
   encrypted room the Scribe is off unless its owner turned it on, never in
   an encrypted direct room: `offersScribe`, state `app.twake.chat.scribe`,
-  DECISION.md D210).
+  DECISION.md D215).
 - **Sync**: Simplified Sliding Sync (MSC4186). Homeserver target: Synapse.
 - **Channels**: a room inside a space, or outside any. A space is no
   conversation in Chat alone: its row opens a card (`ui/SpaceLanding`, D170). `Room.isSpace` says it contains
@@ -131,7 +131,7 @@ point) are in `DECISION.md`: read it first.
   browser, which ToM writes in the profile of the bot). « My assistant » opens
   the encrypted direct room with it, its device marked verified on the word
   of ToM (`Encryption.saveTrustedDevice`, only if the key ToM attests signed the
-  device, D209). When its devices or identity
+  device, D212). When its devices or identity
   change, `watchMyAssistantKeys` (in `LiveUpdates`) asks ToM again and
   trusts, and approves, only what ToM attests. The owner of a room invites
   it (where only another member's assistant reads, a band offers it, D193); the commands of a bot are offered to its owner only, and those of the

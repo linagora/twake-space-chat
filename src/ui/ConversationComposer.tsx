@@ -52,7 +52,7 @@ export function ConversationComposer({
   messages: readonly Message[]
   /** Where the Scribe says it failed. */
   report: (problem: string | null) => void
-  /** The room offers the Scribe (D210): a draft goes to the AI. */
+  /** The room offers the Scribe (D215): a draft goes to the AI. */
   hasScribe?: boolean
   /** On top of the draft: the pane tells « is typing ». */
   onTextChange?: (text: string) => void

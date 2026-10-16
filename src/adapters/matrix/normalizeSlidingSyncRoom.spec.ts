@@ -209,7 +209,7 @@ describe('normalizeSlidingSyncRoom', () => {
     expect(on.room.gifsOff).toBeUndefined()
   })
 
-  it('knows a room whose owner turned the Scribe on, until they turn it off (D210)', () => {
+  it('knows a room whose owner turned the Scribe on, until they turn it off (D215)', () => {
     const on = normalizeSlidingSyncRoom(
       ROOM_ID,
       makeRoomData({

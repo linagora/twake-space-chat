@@ -82,7 +82,7 @@ describe('hasGifsOff', () => {
     expect(hasGifsOff(makeRoom({ gifsOff: true, kind: 'direct' }))).toBe(false)
   })
 
-  it('offers the Scribe in a clear room, in an encrypted one only if its owner turned it on, never in a direct one (D210)', () => {
+  it('offers the Scribe in a clear room, in an encrypted one only if its owner turned it on, never in a direct one (D215)', () => {
     expect(offersScribe(makeRoom())).toBe(true)
     expect(offersScribe(makeRoom({ kind: 'direct' }))).toBe(true)
     expect(offersScribe(makeRoom({ isEncrypted: true }))).toBe(false)

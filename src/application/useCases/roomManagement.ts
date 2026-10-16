@@ -280,7 +280,7 @@ export function makeSetChannelGifs({
 
 export type SetChannelScribe = SetChannelGifs
 
-/** The switch of the Scribe of an encrypted channel, for its owner (D210). */
+/** The switch of the Scribe of an encrypted channel, for its owner (D215). */
 export function makeSetChannelScribe({
   roomManagement,
   analytics

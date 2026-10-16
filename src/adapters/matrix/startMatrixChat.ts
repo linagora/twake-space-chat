@@ -16,6 +16,7 @@ import { type MatrixTimelines } from './MatrixTimelines'
 import { MatrixVerification } from './MatrixVerification'
 import { nameRoomsAfterPeople } from './botCommands'
 import { type MatrixCredentials } from './matrixLogin'
+import { quietLogger } from './quietLogger'
 
 /**
  * The state of every room the client asks for. `m.room.encryption` and the
@@ -45,7 +46,7 @@ const REQUIRED_STATE = [
   ['app.twake.chat.page_style', ''],
   // The GIFs of the room turned off by its owner (D146)
   ['app.twake.chat.gifs', ''],
-  // Whether its owner turned the Scribe on in an encrypted room (D210)
+  // Whether its owner turned the Scribe on in an encrypted room (D215)
   ['app.twake.chat.scribe', ''],
   // Whether its owner turned its public web page on (D178)
   ['app.twake.chat.public_page', ''],
@@ -109,7 +110,9 @@ export async function startMatrixChat(
     baseUrl: credentials.homeserverUrl,
     userId: credentials.userId,
     deviceId: credentials.deviceId,
-    accessToken: credentials.accessToken
+    accessToken: credentials.accessToken,
+    // The SDK logs at debug by default; only warnings in production builds
+    ...(process.env.NODE_ENV === 'production' && { logger: quietLogger })
   })
   const slidingSync = new SlidingSync(
     credentials.homeserverUrl,

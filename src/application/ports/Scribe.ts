@@ -13,7 +13,7 @@ export interface Scribe {
   host: () => string | null
   /**
    * The text of a draft of `roomId` with `prompt` applied; rejects when the
-   * room does not offer the Scribe (D210) or the AI cannot answer.
+   * room does not offer the Scribe (D215) or the AI cannot answer.
    */
   rewrite: (
     roomId: string,

@@ -3,7 +3,7 @@ import { type Scribe } from '@/application/ports/Scribe'
 import { offersScribe } from '@/domain/room'
 
 /**
- * The Scribe, refusing a room that does not offer it (D210): the draft of an
+ * The Scribe, refusing a room that does not offer it (D215): the draft of an
  * encrypted room leaves the encryption only when its owner turned that on,
  * whatever the screen asks.
  */

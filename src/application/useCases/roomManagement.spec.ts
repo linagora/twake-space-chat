@@ -372,7 +372,7 @@ describe('setChannelGifs', () => {
 })
 
 describe('setChannelScribe', () => {
-  it('turns the Scribe of an encrypted channel on and off (D210)', async () => {
+  it('turns the Scribe of an encrypted channel on and off (D215)', async () => {
     const deps = setup()
     const set = makeSetChannelScribe(deps)
 

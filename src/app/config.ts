@@ -1,5 +1,6 @@
 import { type ClientConfig, parseClientConfig } from '@/domain/clientConfig'
 import { parseMatrixUserId } from '@/domain/roomManagement'
+import { isServiceUrl } from '@/domain/serviceUrl'
 import { type WebPushConfig } from '@/domain/webPush'
 
 declare global {
@@ -89,6 +90,11 @@ function readBaseUrl(value: string | undefined): string | null {
   return readHttpsUrl(value)?.replace(/\/+$/, '') ?? null
 }
 
+/** A base URL that receives a token: https, or loopback http (D210). */
+function readServiceUrl(value: string | undefined): string | null {
+  return value && isServiceUrl(value) ? readBaseUrl(value) : null
+}
+
 /**
  * The creator of the platform (`@name:server`), or null. A value that is no
  * Matrix id is said in the console and left out: only the assistant asks.
@@ -131,7 +137,7 @@ export function readConfig(
   source: Window = window,
   clientConfig: ClientConfig = parseClientConfig(null)
 ): AppConfig {
-  const ssoUrl = readBaseUrl(source.SSO_URL)
+  const ssoUrl = readServiceUrl(source.SSO_URL)
   return {
     homeserverUrl: (
       source.HOMESERVER_URL ??
@@ -139,13 +145,13 @@ export function readConfig(
       DEFAULT_HOMESERVER_URL
     ).replace(/\/+$/, ''),
     ssoIdpId: source.SSO_IDP_ID,
-    analyticsUrl: readBaseUrl(source.ANALYTICS_URL),
+    analyticsUrl: readServiceUrl(source.ANALYTICS_URL),
     supportUrl: readHttpsUrl(clientConfig.supportUrl ?? undefined),
     // A template: its braces are not a URL yet
-    twakeDriveUrl: /^https?:\/\//.test(source.TWAKE_DRIVE_URL ?? '')
+    twakeDriveUrl: isServiceUrl(source.TWAKE_DRIVE_URL ?? '')
       ? (source.TWAKE_DRIVE_URL ?? '').replace(/\/+$/, '')
       : null,
-    twakeProxyUrl: readBaseUrl(source.TWAKE_PROXY_URL),
+    twakeProxyUrl: readServiceUrl(source.TWAKE_PROXY_URL),
     twakeMailUrl: readBaseUrl(source.TWAKE_MAIL_URL),
     publicPagesUrl: readBaseUrl(source.PUBLIC_PAGES_URL),
     sso:

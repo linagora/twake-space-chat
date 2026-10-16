@@ -51,7 +51,7 @@ export interface Room {
    */
   gifsOff?: boolean
   /**
-   * Its owner turned the Scribe on (D210): in an encrypted room a draft
+   * Its owner turned the Scribe on (D215): in an encrypted room a draft
    * rewritten by the AI leaves the encryption. Absent when off.
    */
   scribeOn?: boolean
@@ -74,7 +74,7 @@ export const PAGE_ROOM_TYPE = 'app.twake.chat.page'
 /** The state event of a room that turns its GIFs off (D146). */
 export const GIFS_STATE_TYPE = 'app.twake.chat.gifs'
 
-/** The state event of an encrypted room that turns its Scribe on (D210). */
+/** The state event of an encrypted room that turns its Scribe on (D215). */
 export const SCRIBE_STATE_TYPE = 'app.twake.chat.scribe'
 
 /** The state event of a room that turns its public web page on (D178). */
@@ -90,7 +90,7 @@ export function hasGifsOff(room: Room): boolean {
 
 /**
  * The Scribe sends the draft to the AI of the workplace, outside the
- * encryption (D210): a clear room offers it; an encrypted one only when its
+ * encryption (D215): a clear room offers it; an encrypted one only when its
  * owner turned it on, and never a direct one.
  */
 export function offersScribe(room: Room): boolean {

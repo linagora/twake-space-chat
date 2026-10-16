@@ -34,7 +34,7 @@ export class TwakeScribe implements Scribe {
     return this.#stack.host()
   }
 
-  // The room gates the call in the use case (D210); the AI sees only the text
+  // The room gates the call in the use case (D215); the AI sees only the text
   async rewrite(
     _roomId: string,
     prompt: ScribePrompt,

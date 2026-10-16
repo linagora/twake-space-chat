@@ -38,7 +38,7 @@ export interface ScribeBarProps {
   /** The AI works on the text: the options wait. */
   isBusy: boolean
   onPick: (prompt: string) => void
-  /** A grey line after the options, e.g. where the text goes (D210). */
+  /** A grey line after the options, e.g. where the text goes (D215). */
   notice?: string
 }
 

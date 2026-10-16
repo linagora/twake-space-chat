@@ -13,3 +13,8 @@ dist
 # Cache of the test runner
 .vitest/
 __pycache__/
+
+# Output of the e2e runs, and the worktrees of the agents
+e2e/.e2e-*/
+.worktrees/
+.claude/worktrees/

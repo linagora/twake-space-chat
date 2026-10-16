@@ -24,7 +24,7 @@ const setup = (
   return { guarded: makeGuardedScribe(scribe, roomList), asked }
 }
 
-describe('guarded Scribe (D210)', () => {
+describe('guarded Scribe (D215)', () => {
   it('rewrites the draft of a clear room', async () => {
     const { guarded } = setup([{ id: '!clear' }])
 
