@@ -85,7 +85,7 @@ export interface ChatRepository {
    * A web page as the homeserver previews it: the browser never calls the
    * site. Null when the server has no preview (off, unreachable, empty).
    */
-  fetchLinkPreview(url: string): Promise<LinkPreview | null>
+  fetchLinkPreview(roomId: string, url: string): Promise<LinkPreview | null>
   fetchSyncState(): Promise<SyncState>
   /**
    * The room the user looks at: synced in full even when it is outside the

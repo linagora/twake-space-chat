@@ -81,6 +81,20 @@ describe('readConfig', () => {
     ).toBe(null)
   })
 
+  it('sends tokens to https services only, http on the loopback (D210)', () => {
+    const config = readConfig({
+      ANALYTICS_URL: 'http://tom.twake.app',
+      TWAKE_PROXY_URL: 'http://127.0.0.1:8000/',
+      TWAKE_DRIVE_URL: 'http://drive.twake.app',
+      SSO_URL: 'http://sso.twake.app',
+      SSO_CLIENT_ID: 'twake-chat'
+    } as Window)
+    expect(config.analyticsUrl).toBe(null)
+    expect(config.twakeProxyUrl).toBe('http://127.0.0.1:8000')
+    expect(config.twakeDriveUrl).toBe(null)
+    expect(config.sso).toBe(null)
+  })
+
   it('reads Twake Mail as an http(s) URL only', () => {
     expect(
       readConfig({ TWAKE_MAIL_URL: 'https://mail.twake.app/' } as Window)

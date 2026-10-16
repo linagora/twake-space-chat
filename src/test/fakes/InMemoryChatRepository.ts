@@ -598,7 +598,7 @@ export class InMemoryChatRepository
   /** Set by the tests: the preview of a URL. */
   readonly linkPreviews = new Map<string, LinkPreview>()
 
-  fetchLinkPreview(url: string): Promise<LinkPreview | null> {
+  fetchLinkPreview(_roomId: string, url: string): Promise<LinkPreview | null> {
     return Promise.resolve(this.linkPreviews.get(url) ?? null)
   }
 

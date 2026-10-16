@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { memo, useState, type ReactElement } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 
@@ -363,6 +363,9 @@ function MessageItemView({
   const hasVisitors = Object.keys(visitors).length > 0
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
+  const { data: rooms } = useQuery(roomListQuery(app, accountKey))
+  const isEncryptedRoom =
+    rooms?.find(entry => entry.room.id === roomId)?.room.isEncrypted === true
   // A link by alias opens a room of the list; an unknown one stays a link
   const parseLink = (href: string): ParsedPermalink | null => {
     const link = parsePermalink(href, window.location.origin)
@@ -444,7 +447,12 @@ function MessageItemView({
           <RichText
             html={shown.html}
             text={shown.text}
-            renderLinkPreview={href => <LinkPreview href={href} />}
+            renderLinkPreview={
+              // An encrypted room never asks the homeserver about a link
+              isEncryptedRoom
+                ? undefined
+                : href => <LinkPreview roomId={roomId} href={href} />
+            }
             onWebLinkClick={href => openCallInTwakeSpace(href, app.meetUrl)}
             parseLink={parseLink}
             phone={{

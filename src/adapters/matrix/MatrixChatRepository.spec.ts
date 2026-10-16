@@ -333,4 +333,49 @@ describe('MatrixChatRepository', () => {
       )
     })
   })
+
+  describe('fetchLinkPreview', () => {
+    const URL_ASKED = 'https://example.org/secret'
+    const preview = async (
+      encrypted: boolean | 'unknown'
+    ): Promise<{ asked: jest.SpyInstance; result: unknown }> => {
+      const { client, repository, addRoom } = setup()
+      await addRoom(EventType.RoomCreate, null)
+      const room = client.getRoom(ROOM_ID)
+      if (room && encrypted !== 'unknown') {
+        jest.spyOn(room, 'hasEncryptionStateEvent').mockReturnValue(encrypted)
+      }
+      const asked = jest.spyOn(client, 'getUrlPreview').mockResolvedValue({
+        'og:type': 'website',
+        'og:url': URL_ASKED,
+        'og:title': 'Page'
+      })
+      const roomId = encrypted === 'unknown' ? '!other:twake.app' : ROOM_ID
+      return {
+        asked,
+        result: await repository.fetchLinkPreview(roomId, URL_ASKED)
+      }
+    }
+
+    it('asks the homeserver in a room in the clear', async () => {
+      const { asked, result } = await preview(false)
+
+      expect(asked).toHaveBeenCalledTimes(1)
+      expect(result).toMatchObject({ title: 'Page' })
+    })
+
+    it('never asks the homeserver in an encrypted room', async () => {
+      const { asked, result } = await preview(true)
+
+      expect(asked).not.toHaveBeenCalled()
+      expect(result).toBeNull()
+    })
+
+    it('never asks the homeserver in an unknown room', async () => {
+      const { asked, result } = await preview('unknown')
+
+      expect(asked).not.toHaveBeenCalled()
+      expect(result).toBeNull()
+    })
+  })
 })

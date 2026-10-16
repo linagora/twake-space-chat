@@ -64,9 +64,15 @@ function MediaCell({
   )
 }
 
-function SharedLinkRow({ link }: { link: SharedLink }): ReactElement {
+function SharedLinkRow({
+  roomId,
+  link
+}: {
+  roomId: string
+  link: SharedLink
+}): ReactElement {
   const { app } = useChatApp()
-  const { data } = useLinkPreview(link.url)
+  const { data } = useLinkPreview(roomId, link.url)
   const imageSrc = useMediaUrl(data?.imageMxc ?? null, 96)
   return (
     <LinkRow
@@ -156,7 +162,11 @@ export function SharedContent({
     return (
       <LinkList data-testid="shared-links">
         {(data?.links ?? []).slice(0, SHOWN).map(link => (
-          <SharedLinkRow key={`${link.messageId}${link.url}`} link={link} />
+          <SharedLinkRow
+            key={`${link.messageId}${link.url}`}
+            roomId={roomId}
+            link={link}
+          />
         ))}
       </LinkList>
     )
