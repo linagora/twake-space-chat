@@ -4128,3 +4128,20 @@ conversation with its card; and our empty states must follow Figma.
 Not done: « New contact » of the Create page (no address book to write
 to yet), the emoji button of « Group name », the preview « You created
 the group » in the room list.
+
+## Dxxx. Tokens go only to https services; CSP connect-src never open by default (asked by Clément, 2026-10-16; updates D11, security audit of 2026-10-16, finding 6)
+
+The Matrix access token is sent to the ToM URL that the well-known of the
+homeserver gives, and `connect-src` fell back to `https: wss:` without
+`CSP_CONNECT_SRC`: a well-known pointing to another host would have received
+the token.
+
+- `isServiceUrl` (`src/domain/serviceUrl.ts`): `https:`, or `http:` on
+  `localhost` / `127.0.0.1` only (dev, e2e stack). Every URL of the
+  well-known (ToM, identity servers, LiveKit, Meet) and `ANALYTICS_URL`,
+  `TWAKE_PROXY_URL`, `TWAKE_DRIVE_URL`, `SSO_URL` must pass it, otherwise the
+  service is absent.
+- `docker/40-twake-env.sh`: without `CSP_CONNECT_SRC`, `connect-src` holds
+  only the homeserver, analytics, proxy, Sentry, Drive and SSO origins; ToM,
+  LiveKit and Meet are blocked and the log says so. A deployment sets
+  `CSP_CONNECT_SRC` to their origins.

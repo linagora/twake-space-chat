@@ -33,8 +33,9 @@ dsn_origin() {
 # connect-src: the homeserver (the default of src/app/config.ts when unset),
 # the analytics endpoint, twake-common-proxy (the GIFs, D63), and CSP_CONNECT_SRC: the origins the well-known of the homeserver
 # points to (ToM, which is the token service of the calls, LiveKit and Meet), space separated. Without
-# CSP_CONNECT_SRC any https/wss origin is allowed, since those come from the
-# well-known at run time: say so in the logs, it is the open setting.
+# CSP_CONNECT_SRC none of them is allowed (D209): the CSP never opens connect-src
+# to every https/wss origin, since the access token would go to whatever the
+# well-known of the homeserver says. Say so in the logs.
 # 'wasm-unsafe-eval': the Rust crypto of matrix-js-sdk is WebAssembly.
 # 'unsafe-inline' styles: MUI (emotion) injects its styles at run time.
 # Without HOMESERVER_URL the app reads the homeserver of config.json (the
@@ -46,8 +47,7 @@ if [ -n "${CSP_CONNECT_SRC:-}" ]; then
     connect="$connect $(origin "$url")"
   done
 else
-  connect="$connect https: wss:"
-  echo "twake-chat: CSP_CONNECT_SRC unset, connect-src allows any https and wss origin"
+  echo "twake-chat: CSP_CONNECT_SRC unset, connect-src allows only the homeserver, ANALYTICS_URL, TWAKE_PROXY_URL, SENTRY_DSN, TWAKE_DRIVE_URL and SSO_URL: ToM, LiveKit and Meet are blocked"
 fi
 # Twake Drive (D36): its picker is an iframe, its API is called from here.
 # The URL is a template ({localpart}): the first label of the host becomes « * »

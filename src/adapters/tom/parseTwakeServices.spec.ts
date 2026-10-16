@@ -40,6 +40,28 @@ describe('parseTwakeServices', () => {
     })
   })
 
+  it('drops a service that is not https, keeps http on the loopback (D209)', () => {
+    const services = parseTwakeServices({
+      ...TWAKE_APP,
+      't.server': { base_url: 'http://tom.evil.org', server_name: 'x' },
+      'm.identity_server': { base_url: 'http://127.0.0.1:3001/' },
+      'm.federated_identity_services': {
+        base_urls: ['http://fed.evil.org', 'https://fed.twake.app', 'junk']
+      },
+      'org.matrix.msc4143.rtc_foci': [
+        { livekit_base_url: 'http://meet.evil.org', type: 'livekit' }
+      ],
+      'app.twake.chat': { meet: { base_url: 'http://meet.evil.org' } }
+    })
+    expect(services.tomServerUrl).toBe(null)
+    expect(services.identityServerUrl).toBe('http://127.0.0.1:3001')
+    expect(services.federatedIdentityServiceUrls).toEqual([
+      'https://fed.twake.app'
+    ])
+    expect(services.liveKitUrl).toBe(null)
+    expect(services.meet).toBe(null)
+  })
+
   it('reads Meet and what it is switched on for (D30)', () => {
     expect(
       parseTwakeServices({
