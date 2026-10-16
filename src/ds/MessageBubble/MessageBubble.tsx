@@ -455,7 +455,11 @@ export function MessageBubble({
                     <Typography
                       variant="caption"
                       component="div"
-                      sx={{ fontWeight: 500, color: palette.primary.dark }}
+                      sx={{
+                        fontWeight: 500,
+                        color: palette.primary.dark,
+                        '&::first-letter': { textTransform: 'uppercase' }
+                      }}
                     >
                       {author}
                     </Typography>

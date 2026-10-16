@@ -3932,6 +3932,14 @@ nor « Mention » tile: the room already writes to them. The members list
 keeps a long Matrix id within its column, ending in « … », under the
 name, beside the role (`ds/FitWidth`).
 
+## D209. Names start with a capital letter (design review, Swann, asked by Clément, 2026-10-16; completes D205)
+
+Some names came with a capital, others without, as their owners typed
+them. The lists (rooms, contacts, members, search), Activity and the
+author of a message now show the first letter of a name in capitals
+(CSS `::first-letter`): the name stored in Matrix stays as typed, and so
+do mentions and the copied text.
+
 ## D205. Contacts and Activity drawn as the room list, one title for the tabs (design review, asked by Clément, 2026-10-16; updates D185, D191)
 
 The design review asked for the same rows, avatars and titles when moving
