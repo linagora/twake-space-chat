@@ -4366,7 +4366,7 @@ Element Web does, with a key kept beside the session.
   (short access tokens, refresh, real revocation). The crypto store key does
   not depend on it.
 
-## Dxxx. The rows of the room list follow « Message list » of Library Twake (asked by Clément, 2026-10-16)
+## D219. The rows of the room list follow « Message list » of Library Twake (asked by Clément, 2026-10-16)
 
 `RoomRow` was compared with « Message list » (page « ❖ Chat / Chat message »
 of Library Twake, D196), variant by variant; Clément asked to close the gaps:
