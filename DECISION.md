@@ -4157,3 +4157,15 @@ Otherwise the error is `device_unsigned` after the usual wait for the sync:
 
 ToM must keep signing the device it gives (`deviceId`) with the self-signing
 key of the bot, which `e2e/scripts/hermes-identity.mjs` already does.
+
+## D214. Error reports and logs carry no Matrix id (asked by Clément, 2026-10-16; updates D40)
+
+Security audit of 2026-10-16 (low findings):
+
+- Sentry drops the `console` breadcrumbs and redacts, in the URLs of the
+  other breadcrumbs (`url`, `from`, `to`) and in `event.request.url`, the
+  room ids, user ids, event ids, `loginToken` and `access_token`
+  (`adapters/sentry/scrub.ts`). The consent filter still runs first.
+- In production builds the SDK client gets `quietLogger`: warnings and
+  errors only, where the SDK logs everything at debug by default.
+- `.gitignore` covers `e2e/.e2e-*/`, `.worktrees/` and `.claude/worktrees/`.

@@ -10,6 +10,7 @@ import { MatrixEncryption, RecoveryKeyHolder } from './MatrixEncryption'
 import { type MatrixMessageSender } from './MatrixMessageSender'
 import { type MatrixNotificationSettings } from './MatrixNotificationSettings'
 import { type MatrixRoomListReader } from './MatrixRoomListReader'
+import { quietLogger } from './quietLogger'
 import { ROOM_LIST } from './MatrixRoomListReader'
 import { MatrixRoomManagement } from './MatrixRoomManagement'
 import { type MatrixTimelines } from './MatrixTimelines'
@@ -107,7 +108,9 @@ export async function startMatrixChat(
     baseUrl: credentials.homeserverUrl,
     userId: credentials.userId,
     deviceId: credentials.deviceId,
-    accessToken: credentials.accessToken
+    accessToken: credentials.accessToken,
+    // The SDK logs at debug by default; only warnings in production builds
+    ...(process.env.NODE_ENV === 'production' && { logger: quietLogger })
   })
   const slidingSync = new SlidingSync(
     credentials.homeserverUrl,
