@@ -1,5 +1,7 @@
 import { type Room, type RoomMember } from 'matrix-js-sdk'
 
+import { stripBidi } from '@/domain/text'
+
 /** The part of a member every list shows. */
 export function toPerson(member: RoomMember): {
   userId: string
@@ -8,7 +10,7 @@ export function toPerson(member: RoomMember): {
 } {
   return {
     userId: member.userId,
-    name: member.name,
+    name: stripBidi(member.name),
     avatarUrl: member.getMxcAvatarUrl() ?? null
   }
 }

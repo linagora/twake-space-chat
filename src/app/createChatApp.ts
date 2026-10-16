@@ -386,7 +386,7 @@ export function createChatApp(deps: {
           }
         : null,
       setChannelGifs: makeSetChannelGifs(manage),
-      encryptRoom: makeEncryptRoom(manage),
+      encryptRoom: makeEncryptRoom({ ...manage, suggestionsUserId }),
       setChannelPublicPage: makeSetChannelPublicPage(manage),
       startDirectChat: makeStartDirectChat(manage),
       fetchInvites: makeFetchInvites(manage),

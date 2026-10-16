@@ -13,6 +13,7 @@ import {
   VOICE_ROOM_TYPE,
   type Room
 } from '@/domain/room'
+import { stripBidi } from '@/domain/text'
 
 import { BOT_COMMANDS_TYPES } from './botCommands'
 import { readEventPowerLevel, readPowerLevel } from './powerLevels'
@@ -33,7 +34,7 @@ export interface SlidingSyncRoomSnapshot {
 }
 
 function nonEmpty(value: string | undefined): string | null {
-  return value !== undefined && value !== '' ? value : null
+  return value !== undefined && value !== '' ? stripBidi(value) : null
 }
 
 function isStateEvent(event: object): event is IStateEvent {
@@ -159,7 +160,7 @@ export function normalizeSlidingSyncRoom(
         givenName ??
         nonEmpty(
           (people?.length ? people : data.heroes)
-            ?.map(hero => hero.displayname ?? hero.user_id)
+            ?.map(hero => stripBidi(hero.displayname ?? hero.user_id))
             .join(', ')
         ) ??
         previous?.room.name ??

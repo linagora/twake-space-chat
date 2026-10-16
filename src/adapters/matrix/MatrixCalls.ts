@@ -25,6 +25,7 @@ import {
 import { type CallError, type CallMember } from '@/domain/call'
 import { type Result } from '@/domain/result'
 
+import { chooseCallEncryption, ENCRYPTED_KEY } from './callEncryption'
 import { CALL_THREAD_KEY } from './callThread'
 import { liveState } from './liveState'
 
@@ -37,8 +38,6 @@ const RING_EVENT_TYPES: ReadonlySet<string> = new Set([
   EventType.RTCNotification,
   EventType.CallNotify
 ])
-/** Whether the call is encrypted, in the membership of a Twake client. */
-const ENCRYPTED_KEY = 'app.twake.encrypted'
 /** The membership of a device in a call, a state event per device. */
 const CALL_MEMBER_TYPE: string = EventType.GroupCallMemberPrefix
 
@@ -84,6 +83,7 @@ function liveMemberEvents(
   userId: string
   deviceId: string
   stateKey: string
+  createdAt: number
   content: Record<string, unknown>
 }[] {
   const state = liveState(room)
@@ -107,6 +107,7 @@ function liveMemberEvents(
         userId,
         deviceId: content.device_id,
         stateKey: event.getStateKey() ?? '',
+        createdAt,
         content: event.getContent<Record<string, unknown>>()
       }
     ]
@@ -298,10 +299,9 @@ export class MatrixCalls implements Calls {
     if (live.length === 0) return Promise.resolve(null)
     // What a Twake client wrote; a call another client started follows the
     // room, as Element Call does
-    const chosen = live
-      .map(member => member.content[ENCRYPTED_KEY])
-      .find((value): value is boolean => typeof value === 'boolean')
-    return Promise.resolve(chosen ?? room.hasEncryptionStateEvent())
+    return Promise.resolve(
+      chooseCallEncryption(live) ?? room.hasEncryptionStateEvent()
+    )
   }
 
   subscribeMediaKeys(roomId: string, listener: MediaKeyListener): () => void {
