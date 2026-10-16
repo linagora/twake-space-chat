@@ -47,6 +47,11 @@ export interface PaneHeaderProps {
    */
   onTitleClick?: () => void
   titleActionLabel?: string
+  /**
+   * The title of a tab of the left column (Contacts, Activity, Settings):
+   * drawn as the « Chats » of the room list, 22 px, no line under it.
+   */
+  isSidebar?: boolean
 }
 
 export function PaneHeader({
@@ -62,7 +67,8 @@ export function PaneHeader({
   isTitleHidden = false,
   isFloating = false,
   onTitleClick,
-  titleActionLabel
+  titleActionLabel,
+  isSidebar = false
 }: PaneHeaderProps): ReactElement {
   const heading = useRef<HTMLHeadingElement>(null)
   const actionId = useId()
@@ -81,12 +87,14 @@ export function PaneHeader({
         flexShrink: 0,
         ...(isTitleHidden
           ? { justifyContent: 'flex-end', pt: 1 }
-          : {
-              minHeight: 56,
-              backgroundColor: 'background.paper',
-              borderBottom: 1,
-              borderColor: 'divider'
-            })
+          : isSidebar
+            ? { py: 1.5 }
+            : {
+                minHeight: 56,
+                backgroundColor: 'background.paper',
+                borderBottom: 1,
+                borderColor: 'divider'
+              })
       }}
     >
       {navigation}
@@ -115,7 +123,7 @@ export function PaneHeader({
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
             {titleMark}
             <Typography
-              variant="h5"
+              variant={isSidebar ? 'h4' : 'h5'}
               component={level === 1 ? 'h1' : 'h2'}
               noWrap
               ref={heading}

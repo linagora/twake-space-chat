@@ -60,7 +60,7 @@ export function SettingsList({
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-      <PaneHeader title={title} />
+      <PaneHeader title={title} isSidebar />
       <Box
         data-testid="settings-profile"
         sx={{ display: 'flex', alignItems: 'center', gap: 2, px: 2, py: 2 }}

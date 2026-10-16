@@ -79,8 +79,19 @@ function MemberName({ member }: { member: RoomMemberDetail }): ReactElement {
       primary={member.name}
       secondary={member.userId}
       slotProps={{
-        primary: { variant: 'body1', color: 'text.primary', noWrap: true },
-        secondary: { variant: 'body2', color: 'text.secondary', noWrap: true }
+        // Cut by an ellipsis, whole on hover
+        primary: {
+          variant: 'body1',
+          color: 'text.primary',
+          noWrap: true,
+          title: member.name
+        },
+        secondary: {
+          variant: 'body2',
+          color: 'text.secondary',
+          noWrap: true,
+          title: member.userId
+        }
       }}
     />
   )

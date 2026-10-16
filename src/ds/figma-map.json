@@ -227,6 +227,15 @@
     "status": "no-figma",
     "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
   },
+  "ListRow": {
+    "status": "mapped",
+    "figma": {
+      "library": "Library Twake",
+      "key": "084af192ad4c27bcc39b3e4c3b897bb7a89f6cb1",
+      "name": "🔹 ListItem"
+    },
+    "note": "Rows of Contacts and Activity, as RoomRow"
+  },
   "LiveAnnouncement": {
     "status": "no-figma",
     "note": "Not visible: a live region"
