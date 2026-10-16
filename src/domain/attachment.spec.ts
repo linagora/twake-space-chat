@@ -1,4 +1,5 @@
 import {
+  blobSafeMimeType,
   computeAttachmentKind,
   computeWaveform,
   isPreviewable,
@@ -52,5 +53,30 @@ describe('computeAttachmentKind', () => {
     expect(computeAttachmentKind('video/mp4')).toBe('video')
     expect(computeAttachmentKind('audio/ogg')).toBe('audio')
     expect(computeAttachmentKind('application/pdf')).toBe('file')
+  })
+})
+
+describe('blobSafeMimeType', () => {
+  test.each([
+    ['image/png', 'image/png'],
+    ['IMAGE/PNG; charset=x', 'image/png'],
+    ['video/mp4', 'video/mp4'],
+    ['image/svg+xml', 'application/octet-stream'],
+    ['text/html', 'application/octet-stream'],
+    ['application/xhtml+xml', 'application/octet-stream'],
+    ['x/y', 'application/octet-stream'],
+    ['', 'application/octet-stream']
+  ])('%s becomes %s', (input, expected) => {
+    expect(blobSafeMimeType(input)).toBe(expected)
+  })
+
+  test('an SVG is a file, not an image', () => {
+    expect(computeAttachmentKind('image/svg+xml')).toBe('file')
+    expect(
+      isPreviewable({
+        ...makeAttachment('image', 'a.svg'),
+        mimeType: 'image/svg+xml'
+      })
+    ).toBe(false)
   })
 })
