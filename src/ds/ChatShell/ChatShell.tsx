@@ -8,6 +8,7 @@
 // the theme alone, no card: Space draws the frame (ADR 010 of Twake Space).
 // Candidate for twake-ui.
 import {
+  useEffect,
   useRef,
   type KeyboardEvent,
   type ReactElement,
@@ -18,6 +19,7 @@ import { Box, useMediaQuery, useTheme } from '@linagora/twake-mui'
 
 import { arriving, EASE_DRAWER } from '../motion'
 import { visuallyHidden } from '../visuallyHidden'
+import { MIN_CONVERSATION_WIDTH, PANE_GAPS, PANE_WIDTH } from './layout'
 
 const EMBEDDED = 'html[data-embedded] &'
 
@@ -40,6 +42,11 @@ export interface ChatShellProps {
   narrowPane?: ShellPane
   /** On a large screen, the room list is put away (a call takes its place). */
   isStartFolded?: boolean
+  /**
+   * Closes `end`. Escape calls it while the pane overlays the conversation
+   * (a viewport too narrow for the list, the conversation and the pane).
+   */
+  onEndClose?: () => void
   /**
    * Names of the regions for screen readers. `skip`: the link, first on the
    * page and shown on focus, to the messages past the room list.
@@ -81,6 +88,7 @@ export function ChatShell({
   end,
   narrowPane = 'start',
   isStartFolded = false,
+  onEndClose,
   labels
 }: ChatShellProps): ReactElement {
   const theme = useTheme()
@@ -94,6 +102,34 @@ export function ChatShell({
   // conversation, hidden behind the list, cannot be): a role, not another
   // element, so that nothing is made again when the pane changes
   const isNarrow = useMediaQuery(narrow)
+  // Between 769 px and what list + conversation + pane need, the pane floats
+  // over the conversation at its own width, rather than squeezing it. Inside
+  // Twake Space there is no list: conversation + pane always fit.
+  const overlayBelow =
+    start && !isStartFolded
+      ? PANE_WIDTH + PANE_WIDTH + MIN_CONVERSATION_WIDTH + PANE_GAPS
+      : 0
+  const overlayQuery = `(min-width:${String(theme.breakpoints.values.md)}px) and (max-width:${String(overlayBelow - 0.05)}px)`
+  const isOverlaid = useMediaQuery(overlayQuery) && overlayBelow > 0
+  const hasEnd = end !== undefined && end !== null
+  useEffect(() => {
+    if (!isOverlaid || !hasEnd || !onEndClose) return
+    const close = (event: globalThis.KeyboardEvent): void => {
+      // Not the Escape of a menu, a dialog or a field that already used it
+      const target = event.target instanceof Element ? event.target : null
+      if (
+        event.key !== 'Escape' ||
+        event.defaultPrevented ||
+        target?.closest('[role="menu"],[role="dialog"],[role="listbox"]')
+      )
+        return
+      onEndClose()
+    }
+    document.addEventListener('keydown', close)
+    return () => {
+      document.removeEventListener('keydown', close)
+    }
+  }, [isOverlaid, hasEnd, onEndClose])
   const mainRole = (pane: ShellPane): 'main' | undefined =>
     isNarrow && narrowPane === pane && pane !== 'main' ? 'main' : undefined
   const shownWhenNarrow = (pane: ShellPane): object => ({
@@ -194,6 +230,7 @@ export function ChatShell({
           // The side pane arrives from a few pixels further right
           overflowX: 'clip',
           backgroundColor: palette.background.default,
+          position: 'relative',
           [wide]: { gap: 0.5 },
           [EMBEDDED]: {
             backgroundColor: palette.background.paper,
@@ -217,7 +254,7 @@ export function ChatShell({
               ...sidePane,
               // White beside the grey rail, as the Flutter Twake Chat
               backgroundColor: palette.background.paper,
-              width: 384,
+              width: PANE_WIDTH,
               ...card,
               ...(isStartFolded && { [wide]: { display: 'none' } }),
               ...shownWhenNarrow('start'),
@@ -294,8 +331,19 @@ export function ChatShell({
               // Scrolls down only: what arrives from the side, or a title
               // read by screen readers, never adds a bar across
               overflowX: 'hidden',
-              width: 360,
+              width: PANE_WIDTH,
               ...card,
+              ...(overlayBelow > 0 && {
+                [`@media ${overlayQuery}`]: {
+                  position: 'absolute',
+                  top: 0,
+                  right: 0,
+                  bottom: 0,
+                  zIndex: 2,
+                  backgroundColor: palette.background.paper,
+                  boxShadow: 8
+                }
+              }),
               // Inside Twake Space what scrolls keeps 16 px from the right
               // and bottom edges of the frame, and a line sets it apart from
               // the conversation, as the members panel beside the Feed.

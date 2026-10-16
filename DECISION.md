@@ -4392,3 +4392,27 @@ of Library Twake, D196), variant by variant; Clément asked to close the gaps:
 Kept apart: the sizes of the avatar and the row (D190, Clément), the
 « Photo » wording, the badge of the kind on the avatar, the encrypted mark and
 `verified_user`.
+
+## D220. The side pane is a fixed column beside the conversation, never the whole screen (decided by Clément, 2026-10-16; updates D103, D192)
+
+Clément: the designers want three columns, the list, the conversation and
+the right panel, and the panel must not look like it takes the whole screen
+on a laptop or a tablet. Before, only `main` shrank: at 1024 px with the
+info open it kept 256 px, at 769 px about 1 px.
+
+- From 769 px up, the side pane (room info, profile) is a column of
+  `PANE_WIDTH` = 360 px, the same as the room list (the mockup draws them
+  equal; the list was 384). Never full width at 769 px or more. Below
+  769 px nothing changes: the pane shows alone (D103, D192).
+- Between 769 px and what the list, the conversation (at least
+  `MIN_CONVERSATION_WIDTH` = 360 px) and the pane need (1104 px), the pane
+  does not squeeze the conversation: it floats over it from the right, at
+  its 360 px, with a shadow. Escape closes it while it floats
+  (`ChatShell` `onEndClose`); the focus stays where it was. Inside Twake
+  Space there is no list, so the pane always fits beside the conversation.
+  While a call folds the list, the pane is a column again.
+- The widths live in `ds/ChatShell/layout.ts`: `PANE_WIDTH`, the thread
+  window (420 open, 320 folded) and the conversation column of a call
+  (380). The thread stays a floating window (D3, D173), untouched: it
+  still covers the pane when both are open. Clément keeps it so until
+  Swann (designer) delivers a design for threads (asked 2026-10-16).
