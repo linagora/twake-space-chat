@@ -3894,3 +3894,15 @@ drops what it points to in the room left (`?thread=`, `?user=`,
 (`EmbedCall`) is left to the pages that show no room. The toggle of the
 call thread keeps to the start of its row there: the side pane button
 floats at its end (D135).
+
+## D197. A direct message: the video call in its header, no « Message » nor « Mention » in the profile (asked by Clément, 2026-10-16; updates D188)
+
+« Sur un DM il faut que le bouton d'appel vidéo soit à gauche de la loupe ;
+retire le bouton Mentionner et Envoyer un message quand on est dans un
+DM ». Outside Twake Space, the header of a direct message starts the
+call with its own button, left of the search; a channel still starts it
+from its « … » menu, the button there only joins a call going on. The
+profile of the other person, in that direct message, has no « Message »
+nor « Mention » tile: the room already writes to them. The members list
+keeps a long Matrix id within its column, ending in « … », under the
+name, beside the role (`ds/FitWidth`).
