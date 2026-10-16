@@ -26,7 +26,6 @@ import {
   readPersistentSession,
   storePersistentSession
 } from '@/adapters/matrix/persistentSession'
-import { abandonDevice } from '@/adapters/matrix/rekeyDevice'
 import {
   isSessionValid,
   readRetryAfterSeconds
@@ -155,7 +154,10 @@ async function startOwnedSession(
       error instanceof Error && error.message === STORE_KEY_UNREADABLE
     if (!isRekey && !isLost) throw error
     // A key that cannot be opened loses the keys of the device for good
-    if (isLost) await abandonDevice(sessionVault, credentials)
+    if (isLost) {
+      const { abandonDevice } = await import('@/adapters/matrix/rekeyDevice')
+      await abandonDevice(sessionVault, credentials)
+    }
     // The old device is gone: a new one signs in (its id is forgotten),
     // with no end reason and no pause of the automatic sign-in
     await forgetPersistentSession(sessionVault, config.homeserverUrl)
