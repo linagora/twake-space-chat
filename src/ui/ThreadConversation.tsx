@@ -11,6 +11,7 @@ import { Timeline } from '@/ds/Timeline/Timeline'
 import { ConversationComposer } from './ConversationComposer'
 import { MessageRun } from './MessageRun'
 import { MessageSelectionBar } from './MessageSelectionBar'
+import { useOffersScribe } from './RoomScribeSection'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { draftKey } from './drafts'
@@ -39,6 +40,7 @@ export function ThreadConversation({
 }): ReactElement {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
+  const hasScribe = useOffersScribe(roomId)
   const scroller = useRef<HTMLDivElement>(null)
   const { data: messages } = useQuery({
     queryKey: ['thread', accountKey, roomId, threadId],
@@ -140,6 +142,7 @@ export function ThreadConversation({
           botCommands={botCommands}
           messages={messages ?? []}
           report={onProblem}
+          hasScribe={hasScribe}
         />
         {messageActions.dialog}
         {uploads.dialogs}

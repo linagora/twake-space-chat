@@ -327,6 +327,11 @@
       "on": "GIFs werden in diesem Kanal angezeigt.",
       "off": "GIFs sind in diesem Kanal deaktiviert: Twake Chat sendet und zeigt sie nicht."
     },
+    "scribe": {
+      "title": "Schreibhilfe (Scribe)",
+      "on": "Ein Entwurf, den ein Mitglied mit Scribe umschreibt, verlässt die Ende-zu-Ende-Verschlüsselung und geht an die KI des Workplace der Organisation, jeweils ein Text.",
+      "off": "Entwürfe bleiben Ende-zu-Ende-verschlüsselt: Scribe ist hier ausgeschaltet."
+    },
     "publicPage": {
       "title": "Öffentliche Webseite",
       "on": "Alle im Web können die Nachrichten dieses Kanals lesen, und Suchmaschinen können sie indexieren.",
@@ -928,6 +933,8 @@
     "label": "Scribe",
     "options": "Scribe-Optionen",
     "failed": "Twake Assistant konnte die Nachricht nicht umschreiben. Versuchen Sie es erneut.",
+    "outside": "Außerhalb der Verschlüsselung an {host} gesendet",
+    "outsideUnknown": "Außerhalb der Verschlüsselung gesendet",
     "option": {
       "correct-grammar": "Korrigieren",
       "improve": "Verbessern",

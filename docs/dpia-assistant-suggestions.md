@@ -28,6 +28,12 @@ It describes the processing as built; the DPO completes the legal parts.
   (D132): it is then a visible member that
   reads the messages sent from then on, for its owner alone, until either
   member removes it.
+- **Scribe** (D210): the writing help of the composer sends the draft the user
+  is rewriting, one text at a time and on their click, to the AI of the
+  workplace stack. It is off in encrypted rooms unless the room owner turned it
+  on, never in an encrypted direct conversation, and the composer says the text
+  leaves the encryption. Log retention of the stack, the RAG and the model is
+  not known: to confirm with the operator.
 
 ## 2. Flow
 

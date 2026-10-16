@@ -59,6 +59,7 @@ import { ReasonDialog } from './ReasonDialog'
 import { useGifsSection } from './RoomGifsSection'
 import { RoomMembers } from './RoomMembers'
 import { usePublicPageSection } from './RoomPublicPageSection'
+import { useScribeSection } from './RoomScribeSection'
 import { RoomSearch } from './RoomSearch'
 import { RoomSettings } from './RoomSettings'
 import { useSuggestionsSection } from './RoomSuggestionsSection'
@@ -145,6 +146,7 @@ export function InfoPanel({
   const myBot = useMyBot()
   const suggestionsSection = useSuggestionsSection(roomId)
   const gifsSection = useGifsSection(roomId)
+  const scribeSection = useScribeSection(roomId)
   const publicPageSection = usePublicPageSection(roomId)
   const { data: permissions } = useQuery(
     permissionsQuery(app, accountKey, roomId)
@@ -456,6 +458,7 @@ export function InfoPanel({
               ...(suggestionsSection ? [suggestionsSection] : []),
               // A space has no composer: its GIFs mean nothing
               ...(gifsSection && !isSpace ? [gifsSection] : []),
+              ...(scribeSection ? [scribeSection] : []),
               ...(publicPageSection ? [publicPageSection] : [])
             ]}
           >

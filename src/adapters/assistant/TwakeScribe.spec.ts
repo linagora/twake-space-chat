@@ -14,9 +14,9 @@ describe('TwakeScribe', () => {
       )
     )
     expect(scribe.isSignedIn()).toBe(false)
-    await expect(scribe.rewrite('correct-grammar', 'helo')).rejects.toThrow(
-      'not_signed_in'
-    )
+    await expect(
+      scribe.rewrite('!r', 'correct-grammar', 'helo')
+    ).rejects.toThrow('not_signed_in')
   })
 
   it('sends the prompt and the text to the AI of the stack of the workplace, and gives its answer', async () => {
@@ -38,7 +38,7 @@ describe('TwakeScribe', () => {
     try {
       const answer = await new TwakeScribe(
         new WorkplaceStack('https://{workplaceFqdn}', sso, 'alice')
-      ).rewrite('correct-grammar', 'helo')
+      ).rewrite('!r', 'correct-grammar', 'helo')
       expect(answer).toBe('Hello.')
       expect(calls[0]?.url).toBe('https://alice.twake.app/auth/token_exchange')
       const ai = calls.find(call =>

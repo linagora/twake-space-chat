@@ -12,7 +12,7 @@ import {
 } from '@/domain/assistantConsent'
 import { findCallThread } from '@/domain/call'
 import { findFirstUnreadId } from '@/domain/message'
-import { canPost } from '@/domain/room'
+import { canPost, offersScribe } from '@/domain/room'
 import { isRoomOwner } from '@/domain/roomManagement'
 import { AssistantMark } from '@/ds/AssistantMark/AssistantMark'
 import { CallLayout } from '@/ds/CallLayout/CallLayout'
@@ -399,9 +399,6 @@ export function ChatPane({
       input: 'pointer'
     })
   }
-  // The AI never reads a private encrypted conversation (Clément, 2026-10-08)
-  const isPrivateEncrypted =
-    listedRoom?.kind === 'direct' && listedRoom.isEncrypted === true
   // An encrypted room, direct or channel: its assistant comes on request
   // only, once everyone else accepted (D132, D142)
   const isEncryptedRoom =
@@ -937,7 +934,7 @@ export function ChatPane({
                 botCommands={botCommands}
                 messages={messages}
                 report={setProblem}
-                hasScribe={!isPrivateEncrypted}
+                hasScribe={listedRoom !== undefined && offersScribe(listedRoom)}
                 insertion={mentionInsertion}
                 focusKey={roomId}
                 onTextChange={text => {

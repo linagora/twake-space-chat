@@ -4157,3 +4157,36 @@ Otherwise the error is `device_unsigned` after the usual wait for the sync:
 
 ToM must keep signing the device it gives (`deviceId`) with the self-signing
 key of the bot, which `e2e/scripts/hermes-identity.mjs` already does.
+
+## D210. Scribe stays off in an encrypted room unless its owner turns it on (asked by Clément, 2026-10-16; updates D73)
+
+D73 only hid the Scribe in an encrypted direct room, and by a prop of the
+screen: an encrypted channel, and the composer of every thread, still sent the
+draft to the AI of the workplace stack, outside the end-to-end encryption.
+
+- **Rule**: in an encrypted room the Scribe is off, unless the room is not
+  direct and its owner turned it on. An encrypted direct room never offers it,
+  whatever the state. A room in the clear is unchanged. `offersScribe(room)`
+  (`src/domain/room.ts`) says it.
+- **Switch**: the state event `app.twake.chat.scribe` (`{ "enabled": true }`,
+  state key `""`), read with the room list (`REQUIRED_STATE`, `Room.scribeOn`),
+  written by `ChatApp.rooms.setChannelScribe` like the GIFs of D146 (same power
+  level: the screen offers it to the owner, `isRoomOwner`; Synapse refuses
+  nothing more). The section « Writing help (Scribe) » of the room info
+  (`ui/RoomScribeSection`) shows for an encrypted channel when the app has a
+  Scribe: everyone reads it, only the owner toggles. On, it says a draft a
+  member rewrites leaves the encryption and goes to the AI of the
+  organisation's workplace, one text at a time.
+- **Gate**: the screens hide the chip and the options of rooms that do not offer
+  it (main composer and thread composer), but the real gate is the port:
+  `app.scribe` is wrapped (`makeGuardedScribe`), and
+  `rewrite(roomId, prompt, text)` looks the room up and fails with
+  `scribe_not_offered` when it does not offer the Scribe, or is unknown.
+- **Notice**: in an encrypted room where it is on, the options of the Scribe
+  end with one grey line, « Sent outside the encryption to <host> », the host
+  of the workplace stack.
+- Analytics: `channel_scribe_enabled`, `channel_scribe_disabled`,
+  `channel_scribe_toggle_failed`.
+- Twake Chat only: another client still lets a member write the state if its
+  power level allows it, and nothing stops a member from pasting a draft into
+  another tool.

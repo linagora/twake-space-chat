@@ -327,6 +327,11 @@
       "on": "Los GIF se muestran en este canal.",
       "off": "Los GIF están desactivados en este canal: Twake Chat no los envía ni los muestra."
     },
+    "scribe": {
+      "title": "Ayuda para escribir (Scribe)",
+      "on": "Un borrador que un miembro reescribe con Scribe sale del cifrado de extremo a extremo y va a la IA del workplace de la organización, un texto cada vez.",
+      "off": "Los borradores siguen bajo el cifrado de extremo a extremo: Scribe está desactivado aquí."
+    },
     "publicPage": {
       "title": "Página web pública",
       "on": "Cualquier persona en la web puede leer los mensajes de este canal, y los buscadores pueden indexarlos.",
@@ -928,6 +933,8 @@
     "label": "Scribe",
     "options": "Opciones de Scribe",
     "failed": "Twake Assistant no pudo reescribir el mensaje. Inténtalo de nuevo.",
+    "outside": "Enviado fuera del cifrado a {host}",
+    "outsideUnknown": "Enviado fuera del cifrado",
     "option": {
       "correct-grammar": "Corregir",
       "improve": "Mejorar",

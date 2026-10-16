@@ -175,6 +175,7 @@ import {
   makeAnswerInvite,
   makeCreateRoom,
   makeSetChannelGifs,
+  makeSetChannelScribe,
   makeEncryptRoom,
   makeSetChannelPublicPage,
   makeSetChannelSuggestions,
@@ -201,6 +202,7 @@ import {
   makeSaveRoomSettings,
   makeStartDirectChat
 } from '@/application/useCases/roomManagement'
+import { makeGuardedScribe } from '@/application/useCases/scribe'
 import {
   makeSearchAllMessages,
   makeSearchMessages
@@ -366,7 +368,7 @@ export function createChatApp(deps: {
     /** Null without Twake Drive and the Twake SSO (D36): no Drive button. */
     drivePicker: drivePicker ?? null,
     /** Null without the stack of the workplace and the Twake SSO (D53). */
-    scribe: scribe ?? null,
+    scribe: scribe ? makeGuardedScribe(scribe, roomList) : null,
     /**
      * Null without the stack of the workplace and the Twake SSO (D65): « Send
      * an e-mail » opens Twake Mail in a tab.
@@ -386,6 +388,7 @@ export function createChatApp(deps: {
           }
         : null,
       setChannelGifs: makeSetChannelGifs(manage),
+      setChannelScribe: makeSetChannelScribe(manage),
       encryptRoom: makeEncryptRoom(manage),
       setChannelPublicPage: makeSetChannelPublicPage(manage),
       startDirectChat: makeStartDirectChat(manage),
