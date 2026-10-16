@@ -173,6 +173,14 @@ test('the tabs of the left column share the title, rows and avatars of the room 
     screen.getByTestId('contact').filter({ hasText: 'bob' }).first()
   ).toBeVisible({ timeout: 30_000 })
   expect(await measure('[data-testid="contact"]')).toEqual(chats)
+  // A name typed in lower case starts with a capital (D209)
+  const firstLetter = await browser.evaluate(() => {
+    const name = document.querySelector(
+      '[data-testid="contact"] .MuiListItemText-primary'
+    )
+    return name ? getComputedStyle(name, '::first-letter').textTransform : ''
+  })
+  expect(firstLetter).toBe('uppercase')
 
   await screen.getByTestId('nav-activity').click()
   await expect(screen.getByTestId('activity')).toBeVisible()

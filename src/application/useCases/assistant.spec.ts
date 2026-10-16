@@ -181,6 +181,18 @@ describe('my assistant', () => {
     })
   })
 
+  it('opens the room without trusting a device its owner did not sign', async () => {
+    const { open, encryption } = setup()
+    encryption.masterKeys.set(BOT.userId, BOT.masterKey)
+    encryption.unsignedDevices.add(`${BOT.userId}/${BOT.deviceId}`)
+
+    expect(await open('pointer')).toEqual({
+      ok: true,
+      roomId: `!dm-${BOT.userId}`
+    })
+    expect(encryption.trustedDevices).toEqual([])
+  })
+
   it('has nothing to open when ToM gives no assistant', async () => {
     const { open } = setup(null)
 
@@ -430,6 +442,19 @@ describe('the keys of my assistant', () => {
 
     expect(encryption.trustedDevices).toEqual([])
     // The change stays for the user to see
+    expect(encryption.changedIdentities.has(BOT.userId)).toBe(true)
+  })
+
+  it('keeps the warning when the new device is not signed by the attested key', async () => {
+    const { encryption } = watching(tomGiving(() => Promise.resolve(ROTATED)))
+    encryption.masterKeys.set(BOT.userId, ROTATED.masterKey)
+    encryption.unsignedDevices.add(`${BOT.userId}/${ROTATED.deviceId}`)
+    encryption.changedIdentities.add(BOT.userId)
+
+    encryption.changeIdentity(BOT.userId)
+    await settle()
+
+    expect(encryption.trustedDevices).toEqual([])
     expect(encryption.changedIdentities.has(BOT.userId)).toBe(true)
   })
 

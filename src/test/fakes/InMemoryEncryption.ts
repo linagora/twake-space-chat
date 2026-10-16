@@ -277,6 +277,8 @@ export class InMemoryEncryption implements Encryption, Verification {
   /** The master keys the other users publish, as set by the tests. */
   readonly masterKeys = new Map<string, string>()
   readonly trustedDevices: { userId: string; deviceId: string }[] = []
+  /** The devices (`userId/deviceId`) their owner did not sign. */
+  readonly unsignedDevices = new Set<string>()
 
   saveTrustedDevice(
     userId: string,
@@ -286,6 +288,9 @@ export class InMemoryEncryption implements Encryption, Verification {
     const published = this.masterKeys.get(userId)
     if (published !== undefined && published !== masterKey) {
       return Promise.resolve({ ok: false, error: 'identity_mismatch' })
+    }
+    if (this.unsignedDevices.has(`${userId}/${deviceId}`)) {
+      return Promise.resolve({ ok: false, error: 'device_unsigned' })
     }
     const isTrusted = this.trustedDevices.some(
       device => device.userId === userId && device.deviceId === deviceId

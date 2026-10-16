@@ -3932,6 +3932,14 @@ nor « Mention » tile: the room already writes to them. The members list
 keeps a long Matrix id within its column, ending in « … », under the
 name, beside the role (`ds/FitWidth`).
 
+## D209. Names start with a capital letter (design review, Swann, asked by Clément, 2026-10-16; completes D205)
+
+Some names came with a capital, others without, as their owners typed
+them. The lists (rooms, contacts, members, search), Activity and the
+author of a message now show the first letter of a name in capitals
+(CSS `::first-letter`): the name stored in Matrix stays as typed, and so
+do mentions and the copied text.
+
 ## D205. Contacts and Activity drawn as the room list, one title for the tabs (design review, asked by Clément, 2026-10-16; updates D185, D191)
 
 The design review asked for the same rows, avatars and titles when moving
@@ -4129,7 +4137,28 @@ Not done: « New contact » of the Create page (no address book to write
 to yet), the emoji button of « Group name », the preview « You created
 the group » in the room list.
 
-## D209. No link preview in an encrypted room (asked by Clément, security audit of 2026-10-16, finding 3; updates the hover preview of web links, 94f51a7)
+## D209. The assistant's device is trusted only when signed by the key ToM attests (asked by Clément, 2026-10-16; updates D98, D151; security audit finding 5)
+
+`saveTrustedDevice` used to mark the device of the bot verified as soon as
+the master key it publishes was the one ToM attests and the device was
+tracked. Whoever held the bot account, or a compromised homeserver, could add
+a device the master key never signed, and the client would trust it and
+approve the identity change on the same word.
+
+Now the device must also be signed by the self-signing key of the bot
+(`getDeviceVerificationStatus(...).signedByOwner`, checked by the Rust crypto
+against the master key the homeserver publishes, which must be ToM's).
+Otherwise the error is `device_unsigned` after the usual wait for the sync:
+
+- « My assistant » still opens the room, with no « Verified by Twake » badge
+  and no trust written.
+- `watchMyAssistantKeys` approves an identity change only after
+  `saveTrustedDevice` succeeded, so an unsigned device leaves the warning.
+
+ToM must keep signing the device it gives (`deviceId`) with the self-signing
+key of the bot, which `e2e/scripts/hermes-identity.mjs` already does.
+
+## D211. No link preview in an encrypted room (asked by Clément, security audit of 2026-10-16, finding 3; updates the hover preview of web links, 94f51a7)
 
 Clément: the preview of a link asks the homeserver (`/preview_url`), which
 then learns the URLs of an end-to-end encrypted room.
