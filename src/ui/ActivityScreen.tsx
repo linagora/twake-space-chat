@@ -3,13 +3,7 @@ import { useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
 import { CheckCircle, Icon, Star } from '@linagora/twake-icons'
-import {
-  Button,
-  Chip,
-  List,
-  ListItemButton,
-  Typography
-} from '@linagora/twake-mui'
+import { Button, Chip, Typography } from '@linagora/twake-mui'
 
 import {
   buildFeed,
@@ -23,8 +17,10 @@ import { ActivityItem } from '@/ds/ActivityItem/ActivityItem'
 import { FilterChips } from '@/ds/FilterChips/FilterChips'
 import { HoverActionItem } from '@/ds/HoverActionItem/HoverActionItem'
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { ListRowButton, ListRows } from '@/ds/ListRow/ListRow'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { ResolvedMark } from '@/ds/ResolvedMark/ResolvedMark'
+import { roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { BackToList } from './BackToList'
@@ -106,6 +102,7 @@ export function ActivityScreen(): ReactElement {
   return (
     <Stack grow data-testid="activity">
       <PaneHeader
+        isSidebar
         level={1}
         focusKey="activity"
         navigation={<BackToList />}
@@ -173,7 +170,7 @@ export function ActivityScreen(): ReactElement {
                     : dayFormat.format(day)}
               </Typography>
             </Stack>
-            <List dense disablePadding>
+            <ListRows disablePadding>
               {items.map(item => (
                 <HoverActionItem
                   key={item.id}
@@ -223,7 +220,7 @@ export function ActivityScreen(): ReactElement {
                     ) : null
                   }
                 >
-                  <ListItemButton
+                  <ListRowButton
                     alignItems="flex-start"
                     onClick={() => {
                       open(item)
@@ -234,7 +231,7 @@ export function ActivityScreen(): ReactElement {
                         <PersonAvatar
                           name={item.actorName ?? item.roomName}
                           mxcUrl={item.actorAvatarUrl}
-                          size={40}
+                          size={roomAvatarSize(0, false)}
                         />
                       }
                       actor={item.actorName}
@@ -260,10 +257,10 @@ export function ActivityScreen(): ReactElement {
                           : item.quote || t('chat.undecryptable')
                       }
                     />
-                  </ListItemButton>
+                  </ListRowButton>
                 </HoverActionItem>
               ))}
-            </List>
+            </ListRows>
           </Stack>
         ))}
       </Stack>

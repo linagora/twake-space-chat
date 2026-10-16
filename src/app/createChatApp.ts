@@ -175,6 +175,7 @@ import {
   makeAnswerInvite,
   makeCreateRoom,
   makeSetChannelGifs,
+  makeEncryptRoom,
   makeSetChannelPublicPage,
   makeSetChannelSuggestions,
   makeFetchArchive,
@@ -385,6 +386,7 @@ export function createChatApp(deps: {
           }
         : null,
       setChannelGifs: makeSetChannelGifs(manage),
+      encryptRoom: makeEncryptRoom(manage),
       setChannelPublicPage: makeSetChannelPublicPage(manage),
       startDirectChat: makeStartDirectChat(manage),
       fetchInvites: makeFetchInvites(manage),

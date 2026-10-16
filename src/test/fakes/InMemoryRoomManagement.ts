@@ -69,11 +69,15 @@ export class InMemoryRoomManagement implements RoomManagement {
     )
   }
 
+  readonly encryptedDirects: string[] = []
+
   saveDirectRoom(
-    userId: string
+    userId: string,
+    options: { isEncrypted?: boolean } = {}
   ): Promise<CreateRoomResult<RoomManagementError>> {
     if (this.#error) return Promise.resolve({ ok: false, error: this.#error })
     this.directWith.push(userId)
+    if (options.isEncrypted === true) this.encryptedDirects.push(userId)
     return Promise.resolve({ ok: true, roomId: `!dm-${userId}` })
   }
 
@@ -134,6 +138,12 @@ export class InMemoryRoomManagement implements RoomManagement {
     enabled: boolean
   ): Promise<Result<RoomManagementError>> {
     return this.#write(() => this.gifs.push({ roomId, enabled }))
+  }
+
+  readonly encryptedRooms: string[] = []
+
+  saveRoomEncryption(roomId: string): Promise<Result<RoomManagementError>> {
+    return this.#write(() => this.encryptedRooms.push(roomId))
   }
 
   readonly publicPageSwitches: { roomId: string; enabled: boolean }[] = []

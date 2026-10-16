@@ -343,7 +343,8 @@
     "video": "Video",
     "moreTile": "Thêm",
     "notifications": "Thông báo",
-    "readMore": "Xem thêm"
+    "readMore": "Xem thêm",
+    "encryptedHelp": "Chỉ thành viên mới đọc được tin nhắn. Đã bật thì không thể tắt."
   },
   "security": {
     "banner": "Thiết bị này chưa được xác minh: một số tin nhắn không đọc được.",
@@ -416,7 +417,6 @@
     "groupName": "Tên nhóm",
     "next": "Tiếp",
     "encrypted": "Mã hóa đầu cuối",
-    "encryptedHelp": "Chỉ thành viên nhóm mới đọc được tin nhắn. Không thể thay đổi cài đặt này sau đó.",
     "publicGroup": "Nhóm công khai",
     "publicGroupHelp": "Bất kỳ ai trên máy chủ này đều có thể tìm thấy và tham gia nhóm.",
     "publicShort": "Công khai"
@@ -888,11 +888,11 @@
     "create": "Tạo bình chọn",
     "title": "Bình chọn mới",
     "question": "Câu hỏi",
-    "answer": "Câu trả lời %{index}",
-    "addAnswer": "Thêm câu trả lời",
-    "removeAnswer": "Xóa câu trả lời %{index}",
-    "submit": "Tạo",
-    "tooFew": "Hãy viết một câu hỏi và ít nhất hai câu trả lời.",
+    "answer": "Lựa chọn %{index}",
+    "addAnswer": "Thêm lựa chọn",
+    "removeAnswer": "Xóa lựa chọn %{index}",
+    "submit": "Gửi bình chọn",
+    "tooFew": "Hãy viết câu hỏi và ít nhất hai lựa chọn.",
     "votes": "%{smart_count} phiếu",
     "end": "Kết thúc bình chọn",
     "endTitle": "Kết thúc bình chọn này?",
@@ -901,7 +901,12 @@
     "cannotVote": "Chỉ những người có thể viết ở đây mới được bình chọn.",
     "hiddenResults": "Kết quả sẽ hiển thị khi bình chọn kết thúc.",
     "failed": "Thao tác bình chọn thất bại (%{reason}).",
-    "label": "Bình chọn: %{question}"
+    "label": "Bình chọn: %{question}",
+    "subtitle": "Để nhóm bình chọn các lựa chọn",
+    "questionPlaceholder": "Sprint tới nên ưu tiên việc gì?",
+    "options": "Lựa chọn",
+    "multiple": "Cho phép nhiều câu trả lời",
+    "severalAnswers": "Được chọn nhiều câu trả lời"
   },
   "status": {
     "set": "Đặt trạng thái của tôi",

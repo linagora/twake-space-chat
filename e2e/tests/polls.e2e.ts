@@ -25,7 +25,8 @@ type Screen = Parameters<Parameters<typeof test>[1]>[0]['screen']
 async function createPoll(
   screen: Screen,
   question: string,
-  answers: readonly string[]
+  answers: readonly string[],
+  isMultiple = false
 ): Promise<void> {
   // In the menu of the « + »
   await screen.getByTestId('composer-attach').click()
@@ -35,6 +36,7 @@ async function createPoll(
     if (index >= 2) await screen.getByTestId('poll-add-answer').click()
     await screen.getByTestId('poll-answer-field').nth(index).fill(answer)
   }
+  if (isMultiple) await screen.getByTestId('poll-multiple').check()
   await screen.getByTestId('poll-submit').click()
 }
 
@@ -72,6 +74,34 @@ test('alice creates a poll, bob and alice vote, alice ends it', async fixtures =
 
   const row = screen.getByTestId('room-row').filter({ hasText: name })
   await expect(row.getByTestId('room-preview')).toHaveText(question)
+})
+
+test('alice creates a poll of several answers and picks two', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Poll multiple ${stamp}`
+  const question = `Drinks ${stamp}?`
+  await createRoom(name, 'Who is thirsty')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  await createPoll(screen, question, ['Tea', 'Coffee', 'Juice'], true)
+  const poll = screen.getByTestId('poll').filter({ hasText: question })
+  const answers = poll.getByTestId('poll-answer')
+  await expect(answers.first()).toBeEnabled({ timeout: 15_000 })
+  await answers.nth(0).click()
+  await expect(answers.nth(0)).toHaveAttribute('aria-pressed', 'true')
+  await answers.nth(2).click()
+  await expect(answers.nth(2)).toHaveAttribute('aria-pressed', 'true')
+  await expect(answers.nth(0)).toHaveAttribute('aria-pressed', 'true')
+  await expect(poll.getByTestId('poll-summary')).toHaveText(
+    'Several answers allowed · 1 vote'
+  )
+
+  // Pressed again, an answer is taken off, the other stays
+  await answers.nth(0).click()
+  await expect(answers.nth(0)).toHaveAttribute('aria-pressed', 'false')
+  await expect(answers.nth(2)).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('a poll cannot be edited', async fixtures => {

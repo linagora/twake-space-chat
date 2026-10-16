@@ -13,6 +13,7 @@ import {
   makeSaveRoomAvatar,
   makeSaveRoomSettings,
   makeSetChannelGifs,
+  makeEncryptRoom,
   makeSetChannelPublicPage,
   makeSetChannelSuggestions,
   makeStartDirectChat
@@ -397,6 +398,33 @@ describe('setChannelPublicPage', () => {
     expect(deps.roomManagement.publicPageSwitches).toEqual([])
     expect(deps.analytics.events.at(-1)).toEqual({
       name: 'channel_public_page_toggle_failed',
+      roomId: '!r',
+      errorCode: 'forbidden'
+    })
+  })
+})
+
+describe('encryptRoom', () => {
+  it('turns the encryption of a room on (D203)', async () => {
+    const deps = setup()
+
+    await makeEncryptRoom(deps)('!r', 'pointer')
+
+    expect(deps.roomManagement.encryptedRooms).toEqual(['!r'])
+    expect(deps.analytics.events).toEqual([
+      { name: 'room_encryption_enabled', roomId: '!r', input: 'pointer' }
+    ])
+  })
+
+  it('tracks a refusal', async () => {
+    const deps = setup()
+    deps.roomManagement.failWith('forbidden')
+
+    const result = await makeEncryptRoom(deps)('!r', 'pointer')
+
+    expect(result).toEqual({ ok: false, error: 'forbidden' })
+    expect(deps.analytics.events.at(-1)).toEqual({
+      name: 'room_encryption_failed',
       roomId: '!r',
       errorCode: 'forbidden'
     })

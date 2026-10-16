@@ -413,7 +413,8 @@ is removed at sign-out. A 429 at sign-in tells the user how long to wait.
 ## D17. What a new room is: as Element (decided by Clément, 2026-10-06)
 
 - **Direct messages** are encrypted (`trusted_private_chat`, `m.room.encryption`
-  at creation) and written to `m.direct`, as every client does.
+  at creation) and written to `m.direct`, as every client does. Since D203,
+  in the clear unless asked.
 - **Channels are in the clear** (changed by Clément, 2026-10-06): what Meet
   does in a call, and a history readable by late joiners. A channel created
   in a space has the join rule `restricted`
@@ -2212,7 +2213,8 @@ soon as it is chosen), the name and the description, saved together by
 « Save », or left by « Cancel ». The same for a room, a channel or a space.
 The fields no longer sit under the tabs of the info, where no one found them;
 « Leave » stays there. A space of Twake Space keeps the name Space gives it:
-its bridge may write it again.
+its bridge may write it again. Since D203 it also turns encryption on, and a
+direct conversation in the clear gets a pen for that alone.
 
 ## D105. The chat of a call in a channel is a thread of the channel (decided by Clément, 2026-10-08)
 
@@ -2832,6 +2834,9 @@ linagora/twake-harness#126). The section is absent where ToM does not answer
 stays: it turns the listener off for every member.
 
 ## D140. A direct conversation is always encrypted; the assistant reads a room in the clear on its own, an encrypted one on request only (decided by Clément, 2026-10-09; completes D113, D132)
+
+Its first point is reversed by D203: a direct conversation is in the clear
+unless asked.
 
 - **Direct conversations are encrypted, whatever the client.** The Synapse
   module adds `m.room.encryption` to the creation of every direct
@@ -3927,6 +3932,26 @@ nor « Mention » tile: the room already writes to them. The members list
 keeps a long Matrix id within its column, ending in « … », under the
 name, beside the role (`ds/FitWidth`).
 
+## D205. Contacts and Activity drawn as the room list, one title for the tabs (design review, asked by Clément, 2026-10-16; updates D185, D191)
+
+The design review asked for the same rows, avatars and titles when moving
+between Chats, Contacts and Activity. The room list keeps its sizes (D191,
+smaller than Figma on Clément's request); the other tabs take them.
+
+- **Title**: the h4 of Figma (22 px, semi bold) for Chats, Contacts,
+  Activity and Settings, with no line under it (`PaneHeader isSidebar`).
+- **Rows** (`ds/ListRow`): 8 px around and between, 48 px high, a 32 px
+  avatar, a line across between two rows. A contact: the name in 14 px
+  medium, primary colour; under it, in 12 px medium and the secondary
+  colour, the last seen or the e-mail, cut by an ellipsis and whole on
+  hover. An activity: the author in the primary colour, what they did in
+  the secondary.
+- **Members of a room**: the name and the Matrix id cut by an ellipsis,
+  whole on hover.
+- The microphone stays in the empty composer (D181, Clément).
+- **Spaces stay in « All »**, with their rooms under them (D190, Clément),
+  although the review asked for them folded there.
+
 ## D204. Library filter chips, a round send button, the people icon for Contacts; the assistant stays apart (design review, asked by Clément, 2026-10-16; updates D181, D182, D191)
 
 The first design review asked for the chips of the Twake Library, the send
@@ -4026,3 +4051,42 @@ be reviewed day by day (`grep` on a date, see the top of the file). The
 headings that had none got the day of the commit that wrote them
 (`git blame`): all on 2026-10-05. `src/test/decisions.spec.ts` fails on a
 heading without a date.
+
+## D203. Encryption is a choice, at creation and later; a direct conversation starts in the clear (asked by Clément, 2026-10-16; reverses the first point of D140, updates D17, D104, D187)
+
+- **At creation**: a group keeps its « End-to-end encryption » switch, off by
+  default (D187). A direct conversation opens at a click on a person, with no
+  form: it starts in the clear. Only the room of the assistant stays
+  encrypted from its creation, as its device is trusted on ToM's word (D98).
+- **Later**: the pen of the info (D104) has the same switch, for a group and
+  for a direct conversation. Matrix cannot turn encryption off, so the switch
+  only turns it on, says it is for good, and stays on and greyed once on. In a
+  direct conversation the pen shows that switch alone (its name and picture
+  stay those of the other person) and only while it is in the clear.
+- **Who**: whoever may send `m.room.encryption`, never in a public room nor
+  in one whose history is `world_readable` (encrypted or public, never both,
+  D187).
+- **Synapse module**: it no longer adds `m.room.encryption` to every direct
+  conversation; `encrypt-directs.mjs`, the migration of D140, is gone. The
+  listener of D113 is still never invited to a direct conversation.
+- **Assistant**: in a direct conversation in the clear, the owner still asks
+  the other person first (D132), as in an encrypted one. The Scribe follows
+  the encryption, not the kind: hidden in an encrypted direct conversation
+  only, as before.
+
+## D207. The new poll of the Figma mockup, with several answers and no anonymous votes (asked by Clément, 2026-10-15; updates D54)
+
+The poll dialog follows the « New poll » frame of Figma (node
+`1220:45695`): a header with its avatar, title, subtitle and close
+button; « Question » and « Options » above their fields, « Add option »,
+the switch « Allow multiple answers », then « Cancel » and « Send poll »
+(`ui/PollDialog`, `ds/DialogHeader`). The fields keep the flat look of
+the app (`FlatDialog`) and the buttons its 12 px corners.
+
+With « Allow multiple answers », the poll goes out with `max_selections`
+equal to its number of answers; on the card a press adds or takes off an
+answer (`pressAnswer`), and the response carries every one picked. The
+summary says « Several answers allowed ».
+
+No « Anonymous votes » (Clément): a vote is a room event, signed by its
+sender and readable by every member, so no client can hide who voted.

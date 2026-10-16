@@ -1,5 +1,6 @@
 import {
   EventType,
+  HistoryVisibility,
   JoinRule,
   KnownMembership,
   MatrixError,
@@ -54,7 +55,7 @@ const ARCHIVE_TYPE = 'app.twake.chat.archived_rooms'
 const ENCRYPTION_STATE = {
   type: EventType.RoomEncryption,
   state_key: '',
-  content: { algorithm: 'm.megolm.v1.aes-sha2' }
+  content: { algorithm: 'm.megolm.v1.aes-sha2' as const }
 }
 
 /** How the public page of a Broadcast looks (D90). */
@@ -206,7 +207,7 @@ const CALL_MEMBER_TYPE = 'org.matrix.msc3401.call.member'
 
 /**
  * The options of `createRoom` for a new room (DECISION.md D17): a channel
- * and a space are in the clear (a direct conversation is encrypted, apart).
+ * and a space are in the clear unless the creator asks (D187).
  */
 export function buildCreateRoomOptions(room: NewRoom): ICreateRoomOpts {
   // A Broadcast is never in a space (D90)
@@ -458,7 +459,8 @@ export class MatrixRoomManagement implements RoomManagement {
   }
 
   async saveDirectRoom(
-    userId: string
+    userId: string,
+    options: { isEncrypted?: boolean } = {}
   ): Promise<CreateRoomResult<RoomManagementError>> {
     const existing = this.#existingDirectRoom(userId)
     if (existing) return { ok: true, roomId: existing }
@@ -468,7 +470,8 @@ export class MatrixRoomManagement implements RoomManagement {
         invite: [userId],
         preset: Preset.TrustedPrivateChat,
         power_level_content_override: { events: { [CALL_MEMBER_TYPE]: 0 } },
-        initial_state: [ENCRYPTION_STATE]
+        // In the clear unless asked; turned on later from its info (D203)
+        initial_state: options.isEncrypted === true ? [ENCRYPTION_STATE] : []
       })
       await this.#rememberDirect(userId, roomId)
       return { ok: true, roomId }
@@ -587,6 +590,17 @@ export class MatrixRoomManagement implements RoomManagement {
         roomId,
         GIFS_STATE_TYPE as never,
         { enabled } as never,
+        ''
+      )
+    })
+  }
+
+  saveRoomEncryption(roomId: string): Promise<Result<RoomManagementError>> {
+    return attempt(async () => {
+      await this.#client.sendStateEvent(
+        roomId,
+        EventType.RoomEncryption,
+        ENCRYPTION_STATE.content,
         ''
       )
     })
@@ -721,6 +735,12 @@ export class MatrixRoomManagement implements RoomManagement {
       readOnlyLevel: readPowerLevel(powerLevelsOf(room), 'events_default') - 1,
       defaultLevel: readPowerLevel(powerLevelsOf(room), 'users_default'),
       canEditSettings: state.maySendStateEvent(EventType.RoomName, userId),
+      // Encrypted or public, never both (D187, D203); a space holds rooms
+      canEncrypt:
+        !room.isSpaceRoom() &&
+        state.maySendStateEvent(EventType.RoomEncryption, userId) &&
+        room.getJoinRule() !== JoinRule.Public &&
+        room.getHistoryVisibility() !== HistoryVisibility.WorldReadable,
       canAddChildren:
         room.isSpaceRoom() &&
         state.maySendStateEvent(EventType.SpaceChild, userId),

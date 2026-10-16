@@ -1,6 +1,6 @@
 import { useState, type ReactElement } from 'react'
 
-import { type Poll } from '@/domain/poll'
+import { pressAnswer, type Poll } from '@/domain/poll'
 import { type Result } from '@/domain/result'
 import { PollCard } from '@/ds/PollCard/PollCard'
 
@@ -48,7 +48,7 @@ export function PollMessage({
           return {
             id: answer.id,
             text: answer.text,
-            isOwn: answer.id === poll.ownAnswerId,
+            isOwn: poll.ownAnswerIds.includes(answer.id),
             votesLabel: showsResults
               ? t('poll.votes', { smart_count: votes })
               : null,
@@ -56,20 +56,24 @@ export function PollMessage({
               showsResults && poll.totalVotes > 0 ? votes / poll.totalVotes : 0
           }
         })}
-        summary={
+        summary={[
+          poll.maxSelections > 1 ? t('poll.severalAnswers') : null,
           showsResults
             ? t('poll.votes', { smart_count: poll.totalVotes })
             : t('poll.hiddenResults')
-        }
+        ]
+          .filter(Boolean)
+          .join(' · ')}
         endedLabel={isEnded ? t('poll.ended') : null}
         isVotingClosed={
           isEnded || !poll.canVote || !isSent || app.messages.votePoll === null
         }
         note={!isEnded && !poll.canVote ? t('poll.cannotVote') : problem}
         onVote={answerId => {
-          if (answerId === poll.ownAnswerId) return
+          const answerIds = pressAnswer(poll, answerId)
+          if (!answerIds) return
           void app.messages
-            .votePoll?.(roomId, messageId, answerId, 'pointer')
+            .votePoll?.(roomId, messageId, answerIds, 'pointer')
             .then(report)
         }}
         end={

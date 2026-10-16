@@ -137,3 +137,48 @@ test('the search of the room list finds contacts too, and writes to them', async
   })
   await expect(screen.getByTestId('room-list-search')).toHaveValue('')
 })
+
+// The design review (D205): Chats, Contacts and Activity share the title,
+// the height of a row and the size of an avatar
+test('the tabs of the left column share the title, rows and avatars of the room list', async fixtures => {
+  const { screen, browser } = fixtures
+  await bobInAliceAddressBook()
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  const measure = (row: string): Promise<number[]> =>
+    browser.evaluate(selector => {
+      const title = document.querySelector('h1')
+      const first = document.querySelector(selector)
+      // The first square box of the row: its avatar
+      const avatar = [...(first?.querySelectorAll('*') ?? [])].find(node => {
+        const { width, height } = node.getBoundingClientRect()
+        return width >= 16 && Math.round(width) === Math.round(height)
+      })
+      if (!title || !first || !avatar) throw new Error('nothing to measure')
+      return [
+        parseFloat(getComputedStyle(title).fontSize),
+        first.getBoundingClientRect().height,
+        avatar.getBoundingClientRect().width
+      ].map(Math.round)
+    }, row)
+
+  await expect(screen.getByTestId('room-row').first()).toBeVisible({
+    timeout: 30_000
+  })
+  const chats = await measure('[data-testid="room-row"]')
+  expect(chats).toEqual([22, 48, 32])
+
+  await screen.getByTestId('nav-contacts').click()
+  await expect(
+    screen.getByTestId('contact').filter({ hasText: 'bob' }).first()
+  ).toBeVisible({ timeout: 30_000 })
+  expect(await measure('[data-testid="contact"]')).toEqual(chats)
+
+  await screen.getByTestId('nav-activity').click()
+  await expect(screen.getByTestId('activity')).toBeVisible()
+  const title = await browser.evaluate(() => {
+    const h1 = document.querySelector('h1')
+    return h1 ? Math.round(parseFloat(getComputedStyle(h1).fontSize)) : 0
+  })
+  expect(title).toBe(chats[0])
+})

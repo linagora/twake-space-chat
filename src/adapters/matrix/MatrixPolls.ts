@@ -86,18 +86,23 @@ export class MatrixPolls implements Polls {
   async saveStart(
     roomId: string,
     question: string,
-    answers: readonly string[]
+    answers: readonly string[],
+    maxSelections: number
   ): Promise<Result<SavePollError>> {
     await this.#openVotes(roomId)
-    return this.#send(roomId, POLL_START, buildPollStart(question, answers))
+    return this.#send(
+      roomId,
+      POLL_START,
+      buildPollStart(question, answers, maxSelections)
+    )
   }
 
   async saveResponse(
     roomId: string,
     pollId: string,
-    answerId: string
+    answerIds: readonly string[]
   ): Promise<Result<SavePollError>> {
-    const content = buildPollResponse(pollId, answerId)
+    const content = buildPollResponse(pollId, answerIds)
     const room = this.#client.getRoom(roomId)
     if (!room?.hasEncryptionStateEvent()) {
       return this.#send(roomId, POLL_RESPONSE, content)

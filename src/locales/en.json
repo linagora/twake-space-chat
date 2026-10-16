@@ -343,7 +343,8 @@
     "video": "Video",
     "moreTile": "More",
     "notifications": "Notifications",
-    "readMore": "Read more"
+    "readMore": "Read more",
+    "encryptedHelp": "Only members can read the messages. Once on, it can't be turned off."
   },
   "security": {
     "banner": "This device is not verified: some messages cannot be read.",
@@ -416,7 +417,6 @@
     "groupName": "Group name",
     "next": "Next",
     "encrypted": "End-to-end encryption",
-    "encryptedHelp": "Only group members can read the messages. This setting can't be changed later.",
     "publicGroup": "Public group",
     "publicGroupHelp": "Anyone on this server can find and join the group.",
     "publicShort": "Public"
@@ -888,11 +888,11 @@
     "create": "Create a poll",
     "title": "New poll",
     "question": "Question",
-    "answer": "Answer %{index}",
-    "addAnswer": "Add an answer",
-    "removeAnswer": "Remove answer %{index}",
-    "submit": "Create",
-    "tooFew": "Write a question and at least two answers.",
+    "answer": "Option %{index}",
+    "addAnswer": "Add option",
+    "removeAnswer": "Remove option %{index}",
+    "submit": "Send poll",
+    "tooFew": "Write a question and at least two options.",
     "votes": "%{smart_count} vote |||| %{smart_count} votes",
     "end": "End the poll",
     "endTitle": "End this poll?",
@@ -901,7 +901,12 @@
     "cannotVote": "Only the people who may post here can vote.",
     "hiddenResults": "The results show when the poll ends.",
     "failed": "The poll action failed (%{reason}).",
-    "label": "Poll: %{question}"
+    "label": "Poll: %{question}",
+    "subtitle": "Let the team vote on options",
+    "questionPlaceholder": "What should we prioritise next sprint?",
+    "options": "Options",
+    "multiple": "Allow multiple answers",
+    "severalAnswers": "Several answers allowed"
   },
   "status": {
     "set": "Set my status",

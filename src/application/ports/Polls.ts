@@ -7,12 +7,15 @@ export interface Polls {
   saveStart(
     roomId: string,
     question: string,
-    answers: readonly string[]
+    answers: readonly string[],
+    /** 1, or as many as the answers when one may pick several. */
+    maxSelections: number
   ): Promise<Result<SavePollError>>
   saveResponse(
     roomId: string,
     pollId: string,
-    answerId: string
+    /** Empty: the vote is taken back. */
+    answerIds: readonly string[]
   ): Promise<Result<SavePollError>>
   saveEnd(roomId: string, pollId: string): Promise<Result<SavePollError>>
 }

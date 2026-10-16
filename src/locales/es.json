@@ -343,7 +343,8 @@
     "video": "Vídeo",
     "moreTile": "Más",
     "notifications": "Notificaciones",
-    "readMore": "Leer más"
+    "readMore": "Leer más",
+    "encryptedHelp": "Solo los miembros pueden leer los mensajes. Una vez activado, no se puede desactivar."
   },
   "security": {
     "banner": "Este dispositivo no está verificado: algunos mensajes no se pueden leer.",
@@ -416,7 +417,6 @@
     "groupName": "Nombre del grupo",
     "next": "Siguiente",
     "encrypted": "Cifrado de extremo a extremo",
-    "encryptedHelp": "Solo los miembros del grupo pueden leer los mensajes. Este ajuste no se puede cambiar después.",
     "publicGroup": "Grupo público",
     "publicGroupHelp": "Cualquier persona de este servidor puede encontrar el grupo y unirse.",
     "publicShort": "Público"
@@ -888,11 +888,11 @@
     "create": "Crear una encuesta",
     "title": "Nueva encuesta",
     "question": "Pregunta",
-    "answer": "Respuesta %{index}",
-    "addAnswer": "Añadir una respuesta",
-    "removeAnswer": "Quitar la respuesta %{index}",
-    "submit": "Crear",
-    "tooFew": "Escriba una pregunta y al menos dos respuestas.",
+    "answer": "Opción %{index}",
+    "addAnswer": "Añadir opción",
+    "removeAnswer": "Quitar la opción %{index}",
+    "submit": "Enviar encuesta",
+    "tooFew": "Escribe una pregunta y al menos dos opciones.",
     "votes": "%{smart_count} voto |||| %{smart_count} votos",
     "end": "Terminar la encuesta",
     "endTitle": "¿Terminar esta encuesta?",
@@ -901,7 +901,12 @@
     "cannotVote": "Solo pueden votar las personas que pueden escribir aquí.",
     "hiddenResults": "Los resultados se muestran al terminar la encuesta.",
     "failed": "La acción sobre la encuesta falló (%{reason}).",
-    "label": "Encuesta: %{question}"
+    "label": "Encuesta: %{question}",
+    "subtitle": "Deja que el equipo vote entre opciones",
+    "questionPlaceholder": "¿Qué priorizamos en el próximo sprint?",
+    "options": "Opciones",
+    "multiple": "Permitir varias respuestas",
+    "severalAnswers": "Se permiten varias respuestas"
   },
   "status": {
     "set": "Definir mi estado",

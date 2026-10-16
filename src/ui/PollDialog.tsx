@@ -3,18 +3,23 @@ import { useId, useRef, useState, type ReactElement } from 'react'
 
 import { Cross, Icon, Plus } from '@linagora/twake-icons'
 import {
+  Box,
   Button,
   DialogActions,
   DialogContent,
-  DialogTitle,
+  FormControl,
+  FormLabel,
   TextField,
   Typography
 } from '@linagora/twake-mui'
 
 import { MAX_POLL_ANSWERS, MIN_POLL_ANSWERS, readNewPoll } from '@/domain/poll'
+import { DialogHeader } from '@/ds/DialogHeader/DialogHeader'
 import { FlatDialog } from '@/ds/FlatDialog/FlatDialog'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { Stack } from '@/ds/Stack/Stack'
+import { ToggleRow } from '@/ds/ToggleRow/ToggleRow'
+import { Poll } from '@/ds/icons'
 
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
@@ -26,7 +31,10 @@ interface AnswerField {
   text: string
 }
 
-/** A new poll (D54): a question and 2 to 20 answers, one to pick. */
+/**
+ * A new poll (D54, Figma « New poll »): a question, 2 to 20 options, one to
+ * pick or several.
+ */
 export function PollDialog({
   roomId,
   onClose,
@@ -44,13 +52,15 @@ export function PollDialog({
   const [answers, setAnswers] = useState<AnswerField[]>(() =>
     Array.from({ length: MIN_POLL_ANSWERS }, (_, key) => ({ key, text: '' }))
   )
+  const [isMultiple, setIsMultiple] = useState(false)
   const texts = answers.map(answer => answer.text)
   const isValid = readNewPoll(question, texts) !== null
 
   const titleId = useId()
+  const questionId = useId()
   const send = useMutation({
     mutationFn: async () =>
-      app.messages.createPoll?.(roomId, question, texts, 'pointer'),
+      app.messages.createPoll?.(roomId, question, texts, isMultiple, 'pointer'),
     onSuccess: result => {
       if (!result) return
       onClose()
@@ -60,74 +70,117 @@ export function PollDialog({
   })
 
   return (
-    <FlatDialog open size="small" aria-labelledby={titleId} onClose={onClose}>
-      <DialogTitle id={titleId}>{t('poll.title')}</DialogTitle>
-      <DialogContent>
-        <TextField
-          fullWidth
-          size="small"
-          margin="dense"
-          label={t('poll.question')}
-          value={question}
-          slotProps={{ htmlInput: { 'data-testid': 'poll-question' } }}
-          onChange={event => {
-            setQuestion(event.target.value)
-          }}
-        />
-        {answers.map((answer, index) => (
-          <Stack key={answer.key} direction="row" align="center" gap={1}>
-            <TextField
-              fullWidth
-              size="small"
-              margin="dense"
-              label={t('poll.answer', { index: index + 1 })}
-              value={answer.text}
-              slotProps={{ htmlInput: { 'data-testid': 'poll-answer-field' } }}
-              onChange={event => {
-                const text = event.target.value
-                setAnswers(current =>
-                  current.map(field =>
-                    field.key === answer.key ? { ...field, text } : field
-                  )
-                )
-              }}
-            />
-            {answers.length > MIN_POLL_ANSWERS ? (
-              <IconAction
-                label={t('poll.removeAnswer', { index: index + 1 })}
+    <FlatDialog
+      open
+      fullWidth
+      size="small"
+      aria-labelledby={titleId}
+      onClose={onClose}
+    >
+      <DialogHeader
+        icon={<Icon icon={Poll} size={20} />}
+        title={t('poll.title')}
+        titleId={titleId}
+        subtitle={t('poll.subtitle')}
+        closeLabel={t('common.close')}
+        onClose={onClose}
+      />
+      <DialogContent dividers>
+        <Stack gap={1}>
+          <Typography
+            component="label"
+            htmlFor={questionId}
+            variant="body2"
+            color="text.secondary"
+          >
+            {t('poll.question')}
+          </Typography>
+          <TextField
+            fullWidth
+            size="small"
+            placeholder={t('poll.questionPlaceholder')}
+            value={question}
+            slotProps={{
+              htmlInput: { id: questionId, 'data-testid': 'poll-question' }
+            }}
+            onChange={event => {
+              setQuestion(event.target.value)
+            }}
+          />
+          <FormControl component="fieldset">
+            <FormLabel component="legend">{t('poll.options')}</FormLabel>
+            <Stack gap={1}>
+              {answers.map((answer, index) => (
+                <Stack key={answer.key} direction="row" align="center" gap={1}>
+                  <TextField
+                    fullWidth
+                    size="small"
+                    placeholder={t('poll.answer', { index: index + 1 })}
+                    value={answer.text}
+                    slotProps={{
+                      htmlInput: {
+                        'aria-label': t('poll.answer', { index: index + 1 }),
+                        'data-testid': 'poll-answer-field'
+                      }
+                    }}
+                    onChange={event => {
+                      const text = event.target.value
+                      setAnswers(current =>
+                        current.map(field =>
+                          field.key === answer.key ? { ...field, text } : field
+                        )
+                      )
+                    }}
+                  />
+                  {answers.length > MIN_POLL_ANSWERS ? (
+                    <IconAction
+                      label={t('poll.removeAnswer', { index: index + 1 })}
+                      onClick={() => {
+                        setAnswers(current =>
+                          current.filter(field => field.key !== answer.key)
+                        )
+                      }}
+                    >
+                      <Icon icon={Cross} />
+                    </IconAction>
+                  ) : null}
+                </Stack>
+              ))}
+            </Stack>
+          </FormControl>
+          {answers.length < MAX_POLL_ANSWERS ? (
+            <Box>
+              <Button
+                data-testid="poll-add-answer"
+                size="small"
+                startIcon={<Icon icon={Plus} size={16} />}
                 onClick={() => {
-                  setAnswers(current =>
-                    current.filter(field => field.key !== answer.key)
-                  )
+                  const key = nextKey.current
+                  nextKey.current += 1
+                  setAnswers(current => [...current, { key, text: '' }])
                 }}
               >
-                <Icon icon={Cross} />
-              </IconAction>
-            ) : null}
-          </Stack>
-        ))}
-        {answers.length < MAX_POLL_ANSWERS ? (
-          <Button
-            data-testid="poll-add-answer"
-            size="small"
-            startIcon={<Icon icon={Plus} />}
-            onClick={() => {
-              const key = nextKey.current
-              nextKey.current += 1
-              setAnswers(current => [...current, { key, text: '' }])
-            }}
-          >
-            {t('poll.addAnswer')}
-          </Button>
-        ) : null}
-        {isValid ? null : (
-          <Typography variant="body2" color="text.secondary">
-            {t('poll.tooFew')}
-          </Typography>
-        )}
+                {t('poll.addAnswer')}
+              </Button>
+            </Box>
+          ) : null}
+          <ToggleRow
+            label={t('poll.multiple')}
+            checked={isMultiple}
+            data-testid="poll-multiple"
+            onChange={setIsMultiple}
+          />
+          {isValid ? null : (
+            <Typography variant="caption" color="text.secondary">
+              {t('poll.tooFew')}
+            </Typography>
+          )}
+        </Stack>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>{t('common.cancel')}</Button>
+        <Button variant="outlined" onClick={onClose}>
+          {t('common.cancel')}
+        </Button>
         <Button
           variant="contained"
           data-testid="poll-submit"
