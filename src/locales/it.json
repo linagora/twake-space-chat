@@ -19,7 +19,8 @@
     "failed": "Accesso non riuscito: %{reason}",
     "starting": "Connessione a %{url}…",
     "rateLimited": "Troppi accessi di seguito: il server chiede di attendere %{seconds} s prima di riprovare.",
-    "sessionEnded": "La tua sessione è terminata sul server. Accedi di nuovo per continuare."
+    "sessionEnded": "La tua sessione è terminata sul server. Accedi di nuovo per continuare.",
+    "rejected": "Questo link di accesso non è stato richiesto in questa scheda. Accedi di nuovo."
   },
   "rooms": {
     "browsePublic": {

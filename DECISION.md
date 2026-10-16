@@ -4212,6 +4212,20 @@ then learns the URLs of an end-to-end encrypted room.
 - No hover preview in an encrypted room (`MessageItem`). The Links tab lists
   its links without preview: the URL is the title.
 
+## D217. A sign-in link is accepted only by the tab that asked for it (asked by Clément, security audit of 2026-10-16, finding 2; updates D4)
+
+Clément: any `loginToken` in `/callback?loginToken=X` was exchanged, so a
+link sent to a victim signed them into the account of the attacker (login
+CSRF).
+
+- `redirectToSso` (the button, the auto sign-in, the soft logout) asks for
+  `/callback?state=<uuid>`; the state is kept in the `sessionStorage` of the
+  tab (`src/app/ssoState.ts`). Synapse keeps the query and adds `loginToken`.
+- `bootstrap` spends the state on the callback, once. Without the same state
+  the token is never exchanged: the login screen says « This sign-in link was
+  not asked for in this tab » (`login.rejected`).
+- The embed sign-in (`/embed/callback`, its own `state=embed-…`) is unchanged.
+
 ## D213. Media shown only under a safe type; SVG is a file (asked by Clément, 2026-10-16)
 
 Security audit of 2026-10-16, finding 4: a blob URL is of our origin and

@@ -19,7 +19,8 @@
     "failed": "Đăng nhập không thành công: %{reason}",
     "starting": "Đang kết nối tới %{url}…",
     "rateLimited": "Đăng nhập quá nhiều lần liên tiếp: máy chủ yêu cầu chờ %{seconds} giây rồi thử lại.",
-    "sessionEnded": "Phiên của bạn đã kết thúc trên máy chủ. Hãy đăng nhập lại để tiếp tục."
+    "sessionEnded": "Phiên của bạn đã kết thúc trên máy chủ. Hãy đăng nhập lại để tiếp tục.",
+    "rejected": "Liên kết đăng nhập này không được yêu cầu trong thẻ này. Hãy đăng nhập lại."
   },
   "rooms": {
     "browsePublic": {
