@@ -113,29 +113,38 @@ const readSealedSession = (
 ) =>
   browser.evaluate(
     () =>
-      new Promise<{ sessions: number; clear: boolean }>((resolve, reject) => {
-        const open = indexedDB.open('twake-chat-session')
-        open.onerror = () => {
-          reject(new Error('no session store'))
-        }
-        open.onsuccess = () => {
-          const all = open.result
-            .transaction('session')
-            .objectStore('session')
-            .getAll()
-          all.onsuccess = () => {
-            const sealed = (all.result as { data?: ArrayBuffer }[]).filter(
-              value => value.data instanceof ArrayBuffer
-            )
-            resolve({
-              sessions: sealed.length,
-              clear: sealed.some(value =>
-                new TextDecoder().decode(value.data).includes('accessToken')
+      new Promise<{ sessions: number; clear: boolean; storeKeys: number }>(
+        (resolve, reject) => {
+          const open = indexedDB.open('twake-chat-session')
+          open.onerror = () => {
+            reject(new Error('no session store'))
+          }
+          open.onsuccess = () => {
+            const store = open.result
+              .transaction('session')
+              .objectStore('session')
+            const keys = store.getAllKeys()
+            const all = store.getAll()
+            all.onsuccess = () => {
+              const names = keys.result.map(String)
+              const sealed = (all.result as { data?: ArrayBuffer }[]).filter(
+                (value, index) =>
+                  names[index]?.startsWith('session:') === true &&
+                  value.data instanceof ArrayBuffer
               )
-            })
+              resolve({
+                // The key of the crypto store is wrapped beside the session
+                storeKeys: names.filter(name => name.startsWith('store-key:'))
+                  .length,
+                sessions: sealed.length,
+                clear: sealed.some(value =>
+                  new TextDecoder().decode(value.data).includes('accessToken')
+                )
+              })
+            }
           }
         }
-      })
+      )
   )
 
 test('the session outlives the tab, sealed, and goes at sign-out', async fixtures => {
@@ -144,7 +153,7 @@ test('the session outlives the tab, sealed, and goes at sign-out', async fixture
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await expect
     .poll(() => readSealedSession(browser), { timeout: 10_000 })
-    .toEqual({ sessions: 1, clear: false })
+    .toEqual({ sessions: 1, clear: false, storeKeys: 1 })
 
   // What a closed tab loses: its session storage. The page opens signed in
   await browser.evaluate(() => {
@@ -160,6 +169,7 @@ test('the session outlives the tab, sealed, and goes at sign-out', async fixture
   await expect(screen.getByTestId('sign-in')).toBeVisible({ timeout: 30_000 })
   expect(await readSealedSession(browser)).toEqual({
     sessions: 0,
-    clear: false
+    clear: false,
+    storeKeys: 0
   })
 })

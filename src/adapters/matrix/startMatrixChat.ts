@@ -98,6 +98,11 @@ export async function startMatrixChat(
   options: {
     /** The keys live in the IndexedDB of the browser; false only in tests. */
     useIndexedDB?: boolean
+    /**
+     * Opens the keys store with this key (D218); zeroed once it is open.
+     * None: the store is not encrypted (tests, old stores kept as they are).
+     */
+    storageKey?: Uint8Array
     /** Asked when the server wants the user to prove who they are again. */
     reauthenticate?: UIAuthCallback<void>
     /** Fed with every message read here, for the search of encrypted rooms. */
@@ -139,12 +144,19 @@ export async function startMatrixChat(
     options.searchIndex
   )
   const roomManagement = new MatrixRoomManagement(client)
-  await client.initRustCrypto({
-    useIndexedDB: options.useIndexedDB ?? true,
-    // One store per account and device: a store holds the keys of one device
-    // only, and the SDK refuses to open the store of another account
-    cryptoDatabasePrefix: cryptoDatabasePrefix(credentials)
-  })
+  const useIndexedDB = options.useIndexedDB ?? true
+  try {
+    await client.initRustCrypto({
+      useIndexedDB,
+      // One store per account and device: a store holds the keys of one device
+      // only, and the SDK refuses to open the store of another account
+      cryptoDatabasePrefix: cryptoDatabasePrefix(credentials),
+      ...(useIndexedDB &&
+        options.storageKey && { storageKey: options.storageKey })
+    })
+  } finally {
+    options.storageKey?.fill(0)
+  }
   // Without threadSupport the SDK keeps no thread: every reply would land in
   // the main timeline. Sliding sync sends only the members of the events it
   // sends ($LAZY): without lazyLoadMembers the SDK takes them for all and

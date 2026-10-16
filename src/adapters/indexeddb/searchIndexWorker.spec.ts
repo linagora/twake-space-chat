@@ -19,6 +19,7 @@ const entry = (messageId: string, text: string): IndexedMessage => ({
   sentAt: 1,
   hasFile: false
 })
+const KEY = new Uint8Array(32).fill(3)
 const COFFEE = { query: 'coffee', senderId: null, since: null, hasFile: false }
 
 /** Both ends of a real message channel, as the worker and the page have. */
@@ -44,11 +45,14 @@ describe('the search index behind a worker', () => {
     // As the worker entry does: the first message names the database
     worker.addEventListener('message', event => {
       const init = event.data as Partial<SearchIndexInit>
-      if (init.method === 'init' && init.name) {
-        serveSearchIndex(worker, new IndexedDbSearchIndex(init.name, factory))
+      if (init.method === 'init' && init.name && init.key) {
+        serveSearchIndex(
+          worker,
+          new IndexedDbSearchIndex(init.name, init.key, factory)
+        )
       }
     })
-    const index = new WorkerSearchIndex(page, 'test')
+    const index = new WorkerSearchIndex(page, 'test', KEY)
 
     await index.saveEntries([entry('$1', 'coffee?'), entry('$2', 'tea')])
     await index.deleteEntry('$2')
@@ -67,7 +71,7 @@ describe('the search index behind a worker', () => {
     })
 
     await expect(
-      new WorkerSearchIndex(page, 'test').saveEntries([entry('$1', 'x')])
+      new WorkerSearchIndex(page, 'test', KEY).saveEntries([entry('$1', 'x')])
     ).rejects.toThrow('disk full')
   })
 })

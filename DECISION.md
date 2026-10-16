@@ -519,10 +519,12 @@ so a search finds what was read in earlier sessions. Element encrypts its
 index (Seshat) on desktop only; the web has no index at all.
 
 - **Sealed at rest.** Each entry (text, author, date, file flag) is encrypted
-  with AES-GCM under a 256-bit key made by WebCrypto on the device and kept
-  in the same database as a non-extractable `CryptoKey`: the browser can use
-  it, nothing can read it out, and a copy of the profile holds the text of no
-  message. The room and message ids stay in clear: the index looks up and
+  with AES-GCM under a 256-bit key derived (HKDF) from the key of the crypto
+  store of the device (D218) and never kept beside the index: a copy of the
+  database files holds the text of no message (since D218; before, the key
+  was a non-extractable `CryptoKey` in the same database, which a copy of the
+  files carried along). The database is version 3: the older index is
+  dropped and fills again as messages are read. The room and message ids stay in clear: the index looks up and
   deletes by them, and they name nothing. The key is not derived from the
   secret storage of Matrix: the index must work before the device is
   verified, and it indexes nothing that the device could not read anyway.
@@ -1672,11 +1674,11 @@ tabs share one session.
 - The credentials (homeserver, user, device, access token) are sealed with
   AES-GCM in IndexedDB (`twake-chat-session`,
   `adapters/matrix/persistentSession.ts`), under a key the browser made
-  non-extractable: no script ever sees the key material, and the IndexedDB
-  files alone give nothing. As Element Web does with its pickle key. What it
-  does not stop: a script running in the page, or a whole copy of the
-  profile opened in the same browser, can still decrypt. The CSP guards
-  against the first.
+  non-extractable: no script ever sees the key material. As Element Web does
+  with its pickle key. It stops a copy of the IndexedDB files; it does not
+  stop a whole copy of the profile opened in the same browser (the key lives
+  in it), nor a script running in the page, which can still decrypt. The CSP
+  guards against the second. The keys store has its own key since D218.
 - When the browser refuses the storage (private window, a frame denied
   it), the sign-in still works: the session lives as long as the page.
 - Read at boot after the session of the shared worker (D19), checked with
@@ -4304,3 +4306,56 @@ draft to the AI of the workplace stack, outside the end-to-end encryption.
 - Twake Chat only: another client still lets a member write the state if its
   power level allows it, and nothing stops a member from pasting a draft into
   another tool.
+
+## D218. The keys of the device are sealed at rest (asked by Clément, 2026-10-16; updates D21, D72; security audit finding 1)
+
+The Rust crypto store (the Olm account, the Megolm sessions, the cross-signing
+keys, the backup key) rested in clear in IndexedDB. Now it is encrypted, as
+Element Web does, with a key kept beside the session.
+
+- **The key.** 32 random bytes per `(user, device)`, made when a device starts
+  with no store, by the owner of the keys store (the lock of D19, so two tabs
+  never make two). They are wrapped with AES-GCM by the non-extractable key
+  of the session vault (D72), the user and device being the authenticated
+  data, and kept in the vault (`store-key:...`,
+  `persistentSession.ts`). They go raw, as `storageKey`, to `initRustCrypto`,
+  which derives its own key, and are zeroed once the store is open. Element
+  makes one `CryptoKey` per pickle key; here one key of the browser wraps the
+  session and every device key: the same security class. A saved key that
+  cannot be opened fails the start visibly; the store is never opened without
+  a key once one exists, and never falls back to a clear store.
+- **The search index** (D21) takes a key derived from it (HKDF, its own
+  label); database version 3 drops the old index, which is a cache.
+- **What it protects**: a copy of the IndexedDB files alone (a backup, a
+  disk image, a forensic read of the files). **What it does not**: a copy of
+  the whole profile opened in the same browser (the wrapping key and the
+  wrapped key travel together), a script in the page or the worker (XSS), and
+  the recovery key of ToM (D14). A device the server revoked keeps its store
+  readable by whoever holds the profile; the keys of that device are useless
+  for new messages, not for the ones it already read.
+- **Sign-out and hard logout** delete the key first, then the stores. A soft
+  logout keeps both. Before, `clearStores()` was called without the prefix of
+  the device and left the crypto store behind: it now names it.
+- **An old clear store becomes a new device, never a wipe.** The Rust SDK
+  cannot put a key on a store that has none, and wiping it under the same
+  device id would make new identity keys that the other devices refuse. When
+  a device starts with no saved key but a crypto store exists
+  (`indexedDB.databases()`), the old store is opened once more and its key
+  backup brought up to date (`KeyBackupSessionsRemaining` is 0, 20 s at most).
+  Then the device is signed out on the server (`/logout`), its stores
+  deleted, its id forgotten, and the page signs in again: silently with the
+  SSO session (standalone: straight to the SSO, in the frame of Twake Space:
+  the hidden frame), without an end reason or a pause of the automatic
+  sign-in. The new device is verified from ToM (D14) and restores the
+  backup, so the user loses nothing but sees one more device in the list.
+  When there is no backup, or it lags, nothing is touched: the old store
+  stays in use, without a key, and goes at the next sign-out; the next
+  sign-in is a new device with a key. A browser without `databases()` (Firefox
+  before 126) takes every store for new: an old clear one then fails to open,
+  visibly.
+- A browser that refuses the storage keeps the store as it is for the life
+  of the page, as D72 does for the session.
+- **Next step (not done here):** the OAuth 2.0 API of the Matrix spec (v1.15),
+  served by the Matrix Authentication Service, for the lifetime of tokens
+  (short access tokens, refresh, real revocation). The crypto store key does
+  not depend on it.

@@ -113,6 +113,89 @@ export async function forgetPersistentSession(
   await vault.delete(sessionId(homeserverUrl)).catch(() => undefined)
 }
 
+/** The key of the crypto store of a device, wrapped by the key of the browser. */
+export interface StoreKeyDevice {
+  homeserverUrl: string
+  userId: string
+  deviceId: string
+}
+
+const STORE_KEY_BYTES = 32
+
+function storeKeyId(device: StoreKeyDevice): string {
+  return `store-key:${device.homeserverUrl}:${device.userId}:${device.deviceId}`
+}
+
+// As Element Web does: the account and the device are authenticated data, so
+// a wrapped key copied under another device does not open
+function storeKeyAad(device: StoreKeyDevice): Uint8Array<ArrayBuffer> {
+  return new TextEncoder().encode(`${device.userId}|${device.deviceId}`)
+}
+
+/**
+ * The key of the crypto store of a device (DECISION.md D218): 32 random bytes
+ * wrapped by the key of the browser, as Element Web keeps its pickle key.
+ * Null when none is saved; throws when it is saved but cannot be opened (the
+ * store must never be opened without it).
+ */
+export async function readStoreKey(
+  vault: SessionVault,
+  device: StoreKeyDevice
+): Promise<Uint8Array | null> {
+  const sealed = await vault.get(storeKeyId(device))
+  if (sealed === undefined) return null
+  const key = await keyOf(vault, false)
+  if (!key || !isSealed(sealed)) throw new Error('store_key_unreadable')
+  try {
+    return new Uint8Array(
+      await crypto.subtle.decrypt(
+        {
+          name: 'AES-GCM',
+          iv: sealed.iv,
+          additionalData: storeKeyAad(device)
+        },
+        key,
+        sealed.data
+      )
+    )
+  } catch {
+    throw new Error('store_key_unreadable')
+  }
+}
+
+/**
+ * Makes and saves the key of a new device. Null when the browser refuses the
+ * storage: the store then stays as it is for the life of the page. Only the
+ * owner of the keys store (D19) calls it, so that two tabs never make two.
+ */
+export async function createStoreKey(
+  vault: SessionVault,
+  device: StoreKeyDevice
+): Promise<Uint8Array | null> {
+  try {
+    const key = await keyOf(vault, true)
+    if (!key) return null
+    const bytes = crypto.getRandomValues(new Uint8Array(STORE_KEY_BYTES))
+    const iv = crypto.getRandomValues(new Uint8Array(12))
+    const data = await crypto.subtle.encrypt(
+      { name: 'AES-GCM', iv, additionalData: storeKeyAad(device) },
+      key,
+      bytes
+    )
+    await vault.set(storeKeyId(device), { iv, data })
+    return bytes
+  } catch {
+    return null
+  }
+}
+
+export async function forgetStoreKey(
+  vault: SessionVault,
+  device: StoreKeyDevice
+): Promise<void> {
+  await vault.delete(storeKeyId(device)).catch(() => undefined)
+}
+
 const DB_NAME = 'twake-chat-session'
 const STORE = 'session'
 

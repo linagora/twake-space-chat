@@ -7,6 +7,11 @@ import { MatrixPresence } from '@/adapters/matrix/MatrixPresence'
 import { MatrixPushPusher } from '@/adapters/matrix/MatrixPushPusher'
 import { type MatrixCredentials } from '@/adapters/matrix/matrixLogin'
 import {
+  forgetStoreKey,
+  indexedDbSessionVault
+} from '@/adapters/matrix/persistentSession'
+import { rekeyDevice } from '@/adapters/matrix/rekeyDevice'
+import {
   makeSsoReauthenticate,
   type OpenSsoFallback
 } from '@/adapters/matrix/ssoReauthenticate'
@@ -14,6 +19,12 @@ import {
   cryptoDatabasePrefix,
   startMatrixChat
 } from '@/adapters/matrix/startMatrixChat'
+import {
+  chooseStoreKey,
+  cryptoStoreExists,
+  deriveSearchKey,
+  REKEY_MESSAGE
+} from '@/adapters/matrix/storeKey'
 import { type AccountPrefs } from '@/application/ports/AccountPrefs'
 import { type AssistantQuestions } from '@/application/ports/AssistantQuestions'
 import { type Calls } from '@/application/ports/Calls'
@@ -78,18 +89,34 @@ interface DeviceSearchIndex {
   delete(): Promise<void>
 }
 
+const searchIndexName = (credentials: MatrixCredentials): string =>
+  `twake-chat-search:${cryptoDatabasePrefix(credentials)}`
+
+function deleteDatabase(name: string): Promise<void> {
+  return new Promise(resolve => {
+    const request = indexedDB.deleteDatabase(name)
+    request.onsuccess = () => {
+      resolve()
+    }
+    request.onerror = () => {
+      resolve()
+    }
+  })
+}
+
 /**
  * The search index of a device (D21), in a worker of its own: indexing and
  * search stay off the thread of the client, page or shared worker alike.
  */
 export function openDeviceSearchIndex(
-  credentials: MatrixCredentials
+  credentials: MatrixCredentials,
+  key: Uint8Array
 ): DeviceSearchIndex {
-  const name = `twake-chat-search:${cryptoDatabasePrefix(credentials)}`
+  const name = searchIndexName(credentials)
   // ponytail: a shared worker that may not start a worker (Safari before
   // 15.5) keeps the index on its own thread
   if (typeof Worker === 'undefined') {
-    const index = new IndexedDbSearchIndex(name)
+    const index = new IndexedDbSearchIndex(name, key)
     return {
       index,
       delete: async () => {
@@ -102,7 +129,7 @@ export function openDeviceSearchIndex(
     new URL('../adapters/indexeddb/searchIndex.worker.ts', import.meta.url),
     { type: 'module' }
   )
-  const index = new WorkerSearchIndex(worker, name)
+  const index = new WorkerSearchIndex(worker, name, key)
   return {
     index,
     // The worker lets go of the database, then it can be deleted with its key
@@ -121,15 +148,30 @@ export function openDeviceSearchIndex(
 export async function startMatrixServices(
   credentials: MatrixCredentials,
   options: {
-    searchIndex: DeviceSearchIndex
+    openSearchIndex: (key: Uint8Array) => DeviceSearchIndex
     /** Shows the SSO fallback page of Synapse to the user (D20). */
     openSsoFallback: OpenSsoFallback
     /** The LiveKit server of the calls, from the well-known. */
     liveKitUrl: string | null
   }
 ): Promise<MatrixServices> {
+  const vault = indexedDbSessionVault()
+  const choice = await chooseStoreKey(vault, credentials, {
+    storeExists: () => cryptoStoreExists(cryptoDatabasePrefix(credentials)),
+    moveToNewDevice: () => rekeyDevice(credentials)
+  })
+  if (choice.kind === 'rekeyed') {
+    // The old device is gone from the server: its stores go, then the page
+    // signs in again on a new one
+    await deleteDatabase(searchIndexName(credentials))
+    throw new Error(REKEY_MESSAGE)
+  }
+  const storeKey = choice.kind === 'key' ? choice.key : null
+  // Before the store takes the key and zeroes it
+  const searchIndex = options.openSearchIndex(await deriveSearchKey(storeKey))
   const chat = await startMatrixChat(credentials, {
-    searchIndex: options.searchIndex.index,
+    ...(storeKey && { storageKey: storeKey }),
+    searchIndex: searchIndex.index,
     reauthenticate: makeSsoReauthenticate(
       credentials.homeserverUrl,
       options.openSsoFallback
@@ -143,8 +185,12 @@ export async function startMatrixServices(
     for (const listener of endListeners) listener(reason)
   }
   const forgetDevice = async (): Promise<void> => {
-    await chat.client.clearStores()
-    await options.searchIndex.delete()
+    // The key first: without it what stays on disk opens no more
+    await forgetStoreKey(vault, credentials)
+    await chat.client.clearStores({
+      cryptoDatabasePrefix: cryptoDatabasePrefix(credentials)
+    })
+    await searchIndex.delete()
   }
   // The keys of a device the server removed are useless anyway
   const endHard = async (): Promise<void> => {
@@ -173,7 +219,7 @@ export async function startMatrixServices(
     roomManagement: chat.roomManagement,
     encryption: chat.encryption,
     verification: chat.verification,
-    searchIndex: options.searchIndex.index,
+    searchIndex: searchIndex.index,
     calls: new MatrixCalls(chat.client, () =>
       Promise.resolve(options.liveKitUrl)
     ),
