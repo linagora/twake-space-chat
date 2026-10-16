@@ -664,6 +664,7 @@
       "replies": "Aún no sigues ningún hilo.",
       "saved": "Nada guardado."
     },
+    "noMatch": "Sin resultados.",
     "action": {
       "mention": "te mencionó",
       "reaction": "reaccionó con %{emoji} a tu mensaje",

@@ -664,6 +664,7 @@
       "replies": "Aucun fil suivi pour le moment.",
       "saved": "Rien d'enregistré."
     },
+    "noMatch": "Aucun résultat.",
     "action": {
       "mention": "vous a mentionné",
       "reaction": "a réagi %{emoji} à votre message",

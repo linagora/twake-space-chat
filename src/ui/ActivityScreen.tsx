@@ -9,6 +9,7 @@ import {
   buildFeed,
   filterFeed,
   groupByDay,
+  searchFeed,
   type FeedFilter,
   type FeedItem
 } from '@/domain/activityFeed'
@@ -21,7 +22,9 @@ import { ListRowButton, ListRows } from '@/ds/ListRow/ListRow'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { ResolvedMark } from '@/ds/ResolvedMark/ResolvedMark'
 import { roomAvatarSize } from '@/ds/RoomRow/RoomRow'
+import { SearchField } from '@/ds/SearchField/SearchField'
 import { Stack } from '@/ds/Stack/Stack'
+import { DoneAll } from '@/ds/icons'
 
 import { BackToList } from './BackToList'
 import { PersonAvatar } from './PersonAvatar'
@@ -50,6 +53,7 @@ export function ActivityScreen(): ReactElement {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [filter, setFilter] = useState<FeedFilter>('all')
+  const [query, setQuery] = useState('')
   const { data: activity } = useQuery({
     queryKey: ['activity', accountKey],
     queryFn: () => app.notifications.fetchActivity()
@@ -67,7 +71,7 @@ export function ActivityScreen(): ReactElement {
     })),
     saved
   )
-  const shown = filterFeed(feed, filter)
+  const shown = searchFeed(filterFeed(feed, filter), query)
   const now = Date.now()
   const dayFormat = new Intl.DateTimeFormat(lang, { dateStyle: 'long' })
   const timeFormat = new Intl.DateTimeFormat(lang, { timeStyle: 'short' })
@@ -115,11 +119,15 @@ export function ActivityScreen(): ReactElement {
           />
         }
         actions={
+          // Two ticks and the words, in the colour of the text (Figma)
           <Button
             size="small"
+            color="inherit"
             data-testid="inbox-mark-all-read"
             disabled={inbox.length === 0}
-            startIcon={<Icon icon={CheckCircle} size={18} />}
+            startIcon={
+              <DoneAll width={16} height={16} fill="currentColor" aria-hidden />
+            }
             onClick={() => {
               inbox.forEach(({ room }) => {
                 void app.rooms.markRoomAsRead(room.id, 'pointer')
@@ -130,6 +138,21 @@ export function ActivityScreen(): ReactElement {
           </Button>
         }
       />
+      <Stack paddingX={2} paddingY={0.5}>
+        <SearchField
+          placeholder={t('rooms.search')}
+          value={query}
+          onChange={event => {
+            setQuery(event.target.value)
+          }}
+          onClear={() => {
+            setQuery('')
+          }}
+          componentsProps={{
+            inputBase: { inputProps: { 'data-testid': 'activity-search' } }
+          }}
+        />
+      </Stack>
       <FilterChips
         label={t('activity.filters')}
         data-testid="activity-filter"
@@ -151,7 +174,9 @@ export function ActivityScreen(): ReactElement {
         {shown.length === 0 ? (
           <Stack padding={2} data-testid="activity-empty">
             <Typography variant="body2" color="text.secondary">
-              {t(`activity.empty.${filter}`)}
+              {query.trim()
+                ? t('activity.noMatch')
+                : t(`activity.empty.${filter}`)}
             </Typography>
           </Stack>
         ) : null}
@@ -159,7 +184,7 @@ export function ActivityScreen(): ReactElement {
           <Stack key={String(day)} component="section">
             <Stack paddingX={1} paddingY={0.5}>
               <Typography
-                variant="subtitle2"
+                variant="caption"
                 component="h2"
                 color="text.secondary"
               >

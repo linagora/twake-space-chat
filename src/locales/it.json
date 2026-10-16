@@ -664,6 +664,7 @@
       "replies": "Nessun thread seguito.",
       "saved": "Niente di salvato."
     },
+    "noMatch": "Nessun risultato.",
     "action": {
       "mention": "ti ha menzionato",
       "reaction": "ha reagito con %{emoji} al tuo messaggio",

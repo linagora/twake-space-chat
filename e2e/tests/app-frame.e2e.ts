@@ -160,14 +160,14 @@ test('the bottom bar moves between Contacts, Activity, Settings and Chat', async
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   const bar = screen.getByRole('navigation', { name: 'Sections' })
   await expect(bar.getByRole('button')).toHaveCount(4)
-  // The filter chips of the Twake Library: filled, no border, 8 px corners
+  // The chips of Library Twake (D221): pills with a line around
   const chip = await browser.evaluate(() => {
     const all = document.querySelector('[data-testid="room-view-all"]')
     if (!all) throw new Error('no chip')
     const style = getComputedStyle(all)
     return { radius: style.borderTopLeftRadius, border: style.borderTopWidth }
   })
-  expect(chip).toEqual({ radius: '8px', border: '0px' })
+  expect(chip).toEqual({ radius: '100px', border: '0px' })
 
   await screen.getByTestId('nav-contacts').click()
   await expect(screen.getByTestId('contacts')).toBeVisible()
