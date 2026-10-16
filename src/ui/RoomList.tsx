@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient
+} from '@tanstack/react-query'
 import {
   Fragment,
   useEffect,
@@ -23,7 +28,7 @@ import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { botOf } from '@/domain/bot'
 import { type NotificationLevel } from '@/domain/notifications'
 import { computeTotalUnread, isUnread } from '@/domain/readState'
-import { type PublicRoom } from '@/domain/roomManagement'
+import { type PublicRoom, type SpaceChild } from '@/domain/roomManagement'
 import { normalizeForSearch } from '@/domain/search'
 import {
   arrangeRooms,
@@ -113,6 +118,9 @@ function isInView(
       return entry.room.isPage === true || entry.room.kind === 'broadcast'
   }
 }
+
+/** How long the hierarchy of a space is kept before it is asked again. */
+const SPACE_CHILDREN_STALE_MS = 60_000
 
 /** Set once the room list first shows rooms (time to the room list). */
 const ROOM_LIST_MARK = 'twake-chat:room-list'
@@ -268,6 +276,42 @@ export function RoomList(): ReactElement {
     }
   })
   const matches = (entry: RoomListEntry): boolean => matchesRoom(entry, needle)
+  // The sub-spaces of the user's spaces they may join without an invitation,
+  // not joined yet: shown under their space, a press joins them (D202)
+  const spaceIds = entries
+    .filter(entry => entry.room.isSpace)
+    .map(entry => entry.room.id)
+  const spaceChildren = useQueries({
+    queries: spaceIds.map(spaceId => ({
+      queryKey: ['spaceChildren', accountKey, spaceId],
+      queryFn: () => app.rooms.fetchSpaceChildren(spaceId),
+      staleTime: SPACE_CHILDREN_STALE_MS
+    }))
+  })
+  const joinedIds = new Set(entries.map(entry => entry.room.id))
+  const joinableUnder = (spaceId: string): readonly SpaceChild[] =>
+    view === 'all' || view === 'spaces'
+      ? (spaceChildren[spaceIds.indexOf(spaceId)]?.data ?? []).filter(
+          child =>
+            child.isSpace &&
+            child.isJoinable &&
+            !joinedIds.has(child.roomId) &&
+            normalizeForSearch(child.name).includes(needle)
+        )
+      : []
+  const joinSubspace = useMutation({
+    mutationFn: async (roomId: string) => {
+      const result = await app.rooms.joinRoom(roomId, 'pointer')
+      if (!result.ok) throw new Error('join_failed')
+      return roomId
+    },
+    onSuccess: roomId => {
+      void queryClient.invalidateQueries({
+        queryKey: roomListQuery(app, accountKey).queryKey
+      })
+      void navigate(`/rooms/${encodeURIComponent(roomId)}`)
+    }
+  })
   const assistantEntry = entries.find(
     entry => entry.room.id === assistantRoomId && matches(entry)
   )
@@ -409,8 +453,9 @@ export function RoomList(): ReactElement {
   ): ReactNode[] => {
     const { id, name } = node.item.room
     const isOpen = needle !== '' || !folded.has(id)
+    const joinable = joinableUnder(id)
     // A space shows its chevron only when it holds rooms: nothing to fold
-    const canFold = node.children.length > 0
+    const canFold = node.children.length > 0 || joinable.length > 0
     return [
       renderRow(
         node.item,
@@ -462,6 +507,25 @@ export function RoomList(): ReactElement {
               ? renderSpace(child, depth + 1)
               : [renderRow(child.item, depth + 1)]
           )}
+          {joinable.map(child => (
+            <RoomRow
+              key={child.roomId}
+              data-testid="joinable-subspace-row"
+              name={child.name}
+              query={filter}
+              preview={t('switcher.join', { smart_count: child.memberCount })}
+              isDense={isDense}
+              kind="space"
+              depth={depth + 1}
+              unreadCount={0}
+              hasMention={false}
+              unreadLabel=""
+              isSelected={false}
+              onOpen={() => {
+                joinSubspace.mutate(child.roomId)
+              }}
+            />
+          ))}
         </List>
       </Collapse>
     ]
@@ -594,7 +658,6 @@ export function RoomList(): ReactElement {
       />
     ))
   })
-  const joinedIds = new Set(entries.map(entry => entry.room.id))
   const directory =
     filter.trim() === ''
       ? []
@@ -794,6 +857,11 @@ export function RoomList(): ReactElement {
       {joinPublic.isSuccess && joinPublic.data === null ? (
         <Alert severity="info" role="status" data-testid="directory-asked">
           {t('switcher.asked')}
+        </Alert>
+      ) : null}
+      {joinSubspace.isError ? (
+        <Alert severity="error" role="alert" data-testid="subspace-join-error">
+          {t('switcher.joinFailed')}
         </Alert>
       ) : null}
       {openContact.isError ? (

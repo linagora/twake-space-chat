@@ -932,6 +932,54 @@ export async function bobSpaceAliceJoined(name: string): Promise<string> {
   return spaceId
 }
 
+/**
+ * A space of Bob that Alice joined, holding three sub-spaces she was never
+ * invited to: one public (`public_chat`), one open to the members of the
+ * space (`restricted`, as « Add subspace » makes it, D17), one private
+ * (invitation only).
+ */
+export async function bobSpaceWithSubspaces(
+  name: string,
+  publicName: string,
+  restrictedName: string,
+  privateName: string
+): Promise<{ spaceId: string; publicId: string }> {
+  const bob = await login('bob')
+  const spaceId = await bobSpaceAliceJoined(name)
+  const subspace = async (
+    roomName: string,
+    preset: string,
+    joinRule?: Record<string, unknown>
+  ): Promise<string> => {
+    const roomId = (
+      await call('POST', '/_matrix/client/v3/createRoom', bob, {
+        name: roomName,
+        preset,
+        creation_content: { type: 'm.space' },
+        ...(joinRule && {
+          initial_state: [
+            { type: 'm.room.join_rules', state_key: '', content: joinRule }
+          ]
+        })
+      })
+    ).room_id as string
+    await call(
+      'PUT',
+      `/_matrix/client/v3/rooms/${encodeURIComponent(spaceId)}/state/m.space.child/${encodeURIComponent(roomId)}`,
+      bob,
+      { via: ['localhost'] }
+    )
+    return roomId
+  }
+  const publicId = await subspace(publicName, 'public_chat')
+  await subspace(restrictedName, 'private_chat', {
+    join_rule: 'restricted',
+    allow: [{ type: 'm.room_membership', room_id: spaceId }]
+  })
+  await subspace(privateName, 'private_chat')
+  return { spaceId, publicId }
+}
+
 /** A broadcast room of Alice, made before D54 (only moderators post), that Bob joined. */
 export async function aliceBroadcastBobJoined(name: string): Promise<string> {
   const alice = await login('alice')
