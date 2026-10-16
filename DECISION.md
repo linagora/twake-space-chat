@@ -4186,3 +4186,22 @@ then learns the URLs of an end-to-end encrypted room.
   passes, so a new one cannot forget it.
 - No hover preview in an encrypted room (`MessageItem`). The Links tab lists
   its links without preview: the URL is the title.
+
+## D213. Media shown only under a safe type; SVG is a file (asked by Clément, 2026-10-16)
+
+Security audit of 2026-10-16, finding 4: a blob URL is of our origin and
+takes the MIME type the sender chose. An SVG with a script, opened in a
+tab, would run next to the worker, the session and the keys.
+
+- `blobSafeMimeType` (`domain/attachment.ts`) keeps a type only from an
+  allow-list of images, videos and sounds that run nothing (as Element's
+  `getBlobSafeMimeType`); anything else, SVG and HTML included, becomes
+  `application/octet-stream`. Parameters and case are ignored.
+- Every blob made from a file of the server or a sender goes through it:
+  the preview of a message, the media of the homeserver (`useMediaUrl`)
+  and the download (`downloadAttachment`, which keeps the file name).
+  Blobs of the user's own files (picture picked, voice recorded, staged
+  preview) keep their type: no one else chose it.
+- `image/svg+xml` is a `file` (`computeAttachmentKind`), so it never shows
+  as an inline image, in an album, in the viewer or in the Media tab;
+  `isPreviewable` refuses it too.
