@@ -57,6 +57,11 @@ export const ACCESSIBLE_THEME: Partial<ThemeOptions> = {
         // mockups): two classes beat the one of each component style
         '.MuiButtonBase-root.MuiButton-root, .MuiButtonBase-root.MuiIconButton-root, .MuiButtonBase-root.MuiFab-root, .MuiButtonBase-root.MuiToggleButton-root, .MuiChip-root.MuiChip-root':
           { borderRadius: 12 },
+        // Names start with a capital letter wherever a list or a message
+        // shows them, whatever their owner typed (design review, D209)
+        '.MuiListItemText-primary::first-letter': {
+          textTransform: 'uppercase'
+        },
         '@media (prefers-reduced-motion: reduce)': {
           '*, *::before, *::after': {
             animationDuration: '0.01ms !important',
