@@ -41,8 +41,13 @@
     "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
   },
   "AttachmentDialog": {
-    "status": "todo",
-    "note": "Candidates: 🔷 dialog with Attachmentcard"
+    "status": "mapped",
+    "figma": {
+      "library": "Library Twake",
+      "key": "46e8e2b6a97cae7c3c6fe61144df7aa8b7e49755",
+      "name": "Attachmentcard"
+    },
+    "note": "Page ❖ Attachment; its cards inside a 🔷 dialog"
   },
   "BottomNav": {
     "status": "mapped",
@@ -82,8 +87,13 @@
     "note": "Layout of the screen"
   },
   "CheckCircle": {
-    "status": "todo",
-    "note": "Candidate: checkbox_twake; the library checkbox is square"
+    "status": "mapped",
+    "figma": {
+      "library": "Library Twake",
+      "key": "85f65dfef58470b15a43f22606008de779c8cfb2",
+      "name": "🔷 checkbox"
+    },
+    "note": "The tick of ❖ Chat / Contact list; the code draws a round one before the row"
   },
   "Composer": {
     "status": "no-figma",
@@ -224,8 +234,13 @@
     "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
   },
   "LinkRow": {
-    "status": "no-figma",
-    "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
+    "status": "mapped",
+    "figma": {
+      "library": "Library Twake",
+      "key": "3d5c661e716eb025bbe394df9417cd2c2a5fc218",
+      "name": "File type list"
+    },
+    "note": "Page ❖ Chat / File type list, Style=Links"
   },
   "ListRow": {
     "status": "mapped",
@@ -254,8 +269,13 @@
     "note": "Circular, centred in its area"
   },
   "MediaGrid": {
-    "status": "todo",
-    "note": "Candidate: 🔹 MosaicItem"
+    "status": "mapped",
+    "figma": {
+      "library": "Library Twake",
+      "key": "3d5c661e716eb025bbe394df9417cd2c2a5fc218",
+      "name": "File type list"
+    },
+    "note": "Page ❖ Chat / File type list, Style=Photovideo (tiles three a row)"
   },
   "MenuAction": {
     "status": "mapped",
@@ -316,12 +336,22 @@
     "note": "Candidates: Navbar button or 🔷 toggleButton"
   },
   "PickRowButton": {
-    "status": "todo",
-    "note": "Candidate: 🔹 ListItem selected; light blue as RoomRow"
+    "status": "mapped",
+    "figma": {
+      "library": "Library Twake",
+      "key": "696992fdfca1f0abaa8e12aea714d2db13af58bd",
+      "name": "Contact list"
+    },
+    "note": "Page ❖ Chat / Contact list, State Hover/Selected"
   },
   "PicturePicker": {
-    "status": "no-figma",
-    "note": "Chat only, absent from Library Twake (« Create a group » of the Twake Matrix mockups)"
+    "status": "mapped",
+    "figma": {
+      "library": "Library Twake",
+      "key": "48a1970251a8589f8f1876c98c35604fbd29deb3",
+      "name": "Placeholder"
+    },
+    "note": "Page ❖ Editable avatar"
   },
   "PillButton": {
     "status": "todo",
@@ -353,7 +383,7 @@
   },
   "ReadTicks": {
     "status": "no-figma",
-    "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
+    "note": "Only the done_all icon inside ❖ Chat / Chat message, no component of its own"
   },
   "RequestCard": {
     "status": "no-figma",
@@ -371,10 +401,10 @@
     "status": "mapped",
     "figma": {
       "library": "Library Twake",
-      "key": "084af192ad4c27bcc39b3e4c3b897bb7a89f6cb1",
-      "name": "🔹 ListItem"
+      "key": "130e10764de3325e98586dea9c7eb4c9c4c5cc08",
+      "name": "Message list"
     },
-    "note": "Avatar, time, unread count and ticks: none in the library"
+    "note": "Page ❖ Chat / Chat message: STYLE chat/group/Channel/Space/Subchannel, states Typing, Reaction, Media; unread count is its Message Counter"
   },
   "SearchField": {
     "status": "mapped",
