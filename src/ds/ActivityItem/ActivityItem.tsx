@@ -38,7 +38,8 @@ export function ActivityItem({
               minWidth: 0,
               fontSize: 14,
               fontWeight: 500,
-              letterSpacing: '0.25px'
+              letterSpacing: '0.25px',
+              '&::first-letter': { textTransform: 'uppercase' }
             }}
           >
             {actor ? (
