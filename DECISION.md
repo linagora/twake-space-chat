@@ -3881,7 +3881,21 @@ question (D96) in the room of their assistant, which they rarely open.
   e-mail of the other person.
 - « Add from this computer » becomes « Add from device ».
 
-## Dxxx. A map from the components of src/ds/ to those of Figma (asked by Clément, 2026-10-15)
+## D195. Inside Twake Space, the conversation of a call beside it, whichever room it is in (asked by Clément, 2026-10-15; updates D110)
+
+« Il faut la conversation à droite pendant l'appel ». A call answered or
+started in the frame of Twake Space shows its room while it lasts, its
+conversation (the thread of the call, D105) beside it, as a call of the
+room shown already did, under the band of its name when it is not the
+room Space framed (Space names that one). The frame keeps its address,
+drops what it points to in the room left (`?thread=`, `?user=`,
+`?event=`), and shows its room again when the call ends (`RoomScreen`);
+`StayInFrame` (D144) still compares links with the room Space framed. The call alone over the frame
+(`EmbedCall`) is left to the pages that show no room. The toggle of the
+call thread keeps to the start of its row there: the side pane button
+floats at its end (D135).
+
+## D196. A map from the components of src/ds/ to those of Figma (asked by Clément, 2026-10-15)
 
 - The components of the app must move onto the design system, and many in
   Figma are not in twake-mui yet. Finding which Figma component a React

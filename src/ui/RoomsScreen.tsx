@@ -4,6 +4,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useEffectEvent,
   useRef,
   useState,
   type ReactElement
@@ -44,7 +45,7 @@ import { SecurityBanner } from './SecurityBanner'
 import { ThreadPanel } from './ThreadPanel'
 import { EmbedCall } from './calls/EmbedCall'
 import { IncomingCallBanner } from './calls/IncomingCallBanner'
-import { useIsInCall } from './calls/useCall'
+import { useCallRoomId, useIsInCall } from './calls/useCall'
 import { useChatApp } from './chatAppContext'
 import { roomListQuery } from './queries'
 import { useI18n } from './useI18n'
@@ -109,7 +110,12 @@ function RoomScreen({
   onThread: (thread: OpenThread) => void
 }): ReactElement {
   const { roomId = '' } = useParams()
-  const id = useShownRoomId(decodeURIComponent(roomId), isEmbedded)
+  const frameId = useShownRoomId(decodeURIComponent(roomId), isEmbedded)
+  // Inside Twake Space, while a call lasts, the room of the call, its
+  // conversation beside it, whichever room it is (D195)
+  const callRoomId = useCallRoomId()
+  const id = isEmbedded && callRoomId !== null ? callRoomId : frameId
+  const isAwayFromFrame = id !== frameId
   // A room opens on its conversation: the info panel waits for its button
   // or for the search of the header, which opens it on its search,
   // or for « Medias » of the header menu, on its Media tab (D188)
@@ -166,10 +172,29 @@ function RoomScreen({
     })
   }
   // `?thread=` only opens the window: it stays open when the user moves to
-  // another room (D3)
+  // another room (D3), and never opens again for the room shown next
+  const openThreadWindow = useEffectEvent((nextThreadId: string) => {
+    onThread({ roomId: id, threadId: nextThreadId })
+  })
   useEffect(() => {
-    if (threadId) onThread({ roomId: id, threadId })
-  }, [id, threadId, onThread])
+    if (threadId) openThreadWindow(threadId)
+  }, [threadId])
+  // The room of a call comes and goes under the same address: what the
+  // address points to in the room left (a profile, a message) goes (D195)
+  const wasAwayFromFrame = useRef(isAwayFromFrame)
+  useEffect(() => {
+    if (wasAwayFromFrame.current === isAwayFromFrame) return
+    wasAwayFromFrame.current = isAwayFromFrame
+    setSearchParams(
+      params => {
+        params.delete('thread')
+        params.delete('user')
+        params.delete('event')
+        return params
+      },
+      { replace: true }
+    )
+  }, [isAwayFromFrame, setSearchParams])
 
   const Shell = isEmbedded ? ChatShell : FramedShell
   // The info opens beside the conversation, in Chat as inside Twake Space
@@ -204,6 +229,7 @@ function RoomScreen({
           key={id}
           roomId={id}
           isEmbedded={isEmbedded}
+          isAwayFromFrame={isAwayFromFrame}
           isInfoOpen={isInfoOpen}
           onToggleInfo={() => {
             app.tracking.trackUiAction({
