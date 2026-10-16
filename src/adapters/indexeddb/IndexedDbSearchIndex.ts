@@ -6,8 +6,6 @@ import {
 } from '@/domain/search'
 
 const STORE = 'messages'
-const KEYS = 'keys'
-const KEY_ID = 'index'
 const BY_ROOM = 'roomId'
 const IV_BYTES = 12
 
@@ -45,9 +43,9 @@ function done(transaction: IDBTransaction): Promise<void> {
  * The search index in the IndexedDB of the browser, one database per account
  * and device; it goes with the other stores at sign-out (D21).
  *
- * Encrypted at rest: each entry is sealed with AES-GCM under a key made on
- * the device and kept in the same database as a non-extractable `CryptoKey`,
- * so that a copy of the browser profile holds the text of no message. The
+ * Encrypted at rest: each entry is sealed with AES-GCM under a key given at
+ * the start (derived from the key of the crypto store, never kept here), so
+ * that a copy of the database files holds the text of no message. The
  * room and message ids stay in clear: they are what the index looks up and
  * deletes by, and they name nothing.
  */
@@ -58,14 +56,19 @@ export class IndexedDbSearchIndex implements SearchIndex {
 
   constructor(
     name: string,
+    key: Uint8Array,
     factory: IDBFactory = indexedDB,
     subtle: SubtleCrypto = crypto.subtle
   ) {
     this.#crypto = subtle
-    const open = factory.open(name, 2)
+    const open = factory.open(name, 3)
     open.onupgradeneeded = () => {
-      // Version 1 kept the messages in clear: they are dropped, the index
-      // fills again as messages are read
+      // Version 1 kept the messages in clear, version 2 sealed them under a
+      // key of its own kept beside them: they are dropped, the index fills
+      // again as messages are read
+      if (open.result.objectStoreNames.contains('keys')) {
+        open.result.deleteObjectStore('keys')
+      }
       if (open.result.objectStoreNames.contains(STORE)) {
         open.result.deleteObjectStore(STORE)
       }
@@ -73,7 +76,6 @@ export class IndexedDbSearchIndex implements SearchIndex {
         keyPath: 'messageId'
       })
       store.createIndex(BY_ROOM, 'roomId')
-      open.result.createObjectStore(KEYS)
     }
     this.#database = request(open).then(database => {
       // Another tab (or the sign-out) wants the database gone: let it go
@@ -82,25 +84,13 @@ export class IndexedDbSearchIndex implements SearchIndex {
       }
       return database
     })
-    this.#key = this.#loadKey()
-  }
-
-  /** The key of the index, made at the first use and never exported. */
-  async #loadKey(): Promise<CryptoKey> {
-    const database = await this.#database
-    const found = (await request(
-      database.transaction(KEYS, 'readonly').objectStore(KEYS).get(KEY_ID)
-    )) as CryptoKey | undefined
-    if (found) return found
-    const key = await this.#crypto.generateKey(
-      { name: 'AES-GCM', length: 256 },
+    this.#key = subtle.importKey(
+      'raw',
+      key as Uint8Array<ArrayBuffer>,
+      'AES-GCM',
       false,
       ['encrypt', 'decrypt']
     )
-    const transaction = database.transaction(KEYS, 'readwrite')
-    transaction.objectStore(KEYS).put(key, KEY_ID)
-    await done(transaction)
-    return key
   }
 
   async #seal(entry: IndexedMessage): Promise<SealedEntry> {
@@ -149,8 +139,12 @@ export class IndexedDbSearchIndex implements SearchIndex {
     const sealed = (await request(
       roomId === null ? store.getAll() : store.index(BY_ROOM).getAll(roomId)
     )) as SealedEntry[]
-    const entries = await Promise.all(sealed.map(entry => this.#open(entry)))
+    // An entry sealed under another key (the device kept no key) is skipped
+    const entries = await Promise.all(
+      sealed.map(entry => this.#open(entry).catch(() => null))
+    )
     return entries
+      .filter((entry): entry is IndexedMessage => entry !== null)
       .filter(entry => matchesFilter(entry, filter))
       .sort((a, b) => b.sentAt - a.sentAt)
   }

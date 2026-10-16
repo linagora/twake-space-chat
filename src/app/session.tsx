@@ -21,6 +21,7 @@ import {
 } from '@/adapters/matrix/matrixLogin'
 import {
   forgetPersistentSession,
+  STORE_KEY_UNREADABLE,
   indexedDbSessionVault,
   readPersistentSession,
   storePersistentSession
@@ -29,6 +30,7 @@ import {
   isSessionValid,
   readRetryAfterSeconds
 } from '@/adapters/matrix/sessionStore'
+import { REKEY_MESSAGE } from '@/adapters/matrix/storeKey'
 import { discoverTwakeServices } from '@/adapters/tom/discoverTwakeServices'
 import { type TwakeServices } from '@/domain/twakeServices'
 import { clearDrafts } from '@/ui/drafts'
@@ -136,7 +138,38 @@ function sharedSessionOfPage(): ReturnType<typeof connectSharedSession> {
   return connectSharedSession()
 }
 
+/**
+ * Starts the session; an old keys store moved to a new device (D218) signs
+ * in again at once, without a prompt while the SSO session lives.
+ */
 async function startOwnedSession(
+  config: AppConfig,
+  credentials: MatrixCredentials
+): Promise<SessionState> {
+  try {
+    return await startOwnedSessionOnce(config, credentials)
+  } catch (error) {
+    const isRekey = error instanceof Error && error.message === REKEY_MESSAGE
+    const isLost =
+      error instanceof Error && error.message === STORE_KEY_UNREADABLE
+    if (!isRekey && !isLost) throw error
+    // A key that cannot be opened loses the keys of the device for good
+    if (isLost) {
+      const { abandonDevice } = await import('@/adapters/matrix/rekeyDevice')
+      await abandonDevice(sessionVault, credentials)
+    }
+    // The old device is gone: a new one signs in (its id is forgotten),
+    // with no end reason and no pause of the automatic sign-in
+    await forgetPersistentSession(sessionVault, config.homeserverUrl)
+    localStorage.removeItem(deviceIdStorageKey(config.homeserverUrl))
+    clearRoomListCaches(localStorage)
+    if (isEmbedded()) window.location.reload()
+    else redirectToSso(config)
+    return { status: 'loading', homeserverUrl: config.homeserverUrl }
+  }
+}
+
+async function startOwnedSessionOnce(
   config: AppConfig,
   credentials: MatrixCredentials
 ): Promise<SessionState> {
@@ -165,7 +198,7 @@ async function startOwnedSession(
   const { openDeviceSearchIndex, startMatrixServices } =
     await import('./matrixSession')
   const matrix = await startMatrixServices(credentials, {
-    searchIndex: openDeviceSearchIndex(credentials),
+    openSearchIndex: key => openDeviceSearchIndex(credentials, key),
     openSsoFallback: openSsoFallbackWindow,
     liveKitUrl: services.liveKitUrl
   })

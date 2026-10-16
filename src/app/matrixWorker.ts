@@ -97,7 +97,7 @@ async function startRunning(
   if (!lock) throw new Error('keys_store_unavailable')
   try {
     services = await startMatrixServices(credentials, {
-      searchIndex: openDeviceSearchIndex(credentials),
+      openSearchIndex: key => openDeviceSearchIndex(credentials, key),
       openSsoFallback: url =>
         lastTab
           ? lastTab.openSsoFallback(url)
