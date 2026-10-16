@@ -23,6 +23,7 @@ import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { botOf } from '@/domain/bot'
 import { type NotificationLevel } from '@/domain/notifications'
 import { computeTotalUnread, isUnread } from '@/domain/readState'
+import { type PublicRoom } from '@/domain/roomManagement'
 import { normalizeForSearch } from '@/domain/search'
 import {
   arrangeRooms,
@@ -227,6 +228,32 @@ export function RoomList(): ReactElement {
     queryKey: ['contacts', accountKey, contactQuery],
     enabled: app.contacts.searchContacts !== null && contactQuery.length >= 2,
     queryFn: () => app.contacts.searchContacts?.(contactQuery, 'keyboard') ?? []
+  })
+  // The public directory of the homeserver: a space or channel made public
+  // is found here, not only in Spotchat (D42)
+  const { data: publicRooms = [] } = useQuery({
+    queryKey: ['publicRooms', accountKey, contactQuery],
+    enabled: contactQuery.length >= 2,
+    queryFn: () => app.rooms.fetchPublicRooms(contactQuery)
+  })
+  const joinPublic = useMutation({
+    mutationFn: async (room: PublicRoom) => {
+      // On approval (knock): a request, no room to open until it is accepted
+      const isOnApproval = room.access === 'approval'
+      const result = isOnApproval
+        ? await app.pages.followPage(room, 'pointer')
+        : await app.rooms.joinRoom(room.roomId, 'pointer')
+      if (!result.ok) throw new Error('join_failed')
+      return isOnApproval ? null : room.roomId
+    },
+    onSuccess: roomId => {
+      if (roomId === null) return
+      setFilter('')
+      void queryClient.invalidateQueries({
+        queryKey: roomListQuery(app, accountKey).queryKey
+      })
+      void navigate(`/rooms/${encodeURIComponent(roomId)}`)
+    }
   })
   // A contact opens the direct conversation with them, made if need be
   const openContact = useMutation({
@@ -567,7 +594,40 @@ export function RoomList(): ReactElement {
       />
     ))
   })
-  const isEmpty = visible.length === 0 && contacts.length === 0
+  const joinedIds = new Set(entries.map(entry => entry.room.id))
+  const directory =
+    filter.trim() === ''
+      ? []
+      : publicRooms.filter(room => !joinedIds.has(room.roomId))
+  sections.push({
+    title: t('switcher.directory'),
+    rows: directory.map(room => {
+      const members = t(
+        room.access === 'approval' ? 'switcher.ask' : 'switcher.join',
+        { smart_count: room.memberCount }
+      )
+      return (
+        <RoomRow
+          key={room.roomId}
+          data-testid="directory-row"
+          name={room.name}
+          query={filter}
+          preview={room.topic ? `${members} · ${room.topic}` : members}
+          isDense={isDense}
+          kind="channel"
+          unreadCount={0}
+          hasMention={false}
+          unreadLabel=""
+          isSelected={false}
+          onOpen={() => {
+            joinPublic.mutate(room)
+          }}
+        />
+      )
+    })
+  })
+  const isEmpty =
+    visible.length === 0 && contacts.length === 0 && directory.length === 0
 
   return (
     <>
@@ -725,6 +785,16 @@ export function RoomList(): ReactElement {
             if (selectedId && left.includes(selectedId)) void navigate('/')
           }}
         />
+      ) : null}
+      {joinPublic.isError ? (
+        <Alert severity="error" role="alert" data-testid="directory-join-error">
+          {t('switcher.joinFailed')}
+        </Alert>
+      ) : null}
+      {joinPublic.isSuccess && joinPublic.data === null ? (
+        <Alert severity="info" role="status" data-testid="directory-asked">
+          {t('switcher.asked')}
+        </Alert>
       ) : null}
       {openContact.isError ? (
         <Alert severity="error" role="alert" data-testid="contact-open-error">
