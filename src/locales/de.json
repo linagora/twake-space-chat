@@ -332,7 +332,8 @@
     "video": "Video",
     "moreTile": "Mehr",
     "notifications": "Benachrichtigungen",
-    "readMore": "Mehr anzeigen"
+    "readMore": "Mehr anzeigen",
+    "encryptedHelp": "Nur Mitglieder können die Nachrichten lesen. Einmal aktiviert, lässt es sich nicht mehr ausschalten."
   },
   "security": {
     "banner": "Dieses Gerät ist nicht verifiziert: Einige Nachrichten sind nicht lesbar.",
@@ -405,7 +406,6 @@
     "groupName": "Gruppenname",
     "next": "Weiter",
     "encrypted": "Ende-zu-Ende-Verschlüsselung",
-    "encryptedHelp": "Nur Gruppenmitglieder können die Nachrichten lesen. Diese Einstellung kann später nicht geändert werden.",
     "publicGroup": "Öffentliche Gruppe",
     "publicGroupHelp": "Alle auf diesem Server können die Gruppe finden und beitreten.",
     "publicShort": "Öffentlich"

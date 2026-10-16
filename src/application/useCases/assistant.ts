@@ -157,7 +157,10 @@ export function makeOpenMyAssistant(deps: {
     if (!bot) return { ok: false, error: 'no_assistant' }
     // The room first: the keys of the bot are only tracked once it is a
     // member. A bot that is not who ToM says is left at once
-    const room = await roomManagement.saveDirectRoom(bot.userId)
+    // Encrypted from its creation: its device is trusted on ToM's word (D98)
+    const room = await roomManagement.saveDirectRoom(bot.userId, {
+      isEncrypted: true
+    })
     if (!room.ok) return room
     const trusted = await encryption.saveTrustedDevice(
       bot.userId,

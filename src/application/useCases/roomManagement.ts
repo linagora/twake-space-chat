@@ -278,6 +278,25 @@ export function makeSetChannelGifs({
     )
 }
 
+export type EncryptRoom = (
+  roomId: string,
+  input: InputMethod
+) => Promise<Result<RoomManagementError>>
+
+/** Turns the encryption of a group or a direct conversation on, for good (D196). */
+export function makeEncryptRoom({
+  roomManagement,
+  analytics
+}: Deps): EncryptRoom {
+  return (roomId, input) =>
+    tracked(
+      analytics,
+      { name: 'room_encryption_enabled', roomId, input },
+      () => roomManagement.saveRoomEncryption(roomId),
+      errorCode => ({ name: 'room_encryption_failed', roomId, errorCode })
+    )
+}
+
 export type SetChannelPublicPage = (
   roomId: string,
   enabled: boolean,

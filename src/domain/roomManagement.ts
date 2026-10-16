@@ -110,6 +110,8 @@ export interface RoomPermissions {
   canRedact: boolean
   /** Name, topic and avatar. */
   canEditSettings: boolean
+  /** Turn the encryption on: never in a public room (D196). */
+  canEncrypt: boolean
   /** Add rooms to it, when it is a space. */
   canAddChildren: boolean
   ownPowerLevel: number
@@ -225,6 +227,7 @@ export const NO_PERMISSIONS: RoomPermissions = {
   readOnlyLevel: -1,
   defaultLevel: 0,
   canEditSettings: false,
+  canEncrypt: false,
   canAddChildren: false,
   ownPowerLevel: 0,
   isManagedBySpace: false,

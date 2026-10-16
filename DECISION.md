@@ -409,7 +409,8 @@ is removed at sign-out. A 429 at sign-in tells the user how long to wait.
 ## D17. What a new room is: as Element (decided by Clément, 2026-10-06)
 
 - **Direct messages** are encrypted (`trusted_private_chat`, `m.room.encryption`
-  at creation) and written to `m.direct`, as every client does.
+  at creation) and written to `m.direct`, as every client does. Since D196,
+  in the clear unless asked.
 - **Channels are in the clear** (changed by Clément, 2026-10-06): what Meet
   does in a call, and a history readable by late joiners. A channel created
   in a space has the join rule `restricted`
@@ -2208,7 +2209,8 @@ soon as it is chosen), the name and the description, saved together by
 « Save », or left by « Cancel ». The same for a room, a channel or a space.
 The fields no longer sit under the tabs of the info, where no one found them;
 « Leave » stays there. A space of Twake Space keeps the name Space gives it:
-its bridge may write it again.
+its bridge may write it again. Since D196 it also turns encryption on, and a
+direct conversation in the clear gets a pen for that alone.
 
 ## D105. The chat of a call in a channel is a thread of the channel (decided by Clément, 2026-10-08)
 
@@ -2828,6 +2830,9 @@ linagora/twake-harness#126). The section is absent where ToM does not answer
 stays: it turns the listener off for every member.
 
 ## D140. A direct conversation is always encrypted; the assistant reads a room in the clear on its own, an encrypted one on request only (decided by Clément, 2026-10-09; completes D113, D132)
+
+Its first point is reversed by D196: a direct conversation is in the clear
+unless asked.
 
 - **Direct conversations are encrypted, whatever the client.** The Synapse
   module adds `m.room.encryption` to the creation of every direct
@@ -3894,3 +3899,26 @@ drops what it points to in the room left (`?thread=`, `?user=`,
 (`EmbedCall`) is left to the pages that show no room. The toggle of the
 call thread keeps to the start of its row there: the side pane button
 floats at its end (D135).
+
+## D196. Encryption is a choice, at creation and later; a direct conversation starts in the clear (asked by Clément, 2026-10-16; reverses the first point of D140, updates D17, D104, D187)
+
+- **At creation**: a group keeps its « End-to-end encryption » switch, off by
+  default (D187). A direct conversation opens at a click on a person, with no
+  form: it starts in the clear. Only the room of the assistant stays
+  encrypted from its creation, as its device is trusted on ToM's word (D98).
+- **Later**: the pen of the info (D104) has the same switch, for a group and
+  for a direct conversation. Matrix cannot turn encryption off, so the switch
+  only turns it on, says it is for good, and stays on and greyed once on. In a
+  direct conversation the pen shows that switch alone (its name and picture
+  stay those of the other person) and only while it is in the clear.
+- **Who**: whoever may send `m.room.encryption`, never in a public room nor
+  in one whose history is `world_readable` (encrypted or public, never both,
+  D187).
+- **Synapse module**: it no longer adds `m.room.encryption` to every direct
+  conversation; `encrypt-directs.mjs`, the migration of D140, is gone. The
+  listener of D113 is still never invited to a direct conversation.
+- **Assistant**: in a direct conversation in the clear, the owner still asks
+  the other person first (D132), as in an encrypted one. The Scribe follows
+  the encryption, not the kind: hidden in an encrypted direct conversation
+  only, as before.
+

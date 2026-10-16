@@ -31,8 +31,14 @@ export type RoomManagementError =
  */
 export interface RoomManagement {
   saveRoom(room: NewRoom): Promise<CreateRoomResult<RoomManagementError>>
-  /** The direct conversation with this user: the existing one, or a new one. */
-  saveDirectRoom(userId: string): Promise<CreateRoomResult<RoomManagementError>>
+  /**
+   * The direct conversation with this user: the existing one, or a new one,
+   * in the clear unless `isEncrypted` (D196).
+   */
+  saveDirectRoom(
+    userId: string,
+    options?: { isEncrypted?: boolean }
+  ): Promise<CreateRoomResult<RoomManagementError>>
   /** The direct conversation with this user if there is one, never a new one. */
   fetchDirectRoomId(userId: string): Promise<string | null>
   fetchInvites(): Promise<readonly RoomInvite[]>
@@ -65,6 +71,8 @@ export interface RoomManagement {
     roomId: string,
     enabled: boolean
   ): Promise<Result<RoomManagementError>>
+  /** Turns the end-to-end encryption of the room on, for good (D196). */
+  saveRoomEncryption(roomId: string): Promise<Result<RoomManagementError>>
   /** Reports the room to the administrators of the homeserver. */
   saveRoomReport(
     roomId: string,

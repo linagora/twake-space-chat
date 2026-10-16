@@ -167,10 +167,12 @@ export function InfoPanel({
   // The owner of the room invites their assistant (D27); once in, no entry.
   // Never in an encrypted channel: there it reads one message on request
   // (D74); an encrypted direct conversation invites it from its header (D128)
+  // A direct conversation, even in the clear, asks the other person (D196)
   const canInviteAssistant =
     myBot !== null &&
     listedRoom !== undefined &&
     listedRoom.isEncrypted !== true &&
+    !isDirect &&
     app.assistant.inviteMyAssistant !== null &&
     permissions !== undefined &&
     isRoomOwner(permissions) &&
@@ -234,8 +236,12 @@ export function InfoPanel({
       actions={
         <>
           {/* Who may change the room finds it at once, not under its tabs */}
-          {/* A direct message keeps the name and picture of the other person */}
-          {permissions?.canEditSettings && view?.info && !isDirect ? (
+          {/* A direct message keeps the name and picture of the other
+              person: only its encryption, while off (D196) */}
+          {permissions?.canEditSettings &&
+          view?.info &&
+          (!isDirect ||
+            (permissions.canEncrypt && listedRoom.isEncrypted !== true)) ? (
             <Button
               size="small"
               data-testid="info-edit"
@@ -503,6 +509,9 @@ export function InfoPanel({
       {isEditing ? (
         <EditRoomDialog
           info={info}
+          isDirect={isDirect}
+          isEncrypted={listedRoom?.isEncrypted === true}
+          canEncrypt={permissions?.canEncrypt === true}
           onClose={() => {
             setIsEditing(false)
           }}

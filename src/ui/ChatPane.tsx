@@ -421,8 +421,10 @@ export function ChatPane({
           myBot.userId,
           peopleOf(roomMembers, assistantConsent)
         ).kind
+  // A direct conversation in the clear asks the other person too (D196)
+  const asksForConsent = isEncryptedRoom || listedRoom?.kind === 'direct'
   const mayAskForAssistant =
-    isEncryptedRoom &&
+    asksForConsent &&
     myBot !== null &&
     permissions !== undefined &&
     isRoomOwner(permissions) &&
@@ -591,7 +593,7 @@ export function ChatPane({
           }}
         />
       ) : null}
-      {isEncryptedRoom ? (
+      {asksForConsent ? (
         <AssistantConsentBanners
           roomId={roomId}
           consent={assistantConsent}

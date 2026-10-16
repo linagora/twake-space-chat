@@ -132,6 +132,8 @@ describe('my assistant', () => {
       { userId: BOT.userId, deviceId: BOT.deviceId }
     ])
     expect(roomManagement.directWith).toEqual([BOT.userId])
+    // Encrypted from its creation, as a direct conversation no longer is (D196)
+    expect(roomManagement.encryptedDirects).toEqual([BOT.userId])
     // Its home channel from the first opening (no /sethome to type)
     expect(botProvisioning.homeRooms).toEqual([`!dm-${BOT.userId}`])
     expect(analytics.events.map(event => event.name)).toEqual([
