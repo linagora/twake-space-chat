@@ -588,3 +588,17 @@ export function makeFetchPublicRooms({
     return rooms
   }
 }
+
+/** Every room of the public directory, to browse what the user may join. */
+export type FetchAllPublicRooms = () => Promise<readonly PublicRoom[]>
+
+export function makeFetchAllPublicRooms({
+  roomManagement,
+  analytics
+}: Deps): FetchAllPublicRooms {
+  return async () => {
+    const rooms = await roomManagement.fetchAllPublicRooms()
+    analytics.track({ name: 'public_rooms_browsed', resultCount: rooms.length })
+    return rooms
+  }
+}

@@ -259,6 +259,8 @@ export interface PublicRoom {
   topic: string | null
   memberCount: number
   access: 'open' | 'approval'
+  /** A space (or sub-space), a Broadcast, or any other channel. */
+  kind: 'space' | 'broadcast' | 'channel'
 }
 
 /** A Broadcast of the public directory: open, or followed on approval. */

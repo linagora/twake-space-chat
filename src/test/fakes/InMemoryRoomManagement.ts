@@ -240,6 +240,10 @@ export class InMemoryRoomManagement implements RoomManagement {
     )
   }
 
+  fetchAllPublicRooms(): Promise<readonly PublicRoom[]> {
+    return Promise.resolve(this.publicRooms)
+  }
+
   fetchPublicPages(): Promise<readonly PublicPage[]> {
     return Promise.resolve(this.publicPages)
   }
