@@ -6,6 +6,10 @@ changes only by a new entry that says what it replaces.
 Status: **decided** (given by the product owner), **proposed** (my proposal,
 to confirm), **open**.
 
+Every heading, `##` and `###`, carries the date of its decision, and of each
+update, in its parentheses (D198): `grep -nE '^#{2,3} .*2026-10-14'
+DECISION.md` lists what one day decided or changed, for a review day by day.
+
 ## D1. Twake Chat is the chat area of Twake Space, nothing around it (decided, 2026-10-05)
 
 Twake Chat is the central area of the Chat tab of Twake Space: message list,
@@ -96,14 +100,14 @@ consent first. See the `twake-react-app` skill, section 12.
 No mockup is needed for what has no design yet (threads, E2EE screens, calls):
 build it from the product rules, adapt it when the design arrives.
 
-## D7. Entry point from Twake Space (proposed)
+## D7. Entry point from Twake Space (proposed, 2026-10-05)
 
 Twake Space opens the app as a cozy-stack intent handler (`twake-react-app`
 section 9): an `/intents` route that receives the id of the space or room, ids
 only, never URLs. A change of room while the iframe is open goes through
 `postMessage` later.
 
-## D8. End-to-end encryption and calls (proposed)
+## D8. End-to-end encryption and calls (proposed, 2026-10-05)
 
 - **E2EE**: invisible by default. The device is verified at sign-in through
   one path (recovery key or another device), never a fake success, and a
@@ -147,7 +151,7 @@ No Twake Synapse is available for tests: `e2e/docker/` boots Synapse and Dex
 (the identity provider), so the SSO sign-in of D4 is tested for real
 (`twake-react-app` section 11).
 
-### Found against the real Synapse (1.162)
+### Found against the real Synapse (1.162, 2026-10-05)
 
 - The identity provider id of the SSO is `oidc-twake`: Synapse prefixes the
   `idp_id` of its configuration with `oidc-`.
@@ -157,7 +161,7 @@ No Twake Synapse is available for tests: `e2e/docker/` boots Synapse and Dex
   because of encrypted rooms). Twake Chat therefore computes every unread count
   itself, from the read receipts and the messages it holds.
 
-### Found with encryption against the real Synapse
+### Found with encryption against the real Synapse (2026-10-05)
 
 - **A client sent in clear text in an encrypted room.** A room appears in
   sliding sync before its state, and `m.room.encryption` was not even asked
@@ -216,7 +220,7 @@ each behind a port like the Matrix ones, with a test against the real server.
 Until then no ToM call is written: the endpoints above come from the Flutter
 code, not from a server I could run.
 
-### Found with mute and search against the real Synapse
+### Found with mute and search against the real Synapse (2026-10-05)
 
 - Sliding sync does not bring the notification rules, so `client.pushRules`
   is empty and a mute cannot be read nor written. They are fetched the first
@@ -230,7 +234,7 @@ code, not from a server I could run.
   what the client holds, because only the client can read an encrypted room.
   It says when it stopped before the end of the history.
 
-### Found with a real ToM server (built from `linagora/ToM-Server`, pinned)
+### Found with a real ToM server (built from `linagora/ToM-Server`, pinned, 2026-10-05)
 
 No image is published and the `twake-on-matrix` repository holds no ToM
 configuration (its CI runs a plain Synapse). The test stack builds ToM from the
@@ -257,7 +261,7 @@ showed:
   application name, privacy URL, registration URL, invitations switch, app grid):
   Twake Chat should read it from ToM instead of hard-coding it.
 
-### Found with encryption, again
+### Found with encryption, again (2026-10-05)
 
 - **Verifying a device right after it started could fail**
   (`importCrossSigningKeys failed to import the keys`): the import checks the
@@ -393,7 +397,7 @@ account: a few reloads and `POST /login` answered 429, on the real
 survives a reload, dies with the tab, is checked with `whoami` before use, and
 is removed at sign-out. A 429 at sign-in tells the user how long to wait.
 
-### Found with message actions against the real Synapse
+### Found with message actions against the real Synapse (2026-10-05)
 
 - matrix-js-sdk sends `m.reaction` in clear text in an encrypted room, as
   Element does: the server sees who reacted with which emoji, not to what
@@ -529,7 +533,7 @@ index (Seshat) on desktop only; the web has no index at all.
   (`searchIndex.worker.ts`); the application sees the same `SearchIndex`
   port through `WorkerSearchIndex`, one request, one answer, by id.
 
-### Found with verification and trust against the real Synapse
+### Found with verification and trust against the real Synapse (2026-10-05)
 
 - After a verification, the signature of this device comes back from the
   server later; the app reads the keys of the user back and refreshes on
@@ -3965,6 +3969,15 @@ directory.
   « Channels you can join », under the contacts.
 - A press joins and opens it; one on approval (knock) sends the request and
   says so. A failed join says so.
+
+## D198. Every heading is dated (asked by Clément, 2026-10-16)
+
+Every section of this file, `##` and `###`, carries in its title the date it
+was decided or found, and the date of each update, so that the decisions can
+be reviewed day by day (`grep` on a date, see the top of the file). The
+headings that had none got the day of the commit that wrote them
+(`git blame`): all on 2026-10-05. `src/test/decisions.spec.ts` fails on a
+heading without a date.
 
 ## D203. Encryption is a choice, at creation and later; a direct conversation starts in the clear (asked by Clément, 2026-10-16; reverses the first point of D140, updates D17, D104, D187)
 
