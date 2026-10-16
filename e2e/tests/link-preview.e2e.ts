@@ -63,3 +63,28 @@ test('a user hovers a link and reads what the page is without opening it', async
   await expect(screen.getByTestId('link-preview-title')).toBeVisible()
   expect(asked).toEqual([page])
 })
+
+test('a link of an encrypted room is never asked of the homeserver', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Link secret ${String(Date.now())}`
+  const page = 'https://example.org/secret'
+  await createRoom(name, `Read ${page}`, [], { encrypted: true })
+  await browser.addInitScript('delete window.SharedWorker')
+  const asked: string[] = []
+  await browser.route('**/preview_url?**', route => {
+    asked.push(route.request.url)
+    return route.fulfill({
+      status: 200,
+      headers: cors,
+      json: { 'og:title': 'Leaked' }
+    })
+  })
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  await screen.getByRole('link', { name: page }).hover()
+  // Longer than the delay of the hover preview
+  await new Promise(resolve => setTimeout(resolve, 1500))
+  await expect(screen.getByTestId('link-preview')).toHaveCount(0)
+  expect(asked).toEqual([])
+})

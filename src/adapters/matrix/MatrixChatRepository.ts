@@ -236,7 +236,13 @@ export class MatrixChatRepository implements ChatRepository {
     }
   }
 
-  async fetchLinkPreview(url: string): Promise<LinkPreview | null> {
+  async fetchLinkPreview(
+    roomId: string,
+    url: string
+  ): Promise<LinkPreview | null> {
+    // End-to-end encrypted (or unknown) room: the homeserver never sees the link
+    if (this.#client.getRoom(roomId)?.hasEncryptionStateEvent() !== false)
+      return null
     try {
       // The minute as timestamp: the homeserver and the SDK cache by it
       const response = await this.#client.getUrlPreview(

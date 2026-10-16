@@ -4128,3 +4128,15 @@ conversation with its card; and our empty states must follow Figma.
 Not done: « New contact » of the Create page (no address book to write
 to yet), the emoji button of « Group name », the preview « You created
 the group » in the room list.
+
+## D209. No link preview in an encrypted room (asked by Clément, security audit of 2026-10-16, finding 3; updates the hover preview of web links, 94f51a7)
+
+Clément: the preview of a link asks the homeserver (`/preview_url`), which
+then learns the URLs of an end-to-end encrypted room.
+
+- `ChatApp.attachments.fetchLinkPreview` takes the room, and
+  `MatrixChatRepository.fetchLinkPreview` answers `null` without any request
+  when the room is encrypted, or unknown. The gate is where every caller
+  passes, so a new one cannot forget it.
+- No hover preview in an encrypted room (`MessageItem`). The Links tab lists
+  its links without preview: the URL is the title.

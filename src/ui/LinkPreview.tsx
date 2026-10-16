@@ -11,18 +11,27 @@ import { useMediaUrl } from './useMediaUrl'
  * What the homeserver says of a web link: asked once per page and kept, so
  * hovering the link again, or listing it in the info, costs nothing.
  */
-export function useLinkPreview(href: string): UseQueryResult<Preview | null> {
+export function useLinkPreview(
+  roomId: string,
+  href: string
+): UseQueryResult<Preview | null> {
   const { app, accountKey } = useChatApp()
   return useQuery({
-    queryKey: ['link-preview', accountKey, href],
+    queryKey: ['link-preview', accountKey, roomId, href],
     staleTime: Infinity,
-    queryFn: () => app.attachments.fetchLinkPreview(href)
+    queryFn: () => app.attachments.fetchLinkPreview(roomId, href)
   })
 }
 
 /** A web link as the homeserver previews it. */
-export function LinkPreview({ href }: { href: string }): ReactElement {
-  const { data, isPending } = useLinkPreview(href)
+export function LinkPreview({
+  roomId,
+  href
+}: {
+  roomId: string
+  href: string
+}): ReactElement {
+  const { data, isPending } = useLinkPreview(roomId, href)
   const imageSrc = useMediaUrl(data?.imageMxc ?? null, 640)
   return (
     <LinkPreviewCard
