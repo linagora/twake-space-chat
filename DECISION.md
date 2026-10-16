@@ -3894,3 +3894,17 @@ drops what it points to in the room left (`?thread=`, `?user=`,
 (`EmbedCall`) is left to the pages that show no room. The toggle of the
 call thread keeps to the start of its row there: the side pane button
 floats at its end (D135).
+
+## D201. The assistant beside a message, blue, with what it can do (asked by Clément, 2026-10-16; updates D74, D183)
+
+« À la place de l'icône partager, l'icône de l'assistant, en bleu ; un clic
+ouvre un menu comme celui du message, avec ce que peut faire l'assistant :
+envoyer un mail, créer une tâche, créer une réunion ». On hover, a message
+shows the assistant in the primary colour in place of forward, whenever
+« Ask my assistant » is offered (D74, never inside Twake Space, D164);
+otherwise forward stays. Its menu: « Ask my assistant », « Send an e-mail »,
+« Create a task », « Create a meeting ». Each sends the one message of D74
+to the assistant room, the request of the user on its first line
+(`AssistantTask`), the message still quoted as data under it. Forward
+stays in the « … » menu.
+
