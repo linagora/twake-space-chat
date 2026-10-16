@@ -4155,3 +4155,24 @@ tab, would run next to the worker, the session and the keys.
 - `image/svg+xml` is a `file` (`computeAttachmentKind`), so it never shows
   as an inline image, in an album, in the viewer or in the Media tab;
   `isPreviewable` refuses it too.
+
+## D209. The assistant's device is trusted only when signed by the key ToM attests (asked by Clément, 2026-10-16; updates D98, D151; security audit finding 5)
+
+`saveTrustedDevice` used to mark the device of the bot verified as soon as
+the master key it publishes was the one ToM attests and the device was
+tracked. Whoever held the bot account, or a compromised homeserver, could add
+a device the master key never signed, and the client would trust it and
+approve the identity change on the same word.
+
+Now the device must also be signed by the self-signing key of the bot
+(`getDeviceVerificationStatus(...).signedByOwner`, checked by the Rust crypto
+against the master key the homeserver publishes, which must be ToM's).
+Otherwise the error is `device_unsigned` after the usual wait for the sync:
+
+- « My assistant » still opens the room, with no « Verified by Twake » badge
+  and no trust written.
+- `watchMyAssistantKeys` approves an identity change only after
+  `saveTrustedDevice` succeeded, so an unsigned device leaves the warning.
+
+ToM must keep signing the device it gives (`deviceId`) with the self-signing
+key of the bot, which `e2e/scripts/hermes-identity.mjs` already does.
