@@ -3910,6 +3910,24 @@ nor « Mention » tile: the room already writes to them. The members list
 keeps a long Matrix id within its column, ending in « … », under the
 name, beside the role (`ds/FitWidth`).
 
+## D205. Contacts and Activity drawn as the room list, one title for the tabs (design review, asked by Clément, 2026-10-16; updates D185, D191)
+
+The design review asked for the same rows, avatars and titles when moving
+between Chats, Contacts and Activity. The room list keeps its sizes (D191,
+smaller than Figma on Clément's request); the other tabs take them.
+
+- **Title**: the h4 of Figma (22 px, semi bold) for Chats, Contacts,
+  Activity and Settings, with no line under it (`PaneHeader isSidebar`).
+- **Rows** (`ds/ListRow`): 8 px around and between, 48 px high, a 32 px
+  avatar, a line across between two rows. A contact: the name in 14 px
+  medium, primary colour; under it, in 12 px medium and the secondary
+  colour, the last seen or the e-mail, cut by an ellipsis and whole on
+  hover. An activity: the author in the primary colour, what they did in
+  the secondary.
+- **Members of a room**: the name and the Matrix id cut by an ellipsis,
+  whole on hover.
+- The microphone stays in the empty composer (D181, Clément).
+
 ## D202. The sub-spaces of a space a member may join show under it before they are joined (asked by Clément, 2026-10-16; updates D2b)
 
 « Il devrait voir les subspace public dans les space dans lesquels il est

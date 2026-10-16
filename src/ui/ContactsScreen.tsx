@@ -7,7 +7,6 @@ import {
   Alert,
   List,
   ListItem,
-  ListItemAvatar,
   ListItemButton,
   ListItemText,
   Typography
@@ -17,7 +16,9 @@ import { parseInvitationTarget, type Contact } from '@/domain/contact'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
 import { Highlight } from '@/ds/Highlight/Highlight'
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { ListRowButton, ListRows } from '@/ds/ListRow/ListRow'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
+import { roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 import { SearchField } from '@/ds/SearchField/SearchField'
 import { Stack } from '@/ds/Stack/Stack'
 
@@ -49,32 +50,34 @@ function ContactRow({
   onOpen: () => void
 }): ReactElement {
   const presence = usePresenceText(contact.userId)
+  const secondary = contact.emails[0] ?? contact.userId
   return (
     <ListItem disablePadding>
-      <ListItemButton
-        data-testid="contact"
-        disabled={disabled}
-        onClick={onOpen}
-      >
-        <ListItemAvatar>
-          <PersonAvatar
-            name={contact.displayName}
-            mxcUrl={contact.avatarUrl}
-            size={40}
-          />
-        </ListItemAvatar>
-        <ListItemText
-          primary={<Highlight text={contact.displayName} query={query} />}
-          secondary={
-            presence ?? (
-              <Highlight
-                text={contact.emails[0] ?? contact.userId}
-                query={query}
-              />
-            )
-          }
+      <ListRowButton data-testid="contact" disabled={disabled} onClick={onOpen}>
+        <PersonAvatar
+          name={contact.displayName}
+          mxcUrl={contact.avatarUrl}
+          size={roomAvatarSize(0, false)}
         />
-      </ListItemButton>
+        <ListItemText
+          // The name as in the room list; under it, in the secondary colour
+          primary={<Highlight text={contact.displayName} query={query} />}
+          slotProps={{
+            primary: {
+              noWrap: true,
+              sx: { fontSize: 14, fontWeight: 500, letterSpacing: '0.25px' }
+            },
+            secondary: {
+              noWrap: true,
+              variant: 'caption',
+              sx: { fontWeight: 500 },
+              // A long address cut by its ellipsis shows whole on hover
+              title: presence ? undefined : secondary
+            }
+          }}
+          secondary={presence ?? <Highlight text={secondary} query={query} />}
+        />
+      </ListRowButton>
     </ListItem>
   )
 }
@@ -157,6 +160,7 @@ export function ContactsScreen(): ReactElement {
       start={
         <Stack grow data-testid="contacts">
           <PaneHeader
+            isSidebar
             level={1}
             focusKey="contacts"
             title={t('frame.contacts')}
@@ -228,7 +232,7 @@ export function ContactsScreen(): ReactElement {
                 </Typography>
               </Stack>
             ) : (
-              <List dense>
+              <ListRows>
                 {shown.map(contact => (
                   <ContactRow
                     key={contact.userId}
@@ -240,7 +244,7 @@ export function ContactsScreen(): ReactElement {
                     }}
                   />
                 ))}
-              </List>
+              </ListRows>
             )}
             {sent.length > 0 && needle === '' ? (
               <Stack paddingY={1} data-testid="sent-invitations">

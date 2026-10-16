@@ -7,7 +7,7 @@ import { Box, Typography } from '@linagora/twake-mui'
 
 export interface ActivityItemProps {
   avatar: ReactNode
-  /** The author, in bold. */
+  /** The author, in the primary colour; what they did in the secondary. */
   actor?: string | null
   /** What they did. */
   action: ReactNode
@@ -25,17 +25,36 @@ export function ActivityItem({
   quote
 }: ActivityItemProps): ReactElement {
   return (
-    <Box sx={{ display: 'flex', gap: 1.5, minWidth: 0, flex: 1 }}>
+    <Box sx={{ display: 'flex', gap: 1, minWidth: 0, flex: 1 }}>
       {avatar}
       <Box sx={{ minWidth: 0, flex: 1 }}>
         <Box sx={{ display: 'flex', gap: 1, alignItems: 'baseline' }}>
-          <Typography variant="body2" noWrap sx={{ flex: 1, minWidth: 0 }}>
-            {actor ? <Box component="strong">{actor} </Box> : null}
+          {/* The first line as the name of a row of the room list */}
+          <Typography
+            variant="body2"
+            noWrap
+            sx={{
+              flex: 1,
+              minWidth: 0,
+              fontSize: 14,
+              fontWeight: 500,
+              letterSpacing: '0.25px'
+            }}
+          >
+            {actor ? (
+              <Box component="span" sx={{ color: 'text.primary' }}>
+                {actor}{' '}
+              </Box>
+            ) : null}
             <Box component="span" sx={{ color: 'text.secondary' }}>
               {action}
             </Box>
           </Typography>
-          <Typography variant="caption" color="text.secondary">
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            sx={{ fontWeight: 500 }}
+          >
             {time}
           </Typography>
         </Box>
@@ -43,7 +62,7 @@ export function ActivityItem({
           variant="caption"
           color="text.secondary"
           noWrap
-          sx={{ display: 'block' }}
+          sx={{ display: 'block', fontWeight: 500 }}
         >
           {room}
         </Typography>

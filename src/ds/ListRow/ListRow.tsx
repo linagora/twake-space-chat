@@ -1,0 +1,49 @@
+// Local design system: the rows of the other tabs of the left column
+// (Contacts, Activity) drawn as those of the room list (D191): 8 px around
+// and between, 48 px high, a line between two rows. Candidate for twake-ui.
+import { type ReactElement } from 'react'
+
+import {
+  List,
+  ListItemButton,
+  type ListItemButtonProps,
+  type ListProps
+} from '@linagora/twake-mui'
+
+/** A list of `ListItem`s, a line across between two of them. */
+export function ListRows(props: ListProps): ReactElement {
+  return (
+    <List
+      dense
+      {...props}
+      sx={{
+        '& > li + li::before': {
+          content: '""',
+          position: 'absolute',
+          top: 0,
+          left: 16,
+          right: 16,
+          borderTop: 1,
+          borderColor: 'divider'
+        }
+      }}
+    />
+  )
+}
+
+/** The button of a row, as a row of the room list. */
+export function ListRowButton(props: ListItemButtonProps): ReactElement {
+  return (
+    <ListItemButton
+      {...props}
+      sx={{
+        mx: 1,
+        px: 1,
+        py: 0.5,
+        gap: 1,
+        minHeight: 48,
+        '& .MuiListItemText-root': { my: 0, minWidth: 0 }
+      }}
+    />
+  )
+}
