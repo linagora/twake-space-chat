@@ -96,7 +96,8 @@ point) are in `DECISION.md`: read it first.
 - **Sign-in**: the Matrix session comes from the SSO of Synapse (Synapse
   delegates to the Twake identity provider): `buildSsoLoginUrl`, then
   `loginWithToken` on the `loginToken` of the callback. The session is
-  sealed in IndexedDB and outlives the tabs (DECISION.md D72); the device id is kept so
+  kept in IndexedDB under a key the browser cannot export, which stops a copy
+  of the files, not of the whole profile, and outlives the tabs (DECISION.md D72); the device id is kept so
   that the next sign-in reuses the device and its end-to-end keys. `adapters/oidc/` (the Twake SSO
   itself) is for the identity of the user and the other Twake services.
 - **Calls**: MatrixRTC with LiveKit, own UI. No Element Call. `MatrixCalls`
@@ -283,7 +284,11 @@ answering its unsubscribe; nothing in `adapters/matrix/` may touch
 `window` or `document`. Without a shared worker the page runs the client.
 
 `startMatrixChat` starts the Rust crypto: the keys live in IndexedDB
-(`useIndexedDB: false` only in tests). The recovery key is held in memory for
+(`useIndexedDB: false` only in tests), encrypted with a key kept beside the
+session (D218, `storageKey`): it stops a copy of the IndexedDB files, not a
+copy of the whole profile. A device whose store has no key (an old clear one)
+moves to a new device once its key backup is up to date (`rekeyDevice`); it
+is never opened with a key, nor wiped under the same device id. The recovery key is held in memory for
 the time of one verification (`RecoveryKeyHolder`), never stored. Never ask
 sliding sync for less state than `REQUIRED_STATE` of `startMatrixChat.ts`.
 
@@ -304,8 +309,8 @@ across navigation, D3) or
 `?user=` (the side pane shows the profile in place of the room info). `TWAKE_SPACE_URL` (run time) is the
 origin that may frame `/embed/`; there is no arrow back to Space in the
 room list (Clément, 2026-10-07). The search of a room reads the local index (`SearchIndex`, D21),
-sealed on the device and served by a worker: never send its content
-anywhere.
+encrypted on the device with a key derived from the one of the crypto store
+(D218) and served by a worker: never send its content anywhere.
 
 ## Twake services
 

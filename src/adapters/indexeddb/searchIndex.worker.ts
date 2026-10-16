@@ -18,8 +18,8 @@ const port: MessagePortLike = {
 }
 const start = (event: { data: unknown }): void => {
   const init = event.data as Partial<SearchIndexInit>
-  if (init.method !== 'init' || !init.name) return
+  if (init.method !== 'init' || !init.name || !init.key) return
   removeEventListener('message', start)
-  serveSearchIndex(port, new IndexedDbSearchIndex(init.name))
+  serveSearchIndex(port, new IndexedDbSearchIndex(init.name, init.key))
 }
 addEventListener('message', start)

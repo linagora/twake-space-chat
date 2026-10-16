@@ -30,6 +30,8 @@ type SearchIndexAnswer =
 export interface SearchIndexInit {
   method: 'init'
   name: string
+  /** The key that seals the entries, 32 bytes. */
+  key: Uint8Array
 }
 
 /** What a `Worker`, a `MessagePort` and a worker's `self` have in common. */
@@ -83,9 +85,9 @@ export class WorkerSearchIndex implements SearchIndex {
   >()
   #nextId = 1
 
-  constructor(port: MessagePortLike, name: string) {
+  constructor(port: MessagePortLike, name: string, key: Uint8Array) {
     this.#port = port
-    port.postMessage({ method: 'init', name } satisfies SearchIndexInit)
+    port.postMessage({ method: 'init', name, key } satisfies SearchIndexInit)
     port.addEventListener('message', event => {
       const answer = event.data as SearchIndexAnswer
       const pending = this.#pending.get(answer.id)
