@@ -4150,4 +4150,5 @@ info open it kept 256 px, at 769 px about 1 px.
 - The widths live in `ds/ChatShell/layout.ts`: `PANE_WIDTH`, the thread
   window (420 open, 320 folded) and the conversation column of a call
   (380). The thread stays a floating window (D3, D173), untouched: it
-  still covers the pane when both are open.
+  still covers the pane when both are open. Clément keeps it so until
+  Swann (designer) delivers a design for threads (asked 2026-10-16).
