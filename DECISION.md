@@ -4353,6 +4353,12 @@ Element Web does, with a key kept beside the session.
   sign-in is a new device with a key. A browser without `databases()` (Firefox
   before 126) takes every store for new: an old clear one then fails to open,
   visibly.
+- **A key that cannot be opened** (the key of the browser was replaced, the
+  D72 race) loses the keys of that device for good: the device is signed out
+  when it still can be, its stores deleted, and the page signs in again on a
+  new device like above, instead of hanging on a failed start.
+- Stores orphaned by earlier sign-outs (see above) stay in clear on disk;
+  this change does not sweep them.
 - A browser that refuses the storage keeps the store as it is for the life
   of the page, as D72 does for the session.
 - **Next step (not done here):** the OAuth 2.0 API of the Matrix spec (v1.15),

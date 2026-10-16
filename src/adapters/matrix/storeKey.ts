@@ -8,6 +8,18 @@ import {
 /** The error of a start that moved the device: the caller signs in again. */
 export const REKEY_MESSAGE = 'rekey'
 
+export function deleteDatabase(name: string): Promise<void> {
+  return new Promise(resolve => {
+    const request = indexedDB.deleteDatabase(name)
+    request.onsuccess = () => {
+      resolve()
+    }
+    request.onerror = () => {
+      resolve()
+    }
+  })
+}
+
 /** Whether the Rust crypto store of the prefix given exists in IndexedDB. */
 export async function cryptoStoreExists(
   prefix: string,

@@ -22,6 +22,7 @@ import {
 import {
   chooseStoreKey,
   cryptoStoreExists,
+  deleteDatabase,
   deriveSearchKey,
   REKEY_MESSAGE
 } from '@/adapters/matrix/storeKey'
@@ -91,18 +92,6 @@ interface DeviceSearchIndex {
 
 const searchIndexName = (credentials: MatrixCredentials): string =>
   `twake-chat-search:${cryptoDatabasePrefix(credentials)}`
-
-function deleteDatabase(name: string): Promise<void> {
-  return new Promise(resolve => {
-    const request = indexedDB.deleteDatabase(name)
-    request.onsuccess = () => {
-      resolve()
-    }
-    request.onerror = () => {
-      resolve()
-    }
-  })
-}
 
 /**
  * The search index of a device (D21), in a worker of its own: indexing and

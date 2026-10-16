@@ -1,5 +1,8 @@
 import { type MatrixCredentials } from './matrixLogin'
 
+/** The error of a start whose saved key cannot be opened: the keys are lost. */
+export const STORE_KEY_UNREADABLE = 'store_key_unreadable'
+
 /** Where the sealed session lives: IndexedDB in the app, a map in tests. */
 export interface SessionVault {
   get: (key: string) => Promise<unknown>
@@ -145,7 +148,7 @@ export async function readStoreKey(
   const sealed = await vault.get(storeKeyId(device))
   if (sealed === undefined) return null
   const key = await keyOf(vault, false)
-  if (!key || !isSealed(sealed)) throw new Error('store_key_unreadable')
+  if (!key || !isSealed(sealed)) throw new Error(STORE_KEY_UNREADABLE)
   try {
     return new Uint8Array(
       await crypto.subtle.decrypt(
@@ -159,7 +162,7 @@ export async function readStoreKey(
       )
     )
   } catch {
-    throw new Error('store_key_unreadable')
+    throw new Error(STORE_KEY_UNREADABLE)
   }
 }
 

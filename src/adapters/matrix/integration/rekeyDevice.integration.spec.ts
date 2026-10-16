@@ -5,13 +5,17 @@ import { createClient } from 'matrix-js-sdk'
 
 import { registerUser } from './registerUser'
 import { type MatrixCredentials } from '../matrixLogin'
-import { rekeyDevice } from '../rekeyDevice'
+import { abandonDevice, rekeyDevice } from '../rekeyDevice'
 import { cryptoDatabasePrefix, startMatrixChat } from '../startMatrixChat'
 import { cryptoStoreExists } from '../storeKey'
 
 const HOMESERVER = 'http://127.0.0.1:8008'
 const PASSWORD = 'password'
 const RUN = String(Date.now())
+
+/** The client checks the key backup at start: stopped too soon, it throws. */
+const settle = (): Promise<void> =>
+  new Promise(resolve => setTimeout(resolve, 2_000))
 
 async function signIn(user: string): Promise<MatrixCredentials> {
   const response = await createClient({ baseUrl: HOMESERVER }).loginRequest({
@@ -46,6 +50,7 @@ async function oldDevice(
   if (withBackup) {
     await chat.client.getCrypto()?.resetKeyBackup()
   }
+  await settle()
   chat.stop()
   return credentials
 }
@@ -79,6 +84,33 @@ describe('moving an old clear keys store to a new device', () => {
     expect(await isTokenAlive(credentials)).toBe(true)
     expect(await cryptoStoreExists(cryptoDatabasePrefix(credentials))).toBe(
       true
+    )
+    // The old store opens again as it was, without a key
+    const again = await startMatrixChat(credentials)
+    await settle()
+    again.stop()
+  })
+
+  it('abandons a device whose key is lost: signed out, stores deleted', async () => {
+    const credentials = await oldDevice(`lost${RUN}`, false)
+    const items = new Map<string, unknown>()
+    const vault = {
+      get: (key: string) => Promise.resolve(items.get(key)),
+      set: (key: string, value: unknown) => {
+        items.set(key, value)
+        return Promise.resolve()
+      },
+      delete: (key: string) => {
+        items.delete(key)
+        return Promise.resolve()
+      }
+    }
+
+    await abandonDevice(vault, credentials)
+
+    expect(await isTokenAlive(credentials)).toBe(false)
+    expect(await cryptoStoreExists(cryptoDatabasePrefix(credentials))).toBe(
+      false
     )
   })
 })

@@ -2,7 +2,10 @@ import { createClient } from 'matrix-js-sdk'
 import { CryptoEvent } from 'matrix-js-sdk/lib/crypto-api'
 
 import { type MatrixCredentials } from './matrixLogin'
+import { forgetStoreKey, type SessionVault } from './persistentSession'
+import { quietLogger } from './quietLogger'
 import { cryptoDatabasePrefix } from './startMatrixChat'
+import { deleteDatabase } from './storeKey'
 
 const BACKUP_WAIT_MS = 20_000
 
@@ -24,7 +27,9 @@ export async function rekeyDevice(
     baseUrl: credentials.homeserverUrl,
     userId: credentials.userId,
     deviceId: credentials.deviceId,
-    accessToken: credentials.accessToken
+    accessToken: credentials.accessToken,
+    // No Matrix id in the logs of a production build (D214)
+    ...(process.env.NODE_ENV === 'production' && { logger: quietLogger })
   })
   let timer: ReturnType<typeof setTimeout> | undefined
   try {
@@ -62,4 +67,31 @@ export async function rekeyDevice(
     )
     .catch(() => undefined)
   return true
+}
+
+/**
+ * A device whose saved key cannot be opened: its keys are lost for good. It
+ * is signed out on the server when it still can be, and its stores deleted;
+ * the caller signs in again on a new device.
+ */
+export async function abandonDevice(
+  vault: SessionVault,
+  credentials: MatrixCredentials
+): Promise<void> {
+  const prefix = cryptoDatabasePrefix(credentials)
+  await createClient({
+    baseUrl: credentials.homeserverUrl,
+    accessToken: credentials.accessToken,
+    ...(process.env.NODE_ENV === 'production' && { logger: quietLogger })
+  })
+    .logout(true)
+    .catch(() => undefined)
+  await forgetStoreKey(vault, credentials)
+  for (const name of [
+    `${prefix}::matrix-sdk-crypto`,
+    `${prefix}::matrix-sdk-crypto-meta`,
+    `twake-chat-search:${prefix}`
+  ]) {
+    await deleteDatabase(name)
+  }
 }
