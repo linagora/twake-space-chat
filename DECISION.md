@@ -4090,3 +4090,41 @@ summary says « Several answers allowed ».
 
 No « Anonymous votes » (Clément): a vote is a room event, signed by its
 sender and readable by every member, so no client can hide who voted.
+
+## D208. The steps of a new group in place of the room list, and the empty conversation of the Figma card (asked by Clément, Figma mockups, 2026-10-16; updates D75, D187)
+
+Clément: the flow of a new group must be the one of the Figma screens,
+Create, then « Add people », then « Create a group », then the new
+conversation with its card; and our empty states must follow Figma.
+
+- Every `/new/:kind` takes the place of the room list, as the Create page
+  (D187): back arrow and title, the form, its button wide and round at
+  the foot (`ds/PillButton`). The main pane says that no conversation is
+  open, as on the Create page; the mockup shows the conversation left
+  open behind, not kept (it would need the last room remembered). Inside
+  Twake Space, which has no room list, the same view fills the main pane.
+  This reverses « in the detail pane beside the room list » of D75.
+- « Add people »: the people picked as chips inside the search field, the
+  contacts A to Z with their last activity (`ui/ContactSections`, shared
+  with the Create page), a filled tick at the end of a picked row, light
+  blue as a selected conversation (`ds/PickRowButton`). « Next » stays
+  shown with nobody picked: a group may start with its creator alone
+  (D187); the mockup shows it once someone is picked.
+- « Create a group »: a grey circle with a camera until a picture is
+  picked (`ds/PicturePicker`), « Group name », the switches with a shield
+  and a globe before them (`ToggleRow` `icon`). The description and the
+  space, which the mockup does not have, stay under them (Clément,
+  2026-10-14: what exists and is not in Figma is kept).
+- The empty conversation: the card of Figma (node `43856:44718`), 268 px,
+  the mascot holding a heart (`public/images/mascot-new-chat.svg`, from
+  Figma), « Congratulations on your new chat! » on two lines, then ticked:
+  « Up to 200,000 members » and « Admins with different rights » for a
+  group, « Persistent chat history », « End-to-end encrypted messages »
+  only where the room is encrypted (a state the room does not have is
+  never shown). A room where the user may not post gets the same card
+  with « No message yet », no longer the large illustration; inside
+  Twake Space the empty room keeps the illustration of the Space mockups.
+
+Not done: « New contact » of the Create page (no address book to write
+to yet), the emoji button of « Group name », the preview « You created
+the group » in the room list.

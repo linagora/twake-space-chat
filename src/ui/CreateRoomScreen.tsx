@@ -1,5 +1,5 @@
 import { useMutation, useQueries, useQuery } from '@tanstack/react-query'
-import { useEffect, useRef, useState, type ReactElement } from 'react'
+import { useEffect, useState, type ReactElement } from 'react'
 import {
   useLocation,
   useNavigate,
@@ -14,11 +14,11 @@ import {
   Hand,
   Icon,
   Lock,
-  Previous
+  Previous,
+  Shield
 } from '@linagora/twake-icons'
 import {
   Alert,
-  Button,
   Checkbox,
   FormControlLabel,
   ListItemIcon,
@@ -32,19 +32,19 @@ import {
   type NewRoomKind,
   type PageAccess
 } from '@/domain/roomManagement'
+import { CenteredState } from '@/ds/CenteredState/CenteredState'
 import { ChatShell } from '@/ds/ChatShell/ChatShell'
-import { DetailPage } from '@/ds/DetailPage/DetailPage'
 import { FlatFields } from '@/ds/FlatDialog/FlatDialog'
 import { IconAction } from '@/ds/IconAction/IconAction'
-import { NameAvatar } from '@/ds/NameAvatar/NameAvatar'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
+import { PicturePicker } from '@/ds/PicturePicker/PicturePicker'
+import { PillButton } from '@/ds/PillButton/PillButton'
 import { Stack } from '@/ds/Stack/Stack'
 import { ToggleRow } from '@/ds/ToggleRow/ToggleRow'
 
 import { FramedShell } from './AppFrame'
 import { CreateGroupPeople, type PickedPeople } from './CreateGroupPeople'
 import { PeoplePicker, type PickedPerson } from './PeoplePicker'
-import { RoomList } from './RoomList'
 import { SecurityBanner } from './SecurityBanner'
 import { useChatApp } from './chatAppContext'
 import { CREATE_KINDS, type CreateKind } from './createPath'
@@ -106,7 +106,6 @@ function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
   const [isEncrypted, setIsEncrypted] = useState(false)
   const [picture, setPicture] = useState<File | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
-  const pictureInput = useRef<HTMLInputElement>(null)
   useEffect(() => {
     if (!picture) {
       setPreview(null)
@@ -196,265 +195,249 @@ function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
   })
 
   return (
-    <DetailPage
-      data-testid="create-room-view"
-      header={
-        <PaneHeader
-          level={1}
-          focusKey={`${kind}-${step}`}
-          title={
-            kind === 'group'
-              ? t(step === 'people' ? 'create.addPeople' : 'create.groupTitle')
-              : t(`create.new.${kind}`)
-          }
-          navigation={
-            <IconAction
-              label={t('common.cancel')}
-              data-testid="create-cancel"
-              onClick={
-                hasPeopleStep && step === 'details'
-                  ? () => {
-                      setStep('people')
-                    }
-                  : goBack
-              }
-            >
-              <Icon icon={Previous} />
-            </IconAction>
-          }
-        />
-      }
-    >
-      <FlatFields>
-        {kind === 'group' && step === 'people' ? (
-          <Stack padding={3}>
-            <CreateGroupPeople
-              picked={picked}
-              onChange={setPicked}
-              onNext={() => {
-                setStep('details')
-              }}
-            />
-          </Stack>
-        ) : (
-          <form
-            onSubmit={event => {
-              event.preventDefault()
-              create.mutate()
-            }}
+    <Stack grow data-testid="create-room-view">
+      <PaneHeader
+        level={1}
+        focusKey={`${kind}-${step}`}
+        title={
+          kind === 'group'
+            ? t(step === 'people' ? 'create.addPeople' : 'create.groupTitle')
+            : t(`create.new.${kind}`)
+        }
+        navigation={
+          <IconAction
+            label={t('common.cancel')}
+            data-testid="create-cancel"
+            onClick={
+              hasPeopleStep && step === 'details'
+                ? () => {
+                    setStep('people')
+                  }
+                : goBack
+            }
           >
-            <Stack gap={2} padding={3}>
-              {kind === 'direct' ? (
-                <PeoplePicker
-                  label={t('create.person')}
-                  data-testid="create-person"
-                  selected={person}
-                  onPick={setPerson}
-                />
-              ) : (
-                <>
-                  <Stack align="center" gap={1}>
-                    <NameAvatar
-                      name={name || t(`create.new.${kind}`)}
-                      size={96}
-                      src={preview ?? undefined}
-                    />
-                    <input
-                      ref={pictureInput}
-                      type="file"
-                      accept="image/*"
-                      hidden
-                      data-testid="create-avatar-input"
+            <Icon icon={Previous} />
+          </IconAction>
+        }
+      />
+      {kind === 'group' && step === 'people' ? (
+        <CreateGroupPeople
+          picked={picked}
+          onChange={setPicked}
+          onNext={() => {
+            setStep('details')
+          }}
+        />
+      ) : (
+        <Stack
+          grow
+          component="form"
+          onSubmit={event => {
+            event.preventDefault()
+            create.mutate()
+          }}
+        >
+          <Stack grow scroll>
+            <FlatFields>
+              <Stack gap={2} padding={2}>
+                {kind === 'direct' ? (
+                  <PeoplePicker
+                    label={t('create.person')}
+                    data-testid="create-person"
+                    selected={person}
+                    onPick={setPerson}
+                  />
+                ) : (
+                  <>
+                    <Stack align="center">
+                      <PicturePicker
+                        label={t('settings.avatar')}
+                        preview={preview}
+                        data-testid="create-avatar"
+                        onPick={setPicture}
+                      />
+                    </Stack>
+                    <TextField
+                      label={t(
+                        kind === 'group' ? 'create.groupName' : 'create.name'
+                      )}
+                      value={name}
+                      required
+                      slotProps={{
+                        htmlInput: { 'data-testid': 'create-name' }
+                      }}
                       onChange={event => {
-                        const file = event.target.files?.[0]
-                        event.target.value = ''
-                        if (file) setPicture(file)
+                        setName(event.target.value)
                       }}
                     />
-                    <Button
-                      size="small"
-                      data-testid="create-avatar"
-                      onClick={() => pictureInput.current?.click()}
-                    >
-                      {t('settings.avatar')}
-                    </Button>
-                  </Stack>
-                  <TextField
-                    label={t(
-                      kind === 'group' ? 'create.groupName' : 'create.name'
-                    )}
-                    value={name}
-                    required
-                    slotProps={{ htmlInput: { 'data-testid': 'create-name' } }}
-                    onChange={event => {
-                      setName(event.target.value)
-                    }}
-                  />
-                  {isPage ? null : (
-                    <>
-                      {kind === 'group' ? (
+                    {isPage ? null : (
+                      <>
+                        {kind === 'group' ? (
+                          <ToggleRow
+                            label={t('create.encrypted')}
+                            help={t('info.encryptedHelp')}
+                            icon={<Icon icon={Shield} size={20} />}
+                            checked={isEncrypted}
+                            disabled={isPublic}
+                            data-testid="create-encrypted"
+                            onChange={setIsEncrypted}
+                          />
+                        ) : null}
                         <ToggleRow
-                          label={t('create.encrypted')}
-                          help={t('info.encryptedHelp')}
-                          checked={isEncrypted}
-                          disabled={isPublic}
-                          data-testid="create-encrypted"
-                          onChange={setIsEncrypted}
+                          label={t(
+                            kind === 'group'
+                              ? 'create.publicGroup'
+                              : 'create.publicShort'
+                          )}
+                          help={t(
+                            kind === 'group'
+                              ? 'create.publicGroupHelp'
+                              : 'create.public'
+                          )}
+                          icon={<Icon icon={Globe} size={20} />}
+                          checked={isPublic}
+                          disabled={isEncrypted}
+                          data-testid="create-public"
+                          onChange={setIsPublic}
                         />
-                      ) : null}
-                      <ToggleRow
-                        label={t(
-                          kind === 'group'
-                            ? 'create.publicGroup'
-                            : 'create.publicShort'
-                        )}
-                        help={t(
-                          kind === 'group'
-                            ? 'create.publicGroupHelp'
-                            : 'create.public'
-                        )}
-                        checked={isPublic}
-                        disabled={isEncrypted}
-                        data-testid="create-public"
-                        onChange={setIsPublic}
-                      />
-                    </>
-                  )}
-                  <TextField
-                    label={t('create.topic')}
-                    value={topic}
-                    multiline
-                    onChange={event => {
-                      setTopic(event.target.value)
-                    }}
-                  />
-                  {isPage ? (
-                    <>
-                      <TextField
-                        select
-                        label={t('create.page.access')}
-                        value={access}
-                        slotProps={{
-                          htmlInput: { 'data-testid': 'create-page-access' }
-                        }}
-                        onChange={event => {
-                          setAccess(event.target.value as PageAccess)
-                          // The error of the last try may be about the address,
-                          // a field this choice removes
-                          setProblem(null)
-                        }}
-                      >
-                        {PAGE_ACCESSES.map(each => (
-                          <MenuItem
-                            key={each}
-                            value={each}
-                            data-testid={`page-access-${each}`}
-                          >
-                            <ListItemIcon>
-                              <Icon icon={ACCESS_ICONS[each]} />
-                            </ListItemIcon>
-                            {t(`create.page.${each}`)}
-                          </MenuItem>
-                        ))}
-                      </TextField>
-                      {access === 'open' ? (
+                      </>
+                    )}
+                    <TextField
+                      label={t('create.topic')}
+                      value={topic}
+                      multiline
+                      onChange={event => {
+                        setTopic(event.target.value)
+                      }}
+                    />
+                    {isPage ? (
+                      <>
                         <TextField
-                          label={t('create.page.address')}
-                          value={slug}
-                          required
-                          helperText={t('create.page.addressHelp')}
+                          select
+                          label={t('create.page.access')}
+                          value={access}
                           slotProps={{
-                            htmlInput: { 'data-testid': 'create-page-address' }
+                            htmlInput: { 'data-testid': 'create-page-access' }
                           }}
                           onChange={event => {
-                            setTypedSlug(event.target.value.toLowerCase())
+                            setAccess(event.target.value as PageAccess)
+                            // The error of the last try may be about the address,
+                            // a field this choice removes
+                            setProblem(null)
                           }}
-                        />
-                      ) : null}
-                      <FormControlLabel
-                        control={
-                          <Checkbox
-                            checked={allowsReactions}
+                        >
+                          {PAGE_ACCESSES.map(each => (
+                            <MenuItem
+                              key={each}
+                              value={each}
+                              data-testid={`page-access-${each}`}
+                            >
+                              <ListItemIcon>
+                                <Icon icon={ACCESS_ICONS[each]} />
+                              </ListItemIcon>
+                              {t(`create.page.${each}`)}
+                            </MenuItem>
+                          ))}
+                        </TextField>
+                        {access === 'open' ? (
+                          <TextField
+                            label={t('create.page.address')}
+                            value={slug}
+                            required
+                            helperText={t('create.page.addressHelp')}
                             slotProps={{
-                              input: {
-                                'data-testid': 'create-page-reactions'
-                              } as object
+                              htmlInput: {
+                                'data-testid': 'create-page-address'
+                              }
                             }}
                             onChange={event => {
-                              setAllowsReactions(event.target.checked)
+                              setTypedSlug(event.target.value.toLowerCase())
                             }}
                           />
-                        }
-                        label={t('create.page.reactions')}
-                      />
-                    </>
-                  ) : (
-                    <>
-                      <TextField
-                        select
-                        label={t('create.inSpace')}
-                        value={parent}
-                        slotProps={{
-                          htmlInput: { 'data-testid': 'create-parent' }
-                        }}
-                        onChange={event => {
-                          setParent(event.target.value)
-                        }}
-                      >
-                        <MenuItem value={NO_PARENT}>
-                          <ListItemIcon>
-                            <Icon icon={Dash} />
-                          </ListItemIcon>
-                          {t('create.noSpace')}
-                        </MenuItem>
-                        {spaces.map(entry => (
-                          <MenuItem key={entry.room.id} value={entry.room.id}>
+                        ) : null}
+                        <FormControlLabel
+                          control={
+                            <Checkbox
+                              checked={allowsReactions}
+                              slotProps={{
+                                input: {
+                                  'data-testid': 'create-page-reactions'
+                                } as object
+                              }}
+                              onChange={event => {
+                                setAllowsReactions(event.target.checked)
+                              }}
+                            />
+                          }
+                          label={t('create.page.reactions')}
+                        />
+                      </>
+                    ) : (
+                      <>
+                        <TextField
+                          select
+                          label={t('create.inSpace')}
+                          value={parent}
+                          slotProps={{
+                            htmlInput: { 'data-testid': 'create-parent' }
+                          }}
+                          onChange={event => {
+                            setParent(event.target.value)
+                          }}
+                        >
+                          <MenuItem value={NO_PARENT}>
                             <ListItemIcon>
-                              <Icon icon={Folder} />
+                              <Icon icon={Dash} />
                             </ListItemIcon>
-                            {entry.room.name}
+                            {t('create.noSpace')}
                           </MenuItem>
-                        ))}
-                      </TextField>
-                    </>
-                  )}
-                </>
-              )}
-              {problem ? (
-                <Alert severity="error" role="alert">
-                  {problem}
-                </Alert>
-              ) : null}
-              <Stack direction="row" gap={1} justify="end">
-                <Button onClick={goBack}>{t('common.cancel')}</Button>
-                <Button
-                  type="submit"
-                  variant="contained"
-                  disabled={
-                    create.isPending || (kind === 'direct' && person === null)
-                  }
-                  data-testid="create-submit"
-                >
-                  {t('create.submit')}
-                </Button>
+                          {spaces.map(entry => (
+                            <MenuItem key={entry.room.id} value={entry.room.id}>
+                              <ListItemIcon>
+                                <Icon icon={Folder} />
+                              </ListItemIcon>
+                              {entry.room.name}
+                            </MenuItem>
+                          ))}
+                        </TextField>
+                      </>
+                    )}
+                  </>
+                )}
+                {problem ? (
+                  <Alert severity="error" role="alert">
+                    {problem}
+                  </Alert>
+                ) : null}
               </Stack>
-            </Stack>
-          </form>
-        )}
-      </FlatFields>
-    </DetailPage>
+            </FlatFields>
+          </Stack>
+          <PillButton
+            type="submit"
+            disabled={
+              create.isPending || (kind === 'direct' && person === null)
+            }
+            data-testid="create-submit"
+          >
+            {t('create.submit')}
+          </PillButton>
+        </Stack>
+      )}
+    </Stack>
   )
 }
 
 /**
- * A new conversation, in the detail pane beside the room list (as the
- * Flutter Twake Chat): never a dialog over the screen (D75).
+ * A new conversation, in place of the room list as the Create page and the
+ * Twake Matrix Figma (D187, D208): never a dialog over the screen (D75).
+ * Inside Twake Space, which has no room list, in the main pane.
  */
 export function CreateRoomScreen({
   labels
 }: {
   labels: { start: string; main: string; end: string }
 }): ReactElement {
+  const { t } = useI18n()
   const { kind = 'group' } = useParams()
   const isInEmbed = isEmbedded(useLocation().pathname)
   const shown = CREATE_KINDS.find(each => each === kind) ?? 'group'
@@ -464,10 +447,10 @@ export function CreateRoomScreen({
   ) : (
     <FramedShell
       labels={labels}
-      narrowPane="main"
+      narrowPane="start"
       banner={<SecurityBanner />}
-      start={<RoomList />}
-      main={view}
+      start={view}
+      main={<CenteredState text={t('rooms.none')} />}
     />
   )
 }

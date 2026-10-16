@@ -819,18 +819,28 @@ export function ChatPane({
                 assistant.isRoom(roomId) ? (
                 <AssistantOnboarding roomId={roomId} onClick={focusComposer} />
               ) : view && messages.length === 0 ? (
-                isEmbedded || !mayPost ? (
-                  // Nothing to invite a reader to write
+                isEmbedded ? (
                   <EmptyState
                     data-testid="empty-conversation"
                     image="/images/empty-chat.svg"
-                    title={t(
-                      isEmbedded ? 'chat.emptyEmbed' : 'chat.noMessages'
-                    )}
+                    title={t('chat.emptyEmbed')}
                   />
+                ) : !mayPost ? (
+                  // Nothing to invite a reader to write
+                  <EmptyConversation title={t('chat.noMessages')} />
                 ) : (
                   <EmptyConversation
                     title={t('header.congrats')}
+                    // What the new conversation offers, as the Figma card;
+                    // encryption only where the room has it
+                    points={[
+                      ...(isDirect ? [] : [t('header.congratsMembers')]),
+                      t('header.congratsHistory'),
+                      ...(listedRoom?.isEncrypted === true
+                        ? [t('header.congratsEncrypted')]
+                        : []),
+                      ...(isDirect ? [] : [t('header.congratsAdmins')])
+                    ]}
                     onClick={focusComposer}
                   />
                 )

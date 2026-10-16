@@ -78,14 +78,17 @@ point) are in `DECISION.md`: read it first.
   with sliding sync): one count per room, main timeline plus the threads the user
   takes part in (`src/domain/readState.ts`). Marking a room as read sends a
   receipt for the main timeline and for every unread thread.
-- **Create** (DECISION.md D187, updates D75): the pen of the room list opens
+- **Create** (DECISION.md D187, D208, updates D75): the pen of the room list opens
   the Create page `/new` (`ui/CreatePage`: group chat, feed, space, broadcast,
   then the contacts A to Z, each opening its direct room); the folder opens
   `/new/space`. A new group is two steps (« Add people », « Create a group »)
   with `NewRoom.isEncrypted`, in the clear unless the creator asks; never
-  encrypted and public. « Browse public groups », under the search of the
-  room list, lists the public directory not joined yet (`PublicRoomsDialog`,
-  D202).
+  encrypted and public. Every `/new/:kind` takes the place of the room list
+  too, its button wide and round at the foot (D208); inside Twake Space, in
+  the main pane. A new conversation greets with the Figma card: the mascot,
+  what it offers ticked, encryption only where the room has it. « Browse
+  public groups », under the search of the room list, lists the public
+  directory not joined yet (`PublicRoomsDialog`, D202).
 - **Sign-in**: the Matrix session comes from the SSO of Synapse (Synapse
   delegates to the Twake identity provider): `buildSsoLoginUrl`, then
   `loginWithToken` on the `loginToken` of the callback. The session is

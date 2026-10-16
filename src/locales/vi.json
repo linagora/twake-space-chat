@@ -1079,6 +1079,10 @@
     "addToContacts": "Thêm %{name} vào danh bạ",
     "unavailable": "Người dùng này không còn khả dụng.",
     "disabled": "Tin nhắn và tương tác đã bị tắt.",
-    "congrats": "Chúc mừng cuộc trò chuyện mới của bạn!"
+    "congrats": "Chúc mừng cuộc trò chuyện mới của bạn!",
+    "congratsMembers": "Lên đến 200.000 thành viên",
+    "congratsHistory": "Lịch sử trò chuyện được lưu giữ",
+    "congratsEncrypted": "Tin nhắn mã hóa đầu cuối",
+    "congratsAdmins": "Quản trị viên với các quyền khác nhau"
   }
 }

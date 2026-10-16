@@ -1,21 +1,24 @@
 // Local design system: a conversation without any message yet, as the
-// Flutter Twake Chat draws it: the mascot waving, a title, a hint. A
-// press puts the caret in the message field. Candidate for twake-ui.
+// Twake Matrix Figma draws it (« Congratulations on your new chat! », node
+// 43856:44718): a translucent card, the mascot, a title, a hint, what the
+// conversation offers ticked. A press puts the caret in the message field.
+// Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
 import { Box, ButtonBase, Typography, useTheme } from '@linagora/twake-mui'
 
 import { Arriving } from '../Arriving/Arriving'
 
-const cardSx = (background: string) =>
+const cardSx = (background: string, hasAction: boolean) =>
   ({
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
-    gap: 1,
-    maxWidth: 320,
+    gap: 1.5,
+    // The width of the Figma card; wider for buttons (assistant, Broadcast)
+    ...(hasAction ? { maxWidth: 320 } : { width: 268, maxWidth: '100%' }),
     p: 3,
-    borderRadius: '16px',
+    borderRadius: '14px',
     textAlign: 'center',
     // A translucent card over the wallpaper, readable on it (D186)
     backgroundColor: background,
@@ -26,6 +29,7 @@ export function EmptyConversation({
   title,
   hint,
   description,
+  points,
   onClick,
   action
 }: {
@@ -35,7 +39,10 @@ export function EmptyConversation({
   hint?: string
   /** A paragraph under the title: what the conversation is for. */
   description?: string
-  onClick: () => void
+  /** What the conversation offers, a tick before each, under the title. */
+  points?: readonly string[]
+  /** Without it, and without `action`, the card is no button. */
+  onClick?: () => void
   /**
    * A button under the title. The card then is no button itself: a button
    * may not hold another.
@@ -43,7 +50,10 @@ export function EmptyConversation({
   action?: ReactNode
 }): ReactElement {
   const theme = useTheme()
-  const CARD_SX = cardSx(theme.alpha(theme.vars.palette.background.paper, 0.8))
+  const CARD_SX = cardSx(
+    theme.alpha(theme.vars.palette.background.paper, 0.8),
+    action !== undefined
+  )
   const content = (
     <>
       {/* A greeting that rises once: a new conversation is rare (D34) */}
@@ -52,10 +62,15 @@ export function EmptyConversation({
           component="img"
           src="/images/mascot-new-chat.svg"
           alt=""
-          sx={{ width: 112, height: 112 }}
+          sx={{ width: 126, height: 126 }}
         />
       </Arriving>
-      <Typography variant="h5" component="p" sx={{ fontWeight: 700 }}>
+      <Typography
+        variant="subtitle1"
+        component="p"
+        // Two even lines, as the Figma card
+        sx={{ fontWeight: 500, textWrap: 'balance' }}
+      >
         {title}
       </Typography>
       {hint ? (
@@ -68,14 +83,42 @@ export function EmptyConversation({
           {description}
         </Typography>
       ) : null}
+      {points?.length ? (
+        <Box
+          component="ul"
+          sx={{
+            m: 0,
+            p: 0,
+            listStyle: 'none',
+            alignSelf: 'stretch',
+            textAlign: 'start',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 1
+          }}
+        >
+          {points.map(point => (
+            <Typography
+              key={point}
+              component="li"
+              variant="caption"
+              color="text.secondary"
+              sx={{ fontWeight: 500 }}
+            >
+              <span aria-hidden>✅ </span>
+              {point}
+            </Typography>
+          ))}
+        </Box>
+      ) : null}
     </>
   )
   return (
     <Box sx={{ display: 'flex', justifyContent: 'center', p: 3 }}>
-      {action ? (
+      {action || !onClick ? (
         <Box data-testid="empty-conversation" sx={CARD_SX}>
           {content}
-          {action}
+          {action ?? null}
         </Box>
       ) : (
         <ButtonBase

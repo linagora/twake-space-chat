@@ -1,6 +1,7 @@
 // Local design system: a flex box with spacing in theme units, so screens
 // lay out without `sx` (twake-react-app section 5). Candidate for twake-ui.
 import {
+  type ComponentProps,
   type ElementType,
   type ReactElement,
   type ReactNode,
@@ -27,6 +28,8 @@ export interface StackProps {
   component?: ElementType
   /** With `scroll`: called when the reader nears the end. */
   onNearEnd?: () => void
+  /** With `component="form"`. */
+  onSubmit?: ComponentProps<'form'>['onSubmit']
   children?: ReactNode
   'data-testid'?: string
 }
@@ -56,6 +59,7 @@ export function Stack({
   textAlign,
   component = 'div',
   onNearEnd,
+  onSubmit,
   children,
   'data-testid': testId
 }: StackProps): ReactElement {
@@ -63,6 +67,7 @@ export function Stack({
     <Box
       component={component}
       data-testid={testId}
+      onSubmit={onSubmit}
       onScroll={
         onNearEnd
           ? (event: UIEvent<HTMLDivElement>) => {
