@@ -67,8 +67,12 @@ point) are in `DECISION.md`: read it first.
   (`src/app/createChatApp.ts`), grouped by topic (`app.rooms`, `app.messages`,
   `app.threads`, `app.encryption`…, each function keeps its name), never an
   adapter (ESLint). The exception:
-  `drivePicker`, `scribe`, `mailComposer` and `gifs` reach the screens as
-  bare ports, since a use case would only pass the call on.
+  `drivePicker`, `mailComposer` and `gifs` reach the screens as bare ports,
+  since a use case would only pass the call on; `scribe` is a port wrapped
+  by `makeGuardedScribe`, which refuses a room that does not offer it (in an
+  encrypted room the Scribe is off unless its owner turned it on, never in
+  an encrypted direct room: `offersScribe`, state `app.twake.chat.scribe`,
+  DECISION.md D215).
 - **Sync**: Simplified Sliding Sync (MSC4186). Homeserver target: Synapse.
 - **Channels**: a room inside a space, or outside any. A space is no
   conversation in Chat alone: its row opens a card (`ui/SpaceLanding`, D170). `Room.isSpace` says it contains

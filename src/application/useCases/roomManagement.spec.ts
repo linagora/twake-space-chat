@@ -14,6 +14,7 @@ import {
   makeSaveRoomAvatar,
   makeSaveRoomSettings,
   makeSetChannelGifs,
+  makeSetChannelScribe,
   makeEncryptRoom,
   makeSetChannelPublicPage,
   makeSetChannelSuggestions,
@@ -375,6 +376,39 @@ describe('setChannelGifs', () => {
     expect(deps.roomManagement.gifs).toEqual([])
     expect(deps.analytics.events.at(-1)).toEqual({
       name: 'channel_gifs_toggle_failed',
+      roomId: '!r',
+      errorCode: 'forbidden'
+    })
+  })
+})
+
+describe('setChannelScribe', () => {
+  it('turns the Scribe of an encrypted channel on and off (D215)', async () => {
+    const deps = setup()
+    const set = makeSetChannelScribe(deps)
+
+    await set('!r', true, 'pointer')
+    await set('!r', false, 'keyboard')
+
+    expect(deps.roomManagement.scribes).toEqual([
+      { roomId: '!r', enabled: true },
+      { roomId: '!r', enabled: false }
+    ])
+    expect(deps.analytics.events).toEqual([
+      { name: 'channel_scribe_enabled', roomId: '!r', input: 'pointer' },
+      { name: 'channel_scribe_disabled', roomId: '!r', input: 'keyboard' }
+    ])
+  })
+
+  it('tracks a switch that fails', async () => {
+    const deps = setup()
+    deps.roomManagement.failWith('forbidden')
+
+    const result = await makeSetChannelScribe(deps)('!r', true, 'pointer')
+
+    expect(result).toEqual({ ok: false, error: 'forbidden' })
+    expect(deps.analytics.events.at(-1)).toEqual({
+      name: 'channel_scribe_toggle_failed',
       roomId: '!r',
       errorCode: 'forbidden'
     })

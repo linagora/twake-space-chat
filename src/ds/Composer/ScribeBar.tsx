@@ -38,6 +38,8 @@ export interface ScribeBarProps {
   /** The AI works on the text: the options wait. */
   isBusy: boolean
   onPick: (prompt: string) => void
+  /** A grey line after the options, e.g. where the text goes (D215). */
+  notice?: string
 }
 
 // The chip and its options, as tall as the format buttons (32 px)
@@ -66,7 +68,8 @@ export function ScribeBar({
   onToggle,
   disabled,
   isBusy,
-  onPick
+  onPick,
+  notice
 }: ScribeBarProps): ReactElement {
   const theme = useTheme()
   const optionsId = useId()
@@ -164,6 +167,19 @@ export function ScribeBar({
               {'options' in option ? <Icon icon={Bottom} size={14} /> : null}
             </ButtonBase>
           ))}
+          {notice ? (
+            <Box
+              component="span"
+              sx={{
+                typography: 'caption',
+                color: 'text.secondary',
+                whiteSpace: 'nowrap',
+                px: 1
+              }}
+            >
+              {notice}
+            </Box>
+          ) : null}
         </Box>
       ) : null}
       <Menu

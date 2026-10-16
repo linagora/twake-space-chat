@@ -23,6 +23,7 @@ import { isRecord } from '@/domain/json'
 import { type Result } from '@/domain/result'
 import {
   GIFS_STATE_TYPE,
+  SCRIBE_STATE_TYPE,
   PAGE_ROOM_TYPE,
   PUBLIC_PAGE_STATE_TYPE,
   VOICE_ROOM_TYPE
@@ -599,6 +600,20 @@ export class MatrixRoomManagement implements RoomManagement {
     return Promise.resolve(
       this.#client.getRoom(roomId)?.hasEncryptionStateEvent() ?? false
     )
+  }
+
+  saveRoomScribe(
+    roomId: string,
+    enabled: boolean
+  ): Promise<Result<RoomManagementError>> {
+    return attempt(async () => {
+      await this.#client.sendStateEvent(
+        roomId,
+        SCRIBE_STATE_TYPE as never,
+        { enabled } as never,
+        ''
+      )
+    })
   }
 
   saveRoomEncryption(roomId: string): Promise<Result<RoomManagementError>> {

@@ -68,6 +68,11 @@ export interface RoomManagement {
     roomId: string,
     enabled: boolean
   ): Promise<Result<RoomManagementError>>
+  /** Turns the Scribe of the encrypted room on or off (D215). */
+  saveRoomScribe(
+    roomId: string,
+    enabled: boolean
+  ): Promise<Result<RoomManagementError>>
   /** Turns the public web page of the room on or off (D178). */
   saveRoomPublicPage(
     roomId: string,
