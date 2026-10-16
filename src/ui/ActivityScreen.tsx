@@ -3,11 +3,7 @@ import { useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
 import { CheckCircle, Icon, Star } from '@linagora/twake-icons'
-import {
-  Button,
-  Chip,
-  Typography
-} from '@linagora/twake-mui'
+import { Button, Chip, Typography } from '@linagora/twake-mui'
 
 import {
   buildFeed,
