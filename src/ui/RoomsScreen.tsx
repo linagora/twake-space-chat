@@ -216,6 +216,13 @@ function RoomScreen({
       labels={labels}
       narrowPane={profileId || isInfoOpen ? 'end' : 'main'}
       isStartFolded={isListFolded}
+      onEndClose={
+        profileId
+          ? closeProfile
+          : () => {
+              setInfoPanel('closed')
+            }
+      }
       banner={
         <>
           <SecurityBanner />

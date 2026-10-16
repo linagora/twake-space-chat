@@ -6,6 +6,8 @@ import { type ReactElement, type ReactNode } from 'react'
 
 import { Box, useTheme } from '@linagora/twake-mui'
 
+import { CALL_CONVERSATION_WIDTH } from '../ChatShell/layout'
+
 export function CallLayout({
   isActive,
   isAloneWhenNarrow = false,
@@ -61,7 +63,7 @@ export function CallLayout({
                   display: 'flex',
                   flexDirection: 'column',
                   [wide]: {
-                    flex: '0 0 380px',
+                    flex: `0 0 ${String(CALL_CONVERSATION_WIDTH)}px`,
                     // Its content never widens it: the call keeps the width
                     minWidth: 0,
                     borderLeft: 1,

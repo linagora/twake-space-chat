@@ -6,6 +6,10 @@ import { type ReactElement, type ReactNode } from 'react'
 
 import { Box, useTheme } from '@linagora/twake-mui'
 
+import {
+  THREAD_WINDOW_FOLDED_WIDTH,
+  THREAD_WINDOW_WIDTH
+} from '../ChatShell/layout'
 import { arriving, EASE_DRAWER } from '../motion'
 
 export function FloatingWindow({
@@ -42,12 +46,12 @@ export function FloatingWindow({
             // a draft of Gmail, over as little of the page as it can
             {
               bottom: 0,
-              width: 320,
+              width: THREAD_WINDOW_FOLDED_WIDTH,
               borderRadius: '12px 12px 0 0'
             }
           : {
               bottom: 16,
-              width: 420,
+              width: THREAD_WINDOW_WIDTH,
               // Under the header of the room: its buttons stay in reach
               height: 'min(640px, calc(100dvh - 180px))',
               borderRadius: 3
