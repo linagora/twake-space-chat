@@ -16,6 +16,7 @@ import { type MatrixTimelines } from './MatrixTimelines'
 import { MatrixVerification } from './MatrixVerification'
 import { nameRoomsAfterPeople } from './botCommands'
 import { type MatrixCredentials } from './matrixLogin'
+import { quietLogger } from './quietLogger'
 
 /**
  * The state of every room the client asks for. `m.room.encryption` and the
@@ -107,7 +108,9 @@ export async function startMatrixChat(
     baseUrl: credentials.homeserverUrl,
     userId: credentials.userId,
     deviceId: credentials.deviceId,
-    accessToken: credentials.accessToken
+    accessToken: credentials.accessToken,
+    // The SDK logs at debug by default; only warnings in production builds
+    ...(process.env.NODE_ENV === 'production' && { logger: quietLogger })
   })
   const slidingSync = new SlidingSync(
     credentials.homeserverUrl,

@@ -1,5 +1,5 @@
 import { type ChatApp } from '@/app/createChatApp'
-import { type Attachment } from '@/domain/attachment'
+import { blobSafeMimeType, type Attachment } from '@/domain/attachment'
 
 /** Saves the file of a message on the device, decrypted if need be. */
 export async function downloadAttachment(
@@ -15,7 +15,9 @@ export async function downloadAttachment(
   )
   if (!result.ok) return
   const url = URL.createObjectURL(
-    new Blob([new Uint8Array(result.data)], { type: attachment.mimeType })
+    new Blob([new Uint8Array(result.data)], {
+      type: blobSafeMimeType(attachment.mimeType)
+    })
   )
   const link = document.createElement('a')
   link.href = url

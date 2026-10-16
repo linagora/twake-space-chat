@@ -4154,7 +4154,20 @@ the token.
   LiveKit and Meet are blocked and the log says so. A deployment sets
   `CSP_CONNECT_SRC` to their origins.
 
-## D209. The assistant's device is trusted only when signed by the key ToM attests (asked by Clément, 2026-10-16; updates D98, D151; security audit finding 5)
+### Services read from the well-known at start (asked by Clément, 2026-10-16)
+
+The Helm values of Chat do not set `CSP_CONNECT_SRC`, so the first version
+would have blocked ToM, LiveKit and Meet at the next restart. Now, without
+`CSP_CONNECT_SRC`, `docker/40-twake-env.sh` reads
+`<homeserver>/.well-known/matrix/client` (3 tries, 5 s each, busybox `wget`),
+and adds every `https:` origin found in it, with its `wss:` counterpart, to
+`connect-src`. The well-known is as trusted as the homeserver (the operator
+controls both). Templated URLs (`{username}`) and `http:` are dropped. If the
+fetch fails the CSP stays closed and the log warns; it never falls back to
+`https: wss:`. `CSP_CONNECT_SRC`, when set, is used alone and nothing is
+fetched (LiveKit on a host the well-known does not list).
+
+## D212. The assistant's device is trusted only when signed by the key ToM attests (asked by Clément, 2026-10-16; updates D98, D151; security audit finding 5)
 
 `saveTrustedDevice` used to mark the device of the bot verified as soon as
 the master key it publishes was the one ToM attests and the device was
@@ -4175,6 +4188,18 @@ Otherwise the error is `device_unsigned` after the usual wait for the sync:
 ToM must keep signing the device it gives (`deviceId`) with the self-signing
 key of the bot, which `e2e/scripts/hermes-identity.mjs` already does.
 
+## D214. Error reports and logs carry no Matrix id (asked by Clément, 2026-10-16; updates D40)
+
+Security audit of 2026-10-16 (low findings):
+
+- Sentry drops the `console` breadcrumbs and redacts, in the URLs of the
+  other breadcrumbs (`url`, `from`, `to`) and in `event.request.url`, the
+  room ids, user ids, event ids, `loginToken` and `access_token`
+  (`adapters/sentry/scrub.ts`). The consent filter still runs first.
+- In production builds the SDK client gets `quietLogger`: warnings and
+  errors only, where the SDK logs everything at debug by default.
+- `.gitignore` covers `e2e/.e2e-*/`, `.worktrees/` and `.claude/worktrees/`.
+
 ## D211. No link preview in an encrypted room (asked by Clément, security audit of 2026-10-16, finding 3; updates the hover preview of web links, 94f51a7)
 
 Clément: the preview of a link asks the homeserver (`/preview_url`), which
@@ -4187,7 +4212,7 @@ then learns the URLs of an end-to-end encrypted room.
 - No hover preview in an encrypted room (`MessageItem`). The Links tab lists
   its links without preview: the URL is the title.
 
-## D212. A sign-in link is accepted only by the tab that asked for it (asked by Clément, security audit of 2026-10-16, finding 2; updates D4)
+## D217. A sign-in link is accepted only by the tab that asked for it (asked by Clément, security audit of 2026-10-16, finding 2; updates D4)
 
 Clément: any `loginToken` in `/callback?loginToken=X` was exchanged, so a
 link sent to a victim signed them into the account of the attacker (login
@@ -4200,3 +4225,22 @@ CSRF).
   the token is never exchanged: the login screen says « This sign-in link was
   not asked for in this tab » (`login.rejected`).
 - The embed sign-in (`/embed/callback`, its own `state=embed-…`) is unchanged.
+
+## D213. Media shown only under a safe type; SVG is a file (asked by Clément, 2026-10-16)
+
+Security audit of 2026-10-16, finding 4: a blob URL is of our origin and
+takes the MIME type the sender chose. An SVG with a script, opened in a
+tab, would run next to the worker, the session and the keys.
+
+- `blobSafeMimeType` (`domain/attachment.ts`) keeps a type only from an
+  allow-list of images, videos and sounds that run nothing (as Element's
+  `getBlobSafeMimeType`); anything else, SVG and HTML included, becomes
+  `application/octet-stream`. Parameters and case are ignored.
+- Every blob made from a file of the server or a sender goes through it:
+  the preview of a message, the media of the homeserver (`useMediaUrl`)
+  and the download (`downloadAttachment`, which keeps the file name).
+  Blobs of the user's own files (picture picked, voice recorded, staged
+  preview) keep their type: no one else chose it.
+- `image/svg+xml` is a `file` (`computeAttachmentKind`), so it never shows
+  as an inline image, in an album, in the viewer or in the Media tab;
+  `isPreviewable` refuses it too.

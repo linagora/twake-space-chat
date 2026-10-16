@@ -1,6 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 
-import { isPreviewable, type Attachment } from '@/domain/attachment'
+import {
+  blobSafeMimeType,
+  isPreviewable,
+  type Attachment
+} from '@/domain/attachment'
 
 import { useChatApp } from './chatAppContext'
 
@@ -36,7 +40,7 @@ export function useAttachmentPreview(
       return result.ok
         ? URL.createObjectURL(
             new Blob([new Uint8Array(result.data)], {
-              type: attachment?.mimeType
+              type: blobSafeMimeType(attachment?.mimeType ?? '')
             })
           )
         : null

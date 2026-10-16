@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 
+import { blobSafeMimeType } from '@/domain/attachment'
+
 import { useChatApp } from './chatAppContext'
 
 /**
@@ -24,7 +26,9 @@ export function useMediaUrl(
         : null
       return media
         ? URL.createObjectURL(
-            new Blob([new Uint8Array(media.data)], { type: media.mimeType })
+            new Blob([new Uint8Array(media.data)], {
+              type: blobSafeMimeType(media.mimeType)
+            })
           )
         : null
     }
