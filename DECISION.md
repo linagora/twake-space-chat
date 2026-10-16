@@ -4154,6 +4154,19 @@ the token.
   LiveKit and Meet are blocked and the log says so. A deployment sets
   `CSP_CONNECT_SRC` to their origins.
 
+### Services read from the well-known at start (asked by Clément, 2026-10-16)
+
+The Helm values of Chat do not set `CSP_CONNECT_SRC`, so the first version
+would have blocked ToM, LiveKit and Meet at the next restart. Now, without
+`CSP_CONNECT_SRC`, `docker/40-twake-env.sh` reads
+`<homeserver>/.well-known/matrix/client` (3 tries, 5 s each, busybox `wget`),
+and adds every `https:` origin found in it, with its `wss:` counterpart, to
+`connect-src`. The well-known is as trusted as the homeserver (the operator
+controls both). Templated URLs (`{username}`) and `http:` are dropped. If the
+fetch fails the CSP stays closed and the log warns; it never falls back to
+`https: wss:`. `CSP_CONNECT_SRC`, when set, is used alone and nothing is
+fetched (LiveKit on a host the well-known does not list).
+
 ## D209. The assistant's device is trusted only when signed by the key ToM attests (asked by Clément, 2026-10-16; updates D98, D151; security audit finding 5)
 
 `saveTrustedDevice` used to mark the device of the bot verified as soon as

@@ -31,23 +31,46 @@ dsn_origin() {
 }
 
 # connect-src: the homeserver (the default of src/app/config.ts when unset),
-# the analytics endpoint, twake-common-proxy (the GIFs, D63), and CSP_CONNECT_SRC: the origins the well-known of the homeserver
-# points to (ToM, which is the token service of the calls, LiveKit and Meet), space separated. Without
-# CSP_CONNECT_SRC none of them is allowed (D210): the CSP never opens connect-src
-# to every https/wss origin, since the access token would go to whatever the
-# well-known of the homeserver says. Say so in the logs.
+# the analytics endpoint, twake-common-proxy (the GIFs, D63), and the services
+# of the well-known of the homeserver (ToM, which is the token service of the
+# calls, LiveKit, Meet). Never every https/wss origin (D210): the access token
+# would go to whatever the well-known says. The services come from
+# CSP_CONNECT_SRC (space separated) when it is set; otherwise from the https
+# origins found in the well-known, read once at start (the operator controls
+# it, as the homeserver). Each also gets its wss counterpart (LiveKit); a
+# LiveKit server on another host than the well-known lists needs CSP_CONNECT_SRC.
+# If the well-known cannot be read the CSP stays closed, with a warning.
 # 'wasm-unsafe-eval': the Rust crypto of matrix-js-sdk is WebAssembly.
 # 'unsafe-inline' styles: MUI (emotion) injects its styles at run time.
 # Without HOMESERVER_URL the app reads the homeserver of config.json (the
 # file of the image, or the one the infrastructure mounts over it)
 file_homeserver=$(sed -n 's/.*"homeserver" *: *"\([^"]*\)".*/\1/p' /usr/share/nginx/html/config.json 2>/dev/null | head -n 1)
-connect="'self' $(origin "${HOMESERVER_URL:-${file_homeserver:-https://matrix.linagora.com}}") $(origin "${ANALYTICS_URL:-}") $(origin "${TWAKE_PROXY_URL:-}") $(dsn_origin "${SENTRY_DSN:-}")"
+homeserver=$(origin "${HOMESERVER_URL:-${file_homeserver:-https://matrix.linagora.com}}")
+connect="'self' $homeserver $(origin "${ANALYTICS_URL:-}") $(origin "${TWAKE_PROXY_URL:-}") $(dsn_origin "${SENTRY_DSN:-}")"
 if [ -n "${CSP_CONNECT_SRC:-}" ]; then
   for url in $CSP_CONNECT_SRC; do
     connect="$connect $(origin "$url")"
   done
 else
-  echo "twake-chat: CSP_CONNECT_SRC unset, connect-src allows only the homeserver, ANALYTICS_URL, TWAKE_PROXY_URL, SENTRY_DSN, TWAKE_DRIVE_URL and SSO_URL: ToM, LiveKit and Meet are blocked"
+  well_known=""
+  for _ in 1 2 3; do
+    well_known=$(wget -q -T 5 -O - "$homeserver/.well-known/matrix/client" 2>/dev/null) && break
+    well_known=""
+    sleep 1
+  done
+  if [ -n "$well_known" ]; then
+    # https only; a templated URL ({username}) has no origin and is dropped
+    for url in $(printf '%s' "$well_known" | grep -o '"https://[^"]*"' | tr -d '"'); do
+      o=$(origin "$url")
+      case "$o" in
+        "") ;;
+        *) case " $connect " in *" $o "*) ;; *) connect="$connect $o wss${o#https}" ;; esac ;;
+      esac
+    done
+    echo "twake-chat: connect-src extended with the services of $homeserver/.well-known/matrix/client"
+  else
+    echo "twake-chat: WARNING: CSP_CONNECT_SRC unset and $homeserver/.well-known/matrix/client unreadable: connect-src allows only the homeserver, ANALYTICS_URL, TWAKE_PROXY_URL, SENTRY_DSN, TWAKE_DRIVE_URL and SSO_URL; ToM, LiveKit and Meet are blocked"
+  fi
 fi
 # Twake Drive (D36): its picker is an iframe, its API is called from here.
 # The URL is a template ({localpart}): the first label of the host becomes « * »
