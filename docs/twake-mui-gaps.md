@@ -52,3 +52,27 @@ member, when ToM gives an e-mail), MUI `Autocomplete` (people picker),
 | `wallpaper.ts` | Background of a conversation: the gradients of the Figma mockups, light and dark (`public/images/chat-bg-*.jpg`) | A style object spread in `sx` | A `background.wallpaper` in both schemes, and the gradients as assets |
 | `Switch` (override in `src/app/theme.ts`) | A slim switch, 36 × 20, in line with the radios; twake-mui draws a 44 × 28 pill that starts left of them | A `MuiSwitch` size override in the app theme, to become a `ds/Switch` wrapper | A `size` on `Switch`, aligned in a `FormControlLabel` |
 
+
+## Figma map
+
+`src/ds/figma-map.json` ties each folder of `src/ds/` to its component in the
+Figma libraries, so that nobody, human or model, has to find it again by eye.
+A test fails when a folder has no entry.
+
+| `status` | Meaning |
+|---|---|
+| `todo` | Not looked up yet |
+| `mapped` | `figma` gives `library`, `key` (the `componentKey` or `componentSetKey`, stable across files, unlike a node id) and `name`; `note` says where the code differs |
+| `no-figma` | No component in the libraries; `note` says why |
+
+The reference is the library **Library Twake** (file `6Sf5ux54xWxOjwN3j7gL78`,
+node `11159:41665`, Clément, 2026-10-16), the one twake-mui follows: map to
+its components, not to those of Twake [Matrix] or Design system 1.0, which
+the mockups also use. It has one page per component (« ❖ Button »,
+« ❖ App bar »…). To map one: read the header comment of the folder, which
+says what it is; `search_design_system` on the file, limited to the key of
+Library Twake, returns the candidates with their keys; when several match,
+`get_screenshot` of each settles it.
+
+The rows of components shared by other apps belong in twake-ui in the end,
+with the components themselves.
