@@ -1,6 +1,7 @@
 {
   "ActionBanner": {
-    "status": "todo"
+    "status": "todo",
+    "note": "Candidate: 🔷 banner or 🔷 alert, compare by eye"
   },
   "ActivityItem": {
     "status": "todo"
@@ -9,7 +10,12 @@
     "status": "todo"
   },
   "AppBar": {
-    "status": "todo"
+    "status": "mapped",
+    "figma": {
+      "library": "Library Twake",
+      "key": "4ac8dd0601ef0d0af15394409c0fc112b76281ca",
+      "name": "🔷 app bar"
+    }
   },
   "Arriving": {
     "status": "todo"
@@ -27,7 +33,12 @@
     "status": "todo"
   },
   "BottomNav": {
-    "status": "todo"
+    "status": "mapped",
+    "figma": {
+      "library": "Library Twake",
+      "key": "da9c305a71451605bdea22c95f43ad15ad516ff8",
+      "name": "🔷 bottom navigation"
+    }
   },
   "CallInvite": {
     "status": "todo"
@@ -60,7 +71,8 @@
     "status": "todo"
   },
   "Divider": {
-    "status": "todo"
+    "status": "todo",
+    "note": "Day and « New messages » lines of the timeline, not the plain 🔷 divider"
   },
   "DropZone": {
     "status": "todo"
@@ -75,13 +87,25 @@
     "status": "todo"
   },
   "EmptyState": {
-    "status": "todo"
+    "status": "todo",
+    "note": "Candidates: « empty » and « 🔹 empty », compare by eye"
   },
   "FilterChips": {
-    "status": "todo"
+    "status": "mapped",
+    "figma": {
+      "library": "Library Twake",
+      "key": "030e254c74adfb6e492209fe4620e634a4c3b9d7",
+      "name": "🔷 Chip filters"
+    }
   },
   "FlatDialog": {
-    "status": "todo"
+    "status": "mapped",
+    "figma": {
+      "library": "Library Twake",
+      "key": "541d02c7d2c5381e4bc110e096c115029b7c4d2a",
+      "name": "🔷 dialog"
+    },
+    "note": "Flatter: 12 px corners, grey flat fields"
   },
   "FloatingWindow": {
     "status": "todo"
@@ -99,10 +123,17 @@
     "status": "todo"
   },
   "IconAction": {
-    "status": "todo"
+    "status": "mapped",
+    "figma": {
+      "library": "Library Twake",
+      "key": "4b48726a1663d717334c46434ce9738e4ca5daa6",
+      "name": "🔷 icon button"
+    },
+    "note": "Tooltip on hover and focus, never a native title"
   },
   "ImagePreview": {
-    "status": "todo"
+    "status": "todo",
+    "note": "Candidate: 🔷 image preview, an image in a message here"
   },
   "ImageViewer": {
     "status": "todo"
@@ -129,13 +160,24 @@
     "status": "todo"
   },
   "Loading": {
-    "status": "todo"
+    "status": "mapped",
+    "figma": {
+      "library": "Library Twake",
+      "key": "f5a9c88f63d57f0d9bf4af5d0407fa0014831948",
+      "name": "🔷 progress"
+    },
+    "note": "Circular, centred in its area"
   },
   "MediaGrid": {
     "status": "todo"
   },
   "MenuAction": {
-    "status": "todo"
+    "status": "mapped",
+    "figma": {
+      "library": "Library Twake",
+      "key": "a268772365c8458d5059030c9c5311f632942828",
+      "name": "🔹 menuItem"
+    }
   },
   "MessageBubble": {
     "status": "todo"
@@ -144,7 +186,12 @@
     "status": "todo"
   },
   "NameAvatar": {
-    "status": "todo"
+    "status": "mapped",
+    "figma": {
+      "library": "Library Twake",
+      "key": "a32231f08b53fbc993bef7855c03e0b6aaad93c8",
+      "name": "👤 avatar"
+    }
   },
   "Notice": {
     "status": "todo"
@@ -198,13 +245,25 @@
     "status": "todo"
   },
   "SearchField": {
-    "status": "todo"
+    "status": "mapped",
+    "figma": {
+      "library": "Library Twake",
+      "key": "2b5dbfa0e14fcec60620addb5231ef7524440d76",
+      "name": "🔷 searchBar"
+    },
+    "note": "Wraps SearchBar of twake-mui, fixed for the dark theme"
   },
   "SearchMatchBar": {
     "status": "todo"
   },
   "SectionTitle": {
-    "status": "todo"
+    "status": "mapped",
+    "figma": {
+      "library": "Library Twake",
+      "key": "d98061f675f0a53d19ee4b29e69c5abd3e3dcf51",
+      "name": "🔹 ListSubHeader"
+    },
+    "note": "Without the band of ListSubheader"
   },
   "SelectionBar": {
     "status": "todo"
@@ -231,7 +290,13 @@
     "status": "todo"
   },
   "ToggleRow": {
-    "status": "todo"
+    "status": "mapped",
+    "figma": {
+      "library": "Library Twake",
+      "key": "20821cb88d77cf9f9084e9c0873b5e79fff966cb",
+      "name": "🔷 switch"
+    },
+    "note": "Switch with its label and a helper line"
   },
   "VideoPreview": {
     "status": "todo"
