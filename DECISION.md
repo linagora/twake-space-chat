@@ -4157,3 +4157,15 @@ Otherwise the error is `device_unsigned` after the usual wait for the sync:
 
 ToM must keep signing the device it gives (`deviceId`) with the self-signing
 key of the bot, which `e2e/scripts/hermes-identity.mjs` already does.
+
+## D211. No link preview in an encrypted room (asked by Clément, security audit of 2026-10-16, finding 3; updates the hover preview of web links, 94f51a7)
+
+Clément: the preview of a link asks the homeserver (`/preview_url`), which
+then learns the URLs of an end-to-end encrypted room.
+
+- `ChatApp.attachments.fetchLinkPreview` takes the room, and
+  `MatrixChatRepository.fetchLinkPreview` answers `null` without any request
+  when the room is encrypted, or unknown. The gate is where every caller
+  passes, so a new one cannot forget it.
+- No hover preview in an encrypted room (`MessageItem`). The Links tab lists
+  its links without preview: the URL is the title.
