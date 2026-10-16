@@ -19,7 +19,8 @@
     "failed": "Sign-in failed: %{reason}",
     "starting": "Connecting to %{url}…",
     "rateLimited": "Too many sign-ins in a row: the server asks to wait %{seconds} s before trying again.",
-    "sessionEnded": "Your session has ended on the server. Sign in again to continue."
+    "sessionEnded": "Your session has ended on the server. Sign in again to continue.",
+    "rejected": "This sign-in link was not asked for in this tab. Sign in again."
   },
   "rooms": {
     "browsePublic": {

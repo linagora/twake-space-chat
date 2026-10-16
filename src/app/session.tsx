@@ -41,6 +41,7 @@ import { type SharedSessionEvent } from './matrixWorker'
 import { toLocalPath } from './returnTo'
 import { connectSharedSession } from './sharedSession'
 import { openSsoFallbackWindow } from './ssoFallbackWindow'
+import { newSsoState, takeSsoState } from './ssoState'
 import { holdStoreLock } from './storeLock'
 import { getTwakeSpace } from './twakeSpace'
 import {
@@ -255,7 +256,9 @@ function redirectToSso(config: AppConfig): void {
       : window.location.pathname + window.location.search
   )
   window.location.assign(
-    ssoLoginUrl(config)(`${window.location.origin}${CALLBACK_PATH}`)
+    ssoLoginUrl(config)(
+      `${window.location.origin}${CALLBACK_PATH}?state=${newSsoState(sessionStorage)}`
+    )
   )
 }
 
@@ -302,6 +305,10 @@ function bootstrap(config: AppConfig): Promise<SessionState> {
     if (url.pathname === CALLBACK_PATH) {
       const returnTo = toLocalPath(sessionStorage.getItem(RETURN_TO_KEY))
       window.history.replaceState(null, '', returnTo)
+      // A link this tab did not ask for would sign it into another account
+      if (!takeSsoState(sessionStorage, url.searchParams.get('state'))) {
+        return { status: 'signed-out', error: 'sign-in-rejected' }
+      }
       return signInWith(config, url)
     }
     // Another tab signed in: this one joins its session (D19)

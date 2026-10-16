@@ -19,7 +19,8 @@
     "failed": "Échec de la connexion : %{reason}",
     "starting": "Connexion à %{url}…",
     "rateLimited": "Trop de connexions à la suite : le serveur demande d'attendre %{seconds} s avant de réessayer.",
-    "sessionEnded": "Votre session a pris fin sur le serveur. Reconnectez-vous pour continuer."
+    "sessionEnded": "Votre session a pris fin sur le serveur. Reconnectez-vous pour continuer.",
+    "rejected": "Ce lien de connexion n'a pas été demandé dans cet onglet. Reconnectez-vous."
   },
   "rooms": {
     "browsePublic": {

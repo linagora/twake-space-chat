@@ -19,7 +19,8 @@
     "failed": "Anmeldung fehlgeschlagen: %{reason}",
     "starting": "Verbindung mit %{url}…",
     "rateLimited": "Zu viele Anmeldungen hintereinander: Der Server bittet, %{seconds} s zu warten.",
-    "sessionEnded": "Ihre Sitzung wurde auf dem Server beendet. Melden Sie sich erneut an, um fortzufahren."
+    "sessionEnded": "Ihre Sitzung wurde auf dem Server beendet. Melden Sie sich erneut an, um fortzufahren.",
+    "rejected": "Dieser Anmeldelink wurde in diesem Tab nicht angefordert. Melden Sie sich erneut an."
   },
   "rooms": {
     "browsePublic": {
