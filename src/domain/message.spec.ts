@@ -98,7 +98,7 @@ describe('isEditable', () => {
       endedAt: null,
       votes: {},
       totalVotes: 0,
-      ownAnswerId: null,
+      ownAnswerIds: [],
       canVote: true,
       canEnd: true
     }

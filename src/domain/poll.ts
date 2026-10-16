@@ -2,7 +2,7 @@
 export interface Poll {
   question: string
   answers: readonly PollAnswer[]
-  /** How many answers one may pick; the app sends 1. */
+  /** How many answers one may pick: 1, or all of them (« multiple »). */
   maxSelections: number
   /** Results shown as votes come; otherwise only once the poll ended. */
   isDisclosed: boolean
@@ -11,8 +11,8 @@ export interface Poll {
   /** Per answer id: the votes counted. */
   votes: Readonly<Record<string, number>>
   totalVotes: number
-  /** The answer the user chose last; null when none. */
-  ownAnswerId: string | null
+  /** The answers the user chose last; empty when none. */
+  ownAnswerIds: readonly string[]
   /** The user may send a response here (D54: who may post). */
   canVote: boolean
   /** The author, or someone who may delete the messages of others. */
@@ -44,7 +44,7 @@ export function tallyPoll(
   responses: readonly PollResponse[],
   endedAt: number | null,
   userId: string
-): Pick<Poll, 'votes' | 'totalVotes' | 'ownAnswerId'> {
+): Pick<Poll, 'votes' | 'totalVotes' | 'ownAnswerIds'> {
   const known = new Set(poll.answers.map(answer => answer.id))
   const last = new Map<string, PollResponse>()
   for (const response of [...responses].sort((a, b) => a.sentAt - b.sentAt)) {
@@ -53,7 +53,7 @@ export function tallyPoll(
   }
   const votes: Record<string, number> = {}
   let totalVotes = 0
-  let ownAnswerId: string | null = null
+  let ownAnswerIds: readonly string[] = []
   for (const [senderId, response] of last) {
     const chosen = response.answerIds
       .filter(id => known.has(id))
@@ -61,9 +61,25 @@ export function tallyPoll(
     if (chosen.length === 0) continue
     totalVotes += 1
     for (const id of chosen) votes[id] = (votes[id] ?? 0) + 1
-    if (senderId === userId) ownAnswerId = chosen[0] ?? null
+    if (senderId === userId) ownAnswerIds = chosen
   }
-  return { votes, totalVotes, ownAnswerId }
+  return { votes, totalVotes, ownAnswerIds }
+}
+
+/**
+ * The answers to send when the user presses one: that one alone when one
+ * may pick one; otherwise pressed again it is taken off, else added, the
+ * oldest dropped past `maxSelections`. Null: nothing changes.
+ */
+export function pressAnswer(
+  poll: Pick<Poll, 'maxSelections' | 'ownAnswerIds'>,
+  answerId: string
+): readonly string[] | null {
+  const own = poll.ownAnswerIds
+  if (poll.maxSelections <= 1) return own.includes(answerId) ? null : [answerId]
+  return own.includes(answerId)
+    ? own.filter(id => id !== answerId)
+    : [...own, answerId].slice(-poll.maxSelections)
 }
 
 /** The question and the answers of a new poll, trimmed; null when not valid. */

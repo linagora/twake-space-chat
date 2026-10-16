@@ -102,6 +102,10 @@
     "status": "no-figma",
     "note": "Layout of a page"
   },
+  "DialogHeader": {
+    "status": "todo",
+    "note": "Candidate: header of the New poll dialog"
+  },
   "Divider": {
     "status": "no-figma",
     "note": "Day and « New messages » lines of the timeline; 🔷 divider is a plain rule"

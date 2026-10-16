@@ -139,17 +139,18 @@ export function readPoll(
   }
 }
 
-/** The content of a new poll, one answer, results shown (Element's form). */
+/** The content of a new poll, results shown (Element's form). */
 export function buildPollStart(
   question: string,
   answers: readonly string[],
+  maxSelections = 1,
   makeId: () => string = () => crypto.randomUUID()
 ): Record<string, unknown> {
   return {
     [POLL_START]: {
       question: { [TEXT]: question, body: question, msgtype: 'm.text' },
       kind: 'org.matrix.msc3381.poll.disclosed',
-      max_selections: 1,
+      max_selections: maxSelections,
       answers: answers.map(text => ({ id: makeId(), [TEXT]: text }))
     },
     // What a client without polls shows
@@ -162,11 +163,11 @@ export function buildPollStart(
 
 export function buildPollResponse(
   pollId: string,
-  answerId: string
+  answerIds: readonly string[]
 ): Record<string, unknown> {
   return {
     'm.relates_to': { rel_type: RelationType.Reference, event_id: pollId },
-    [POLL_RESPONSE]: { answers: [answerId] }
+    [POLL_RESPONSE]: { answers: answerIds }
   }
 }
 

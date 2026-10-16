@@ -22,11 +22,12 @@ describe('createPoll', () => {
       '!room',
       ' Lunch? ',
       ['Pizza', ' ', 'Sushi '],
+      true,
       'keyboard'
     )
 
     expect(result).toEqual({ ok: true })
-    expect(polls.sent).toEqual([['!room', 'Lunch?', ['Pizza', 'Sushi']]])
+    expect(polls.sent).toEqual([['!room', 'Lunch?', ['Pizza', 'Sushi'], 2]])
     expect(analytics.events).toEqual([
       {
         name: 'poll_created',
@@ -45,6 +46,7 @@ describe('createPoll', () => {
       '!room',
       'Lunch?',
       ['Pizza'],
+      false,
       'pointer'
     )
 
@@ -63,11 +65,11 @@ describe('votePoll and endPoll', () => {
     const polls = makePolls()
     const analytics = new InMemoryAnalytics()
 
-    await makeVotePoll({ polls, analytics })('!room', '$poll', 'a', 'pointer')
+    await makeVotePoll({ polls, analytics })('!room', '$poll', ['a'], 'pointer')
     await makeEndPoll({ polls, analytics })('!room', '$poll', 'pointer')
 
     expect(polls.sent).toEqual([
-      ['!room', '$poll', 'a'],
+      ['!room', '$poll', ['a']],
       ['!room', '$poll']
     ])
     expect(analytics.events.map(event => event.name)).toEqual([

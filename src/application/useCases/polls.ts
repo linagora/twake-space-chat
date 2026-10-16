@@ -13,6 +13,8 @@ export type CreatePoll = (
   roomId: string,
   question: string,
   answers: readonly string[],
+  /** One may pick several answers, up to all of them. */
+  isMultiple: boolean,
   input: InputMethod
 ) => Promise<Result<CreatePollError>>
 
@@ -23,7 +25,7 @@ export function makeCreatePoll(deps: {
 }): CreatePoll {
   const { polls, analytics } = deps
 
-  return (roomId, question, answers, input) => {
+  return (roomId, question, answers, isMultiple, input) => {
     const poll = readNewPoll(question, answers)
     return tracked(
       analytics,
@@ -35,7 +37,12 @@ export function makeCreatePoll(deps: {
       },
       async (): Promise<Result<CreatePollError>> =>
         poll
-          ? polls.saveStart(roomId, poll.question, poll.answers)
+          ? polls.saveStart(
+              roomId,
+              poll.question,
+              poll.answers,
+              isMultiple ? poll.answers.length : 1
+            )
           : { ok: false, error: 'invalid_poll' },
       errorCode => ({ name: 'poll_create_failed', roomId, errorCode })
     )
@@ -45,7 +52,8 @@ export function makeCreatePoll(deps: {
 export type VotePoll = (
   roomId: string,
   pollId: string,
-  answerId: string,
+  /** Empty: the vote is taken back. */
+  answerIds: readonly string[],
   input: InputMethod
 ) => Promise<Result<SavePollError>>
 
@@ -55,11 +63,11 @@ export function makeVotePoll(deps: {
 }): VotePoll {
   const { polls, analytics } = deps
 
-  return (roomId, pollId, answerId, input) =>
+  return (roomId, pollId, answerIds, input) =>
     tracked(
       analytics,
       { name: 'poll_voted', roomId, input },
-      () => polls.saveResponse(roomId, pollId, answerId),
+      () => polls.saveResponse(roomId, pollId, answerIds),
       errorCode => ({ name: 'poll_vote_failed', roomId, errorCode })
     )
 }

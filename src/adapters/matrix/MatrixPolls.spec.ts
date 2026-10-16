@@ -50,7 +50,7 @@ describe('MatrixPolls', () => {
       users_default: 0
     })
 
-    await new MatrixPolls(client).saveStart('!r', 'Lunch?', ['a', 'b'])
+    await new MatrixPolls(client).saveStart('!r', 'Lunch?', ['a', 'b'], 1)
 
     expect(sent[0]).toEqual([
       '!r',
@@ -66,7 +66,7 @@ describe('MatrixPolls', () => {
   it('leaves the levels of a discussion alone', async () => {
     const { client, sent } = fakeClient({ events_default: 0, users_default: 0 })
 
-    await new MatrixPolls(client).saveStart('!r', 'Lunch?', ['a', 'b'])
+    await new MatrixPolls(client).saveStart('!r', 'Lunch?', ['a', 'b'], 1)
 
     expect(sent).toHaveLength(1)
   })
@@ -74,7 +74,7 @@ describe('MatrixPolls', () => {
   it('sends the vote in the clear in an encrypted room', async () => {
     const { client, sent, requests } = fakeClient({}, { isEncrypted: true })
 
-    await new MatrixPolls(client).saveResponse('!r', '$poll', 'a')
+    await new MatrixPolls(client).saveResponse('!r', '$poll', ['a'])
 
     expect(sent).toHaveLength(0)
     expect(requests[0]?.[1]).toContain(
