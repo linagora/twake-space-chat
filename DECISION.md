@@ -3906,3 +3906,20 @@ profile of the other person, in that direct message, has no « Message »
 nor « Mention » tile: the room already writes to them. The members list
 keeps a long Matrix id within its column, ending in « … », under the
 name, beside the role (`ds/FitWidth`).
+
+## D202. The sub-spaces of a space a member may join show under it before they are joined (asked by Clément, 2026-10-16; updates D2b)
+
+« Il devrait voir les subspace public dans les space dans lesquels il est
+invité ». A member of a space saw only the sub-spaces they had joined or
+been invited to.
+
+- The room list reads the hierarchy of each space of the user
+  (`fetchSpaceChildren`, kept a minute) and shows, under the space, the
+  sub-spaces the user may join without an invitation and has not joined:
+  public ones (`public`) and those open to the members of the space
+  (`restricted`, what « Add subspace » makes without « Public », D17).
+  « Join · N members »: a press joins and opens it.
+- A sub-space on invitation or on request (`invite`, `knock`) stays hidden
+  until the user is in it; a channel not joined still shows in the
+  channels of the info of its space only.
+- Shown in the views « All » and « Spaces », and by a search on its name.
