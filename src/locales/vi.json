@@ -61,7 +61,8 @@
       "image": "Hình ảnh",
       "video": "Video",
       "audio": "Âm thanh",
-      "file": "Tệp"
+      "file": "Tệp",
+      "reaction": "Đã bày tỏ cảm xúc %{key} với tin nhắn của bạn"
     },
     "backToSpace": "Quay lại Twake Space",
     "settings": "Cài đặt",

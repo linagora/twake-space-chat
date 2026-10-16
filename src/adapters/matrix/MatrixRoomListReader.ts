@@ -33,6 +33,7 @@ import { readMainState } from './readMainState'
 import {
   fetchLastMessage,
   findLastMessage,
+  findLastReactionToMe,
   hasHistoryBeyond,
   readRoomAvatar,
   readRoomPreview
@@ -138,7 +139,18 @@ export class MatrixRoomListReader implements RoomList {
             lastMessage:
               room && lastEvent
                 ? readRoomPreview(lastEvent, room, userId)
-                : null
+                : null,
+            lastReaction: room
+              ? findLastReactionToMe(room, userId, lastEvent, this.#isIgnored)
+              : null,
+            // ponytail: every member of every room on each refresh; read the
+            // typing event itself if large rooms show up in the profiles
+            typingNames: room
+              ? room
+                  .getMembers()
+                  .filter(member => member.typing && member.userId !== userId)
+                  .map(member => member.name)
+              : []
           }
         })
     )

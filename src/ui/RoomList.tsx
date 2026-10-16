@@ -67,6 +67,7 @@ import { useChatApp } from './chatAppContext'
 import { createHubPath, createPath, type CreateKind } from './createPath'
 import { useDisplayPreferences } from './displayPreferences'
 import { draftKey, readDraft, useDraftsVersion } from './drafts'
+import { describeTyping } from './format'
 import { roomListQuery, syncStateQuery } from './queries'
 import { matchesRoom, roomLabel } from './rankRooms'
 import { roomBadgeKind } from './roomBadgeKind'
@@ -428,7 +429,9 @@ export function RoomList(): ReactElement {
         }}
         action={action}
         detail={
-          draftOf(entry.room.id) ?? (parent ? roomLabel(parent) : undefined)
+          describeTyping(entry.typingNames ?? [], t) ??
+          draftOf(entry.room.id) ??
+          (parent ? roomLabel(parent) : undefined)
         }
         depth={depth}
         expander={expander}

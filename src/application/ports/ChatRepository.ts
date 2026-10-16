@@ -10,7 +10,7 @@ import { type IncomingNotice } from '@/domain/notifications'
 import { type ReceiptTarget } from '@/domain/readState'
 import { type Result } from '@/domain/result'
 import { type Room } from '@/domain/room'
-import { type RoomPreview } from '@/domain/roomPreview'
+import { type RoomPreview, type RoomReaction } from '@/domain/roomPreview'
 import { type ThreadSummary } from '@/domain/thread'
 
 export type SaveReadReceiptsError = 'event_not_found' | 'request_failed'
@@ -47,6 +47,10 @@ export interface RoomListItem {
   lastActivityAt: number
   /** The last message of the main timeline the client holds, if any. */
   lastMessage: RoomPreview | null
+  /** A reaction to a message of the user, newer than `lastMessage`. */
+  lastReaction?: RoomReaction | null
+  /** The others typing in the room now. */
+  typingNames?: readonly string[]
 }
 
 /** `initial`: the first sync has not answered yet, lists are not complete. */

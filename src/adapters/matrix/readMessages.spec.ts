@@ -10,6 +10,7 @@ import { type RoomPreview } from '@/domain/roomPreview'
 
 import {
   findLastMessage,
+  findLastReactionToMe,
   readMessages,
   readPinnedIds,
   readRoomInfo,
@@ -789,5 +790,66 @@ describe('readVersionText', () => {
       readThreadMessages(room, '$lone', ME)?.map(message => message.text)
     ).toEqual(['start here'])
     expect(readThreadMessages(room, '$unknown', ME)).toBeNull()
+  })
+})
+
+describe('findLastReactionToMe', () => {
+  const reaction = (
+    eventId: string,
+    sender: string,
+    targetId: string,
+    ts: number
+  ): MatrixEvent =>
+    new MatrixEvent({
+      event_id: eventId,
+      room_id: ROOM_ID,
+      sender,
+      type: EventType.Reaction,
+      origin_server_ts: ts,
+      content: {
+        'm.relates_to': {
+          rel_type: 'm.annotation',
+          event_id: targetId,
+          key: '👍'
+        }
+      }
+    })
+
+  it('gives a reaction of someone else to a message of the user, after the last message', async () => {
+    const room = makeRoom()
+    const mine = makeEvent('$mine', ME, 'hi', undefined, 1)
+    await room.addLiveEvents([mine, reaction('$r', PIERRE, '$mine', 2)], {
+      addToState: false
+    })
+
+    expect(findLastReactionToMe(room, ME, findLastMessage(room))).toEqual({
+      key: '👍',
+      senderName: PIERRE,
+      sentAt: 2
+    })
+  })
+
+  it('gives none once a message came after it, nor for a reaction to someone else', async () => {
+    const room = makeRoom()
+    await room.addLiveEvents(
+      [
+        makeEvent('$mine', ME, 'hi', undefined, 1),
+        makeEvent('$his', PIERRE, 'yo', undefined, 2),
+        reaction('$r1', '@paul:twake.app', '$his', 3)
+      ],
+      { addToState: false }
+    )
+    expect(findLastReactionToMe(room, ME, findLastMessage(room))).toBeNull()
+
+    await room.addLiveEvents([reaction('$r2', PIERRE, '$mine', 4)], {
+      addToState: false
+    })
+    await room.addLiveEvents(
+      [makeEvent('$next', PIERRE, 'and?', undefined, 5)],
+      {
+        addToState: false
+      }
+    )
+    expect(findLastReactionToMe(room, ME, findLastMessage(room))).toBeNull()
   })
 })

@@ -4,7 +4,16 @@
 // time. Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
-import { Check, Cube, Globe, Icon, Peoples, Pin } from '@linagora/twake-icons'
+import {
+  Check,
+  Cube,
+  Globe,
+  Icon,
+  Image,
+  Peoples,
+  Pin,
+  Videos
+} from '@linagora/twake-icons'
 import { Box, ListItemButton, Typography, useTheme } from '@linagora/twake-mui'
 
 import { AssistantMark } from '@/ds/AssistantMark/AssistantMark'
@@ -47,6 +56,8 @@ export interface RoomRowProps {
   sender?: string
   /** The last message: one line under the sender, two without. */
   preview?: string
+  /** The last message is a picture or a video: its icon before the text. */
+  media?: 'image' | 'video'
   /** The last message is the user's: its ticks, when nothing is unread. */
   tick?: { isRead: boolean; label: string }
   /** The room is muted: a crossed-out speaker beside the name, named so. */
@@ -169,6 +180,20 @@ export function UnreadBadge({
       data-gives-way
       sx={{ display: 'inline-flex', flexShrink: 0, gap: 0.5 }}
     >
+      {/* « @ » before the count, in the same blue (Figma): someone named
+          the user */}
+      {hasMention ? (
+        <Box
+          component="span"
+          sx={{
+            ...pill,
+            color: 'primary.contrastText',
+            backgroundColor: 'primary.main'
+          }}
+        >
+          @
+        </Box>
+      ) : null}
       {count > 0 || !hasMention ? (
         <Box
           component="span"
@@ -185,20 +210,6 @@ export function UnreadBadge({
           {count > 99 ? '99+' : count}
         </Box>
       ) : null}
-      {/* « @ » beside the count, in the same blue (Figma): someone named
-          the user */}
-      {hasMention ? (
-        <Box
-          component="span"
-          sx={{
-            ...pill,
-            color: 'primary.contrastText',
-            backgroundColor: 'primary.main'
-          }}
-        >
-          @
-        </Box>
-      ) : null}
     </Box>
   )
 }
@@ -212,6 +223,7 @@ export function RoomRow({
   time,
   sender,
   preview,
+  media,
   tick,
   mutedLabel,
   pinnedLabel,
@@ -317,30 +329,6 @@ export function RoomRow({
         })
       }}
     >
-      {selection ? (
-        <Box
-          component="span"
-          aria-hidden
-          data-testid="room-row-check"
-          sx={{
-            flexShrink: 0,
-            width: 20,
-            height: 20,
-            borderRadius: '50%',
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            border: 2,
-            borderColor: selection.isChecked
-              ? 'primary.main'
-              : 'text.secondary',
-            color: 'primary.contrastText',
-            backgroundColor: selection.isChecked ? 'primary.main' : undefined
-          }}
-        >
-          {selection.isChecked ? <Icon icon={Check} size={14} /> : null}
-        </Box>
-      ) : null}
       <Box sx={{ position: 'relative', flexShrink: 0, display: 'flex' }}>
         {avatar ?? (
           <NameAvatar size={roomAvatarSize(depth, isDense)} name={name} />
@@ -504,6 +492,23 @@ export function RoomRow({
                       {preview ? `${sender} : ` : sender}
                     </Box>
                   ) : null}
+                  {media ? (
+                    <Box
+                      component="span"
+                      aria-hidden
+                      data-testid="room-preview-media"
+                      sx={{
+                        display: 'inline-flex',
+                        verticalAlign: 'text-bottom',
+                        mr: 0.5
+                      }}
+                    >
+                      <Icon
+                        icon={media === 'image' ? Image : Videos}
+                        size={14}
+                      />
+                    </Box>
+                  ) : null}
                   {preview ? (
                     <span data-testid="room-preview">
                       {previewQuery ? (
@@ -525,6 +530,31 @@ export function RoomRow({
           </Box>
         ) : null}
       </Box>
+      {selection ? (
+        <Box
+          component="span"
+          aria-hidden
+          data-testid="room-row-check"
+          sx={{
+            flexShrink: 0,
+            width: 20,
+            height: 20,
+            // A square at the end of the row (Figma « Unselect »)
+            borderRadius: '4px',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            border: 2,
+            borderColor: selection.isChecked
+              ? 'primary.main'
+              : 'text.secondary',
+            color: 'primary.contrastText',
+            backgroundColor: selection.isChecked ? 'primary.main' : undefined
+          }}
+        >
+          {selection.isChecked ? <Icon icon={Check} size={14} /> : null}
+        </Box>
+      ) : null}
     </ListItemButton>
   )
   // A row of a list is an item of it (RGAA 9.3), with or without its menu

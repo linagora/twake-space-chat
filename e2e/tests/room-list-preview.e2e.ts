@@ -4,7 +4,13 @@ import { expect } from 'e2e'
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, showRoomInfo, signIn } from './flows'
 
-import { bobReadsUpToLast, createRoom } from './rooms'
+import {
+  aliceSays,
+  bobReacts,
+  bobReadsUpToLast,
+  bobTypes,
+  createRoom
+} from './rooms'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
@@ -43,6 +49,38 @@ test('a row of the list shows who wrote last, what, when, and the ticks of the u
   await expect(row.getByRole('img', { name: 'Read' })).toBeVisible({
     timeout: 30_000
   })
+})
+
+test('a row says who is typing, then a reaction to a message of the user (Figma « Typing », « Reaction »)', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Lively ${stamp}`
+  const roomId = await createRoom(name, `Hello ${stamp}`)
+  const mine = await aliceSays(roomId, `My plan ${stamp}`)
+  await signIn(fixtures)
+  const row = screen.getByTestId('room-row').filter({ hasText: name })
+  await expect(row.getByTestId('room-preview')).toHaveText(`My plan ${stamp}`, {
+    timeout: 30_000
+  })
+
+  // A short notice: the line comes back once it ends
+  await bobTypes(roomId, 5_000)
+  await expect(row.getByTestId('room-row-detail')).toHaveText(
+    /bob is typing…/i,
+    {
+      timeout: 30_000
+    }
+  )
+
+  await expect(row.getByTestId('room-row-detail')).toHaveCount(0, {
+    timeout: 30_000
+  })
+
+  await bobReacts(roomId, mine, '👍')
+  await expect(row.getByTestId('room-preview')).toHaveText(
+    'Reacted 👍 to your message',
+    { timeout: 30_000 }
+  )
 })
 
 test('a muted room shows a crossed-out speaker beside its name', async fixtures => {

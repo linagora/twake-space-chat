@@ -61,7 +61,8 @@
       "image": "Image",
       "video": "Video",
       "audio": "Audio",
-      "file": "File"
+      "file": "File",
+      "reaction": "Reacted %{key} to your message"
     },
     "backToSpace": "Back to Twake Space",
     "settings": "Settings",
