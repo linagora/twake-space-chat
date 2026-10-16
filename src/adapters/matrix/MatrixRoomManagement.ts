@@ -1007,6 +1007,6 @@ export class MatrixRoomManagement implements RoomManagement {
     } catch {
       // The pages read so far
     }
-    return rooms
+    return rooms.slice(0, BROWSE_LIMIT)
   }
 }
