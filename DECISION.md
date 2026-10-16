@@ -3893,5 +3893,7 @@ question (D96) in the room of their assistant, which they rarely open.
   Claude alike, where a Claude Code hook would stop Claude alone.
 - Not Code Connect for now: it needs an Organization plan and its map of
   the file is empty. The JSON can be pushed to it later.
+- The reference is Library Twake (`6Sf5ux54xWxOjwN3j7gL78`), the library
+  twake-mui follows, not Twake [Matrix] whose components the mockups use.
 - How to fill it: `docs/twake-mui-gaps.md`, « Figma map ». The rows of
   shared components move to twake-ui with the components.

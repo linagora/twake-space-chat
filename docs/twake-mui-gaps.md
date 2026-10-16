@@ -65,11 +65,13 @@ A test fails when a folder has no entry.
 | `mapped` | `figma` gives `library`, `key` (the `componentKey` or `componentSetKey`, stable across files, unlike a node id) and `name`; `note` says where the code differs |
 | `no-figma` | No component in the libraries; `note` says why |
 
-To map one: `search_design_system` of the Figma MCP on the file Twake Matrix
-(`uLw3iWnOEGaRlJnfPz4Pv0`) returns the candidates with their library and key;
-when several match (three « Message Bubble » in Twake [Matrix]),
-`get_screenshot` of each settles it. The libraries of that file are Library
-Twake, Twake [Matrix] and Design system 1.0.
+The reference is the library **Library Twake** (file `6Sf5ux54xWxOjwN3j7gL78`,
+node `11159:41665`, Clément, 2026-10-16), the one twake-mui follows: map to
+its components, not to those of Twake [Matrix] or Design system 1.0, which
+the mockups also use. The Figma MCP needs edit access to that file; without
+it, the REST API with a personal token reads it
+(`GET /v1/files/<key>/components`, then `/v1/images/<key>?ids=…` to compare
+by eye when several match).
 
 The rows of components shared by other apps belong in twake-ui in the end,
 with the components themselves.
