@@ -1,4 +1,4 @@
-// « Browse public groups » under the search of the room list (Dxxx): the
+// « Browse public groups » under the search of the room list (D202): the
 // spaces and channels of the public directory, joined with a press.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'

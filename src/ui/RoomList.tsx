@@ -700,7 +700,7 @@ export function RoomList(): ReactElement {
             setFilter('')
           }}
         />
-        {/* The public spaces and channels not joined yet (Dxxx) */}
+        {/* The public spaces and channels not joined yet (D202) */}
         <Stack direction="row">
           <Button
             variant="text"

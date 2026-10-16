@@ -3907,7 +3907,7 @@ nor « Mention » tile: the room already writes to them. The members list
 keeps a long Matrix id within its column, ending in « … », under the
 name, beside the role (`ds/FitWidth`).
 
-## Dxxx. « Browse public groups » under the search of the room list (asked by Clément, 2026-10-16; completes D42, beside D199)
+## D202. « Browse public groups » under the search of the room list (asked by Clément, 2026-10-16; completes D42, beside D199)
 
 « Sous la barre de recherche mets un text button Parcourir les groupes
 publics ». A text button under the search of the room list opens a dialog

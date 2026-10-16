@@ -25,7 +25,7 @@ import { useI18n } from './useI18n'
 
 /**
  * The public directory of the homeserver (D42), whole: the spaces,
- * sub-spaces, channels and Broadcasts the user has not joined yet (Dxxx).
+ * sub-spaces, channels and Broadcasts the user has not joined yet (D202).
  * A press joins and opens one; one on approval sends the request.
  */
 export function PublicRoomsDialog({
