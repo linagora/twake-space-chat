@@ -39,6 +39,8 @@
     "direct": "Direkt",
     "channels": "Kanäle",
     "directs": "Direktnachrichten",
+    "groups": "Gruppen",
+    "global": "Global",
     "signOut": "Abmelden",
     "unread": "%{smart_count} ungelesene Nachricht |||| %{smart_count} ungelesene Nachrichten",
     "spaces": "Bereiche",

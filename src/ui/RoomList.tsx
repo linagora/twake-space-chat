@@ -598,7 +598,7 @@ export function RoomList(): ReactElement {
   // not sink with a quiet space
   const placeOf = (node: SpaceNode<RoomListEntry>): number =>
     Math.min(...inSpace(node).map(entry => visible.indexOf(entry)))
-  const sections: {
+  const roomSections: {
     /** None for the list of the Figma mockups: one list, no titles */
     title?: string
     rows: ReactNode[]
@@ -607,61 +607,79 @@ export function RoomList(): ReactElement {
   }[] =
     // The Figma list: the pinned rooms, then every room by its last
     // activity, each space with its rooms under it; low priority at the end
-    display.roomOrder === 'recent'
-      ? [
+    needle !== ''
+      ? // A search: Groups, then Direct messages (the messages and the
+        // directory follow, D229)
+        [
           {
+            title: t('rooms.groups'),
             rows: [
-              ...favouriteRows,
-              ...[
-                ...arranged.spaces.map(node => ({
-                  at: placeOf(node),
-                  rows: () => renderSpace(node, 0)
-                })),
-                ...[...arranged.channels, ...arranged.directs].map(entry => ({
-                  at: visible.indexOf(entry),
-                  rows: () => [renderRow(entry, 0)]
-                }))
-              ]
-                .sort((first, then) => first.at - then.at)
-                .flatMap(item => item.rows())
+              ...arranged.spaces.flatMap(node => renderSpace(node, 0)),
+              ...arranged.channels.map(entry => renderRow(entry, 0))
             ]
           },
           {
-            title: t('rooms.lowPriority'),
-            rows: lowPriority.map(entry => renderRow(entry, 0)),
-            fold: { section: 'low_priority', entries: lowPriority }
-          }
-        ]
-      : [
-          {
-            title: t('rooms.favourites'),
-            rows: favouriteRows
-          },
-          {
-            title: t('rooms.spaces'),
-            rows: arranged.spaces.flatMap(node => renderSpace(node, 0)),
-            fold: {
-              section: 'spaces',
-              entries: arranged.spaces.flatMap(inSpace)
-            }
-          },
-          {
-            title: t('rooms.channels'),
-            rows: arranged.channels.map(entry => renderRow(entry, 0))
-          },
-          {
             title: t('rooms.directs'),
-            rows: arranged.directs.map(entry => renderRow(entry, 0)),
-            fold: { section: 'directs', entries: arranged.directs }
-          },
-          {
-            title: t('rooms.lowPriority'),
-            rows: lowPriority.map(entry => renderRow(entry, 0)),
-            fold: { section: 'low_priority', entries: lowPriority }
+            rows: arranged.directs.map(entry => renderRow(entry, 0))
           }
         ]
-  sections.push({
-    title: t('rooms.contacts'),
+      : display.roomOrder === 'recent'
+        ? [
+            {
+              rows: [
+                ...favouriteRows,
+                ...[
+                  ...arranged.spaces.map(node => ({
+                    at: placeOf(node),
+                    rows: () => renderSpace(node, 0)
+                  })),
+                  ...[...arranged.channels, ...arranged.directs].map(entry => ({
+                    at: visible.indexOf(entry),
+                    rows: () => [renderRow(entry, 0)]
+                  }))
+                ]
+                  .sort((first, then) => first.at - then.at)
+                  .flatMap(item => item.rows())
+              ]
+            },
+            {
+              title: t('rooms.lowPriority'),
+              rows: lowPriority.map(entry => renderRow(entry, 0)),
+              fold: { section: 'low_priority', entries: lowPriority }
+            }
+          ]
+        : [
+            {
+              title: t('rooms.favourites'),
+              rows: favouriteRows
+            },
+            {
+              title: t('rooms.spaces'),
+              rows: arranged.spaces.flatMap(node => renderSpace(node, 0)),
+              fold: {
+                section: 'spaces',
+                entries: arranged.spaces.flatMap(inSpace)
+              }
+            },
+            {
+              title: t('rooms.channels'),
+              rows: arranged.channels.map(entry => renderRow(entry, 0))
+            },
+            {
+              title: t('rooms.directs'),
+              rows: arranged.directs.map(entry => renderRow(entry, 0)),
+              fold: { section: 'directs', entries: arranged.directs }
+            },
+            {
+              title: t('rooms.lowPriority'),
+              rows: lowPriority.map(entry => renderRow(entry, 0)),
+              fold: { section: 'low_priority', entries: lowPriority }
+            }
+          ]
+  const sections = [...roomSections]
+  // The messages come before the people of the directory (D229)
+  const contactSection = {
+    title: t('rooms.global'),
     rows: contacts.map(contact => (
       <RoomRow
         key={contact.userId}
@@ -686,7 +704,7 @@ export function RoomList(): ReactElement {
         }}
       />
     ))
-  })
+  }
   // Only in the rooms still joined; a stale answer is not shown for new letters
   const entryOf = new Map(entries.map(entry => [entry.room.id, entry]))
   const messageRows = foundMessages.flatMap(message => {
@@ -732,6 +750,7 @@ export function RoomList(): ReactElement {
     ]
   })
   sections.push({ title: t('switcher.messages'), rows: messageRows })
+  sections.push(contactSection)
   const directory =
     filter.trim() === ''
       ? []

@@ -196,6 +196,10 @@ test('the room list search finds a message and opens it with its words marked', 
   await screen.getByTestId('room-list-search').fill(word)
   const row = screen.getByTestId('message-row')
   await expect(row).toContainText(name, { timeout: 10_000 })
+  // Under its titled section, the room's own name matching nothing (D229)
+  await expect(
+    screen.getByRole('heading', { name: 'Messages', exact: true })
+  ).toBeVisible()
   await expect(row.getByTestId('highlight').first()).toHaveText(word)
   await row.click()
 
@@ -205,6 +209,24 @@ test('the room list search finds a message and opens it with its words marked', 
     timeout: 30_000
   })
   await expect(found.getByTestId('highlight')).toHaveText(word)
+})
+
+test('the search of the room list groups its results in titled sections', async fixtures => {
+  const { screen } = fixtures
+  const name = `Sectioned ${String(Date.now())}`
+  await createRoom(name, 'hello')
+  await signIn(fixtures)
+  await screen.getByTestId('room-list-search').fill(name)
+  await expect(screen.getByRole('heading', { name: 'Groups' })).toBeVisible({
+    timeout: 30_000
+  })
+  await expect(screen.getByTestId('room-list')).toContainText(name)
+  // Nothing matches as a person or as a message: no empty section
+  await expect(screen.getByRole('heading', { name: 'Global' })).toHaveCount(0)
+  await screen.getByTestId('room-list-search').fill('alice')
+  await expect(screen.getByRole('heading', { name: 'Global' })).toBeVisible({
+    timeout: 30_000
+  })
 })
 
 test('Spotchat offers to create the channel nothing matched', async fixtures => {

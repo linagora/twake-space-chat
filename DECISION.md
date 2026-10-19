@@ -4574,3 +4574,14 @@ tertiary ». The row keeps its layout and takes the colours of `NavItem`,
   full and the reduced view;
 - the chevron of a space in `text.primary`; « + » and « … » stay the
   `IconButton` of twake-mui.
+
+## Dxxx. The search of the room list is in sections: Groups, Direct messages, Messages, Global (asked by Clément, 2026-10-19; updates D147, D228)
+
+- While something is typed, the list shows only the titled sections that have
+  rows: « Groups » (spaces and channels matching by name), « Direct messages »
+  (people matching), « Messages » (the local index, D21, D228), « Global »
+  (the people of the directory, ToM `searchContacts`, D11), then the public
+  channels to join. Pins, low priority and the folding of sections do not
+  apply to a search. Nothing found keeps the « No results » text.
+- « Global » is not filtered by the direct rooms already open: a person who
+  has one is in the list twice, as in D147.
