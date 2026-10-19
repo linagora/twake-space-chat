@@ -139,9 +139,11 @@ function readQuote(event: MatrixEvent, room: Room): Message['replyTo'] {
   if (!messageId) return null
   const quoted = room.findEventById(messageId)
   if (!quoted) return { messageId, senderName: null, text: '' }
+  const senderId = quoted.getSender()
   return {
     messageId,
-    senderName: quoted.sender?.name ?? quoted.getSender() ?? null,
+    senderName:
+      quoted.sender?.name ?? (senderId ? displayNameOf(room, senderId) : null),
     text:
       quoted.isRedacted() || quoted.isDecryptionFailure()
         ? ''
@@ -288,7 +290,7 @@ export function toMessage(
   return {
     id: event.getId() ?? '',
     senderId,
-    senderName: stripBidi(event.sender?.name ?? senderId),
+    senderName: stripBidi(event.sender?.name ?? displayNameOf(room, senderId)),
     senderAvatarUrl: event.sender?.getMxcAvatarUrl() ?? null,
     isFromBot: isBotMember(room, senderId),
     // The SDK puts its own error message in the body of such an event
@@ -467,7 +469,7 @@ export function readRoomPreview(
     ...(!event.isRedacted() && !isUnreadable && isCallThreadRoot(event)
       ? { isCallThreadRoot: true }
       : {}),
-    senderName: stripBidi(event.sender?.name ?? senderId),
+    senderName: stripBidi(event.sender?.name ?? displayNameOf(room, senderId)),
     isOwn,
     sentAt: event.getTs(),
     // Receipts are read only for a message of the user
