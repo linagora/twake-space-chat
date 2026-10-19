@@ -8,6 +8,8 @@ import { useChatApp } from './chatAppContext'
 import { useCopy } from './useCopy'
 import { useI18n } from './useI18n'
 
+const LABEL = { username: 'Username', phone: 'Phone', email: 'Email' } as const
+
 /** A copy button beside a field of the card of a person (D188). */
 export function CopyAction({
   text,
@@ -22,7 +24,11 @@ export function CopyAction({
   return (
     <IconAction
       size="small"
-      label={isCopied ? t('info.copied') : t('info.copy')}
+      label={
+        isCopied
+          ? t(`info.copied${LABEL[field]}`)
+          : t(`info.copy${LABEL[field]}`)
+      }
       data-testid={`copy-${field}`}
       onClick={() => {
         app.tracking.trackUiAction({

@@ -17,7 +17,8 @@ import {
   readRoomPreview,
   readThreadMessages,
   readVersionText,
-  toForwardedContent
+  toForwardedContent,
+  toMessage
 } from './readMessages'
 import { makeEvent, makeRoom, ME, ROOM_ID } from './testing'
 
@@ -42,6 +43,23 @@ describe('readMessages', () => {
       ['$1', 'hello', false],
       ['$2', 'hi', true]
     ])
+  })
+
+  it('names the author of an event outside the timeline by its room member', () => {
+    const room = makeRoom()
+    jest
+      .spyOn(room, 'getMember')
+      .mockReturnValue({ name: 'Pierre' } as RoomMember)
+
+    // Fetched alone (a pin): no `sender`, as it is not in the timeline
+    const message = toMessage(
+      makeEvent('$1', PIERRE, 'pinned', undefined, 1),
+      room,
+      ME,
+      null
+    )
+
+    expect(message.senderName).toBe('Pierre')
   })
 
   it('keeps thread replies out of the timeline and shows the thread card', async () => {

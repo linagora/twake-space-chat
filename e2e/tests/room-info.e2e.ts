@@ -177,6 +177,10 @@ test('the info of a direct message is a Contact info page: tiles, copy buttons, 
   // The card: the Matrix id of the other person, with its copy button
   await expect(panel).toContainText('@bob:localhost', { timeout: 30_000 })
   await expect(panel.getByTestId('copy-username')).toBeVisible()
+  // One name per field
+  await expect(panel.getByTestId('copy-username')).toHaveAccessibleName(
+    'Copy username'
+  )
   await panel.getByTestId('copy-username').click()
   await expect(panel.getByTestId('leave-room')).toHaveText('Leave chat')
 

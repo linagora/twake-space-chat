@@ -27,8 +27,14 @@ describe('extractLinks', () => {
     ).toEqual(['https://twake.app/docs', 'http://a.b/c?d=1'])
   })
 
+  it('finds www. addresses, as the timeline does', () => {
+    expect(extractLinks('go to www.twake.app/docs.')).toEqual([
+      'https://www.twake.app/docs'
+    ])
+  })
+
   it('finds nothing in a text without link', () => {
-    expect(extractLinks('no link here, www.example.com is not one')).toEqual([])
+    expect(extractLinks('no link here, example.com is not one')).toEqual([])
   })
 })
 
