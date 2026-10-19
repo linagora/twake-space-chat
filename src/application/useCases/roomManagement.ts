@@ -122,6 +122,29 @@ export function makeFetchInvites({
   return () => roomManagement.fetchInvites()
 }
 
+/**
+ * An invitation to a direct room is accepted at once, so that the message
+ * shows as news and not as an invitation. Never from someone the user
+ * ignores or blocked (D186). Returns how many were joined.
+ */
+export type AcceptDirectInvites = () => Promise<number>
+
+export function makeAcceptDirectInvites({
+  roomManagement
+}: Pick<Deps, 'roomManagement'>): AcceptDirectInvites {
+  return async () => {
+    const invites = (await roomManagement.fetchInvites()).filter(
+      invite => invite.isDirect && !invite.isSpace && !invite.isIgnored
+    )
+    const results = await Promise.all(
+      invites.map(invite =>
+        roomManagement.saveInviteAnswer(invite.roomId, true)
+      )
+    )
+    return results.filter(result => result.ok).length
+  }
+}
+
 export type AnswerInvite = (
   roomId: string,
   accept: boolean,

@@ -495,7 +495,8 @@ export class MatrixRoomManagement implements RoomManagement {
             name: room.name,
             inviterName: inviterId ? displayNameOf(room, inviterId) : null,
             isSpace: room.isSpaceRoom(),
-            isDirect: own?.getContent().is_direct === true
+            isDirect: own?.getContent().is_direct === true,
+            isIgnored: inviterId ? this.#client.isUserIgnored(inviterId) : false
           }
         })
     )

@@ -4574,3 +4574,34 @@ tertiary ». The row keeps its layout and takes the colours of `NavItem`,
   full and the reduced view;
 - the chevron of a space in `text.primary`; « + » and « … » stay the
   `IconButton` of twake-mui.
+
+## Dxxx. Direct invitations are accepted, rooms are centred, the banner, the sound (asked by Clément, 2026-10-19; updates D186, D153)
+
+Clément: « On doit avoir l'auto-acceptation des DMs, donc quand on nous envoie
+un DM ça doit s'afficher comme un nouveau message »; empty states centred both
+ways; « Utilise la banner de la library twake mui »; push notifications play
+« le même son que sur le Twake Chat Flutter actuel ».
+
+- An invitation to a direct room (`is_direct` in the invite) is joined at once
+  by `acceptDirectInvites`, run by `LiveUpdates` at start and on each update.
+  Never from a person the user ignores or blocked (D186), never a space. The
+  Flutter client has no such rule: it lists the invitation. A new direct room
+  reads as unread: the receipt the SDK invents at the join of the user
+  (their last own event) is ignored (`ownReadEventId`), so the messages
+  before the join count.
+- `EmptyConversation` (empty room, empty broadcast, assistant onboarding, D153)
+  is centred horizontally and vertically over the conversation area, as
+  `EmptyState` is.
+- `ds/Banner` (Library Twake « banner », which twake-mui 12 lacks) replaces
+  `ActionBanner`: the action (icon and text button) centred, a close button at
+  the right. « Add to contacts » uses it; closing it hides it until the room
+  is opened again. Drawn from the screenshot of Clément: the Figma component
+  node was not read.
+- The sound of a new message is the one of the Flutter client
+  (`public/message.ogg`, `WoodenBeaver_stereo_message-new-instant.ogg`),
+  played by `BrowserNotifier.playSound`, once for a burst (1.5 s). Browsers
+  ignore the `sound` of the Notification API: it plays only while a tab of the
+  app is alive, never for a push shown by the worker with the tabs closed.
+  It follows the existing rules: the sound setting of the device, the
+  notification level of the room, and no sound for the room on screen. The
+  sound setting stays off by default.

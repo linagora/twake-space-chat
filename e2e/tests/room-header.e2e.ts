@@ -180,3 +180,16 @@ test('a direct room with a blocked person says so, not « Congratulations on you
     screen.getByText('You blocked this person: their messages are hidden.')
   ).toBeVisible()
 })
+
+test('the « add to contacts » banner is a full-width bar with a close button', async fixtures => {
+  const { screen, app } = fixtures
+  const { roomId } = await aliceDirectRoomWithStranger()
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+
+  const banner = screen.getByTestId('add-contact-banner')
+  await expect(banner).toBeVisible({ timeout: 30_000 })
+  await banner.getByRole('button', { name: 'Close' }).click()
+  await expect(banner).toHaveCount(0)
+})
