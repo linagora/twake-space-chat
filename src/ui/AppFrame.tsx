@@ -34,19 +34,20 @@ import { OfflineBanner } from './OfflineBanner'
 import { PersonAvatar } from './PersonAvatar'
 import { StatusDialog } from './StatusDialog'
 import { useChatApp } from './chatAppContext'
-import { roomListQuery } from './queries'
+import { ownProfileQuery, roomListQuery } from './queries'
 import { useI18n } from './useI18n'
 import { usePerson } from './usePerson'
 
 /** The name and the picture of the user, as the frame and the settings show them. */
 export function useOwnProfile(): { name: string; mxcUrl: string | null } {
-  const { userId } = useChatApp()
-  // ToM knows the name and the picture; without it, the initials of the id
-  // ponytail: no Matrix profile lookup; add one if accounts without ToM matter
+  const { app, accountKey, userId } = useChatApp()
+  // The Matrix profile is what the user edits (Dxxx); ToM, then the initials
+  // of the id, where it is not read
+  const profile = useQuery(ownProfileQuery(app, accountKey)).data
   const person = usePerson(userId)
   return {
-    name: person?.displayName ?? userId,
-    mxcUrl: person?.avatarUrl ?? null
+    name: profile?.name ?? person?.displayName ?? userId,
+    mxcUrl: profile?.avatarUrl ?? person?.avatarUrl ?? null
   }
 }
 

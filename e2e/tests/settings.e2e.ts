@@ -51,14 +51,36 @@ test('a user sees their profile first in the settings, and copies their id', asy
   // Copied, or told so where the browser refuses the clipboard
   await expect(profile).toContainText(/Copied|The browser refused the copy/)
 
-  // Chat never edits the profile (D18): the common settings do, when the
-  // well-known names their page; otherwise it says where it comes from
-  const edit = profile.getByTestId('profile-edit')
-  if ((await edit.count()) > 0) {
-    await expect(edit).toHaveAttribute('href', /^https?:\/\//)
-    await expect(profile.getByTestId('account-delete')).toBeVisible()
-  } else {
-    await expect(profile).toContainText('come from your Twake account')
+  // The server lets alice change her name and picture (Dxxx): « Edit » is
+  // the dialog of Chat, not the link to the common settings
+  await expect(profile.getByTestId('profile-edit-own')).toBeVisible()
+})
+
+test('a user changes her display name from the profile Edit and sees it (Dxxx)', async fixtures => {
+  const { screen } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await screen.getByTestId('open-settings').click()
+  const title = screen.getByTestId('profile-name')
+  await expect(title).toBeVisible()
+  const before = (await title.textContent()) ?? ''
+
+  const rename = async (name: string): Promise<void> => {
+    await screen
+      .getByTestId('profile-settings')
+      .getByTestId('profile-edit-own')
+      .click()
+    await screen.getByTestId('edit-own-profile-name').fill(name)
+    await screen.getByTestId('edit-own-profile-save').click()
+    await expect(screen.getByTestId('edit-own-profile')).toBeHidden()
+    await expect(title).toHaveText(name, { timeout: 15_000 })
+  }
+  const renamed = `Alice ${String(Date.now())}`
+  try {
+    await rename(renamed)
+  } finally {
+    // The demo data of the stack keeps her name
+    await rename(before)
   }
 })
 

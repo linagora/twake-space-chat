@@ -1029,6 +1029,7 @@
     "copyId": "Copy the Matrix id",
     "edit": "Edit in the Twake settings",
     "delete": "Delete the account",
+    "removePicture": "Remove the picture",
     "readOnly": "Your name and picture come from your Twake account.",
     "copyRefused": "The browser refused the copy: select the id to copy it."
   },

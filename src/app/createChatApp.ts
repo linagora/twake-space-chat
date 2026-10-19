@@ -19,6 +19,7 @@ import { type MeetingActions } from '@/application/ports/MeetingActions'
 import { type MessageSender } from '@/application/ports/MessageSender'
 import { type NotificationRules } from '@/application/ports/NotificationRules'
 import { type Notifier } from '@/application/ports/Notifier'
+import { type OwnProfile } from '@/application/ports/OwnProfile'
 import { type Polls } from '@/application/ports/Polls'
 import {
   type Presence,
@@ -144,6 +145,7 @@ import {
   makeTellIncomingCall,
   makeWatchNotifications
 } from '@/application/useCases/notifications'
+import { makeSaveOwnProfile } from '@/application/useCases/ownProfile'
 import {
   makeAnswerFollowRequest,
   makeFetchFollowRequests,
@@ -304,6 +306,8 @@ export function createChatApp(deps: {
   /** Absent in tests: no status, no polls (D54). */
   presence?: Presence
   polls?: Polls
+  /** Absent in tests: no edit of the user's own profile (Dxxx). */
+  ownProfile?: OwnProfile
   /** Absent without a ToM server (D63). */
   gifs?: Gifs
 }) {
@@ -343,6 +347,7 @@ export function createChatApp(deps: {
     mailComposer,
     presence,
     polls,
+    ownProfile,
     gifs,
     notifier = new InMemoryNotifier()
   } = deps
@@ -720,7 +725,15 @@ export function createChatApp(deps: {
       subscribeStatuses: presence
         ? (listener: StatusListener) => presence.subscribe(listener)
         : null,
-      setStatus: presence ? makeSetStatus({ presence, analytics }) : null
+      setStatus: presence ? makeSetStatus({ presence, analytics }) : null,
+      /** The name and picture of the user (Dxxx); null in tests. */
+      fetchOwnProfile: ownProfile ? () => ownProfile.fetchProfile() : null,
+      fetchOwnProfileEditable: ownProfile
+        ? () => ownProfile.fetchEditable()
+        : null,
+      saveOwnProfile: ownProfile
+        ? makeSaveOwnProfile({ ownProfile, analytics })
+        : null
     },
     settings: {
       /** Null without an analytics endpoint nor Sentry: nothing to consent to. */
