@@ -4746,7 +4746,7 @@ et avoir un chip en plus dans ces filtres ».
 - « Global » is not filtered by the direct rooms already open: a person who
   has one is in the list twice, as in D147.
 
-## D239. The sound is on by default and plays in the background; only auto-accepted direct rooms start unread (asked by Clément, 2026-10-19; updates D235)
+## D240. The sound is on by default and plays in the background; only auto-accepted direct rooms start unread (asked by Clément, 2026-10-19; updates D235)
 
 Clément: « Activer le son par défaut : oui »; the unread change of D235 « comme
 tu veux »; « Le son de notification doit être joué même en background ».
@@ -4770,7 +4770,7 @@ tu veux »; « Le son de notification doit être joué même en background ».
   system, which plays it because the notification is explicitly `silent: false`
   (`public/push-sw.js`, `BrowserNotifier`). The Flutter sound cannot play there.
 
-## D240. « Edit » on one's own profile changes the name and the picture in Chat (asked by Clément, 2026-10-19; updates D233, D18)
+## D239. « Edit » on one's own profile changes the name and the picture in Chat (asked by Clément, 2026-10-19; updates D233, D18)
 
 - As the Flutter client does (`settings_profile`, `UpdateProfileInteractor`):
   « Edit » on one's own profile (the right panel and Settings › Profile)
