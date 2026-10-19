@@ -1112,7 +1112,7 @@ test('a new user creates a space and a channel, invites a contact found through 
   })
 
   // A channel inside it
-  await screen.getByTestId('space-new-channel').click()
+  await screen.getByTestId('space-create-channel').click()
   await screen.getByTestId('create-name').fill(`Chan ${stamp}`)
   await screen.getByTestId('create-submit').click()
   // The channel opens on its conversation; its info, from its header
