@@ -4565,7 +4565,6 @@ tertiary ». The row keeps its layout and takes the colours of `NavItem`,
 - the chevron of a space in `text.primary`; « + » and « … » stay the
   `IconButton` of twake-mui.
 
-<<<<<<< HEAD
 ## D234. The hover of a message: reply and « … »; fixed reactions; right click under the pointer; forward to several (asked by Clément, 2026-10-19; updates D171, D183, D201, D74, D164)
 
 Clément on the dev build:
@@ -4595,7 +4594,6 @@ Clément on the dev build:
   not the current room, no GIF to a room with GIFs off). The notice names
   every target.
 
-=======
 ## D233. The right panel: generic Message icon, e-mail under More, in-panel search, file download, Edit on a person (asked by Clément, 2026-10-19; updates D188, D162)
 
 - The Message tile (info and profile) draws a generic speech bubble
@@ -4613,8 +4611,6 @@ Clément on the dev build:
   profile has no write path in Chat (D18, no Matrix profile edit): « Edit » opens the
   common settings of Twake, when the well-known names them. A person outside the
   address book has no « Edit ».
-=======
->>>>>>> origin/main
 ## D231. The menus of a room hold less, and open on a right click (asked by Clément, 2026-10-19; updates D186, D188)
 
 - Clément: « afficher que report, room info, leave room ; no media, no go to
@@ -4653,4 +4649,3 @@ space » header), no constant scroll bar on the filter chips or the messages.
   card of the space (D170).
 - The filter chips are one line scrolled by dragging (no scroll bar); the
   message list shows its scroll bar under the pointer only.
->>>>>>> origin/main
