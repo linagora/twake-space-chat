@@ -297,6 +297,7 @@
     "searchResults": "%{count} risultato/i",
     "searchIncomplete": "È stata cercata solo la cronologia recente.",
     "searchNone": "Nessun messaggio corrisponde.",
+    "searchBack": "Torna alle informazioni della stanza",
     "show": "Mostra le informazioni della stanza",
     "hide": "Nascondi le informazioni della stanza",
     "searchAuthor": "Autore",

@@ -19,7 +19,7 @@ export interface RoomListEntry {
   notificationLevel: NotificationLevel
   /** Favourite or low priority; absent in a list kept by an older version. */
   tag?: RoomTag | null
-  /** The folders of the user holding the room (D233). */
+  /** The folders of the user holding the room (D235). */
   folders?: readonly string[]
 }
 /**

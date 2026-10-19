@@ -219,6 +219,7 @@ test('a user forwards a message to another conversation', async fixtures => {
   await screen.getByTestId('message-forward').click()
   await screen.getByTestId('forward-filter').fill(to)
   await screen.getByTestId('forward-room').filter({ hasText: to }).click()
+  await screen.getByTestId('forward-send').click()
 
   const notice = screen.getByTestId('message-notice')
   await expect(notice).toContainText(`Forwarded to ${to}`)
@@ -226,6 +227,93 @@ test('a user forwards a message to another conversation', async fixtures => {
     .poll(() => bobReads(toRoomId))
     .toContain(`worth sharing ${stamp}`)
   await expect(notice).toHaveCount(0, { timeout: 10_000 })
+})
+
+test('a user forwards a message to several conversations at once (D234)', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const from = `FromMany ${stamp}`
+  const one = `ToOne ${stamp}`
+  const two = `ToTwo ${stamp}`
+  await createRoom(from, `for many ${stamp}`)
+  const oneId = await createRoom(one, 'waiting')
+  const twoId = await createRoom(two, 'waiting')
+  await signIn(fixtures)
+  await openRoom(fixtures, from)
+  const message = screen.getByTestId('message').filter({
+    hasText: `for many ${stamp}`
+  })
+  await message.getByTestId('message-hover').hover()
+  await message.getByTestId('message-more').click()
+  await screen.getByTestId('message-forward').click()
+  await screen.getByTestId('forward-filter').fill(`${stamp}`)
+  const rows = screen.getByTestId('forward-room')
+  await expect(screen.getByTestId('forward-send')).toBeDisabled()
+  await rows.filter({ hasText: one }).click()
+  await rows.filter({ hasText: two }).click()
+  await expect(rows.filter({ hasText: one })).toHaveAttribute(
+    'aria-checked',
+    'true'
+  )
+  await screen.getByTestId('forward-send').click()
+  await expect.poll(() => bobReads(oneId)).toContain(`for many ${stamp}`)
+  await expect.poll(() => bobReads(twoId)).toContain(`for many ${stamp}`)
+})
+
+test('the hover of a message offers reply then the menu; a right click and the fixed reactions (D234)', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Hover ${String(Date.now())}`
+  await createRoom(name, 'hover me')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const message = screen.getByTestId('message').filter({ hasText: 'hover me' })
+  const hover = message.getByTestId('message-hover')
+  await hover.hover()
+  // Reply first, then « … »: no forward, no assistant button
+  const buttons = message.getByTestId('message-toolbar').getByRole('button')
+  await expect(buttons).toHaveCount(2)
+  await expect(buttons.first()).toHaveAttribute(
+    'data-testid',
+    'message-reply-quick'
+  )
+  await expect(buttons.last()).toHaveAttribute('data-testid', 'message-more')
+  await expect(message.getByTestId('message-forward-quick')).toHaveCount(0)
+  // The pointer changes no background
+  expect(
+    await browser.evaluate(
+      () =>
+        getComputedStyle(
+          document.querySelector('[data-testid="message-hover"]:hover') ??
+            document.body
+        ).backgroundColor
+    )
+  ).toBe('rgba(0, 0, 0, 0)')
+
+  // A right click opens the same menu, with the fixed reactions
+  // (the runner has no right click: the event it would send, at 300, 300)
+  await browser.evaluate(() => {
+    document.querySelector('[data-testid="message-hover"]')?.dispatchEvent(
+      new MouseEvent('contextmenu', {
+        bubbles: true,
+        cancelable: true,
+        clientX: 300,
+        clientY: 300
+      })
+    )
+  })
+  await expect(screen.getByTestId('message-forward')).toBeVisible()
+  const quick = screen.getByTestId('message-menu-quick')
+  await expect(quick.getByRole('button')).toHaveCount(7)
+  await expect(quick.getByRole('button').first()).toHaveAccessibleName(/❤️/)
+  // Under the pointer
+  expect(
+    await browser.evaluate(() => {
+      const box = document
+        .querySelector('[data-testid="message-menu-quick"]')
+        ?.getBoundingClientRect()
+      return box ? Math.round(box.left) : -1
+    })
+  ).toBeGreaterThanOrEqual(290)
 })
 
 test('a user reports a message of someone else', async fixtures => {

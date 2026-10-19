@@ -1,4 +1,4 @@
-// A folder of the room list (D233): a name, two chats ticked, then its chip
+// A folder of the room list (D235): a name, two chats ticked, then its chip
 // shows those two rooms alone; delete takes the chip away.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
@@ -11,7 +11,7 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a folder of two rooms has its chip, which filters the list (D233)', async fixtures => {
+test('a folder of two rooms has its chip, which filters the list (D235)', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
   const [first, second, other] = ['A', 'B', 'C'].map(

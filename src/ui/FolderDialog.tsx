@@ -22,7 +22,7 @@ import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
 
 /**
- * « New folder » and « Rename » (D233): a name, then, for a new folder, the
+ * « New folder » and « Rename » (D235): a name, then, for a new folder, the
  * chats to put in it. A folder is a `u.<name>` tag on its rooms, so it
  * exists as long as one room is in it.
  */

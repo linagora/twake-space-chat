@@ -195,13 +195,13 @@ and `/_twake/identity/v1`) uses the standard flow: an OpenID token
 
 **Endpoints** (ToM, under `/_twake/v1` unless noted):
 
-| Use | Endpoint |
-|---|---|
-| Contacts | `/_twake/identity/v1/lookup/match`, `/lookup`, `/hash_details` (merged list: user registry + synced address book) |
-| Address book | `/_twake/addressbook` (GET, POST) |
-| Invitations | `/invite`, `/invite/generate`, `/invite/{id}/status` |
-| User info | `/user_info/{userId}` and its visibility |
-| Recovery words | `/_twake/recoveryWords` (GET, POST, DELETE) |
+| Use            | Endpoint                                                                                                          |
+| -------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Contacts       | `/_twake/identity/v1/lookup/match`, `/lookup`, `/hash_details` (merged list: user registry + synced address book) |
+| Address book   | `/_twake/addressbook` (GET, POST)                                                                                 |
+| Invitations    | `/invite`, `/invite/generate`, `/invite/{id}/status`                                                              |
+| User info      | `/user_info/{userId}` and its visibility                                                                          |
+| Recovery words | `/_twake/recoveryWords` (GET, POST, DELETE)                                                                       |
 
 **Matrix must work without ToM.** The Flutter client sets ToM up only when
 `t.server` is present and never lets a ToM failure block Matrix. Same here:
@@ -349,7 +349,7 @@ whoever controls ToM can read the encrypted history of the account.
 - The same endpoint and shape as the Flutter client, so both share one key.
 - Two devices of a new account may start at once (two tabs). ToM keeps one key
   per account and refuses a second (409), so it is the point of
-  serialisation: the key is reserved there *before* the secret storage is
+  serialisation: the key is reserved there _before_ the secret storage is
   created, and the device ToM refuses takes the key of the other instead of
   building (it would replace the default key of the account, and the first
   key would open nothing any more). A setup that fails after the reservation
@@ -499,7 +499,6 @@ running and open signed in, without the SSO (`SharedSessionControl.current`).
   in the frame only (`waitMs`): Space replaces the frame when the user opens
   another space.
 - A soft logout sends every tab back through the SSO at once.
-
 
 ## D20. Proving identity again goes through the SSO fallback page (decided, 2026-10-05)
 
@@ -698,7 +697,7 @@ Decided with Clément (2026-10-06):
 - **No BotFather: ToM provisions.** `POST /_twake/v1/bots/me`, with the
   Matrix token of the user, creates the account of the bot if needed, gives
   it a profile on the shared Hermes, and answers `{ userId, deviceId,
-  masterKey }`; idempotent. The « My assistant » action of Chat calls it and
+masterKey }`; idempotent. The « My assistant » action of Chat calls it and
   opens the encrypted direct room with the bot (since D98, Chat reads the bot
   with `GET` and calls the `POST` when the user activates their assistant).
   Without the endpoint the
@@ -778,7 +777,6 @@ and the « calls started from the header buttons of Twake Space » of D8.
   the departure from D8.
 - The restyle of the room list, the header, the bubbles and the composer
   (colours of `src/app/theme.ts`, AA in both schemes, D23) applies as well.
-
 
 ## D30. Calls: Chat's UI on Meet's backend, ToM as the MatrixRTC token service (decided by Clément, 2026-10-06; completes D25)
 
@@ -926,7 +924,6 @@ animations »): a chat is used all day, so what is seen all day stays instant.
   held are hidden by the client and come back when they are no longer
   ignored.
 
-
 ## D35. Formatting in the composer, as in Slack (decided, 2026-10-06)
 
 The composer has a formatting toolbar over the text, as Slack: bold,
@@ -987,7 +984,6 @@ fold, as a space does (D34, 200 ms). Favourites and Channels do not.
   Folded invitations show their title only: the section is there only
   while an invitation waits.
 - Each fold sends `room_section_folded`.
-
 
 ## D38. The theme of the common settings wins (decided, 2026-10-06)
 
@@ -1179,7 +1175,7 @@ button or call banner ».
 - The message goes to the origin that greeted the frame (D43), the one page
   that may frame `/embed/` (the e2e serves its stand-in there).
 - Twake Space gives the frame of Chat alone `camera; microphone;
-  display-capture` (each app asks for its own permissions); no `autoplay`:
+display-capture` (each app asks for its own permissions); no `autoplay`:
   the user joins with a click in the frame.
 
 ## D53. The Scribe of Twake Assistant in the composer (decided, 2026-10-07)
@@ -1200,7 +1196,7 @@ by Clément, this exit motion is an exception to D34.
   2026-10-07; it replaced the Assistant intent in a dialog, which needed a
   second click): the prompt of linagora/ai-prompts (system instructions and
   task, copied in `src/domain/scribe.ts`) goes to `POST
-  /ai/v1/chat/completions` of the stack of the workplace that serves the
+/ai/v1/chat/completions` of the stack of the workplace that serves the
   intents of Drive (D36, `TWAKE_DRIVE_URL`, token through
   `@linagora/twake-sdk`), and its answer replaces the whole message. The
   chip turns while the AI works; a failure is said under the timeline.
@@ -1276,7 +1272,7 @@ client has the first two; Element reads all three.
   through the presence API (`PUT/GET /presence/{userId}/status`,
   `status_msg`), with no end date. Sliding sync carries no presence: the
   app reads the status where a person is shown (`GET
-  /presence/{userId}/status`), then reads the people shown again every 15 s
+/presence/{userId}/status`), then reads the people shown again every 15 s
   while someone is listening, **paused while the tab is hidden**, and says
   the user online every 30 s (`MatrixPresence`). A change shows within 15 s,
   not at once (D80). It shows in the profile panel and in the header of a direct
@@ -1320,7 +1316,6 @@ client has the first two; Element reads all three.
   activity view. Analytics:
   `thread_resolved_changed`.
 
-
 ## D57. Inbox in the activity view (decided, 2026-10-07)
 
 - **Inbox** (ORG-10): the first section of the activity view lists every room
@@ -1330,7 +1325,6 @@ client has the first two; Element reads all three.
   timeline and unread threads); the room leaves the inbox. Clicking the row
   opens the room. No « mark all read », no folding yet.
 - Analytics: `inbox_room_opened`; the marking is `room_marked_read`.
-
 
 ## D58. Reactions in the activity view (decided, 2026-10-07)
 
@@ -1342,7 +1336,6 @@ client has the first two; Element reads all three.
   server, so a reaction on a message out of the loaded history is not shown.
 - Newest first, 50 at most. A reaction taken back is dropped.
 - Analytics: `activity_reaction_opened`.
-
 
 ## D59. Saved messages (decided, 2026-10-07)
 
@@ -1361,7 +1354,6 @@ client has the first two; Element reads all three.
   learns which messages the user saved, not what they say.
 - Analytics: `message_saved`, `message_save_failed`, `saved_message_opened`.
 
-
 ## D60. Follow and mute a thread (decided, 2026-10-07)
 
 - **Follow** (THR-03): taking part in a thread (replying, or having started
@@ -1378,12 +1370,11 @@ client has the first two; Element reads all three.
 - **Mute**: a muted thread is still followed but counts nothing (no unread,
   no mention) and, so that the server and the other devices stay silent too,
   `saveThreadPref` writes an override push rule `app.twake.chat.thread.<root
-  id>` with no action, matching the room and the thread relation of the root
+id>` with no action, matching the room and the thread relation of the root
   (`event_property_is` on `content.m\.relates_to.rel_type` and `.event_id`).
   Any other choice removes the rule. A mention in a muted thread is silenced
   too; mute the thread only when that is meant.
 - Analytics: `thread_follow_changed` (with the choice), `thread_follow_failed`.
-
 
 ## D61. Voice room (decided, 2026-10-07)
 
@@ -1700,7 +1691,6 @@ room that is encrypted never offers the Scribe (composer chip, and the
 translation of phase 11). `Room.isEncrypted` comes from `m.room.encryption`
 in the sliding sync state. Other encrypted rooms keep it.
 
-
 ## D74. The assistant suggests from what it may read, never from an encrypted room (decided by Clément, 2026-10-08; completes D27 and D73)
 
 The assistant of each user (D27) offers actions from the conversations,
@@ -1769,7 +1759,6 @@ menu (direct message, group chat, feed, space, voice room), each entry
 `/new/<kind>` (`?parent=` a space, `?name=` from Spotchat; `/embed/new/`
 inside Twake Space). A feed is a broadcast room, a group chat a discussion.
 
-
 ## D76. An archive of the rooms the user left, in the account data (decided by Clément, 2026-10-08; completes D17 and D32)
 
 Asked by Clément, for parity with the Flutter client (« Archive »): rejoin a
@@ -1778,7 +1767,7 @@ room one left, or forget it.
 - Sliding sync does not list the left rooms (D17: they leave the room list),
   and the homeserver has no call for them. The app keeps the list itself:
   account data `app.twake.chat.archived_rooms`, `{ rooms: [{ roomId, name,
-  isDirect, leftAt }] }`, newest first, 200 at most. It follows the user to
+isDirect, leftAt }] }`, newest first, 200 at most. It follows the user to
   their other devices and clients, and holds no content of the rooms.
 - A room is added when the user leaves through the app (`saveLeave`, so the
   bulk leave of the room list too) and when the sync reports the own
@@ -1788,7 +1777,6 @@ room one left, or forget it.
   room by its id; a refusal says a new invitation is needed. Forget calls
   `POST /rooms/{id}/forget` and drops the room from the list. The events
   are `room_joined` (Rejoin) and `room_forgotten`.
-
 
 ## D77. A moderator deletes the messages of others (decided by Clément, 2026-10-08; completes D59)
 
@@ -1801,7 +1789,6 @@ message of someone else when the power levels of the room allow `redact`
   and takes an optional reason (the `reason` of the redaction).
 - The Delete of the message multi-select includes them; one reason for all.
 - `message_deleted` has `own`: false for these.
-
 
 ## D78. The user chooses who sees their e-mail and phone (decided by Clément, 2026-10-08; completes D41)
 
@@ -1844,7 +1831,6 @@ ToM provisions on the e2e stack use `kimi-k3` on
 `OPENROUTER_BASE_URL` and `E2E_AGENT_MODEL`. ToM writes `base_url` and the
 key in the profile of each bot (`bots.model.base_url`). Production does not
 use them: its assistants run on Twake Harness.
-
 
 ## D82. An empty broadcast channel invites its followers (decided by Clément, 2026-10-08)
 
@@ -1973,7 +1959,7 @@ index. No load test (Clément).
 
 - **What it is**: a room whose `m.room.create` has the type
   `app.twake.chat.page` (`Room.isPage`), as a voice room (D61). In the code a
-  *page*, in the screens a Broadcast. Never in a space. A feed (D75) stays a
+  _page_, in the screens a Broadcast. Never in a space. A feed (D75) stays a
   channel of the discussions.
 - **Rail**: « Broadcasts » between Discussions and Settings (`/broadcasts`):
   the ones the user follows, then « Discover », the Broadcasts of the public
@@ -2110,6 +2096,7 @@ card over the app; both answer through `sendMessage`).
   retry that sends the same message again, and « Oui » / « Non » wait for
   it, so as not to answer twice. A typed answer that fails keeps its own
   retry, in the timeline only.
+
 ## D97. The Link button asks for the text and the address (decided by Clément, 2026-10-08; issue #166)
 
 Writing `[text](url)` by hand was too hard (Sentry feedback TWAKE-CHAT-9).
@@ -2466,7 +2453,6 @@ creator invites it, whatever the client.
   leave invitations nobody answers: the harness hears only what arrives once
   the listener is in its namespace.
 
-
 ## D114. Twake Space shows the notification of a call for Chat (decided by Clément, 2026-10-08; completes D110)
 
 - The browser refuses notifications to a frame of another origin, even when
@@ -2725,7 +2711,7 @@ assistant comes in only once they accepted, and never if they refuse.
 - The other member sees, in the conversation, who asks, what the assistant
   would read and for whom, with « Accept » and « Refuse ». Their answer is
   `app.twake.chat.assistant_consent`, keyed by them, `{answers: {<assistant
-  id>: {accepted, ts}}, assistant_id, accepted, ts}`: one answer per
+id>: {accepted, ts}}, assistant_id, accepted, ts}`: one answer per
   assistant, so that a yes to one assistant never withdraws another, with the
   answer just given also written flat for a reader that has not learned the
   map (an older harness image, which reads `{assistant_id, accepted, ts}`).
@@ -3090,7 +3076,7 @@ member must be able to bring theirs.
 
 - `app.twake.chat.assistant_consent`, still keyed by the member who answers,
   holds one answer per assistant: `{"answers": {"<assistant>": {"accepted":
-  true|false, "ts": …}}}`. Chat keeps the others when it writes one.
+true|false, "ts": …}}}`. Chat keeps the others when it writes one.
 - The answer just given has no `ts`: its event dates it, by the clock of
   the server, never by that of the device. An answer kept from an earlier
   event keeps that date in `ts`. An entry is never read later than its
@@ -3374,6 +3360,7 @@ carries the state event `app.twake.chat.public_page` (state_key `""`) with
   owners only.
 - Open Broadcasts made before this keep a history `world_readable` but have
   no page until their owner turns the switch on.
+
 ## D174. Reactions, the emoji picker, the composer and the image viewer after the QA run (issues #357, #369, #370, #375, #376, #378, 2026-10-13)
 
 Found by the automated QA (label `ai-driven-qa`), each checked in the code.
@@ -3395,6 +3382,7 @@ Found by the automated QA (label `ai-driven-qa`), each checked in the code.
   and does not count a deleted message.
 - **The image viewer reads oldest first** (#378): « 1 of 5 » is the oldest
   and → goes to the next newer one, from an album as from the Media tab.
+
 ## D175. The room list and the drawing of a message after the QA run (issues #356, #359, #360, #361, #363, #364, #366, #367, #374, 2026-10-13)
 
 Found by the automated QA (label `ai-driven-qa`), each checked in the code.
@@ -3422,6 +3410,7 @@ Kept as decided, not bugs: no « You: » in the row of a direct room (#372,
 D31), the `dd/mm/yy` of an empty broadcast (#371, D82), no link for an
 address without `http(s)://` or `www.` (#354: « file.txt » or « e.g » would
 become links).
+
 ## D176. Bans, the archive, calls and roles after the QA run (issues #352, #353, #358, #362, #368, #377, 2026-10-13)
 
 Found by the automated QA (label `ai-driven-qa`), each checked in the code.
@@ -3905,6 +3894,7 @@ drops what it points to in the room left (`?thread=`, `?user=`,
 (`EmbedCall`) is left to the pages that show no room. The toggle of the
 call thread keeps to the start of its row there: the side pane button
 floats at its end (D135).
+
 ## D196. A map from the components of src/ds/ to those of Figma (asked by Clément, 2026-10-15)
 
 - The components of the app must move onto the design system, and many in
@@ -4575,7 +4565,7 @@ tertiary ». The row keeps its layout and takes the colours of `NavItem`,
 - the chevron of a space in `text.primary`; « + » and « … » stay the
   `IconButton` of twake-mui.
 
-## D233. « New folder » in place of « New space » in the room list, one chip per folder (asked by Clément, 2026-10-19; updates D187)
+## D235. « New folder » in place of « New space » in the room list, one chip per folder (asked by Clément, 2026-10-19; updates D187)
 
 Clément: « le bouton New space ne doit pas être New space mais NEW FOLDER avec
 nom du folder et ensuite sélection de chats ou groupes etc pour les regrouper,
@@ -4595,6 +4585,55 @@ et avoir un chip en plus dans ces filtres ».
   at creation, and deleting one removes the tag from its rooms (the rooms
   stay). Rename adds the new tag and removes the old one on each room.
 - Spaces are not put in a folder (a space is a card, D170).
+
+
+## D234. The hover of a message: reply and « … »; fixed reactions; right click under the pointer; forward to several (asked by Clément, 2026-10-19; updates D171, D183, D201, D74, D164)
+
+Clément on the dev build:
+
+- **Hover toolbar**: Reply first, then « … ». Forward leaves the hover (it
+  stays in the menu). The blue assistant button leaves the hover too: « Ask
+  my assistant », « Email », « Task » and « Meeting » (D201) are items of the
+  « … » menu, in the section of Forward / Copy / Report. **To discuss with
+  Clément**: where the assistant action belongs. It is still never offered
+  inside Twake Space (D164) nor in the room of the assistant.
+- **Reactions of the menu**: the fixed row ❤️ 👍 👎 😂 😮 😢, never the recent
+  ones, then the chevron that opens the whole emoji picker. The picker keeps
+  its « recent » tab.
+- **Hover**: no change of background under the pointer; the zone that shows
+  the toolbar is the same (the bubble, its avatar and reactions).
+- **Right click**: opens the menu of the « … » at the pointer
+  (`anchorReference="anchorPosition"`), everywhere on the message, links
+  included (a link has « Copy link » in the menu). Only a selected text keeps
+  the menu of the browser, so that it can be copied. The keyboard path stays
+  the « … » button.
+- **Low priority** is not an item of the message menu; nothing to remove
+  there (the room row menu is the object of another change).
+- **Forward**: the dialog lists the conversations as rows of people (avatar,
+  name) with a checkbox; several can be ticked, « Forward » sends the
+  message(s) to each, one conversation after the other. The targets are the
+  same as before (no space, no replaced room, no direct room whose peer left,
+  not the current room, no GIF to a room with GIFs off). The notice names
+  every target.
+
+
+## D233. The right panel: generic Message icon, e-mail under More, in-panel search, file download, Edit on a person (asked by Clément, 2026-10-19; updates D188, D162)
+
+- The Message tile (info and profile) draws a generic speech bubble
+  (`ds/icons` `ChatBubble`), not the logo of the Chat app.
+- « Send an e-mail » is no tile any more: it is an entry of the « More » menu
+  of the info of a direct room and of the profile of a person.
+- The Search tile turns the panel into the search of the room: arrow back,
+  round field with the focus, results, « No message matches » when none. The
+  advanced search (author, date, files) is hidden for now (`SHOWS_ADVANCED`
+  in `RoomSearch`), its code stays.
+- Each row of the Files tab has a download icon button with its date above.
+- « Edit » on a person: another person of the address book of the user is
+  renamed there (ToM `PUT /_twake/addressbook/:id`, `display_name` only: ToM
+  stores no e-mail or phone on a contact, they are the person's own). One's own
+  profile has no write path in Chat (D18, no Matrix profile edit): « Edit » opens the
+  common settings of Twake, when the well-known names them. A person outside the
+  address book has no « Edit ».
 
 ## D231. The menus of a room hold less, and open on a right click (asked by Clément, 2026-10-19; updates D186, D188)
 

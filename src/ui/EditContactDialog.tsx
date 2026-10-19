@@ -1,0 +1,103 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { useId, useState, type ReactElement } from 'react'
+
+import {
+  Alert,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  TextField
+} from '@linagora/twake-mui'
+
+import { useChatApp } from './chatAppContext'
+import { describeError } from './describeError'
+import { addressBookQuery } from './queries'
+import { useI18n } from './useI18n'
+
+/**
+ * Renames a person of the address book of the user (ToM keeps no more than
+ * that name: the e-mail and phone are the person's own).
+ */
+export function EditContactDialog({
+  userId,
+  contactId,
+  name,
+  onClose
+}: {
+  userId: string
+  contactId: string
+  name: string
+  onClose: () => void
+}): ReactElement {
+  const { t } = useI18n()
+  const { app, accountKey } = useChatApp()
+  const queryClient = useQueryClient()
+  const titleId = useId()
+  const [value, setValue] = useState(name)
+  const [isSaving, setIsSaving] = useState(false)
+  const [problem, setProblem] = useState<string | null>(null)
+
+  const save = async (): Promise<void> => {
+    setIsSaving(true)
+    const result = await app.contacts.updateContact?.(
+      contactId,
+      { userId, displayName: value.trim() },
+      'pointer'
+    )
+    setIsSaving(false)
+    if (result?.ok === false) {
+      setProblem(
+        t('settings.failed', { reason: describeError(t, result.error) })
+      )
+      return
+    }
+    void queryClient.invalidateQueries({
+      queryKey: addressBookQuery(app, accountKey).queryKey
+    })
+    onClose()
+  }
+
+  return (
+    <Dialog
+      open
+      size="small"
+      aria-labelledby={titleId}
+      data-testid="edit-contact"
+      onClose={onClose}
+    >
+      <DialogTitle id={titleId}>{t('info.edit')}</DialogTitle>
+      <DialogContent>
+        <TextField
+          fullWidth
+          margin="normal"
+          label={t('create.name')}
+          value={value}
+          slotProps={{ htmlInput: { 'data-testid': 'edit-contact-name' } }}
+          onChange={event => {
+            setValue(event.target.value)
+          }}
+        />
+        {problem ? (
+          <Alert severity="error" role="alert">
+            {problem}
+          </Alert>
+        ) : null}
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose}>{t('common.cancel')}</Button>
+        <Button
+          variant="contained"
+          data-testid="edit-contact-save"
+          disabled={isSaving || value.trim() === ''}
+          onClick={() => {
+            void save()
+          }}
+        >
+          {t('info.save')}
+        </Button>
+      </DialogActions>
+    </Dialog>
+  )
+}
