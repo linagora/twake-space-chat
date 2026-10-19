@@ -40,6 +40,8 @@
     "direct": "Trực tiếp",
     "channels": "Kênh",
     "directs": "Tin nhắn trực tiếp",
+    "groups": "Nhóm",
+    "global": "Toàn cầu",
     "signOut": "Đăng xuất",
     "unread": "%{smart_count} tin nhắn chưa đọc",
     "spaces": "Không gian",

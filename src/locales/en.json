@@ -40,6 +40,8 @@
     "direct": "Direct",
     "channels": "Channels",
     "directs": "Direct messages",
+    "groups": "Groups",
+    "global": "Global",
     "signOut": "Sign out",
     "unread": "%{smart_count} unread message |||| %{smart_count} unread messages",
     "spaces": "Spaces",

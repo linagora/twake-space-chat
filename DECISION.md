@@ -4565,6 +4565,16 @@ tertiary ». The row keeps its layout and takes the colours of `NavItem`,
 - the chevron of a space in `text.primary`; « + » and « … » stay the
   `IconButton` of twake-mui.
 
+## D238. The search of the room list is in sections: Groups, Direct messages, Messages, Global (asked by Clément, 2026-10-19; updates D147, D228)
+
+- While something is typed, the list shows only the titled sections that have
+  rows: « Groups » (spaces and channels matching by name), « Direct messages »
+  (people matching), « Messages » (the local index, D21, D228), « Global »
+  (the people of the directory, ToM `searchContacts`, D11), then the public
+  channels to join. Pins, low priority and the folding of sections do not
+  apply to a search. Nothing found keeps the « No results » text.
+- « Global » is not filtered by the direct rooms already open: a person who
+  has one is in the list twice, as in D147.
 ## D236. « Edit » is a view of the right panel, with the roles in « Permissions » (asked by Clément, 2026-10-19; updates D104, D109, D139, D146, D178, D192)
 
 Clément: « Le clic du edit ne doit pas afficher une dialog mais changer le right
