@@ -25,6 +25,16 @@ test('a folder of two rooms has its chip, which filters the list (D237)', async 
     screen.getByTestId('room-row').filter({ hasText: name })
   await expect(rowOf(other)).toBeVisible({ timeout: 30_000 })
 
+  // The icons of the header keep the size of those of the list (20 px)
+  const widths = await fixtures.browser.evaluate(() =>
+    ['new-folder', 'create-room'].map(
+      id =>
+        document
+          .querySelector(`[data-testid="${id}"] svg`)
+          ?.getBoundingClientRect().width
+    )
+  )
+  expect(widths).toEqual([20, 20])
   await screen.getByTestId('new-folder').click()
   await screen.getByTestId('folder-name').fill(`Team ${stamp}`)
   await screen.getByTestId('folder-next').click()

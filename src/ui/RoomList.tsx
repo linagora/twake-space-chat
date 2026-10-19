@@ -854,7 +854,7 @@ export function RoomList(): ReactElement {
               openAssistant.mutate()
             }}
           >
-            <Icon icon={Ai} size={32} />
+            <Icon icon={Ai} size={20} />
           </IconAction>
         ) : null}
         {myBotAnswer === 'not_activated' &&
@@ -868,7 +868,7 @@ export function RoomList(): ReactElement {
               activateAssistant.mutate()
             }}
           >
-            <Icon icon={Ai} size={32} />
+            <Icon icon={Ai} size={20} />
           </IconAction>
         ) : null}
         {myBotAnswer === 'recovery_needed' &&
@@ -886,10 +886,10 @@ export function RoomList(): ReactElement {
               recoverAssistant.mutate()
             }}
           >
-            <Icon icon={Ai} size={32} />
+            <Icon icon={Ai} size={20} />
           </IconAction>
         ) : null}
-        {/* Blue, 24 px, as the « List table » of Library Twake */}
+        {/* Blue, 20 px, the size of the icons of the list (Clément, 2026-10-19) */}
         <IconAction
           size="small"
           color="primary"
@@ -899,7 +899,7 @@ export function RoomList(): ReactElement {
             setFolderDialog({})
           }}
         >
-          <Icon icon={FolderAdd} size={24} />
+          <Icon icon={FolderAdd} size={20} />
         </IconAction>
         <IconAction
           size="small"
@@ -910,7 +910,7 @@ export function RoomList(): ReactElement {
             void navigate(createHubPath(pathname))
           }}
         >
-          <Icon icon={Pen} size={24} />
+          <Icon icon={Pen} size={20} />
         </IconAction>
       </Stack>
       {/* ToM takes about 20 s to make a new assistant */}

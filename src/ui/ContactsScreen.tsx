@@ -126,7 +126,7 @@ export function ContactsScreen(): ReactElement {
                   searchRef.current?.focus()
                 }}
               >
-                <Icon icon={PersonAdd} size={24} />
+                <Icon icon={PersonAdd} size={20} />
               </IconAction>
             }
           />

@@ -4819,3 +4819,12 @@ Four e2e failures after the batch of 2026-10-19.
 - **E2E**: the helpers that write `m.direct` of alice or bob read, then write,
   from several spec files at once, and lost rooms (a DM shown as a group, a
   left DM with a composer). They take a lock shared by the files.
+
+## D243. Header icons at the size of the list, a generic e-mail icon (asked by Clément, 2026-10-19; updates D237)
+
+- The assistant, New folder and Create icons of the « Discussions » header (and
+  « Add contact » of Contacts) were 24 to 32 px, bigger than the icons of the
+  list. They are 20 px, as before D237.
+- « Send an e-mail » and the e-mail of a contact showed `Mail`, the coloured
+  app icon of Twake Mail. They show `Email`, the plain envelope of
+  twake-icons, as the other actions of the panel.
