@@ -1,14 +1,10 @@
 import { type Attachment } from './attachment'
 import { type Message } from './message'
+import { findWebLinks, toHref } from './webLinks'
 
-const LINK_PATTERN = /https?:\/\/[^\s<>"')\]]+/gi
-const TRAILING_PUNCTUATION = /[.,;:!?]+$/
-
-/** The web links of a text, without the punctuation that ends a sentence. */
+/** The web links of a text, as the timeline draws them. */
 export function extractLinks(text: string): string[] {
-  return (text.match(LINK_PATTERN) ?? []).map(link =>
-    link.replace(TRAILING_PUNCTUATION, '')
-  )
+  return findWebLinks(text).map(({ url }) => toHref(url))
 }
 
 export interface SharedItem {
