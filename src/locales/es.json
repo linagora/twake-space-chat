@@ -980,7 +980,20 @@
       "accepted": "Aceptada",
       "expired": "Caducada"
     },
-    "add": "Añadir un contacto"
+    "add": "Añadir un contacto",
+    "inviteFriend": "Invitar a un amigo",
+    "inviteIntro": "Quien abra este enlace o escanee este código puede iniciar un chat contigo.",
+    "qrLabel": "Código QR de tu enlace de invitación",
+    "copyLink": "Copiar enlace",
+    "share": "Compartir",
+    "shareText": "Chatea conmigo en Twake Chat",
+    "newTitle": "Nuevo contacto",
+    "matrixId": "ID de Matrix",
+    "name": "Nombre",
+    "idInvalid": "Introduce un ID como @nombre:servidor.",
+    "save": "Añadir",
+    "addFailed": "No se pudo añadir el contacto.",
+    "added": "Contacto añadido."
   },
   "gif": {
     "open": "Enviar un GIF",

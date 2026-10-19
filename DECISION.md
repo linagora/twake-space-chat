@@ -4519,3 +4519,20 @@ After D221 (search, outlined chips, Mark all read), the rest of the
   « edited » label, the quote and the reactions stay.
 - Never for an attachment, a place, a poll, a notice, an unreadable message,
   a `/me` or a question of the assistant.
+
+## D227. Create a contact by hand, invite a friend with a personal link and QR code (asked by Clément, 2026-10-19; Notion comparison)
+
+- « + » of the Contacts header opens « New contact »: a Matrix id (checked
+  with `parseMatrixUserId`) and a name, written to the ToM address book
+  (`app.contacts.addContact`, already used by the profile). Absent without
+  ToM. It replaces the old « + » that only focused the search (the search
+  still invites by e-mail or phone).
+- The share icon of the same header, and « Invite a friend » in the profile of
+  the Settings, open `InviteDialog`: the matrix.to link of the user
+  (`userPermalink`; Chat opens it as a direct conversation, `parsePermalink`),
+  as a QR code (`ds/QrCode`), a text with « Copy link » and, where
+  `navigator.share` exists, « Share ». Events `invite_link_copied` and
+  `invite_link_shared`.
+- Not done: the list of sent invitations is « Not on Web » in the Notion
+  comparison; the old `contacts.sent` section stays as it was.
+

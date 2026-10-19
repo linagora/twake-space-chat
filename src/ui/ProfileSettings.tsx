@@ -9,6 +9,7 @@ import { Stack } from '@/ds/Stack/Stack'
 
 import { useOwnProfile } from './AppFrame'
 import { ContactsVisibilitySetting } from './ContactsVisibilitySetting'
+import { InviteDialog } from './InviteDialog'
 import { PersonAvatar } from './PersonAvatar'
 import { StatusDialog } from './StatusDialog'
 import { useChatApp } from './chatAppContext'
@@ -28,6 +29,7 @@ export function ProfileSettings(): ReactElement {
   const { isCopied, isRefused, copy } = useCopy()
   const url = app.settings.commonSettingsUrl
   const [isStatusOpen, setIsStatusOpen] = useState(false)
+  const [isInviteOpen, setIsInviteOpen] = useState(false)
 
   const copyId = async (): Promise<void> => {
     if (await copy(userId)) {
@@ -89,6 +91,24 @@ export function ProfileSettings(): ReactElement {
             {t('status.set')}
           </Button>
         </Stack>
+      ) : null}
+      <Stack align="start">
+        <Button
+          variant="outlined"
+          data-testid="profile-invite"
+          onClick={() => {
+            setIsInviteOpen(true)
+          }}
+        >
+          {t('contacts.inviteFriend')}
+        </Button>
+      </Stack>
+      {isInviteOpen ? (
+        <InviteDialog
+          onClose={() => {
+            setIsInviteOpen(false)
+          }}
+        />
       ) : null}
       {isStatusOpen ? (
         <StatusDialog
