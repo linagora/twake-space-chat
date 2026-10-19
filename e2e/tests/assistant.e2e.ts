@@ -582,7 +582,7 @@ test('a user sends one message to their assistant, quoted as data, from the menu
   await expect(screen.getByTestId('message-ask-assistant')).toHaveCount(0)
 })
 
-test('a user asks their assistant to create a meeting from the blue button beside a message', async fixtures => {
+test('a user asks their assistant to create a meeting from the menu of a message', async fixtures => {
   const { screen } = fixtures
   const bot = await myBot()
   skipUnlessAssistant(bot)
@@ -596,10 +596,10 @@ test('a user asks their assistant to create a meeting from the blue button besid
   const message = screen.getByTestId('message').filter({
     hasText: `sync on the roadmap ${stamp}`
   })
-  // In place of forward, the assistant and what it can do (D201)
+  // In the menu of the message, not beside it: what it can do (D201, D234)
   await message.getByTestId('message-hover').hover()
-  await expect(message.getByTestId('message-forward-quick')).toHaveCount(0)
-  await message.getByTestId('message-assistant-quick').click()
+  await expect(message.getByTestId('message-assistant-quick')).toHaveCount(0)
+  await message.getByTestId('message-more').click()
   await expect(screen.getByTestId('assistant-email')).toBeVisible()
   await expect(screen.getByTestId('assistant-task')).toBeVisible()
   await screen.getByTestId('assistant-meeting').click()

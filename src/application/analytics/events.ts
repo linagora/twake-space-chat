@@ -667,6 +667,8 @@ export type AnalyticsEvent =
   | { name: 'invitation_failed'; errorCode: string }
   | { name: 'contact_added'; input: InputMethod }
   | { name: 'contact_add_failed'; errorCode: string }
+  | { name: 'contact_updated'; input: InputMethod }
+  | { name: 'contact_update_failed'; errorCode: string }
   | { name: 'contact_removed'; input: InputMethod }
   | { name: 'contact_remove_failed'; errorCode: string }
   | { name: 'room_opened'; roomId: string; input: InputMethod }

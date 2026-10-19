@@ -298,6 +298,7 @@
     "searchResults": "%{count} Ergebnis(se)",
     "searchIncomplete": "Nur der neueste Verlauf wurde durchsucht.",
     "searchNone": "Keine Nachricht passt.",
+    "searchBack": "Zurück zu den Raum-Infos",
     "show": "Rauminfo anzeigen",
     "hide": "Rauminfo ausblenden",
     "searchAuthor": "Autor",

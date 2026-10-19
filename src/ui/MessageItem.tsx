@@ -65,7 +65,7 @@ import { useDisplayPreferences } from './displayPreferences'
 import { downloadAttachment } from './downloadAttachment'
 import { formatAge, formatFileSize, formatTime } from './format'
 import { roomListQuery } from './queries'
-import { quickReactions, readRecentEmojis, rememberEmoji } from './recentEmojis'
+import { readRecentEmojis, rememberEmoji } from './recentEmojis'
 import { useAttachmentPreview } from './useAttachmentPreview'
 import { useI18n } from './useI18n'
 import { type MessageActions } from './useMessageActions'
@@ -77,7 +77,7 @@ export const AVATAR_SIZE = 32
 /** The largest side of an image in the timeline, in pixels. */
 const PREVIEW_SIDE = 320
 
-/** The quick row of the message menu (mockup 4), after the recent ones. */
+/** The quick row of the message menu (mockup 4): fixed. */
 const QUICK_REACTIONS = ['❤️', '👍', '👎', '😂', '😮', '😢']
 
 /** The bars of a voice message: 40, flat when the sender gave none. */
@@ -100,9 +100,8 @@ export function MessageToolbarFor({
   const { t } = useI18n()
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
   const [moreAnchor, setMoreAnchor] = useState<HTMLElement | null>(null)
-  const [assistantAnchor, setAssistantAnchor] = useState<HTMLElement | null>(
-    null
-  )
+  // Where a right click opened the menu: under the pointer (D234)
+  const [point, setPoint] = useState<{ top: number; left: number } | null>(null)
   const item = (
     label: string,
     icon: typeof Pen,
@@ -121,6 +120,34 @@ export function MessageToolbarFor({
           }
         ]
       : []
+  // What the assistant can do with the message (D201): in the menu, its
+  // placement is to discuss (D234)
+  const ask = actions.onAskAssistant
+  const assistantItems: MessageToolbarMenuItem[] = ask
+    ? [
+        ...item(
+          t('chat.askAssistant'),
+          Assistant,
+          'message-ask-assistant',
+          ask
+        ),
+        ...item(t('chat.assistantEmail'), Mail, 'assistant-email', () => {
+          ask('email')
+        }),
+        ...item(t('chat.assistantTask'), Task, 'assistant-task', () => {
+          ask('task')
+        }),
+        ...item(
+          t('chat.assistantMeeting'),
+          CalendarToday,
+          'assistant-meeting',
+          () => {
+            ask('meeting')
+          }
+        )
+      ]
+    : []
+
   // The menu of the mockup first (forward, copy, report, assistant, pin,
   // select), then ours, a line between the sections (D163, D183)
   const sections: MessageToolbarMenuItem[][] = [
@@ -128,12 +155,7 @@ export function MessageToolbarFor({
       ...item(t('chat.forward'), Share, 'message-forward', actions.onForward),
       ...item(t('chat.copyMessage'), Copy, 'message-copy', actions.onCopy),
       ...item(t('chat.report'), Flag, 'message-report', actions.onReport),
-      ...item(
-        t('chat.askAssistant'),
-        Assistant,
-        'message-ask-assistant',
-        actions.onAskAssistant
-      ),
+      ...assistantItems,
       ...item(
         actions.pin?.isPinned ? t('chat.unpin') : t('chat.pin'),
         Pin,
@@ -191,28 +213,6 @@ export function MessageToolbarFor({
       }))
     )
 
-  // What the assistant can do with the message (D201)
-  const ask = actions.onAskAssistant
-  const assistantItems: MessageToolbarMenuItem[] = ask
-    ? [
-        ...item(t('chat.askAssistant'), Assistant, 'assistant-ask', ask),
-        ...item(t('chat.assistantEmail'), Mail, 'assistant-email', () => {
-          ask('email')
-        }),
-        ...item(t('chat.assistantTask'), Task, 'assistant-task', () => {
-          ask('task')
-        }),
-        ...item(
-          t('chat.assistantMeeting'),
-          CalendarToday,
-          'assistant-meeting',
-          () => {
-            ask('meeting')
-          }
-        )
-      ]
-    : []
-
   const recent = readRecentEmojis()
   const react = (emoji: string): void => {
     rememberEmoji(emoji)
@@ -227,15 +227,14 @@ export function MessageToolbarFor({
     }
   // The quick reactions, then a chevron for the whole picker (mockup 4)
   const toolbarActions: MessageToolbarAction[] = [
-    ...quickReactions(recent, QUICK_REACTIONS, QUICK_REACTIONS.length).map(
-      emoji => ({
-        label: t('chat.react', { emoji }),
-        icon: emoji,
-        onClick: closing(() => {
-          react(emoji)
-        })
+    // The fixed list, not the recent ones (D234)
+    ...QUICK_REACTIONS.map(emoji => ({
+      label: t('chat.react', { emoji }),
+      icon: emoji,
+      onClick: closing(() => {
+        react(emoji)
       })
-    ),
+    })),
     {
       label: t('chat.moreReactions'),
       icon: <Icon icon={Down} size={16} />,
@@ -250,31 +249,16 @@ export function MessageToolbarFor({
 
   return (
     <>
-      {/* Beside the bubble on hover: the assistant, blue, and its menu
-          (D201), else forward (D183); « … » holds the rest, reply first of
-          ours */}
-      {assistantItems.length > 0 ? (
+      {/* Beside the bubble on hover: reply, then « … » which holds the
+          rest, the assistant too (D234) */}
+      {actions.onReply ? (
         <IconAction
           size="small"
-          color="primary"
-          label={t('chat.assistantActions')}
-          data-testid="message-assistant-quick"
-          aria-haspopup="menu"
-          aria-expanded={assistantAnchor !== null}
-          onClick={event => {
-            setAssistantAnchor(event.currentTarget)
-          }}
+          label={t('chat.reply')}
+          data-testid="message-reply-quick"
+          onClick={actions.onReply}
         >
-          <Icon icon={Assistant} size={16} />
-        </IconAction>
-      ) : actions.onForward ? (
-        <IconAction
-          size="small"
-          label={t('chat.forward')}
-          data-testid="message-forward-quick"
-          onClick={actions.onForward}
-        >
-          <Icon icon={Share} size={16} />
+          <Icon icon={Reply} size={16} />
         </IconAction>
       ) : null}
       <IconAction
@@ -284,20 +268,22 @@ export function MessageToolbarFor({
         aria-haspopup="menu"
         aria-expanded={moreAnchor !== null || menuAnchor !== null}
         onClick={event => {
+          setPoint(null)
+          setMoreAnchor(event.currentTarget)
+        }}
+        // A right click on the message is sent here by the bubble
+        onContextMenu={event => {
+          event.preventDefault()
+          event.stopPropagation()
+          setPoint({ top: event.clientY, left: event.clientX })
           setMoreAnchor(event.currentTarget)
         }}
       >
         <Icon icon={Dots} size={16} />
       </IconAction>
       <MessageToolbarMenu
-        anchor={assistantAnchor}
-        items={assistantItems}
-        onClose={() => {
-          setAssistantAnchor(null)
-        }}
-      />
-      <MessageToolbarMenu
         anchor={moreAnchor}
+        point={point}
         header={
           <MessageToolbar label={t('chat.actions')} actions={toolbarActions} />
         }

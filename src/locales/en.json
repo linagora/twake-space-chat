@@ -298,6 +298,7 @@
     "searchResults": "%{count} result(s)",
     "searchIncomplete": "Only the recent history was searched.",
     "searchNone": "No message matches.",
+    "searchBack": "Back to the room info",
     "show": "Show room info",
     "hide": "Hide room info",
     "searchAuthor": "Author",

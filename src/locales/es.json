@@ -298,6 +298,7 @@
     "searchResults": "%{count} resultado(s)",
     "searchIncomplete": "Solo se ha buscado en el historial reciente.",
     "searchNone": "Ningún mensaje coincide.",
+    "searchBack": "Volver a la información de la sala",
     "show": "Mostrar la información de la sala",
     "hide": "Ocultar la información de la sala",
     "searchAuthor": "Autor",

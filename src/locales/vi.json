@@ -298,6 +298,7 @@
     "searchResults": "%{count} kết quả",
     "searchIncomplete": "Chỉ tìm trong lịch sử gần đây.",
     "searchNone": "Không có tin nhắn nào khớp.",
+    "searchBack": "Quay lại thông tin phòng",
     "show": "Hiện thông tin phòng",
     "hide": "Ẩn thông tin phòng",
     "searchAuthor": "Tác giả",
