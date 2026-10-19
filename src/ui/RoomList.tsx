@@ -763,25 +763,28 @@ export function RoomList(): ReactElement {
             <Icon icon={Ai} size={32} />
           </IconAction>
         ) : null}
+        {/* Blue, 24 px, as the « List table » of Library Twake */}
         <IconAction
           size="small"
+          color="primary"
           label={t('create.new.space')}
           data-testid="new-space"
           onClick={() => {
             startCreating('space')
           }}
         >
-          <Icon icon={FolderAdd} size={20} />
+          <Icon icon={FolderAdd} size={24} />
         </IconAction>
         <IconAction
           size="small"
+          color="primary"
           label={t('create.title')}
           data-testid="create-room"
           onClick={() => {
             void navigate(createHubPath(pathname))
           }}
         >
-          <Icon icon={Pen} size={20} />
+          <Icon icon={Pen} size={24} />
         </IconAction>
       </Stack>
       {/* ToM takes about 20 s to make a new assistant */}

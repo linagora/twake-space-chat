@@ -652,6 +652,7 @@
     "title": "Activité",
     "markRoomRead": "Marquer %{name} comme lu",
     "markAllRead": "Tout marquer comme lu",
+    "count": "%{smart_count} élément |||| %{smart_count} éléments",
     "savedNotLoaded": "Message absent de l’historique chargé ici.",
     "mentionCount": "%{smart_count} mention |||| %{smart_count} mentions",
     "filters": "Filtrer l'activité",
@@ -671,6 +672,7 @@
       "replies": "Aucun fil suivi pour le moment.",
       "saved": "Rien d'enregistré."
     },
+    "noMatch": "Aucun résultat.",
     "action": {
       "mention": "vous a mentionné",
       "reaction": "a réagi %{emoji} à votre message",

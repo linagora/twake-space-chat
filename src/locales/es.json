@@ -652,6 +652,7 @@
     "title": "Actividad",
     "markRoomRead": "Marcar %{name} como leído",
     "markAllRead": "Marcar todo como leído",
+    "count": "%{smart_count} elemento |||| %{smart_count} elementos",
     "savedNotLoaded": "Mensaje fuera del historial cargado aquí.",
     "mentionCount": "%{smart_count} mención |||| %{smart_count} menciones",
     "filters": "Filtrar la actividad",
@@ -671,6 +672,7 @@
       "replies": "Aún no sigues ningún hilo.",
       "saved": "Nada guardado."
     },
+    "noMatch": "Sin resultados.",
     "action": {
       "mention": "te mencionó",
       "reaction": "reaccionó con %{emoji} a tu mensaje",

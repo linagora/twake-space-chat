@@ -652,6 +652,7 @@
     "title": "Attività",
     "markRoomRead": "Segna %{name} come letto",
     "markAllRead": "Segna tutto come letto",
+    "count": "%{smart_count} elemento |||| %{smart_count} elementi",
     "savedNotLoaded": "Messaggio non nella cronologia caricata qui.",
     "mentionCount": "%{smart_count} menzione |||| %{smart_count} menzioni",
     "filters": "Filtra l'attività",
@@ -671,6 +672,7 @@
       "replies": "Nessun thread seguito.",
       "saved": "Niente di salvato."
     },
+    "noMatch": "Nessun risultato.",
     "action": {
       "mention": "ti ha menzionato",
       "reaction": "ha reagito con %{emoji} al tuo messaggio",

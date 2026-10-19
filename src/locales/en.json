@@ -652,6 +652,7 @@
     "title": "Activity",
     "markRoomRead": "Mark %{name} as read",
     "markAllRead": "Mark all read",
+    "count": "%{smart_count} item |||| %{smart_count} items",
     "savedNotLoaded": "Message not in the history loaded here.",
     "mentionCount": "%{smart_count} mention |||| %{smart_count} mentions",
     "filters": "Filter the activity",
@@ -671,6 +672,7 @@
       "replies": "No thread followed yet.",
       "saved": "Nothing saved yet."
     },
+    "noMatch": "Nothing matches.",
     "action": {
       "mention": "mentioned you",
       "reaction": "reacted %{emoji} to your message",

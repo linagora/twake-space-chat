@@ -3971,7 +3971,8 @@ button of the Feed and the people icon of Figma in the bottom bar.
   (`6Sf5ux54xWxOjwN3j7gL78`, `16377:3292`): 32 px, filled with the
   default background, no border, 8 px corners, 12 px medium; the chosen
   one tinted with 8 % of the primary blue, its text the blue for text of
-  the theme (AA). Replaces the outlined pills of D191.
+  the theme (AA). Replaces the outlined pills of D191. Replaced in turn by
+  the outlined « 🔷 chip » of D221.
 - **Send button**: round, as in the Feed. The 12 px corners the theme gives
   every button squared it; empty it stays the light blue of a disabled
   button, with text the primary blue (Clément).
@@ -4417,6 +4418,37 @@ info open it kept 256 px, at 769 px about 1 px.
   still covers the pane when both are open. Clément keeps it so until
   Swann (designer) delivers a design for threads (asked 2026-10-16).
 
+## D221. The sidebar of Library Twake: outlined chips, the bottom bar, a search in Activity (asked by Clément, Figma « ❖ Chat / sidebar », 2026-10-16; updates D204, D205)
+
+The designer sent the sidebar template of Library Twake (`6Sf5ux54xWxOjwN3j7gL78`,
+`18718:42072`), built from « Chat message », « Contact list », « List table »
+and « bottom nav ». What changes:
+
+- **Filter chips**: the « 🔷 chip » of the Library (`232:14205`), no longer the
+  « Filter chip » of D204: a pill of 32 px with a thin line around, 12 px
+  medium; the chosen one filled light blue, its text the blue for text of the
+  theme (AA). They go on a second line when they do not fit, never a scroll
+  bar. Reverses the filled chips with 8 px corners of D204.
+- **Bottom bar**: the current item on a grey pill (44 × 28, `action.selected`),
+  icon and label in blue; the others in the secondary colour; icons 20 px,
+  labels 11 px; the count in red (`error.main` of the theme).
+- **Header**: the folder and the pen of Chats, and « Invite » of Contacts, in
+  blue at 24 px.
+- **Search**: a blue line around the field while typing (« Search » variant).
+- **Activity**: the search field of the room list above the chips, which keeps
+  the lines whose author, room, thread or quote hold every word typed
+  (`searchFeed`); « Mark all read » with two ticks in the colour of the text;
+  the day in 12 px; what the person did in regular weight; the quote in 11 px
+  under a thin line.
+- **Contacts**: « Online » in blue.
+
+Kept apart, asked by Clément: the 32 px avatars (D191) against the 48 px of
+the template; the six chips of the room list (with Unread and Favourites)
+against its four; « Invite » in the header of Contacts against the folder and
+pen copied there. Also kept: the chevron of a space under its time (D190),
+« Browse public groups » (D206). The « File type list » (`18703:9084`) and the
+roles of « Contact list » belong to the info pane, not done here.
+
 ## D222. Counts of a « mentions only » room, the title and the invitations (third QA run, issues #452, #457, #460, #465, 2026-10-19; updates D22, D182, D187)
 
 - D22 (a muted room does not count) and D187 (a muted room keeps its count,
@@ -4448,3 +4480,20 @@ info open it kept 256 px, at 769 px about 1 px.
 - A room upgraded (`m.room.tombstone`) whose replacement the user joined
   leaves the room list; its link to the history of the predecessor is left
   open.
+
+## D224. The rows of the Activity follow the « activity » mockup (asked by Clément, 2026-10-19; completes D221, updates D185)
+
+After D221 (search, outlined chips, Mark all read), the rest of the
+« activity » frame of Twake Matrix and the screenshot Clément gave:
+
+- **Header**: the count in a grey pill (the muted badge of the room list);
+  the two ticks of « Mark all read » in blue, its words in the colour of
+  the text.
+- **Rows**: no line between them; a 48 px avatar, 4 px above and under;
+  the author (14 px medium) and what they did (14 px regular, secondary);
+  the time at the right, which the action of the row (mark read, unsave)
+  replaces on hover; the room on the second line (12 px); the quoted
+  message under the avatar's right half behind a 1 px line (11 px, two
+  lines at most). The day (« Today ») in 12 px, 16 px between days.
+- The search and the chips keep the 16 px of the room list (D221), not the
+  8 px of the mockup, so that both tabs line up.

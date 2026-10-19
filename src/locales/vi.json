@@ -652,6 +652,7 @@
     "title": "Hoạt động",
     "markRoomRead": "Đánh dấu %{name} đã đọc",
     "markAllRead": "Đánh dấu tất cả đã đọc",
+    "count": "%{smart_count} mục",
     "savedNotLoaded": "Tin nhắn không có trong lịch sử đã tải ở đây.",
     "mentionCount": "%{smart_count} lượt nhắc đến",
     "filters": "Lọc hoạt động",
@@ -671,6 +672,7 @@
       "replies": "Chưa theo dõi chuỗi nào.",
       "saved": "Chưa lưu gì."
     },
+    "noMatch": "Không có kết quả.",
     "action": {
       "mention": "đã nhắc đến bạn",
       "reaction": "đã thả %{emoji} vào tin nhắn của bạn",

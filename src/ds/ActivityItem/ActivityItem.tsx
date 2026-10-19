@@ -1,11 +1,13 @@
-// Local design system: the body of a line of the Activity (D179): avatar,
-// who and what they did, time, room, and the message quoted under a grey
-// bar. Candidate for twake-ui.
+// Local design system: the body of a line of the Activity (D179), as the
+// « activity » mockup of Twake Matrix: avatar, who and what they did, time,
+// room, and the message quoted under them behind a thin line. Candidate for
+// twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
 import { Box, Typography } from '@linagora/twake-mui'
 
 export interface ActivityItemProps {
+  /** 48 px, as the mockup. */
   avatar: ReactNode
   /** The author, in the primary colour; what they did in the secondary. */
   actor?: string | null
@@ -25,57 +27,74 @@ export function ActivityItem({
   quote
 }: ActivityItemProps): ReactElement {
   return (
-    <Box sx={{ display: 'flex', gap: 1, minWidth: 0, flex: 1 }}>
-      {avatar}
-      <Box sx={{ minWidth: 0, flex: 1 }}>
-        <Box sx={{ display: 'flex', gap: 1, alignItems: 'baseline' }}>
-          {/* The first line as the name of a row of the room list */}
-          <Typography
-            variant="body2"
-            noWrap
-            sx={{
-              flex: 1,
-              minWidth: 0,
-              fontSize: 14,
-              fontWeight: 500,
-              letterSpacing: '0.25px',
-              '&::first-letter': { textTransform: 'uppercase' }
-            }}
-          >
-            {actor ? (
-              <Box component="span" sx={{ color: 'text.primary' }}>
-                {actor}{' '}
+    <Box sx={{ minWidth: 0, flex: 1 }}>
+      <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+        {avatar}
+        <Box sx={{ minWidth: 0, flex: 1 }}>
+          <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+            <Typography
+              variant="body2"
+              noWrap
+              sx={{
+                flex: 1,
+                minWidth: 0,
+                fontSize: 14,
+                lineHeight: '24px',
+                letterSpacing: '0.25px',
+                '&::first-letter': { textTransform: 'uppercase' }
+              }}
+            >
+              {actor ? (
+                <Box
+                  component="span"
+                  sx={{ color: 'text.primary', fontWeight: 500 }}
+                >
+                  {actor}{' '}
+                </Box>
+              ) : null}
+              <Box component="span" sx={{ color: 'text.secondary' }}>
+                {action}
               </Box>
-            ) : null}
-            <Box component="span" sx={{ color: 'text.secondary' }}>
-              {action}
-            </Box>
-          </Typography>
+            </Typography>
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              // The action of the row shows here on hover
+              data-gives-way
+              sx={{ fontWeight: 500, letterSpacing: '0.5px', px: 0.5 }}
+            >
+              {time}
+            </Typography>
+          </Box>
           <Typography
             variant="caption"
             color="text.secondary"
-            sx={{ fontWeight: 500 }}
+            noWrap
+            sx={{
+              display: 'block',
+              fontWeight: 500,
+              letterSpacing: '0.5px',
+              lineHeight: '16px'
+            }}
           >
-            {time}
+            {room}
           </Typography>
         </Box>
-        <Typography
-          variant="caption"
-          color="text.secondary"
-          noWrap
-          sx={{ display: 'block', fontWeight: 500 }}
-        >
-          {room}
-        </Typography>
-        {quote ? (
+      </Box>
+      {quote ? (
+        // Under the avatar's right half, as far from the right edge
+        <Box sx={{ py: '5px', px: '36px' }}>
           <Typography
-            variant="body2"
+            variant="caption"
             color="text.secondary"
             sx={{
-              mt: 0.5,
               pl: 1,
-              borderLeft: 3,
+              borderLeft: 1,
               borderColor: 'divider',
+              fontSize: 11,
+              fontWeight: 500,
+              lineHeight: '13px',
+              letterSpacing: '0.4px',
               display: '-webkit-box',
               WebkitLineClamp: 2,
               WebkitBoxOrient: 'vertical',
@@ -84,8 +103,8 @@ export function ActivityItem({
           >
             {quote}
           </Typography>
-        ) : null}
-      </Box>
+        </Box>
+      ) : null}
     </Box>
   )
 }
