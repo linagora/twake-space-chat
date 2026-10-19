@@ -6,7 +6,6 @@ import {
   Ai,
   Bell,
   CalendarToday,
-  Chat,
   Check,
   Comment,
   Copy,
@@ -47,10 +46,11 @@ import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { ClampedText, PanelCard } from '@/ds/PanelCard/PanelCard'
 import { PanelTile, PanelTiles } from '@/ds/PanelTile/PanelTile'
 import { Stack } from '@/ds/Stack/Stack'
-import { MoreVert, NotificationsOff, Videocam } from '@/ds/icons'
+import { ChatBubble, MoreVert, NotificationsOff, Videocam } from '@/ds/icons'
 
 import { BlockAction } from './BlockAction'
 import { ContactCard } from './ContactCard'
+import { EditContactDialog } from './EditContactDialog'
 import { EditRoomDialog } from './EditRoomDialog'
 import { JumpToDate } from './JumpToDate'
 import { useComposeMail } from './MailCompose'
@@ -70,6 +70,7 @@ import { SpaceChannels } from './SpaceChannels'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import {
+  addressBookQuery,
   chatKeys,
   chatViewQuery,
   membersQuery,
@@ -170,6 +171,15 @@ export function InfoPanel({
     staleTime: 0
   })
   const contactEmail = person?.emails[0]
+  // A person of the address book of the user is renamed there (ToM keeps
+  // the name only: the e-mail and phone are theirs)
+  const { data: addressBook = [] } = useQuery(addressBookQuery(app, accountKey))
+  const contactId = addressBook.find(
+    entry => entry.userId === contact?.userId
+  )?.contactId
+  const canEditContact =
+    contactId !== undefined && app.contacts.updateContact !== null
+  const [isEditingContact, setIsEditingContact] = useState(false)
   const composeMail = useComposeMail()
   const [blockProblem, setBlockProblem] = useState<string | null>(null)
   // The owner of the room invites their assistant (D27); once in, no entry.
@@ -246,10 +256,20 @@ export function InfoPanel({
           {/* Who may change the room finds it at once, not under its tabs */}
           {/* A direct message keeps the name and picture of the other
               person: only its encryption, while off (D203) */}
-          {permissions?.canEditSettings &&
-          view?.info &&
-          (!isDirect ||
-            (permissions.canEncrypt && listedRoom.isEncrypted !== true)) ? (
+          {isDirect && canEditContact ? (
+            <Button
+              size="small"
+              data-testid="info-edit-contact"
+              onClick={() => {
+                setIsEditingContact(true)
+              }}
+            >
+              {t('info.edit')}
+            </Button>
+          ) : permissions?.canEditSettings &&
+            view?.info &&
+            (!isDirect ||
+              (permissions.canEncrypt && listedRoom.isEncrypted !== true)) ? (
             <Button
               size="small"
               data-testid="info-edit"
@@ -284,6 +304,21 @@ export function InfoPanel({
         ) : (
           <Loading label={t('common.loading')} />
         )}
+      </DetailPage>
+    )
+  }
+  // The Search tile turns the panel into the search of the room (D-search):
+  // arrow back, field, results
+  if (isSearching) {
+    return (
+      <DetailPage data-testid="info-panel" header={null} isInScroller>
+        <RoomSearch
+          roomId={roomId}
+          onShown={onClose}
+          onBack={() => {
+            setIsSearching(false)
+          }}
+        />
       </DetailPage>
     )
   }
@@ -337,7 +372,7 @@ export function InfoPanel({
           {isSide || !isPaneAlone || isSpace ? null : (
             <PanelTile
               data-testid="info-message"
-              icon={<Icon icon={Chat} />}
+              icon={<ChatBubble />}
               label={t('info.message')}
               onClick={() => {
                 onClose()
@@ -367,21 +402,10 @@ export function InfoPanel({
             data-testid="info-search"
             icon={<Icon icon={Magnifier} />}
             label={t('info.search')}
-            isActive={isSearching}
             onClick={() => {
-              setIsSearching(open => !open)
+              setIsSearching(true)
             }}
           />
-          {contactEmail ? (
-            <PanelTile
-              data-testid="info-email"
-              icon={<Icon icon={Mail} />}
-              label={t('profile.sendEmail')}
-              onClick={() => {
-                composeMail(contactEmail)
-              }}
-            />
-          ) : null}
           <PanelTile
             data-testid="info-more"
             icon={<Icon icon={MoreVert} />}
@@ -390,11 +414,6 @@ export function InfoPanel({
             onClick={setMoreMenu}
           />
         </PanelTiles>
-        {isSearching ? (
-          <Stack paddingX={2}>
-            <RoomSearch roomId={roomId} onShown={onClose} />
-          </Stack>
-        ) : null}
         {isDirect && contact ? (
           <>
             <ContactCard userId={contact.userId} person={person ?? null}>
@@ -516,6 +535,16 @@ export function InfoPanel({
         )}
       </div>
       <PageSettings roomId={roomId} />
+      {isEditingContact && contact && contactId ? (
+        <EditContactDialog
+          userId={contact.userId}
+          contactId={contactId}
+          name={info.name}
+          onClose={() => {
+            setIsEditingContact(false)
+          }}
+        />
+      ) : null}
       {isEditing ? (
         <EditRoomDialog
           info={info}
@@ -630,6 +659,20 @@ export function InfoPanel({
               <Icon icon={Ai} />
             </ListItemIcon>
             <ListItemText primary={t('assistant.invite')} />
+          </MenuItem>
+        ) : null}
+        {contactEmail ? (
+          <MenuItem
+            data-testid="info-email"
+            onClick={() => {
+              setMoreMenu(null)
+              composeMail(contactEmail)
+            }}
+          >
+            <ListItemIcon>
+              <Icon icon={Mail} />
+            </ListItemIcon>
+            <ListItemText primary={t('profile.sendEmail')} />
           </MenuItem>
         ) : null}
         <MenuItem

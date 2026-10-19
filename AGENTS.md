@@ -16,8 +16,8 @@ info of the room, opened by its header beside the conversation (D192)
 (the header has a « … » menu of the room or of the person (Report, Room info, Delete chat, Leave room; for a direct message Contact info, Report, Block user, Delete chat), with Delete chat, which
 hides the history for the user alone in the account data
 `app.twake.chat.deleted_chats`, and Block user, D186; DECISION.md D75, on the « Contact info » template, D188: header with back arrow, title and
-« Edit »; avatar, name, member count or last activity, tiles Message / Video / Search /
-More (notification levels, date, links, report; reverses D121; D162),
+« Edit »; avatar, name, member count or last activity, tiles Message (a generic bubble) / Video / Search (turns the panel into the search, advanced search hidden) /
+More (notification levels, date, links, e-mail, report; reverses D121; D162),
 description, « Edit » to change picture, name and description and to turn encryption on for good (D104, D203; a direct message, in the clear by default, gets the encryption switch alone), share link with copy (never the alias of the bridge of Space, D162), Members / Media / Links / Files tabs, no Members in a direct message, D161; its card has the Matrix id, phone and e-mail with copy, « Leave chat » and « Block user », which reverses D109 on leaving). Light and dark
 themes. The info pane is a 360 px column beside the
 conversation from 769 px up, as wide as the list (`ds/ChatShell/layout.ts`); where
@@ -61,7 +61,6 @@ sends none (D94).
 
 The product decisions (a space and its channels, Discord-like threads, entry
 point) are in `DECISION.md`: read it first.
-
 
 - **SDK**: `matrix-js-sdk` (Rust crypto). Protocol types stay in
   `src/adapters/matrix/`, the only folder that may import it (ESLint).
