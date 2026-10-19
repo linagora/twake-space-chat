@@ -1,5 +1,9 @@
 // A fresh room per test that writes, through the client API of the stack:
 // the demo data stays as seeded, whatever the number of runs.
+import { mkdirSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
 const HOMESERVER = 'http://127.0.0.1:8008'
 
 async function call(
@@ -653,19 +657,48 @@ export async function bobInvitesAlice(name: string): Promise<string> {
  * her devices would: the next request of the app gets M_UNKNOWN_TOKEN.
  */
 /**
+ * Reads, changes and writes the `m.direct` of a user under a lock shared by
+ * every spec file: two read-then-write at once drop one of the rooms, which
+ * then shows as a group.
+ */
+async function changeDirect(
+  userId: string,
+  token: string,
+  change: (direct: Record<string, string[]>) => void
+): Promise<void> {
+  const path = `/_matrix/client/v3/user/${encodeURIComponent(userId)}/account_data/m.direct`
+  const lock = join(tmpdir(), `twake-e2e-direct-${userId.slice(1, 6)}.lock`)
+  for (let tries = 0; ; tries++) {
+    try {
+      mkdirSync(lock)
+      break
+    } catch {
+      // A lock left by a killed run is taken over after a minute
+      if (tries > 600) rmSync(lock, { recursive: true, force: true })
+      await new Promise(resolve => setTimeout(resolve, 100))
+    }
+  }
+  try {
+    const direct = (await call('GET', path, token).catch(() => ({}))) as Record<
+      string,
+      string[]
+    >
+    change(direct)
+    await call('PUT', path, token, direct)
+  } finally {
+    rmSync(lock, { recursive: true, force: true })
+  }
+}
+
+/**
  * Alice counts the room as a direct one with bob, after the ones she had:
  * her first direct room with him stays the same.
  */
 export async function aliceMarksDirectWithBob(roomId: string): Promise<void> {
   const alice = await login('alice')
-  const path =
-    '/_matrix/client/v3/user/%40alice%3Alocalhost/account_data/m.direct'
-  const direct = (await call('GET', path, alice).catch(() => ({}))) as Record<
-    string,
-    string[]
-  >
-  direct['@bob:localhost'] = [...(direct['@bob:localhost'] ?? []), roomId]
-  await call('PUT', path, alice, direct)
+  await changeDirect('@alice:localhost', alice, direct => {
+    direct['@bob:localhost'] = [...(direct['@bob:localhost'] ?? []), roomId]
+  })
 }
 
 /** The direct room of alice with a user, from her `m.direct`; null if none. */
@@ -1327,13 +1360,9 @@ export async function aliceDirectRoomWithStranger(): Promise<{
     })
   ).room_id as string
   await joinAs(stranger, roomId)
-  const path =
-    '/_matrix/client/v3/user/%40alice%3Alocalhost/account_data/m.direct'
-  const direct = (await call('GET', path, alice).catch(() => ({}))) as Record<
-    string,
-    string[]
-  >
-  await call('PUT', path, alice, { ...direct, [strangerId]: [roomId] })
+  await changeDirect('@alice:localhost', alice, direct => {
+    direct[strangerId] = [roomId]
+  })
   return { roomId, strangerId, stranger }
 }
 
@@ -1356,14 +1385,9 @@ export async function strangerDirectInvitesAlice(
 /** Bob counts the room as a direct one with alice, after the ones he had. */
 export async function bobMarksDirectWithAlice(roomId: string): Promise<void> {
   const bob = await login('bob')
-  const path =
-    '/_matrix/client/v3/user/%40bob%3Alocalhost/account_data/m.direct'
-  const direct = (await call('GET', path, bob).catch(() => ({}))) as Record<
-    string,
-    string[]
-  >
-  direct['@alice:localhost'] = [...(direct['@alice:localhost'] ?? []), roomId]
-  await call('PUT', path, bob, direct)
+  await changeDirect('@bob:localhost', bob, direct => {
+    direct['@alice:localhost'] = [...(direct['@alice:localhost'] ?? []), roomId]
+  })
 }
 
 /**

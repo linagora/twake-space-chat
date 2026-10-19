@@ -4745,3 +4745,21 @@ et avoir un chip en plus dans ces filtres ».
   apply to a search. Nothing found keeps the « No results » text.
 - « Global » is not filtered by the direct rooms already open: a person who
   has one is in the list twice, as in D147.
+
+## Dxxx. One « Edit » for a direct message; a search lists low-priority rooms; e2e write `m.direct` under a lock (asked by Clément, 2026-10-19; updates D233, D236, D238)
+
+Four e2e failures after the batch of 2026-10-19.
+
+- **« Edit » of a direct message** had two meanings: D233 renamed the contact
+  (a dialog), D236 turned the encryption on (the Edit view). With the person in
+  the address book only the first showed, and the encryption switch of a DM
+  was out of reach. Now a DM has one « Edit », the Edit view of D236: the
+  contact name (only when the person is in the address book; the picture stays
+  the person's) and the Encryption switch (while off). The pen stays while one
+  of the two can change. The profile of a person (D233) keeps its dialog.
+- **Search and low priority** (D238): a search ignores pins and low priority,
+  but the room list kept low-priority rooms out of the search sections, so a
+  match in low priority found nothing. Every match is now in its section.
+- **E2E**: the helpers that write `m.direct` of alice or bob read, then write,
+  from several spec files at once, and lost rooms (a DM shown as a group, a
+  left DM with a composer). They take a lock shared by the files.
