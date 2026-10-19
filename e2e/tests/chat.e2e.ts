@@ -603,7 +603,7 @@ test('a user sends an image with a caption, sees it in the timeline and opens it
     viewer.getByRole('img', { name: 'Our new office' })
   ).toBeVisible()
   await expect(viewer.getByLabel('Download photo.png')).toBeVisible()
-  // Full screen (Dxxx): its paper covers the whole viewport
+  // Full screen (D227): its paper covers the whole viewport
   await expect
     .poll(() =>
       browser.evaluate(() => {
@@ -644,7 +644,7 @@ test('a user sends a video and sees it play in place, with its length', async fi
     timeout: 30_000
   })
   await expect(preview.getByTestId('video-duration')).toHaveText('0:01')
-  // It plays on its own, muted and in a loop, while in view (Dxxx)
+  // It plays on its own, muted and in a loop, while in view (D227)
   await expect
     .poll(() =>
       browser.evaluate(() => {

@@ -4510,7 +4510,7 @@ After D221 (search, outlined chips, Mark all read), the rest of the
   « Message » tile had nothing to open and is gone. Below 769 px, where the
   pane shows alone, it stays and brings the conversation back.
 
-## Dxxx. The image viewer is full screen; videos play muted in the timeline (asked by Clément, 2026-10-19)
+## D227. The image viewer is full screen; videos play muted in the timeline (asked by Clément, 2026-10-19)
 
 - The image viewer was a `large` dialog (a card with an image at most 80 vh
   high). It is now a full-screen dialog (`fullScreen`): it covers the whole
