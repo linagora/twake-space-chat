@@ -92,7 +92,6 @@ export function ChatPane({
   isInfoOpen,
   onToggleInfo,
   onSearch,
-  onOpenMedia,
   onOpenThread,
   onOpenProfile,
   mentionInsertion,
@@ -121,8 +120,6 @@ export function ChatPane({
   onToggleInfo: () => void
   /** The search of the room, in its info panel. */
   onSearch: () => void
-  /** Opens the info on its Media tab (« Medias » of the header menu) */
-  onOpenMedia: () => void
   onOpenThread: (threadId: string) => void
   onOpenProfile: (
     userId: string,
@@ -550,14 +547,11 @@ export function ChatPane({
               isDirect={isDirect}
               peerId={peerId}
               name={view.info.name}
-              notificationLevel={view.info.notificationLevel}
               canCall={!assistant.isRoom(roomId) && !isLanding}
               mayStartCall={mayPost}
-              isEncrypted={listedRoom?.isEncrypted === true}
               onOpenInfo={() => {
                 if (!isInfoOpen) onToggleInfo()
               }}
-              onOpenMedia={onOpenMedia}
               onOpenProfile={userId => {
                 onOpenProfile(userId, 'header_menu')
               }}

@@ -1,5 +1,5 @@
 // The Create flow takes the place of the room list while the open room stays
-// in the centre (Dxxx, updates D187); the contacts are the rows of the
+// in the centre (D232, updates D187); the contacts are the rows of the
 // Contacts tab, and the list has no « Browse public groups ».
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
