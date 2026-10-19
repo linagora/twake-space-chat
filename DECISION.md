@@ -4574,3 +4574,32 @@ tertiary ». The row keeps its layout and takes the colours of `NavItem`,
   full and the reduced view;
 - the chevron of a space in `text.primary`; « + » and « … » stay the
   `IconButton` of twake-mui.
+
+## Dxxx. The hover of a message: reply and « … »; fixed reactions; right click under the pointer; forward to several (asked by Clément, 2026-10-19; updates D171, D183, D201, D74, D164)
+
+Clément on the dev build:
+
+- **Hover toolbar**: Reply first, then « … ». Forward leaves the hover (it
+  stays in the menu). The blue assistant button leaves the hover too: « Ask
+  my assistant », « Email », « Task » and « Meeting » (D201) are items of the
+  « … » menu, in the section of Forward / Copy / Report. **To discuss with
+  Clément**: where the assistant action belongs. It is still never offered
+  inside Twake Space (D164) nor in the room of the assistant.
+- **Reactions of the menu**: the fixed row ❤️ 👍 👎 😂 😮 😢, never the recent
+  ones, then the chevron that opens the whole emoji picker. The picker keeps
+  its « recent » tab.
+- **Hover**: no change of background under the pointer; the zone that shows
+  the toolbar is the same (the bubble, its avatar and reactions).
+- **Right click**: opens the menu of the « … » at the pointer
+  (`anchorReference="anchorPosition"`), everywhere on the message, links
+  included (a link has « Copy link » in the menu). Only a selected text keeps
+  the menu of the browser, so that it can be copied. The keyboard path stays
+  the « … » button.
+- **Low priority** is not an item of the message menu; nothing to remove
+  there (the room row menu is the object of another change).
+- **Forward**: the dialog lists the conversations as rows of people (avatar,
+  name) with a checkbox; several can be ticked, « Forward » sends the
+  message(s) to each, one conversation after the other. The targets are the
+  same as before (no space, no replaced room, no direct room whose peer left,
+  not the current room, no GIF to a room with GIFs off). The notice names
+  every target.

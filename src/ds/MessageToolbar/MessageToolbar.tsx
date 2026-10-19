@@ -125,12 +125,15 @@ export interface MessageToolbarMenuItem {
  */
 export function MessageToolbarMenu({
   anchor,
+  point,
   header,
   items,
   onClose,
   placement = 'above'
 }: {
   anchor: HTMLElement | null
+  /** Opens at this point of the page (a right click), not beside the anchor. */
+  point?: { top: number; left: number } | null
   /** The toolbar of the quick actions, above the items. */
   header?: ReactNode
   items: readonly MessageToolbarMenuItem[]
@@ -177,6 +180,8 @@ export function MessageToolbarMenu({
   return (
     <Popover
       anchorEl={anchor}
+      anchorReference={point ? 'anchorPosition' : 'anchorEl'}
+      anchorPosition={point ?? undefined}
       open={anchor !== null}
       onClose={onClose}
       // Without a toolbar the keyboard starts on the first item, once the
@@ -187,10 +192,11 @@ export function MessageToolbarMenu({
         vertical: isAbove ? 'top' : 'bottom',
         horizontal: 'right'
       }}
-      transformOrigin={{
-        vertical: isAbove ? 'bottom' : 'top',
-        horizontal: 'right'
-      }}
+      transformOrigin={
+        point
+          ? { vertical: 'top', horizontal: 'left' }
+          : { vertical: isAbove ? 'bottom' : 'top', horizontal: 'right' }
+      }
       slotProps={{
         paper: {
           elevation: header === undefined ? 2 : 0,

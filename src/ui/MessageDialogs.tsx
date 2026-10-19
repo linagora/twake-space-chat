@@ -3,6 +3,7 @@ import { useId, useState, type ReactElement } from 'react'
 
 import {
   Button,
+  Checkbox,
   Dialog,
   DialogActions,
   DialogContent,
@@ -10,7 +11,7 @@ import {
   DialogTitle,
   List,
   ListItem,
-  ListItemButton,
+  ListItemAvatar,
   ListItemText,
   TextField,
   Typography
@@ -20,7 +21,9 @@ import { isGif } from '@/domain/attachment'
 import { type Message } from '@/domain/message'
 import { hasGifsOff } from '@/domain/room'
 import { normalizeForSearch } from '@/domain/search'
+import { PickRowButton } from '@/ds/PickRowButton/PickRowButton'
 
+import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { useDisplayPreferences } from './displayPreferences'
@@ -137,7 +140,10 @@ function ReportDialog({
   )
 }
 
-/** Forwards one message, or the ticked ones one after the other. */
+/**
+ * Forwards one message, or the ticked ones one after the other, to the
+ * conversations ticked in the list (Dxxx).
+ */
 export function ForwardDialog({
   roomId,
   messages,
@@ -153,6 +159,7 @@ export function ForwardDialog({
   const { app, accountKey } = useChatApp()
   const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
   const [filter, setFilter] = useState('')
+  const [picked, setPicked] = useState<ReadonlyMap<string, string>>(new Map())
   const titleId = useId()
   const needle = normalizeForSearch(filter.trim())
   // A GIF never goes to a room whose owner turned them off (D146)
@@ -174,24 +181,27 @@ export function ForwardDialog({
     // ponytail: the 50 first matches; type to narrow a long list
     .slice(0, 50)
   const forward = useMutation({
-    mutationFn: async ({ toRoomId }: { toRoomId: string; name: string }) => {
-      // In order, so that they arrive in the order of the timeline
-      for (const message of messages) {
-        const result = await app.messages.forwardMessage(
-          roomId,
-          message.id,
-          toRoomId,
-          'pointer'
-        )
-        if (!result.ok) return result
+    mutationFn: async () => {
+      // One conversation after the other, the messages in order, so that
+      // they arrive in the order of the timeline
+      for (const toRoomId of picked.keys()) {
+        for (const message of messages) {
+          const result = await app.messages.forwardMessage(
+            roomId,
+            message.id,
+            toRoomId,
+            'pointer'
+          )
+          if (!result.ok) return result
+        }
       }
       return { ok: true as const }
     },
-    onSuccess: (result, { name }) => {
+    onSuccess: result => {
       onClose()
       onDone(
         result.ok
-          ? t('chat.forwarded', { name })
+          ? t('chat.forwarded', { name: [...picked.values()].join(', ') })
           : t('chat.actionFailed', { reason: describeError(t, result.error) })
       )
     }
@@ -214,17 +224,40 @@ export function ForwardDialog({
         <List dense data-testid="forward-rooms">
           {rooms.map(entry => {
             const name = roomLabel(entry)
+            const id = entry.room.id
+            const isPicked = picked.has(id)
             return (
-              <ListItem key={entry.room.id} disablePadding>
-                <ListItemButton
+              <ListItem key={id} disablePadding>
+                <PickRowButton
+                  role="checkbox"
+                  aria-checked={isPicked}
+                  selected={isPicked}
                   disabled={forward.isPending}
                   data-testid="forward-room"
                   onClick={() => {
-                    forward.mutate({ toRoomId: entry.room.id, name })
+                    const next = new Map(picked)
+                    if (!next.delete(id)) next.set(id, name)
+                    setPicked(next)
                   }}
                 >
+                  <Checkbox
+                    edge="start"
+                    checked={isPicked}
+                    tabIndex={-1}
+                    disableRipple
+                    slotProps={{
+                      input: { 'aria-hidden': true, readOnly: true }
+                    }}
+                  />
+                  <ListItemAvatar>
+                    <PersonAvatar
+                      name={name}
+                      mxcUrl={entry.room.avatarUrl ?? null}
+                      size={40}
+                    />
+                  </ListItemAvatar>
                   <ListItemText primary={name} />
-                </ListItemButton>
+                </PickRowButton>
               </ListItem>
             )
           })}
@@ -232,6 +265,16 @@ export function ForwardDialog({
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>{t('common.cancel')}</Button>
+        <Button
+          variant="contained"
+          data-testid="forward-send"
+          disabled={picked.size === 0 || forward.isPending}
+          onClick={() => {
+            forward.mutate()
+          }}
+        >
+          {t('chat.forward')}
+        </Button>
       </DialogActions>
     </Dialog>
   )
