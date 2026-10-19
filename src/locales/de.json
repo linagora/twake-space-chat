@@ -1096,6 +1096,7 @@
     "unavailable": "Dieser Nutzer ist nicht mehr verfügbar.",
     "disabled": "Nachrichten und Interaktionen sind deaktiviert.",
     "congrats": "Glückwunsch zu Ihrem neuen Chat!",
+    "blockedEmpty": "Diese Person ist blockiert: ihre Nachrichten sind ausgeblendet.",
     "congratsMembers": "Bis zu 200.000 Mitglieder",
     "congratsHistory": "Dauerhafter Chatverlauf",
     "congratsEncrypted": "Ende-zu-Ende-verschlüsselte Nachrichten",

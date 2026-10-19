@@ -60,6 +60,10 @@ export interface Room {
    * world-readable room only then. Absent when off.
    */
   hasPublicPage?: boolean
+  /** The room was upgraded (`m.room.tombstone`): the id of the room that replaces it. */
+  replacedBy?: string
+  /** A direct room whose other member left: no one to write to. */
+  isPeerGone?: boolean
   /** Power level a member needs to post a message. */
   postPowerLevel: number
   parentSpaceIds: readonly string[]

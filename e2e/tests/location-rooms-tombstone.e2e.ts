@@ -97,4 +97,8 @@ test('an upgraded room gives its composer to a button to the new room', async fi
   // The new room carries the name and the creation of the old one
   await expect(screen.getByTestId('room-replaced')).toHaveCount(0)
   await expect(screen.getByTestId('composer-input')).toBeVisible()
+  // The new room has taken the row of the old one (#462)
+  await expect(
+    screen.getByTestId('room-row').filter({ hasText: name })
+  ).toHaveCount(1)
 })
