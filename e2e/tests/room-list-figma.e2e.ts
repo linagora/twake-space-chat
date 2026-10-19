@@ -252,7 +252,7 @@ test('a room named in lower case starts with a capital in the list (D209)', asyn
   )
 })
 
-test('a row follows the colours of NavItem of twake-mui: grey selection, name in the text colour (Dxxx)', async fixtures => {
+test('a row follows the colours of NavItem of twake-mui: grey selection, name in the text colour (D241)', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
   const space = `Navspace ${stamp}`
@@ -291,7 +291,7 @@ test('a row follows the colours of NavItem of twake-mui: grey selection, name in
   // action.selected: a grey, no tint of blue
   const [r, g, b] = colours.background
   expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeLessThan(6)
-  // Not primary: its blue on the grey selection is 4.18, under AA (Dxxx)
+  // Not primary: its blue on the grey selection is 4.18, under AA (D241)
   expect(colours.name).toBe(colours.text)
   // The chevron of NavDropdown: the colour of the text
   expect(colours.chevron).toBe(colours.text)

@@ -1029,6 +1029,7 @@
     "copyId": "Copia l'ID Matrix",
     "edit": "Modifica nelle impostazioni di Twake",
     "delete": "Elimina l'account",
+    "removePicture": "Rimuovi la foto",
     "readOnly": "Il tuo nome e la tua foto provengono dal tuo account Twake.",
     "copyRefused": "Il browser ha rifiutato la copia: seleziona l'ID per copiarlo."
   },
