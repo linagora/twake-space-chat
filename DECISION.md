@@ -4561,7 +4561,7 @@ tertiary ». The row keeps its layout and takes the colours of `NavItem`,
 - the name in `text.primary`, the lines under it in `text.secondary`;
 - the selected row: the grey `action.selected` (in place of the light blue of
   the mockup), `action.focus` on hover, its name in `primary.main`, in the
-  full and the reduced view;
+  full and the reduced view (the name goes back to `text.primary`, D241);
 - the chevron of a space in `text.primary`; « + » and « … » stay the
   `IconButton` of twake-mui.
 
@@ -4790,3 +4790,14 @@ tu veux »; « Le son de notification doit être joué même en background ».
   alone. A service worker cannot play a file, so the sound is the one of the
   system, which plays it because the notification is explicitly `silent: false`
   (`public/push-sw.js`, `BrowserNotifier`). The Flutter sound cannot play there.
+
+## D241. The selected row and the marks of a search keep AA contrast (2026-10-19; updates D228, D230)
+
+axe failed on two colours drawn by the batch of 2026-10-19:
+
+- the name of the selected row, `primary.main` (#006bd8) on the grey
+  `action.selected`, is 4.18:1. It stays in `text.primary`, bold as before;
+  the grey selection of `NavItem` is kept;
+- the mark of a search (`ds/Highlight`, and the same in `RichText`) tinted
+  `warning.main` at 30 %, which left the text under 3:1 on some rows. The
+  tint is 15 %; the text keeps its colour and the bold.
