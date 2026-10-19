@@ -51,12 +51,12 @@ test('a user sees their profile first in the settings, and copies their id', asy
   // Copied, or told so where the browser refuses the clipboard
   await expect(profile).toContainText(/Copied|The browser refused the copy/)
 
-  // The server lets alice change her name and picture (Dxxx): « Edit » is
+  // The server lets alice change her name and picture (D239): « Edit » is
   // the dialog of Chat, not the link to the common settings
   await expect(profile.getByTestId('profile-edit-own')).toBeVisible()
 })
 
-test('a user changes her display name from the profile Edit and sees it (Dxxx)', async fixtures => {
+test('a user changes her display name from the profile Edit and sees it (D239)', async fixtures => {
   const { screen } = fixtures
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })

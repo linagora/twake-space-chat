@@ -31,7 +31,7 @@ export function ProfileSettings(): ReactElement {
   const url = app.settings.commonSettingsUrl
   const [isStatusOpen, setIsStatusOpen] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
-  // Chat edits the name and the picture where the server allows (Dxxx)
+  // Chat edits the name and the picture where the server allows (D239)
   const editable = useOwnProfileEdit()
 
   const copyId = async (): Promise<void> => {

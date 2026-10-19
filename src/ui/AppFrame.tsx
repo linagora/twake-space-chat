@@ -41,7 +41,7 @@ import { usePerson } from './usePerson'
 /** The name and the picture of the user, as the frame and the settings show them. */
 export function useOwnProfile(): { name: string; mxcUrl: string | null } {
   const { app, accountKey, userId } = useChatApp()
-  // The Matrix profile is what the user edits (Dxxx); ToM, then the initials
+  // The Matrix profile is what the user edits (D239); ToM, then the initials
   // of the id, where it is not read
   const profile = useQuery(ownProfileQuery(app, accountKey)).data
   const person = usePerson(userId)

@@ -11,7 +11,7 @@ export interface OwnProfileData {
 }
 
 /**
- * What the user writes about themself in the Matrix profile (Dxxx):
+ * What the user writes about themself in the Matrix profile (D239):
  * the name and the picture.
  */
 export interface OwnProfile {

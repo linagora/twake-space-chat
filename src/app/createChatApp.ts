@@ -306,7 +306,7 @@ export function createChatApp(deps: {
   /** Absent in tests: no status, no polls (D54). */
   presence?: Presence
   polls?: Polls
-  /** Absent in tests: no edit of the user's own profile (Dxxx). */
+  /** Absent in tests: no edit of the user's own profile (D239). */
   ownProfile?: OwnProfile
   /** Absent without a ToM server (D63). */
   gifs?: Gifs
@@ -726,7 +726,7 @@ export function createChatApp(deps: {
         ? (listener: StatusListener) => presence.subscribe(listener)
         : null,
       setStatus: presence ? makeSetStatus({ presence, analytics }) : null,
-      /** The name and picture of the user (Dxxx); null in tests. */
+      /** The name and picture of the user (D239); null in tests. */
       fetchOwnProfile: ownProfile ? () => ownProfile.fetchProfile() : null,
       fetchOwnProfileEditable: ownProfile
         ? () => ownProfile.fetchEditable()

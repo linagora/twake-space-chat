@@ -219,7 +219,7 @@ export function ProfilePanel({
           </IconAction>
         }
         actions={
-          // One's own is edited here where the server allows (Dxxx), else it
+          // One's own is edited here where the server allows (D239), else it
           // goes to the common settings of Twake; another person is renamed
           // in the address book
           isSelf ? (

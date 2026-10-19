@@ -4746,7 +4746,7 @@ et avoir un chip en plus dans ces filtres ».
 - « Global » is not filtered by the direct rooms already open: a person who
   has one is in the list twice, as in D147.
 
-## Dxxx. « Edit » on one's own profile changes the name and the picture in Chat (asked by Clément, 2026-10-19; updates D233, D18)
+## D239. « Edit » on one's own profile changes the name and the picture in Chat (asked by Clément, 2026-10-19; updates D233, D18)
 
 - As the Flutter client does (`settings_profile`, `UpdateProfileInteractor`):
   « Edit » on one's own profile (the right panel and Settings › Profile)

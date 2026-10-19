@@ -250,7 +250,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 |---|---|---|
 | `status_set` | The user sets or clears their status (D54); never its text | `isCleared`: boolean, `input` |
 | `status_set_failed` | | `errorCode` |
-| `own_profile_saved` | The user saves their name or picture in the Matrix profile (Dxxx); never their content | `hasName`: boolean, `picture`: `kept`, `changed`, `removed`, `input` |
+| `own_profile_saved` | The user saves their name or picture in the Matrix profile (D239); never their content | `hasName`: boolean, `picture`: `kept`, `changed`, `removed`, `input` |
 | `own_profile_save_failed` | | `errorCode` |
 | `contacts_visibility_changed` | The user chooses who sees their e-mail and phone in ToM, from the profile of the settings (D78) | `visibility`: `private`, `contacts`, `public`, `input` |
 | `contacts_visibility_failed` | | `errorCode` |

@@ -22,7 +22,7 @@ import { useI18n } from './useI18n'
 import { useMediaUrl } from './useMediaUrl'
 
 /**
- * The user changes their name and picture (Dxxx), as the Flutter client
+ * The user changes their name and picture (D239), as the Flutter client
  * does: the Matrix profile, each field only where the server allows it.
  */
 export function EditOwnProfileDialog({

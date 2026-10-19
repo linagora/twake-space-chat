@@ -14,7 +14,7 @@ export type SaveOwnProfile = (
   input: InputMethod
 ) => Promise<Result<SaveOwnProfileError>>
 
-/** The user changes their name and picture (Dxxx); never tracks them. */
+/** The user changes their name and picture (D239); never tracks them. */
 export function makeSaveOwnProfile(deps: {
   ownProfile: OwnProfile
   analytics: Analytics
