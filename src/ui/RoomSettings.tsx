@@ -1,7 +1,7 @@
 import { useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
-import { Icon, Logout } from '@linagora/twake-icons'
+import { Icon, Logout, Trash } from '@linagora/twake-icons'
 import { Alert } from '@linagora/twake-mui'
 
 import { type RoomInfo } from '@/domain/message'
@@ -13,8 +13,10 @@ import { describeError } from './describeError'
 import { useI18n } from './useI18n'
 
 /**
- * « Leave group » / « Leave chat » / « Leave space » / « Leave channel », a red row at the end of the card of the
- * info (D188); its name, topic and picture are in `EditRoomDialog`.
+ * « Leave group » / « Leave space » / « Leave channel », a red row at the end
+ * of the card of the info (D188); a direct message is not left but deleted
+ * (« Delete chat », D186, D225). Its name, topic and picture are in
+ * `EditRoomDialog`.
  */
 export function RoomSettings({
   info,
@@ -51,11 +53,11 @@ export function RoomSettings({
       ) : null}
       <PanelAction
         isDanger
-        data-testid="leave-room"
-        icon={<Icon icon={Logout} />}
+        data-testid={isDirect ? 'delete-chat' : 'leave-room'}
+        icon={<Icon icon={isDirect ? Trash : Logout} />}
         label={t(
           isDirect
-            ? 'settings.leaveChat'
+            ? 'header.deleteChat'
             : titleKind === 'space'
               ? 'settings.leaveSpace'
               : titleKind === 'channel'
@@ -67,7 +69,23 @@ export function RoomSettings({
         }}
       />
       <ConfirmDialog
-        open={isLeaving}
+        open={isLeaving && isDirect}
+        title={t('header.deleteTitle')}
+        text={t('header.deleteText')}
+        confirmLabel={t('header.deleteChat')}
+        onClose={() => {
+          setIsLeaving(false)
+        }}
+        onConfirm={() => {
+          void app.rooms.deleteChat(info.roomId, 'pointer').then(result => {
+            if (result.ok) void navigate('/')
+            else report(result)
+            return result
+          })
+        }}
+      />
+      <ConfirmDialog
+        open={isLeaving && !isDirect}
         title={t('settings.leaveTitle', { name: info.name })}
         text={t(
           isOpenToAll

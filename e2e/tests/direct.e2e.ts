@@ -2,7 +2,8 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { signIn } from './flows'
+import { showRoomInfo, signIn } from './flows'
+import { createDirectRoom } from './rooms'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
@@ -75,4 +76,33 @@ test('starting a conversation with someone twice opens the same room', async fix
   await startWithBob()
   expect(await browser.url()).toBe(url)
   await expect(rooms).toHaveCount(count)
+})
+
+test('a direct message is deleted, not left, from its info and from its row (D225)', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createDirectRoom(`Delete me ${stamp}`)
+  await signIn(fixtures)
+  const row = screen.getByTestId('room-row').filter({ hasText: stamp })
+  await row.click({ timeout: 30_000 })
+  await showRoomInfo(fixtures)
+
+  // Beside the conversation, no « Message »; « Delete chat », never « Leave »
+  await expect(screen.getByTestId('info-video')).toBeVisible()
+  await expect(screen.getByTestId('info-message')).toHaveCount(0)
+  await expect(screen.getByTestId('leave-room')).toHaveCount(0)
+  await screen.getByTestId('delete-chat').click()
+  await expect(screen.getByRole('dialog')).toContainText('Delete this chat?')
+  await screen.getByRole('button', { name: 'Cancel' }).click()
+
+  // The menu of its row says the same
+  await row.hover()
+  await screen
+    .getByRole('listitem')
+    .filter({ hasText: stamp })
+    .getByTestId('room-row-menu')
+    .click()
+  await expect(screen.getByTestId('row-delete-chat')).toHaveText('Delete chat')
+  await expect(screen.getByTestId('row-leave-room')).toHaveCount(0)
+  await fixtures.browser.keyboard.press('Escape')
 })

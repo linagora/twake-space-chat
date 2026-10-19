@@ -4497,3 +4497,15 @@ After D221 (search, outlined chips, Mark all read), the rest of the
   lines at most). The day (« Today ») in 12 px, 16 px between days.
 - The search and the chips keep the 16 px of the room list (D221), not the
   8 px of the mockup, so that both tabs line up.
+
+## D225. A direct message is deleted, never left; no « Message » beside the conversation (asked by Clément, 2026-10-19; updates D186, D188, D220)
+
+- Clément: « Leave » is for a group, a channel, a space, a thread; a direct
+  message is not a room of two people but a direct message, so it is
+  **deleted** (« Delete chat », the action of D186: its history hidden for
+  the user alone). The red row of its info and the menu of its row in the
+  list say « Delete chat » and ask « Delete this chat? »; neither offers
+  « Leave chat » any more.
+- From 769 px the info is a column beside the conversation (D220): its
+  « Message » tile had nothing to open and is gone. Below 769 px, where the
+  pane shows alone, it stays and brings the conversation back.

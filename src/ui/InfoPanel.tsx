@@ -29,7 +29,9 @@ import {
   ListItemText,
   Tab,
   Tabs,
-  Typography
+  Typography,
+  useMediaQuery,
+  useTheme
 } from '@linagora/twake-mui'
 
 import { type NotificationLevel } from '@/domain/notifications'
@@ -127,6 +129,8 @@ export function InfoPanel({
 }): ReactElement | null {
   const assistant = useIsMyAssistant()
   const { t } = useI18n()
+  // Below 769 px the pane shows alone, the conversation behind it (D220)
+  const isPaneAlone = useMediaQuery(useTheme().breakpoints.down('md'))
   const { app, accountKey, userId: ownUserId } = useChatApp()
   const [, setSearchParams] = useSearchParams()
   const queryClient = useQueryClient()
@@ -327,9 +331,10 @@ export function InfoPanel({
           </Stack>
         </Stack>
         <PanelTiles>
-          {/* Beside the conversation (D103), « Message » has nothing to open;
-              a space is no conversation (D170): no Message, no Video */}
-          {isSide || isSpace ? null : (
+          {/* Beside the conversation (D103, D220: from 769 px), « Message »
+              has nothing to open; only a pane shown alone offers it. A space
+              is no conversation (D170): no Message, no Video */}
+          {isSide || !isPaneAlone || isSpace ? null : (
             <PanelTile
               data-testid="info-message"
               icon={<Icon icon={Chat} />}

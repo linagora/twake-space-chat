@@ -164,9 +164,9 @@ test('the info of a direct message is a Contact info page: tiles, copy buttons, 
   await expect(
     panel.getByRole('heading', { level: 1, name: 'Contact info' })
   ).toBeVisible({ timeout: 30_000 })
-  // Four tiles: Message, Video, Search, More (D188)
+  // Beside the conversation three tiles: Video, Search, More (D188, D225)
+  await expect(panel.getByTestId('info-message')).toHaveCount(0)
   for (const [id, label] of [
-    ['info-message', 'Message'],
     ['info-video', 'Video'],
     ['info-search', 'Search'],
     ['info-more', 'More']
@@ -182,7 +182,9 @@ test('the info of a direct message is a Contact info page: tiles, copy buttons, 
     'Copy username'
   )
   await panel.getByTestId('copy-username').click()
-  await expect(panel.getByTestId('leave-room')).toHaveText('Leave chat')
+  // Deleted, never left (D225)
+  await expect(panel.getByTestId('delete-chat')).toHaveText('Delete chat')
+  await expect(panel.getByTestId('leave-room')).toHaveCount(0)
 
   // « Block user » asks first; cancelled here, as it would hide bob from
   // every other test
@@ -191,7 +193,9 @@ test('the info of a direct message is a Contact info page: tiles, copy buttons, 
   await screen.getByRole('button', { name: 'Cancel' }).click()
   await expect(screen.getByTestId('confirm')).toHaveCount(0)
 
-  // Message: back to the conversation, on its composer
+  // Shown alone, on a phone, « Message » goes back to the conversation,
+  // on its composer
+  await fixtures.browser.setViewport({ width: 390, height: 844 })
   await panel.getByTestId('info-message').click()
   await expect(panel).toHaveCount(0)
   await expect(screen.getByTestId('composer-input')).toBeFocused()

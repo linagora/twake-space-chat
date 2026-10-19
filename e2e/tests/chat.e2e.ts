@@ -1491,8 +1491,9 @@ test('a user chooses what a room and the account tell them', async fixtures => {
   await openRoom(fixtures, `Quiet ${stamp}`)
   await showRoomInfo(fixtures)
 
-  // Message, Video, Search and More share the row (D188)
-  await expect(screen.getByTestId('info-message')).toHaveText('Message')
+  // Video, Search and More share the row (D188); beside the conversation
+  // « Message » has nothing to open (D225)
+  await expect(screen.getByTestId('info-message')).toHaveCount(0)
   await expect(screen.getByTestId('info-video')).toHaveText('Video')
   await expect(screen.getByTestId('info-search')).toHaveText('Search')
   await expect(screen.getByTestId('info-more')).toHaveText('More')
