@@ -167,6 +167,8 @@ import {
   makeSaveNotificationSettings,
   makeFetchPrivateReceipts,
   makeSavePrivateReceipts,
+  makeFetchAutoplay,
+  makeSaveAutoplay,
   makeDeleteChat,
   makeSetNotificationLevel,
   makeSetRoomTag
@@ -698,7 +700,9 @@ export function createChatApp(deps: {
       savePrivateReceipts: makeSavePrivateReceipts({
         accountPrefs,
         analytics
-      })
+      }),
+      fetchAutoplay: makeFetchAutoplay({ accountPrefs }),
+      saveAutoplay: makeSaveAutoplay({ accountPrefs, analytics })
     },
     profile: {
       trackProfileOpened: makeTrackProfileOpened({ analytics }),

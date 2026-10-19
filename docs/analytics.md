@@ -239,6 +239,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `notification_settings_failed` | | `errorCode` |
 | `private_receipts_changed` | The switch of private read receipts in the security settings | `isPrivate`, `input` |
 | `private_receipts_failed` | | `errorCode` |
+| `autoplay_changed` | The switch of animated images playing by themselves in the display settings | `isAutoplay`, `input` |
+| `autoplay_failed` | | `errorCode` |
 | `notification_device_changed` | Browser notifications, sound and the text of the message in them, on this device | `browser`: boolean, `sound`: boolean, `showText`: boolean, `permission`: `default`, `granted`, `denied`, `unsupported`, `input` |
 
 ### Rooms and people
