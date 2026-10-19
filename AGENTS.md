@@ -85,7 +85,7 @@ point) are in `DECISION.md`: read it first.
   takes part in (`src/domain/readState.ts`). Marking a room as read sends a
   receipt for the main timeline and for every unread thread.
 - **Create** (DECISION.md D187, D208, updates D75): the pen of the room list opens
-  the Create page `/new` (`ui/CreatePage`: group chat, feed, space, broadcast,
+  the Create page `/new` (`/rooms/:id/new` from a room, which stays open in the centre while Create replaces the list) (`ui/CreatePage`: group chat, feed, space, broadcast,
   then the contacts A to Z, each opening its direct room); the folder opens
   `/new/space`. A new group is two steps (« Add people », « Create a group »)
   with `NewRoom.isEncrypted`, in the clear unless the creator asks; never

@@ -27,7 +27,7 @@ import { Campaign } from '@/ds/icons'
 
 import { ContactSections } from './ContactSections'
 import { useChatApp } from './chatAppContext'
-import { createPath, type CreateKind } from './createPath'
+import { createBase, createPath, type CreateKind } from './createPath'
 import { useContactChoices } from './useContactChoices'
 import { useI18n } from './useI18n'
 
@@ -79,7 +79,7 @@ export function CreatePage(): ReactElement {
             label={t('regions.back')}
             data-testid="create-back"
             onClick={() => {
-              void navigate('/')
+              void navigate(createBase(pathname) || '/')
             }}
           >
             <Icon icon={Previous} />
