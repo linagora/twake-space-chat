@@ -84,6 +84,7 @@
     "viewDirects": "Direkt",
     "viewBroadcasts": "Broadcast",
     "emptyView": "Hier ist nichts.",
+    "emptySearch": "Keine Unterhaltung gefunden.",
     "draft": "Entwurf: %{text}",
     "orderChoice": {
       "sections": "Nach Art gruppieren, mit Überschriften"

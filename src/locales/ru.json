@@ -84,6 +84,7 @@
     "viewDirects": "Личные",
     "viewBroadcasts": "Трансляция",
     "emptyView": "Здесь ничего нет.",
+    "emptySearch": "Беседы не найдены.",
     "draft": "Черновик: %{text}",
     "orderChoice": {
       "sections": "Группировать по типу, с заголовками"

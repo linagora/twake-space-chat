@@ -389,10 +389,10 @@ export function RoomList(): ReactElement {
         assistantLabel={
           entry.room.hasAssistant === true ? t('rooms.hasAssistant') : undefined
         }
-        unreadCount={entry.unread.unreadCount}
+        unreadCount={entry.unread.unreadCount || (entry.silentCount ?? 0)}
         hasMention={entry.unread.mentionCount > 0}
         unreadLabel={t('rooms.unread', {
-          smart_count: entry.unread.unreadCount
+          smart_count: entry.unread.unreadCount || (entry.silentCount ?? 0)
         })}
         isSelected={entry.room.id === selectedId}
         kind={isAssistant ? undefined : roomBadgeKind(entry.room)}
@@ -696,6 +696,13 @@ export function RoomList(): ReactElement {
   })
   const isEmpty =
     visible.length === 0 && contacts.length === 0 && directory.length === 0
+  // A search or a chip that finds nothing says so, never « No conversation yet »
+  const emptyText =
+    needle !== ''
+      ? t('rooms.emptySearch')
+      : view === 'all'
+        ? t('rooms.empty')
+        : t('rooms.emptyView')
 
   return (
     <>
@@ -919,7 +926,11 @@ export function RoomList(): ReactElement {
         {/* The kind of an invited room is not known (a moderated channel
             is told by power levels an invitation does not carry) */}
         {view === 'broadcasts' ? null : (
-          <InvitesSection expander={sectionExpander('invites')} />
+          <InvitesSection
+            expander={sectionExpander('invites')}
+            needle={needle}
+            view={view}
+          />
         )}
         {isSyncing && entries.length === 0 ? <ListSkeleton count={8} /> : null}
         {sections.map(({ title, rows, fold }) => {
@@ -965,19 +976,11 @@ export function RoomList(): ReactElement {
           )
         })}
         {/* Said when a filter or a search leaves nothing (WCAG 4.1.3) */}
-        <LiveStatus
-          text={
-            !isSyncing && isEmpty
-              ? view === 'all'
-                ? t('rooms.empty')
-                : t('rooms.emptyView')
-              : ''
-          }
-        />
+        <LiveStatus text={!isSyncing && isEmpty ? emptyText : ''} />
         {!isSyncing && isEmpty ? (
           <Stack padding={2}>
             <Typography variant="body2" color="text.secondary">
-              {view === 'all' ? t('rooms.empty') : t('rooms.emptyView')}
+              {emptyText}
             </Typography>
           </Stack>
         ) : null}

@@ -6,6 +6,8 @@ import { type RoomPreview, type RoomReaction } from '@/domain/roomPreview'
 export interface RoomListEntry {
   room: Room
   unread: UnreadCount
+  /** Messages of a « mentions only » room: its row shows them, no total does. */
+  silentCount?: number
   lastActivityAt: number
   /** The line under the name of the room; null when none is held. */
   lastMessage: RoomPreview | null

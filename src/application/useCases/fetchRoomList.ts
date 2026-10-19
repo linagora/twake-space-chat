@@ -63,7 +63,10 @@ async function readRoomList(
     items.map(async (item): Promise<RoomListEntry> => {
       const { room, lastActivityAt, lastMessage, lastReaction, typingNames } =
         item
-      const { unread, flags } = await readRoomUnread(roomList, room.id)
+      const { unread, silentCount, flags } = await readRoomUnread(
+        roomList,
+        room.id
+      )
       return {
         room,
         lastActivityAt,
@@ -72,6 +75,7 @@ async function readRoomList(
         typingNames,
         notificationLevel: flags.notificationLevel,
         unread,
+        silentCount,
         tag: flags.tag
       }
     })

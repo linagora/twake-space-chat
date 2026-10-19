@@ -4416,3 +4416,20 @@ info open it kept 256 px, at 769 px about 1 px.
   (380). The thread stays a floating window (D3, D173), untouched: it
   still covers the pane when both are open. Clément keeps it so until
   Swann (designer) delivers a design for threads (asked 2026-10-16).
+
+## Dxxx. Counts of a « mentions only » room, the title and the invitations (decided by Clément, 2026-10-19; updates D22, D182, D187)
+
+- D22 (a muted room does not count) and D187 (a muted room keeps its count,
+  in grey) disagreed: the row showed no count at all. Both hold now. The
+  **row** of a « mentions only » room shows its unread messages in grey
+  (`RoomListEntry.silentCount`); every **total** (the Chat badge, the title of
+  the tab, the title of a section) leaves them out and counts its mentions
+  only, as D22 says. A room that says nothing shows and counts nothing.
+- The title of the tab carries the same total as the Chat badge (D182,
+  `computeTotalUnread`): unread messages, no longer unread rooms.
+- The « Invitations » section follows the search (on the name of the
+  invitation) and the chips: Direct and Spaces keep the invitations that are
+  one (`isDirect`, `isSpace`); Unread and Favourites hide them, an invitation
+  being neither.
+- A search that finds nothing says « No conversation found. », not « No
+  conversation yet. ».
