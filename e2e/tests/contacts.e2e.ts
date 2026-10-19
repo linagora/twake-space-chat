@@ -3,7 +3,12 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, signIn } from './flows'
-import { createRoomWithStranger, login } from './rooms'
+import {
+  bobRoomAliceJoined,
+  bobSays,
+  createRoomWithStranger,
+  login
+} from './rooms'
 
 /** Bob in Alice's address book at ToM (the stack lists no organisation). */
 async function bobInAliceAddressBook(): Promise<void> {
@@ -189,4 +194,35 @@ test('the tabs of the left column share the title, rows and avatars of the room 
     return h1 ? Math.round(parseFloat(getComputedStyle(h1).fontSize)) : 0
   })
   expect(title).toBe(chats[0])
+})
+
+// The address book comes from ToM, not from the sync: a message of someone
+// else must not ask for it again
+test('a new message does not fetch the address book again', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Book ${Date.now()}`
+  const roomId = await bobRoomAliceJoined(name)
+  await bobInAliceAddressBook()
+  let fetches = 0
+  await browser.route('**/_twake/addressbook**', route => {
+    if (route.request.method === 'GET') fetches += 1
+    return route.continue()
+  })
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await screen.getByTestId('nav-contacts').click()
+  await expect(
+    screen.getByTestId('contact').filter({ hasText: 'bob' }).first()
+  ).toBeVisible({ timeout: 30_000 })
+  expect(fetches).toBeGreaterThan(0)
+
+  const before = fetches
+  for (const word of ['one', 'two', 'three'])
+    await bobSays(roomId, `${word} ${Date.now()}`)
+  // The room list takes the messages in: the sync did run
+  await screen.getByTestId('nav-chat').click()
+  await expect(
+    screen.getByTestId('room-row').filter({ hasText: name })
+  ).toContainText('three', { timeout: 30_000 })
+  expect(fetches).toBe(before)
 })

@@ -49,10 +49,14 @@ export const chatKeys = {
 }
 
 // The status (D54) is fetched each time a person is shown, not at each sync,
-// and the assistant (D27) once per page: each refetch would ask ToM again
+// and the assistant (D27) once per page: each refetch would ask ToM again.
+// The address book and the invitations are ToM's too, read again by their
+// screens and after each change.
 const NOT_FROM_SYNC = [
   'media',
   'contacts',
+  'addressBook',
+  'sentInvitations',
   'person',
   'sharedSettings',
   'status',
@@ -247,11 +251,12 @@ export const sentInvitationsQuery = (app: ChatApp, accountKey: string) =>
     queryFn: () => app.contacts.fetchSentInvitations?.() ?? Promise.resolve([])
   })
 
+// Read again each time a card mounts: the person may have shared the e-mail
+// and phone since, and nothing announces it. Not at each sync (NOT_FROM_SYNC).
 export const personQuery = (app: ChatApp, accountKey: string, userId: string) =>
   queryOptions({
     queryKey: chatKeys.person(accountKey, userId),
     enabled: app.contacts.fetchPerson !== null,
-    staleTime: Infinity,
     queryFn: () => app.contacts.fetchPerson?.(userId) ?? null
   })
 
