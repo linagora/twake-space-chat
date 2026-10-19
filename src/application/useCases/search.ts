@@ -6,6 +6,7 @@ import { type Timelines } from '@/application/ports/Timelines'
 import { isAfterDeletion } from '@/domain/deletedChats'
 import {
   isEmptyFilter,
+  isLocalEchoId,
   toIndexedMessage,
   type IndexedMessage,
   type SearchFilter
@@ -82,7 +83,9 @@ export function makeSearchMessages(deps: {
     // What the user deleted is not searched (D186)
     const deleted = await accountPrefs.fetchDeletedChats()
     const messages = (await searchIndex.fetchMatches(roomId, filter)).filter(
-      message => isAfterDeletion(deleted, roomId, message.sentAt)
+      message =>
+        !isLocalEchoId(message.messageId) &&
+        isAfterDeletion(deleted, roomId, message.sentAt)
     )
     const isComplete = !(await timelines.fetchHasOlderMessages(roomId))
     analytics.track({
@@ -122,7 +125,9 @@ export function makeSearchAllMessages(deps: {
     await indexHeldMessages(timelines, searchIndex, roomIds)
     const deleted = await accountPrefs.fetchDeletedChats()
     const found = (await searchIndex.fetchMatches(null, filter)).filter(
-      message => isAfterDeletion(deleted, message.roomId, message.sentAt)
+      message =>
+        !isLocalEchoId(message.messageId) &&
+        isAfterDeletion(deleted, message.roomId, message.sentAt)
     )
     return found.slice(0, SPOTCHAT_MESSAGE_LIMIT)
   }
