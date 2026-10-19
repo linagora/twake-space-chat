@@ -40,6 +40,8 @@ export default {
     // The Markdown of twake-mui, which Chat does not use, on the whole
     // unified ecosystem, published as ES modules only
     '^(react-markdown|remark-gfm)$': '<rootDir>/src/test/esmStub.cjs',
+    // The pictures of the dialogs of twake-mui (InstallFlagshipAppDialog)
+    '\\.(png|jpe?g|gif|svg|webp)$': '<rootDir>/src/test/fileStub.cjs',
     '^@/(.*)$': '<rootDir>/src/$1'
   }
 }
