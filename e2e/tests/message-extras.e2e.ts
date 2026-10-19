@@ -624,7 +624,7 @@ test('the pinned banner and list show a formatted message as plain text', async 
   )
 })
 
-test('a message of emoji alone is drawn big, a text one is not (Dxxx)', async fixtures => {
+test('a message of emoji alone is drawn big, a text one is not (D226)', async fixtures => {
   const { screen, browser } = fixtures
   const name = `Jumbo ${String(Date.now())}`
   const roomId = await createRoom(name, 'plain words')

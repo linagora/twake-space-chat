@@ -4510,7 +4510,7 @@ After D221 (search, outlined chips, Mark all read), the rest of the
   « Message » tile had nothing to open and is gone. Below 769 px, where the
   pane shows alone, it stays and brings the conversation back.
 
-## Dxxx. A message of 1 to 3 emoji alone is drawn big (asked by Clément, 2026-10-19)
+## D226. A message of 1 to 3 emoji alone is drawn big (asked by Clément, 2026-10-19)
 
 - A text message made only of 1 to 3 emoji (spaces allowed; a skin tone, a
   ZWJ sequence, a flag or a keycap counts as one) is drawn at 48 / 40 / 32 px
