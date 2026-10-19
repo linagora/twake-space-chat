@@ -1,5 +1,9 @@
+import { aMessage } from '@/test/builders'
+
 import {
   isEmptyFilter,
+  isLocalEchoId,
+  toIndexedMessage,
   matchesFilter,
   type IndexedMessage,
   type SearchFilter
@@ -48,5 +52,20 @@ describe('matchesFilter', () => {
   it('treats a filter that asks for nothing as empty', () => {
     expect(isEmptyFilter(ANY)).toBe(true)
     expect(isEmptyFilter({ ...ANY, hasFile: true })).toBe(false)
+  })
+})
+
+describe('toIndexedMessage', () => {
+  it('waits for the real id of a message sent from here', () => {
+    const echo = aMessage({ id: '~!a:t:txn1', sendStatus: 'sending' })
+    expect(toIndexedMessage('!a', echo)).toBeNull()
+    expect(
+      toIndexedMessage('!a', { ...echo, id: '$1', sendStatus: 'sent' })
+    ).not.toBeNull()
+  })
+
+  it('recognises the temporary id of a local echo', () => {
+    expect(isLocalEchoId('~!a:t:txn1')).toBe(true)
+    expect(isLocalEchoId('$1')).toBe(false)
   })
 })

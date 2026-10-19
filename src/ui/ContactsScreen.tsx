@@ -27,7 +27,7 @@ import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { addressBookQuery, sentInvitationsQuery } from './queries'
 import { useI18n } from './useI18n'
-import { usePresenceText } from './useStatus'
+import { usePresence, usePresenceText } from './useStatus'
 
 const matches = (contact: Contact, needle: string): boolean =>
   [contact.displayName, contact.userId, ...contact.emails]
@@ -50,6 +50,7 @@ function ContactRow({
   onOpen: () => void
 }): ReactElement {
   const presence = usePresenceText(contact.userId)
+  const isOnline = usePresence(contact.userId)?.isOnline === true
   const secondary = contact.emails[0] ?? contact.userId
   return (
     <ListItem disablePadding>
@@ -70,7 +71,11 @@ function ContactRow({
             secondary: {
               noWrap: true,
               variant: 'caption',
-              sx: { fontWeight: 500 },
+              // « Online » in blue, as the « Contact list » of Library Twake
+              sx: {
+                fontWeight: 500,
+                ...(isOnline && { color: 'primary.main' })
+              },
               // A long address cut by its ellipsis shows whole on hover
               title: presence ? undefined : secondary
             }
@@ -167,13 +172,14 @@ export function ContactsScreen(): ReactElement {
             actions={
               // Invites by e-mail: the search takes the address, « Invite … » sends it
               <IconAction
+                color="primary"
                 label={t('contacts.add')}
                 data-testid="contacts-add"
                 onClick={() => {
                   searchRef.current?.focus()
                 }}
               >
-                <Icon icon={PersonAdd} size={20} />
+                <Icon icon={PersonAdd} size={24} />
               </IconAction>
             }
           />

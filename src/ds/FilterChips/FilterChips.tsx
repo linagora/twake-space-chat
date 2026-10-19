@@ -30,13 +30,14 @@ export function FilterChips<T extends string>({
       role="group"
       aria-label={label}
       data-testid={testId}
-      // One line that scrolls, as the mockup: six chips do not fit the pane
+      // On a second line when they do not fit, as the « List table » of
+      // Library Twake: no scroll bar under the chips
       sx={{
         display: 'flex',
+        flexWrap: 'wrap',
         gap: '6px',
         px: 2,
         py: 1,
-        overflowX: 'auto',
         flexShrink: 0
       }}
     >
@@ -45,29 +46,29 @@ export function FilterChips<T extends string>({
           key={option.value}
           label={option.label}
           clickable
+          variant={option.value === value ? 'filled' : 'outlined'}
           aria-pressed={option.value === value}
-          // The filter chip of the Twake Library: 32 px, filled, no border,
-          // 12 px medium; the chosen one tinted blue with the blue for text
-          // of the theme (AA)
+          // The « chip » of Library Twake (232:14205): a pill of 32 px with a
+          // line around, 12 px medium; the chosen one filled light blue, its
+          // text the blue for text of the theme (AA)
           sx={{
-            flexShrink: 0,
             height: 32,
             // The theme rounds every chip by 12 px with two classes
-            '&&': { borderRadius: '8px' },
+            '&&': { borderRadius: '100px' },
             fontSize: 12,
             fontWeight: 500,
             letterSpacing: '0.5px',
             color: 'text.primary',
-            backgroundColor: 'background.default',
+            borderColor: 'divider',
             '& .MuiChip-label': { px: 1.5 },
             ...(option.value === value && {
               color: 'primary.dark',
               // The light blue of the dark scheme falls under AA on its tint
               '[data-theme="dark"] &': { color: 'text.primary' },
-              backgroundColor: theme => theme.alpha(palette.primary.main, 0.08),
+              backgroundColor: theme => theme.alpha(palette.primary.main, 0.16),
               '&:hover': {
                 backgroundColor: theme =>
-                  theme.alpha(palette.primary.main, 0.16)
+                  theme.alpha(palette.primary.main, 0.24)
               }
             })
           }}

@@ -1,9 +1,11 @@
 import {
   computeReceiptTargets,
   computeRoomUnread,
+  computeSilentUnread,
   computeTotalUnread,
   isUnread,
   makeReadRoomState,
+  type RoomFlags,
   type RoomReadState,
   type ThreadReadState
 } from './readState'
@@ -182,5 +184,27 @@ describe('makeReadRoomState', () => {
 
     expect(isUnread(computeRoomUnread(readState))).toBe(false)
     expect(computeReceiptTargets(readState)).toEqual([])
+  })
+})
+
+describe('computeSilentUnread', () => {
+  const state = makeState({
+    main: { unreadCount: 4, mentionCount: 1, latestEventId: '$main' }
+  })
+  const flags = (
+    notificationLevel: 'all' | 'mentions' | 'none'
+  ): RoomFlags => ({
+    notificationLevel,
+    isMarkedUnread: false,
+    tag: null
+  })
+
+  it('holds the messages of a « mentions only » room, for its row alone', () => {
+    expect(computeSilentUnread(state, flags('mentions'))).toBe(4)
+  })
+
+  it('holds nothing in a room that counts them or says nothing', () => {
+    expect(computeSilentUnread(state, flags('all'))).toBe(0)
+    expect(computeSilentUnread(state, flags('none'))).toBe(0)
   })
 })

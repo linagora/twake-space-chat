@@ -22,10 +22,21 @@ export function HoverActionItem({
       data-testid={testId}
       secondaryAction={action}
       sx={{
+        // The row keeps its width: the action takes the place of what the
+        // row marks `data-gives-way` (its time), only while it shows
+        '& > .MuiListItemButton-root': { pr: 1 },
         // Opacity, not visibility: the action stays in the tab order
-        '& .MuiListItemSecondaryAction-root': { opacity: 0 },
+        '& .MuiListItemSecondaryAction-root': {
+          opacity: 0,
+          right: 8,
+          // On the first line of the row, beside its title
+          top: 2,
+          transform: 'none'
+        },
         '&:hover .MuiListItemSecondaryAction-root, & .MuiListItemSecondaryAction-root:has(:focus-visible)':
-          { opacity: 1 }
+          { opacity: 1 },
+        '&:has(.MuiListItemSecondaryAction-root > *):is(:hover, :has(:focus-visible)) [data-gives-way]':
+          { visibility: 'hidden' }
       }}
     >
       {children}

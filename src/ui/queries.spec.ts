@@ -1,8 +1,10 @@
+import { QueryClient } from '@tanstack/react-query'
+
 import { type ChatView } from '@/application/useCases/fetchChatView'
 import { type Message } from '@/domain/message'
 import { aMessage } from '@/test/builders'
 
-import { keepUnchangedMessages } from './queries'
+import { chatKeys, keepUnchangedMessages, refreshAccount } from './queries'
 
 const message = (id: string, text = id): Message =>
   aMessage({ id, senderId: '@a:x', text })
@@ -50,5 +52,25 @@ describe('keepUnchangedMessages', () => {
 
     expect(keepUnchangedMessages(undefined, after)).toBe(after)
     expect(keepUnchangedMessages(after, null)).toBe(null)
+  })
+})
+
+describe('refreshAccount', () => {
+  it('leaves the queries of ToM alone and refetches the others', async () => {
+    const queryClient = new QueryClient()
+    const keys = [
+      ['addressBook', 'a'],
+      ['sentInvitations', 'a'],
+      ['person', 'a', '@b:x'],
+      chatKeys.rooms('a')
+    ]
+    for (const key of keys) queryClient.setQueryData(key, 1)
+
+    await refreshAccount(queryClient, 'a')
+
+    const stale = keys.filter(
+      key => queryClient.getQueryState(key)?.isInvalidated
+    )
+    expect(stale).toEqual([chatKeys.rooms('a')])
   })
 })

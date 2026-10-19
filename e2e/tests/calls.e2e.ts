@@ -506,6 +506,29 @@ describe('calls', { serial: true }, () => {
   )
 
   test(
+    'the Video tile of the info of a channel opens the screen before the call',
+    { timeout: 120_000 },
+    async fixtures => {
+      const { app, screen } = fixtures
+      const roomId = await createRoom(
+        `Info video ${String(Date.now())}`,
+        'Call from the info',
+        []
+      )
+      await aliceSignedIn(fixtures)
+      await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+      await declineRing(screen, false)
+      await screen.getByTestId('pane-title-button').click({ timeout: 30_000 })
+      await screen.getByTestId('info-panel').getByTestId('info-video').click()
+      await expect(screen.getByTestId('join-call')).toBeVisible({
+        timeout: 30_000
+      })
+      // The header of a channel still has no button to start (D197)
+      await expect(screen.getByTestId('start-call')).toHaveCount(0)
+    }
+  )
+
+  test(
     'a call started in the clear in an encrypted room offers the transcription',
     { timeout: 300_000 },
     async fixtures => {

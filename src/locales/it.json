@@ -84,6 +84,7 @@
     "viewDirects": "Diretto",
     "viewBroadcasts": "Diffusione",
     "emptyView": "Qui non c'è niente.",
+    "emptySearch": "Nessuna conversazione trovata.",
     "draft": "Bozza: %{text}",
     "orderChoice": {
       "sections": "Raggruppa per tipo, con titoli"
@@ -281,6 +282,12 @@
     "linkRefused": "Il browser ha rifiutato di copiare il link",
     "copy": "Copia",
     "copied": "Copiato",
+    "copyUsername": "Copia nome utente",
+    "copyPhone": "Copia telefono",
+    "copyEmail": "Copia e-mail",
+    "copiedUsername": "Nome utente copiato",
+    "copiedPhone": "Telefono copiato",
+    "copiedEmail": "E-mail copiata",
     "media": "Media",
     "links": "Link",
     "files": "File",
@@ -644,6 +651,7 @@
     "title": "Attività",
     "markRoomRead": "Segna %{name} come letto",
     "markAllRead": "Segna tutto come letto",
+    "count": "%{smart_count} elemento |||| %{smart_count} elementi",
     "savedNotLoaded": "Messaggio non nella cronologia caricata qui.",
     "mentionCount": "%{smart_count} menzione |||| %{smart_count} menzioni",
     "filters": "Filtra l'attività",
@@ -663,6 +671,7 @@
       "replies": "Nessun thread seguito.",
       "saved": "Niente di salvato."
     },
+    "noMatch": "Nessun risultato.",
     "action": {
       "mention": "ti ha menzionato",
       "reaction": "ha reagito con %{emoji} al tuo messaggio",
@@ -1088,6 +1097,7 @@
     "unavailable": "Questo utente non è più disponibile.",
     "disabled": "Messaggi e interazioni sono disattivati.",
     "congrats": "Congratulazioni per la tua nuova chat!",
+    "blockedEmpty": "Hai bloccato questa persona: i suoi messaggi sono nascosti.",
     "congratsMembers": "Fino a 200.000 membri",
     "congratsHistory": "Cronologia della chat persistente",
     "congratsEncrypted": "Messaggi crittografati end-to-end",

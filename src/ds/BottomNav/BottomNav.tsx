@@ -1,6 +1,7 @@
 // Local design system: the bar at the bottom of the left column of the Twake
-// Chat frame, under the list: the icon above its label, the current item on
-// a light blue pill, a badge for what waits. An item without an action is
+// Chat frame, under the list, as the « bottom nav » of Library Twake: the
+// icon above its label, the current item on a grey pill and in blue, a red
+// badge for what waits. An item without an action is
 // shown disabled, never hidden. The landmark around it belongs to ChatShell.
 // Candidate for twake-ui.
 import { type MouseEvent, type ReactElement, type ReactNode } from 'react'
@@ -55,7 +56,7 @@ export function BottomNav({
               borderRadius: 2,
               color: item.isSelected
                 ? palette.primary.main
-                : palette.text.primary,
+                : palette.text.secondary,
               '&.Mui-disabled': { color: palette.text.disabled },
               '&.Mui-focusVisible': { outline: 2, outlineOffset: -2 },
               '&:hover > span:first-of-type': {
@@ -69,14 +70,15 @@ export function BottomNav({
               component="span"
               sx={{
                 position: 'relative',
-                width: 56,
-                height: 32,
-                borderRadius: '16px',
+                width: 44,
+                height: 28,
+                borderRadius: '14px',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
+                '& svg': { width: 20, height: 20 },
                 backgroundColor: item.isSelected
-                  ? `rgba(${palette.primary.mainChannel} / 0.16)`
+                  ? palette.action.selected
                   : undefined
               }}
             >
@@ -84,11 +86,12 @@ export function BottomNav({
               {item.badge && item.badge.count > 0 ? (
                 <Box
                   component="span"
-                  sx={{ position: 'absolute', top: -4, right: 4 }}
+                  sx={{ position: 'absolute', top: -6, left: 32 }}
                 >
                   <UnreadBadge
                     count={item.badge.count}
                     hasMention={false}
+                    isAlert
                     label={item.badge.label}
                   />
                 </Box>
@@ -102,7 +105,9 @@ export function BottomNav({
                 maxWidth: '100%',
                 color: 'inherit',
                 textAlign: 'center',
-                letterSpacing: 0,
+                fontSize: 11,
+                lineHeight: '16px',
+                letterSpacing: '0.5px',
                 overflowWrap: 'normal',
                 wordBreak: 'keep-all'
               }}

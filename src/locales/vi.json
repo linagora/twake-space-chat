@@ -84,6 +84,7 @@
     "viewDirects": "Trực tiếp",
     "viewBroadcasts": "Kênh phát",
     "emptyView": "Không có gì ở đây.",
+    "emptySearch": "Không tìm thấy cuộc trò chuyện nào.",
     "draft": "Bản nháp: %{text}",
     "orderChoice": {
       "sections": "Nhóm theo loại, có tiêu đề"
@@ -281,6 +282,12 @@
     "linkRefused": "Trình duyệt từ chối sao chép liên kết",
     "copy": "Sao chép",
     "copied": "Đã sao chép",
+    "copyUsername": "Sao chép tên người dùng",
+    "copyPhone": "Sao chép số điện thoại",
+    "copyEmail": "Sao chép email",
+    "copiedUsername": "Đã sao chép tên người dùng",
+    "copiedPhone": "Đã sao chép số điện thoại",
+    "copiedEmail": "Đã sao chép email",
     "media": "Phương tiện",
     "links": "Liên kết",
     "files": "Tệp",
@@ -644,6 +651,7 @@
     "title": "Hoạt động",
     "markRoomRead": "Đánh dấu %{name} đã đọc",
     "markAllRead": "Đánh dấu tất cả đã đọc",
+    "count": "%{smart_count} mục",
     "savedNotLoaded": "Tin nhắn không có trong lịch sử đã tải ở đây.",
     "mentionCount": "%{smart_count} lượt nhắc đến",
     "filters": "Lọc hoạt động",
@@ -663,6 +671,7 @@
       "replies": "Chưa theo dõi chuỗi nào.",
       "saved": "Chưa lưu gì."
     },
+    "noMatch": "Không có kết quả.",
     "action": {
       "mention": "đã nhắc đến bạn",
       "reaction": "đã thả %{emoji} vào tin nhắn của bạn",
@@ -1088,6 +1097,7 @@
     "unavailable": "Người dùng này không còn khả dụng.",
     "disabled": "Tin nhắn và tương tác đã bị tắt.",
     "congrats": "Chúc mừng cuộc trò chuyện mới của bạn!",
+    "blockedEmpty": "Bạn đã chặn người này: tin nhắn của họ được ẩn.",
     "congratsMembers": "Lên đến 200.000 thành viên",
     "congratsHistory": "Lịch sử trò chuyện được lưu giữ",
     "congratsEncrypted": "Tin nhắn mã hóa đầu cuối",

@@ -726,6 +726,19 @@ export async function newAliceDevice(): Promise<string> {
 }
 
 /**
+ * Signs alice in on one more device that has no name and never syncs, as
+ * a client that only logged in; its id.
+ */
+export async function newNamelessAliceDevice(): Promise<string> {
+  const json = await call('POST', '/_matrix/client/v3/login', null, {
+    type: 'm.login.password',
+    identifier: { type: 'm.id.user', user: 'alice' },
+    password: 'password'
+  })
+  return json.device_id as string
+}
+
+/**
  * A space of alice named `name` holding a channel `channelName` (both ways:
  * `m.space.child` in the space, `m.space.parent` in the channel), as the app
  * links them.

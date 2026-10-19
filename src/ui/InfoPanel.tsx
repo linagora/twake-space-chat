@@ -162,10 +162,12 @@ export function InfoPanel({
     ? members.find(member => member.userId !== ownUserId)
     : undefined
   const lastActive = usePresenceText(contact?.userId ?? null)
-  // The e-mail ToM knows of that contact: a tile writes to it (D65)
+  // The e-mail ToM knows of that contact: a tile writes to it (D65). Read
+  // again at each opening: the contact may have shared it since (#449)
   const { data: person } = useQuery({
     ...personQuery(app, accountKey, contact?.userId ?? ''),
-    enabled: contact !== undefined
+    enabled: contact !== undefined,
+    staleTime: 0
   })
   const contactEmail = person?.emails[0]
   const composeMail = useComposeMail()
@@ -395,7 +397,7 @@ export function InfoPanel({
         ) : null}
         {isDirect && contact ? (
           <>
-            <ContactCard userId={contact.userId}>
+            <ContactCard userId={contact.userId} person={person ?? null}>
               {leaveRow}
               <BlockAction
                 data-testid="block-user"

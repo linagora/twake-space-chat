@@ -108,7 +108,7 @@ export function VoiceParticipants({
           size={20}
         />
       ))}
-      <Typography variant="body2" color="text.secondary" noWrap>
+      <Typography variant="caption" color="text.secondary" noWrap>
         {people.length === 0
           ? t('voiceRoom.empty')
           : t('voiceRoom.inside', {

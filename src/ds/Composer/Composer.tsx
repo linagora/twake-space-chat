@@ -208,11 +208,11 @@ export function Composer({
     // Round, as the send button of the Feed: the theme rounds every button
     // by 12 px with two classes, which `&&` outweighs
     '&&': { borderRadius: '50%' },
-    color: palette.common.white,
+    color: palette.primary.contrastText,
     backgroundColor: palette.primary.main,
     '&:hover': { backgroundColor: palette.primary.dark },
     '&.Mui-disabled': {
-      color: palette.common.white,
+      color: palette.primary.contrastText,
       backgroundColor: theme.alpha(palette.primary.main, 0.3)
     }
   }

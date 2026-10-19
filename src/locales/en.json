@@ -84,6 +84,7 @@
     "viewDirects": "Direct",
     "viewBroadcasts": "Broadcast",
     "emptyView": "Nothing here.",
+    "emptySearch": "No conversation found.",
     "draft": "Draft: %{text}",
     "orderChoice": {
       "sections": "Group by kind, under titles"
@@ -281,6 +282,12 @@
     "linkRefused": "The browser refused to copy the link",
     "copy": "Copy",
     "copied": "Copied",
+    "copyUsername": "Copy username",
+    "copyPhone": "Copy phone number",
+    "copyEmail": "Copy e-mail",
+    "copiedUsername": "Username copied",
+    "copiedPhone": "Phone number copied",
+    "copiedEmail": "E-mail copied",
     "media": "Media",
     "links": "Links",
     "files": "Files",
@@ -644,6 +651,7 @@
     "title": "Activity",
     "markRoomRead": "Mark %{name} as read",
     "markAllRead": "Mark all read",
+    "count": "%{smart_count} item |||| %{smart_count} items",
     "savedNotLoaded": "Message not in the history loaded here.",
     "mentionCount": "%{smart_count} mention |||| %{smart_count} mentions",
     "filters": "Filter the activity",
@@ -663,6 +671,7 @@
       "replies": "No thread followed yet.",
       "saved": "Nothing saved yet."
     },
+    "noMatch": "Nothing matches.",
     "action": {
       "mention": "mentioned you",
       "reaction": "reacted %{emoji} to your message",
@@ -1088,6 +1097,7 @@
     "unavailable": "This user is no longer available.",
     "disabled": "Messaging and interactions are disabled.",
     "congrats": "Congratulations on your new chat!",
+    "blockedEmpty": "You blocked this person: their messages are hidden.",
     "congratsMembers": "Up to 200,000 members",
     "congratsHistory": "Persistent chat history",
     "congratsEncrypted": "End-to-end encrypted messages",

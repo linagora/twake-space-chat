@@ -531,7 +531,8 @@ export function ChatPane({
               roomId={roomId}
               isDirect={isDirect}
               isButtonHidden={isEmbedded}
-              mayStart={isEmbedded || isDirect ? mayPost : false}
+              isStartHidden={!isEmbedded && !isDirect}
+              mayStart={mayPost}
             />
           )}
           {isEmbedded ? null : (
@@ -822,6 +823,9 @@ export function ChatPane({
                     image="/images/empty-chat.svg"
                     title={t('chat.emptyEmbed')}
                   />
+                ) : isPeerBlocked ? (
+                  // Their messages are hidden, not a new chat (#461)
+                  <EmptyConversation title={t('header.blockedEmpty')} />
                 ) : !mayPost ? (
                   // Nothing to invite a reader to write
                   <EmptyConversation title={t('chat.noMessages')} />
