@@ -1,17 +1,15 @@
-import { useState, type ReactElement } from 'react'
+import { useEffect, useRef, useState, type ReactElement } from 'react'
 
 import {
   CheckSquare,
   Dots,
-  Down,
   Eye,
   EyeClosed,
   Icon,
   Logout,
   Star,
   StarOutline,
-  Trash,
-  Up
+  Trash
 } from '@linagora/twake-icons'
 import { Alert, Snackbar } from '@linagora/twake-mui'
 
@@ -27,7 +25,7 @@ import { describeError } from './describeError'
 import { useI18n } from './useI18n'
 
 /**
- * Read or unread, favourite, low priority, select, leave (delete for a direct
+ * Read or unread, favourite, select, leave (delete for a direct
  * message, D225): from the room list.
  */
 export function RoomRowMenu({
@@ -44,6 +42,23 @@ export function RoomRowMenu({
   const { t } = useI18n()
   const { app } = useChatApp()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+  // Right click on the row: the same menu, at the pointer (the button stays
+  // the way in for the keyboard)
+  const [point, setPoint] = useState<{ top: number; left: number } | null>(null)
+  const marker = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    const row = marker.current?.closest('li')
+    if (!row) return
+    const open = (event: MouseEvent): void => {
+      event.preventDefault()
+      setAnchor(null)
+      setPoint({ top: event.clientY, left: event.clientX })
+    }
+    row.addEventListener('contextmenu', open)
+    return () => {
+      row.removeEventListener('contextmenu', open)
+    }
+  }, [])
   const [failure, setFailure] = useState<string | null>(null)
   const [isLeaving, setIsLeaving] = useState(false)
   const unread = isUnread(entry.unread)
@@ -53,6 +68,7 @@ export function RoomRowMenu({
   const tag = entry.tag ?? null
   const run = (action: Promise<Result<string>>): void => {
     setAnchor(null)
+    setPoint(null)
     void action.then(result => {
       if (!result.ok) setFailure(result.error)
       return result
@@ -71,6 +87,7 @@ export function RoomRowMenu({
 
   return (
     <>
+      <span ref={marker} hidden />
       <IconAction
         size="small"
         label={label}
@@ -86,9 +103,11 @@ export function RoomRowMenu({
       </IconAction>
       <MessageToolbarMenu
         anchor={anchor}
+        point={point}
         placement="below"
         onClose={() => {
           setAnchor(null)
+          setPoint(null)
         }}
         items={[
           {
@@ -114,17 +133,6 @@ export function RoomRowMenu({
             'data-testid': 'toggle-favourite',
             onClick: () => {
               toggleTag('favourite')
-            }
-          },
-          {
-            label:
-              tag === 'low_priority'
-                ? t('rooms.removeLowPriority')
-                : t('rooms.addLowPriority'),
-            icon: <Icon icon={tag === 'low_priority' ? Up : Down} size={16} />,
-            'data-testid': 'toggle-low-priority',
-            onClick: () => {
-              toggleTag('low_priority')
             }
           },
           {
