@@ -92,6 +92,7 @@ import {
   makeFetchPerson,
   makeFetchSentInvitations,
   makeRemoveContact,
+  makeUpdateContact,
   makeInviteContact,
   makeSearchContacts,
   makeFetchAddressBook
@@ -548,6 +549,9 @@ export function createChatApp(deps: {
       fetchAddressBook: directory ? makeFetchAddressBook({ directory }) : null,
       fetchPerson: directory ? makeFetchPerson({ directory }) : null,
       addContact: directory ? makeAddContact({ directory, analytics }) : null,
+      updateContact: directory
+        ? makeUpdateContact({ directory, analytics })
+        : null,
       removeContact: directory
         ? makeRemoveContact({ directory, analytics })
         : null,

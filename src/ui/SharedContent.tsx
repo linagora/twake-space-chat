@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 import { useSearchParams } from 'react-router'
 
-import { File, Icon } from '@linagora/twake-icons'
+import { Download, File, Icon } from '@linagora/twake-icons'
 import {
   List,
   ListItem,
@@ -15,6 +15,7 @@ import {
 import { openCallInTwakeSpace } from '@/app/twakeSpace'
 import { isGif } from '@/domain/attachment'
 import { type SharedItem, type SharedLink } from '@/domain/sharedContent'
+import { IconAction } from '@/ds/IconAction/IconAction'
 import { LinkList, LinkRow } from '@/ds/LinkRow/LinkRow'
 import { MediaGrid, MediaTile } from '@/ds/MediaGrid/MediaGrid'
 import { Stack } from '@/ds/Stack/Stack'
@@ -173,37 +174,50 @@ export function SharedContent({
   }
   return (
     <List dense data-testid="shared-files">
-      {(data?.files ?? []).map(item => (
-        <ListItem key={item.messageId} disablePadding>
-          {/* A press saves the file, as its chip in the conversation does */}
-          <ListItemButton
-            data-testid="shared-file"
-            onClick={() => {
-              void downloadAttachment(
-                app,
-                roomId,
-                item.messageId,
-                item.attachment
-              )
-            }}
+      {(data?.files ?? []).map(item => {
+        const save = (): void => {
+          void downloadAttachment(app, roomId, item.messageId, item.attachment)
+        }
+        return (
+          <ListItem
+            key={item.messageId}
+            disablePadding
+            // The date above, the download button under it (D-files)
+            secondaryAction={
+              <Stack align="end">
+                <Typography variant="caption" color="text.secondary">
+                  {formatShortDate(item.sentAt)}
+                </Typography>
+                <IconAction
+                  size="small"
+                  label={t('chat.download', { name: item.attachment.name })}
+                  data-testid="shared-file-download"
+                  onClick={save}
+                >
+                  <Icon icon={Download} />
+                </IconAction>
+              </Stack>
+            }
           >
-            <ListItemIcon>
-              <Icon icon={File} size={16} />
-            </ListItemIcon>
-            <ListItemText
-              primary={item.attachment.name}
-              secondary={[
-                item.senderName,
-                ...(item.attachment.size === null
-                  ? []
-                  : [formatFileSize(item.attachment.size, lang)]),
-                formatShortDate(item.sentAt)
-              ].join(' · ')}
-              slotProps={{ primary: { variant: 'body2', noWrap: true } }}
-            />
-          </ListItemButton>
-        </ListItem>
-      ))}
+            {/* A press saves the file, as its chip in the conversation does */}
+            <ListItemButton data-testid="shared-file" onClick={save}>
+              <ListItemIcon>
+                <Icon icon={File} size={16} />
+              </ListItemIcon>
+              <ListItemText
+                primary={item.attachment.name}
+                secondary={[
+                  item.senderName,
+                  ...(item.attachment.size === null
+                    ? []
+                    : [formatFileSize(item.attachment.size, lang)])
+                ].join(' · ')}
+                slotProps={{ primary: { variant: 'body2', noWrap: true } }}
+              />
+            </ListItemButton>
+          </ListItem>
+        )
+      })}
     </List>
   )
 }
