@@ -91,7 +91,7 @@ type RoomListView =
   | 'spaces'
   | 'directs'
   | 'broadcasts'
-  // A folder of the user: `folder:<name>` (D237)
+  // A folder of the user: `folder:<name>` (D238)
   | `folder:${string}`
 
 // The chips of the mockup first, then the filters the list had before (D187)
@@ -232,7 +232,7 @@ export function RoomList(): ReactElement {
     'twake-chat.folded-sections'
   )
   const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
-  // The folders of the user, one chip each (D237)
+  // The folders of the user, one chip each (D238)
   const folders = [
     ...new Set(entries.flatMap(entry => entry.folders ?? []))
   ].sort((a, b) => a.localeCompare(b))
@@ -642,7 +642,7 @@ export function RoomList(): ReactElement {
     // activity, each space with its rooms under it; low priority at the end
     needle !== ''
       ? // A search: Groups, then Direct messages (the messages and the
-        // directory follow, D229)
+        // directory follow, D238)
         [
           {
             title: t('rooms.groups'),
@@ -710,7 +710,7 @@ export function RoomList(): ReactElement {
             }
           ]
   const sections = [...roomSections]
-  // The messages come before the people of the directory (D229)
+  // The messages come before the people of the directory (D238)
   const contactSection = {
     title: t('rooms.global'),
     rows: contacts.map(contact => (

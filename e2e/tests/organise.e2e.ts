@@ -195,7 +195,7 @@ test('the room list search finds a message and opens it with its words marked', 
   await screen.getByTestId('room-list-search').fill(word)
   const row = screen.getByTestId('message-row')
   await expect(row).toContainText(name, { timeout: 10_000 })
-  // Under its titled section, the room's own name matching nothing (D229)
+  // Under its titled section, the room's own name matching nothing (D238)
   await expect(
     screen.getByRole('heading', { name: 'Messages', exact: true })
   ).toBeVisible()
