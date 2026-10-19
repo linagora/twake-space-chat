@@ -1,0 +1,304 @@
+import { useQuery } from '@tanstack/react-query'
+import { useEffect, useRef, useState, type ReactElement } from 'react'
+
+import {
+  AssignAdmin,
+  Icon,
+  Next,
+  Pen,
+  Previous,
+  Shield
+} from '@linagora/twake-icons'
+import { Alert, Button, TextField, Typography } from '@linagora/twake-mui'
+
+import { type RoomInfo } from '@/domain/message'
+import { CornerBadge } from '@/ds/CornerBadge/CornerBadge'
+import { DetailHero, DetailPage } from '@/ds/DetailPage/DetailPage'
+import { GroupLabel } from '@/ds/GroupLabel/GroupLabel'
+import { IconAction } from '@/ds/IconAction/IconAction'
+import { NameAvatar } from '@/ds/NameAvatar/NameAvatar'
+import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
+import { PanelAction, PanelCard, PanelSurface } from '@/ds/PanelCard/PanelCard'
+import { Stack } from '@/ds/Stack/Stack'
+import { ToggleRow } from '@/ds/ToggleRow/ToggleRow'
+
+import { useGifsSection } from './RoomGifsSection'
+import { RoomPermissions } from './RoomPermissions'
+import { usePublicPageSection } from './RoomPublicPageSection'
+import { useScribeSection } from './RoomScribeSection'
+import { RoomSettings } from './RoomSettings'
+import { useSuggestionsSection } from './RoomSuggestionsSection'
+import { useChatApp } from './chatAppContext'
+import { describeError } from './describeError'
+import { permissionsQuery } from './queries'
+import { useI18n } from './useI18n'
+import { useMediaUrl } from './useMediaUrl'
+
+/**
+ * « Edit » in the right panel, in place of the info (D104, D236): picture,
+ * name and description saved by « Done », the encryption turned on for good
+ * (D203), the per-room settings of its owner (suggestions D139, GIFs D146,
+ * public page D178, Scribe D215), « Assign roles » and the danger zone. A
+ * direct conversation keeps the name and picture of the other person: only
+ * its encryption.
+ */
+export function RoomEditPanel({
+  info,
+  isDirect,
+  isSpace,
+  isEncrypted,
+  titleKind,
+  isOpenToAll,
+  onClose
+}: {
+  info: RoomInfo
+  isDirect: boolean
+  isSpace: boolean
+  isEncrypted: boolean
+  titleKind: 'contact' | 'space' | 'channel' | 'group'
+  isOpenToAll: boolean
+  onClose: () => void
+}): ReactElement {
+  const { t } = useI18n()
+  const { app, accountKey } = useChatApp()
+  const avatarInput = useRef<HTMLInputElement>(null)
+  const [name, setName] = useState(info.name)
+  const [topic, setTopic] = useState(info.description ?? '')
+  const [picture, setPicture] = useState<File | null>(null)
+  const [preview, setPreview] = useState<string | null>(null)
+  const [encrypt, setEncrypt] = useState(isEncrypted)
+  const [isSaving, setIsSaving] = useState(false)
+  const [problem, setProblem] = useState<string | null>(null)
+  const [isAssigning, setIsAssigning] = useState(false)
+  const current = useMediaUrl(info.avatarUrl, 192)
+  const { data: permissions } = useQuery(
+    permissionsQuery(app, accountKey, info.roomId)
+  )
+  const suggestionsSection = useSuggestionsSection(info.roomId)
+  const gifsSection = useGifsSection(info.roomId)
+  const scribeSection = useScribeSection(info.roomId)
+  const publicPageSection = usePublicPageSection(info.roomId)
+  useEffect(() => {
+    if (!picture) return undefined
+    const url = URL.createObjectURL(picture)
+    setPreview(url)
+    return () => {
+      URL.revokeObjectURL(url)
+    }
+  }, [picture])
+
+  if (isAssigning) {
+    return (
+      <RoomPermissions
+        roomId={info.roomId}
+        onBack={() => {
+          setIsAssigning(false)
+        }}
+      />
+    )
+  }
+
+  const save = async (): Promise<void> => {
+    setIsSaving(true)
+    setProblem(null)
+    const results = []
+    if (name.trim() !== info.name) {
+      results.push(
+        await app.rooms.saveRoomSettings(info.roomId, { name }, 'pointer')
+      )
+    }
+    if (topic.trim() !== (info.description ?? '')) {
+      results.push(
+        await app.rooms.saveRoomSettings(info.roomId, { topic }, 'pointer')
+      )
+    }
+    if (picture) {
+      results.push(
+        await app.rooms.saveRoomAvatar(
+          info.roomId,
+          {
+            name: picture.name,
+            mimeType: picture.type,
+            data: new Uint8Array(await picture.arrayBuffer())
+          },
+          'pointer'
+        )
+      )
+    }
+    if (encrypt && !isEncrypted) {
+      results.push(await app.rooms.encryptRoom(info.roomId, 'pointer'))
+    }
+    setIsSaving(false)
+    const failed = results.find(result => !result.ok)
+    if (failed) {
+      setProblem(
+        t('settings.failed', { reason: describeError(t, failed.error) })
+      )
+    } else onClose()
+  }
+  const sections = [
+    ...(suggestionsSection ? [suggestionsSection] : []),
+    // A space has no composer: its GIFs mean nothing
+    ...(gifsSection && !isSpace ? [gifsSection] : []),
+    ...(scribeSection ? [scribeSection] : []),
+    ...(publicPageSection ? [publicPageSection] : [])
+  ]
+
+  return (
+    <DetailPage
+      data-testid="edit-room"
+      isInScroller
+      header={
+        <PaneHeader
+          level={1}
+          focusKey={`edit-${info.roomId}`}
+          title={t('info.edit')}
+          navigation={
+            <IconAction
+              label={t('common.back')}
+              data-testid="edit-room-back"
+              onClick={onClose}
+            >
+              <Icon icon={Previous} />
+            </IconAction>
+          }
+          actions={
+            <Button
+              size="small"
+              data-testid="edit-room-save"
+              disabled={isSaving || (!isDirect && name.trim() === '')}
+              onClick={() => {
+                void save()
+              }}
+            >
+              {t('info.done')}
+            </Button>
+          }
+        />
+      }
+    >
+      <DetailHero>
+        {isDirect ? null : (
+          <>
+            <Stack align="center" paddingY={1}>
+              <CornerBadge
+                badge={
+                  <IconAction
+                    label={t('settings.avatar')}
+                    data-testid="edit-room-avatar"
+                    color="primary"
+                    onClick={() => avatarInput.current?.click()}
+                  >
+                    <Icon icon={Pen} />
+                  </IconAction>
+                }
+              >
+                <NameAvatar
+                  name={name || info.name}
+                  size={96}
+                  src={preview ?? current ?? undefined}
+                />
+                <input
+                  ref={avatarInput}
+                  type="file"
+                  accept="image/*"
+                  hidden
+                  data-testid="edit-room-avatar-input"
+                  onChange={event => {
+                    const file = event.target.files?.[0]
+                    event.target.value = ''
+                    if (file) setPicture(file)
+                  }}
+                />
+              </CornerBadge>
+            </Stack>
+            <Stack paddingX={2} gap={2}>
+              <TextField
+                fullWidth
+                label={t('create.name')}
+                value={name}
+                slotProps={{ htmlInput: { 'data-testid': 'edit-room-name' } }}
+                onChange={event => {
+                  setName(event.target.value)
+                }}
+              />
+              <TextField
+                fullWidth
+                multiline
+                minRows={2}
+                label={t('create.topic')}
+                value={topic}
+                helperText={t('info.topicHelp')}
+                slotProps={{ htmlInput: { 'data-testid': 'edit-room-topic' } }}
+                onChange={event => {
+                  setTopic(event.target.value)
+                }}
+              />
+            </Stack>
+          </>
+        )}
+        {permissions?.canEncrypt || isEncrypted ? (
+          <PanelSurface>
+            <ToggleRow
+              icon={<Icon icon={Shield} />}
+              label={t('create.encrypted')}
+              help={t('info.encryptedHelp')}
+              checked={encrypt}
+              disabled={isEncrypted}
+              data-testid="edit-room-encrypted"
+              onChange={setEncrypt}
+            />
+          </PanelSurface>
+        ) : null}
+        {problem ? (
+          <Stack paddingX={2}>
+            <Alert severity="error" role="alert">
+              {problem}
+            </Alert>
+          </Stack>
+        ) : null}
+        {isDirect ? null : (
+          <>
+            <GroupLabel isHidden>{t('info.roomSettings')}</GroupLabel>
+            <PanelCard sections={sections} />
+            {permissions?.canSetLevels ? (
+              <div>
+                <GroupLabel>{t('info.administration')}</GroupLabel>
+                <PanelSurface>
+                  <PanelAction
+                    data-testid="edit-assign-roles"
+                    icon={<Icon icon={AssignAdmin} />}
+                    label={t('permissions.assign')}
+                    trailing={
+                      <>
+                        <Typography variant="body2" color="text.secondary">
+                          {info.memberCount}
+                        </Typography>
+                        <Icon icon={Next} />
+                      </>
+                    }
+                    onClick={() => {
+                      setIsAssigning(true)
+                    }}
+                  />
+                </PanelSurface>
+              </div>
+            ) : null}
+            <div>
+              <GroupLabel>{t('info.dangerZone')}</GroupLabel>
+              <PanelSurface>
+                <RoomSettings
+                  info={info}
+                  isDirect={false}
+                  titleKind={titleKind}
+                  isOpenToAll={isOpenToAll}
+                  hint={t('info.leaveHint')}
+                />
+              </PanelSurface>
+            </div>
+          </>
+        )}
+      </DetailHero>
+    </DetailPage>
+  )
+}

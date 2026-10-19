@@ -5,7 +5,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { showRoomInfo, signIn } from './flows'
+import { openRoomEdit, showRoomInfo, signIn } from './flows'
 import { login } from './rooms'
 
 afterEach(async ({ browser }) => {
@@ -82,12 +82,15 @@ test('the assistant listens to a new space and a channel of it, and its switch r
   await screen.getByTestId('create-name').fill(`Listen ${stamp}`)
   await screen.getByTestId('create-submit').click()
   await showRoomInfo(fixtures)
+  await openRoomEdit(fixtures)
 
   // On by default: the listener is invited, and the section says so
+  await expect(screen.getByTestId('edit-room')).toContainText(
+    'The Twake assistant reads the messages',
+    { timeout: 30_000 }
+  )
+  await screen.getByTestId('edit-room-back').click()
   const panel = screen.getByTestId('info-panel')
-  await expect(panel).toContainText('The Twake assistant reads the messages', {
-    timeout: 30_000
-  })
   const bob = panel.getByTestId('member').filter({ hasText: LISTENER })
   await expect(bob).toContainText('Invited', { timeout: 30_000 })
 
@@ -104,24 +107,28 @@ test('the assistant listens to a new space and a channel of it, and its switch r
   ).toContainText('Invited', { timeout: 30_000 })
 
   // Off: the listener is removed
+  await openRoomEdit(fixtures)
   const suggestions = screen.getByTestId('channel-suggestions')
   await expect(suggestions).toBeChecked()
   await expectNoAxeViolations(browser)
   await suggestions.click()
+  await expect(suggestions).not.toBeChecked()
+  await expect(screen.getByTestId('edit-room')).toContainText(
+    'does not read the messages'
+  )
+  await screen.getByTestId('edit-room-back').click()
   await expect(
     screen.getByTestId('member').filter({ hasText: LISTENER })
   ).toHaveCount(0, { timeout: 30_000 })
-  await expect(suggestions).not.toBeChecked()
-  await expect(screen.getByTestId('info-panel')).toContainText(
-    'does not read the messages'
-  )
 
   // On again: invited anew
-  await suggestions.click()
+  await screen.getByTestId('info-edit').click()
+  await screen.getByTestId('channel-suggestions').click()
+  await expect(screen.getByTestId('channel-suggestions')).toBeChecked()
+  await screen.getByTestId('edit-room-back').click()
   await expect(
     screen.getByTestId('member').filter({ hasText: LISTENER })
   ).toContainText('Invited', { timeout: 30_000 })
-  await expect(suggestions).toBeChecked()
 
   await browser.unroute(WELL_KNOWN)
 })
@@ -146,6 +153,7 @@ test('a new group outside any space gets the listener too (D102)', async fixture
   await expect(
     screen.getByTestId('member').filter({ hasText: LISTENER })
   ).toContainText('Invited', { timeout: 30_000 })
+  await openRoomEdit(fixtures)
   await expect(screen.getByTestId('channel-suggestions')).toBeChecked()
 
   await browser.unroute(WELL_KNOWN)
@@ -194,8 +202,9 @@ test('an encrypted room of a space has no section about the assistant, and the i
 
   await expect(screen.getByTestId('info-panel')).toContainText(name)
   await expect(screen.getByTestId('info-tab-members')).toBeVisible()
+  await openRoomEdit(fixtures)
   await expect(screen.getByTestId('channel-suggestions')).toHaveCount(0)
-  await expect(screen.getByTestId('info-panel')).not.toContainText(
+  await expect(screen.getByTestId('edit-room')).not.toContainText(
     'Twake assistant'
   )
   expect(await listenerMembership(roomId)).toBeUndefined()
