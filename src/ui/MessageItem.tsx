@@ -358,6 +358,9 @@ function MessageItemView({
   /** Opens the profile of a person: the author, or someone mentioned. */
   onOpenProfile?: (userId: string, source: 'author' | 'mention') => void
 }): ReactElement {
+  // The words searched, marked in the message the search opened (`?q=`)
+  const [searchParams] = useSearchParams()
+  const highlight = isHighlighted ? (searchParams.get('q') ?? '') : ''
   const assistant = useIsMyAssistant()
   const { t, lang } = useI18n()
   const visitors = useVisitorReactionsOf(message.id)
@@ -448,6 +451,7 @@ function MessageItemView({
           <RichText
             html={shown.html}
             text={shown.text}
+            highlight={highlight}
             renderLinkPreview={
               // An encrypted room never asks the homeserver about a link
               isEncryptedRoom

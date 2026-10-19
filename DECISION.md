@@ -4534,3 +4534,18 @@ After D221 (search, outlined chips, Mark all read), the rest of the
   controls stay: the user unmutes or pauses there. Only a video already
   downloaded and decrypted (the blob URL of the preview) is played, so
   autoplay costs no extra bandwidth and no encrypted media is fetched for it.
+
+## D228. The search of the room list finds messages, and marks the words (asked by Clément, 2026-10-19; updates D147, D21)
+
+- Two letters typed in the search of the room list also look in the messages
+  this device has read (the local index, D21, the use case of Spotchat; the
+  index never leaves the device). They show in a section « Messages » under
+  the contacts: the room as name and avatar, the author and the excerpt
+  (cut around the first match) with the typed words in bold, the date.
+  At most 20, asked 250 ms after the last letter.
+- A row opens the room at that message (`?event=`) with the words in the
+  address (`?q=`): the message is highlighted as for any jump and its text
+  marks the words too (RichText `highlight`: never inside a spoiler). The
+  search of the room and Spotchat set `?q=` the same way; clearing the
+  search drops it with `?event=`.
+- Analytics: `room_list_message_opened` (never the text).
