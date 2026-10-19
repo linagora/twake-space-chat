@@ -3,8 +3,8 @@ import { useRef, useState, type ReactElement } from 'react'
 
 import { Alert, Button, List, TextField, Typography } from '@linagora/twake-mui'
 
-import { publicPagePath } from '@/domain/roomManagement'
 import type { Room } from '@/domain/room'
+import { publicPagePath } from '@/domain/roomManagement'
 import { InviteRow } from '@/ds/InviteRow/InviteRow'
 import { SectionTitle } from '@/ds/SectionTitle/SectionTitle'
 import { Stack } from '@/ds/Stack/Stack'

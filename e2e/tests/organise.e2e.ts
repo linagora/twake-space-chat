@@ -4,6 +4,7 @@ import { expect } from 'e2e'
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, signIn } from './flows'
 import {
+  aliceFilesLowPriority,
   aliceKnockRoom,
   createPublicRoom,
   createRoom,
@@ -19,7 +20,7 @@ afterEach(async ({ browser }) => {
 test('a user files a room among the favourites, then low priority', async fixtures => {
   const { screen } = fixtures
   const name = `Fav ${String(Date.now())}`
-  await createRoom(name, 'hello favourite')
+  const roomId = await createRoom(name, 'hello favourite')
   await signIn(fixtures)
   const row = screen.getByTestId('room-row').filter({ hasText: name })
   await expect(row).toBeVisible({ timeout: 30_000 })
@@ -34,10 +35,8 @@ test('a user files a room among the favourites, then low priority', async fixtur
   await expect(row.getByTestId('room-pinned')).toBeVisible()
 
   // Low priority takes it out of the favourites, to the bottom of the list
-  await row.hover()
-  await screen.getByRole('button', { name: `Options of ${name}` }).click()
-  await screen.getByTestId('toggle-low-priority').click()
-  await expect(row).toHaveCount(0)
+  await aliceFilesLowPriority(roomId)
+  await expect(row).toHaveCount(0, { timeout: 30_000 })
   await screen.getByTestId('room-view-all').click()
   await expect
     .poll(async () => {

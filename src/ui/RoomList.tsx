@@ -54,7 +54,6 @@ import { EASE_OUT } from '@/ds/motion'
 
 import { InvitesSection, useShownInvites } from './InvitesSection'
 import { PersonAvatar } from './PersonAvatar'
-import { PublicRoomsDialog } from './PublicRoomsDialog'
 import { QuickSwitcher } from './QuickSwitcher'
 import { RoomRowMenu } from './RoomRowMenu'
 import { RoomSelectionBar } from './RoomSelectionBar'
@@ -196,7 +195,6 @@ export function RoomList(): ReactElement {
     ? decodeURIComponent(match.params.roomId)
     : null
   const [filter, setFilter] = useState('')
-  const [isBrowsingPublic, setIsBrowsingPublic] = useState(false)
   const [view, setView] = useState<RoomListView>('all')
   // Read again when a conversation gains or loses its draft
   useDraftsVersion()
@@ -928,28 +926,7 @@ export function RoomList(): ReactElement {
             setFilter('')
           }}
         />
-        {/* The public spaces and channels not joined yet (D202) */}
-        <Stack direction="row">
-          <Button
-            variant="text"
-            size="small"
-            data-testid="browse-public-rooms"
-            onClick={() => {
-              setIsBrowsingPublic(true)
-            }}
-          >
-            {t('rooms.browsePublic.open')}
-          </Button>
-        </Stack>
       </Stack>
-      {isBrowsingPublic ? (
-        <PublicRoomsDialog
-          joinedIds={new Set(entries.map(entry => entry.room.id))}
-          onClose={() => {
-            setIsBrowsingPublic(false)
-          }}
-        />
-      ) : null}
       <FilterChips
         label={t('rooms.views')}
         data-testid="room-view"
