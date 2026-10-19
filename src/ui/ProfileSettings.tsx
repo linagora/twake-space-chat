@@ -9,11 +9,13 @@ import { Stack } from '@/ds/Stack/Stack'
 
 import { useOwnProfile } from './AppFrame'
 import { ContactsVisibilitySetting } from './ContactsVisibilitySetting'
+import { EditOwnProfileDialog } from './EditOwnProfileDialog'
 import { PersonAvatar } from './PersonAvatar'
 import { StatusDialog } from './StatusDialog'
 import { useChatApp } from './chatAppContext'
 import { useCopy } from './useCopy'
 import { useI18n } from './useI18n'
+import { useOwnProfileEdit } from './useOwnProfileEdit'
 
 /**
  * The profile of the user, as the Flutter client shows it: picture, name and
@@ -28,6 +30,9 @@ export function ProfileSettings(): ReactElement {
   const { isCopied, isRefused, copy } = useCopy()
   const url = app.settings.commonSettingsUrl
   const [isStatusOpen, setIsStatusOpen] = useState(false)
+  const [isEditing, setIsEditing] = useState(false)
+  // Chat edits the name and the picture where the server allows (D239)
+  const editable = useOwnProfileEdit()
 
   const copyId = async (): Promise<void> => {
     if (await copy(userId)) {
@@ -46,7 +51,7 @@ export function ProfileSettings(): ReactElement {
       <Stack direction="row" gap={2} align="center">
         <PersonAvatar name={profile.name} mxcUrl={profile.mxcUrl} size={72} />
         <Stack>
-          <Typography variant="h6" component="h2">
+          <Typography variant="h6" component="h2" data-testid="profile-name">
             {profile.name}
           </Typography>
           <Stack direction="row" gap={1} align="center">
@@ -98,17 +103,40 @@ export function ProfileSettings(): ReactElement {
         />
       ) : null}
       <ContactsVisibilitySetting />
+      {editable ? (
+        <Stack align="start">
+          <Button
+            variant="outlined"
+            data-testid="profile-edit-own"
+            onClick={() => {
+              setIsEditing(true)
+            }}
+          >
+            {t('info.edit')}
+          </Button>
+        </Stack>
+      ) : null}
+      {isEditing && editable ? (
+        <EditOwnProfileDialog
+          editable={editable}
+          onClose={() => {
+            setIsEditing(false)
+          }}
+        />
+      ) : null}
       {url ? (
         <Stack gap={1} align="start">
-          <Link
-            href={url}
-            target="_blank"
-            rel="noreferrer noopener"
-            data-testid="profile-edit"
-            onClick={openCommonSettings}
-          >
-            {t('profileSettings.edit')}
-          </Link>
+          {editable ? null : (
+            <Link
+              href={url}
+              target="_blank"
+              rel="noreferrer noopener"
+              data-testid="profile-edit"
+              onClick={openCommonSettings}
+            >
+              {t('profileSettings.edit')}
+            </Link>
+          )}
           <Link
             color="error"
             href={url}
@@ -120,7 +148,7 @@ export function ProfileSettings(): ReactElement {
             {t('profileSettings.delete')}
           </Link>
         </Stack>
-      ) : (
+      ) : editable ? null : (
         <Typography variant="body2" color="text.secondary">
           {t('profileSettings.readOnly')}
         </Typography>

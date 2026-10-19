@@ -713,6 +713,13 @@ export type AnalyticsEvent =
   | { name: 'status_set'; isCleared: boolean; input: InputMethod }
   | { name: 'status_set_failed'; errorCode: string }
   | {
+      name: 'own_profile_saved'
+      hasName: boolean
+      picture: 'kept' | 'changed' | 'removed'
+      input: InputMethod
+    }
+  | { name: 'own_profile_save_failed'; errorCode: string }
+  | {
       name: 'contacts_visibility_changed'
       visibility: 'private' | 'contacts' | 'public'
       input: InputMethod
