@@ -1577,6 +1577,16 @@ test('a user switches the notification sound of this device', async fixtures => 
   }
 })
 
+test('the notification sound of a new device is on (D236)', async fixtures => {
+  const { screen } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-notifications').click()
+  await expect(screen.getByTestId('notification-sound')).toBeChecked()
+})
+
 test('a user finds a mention in the activity view and jumps to it', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())

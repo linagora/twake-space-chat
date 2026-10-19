@@ -108,6 +108,45 @@ describe('watchNotifications', () => {
     expect(notifier.shown).toEqual([])
   })
 
+  it('plays the sound of a room not on screen, whatever the visibility of the page (D236)', async () => {
+    const { chatRepository, notifier, watch } = setup()
+    notifier.preferences = { browser: true, sound: true, showText: true }
+    watch('!b')
+
+    chatRepository.emitIncoming(NOTICE)
+    await flush()
+
+    expect(notifier.sounds).toBe(1)
+  })
+
+  it('plays no sound for the room on screen (D236)', async () => {
+    const { chatRepository, notifier, watch } = setup()
+    notifier.preferences = { browser: true, sound: true, showText: true }
+    watch('!a')
+
+    chatRepository.emitIncoming(NOTICE)
+    await flush()
+
+    expect(notifier.sounds).toBe(0)
+  })
+
+  it('leaves the notification to the worker of a hidden page, and still plays the sound (D236)', async () => {
+    const chatRepository = new InMemoryChatRepository({})
+    const notifier = new InMemoryNotifier()
+    notifier.preferences = { browser: true, sound: true, showText: true }
+    makeWatchNotifications({ ...chatPorts(chatRepository), notifier })({
+      isRoomOnScreen: () => false,
+      isShownByWorker: () => true,
+      onOpen: () => undefined
+    })
+
+    chatRepository.emitIncoming(NOTICE)
+    await flush()
+
+    expect(notifier.shown).toEqual([])
+    expect(notifier.sounds).toBe(1)
+  })
+
   it('tells a mention in a muted room, not another message there', async () => {
     const { chatRepository, notifier, watch } = setup()
     chatRepository.flags.set('!a', {

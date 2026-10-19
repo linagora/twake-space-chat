@@ -1,4 +1,13 @@
-import { ReceiptType, type Room, type Thread } from 'matrix-js-sdk'
+import { ReceiptType, type Room, Thread } from 'matrix-js-sdk'
+
+import { readDirectRooms } from './roomFlags'
+
+/** A direct room: the one a DM invitation is auto-accepted into (D235). */
+function isDirectRoom(room: Room): boolean {
+  return Object.values(readDirectRooms(room.client)).some(ids =>
+    ids.includes(room.roomId)
+  )
+}
 
 /**
  * The event the user read up to, from their public or private receipt,
@@ -9,9 +18,15 @@ export function ownReadEventId(
   target: Room | Thread,
   userId: string
 ): string | undefined {
-  // Never the receipt the SDK invents at the last event of the user, as their
-  // join of a room they were invited to: what came before it is not read (D186)
-  const publicReceipt = target.getReadReceiptForUserId(userId, true)
+  // In a direct room, never the receipt the SDK invents at the last event of
+  // the user, as their join of the room they were invited to (auto-accepted,
+  // D235): what came before it is not read. In any other room a room just
+  // joined counts its earlier history as read.
+  const room = target instanceof Thread ? target.room : target
+  const publicReceipt = target.getReadReceiptForUserId(
+    userId,
+    isDirectRoom(room)
+  )
   const privateReceipt = target.getReadReceiptForUserId(
     userId,
     false,

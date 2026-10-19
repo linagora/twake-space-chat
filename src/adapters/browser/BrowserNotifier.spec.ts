@@ -136,4 +136,73 @@ describe('BrowserNotifier ring', () => {
 
     expect(play).toHaveBeenCalledTimes(1)
   })
+
+  it('plays whatever the visibility of the page, and primes at the first gesture (D236)', async () => {
+    const play = jest.fn(() => Promise.resolve())
+    class FakeAudio {
+      currentTime = 0
+      muted = false
+      constructor(public src: string) {}
+      play = play
+      pause = jest.fn()
+    }
+    Object.defineProperty(globalThis, 'Audio', {
+      configurable: true,
+      value: FakeAudio
+    })
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      value: 'hidden'
+    })
+    const notifier = new BrowserNotifier(localStorage)
+
+    document.dispatchEvent(new Event('pointerdown'))
+    await Promise.resolve()
+    // Every notifier of the file listens: at least this one primed
+    expect(play).toHaveBeenCalled()
+
+    play.mockClear()
+    notifier.playSound()
+    expect(play).toHaveBeenCalledTimes(1)
+  })
+
+  it('has the sound on unless the user turned it off (D236)', () => {
+    localStorage.setItem(
+      'twake-chat.notifications',
+      JSON.stringify({ browser: true, sound: false, showText: true })
+    )
+    const notifier = new BrowserNotifier(localStorage)
+    expect(notifier.fetchPreferences().sound).toBe(true)
+
+    notifier.savePreferences({ browser: true, sound: false, showText: true })
+    expect(notifier.fetchPreferences().sound).toBe(false)
+    localStorage.clear()
+  })
+
+  it('shows a notification that is never silent (D236)', async () => {
+    const showNotification = jest.fn(() => Promise.resolve())
+    Object.defineProperty(navigator, 'serviceWorker', {
+      configurable: true,
+      value: {
+        getRegistration: () => Promise.resolve({ active: {}, showNotification })
+      }
+    })
+    Object.defineProperty(window, 'Notification', {
+      configurable: true,
+      value: { permission: 'granted' }
+    })
+
+    new BrowserNotifier(localStorage).show({
+      title: 'Bob',
+      body: 'hi',
+      tag: '$1',
+      roomId: '!a'
+    })
+    await new Promise(resolve => setTimeout(resolve))
+
+    expect(showNotification).toHaveBeenCalledWith(
+      'Bob',
+      expect.objectContaining({ silent: false })
+    )
+  })
 })

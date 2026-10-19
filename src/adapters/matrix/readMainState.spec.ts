@@ -189,4 +189,35 @@ describe('readMainState', () => {
       latestEventId: null
     })
   })
+
+  describe('the receipt the SDK invents at the join of the user (D235)', () => {
+    const joinedRoom = async (isDirect: boolean): Promise<Room> => {
+      const room = await makeRoom([
+        makeMessage('$1', ALICE),
+        makeMessage('$2', ALICE)
+      ])
+      jest
+        .spyOn(room, 'getReadReceiptForUserId')
+        .mockImplementation((_user, ignoreSynthesized, type) =>
+          type !== undefined || ignoreSynthesized === true
+            ? null
+            : { eventId: '$2', data: { ts: 1 } }
+        )
+      jest.spyOn(room.client, 'getAccountData').mockReturnValue(
+        new MatrixEvent({
+          type: EventType.Direct,
+          content: isDirect ? { [ALICE]: [ROOM_ID] } : {}
+        })
+      )
+      return room
+    }
+
+    it('counts what came before the join in an auto-accepted direct room', async () => {
+      expect(readMainState(await joinedRoom(true), ME).unreadCount).toBe(2)
+    })
+
+    it('reads what came before the join as read in any other room', async () => {
+      expect(readMainState(await joinedRoom(false), ME).unreadCount).toBe(0)
+    })
+  })
 })

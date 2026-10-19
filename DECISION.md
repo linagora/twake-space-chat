@@ -4745,3 +4745,27 @@ et avoir un chip en plus dans ces filtres ».
   apply to a search. Nothing found keeps the « No results » text.
 - « Global » is not filtered by the direct rooms already open: a person who
   has one is in the list twice, as in D147.
+
+## Dxxx. The sound is on by default and plays in the background; only auto-accepted direct rooms start unread (asked by Clément, 2026-10-19; updates D235)
+
+Clément: « Activer le son par défaut : oui »; the unread change of D235 « comme
+tu veux »; « Le son de notification doit être joué même en background ».
+
+- The sound setting of the device is on by default. A save made before this
+  decision holds the old default (off) without a choice: it reads as on. The
+  save now records `soundChosen`; once the user touched the setting, their
+  value, off included, stays.
+- Unread (updates D235): the receipt the SDK invents at the join of the user
+  is ignored only in a direct room (`m.direct`), where the join is the
+  auto-accepted invitation (`ownReadEventId`). In any other room the history
+  before a join counts as read, as before D235.
+- The sound does not look at the visibility of the page: it plays for a room
+  the user is not looking at (`isRoomOnScreen`), page hidden, another tab
+  focused or window minimised. Inside Twake Space a hidden frame leaves the
+  notification to the push worker (`isShownByWorker`) but plays the sound. The
+  audio element is unlocked at the first click or key (`BrowserNotifier`), as
+  browsers allow no sound before one.
+- Ceiling: with no tab of the app open the push worker shows the notification
+  alone. A service worker cannot play a file, so the sound is the one of the
+  system, which plays it because the notification is explicitly `silent: false`
+  (`public/push-sw.js`, `BrowserNotifier`). The Flutter sound cannot play there.
