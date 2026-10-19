@@ -1,5 +1,6 @@
 // The chips of the activity view (DECISION.md D185): Mentions keeps the
-// mentions, Unread the unread rooms; « Mark all read » empties Unread.
+// mentions, Unread the unread rooms; « Mark all read » empties Unread; the
+// search keeps what names it.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -27,6 +28,20 @@ test('the chips filter the activity, and Mark all read empties Unread', async fi
   // All merges both
   await expect(mention).toBeVisible({ timeout: 30_000 })
   await expect(unread).toBeVisible()
+  // Drawn as the mockup: a 48 px avatar, 4 px above and under it
+  expect((await mention.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(56)
+
+  // The search keeps what names it, and says when nothing does
+  const search = screen.getByTestId('activity-search')
+  await search.fill(`nothing like ${stamp}`)
+  await expect(mention).toHaveCount(0)
+  await expect(screen.getByTestId('activity-empty')).toContainText(
+    'Nothing matches.'
+  )
+  await search.fill(`look ${stamp}`)
+  await expect(mention).toBeVisible()
+  await expect(unread).toBeVisible()
+  await search.fill('')
 
   await screen.getByTestId('activity-filter-mentions').click()
   await expect(mention).toBeVisible()

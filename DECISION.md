@@ -4416,3 +4416,21 @@ info open it kept 256 px, at 769 px about 1 px.
   (380). The thread stays a floating window (D3, D173), untouched: it
   still covers the pane when both are open. Clément keeps it so until
   Swann (designer) delivers a design for threads (asked 2026-10-16).
+
+## D224. The Activity follows the « activity » mockup, with a search (asked by Clément, 2026-10-19; updates D185)
+
+The « activity » frame of Twake Matrix (page « Twake MUI design »), and the
+screenshot Clément gave, which adds a search field:
+
+- **Header**: « Activity » (22 px) with its count in a grey pill (the muted
+  badge of the room list); « Mark all read » with blue ticks, dark text.
+- **Search** under it, 8 px from the edges: it keeps the items whose
+  author, room, thread or quoted message hold the text typed.
+- **Chips**: round pills, a line around those not chosen, 8 px from the
+  edges, no scroll bar. « Saved » stays after the four of the mockup.
+- **Rows**: no line between them; a 48 px avatar, 4 px above and under;
+  the author (14 px medium) and what they did (14 px regular, secondary);
+  the time at the right, which the action of the row (mark read, unsave)
+  replaces on hover; the room on the second line (12 px); the quoted
+  message under the avatar's right half behind a 1 px line (11 px, two
+  lines at most). The day (« Today ») in 12 px, 16 px between days.

@@ -15,6 +15,7 @@ export function FilterChips<T extends string>({
   options,
   value,
   onChange,
+  variant = 'filled',
   'data-testid': testId
 }: {
   /** Names the group for screen readers. */
@@ -22,6 +23,11 @@ export function FilterChips<T extends string>({
   options: readonly FilterChipOption<T>[]
   value: T
   onChange: (value: T) => void
+  /**
+   * `outlined`: the chips of the Activity mockup, round pills with a line
+   * around those not chosen, 8 px from the edge of the pane.
+   */
+  variant?: 'filled' | 'outlined'
   'data-testid'?: string
 }): ReactElement {
   const palette = useTheme().vars.palette
@@ -34,9 +40,11 @@ export function FilterChips<T extends string>({
       sx={{
         display: 'flex',
         gap: '6px',
-        px: 2,
+        px: variant === 'outlined' ? 1 : 2,
         py: 1,
         overflowX: 'auto',
+        // Scrolled by a swipe or the keyboard; a bar would sit under them
+        scrollbarWidth: 'none',
         flexShrink: 0
       }}
     >
@@ -60,7 +68,14 @@ export function FilterChips<T extends string>({
             color: 'text.primary',
             backgroundColor: 'background.default',
             '& .MuiChip-label': { px: 1.5 },
+            ...(variant === 'outlined' && {
+              '&&': { borderRadius: '100px' },
+              backgroundColor: 'transparent',
+              border: 1,
+              borderColor: 'divider'
+            }),
             ...(option.value === value && {
+              borderColor: 'transparent',
               color: 'primary.dark',
               // The light blue of the dark scheme falls under AA on its tint
               '[data-theme="dark"] &': { color: 'text.primary' },

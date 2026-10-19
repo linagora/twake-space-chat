@@ -25,7 +25,8 @@ test('a reaction of bob on a message of alice shows in the activity view', async
   await expect(row).toBeVisible({ timeout: 30_000 })
   await expect(row).toContainText('👍')
   await expect(row).toContainText(`Mine ${stamp}`)
-  await expect(row).toContainText('bob')
+  // A name starts with a capital (D209)
+  await expect(row).toContainText('Bob')
 
   await row.click()
   await expect(screen.getByTestId('timeline')).toContainText(`Mine ${stamp}`)

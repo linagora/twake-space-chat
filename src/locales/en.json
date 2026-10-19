@@ -645,6 +645,8 @@
     "title": "Activity",
     "markRoomRead": "Mark %{name} as read",
     "markAllRead": "Mark all read",
+    "count": "%{smart_count} item |||| %{smart_count} items",
+    "emptySearch": "Nothing matches.",
     "savedNotLoaded": "Message not in the history loaded here.",
     "mentionCount": "%{smart_count} mention |||| %{smart_count} mentions",
     "filters": "Filter the activity",

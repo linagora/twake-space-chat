@@ -645,6 +645,8 @@
     "title": "Attività",
     "markRoomRead": "Segna %{name} come letto",
     "markAllRead": "Segna tutto come letto",
+    "count": "%{smart_count} elemento |||| %{smart_count} elementi",
+    "emptySearch": "Nessun risultato.",
     "savedNotLoaded": "Messaggio non nella cronologia caricata qui.",
     "mentionCount": "%{smart_count} menzione |||| %{smart_count} menzioni",
     "filters": "Filtra l'attività",

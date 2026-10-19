@@ -645,6 +645,8 @@
     "title": "Aktivität",
     "markRoomRead": "%{name} als gelesen markieren",
     "markAllRead": "Alle als gelesen markieren",
+    "count": "%{smart_count} Eintrag |||| %{smart_count} Einträge",
+    "emptySearch": "Keine Treffer.",
     "savedNotLoaded": "Nachricht nicht im hier geladenen Verlauf.",
     "mentionCount": "%{smart_count} Erwähnung |||| %{smart_count} Erwähnungen",
     "filters": "Aktivität filtern",

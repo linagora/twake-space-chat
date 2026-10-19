@@ -3,7 +3,7 @@ import { useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
 import { CheckCircle, Icon, Star } from '@linagora/twake-icons'
-import { Button, Chip, Typography } from '@linagora/twake-mui'
+import { Button, List, Typography } from '@linagora/twake-mui'
 
 import {
   buildFeed,
@@ -13,15 +13,18 @@ import {
   type FeedItem
 } from '@/domain/activityFeed'
 import { isUnread } from '@/domain/readState'
+import { normalizeForSearch } from '@/domain/search'
 import { ActivityItem } from '@/ds/ActivityItem/ActivityItem'
 import { FilterChips } from '@/ds/FilterChips/FilterChips'
 import { HoverActionItem } from '@/ds/HoverActionItem/HoverActionItem'
 import { IconAction } from '@/ds/IconAction/IconAction'
-import { ListRowButton, ListRows } from '@/ds/ListRow/ListRow'
+import { ListRowButton } from '@/ds/ListRow/ListRow'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { ResolvedMark } from '@/ds/ResolvedMark/ResolvedMark'
-import { roomAvatarSize } from '@/ds/RoomRow/RoomRow'
+import { UnreadBadge } from '@/ds/RoomRow/RoomRow'
+import { SearchField } from '@/ds/SearchField/SearchField'
 import { Stack } from '@/ds/Stack/Stack'
+import { DoneAll } from '@/ds/icons'
 
 import { BackToList } from './BackToList'
 import { PersonAvatar } from './PersonAvatar'
@@ -50,6 +53,7 @@ export function ActivityScreen(): ReactElement {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [filter, setFilter] = useState<FeedFilter>('all')
+  const [query, setQuery] = useState('')
   const { data: activity } = useQuery({
     queryKey: ['activity', accountKey],
     queryFn: () => app.notifications.fetchActivity()
@@ -67,7 +71,14 @@ export function ActivityScreen(): ReactElement {
     })),
     saved
   )
-  const shown = filterFeed(feed, filter)
+  const needle = normalizeForSearch(query.trim())
+  // The search reads who, where and what was said
+  const shown = filterFeed(feed, filter).filter(item =>
+    normalizeForSearch(
+      [item.actorName, item.roomName, item.threadTitle, item.quote].join(' ')
+    ).includes(needle)
+  )
+  const total = filterFeed(feed, 'all').length
   const now = Date.now()
   const dayFormat = new Intl.DateTimeFormat(lang, { dateStyle: 'long' })
   const timeFormat = new Intl.DateTimeFormat(lang, { timeStyle: 'short' })
@@ -108,18 +119,32 @@ export function ActivityScreen(): ReactElement {
         navigation={<BackToList />}
         title={t('activity.title')}
         titleBadge={
-          <Chip
-            size="small"
-            label={filterFeed(feed, 'all').length}
+          <UnreadBadge
+            count={total}
+            hasMention={false}
+            isMuted
+            label={t('activity.count', { smart_count: total })}
             data-testid="activity-count"
           />
         }
         actions={
+          // The text dark, the ticks blue, as the mockup
           <Button
             size="small"
+            color="inherit"
             data-testid="inbox-mark-all-read"
             disabled={inbox.length === 0}
-            startIcon={<Icon icon={CheckCircle} size={18} />}
+            startIcon={
+              <Icon
+                icon={DoneAll}
+                size={16}
+                color={
+                  inbox.length === 0
+                    ? undefined
+                    : 'var(--twake-palette-primary-main)'
+                }
+              />
+            }
             onClick={() => {
               inbox.forEach(({ room }) => {
                 void app.rooms.markRoomAsRead(room.id, 'pointer')
@@ -130,7 +155,24 @@ export function ActivityScreen(): ReactElement {
           </Button>
         }
       />
+      <Stack paddingX={1} paddingY={0.5}>
+        <SearchField
+          size="small"
+          placeholder={t('rooms.search')}
+          value={query}
+          onChange={event => {
+            setQuery(event.target.value)
+          }}
+          onClear={() => {
+            setQuery('')
+          }}
+          componentsProps={{
+            inputBase: { inputProps: { 'data-testid': 'activity-search' } }
+          }}
+        />
+      </Stack>
       <FilterChips
+        variant="outlined"
         label={t('activity.filters')}
         data-testid="activity-filter"
         value={filter}
@@ -147,19 +189,21 @@ export function ActivityScreen(): ReactElement {
           setFilter(value)
         }}
       />
-      <Stack grow scroll paddingX={1} paddingY={1}>
+      <Stack grow scroll paddingY={1} gap={2}>
         {shown.length === 0 ? (
           <Stack padding={2} data-testid="activity-empty">
             <Typography variant="body2" color="text.secondary">
-              {t(`activity.empty.${filter}`)}
+              {needle === ''
+                ? t(`activity.empty.${filter}`)
+                : t('activity.emptySearch')}
             </Typography>
           </Stack>
         ) : null}
         {groupByDay(shown, now).map(({ day, items }) => (
           <Stack key={String(day)} component="section">
-            <Stack paddingX={1} paddingY={0.5}>
+            <Stack paddingX={2}>
               <Typography
-                variant="subtitle2"
+                variant="caption"
                 component="h2"
                 color="text.secondary"
               >
@@ -170,7 +214,8 @@ export function ActivityScreen(): ReactElement {
                     : dayFormat.format(day)}
               </Typography>
             </Stack>
-            <ListRows disablePadding>
+            {/* No line between the rows, as the mockup */}
+            <List dense disablePadding>
               {items.map(item => (
                 <HoverActionItem
                   key={item.id}
@@ -184,6 +229,7 @@ export function ActivityScreen(): ReactElement {
                   action={
                     item.kind === 'unread' ? (
                       <IconAction
+                        size="small"
                         label={t('activity.markRoomRead', {
                           name: item.roomName
                         })}
@@ -196,6 +242,7 @@ export function ActivityScreen(): ReactElement {
                       </IconAction>
                     ) : item.kind === 'saved' ? (
                       <IconAction
+                        size="small"
                         label={t('chat.unsave')}
                         data-testid="saved-unsave"
                         onClick={() => {
@@ -231,7 +278,7 @@ export function ActivityScreen(): ReactElement {
                         <PersonAvatar
                           name={item.actorName ?? item.roomName}
                           mxcUrl={item.actorAvatarUrl}
-                          size={roomAvatarSize(0, false)}
+                          size={48}
                         />
                       }
                       actor={item.actorName}
@@ -260,7 +307,7 @@ export function ActivityScreen(): ReactElement {
                   </ListRowButton>
                 </HoverActionItem>
               ))}
-            </ListRows>
+            </List>
           </Stack>
         ))}
       </Stack>
