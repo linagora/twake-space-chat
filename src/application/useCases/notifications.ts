@@ -21,6 +21,11 @@ import {
  */
 export type WatchNotifications = (screen: {
   isRoomOnScreen: (roomId: string) => boolean
+  /**
+   * The page is hidden, so that the push worker shows the notification: the
+   * sound still plays here, tab in the background or not (D240).
+   */
+  isShownByWorker?: () => boolean
   onOpen: (roomId: string) => void
   /** The space of a room, which Twake Space opens on a click (D114). */
   spaceOf?: (roomId: string) => string | undefined
@@ -45,7 +50,7 @@ export function makeWatchNotifications(deps: {
     ])
     if (!shouldNotify(notice, flags.notificationLevel, settings)) return
     const preferences = notifier.fetchPreferences()
-    if (preferences.browser) {
+    if (preferences.browser && !screen.isShownByWorker?.()) {
       const spaceId = screen.spaceOf?.(notice.roomId)
       notifier.show({
         title: notice.isDirect
