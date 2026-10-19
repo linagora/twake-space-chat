@@ -4746,18 +4746,6 @@ et avoir un chip en plus dans ces filtres ».
 - « Global » is not filtered by the direct rooms already open: a person who
   has one is in the list twice, as in D147.
 
-<<<<<<< HEAD
-## D241. The selected row and the marks of a search keep AA contrast (2026-10-19; updates D228, D230)
-
-axe failed on two colours drawn by the batch of 2026-10-19:
-
-- the name of the selected row, `primary.main` (#006bd8) on the grey
-  `action.selected`, is 4.18:1. It stays in `text.primary`, bold as before;
-  the grey selection of `NavItem` is kept;
-- the mark of a search (`ds/Highlight`, and the same in `RichText`) tinted
-  `warning.main` at 30 %, which left the text under 3:1 on some rows. The
-  tint is 15 %; the text keeps its colour and the bold.
-=======
 ## D239. « Edit » on one's own profile changes the name and the picture in Chat (asked by Clément, 2026-10-19; updates D233, D18)
 
 - As the Flutter client does (`settings_profile`, `UpdateProfileInteractor`):
@@ -4802,4 +4790,14 @@ tu veux »; « Le son de notification doit être joué même en background ».
   alone. A service worker cannot play a file, so the sound is the one of the
   system, which plays it because the notification is explicitly `silent: false`
   (`public/push-sw.js`, `BrowserNotifier`). The Flutter sound cannot play there.
->>>>>>> origin/main
+
+## D241. The selected row and the marks of a search keep AA contrast (2026-10-19; updates D228, D230)
+
+axe failed on two colours drawn by the batch of 2026-10-19:
+
+- the name of the selected row, `primary.main` (#006bd8) on the grey
+  `action.selected`, is 4.18:1. It stays in `text.primary`, bold as before;
+  the grey selection of `NavItem` is kept;
+- the mark of a search (`ds/Highlight`, and the same in `RichText`) tinted
+  `warning.main` at 30 %, which left the text under 3:1 on some rows. The
+  tint is 15 %; the text keeps its colour and the bold.
