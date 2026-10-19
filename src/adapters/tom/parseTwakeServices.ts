@@ -1,6 +1,6 @@
 import { isRecord } from '@/domain/json'
-import { isServiceUrl } from '@/domain/serviceUrl'
 import { parseMatrixUserId } from '@/domain/roomManagement'
+import { isServiceUrl } from '@/domain/serviceUrl'
 import {
   type CommonSettings,
   type MeetService,
