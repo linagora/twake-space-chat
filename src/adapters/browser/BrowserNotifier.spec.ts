@@ -117,4 +117,23 @@ describe('BrowserNotifier ring', () => {
     expect(FakeAudioContext.notes).toBe(0)
     stop()
   })
+
+  it('plays the sound of the Flutter client once for a burst', () => {
+    const play = jest.fn(() => Promise.resolve())
+    class FakeAudio {
+      currentTime = 0
+      constructor(public src: string) {}
+      play = play
+    }
+    Object.defineProperty(globalThis, 'Audio', {
+      configurable: true,
+      value: FakeAudio
+    })
+    const notifier = new BrowserNotifier(localStorage)
+
+    notifier.playSound()
+    notifier.playSound()
+
+    expect(play).toHaveBeenCalledTimes(1)
+  })
 })

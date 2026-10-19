@@ -1337,6 +1337,22 @@ export async function aliceDirectRoomWithStranger(): Promise<{
   return { roomId, strangerId, stranger }
 }
 
+/** A new user invites alice to a direct room and writes in it (D186). */
+export async function strangerDirectInvitesAlice(
+  text: string
+): Promise<{ username: string }> {
+  const { strangerId, stranger } = await registerStranger('dmfrom')
+  const roomId = (
+    await call('POST', '/_matrix/client/v3/createRoom', stranger, {
+      is_direct: true,
+      invite: ['@alice:localhost'],
+      preset: 'trusted_private_chat'
+    })
+  ).room_id as string
+  await send(stranger, roomId, text)
+  return { username: strangerId.slice(1).split(':')[0] ?? '' }
+}
+
 /** Bob counts the room as a direct one with alice, after the ones he had. */
 export async function bobMarksDirectWithAlice(roomId: string): Promise<void> {
   const bob = await login('bob')

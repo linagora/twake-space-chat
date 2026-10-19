@@ -173,6 +173,7 @@ import {
   makeSetRoomTag
 } from '@/application/useCases/roomActions'
 import {
+  makeAcceptDirectInvites,
   makeAnswerInvite,
   makeCreateRoom,
   makeSetChannelGifs,
@@ -394,6 +395,7 @@ export function createChatApp(deps: {
       setChannelPublicPage: makeSetChannelPublicPage(manage),
       startDirectChat: makeStartDirectChat(manage),
       fetchInvites: makeFetchInvites(manage),
+      acceptDirectInvites: makeAcceptDirectInvites(manage),
       answerInvite: makeAnswerInvite(manage),
       joinRoom: makeJoinRoom(manage),
       leaveRoom: makeLeaveRoom(manage),

@@ -3,6 +3,7 @@ import { type RoomMemberDetail } from '@/domain/roomManagement'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 
 import {
+  makeAcceptDirectInvites,
   makeAnswerInvite,
   makeBanMember,
   makeReportRoom,
@@ -131,6 +132,24 @@ describe('answerInvite', () => {
       { roomId: '!r', accept: true }
     ])
     expect(await deps.roomManagement.fetchInvites()).toEqual([])
+  })
+})
+
+describe('acceptDirectInvites', () => {
+  it('joins direct invitations, not groups, spaces or ignored people (D186)', async () => {
+    const { roomManagement } = setup()
+    const base = { name: 'x', inviterName: null, isSpace: false }
+    roomManagement.invites = [
+      { ...base, roomId: '!dm', isDirect: true },
+      { ...base, roomId: '!group', isDirect: false },
+      { ...base, roomId: '!space', isDirect: true, isSpace: true },
+      { ...base, roomId: '!blocked', isDirect: true, isIgnored: true }
+    ]
+
+    const count = await makeAcceptDirectInvites({ roomManagement })()
+
+    expect(count).toBe(1)
+    expect(roomManagement.answers).toEqual([{ roomId: '!dm', accept: true }])
   })
 })
 
