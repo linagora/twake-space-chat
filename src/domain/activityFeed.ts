@@ -1,6 +1,7 @@
 import { type Activity } from './activity'
 import { type RoomPreview } from './roomPreview'
 import { type SavedMessage } from './savedMessages'
+import { normalizeForSearch } from './search'
 
 export type FeedKind = 'unread' | 'mention' | 'reaction' | 'thread' | 'saved'
 
@@ -153,6 +154,21 @@ export function filterFeed(
   filter: FeedFilter
 ): FeedItem[] {
   return items.filter(item => KINDS[filter].includes(item.kind))
+}
+
+/** The items whose author, room, thread or quote holds every word typed. */
+export function searchFeed(
+  items: readonly FeedItem[],
+  query: string
+): FeedItem[] {
+  const words = normalizeForSearch(query).split(/\s+/).filter(Boolean)
+  if (words.length === 0) return [...items]
+  return items.filter(item => {
+    const text = normalizeForSearch(
+      [item.actorName, item.roomName, item.threadTitle, item.quote].join(' ')
+    )
+    return words.every(word => text.includes(word))
+  })
 }
 
 export interface FeedDay {

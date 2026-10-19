@@ -664,6 +664,7 @@
       "replies": "No thread followed yet.",
       "saved": "Nothing saved yet."
     },
+    "noMatch": "Nothing matches.",
     "action": {
       "mention": "mentioned you",
       "reaction": "reacted %{emoji} to your message",

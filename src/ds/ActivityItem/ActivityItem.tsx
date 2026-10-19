@@ -47,7 +47,10 @@ export function ActivityItem({
                 {actor}{' '}
               </Box>
             ) : null}
-            <Box component="span" sx={{ color: 'text.secondary' }}>
+            <Box
+              component="span"
+              sx={{ color: 'text.secondary', fontWeight: 400 }}
+            >
               {action}
             </Box>
           </Typography>
@@ -68,13 +71,18 @@ export function ActivityItem({
           {room}
         </Typography>
         {quote ? (
+          // 11 px under a thin line, as the « List table » of Library Twake
           <Typography
             variant="body2"
             color="text.secondary"
             sx={{
               mt: 0.5,
               pl: 1,
-              borderLeft: 3,
+              fontSize: 11,
+              fontWeight: 500,
+              lineHeight: '13px',
+              letterSpacing: '0.4px',
+              borderLeft: 1,
               borderColor: 'divider',
               display: '-webkit-box',
               WebkitLineClamp: 2,

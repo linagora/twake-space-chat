@@ -10,7 +10,7 @@
   },
   "ActivityItem": {
     "status": "todo",
-    "note": "Candidate: Email activity item mobile"
+    "note": "Drawn as the Activity list table of ❖ Chat / sidebar (18718:45185); no component of its own in Library Twake"
   },
   "AlbumGrid": {
     "status": "no-figma",
@@ -55,7 +55,8 @@
       "library": "Library Twake",
       "key": "da9c305a71451605bdea22c95f43ad15ad516ff8",
       "name": "🔷 bottom navigation"
-    }
+    },
+    "note": "As the bottom nav of ❖ Chat / sidebar (18718:42072): grey pill, red badge"
   },
   "CallInvite": {
     "status": "no-figma",
@@ -150,7 +151,8 @@
       "library": "Library Twake",
       "key": "030e254c74adfb6e492209fe4620e634a4c3b9d7",
       "name": "🔷 Chip filters"
-    }
+    },
+    "note": "Drawn as the 🔷 chip (232:14205) of the List table of ❖ Chat / sidebar (18718:42072): outlined pills, the chosen one light blue"
   },
   "FitWidth": {
     "status": "no-figma",

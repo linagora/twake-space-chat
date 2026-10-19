@@ -3971,7 +3971,8 @@ button of the Feed and the people icon of Figma in the bottom bar.
   (`6Sf5ux54xWxOjwN3j7gL78`, `16377:3292`): 32 px, filled with the
   default background, no border, 8 px corners, 12 px medium; the chosen
   one tinted with 8 % of the primary blue, its text the blue for text of
-  the theme (AA). Replaces the outlined pills of D191.
+  the theme (AA). Replaces the outlined pills of D191. Replaced in turn by
+  the outlined « 🔷 chip » of D221.
 - **Send button**: round, as in the Feed. The 12 px corners the theme gives
   every button squared it; empty it stays the light blue of a disabled
   button, with text the primary blue (Clément).
@@ -4416,3 +4417,34 @@ info open it kept 256 px, at 769 px about 1 px.
   (380). The thread stays a floating window (D3, D173), untouched: it
   still covers the pane when both are open. Clément keeps it so until
   Swann (designer) delivers a design for threads (asked 2026-10-16).
+
+## D221. The sidebar of Library Twake: outlined chips, the bottom bar, a search in Activity (asked by Clément, Figma « ❖ Chat / sidebar », 2026-10-16; updates D204, D205)
+
+The designer sent the sidebar template of Library Twake (`6Sf5ux54xWxOjwN3j7gL78`,
+`18718:42072`), built from « Chat message », « Contact list », « List table »
+and « bottom nav ». What changes:
+
+- **Filter chips**: the « 🔷 chip » of the Library (`232:14205`), no longer the
+  « Filter chip » of D204: a pill of 32 px with a thin line around, 12 px
+  medium; the chosen one filled light blue, its text the blue for text of the
+  theme (AA). They go on a second line when they do not fit, never a scroll
+  bar. Reverses the filled chips with 8 px corners of D204.
+- **Bottom bar**: the current item on a grey pill (44 × 28, `action.selected`),
+  icon and label in blue; the others in the secondary colour; icons 20 px,
+  labels 11 px; the count in red (`error.main` of the theme).
+- **Header**: the folder and the pen of Chats, and « Invite » of Contacts, in
+  blue at 24 px.
+- **Search**: a blue line around the field while typing (« Search » variant).
+- **Activity**: the search field of the room list above the chips, which keeps
+  the lines whose author, room, thread or quote hold every word typed
+  (`searchFeed`); « Mark all read » with two ticks in the colour of the text;
+  the day in 12 px; what the person did in regular weight; the quote in 11 px
+  under a thin line.
+- **Contacts**: « Online » in blue.
+
+Kept apart, asked by Clément: the 32 px avatars (D191) against the 48 px of
+the template; the six chips of the room list (with Unread and Favourites)
+against its four; « Invite » in the header of Contacts against the folder and
+pen copied there. Also kept: the chevron of a space under its time (D190),
+« Browse public groups » (D206). The « File type list » (`18703:9084`) and the
+roles of « Contact list » belong to the info pane, not done here.

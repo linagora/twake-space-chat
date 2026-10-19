@@ -1,7 +1,7 @@
 import { aMessage } from '@/test/builders'
 
 import { buildActivity } from './activity'
-import { buildFeed, filterFeed, groupByDay } from './activityFeed'
+import { buildFeed, filterFeed, groupByDay, searchFeed } from './activityFeed'
 import { type Message } from './message'
 
 const message = (id: string, sentAt: number): Message =>
@@ -51,6 +51,19 @@ describe('activity feed', () => {
     ])
     expect(filterFeed(items, 'unread')).toHaveLength(1)
     expect(filterFeed(items, 'saved')).toHaveLength(0)
+  })
+
+  it('searches the author, the room and the quote, without accents', () => {
+    expect(searchFeed(items, 'noe').map(item => item.kind)).toEqual(['mention'])
+    expect(searchFeed(items, 'HI').map(item => item.kind)).toEqual([
+      'reaction',
+      'mention'
+    ])
+    expect(searchFeed(items, 'eve A').map(item => item.kind)).toEqual([
+      'reaction'
+    ])
+    expect(searchFeed(items, '  ')).toHaveLength(3)
+    expect(searchFeed(items, 'zzz')).toHaveLength(0)
   })
 
   it('groups by day', () => {
