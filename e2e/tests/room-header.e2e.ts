@@ -6,7 +6,13 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, signIn } from './flows'
-import { aliceDirectRoomWithStranger, bobSays, createRoom } from './rooms'
+import {
+  aliceDirectRoomWithStranger,
+  aliceIgnores,
+  bobSays,
+  createRoom,
+  leaveAs
+} from './rooms'
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
@@ -123,4 +129,54 @@ test('« Medias » of the header menu opens the info on its Media tab (D188)', a
     'aria-selected',
     'true'
   )
+})
+
+test('a direct room whose other person left keeps their name, and is no place to forward to', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const from = `Forward ${stamp}`
+  await createRoom(from, `worth sharing ${stamp}`)
+  const { roomId, strangerId, stranger } = await aliceDirectRoomWithStranger()
+  const name = strangerId.slice(1).split(':')[0] ?? ''
+  await leaveAs(stranger, roomId)
+  await signIn(fixtures)
+  const row = screen.getByTestId('room-row').filter({ hasText: name })
+  await expect(row).toBeVisible({ timeout: 30_000 })
+  await expect(row).not.toContainText(':localhost')
+  await row.click()
+  await expect(screen.getByTestId('user-unavailable')).toBeVisible({
+    timeout: 30_000
+  })
+  await expect(screen.getByRole('heading', { name })).toHaveText(name)
+
+  await openRoom(fixtures, from)
+  const message = screen.getByTestId('message').filter({
+    hasText: `worth sharing ${stamp}`
+  })
+  await message.getByTestId('message-hover').hover()
+  await message.getByTestId('message-more').click()
+  await screen.getByTestId('message-forward').click()
+  await screen.getByTestId('forward-filter').fill(stamp)
+  // The room of the message itself is no target either
+  await expect(screen.getByTestId('forward-room')).toHaveCount(0)
+  await screen.getByTestId('forward-filter').fill(name)
+  await expect(screen.getByTestId('forward-room')).toHaveCount(0)
+})
+
+test('a direct room with a blocked person says so, not « Congratulations on your new chat! »', async fixtures => {
+  const { screen, app } = fixtures
+  const { roomId, strangerId } = await aliceDirectRoomWithStranger()
+  await aliceIgnores(strangerId)
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+  await expect(screen.getByTestId('unblock-bar')).toBeVisible({
+    timeout: 30_000
+  })
+  await expect(
+    screen.getByText('Congratulations on your new chat!')
+  ).toHaveCount(0)
+  await expect(
+    screen.getByText('You blocked this person: their messages are hidden.')
+  ).toBeVisible()
 })

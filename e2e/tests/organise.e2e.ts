@@ -318,3 +318,33 @@ test('Spotchat asks to join a channel on approval', async fixtures => {
     .poll(() => membershipOf(roomId, '@bob:localhost'), { timeout: 30_000 })
     .toBe('knock')
 })
+
+test('Spotchat lists a message sent from this device once, even after a reload', async fixtures => {
+  const { browser, screen } = fixtures
+  const name = `Spot once ${String(Date.now())}`
+  const word = `onecode${String(Date.now())}`
+  await createRoom(name, 'hello once')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await screen.getByTestId('composer-input').fill(`plain ${word}`)
+  await screen.getByTestId('composer-send').click()
+  await expect(screen.getByTestId('timeline')).toContainText(word, {
+    timeout: 30_000
+  })
+
+  const findOnce = async (): Promise<void> => {
+    await browser.keyboard.press('Control+k')
+    await screen.getByTestId('switcher-input').fill(word)
+    const options = screen
+      .getByTestId('switcher-messages')
+      .getByTestId('switcher-option')
+    await expect(options).toHaveCount(1, { timeout: 10_000 })
+    await browser.keyboard.press('Escape')
+  }
+  await findOnce()
+  await fixtures.app.open('/')
+  await expect(screen.getByTestId('room-list')).toBeVisible({
+    timeout: 30_000
+  })
+  await findOnce()
+})

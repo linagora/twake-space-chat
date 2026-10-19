@@ -271,7 +271,10 @@ export function SecuritySettings(): ReactElement {
                   ? t('devices.lastSeen', {
                       when: formatAge(device.lastSeenAt, Date.now(), lang)
                     })
-                  : device.id
+                  : // Never the id twice: the first line shows it without a name
+                    label(device) === device.id
+                    ? undefined
+                    : device.id
               }
             />
           </ListItem>

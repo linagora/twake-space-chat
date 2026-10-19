@@ -4449,6 +4449,38 @@ pen copied there. Also kept: the chevron of a space under its time (D190),
 « Browse public groups » (D206). The « File type list » (`18703:9084`) and the
 roles of « Contact list » belong to the info pane, not done here.
 
+## D222. Counts of a « mentions only » room, the title and the invitations (third QA run, issues #452, #457, #460, #465, 2026-10-19; updates D22, D182, D187)
+
+- D22 (a muted room does not count) and D187 (a muted room keeps its count,
+  in grey) disagreed: the row showed no count at all. Both hold now. The
+  **row** of a « mentions only » room shows its unread messages in grey
+  (`RoomListEntry.silentCount`); every **total** (the Chat badge, the title of
+  the tab, the title of a section) leaves them out and counts its mentions
+  only, as D22 says. A room that says nothing shows and counts nothing.
+- The title of the tab carries the same total as the Chat badge (D182,
+  `computeTotalUnread`): unread messages, no longer unread rooms.
+- The « Invitations » section follows the search (on the name of the
+  invitation) and the chips: Direct and Spaces keep the invitations that are
+  one (`isDirect`, `isSpace`); Unread and Favourites hide them, an invitation
+  being neither.
+- A search that finds nothing says « No conversation found. », not « No
+  conversation yet. ».
+
+## D223. A room is named, listed and forwarded to by one rule (third QA run, issues #451, #453, #461, #462, 2026-10-19; updates D170, D186)
+
+- A room without a name whose other members all left keeps the name of the
+  one who left, in the header, the row, the tab title and the forward list
+  (never the SDK's « Empty room (was …) » nor a Matrix id).
+- « Forward to… » offers only rooms one can write to: no space (D170), no
+  upgraded room, no direct room whose other person left, not the room of the
+  message itself.
+- A direct room with a blocked person, empty of visible messages, says that
+  the person is blocked and their messages hidden, not « Congratulations on
+  your new chat! ».
+- A room upgraded (`m.room.tombstone`) whose replacement the user joined
+  leaves the room list; its link to the history of the predecessor is left
+  open.
+
 ## D224. The rows of the Activity follow the « activity » mockup (asked by Clément, 2026-10-19; completes D221, updates D185)
 
 After D221 (search, outlined chips, Mark all read), the rest of the

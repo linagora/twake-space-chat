@@ -49,10 +49,14 @@ export const chatKeys = {
 }
 
 // The status (D54) is fetched each time a person is shown, not at each sync,
-// and the assistant (D27) once per page: each refetch would ask ToM again
+// and the assistant (D27) once per page: each refetch would ask ToM again.
+// The address book and the invitations are ToM's too, read again by their
+// screens and after each change.
 const NOT_FROM_SYNC = [
   'media',
   'contacts',
+  'addressBook',
+  'sentInvitations',
   'person',
   'sharedSettings',
   'status',

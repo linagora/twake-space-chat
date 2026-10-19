@@ -35,6 +35,9 @@ export function toIndexedMessage(
 ): IndexedMessage | null {
   // Nothing to find in what cannot be read
   if (message.undecryptable) return null
+  // A message not on the server yet is indexed under its temporary id, then
+  // again under the real one: wait for the real one
+  if (message.sendStatus !== 'sent') return null
   return {
     roomId,
     messageId: message.id,
@@ -44,6 +47,11 @@ export function toIndexedMessage(
     sentAt: message.sentAt,
     hasFile: message.attachment !== null
   }
+}
+
+/** The temporary id of a local echo; entries sealed before the fix keep it. */
+export function isLocalEchoId(messageId: string): boolean {
+  return messageId.startsWith('~')
 }
 
 /** A filter that asks for nothing finds nothing: it would list the room. */

@@ -41,6 +41,8 @@ export function feedSearchIndex(
     if (entry) searchIndex.saveEntries([entry]).catch(() => undefined)
   }
   client.on(RoomEvent.Timeline, index)
+  // A message sent from here is indexed once the server gave its real id
+  client.on(RoomEvent.LocalEchoUpdated, index)
   // An encrypted message is indexed once readable
   client.on(MatrixEventEvent.Decrypted, index)
   // An edit is applied to its message after it arrives

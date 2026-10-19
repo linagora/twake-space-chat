@@ -52,7 +52,7 @@ import {
 import { Stack } from '@/ds/Stack/Stack'
 import { EASE_OUT } from '@/ds/motion'
 
-import { InvitesSection } from './InvitesSection'
+import { InvitesSection, useShownInvites } from './InvitesSection'
 import { PersonAvatar } from './PersonAvatar'
 import { PublicRoomsDialog } from './PublicRoomsDialog'
 import { QuickSwitcher } from './QuickSwitcher'
@@ -233,6 +233,7 @@ export function RoomList(): ReactElement {
   const isSyncing = syncState === 'initial'
 
   const needle = normalizeForSearch(filter.trim())
+  const invites = useShownInvites(needle, view)
   // The people of the directory a search finds, under the rooms (D147)
   const contactQuery = filter.trim()
   const { data: contacts = [] } = useQuery({
@@ -389,10 +390,10 @@ export function RoomList(): ReactElement {
         assistantLabel={
           entry.room.hasAssistant === true ? t('rooms.hasAssistant') : undefined
         }
-        unreadCount={entry.unread.unreadCount}
+        unreadCount={entry.unread.unreadCount || (entry.silentCount ?? 0)}
         hasMention={entry.unread.mentionCount > 0}
         unreadLabel={t('rooms.unread', {
-          smart_count: entry.unread.unreadCount
+          smart_count: entry.unread.unreadCount || (entry.silentCount ?? 0)
         })}
         isSelected={entry.room.id === selectedId}
         kind={isAssistant ? undefined : roomBadgeKind(entry.room)}
@@ -695,7 +696,17 @@ export function RoomList(): ReactElement {
     })
   })
   const isEmpty =
-    visible.length === 0 && contacts.length === 0 && directory.length === 0
+    visible.length === 0 &&
+    contacts.length === 0 &&
+    directory.length === 0 &&
+    invites.length === 0
+  // A search or a chip that finds nothing says so, never « No conversation yet »
+  const emptyText =
+    needle !== ''
+      ? t('rooms.emptySearch')
+      : view === 'all'
+        ? t('rooms.empty')
+        : t('rooms.emptyView')
 
   return (
     <>
@@ -919,11 +930,10 @@ export function RoomList(): ReactElement {
             {renderRow(assistantEntry, 0, undefined, undefined, true)}
           </List>
         ) : null}
-        {/* The kind of an invited room is not known (a moderated channel
-            is told by power levels an invitation does not carry) */}
-        {view === 'broadcasts' ? null : (
-          <InvitesSection expander={sectionExpander('invites')} />
-        )}
+        <InvitesSection
+          expander={sectionExpander('invites')}
+          invites={invites}
+        />
         {isSyncing && entries.length === 0 ? <ListSkeleton count={8} /> : null}
         {sections.map(({ title, rows, fold }) => {
           if (rows.length === 0) return null
@@ -968,19 +978,11 @@ export function RoomList(): ReactElement {
           )
         })}
         {/* Said when a filter or a search leaves nothing (WCAG 4.1.3) */}
-        <LiveStatus
-          text={
-            !isSyncing && isEmpty
-              ? view === 'all'
-                ? t('rooms.empty')
-                : t('rooms.emptyView')
-              : ''
-          }
-        />
+        <LiveStatus text={!isSyncing && isEmpty ? emptyText : ''} />
         {!isSyncing && isEmpty ? (
           <Stack padding={2}>
             <Typography variant="body2" color="text.secondary">
-              {view === 'all' ? t('rooms.empty') : t('rooms.emptyView')}
+              {emptyText}
             </Typography>
           </Stack>
         ) : null}

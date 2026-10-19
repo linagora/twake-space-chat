@@ -1316,6 +1316,10 @@ test('a user searches a conversation with filters', async fixtures => {
     await fixtures.browser.evaluate(() => document.body.dataset.stayed)
   ).toBe('yes')
 
+  await expect
+    .poll(async () => (await fixtures.browser.url()).includes('event='))
+    .toBe(true)
+
   // No file in this conversation: the same search with « With a file » finds nothing
   await panel.getByTestId('search-advanced').click()
   await panel.getByRole('checkbox', { name: 'With a file' }).check()
@@ -1323,6 +1327,10 @@ test('a user searches a conversation with filters', async fixtures => {
   await expect(panel.getByTestId('search-results')).not.toContainText(
     'Who wants coffee?'
   )
+  // No match: the message found before is not highlighted any more
+  await expect
+    .poll(async () => (await fixtures.browser.url()).includes('event='))
+    .toBe(false)
   // The advanced search folds away under its button
   await panel.getByTestId('search-advanced').click()
   await expect(panel.getByTestId('search-submit')).toHaveCount(0)
@@ -1557,6 +1565,43 @@ test('a user finds a mention in the activity view and jumps to it', async fixtur
   await expect(screen.getByTestId('timeline')).toContainText(
     `alice, check this ${stamp}`
   )
+})
+
+test('in the dark theme, the round composer button has a readable icon (#450)', async fixtures => {
+  const { screen, browser, app } = fixtures
+  const stamp = Date.now()
+  await createRoom(`Contrast ${stamp}`, 'Hello')
+  await signIn(fixtures)
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+  await screen.getByTestId('theme-dark').click()
+  await app.open('/')
+  await openRoom(fixtures, `Contrast ${stamp}`)
+  await expect(screen.getByTestId('composer-voice')).toBeVisible()
+
+  // Axe does not check icons: contrast of the icon over the button, WCAG
+  const ratio = (): Promise<number> =>
+    browser.evaluate(() => {
+      const button = document.querySelector('[data-testid="composer-voice"]')
+      if (!button) return 0
+      const style = getComputedStyle(button)
+      const channels = (color: string): number[] =>
+        (color.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number)
+      const luminance = (color: string): number => {
+        const [r, g, b] = channels(color).map(value => {
+          const c = value / 255
+          return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+        })
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+      }
+      const [a, b] = [luminance(style.color), luminance(style.backgroundColor)]
+      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+    })
+  await expect.poll(ratio).toBeGreaterThanOrEqual(4.5)
+
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+  await screen.getByTestId('theme-system').click()
 })
 
 test('a user switches to the dark theme, kept on reload', async fixtures => {

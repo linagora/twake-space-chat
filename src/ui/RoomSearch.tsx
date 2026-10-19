@@ -48,6 +48,13 @@ export function RoomSearch({
       return params
     })
   }
+  // No match, or a cleared search: no message stays highlighted
+  const hideFound = (): void => {
+    setSearchParams(params => {
+      params.delete('event')
+      return params
+    })
+  }
   const [query, setQuery] = useState('')
   const [senderId, setSenderId] = useState('')
   const [since, setSince] = useState('')
@@ -84,6 +91,7 @@ export function RoomSearch({
       )
       const newest = found.messages[0]
       if (newest) show(newest.messageId)
+      else hideFound()
     }
   })
 
@@ -108,6 +116,7 @@ export function RoomSearch({
           setQuery('')
           setResult(null)
           setRoomSearchMatches(accountKey, roomId, null)
+          hideFound()
         }}
         componentsProps={{
           inputBase: { inputProps: { 'data-testid': 'room-search' } }

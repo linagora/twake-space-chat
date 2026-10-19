@@ -84,6 +84,7 @@
     "viewDirects": "Directo",
     "viewBroadcasts": "Difusión",
     "emptyView": "No hay nada aquí.",
+    "emptySearch": "No se encontró ninguna conversación.",
     "draft": "Borrador: %{text}",
     "orderChoice": {
       "sections": "Agrupar por tipo, con títulos"
@@ -281,6 +282,12 @@
     "linkRefused": "El navegador se negó a copiar el enlace",
     "copy": "Copiar",
     "copied": "Copiado",
+    "copyUsername": "Copiar nombre de usuario",
+    "copyPhone": "Copiar teléfono",
+    "copyEmail": "Copiar correo",
+    "copiedUsername": "Nombre de usuario copiado",
+    "copiedPhone": "Teléfono copiado",
+    "copiedEmail": "Correo copiado",
     "media": "Multimedia",
     "links": "Enlaces",
     "files": "Archivos",
@@ -1091,6 +1098,7 @@
     "unavailable": "Este usuario ya no está disponible.",
     "disabled": "Los mensajes y las interacciones están desactivados.",
     "congrats": "¡Enhorabuena por tu nuevo chat!",
+    "blockedEmpty": "Has bloqueado a esta persona: sus mensajes están ocultos.",
     "congratsMembers": "Hasta 200.000 miembros",
     "congratsHistory": "Historial de chat persistente",
     "congratsEncrypted": "Mensajes cifrados de extremo a extremo",

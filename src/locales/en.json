@@ -84,6 +84,7 @@
     "viewDirects": "Direct",
     "viewBroadcasts": "Broadcast",
     "emptyView": "Nothing here.",
+    "emptySearch": "No conversation found.",
     "draft": "Draft: %{text}",
     "orderChoice": {
       "sections": "Group by kind, under titles"
@@ -281,6 +282,12 @@
     "linkRefused": "The browser refused to copy the link",
     "copy": "Copy",
     "copied": "Copied",
+    "copyUsername": "Copy username",
+    "copyPhone": "Copy phone number",
+    "copyEmail": "Copy e-mail",
+    "copiedUsername": "Username copied",
+    "copiedPhone": "Phone number copied",
+    "copiedEmail": "E-mail copied",
     "media": "Media",
     "links": "Links",
     "files": "Files",
@@ -1091,6 +1098,7 @@
     "unavailable": "This user is no longer available.",
     "disabled": "Messaging and interactions are disabled.",
     "congrats": "Congratulations on your new chat!",
+    "blockedEmpty": "You blocked this person: their messages are hidden.",
     "congratsMembers": "Up to 200,000 members",
     "congratsHistory": "Persistent chat history",
     "congratsEncrypted": "End-to-end encrypted messages",

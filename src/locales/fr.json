@@ -84,6 +84,7 @@
     "viewDirects": "Direct",
     "viewBroadcasts": "Diffusion",
     "emptyView": "Rien ici.",
+    "emptySearch": "Aucune conversation trouvée.",
     "draft": "Brouillon : %{text}",
     "orderChoice": {
       "sections": "Regrouper par type, sous des titres"
@@ -281,6 +282,12 @@
     "linkRefused": "Le navigateur a refusé de copier le lien",
     "copy": "Copier",
     "copied": "Copié",
+    "copyUsername": "Copier le nom d'utilisateur",
+    "copyPhone": "Copier le numéro de téléphone",
+    "copyEmail": "Copier l'e-mail",
+    "copiedUsername": "Nom d'utilisateur copié",
+    "copiedPhone": "Numéro de téléphone copié",
+    "copiedEmail": "E-mail copié",
     "media": "Médias",
     "links": "Liens",
     "files": "Fichiers",
@@ -1091,6 +1098,7 @@
     "unavailable": "Cet utilisateur n'est plus disponible.",
     "disabled": "Les messages et les interactions sont désactivés.",
     "congrats": "Félicitations pour votre nouvelle conversation !",
+    "blockedEmpty": "Vous avez bloqué cette personne : ses messages sont masqués.",
     "congratsMembers": "Jusqu’à 200 000 membres",
     "congratsHistory": "Historique conservé",
     "congratsEncrypted": "Messages chiffrés de bout en bout",

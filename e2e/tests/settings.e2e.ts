@@ -7,7 +7,7 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { signIn } from './flows'
-import { aliceIgnores, newAliceDevice } from './rooms'
+import { aliceIgnores, newAliceDevice, newNamelessAliceDevice } from './rooms'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
@@ -87,6 +87,19 @@ test('a user renames a device, and is offered to sign all the others out', async
   await expect(confirm).toContainText(/Sign the \d+ other devices out\?/)
   await confirm.getByRole('button', { name: 'Cancel' }).click()
   await expect(screen.getByRole('dialog')).toHaveCount(0)
+})
+
+test('a device never seen shows its id once (#463)', async fixtures => {
+  const { screen } = fixtures
+  const deviceId = await newNamelessAliceDevice()
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-security').click()
+
+  const device = screen.getByTestId('device').filter({ hasText: deviceId })
+  await expect(device).toBeVisible()
+  await expect(device.getByText(deviceId)).toHaveCount(1)
 })
 
 test('a user blocks another device of theirs, then unblocks it', async fixtures => {

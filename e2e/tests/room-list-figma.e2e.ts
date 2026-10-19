@@ -5,8 +5,10 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { signIn } from './flows'
+import { openRoom, showRoomInfo, signIn } from './flows'
 import {
+  bobInvitesAlice,
+  bobSays,
   createDirectRoom,
   createRoom,
   createSpaceWithChannel,
@@ -140,6 +142,100 @@ test('a contact of the Create page opens the direct conversation with them', asy
   })
   // The page gave way to the room list and the conversation
   await expect(screen.getByTestId('create-hub')).toHaveCount(0)
+})
+
+test('a search and the chips apply to the invitations, and a search without a match says so (D187)', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Invited ${stamp}`
+  await bobInvitesAlice(name)
+  await signIn(fixtures)
+  const invite = screen.getByTestId('invite').filter({ hasText: name })
+  await expect(invite).toBeVisible({ timeout: 30_000 })
+
+  // An invitation is neither a favourite nor unread, nor a direct room
+  for (const view of ['unread', 'favourites', 'directs', 'spaces']) {
+    await screen.getByTestId(`room-view-${view}`).click()
+    await expect(invite).toHaveCount(0)
+  }
+  await screen.getByTestId('room-view-all').click()
+  await expect(invite).toBeVisible()
+
+  const search = screen.getByTestId('room-list-search')
+  await search.fill(`nothing like ${stamp}`)
+  await expect(invite).toHaveCount(0)
+  await expect(screen.getByTestId('room-list')).toContainText(
+    'No conversation found.'
+  )
+  await expect(screen.getByTestId('room-list')).not.toContainText(
+    'No conversation yet.'
+  )
+  await search.fill(name)
+  await expect(invite).toBeVisible()
+  // The invitation is what the search found
+  await expect(screen.getByTestId('room-list')).not.toContainText(
+    'No conversation found.'
+  )
+})
+
+test('a « mentions only » room keeps its count in grey, and neither the Chat badge nor the title count it (D187)', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Quiet count ${stamp}`
+  const roomId = await createRoom(name, 'Hello')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await showRoomInfo(fixtures)
+  await screen.getByTestId('info-more').click()
+  await screen.getByTestId('level-mentions').click()
+  const row = screen.getByTestId('room-row').filter({ hasText: name })
+  await expect(row.getByTestId('room-muted')).toBeVisible({ timeout: 30_000 })
+
+  const chatCount = async (): Promise<string> =>
+    ((await screen.getByTestId('nav-chat').textContent()) ?? '').replace(
+      /\D/g,
+      ''
+    )
+  const titleCount = async (): Promise<string> =>
+    (await fixtures.browser.evaluate(() => document.title)).replace(
+      /^\((\d+)\).*$/,
+      '$1'
+    )
+  const before = await chatCount()
+  await bobSays(roomId, `More ${stamp}`)
+  await screen.getByTestId('room-view-all').click()
+  await expect(row.getByTestId('unread-badge')).toHaveText('1', {
+    timeout: 30_000
+  })
+  // The room is in the list but in no total; the title says what the badge says
+  expect(await chatCount()).toBe(before)
+  const title = await fixtures.browser.evaluate(() => document.title)
+  expect(title.startsWith('(') ? await titleCount() : '').toBe(before)
+})
+
+test('the title of the tab counts the unread messages, as the Chat badge does (D182)', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Two messages ${stamp}`
+  const roomId = await createRoom(name, 'First')
+  await bobSays(roomId, `Second ${stamp}`)
+  await signIn(fixtures)
+  await expect(
+    screen.getByTestId('room-row').filter({ hasText: name })
+  ).toBeVisible({ timeout: 30_000 })
+
+  const badge = async (): Promise<number> =>
+    Number(
+      ((await screen.getByTestId('nav-chat').textContent()) ?? '').replace(
+        /\D/g,
+        ''
+      )
+    )
+  await expect.poll(badge, { timeout: 30_000 }).toBeGreaterThanOrEqual(2)
+  const count = await badge()
+  await expect
+    .poll(() => fixtures.browser.evaluate(() => document.title))
+    .toMatch(new RegExp(`^\\(${String(count)}\\) `))
 })
 
 test('a room named in lower case starts with a capital in the list (D209)', async fixtures => {
