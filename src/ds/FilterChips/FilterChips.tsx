@@ -8,6 +8,8 @@ import { Box, Chip, useTheme } from '@linagora/twake-mui'
 export interface FilterChipOption<T extends string> {
   value: T
   label: string
+  /** The press of the right button or the menu key on the chip. */
+  onContextMenu?: (anchor: HTMLElement) => void
 }
 
 /** Pixels the mouse moves before a press becomes a drag of the row. */
@@ -119,6 +121,14 @@ export function FilterChips<T extends string>({
           onClick={() => {
             onChange(option.value)
           }}
+          onContextMenu={
+            option.onContextMenu
+              ? event => {
+                  event.preventDefault()
+                  option.onContextMenu?.(event.currentTarget)
+                }
+              : undefined
+          }
         />
       ))}
     </Box>

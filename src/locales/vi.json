@@ -1143,5 +1143,17 @@
       "changeHistory": "Change history visibility",
       "assignRoles": "Assign roles"
     }
+  },
+  "folders": {
+    "new": "Thư mục mới",
+    "name": "Tên thư mục",
+    "pick": "Chọn các cuộc trò chuyện cho “%{name}”",
+    "create": "Tạo",
+    "rename": "Đổi tên thư mục",
+    "save": "Lưu",
+    "taken": "Đã có thư mục tên này",
+    "failed": "Không lưu được thư mục. Hãy thử lại.",
+    "delete": "Xóa thư mục",
+    "menu": "Đổi tên hoặc xóa"
   }
 }

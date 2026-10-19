@@ -1143,5 +1143,17 @@
       "changeHistory": "Change history visibility",
       "assignRoles": "Assign roles"
     }
+  },
+  "folders": {
+    "new": "Nuova cartella",
+    "name": "Nome della cartella",
+    "pick": "Scegli le chat da mettere in «%{name}»",
+    "create": "Crea",
+    "rename": "Rinomina cartella",
+    "save": "Salva",
+    "taken": "Esiste già una cartella con questo nome",
+    "failed": "Impossibile salvare la cartella. Riprova.",
+    "delete": "Elimina cartella",
+    "menu": "Rinomina o elimina"
   }
 }

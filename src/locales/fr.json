@@ -1143,5 +1143,17 @@
       "changeHistory": "Changer la visibilité de l'historique",
       "assignRoles": "Attribuer des rôles"
     }
+  },
+  "folders": {
+    "new": "Nouveau dossier",
+    "name": "Nom du dossier",
+    "pick": "Choisissez les discussions à mettre dans « %{name} »",
+    "create": "Créer",
+    "rename": "Renommer le dossier",
+    "save": "Enregistrer",
+    "taken": "Un dossier porte déjà ce nom",
+    "failed": "Le dossier n’a pas pu être enregistré. Réessayez.",
+    "delete": "Supprimer le dossier",
+    "menu": "Renommer ou supprimer"
   }
 }
