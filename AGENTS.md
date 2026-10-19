@@ -13,7 +13,7 @@ Twake Chat is the central area of the Chat tab of Twake Space, nothing around
 it: the message list (bubbles with author, avatar, time, read ticks, own
 messages on the right) (hover: the assistant in blue with its menu, D201, else Forward, and « … »; the menu of the « … » holds the rest; a pinned message shows a pin; ticked messages show a dark bar at the top, D183), the composer (attachment, text, emoji, send) and the
 info of the room, opened by its header beside the conversation (D192)
-(the header has a « … » menu of the room or of the person, with Delete chat, which
+(the header has a « … » menu of the room or of the person (Report, Room info, Delete chat, Leave room; for a direct message Contact info, Report, Block user, Delete chat), with Delete chat, which
 hides the history for the user alone in the account data
 `app.twake.chat.deleted_chats`, and Block user, D186; DECISION.md D75, on the « Contact info » template, D188: header with back arrow, title and
 « Edit »; avatar, name, member count or last activity, tiles Message / Video / Search /
@@ -85,7 +85,7 @@ point) are in `DECISION.md`: read it first.
   takes part in (`src/domain/readState.ts`). Marking a room as read sends a
   receipt for the main timeline and for every unread thread.
 - **Create** (DECISION.md D187, D208, updates D75): the pen of the room list opens
-  the Create page `/new` (`ui/CreatePage`: group chat, feed, space, broadcast,
+  the Create page `/new` (`/rooms/:id/new` from a room, which stays open in the centre while Create replaces the list) (`ui/CreatePage`: group chat, feed, space, broadcast,
   then the contacts A to Z, each opening its direct room); the folder opens
   « New folder » (name, then the chats to put in it: `u.<name>` tags, one chip each in the
   filters of the list; a Space is made from `/new`). A new group is two steps (« Add people », « Create a group »)
