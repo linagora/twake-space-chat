@@ -4519,3 +4519,18 @@ After D221 (search, outlined chips, Mark all read), the rest of the
   « edited » label, the quote and the reactions stay.
 - Never for an attachment, a place, a poll, a notice, an unreadable message,
   a `/me` or a question of the assistant.
+
+## D227. The image viewer is full screen; videos play muted in the timeline (asked by Clément, 2026-10-19)
+
+- The image viewer was a `large` dialog (a card with an image at most 80 vh
+  high). It is now a full-screen dialog (`fullScreen`): it covers the whole
+  viewport, over the app bar and the panes, image as large as fits. Arrows,
+  Escape and the focus are unchanged. No button for the browser Fullscreen
+  API: the dialog already fills the page, and the frame of Twake Space may
+  lack `allow="fullscreen"`.
+- A video in the timeline starts on its own, **muted**, in a loop and
+  `playsInline`, while it is on screen (IntersectionObserver), and pauses
+  off screen. Under `prefers-reduced-motion: reduce` it does not start. Its
+  controls stay: the user unmutes or pauses there. Only a video already
+  downloaded and decrypted (the blob URL of the preview) is played, so
+  autoplay costs no extra bandwidth and no encrypted media is fetched for it.
