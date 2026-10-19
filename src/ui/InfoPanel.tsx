@@ -14,7 +14,7 @@ import {
   Icon,
   Link,
   Magnifier,
-  Mail,
+  Email,
   Previous
 } from '@linagora/twake-icons'
 import {
@@ -648,7 +648,7 @@ export function InfoPanel({
             }}
           >
             <ListItemIcon>
-              <Icon icon={Mail} />
+              <Icon icon={Email} />
             </ListItemIcon>
             <ListItemText primary={t('profile.sendEmail')} />
           </MenuItem>

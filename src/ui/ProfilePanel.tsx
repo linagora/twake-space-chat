@@ -7,7 +7,7 @@ import {
   AssignAdmin,
   AssignModerator,
   Icon,
-  Mail,
+  Email,
   PersonAdd,
   Previous,
   Trash
@@ -402,7 +402,7 @@ export function ProfilePanel({
             }}
           >
             <ListItemIcon>
-              <Icon icon={Mail} />
+              <Icon icon={Email} />
             </ListItemIcon>
             <ListItemText primary={t('profile.sendEmail')} />
           </MenuItem>

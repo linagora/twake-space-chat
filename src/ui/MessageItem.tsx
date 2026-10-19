@@ -18,7 +18,7 @@ import {
   Label,
   LabelOutlined,
   Link,
-  Mail,
+  Email,
   Pen,
   Pin,
   Reply,
@@ -131,7 +131,7 @@ export function MessageToolbarFor({
           'message-ask-assistant',
           ask
         ),
-        ...item(t('chat.assistantEmail'), Mail, 'assistant-email', () => {
+        ...item(t('chat.assistantEmail'), Email, 'assistant-email', () => {
           ask('email')
         }),
         ...item(t('chat.assistantTask'), Task, 'assistant-task', () => {
