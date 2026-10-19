@@ -9,7 +9,12 @@ import { expect } from 'e2e'
 import { expectNoAxeViolations } from './a11y'
 import { bobJoinsTheCall } from './callBob'
 import { signIn } from './flows'
-import { aliceInvitesBob, bobReadsRoomType, findRoomId } from './rooms'
+import {
+  aliceInvitesBob,
+  bobReadsRoomType,
+  createRoom,
+  findRoomId
+} from './rooms'
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
@@ -96,3 +101,43 @@ test(
     }
   }
 )
+
+test('the voice row text is as small as the preview of a group (#466)', async fixtures => {
+  const { app, screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Group ${stamp}`, 'Hello there')
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await app.open('/new/voice')
+  await screen.getByTestId('create-name').fill(`Quiet ${stamp}`)
+  await screen.getByTestId('create-submit').click()
+  await expect(screen.getByTestId('create-submit')).toHaveCount(0)
+
+  const rowOf = (name: string) =>
+    screen
+      .getByTestId('room-row')
+      .filter({ has: screen.getByText(name, { exact: true }) })
+  const voice = rowOf(`Quiet ${stamp}`).getByTestId('voice-participants')
+  await expect(voice).toContainText('nobody in it', { timeout: 30_000 })
+  const preview = rowOf(`Group ${stamp}`).getByTestId('room-preview')
+  await expect(preview).toBeVisible({ timeout: 30_000 })
+  // Computed in the page: the font sizes of the two texts
+  const sizes = await fixtures.browser.evaluate(() => {
+    const size = (selector: string, text: string): string | undefined => {
+      const row = [
+        ...document.querySelectorAll('[data-testid="room-row"]')
+      ].find(candidate => candidate.textContent.includes(text))
+      const node = row?.querySelector(selector)
+      return node ? getComputedStyle(node).fontSize : undefined
+    }
+    return [
+      size(
+        '[data-testid="voice-participants"] p, [data-testid="voice-participants"] span',
+        'Quiet'
+      ),
+      size('[data-testid="room-preview"]', 'Group')
+    ]
+  })
+  expect(sizes[0]).toBeDefined()
+  expect(sizes[0]).toBe(sizes[1])
+})
