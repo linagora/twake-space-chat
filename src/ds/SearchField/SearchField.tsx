@@ -28,8 +28,12 @@ export function SearchField(
           minHeight: MIN_HEIGHT[props.size ?? 'small'],
           paddingY: 0.5
         },
+        // Typing: white with a blue line around (« Search » of the sidebar
+        // in Library Twake)
         '& > .MuiPaper-root:focus-within': {
-          backgroundColor: 'background.paper'
+          backgroundColor: 'background.paper',
+          boxShadow: theme =>
+            `inset 0 0 0 1px ${theme.vars.palette.primary.main}`
         }
       }}
     >

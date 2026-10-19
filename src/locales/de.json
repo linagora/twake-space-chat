@@ -645,6 +645,7 @@
     "title": "Aktivität",
     "markRoomRead": "%{name} als gelesen markieren",
     "markAllRead": "Alle als gelesen markieren",
+    "count": "%{smart_count} Eintrag |||| %{smart_count} Einträge",
     "savedNotLoaded": "Nachricht nicht im hier geladenen Verlauf.",
     "mentionCount": "%{smart_count} Erwähnung |||| %{smart_count} Erwähnungen",
     "filters": "Aktivität filtern",
@@ -664,6 +665,7 @@
       "replies": "Noch kein Thread abonniert.",
       "saved": "Noch nichts gespeichert."
     },
+    "noMatch": "Keine Treffer.",
     "action": {
       "mention": "hat dich erwähnt",
       "reaction": "hat mit %{emoji} auf deine Nachricht reagiert",
