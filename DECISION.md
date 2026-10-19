@@ -4621,3 +4621,24 @@ Clément on the dev build:
 - « Le right clic doit trigger le context menu » : a right click on a row opens
   its menu at the pointer; the « … » button stays the way in for the
   keyboard.
+
+## D232. Create takes the place of the room list while the open room stays; one row for people; no « Browse public groups »; quiet scroll bars (asked by Clément, 2026-10-19; updates D187, D202)
+
+Clément: « Pas la même tile de contact entre la création de contacts et page
+contact », « je dois pouvoir créer un groupe tout en restant dans une room »,
+« Retire le bouton Browse public groups », « cache ça » (the « Channels of the
+space » header), no constant scroll bar on the filter chips or the messages.
+
+- Create from a room opens `/rooms/:roomId/new[/:kind]`: the room stays in the
+  centre, the Create page and the group steps replace the room list (back
+  arrow). Without a room, and inside Twake Space, `/new/...` is unchanged.
+  After creating, the new room opens.
+- The contacts of Create and of « Add people » are the `ContactRow` of the
+  Contacts tab; in the group step it carries the tick.
+- The button and dialog « Browse public groups » are removed (reverses the
+  button of D202; the public directory is still found by the room search).
+- The header « Channels of the space » with « Mark all as read » and « New
+  channel » is gone from the info of a space; « New channel » stays on the
+  card of the space (D170).
+- The filter chips are one line scrolled by dragging (no scroll bar); the
+  message list shows its scroll bar under the pointer only.
