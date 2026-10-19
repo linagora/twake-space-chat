@@ -2,6 +2,7 @@ import { type AttachmentUpload } from '@/domain/attachment'
 import { type Result } from '@/domain/result'
 import { type ArchivedRoom } from '@/domain/roomArchive'
 import {
+  type ActionLevels,
   type CreateRoomResult,
   type FollowRequest,
   type NewRoom,
@@ -111,6 +112,8 @@ export interface RoomManagement {
   /** The members banned from the room. */
   fetchBannedMembers(roomId: string): Promise<readonly RoomMemberDetail[]>
   fetchPermissions(roomId: string): Promise<RoomPermissions>
+  /** The power level the room asks for each action of the roles. */
+  fetchActionLevels(roomId: string): Promise<ActionLevels>
   saveRoomSettings(
     roomId: string,
     settings: { name?: string; topic?: string }

@@ -37,7 +37,9 @@ import {
   computeRole,
   ADMIN_LEVEL,
   MODERATOR_LEVEL,
+  NO_ACTION_LEVELS,
   NO_PERMISSIONS,
+  type ActionLevels,
   type CreateRoomResult,
   type FollowRequest,
   type NewRoom,
@@ -736,6 +738,30 @@ export class MatrixRoomManagement implements RoomManagement {
         isCreator: creators.has(member.userId)
       }))
       .sort((a, b) => a.name.localeCompare(b.name))
+  }
+
+  fetchActionLevels(roomId: string): Promise<ActionLevels> {
+    const room = this.#client.getRoom(roomId)
+    if (!room) return Promise.resolve(NO_ACTION_LEVELS)
+    const levels = powerLevelsOf(room)
+    // Absent keys: the defaults of the Matrix spec (50)
+    const named = (key: string): number =>
+      typeof levels[key] === 'number' ? levels[key] : 50
+    const state = (type: string): number => {
+      const level = isRecord(levels.events) ? levels.events[type] : undefined
+      return typeof level === 'number' ? level : named('state_default')
+    }
+    return Promise.resolve({
+      removeMember: named('kick'),
+      deleteMessages: named('redact'),
+      pinMessage: state(EventType.RoomPinnedEvents),
+      startCall: state(CALL_MEMBER_TYPE),
+      changeName: state(EventType.RoomName),
+      changeDescription: state(EventType.RoomTopic),
+      changeAvatar: state(EventType.RoomAvatar),
+      changeHistory: state(EventType.RoomHistoryVisibility),
+      assignRoles: state(EventType.RoomPowerLevels)
+    })
   }
 
   fetchPermissions(roomId: string): Promise<RoomPermissions> {

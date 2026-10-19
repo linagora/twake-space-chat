@@ -5,7 +5,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, showRoomInfo, signIn } from './flows'
+import { openRoom, openRoomEdit, showRoomInfo, signIn } from './flows'
 import { createRoom, login, putRoomState, readRoomState } from './rooms'
 
 afterEach(async ({ browser }) => {
@@ -35,8 +35,10 @@ test('the owner turns the public page on and off: the link follows the switch', 
 
   // History kept to the members: no page, no switch, no link
   await showRoomInfo(fixtures)
-  await expect(screen.getByTestId('channel-public-page')).toHaveCount(0)
   await expect(screen.getByTestId('info-public-link')).toHaveCount(0)
+  await openRoomEdit(fixtures)
+  await expect(screen.getByTestId('channel-public-page')).toHaveCount(0)
+  await screen.getByTestId('edit-room-back').click()
   await screen.getByTestId('info-back').click()
 
   // Anyone reads the history: the switch is offered, off, without a link
@@ -44,6 +46,7 @@ test('the owner turns the public page on and off: the link follows the switch', 
     history_visibility: 'world_readable'
   })
   await showRoomInfo(fixtures)
+  await openRoomEdit(fixtures)
   const page = screen.getByTestId('channel-public-page')
   await expect(page).not.toBeChecked({ timeout: 30_000 })
   await expect(screen.getByTestId('info-public-link')).toHaveCount(0)
@@ -51,7 +54,7 @@ test('the owner turns the public page on and off: the link follows the switch', 
   // On: the state event, the warning, and the link
   await page.click()
   await expect(page).toBeChecked()
-  await expect(screen.getByTestId('info-panel')).toContainText(
+  await expect(screen.getByTestId('edit-room')).toContainText(
     'search engines can index them'
   )
   await expect
@@ -59,6 +62,7 @@ test('the owner turns the public page on and off: the link follows the switch', 
     .toEqual({
       enabled: true
     })
+  await screen.getByTestId('edit-room-back').click()
   await screen.getByTestId('info-more').click()
   await expect(screen.getByTestId('info-public-link')).toBeVisible({
     timeout: 30_000
@@ -67,12 +71,14 @@ test('the owner turns the public page on and off: the link follows the switch', 
   await expectNoAxeViolations(browser)
 
   // Off again: the link goes
+  await screen.getByTestId('info-edit').click()
   await page.click()
   await expect
     .poll(() => readRoomState(roomId, STATE, ''))
     .toEqual({
       enabled: false
     })
+  await screen.getByTestId('edit-room-back').click()
   await expect(screen.getByTestId('info-public-link')).toHaveCount(0, {
     timeout: 30_000
   })
@@ -90,5 +96,6 @@ test('a direct encrypted chat never offers the switch, whatever its history', as
   await openRoom(fixtures, name)
   await showRoomInfo(fixtures)
   await expect(screen.getByTestId('info-panel')).toBeVisible()
+  await expect(screen.getByTestId('info-edit')).toHaveCount(0)
   await expect(screen.getByTestId('channel-public-page')).toHaveCount(0)
 })

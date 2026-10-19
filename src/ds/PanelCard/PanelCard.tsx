@@ -49,6 +49,8 @@ export function PanelAction({
   icon,
   label,
   isDanger = false,
+  hint,
+  trailing,
   disabled = false,
   onClick,
   'data-testid': testId
@@ -56,6 +58,10 @@ export function PanelAction({
   icon: ReactNode
   label: string
   isDanger?: boolean
+  /** A line under the label, in the grey of secondary text. */
+  hint?: string
+  /** At the end of the row (a chevron, a count). */
+  trailing?: ReactNode
   disabled?: boolean
   onClick: () => void
   'data-testid'?: string
@@ -77,7 +83,24 @@ export function PanelAction({
       }}
     >
       {icon}
-      {label}
+      {hint ? (
+        <Box sx={{ textAlign: 'start' }}>
+          {label}
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            component="span"
+            sx={{ display: 'block' }}
+          >
+            {hint}
+          </Typography>
+        </Box>
+      ) : (
+        label
+      )}
+      {trailing ? (
+        <Box sx={{ ml: 'auto', display: 'flex' }}>{trailing}</Box>
+      ) : null}
     </ButtonBase>
   )
 }
