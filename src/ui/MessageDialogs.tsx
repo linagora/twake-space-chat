@@ -142,7 +142,7 @@ function ReportDialog({
 
 /**
  * Forwards one message, or the ticked ones one after the other, to the
- * conversations ticked in the list (D232).
+ * conversations ticked in the list (D234).
  */
 export function ForwardDialog({
   roomId,

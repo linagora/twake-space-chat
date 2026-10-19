@@ -1235,8 +1235,9 @@ test('a user opens the profile of an author, mentions them and writes to them', 
       return null
     }
   })
-  // A tile of the panel, beside Message, Video and Mention
-  await panel.getByTestId('profile-email').click()
+  // Under « More » of the panel
+  await panel.getByTestId('profile-more').click()
+  await screen.getByTestId('profile-email').click()
   expect(
     await fixtures.browser.evaluate(() => document.body.dataset.opened)
   ).toMatch(/mailto(:|%3A)bob(@|%40)twake\.test/)
@@ -1267,6 +1268,7 @@ test('a user opens the profile of an author, mentions them and writes to them', 
   // The info of the direct conversation writes to him too
   await fixtures.browser.goto(directUrl)
   await showRoomInfo(fixtures)
+  await screen.getByTestId('info-more').click()
   await expect(screen.getByTestId('info-email')).toBeVisible({
     timeout: 30_000
   })
@@ -1294,7 +1296,8 @@ test('the profile of a person shows the e-mail they shared since it was last ope
   await expect(screen.getByTestId('copy-email')).toBeVisible({
     timeout: 30_000
   })
-  // Its tile then offers to write
+  // Its « More » menu then offers to write
+  await panel.getByTestId('profile-more').click()
   await expect(screen.getByTestId('profile-email')).toBeVisible({
     timeout: 30_000
   })
@@ -1327,7 +1330,10 @@ test('a user searches a conversation with filters', async fixtures => {
   // The search of the header opens the info panel of the room on its search
   await screen.getByTestId('header-search').click({ timeout: 30_000 })
   const panel = screen.getByTestId('info-panel')
-  await expect(panel).toContainText(`Search ${stamp}`, { timeout: 30_000 })
+  // The panel is the search: its field has the focus
+  await expect(panel.getByTestId('room-search')).toBeFocused({
+    timeout: 30_000
+  })
 
   // Only the field at first; Enter searches, without reloading the page
   await expect(panel.getByTestId('search-author')).toHaveCount(0)
@@ -1348,20 +1354,15 @@ test('a user searches a conversation with filters', async fixtures => {
     .poll(async () => (await fixtures.browser.url()).includes('event='))
     .toBe(true)
 
-  // No file in this conversation: the same search with « With a file » finds nothing
-  await panel.getByTestId('search-advanced').click()
-  await panel.getByRole('checkbox', { name: 'With a file' }).check()
-  await panel.getByTestId('search-submit').click()
-  await expect(panel.getByTestId('search-results')).not.toContainText(
-    'Who wants coffee?'
-  )
-  // No match: the message found before is not highlighted any more
+  // The advanced search is hidden for now
+  await expect(panel.getByTestId('search-advanced')).toHaveCount(0)
+  // No match: the empty state, and the message found before is not highlighted
+  await panel.getByTestId('room-search').fill('zzzzqq')
+  await panel.getByTestId('room-search').press('Enter')
+  await expect(panel.getByTestId('search-empty')).toBeVisible()
   await expect
     .poll(async () => (await fixtures.browser.url()).includes('event='))
     .toBe(false)
-  // The advanced search folds away under its button
-  await panel.getByTestId('search-advanced').click()
-  await expect(panel.getByTestId('search-submit')).toHaveCount(0)
 
   // The index that found it holds the message sealed (D21): the text of no
   // message rests in clear on the device

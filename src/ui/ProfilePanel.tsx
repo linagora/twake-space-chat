@@ -6,7 +6,6 @@ import {
   Account,
   AssignAdmin,
   AssignModerator,
-  Chat,
   Icon,
   Mail,
   PersonAdd,
@@ -16,6 +15,7 @@ import {
 import {
   Alert,
   Button,
+  Link,
   ListItemIcon,
   ListItemText,
   Menu,
@@ -37,11 +37,12 @@ import { PanelAction } from '@/ds/PanelCard/PanelCard'
 import { PanelHero } from '@/ds/PanelHero/PanelHero'
 import { PanelTile, PanelTiles } from '@/ds/PanelTile/PanelTile'
 import { Stack } from '@/ds/Stack/Stack'
-import { MoreVert, Videocam } from '@/ds/icons'
+import { ChatBubble, MoreVert, Videocam } from '@/ds/icons'
 
 import { BlockAction } from './BlockAction'
 import { ConfirmDialog } from './ConfirmDialog'
 import { ContactCard } from './ContactCard'
+import { EditContactDialog } from './EditContactDialog'
 import { useComposeMail } from './MailCompose'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
@@ -93,6 +94,8 @@ export function ProfilePanel({
   const queryClient = useQueryClient()
   const [problem, setProblem] = useState<string | null>(null)
   const [isRemoving, setIsRemoving] = useState(false)
+  const [isEditing, setIsEditing] = useState(false)
+  const commonSettingsUrl = app.settings.commonSettingsUrl
   const [moreMenu, setMoreMenu] = useState<HTMLElement | null>(null)
   const [, setSearchParams] = useSearchParams()
 
@@ -208,7 +211,43 @@ export function ProfilePanel({
             <Icon icon={Previous} />
           </IconAction>
         }
+        actions={
+          // Chat edits no profile (D18): one's own goes to the common
+          // settings of Twake; another person is renamed in the address book
+          isSelf ? (
+            commonSettingsUrl ? (
+              <Link
+                href={commonSettingsUrl}
+                target="_blank"
+                rel="noreferrer noopener"
+                data-testid="profile-edit-self"
+              >
+                {t('info.edit')}
+              </Link>
+            ) : null
+          ) : contactId && app.contacts.updateContact ? (
+            <Button
+              size="small"
+              data-testid="profile-edit"
+              onClick={() => {
+                setIsEditing(true)
+              }}
+            >
+              {t('info.edit')}
+            </Button>
+          ) : null
+        }
       />
+      {isEditing && contactId ? (
+        <EditContactDialog
+          userId={userId}
+          contactId={contactId}
+          name={name}
+          onClose={() => {
+            setIsEditing(false)
+          }}
+        />
+      ) : null}
       <PanelHero
         paddingY={2}
         avatar={
@@ -270,7 +309,7 @@ export function ProfilePanel({
           {isDirect ? null : (
             <PanelTile
               data-testid="profile-message"
-              icon={<Icon icon={Chat} />}
+              icon={<ChatBubble />}
               label={t('profile.message')}
               disabled={message.isPending}
               onClick={() => {
@@ -307,22 +346,12 @@ export function ProfilePanel({
               }}
             />
           )}
-          {email ? (
-            <PanelTile
-              data-testid="profile-email"
-              icon={<Icon icon={Mail} />}
-              label={t('profile.sendEmail')}
-              onClick={() => {
-                composeMail(email)
-              }}
-            />
-          ) : null}
           <PanelTile
             data-testid="profile-more"
             icon={<Icon icon={MoreVert} />}
             label={t('info.moreTile')}
             hasMenu
-            disabled={!app.contacts.addContact}
+            disabled={!app.contacts.addContact && !email}
             onClick={setMoreMenu}
           />
         </PanelTiles>
@@ -334,6 +363,20 @@ export function ProfilePanel({
           setMoreMenu(null)
         }}
       >
+        {email ? (
+          <MenuItem
+            data-testid="profile-email"
+            onClick={() => {
+              setMoreMenu(null)
+              composeMail(email)
+            }}
+          >
+            <ListItemIcon>
+              <Icon icon={Mail} />
+            </ListItemIcon>
+            <ListItemText primary={t('profile.sendEmail')} />
+          </MenuItem>
+        ) : null}
         {app.contacts.addContact ? (
           <MenuItem
             data-testid="profile-contact"

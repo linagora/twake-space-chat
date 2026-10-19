@@ -335,7 +335,7 @@ export function MessageBubble({
         // A checkbox holds no control: links and buttons are off
         inert={selection ? true : undefined}
         // A right click on the message opens the menu of its « … » under the
-        // pointer (D171, D232); a selected text keeps the menu of the browser
+        // pointer (D171, D234); a selected text keeps the menu of the browser
         onContextMenu={event => {
           if (!(event.target instanceof Element) || getSelection()?.toString())
             return

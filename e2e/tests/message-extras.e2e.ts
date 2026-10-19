@@ -229,7 +229,7 @@ test('a user forwards a message to another conversation', async fixtures => {
   await expect(notice).toHaveCount(0, { timeout: 10_000 })
 })
 
-test('a user forwards a message to several conversations at once (D232)', async fixtures => {
+test('a user forwards a message to several conversations at once (D234)', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
   const from = `FromMany ${stamp}`
@@ -260,7 +260,7 @@ test('a user forwards a message to several conversations at once (D232)', async 
   await expect.poll(() => bobReads(twoId)).toContain(`for many ${stamp}`)
 })
 
-test('the hover of a message offers reply then the menu; a right click and the fixed reactions (D232)', async fixtures => {
+test('the hover of a message offers reply then the menu; a right click and the fixed reactions (D234)', async fixtures => {
   const { screen, browser } = fixtures
   const name = `Hover ${String(Date.now())}`
   await createRoom(name, 'hover me')
