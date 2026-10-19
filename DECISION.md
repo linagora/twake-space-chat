@@ -4416,3 +4416,15 @@ info open it kept 256 px, at 769 px about 1 px.
   (380). The thread stays a floating window (D3, D173), untouched: it
   still covers the pane when both are open. Clément keeps it so until
   Swann (designer) delivers a design for threads (asked 2026-10-16).
+
+## D225. A direct message is deleted, never left; no « Message » beside the conversation (asked by Clément, 2026-10-19; updates D186, D188, D220)
+
+- Clément: « Leave » is for a group, a channel, a space, a thread; a direct
+  message is not a room of two people but a direct message, so it is
+  **deleted** (« Delete chat », the action of D186: its history hidden for
+  the user alone). The red row of its info and the menu of its row in the
+  list say « Delete chat » and ask « Delete this chat? »; neither offers
+  « Leave chat » any more.
+- From 769 px the info is a column beside the conversation (D220): its
+  « Message » tile had nothing to open and is gone. Below 769 px, where the
+  pane shows alone, it stays and brings the conversation back.

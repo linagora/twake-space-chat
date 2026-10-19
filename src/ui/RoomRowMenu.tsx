@@ -10,6 +10,7 @@ import {
   Logout,
   Star,
   StarOutline,
+  Trash,
   Up
 } from '@linagora/twake-icons'
 import { Alert, Snackbar } from '@linagora/twake-mui'
@@ -25,7 +26,10 @@ import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { useI18n } from './useI18n'
 
-/** Read or unread, favourite, low priority, select, leave: from the room list. */
+/**
+ * Read or unread, favourite, low priority, select, leave (delete for a direct
+ * message, D225): from the room list.
+ */
 export function RoomRowMenu({
   entry,
   onSelect,
@@ -43,6 +47,8 @@ export function RoomRowMenu({
   const [failure, setFailure] = useState<string | null>(null)
   const [isLeaving, setIsLeaving] = useState(false)
   const unread = isUnread(entry.unread)
+  // A direct message is deleted, never left: leaving is for groups (D225)
+  const isDirect = entry.room.kind === 'direct'
   const label = t('rooms.options', { name: entry.room.name })
   const tag = entry.tag ?? null
   const run = (action: Promise<Result<string>>): void => {
@@ -128,9 +134,9 @@ export function RoomRowMenu({
             onClick: onSelect
           },
           {
-            label: t('settings.leave'),
-            icon: <Icon icon={Logout} size={16} />,
-            'data-testid': 'row-leave-room',
+            label: t(isDirect ? 'header.deleteChat' : 'settings.leave'),
+            icon: <Icon icon={isDirect ? Trash : Logout} size={16} />,
+            'data-testid': isDirect ? 'row-delete-chat' : 'row-leave-room',
             isDestructive: true,
             onClick: () => {
               setIsLeaving(true)
@@ -139,7 +145,24 @@ export function RoomRowMenu({
         ]}
       />
       <ConfirmDialog
-        open={isLeaving}
+        open={isLeaving && isDirect}
+        title={t('header.deleteTitle')}
+        text={t('header.deleteText')}
+        confirmLabel={t('header.deleteChat')}
+        onClose={() => {
+          setIsLeaving(false)
+        }}
+        onConfirm={() => {
+          setIsLeaving(false)
+          void app.rooms.deleteChat(entry.room.id, 'pointer').then(result => {
+            if (result.ok) onLeft()
+            else setFailure(result.error)
+            return result
+          })
+        }}
+      />
+      <ConfirmDialog
+        open={isLeaving && !isDirect}
         title={t('settings.leaveTitle', { name: entry.room.name })}
         text={t(
           entry.room.isOpenToAll
