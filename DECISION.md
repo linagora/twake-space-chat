@@ -4565,123 +4565,6 @@ tertiary ». The row keeps its layout and takes the colours of `NavItem`,
 - the chevron of a space in `text.primary`; « + » and « … » stay the
   `IconButton` of twake-mui.
 
-## D238. The search of the room list is in sections: Groups, Direct messages, Messages, Global (asked by Clément, 2026-10-19; updates D147, D228)
-
-- While something is typed, the list shows only the titled sections that have
-  rows: « Groups » (spaces and channels matching by name), « Direct messages »
-  (people matching), « Messages » (the local index, D21, D228), « Global »
-  (the people of the directory, ToM `searchContacts`, D11), then the public
-  channels to join. Pins, low priority and the folding of sections do not
-  apply to a search. Nothing found keeps the « No results » text.
-- « Global » is not filtered by the direct rooms already open: a person who
-  has one is in the list twice, as in D147.
-## D236. « Edit » is a view of the right panel, with the roles in « Permissions » (asked by Clément, 2026-10-19; updates D104, D109, D139, D146, D178, D192)
-
-Clément: « Le clic du edit ne doit pas afficher une dialog mais changer le right
-panel », « avec bouton Done »; « Assistants suggestion et gifs doit être dans
-le EDIT mode »; « pas de assign role depuis la liste des membres »; « un delete
-btn qui s'affiche » on hover.
-
-- « Edit » replaces the info in the panel (`RoomEditPanel`): back arrow, title,
-  « Done », the avatar with a pen, Group name, Description, Encryption (turned
-  on for good, never off, never with a public room, D187, D203). A direct chat
-  shows the Encryption switch only. « Done » saves, the back arrow drops the
-  changes.
-- Under them, the per-room switches of the owner: assistant suggestions
-  (D139), GIFs (D146), public page (D178), Scribe (D215). The info keeps the
-  description and the share link.
-- « Administration » › « Assign roles » opens « Permissions »: every member
-  with a role on the right. The creator is « Owner », fixed; the others have a
-  menu Admin / Moderator / Member / Read only (levels 100, 50, 0, and the one
-  below `events_default`, as D109; no « Read only » in a broadcast channel,
-  where nobody posts). Admin asks first, as « Make owner » did.
-- The button « Add Admins/moderators » opens « Assign roles »: pick members,
-  then Moderator or Admin; each lists, read only, what it can do, taken from
-  the power levels of the room (`fetchActionLevels`), not from a fixed table.
-- « Danger zone » › « Leave this chat » ends the Edit view.
-- The members list holds no more action on roles (Make owner / moderator /
-  member, Make read-only): roles change only here. « Ban » and « Transfer
-  ownership » stay in its « … » menu. Removing a member is a delete button on
-  the right of its row, shown on hover and on focus, always without a pointer.
-## D235. Direct invitations are accepted, rooms are centred, the banner, the sound (asked by Clément, 2026-10-19; updates D186, D153)
-
-Clément: « On doit avoir l'auto-acceptation des DMs, donc quand on nous envoie
-un DM ça doit s'afficher comme un nouveau message »; empty states centred both
-ways; « Utilise la banner de la library twake mui »; push notifications play
-« le même son que sur le Twake Chat Flutter actuel ».
-
-- An invitation to a direct room (`is_direct` in the invite) is joined at once
-  by `acceptDirectInvites`, run by `LiveUpdates` at start and on each update.
-  Never from a person the user ignores or blocked (D186), never a space. The
-  Flutter client has no such rule: it lists the invitation. A new direct room
-  reads as unread: the receipt the SDK invents at the join of the user
-  (their last own event) is ignored (`ownReadEventId`), so the messages
-  before the join count.
-- `EmptyConversation` (empty room, empty broadcast, assistant onboarding, D153)
-  is centred horizontally and vertically over the conversation area, as
-  `EmptyState` is.
-- `ds/Banner` (Library Twake « banner », which twake-mui 12 lacks) replaces
-  `ActionBanner`: the action (icon and text button) centred, a close button at
-  the right. « Add to contacts » uses it; closing it hides it until the room
-  is opened again. Drawn from the screenshot of Clément: the Figma component
-  node was not read.
-- The sound of a new message is the one of the Flutter client
-  (`public/message.ogg`, `WoodenBeaver_stereo_message-new-instant.ogg`),
-  played by `BrowserNotifier.playSound`, once for a burst (1.5 s). Browsers
-  ignore the `sound` of the Notification API: it plays only while a tab of the
-  app is alive, never for a push shown by the worker with the tabs closed.
-  It follows the existing rules: the sound setting of the device, the
-  notification level of the room, and no sound for the room on screen. The
-  sound setting stays off by default.
-
-
-
-## D234. The hover of a message: reply and « … »; fixed reactions; right click under the pointer; forward to several (asked by Clément, 2026-10-19; updates D171, D183, D201, D74, D164)
-
-Clément on the dev build:
-
-- **Hover toolbar**: Reply first, then « … ». Forward leaves the hover (it
-  stays in the menu). The blue assistant button leaves the hover too: « Ask
-  my assistant », « Email », « Task » and « Meeting » (D201) are items of the
-  « … » menu, in the section of Forward / Copy / Report. **To discuss with
-  Clément**: where the assistant action belongs. It is still never offered
-  inside Twake Space (D164) nor in the room of the assistant.
-- **Reactions of the menu**: the fixed row ❤️ 👍 👎 😂 😮 😢, never the recent
-  ones, then the chevron that opens the whole emoji picker. The picker keeps
-  its « recent » tab.
-- **Hover**: no change of background under the pointer; the zone that shows
-  the toolbar is the same (the bubble, its avatar and reactions).
-- **Right click**: opens the menu of the « … » at the pointer
-  (`anchorReference="anchorPosition"`), everywhere on the message, links
-  included (a link has « Copy link » in the menu). Only a selected text keeps
-  the menu of the browser, so that it can be copied. The keyboard path stays
-  the « … » button.
-- **Low priority** is not an item of the message menu; nothing to remove
-  there (the room row menu is the object of another change).
-- **Forward**: the dialog lists the conversations as rows of people (avatar,
-  name) with a checkbox; several can be ticked, « Forward » sends the
-  message(s) to each, one conversation after the other. The targets are the
-  same as before (no space, no replaced room, no direct room whose peer left,
-  not the current room, no GIF to a room with GIFs off). The notice names
-  every target.
-
-## D233. The right panel: generic Message icon, e-mail under More, in-panel search, file download, Edit on a person (asked by Clément, 2026-10-19; updates D188, D162)
-
-- The Message tile (info and profile) draws a generic speech bubble
-  (`ds/icons` `ChatBubble`), not the logo of the Chat app.
-- « Send an e-mail » is no tile any more: it is an entry of the « More » menu
-  of the info of a direct room and of the profile of a person.
-- The Search tile turns the panel into the search of the room: arrow back,
-  round field with the focus, results, « No message matches » when none. The
-  advanced search (author, date, files) is hidden for now (`SHOWS_ADVANCED`
-  in `RoomSearch`), its code stays.
-- Each row of the Files tab has a download icon button with its date above.
-- « Edit » on a person: another person of the address book of the user is
-  renamed there (ToM `PUT /_twake/addressbook/:id`, `display_name` only: ToM
-  stores no e-mail or phone on a contact, they are the person's own). One's own
-  profile has no write path in Chat (D18, no Matrix profile edit): « Edit » opens the
-  common settings of Twake, when the well-known names them. A person outside the
-  address book has no « Edit ».
 ## D231. The menus of a room hold less, and open on a right click (asked by Clément, 2026-10-19; updates D186, D188)
 
 - Clément: « afficher que report, room info, leave room ; no media, no go to
@@ -4721,6 +4604,115 @@ space » header), no constant scroll bar on the filter chips or the messages.
 - The filter chips are one line scrolled by dragging (no scroll bar); the
   message list shows its scroll bar under the pointer only.
 
+## D233. The right panel: generic Message icon, e-mail under More, in-panel search, file download, Edit on a person (asked by Clément, 2026-10-19; updates D188, D162)
+
+- The Message tile (info and profile) draws a generic speech bubble
+  (`ds/icons` `ChatBubble`), not the logo of the Chat app.
+- « Send an e-mail » is no tile any more: it is an entry of the « More » menu
+  of the info of a direct room and of the profile of a person.
+- The Search tile turns the panel into the search of the room: arrow back,
+  round field with the focus, results, « No message matches » when none. The
+  advanced search (author, date, files) is hidden for now (`SHOWS_ADVANCED`
+  in `RoomSearch`), its code stays.
+- Each row of the Files tab has a download icon button with its date above.
+- « Edit » on a person: another person of the address book of the user is
+  renamed there (ToM `PUT /_twake/addressbook/:id`, `display_name` only: ToM
+  stores no e-mail or phone on a contact, they are the person's own). One's own
+  profile has no write path in Chat (D18, no Matrix profile edit): « Edit » opens the
+  common settings of Twake, when the well-known names them. A person outside the
+  address book has no « Edit ».
+
+## D234. The hover of a message: reply and « … »; fixed reactions; right click under the pointer; forward to several (asked by Clément, 2026-10-19; updates D171, D183, D201, D74, D164)
+
+Clément on the dev build:
+
+- **Hover toolbar**: Reply first, then « … ». Forward leaves the hover (it
+  stays in the menu). The blue assistant button leaves the hover too: « Ask
+  my assistant », « Email », « Task » and « Meeting » (D201) are items of the
+  « … » menu, in the section of Forward / Copy / Report. **To discuss with
+  Clément**: where the assistant action belongs. It is still never offered
+  inside Twake Space (D164) nor in the room of the assistant.
+- **Reactions of the menu**: the fixed row ❤️ 👍 👎 😂 😮 😢, never the recent
+  ones, then the chevron that opens the whole emoji picker. The picker keeps
+  its « recent » tab.
+- **Hover**: no change of background under the pointer; the zone that shows
+  the toolbar is the same (the bubble, its avatar and reactions).
+- **Right click**: opens the menu of the « … » at the pointer
+  (`anchorReference="anchorPosition"`), everywhere on the message, links
+  included (a link has « Copy link » in the menu). Only a selected text keeps
+  the menu of the browser, so that it can be copied. The keyboard path stays
+  the « … » button.
+- **Low priority** is not an item of the message menu; nothing to remove
+  there (the room row menu is the object of another change).
+- **Forward**: the dialog lists the conversations as rows of people (avatar,
+  name) with a checkbox; several can be ticked, « Forward » sends the
+  message(s) to each, one conversation after the other. The targets are the
+  same as before (no space, no replaced room, no direct room whose peer left,
+  not the current room, no GIF to a room with GIFs off). The notice names
+  every target.
+
+## D235. Direct invitations are accepted, rooms are centred, the banner, the sound (asked by Clément, 2026-10-19; updates D186, D153)
+
+Clément: « On doit avoir l'auto-acceptation des DMs, donc quand on nous envoie
+un DM ça doit s'afficher comme un nouveau message »; empty states centred both
+ways; « Utilise la banner de la library twake mui »; push notifications play
+« le même son que sur le Twake Chat Flutter actuel ».
+
+- An invitation to a direct room (`is_direct` in the invite) is joined at once
+  by `acceptDirectInvites`, run by `LiveUpdates` at start and on each update.
+  Never from a person the user ignores or blocked (D186), never a space. The
+  Flutter client has no such rule: it lists the invitation. A new direct room
+  reads as unread: the receipt the SDK invents at the join of the user
+  (their last own event) is ignored (`ownReadEventId`), so the messages
+  before the join count.
+- `EmptyConversation` (empty room, empty broadcast, assistant onboarding, D153)
+  is centred horizontally and vertically over the conversation area, as
+  `EmptyState` is.
+- `ds/Banner` (Library Twake « banner », which twake-mui 12 lacks) replaces
+  `ActionBanner`: the action (icon and text button) centred, a close button at
+  the right. « Add to contacts » uses it; closing it hides it until the room
+  is opened again. Drawn from the screenshot of Clément: the Figma component
+  node was not read.
+- The sound of a new message is the one of the Flutter client
+  (`public/message.ogg`, `WoodenBeaver_stereo_message-new-instant.ogg`),
+  played by `BrowserNotifier.playSound`, once for a burst (1.5 s). Browsers
+  ignore the `sound` of the Notification API: it plays only while a tab of the
+  app is alive, never for a push shown by the worker with the tabs closed.
+  It follows the existing rules: the sound setting of the device, the
+  notification level of the room, and no sound for the room on screen. The
+  sound setting stays off by default.
+
+
+
+## D236. « Edit » is a view of the right panel, with the roles in « Permissions » (asked by Clément, 2026-10-19; updates D104, D109, D139, D146, D178, D192)
+
+Clément: « Le clic du edit ne doit pas afficher une dialog mais changer le right
+panel », « avec bouton Done »; « Assistants suggestion et gifs doit être dans
+le EDIT mode »; « pas de assign role depuis la liste des membres »; « un delete
+btn qui s'affiche » on hover.
+
+- « Edit » replaces the info in the panel (`RoomEditPanel`): back arrow, title,
+  « Done », the avatar with a pen, Group name, Description, Encryption (turned
+  on for good, never off, never with a public room, D187, D203). A direct chat
+  shows the Encryption switch only. « Done » saves, the back arrow drops the
+  changes.
+- Under them, the per-room switches of the owner: assistant suggestions
+  (D139), GIFs (D146), public page (D178), Scribe (D215). The info keeps the
+  description and the share link.
+- « Administration » › « Assign roles » opens « Permissions »: every member
+  with a role on the right. The creator is « Owner », fixed; the others have a
+  menu Admin / Moderator / Member / Read only (levels 100, 50, 0, and the one
+  below `events_default`, as D109; no « Read only » in a broadcast channel,
+  where nobody posts). Admin asks first, as « Make owner » did.
+- The button « Add Admins/moderators » opens « Assign roles »: pick members,
+  then Moderator or Admin; each lists, read only, what it can do, taken from
+  the power levels of the room (`fetchActionLevels`), not from a fixed table.
+- « Danger zone » › « Leave this chat » ends the Edit view.
+- The members list holds no more action on roles (Make owner / moderator /
+  member, Make read-only): roles change only here. « Ban » and « Transfer
+  ownership » stay in its « … » menu. Removing a member is a delete button on
+  the right of its row, shown on hover and on focus, always without a pointer.
+
 ## D237. « New folder » in place of « New space » in the room list, one chip per folder (asked by Clément, 2026-10-19; updates D187)
 
 Clément: « le bouton New space ne doit pas être New space mais NEW FOLDER avec
@@ -4743,3 +4735,13 @@ et avoir un chip en plus dans ces filtres ».
 - Spaces are not put in a folder (a space is a card, D170).
 
 
+## D238. The search of the room list is in sections: Groups, Direct messages, Messages, Global (asked by Clément, 2026-10-19; updates D147, D228)
+
+- While something is typed, the list shows only the titled sections that have
+  rows: « Groups » (spaces and channels matching by name), « Direct messages »
+  (people matching), « Messages » (the local index, D21, D228), « Global »
+  (the people of the directory, ToM `searchContacts`, D11), then the public
+  channels to join. Pins, low priority and the folding of sections do not
+  apply to a search. Nothing found keeps the « No results » text.
+- « Global » is not filtered by the direct rooms already open: a person who
+  has one is in the list twice, as in D147.
