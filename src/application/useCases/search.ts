@@ -1,6 +1,6 @@
 import { type InputMethod } from '@/application/analytics/events'
-import { type Analytics } from '@/application/ports/Analytics'
 import { type AccountPrefs } from '@/application/ports/AccountPrefs'
+import { type Analytics } from '@/application/ports/Analytics'
 import { type SearchIndex } from '@/application/ports/SearchIndex'
 import { type Timelines } from '@/application/ports/Timelines'
 import { isAfterDeletion } from '@/domain/deletedChats'

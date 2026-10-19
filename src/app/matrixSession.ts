@@ -2,6 +2,7 @@ import { IndexedDbSearchIndex } from '@/adapters/indexeddb/IndexedDbSearchIndex'
 import { WorkerSearchIndex } from '@/adapters/indexeddb/searchIndexWorker'
 import { MatrixCalls } from '@/adapters/matrix/MatrixCalls'
 import { MatrixConsentStore } from '@/adapters/matrix/MatrixConsentStore'
+import { MatrixOwnProfile } from '@/adapters/matrix/MatrixOwnProfile'
 import { MatrixPolls } from '@/adapters/matrix/MatrixPolls'
 import { MatrixPresence } from '@/adapters/matrix/MatrixPresence'
 import { MatrixPushPusher } from '@/adapters/matrix/MatrixPushPusher'
@@ -35,6 +36,7 @@ import { type Encryption } from '@/application/ports/Encryption'
 import { type OpenIdToken } from '@/application/ports/Gifs'
 import { type MessageSender } from '@/application/ports/MessageSender'
 import { type NotificationRules } from '@/application/ports/NotificationRules'
+import { type OwnProfile } from '@/application/ports/OwnProfile'
 import { type Polls } from '@/application/ports/Polls'
 import { type Presence } from '@/application/ports/Presence'
 import { type PushPusher } from '@/application/ports/PushPusher'
@@ -78,6 +80,7 @@ export interface MatrixServices {
   calls: Calls
   presence: Presence
   polls: Polls
+  ownProfile: OwnProfile
   consentStore: ConsentStore
   pushPusher: PushPusher
   assistantQuestions: AssistantQuestions
@@ -214,6 +217,7 @@ export async function startMatrixServices(
     ),
     presence: new MatrixPresence(chat.client),
     polls: new MatrixPolls(chat.client),
+    ownProfile: new MatrixOwnProfile(chat.client),
     consentStore: new MatrixConsentStore(chat.client),
     pushPusher: new MatrixPushPusher(chat.client),
     assistantQuestions: makeAssistantQuestions({
