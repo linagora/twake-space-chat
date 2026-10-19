@@ -271,7 +271,7 @@ export function SecuritySettings(): ReactElement {
                   ? t('devices.lastSeen', {
                       when: formatAge(device.lastSeenAt, Date.now(), lang)
                     })
-                  : device.id
+                  : undefined
               }
             />
           </ListItem>
