@@ -4417,7 +4417,7 @@ info open it kept 256 px, at 769 px about 1 px.
   still covers the pane when both are open. Clément keeps it so until
   Swann (designer) delivers a design for threads (asked 2026-10-16).
 
-## Dxxx. Counts of a « mentions only » room, the title and the invitations (third QA run, issues #452, #457, #460, #465, 2026-10-19; updates D22, D182, D187)
+## D222. Counts of a « mentions only » room, the title and the invitations (third QA run, issues #452, #457, #460, #465, 2026-10-19; updates D22, D182, D187)
 
 - D22 (a muted room does not count) and D187 (a muted room keeps its count,
   in grey) disagreed: the row showed no count at all. Both hold now. The
@@ -4434,7 +4434,7 @@ info open it kept 256 px, at 769 px about 1 px.
 - A search that finds nothing says « No conversation found. », not « No
   conversation yet. ».
 
-## Dyyy. A room is named, listed and forwarded to by one rule (third QA run, issues #451, #453, #461, #462, 2026-10-19; updates D170, D186)
+## D223. A room is named, listed and forwarded to by one rule (third QA run, issues #451, #453, #461, #462, 2026-10-19; updates D170, D186)
 
 - A room without a name whose other members all left keeps the name of the
   one who left, in the header, the row, the tab title and the forward list
