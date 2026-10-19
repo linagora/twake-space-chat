@@ -30,7 +30,6 @@ test('a user blocks the other person of a direct message, then unblocks them fro
 
   await screen.getByTestId('header-more').click()
   await expect(screen.getByTestId('menu-view-contact')).toBeVisible()
-  await screen.getByTestId('menu-more').click()
   await screen.getByTestId('menu-block').click()
   await screen.getByTestId('confirm').click()
 
@@ -68,7 +67,6 @@ test('a user deletes a chat for themselves: it leaves the list and its history, 
   })
 
   await screen.getByTestId('header-more').click()
-  await screen.getByTestId('menu-more').click()
   await screen.getByTestId('menu-delete-chat').click()
   await expect(
     screen.getByRole('dialog', { name: 'Delete this chat?' })
@@ -107,28 +105,54 @@ test('a direct message with someone outside the contacts offers to add them', as
   await screen.getByTestId('add-contact').click()
   await expect(banner).toHaveCount(0, { timeout: 30_000 })
 
-  // The menu now offers to remove them
+  // The trimmed menu (D231) no longer holds contacts: the banner did it
   await screen.getByTestId('header-more').click()
-  await expect(screen.getByTestId('menu-contact')).toContainText(
-    'Remove from contacts'
-  )
+  await expect(screen.getByTestId('menu-delete-chat')).toBeVisible()
+  await expect(screen.getByTestId('menu-contact')).toHaveCount(0)
 })
 
-test('« Medias » of the header menu opens the info on its Media tab (D188)', async fixtures => {
+test('the header menu holds Report, Room info, Delete chat and Leave room only; the row menu has no Low priority and opens on a right click (D231)', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
-  const name = `Medias ${stamp}`
+  const name = `Menus ${stamp}`
   await createRoom(name, `Hello ${stamp}`)
   await signIn(fixtures)
   await openRoom(fixtures, name)
 
   await screen.getByTestId('header-more').click()
-  await screen.getByTestId('menu-medias').click()
-  // A group opens on Members otherwise: here on Media
-  await expect(screen.getByTestId('info-tab-media')).toHaveAttribute(
-    'aria-selected',
-    'true'
-  )
+  await expect(screen.getByTestId('menu-report')).toBeVisible()
+  await expect(screen.getByTestId('menu-room-info')).toBeVisible()
+  await expect(screen.getByTestId('menu-delete-chat')).toBeVisible()
+  await expect(screen.getByTestId('menu-leave')).toBeVisible()
+  for (const gone of [
+    'menu-medias',
+    'menu-jump-to-date',
+    'menu-share-link',
+    'menu-notifications',
+    'menu-more'
+  ]) {
+    await expect(screen.getByTestId(gone)).toHaveCount(0)
+  }
+  await screen.getByTestId('menu-room-info').click()
+  await expect(screen.getByTestId('info-tab-media')).toBeVisible()
+
+  // The row: a right click opens its menu, at the pointer
+  const row = screen.getByTestId('room-row').filter({ hasText: name })
+  await expect(row).toBeVisible()
+  // The runner has no right click: the event it would send
+  await fixtures.browser.evaluate(text => {
+    const element = [
+      ...document.querySelectorAll('[data-testid="room-row"]')
+    ].find(candidate => candidate.textContent.includes(text))
+    if (!element) throw new Error(`no row ${text}`)
+    element.dispatchEvent(
+      new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
+    )
+  }, name)
+  await expect(screen.getByTestId('toggle-favourite')).toBeVisible()
+  await expect(screen.getByTestId('toggle-low-priority')).toHaveCount(0)
+  await screen.getByTestId('toggle-favourite').click()
+  await expect(row.getByTestId('room-pinned')).toBeVisible({ timeout: 30_000 })
 })
 
 test('a direct room whose other person left keeps their name, and is no place to forward to', async fixtures => {

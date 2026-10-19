@@ -596,7 +596,7 @@ test('a user asks their assistant to create a meeting from the menu of a message
   const message = screen.getByTestId('message').filter({
     hasText: `sync on the roadmap ${stamp}`
   })
-  // In the menu of the message, not beside it: what it can do (D201, Dxxx)
+  // In the menu of the message, not beside it: what it can do (D201, D232)
   await message.getByTestId('message-hover').hover()
   await expect(message.getByTestId('message-assistant-quick')).toHaveCount(0)
   await message.getByTestId('message-more').click()

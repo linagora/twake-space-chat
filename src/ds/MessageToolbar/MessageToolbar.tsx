@@ -125,14 +125,14 @@ export interface MessageToolbarMenuItem {
  */
 export function MessageToolbarMenu({
   anchor,
-  point,
   header,
   items,
   onClose,
-  placement = 'above'
+  placement = 'above',
+  point
 }: {
   anchor: HTMLElement | null
-  /** Opens at this point of the page (a right click), not beside the anchor. */
+  /** Opens at the pointer (right click) rather than at `anchor`. */
   point?: { top: number; left: number } | null
   /** The toolbar of the quick actions, above the items. */
   header?: ReactNode
@@ -182,7 +182,7 @@ export function MessageToolbarMenu({
       anchorEl={anchor}
       anchorReference={point ? 'anchorPosition' : 'anchorEl'}
       anchorPosition={point ?? undefined}
-      open={anchor !== null}
+      open={anchor !== null || !!point}
       onClose={onClose}
       // Without a toolbar the keyboard starts on the first item, once the
       // popover has entered, as Menu of MUI does: a focus set on mount is
@@ -192,11 +192,10 @@ export function MessageToolbarMenu({
         vertical: isAbove ? 'top' : 'bottom',
         horizontal: 'right'
       }}
-      transformOrigin={
-        point
-          ? { vertical: 'top', horizontal: 'left' }
-          : { vertical: isAbove ? 'bottom' : 'top', horizontal: 'right' }
-      }
+      transformOrigin={{
+        vertical: isAbove ? 'bottom' : 'top',
+        horizontal: point ? 'left' : 'right'
+      }}
       slotProps={{
         paper: {
           elevation: header === undefined ? 2 : 0,

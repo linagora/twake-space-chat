@@ -4575,7 +4575,7 @@ tertiary ». The row keeps its layout and takes the colours of `NavItem`,
 - the chevron of a space in `text.primary`; « + » and « … » stay the
   `IconButton` of twake-mui.
 
-## Dxxx. The hover of a message: reply and « … »; fixed reactions; right click under the pointer; forward to several (asked by Clément, 2026-10-19; updates D171, D183, D201, D74, D164)
+## D232. The hover of a message: reply and « … »; fixed reactions; right click under the pointer; forward to several (asked by Clément, 2026-10-19; updates D171, D183, D201, D74, D164)
 
 Clément on the dev build:
 
@@ -4603,3 +4603,21 @@ Clément on the dev build:
   same as before (no space, no replaced room, no direct room whose peer left,
   not the current room, no GIF to a room with GIFs off). The notice names
   every target.
+
+## D231. The menus of a room hold less, and open on a right click (asked by Clément, 2026-10-19; updates D186, D188)
+
+- Clément: « afficher que report, room info, leave room ; no media, no go to
+  date, no share link, no notifications ». The « … » of the header of a
+  group holds Report, Room info, Delete chat and Leave room (what « More » held, now
+  the main menu), plus « Video call » for a
+  channel (its only way to start a call, D197). Media, Go to date, Share
+  link and Notifications are in the info panel (D188, D162); the assistant
+  invitation is there too (D27).
+- A direct message keeps the person's equivalents: Contact info, Report, Block
+  user, Delete chat (D186). « Add to contacts » stays the banner's.
+- « Retire l'option low priority » : the menu of a row of the list no longer
+  files a room in Low priority (the section stays for rooms filed so by
+  another client, and the bulk bar is unchanged).
+- « Le right clic doit trigger le context menu » : a right click on a row opens
+  its menu at the pointer; the « … » button stays the way in for the
+  keyboard.

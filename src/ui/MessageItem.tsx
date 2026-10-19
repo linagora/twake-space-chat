@@ -100,7 +100,7 @@ export function MessageToolbarFor({
   const { t } = useI18n()
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
   const [moreAnchor, setMoreAnchor] = useState<HTMLElement | null>(null)
-  // Where a right click opened the menu: under the pointer (Dxxx)
+  // Where a right click opened the menu: under the pointer (D232)
   const [point, setPoint] = useState<{ top: number; left: number } | null>(null)
   const item = (
     label: string,
@@ -121,7 +121,7 @@ export function MessageToolbarFor({
         ]
       : []
   // What the assistant can do with the message (D201): in the menu, its
-  // placement is to discuss (Dxxx)
+  // placement is to discuss (D232)
   const ask = actions.onAskAssistant
   const assistantItems: MessageToolbarMenuItem[] = ask
     ? [
@@ -227,7 +227,7 @@ export function MessageToolbarFor({
     }
   // The quick reactions, then a chevron for the whole picker (mockup 4)
   const toolbarActions: MessageToolbarAction[] = [
-    // The fixed list, not the recent ones (Dxxx)
+    // The fixed list, not the recent ones (D232)
     ...QUICK_REACTIONS.map(emoji => ({
       label: t('chat.react', { emoji }),
       icon: emoji,
@@ -250,7 +250,7 @@ export function MessageToolbarFor({
   return (
     <>
       {/* Beside the bubble on hover: reply, then « … » which holds the
-          rest, the assistant too (Dxxx) */}
+          rest, the assistant too (D232) */}
       {actions.onReply ? (
         <IconAction
           size="small"

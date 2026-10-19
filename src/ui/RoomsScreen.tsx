@@ -251,9 +251,6 @@ function RoomScreen({
           onSearch={() => {
             setInfoPanel('search')
           }}
-          onOpenMedia={() => {
-            setInfoPanel('media')
-          }}
           onOpenThread={openThread}
           onOpenProfile={openProfile}
           mentionInsertion={mention}
