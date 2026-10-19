@@ -38,6 +38,17 @@ export function readRoomTag(content: unknown): RoomTag | null {
   return null
 }
 
+/** A folder of the user is a user tag of the spec: `u.<name>` (Dxxx). */
+export const FOLDER_TAG_PREFIX = 'u.'
+
+export function readRoomFolders(content: unknown): string[] {
+  const tags = isRecord(content) && isRecord(content.tags) ? content.tags : {}
+  return Object.keys(tags)
+    .filter(name => name.startsWith(FOLDER_TAG_PREFIX) && name.length > 2)
+    .map(name => name.slice(FOLDER_TAG_PREFIX.length))
+    .sort()
+}
+
 /**
  * The `m.direct` account data: the direct rooms by user. Another client may
  * have written anything there, so only lists of strings count.

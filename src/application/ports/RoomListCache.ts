@@ -19,6 +19,8 @@ export interface RoomListEntry {
   notificationLevel: NotificationLevel
   /** Favourite or low priority; absent in a list kept by an older version. */
   tag?: RoomTag | null
+  /** The folders of the user holding the room (Dxxx). */
+  folders?: readonly string[]
 }
 /**
  * The last room list shown, kept across reloads: sliding sync keeps nothing

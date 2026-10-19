@@ -1102,5 +1102,17 @@
     "congratsHistory": "Historial de chat persistente",
     "congratsEncrypted": "Mensajes cifrados de extremo a extremo",
     "congratsAdmins": "Administradores con distintos permisos"
+  },
+  "folders": {
+    "new": "Nueva carpeta",
+    "name": "Nombre de la carpeta",
+    "pick": "Elija los chats de «%{name}»",
+    "create": "Crear",
+    "rename": "Renombrar carpeta",
+    "save": "Guardar",
+    "taken": "Ya hay una carpeta con este nombre",
+    "failed": "No se pudo guardar la carpeta. Inténtelo de nuevo.",
+    "delete": "Eliminar carpeta",
+    "menu": "Renombrar o eliminar"
   }
 }

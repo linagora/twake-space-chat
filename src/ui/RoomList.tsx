@@ -21,6 +21,8 @@ import {
   Collapse,
   List,
   ListSkeleton,
+  Menu,
+  MenuItem,
   Typography
 } from '@linagora/twake-mui'
 
@@ -52,6 +54,7 @@ import {
 import { Stack } from '@/ds/Stack/Stack'
 import { EASE_OUT } from '@/ds/motion'
 
+import { FolderDialog } from './FolderDialog'
 import { InvitesSection, useShownInvites } from './InvitesSection'
 import { PersonAvatar } from './PersonAvatar'
 import { PublicRoomsDialog } from './PublicRoomsDialog'
@@ -83,7 +86,14 @@ import {
 } from './useMyBot'
 
 type RoomListView =
-  'all' | 'unread' | 'favourites' | 'spaces' | 'directs' | 'broadcasts'
+  | 'all'
+  | 'unread'
+  | 'favourites'
+  | 'spaces'
+  | 'directs'
+  | 'broadcasts'
+  // A folder of the user: `folder:<name>` (Dxxx)
+  | `folder:${string}`
 
 // The chips of the mockup first, then the filters the list had before (D187)
 const VIEWS: readonly [RoomListView, string][] = [
@@ -95,6 +105,11 @@ const VIEWS: readonly [RoomListView, string][] = [
   ['spaces', 'rooms.viewSpaces'],
   ['favourites', 'rooms.viewFavourites']
 ]
+
+const FOLDER_VIEW = 'folder:'
+
+const isFolderView = (view: RoomListView): view is `folder:${string}` =>
+  view.startsWith(FOLDER_VIEW)
 
 function isInView(
   entry: RoomListEntry,
@@ -118,6 +133,8 @@ function isInView(
     // A Broadcast (D90) or a channel where only moderators post (D109)
     case 'broadcasts':
       return entry.room.isPage === true || entry.room.kind === 'broadcast'
+    default:
+      return entry.folders?.includes(view.slice(FOLDER_VIEW.length)) ?? false
   }
 }
 
@@ -217,6 +234,16 @@ export function RoomList(): ReactElement {
     'twake-chat.folded-sections'
   )
   const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
+  // The folders of the user, one chip each (Dxxx)
+  const folders = [
+    ...new Set(entries.flatMap(entry => entry.folders ?? []))
+  ].sort((a, b) => a.localeCompare(b))
+  const [folderDialog, setFolderDialog] = useState<
+    { renaming?: string } | undefined
+  >()
+  const [folderMenu, setFolderMenu] = useState<
+    { folder: string; anchor: HTMLElement } | undefined
+  >()
   // The people in each voice room, and the press on its row (D61)
   const voiceCalls = useVoiceCalls(
     entries.filter(entry => entry.room.isVoice).map(entry => entry.room.id)
@@ -235,8 +262,16 @@ export function RoomList(): ReactElement {
   )
   const isSyncing = syncState === 'initial'
 
+  const shownView: RoomListView =
+    view.startsWith(FOLDER_VIEW) &&
+    !folders.includes(view.slice(FOLDER_VIEW.length))
+      ? 'all'
+      : view
   const needle = normalizeForSearch(filter.trim())
-  const invites = useShownInvites(needle, view)
+  const invites = useShownInvites(
+    needle,
+    isFolderView(shownView) ? 'all' : shownView
+  )
   // The people of the directory a search finds, under the rooms (D147)
   const contactQuery = filter.trim()
   const { data: contacts = [] } = useQuery({
@@ -346,7 +381,7 @@ export function RoomList(): ReactElement {
     entry =>
       matches(entry) &&
       entry.room.id !== assistantRoomId &&
-      isInView(entry, view, selectedId, entries)
+      isInView(entry, shownView, selectedId, entries)
   )
   // Favourites on top, low priority at the bottom; the rest by kind, each
   // channel and sub-space under its space (D2b). A favourite that lives in
@@ -836,10 +871,10 @@ export function RoomList(): ReactElement {
         <IconAction
           size="small"
           color="primary"
-          label={t('create.new.space')}
-          data-testid="new-space"
+          label={t('folders.new')}
+          data-testid="new-folder"
           onClick={() => {
-            startCreating('space')
+            setFolderDialog({})
           }}
         >
           <Icon icon={FolderAdd} size={24} />
@@ -934,17 +969,74 @@ export function RoomList(): ReactElement {
       <FilterChips
         label={t('rooms.views')}
         data-testid="room-view"
-        options={VIEWS.map(([value, label]) => ({ value, label: t(label) }))}
-        value={view}
+        options={[
+          ...VIEWS.map(([value, label]) => ({ value, label: t(label) })),
+          ...folders.map(folder => ({
+            value: `${FOLDER_VIEW}${folder}` as RoomListView,
+            label: folder,
+            onContextMenu: (anchor: HTMLElement) => {
+              setFolderMenu({ folder, anchor })
+            }
+          }))
+        ]}
+        value={shownView}
         onChange={value => {
           setView(value)
           app.tracking.trackUiAction({
             name: 'room_list_view_chosen',
-            view: value,
+            view: isFolderView(value) ? 'folder' : value,
             input: 'pointer'
           })
         }}
       />
+      {folderMenu ? (
+        <Menu
+          open
+          anchorEl={folderMenu.anchor}
+          onClose={() => {
+            setFolderMenu(undefined)
+          }}
+        >
+          <MenuItem
+            data-testid="folder-rename"
+            onClick={() => {
+              setFolderDialog({ renaming: folderMenu.folder })
+              setFolderMenu(undefined)
+            }}
+          >
+            {t('folders.rename')}
+          </MenuItem>
+          <MenuItem
+            data-testid="folder-delete"
+            onClick={() => {
+              const { folder } = folderMenu
+              setFolderMenu(undefined)
+              for (const entry of entries) {
+                if (entry.folders?.includes(folder)) {
+                  void app.rooms.setRoomFolder(
+                    entry.room.id,
+                    folder,
+                    false,
+                    'pointer'
+                  )
+                }
+              }
+            }}
+          >
+            {t('folders.delete')}
+          </MenuItem>
+        </Menu>
+      ) : null}
+      {folderDialog ? (
+        <FolderDialog
+          entries={entries.filter(entry => entry.room.id !== assistantRoomId)}
+          folders={folders}
+          renaming={folderDialog.renaming}
+          onClose={() => {
+            setFolderDialog(undefined)
+          }}
+        />
+      ) : null}
       {selected ? (
         <RoomSelectionBar
           roomIds={[...selected]}

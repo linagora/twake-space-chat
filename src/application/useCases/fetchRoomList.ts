@@ -76,7 +76,8 @@ async function readRoomList(
         notificationLevel: flags.notificationLevel,
         unread,
         silentCount,
-        tag: flags.tag
+        tag: flags.tag,
+        folders: flags.folders ?? []
       }
     })
   )

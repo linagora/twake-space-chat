@@ -169,7 +169,8 @@ import {
   makeSavePrivateReceipts,
   makeDeleteChat,
   makeSetNotificationLevel,
-  makeSetRoomTag
+  makeSetRoomTag,
+  makeSetRoomFolder
 } from '@/application/useCases/roomActions'
 import {
   makeAnswerInvite,
@@ -427,6 +428,7 @@ export function createChatApp(deps: {
         analytics
       }),
       setRoomTag: makeSetRoomTag({ roomList, analytics }),
+      setRoomFolder: makeSetRoomFolder({ roomList, analytics }),
       deleteChat: makeDeleteChat({
         accountPrefs,
         roomList,

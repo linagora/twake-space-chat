@@ -4574,3 +4574,24 @@ tertiary ». The row keeps its layout and takes the colours of `NavItem`,
   full and the reduced view;
 - the chevron of a space in `text.primary`; « + » and « … » stay the
   `IconButton` of twake-mui.
+
+## Dxxx. « New folder » in place of « New space » in the room list, one chip per folder (asked by Clément, 2026-10-19; updates D187)
+
+Clément: « le bouton New space ne doit pas être New space mais NEW FOLDER avec
+nom du folder et ensuite sélection de chats ou groupes etc pour les regrouper,
+et avoir un chip en plus dans ces filtres ».
+
+- The folder icon at the top of the room list opens a dialog: the name, then
+  the chats, groups and direct messages to put in it (a tick each), « Create ».
+  A Space is still made from the Create page (`/new`, « New Space »): only
+  the shortcut went.
+- Each folder is an extra chip after the filters; it shows only its rooms. A
+  right-click (or the menu key) on the chip opens « Rename folder » and
+  « Delete folder ».
+- Storage: Matrix user tags `u.<name>` of `m.tag` on each room. The app
+  already reads `m.tag` per room (favourites), so sliding sync brings them,
+  and other Matrix clients understand them. No account data needed.
+  A folder exists as long as one room holds its tag: a folder needs one room
+  at creation, and deleting one removes the tag from its rooms (the rooms
+  stay). Rename adds the new tag and removes the old one on each room.
+- Spaces are not put in a folder (a space is a card, D170).

@@ -1102,5 +1102,17 @@
     "congratsHistory": "Lịch sử trò chuyện được lưu giữ",
     "congratsEncrypted": "Tin nhắn mã hóa đầu cuối",
     "congratsAdmins": "Quản trị viên với các quyền khác nhau"
+  },
+  "folders": {
+    "new": "Thư mục mới",
+    "name": "Tên thư mục",
+    "pick": "Chọn các cuộc trò chuyện cho “%{name}”",
+    "create": "Tạo",
+    "rename": "Đổi tên thư mục",
+    "save": "Lưu",
+    "taken": "Đã có thư mục tên này",
+    "failed": "Không lưu được thư mục. Hãy thử lại.",
+    "delete": "Xóa thư mục",
+    "menu": "Đổi tên hoặc xóa"
   }
 }

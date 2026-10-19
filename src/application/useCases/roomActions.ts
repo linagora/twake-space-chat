@@ -69,6 +69,28 @@ export function makeSetRoomTag(deps: {
     )
 }
 
+export type SetRoomFolder = (
+  roomId: string,
+  folder: string,
+  isIn: boolean,
+  input: InputMethod
+) => Promise<Result<RoomRequestError>>
+
+/** Puts a room in a folder of the user, or takes it out (Dxxx). */
+export function makeSetRoomFolder(deps: {
+  roomList: Pick<RoomList, 'saveRoomFolder'>
+  analytics: Analytics
+}): SetRoomFolder {
+  const { roomList, analytics } = deps
+  return (roomId, folder, isIn, input) =>
+    tracked(
+      analytics,
+      { name: 'room_folder_changed', roomId, isIn, input },
+      () => roomList.saveRoomFolder(roomId, folder, isIn),
+      errorCode => ({ name: 'room_folder_failed', roomId, errorCode })
+    )
+}
+
 export type FetchNotificationSettings = () => Promise<NotificationSettings>
 
 export function makeFetchNotificationSettings(deps: {
