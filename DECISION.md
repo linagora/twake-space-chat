@@ -4565,7 +4565,7 @@ tertiary ». The row keeps its layout and takes the colours of `NavItem`,
 - the chevron of a space in `text.primary`; « + » and « … » stay the
   `IconButton` of twake-mui.
 
-## D233. The search of the room list is in sections: Groups, Direct messages, Messages, Global (asked by Clément, 2026-10-19; updates D147, D228)
+## D238. The search of the room list is in sections: Groups, Direct messages, Messages, Global (asked by Clément, 2026-10-19; updates D147, D228)
 
 - While something is typed, the list shows only the titled sections that have
   rows: « Groups » (spaces and channels matching by name), « Direct messages »
