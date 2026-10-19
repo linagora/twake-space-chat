@@ -290,6 +290,7 @@ export function MessageToolbarFor({
         items={more}
         onClose={() => {
           setMoreAnchor(null)
+          setPoint(null)
         }}
       />
       <Popover
