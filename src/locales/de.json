@@ -1029,6 +1029,7 @@
     "copyId": "Matrix-ID kopieren",
     "edit": "In den Twake-Einstellungen bearbeiten",
     "delete": "Konto löschen",
+    "removePicture": "Bild entfernen",
     "readOnly": "Ihr Name und Ihr Bild stammen aus Ihrem Twake-Konto.",
     "copyRefused": "Der Browser hat das Kopieren verweigert: Markieren Sie die ID, um sie zu kopieren."
   },

@@ -14,7 +14,7 @@ const RING_EVERY_MS = 2000
 /** The lock the tabs and frames of the app share: the one holding it rings. */
 const RING_LOCK = 'twake-chat.ring'
 // On by default, as the Flutter client: the permission is asked at the first
-// action of the user (NotificationsWatcher, D71), and the sound is on (D239)
+// action of the user (NotificationsWatcher, D71), and the sound is on (D240)
 const DEFAULT_PREFERENCES: NotificationPreferences = {
   browser: true,
   sound: true,
@@ -37,7 +37,7 @@ export class BrowserNotifier implements Notifier {
 
   constructor(storage: Storage) {
     this.#storage = storage
-    // Background playback needs a first gesture of the user on the page (D239)
+    // Background playback needs a first gesture of the user on the page (D240)
     if (typeof document !== 'undefined') {
       GESTURES.forEach(type => {
         document.addEventListener(type, this.#unlock, { once: true })
@@ -90,7 +90,7 @@ export class BrowserNotifier implements Notifier {
         return {
           browser: browser === true,
           // Off only when the user turned it off: older saves hold the old
-          // default (off) without a choice, and get the sound (D239)
+          // default (off) without a choice, and get the sound (D240)
           sound: soundChosen === true ? sound === true : true,
           // Shown unless the user chose otherwise (older saves have no value)
           showText: showText !== false
@@ -130,7 +130,7 @@ export class BrowserNotifier implements Notifier {
     tag: string
     roomId: string
   }): Promise<void> {
-    // Never silent: the system plays its sound, the only one with no tab (D239)
+    // Never silent: the system plays its sound, the only one with no tab (D240)
     const options = { body: notice.body, tag: notice.tag, silent: false }
     const registration =
       'serviceWorker' in navigator
@@ -234,7 +234,7 @@ export class BrowserNotifier implements Notifier {
     const now = Date.now()
     if (now - this.#lastSoundAt < SOUND_BURST_MS) return
     this.#lastSoundAt = now
-    // Whatever the visibility of the tab: nothing here looks at it (D239)
+    // Whatever the visibility of the tab: nothing here looks at it (D240)
     const audio = this.#messageAudio()
     audio.currentTime = 0
     // Refused without a gesture of the user on the page yet: no sound

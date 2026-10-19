@@ -60,7 +60,7 @@ self.addEventListener('push', event => {
         // The same event, retried, sent twice or shown by a tab: shown once
         tag,
         // Never silent: the OS plays its notification sound, as a worker
-        // cannot play a file (D239)
+        // cannot play a file (D240)
         silent: false,
         renotify: isCall,
         data: { roomId, until: display.until }

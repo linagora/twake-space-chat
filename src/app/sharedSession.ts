@@ -58,6 +58,7 @@ export function connectSharedSession(): SharedSession | null {
       calls: rpc.remote('calls'),
       presence: rpc.remote('presence'),
       polls: rpc.remote('polls'),
+      ownProfile: rpc.remote('ownProfile'),
       consentStore: rpc.remote('consentStore'),
       pushPusher: rpc.remote('pushPusher'),
       assistantQuestions: rpc.remote('assistantQuestions'),

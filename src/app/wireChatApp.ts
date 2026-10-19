@@ -139,6 +139,7 @@ export function wireChatApp(
     supportContact: services.supportContact,
     presence: pausedWhileHidden(matrix.presence),
     polls: matrix.polls,
+    ownProfile: matrix.ownProfile,
     drivePicker: workplace ? new TwakeDrivePicker(workplace) : undefined,
     // The stack of the workplace that serves Drive serves the assistant too
     scribe: workplace ? new TwakeScribe(workplace) : undefined,

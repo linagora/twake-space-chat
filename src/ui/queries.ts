@@ -31,6 +31,9 @@ export const chatKeys = {
     ['members', accountKey, roomId, 'banned'] as const,
   person: (accountKey: string, userId: string) =>
     ['person', accountKey, userId] as const,
+  ownProfile: (accountKey: string) => ['ownProfile', accountKey] as const,
+  ownProfileEditable: (accountKey: string) =>
+    ['ownProfileEditable', accountKey] as const,
   pins: (accountKey: string, roomId: string) =>
     ['pins', accountKey, roomId] as const,
   contactsVisibility: (accountKey: string) =>
@@ -58,6 +61,7 @@ const NOT_FROM_SYNC = [
   'addressBook',
   'sentInvitations',
   'person',
+  'ownProfileEditable',
   'sharedSettings',
   'status',
   'myBot'
@@ -267,6 +271,22 @@ export const personQuery = (app: ChatApp, accountKey: string, userId: string) =>
     enabled: app.contacts.fetchPerson !== null,
     staleTime: Infinity,
     queryFn: () => app.contacts.fetchPerson?.(userId) ?? null
+  })
+
+export const ownProfileQuery = (app: ChatApp, accountKey: string) =>
+  queryOptions({
+    queryKey: chatKeys.ownProfile(accountKey),
+    enabled: app.profile.fetchOwnProfile !== null,
+    staleTime: Infinity,
+    queryFn: () => app.profile.fetchOwnProfile?.() ?? null
+  })
+
+export const ownProfileEditableQuery = (app: ChatApp, accountKey: string) =>
+  queryOptions({
+    queryKey: chatKeys.ownProfileEditable(accountKey),
+    enabled: app.profile.fetchOwnProfileEditable !== null,
+    staleTime: Infinity,
+    queryFn: () => app.profile.fetchOwnProfileEditable?.() ?? null
   })
 
 export const pinsQuery = (app: ChatApp, accountKey: string, roomId: string) =>
