@@ -4519,3 +4519,14 @@ After D221 (search, outlined chips, Mark all read), the rest of the
   « edited » label, the quote and the reactions stay.
 - Never for an attachment, a place, a poll, a notice, an unreadable message,
   a `/me` or a question of the assistant.
+
+## D227. An audio file gets a player; one sound at a time (asked by Clément, 2026-10-19; Notion comparison)
+
+- An `m.audio` that is not a voice message (an mp3 sent as a file) used to
+  show as a file chip. It now shows `ds/AudioPlayer`: play / pause, a slider
+  to seek, the time, the speed (1×, 1.5×, 2×, 0.5×, in the order of the
+  Flutter client) and the download. Over 20 MB (`MAX_PREVIEW_BYTES`) it stays
+  a file chip (`isPlayableAudio`).
+- One sound at a time, voice messages included: playing one pauses the one
+  before (`ds/playAlone`), as the Flutter client does.
+- Analytics: `audio_played`; the download is `attachment_opened`.

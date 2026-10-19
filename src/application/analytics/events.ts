@@ -246,6 +246,7 @@ export type UiActionEvent =
       input: InputMethod
     }
   | { name: 'voice_message_played'; roomId: string; input: InputMethod }
+  | { name: 'audio_played'; roomId: string; input: InputMethod }
   | {
       name: 'room_search_advanced_toggled'
       roomId: string

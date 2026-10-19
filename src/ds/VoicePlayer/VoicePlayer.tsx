@@ -15,6 +15,7 @@ import { Box, Typography, useTheme } from '@linagora/twake-mui'
 
 import { IconAction } from '../IconAction/IconAction'
 import { Pause, PlayArrow } from '../icons'
+import { playAlone } from '../playAlone'
 
 export interface VoicePlayerProps {
   /** The sound, as a URL; null while it loads. */
@@ -98,7 +99,7 @@ export function VoicePlayer({
     const element = audio.current
     if (!element) return
     if (element.paused) {
-      void element.play()
+      playAlone(element)
       onPlay?.()
     } else {
       element.pause()

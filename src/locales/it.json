@@ -895,6 +895,12 @@
     "pause": "Pausa",
     "position": "Posizione nel messaggio vocale"
   },
+  "audio": {
+    "play": "Riproduci %{name}",
+    "pause": "Pausa",
+    "position": "Posizione nel file audio",
+    "speed": "Velocità di riproduzione"
+  },
   "voiceRoom": {
     "empty": "Stanza vocale, nessuno dentro",
     "inside": "Nella stanza: %{names}"
