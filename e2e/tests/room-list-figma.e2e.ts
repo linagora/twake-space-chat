@@ -190,3 +190,28 @@ test('a « mentions only » room keeps its count in grey, and neither the Chat b
   const title = await fixtures.browser.evaluate(() => document.title)
   expect(title.startsWith('(') ? await titleCount() : '').toBe(before)
 })
+
+test('the title of the tab counts the unread messages, as the Chat badge does (D182)', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Two messages ${stamp}`
+  const roomId = await createRoom(name, 'First')
+  await bobSays(roomId, `Second ${stamp}`)
+  await signIn(fixtures)
+  await expect(
+    screen.getByTestId('room-row').filter({ hasText: name })
+  ).toBeVisible({ timeout: 30_000 })
+
+  const badge = async (): Promise<number> =>
+    Number(
+      ((await screen.getByTestId('nav-chat').textContent()) ?? '').replace(
+        /\D/g,
+        ''
+      )
+    )
+  await expect.poll(badge, { timeout: 30_000 }).toBeGreaterThanOrEqual(2)
+  const count = await badge()
+  await expect
+    .poll(() => fixtures.browser.evaluate(() => document.title))
+    .toMatch(new RegExp(`^\\(${String(count)}\\) `))
+})
