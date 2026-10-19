@@ -646,7 +646,6 @@
     "markRoomRead": "Отметить %{name} прочитанным",
     "markAllRead": "Отметить всё прочитанным",
     "count": "%{smart_count} элемент |||| %{smart_count} элемента |||| %{smart_count} элементов",
-    "emptySearch": "Ничего не найдено.",
     "savedNotLoaded": "Сообщения нет в загруженной здесь истории.",
     "mentionCount": "%{smart_count} упоминание |||| %{smart_count} упоминания |||| %{smart_count} упоминаний",
     "filters": "Фильтр активности",
@@ -666,6 +665,7 @@
       "replies": "Нет отслеживаемых веток.",
       "saved": "Ничего не сохранено."
     },
+    "noMatch": "Ничего не найдено.",
     "action": {
       "mention": "упомянул(а) вас",
       "reaction": "отреагировал(а) %{emoji} на ваше сообщение",

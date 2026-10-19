@@ -9,11 +9,11 @@ import {
   buildFeed,
   filterFeed,
   groupByDay,
+  searchFeed,
   type FeedFilter,
   type FeedItem
 } from '@/domain/activityFeed'
 import { isUnread } from '@/domain/readState'
-import { normalizeForSearch } from '@/domain/search'
 import { ActivityItem } from '@/ds/ActivityItem/ActivityItem'
 import { FilterChips } from '@/ds/FilterChips/FilterChips'
 import { HoverActionItem } from '@/ds/HoverActionItem/HoverActionItem'
@@ -71,14 +71,7 @@ export function ActivityScreen(): ReactElement {
     })),
     saved
   )
-  const needle = normalizeForSearch(query.trim())
-  // The search reads who, where and what was said
-  const shown = filterFeed(feed, filter).filter(item =>
-    normalizeForSearch(
-      [item.actorName, item.roomName, item.threadTitle, item.quote].join(' ')
-    ).includes(needle)
-  )
-  const total = filterFeed(feed, 'all').length
+  const shown = searchFeed(filterFeed(feed, filter), query)
   const now = Date.now()
   const dayFormat = new Intl.DateTimeFormat(lang, { dateStyle: 'long' })
   const timeFormat = new Intl.DateTimeFormat(lang, { timeStyle: 'short' })
@@ -119,30 +112,34 @@ export function ActivityScreen(): ReactElement {
         navigation={<BackToList />}
         title={t('activity.title')}
         titleBadge={
+          // A grey pill, as the muted count of the room list (D224)
           <UnreadBadge
-            count={total}
+            count={filterFeed(feed, 'all').length}
             hasMention={false}
             isMuted
-            label={t('activity.count', { smart_count: total })}
+            label={t('activity.count', {
+              smart_count: filterFeed(feed, 'all').length
+            })}
             data-testid="activity-count"
           />
         }
         actions={
-          // The text dark, the ticks blue, as the mockup
+          // Two blue ticks and the words in the colour of the text (Figma)
           <Button
             size="small"
             color="inherit"
             data-testid="inbox-mark-all-read"
             disabled={inbox.length === 0}
             startIcon={
-              <Icon
-                icon={DoneAll}
-                size={16}
-                color={
+              <DoneAll
+                width={16}
+                height={16}
+                fill={
                   inbox.length === 0
-                    ? undefined
+                    ? 'currentColor'
                     : 'var(--twake-palette-primary-main)'
                 }
+                aria-hidden
               />
             }
             onClick={() => {
@@ -155,9 +152,8 @@ export function ActivityScreen(): ReactElement {
           </Button>
         }
       />
-      <Stack paddingX={1} paddingY={0.5}>
+      <Stack paddingX={2} paddingY={0.5}>
         <SearchField
-          size="small"
           placeholder={t('rooms.search')}
           value={query}
           onChange={event => {
@@ -172,7 +168,6 @@ export function ActivityScreen(): ReactElement {
         />
       </Stack>
       <FilterChips
-        variant="outlined"
         label={t('activity.filters')}
         data-testid="activity-filter"
         value={filter}
@@ -193,9 +188,9 @@ export function ActivityScreen(): ReactElement {
         {shown.length === 0 ? (
           <Stack padding={2} data-testid="activity-empty">
             <Typography variant="body2" color="text.secondary">
-              {needle === ''
-                ? t(`activity.empty.${filter}`)
-                : t('activity.emptySearch')}
+              {query.trim()
+                ? t('activity.noMatch')
+                : t(`activity.empty.${filter}`)}
             </Typography>
           </Stack>
         ) : null}
@@ -214,7 +209,7 @@ export function ActivityScreen(): ReactElement {
                     : dayFormat.format(day)}
               </Typography>
             </Stack>
-            {/* No line between the rows, as the mockup */}
+            {/* No line between the rows, as the mockup (D224) */}
             <List dense disablePadding>
               {items.map(item => (
                 <HoverActionItem

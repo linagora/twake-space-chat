@@ -25,7 +25,7 @@ test('a reaction of bob on a message of alice shows in the activity view', async
   await expect(row).toBeVisible({ timeout: 30_000 })
   await expect(row).toContainText('👍')
   await expect(row).toContainText(`Mine ${stamp}`)
-  // A name starts with a capital (D209)
+  // The name starts with a capital letter (D209)
   await expect(row).toContainText('Bob')
 
   await row.click()

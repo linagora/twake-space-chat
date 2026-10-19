@@ -28,6 +28,17 @@ test('the inbox groups unread rooms; marking one read removes it', async fixture
   await expect(rowB).toBeVisible()
   await expect(rowB).toContainText(`Second ${stamp}`)
 
+  // The search above the chips keeps the lines that hold every word typed
+  // (sidebar of Library Twake)
+  const search = screen.getByTestId('activity-search')
+  await search.fill(`second ${stamp}`)
+  await expect(rowB).toBeVisible()
+  await expect(rowA).toHaveCount(0)
+  await search.fill(`nothing ${stamp}`)
+  await expect(screen.getByTestId('activity-empty')).toBeVisible()
+  await search.fill('')
+  await expect(rowA).toBeVisible()
+
   // The check of a row shows on its hover only, not on every row
   const checkOpacity = (name: string): Promise<string> =>
     fixtures.browser.evaluate(

@@ -146,6 +146,7 @@ export function UnreadBadge({
   count,
   hasMention,
   isMuted = false,
+  isAlert = false,
   label,
   'data-testid': testId
 }: {
@@ -153,6 +154,8 @@ export function UnreadBadge({
   hasMention: boolean
   /** A muted room: a grey count in place of the blue one (D187). */
   isMuted?: boolean
+  /** The red count of the bottom bar (Library Twake « bottom nav »). */
+  isAlert?: boolean
   /** Accessible label (« 3 unread messages »). */
   label: string
   'data-testid'?: string
@@ -201,10 +204,16 @@ export function UnreadBadge({
           // the light blue of the dark theme was 1.7:1. Grey when muted
           sx={{
             ...pill,
-            color: isMuted ? 'text.primary' : 'primary.contrastText',
+            color: isMuted
+              ? 'text.primary'
+              : isAlert
+                ? 'error.contrastText'
+                : 'primary.contrastText',
             backgroundColor: isMuted
               ? 'action.disabledBackground'
-              : 'primary.main'
+              : isAlert
+                ? 'error.main'
+                : 'primary.main'
           }}
         >
           {count > 99 ? '99+' : count}
