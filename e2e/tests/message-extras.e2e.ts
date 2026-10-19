@@ -623,3 +623,30 @@ test('the pinned banner and list show a formatted message as plain text', async 
     'alpha beta gamma'
   )
 })
+
+test('a message of emoji alone is drawn big, a text one is not (Dxxx)', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Jumbo ${String(Date.now())}`
+  const roomId = await createRoom(name, 'plain words')
+  await aliceSays(roomId, '😀')
+  await aliceSays(roomId, 'hi 😀')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const size = (text: string): Promise<number> =>
+    browser.evaluate(text => {
+      const row = [
+        ...document.querySelectorAll('[data-testid="message"]')
+      ].find(element => element.textContent?.startsWith(text))
+      const bubble = row?.querySelector('[data-testid="message-bubble"]')
+      const body = [...(bubble?.querySelectorAll('*') ?? [])]
+        .reverse()
+        .find(element => element.textContent?.startsWith(text))
+      return body ? parseFloat(getComputedStyle(body).fontSize) : 0
+    }, text)
+  await expect(
+    screen.getByTestId('message').filter({ hasText: 'hi 😀' })
+  ).toBeVisible({ timeout: 30_000 })
+  await expect.poll(() => size('😀')).toBe(48)
+  expect(await size('hi 😀')).toBeLessThan(20)
+  expect(await size('plain words')).toBeLessThan(20)
+})
