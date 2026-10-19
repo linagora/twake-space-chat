@@ -32,6 +32,7 @@ import { openCallInTwakeSpace } from '@/app/twakeSpace'
 import { type OpenQuestion } from '@/domain/assistantQuestion'
 import { computeWaveform, isGif, MAX_WAVEFORM_VALUE } from '@/domain/attachment'
 import { fitPreview, formatDuration } from '@/domain/format'
+import { countJumboEmoji } from '@/domain/jumboEmoji'
 import { openStreetMapUrl } from '@/domain/location'
 import { describeEmote, type Message } from '@/domain/message'
 import { parsePermalink, type ParsedPermalink } from '@/domain/permalink'
@@ -357,6 +358,9 @@ function MessageItemView({
   /** Opens the profile of a person: the author, or someone mentioned. */
   onOpenProfile?: (userId: string, source: 'author' | 'mention') => void
 }): ReactElement {
+  // The words searched, marked in the message the search opened (`?q=`)
+  const [searchParams] = useSearchParams()
+  const highlight = isHighlighted ? (searchParams.get('q') ?? '') : ''
   const assistant = useIsMyAssistant()
   const { t, lang } = useI18n()
   const visitors = useVisitorReactionsOf(message.id)
@@ -447,6 +451,7 @@ function MessageItemView({
           <RichText
             html={shown.html}
             text={shown.text}
+            highlight={highlight}
             renderLinkPreview={
               // An encrypted room never asks the homeserver about a link
               isEncryptedRoom
@@ -592,6 +597,17 @@ function MessageItemView({
       isDense={display.density === 'compact'}
       isAllLeft={display.bubbleAlign === 'left'}
       textSize={display.textSize}
+      jumboEmoji={
+        message.attachment ||
+        message.location ||
+        message.poll ||
+        message.notice ||
+        message.undecryptable ||
+        message.isEmote ||
+        message.question
+          ? undefined
+          : countJumboEmoji(shown.text) || undefined
+      }
       status={
         message.sendStatus === 'sending' ? (
           <span data-testid="message-sending">{t('chat.sending')}</span>

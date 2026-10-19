@@ -225,6 +225,7 @@ export type UiActionEvent =
       /** A message found in the local index, opened at its place. */
       isMessage: boolean
     }
+  | { name: 'room_list_message_opened'; input: InputMethod }
   | { name: 'room_mention_inserted'; roomId: string; input: InputMethod }
   | { name: 'replacement_room_opened'; roomId: string; input: InputMethod }
   | { name: 'inbox_room_opened'; roomId: string; input: InputMethod }
