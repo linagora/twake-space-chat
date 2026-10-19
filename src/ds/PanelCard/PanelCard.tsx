@@ -99,7 +99,9 @@ export function PanelAction({
         label
       )}
       {trailing ? (
-        <Box sx={{ ml: 'auto', display: 'flex' }}>{trailing}</Box>
+        <Box sx={{ ml: 'auto', display: 'flex', alignItems: 'center', gap: 1 }}>
+          {trailing}
+        </Box>
       ) : null}
     </ButtonBase>
   )

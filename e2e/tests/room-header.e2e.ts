@@ -205,8 +205,8 @@ test('a direct room with a blocked person says so, not « Congratulations on you
   ).toBeVisible()
 })
 
-test('the « add to contacts » banner is a full-width bar with a close button', async fixtures => {
-  const { screen, app } = fixtures
+test('the « add to contacts » banner is a full-width grey bar with a close button', async fixtures => {
+  const { screen, app, browser } = fixtures
   const { roomId } = await aliceDirectRoomWithStranger()
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
@@ -214,6 +214,18 @@ test('the « add to contacts » banner is a full-width bar with a close button',
 
   const banner = screen.getByTestId('add-contact-banner')
   await expect(banner).toBeVisible({ timeout: 30_000 })
+  // The neutral grey of the banner of Library Twake, no colour of an alert
+  const [red, green, blue] = await browser.evaluate(() =>
+    (
+      getComputedStyle(
+        document.querySelector('[data-testid="add-contact-banner"]') ??
+          document.body
+      ).backgroundColor.match(/[\d.]+/g) ?? []
+    ).map(Number)
+  )
+  expect(Math.max(red, green, blue) - Math.min(red, green, blue)).toBeLessThan(
+    16
+  )
   await banner.getByRole('button', { name: 'Close' }).click()
   await expect(banner).toHaveCount(0)
 })

@@ -1,10 +1,11 @@
-// Local design system: the « banner » of Library Twake, a full-width light
-// blue bar under a header: its action (an icon and a text button) centred,
-// a close « x » at the right. Candidate for twake-ui (it has no Banner).
+// Local design system: the « banner » of Library Twake (node 435:274), a
+// full-width bar under a header on the grey of the theme (#1d212a at 5 %):
+// its action (an icon and a text button) centred, a close « x » at the right.
+// Candidate for twake-ui (it has no Banner).
 import { type ReactElement, type ReactNode } from 'react'
 
 import { CrossSmall, Icon } from '@linagora/twake-icons'
-import { Alert } from '@linagora/twake-mui'
+import { Box } from '@linagora/twake-mui'
 
 import { IconAction } from '../IconAction/IconAction'
 
@@ -22,32 +23,32 @@ export function Banner({
   'data-testid'?: string
 }): ReactElement {
   return (
-    <Alert
-      severity="info"
-      square
-      icon={false}
-      action={
-        <IconAction size="small" label={closeLabel} onClick={onClose}>
-          <Icon icon={CrossSmall} />
-        </IconAction>
-      }
+    <Box
       sx={{
         position: 'relative',
+        display: 'flex',
         justifyContent: 'center',
         alignItems: 'center',
-        py: 0,
-        '& .MuiAlert-message': { p: 0 },
-        // Over the bar, so the content stays centred on the whole width
-        '& .MuiAlert-action': {
-          position: 'absolute',
-          insetInlineEnd: 8,
-          m: 0,
-          p: 0
-        }
+        minHeight: 48,
+        px: 5,
+        // The neutral grey of the theme, light and dark
+        bgcolor: 'action.hover'
       }}
       {...props}
     >
       {children}
-    </Alert>
+      {/* Over the bar, so the content stays centred on the whole width */}
+      <Box
+        sx={{
+          position: 'absolute',
+          insetInlineEnd: 8,
+          display: 'flex'
+        }}
+      >
+        <IconAction size="small" label={closeLabel} onClick={onClose}>
+          <Icon icon={CrossSmall} />
+        </IconAction>
+      </Box>
+    </Box>
   )
 }
