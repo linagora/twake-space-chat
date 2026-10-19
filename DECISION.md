@@ -4575,7 +4575,7 @@ tertiary ». The row keeps its layout and takes the colours of `NavItem`,
 - the chevron of a space in `text.primary`; « + » and « … » stay the
   `IconButton` of twake-mui.
 
-## Dxxx. The menus of a room hold less, and open on a right click (asked by Clément, 2026-10-19; updates D186, D188)
+## D231. The menus of a room hold less, and open on a right click (asked by Clément, 2026-10-19; updates D186, D188)
 
 - Clément: « afficher que report, room info, leave room ; no media, no go to
   date, no share link, no notifications ». The « … » of the header of a

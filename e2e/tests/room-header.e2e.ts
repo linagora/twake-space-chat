@@ -105,13 +105,13 @@ test('a direct message with someone outside the contacts offers to add them', as
   await screen.getByTestId('add-contact').click()
   await expect(banner).toHaveCount(0, { timeout: 30_000 })
 
-  // The trimmed menu (Dxxx) no longer holds contacts: the banner did it
+  // The trimmed menu (D231) no longer holds contacts: the banner did it
   await screen.getByTestId('header-more').click()
   await expect(screen.getByTestId('menu-delete-chat')).toBeVisible()
   await expect(screen.getByTestId('menu-contact')).toHaveCount(0)
 })
 
-test('the header menu holds Report, Room info, Delete chat and Leave room only; the row menu has no Low priority and opens on a right click (Dxxx)', async fixtures => {
+test('the header menu holds Report, Room info, Delete chat and Leave room only; the row menu has no Low priority and opens on a right click (D231)', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
   const name = `Menus ${stamp}`

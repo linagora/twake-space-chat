@@ -26,7 +26,7 @@ import { refreshAccount } from './queries'
 import { useI18n } from './useI18n'
 
 /**
- * The « … » of the header of a conversation (D186, trimmed by Dxxx): Report,
+ * The « … » of the header of a conversation (D186, trimmed by D231): Report,
  * Room info and Leave room; for a direct message the person's info, Report,
  * Block user and Delete chat. The rest is in the info panel (D188).
  */

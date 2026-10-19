@@ -1420,7 +1420,7 @@ export async function createEncryptedChannel(
   return roomId
 }
 
-/** Files a room of alice in low priority, as another client would (the app's own menu has no such entry, Dxxx). */
+/** Files a room of alice in low priority, as another client would (the app's own menu has no such entry, D231). */
 export async function aliceFilesLowPriority(roomId: string): Promise<void> {
   const token = await login('alice')
   const base = `/_matrix/client/v3/user/${encodeURIComponent('@alice:localhost')}/rooms/${encodeURIComponent(roomId)}/tags`
