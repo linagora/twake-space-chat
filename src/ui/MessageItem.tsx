@@ -32,6 +32,7 @@ import { openCallInTwakeSpace } from '@/app/twakeSpace'
 import { type OpenQuestion } from '@/domain/assistantQuestion'
 import { computeWaveform, isGif, MAX_WAVEFORM_VALUE } from '@/domain/attachment'
 import { fitPreview, formatDuration } from '@/domain/format'
+import { countJumboEmoji } from '@/domain/jumboEmoji'
 import { openStreetMapUrl } from '@/domain/location'
 import { describeEmote, type Message } from '@/domain/message'
 import { parsePermalink, type ParsedPermalink } from '@/domain/permalink'
@@ -592,6 +593,17 @@ function MessageItemView({
       isDense={display.density === 'compact'}
       isAllLeft={display.bubbleAlign === 'left'}
       textSize={display.textSize}
+      jumboEmoji={
+        message.attachment ||
+        message.location ||
+        message.poll ||
+        message.notice ||
+        message.undecryptable ||
+        message.isEmote ||
+        message.question
+          ? undefined
+          : countJumboEmoji(shown.text) || undefined
+      }
       status={
         message.sendStatus === 'sending' ? (
           <span data-testid="message-sending">{t('chat.sending')}</span>
