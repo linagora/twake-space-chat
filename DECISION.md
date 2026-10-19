@@ -4448,3 +4448,20 @@ against its four; « Invite » in the header of Contacts against the folder and
 pen copied there. Also kept: the chevron of a space under its time (D190),
 « Browse public groups » (D206). The « File type list » (`18703:9084`) and the
 roles of « Contact list » belong to the info pane, not done here.
+
+## D224. The rows of the Activity follow the « activity » mockup (asked by Clément, 2026-10-19; completes D221, updates D185)
+
+After D221 (search, outlined chips, Mark all read), the rest of the
+« activity » frame of Twake Matrix and the screenshot Clément gave:
+
+- **Header**: the count in a grey pill (the muted badge of the room list);
+  the two ticks of « Mark all read » in blue, its words in the colour of
+  the text.
+- **Rows**: no line between them; a 48 px avatar, 4 px above and under;
+  the author (14 px medium) and what they did (14 px regular, secondary);
+  the time at the right, which the action of the row (mark read, unsave)
+  replaces on hover; the room on the second line (12 px); the quoted
+  message under the avatar's right half behind a 1 px line (11 px, two
+  lines at most). The day (« Today ») in 12 px, 16 px between days.
+- The search and the chips keep the 16 px of the room list (D221), not the
+  8 px of the mockup, so that both tabs line up.

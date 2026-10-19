@@ -645,6 +645,7 @@
     "title": "Hoạt động",
     "markRoomRead": "Đánh dấu %{name} đã đọc",
     "markAllRead": "Đánh dấu tất cả đã đọc",
+    "count": "%{smart_count} mục",
     "savedNotLoaded": "Tin nhắn không có trong lịch sử đã tải ở đây.",
     "mentionCount": "%{smart_count} lượt nhắc đến",
     "filters": "Lọc hoạt động",
