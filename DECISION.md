@@ -4790,24 +4790,3 @@ tu veux »; « Le son de notification doit être joué même en background ».
   alone. A service worker cannot play a file, so the sound is the one of the
   system, which plays it because the notification is explicitly `silent: false`
   (`public/push-sw.js`, `BrowserNotifier`). The Flutter sound cannot play there.
-
-## D239. « Edit » on one's own profile changes the name and the picture in Chat (asked by Clément, 2026-10-19; updates D233, D18)
-
-- As the Flutter client does (`settings_profile`, `UpdateProfileInteractor`):
-  « Edit » on one's own profile (the right panel and Settings › Profile)
-  opens a dialog with the picture (pick, or remove) and the display name,
-  saved through the Matrix profile API (`setDisplayName`, `uploadContent` +
-  `setAvatarUrl`; an empty `avatar_url` removes the picture).
-- Each field is offered only if `/capabilities` allows it (`m.set_displayname`,
-  `m.set_avatar_url`, allowed when the server says nothing). When both are
-  refused, « Edit » keeps going to the common settings of Twake, as D233 had it.
-- E-mail and phone stay read-only (not editable in Flutter either), and
-  nothing is editable on another person: the rename of a contact of the
-  address book (D233) stays.
-- The name and picture of the user are read from the Matrix profile
-  (`useOwnProfile`, then ToM, then the id): after a save the profile, the
-  account menu and the people queries are read again, and the sync brings the
-  new member events to the messages.
-- Port `OwnProfile` (`MatrixOwnProfile`, served by the shared worker), use case
-  `profile.saveOwnProfile`, events `own_profile_saved` and
-  `own_profile_save_failed` (never the name nor the picture).
