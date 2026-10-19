@@ -94,6 +94,7 @@ point) are in `DECISION.md`: read it first.
   what it offers ticked, encryption only where the room has it. « Browse
   public groups », under the search of the room list, lists the public
   directory not joined yet (`PublicRoomsDialog`, D202).
+- **Direct invitations**: an invitation to a direct room is joined at once (`acceptDirectInvites`, run by `LiveUpdates`), never from an ignored person.
 - **Sign-in**: the Matrix session comes from the SSO of Synapse (Synapse
   delegates to the Twake identity provider): `buildSsoLoginUrl`, then
   `loginWithToken` on the `loginToken` of the callback. The session is

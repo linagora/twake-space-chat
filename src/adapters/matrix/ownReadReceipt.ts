@@ -9,7 +9,9 @@ export function ownReadEventId(
   target: Room | Thread,
   userId: string
 ): string | undefined {
-  const publicReceipt = target.getReadReceiptForUserId(userId)
+  // Never the receipt the SDK invents at the last event of the user, as their
+  // join of a room they were invited to: what came before it is not read (D186)
+  const publicReceipt = target.getReadReceiptForUserId(userId, true)
   const privateReceipt = target.getReadReceiptForUserId(
     userId,
     false,

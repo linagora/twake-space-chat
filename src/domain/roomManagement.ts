@@ -58,6 +58,8 @@ export interface RoomInvite {
   inviterName: string | null
   isSpace: boolean
   isDirect: boolean
+  /** The inviter is on the ignore list of the user (D186). */
+  isIgnored?: boolean
 }
 
 export type MemberRole = 'admin' | 'moderator' | 'member'
