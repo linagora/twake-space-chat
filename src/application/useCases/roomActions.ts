@@ -76,7 +76,7 @@ export type SetRoomFolder = (
   input: InputMethod
 ) => Promise<Result<RoomRequestError>>
 
-/** Puts a room in a folder of the user, or takes it out (Dxxx). */
+/** Puts a room in a folder of the user, or takes it out (D233). */
 export function makeSetRoomFolder(deps: {
   roomList: Pick<RoomList, 'saveRoomFolder'>
   analytics: Analytics

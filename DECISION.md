@@ -4575,7 +4575,7 @@ tertiary ». The row keeps its layout and takes the colours of `NavItem`,
 - the chevron of a space in `text.primary`; « + » and « … » stay the
   `IconButton` of twake-mui.
 
-## Dxxx. « New folder » in place of « New space » in the room list, one chip per folder (asked by Clément, 2026-10-19; updates D187)
+## D233. « New folder » in place of « New space » in the room list, one chip per folder (asked by Clément, 2026-10-19; updates D187)
 
 Clément: « le bouton New space ne doit pas être New space mais NEW FOLDER avec
 nom du folder et ensuite sélection de chats ou groupes etc pour les regrouper,
