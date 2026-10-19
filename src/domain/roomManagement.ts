@@ -220,6 +220,82 @@ export function canTransferTo(
   return permissions.canTransferOwnership && !isSelf && !member.isInvited
 }
 
+/**
+ * What a member shows in the Permissions view (D-roles): the three roles and
+ * « Read only » (below the level that posts); the creator is « Owner »,
+ * shown by `isCreator`.
+ */
+export type PermissionRole = MemberRole | 'readOnly'
+
+export function permissionRoleOf(
+  member: RoomMemberDetail,
+  permissions: Pick<RoomPermissions, 'readOnlyLevel' | 'defaultLevel'>
+): PermissionRole {
+  return member.role === 'member' &&
+    member.isReadOnly &&
+    permissions.readOnlyLevel < permissions.defaultLevel
+    ? 'readOnly'
+    : member.role
+}
+
+/**
+ * The roles the user may give: never above their own level; « Read only »
+ * only where members post (not in a broadcast, where none does).
+ */
+export function givenRoles(
+  permissions: Pick<
+    RoomPermissions,
+    'ownPowerLevel' | 'readOnlyLevel' | 'defaultLevel'
+  >
+): PermissionRole[] {
+  return [
+    ...(['admin', 'moderator', 'member'] as const).filter(
+      role => levelOfRole(role) <= permissions.ownPowerLevel
+    ),
+    ...(permissions.readOnlyLevel < permissions.defaultLevel
+      ? (['readOnly'] as const)
+      : [])
+  ]
+}
+
+/** What the Moderator and Admin roles let someone do, listed in « Assign roles ». */
+export type RoleAction =
+  | 'removeMember'
+  | 'deleteMessages'
+  | 'pinMessage'
+  | 'startCall'
+  | 'changeName'
+  | 'changeDescription'
+  | 'changeAvatar'
+  | 'changeHistory'
+  | 'assignRoles'
+
+/** The power level each action asks for in this room. */
+export type ActionLevels = Record<RoleAction, number>
+
+export const ROLE_ACTIONS = {
+  moderator: ['removeMember', 'deleteMessages', 'pinMessage', 'startCall'],
+  admin: [
+    'changeName',
+    'changeDescription',
+    'changeAvatar',
+    'changeHistory',
+    'assignRoles'
+  ]
+} as const satisfies Record<'moderator' | 'admin', readonly RoleAction[]>
+
+export const NO_ACTION_LEVELS: ActionLevels = {
+  removeMember: ADMIN_LEVEL,
+  deleteMessages: ADMIN_LEVEL,
+  pinMessage: ADMIN_LEVEL,
+  startCall: ADMIN_LEVEL,
+  changeName: ADMIN_LEVEL,
+  changeDescription: ADMIN_LEVEL,
+  changeAvatar: ADMIN_LEVEL,
+  changeHistory: ADMIN_LEVEL,
+  assignRoles: ADMIN_LEVEL
+}
+
 export const NO_PERMISSIONS: RoomPermissions = {
   canInvite: false,
   canRemove: false,

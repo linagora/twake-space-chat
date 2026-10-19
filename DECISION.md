@@ -4565,6 +4565,34 @@ tertiary ». The row keeps its layout and takes the colours of `NavItem`,
 - the chevron of a space in `text.primary`; « + » and « … » stay the
   `IconButton` of twake-mui.
 
+## D236. « Edit » is a view of the right panel, with the roles in « Permissions » (asked by Clément, 2026-10-19; updates D104, D109, D139, D146, D178, D192)
+
+Clément: « Le clic du edit ne doit pas afficher une dialog mais changer le right
+panel », « avec bouton Done »; « Assistants suggestion et gifs doit être dans
+le EDIT mode »; « pas de assign role depuis la liste des membres »; « un delete
+btn qui s'affiche » on hover.
+
+- « Edit » replaces the info in the panel (`RoomEditPanel`): back arrow, title,
+  « Done », the avatar with a pen, Group name, Description, Encryption (turned
+  on for good, never off, never with a public room, D187, D203). A direct chat
+  shows the Encryption switch only. « Done » saves, the back arrow drops the
+  changes.
+- Under them, the per-room switches of the owner: assistant suggestions
+  (D139), GIFs (D146), public page (D178), Scribe (D215). The info keeps the
+  description and the share link.
+- « Administration » › « Assign roles » opens « Permissions »: every member
+  with a role on the right. The creator is « Owner », fixed; the others have a
+  menu Admin / Moderator / Member / Read only (levels 100, 50, 0, and the one
+  below `events_default`, as D109; no « Read only » in a broadcast channel,
+  where nobody posts). Admin asks first, as « Make owner » did.
+- The button « Add Admins/moderators » opens « Assign roles »: pick members,
+  then Moderator or Admin; each lists, read only, what it can do, taken from
+  the power levels of the room (`fetchActionLevels`), not from a fixed table.
+- « Danger zone » › « Leave this chat » ends the Edit view.
+- The members list holds no more action on roles (Make owner / moderator /
+  member, Make read-only): roles change only here. « Ban » and « Transfer
+  ownership » stay in its « … » menu. Removing a member is a delete button on
+  the right of its row, shown on hover and on focus, always without a pointer.
 ## D235. Direct invitations are accepted, rooms are centred, the banner, the sound (asked by Clément, 2026-10-19; updates D186, D153)
 
 Clément: « On doit avoir l'auto-acceptation des DMs, donc quand on nous envoie
@@ -4597,7 +4625,6 @@ ways; « Utilise la banner de la library twake mui »; push notifications play
   sound setting stays off by default.
 
 
-<<<<<<< HEAD
 
 ## D234. The hover of a message: reply and « … »; fixed reactions; right click under the pointer; forward to several (asked by Clément, 2026-10-19; updates D171, D183, D201, D74, D164)
 

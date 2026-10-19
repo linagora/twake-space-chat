@@ -10,6 +10,7 @@ import { type ArchivedRoom } from '@/domain/roomArchive'
 import {
   isValidSlug,
   levelOfRole,
+  type ActionLevels,
   parseMatrixUserId,
   type MemberRole,
   type CreateRoomResult,
@@ -549,6 +550,14 @@ export function makeFetchMembers({
   roomManagement
 }: Pick<Deps, 'roomManagement'>): FetchMembers {
   return roomId => roomManagement.fetchMembers(roomId)
+}
+
+export type FetchActionLevels = (roomId: string) => Promise<ActionLevels>
+
+export function makeFetchActionLevels({
+  roomManagement
+}: Pick<Deps, 'roomManagement'>): FetchActionLevels {
+  return roomId => roomManagement.fetchActionLevels(roomId)
 }
 
 export type FetchPermissions = (roomId: string) => Promise<RoomPermissions>
