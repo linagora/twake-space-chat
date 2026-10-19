@@ -160,6 +160,15 @@ export function ForwardDialog({
     message => message.attachment !== null && isGif(message.attachment)
   )
   const rooms = entries
+    // Only rooms one can write to: no space (D170), no replaced room, no
+    // direct room whose other member left, not the room of the message (#453)
+    .filter(
+      ({ room }) =>
+        room.id !== roomId &&
+        !room.isSpace &&
+        !room.replacedBy &&
+        !room.isPeerGone
+    )
     .filter(entry => !(hasGif && hasGifsOff(entry.room)))
     .filter(entry => matchesRoom(entry, needle))
     // ponytail: the 50 first matches; type to narrow a long list

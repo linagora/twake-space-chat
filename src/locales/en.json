@@ -1089,6 +1089,7 @@
     "unavailable": "This user is no longer available.",
     "disabled": "Messaging and interactions are disabled.",
     "congrats": "Congratulations on your new chat!",
+    "blockedEmpty": "You blocked this person: their messages are hidden.",
     "congratsMembers": "Up to 200,000 members",
     "congratsHistory": "Persistent chat history",
     "congratsEncrypted": "End-to-end encrypted messages",

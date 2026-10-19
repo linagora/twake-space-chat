@@ -4416,3 +4416,18 @@ info open it kept 256 px, at 769 px about 1 px.
   (380). The thread stays a floating window (D3, D173), untouched: it
   still covers the pane when both are open. Clément keeps it so until
   Swann (designer) delivers a design for threads (asked 2026-10-16).
+
+## Dxxx. A room is named, listed and forwarded to by one rule (decided by Clément, 2026-10-19; updates D170, D186)
+
+- A room without a name whose other members all left keeps the name of the
+  one who left, in the header, the row, the tab title and the forward list
+  (never the SDK's « Empty room (was …) » nor a Matrix id).
+- « Forward to… » offers only rooms one can write to: no space (D170), no
+  upgraded room, no direct room whose other person left, not the room of the
+  message itself.
+- A direct room with a blocked person, empty of visible messages, says that
+  the person is blocked and their messages hidden, not « Congratulations on
+  your new chat! ».
+- A room upgraded (`m.room.tombstone`) whose replacement the user joined
+  leaves the room list; its link to the history of the predecessor is left
+  open.

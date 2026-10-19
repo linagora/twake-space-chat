@@ -35,7 +35,10 @@ import {
   findLastMessage,
   findLastReactionToMe,
   hasHistoryBeyond,
+  readFormerMember,
+  readReplacementRoom,
   readRoomAvatar,
+  readRoomName,
   readRoomPreview
 } from './readMessages'
 import { readThreadStates } from './readThreadStates'
@@ -110,8 +113,15 @@ export class MatrixRoomListReader implements RoomList {
       [...this.#snapshots.entries()]
         // Invitations are listed apart (RoomManagement), left rooms not at all
         .filter(([roomId]) => {
-          const membership = this.#client.getRoom(roomId)?.getMyMembership()
-          return membership === undefined || membership === 'join'
+          const room = this.#client.getRoom(roomId)
+          const membership = room?.getMyMembership()
+          if (membership !== undefined && membership !== 'join') return false
+          // An upgraded room gives its row to the new one once joined (#462)
+          const next = room ? readReplacementRoom(room) : null
+          return (
+            next === null ||
+            this.#client.getRoom(next)?.getMyMembership() !== 'join'
+          )
         })
         .map(([roomId, snapshot]) => {
           const room = this.#client.getRoom(roomId)
@@ -124,12 +134,23 @@ export class MatrixRoomListReader implements RoomList {
           // The SDK decrypts the last event of a room, which may turn out to
           // be a reaction: the message before it is asked for here
           if (lastEvent) decryptShown(this.#client, [lastEvent])
+          const isDirectRoom =
+            directRoomIds.has(roomId) || snapshot.room.kind === 'direct'
+          const replacedBy = room ? readReplacementRoom(room) : null
           return {
             room: {
               ...snapshot.room,
+              name: room
+                ? readRoomName(room, snapshot.room.name)
+                : snapshot.room.name,
               // m.direct, the account data every Matrix client writes for a DM
-              kind: directRoomIds.has(roomId) ? 'direct' : snapshot.room.kind,
+              kind: isDirectRoom ? 'direct' : snapshot.room.kind,
               avatarUrl: room ? readRoomAvatar(room) : null,
+              ...(replacedBy ? { replacedBy } : {}),
+              ...(isDirectRoom &&
+              (snapshot.isEmpty === true || (room && readFormerMember(room)))
+                ? { isPeerGone: true }
+                : {}),
               parentSpaceIds: getParentSpaceIds(this.#snapshots, roomId)
             },
             // The last message, else the creation: never a state event, which

@@ -7,7 +7,8 @@ import {
   type EventTimeline,
   type MatrixClient,
   type MatrixEvent,
-  type Room
+  type Room,
+  type RoomMember
 } from 'matrix-js-sdk'
 import { DecryptionFailureCode } from 'matrix-js-sdk/lib/crypto-api'
 
@@ -538,8 +539,30 @@ export function readThreadMessages(
   )
 }
 
+/** The one who left a room where no one else is (or is invited); null otherwise. */
+export function readFormerMember(room: Room): RoomMember | null {
+  const userId = room.client.getUserId()
+  const others = room.getMembers().filter(member => member.userId !== userId)
+  if (others.some(member => member.membership !== 'leave')) return null
+  return others.find(member => member.name !== '') ?? null
+}
+
+/**
+ * The name of the room. A room without a name whose other members all left
+ * keeps that of the one who left (the SDK says « Empty room (was …) », in
+ * English only); `fallback` is the name otherwise.
+ */
+export function readRoomName(room: Room, fallback: string): string {
+  const name: unknown = liveState(room)
+    ?.getStateEvents('m.room.name', '')
+    ?.getContent().name
+  if (typeof name === 'string' && name !== '') return fallback
+  const former = readFormerMember(room)
+  return former ? stripBidi(former.name) : fallback
+}
+
 /** The room that replaces this one (`m.room.tombstone`), null if it was not upgraded. */
-function readReplacementRoom(room: Room): string | null {
+export function readReplacementRoom(room: Room): string | null {
   const replacement: unknown = liveState(room)
     ?.getStateEvents('m.room.tombstone', '')
     ?.getContent().replacement_room
@@ -576,7 +599,7 @@ export function readRoomInfo(
   const alias = room.getCanonicalAlias()
   return {
     roomId: room.roomId,
-    name: room.name,
+    name: readRoomName(room, room.name),
     avatarUrl: readRoomAvatar(room),
     memberCount: room.getJoinedMemberCount(),
     description: typeof topic === 'string' && topic !== '' ? topic : null,

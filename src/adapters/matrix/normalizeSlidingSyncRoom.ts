@@ -32,6 +32,8 @@ export interface SlidingSyncRoomSnapshot {
   defaultUserPowerLevel: number
   /** The name is the `m.room.name` of the room, not one made of its members. */
   hasName?: boolean
+  /** No one else is in or invited: in a direct room, the other left. */
+  isEmpty?: boolean
 }
 
 function nonEmpty(value: string | undefined): string | null {
@@ -156,7 +158,13 @@ export function normalizeSlidingSyncRoom(
       ? previous?.room.isAlone === true
       : data.joined_count <= 1
 
+  const isEmpty =
+    data.joined_count === undefined && data.invited_count === undefined
+      ? previous?.isEmpty === true
+      : isAlone && (data.invited_count ?? 0) === 0
+
   return {
+    ...(isEmpty ? { isEmpty } : {}),
     room: {
       id: roomId,
       // A room without a name: Synapse gives the members in `heroes`
