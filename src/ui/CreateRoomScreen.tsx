@@ -47,7 +47,7 @@ import { CreateGroupPeople, type PickedPeople } from './CreateGroupPeople'
 import { PeoplePicker, type PickedPerson } from './PeoplePicker'
 import { SecurityBanner } from './SecurityBanner'
 import { useChatApp } from './chatAppContext'
-import { CREATE_KINDS, type CreateKind } from './createPath'
+import { asCreateKind, createBase, type CreateKind } from './createPath'
 import { describeError } from './describeError'
 import { permissionsQuery, roomListQuery } from './queries'
 import { useI18n } from './useI18n'
@@ -62,7 +62,7 @@ const ACCESS_ICONS = {
   approval: Hand
 } as const satisfies Record<PageAccess, unknown>
 
-function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
+export function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const navigate = useNavigate()
@@ -122,8 +122,9 @@ function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
   const location = useLocation()
   // Back where the user was; to the list when the page opened here
   const goBack = (): void => {
-    if (location.key === 'default') void navigate(prefix || '/')
-    else void navigate(-1)
+    if (location.key === 'default') {
+      void navigate(createBase(location.pathname) || prefix || '/')
+    } else void navigate(-1)
   }
   const describe = (error: string): string =>
     error === 'empty_name'
@@ -440,7 +441,7 @@ export function CreateRoomScreen({
   const { t } = useI18n()
   const { kind = 'group' } = useParams()
   const isInEmbed = isEmbedded(useLocation().pathname)
-  const shown = CREATE_KINDS.find(each => each === kind) ?? 'group'
+  const shown = asCreateKind(kind)
   const view = <CreateRoomView key={shown} kind={shown} />
   return isInEmbed ? (
     <ChatShell labels={labels} narrowPane="main" main={view} />

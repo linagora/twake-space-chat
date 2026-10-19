@@ -3,7 +3,12 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { signIn } from './flows'
-import { bobInvitesAlice, createRoom, createSpaceWithChannel } from './rooms'
+import {
+  aliceFilesLowPriority,
+  bobInvitesAlice,
+  createRoom,
+  createSpaceWithChannel
+} from './rooms'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
@@ -14,14 +19,11 @@ test('a section folds by its title, shows what is unread in it, stays folded, an
   const { app, screen } = fixtures
   const room = `Folded ${String(Date.now())}`
   // Bob wrote in it: unread for alice
-  await createRoom(room, 'Before the fold')
+  await aliceFilesLowPriority(await createRoom(room, 'Before the fold'))
   await signIn(fixtures)
   const row = screen.getByTestId('room-row').filter({ hasText: room })
-  await expect(row).toBeVisible({ timeout: 30_000 })
 
-  // Filed in low priority, from its menu
-  await screen.getByRole('button', { name: `Options of ${room}` }).click()
-  await screen.getByTestId('toggle-low-priority').click()
+  // Filed in low priority
   const title = screen
     .getByTestId('section-expander')
     .filter({ hasText: 'Low priority' })
@@ -62,9 +64,6 @@ test('a section folds by its title, shows what is unread in it, stays folded, an
 
   // And it opens again; the room goes back where it was
   await title.click()
-  await expect(row).toBeVisible()
-  await screen.getByRole('button', { name: `Options of ${room}` }).click()
-  await screen.getByTestId('toggle-low-priority').click()
   await expect(row).toBeVisible()
 })
 
