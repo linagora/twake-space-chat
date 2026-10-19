@@ -4565,7 +4565,7 @@ tertiary ». The row keeps its layout and takes the colours of `NavItem`,
 - the chevron of a space in `text.primary`; « + » and « … » stay the
   `IconButton` of twake-mui.
 
-## Dxxx. Direct invitations are accepted, rooms are centred, the banner, the sound (asked by Clément, 2026-10-19; updates D186, D153)
+## D235. Direct invitations are accepted, rooms are centred, the banner, the sound (asked by Clément, 2026-10-19; updates D186, D153)
 
 Clément: « On doit avoir l'auto-acceptation des DMs, donc quand on nous envoie
 un DM ça doit s'afficher comme un nouveau message »; empty states centred both
