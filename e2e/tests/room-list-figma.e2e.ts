@@ -80,6 +80,24 @@ test('a user creates an encrypted group: add people, then create a group', async
   await bob.first().click()
   await expect(screen.getByTestId('create-picked')).toBeVisible()
   await expect(bob.first()).toHaveAttribute('aria-checked', 'true')
+  // More people wrap in the field, which grows: never over the title
+  await screen.getByTestId('create-people-search').fill('')
+  const options = screen.getByTestId('create-people-option')
+  await expect(options.nth(2)).toBeVisible({ timeout: 30_000 })
+  let picked = 1
+  for (const option of await options.all()) {
+    if (picked === 3) break
+    if ((await option.getAttribute('aria-checked')) === 'true') continue
+    await option.click()
+    picked += 1
+  }
+  await expect(screen.getByTestId('create-picked')).toHaveCount(3)
+  const header = await screen.getByTestId('create-cancel').boundingBox()
+  for (const chip of await screen.getByTestId('create-picked').all()) {
+    expect((await chip.boundingBox())?.y ?? 0).toBeGreaterThanOrEqual(
+      (header?.y ?? 0) + (header?.height ?? 0)
+    )
+  }
   await screen.getByTestId('create-group-next').click()
 
   // Step 2: encrypted and public exclude each other
@@ -122,4 +140,18 @@ test('a contact of the Create page opens the direct conversation with them', asy
   })
   // The page gave way to the room list and the conversation
   await expect(screen.getByTestId('create-hub')).toHaveCount(0)
+})
+
+test('a room named in lower case starts with a capital in the list (D209)', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`lower case ${stamp}`, 'Hello')
+  await signIn(fixtures)
+  const row = screen
+    .getByTestId('room-row')
+    .filter({ hasText: new RegExp(`case ${stamp}`) })
+  await expect(row.getByTestId('room-name')).toContainText(
+    `Lower case ${stamp}`,
+    { timeout: 30_000 }
+  )
 })
