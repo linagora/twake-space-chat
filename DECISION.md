@@ -4828,3 +4828,16 @@ Four e2e failures after the batch of 2026-10-19.
 - « Send an e-mail » and the e-mail of a contact showed `Mail`, the coloured
   app icon of Twake Mail. They show `Email`, the plain envelope of
   twake-icons, as the other actions of the panel.
+
+## D244. Messages never move under the pointer; the banner of Library Twake; room for the count of « Assign roles » (asked by Clément, 2026-10-19; updates D234, D235, D236)
+
+- **Scroll bar**: the timeline showed its scroll bar on hover only by giving
+  it a width then: on a desktop with a mouse the messages moved by its width
+  at each hover or right click. The bar keeps its place
+  (`scrollbar-gutter: stable`) and only its thumb shows on hover.
+- **Banner** (D235): it was the info `Alert` of twake-mui, teal in the theme.
+  The banner of Library Twake (node 435:274) is the neutral grey of the theme
+  (#1d212a at 5 %), so `ds/Banner` draws that bar, with the action centred
+  and the close « x » at the right as before. twake-mui still has no banner.
+- **Assign roles** (D236): the member count and the arrow at the end of the
+  row were stuck together; the end of a panel row spaces them by 8 px.
