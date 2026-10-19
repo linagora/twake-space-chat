@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactElement } from 'react'
 
 import {
@@ -30,7 +30,7 @@ import { RoomSettings } from './RoomSettings'
 import { useSuggestionsSection } from './RoomSuggestionsSection'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
-import { permissionsQuery } from './queries'
+import { addressBookQuery, permissionsQuery } from './queries'
 import { useI18n } from './useI18n'
 import { useMediaUrl } from './useMediaUrl'
 
@@ -39,12 +39,13 @@ import { useMediaUrl } from './useMediaUrl'
  * name and description saved by « Done », the encryption turned on for good
  * (D203), the per-room settings of its owner (suggestions D139, GIFs D146,
  * public page D178, Scribe D215), « Assign roles » and the danger zone. A
- * direct conversation keeps the name and picture of the other person: only
- * its encryption.
+ * direct conversation keeps the picture of the other person: it edits their
+ * name in the address book, when they are in it, and its encryption.
  */
 export function RoomEditPanel({
   info,
   isDirect,
+  contact,
   isSpace,
   isEncrypted,
   titleKind,
@@ -53,6 +54,8 @@ export function RoomEditPanel({
 }: {
   info: RoomInfo
   isDirect: boolean
+  /** The other person of a direct conversation, when in the address book */
+  contact?: { userId: string; contactId: string }
   isSpace: boolean
   isEncrypted: boolean
   titleKind: 'contact' | 'space' | 'channel' | 'group'
@@ -62,6 +65,7 @@ export function RoomEditPanel({
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const avatarInput = useRef<HTMLInputElement>(null)
+  const queryClient = useQueryClient()
   const [name, setName] = useState(info.name)
   const [topic, setTopic] = useState(info.description ?? '')
   const [picture, setPicture] = useState<File | null>(null)
@@ -102,17 +106,17 @@ export function RoomEditPanel({
     setIsSaving(true)
     setProblem(null)
     const results = []
-    if (name.trim() !== info.name) {
+    if (!isDirect && name.trim() !== info.name) {
       results.push(
         await app.rooms.saveRoomSettings(info.roomId, { name }, 'pointer')
       )
     }
-    if (topic.trim() !== (info.description ?? '')) {
+    if (!isDirect && topic.trim() !== (info.description ?? '')) {
       results.push(
         await app.rooms.saveRoomSettings(info.roomId, { topic }, 'pointer')
       )
     }
-    if (picture) {
+    if (!isDirect && picture) {
       results.push(
         await app.rooms.saveRoomAvatar(
           info.roomId,
@@ -124,6 +128,17 @@ export function RoomEditPanel({
           'pointer'
         )
       )
+    }
+    if (isDirect && contact && name.trim() !== info.name) {
+      const result = await app.contacts.updateContact?.(
+        contact.contactId,
+        { userId: contact.userId, displayName: name.trim() },
+        'pointer'
+      )
+      if (result) results.push(result)
+      void queryClient.invalidateQueries({
+        queryKey: addressBookQuery(app, accountKey).queryKey
+      })
     }
     if (encrypt && !isEncrypted) {
       results.push(await app.rooms.encryptRoom(info.roomId, 'pointer'))
@@ -166,7 +181,7 @@ export function RoomEditPanel({
             <Button
               size="small"
               data-testid="edit-room-save"
-              disabled={isSaving || (!isDirect && name.trim() === '')}
+              disabled={isSaving || name.trim() === ''}
               onClick={() => {
                 void save()
               }}
@@ -237,6 +252,19 @@ export function RoomEditPanel({
             </Stack>
           </>
         )}
+        {isDirect && contact ? (
+          <Stack paddingX={2}>
+            <TextField
+              fullWidth
+              label={t('create.name')}
+              value={name}
+              slotProps={{ htmlInput: { 'data-testid': 'edit-contact-name' } }}
+              onChange={event => {
+                setName(event.target.value)
+              }}
+            />
+          </Stack>
+        ) : null}
         {permissions?.canEncrypt || isEncrypted ? (
           <PanelSurface>
             <ToggleRow

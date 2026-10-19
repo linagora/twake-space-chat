@@ -50,11 +50,13 @@ test('a section folds by its title, shows what is unread in it, stays folded, an
   })
   await expect(row).toHaveCount(0)
 
-  // A search opens it; cleared, it folds back
+  // A search finds it; cleared, the section is folded again
   const search = screen.getByTestId('room-list-search')
   await search.fill(room)
+  // Low priority and folding do not apply to a search: the room is in
+  // « Groups » (D238)
   await expect(row).toBeVisible()
-  await expect(title).toHaveAttribute('aria-expanded', 'true')
+  await expect(title).toHaveCount(0)
   // The letters typed are marked in the name, even inside a word
   await search.fill(room.slice(0, 4))
   await expect(row.getByTestId('highlight')).toHaveText(['Fold'])
