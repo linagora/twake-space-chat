@@ -64,6 +64,27 @@ describe('searchMessages', () => {
     ).toEqual(['$5', '$4'])
   })
 
+  it('skips the local echoes already sealed in the index', async () => {
+    const { search, searchIndex } = setup()
+    await searchIndex.saveEntries([
+      {
+        roomId: '!a',
+        messageId: '~!a:t:txn1',
+        senderId: '@a:t',
+        senderName: 'A',
+        text: 'quantum echo',
+        sentAt: 6,
+        hasFile: false
+      }
+    ])
+
+    const result = await search('!a', query('quantum'), 'keyboard')
+
+    expect(
+      result.ok && result.messages.map(message => message.messageId)
+    ).toEqual(['$5'])
+  })
+
   it('never tracks what the user looks for, only which filters', async () => {
     const { search, analytics } = setup()
 
