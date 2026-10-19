@@ -275,16 +275,16 @@ export class InMemoryChatRepository
 
   savePinned(
     roomId: string,
-    messageId: string,
+    messageIds: readonly string[],
     isPinned: boolean
   ): Promise<Result<RoomRequestError>> {
     if (this.#sendError || !this.canChangePins) {
       return Promise.resolve({ ok: false, error: 'request_failed' })
     }
     const others = (this.pinnedIds.get(roomId) ?? []).filter(
-      id => id !== messageId
+      id => !messageIds.includes(id)
     )
-    this.pinnedIds.set(roomId, isPinned ? [...others, messageId] : others)
+    this.pinnedIds.set(roomId, isPinned ? [...others, ...messageIds] : others)
     this.notifyChange()
     return Promise.resolve({ ok: true })
   }

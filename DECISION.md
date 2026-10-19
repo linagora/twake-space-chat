@@ -4519,3 +4519,12 @@ After D221 (search, outlined chips, Mark all read), the rest of the
   « edited » label, the quote and the reactions stay.
 - Never for an attachment, a place, a poll, a notice, an unreadable message,
   a `/me` or a question of the assistant.
+
+## Dxxx. The selection bar pins or unpins all the ticked messages at once (asked by Clément, 2026-10-19; Notion comparison; completes D183)
+
+- The bar of the message selection mode (D183) gets « Pin », or « Unpin »
+  when every ticked message is already pinned. One `m.room.pinned_events`
+  update holds all of them (`savePinned` takes a list of messages), in
+  timeline order.
+- Offered only when the user may send that state (`RoomPins.canChange`).
+  The event is `message_pinned`, with `count`.

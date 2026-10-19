@@ -322,7 +322,7 @@ export function useMessageActions(
                 void app.messages
                   .setPinned(
                     roomId,
-                    message.id,
+                    [message.id],
                     !pinnedKey.split(' ').includes(message.id),
                     'pointer'
                   )

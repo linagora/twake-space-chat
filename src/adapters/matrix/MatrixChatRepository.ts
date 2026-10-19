@@ -217,10 +217,10 @@ export class MatrixChatRepository implements ChatRepository {
 
   savePinned(
     roomId: string,
-    messageId: string,
+    messageIds: readonly string[],
     isPinned: boolean
   ): Promise<Result<RoomRequestError>> {
-    return this.#pins.savePinned(roomId, messageId, isPinned)
+    return this.#pins.savePinned(roomId, messageIds, isPinned)
   }
 
   async fetchMedia(mxcUrl: string, size: number): Promise<MediaContent | null> {
