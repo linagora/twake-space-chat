@@ -84,6 +84,7 @@
     "viewDirects": "Directo",
     "viewBroadcasts": "Difusión",
     "emptyView": "No hay nada aquí.",
+    "emptySearch": "No se encontró ninguna conversación.",
     "draft": "Borrador: %{text}",
     "orderChoice": {
       "sections": "Agrupar por tipo, con títulos"

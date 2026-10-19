@@ -84,6 +84,7 @@
     "viewDirects": "Direct",
     "viewBroadcasts": "Diffusion",
     "emptyView": "Rien ici.",
+    "emptySearch": "Aucune conversation trouvée.",
     "draft": "Brouillon : %{text}",
     "orderChoice": {
       "sections": "Regrouper par type, sous des titres"

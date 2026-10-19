@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
-import { isUnread } from '@/domain/readState'
+import { computeTotalUnread, isUnread } from '@/domain/readState'
 
 import { useChatApp } from './chatAppContext'
 import { roomListQuery } from './queries'
@@ -108,10 +108,12 @@ export function NotificationsWatcher(): null {
     return stop
   }, [app, lang, t])
 
-  const unreadRooms = (rooms ?? []).filter(entry =>
-    isUnread(entry.unread)
-  ).length
-  // The title names the view (RGAA 8.6), after the count of unread rooms
+  // The same total as the Chat badge (D182)
+  const { unreadCount } = computeTotalUnread(
+    (rooms ?? []).map(entry => entry.unread)
+  )
+  const hasUnread = (rooms ?? []).some(entry => isUnread(entry.unread))
+  // The title names the view (RGAA 8.6), after the count of unread messages
   const openRoomId = /^\/rooms\/([^/]+)/.exec(location.pathname)?.[1]
   const view =
     location.pathname === '/activity'
@@ -121,11 +123,11 @@ export function NotificationsWatcher(): null {
             ?.room.name
         : undefined
   useEffect(() => {
-    const count = unreadRooms > 0 ? `(${String(unreadRooms)}) ` : ''
+    const count = unreadCount > 0 ? `(${String(unreadCount)}) ` : ''
     const name = view ? `${view} · ` : ''
     document.title = `${count}${name}${t('app.title')}`
-    setFavicon(drawFavicon(unreadRooms > 0))
-  }, [unreadRooms, view, t])
+    setFavicon(drawFavicon(hasUnread))
+  }, [unreadCount, hasUnread, view, t])
 
   return null
 }

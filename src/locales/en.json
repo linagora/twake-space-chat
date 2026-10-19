@@ -84,6 +84,7 @@
     "viewDirects": "Direct",
     "viewBroadcasts": "Broadcast",
     "emptyView": "Nothing here.",
+    "emptySearch": "No conversation found.",
     "draft": "Draft: %{text}",
     "orderChoice": {
       "sections": "Group by kind, under titles"

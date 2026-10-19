@@ -74,6 +74,19 @@ export function computeRoomUnread(
   }
 }
 
+/**
+ * The messages a « mentions only » room holds: its row shows them in grey
+ * (D187) but no total counts them (D22).
+ */
+export function computeSilentUnread(
+  state: RoomReadState,
+  flags: RoomFlags = NO_FLAGS
+): number {
+  return flags.notificationLevel === 'mentions'
+    ? countRoomUnread(state).unreadCount
+    : 0
+}
+
 function countRoomUnread(state: RoomReadState): UnreadCount {
   return computeTotalUnread([
     state.main,

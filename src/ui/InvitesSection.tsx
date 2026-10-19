@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router'
 
 import { Collapse } from '@linagora/twake-mui'
 
+import { normalizeForSearch } from '@/domain/search'
 import { InviteList, InviteRow } from '@/ds/InviteRow/InviteRow'
 import {
   SectionTitle,
@@ -19,17 +20,30 @@ import { useI18n } from './useI18n'
  * as its other sections do (D37).
  */
 export function InvitesSection({
-  expander
+  expander,
+  needle,
+  view
 }: {
   expander: NonNullable<SectionTitleProps['expander']>
+  /** The search of the list, normalised; empty when none. */
+  needle: string
+  /** The chip of the list: an invite is never a favourite nor unread. */
+  view: 'all' | 'unread' | 'favourites' | 'spaces' | 'directs' | 'broadcasts'
 }): ReactElement | null {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const navigate = useNavigate()
-  const { data: invites = [] } = useQuery({
+  const { data: all = [] } = useQuery({
     queryKey: ['invites', accountKey],
     queryFn: () => app.rooms.fetchInvites()
   })
+  const invites = all.filter(
+    invite =>
+      normalizeForSearch(invite.name).includes(needle) &&
+      (view === 'all' ||
+        (view === 'directs' && invite.isDirect) ||
+        (view === 'spaces' && invite.isSpace))
+  )
   if (invites.length === 0) return null
 
   return (

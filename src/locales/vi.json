@@ -84,6 +84,7 @@
     "viewDirects": "Trực tiếp",
     "viewBroadcasts": "Kênh phát",
     "emptyView": "Không có gì ở đây.",
+    "emptySearch": "Không tìm thấy cuộc trò chuyện nào.",
     "draft": "Bản nháp: %{text}",
     "orderChoice": {
       "sections": "Nhóm theo loại, có tiêu đề"
