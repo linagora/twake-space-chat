@@ -105,7 +105,13 @@ export function ProfilePanel({
   const isDirect =
     rooms?.find(entry => entry.room.id === roomId)?.room.kind === 'direct'
   // ToM knows the e-mail and the phone; Matrix does not
-  const person = useQuery(personQuery(app, accountKey, userId)).data ?? null
+  // Read again each time the profile opens: the person may have shared the
+  // e-mail and phone since (nothing announces it)
+  const person =
+    useQuery({
+      ...personQuery(app, accountKey, userId),
+      staleTime: 0
+    }).data ?? null
   const { data: needsApproval = false } = useQuery({
     queryKey: ['identity', accountKey, userId],
     queryFn: () => app.encryption.fetchIdentityNeedsApproval(userId)

@@ -52,7 +52,7 @@ import {
 import { Stack } from '@/ds/Stack/Stack'
 import { EASE_OUT } from '@/ds/motion'
 
-import { InvitesSection } from './InvitesSection'
+import { InvitesSection, useShownInvites } from './InvitesSection'
 import { PersonAvatar } from './PersonAvatar'
 import { PublicRoomsDialog } from './PublicRoomsDialog'
 import { QuickSwitcher } from './QuickSwitcher'
@@ -233,6 +233,7 @@ export function RoomList(): ReactElement {
   const isSyncing = syncState === 'initial'
 
   const needle = normalizeForSearch(filter.trim())
+  const invites = useShownInvites(needle, view)
   // The people of the directory a search finds, under the rooms (D147)
   const contactQuery = filter.trim()
   const { data: contacts = [] } = useQuery({
@@ -695,7 +696,10 @@ export function RoomList(): ReactElement {
     })
   })
   const isEmpty =
-    visible.length === 0 && contacts.length === 0 && directory.length === 0
+    visible.length === 0 &&
+    contacts.length === 0 &&
+    directory.length === 0 &&
+    invites.length === 0
   // A search or a chip that finds nothing says so, never « No conversation yet »
   const emptyText =
     needle !== ''
@@ -923,15 +927,10 @@ export function RoomList(): ReactElement {
             {renderRow(assistantEntry, 0, undefined, undefined, true)}
           </List>
         ) : null}
-        {/* The kind of an invited room is not known (a moderated channel
-            is told by power levels an invitation does not carry) */}
-        {view === 'broadcasts' ? null : (
-          <InvitesSection
-            expander={sectionExpander('invites')}
-            needle={needle}
-            view={view}
-          />
-        )}
+        <InvitesSection
+          expander={sectionExpander('invites')}
+          invites={invites}
+        />
         {isSyncing && entries.length === 0 ? <ListSkeleton count={8} /> : null}
         {sections.map(({ title, rows, fold }) => {
           if (rows.length === 0) return null

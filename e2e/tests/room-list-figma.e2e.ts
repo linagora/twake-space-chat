@@ -154,6 +154,10 @@ test('a search and the chips apply to the invitations, and a search without a ma
   )
   await search.fill(name)
   await expect(invite).toBeVisible()
+  // The invitation is what the search found
+  await expect(screen.getByTestId('room-list')).not.toContainText(
+    'No conversation found.'
+  )
 })
 
 test('a « mentions only » room keeps its count in grey, and neither the Chat badge nor the title count it (D187)', async fixtures => {

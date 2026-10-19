@@ -251,12 +251,11 @@ export const sentInvitationsQuery = (app: ChatApp, accountKey: string) =>
     queryFn: () => app.contacts.fetchSentInvitations?.() ?? Promise.resolve([])
   })
 
-// Read again each time a card mounts: the person may have shared the e-mail
-// and phone since, and nothing announces it. Not at each sync (NOT_FROM_SYNC).
 export const personQuery = (app: ChatApp, accountKey: string, userId: string) =>
   queryOptions({
     queryKey: chatKeys.person(accountKey, userId),
     enabled: app.contacts.fetchPerson !== null,
+    staleTime: Infinity,
     queryFn: () => app.contacts.fetchPerson?.(userId) ?? null
   })
 
