@@ -32,11 +32,20 @@ const TEXT_SIZES = {
   large: { fontSize: 18, lineHeight: '26px' }
 } as const
 
+/** A message of 1 to 3 emoji alone (D-jumbo): the size of the font by count. */
+const JUMBO_SIZES = {
+  1: { fontSize: 48, lineHeight: '56px' },
+  2: { fontSize: 40, lineHeight: '48px' },
+  3: { fontSize: 32, lineHeight: '40px' }
+} as const
+
 export interface MessageBubbleProps {
   isOwn: boolean
   /** Every message on the left, the own ones too (the default: own on the right). */
   isAllLeft?: boolean
   textSize?: keyof typeof TEXT_SIZES
+  /** The content is 1 to 3 emoji alone: drawn big, with no bubble colour. */
+  jumboEmoji?: keyof typeof JUMBO_SIZES
   author: string
   /** A picture of the author; initials when absent. */
   avatar?: ReactNode
@@ -165,6 +174,7 @@ export function MessageBubble({
   isOwn,
   isAllLeft = false,
   textSize = 'normal',
+  jumboEmoji,
   author,
   avatar,
   content,
@@ -431,11 +441,11 @@ export function MessageBubble({
                 px: 2,
                 py: isDense ? 0.75 : 1,
                 borderRadius: '16px',
-                backgroundColor: bubbleColor,
-                boxShadow: '0 1px 1px rgba(0, 0, 0, 0.1)',
+                backgroundColor: jumboEmoji ? 'transparent' : bubbleColor,
+                boxShadow: jumboEmoji ? 'none' : '0 1px 1px rgba(0, 0, 0, 0.1)',
                 // Inside Twake Space the page is that paper too: a line sets
                 // the bubble of someone else apart, as its tiles and cards
-                ...(isOwn
+                ...(isOwn || jumboEmoji
                   ? {}
                   : {
                       'html[data-embedded] &': {
@@ -446,7 +456,7 @@ export function MessageBubble({
                     })
               }}
             >
-              {isFirstOfGroup ? (
+              {isFirstOfGroup && !jumboEmoji ? (
                 <BubbleTail color={bubbleColor} onRight={onRight} />
               ) : null}
               {showsAuthor ? (
@@ -508,7 +518,9 @@ export function MessageBubble({
                 <Box
                   sx={{
                     typography: 'body1',
-                    ...TEXT_SIZES[textSize],
+                    ...(jumboEmoji
+                      ? JUMBO_SIZES[jumboEmoji]
+                      : TEXT_SIZES[textSize]),
                     '& h1, & h2, & h3, & h4, & h5, & h6': {
                       fontSize: '1em',
                       m: 0
