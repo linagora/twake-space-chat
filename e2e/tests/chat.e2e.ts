@@ -1316,6 +1316,10 @@ test('a user searches a conversation with filters', async fixtures => {
     await fixtures.browser.evaluate(() => document.body.dataset.stayed)
   ).toBe('yes')
 
+  await expect
+    .poll(async () => (await fixtures.browser.url()).includes('event='))
+    .toBe(true)
+
   // No file in this conversation: the same search with « With a file » finds nothing
   await panel.getByTestId('search-advanced').click()
   await panel.getByRole('checkbox', { name: 'With a file' }).check()
@@ -1323,6 +1327,10 @@ test('a user searches a conversation with filters', async fixtures => {
   await expect(panel.getByTestId('search-results')).not.toContainText(
     'Who wants coffee?'
   )
+  // No match: the message found before is not highlighted any more
+  await expect
+    .poll(async () => (await fixtures.browser.url()).includes('event='))
+    .toBe(false)
   // The advanced search folds away under its button
   await panel.getByTestId('search-advanced').click()
   await expect(panel.getByTestId('search-submit')).toHaveCount(0)
