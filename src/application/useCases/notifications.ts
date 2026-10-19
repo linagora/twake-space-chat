@@ -23,7 +23,7 @@ export type WatchNotifications = (screen: {
   isRoomOnScreen: (roomId: string) => boolean
   /**
    * The page is hidden, so that the push worker shows the notification: the
-   * sound still plays here, tab in the background or not (D236).
+   * sound still plays here, tab in the background or not (D239).
    */
   isShownByWorker?: () => boolean
   onOpen: (roomId: string) => void

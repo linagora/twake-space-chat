@@ -108,7 +108,7 @@ describe('watchNotifications', () => {
     expect(notifier.shown).toEqual([])
   })
 
-  it('plays the sound of a room not on screen, whatever the visibility of the page (D236)', async () => {
+  it('plays the sound of a room not on screen, whatever the visibility of the page (D239)', async () => {
     const { chatRepository, notifier, watch } = setup()
     notifier.preferences = { browser: true, sound: true, showText: true }
     watch('!b')
@@ -119,7 +119,7 @@ describe('watchNotifications', () => {
     expect(notifier.sounds).toBe(1)
   })
 
-  it('plays no sound for the room on screen (D236)', async () => {
+  it('plays no sound for the room on screen (D239)', async () => {
     const { chatRepository, notifier, watch } = setup()
     notifier.preferences = { browser: true, sound: true, showText: true }
     watch('!a')
@@ -130,7 +130,7 @@ describe('watchNotifications', () => {
     expect(notifier.sounds).toBe(0)
   })
 
-  it('leaves the notification to the worker of a hidden page, and still plays the sound (D236)', async () => {
+  it('leaves the notification to the worker of a hidden page, and still plays the sound (D239)', async () => {
     const chatRepository = new InMemoryChatRepository({})
     const notifier = new InMemoryNotifier()
     notifier.preferences = { browser: true, sound: true, showText: true }

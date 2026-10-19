@@ -1577,7 +1577,7 @@ test('a user switches the notification sound of this device', async fixtures => 
   }
 })
 
-test('the notification sound of a new device is on (D236)', async fixtures => {
+test('the notification sound of a new device is on (D239)', async fixtures => {
   const { screen } = fixtures
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })

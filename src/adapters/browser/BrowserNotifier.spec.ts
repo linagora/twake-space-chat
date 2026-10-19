@@ -137,7 +137,7 @@ describe('BrowserNotifier ring', () => {
     expect(play).toHaveBeenCalledTimes(1)
   })
 
-  it('plays whatever the visibility of the page, and primes at the first gesture (D236)', async () => {
+  it('plays whatever the visibility of the page, and primes at the first gesture (D239)', async () => {
     const play = jest.fn(() => Promise.resolve())
     class FakeAudio {
       currentTime = 0
@@ -166,7 +166,7 @@ describe('BrowserNotifier ring', () => {
     expect(play).toHaveBeenCalledTimes(1)
   })
 
-  it('has the sound on unless the user turned it off (D236)', () => {
+  it('has the sound on unless the user turned it off (D239)', () => {
     localStorage.setItem(
       'twake-chat.notifications',
       JSON.stringify({ browser: true, sound: false, showText: true })
@@ -179,7 +179,7 @@ describe('BrowserNotifier ring', () => {
     localStorage.clear()
   })
 
-  it('shows a notification that is never silent (D236)', async () => {
+  it('shows a notification that is never silent (D239)', async () => {
     const showNotification = jest.fn(() => Promise.resolve())
     Object.defineProperty(navigator, 'serviceWorker', {
       configurable: true,

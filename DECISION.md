@@ -4684,7 +4684,7 @@ ways; « Utilise la banner de la library twake mui »; push notifications play
 
 
 
-## D236. « Edit » is a view of the right panel, with the roles in « Permissions » (asked by Clément, 2026-10-19; updates D104, D109, D139, D146, D178, D192)
+## D239. « Edit » is a view of the right panel, with the roles in « Permissions » (asked by Clément, 2026-10-19; updates D104, D109, D139, D146, D178, D192)
 
 Clément: « Le clic du edit ne doit pas afficher une dialog mais changer le right
 panel », « avec bouton Done »; « Assistants suggestion et gifs doit être dans
@@ -4746,7 +4746,7 @@ et avoir un chip en plus dans ces filtres ».
 - « Global » is not filtered by the direct rooms already open: a person who
   has one is in the list twice, as in D147.
 
-## Dxxx. The sound is on by default and plays in the background; only auto-accepted direct rooms start unread (asked by Clément, 2026-10-19; updates D235)
+## D239. The sound is on by default and plays in the background; only auto-accepted direct rooms start unread (asked by Clément, 2026-10-19; updates D235)
 
 Clément: « Activer le son par défaut : oui »; the unread change of D235 « comme
 tu veux »; « Le son de notification doit être joué même en background ».
