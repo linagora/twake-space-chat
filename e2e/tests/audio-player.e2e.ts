@@ -42,5 +42,5 @@ test('an audio file is played in the timeline, with its speed and download', asy
 
   await expect
     .poll(() => bobReadsLastContent(roomId), { timeout: 15_000 })
-    .toMatchObject({ msgtype: 'm.audio', filename: 'tone.wav' })
+    .toMatchObject({ msgtype: 'm.audio', body: 'tone.wav' })
 })
