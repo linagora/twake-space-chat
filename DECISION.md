@@ -66,9 +66,10 @@ Threads live in chats and channels. They appear:
   the rows under their room of 2026-10-06): the card, the activity view and
   the thread window are enough.
 
-Any message of the main timeline without a thread offers « Start a thread »
-where the user may post: the panel opens on the message alone and the first
-reply makes the thread.
+Any message of the main timeline offers « Reply in thread » where the user
+may post: without a thread the panel opens on the message alone and the
+first reply makes the thread; with one it opens that thread (D224, updated
+2026-10-19).
 
 A Matrix thread has no name. The title is the beginning of the root message,
 as the Discord screenshot does (proposed).
@@ -3567,7 +3568,7 @@ Found by the automated QA (label `ai-driven-qa`), on the QA environment of
 - **Menu** (updates D163, D171): the quick reactions (❤️ 👍 👎 😂 😮 😢, the
   recent ones first) in their own card with a chevron that opens the whole
   picker; then the list: Forward, Copy, Report, Ask my assistant, Pin,
-  Select; a line; Reply, Start a thread, Edit; a line; Copy link, Save,
+  Select; a line; Reply, Reply in thread (D224), Edit; a line; Copy link, Save,
   Edit history, Seen by; a line; Delete, in red, last. The conditions of each
   entry are unchanged (`useMessageActions`).
 - **Selection**: while messages are ticked, a dark bar at the top of the
@@ -4416,3 +4417,11 @@ info open it kept 256 px, at 769 px about 1 px.
   (380). The thread stays a floating window (D3, D173), untouched: it
   still covers the pane when both are open. Clément keeps it so until
   Swann (designer) delivers a design for threads (asked 2026-10-16).
+
+## D224. « Reply in thread » on every message of the conversation (asked by Clément, 2026-10-19; updates D183)
+
+- The « … » menu of a message of the main timeline always holds « Reply in
+  thread » (« Répondre dans un fil ») where the user may post, also once the
+  message has a thread: the entry then opens it, as its card does. It was
+  « Start a thread » and left the menu once the thread had a reply.
+- Not inside a thread, nor on a message that could not be decrypted.

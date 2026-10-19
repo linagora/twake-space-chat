@@ -215,7 +215,7 @@
     "searchClose": "Close the search",
     "cannotPost": "Only moderators can post in this room.",
     "cannotPostAlone": "You can read this conversation but not post in it.",
-    "startThread": "Start a thread",
+    "startThread": "Reply in thread",
     "noMessagesHint": "Send a message or tap the greeting",
     "pinned": "Pinned message",
     "pinnedAll": "All pinned messages",

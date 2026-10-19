@@ -93,7 +93,7 @@ export function MessageToolbarFor({
   onStartThread
 }: {
   actions: MessageActions
-  /** A message with no thread yet, in a room the user may post in. */
+  /** Reply in thread: starts it, or opens the one the message has. */
   onStartThread?: () => void
 }): ReactElement {
   const { t } = useI18n()
@@ -514,12 +514,9 @@ function MessageItemView({
           <MessageToolbarFor
             actions={actions}
             onStartThread={
-              // A thread starts where one may answer, and opens from its
-              // card once it has replies
-              onOpenThread &&
-              actions.onReply &&
-              !thread &&
-              !message.undecryptable
+              // A thread starts where one may answer; once it has replies
+              // the same entry opens it, as its card does
+              onOpenThread && actions.onReply && !message.undecryptable
                 ? () => {
                     onOpenThread(message.id)
                   }
