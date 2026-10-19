@@ -1141,5 +1141,17 @@
       "changeHistory": "Change history visibility",
       "assignRoles": "Assign roles"
     }
+  },
+  "folders": {
+    "new": "New folder",
+    "name": "Folder name",
+    "pick": "Choose the chats to put in “%{name}”",
+    "create": "Create",
+    "rename": "Rename folder",
+    "save": "Save",
+    "taken": "A folder has this name already",
+    "failed": "The folder could not be saved. Try again.",
+    "delete": "Delete folder",
+    "menu": "Rename or delete"
   }
 }

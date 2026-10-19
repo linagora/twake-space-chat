@@ -147,7 +147,13 @@ export type UiActionEvent =
   | {
       name: 'room_list_view_chosen'
       view:
-        'all' | 'unread' | 'favourites' | 'spaces' | 'directs' | 'broadcasts'
+        | 'all'
+        | 'unread'
+        | 'favourites'
+        | 'spaces'
+        | 'directs'
+        | 'broadcasts'
+        | 'folder'
       input: InputMethod
     }
   | {
@@ -309,6 +315,13 @@ export type AnalyticsEvent =
       input: InputMethod
     }
   | { name: 'room_tag_failed'; roomId: string; errorCode: string }
+  | {
+      name: 'room_folder_changed'
+      roomId: string
+      isIn: boolean
+      input: InputMethod
+    }
+  | { name: 'room_folder_failed'; roomId: string; errorCode: string }
   | {
       name: 'room_created'
       kind: NewRoomKind

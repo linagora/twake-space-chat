@@ -86,7 +86,8 @@ point) are in `DECISION.md`: read it first.
 - **Create** (DECISION.md D187, D208, updates D75): the pen of the room list opens
   the Create page `/new` (`/rooms/:id/new` from a room, which stays open in the centre while Create replaces the list) (`ui/CreatePage`: group chat, feed, space, broadcast,
   then the contacts A to Z, each opening its direct room); the folder opens
-  `/new/space`. A new group is two steps (« Add people », « Create a group »)
+  « New folder » (name, then the chats to put in it: `u.<name>` tags, one chip each in the
+  filters of the list; a Space is made from `/new`). A new group is two steps (« Add people », « Create a group »)
   with `NewRoom.isEncrypted`, in the clear unless the creator asks; never
   encrypted and public. Every `/new/:kind` takes the place of the room list
   too, its button wide and round at the foot (D208); inside Twake Space, in

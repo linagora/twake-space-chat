@@ -1141,5 +1141,17 @@
       "changeHistory": "Change history visibility",
       "assignRoles": "Assign roles"
     }
+  },
+  "folders": {
+    "new": "Neuer Ordner",
+    "name": "Ordnername",
+    "pick": "Wählen Sie die Chats für „%{name}“",
+    "create": "Erstellen",
+    "rename": "Ordner umbenennen",
+    "save": "Speichern",
+    "taken": "Ein Ordner hat bereits diesen Namen",
+    "failed": "Der Ordner konnte nicht gespeichert werden. Versuchen Sie es erneut.",
+    "delete": "Ordner löschen",
+    "menu": "Umbenennen oder löschen"
   }
 }

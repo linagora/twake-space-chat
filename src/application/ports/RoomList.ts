@@ -23,6 +23,12 @@ export interface RoomList {
     roomId: string,
     tag: RoomTag | null
   ): Promise<Result<RoomRequestError>>
+  /** Puts the room in a folder of the user, or takes it out (`u.<name>` tag). */
+  saveRoomFolder(
+    roomId: string,
+    folder: string,
+    isIn: boolean
+  ): Promise<Result<RoomRequestError>>
   saveMarkedUnread(
     roomId: string,
     isMarkedUnread: boolean
