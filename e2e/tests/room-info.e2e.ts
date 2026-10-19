@@ -227,7 +227,10 @@ test('a user saves a file of a room from its info, which says who sent it and wh
     month: '2-digit',
     year: '2-digit'
   }).format(Date.now())
-  await expect(file).toContainText(`alice · 22 bytes · ${today}`)
+  await expect(file).toContainText('alice · 22 bytes')
+  // The date above a download button
+  await expect(screen.getByTestId('shared-file-download')).toBeVisible()
+  await expect(screen.getByTestId('shared-files')).toContainText(today)
 
   // Nothing of the info runs past the page, which would scroll under the bar
   expect(

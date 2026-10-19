@@ -22,6 +22,11 @@ export interface Directory {
     userId: string
     displayName: string
   }): Promise<Result<SaveContactError>>
+  /** Renames a person of the address book; `contactId`: `Contact.contactId`. */
+  updateContact(
+    contactId: string,
+    person: { userId: string; displayName: string }
+  ): Promise<Result<SaveContactError>>
   /** Takes a person out of it; `contactId`: `Contact.contactId`. */
   deleteContact(contactId: string): Promise<Result<SaveContactError>>
   /** The invitations the user sent, the latest first. */
