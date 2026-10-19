@@ -105,6 +105,50 @@ test('a user pins a message, finds it from the banner and the info panel, then u
   await expect(message.getByTestId('message-pin-mark')).toHaveCount(0)
 })
 
+test('several messages stay pinned: the banner goes through them, every one shows its pin, unpinning one keeps the others', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Multi pins ${stamp}`
+  const roomId = await createRoom(name, `first ${stamp}`)
+  await aliceSays(roomId, `second ${stamp}`)
+  await aliceSays(roomId, `third ${stamp}`)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const row = (text: string) =>
+    screen.getByTestId('message').filter({ hasText: `${text} ${stamp}` })
+  const toggle = async (text: string): Promise<void> => {
+    await expect(row(text)).toBeVisible({ timeout: 30_000 })
+    await row(text).getByTestId('message-hover').hover()
+    await row(text).getByTestId('message-more').click()
+    await screen.getByTestId('message-pin').click()
+  }
+  // Two pins in a row, the second before the first came back from the sync
+  await toggle('first')
+  await toggle('second')
+  await expect(row('first').getByTestId('message-pin-mark')).toBeVisible()
+  await expect(row('second').getByTestId('message-pin-mark')).toBeVisible()
+  await expect(row('third').getByTestId('message-pin-mark')).toHaveCount(0)
+  const banner = screen.getByTestId('pinned-banner')
+  // The last pinned first, then each click shows the next
+  await expect(banner).toContainText(`second ${stamp}`)
+  await expect(banner).toContainText('Pinned message 1 of 2')
+  await banner.click()
+  await expect(banner).toContainText(`first ${stamp}`)
+  await expect(banner).toContainText('Pinned message 2 of 2')
+  await showRoomInfo(fixtures)
+  await expect(screen.getByTestId('pinned-messages')).toContainText(
+    new RegExp(`first ${stamp}`, 'i')
+  )
+  await expect(screen.getByTestId('pinned-messages')).toContainText(
+    new RegExp(`second ${stamp}`, 'i')
+  )
+  await screen.getByTestId('info-back').click()
+  await toggle('first')
+  await expect(row('first').getByTestId('message-pin-mark')).toHaveCount(0)
+  await expect(row('second').getByTestId('message-pin-mark')).toBeVisible()
+  await expect(banner).toContainText(`second ${stamp}`)
+})
+
 test('a click on the pinned banner scrolls to a message far back, each time', async fixtures => {
   const { browser, screen } = fixtures
   const stamp = String(Date.now())

@@ -4549,3 +4549,15 @@ After D221 (search, outlined chips, Mark all read), the rest of the
   search of the room and Spotchat set `?q=` the same way; clearing the
   search drops it with `?event=`.
 - Analytics: `room_list_message_opened` (never the text).
+
+## D229. Several messages stay pinned, even pinned at once (asked by Clément, 2026-10-19; updates D75)
+
+- Clément: « On devrait pouvoir pin plusieurs messages ». The list of
+  `m.room.pinned_events` already held several, and the bar already shows one
+  at a time (a click shows the next, « Pinned message 2 of 3 »), the list
+  icon and the info list them all, each bubble shows its pin. What lost a
+  pin was two changes sent at once (two members, two clicks before the
+  first answered): both read the same list and the second overwrote the
+  first.
+- `MatrixPins.savePinned` now runs the changes one after the other, each
+  from the list the previous one wrote. Unpinning one keeps the others.
