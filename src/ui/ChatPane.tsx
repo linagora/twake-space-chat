@@ -531,7 +531,8 @@ export function ChatPane({
               roomId={roomId}
               isDirect={isDirect}
               isButtonHidden={isEmbedded}
-              mayStart={isEmbedded || isDirect ? mayPost : false}
+              isStartHidden={!isEmbedded && !isDirect}
+              mayStart={mayPost}
             />
           )}
           {isEmbedded ? null : (
