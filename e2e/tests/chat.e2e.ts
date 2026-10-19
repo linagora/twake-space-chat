@@ -608,7 +608,7 @@ test('a user sends an image with a caption, sees it in the timeline and opens it
     .poll(() =>
       browser.evaluate(() => {
         const r = document
-          .querySelector('[data-testid="image-viewer"]')
+          .querySelector('[data-testid="image-viewer"] [role="dialog"]')
           ?.getBoundingClientRect()
         return (
           r !== undefined &&
