@@ -1,5 +1,5 @@
 // The pen of the info of a room (D104): its picture, name and description,
-// changed in the right panel (Dxxx) by who may, absent for the others. A direct message
+// changed in the right panel (D236) by who may, absent for the others. A direct message
 // keeps the name of the other person: its pen turns its encryption on only,
 // for good (D203), and it is never left either (D109).
 import { afterEach, test } from '@e2e-dev/web'

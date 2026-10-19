@@ -62,7 +62,7 @@ export async function showRoomInfo({ screen }: Fixtures): Promise<void> {
   await screen.getByTestId('pane-title-button').click({ timeout: 30_000 })
 }
 
-/** « Edit » of the info of the open room, then its « Permissions » when asked (Dxxx). */
+/** « Edit » of the info of the open room, then its « Permissions » when asked (D236). */
 export async function openRoomEdit(
   { screen }: Fixtures,
   { toPermissions = false }: { toPermissions?: boolean } = {}

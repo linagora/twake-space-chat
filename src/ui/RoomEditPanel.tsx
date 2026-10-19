@@ -35,7 +35,7 @@ import { useI18n } from './useI18n'
 import { useMediaUrl } from './useMediaUrl'
 
 /**
- * « Edit » in the right panel, in place of the info (D104, Dxxx): picture,
+ * « Edit » in the right panel, in place of the info (D104, D236): picture,
  * name and description saved by « Done », the encryption turned on for good
  * (D203), the per-room settings of its owner (suggestions D139, GIFs D146,
  * public page D178, Scribe D215), « Assign roles » and the danger zone. A

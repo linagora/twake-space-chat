@@ -142,7 +142,7 @@ function RoleMenu({
 }
 
 /**
- * « Permissions » in the right panel (Dxxx): every member with their role,
+ * « Permissions » in the right panel (D236): every member with their role,
  * changed from a menu by who may. The only place where roles change.
  */
 export function RoomPermissions({

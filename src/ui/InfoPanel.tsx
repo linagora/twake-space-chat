@@ -299,7 +299,7 @@ export function InfoPanel({
       </DetailPage>
     )
   }
-  // « Edit » takes the place of the info in the panel (Dxxx)
+  // « Edit » takes the place of the info in the panel (D236)
   if (isEditing) {
     return (
       <RoomEditPanel
