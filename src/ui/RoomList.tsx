@@ -71,7 +71,7 @@ import { describeTyping } from './format'
 import { roomListQuery, syncStateQuery } from './queries'
 import { matchesRoom, roomLabel } from './rankRooms'
 import { roomBadgeKind } from './roomBadgeKind'
-import { describeLastMessage, describeTime } from './roomRowText'
+import { describeLastMessage, describeTime, excerptAround } from './roomRowText'
 import { readStringList, writeStringList } from './storedList'
 import { useI18n } from './useI18n'
 import {
@@ -123,6 +123,9 @@ function isInView(
 
 /** How long the hierarchy of a space is kept before it is asked again. */
 const SPACE_CHILDREN_STALE_MS = 60_000
+
+/** The messages are searched once the user stops typing for this long. */
+const MESSAGE_SEARCH_DELAY_MS = 250
 
 /** Set once the room list first shows rooms (time to the room list). */
 const ROOM_LIST_MARK = 'twake-chat:room-list'
@@ -240,6 +243,26 @@ export function RoomList(): ReactElement {
     queryKey: ['contacts', accountKey, contactQuery],
     enabled: app.contacts.searchContacts !== null && contactQuery.length >= 2,
     queryFn: () => app.contacts.searchContacts?.(contactQuery, 'keyboard') ?? []
+  })
+  // The messages this device has read that hold the words (local index, D21),
+  // asked once the user stops typing, at most 20 of them
+  const [messageTerm, setMessageTerm] = useState('')
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setMessageTerm(contactQuery.length >= 2 ? contactQuery : '')
+    }, MESSAGE_SEARCH_DELAY_MS)
+    return () => {
+      clearTimeout(timer)
+    }
+  }, [contactQuery])
+  const { data: foundMessages = [] } = useQuery({
+    queryKey: ['roomListMessages', accountKey, messageTerm],
+    enabled: messageTerm !== '',
+    queryFn: () =>
+      app.messages.searchAllMessages(
+        messageTerm,
+        entries.map(entry => entry.room.id)
+      )
   })
   // The public directory of the homeserver: a space or channel made public
   // is found here, not only in Spotchat (D42)
@@ -664,6 +687,51 @@ export function RoomList(): ReactElement {
       />
     ))
   })
+  // Only in the rooms still joined; a stale answer is not shown for new letters
+  const entryOf = new Map(entries.map(entry => [entry.room.id, entry]))
+  const messageRows = foundMessages.flatMap(message => {
+    const entry = entryOf.get(message.roomId)
+    if (!entry || messageTerm !== contactQuery) return []
+    return [
+      <RoomRow
+        key={message.messageId}
+        data-testid="message-row"
+        name={roomLabel(entry)}
+        time={new Date(message.sentAt).toLocaleDateString(lang)}
+        isDense={isDense}
+        previewQuery={messageTerm}
+        preview={`${message.senderName}: ${excerptAround(message.text, messageTerm)}`}
+        avatar={
+          entry.room.avatarUrl ? (
+            <PersonAvatar
+              name={roomLabel(entry)}
+              mxcUrl={entry.room.avatarUrl}
+              size={roomAvatarSize(0, isDense)}
+            />
+          ) : undefined
+        }
+        kind={roomBadgeKind(entry.room)}
+        unreadCount={0}
+        hasMention={false}
+        unreadLabel=""
+        isSelected={false}
+        onOpen={() => {
+          app.tracking.trackUiAction({
+            name: 'room_list_message_opened',
+            input: 'pointer'
+          })
+          const at = new URLSearchParams({
+            event: message.messageId,
+            q: messageTerm
+          })
+          void navigate(
+            `/rooms/${encodeURIComponent(message.roomId)}?${at.toString()}`
+          )
+        }}
+      />
+    ]
+  })
+  sections.push({ title: t('switcher.messages'), rows: messageRows })
   const directory =
     filter.trim() === ''
       ? []
@@ -698,6 +766,7 @@ export function RoomList(): ReactElement {
   const isEmpty =
     visible.length === 0 &&
     contacts.length === 0 &&
+    messageRows.length === 0 &&
     directory.length === 0 &&
     invites.length === 0
   // A search or a chip that finds nothing says so, never « No conversation yet »

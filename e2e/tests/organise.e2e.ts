@@ -180,6 +180,33 @@ test('Spotchat finds a message this device has read and opens it at its place', 
   await expect(browser).toHaveURL(/\?event=/)
 })
 
+test('the room list search finds a message and opens it with its words marked', async fixtures => {
+  const { browser, screen } = fixtures
+  const name = `List messages ${String(Date.now())}`
+  const word = `quokkacode${String(Date.now())}`
+  await createRoom(name, `the ${word} lives here`)
+  await signIn(fixtures)
+  // Read once, so that the local index holds it (D21)
+  await openRoom(fixtures, name)
+  await expect(screen.getByTestId('timeline')).toContainText(word, {
+    timeout: 30_000
+  })
+  await fixtures.app.open('/')
+
+  await screen.getByTestId('room-list-search').fill(word)
+  const row = screen.getByTestId('message-row')
+  await expect(row).toContainText(name, { timeout: 10_000 })
+  await expect(row.getByTestId('highlight').first()).toHaveText(word)
+  await row.click()
+
+  await expect(browser).toHaveURL(/\?event=.*&q=/)
+  const found = screen.getByTestId('message').filter({ hasText: word })
+  await expect(found).toHaveAttribute('data-highlighted', 'true', {
+    timeout: 30_000
+  })
+  await expect(found.getByTestId('highlight')).toHaveText(word)
+})
+
 test('Spotchat offers to create the channel nothing matched', async fixtures => {
   const { browser, screen } = fixtures
   const name = `Nowhere ${String(Date.now())}`
