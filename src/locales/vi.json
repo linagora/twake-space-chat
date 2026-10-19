@@ -1029,6 +1029,7 @@
     "copyId": "Sao chép Matrix ID",
     "edit": "Chỉnh sửa trong cài đặt Twake",
     "delete": "Xóa tài khoản",
+    "removePicture": "Gỡ ảnh",
     "readOnly": "Tên và ảnh của bạn lấy từ tài khoản Twake.",
     "copyRefused": "Trình duyệt đã từ chối sao chép: hãy chọn ID để sao chép."
   },
