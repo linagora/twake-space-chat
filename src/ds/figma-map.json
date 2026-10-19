@@ -1,5 +1,5 @@
 {
-  "ActionBanner": {
+  "Banner": {
     "status": "mapped",
     "figma": {
       "library": "Library Twake",
@@ -109,6 +109,10 @@
     },
     "note": "Pinned to the bottom of the screen"
   },
+  "CornerBadge": {
+    "status": "no-figma",
+    "note": "Layout helper: a control over the corner of a picture"
+  },
   "DetailPage": {
     "status": "no-figma",
     "note": "Layout of a page"
@@ -144,6 +148,10 @@
       "key": "634a4e2178f4cab520f687d21b646eb1d801b035",
       "name": "🔹 empty"
     }
+  },
+  "FabDock": {
+    "status": "no-figma",
+    "note": "Layout helper: holds the ExtendableFab of twake-mui in a scrolling panel"
   },
   "FilterChips": {
     "status": "mapped",
@@ -184,6 +192,10 @@
     "status": "no-figma",
     "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
   },
+  "GroupLabel": {
+    "status": "no-figma",
+    "note": "Small title of a group of rows (Edit view, Permissions)"
+  },
   "Highlight": {
     "status": "no-figma",
     "note": "Bold letters in a text"
@@ -196,6 +208,10 @@
       "name": "🔹 ListItem"
     },
     "note": "Its action shows on hover and focus only"
+  },
+  "HoverRow": {
+    "status": "no-figma",
+    "note": "Row that reveals its actions on hover and focus"
   },
   "IconAction": {
     "status": "mapped",
@@ -286,6 +302,10 @@
       "key": "a268772365c8458d5059030c9c5311f632942828",
       "name": "🔹 menuItem"
     }
+  },
+  "MenuButton": {
+    "status": "no-figma",
+    "note": "Text button with a chevron that opens a menu (role of a member)"
   },
   "MessageBubble": {
     "status": "no-figma",

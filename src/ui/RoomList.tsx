@@ -91,7 +91,7 @@ type RoomListView =
   | 'spaces'
   | 'directs'
   | 'broadcasts'
-  // A folder of the user: `folder:<name>` (D235)
+  // A folder of the user: `folder:<name>` (D237)
   | `folder:${string}`
 
 // The chips of the mockup first, then the filters the list had before (D187)
@@ -232,7 +232,7 @@ export function RoomList(): ReactElement {
     'twake-chat.folded-sections'
   )
   const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
-  // The folders of the user, one chip each (D235)
+  // The folders of the user, one chip each (D237)
   const folders = [
     ...new Set(entries.flatMap(entry => entry.folders ?? []))
   ].sort((a, b) => a.localeCompare(b))

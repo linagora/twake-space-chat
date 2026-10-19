@@ -200,6 +200,16 @@ export const permissionsQuery = (
     queryFn: () => app.rooms.fetchPermissions(roomId)
   })
 
+export const actionLevelsQuery = (
+  app: ChatApp,
+  accountKey: string,
+  roomId: string
+) =>
+  queryOptions({
+    queryKey: [...chatKeys.permissions(accountKey, roomId), 'actions'],
+    queryFn: () => app.rooms.fetchActionLevels(roomId)
+  })
+
 export const callQuery = (app: ChatApp, accountKey: string, roomId: string) =>
   queryOptions({
     queryKey: chatKeys.call(accountKey, roomId),

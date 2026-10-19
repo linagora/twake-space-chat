@@ -42,7 +42,7 @@ export interface RoomFlags {
   isMarkedUnread: boolean
   /** Where the user files the room in the list; null: by its kind. */
   tag: RoomTag | null
-  /** The folders the user put the room in (`u.<name>` tags, D235). */
+  /** The folders the user put the room in (`u.<name>` tags, D237). */
   folders?: readonly string[]
 }
 

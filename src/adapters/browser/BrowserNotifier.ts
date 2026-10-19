@@ -7,6 +7,8 @@ import {
 const PREFERENCES_KEY = 'twake-chat.notifications'
 /** What `public/push-sw.js` sends a tab on a click: open this room. */
 const OPEN_ROOM = 'twake-chat.open-room'
+const MESSAGE_SOUND = '/message.ogg'
+const SOUND_BURST_MS = 1500
 const RING_EVERY_MS = 2000
 /** The lock the tabs and frames of the app share: the one holding it rings. */
 const RING_LOCK = 'twake-chat.ring'
@@ -26,6 +28,8 @@ const DEFAULT_PREFERENCES: NotificationPreferences = {
 export class BrowserNotifier implements Notifier {
   readonly #storage: Storage
   #audio: AudioContext | null = null
+  #message: HTMLAudioElement | null = null
+  #lastSoundAt = 0
   readonly #openListeners = new Set<(roomId: string) => void>()
   /** Shown by `new Notification`, without the push worker: closed by tag. */
   readonly #shown = new Map<string, Notification>()
@@ -182,11 +186,19 @@ export class BrowserNotifier implements Notifier {
     })
   }
 
+  /**
+   * The sound of the Flutter client (`public/message.ogg`). Browsers ignore
+   * the `sound` of a notification: it plays only while a tab is alive. One
+   * sound for a burst of messages.
+   */
   playSound(): void {
-    this.#play([
-      { frequency: 660, at: 0, length: 0.1 },
-      { frequency: 880, at: 0.12, length: 0.1 }
-    ])
+    const now = Date.now()
+    if (now - this.#lastSoundAt < SOUND_BURST_MS) return
+    this.#lastSoundAt = now
+    this.#message ??= new Audio(MESSAGE_SOUND)
+    this.#message.currentTime = 0
+    // Refused without a gesture of the user on the page yet: no sound
+    void this.#message.play().catch(() => undefined)
   }
 
   startRing(): () => void {

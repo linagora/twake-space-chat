@@ -38,7 +38,7 @@ export function readRoomTag(content: unknown): RoomTag | null {
   return null
 }
 
-/** A folder of the user is a user tag of the spec: `u.<name>` (D235). */
+/** A folder of the user is a user tag of the spec: `u.<name>` (D237). */
 export const FOLDER_TAG_PREFIX = 'u.'
 
 export function readRoomFolders(content: unknown): string[] {

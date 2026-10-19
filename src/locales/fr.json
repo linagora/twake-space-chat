@@ -9,7 +9,8 @@
     "cancel": "Annuler",
     "close": "Fermer",
     "send": "Envoyer",
-    "you": "Vous"
+    "you": "Vous",
+    "back": "Retour"
   },
   "login": {
     "title": "Bienvenue sur Twake Chat",
@@ -359,7 +360,14 @@
     "moreTile": "Plus",
     "notifications": "Notifications",
     "readMore": "Lire la suite",
-    "encryptedHelp": "Seuls les membres peuvent lire les messages. Une fois activé, il ne peut plus être désactivé."
+    "encryptedHelp": "Seuls les membres peuvent lire les messages. Une fois activé, il ne peut plus être désactivé.",
+    "done": "Terminé",
+    "topicHelp": "Vous pouvez ajouter une description facultative à votre groupe.",
+    "administration": "Administration",
+    "dangerZone": "Zone de danger",
+    "leaveThisChat": "Quitter cette conversation",
+    "leaveHint": "Le groupe continuera d'exister après votre départ",
+    "roomSettings": "Réglages"
   },
   "security": {
     "banner": "Cet appareil n'est pas vérifié : certains messages sont illisibles.",
@@ -1103,6 +1111,36 @@
     "congratsHistory": "Historique conservé",
     "congratsEncrypted": "Messages chiffrés de bout en bout",
     "congratsAdmins": "Des admins aux droits différents"
+  },
+  "permissions": {
+    "title": "Autorisations",
+    "admins": "Admins du groupe (%{count})",
+    "owner": "Propriétaire",
+    "admin": "Admin",
+    "moderator": "Modérateur",
+    "member": "Membre",
+    "readOnly": "Lecture seule",
+    "add": "Ajouter des admins/modérateurs",
+    "assign": "Attribuer des rôles",
+    "membersOfGroup": "Membres du groupe (%{count})",
+    "searchMembers": "Rechercher un membre du groupe",
+    "next": "Suivant",
+    "done": "Terminé",
+    "selectRole": "Choisir un rôle",
+    "moderatorHelp": "Peut retirer des membres, supprimer des messages…",
+    "adminHelp": "Accède à toutes les fonctions et réglages",
+    "details": "Ce que peut faire le rôle %{role}",
+    "action": {
+      "removeMember": "Retirer un membre",
+      "deleteMessages": "Supprimer les messages des autres",
+      "pinMessage": "Épingler un message (pour tous)",
+      "startCall": "Lancer un appel",
+      "changeName": "Changer le nom du groupe",
+      "changeDescription": "Changer la description du groupe",
+      "changeAvatar": "Changer l'image du groupe",
+      "changeHistory": "Changer la visibilité de l'historique",
+      "assignRoles": "Attribuer des rôles"
+    }
   },
   "folders": {
     "new": "Nouveau dossier",

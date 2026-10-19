@@ -230,7 +230,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_marked_unread_failed` | | `roomId`, `errorCode` |
 | `room_tag_changed` | A room filed among the favourites, at the bottom (low priority), or back by its kind | `roomId`, `tag`: `favourite`, `low_priority`, `none`, `input` |
 | `room_tag_failed` | | `roomId`, `errorCode` |
-| `room_folder_changed` | A room put in a folder of the user, or taken out (create, rename and delete of a folder send one per room) (D235) | `roomId`, `isIn`: boolean, `input` |
+| `room_folder_changed` | A room put in a folder of the user, or taken out (create, rename and delete of a folder send one per room) (D237) | `roomId`, `isIn`: boolean, `input` |
 | `room_folder_failed` | | `roomId`, `errorCode` |
 | `space_marked_read` | A whole space is marked as read | `roomId` (the space), `roomCount`: number, `input` |
 | `room_notifications_changed` | The notification level of a room | `roomId`, `level`: `all`, `mentions`, `none`, `input` |

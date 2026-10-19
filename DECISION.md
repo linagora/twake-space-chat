@@ -4565,26 +4565,65 @@ tertiary ». The row keeps its layout and takes the colours of `NavItem`,
 - the chevron of a space in `text.primary`; « + » and « … » stay the
   `IconButton` of twake-mui.
 
-## D235. « New folder » in place of « New space » in the room list, one chip per folder (asked by Clément, 2026-10-19; updates D187)
+## D236. « Edit » is a view of the right panel, with the roles in « Permissions » (asked by Clément, 2026-10-19; updates D104, D109, D139, D146, D178, D192)
 
-Clément: « le bouton New space ne doit pas être New space mais NEW FOLDER avec
-nom du folder et ensuite sélection de chats ou groupes etc pour les regrouper,
-et avoir un chip en plus dans ces filtres ».
+Clément: « Le clic du edit ne doit pas afficher une dialog mais changer le right
+panel », « avec bouton Done »; « Assistants suggestion et gifs doit être dans
+le EDIT mode »; « pas de assign role depuis la liste des membres »; « un delete
+btn qui s'affiche » on hover.
 
-- The folder icon at the top of the room list opens a dialog: the name, then
-  the chats, groups and direct messages to put in it (a tick each), « Create ».
-  A Space is still made from the Create page (`/new`, « New Space »): only
-  the shortcut went.
-- Each folder is an extra chip after the filters; it shows only its rooms. A
-  right-click (or the menu key) on the chip opens « Rename folder » and
-  « Delete folder ».
-- Storage: Matrix user tags `u.<name>` of `m.tag` on each room. The app
-  already reads `m.tag` per room (favourites), so sliding sync brings them,
-  and other Matrix clients understand them. No account data needed.
-  A folder exists as long as one room holds its tag: a folder needs one room
-  at creation, and deleting one removes the tag from its rooms (the rooms
-  stay). Rename adds the new tag and removes the old one on each room.
-- Spaces are not put in a folder (a space is a card, D170).
+- « Edit » replaces the info in the panel (`RoomEditPanel`): back arrow, title,
+  « Done », the avatar with a pen, Group name, Description, Encryption (turned
+  on for good, never off, never with a public room, D187, D203). A direct chat
+  shows the Encryption switch only. « Done » saves, the back arrow drops the
+  changes.
+- Under them, the per-room switches of the owner: assistant suggestions
+  (D139), GIFs (D146), public page (D178), Scribe (D215). The info keeps the
+  description and the share link.
+- « Administration » › « Assign roles » opens « Permissions »: every member
+  with a role on the right. The creator is « Owner », fixed; the others have a
+  menu Admin / Moderator / Member / Read only (levels 100, 50, 0, and the one
+  below `events_default`, as D109; no « Read only » in a broadcast channel,
+  where nobody posts). Admin asks first, as « Make owner » did.
+- The button « Add Admins/moderators » opens « Assign roles »: pick members,
+  then Moderator or Admin; each lists, read only, what it can do, taken from
+  the power levels of the room (`fetchActionLevels`), not from a fixed table.
+- « Danger zone » › « Leave this chat » ends the Edit view.
+- The members list holds no more action on roles (Make owner / moderator /
+  member, Make read-only): roles change only here. « Ban » and « Transfer
+  ownership » stay in its « … » menu. Removing a member is a delete button on
+  the right of its row, shown on hover and on focus, always without a pointer.
+## D235. Direct invitations are accepted, rooms are centred, the banner, the sound (asked by Clément, 2026-10-19; updates D186, D153)
+
+Clément: « On doit avoir l'auto-acceptation des DMs, donc quand on nous envoie
+un DM ça doit s'afficher comme un nouveau message »; empty states centred both
+ways; « Utilise la banner de la library twake mui »; push notifications play
+« le même son que sur le Twake Chat Flutter actuel ».
+
+- An invitation to a direct room (`is_direct` in the invite) is joined at once
+  by `acceptDirectInvites`, run by `LiveUpdates` at start and on each update.
+  Never from a person the user ignores or blocked (D186), never a space. The
+  Flutter client has no such rule: it lists the invitation. A new direct room
+  reads as unread: the receipt the SDK invents at the join of the user
+  (their last own event) is ignored (`ownReadEventId`), so the messages
+  before the join count.
+- `EmptyConversation` (empty room, empty broadcast, assistant onboarding, D153)
+  is centred horizontally and vertically over the conversation area, as
+  `EmptyState` is.
+- `ds/Banner` (Library Twake « banner », which twake-mui 12 lacks) replaces
+  `ActionBanner`: the action (icon and text button) centred, a close button at
+  the right. « Add to contacts » uses it; closing it hides it until the room
+  is opened again. Drawn from the screenshot of Clément: the Figma component
+  node was not read.
+- The sound of a new message is the one of the Flutter client
+  (`public/message.ogg`, `WoodenBeaver_stereo_message-new-instant.ogg`),
+  played by `BrowserNotifier.playSound`, once for a burst (1.5 s). Browsers
+  ignore the `sound` of the Notification API: it plays only while a tab of the
+  app is alive, never for a push shown by the worker with the tabs closed.
+  It follows the existing rules: the sound setting of the device, the
+  notification level of the room, and no sound for the room on screen. The
+  sound setting stays off by default.
+
 
 
 ## D234. The hover of a message: reply and « … »; fixed reactions; right click under the pointer; forward to several (asked by Clément, 2026-10-19; updates D171, D183, D201, D74, D164)
@@ -4616,7 +4655,6 @@ Clément on the dev build:
   not the current room, no GIF to a room with GIFs off). The notice names
   every target.
 
-
 ## D233. The right panel: generic Message icon, e-mail under More, in-panel search, file download, Edit on a person (asked by Clément, 2026-10-19; updates D188, D162)
 
 - The Message tile (info and profile) draws a generic speech bubble
@@ -4634,7 +4672,6 @@ Clément on the dev build:
   profile has no write path in Chat (D18, no Matrix profile edit): « Edit » opens the
   common settings of Twake, when the well-known names them. A person outside the
   address book has no « Edit ».
-
 ## D231. The menus of a room hold less, and open on a right click (asked by Clément, 2026-10-19; updates D186, D188)
 
 - Clément: « afficher que report, room info, leave room ; no media, no go to
@@ -4673,3 +4710,26 @@ space » header), no constant scroll bar on the filter chips or the messages.
   card of the space (D170).
 - The filter chips are one line scrolled by dragging (no scroll bar); the
   message list shows its scroll bar under the pointer only.
+
+## D237. « New folder » in place of « New space » in the room list, one chip per folder (asked by Clément, 2026-10-19; updates D187)
+
+Clément: « le bouton New space ne doit pas être New space mais NEW FOLDER avec
+nom du folder et ensuite sélection de chats ou groupes etc pour les regrouper,
+et avoir un chip en plus dans ces filtres ».
+
+- The folder icon at the top of the room list opens a dialog: the name, then
+  the chats, groups and direct messages to put in it (a tick each), « Create ».
+  A Space is still made from the Create page (`/new`, « New Space »): only
+  the shortcut went.
+- Each folder is an extra chip after the filters; it shows only its rooms. A
+  right-click (or the menu key) on the chip opens « Rename folder » and
+  « Delete folder ».
+- Storage: Matrix user tags `u.<name>` of `m.tag` on each room. The app
+  already reads `m.tag` per room (favourites), so sliding sync brings them,
+  and other Matrix clients understand them. No account data needed.
+  A folder exists as long as one room holds its tag: a folder needs one room
+  at creation, and deleting one removes the tag from its rooms (the rooms
+  stay). Rename adds the new tag and removes the old one on each room.
+- Spaces are not put in a folder (a space is a card, D170).
+
+

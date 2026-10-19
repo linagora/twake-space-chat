@@ -10,6 +10,7 @@ import { type ArchivedRoom } from '@/domain/roomArchive'
 import {
   isValidSlug,
   levelOfRole,
+  type ActionLevels,
   parseMatrixUserId,
   type MemberRole,
   type CreateRoomResult,
@@ -120,6 +121,29 @@ export function makeFetchInvites({
   roomManagement
 }: Pick<Deps, 'roomManagement'>): FetchInvites {
   return () => roomManagement.fetchInvites()
+}
+
+/**
+ * An invitation to a direct room is accepted at once, so that the message
+ * shows as news and not as an invitation. Never from someone the user
+ * ignores or blocked (D186). Returns how many were joined.
+ */
+export type AcceptDirectInvites = () => Promise<number>
+
+export function makeAcceptDirectInvites({
+  roomManagement
+}: Pick<Deps, 'roomManagement'>): AcceptDirectInvites {
+  return async () => {
+    const invites = (await roomManagement.fetchInvites()).filter(
+      invite => invite.isDirect && !invite.isSpace && !invite.isIgnored
+    )
+    const results = await Promise.all(
+      invites.map(invite =>
+        roomManagement.saveInviteAnswer(invite.roomId, true)
+      )
+    )
+    return results.filter(result => result.ok).length
+  }
 }
 
 export type AnswerInvite = (
@@ -526,6 +550,14 @@ export function makeFetchMembers({
   roomManagement
 }: Pick<Deps, 'roomManagement'>): FetchMembers {
   return roomId => roomManagement.fetchMembers(roomId)
+}
+
+export type FetchActionLevels = (roomId: string) => Promise<ActionLevels>
+
+export function makeFetchActionLevels({
+  roomManagement
+}: Pick<Deps, 'roomManagement'>): FetchActionLevels {
+  return roomId => roomManagement.fetchActionLevels(roomId)
 }
 
 export type FetchPermissions = (roomId: string) => Promise<RoomPermissions>

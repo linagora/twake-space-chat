@@ -174,6 +174,7 @@ import {
   makeSetRoomFolder
 } from '@/application/useCases/roomActions'
 import {
+  makeAcceptDirectInvites,
   makeAnswerInvite,
   makeCreateRoom,
   makeSetChannelGifs,
@@ -186,6 +187,7 @@ import {
   makeForgetRoom,
   makeFetchMembers,
   makeFetchPermissions,
+  makeFetchActionLevels,
   makeFetchAllPublicRooms,
   makeFetchPublicRooms,
   makeFetchSpaceChildren,
@@ -395,6 +397,7 @@ export function createChatApp(deps: {
       setChannelPublicPage: makeSetChannelPublicPage(manage),
       startDirectChat: makeStartDirectChat(manage),
       fetchInvites: makeFetchInvites(manage),
+      acceptDirectInvites: makeAcceptDirectInvites(manage),
       answerInvite: makeAnswerInvite(manage),
       joinRoom: makeJoinRoom(manage),
       leaveRoom: makeLeaveRoom(manage),
@@ -402,6 +405,7 @@ export function createChatApp(deps: {
       forgetRoom: makeForgetRoom(manage),
       reportRoom: makeReportRoom(manage),
       fetchPermissions: makeFetchPermissions(manage),
+      fetchActionLevels: makeFetchActionLevels(manage),
       saveRoomSettings: makeSaveRoomSettings(manage),
       saveRoomAvatar: makeSaveRoomAvatar(manage),
       fetchSpaceChildren: makeFetchSpaceChildren(manage),

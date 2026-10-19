@@ -18,7 +18,7 @@ hides the history for the user alone in the account data
 `app.twake.chat.deleted_chats`, and Block user, D186; DECISION.md D75, on the « Contact info » template, D188: header with back arrow, title and
 « Edit »; avatar, name, member count or last activity, tiles Message (a generic bubble) / Video / Search (turns the panel into the search, advanced search hidden) /
 More (notification levels, date, links, e-mail, report; reverses D121; D162),
-description, « Edit » to change picture, name and description and to turn encryption on for good (D104, D203; a direct message, in the clear by default, gets the encryption switch alone), share link with copy (never the alias of the bridge of Space, D162), Members / Media / Links / Files tabs, no Members in a direct message, D161; its card has the Matrix id, phone and e-mail with copy, « Leave chat » and « Block user », which reverses D109 on leaving). Light and dark
+description, « Edit », a view of the panel closed by « Done » (D236), to change picture, name and description, to turn encryption on for good, the per-room switches of the owner and the roles (« Assign roles » › « Permissions »: roles change nowhere else) (D104, D203; a direct message, in the clear by default, gets the encryption switch alone), share link with copy (never the alias of the bridge of Space, D162), Members / Media / Links / Files tabs, no Members in a direct message, D161; its card has the Matrix id, phone and e-mail with copy, « Leave chat » and « Block user », which reverses D109 on leaving). Light and dark
 themes. The info pane is a 360 px column beside the
 conversation from 769 px up, as wide as the list (`ds/ChatShell/layout.ts`); where
 the conversation would keep less than 360 px it floats over it (D220). Around them, Chat always draws its own frame, whatever
@@ -95,6 +95,7 @@ point) are in `DECISION.md`: read it first.
   what it offers ticked, encryption only where the room has it. « Browse
   public groups », under the search of the room list, lists the public
   directory not joined yet (`PublicRoomsDialog`, D202).
+- **Direct invitations**: an invitation to a direct room is joined at once (`acceptDirectInvites`, run by `LiveUpdates`), never from an ignored person.
 - **Sign-in**: the Matrix session comes from the SSO of Synapse (Synapse
   delegates to the Twake identity provider): `buildSsoLoginUrl`, then
   `loginWithToken` on the `loginToken` of the callback. The session is

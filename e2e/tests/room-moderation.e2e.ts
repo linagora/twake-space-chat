@@ -4,7 +4,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, showRoomInfo, signIn } from './flows'
+import { openRoom, openRoomEdit, showRoomInfo, signIn } from './flows'
 import {
   bobBansAlice,
   bobKicksAlice,
@@ -42,26 +42,25 @@ test('an owner bans a member with a reason, then lifts the ban', async fixtures 
   await expect(banned).toHaveCount(0, { timeout: 30_000 })
 })
 
-test('an owner makes a member read-only, then lets them post again', async fixtures => {
+test('an owner makes a member read-only from the permissions, then lets them post again', async fixtures => {
   const { screen } = fixtures
   const name = `Read only ${String(Date.now())}`
   await createRoom(name, 'Hello')
   await signIn(fixtures)
   await openRoom(fixtures, name)
   await showRoomInfo(fixtures)
+  await openRoomEdit(fixtures, { toPermissions: true })
 
-  const panel = screen.getByTestId('info-panel')
-  const bob = panel.getByTestId('member').filter({ hasText: '@bob:localhost' })
-  await bob.getByTestId('member-menu').click()
-  await screen.getByTestId('member-read-only').click()
-  await expect(bob).toContainText('Read-only', { timeout: 30_000 })
+  const bob = screen
+    .getByTestId('permission-row')
+    .filter({ hasText: '@bob:localhost' })
+  await bob.getByTestId('role-select').click()
+  await screen.getByTestId('role-readOnly').click()
+  await expect(bob).toContainText('Read only', { timeout: 30_000 })
 
-  await bob.getByTestId('member-menu').click()
-  await expect(screen.getByTestId('member-read-only')).toHaveText(
-    'Allow to post'
-  )
-  await screen.getByTestId('member-read-only').click()
-  await expect(bob).not.toContainText('Read-only', { timeout: 30_000 })
+  await bob.getByTestId('role-select').click()
+  await screen.getByTestId('role-member').click()
+  await expect(bob).not.toContainText('Read only', { timeout: 30_000 })
 })
 
 test('the owner of a room below v12 hands it over to a member', async fixtures => {
@@ -102,27 +101,89 @@ test('a room v12 has no transfer of ownership: its creators cannot be demoted', 
   await expect(screen.getByTestId('member-transfer')).toHaveCount(0)
 })
 
-test('the creator of a room v12 makes a member moderator from the members list, then a member again', async fixtures => {
-  const { screen } = fixtures
+test('the creator of a room v12 makes a member moderator from the permissions, never from the members list', async fixtures => {
+  const { screen, browser } = fixtures
   const name = `Role ${String(Date.now())}`
   await createRoom(name, 'Hello', [], { roomVersion: '12' })
   await signIn(fixtures)
   await openRoom(fixtures, name)
   await showRoomInfo(fixtures)
 
+  // The members list holds no action on roles
+  const panel = screen.getByTestId('info-panel')
+  const listed = panel
+    .getByTestId('member')
+    .filter({ hasText: '@bob:localhost' })
+  await listed.getByTestId('member-menu').click()
+  await expect(screen.getByTestId('member-ban')).toBeVisible()
+  await expect(screen.getByTestId('member-make-moderator')).toHaveCount(0)
+  await expect(screen.getByTestId('member-read-only')).toHaveCount(0)
+  await browser.keyboard.press('Escape')
+
+  await openRoomEdit(fixtures, { toPermissions: true })
+  const bob = screen
+    .getByTestId('permission-row')
+    .filter({ hasText: '@bob:localhost' })
+  await bob.getByTestId('role-select').click()
+  await screen.getByTestId('role-moderator').click()
+  await expect(bob).toContainText('Moderator', { timeout: 30_000 })
+  await bob.getByTestId('role-select').click()
+  await screen.getByTestId('role-member').click()
+  await expect(bob).not.toContainText('Moderator', { timeout: 30_000 })
+})
+
+test('« Assign roles » picks members, then a role whose rights are the room thresholds', async fixtures => {
+  const { screen } = fixtures
+  const name = `Assign ${String(Date.now())}`
+  await createRoom(name, 'Hello', [], { roomVersion: '12' })
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await showRoomInfo(fixtures)
+  await openRoomEdit(fixtures, { toPermissions: true })
+
+  await screen.getByTestId('permissions-add').click()
+  const dialog = screen.getByTestId('assign-roles')
+  await dialog.getByRole('checkbox').first().check()
+  await dialog.getByTestId('assign-next').click()
+  await screen.getByTestId('assign-moderator').check()
+  await dialog
+    .getByRole('button', { name: 'What the role Moderator can do' })
+    .click()
+  await expect(
+    dialog.getByRole('switch', { name: 'Remove a member' })
+  ).toBeChecked()
+  await dialog.getByTestId('assign-done').click()
+  await expect(dialog).toHaveCount(0, { timeout: 30_000 })
+  await expect(
+    screen.getByTestId('permission-row').filter({ hasText: '@bob:localhost' })
+  ).toContainText('Moderator', { timeout: 30_000 })
+})
+
+test('a delete button shows on a member row on hover and removes them after a confirmation', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Hover remove ${String(Date.now())}`
+  await createRoom(name, 'Hello')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await showRoomInfo(fixtures)
+
   const panel = screen.getByTestId('info-panel')
   const bob = panel.getByTestId('member').filter({ hasText: '@bob:localhost' })
-  await bob.getByTestId('member-menu').click()
-  await screen.getByTestId('member-make-moderator').click()
-  await expect(bob).toContainText('Moderator', { timeout: 30_000 })
-
-  await bob.getByTestId('member-menu').click()
-  await expect(screen.getByTestId('member-make-moderator')).toHaveCount(0)
-  await screen.getByTestId('member-make-member').click()
-  await expect(bob).not.toContainText('Moderator', { timeout: 30_000 })
-  // A member again: the menu offers moderator back
-  await bob.getByTestId('member-menu').click()
-  await expect(screen.getByTestId('member-make-moderator')).toBeVisible()
+  const opacity = (): Promise<string> =>
+    browser.evaluate(() => {
+      const row = [...document.querySelectorAll('[data-testid="member"]')].find(
+        each => each.textContent.includes('@bob:localhost')
+      )
+      const remove = row?.querySelector('[data-testid="member-remove"]')
+      return remove?.parentElement
+        ? getComputedStyle(remove.parentElement).opacity
+        : 'missing'
+    })
+  await bob.hover()
+  await expect.poll(opacity).toBe('1')
+  await bob.getByTestId('member-remove').click()
+  await screen.getByTestId('confirm').click()
+  await expect(bob).toHaveCount(0, { timeout: 30_000 })
 })
 
 test('a member removed from the room they read no longer sees it', async fixtures => {
@@ -216,26 +277,28 @@ test('an empty room does not invite a read-only member to write', async fixtures
   await expect(screen.getByTestId('composer-input')).toBeDisabled()
 })
 
-test('« Make owner » asks first, and says what it does in the room', async fixtures => {
+test('« Admin » asks first, and says what it does in the room', async fixtures => {
   const { screen } = fixtures
-  const name = `Make owner ${String(Date.now())}`
+  const name = `Make admin ${String(Date.now())}`
   await createRoom(name, 'Hello', [], { roomVersion: '12' })
   await signIn(fixtures)
   await openRoom(fixtures, name)
   await showRoomInfo(fixtures)
+  await openRoomEdit(fixtures, { toPermissions: true })
 
-  const panel = screen.getByTestId('info-panel')
-  const bob = panel.getByTestId('member').filter({ hasText: '@bob:localhost' })
-  await bob.getByTestId('member-menu').click()
-  await screen.getByTestId('member-make-admin').click()
+  const bob = screen
+    .getByTestId('permission-row')
+    .filter({ hasText: '@bob:localhost' })
+  await bob.getByTestId('role-select').click()
+  await screen.getByTestId('role-admin').click()
   // Alice created the room (v12): she keeps the upper hand
   const dialog = screen.getByRole('dialog')
   await expect(dialog).toContainText('you keep the upper hand')
   await dialog.getByRole('button', { name: 'Cancel' }).click()
-  await expect(bob).not.toContainText('Owner')
+  await expect(bob).not.toContainText('Admin')
 
-  await bob.getByTestId('member-menu').click()
-  await screen.getByTestId('member-make-admin').click()
+  await bob.getByTestId('role-select').click()
+  await screen.getByTestId('role-admin').click()
   await screen.getByTestId('confirm').click()
-  await expect(bob).toContainText('Owner', { timeout: 30_000 })
+  await expect(bob).toContainText('Admin', { timeout: 30_000 })
 })

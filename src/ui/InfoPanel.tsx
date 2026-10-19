@@ -51,20 +51,16 @@ import { ChatBubble, MoreVert, NotificationsOff, Videocam } from '@/ds/icons'
 import { BlockAction } from './BlockAction'
 import { ContactCard } from './ContactCard'
 import { EditContactDialog } from './EditContactDialog'
-import { EditRoomDialog } from './EditRoomDialog'
 import { JumpToDate } from './JumpToDate'
 import { useComposeMail } from './MailCompose'
 import { PageSettings } from './PageSettings'
 import { PersonAvatar } from './PersonAvatar'
 import { PinnedMessages } from './PinnedMessages'
 import { ReasonDialog } from './ReasonDialog'
-import { useGifsSection } from './RoomGifsSection'
+import { RoomEditPanel } from './RoomEditPanel'
 import { RoomMembers } from './RoomMembers'
-import { usePublicPageSection } from './RoomPublicPageSection'
-import { useScribeSection } from './RoomScribeSection'
 import { RoomSearch } from './RoomSearch'
 import { RoomSettings } from './RoomSettings'
-import { useSuggestionsSection } from './RoomSuggestionsSection'
 import { SharedContent } from './SharedContent'
 import { SpaceChannels } from './SpaceChannels'
 import { useChatApp } from './chatAppContext'
@@ -149,10 +145,6 @@ export function InfoPanel({
   const [notice, setNotice] = useState<string | null>(null)
   const [dateAnchor, setDateAnchor] = useState<HTMLElement | null>(null)
   const myBot = useMyBot()
-  const suggestionsSection = useSuggestionsSection(roomId)
-  const gifsSection = useGifsSection(roomId)
-  const scribeSection = useScribeSection(roomId)
-  const publicPageSection = usePublicPageSection(roomId)
   const { data: permissions } = useQuery(
     permissionsQuery(app, accountKey, roomId)
   )
@@ -305,6 +297,22 @@ export function InfoPanel({
           <Loading label={t('common.loading')} />
         )}
       </DetailPage>
+    )
+  }
+  // « Edit » takes the place of the info in the panel (D236)
+  if (isEditing) {
+    return (
+      <RoomEditPanel
+        info={info}
+        isDirect={isDirect}
+        isSpace={isSpace}
+        isEncrypted={listedRoom?.isEncrypted === true}
+        titleKind={titleKind}
+        isOpenToAll={listedRoom?.isOpenToAll === true}
+        onClose={() => {
+          setIsEditing(false)
+        }}
+      />
     )
   }
   // The Search tile turns the panel into the search of the room (D-search):
@@ -480,12 +488,7 @@ export function InfoPanel({
                       )
                     }
                   ]
-                : []),
-              ...(suggestionsSection ? [suggestionsSection] : []),
-              // A space has no composer: its GIFs mean nothing
-              ...(gifsSection && !isSpace ? [gifsSection] : []),
-              ...(scribeSection ? [scribeSection] : []),
-              ...(publicPageSection ? [publicPageSection] : [])
+                : [])
             ]}
           >
             {leaveRow}
@@ -542,17 +545,6 @@ export function InfoPanel({
           name={info.name}
           onClose={() => {
             setIsEditingContact(false)
-          }}
-        />
-      ) : null}
-      {isEditing ? (
-        <EditRoomDialog
-          info={info}
-          isDirect={isDirect}
-          isEncrypted={listedRoom?.isEncrypted === true}
-          canEncrypt={permissions?.canEncrypt === true}
-          onClose={() => {
-            setIsEditing(false)
           }}
         />
       ) : null}
