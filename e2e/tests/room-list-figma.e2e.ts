@@ -251,3 +251,47 @@ test('a room named in lower case starts with a capital in the list (D209)', asyn
     { timeout: 30_000 }
   )
 })
+
+test('a row follows the colours of NavItem of twake-mui: grey selection, name in blue', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const space = `Navspace ${stamp}`
+  const channel = `Navchannel ${stamp}`
+  await createSpaceWithChannel(space, channel)
+  await signIn(fixtures)
+  const row = screen.getByTestId('room-row').filter({ hasText: channel })
+  await expect(row).toBeVisible({ timeout: 30_000 })
+  await row.click()
+  await expect(row).toHaveAttribute('aria-current', 'page')
+
+  const colours = await fixtures.browser.evaluate((name: string) => {
+    const rows = [...document.querySelectorAll('[data-testid="room-row"]')]
+    const selected = rows.find(r => r.textContent?.includes(name))!
+    const rgb = (value: string) => value.match(/[\d.]+/g)!.map(Number)
+    const probe = document.createElement('span')
+    probe.className = 'MuiTypography-root'
+    probe.style.color = 'var(--twake-palette-primary-main)'
+    document.body.append(probe)
+    const primary = getComputedStyle(probe).color
+    probe.style.color = 'var(--twake-palette-text-primary)'
+    const text = getComputedStyle(probe).color
+    probe.remove()
+    return {
+      background: rgb(getComputedStyle(selected).backgroundColor),
+      name: getComputedStyle(
+        selected.querySelector('[data-testid="room-name"]')!
+      ).color,
+      chevron: getComputedStyle(
+        document.querySelector('[data-testid="room-row-expander"]')!
+      ).color,
+      primary,
+      text
+    }
+  }, channel)
+  // action.selected: a grey, no tint of blue
+  const [r, g, b] = colours.background
+  expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeLessThan(6)
+  expect(colours.name).toBe(colours.primary)
+  // The chevron of NavDropdown: the colour of the text
+  expect(colours.chevron).toBe(colours.text)
+})

@@ -4561,3 +4561,16 @@ After D221 (search, outlined chips, Mark all read), the rest of the
   first.
 - `MatrixPins.savePinned` now runs the changes one after the other, each
   from the list the previous one wrote. Unpinning one keeps the others.
+
+## D230. A row of the room list takes the colours of NavItem of twake-mui (asked by Clément, 2026-10-19)
+
+Clément: « Suis les couleurs de la library twake mui », « primary, secondary,
+tertiary ». The row keeps its layout and takes the colours of `NavItem`,
+`NavLink`, `NavText` and `NavDropdown` of twake-mui:
+
+- the name in `text.primary`, the lines under it in `text.secondary`;
+- the selected row: the grey `action.selected` (in place of the light blue of
+  the mockup), `action.focus` on hover, its name in `primary.main`, in the
+  full and the reduced view;
+- the chevron of a space in `text.primary`; « + » and « … » stay the
+  `IconButton` of twake-mui.

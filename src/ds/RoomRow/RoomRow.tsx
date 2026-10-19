@@ -307,13 +307,10 @@ export function RoomRow({
         py: isDense ? 0.25 : 0.5,
         minHeight: isDense ? 36 : depth > 0 ? 36 : 48,
         alignItems: 'center',
-        // Light blue, as the Twake Chat mockup selects a conversation; in
-        // the reduced view a grey pill, the name in blue
-        '&.Mui-selected, &.Mui-selected:hover': {
-          backgroundColor: isDense
-            ? palette.action.selected
-            : theme.alpha(palette.primary.main, 0.12)
-        },
+        // The colours of NavItem of twake-mui: a grey pill, the name in
+        // blue (D230)
+        '&.Mui-selected': { backgroundColor: palette.action.selected },
+        '&.Mui-selected:hover': { backgroundColor: palette.action.focus },
         // A light 2 px border with a white glint passing along it, on its own
         // layer: the fill and the selection of the row stay as they are
         ...(isShimmering && {
@@ -385,11 +382,9 @@ export function RoomRow({
               letterSpacing: '0.25px',
               // A capital first, whatever its owner typed (D209)
               '&::first-letter': { textTransform: 'uppercase' },
+              color: isSelected ? 'primary.main' : undefined,
               // Its marks right of it, the badge pushed right on its own
-              ...(isDense && {
-                alignSelf: 'center',
-                color: isSelected ? 'primary.dark' : undefined
-              })
+              ...(isDense && { alignSelf: 'center' })
             }}
           >
             <Highlight text={name} query={query} />
@@ -645,7 +640,8 @@ export function RoomRow({
             data-testid="room-row-expander"
             onClick={expander.onToggle}
             sx={{
-              color: 'text.secondary',
+              // The chevron of NavDropdown of twake-mui
+              color: 'text.primary',
               '& svg': { transition: 'transform 150ms' },
               '@media (prefers-reduced-motion: reduce)': {
                 '& svg': { transition: 'none' }
