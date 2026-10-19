@@ -1,6 +1,7 @@
 import {
   PushRuleKind,
   ConditionKind,
+  EventType,
   THREAD_RELATION_TYPE,
   type MatrixClient
 } from 'matrix-js-sdk'
@@ -39,6 +40,21 @@ const DELETED_CHATS_TYPE = 'app.twake.chat.deleted_chats'
 const THREAD_PREFS_TYPE = 'app.twake.chat.thread_prefs'
 
 /**
+ * The ignored users as the account data holds them. Another client may have
+ * written `ignored_users` as a string or an array: only the keys of a plain
+ * object that look like a Matrix id count.
+ */
+export function readIgnoredUsers(client: MatrixClient): readonly string[] {
+  const content = client.getAccountData(EventType.IgnoredUserList)?.getContent<{
+    ignored_users?: unknown
+  }>()
+  const list = content?.ignored_users
+  if (typeof list !== 'object' || list === null || Array.isArray(list))
+    return []
+  return Object.keys(list).filter(id => /^@[^:\s]+:\S+$/.test(id))
+}
+
+/**
  * What the user keeps in the account data: ignored users, saved messages,
  * thread choices, private receipts. Each is shown as chosen here until the
  * sync echoes it.
@@ -56,7 +72,7 @@ export class MatrixAccountPrefs implements AccountPrefs {
   #ignored: readonly string[] | undefined
 
   fetchIgnoredUsers(): Promise<readonly string[]> {
-    const synced = this.#client.getIgnoredUsers()
+    const synced = readIgnoredUsers(this.#client)
     // Compared without order
     const { value, isEchoed } = localEcho<readonly string[]>(
       this.#ignored,
@@ -68,7 +84,7 @@ export class MatrixAccountPrefs implements AccountPrefs {
   }
 
   isIgnored(userId: string): boolean {
-    return (this.#ignored ?? this.#client.getIgnoredUsers()).includes(userId)
+    return (this.#ignored ?? readIgnoredUsers(this.#client)).includes(userId)
   }
 
   async saveIgnoredUser(
