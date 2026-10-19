@@ -366,7 +366,10 @@ export function RichText({
               color: 'inherit',
               fontWeight: 700,
               borderRadius: 0.5,
-              backgroundColor: theme.alpha(theme.vars.palette.warning.main, 0.3)
+              backgroundColor: theme.alpha(
+                theme.vars.palette.warning.main,
+                0.15
+              )
             }
           }),
           // A spoiler is a block of the colour of the text until revealed

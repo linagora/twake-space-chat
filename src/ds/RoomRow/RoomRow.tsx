@@ -382,7 +382,7 @@ export function RoomRow({
               letterSpacing: '0.25px',
               // A capital first, whatever its owner typed (D209)
               '&::first-letter': { textTransform: 'uppercase' },
-              color: isSelected ? 'primary.main' : undefined,
+              color: isSelected ? 'text.primary' : undefined,
               // Its marks right of it, the badge pushed right on its own
               ...(isDense && { alignSelf: 'center' })
             }}
