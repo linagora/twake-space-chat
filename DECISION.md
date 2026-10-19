@@ -4684,7 +4684,7 @@ ways; « Utilise la banner de la library twake mui »; push notifications play
 
 
 
-## D239. « Edit » is a view of the right panel, with the roles in « Permissions » (asked by Clément, 2026-10-19; updates D104, D109, D139, D146, D178, D192)
+## D236. « Edit » is a view of the right panel, with the roles in « Permissions » (asked by Clément, 2026-10-19; updates D104, D109, D139, D146, D178, D192)
 
 Clément: « Le clic du edit ne doit pas afficher une dialog mais changer le right
 panel », « avec bouton Done »; « Assistants suggestion et gifs doit être dans
@@ -4745,6 +4745,27 @@ et avoir un chip en plus dans ces filtres ».
   apply to a search. Nothing found keeps the « No results » text.
 - « Global » is not filtered by the direct rooms already open: a person who
   has one is in the list twice, as in D147.
+
+## D239. « Edit » on one's own profile changes the name and the picture in Chat (asked by Clément, 2026-10-19; updates D233, D18)
+
+- As the Flutter client does (`settings_profile`, `UpdateProfileInteractor`):
+  « Edit » on one's own profile (the right panel and Settings › Profile)
+  opens a dialog with the picture (pick, or remove) and the display name,
+  saved through the Matrix profile API (`setDisplayName`, `uploadContent` +
+  `setAvatarUrl`; an empty `avatar_url` removes the picture).
+- Each field is offered only if `/capabilities` allows it (`m.set_displayname`,
+  `m.set_avatar_url`, allowed when the server says nothing). When both are
+  refused, « Edit » keeps going to the common settings of Twake, as D233 had it.
+- E-mail and phone stay read-only (not editable in Flutter either), and
+  nothing is editable on another person: the rename of a contact of the
+  address book (D233) stays.
+- The name and picture of the user are read from the Matrix profile
+  (`useOwnProfile`, then ToM, then the id): after a save the profile, the
+  account menu and the people queries are read again, and the sync brings the
+  new member events to the messages.
+- Port `OwnProfile` (`MatrixOwnProfile`, served by the shared worker), use case
+  `profile.saveOwnProfile`, events `own_profile_saved` and
+  `own_profile_save_failed` (never the name nor the picture).
 
 ## D240. The sound is on by default and plays in the background; only auto-accepted direct rooms start unread (asked by Clément, 2026-10-19; updates D235)
 
