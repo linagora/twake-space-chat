@@ -4603,3 +4603,42 @@ btn qui s'affiche » on hover.
   member, Make read-only): roles change only here. « Ban » and « Transfer
   ownership » stay in its « … » menu. Removing a member is a delete button on
   the right of its row, shown on hover and on focus, always without a pointer.
+
+## D231. The menus of a room hold less, and open on a right click (asked by Clément, 2026-10-19; updates D186, D188)
+
+- Clément: « afficher que report, room info, leave room ; no media, no go to
+  date, no share link, no notifications ». The « … » of the header of a
+  group holds Report, Room info, Delete chat and Leave room (what « More » held, now
+  the main menu), plus « Video call » for a
+  channel (its only way to start a call, D197). Media, Go to date, Share
+  link and Notifications are in the info panel (D188, D162); the assistant
+  invitation is there too (D27).
+- A direct message keeps the person's equivalents: Contact info, Report, Block
+  user, Delete chat (D186). « Add to contacts » stays the banner's.
+- « Retire l'option low priority » : the menu of a row of the list no longer
+  files a room in Low priority (the section stays for rooms filed so by
+  another client, and the bulk bar is unchanged).
+- « Le right clic doit trigger le context menu » : a right click on a row opens
+  its menu at the pointer; the « … » button stays the way in for the
+  keyboard.
+
+## D232. Create takes the place of the room list while the open room stays; one row for people; no « Browse public groups »; quiet scroll bars (asked by Clément, 2026-10-19; updates D187, D202)
+
+Clément: « Pas la même tile de contact entre la création de contacts et page
+contact », « je dois pouvoir créer un groupe tout en restant dans une room »,
+« Retire le bouton Browse public groups », « cache ça » (the « Channels of the
+space » header), no constant scroll bar on the filter chips or the messages.
+
+- Create from a room opens `/rooms/:roomId/new[/:kind]`: the room stays in the
+  centre, the Create page and the group steps replace the room list (back
+  arrow). Without a room, and inside Twake Space, `/new/...` is unchanged.
+  After creating, the new room opens.
+- The contacts of Create and of « Add people » are the `ContactRow` of the
+  Contacts tab; in the group step it carries the tick.
+- The button and dialog « Browse public groups » are removed (reverses the
+  button of D202; the public directory is still found by the room search).
+- The header « Channels of the space » with « Mark all as read » and « New
+  channel » is gone from the info of a space; « New channel » stays on the
+  card of the space (D170).
+- The filter chips are one line scrolled by dragging (no scroll bar); the
+  message list shows its scroll bar under the pointer only.

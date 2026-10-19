@@ -95,7 +95,7 @@ test('the assistant listens to a new space and a channel of it, and its switch r
   await expect(bob).toContainText('Invited', { timeout: 30_000 })
 
   // A channel of the space gets it too
-  await screen.getByTestId('space-new-channel').click()
+  await screen.getByTestId('space-create-channel').click()
   await screen.getByTestId('create-name').fill(`Chan ${stamp}`)
   await screen.getByTestId('create-submit').click()
   await expect(

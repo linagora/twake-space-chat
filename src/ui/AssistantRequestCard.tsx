@@ -1,10 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { type ReactElement } from 'react'
 
-import { Alert, Button } from '@linagora/twake-mui'
 import { Assistant, Icon } from '@linagora/twake-icons'
+import { Alert, Button } from '@linagora/twake-mui'
 
-import { RequestCard } from '@/ds/RequestCard/RequestCard'
 import {
   assistantConsentStatus,
   peopleOf,
@@ -12,6 +11,7 @@ import {
   type AssistantConsent
 } from '@/domain/assistantConsent'
 import { type RoomMemberDetail } from '@/domain/roomManagement'
+import { RequestCard } from '@/ds/RequestCard/RequestCard'
 
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'

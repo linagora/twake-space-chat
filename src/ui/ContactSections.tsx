@@ -1,36 +1,17 @@
 import { type ReactElement, type ReactNode } from 'react'
 
-import {
-  Box,
-  List,
-  ListItem,
-  ListItemAvatar,
-  type ListItemButtonProps,
-  ListItemText,
-  Typography
-} from '@linagora/twake-mui'
+import { Box, type ListItemButtonProps, Typography } from '@linagora/twake-mui'
 
 import { groupByInitial, type Contact } from '@/domain/contact'
-import { Highlight } from '@/ds/Highlight/Highlight'
-import { PickRowButton } from '@/ds/PickRowButton/PickRowButton'
+import { ListRows } from '@/ds/ListRow/ListRow'
 import { Stack } from '@/ds/Stack/Stack'
 
-import { PersonAvatar } from './PersonAvatar'
+import { ContactRow } from './ContactRow'
 import { useI18n } from './useI18n'
-import { usePresenceText } from './useStatus'
-
-function LastSeen({ userId }: { userId: string }): ReactElement | null {
-  const text = usePresenceText(userId)
-  return text ? (
-    <Typography variant="caption" color="text.secondary" noWrap>
-      {text}
-    </Typography>
-  ) : null
-}
 
 /**
  * The contacts of the Create flow A to Z (D187): a letter over each group,
- * each person a row with avatar, name and last activity. What a row does is
+ * each person the row of the Contacts tab. What a row does is
  * the caller's: open a direct room, or pick the person for a group.
  */
 export function ContactSections({
@@ -61,28 +42,17 @@ export function ContactSections({
               {letter}
             </Typography>
           </Stack>
-          <List dense>
+          <ListRows>
             {people.map(contact => (
-              <ListItem key={contact.userId} disablePadding>
-                <PickRowButton {...rowProps(contact)}>
-                  <ListItemAvatar>
-                    <PersonAvatar
-                      name={contact.displayName}
-                      mxcUrl={contact.avatarUrl}
-                      size={40}
-                    />
-                  </ListItemAvatar>
-                  <ListItemText
-                    primary={
-                      <Highlight text={contact.displayName} query={query} />
-                    }
-                    secondary={<LastSeen userId={contact.userId} />}
-                  />
-                  {end?.(contact)}
-                </PickRowButton>
-              </ListItem>
+              <ContactRow
+                key={contact.userId}
+                contact={contact}
+                query={query}
+                end={end?.(contact)}
+                {...rowProps(contact)}
+              />
             ))}
-          </List>
+          </ListRows>
         </Box>
       ))}
       {query.trim() !== '' && contacts.length === 0 ? (

@@ -1,15 +1,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { type ReactElement } from 'react'
-import { useLocation, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 
 import { Button, List, ListItem, ListItemText } from '@linagora/twake-mui'
 
-import { SectionTitle } from '@/ds/SectionTitle/SectionTitle'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { useChatApp } from './chatAppContext'
-import { createPath } from './createPath'
-import { permissionsQuery } from './queries'
 import { useI18n } from './useI18n'
 
 /** The channels of a space: open, join, create one, read them all. */
@@ -18,45 +15,16 @@ export function SpaceChannels({ spaceId }: { spaceId: string }): ReactElement {
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
-  const { pathname } = useLocation()
   const { data: children = [] } = useQuery({
     queryKey: ['spaceChildren', accountKey, spaceId],
     queryFn: () => app.rooms.fetchSpaceChildren(spaceId)
   })
-  const { data: permissions } = useQuery(
-    permissionsQuery(app, accountKey, spaceId)
-  )
   const open = (roomId: string): void => {
     void navigate(`/rooms/${encodeURIComponent(roomId)}`)
   }
 
   return (
     <Stack data-testid="space-channels">
-      <SectionTitle>{t('space.channels')}</SectionTitle>
-      <Stack direction="row" gap={1} paddingX={2}>
-        <Button
-          variant="text"
-          size="small"
-          data-testid="space-mark-read"
-          onClick={() => {
-            void app.rooms.markSpaceAsRead(spaceId, 'pointer')
-          }}
-        >
-          {t('space.markRead')}
-        </Button>
-        {permissions?.canAddChildren ? (
-          <Button
-            variant="text"
-            size="small"
-            data-testid="space-new-channel"
-            onClick={() => {
-              void navigate(createPath('group', pathname, { parent: spaceId }))
-            }}
-          >
-            {t('space.newChannel')}
-          </Button>
-        ) : null}
-      </Stack>
       <List dense>
         {children.map(child => (
           <ListItem

@@ -1,13 +1,52 @@
 // Local design system: a row of quick filters, one chosen at a time (All,
 // Unread, Favourites...), as WhatsApp shows them above the conversations.
 // Candidate for twake-ui.
-import { type ReactElement } from 'react'
+import { useRef, type PointerEvent, type ReactElement } from 'react'
 
 import { Box, Chip, useTheme } from '@linagora/twake-mui'
 
 export interface FilterChipOption<T extends string> {
   value: T
   label: string
+}
+
+/** Pixels the mouse moves before a press becomes a drag of the row. */
+const DRAG_PX = 4
+
+/** Scrolls a row by dragging it with the mouse; touch scrolls natively. */
+function useDragScroll(): {
+  onPointerDown: (event: PointerEvent<HTMLElement>) => void
+  onPointerMove: (event: PointerEvent<HTMLElement>) => void
+  onPointerUp: () => void
+  onClickCapture: (event: { stopPropagation: () => void }) => void
+} {
+  const start = useRef<{ x: number; left: number } | null>(null)
+  const isDragging = useRef(false)
+  return {
+    onPointerDown: event => {
+      if (event.pointerType !== 'mouse' || event.button !== 0) return
+      start.current = { x: event.clientX, left: event.currentTarget.scrollLeft }
+      isDragging.current = false
+    },
+    onPointerMove: event => {
+      if (!start.current) return
+      const moved = event.clientX - start.current.x
+      if (!isDragging.current && Math.abs(moved) < DRAG_PX) return
+      if (!isDragging.current) {
+        event.currentTarget.setPointerCapture(event.pointerId)
+      }
+      isDragging.current = true
+      event.currentTarget.scrollLeft = start.current.left - moved
+    },
+    onPointerUp: () => {
+      start.current = null
+    },
+    // A drag ending on a chip is no click on it
+    onClickCapture: event => {
+      if (isDragging.current) event.stopPropagation()
+      isDragging.current = false
+    }
+  }
 }
 
 export function FilterChips<T extends string>({
@@ -25,16 +64,19 @@ export function FilterChips<T extends string>({
   'data-testid'?: string
 }): ReactElement {
   const palette = useTheme().vars.palette
+  const drag = useDragScroll()
   return (
     <Box
       role="group"
       aria-label={label}
       data-testid={testId}
-      // On a second line when they do not fit, as the « List table » of
-      // Library Twake: no scroll bar under the chips
+      {...drag}
+      // One line, scrolled by dragging it: never a scroll bar under the chips
       sx={{
         display: 'flex',
-        flexWrap: 'wrap',
+        overflowX: 'auto',
+        scrollbarWidth: 'none',
+        '&::-webkit-scrollbar': { display: 'none' },
         gap: '6px',
         px: 2,
         py: 1,
@@ -53,6 +95,7 @@ export function FilterChips<T extends string>({
           // text the blue for text of the theme (AA)
           sx={{
             height: 32,
+            flexShrink: 0,
             // The theme rounds every chip by 12 px with two classes
             '&&': { borderRadius: '100px' },
             fontSize: 12,
