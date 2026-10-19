@@ -63,7 +63,8 @@ export function ImageViewer({
       open
       ref={setRoot}
       onClose={onClose}
-      size="large"
+      size="full"
+      fullScreen
       aria-labelledby={titleId}
       data-testid="image-viewer"
     >
@@ -87,7 +88,9 @@ export function ImageViewer({
           <Icon icon={Cross} />
         </IconAction>
       </Box>
-      <Box sx={{ display: 'flex', alignItems: 'center', minHeight: 0 }}>
+      <Box
+        sx={{ display: 'flex', alignItems: 'center', minHeight: 0, flex: 1 }}
+      >
         {/* Disabled at an end with aria-disabled, not `disabled`: a button
             that loses the focus drops it on the body, out of the dialog,
             whose Escape then no longer closes it */}
@@ -114,7 +117,7 @@ export function ImageViewer({
               minWidth: 0,
               flex: 1,
               maxWidth: '100%',
-              maxHeight: '80vh',
+              maxHeight: '100%',
               objectFit: 'contain',
               mx: 'auto'
             }}

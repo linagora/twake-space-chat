@@ -45,6 +45,7 @@ export function RoomSearch({
   const show = (messageId: string): void => {
     setSearchParams(params => {
       params.set('event', messageId)
+      params.set('q', query)
       return params
     })
   }
@@ -52,6 +53,7 @@ export function RoomSearch({
   const hideFound = (): void => {
     setSearchParams(params => {
       params.delete('event')
+      params.delete('q')
       return params
     })
   }

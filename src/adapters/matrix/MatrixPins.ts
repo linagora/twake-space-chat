@@ -92,7 +92,22 @@ export class MatrixPins {
     }
   }
 
-  async savePinned(
+  /** Pin changes of a room run one after the other, each from the last list. */
+  #queue: Promise<unknown> = Promise.resolve()
+
+  savePinned(
+    roomId: string,
+    messageIds: readonly string[],
+    isPinned: boolean
+  ): Promise<Result<RoomRequestError>> {
+    const result = this.#queue.then(() =>
+      this.#savePinned(roomId, messageIds, isPinned)
+    )
+    this.#queue = result
+    return result
+  }
+
+  async #savePinned(
     roomId: string,
     messageIds: readonly string[],
     isPinned: boolean
@@ -103,8 +118,8 @@ export class MatrixPins {
       const ids = await Promise.all(
         messageIds.map(id => this.#sender.sentEventId(roomId, id))
       )
-      // Two pins in a row: the second starts from the first, not from a
-      // state the sync has not brought back yet
+      // Two pins at once: the second waits for the first and starts from it,
+      // not from a state the sync has not brought back yet
       const others = this.#pinnedIds(room).filter(
         pinned => !ids.includes(pinned)
       )

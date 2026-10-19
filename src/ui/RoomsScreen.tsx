@@ -168,6 +168,7 @@ function RoomScreen({
     setSearchParams(params => {
       params.delete('user')
       params.delete('event')
+      params.delete('q')
       return params
     })
   }

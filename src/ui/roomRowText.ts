@@ -1,5 +1,6 @@
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { describeEmote } from '@/domain/message'
+import { findMatches } from '@/ds/Highlight/findMatches'
 import { type RoomRowProps } from '@/ds/RoomRow/RoomRow'
 
 import { readDisplayPreferences, type ClockFormat } from './displayPreferences'
@@ -66,4 +67,11 @@ export function describeTime(
   const last = entry.lastMessage as RoomListEntry['lastMessage'] | undefined
   const at = last?.sentAt ?? entry.lastActivityAt
   return at > 0 ? formatListTime(at, Date.now(), lang, clock) : undefined
+}
+
+/** A long message cut around its first match, so the row shows the words found. */
+export function excerptAround(text: string, query: string): string {
+  const first = findMatches(text, query)[0]?.[0] ?? 0
+  const from = Math.max(0, first - 30)
+  return (from > 0 ? '…' : '') + text.slice(from)
 }

@@ -184,18 +184,11 @@ describe('favourites, pins, forwards and the like on a real Synapse', () => {
       plainRoomId,
       m => m.text === 'pin me second'
     )
-    await author.app.messages.setPinned(
-      plainRoomId,
-      [first.id],
-      true,
-      'pointer'
-    )
-    await author.app.messages.setPinned(
-      plainRoomId,
-      [second.id],
-      true,
-      'pointer'
-    )
+    // Both at once: neither may overwrite the list of the other
+    await Promise.all([
+      author.app.messages.setPinned(plainRoomId, [first.id], true, 'pointer'),
+      author.app.messages.setPinned(plainRoomId, [second.id], true, 'pointer')
+    ])
     // Past the first sync of a new device (20 events)
     for (let index = 0; index < 25; index += 1) {
       await author.app.messages.sendMessage(
