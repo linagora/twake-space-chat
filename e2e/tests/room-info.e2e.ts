@@ -216,7 +216,8 @@ test('a user saves a file of a room from its info, which says who sent it and wh
   await showRoomInfo(fixtures)
   await screen.getByTestId('info-tab-files').click()
   const file = screen.getByTestId('shared-file')
-  await expect(file).toContainText('notes.txt', { timeout: 30_000 })
+  // A list starts its names with a capital letter (D209)
+  await expect(file).toContainText('Notes.txt', { timeout: 30_000 })
   const today = new Intl.DateTimeFormat('en-GB', {
     day: '2-digit',
     month: '2-digit',
