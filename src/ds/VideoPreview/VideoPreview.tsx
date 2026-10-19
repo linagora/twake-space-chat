@@ -1,7 +1,7 @@
 // Local design system: a video inside a message, played in place, at its
 // size shrunk to fit, with its place kept while it loads. Candidate for
 // twake-ui.
-import { type ReactElement } from 'react'
+import { useEffect, useRef, type ReactElement } from 'react'
 
 import { Box, Skeleton, Typography } from '@linagora/twake-mui'
 
@@ -23,6 +23,22 @@ export function VideoPreview({
   label,
   durationLabel
 }: VideoPreviewProps): ReactElement {
+  const video = useRef<HTMLVideoElement>(null)
+  // Muted loop while on screen, paused off screen; none under reduced motion.
+  // Only a `src` already downloaded and decrypted gets here, so no extra fetch
+  useEffect(() => {
+    const el = video.current
+    if (!el || !src || typeof IntersectionObserver === 'undefined') return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting) el.play().catch(() => undefined)
+      else el.pause()
+    })
+    observer.observe(el)
+    return () => {
+      observer.disconnect()
+    }
+  }, [src])
   return (
     <Box
       data-testid="video-preview"
@@ -41,7 +57,11 @@ export function VideoPreview({
           // Fetch info.thumbnail_* when videos too large to preview matter
           <Box
             component="video"
+            ref={video}
             src={src}
+            muted
+            loop
+            playsInline
             controls
             preload="metadata"
             aria-label={label}

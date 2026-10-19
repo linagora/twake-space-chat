@@ -603,13 +603,30 @@ test('a user sends an image with a caption, sees it in the timeline and opens it
     viewer.getByRole('img', { name: 'Our new office' })
   ).toBeVisible()
   await expect(viewer.getByLabel('Download photo.png')).toBeVisible()
+  // Full screen (D227): its paper covers the whole viewport
+  await expect
+    .poll(() =>
+      browser.evaluate(() => {
+        const r = document
+          .querySelector('[data-testid="image-viewer"] [role="dialog"]')
+          ?.getBoundingClientRect()
+        return (
+          r !== undefined &&
+          r.left === 0 &&
+          r.top === 0 &&
+          r.width === window.innerWidth &&
+          r.height === window.innerHeight
+        )
+      })
+    )
+    .toBe(true)
   await expectNoAxeViolations(browser)
   await viewer.getByLabel('Close').click()
   await expect(viewer).toBeHidden()
 })
 
 test('a user sends a video and sees it play in place, with its length', async fixtures => {
-  const { screen } = fixtures
+  const { screen, browser } = fixtures
   const stamp = String(Date.now())
   await createRoom(`Video ${stamp}`, 'Show me the clip')
   await signIn(fixtures)
@@ -627,6 +644,17 @@ test('a user sends a video and sees it play in place, with its length', async fi
     timeout: 30_000
   })
   await expect(preview.getByTestId('video-duration')).toHaveText('0:01')
+  // It plays on its own, muted and in a loop, while in view (D227)
+  await expect
+    .poll(() =>
+      browser.evaluate(() => {
+        const v = document.querySelector('[data-testid="video-preview"] video')
+        return v instanceof HTMLVideoElement
+          ? [v.muted, v.loop, v.paused]
+          : null
+      })
+    )
+    .toEqual([true, true, false])
   // The upload is over: the progress bar is gone
   await expect(screen.getByTestId('upload-progress')).toBeHidden()
 })
