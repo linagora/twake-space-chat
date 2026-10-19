@@ -4510,7 +4510,7 @@ After D221 (search, outlined chips, Mark all read), the rest of the
   « Message » tile had nothing to open and is gone. Below 769 px, where the
   pane shows alone, it stays and brings the conversation back.
 
-## Dxxx. Several messages stay pinned, even pinned at once (asked by Clément, 2026-10-19; updates D75)
+## D229. Several messages stay pinned, even pinned at once (asked by Clément, 2026-10-19; updates D75)
 
 - Clément: « On devrait pouvoir pin plusieurs messages ». The list of
   `m.room.pinned_events` already held several, and the bar already shows one
