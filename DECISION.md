@@ -4510,7 +4510,7 @@ After D221 (search, outlined chips, Mark all read), the rest of the
   « Message » tile had nothing to open and is gone. Below 769 px, where the
   pane shows alone, it stays and brings the conversation back.
 
-## Dxxx. The search of the room list finds messages, and marks the words (asked by Clément, 2026-10-19; updates D147, D21)
+## D228. The search of the room list finds messages, and marks the words (asked by Clément, 2026-10-19; updates D147, D21)
 
 - Two letters typed in the search of the room list also look in the messages
   this device has read (the local index, D21, the use case of Spotchat; the
