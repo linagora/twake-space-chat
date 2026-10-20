@@ -4877,3 +4877,21 @@ Swann's items 7, 8, 9 and 14.
   the pin, mute and kind icons use the `action.active` token (the
   « action/icon » of the library). The selected item of the bottom bar is the
   primary blue on the `action.selected` pill, as Figma.
+
+## D247. Row menu with Mute and Pin, selection mode with a cross (asked by Clément, 2026-10-20; design review V2 of Swann; updates D225)
+
+The « … » menu of a room row gets Mute / Unmute, and its favourite item
+becomes Pin / Unpin. In the room list a favourite already shows as a pin, so
+Pin is the favourite tag (`m.favourite`), not a second action.
+
+- Mute / Unmute calls `setNotificationLevel` (`none` / `all`), as the
+  selection bar does; the muted icon of the row follows the room list cache.
+- Leave and Delete chat draw their icon in the colour of their label (the
+  error colour): the icon takes `currentColor`, not the grey of the library.
+- The selection boxes are twake-mui checkboxes, checked in primary. Their
+  input is disabled: the row is the control, and a focusable input in it
+  fails the axe rule `nested-interactive`.
+- The selection bar closes with a small × icon button (named « Done » for
+  screen readers) in place of the « Done » text button; its actions are
+  primary text buttons and Leave stays red, disabled when a direct message
+  is ticked.
