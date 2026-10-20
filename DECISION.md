@@ -5119,3 +5119,17 @@ everywhere, following the Figma design.
   highlighted until the next press in the conversation, no longer for good.
 - « New folder » (D237): a search field above the chats to put in it, and
   no chat without a name, which could not be told apart.
+
+## Dxxx. Encryption row only when it can be turned on, and the contact toast at the bottom centre (asked by Clément, 2026-10-20; updates D203, D236)
+
+- Tester: « do not understand this option. If I can't edit it, we should [not]
+  show it to me. When I can, let's show it. » The « End-to-end encryption »
+  row of the « Edit » view (rooms and direct chats alike) shows only when the
+  room is not encrypted yet and the user may send `m.room.encryption`. An
+  encrypted room no longer shows a disabled switch there.
+- Tester: « wrong place to display toast ». Clément: « as usual, in the center
+  of the screen, please take a toast from the components ». On the Contacts
+  page, « Contact added. » (and the other results: invitation sent, failures)
+  show in the twake-mui Snackbar, bottom centre of the window, with a close
+  button, no longer as an inline alert under the search field. It stays a
+  polite status (`role="status"`).

@@ -137,8 +137,8 @@ test('a direct message in the clear is encrypted from its pen, for good, and is 
   // the encryption is on for good
   await screen.getByTestId('info-edit').click()
   await expect(screen.getByTestId('edit-contact-name')).toBeVisible()
-  await expect(encrypted).toBeChecked()
-  await expect(encrypted).toBeDisabled()
+  // Nothing to turn on any more: the row is gone (Dxxx)
+  await expect(encrypted).toHaveCount(0)
   await screen.getByTestId('edit-room-back').click()
 
   // Nor among the rooms selected in the list
