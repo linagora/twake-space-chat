@@ -34,8 +34,6 @@ export interface DisplayPreferences {
   /** Do not disturb: no dialog for an incoming call on this device. */
   doNotDisturb: boolean
   wallpaper: Wallpaper
-  /** Smaller avatars in the room list, without the reduced view. */
-  smallAvatars: boolean
   /** The whole app in shades of grey, for colour blindness. */
   grayscale: boolean
 }
@@ -50,7 +48,6 @@ const DEFAULTS: DisplayPreferences = {
   language: 'auto',
   doNotDisturb: false,
   wallpaper: 'default',
-  smallAvatars: false,
   grayscale: false
 }
 
@@ -86,7 +83,6 @@ export function readDisplayPreferences(): DisplayPreferences {
     doNotDisturb: value.doNotDisturb === true,
     wallpaper:
       WALLPAPERS.find(choice => choice === value.wallpaper) ?? 'default',
-    smallAvatars: value.smallAvatars === true,
     grayscale: value.grayscale === true
   }
   return cached

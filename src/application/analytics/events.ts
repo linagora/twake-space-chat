@@ -181,7 +181,6 @@ export type UiActionEvent =
         | 'language'
         | 'do_not_disturb'
         | 'wallpaper'
-        | 'small_avatars'
         | 'grayscale'
       value: string
       input: InputMethod

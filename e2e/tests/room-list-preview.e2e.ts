@@ -102,7 +102,7 @@ test('a muted room shows a crossed-out speaker beside its name', async fixtures 
   })
 })
 
-test('the reduced view of the settings shows names and unread counts only', async fixtures => {
+test('the compact view keeps the last message beside a smaller avatar', async fixtures => {
   const { browser, screen } = fixtures
   const stamp = String(Date.now())
   const name = `Reduced ${stamp}`
@@ -134,10 +134,10 @@ test('the reduced view of the settings shows names and unread counts only', asyn
   await expect(screen.getByTestId('toggle-compact')).toBeChecked()
   await screen.getByTestId('nav-chat').click()
 
-  // One short line: the name and the count, neither time nor last message
+  // In between (Dxxx): a 32 px avatar, the last message still shown
   await expect(row.getByTestId('unread-badge')).toBeVisible()
-  await expect(row.getByTestId('room-preview')).toHaveCount(0)
-  await expect(row.getByTestId('room-time')).toHaveCount(0)
+  await expect(row.getByTestId('room-preview')).toBeVisible()
+  await expect(row.getByTestId('room-time')).toBeVisible()
   const reduced = await measure()
   expect(reduced.height).toBeLessThan(full.height)
   expect(reduced.weight).toBe('500')

@@ -68,7 +68,7 @@ test('the first visit asks how the app looks, and the settings hold the rest', a
 
   // By category, the rooms with new messages first
   const list = screen.getByTestId('room-list')
-  await expect(list.getByText('New', { exact: true })).toBeVisible({
+  await expect(list.getByText('New messages', { exact: true })).toBeVisible({
     timeout: 30_000
   })
   await expect(list.getByText(name)).toBeVisible()
@@ -76,12 +76,11 @@ test('the first visit asks how the app looks, and the settings hold the rest', a
   await expect(list).toBeVisible({ timeout: 30_000 })
   await expect(dialog).toHaveCount(0)
 
-  // Settings, Personalization: background, avatars, greys, do not disturb
+  // Settings, Personalization: background, greys, do not disturb
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('wallpaper-ocean').click()
   await screen.getByTestId('toggle-grayscale').click()
-  await screen.getByTestId('toggle-small_avatars').click()
   await expect(screen.getByTestId('toggle-do_not_disturb')).toBeChecked()
   const root = (): Promise<string> =>
     browser.evaluate(() =>
@@ -95,7 +94,6 @@ test('the first visit asks how the app looks, and the settings hold the rest', a
   // Back to the defaults for the tests that follow in this browser
   await screen.getByTestId('wallpaper-default').click()
   await screen.getByTestId('toggle-grayscale').click()
-  await screen.getByTestId('toggle-small_avatars').click()
   await screen.getByTestId('toggle-compact').click()
   await screen.getByTestId('toggle-sections').click()
   await expect.poll(root).toBe('default false')

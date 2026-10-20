@@ -98,7 +98,7 @@
     "heading": "Чаты",
     "viewSpaces": "Пространства",
     "pinned": "Избранное",
-    "new": "Новые"
+    "new": "Новые сообщения"
   },
   "chat": {
     "composer": "Сообщение",
@@ -732,7 +732,6 @@
     "language": "Язык",
     "languageAuto": "Как в браузере",
     "languageShared": "Ваш язык задан в настройках Twake, общих для всех приложений Twake.",
-    "smallAvatars": "Маленькие аватары в списке",
     "wallpaper": "Фон чата",
     "wallpaperChoice": {
       "default": "Градиент Twake",

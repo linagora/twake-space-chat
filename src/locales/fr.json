@@ -98,7 +98,7 @@
     "heading": "Discussions",
     "viewSpaces": "Espaces",
     "pinned": "Favori",
-    "new": "Nouveau"
+    "new": "Nouveaux messages"
   },
   "chat": {
     "composer": "Message",
@@ -732,7 +732,6 @@
     "language": "Langue",
     "languageAuto": "Comme le navigateur",
     "languageShared": "Votre langue vient des paramètres Twake, communs à toutes les applications Twake.",
-    "smallAvatars": "Petits avatars dans la liste",
     "wallpaper": "Fond de discussion",
     "wallpaperChoice": {
       "default": "Dégradé Twake",

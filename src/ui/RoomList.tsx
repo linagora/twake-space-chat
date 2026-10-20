@@ -186,7 +186,7 @@ export function RoomList(): ReactElement {
   const [view, setView] = useState<RoomListView>('all')
   // Read again when a conversation gains or loses its draft
   useDraftsVersion()
-  // The reduced view of the settings: names and unread counts only
+  // The compact view of the settings: smaller avatars, tighter rows
   const display = useDisplayPreferences()
   const isDense = display.density === 'compact'
   // The selection mode (ORG-15): the ticked rooms, null when it is off, and
@@ -432,9 +432,7 @@ export function RoomList(): ReactElement {
               name={roomLabel(entry)}
               mxcUrl={entry.room.avatarUrl ?? null}
               size={
-                isAssistant && !display.smallAvatars
-                  ? 40
-                  : roomAvatarSize(depth, isDense, display.smallAvatars)
+                isAssistant && !isDense ? 40 : roomAvatarSize(depth, isDense)
               }
               isAssistant={isAssistant}
             />
@@ -721,7 +719,7 @@ export function RoomList(): ReactElement {
           <PersonAvatar
             name={contact.displayName}
             mxcUrl={contact.avatarUrl}
-            size={roomAvatarSize(0, isDense, display.smallAvatars)}
+            size={roomAvatarSize(0, isDense)}
           />
         }
         unreadCount={0}
@@ -753,7 +751,7 @@ export function RoomList(): ReactElement {
             <PersonAvatar
               name={roomLabel(entry)}
               mxcUrl={entry.room.avatarUrl}
-              size={roomAvatarSize(0, isDense, display.smallAvatars)}
+              size={roomAvatarSize(0, isDense)}
             />
           ) : undefined
         }

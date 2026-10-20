@@ -55,8 +55,8 @@ function PreferenceSwitch({
   preference,
   label
 }: {
-  setting: 'small_avatars' | 'grayscale' | 'do_not_disturb'
-  preference: 'smallAvatars' | 'grayscale' | 'doNotDisturb'
+  setting: 'grayscale' | 'do_not_disturb'
+  preference: 'grayscale' | 'doNotDisturb'
   label: string
 }): ReactElement {
   const { app } = useChatApp()
@@ -244,11 +244,6 @@ export function AppearanceSettings({ label }: { label: string }): ReactElement {
           />
         }
         label={t('rooms.orderChoice.sections')}
-      />
-      <PreferenceSwitch
-        setting="small_avatars"
-        preference="smallAvatars"
-        label={t('display.smallAvatars')}
       />
       {/* Chosen with the theme: not while the common settings decide (Dxxx) */}
       {!themeMode.shared && (

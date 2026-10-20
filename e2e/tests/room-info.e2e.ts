@@ -46,6 +46,22 @@ test('a user adds members to a room from its info, checking them in a list', asy
   })
   expect(surfaces.tabs).not.toBeNull()
   expect(surfaces.tabs).not.toBe(surfaces.hero)
+  // A short list: the paper goes down to the end of the pane, no grey
+  // under it (Dxxx)
+  const gap = await browser.evaluate(() => {
+    const surface = document.querySelector('[data-testid="info-tabs-surface"]')
+    let scroller = surface?.parentElement ?? null
+    while (scroller && getComputedStyle(scroller).overflowY !== 'auto') {
+      scroller = scroller.parentElement
+    }
+    if (!surface || !scroller) return null
+    return Math.round(
+      scroller.getBoundingClientRect().bottom -
+        surface.getBoundingClientRect().bottom
+    )
+  })
+  expect(gap).not.toBeNull()
+  expect(gap).toBeLessThanOrEqual(1)
 
   // « Add members »: nothing to add until someone is checked
   await panel.getByTestId('invite-member').click()

@@ -98,7 +98,7 @@
     "heading": "Chats",
     "viewSpaces": "Spaces",
     "pinned": "Favourite",
-    "new": "New"
+    "new": "New messages"
   },
   "chat": {
     "composer": "Message",
@@ -732,7 +732,6 @@
     "language": "Language",
     "languageAuto": "As the browser",
     "languageShared": "Your language comes from the Twake settings, shared by every Twake app.",
-    "smallAvatars": "Small avatars in the list",
     "wallpaper": "Chat background",
     "wallpaperChoice": {
       "default": "Twake gradient",

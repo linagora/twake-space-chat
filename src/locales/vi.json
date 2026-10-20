@@ -98,7 +98,7 @@
     "heading": "Trò chuyện",
     "viewSpaces": "Không gian",
     "pinned": "Yêu thích",
-    "new": "Mới"
+    "new": "Tin nhắn mới"
   },
   "chat": {
     "composer": "Tin nhắn",
@@ -732,7 +732,6 @@
     "language": "Ngôn ngữ",
     "languageAuto": "Theo trình duyệt",
     "languageShared": "Ngôn ngữ của bạn lấy từ cài đặt Twake, dùng chung cho mọi ứng dụng Twake.",
-    "smallAvatars": "Ảnh đại diện nhỏ trong danh sách",
     "wallpaper": "Hình nền trò chuyện",
     "wallpaperChoice": {
       "default": "Dải màu Twake",
