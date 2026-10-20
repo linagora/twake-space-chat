@@ -648,6 +648,7 @@
     "pushBody": "Neue Nachricht",
     "pushInRoom": "in",
     "pushEncryptedBody": "Sie haben eine verschlüsselte Nachricht",
+    "pushAssistantRequest": "möchte seinen Assistenten in die Unterhaltung holen",
     "closedTab": {
       "on": "Benachrichtigungen kommen auch an, wenn Twake Chat geschlossen ist. Verschlüsselte Nachrichten erscheinen ohne Text.",
       "off": "Benachrichtigungen kommen nur an, solange Twake Chat geöffnet ist."

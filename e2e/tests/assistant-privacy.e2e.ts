@@ -314,3 +314,29 @@ test('where only the assistant of bob reads, a band offers alice to invite hers 
   await expect(screen.getByTestId('header-assistant-pending')).toBeVisible()
   await expect(invite).toHaveCount(0)
 })
+
+test('a request to bring an assistant in is unread on the row of bob until he answers it', async fixtures => {
+  const { screen, browser } = fixtures
+  const { strangerId } = await registerStranger()
+  const secret = await createDirectRoom('hi')
+  await putRoomState(
+    await login('alice'),
+    secret,
+    REQUEST,
+    '@alice:localhost',
+    {
+      assistant_id: strangerId,
+      requested: true
+    }
+  )
+  await signIn(fixtures, 'bob')
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  const row = browser.locator(`[data-select-id="${secret}"]`)
+  await expect(row.getByTestId('unread-badge')).toBeVisible({ timeout: 30_000 })
+
+  await fixtures.app.open(`/rooms/${encodeURIComponent(secret)}`)
+  await screen.getByTestId('assistant-request-refuse').click()
+  await expect(row.getByTestId('unread-badge')).toHaveCount(0, {
+    timeout: 30_000
+  })
+})

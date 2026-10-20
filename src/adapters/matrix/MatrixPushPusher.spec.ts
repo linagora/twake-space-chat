@@ -17,6 +17,7 @@ describe('MatrixPushPusher', () => {
         inRoom: 'dans',
         encryptedBody: 'Vous avez un message chiffré',
         callBody: 'vous appelle',
+        assistantBody: 'demande son assistant',
         showText: false
       }
     )
@@ -37,6 +38,7 @@ describe('MatrixPushPusher', () => {
       in_room: 'dans',
       encrypted_body: 'Vous avez un message chiffré',
       call_body: 'vous appelle',
+      assistant_body: 'demande son assistant',
       show_text: false
     })
   })
