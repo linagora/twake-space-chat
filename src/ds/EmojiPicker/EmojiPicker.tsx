@@ -94,7 +94,6 @@ export function EmojiPicker({
   label,
   categories,
   labelFor,
-  nameOf,
   search,
   onPick
 }: {
@@ -103,8 +102,6 @@ export function EmojiPicker({
   categories: readonly EmojiCategory[]
   /** « React with 👍 », « Insert 👍 ». */
   labelFor: (emoji: string) => string
-  /** The name shown under the grid for the emoji in focus. */
-  nameOf?: (emoji: string) => string | undefined
   /** Absent: no search field. */
   search?: EmojiSearch
   onPick: (emoji: string) => void
@@ -143,8 +140,6 @@ export function EmojiPicker({
   }, [])
 
   let index = -1
-  const focused = all[active]
-  const focusedName = focused === undefined ? undefined : nameOf?.(focused)
   return (
     <Box
       role="group"
@@ -238,18 +233,6 @@ export function EmojiPicker({
           )
         )}
       </Box>
-      {nameOf ? (
-        <Typography
-          variant="caption"
-          color="text.secondary"
-          component="div"
-          noWrap
-          sx={{ px: 0.5, pt: 0.5, minHeight: 20 }}
-          data-testid="emoji-name"
-        >
-          {focusedName}
-        </Typography>
-      ) : null}
     </Box>
   )
 }
