@@ -5094,3 +5094,15 @@ everywhere, following the Figma design.
 - Chat background: the Figma gradient (default), none (the paper of the theme), ocean, sunset, forest: CSS gradients, each with its dark version. Offered only while the theme does not come from the common settings, as asked. None inside Twake Space (D99).
 - Shades of grey for colour blindness: `filter: grayscale(1)` on the root element.
 - Not done: the paddings of the room list (the compact view already reduces them) and a larger text size (« Large » already exists). The design waits for the review of Swann.
+
+## Dxxx. The children of a space are not fetched again at each sync (asked by Clément, 2026-10-20; fixes D202)
+
+« Dans le right panel dans edit les toggle se réactivent ou se
+redésactivent tout seuls. » The GIFs switch of a channel failed with
+« The server did not accept the request » and went back: Synapse answered
+429. The room list asked `/hierarchy` of every space of the user at each
+sync (the sub-spaces of D202 were refreshed with the account), thousands of
+requests an hour for an account with a dozen spaces, until the server rate
+limited every request of the user, the state of the switches among them.
+The children of a space now keep their stale time of one minute, and are
+fetched again by their screen and after a join, as the address book.
