@@ -38,6 +38,12 @@ test('a folder of two rooms has its chip, which filters the list (D237)', async 
   await screen.getByTestId('new-folder').click()
   await screen.getByTestId('folder-name').fill(`Team ${stamp}`)
   await screen.getByTestId('folder-next').click()
+  // A search on top; every chat offered has a name
+  await screen.getByTestId('folder-search').fill(first)
+  await expect(screen.getByTestId('folder-room-option')).toHaveCount(1)
+  await screen.getByTestId('folder-search').fill('')
+  const names = await screen.getByTestId('folder-room-option').allTextContents()
+  expect(names.filter(text => text.trim() === '')).toEqual([])
   for (const name of [first, second]) {
     await screen
       .getByTestId('folder-room-option')

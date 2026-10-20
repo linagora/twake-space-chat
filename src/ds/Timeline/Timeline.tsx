@@ -31,6 +31,8 @@ export interface TimelineProps {
    */
   atBottom: RefObject<boolean>
   onScroll?: (isAtBottom: boolean) => void
+  /** A press anywhere in the conversation. */
+  onPress?: () => void
   /**
    * A reader who went up: a button goes down. Once messages came below, it
    * shows their count and `countLabel` joins its name.
@@ -86,6 +88,7 @@ export function Timeline({
   scroller,
   atBottom,
   onScroll,
+  onPress,
   newBelow,
   announcement,
   isCentered = false,
@@ -144,6 +147,7 @@ export function Timeline({
         aria-label={label}
         aria-keyshortcuts="ArrowUp ArrowDown Home End"
         onKeyDown={moveBetweenMessages}
+        onPointerDown={onPress}
         onScroll={event => {
           const element = event.currentTarget
           const fromBottom =

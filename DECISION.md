@@ -5107,6 +5107,19 @@ everywhere, following the Figma design.
   over the Matrix name there. Only for a person the user added to their
   address book (the people of the organisation keep their Matrix name).
 
+## D263. Picker, picture, highlight and folders after the feedback of 2026-10-20 (asked by Clément, 2026-10-20; updates D237)
+
+- The emoji picker no longer shows the name of the emoji in focus under
+  the grid; the search by name stays.
+- In the info of a person or a room, a press on its picture shows it across
+  the pane, up to the header, its name and last activity (or member count)
+  on it, as the Telegram reference; a second press brings the round picture
+  back. Only when there is a picture, never for the assistant.
+- The message a search result or a link led to (`?event=`) is
+  highlighted until the next press in the conversation, no longer for good.
+- « New folder » (D237): a search field above the chats to put in it, and
+  no chat without a name, which could not be told apart.
+
 ## D266. A request to bring an assistant in notifies the other members (asked by Clément, 2026-10-20; fixes D132)
 
 - The request is a state event (`app.twake.chat.assistant_request`), which no
