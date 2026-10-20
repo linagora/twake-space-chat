@@ -4977,3 +4977,9 @@ Bar web ») and « Bubble message »:
 - Not done: the quoted-reply indicator. Library Twake and the Matrix mockups
   have no quoted reply to copy, so the 3 px primary bar stays until Swann
   sends its design.
+
+## D252. Activity avatar aligned with the Contacts row (asked by Clément, 2026-10-20; updates D179, D191)
+
+- The Activity row already draws its avatar as the Contacts row (`ListRowButton`, 48 px, 16 px from the edge, 4 px from the top; name 14 px medium, 0.25 px spacing). Measured in the browser, nothing differs there.
+- Kept on purpose: the name line is 24 px high (Activity mockup) against the two-line text of a contact; the Activity row has no separate person kind, so it does not use `ContactRow`.
+- `activity-row-aligned.e2e.ts` keeps the two rows aligned.
