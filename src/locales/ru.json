@@ -736,10 +736,7 @@
     "wallpaper": "Фон чата",
     "wallpaperChoice": {
       "default": "Градиент Twake",
-      "none": "Нет",
-      "ocean": "Океан",
-      "sunset": "Закат",
-      "forest": "Лес"
+      "none": "Нет"
     },
     "accessibility": "Специальные возможности",
     "grayscale": "Оттенки серого (дальтонизм)"
@@ -1195,6 +1192,10 @@
     "comfortable": "Просторный",
     "compact": "Компактный",
     "sections": "По категориям",
-    "recent": "Сначала новые"
+    "recent": "Сначала новые",
+    "step": "Шаг %{current} из %{total}",
+    "back": "Назад",
+    "next": "Далее",
+    "preview": "Предпросмотр"
   }
 }

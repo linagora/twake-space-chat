@@ -736,10 +736,7 @@
     "wallpaper": "Fond de discussion",
     "wallpaperChoice": {
       "default": "Dégradé Twake",
-      "none": "Aucun",
-      "ocean": "Océan",
-      "sunset": "Coucher de soleil",
-      "forest": "Forêt"
+      "none": "Aucun"
     },
     "accessibility": "Accessibilité",
     "grayscale": "Nuances de gris (daltonisme)"
@@ -1195,6 +1192,10 @@
     "comfortable": "Aérée",
     "compact": "Compacte",
     "sections": "Par catégorie",
-    "recent": "Les plus récents"
+    "recent": "Les plus récents",
+    "step": "Étape %{current} sur %{total}",
+    "back": "Retour",
+    "next": "Suivant",
+    "preview": "Aperçu"
   }
 }

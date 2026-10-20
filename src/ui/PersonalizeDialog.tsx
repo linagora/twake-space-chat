@@ -15,7 +15,9 @@ import {
 } from '@linagora/twake-mui'
 
 import { Stack } from '@/ds/Stack/Stack'
+import { TwoColumns } from '@/ds/TwoColumns/TwoColumns'
 
+import { PersonalizePreview } from './PersonalizePreview'
 import { useChatApp } from './chatAppContext'
 import {
   saveDisplayPreferences,
@@ -37,6 +39,7 @@ function isDone(): boolean {
 }
 
 const THEME_MODES: readonly ThemeMode[] = ['system', 'light', 'dark']
+const STEPS = ['density', 'order', 'theme'] as const
 
 /**
  * The first visit of the web app asks how it should look (D261): the room
@@ -51,6 +54,7 @@ export function PersonalizeDialog(): ReactElement | null {
   const themeMode = useThemeMode()
   const titleId = useId()
   const [isOpen, setIsOpen] = useState(() => !isDone())
+  const [step, setStep] = useState(0)
   if (!isOpen) return null
 
   const close = (action: 'done' | 'more_options'): void => {
@@ -79,7 +83,7 @@ export function PersonalizeDialog(): ReactElement | null {
   return (
     <Dialog
       open
-      size="small"
+      size="large"
       aria-labelledby={titleId}
       data-testid="personalize-dialog"
       onClose={() => {
@@ -88,103 +92,130 @@ export function PersonalizeDialog(): ReactElement | null {
     >
       <DialogTitle id={titleId}>{t('personalize.title')}</DialogTitle>
       <DialogContent>
-        <Stack gap={1}>
-          <DialogContentText>{t('personalize.text')}</DialogContentText>
-          <Typography variant="subtitle2" component="h3">
-            {t('display.density')}
-          </Typography>
-          <RadioGroup
-            aria-label={t('display.density')}
-            value={display.density}
-            onChange={(_event, value) => {
-              const density = value === 'compact' ? 'compact' : 'comfortable'
-              saveDisplayPreferences({ density })
-              choose('density', density)
-            }}
-          >
-            {(['comfortable', 'compact'] as const).map(choice => (
-              <FormControlLabel
-                key={choice}
-                value={choice}
-                control={
-                  <Radio
-                    slotProps={{
-                      input: {
-                        'data-testid': `personalize-${choice}`
-                      } as object
-                    }}
-                  />
-                }
-                label={t(`personalize.${choice}`)}
-              />
-            ))}
-          </RadioGroup>
-          <Typography variant="subtitle2" component="h3">
-            {t('personalize.order')}
-          </Typography>
-          <RadioGroup
-            aria-label={t('personalize.order')}
-            value={display.roomOrder}
-            onChange={(_event, value) => {
-              const roomOrder = value === 'sections' ? 'sections' : 'recent'
-              saveDisplayPreferences({ roomOrder })
-              choose('room_order', roomOrder)
-            }}
-          >
-            {(['recent', 'sections'] as const).map(choice => (
-              <FormControlLabel
-                key={choice}
-                value={choice}
-                control={
-                  <Radio
-                    slotProps={{
-                      input: {
-                        'data-testid': `personalize-${choice}`
-                      } as object
-                    }}
-                  />
-                }
-                label={t(`personalize.${choice}`)}
-              />
-            ))}
-          </RadioGroup>
-          <Typography variant="subtitle2" component="h3">
-            {t('personalize.theme')}
-          </Typography>
-          {/* The theme of the common settings wins (D38) */}
-          <RadioGroup
-            aria-label={t('personalize.theme')}
-            value={themeMode.mode}
-            onChange={(_event, value) => {
-              const mode = THEME_MODES.find(choice => choice === value)
-              if (!mode) return
-              app.tracking.trackUiAction({
-                name: 'theme_changed',
-                mode,
-                input: 'pointer'
-              })
-              themeMode.setMode(mode)
-            }}
-          >
-            {THEME_MODES.map(choice => (
-              <FormControlLabel
-                key={choice}
-                value={choice}
-                disabled={themeMode.shared}
-                control={
-                  <Radio
-                    slotProps={{
-                      input: {
-                        'data-testid': `personalize-theme-${choice}`
-                      } as object
-                    }}
-                  />
-                }
-                label={t(`theme.choice.${choice}`)}
-              />
-            ))}
-          </RadioGroup>
-        </Stack>
+        <TwoColumns>
+          <Stack gap={1}>
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              data-testid="personalize-step"
+            >
+              {t('personalize.step', {
+                current: step + 1,
+                total: STEPS.length
+              })}
+            </Typography>
+            <DialogContentText>{t('personalize.text')}</DialogContentText>
+            {STEPS[step] === 'density' && (
+              <>
+                <Typography variant="subtitle2" component="h3">
+                  {t('display.density')}
+                </Typography>
+                <RadioGroup
+                  aria-label={t('display.density')}
+                  value={display.density}
+                  onChange={(_event, value) => {
+                    const density =
+                      value === 'compact' ? 'compact' : 'comfortable'
+                    saveDisplayPreferences({ density })
+                    choose('density', density)
+                  }}
+                >
+                  {(['comfortable', 'compact'] as const).map(choice => (
+                    <FormControlLabel
+                      key={choice}
+                      value={choice}
+                      control={
+                        <Radio
+                          slotProps={{
+                            input: {
+                              'data-testid': `personalize-${choice}`
+                            } as object
+                          }}
+                        />
+                      }
+                      label={t(`personalize.${choice}`)}
+                    />
+                  ))}
+                </RadioGroup>
+              </>
+            )}
+            {STEPS[step] === 'order' && (
+              <>
+                <Typography variant="subtitle2" component="h3">
+                  {t('personalize.order')}
+                </Typography>
+                <RadioGroup
+                  aria-label={t('personalize.order')}
+                  value={display.roomOrder}
+                  onChange={(_event, value) => {
+                    const roomOrder =
+                      value === 'sections' ? 'sections' : 'recent'
+                    saveDisplayPreferences({ roomOrder })
+                    choose('room_order', roomOrder)
+                  }}
+                >
+                  {(['recent', 'sections'] as const).map(choice => (
+                    <FormControlLabel
+                      key={choice}
+                      value={choice}
+                      control={
+                        <Radio
+                          slotProps={{
+                            input: {
+                              'data-testid': `personalize-${choice}`
+                            } as object
+                          }}
+                        />
+                      }
+                      label={t(`personalize.${choice}`)}
+                    />
+                  ))}
+                </RadioGroup>
+              </>
+            )}
+            {STEPS[step] === 'theme' && (
+              <>
+                <Typography variant="subtitle2" component="h3">
+                  {t('personalize.theme')}
+                </Typography>
+                {/* The theme of the common settings wins (D38) */}
+                <RadioGroup
+                  aria-label={t('personalize.theme')}
+                  value={themeMode.mode}
+                  onChange={(_event, value) => {
+                    const mode = THEME_MODES.find(choice => choice === value)
+                    if (!mode) return
+                    app.tracking.trackUiAction({
+                      name: 'theme_changed',
+                      mode,
+                      input: 'pointer'
+                    })
+                    themeMode.setMode(mode)
+                  }}
+                >
+                  {THEME_MODES.map(choice => (
+                    <FormControlLabel
+                      key={choice}
+                      value={choice}
+                      disabled={themeMode.shared}
+                      control={
+                        <Radio
+                          slotProps={{
+                            input: {
+                              'data-testid': `personalize-theme-${choice}`
+                            } as object
+                          }}
+                        />
+                      }
+                      label={t(`theme.choice.${choice}`)}
+                    />
+                  ))}
+                </RadioGroup>
+              </>
+            )}
+          </Stack>
+          <PersonalizePreview />
+        </TwoColumns>
       </DialogContent>
       <DialogActions>
         <Button
@@ -195,15 +226,37 @@ export function PersonalizeDialog(): ReactElement | null {
         >
           {t('personalize.more')}
         </Button>
-        <Button
-          variant="contained"
-          data-testid="personalize-done"
-          onClick={() => {
-            close('done')
-          }}
-        >
-          {t('personalize.done')}
-        </Button>
+        {step > 0 && (
+          <Button
+            data-testid="personalize-back"
+            onClick={() => {
+              setStep(step - 1)
+            }}
+          >
+            {t('personalize.back')}
+          </Button>
+        )}
+        {step < STEPS.length - 1 ? (
+          <Button
+            variant="contained"
+            data-testid="personalize-next"
+            onClick={() => {
+              setStep(step + 1)
+            }}
+          >
+            {t('personalize.next')}
+          </Button>
+        ) : (
+          <Button
+            variant="contained"
+            data-testid="personalize-done"
+            onClick={() => {
+              close('done')
+            }}
+          >
+            {t('personalize.done')}
+          </Button>
+        )}
       </DialogActions>
     </Dialog>
   )

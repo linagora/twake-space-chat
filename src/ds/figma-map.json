@@ -1,22 +1,9 @@
 {
-  "Banner": {
-    "status": "mapped",
-    "figma": {
-      "library": "Library Twake",
-      "key": "5cad537c14243a9c5ff7c744107c7ad4c553a89d",
-      "name": "🔷 banner"
-    },
-    "note": "Light blue and one action; built on the Alert of twake-mui"
-  },
   "ActivityItem": {
     "status": "todo",
     "note": "Drawn as the Activity list table of ❖ Chat / sidebar (18718:45185); no component of its own in Library Twake"
   },
   "AlbumGrid": {
-    "status": "no-figma",
-    "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
-  },
-  "AudioPlayer": {
     "status": "no-figma",
     "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
   },
@@ -52,6 +39,19 @@
       "name": "Attachmentcard"
     },
     "note": "Page ❖ Attachment; its cards inside a 🔷 dialog"
+  },
+  "AudioPlayer": {
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
+  },
+  "Banner": {
+    "status": "mapped",
+    "figma": {
+      "library": "Library Twake",
+      "key": "5cad537c14243a9c5ff7c744107c7ad4c553a89d",
+      "name": "🔷 banner"
+    },
+    "note": "Light blue and one action; built on the Alert of twake-mui"
   },
   "BottomNav": {
     "status": "mapped",
@@ -224,6 +224,10 @@
   "ImageViewer": {
     "status": "no-figma",
     "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
+  },
+  "InertPreview": {
+    "status": "no-figma",
+    "note": "Frame of the live preview of the personalization dialog"
   },
   "InlineMarkdown": {
     "status": "no-figma",
@@ -485,6 +489,10 @@
       "name": "🔷 switch"
     },
     "note": "Switch with its label and a helper line"
+  },
+  "TwoColumns": {
+    "status": "no-figma",
+    "note": "Layout only"
   },
   "VideoPreview": {
     "status": "no-figma",

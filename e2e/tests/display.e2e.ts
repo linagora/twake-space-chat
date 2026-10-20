@@ -57,11 +57,40 @@ test('the first visit asks how the app looks, and the settings hold the rest', a
   await createRoom(name, 'something new')
   await signIn(fixtures, 'alice', { isFirstVisit: true })
 
-  // Once per browser (D261): layout, order of the list, theme
+  // Once per browser (D261): layout, order of the list, theme, step by step,
+  // with a live preview of the room list
   const dialog = screen.getByTestId('personalize-dialog')
   await expect(dialog).toBeVisible({ timeout: 30_000 })
-  await screen.getByTestId('personalize-sections').click()
+  const preview = screen.getByTestId('personalize-preview')
+  const rowHeight = (): Promise<number> =>
+    browser.evaluate(
+      () =>
+        document
+          .querySelector('[data-testid="preview-row"]')
+          ?.getBoundingClientRect().height ?? 0
+    )
+  await expect(screen.getByTestId('personalize-step')).toHaveText('Step 1 of 3')
+  await expect(screen.getByTestId('personalize-back')).toHaveCount(0)
+  const airy = await rowHeight()
   await screen.getByTestId('personalize-compact').click()
+  await expect(preview).toHaveAttribute('data-density', 'compact')
+  expect(await rowHeight()).toBeLessThan(airy)
+  await expectNoAxeViolations(browser)
+
+  await screen.getByTestId('personalize-next').click()
+  await expect(screen.getByTestId('personalize-step')).toHaveText('Step 2 of 3')
+  await expect(preview.getByText('Channels', { exact: true })).toHaveCount(0)
+  await screen.getByTestId('personalize-sections').click()
+  await expect(preview.getByText('Channels', { exact: true })).toBeVisible()
+  await expect(
+    preview.getByText('Direct messages', { exact: true })
+  ).toBeVisible()
+  await screen.getByTestId('personalize-back').click()
+  await expect(screen.getByTestId('personalize-compact')).toBeChecked()
+  await screen.getByTestId('personalize-next').click()
+  await screen.getByTestId('personalize-next').click()
+  await expect(screen.getByTestId('personalize-step')).toHaveText('Step 3 of 3')
+  await expect(screen.getByTestId('personalize-next')).toHaveCount(0)
   await expectNoAxeViolations(browser)
   await screen.getByTestId('personalize-done').click()
   await expect(dialog).toHaveCount(0)
@@ -79,7 +108,7 @@ test('the first visit asks how the app looks, and the settings hold the rest', a
   // Settings, Personalization: background, greys, do not disturb
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
-  await screen.getByTestId('wallpaper-ocean').click()
+  await screen.getByTestId('wallpaper-none').click()
   await screen.getByTestId('toggle-grayscale').click()
   await expect(screen.getByTestId('toggle-do_not_disturb')).toBeChecked()
   const root = (): Promise<string> =>
@@ -89,7 +118,21 @@ test('the first visit asks how the app looks, and the settings hold the rest', a
         document.documentElement.dataset.grayscale !== undefined
       ].join(' ')
     )
-  await expect.poll(root).toBe('ocean true')
+  await expect.poll(root).toBe('none true')
+
+  // The text size scales the whole app, not only the bubbles, at once
+  const headingHeight = (): Promise<number> =>
+    browser.evaluate(
+      () =>
+        Array.from(document.querySelectorAll('h2'))
+          .find(h => h.textContent === 'Text size')
+          ?.getBoundingClientRect().height ?? 0
+    )
+  const normal = await headingHeight()
+  await screen.getByTestId('text-size-large').click()
+  await expect.poll(headingHeight).toBeGreaterThan(normal * 1.1)
+  await screen.getByTestId('text-size-normal').click()
+  await expect.poll(headingHeight).toBe(normal)
 
   // Back to the defaults for the tests that follow in this browser
   await screen.getByTestId('wallpaper-default').click()
@@ -170,13 +213,12 @@ test('a user picks a large text and every message on the left', async fixtures =
   await expect(own).toBeVisible()
   const left = await centre('message')
   expect(left.x).toBeLessThan(left.width)
-  const size = await browser.evaluate(() => {
-    const el = Array.from(
-      document.querySelectorAll('[data-testid="message"] *')
-    ).find(e => e.children.length === 0 && e.textContent === 'alice words')
-    return el ? getComputedStyle(el).fontSize : ''
-  })
-  expect(size).toBe('18px')
+  // Zoomed with the whole app, not in the bubbles alone
+  await expect
+    .poll(() =>
+      browser.evaluate(() => document.documentElement.dataset.textSize)
+    )
+    .toBe('large')
 
   // Back to the defaults for the tests that follow in this browser
   await screen.getByTestId('open-settings').click()

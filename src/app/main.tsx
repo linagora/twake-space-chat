@@ -49,7 +49,7 @@ const queryClient = new QueryClient({
 
 function Root(): ReactElement {
   // The language chosen in the settings, or the one of the browser
-  const { language, wallpaper, grayscale } = useDisplayPreferences()
+  const { language, wallpaper, grayscale, textSize } = useDisplayPreferences()
   const lang =
     language === 'auto' ? findPreferredLanguage(navigator.language) : language
   useEffect(() => {
@@ -61,7 +61,9 @@ function Root(): ReactElement {
     if (!isEmbedded()) root.wallpaper = wallpaper
     if (grayscale) root.grayscale = ''
     else delete root.grayscale
-  }, [wallpaper, grayscale])
+    // The text size of the whole app, by `zoom` on the root (theme.ts)
+    root.textSize = textSize
+  }, [wallpaper, grayscale, textSize])
   return (
     <TwakeMuiThemeProvider themeOptions={theme}>
       <SpaceOverlayProvider overlay={overlay}>
