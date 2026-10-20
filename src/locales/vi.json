@@ -704,6 +704,7 @@
     "showList": "Hiện danh sách cuộc trò chuyện"
   },
   "display": {
+    "autoplay": "Tự động phát ảnh động",
     "density": "Bố cục",
     "densityChoice": {
       "compact": "Gọn",

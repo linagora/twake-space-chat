@@ -704,6 +704,7 @@
     "showList": "Mostrar la lista de conversaciones"
   },
   "display": {
+    "autoplay": "Reproducir imágenes animadas automáticamente",
     "density": "Disposición",
     "densityChoice": {
       "compact": "Compacta",

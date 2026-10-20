@@ -6,6 +6,8 @@ import { chatPorts } from '@/test/fakes/chatPorts'
 import {
   makeSaveNotificationSettings,
   makeSavePrivateReceipts,
+  makeFetchAutoplay,
+  makeSaveAutoplay,
   makeSetNotificationLevel,
   makeSetRoomTag
 } from './roomActions'
@@ -121,6 +123,23 @@ describe('savePrivateReceipts', () => {
     expect(analytics.events[0]).toMatchObject({
       name: 'private_receipts_changed',
       isPrivate: true
+    })
+  })
+})
+
+describe('saveAutoplay', () => {
+  it('saves the choice and tracks it; none before', async () => {
+    const chatRepository = new InMemoryChatRepository({})
+    const analytics = new InMemoryAnalytics()
+    const ports = { ...chatPorts(chatRepository), analytics }
+    expect(await makeFetchAutoplay(ports)()).toBeNull()
+
+    await makeSaveAutoplay(ports)(false, 'pointer')
+
+    expect(await makeFetchAutoplay(ports)()).toBe(false)
+    expect(analytics.events[0]).toMatchObject({
+      name: 'autoplay_changed',
+      isAutoplay: false
     })
   })
 })

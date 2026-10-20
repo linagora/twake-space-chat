@@ -27,6 +27,9 @@ export interface AccountPrefs {
   /** Read receipts sent as private (`m.read.private`): nobody sees them. */
   fetchPrivateReceipts(): Promise<boolean>
   savePrivateReceipts(isPrivate: boolean): Promise<Result<RoomRequestError>>
+  /** Animated images play by themselves; null while the user never chose. */
+  fetchAutoplay(): Promise<boolean | null>
+  saveAutoplay(isAutoplay: boolean): Promise<Result<RoomRequestError>>
   /** The chats the user deleted for themselves, by room (D186). */
   fetchDeletedChats(): Promise<DeletedChats>
   /** Hides the history of the room up to `beforeTs`, and the room until a newer message. */

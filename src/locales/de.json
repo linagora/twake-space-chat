@@ -704,6 +704,7 @@
     "showList": "Gesprächsliste einblenden"
   },
   "display": {
+    "autoplay": "Animierte Bilder automatisch abspielen",
     "density": "Layout",
     "densityChoice": {
       "compact": "Kompakt",

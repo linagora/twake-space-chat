@@ -416,6 +416,18 @@ export class InMemoryChatRepository
     return Promise.resolve({ ok: true })
   }
 
+  autoplay: boolean | null = null
+
+  fetchAutoplay(): Promise<boolean | null> {
+    return Promise.resolve(this.autoplay)
+  }
+
+  saveAutoplay(isAutoplay: boolean): Promise<Result<RoomRequestError>> {
+    this.autoplay = isAutoplay
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
   fetchRoomInfo(roomId: string): Promise<RoomInfo | null> {
     return Promise.resolve(this.#infos.get(roomId) ?? null)
   }
