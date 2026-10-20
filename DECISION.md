@@ -5120,7 +5120,7 @@ everywhere, following the Figma design.
 - « New folder » (D237): a search field above the chats to put in it, and
   no chat without a name, which could not be told apart.
 
-## Dxxx. The Space icon in place of the folder, and an illustration on the empty states (asked by Clément, 2026-10-20; design review V3 of Swann; updates D187)
+## D269. The Space icon in place of the folder, and an illustration on the empty states (asked by Clément, 2026-10-20; design review V3 of Swann; updates D187)
 
 - Item 9: « Replace the folder icon with the Space icon from the Twake UI library » (Library Twake 18833:19628). `@linagora/twake-icons` has no such icon, so its path is exported from Figma into `src/ds/icons.tsx` (`Space`). « New Space » on the Create page and the spaces of the parent list of the creation form use it. The folder of the room list stays: it files rooms in folders, it is no Space.
 - Item 10: « Pick a conversation to start. » and « Pick a contact to write to them. » show the illustration of the Figma « no chat selected » (Twake [Matrix] 44070:46082, `public/images/no-chat-selected.svg`, a panda sitting in lotus), through the `image` prop of `CenteredState`. Same text as before.
