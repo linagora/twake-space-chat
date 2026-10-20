@@ -1,5 +1,5 @@
 // Local design system: the message composer, as in the mockups: a pill with
-// « + » (attach) on the left, GIF and emoji on the right, and a round button
+// « + » (attach) on the left, emoji (and GIFs, in its picker) on the right, and a round button
 // beside it: the microphone while empty, Send once there is text (D181). Candidate
 // for twake-ui.
 import {
@@ -37,7 +37,7 @@ import {
 import { type ComposerSuggestion, type ComposerTrigger } from './types'
 import { useFormatting } from './useFormatting'
 import { useSuggestions } from './useSuggestions'
-import { Gif, Mic, Smiley } from '../icons'
+import { Mic, Smiley } from '../icons'
 import { arriving } from '../motion'
 import { wallpaper } from '../wallpaper'
 
@@ -99,8 +99,6 @@ export interface ComposerProps {
   drive?: { label: string; onClick: () => void }
   /** A poll, in the menu of the « + » (D54); absent: none. */
   poll?: { label: string; onClick: () => void }
-  /** A GIF, beside the « + » (D63); absent: no button. */
-  gif?: { label: string; onClick: () => void }
   /**
    * Records a voice message (D54): the microphone takes the place of Send
    * (outside the field) while the text is empty. `disabledReason`: why it cannot record here.
@@ -113,8 +111,8 @@ export interface ComposerProps {
   /** An emoji button in the pill that inserts at the caret; absent: none. */
   emoji?: {
     buttonLabel: string
-    /** The picker, to drop in the popover; `onPick` inserts the emoji. */
-    picker: (onPick: (emoji: string) => void) => ReactElement
+    /** The picker, to drop in the popover; `onPick` inserts the emoji, `close` closes it. */
+    picker: (onPick: (emoji: string) => void, close: () => void) => ReactElement
   }
   /**
    * The formatting toolbar over the text, as in Slack (bold, lists, code
@@ -157,7 +155,6 @@ export function Composer({
   onAttach,
   drive,
   poll,
-  gif,
   voice,
   emoji,
   formatting,
@@ -422,9 +419,7 @@ export function Composer({
                 pl: 1.5,
                 pr: 0.5,
                 py: 0.5,
-                borderLeft: 3,
-                borderColor: 'primary.main',
-                borderRadius: '0 8px 8px 0',
+                borderRadius: '18px',
                 backgroundColor: 'action.hover'
               }}
             >
@@ -639,18 +634,6 @@ export function Composer({
                 )
               )}
             </Box>
-            {gif ? (
-              <IconAction
-                size="small"
-                label={gif.label}
-                aria-haspopup="dialog"
-                data-testid="composer-gif"
-                disabled={disabled}
-                onClick={gif.onClick}
-              >
-                <Icon icon={Gif} size={24} />
-              </IconAction>
-            ) : null}
             {emoji ? (
               <>
                 <IconAction
@@ -674,11 +657,13 @@ export function Composer({
                     setEmojiAnchor(null)
                   }}
                 >
-                  {emoji.picker(insertEmoji)}
+                  {emoji.picker(insertEmoji, () => {
+                    setEmojiAnchor(null)
+                  })}
                 </Popover>
               </>
             ) : null}
-            {emoji || gif ? null : <Box sx={{ width: 8 }} />}
+            {emoji ? null : <Box sx={{ width: 8 }} />}
           </Box>
         </Box>
         {showMic && voice ? (

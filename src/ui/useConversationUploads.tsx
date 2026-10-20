@@ -121,7 +121,6 @@ export function useConversationUploads({
       <>
         {attachments.dialog}
         {drive.dialog}
-        {gif.dialog}
       </>
     )
   }

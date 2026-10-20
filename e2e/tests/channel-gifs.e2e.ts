@@ -115,7 +115,9 @@ test('the owner turns the GIFs of a channel off: no button, no GIF file, every G
   await expect(
     album.getByTestId('image-preview').first().getByRole('img')
   ).toBeVisible({ timeout: 30_000 })
-  await expect(screen.getByTestId('composer-gif')).toBeVisible()
+  await screen.getByTestId('composer-emoji').click()
+  await expect(screen.getByTestId('picker-tab-gif')).toBeVisible()
+  await browser.keyboard.press('Escape')
 
   await showRoomInfo(fixtures)
   await openRoomEdit(fixtures)
@@ -140,7 +142,10 @@ test('the owner turns the GIFs of a channel off: no button, no GIF file, every G
   )
   await expect(screen.getByTestId('image-album')).toHaveCount(0)
   await expect(screen.getByTestId('image-preview')).toHaveCount(0)
-  await expect(screen.getByTestId('composer-gif')).toHaveCount(0)
+  await screen.getByTestId('composer-emoji').click()
+  await expect(screen.getByTestId('emoji-picker')).toBeVisible()
+  await expect(screen.getByTestId('picker-tab-gif')).toHaveCount(0)
+  await browser.keyboard.press('Escape')
   // A GIF file is refused, and says so
   await screen.getByTestId('composer-file').setInputFiles(GIF)
   await expect(screen.getByTestId('attachment-dialog')).toHaveCount(0)

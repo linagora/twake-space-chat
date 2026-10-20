@@ -1,21 +1,11 @@
-// Local design system: the dialog of the GIF picker (D63): a search field and
-// a grid of previews, each one a button, in the look of the room list
-// (a twake-mui Dialog). Candidate for twake-ui.
-import { type ReactElement } from 'react'
+// Local design system: the GIFs tab of the picker of the composer (D63, Dxxx):
+// a search field and a grid of previews, each one a button, in the 352 × 552
+// panel of the emoji picker. Candidate for twake-ui.
+import { type ReactElement, type ReactNode } from 'react'
 
-import { Cross, Icon, Magnifier } from '@linagora/twake-icons'
-import {
-  Box,
-  Button,
-  ButtonBase,
-  Dialog,
-  DialogTitle,
-  InputAdornment,
-  TextField,
-  Typography
-} from '@linagora/twake-mui'
+import { Box, Button, ButtonBase, Typography } from '@linagora/twake-mui'
 
-import { IconAction } from '@/ds/IconAction/IconAction'
+import { SearchField } from '../SearchField/SearchField'
 
 export interface GifPickerItem {
   id: string
@@ -26,8 +16,8 @@ export interface GifPickerItem {
 }
 
 export interface GifPickerProps {
-  title: string
-  closeLabel: string
+  /** Names the panel for screen readers. */
+  label: string
   /** Given by the provider, which requires it: neither translated nor changed. */
   searchPlaceholder: string
   query: string
@@ -39,12 +29,12 @@ export interface GifPickerProps {
   loadMoreLabel: string
   onLoadMore: (() => void) | null
   onPick: (id: string) => void
-  onClose: () => void
+  /** The tabs under the grid. */
+  footer?: ReactNode
 }
 
 export function GifPicker({
-  title,
-  closeLabel,
+  label,
   searchPlaceholder,
   query,
   onQueryChange,
@@ -54,59 +44,39 @@ export function GifPicker({
   loadMoreLabel,
   onLoadMore,
   onPick,
-  onClose
+  footer
 }: GifPickerProps): ReactElement {
   return (
-    <Dialog
-      open
-      onClose={onClose}
-      fullWidth
-      maxWidth="sm"
-      aria-labelledby="gif-title"
+    <Box
+      role="group"
+      aria-label={label}
       data-testid="gif-dialog"
+      sx={{
+        p: 1,
+        width: 352,
+        height: 'min(552px, calc(100dvh - 32px))',
+        display: 'flex',
+        flexDirection: 'column'
+      }}
     >
-      <Box sx={{ display: 'flex', alignItems: 'center', pr: 1.5 }}>
-        <DialogTitle id="gif-title" sx={{ flex: 1 }}>
-          {title}
-        </DialogTitle>
-        <IconAction
-          label={closeLabel}
-          data-testid="gif-close"
-          onClick={onClose}
-        >
-          <Icon icon={Cross} />
-        </IconAction>
-      </Box>
-      <Box sx={{ px: 3, pb: 3, display: 'flex', flexDirection: 'column' }}>
-        <TextField
-          autoFocus
+      <Box sx={{ pb: 1 }}>
+        <SearchField
           size="small"
-          type="search"
+          autoFocus
           placeholder={searchPlaceholder}
           value={query}
+          data-testid="gif-search"
           onChange={event => {
             onQueryChange(event.target.value)
           }}
-          slotProps={{
-            input: {
-              startAdornment: (
-                <InputAdornment position="start">
-                  <Icon icon={Magnifier} size={18} aria-hidden />
-                </InputAdornment>
-              )
-            },
-            htmlInput: {
-              'aria-label': searchPlaceholder,
-              'data-testid': 'gif-search',
-              maxLength: 100
-            }
-          }}
-          sx={{ mb: 2 }}
         />
+      </Box>
+      <Box sx={{ flex: 1, minHeight: 72, overflowY: 'auto' }}>
         {message && !isLoading ? (
           <Typography
             variant="body2"
             color="text.secondary"
+            sx={{ p: 1 }}
             data-testid="gif-message"
           >
             {message}
@@ -115,10 +85,8 @@ export function GifPicker({
         <Box
           sx={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))',
-            gap: 1,
-            maxHeight: '50vh',
-            overflowY: 'auto'
+            gridTemplateColumns: 'repeat(2, 1fr)',
+            gap: 1
           }}
         >
           {gifs.map(gif => (
@@ -155,16 +123,18 @@ export function GifPicker({
           ))}
         </Box>
         {onLoadMore ? (
-          <Button
-            onClick={onLoadMore}
-            disabled={isLoading}
-            data-testid="gif-more"
-            sx={{ mt: 2, alignSelf: 'center' }}
-          >
-            {loadMoreLabel}
-          </Button>
+          <Box sx={{ display: 'flex', justifyContent: 'center', mt: 1 }}>
+            <Button
+              onClick={onLoadMore}
+              disabled={isLoading}
+              data-testid="gif-more"
+            >
+              {loadMoreLabel}
+            </Button>
+          </Box>
         ) : null}
       </Box>
-    </Dialog>
+      {footer}
+    </Box>
   )
 }

@@ -392,6 +392,8 @@
     "insert": "Chèn biểu tượng cảm xúc",
     "insertOne": "Chèn %{emoji}",
     "picker": "Biểu tượng cảm xúc",
+    "tab": "Emoji",
+    "tabs": "Emoji và GIF",
     "recent": "Gần đây",
     "people": "Con người",
     "animals": "Động vật và thiên nhiên",
@@ -1022,7 +1024,6 @@
     "added": "Đã thêm liên hệ."
   },
   "gif": {
-    "open": "Gửi ảnh GIF",
     "title": "GIF",
     "untitled": "GIF không có tiêu đề",
     "none": "Không tìm thấy GIF nào.",

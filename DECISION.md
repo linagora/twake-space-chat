@@ -5094,3 +5094,8 @@ everywhere, following the Figma design.
 - Chat background: the Figma gradient (default), none (the paper of the theme), ocean, sunset, forest: CSS gradients, each with its dark version. Offered only while the theme does not come from the common settings, as asked. None inside Twake Space (D99).
 - Shades of grey for colour blindness: `filter: grayscale(1)` on the root element.
 - Not done: the paddings of the room list (the compact view already reduces them) and a larger text size (« Large » already exists). The design waits for the review of Swann.
+
+## Dxxx. One picker for emoji and GIFs, the reply inside the composer (asked by Clément, 2026-10-20; design review V3 of Swann, items 7 and 8; updates D63, D146)
+
+- Item 7: « the reply preview in the composer go out of the frame of the composer »: it sits inside the container of the composer, 4 px from its edge, rounded on every corner (no bar on the left).
+- Item 8: « Emoji picker and gif picker combined »: the picker is 352 × 552 px, with the tabs « Emoji » and « GIFs » (pills) at the bottom; the search field at the top searches what the tab shows; one popover for both. The composer keeps the emoji button only, the GIF button is gone. Without GIFs (no proxy, or the channel turned them off, D146) there is no GIFs tab. The GIF dialog of D63 is now the GIFs tab; the reaction picker of a message has the new size and no tabs.
