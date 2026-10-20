@@ -182,7 +182,11 @@ export function MessageToolbarMenu({
           <ListItemIcon
             aria-hidden
             sx={{
-              color: item.isDestructive ? 'error.main' : 'text.secondary'
+              color: item.isDestructive ? 'error.main' : 'text.secondary',
+              // The icons of the library draw with `fill`, grey by default
+              ...(item.isDestructive && {
+                '& svg, & svg *': { fill: 'currentColor' }
+              })
             }}
           >
             {item.icon}

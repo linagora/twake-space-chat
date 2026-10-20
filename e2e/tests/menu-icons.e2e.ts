@@ -110,10 +110,19 @@ test('the menu of a message has four sections, « Delete » in red, last (D163, 
   const icon = await browser.evaluate(() => {
     const item = document.querySelector('[data-testid="message-delete"]')
     const svg = item?.querySelector('svg')
-    const text = item ? getComputedStyle(item).color : ''
-    return svg ? { color: getComputedStyle(svg).color, text } : null
+    const path = svg?.querySelector('path')
+    if (!item || !svg || !path) return null
+    return {
+      text: getComputedStyle(item).color,
+      color: getComputedStyle(svg).color,
+      fill: getComputedStyle(svg).fill,
+      pathFill: getComputedStyle(path).fill
+    }
   })
+  expect(icon).not.toBeNull()
   expect(icon?.color).toBe(icon?.text)
-  expect(icon?.color).not.toBe(colours.edit)
+  expect(icon?.fill).toBe(icon?.text)
+  expect(icon?.pathFill).toBe(icon?.text)
+  expect(icon?.text).not.toBe(colours.edit)
   await expectNoAxeViolations(browser)
 })
